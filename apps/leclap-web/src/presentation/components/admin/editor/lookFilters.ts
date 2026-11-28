@@ -35,6 +35,10 @@ const LOOK_FILTERS: Partial<Record<string, string>> = {
   sketch: 'grayscale(1) contrast(1.6) brightness(1.1)',
   glitch: 'saturate(1.8) hue-rotate(15deg) contrast(1.15)',
   'soft-vignette': 'brightness(0.96) contrast(1.05)',
+  vhs: 'saturate(0.75) contrast(0.92) brightness(1.04) blur(0.6px)',
+  'vhs-tracking': 'saturate(0.75) contrast(0.92) brightness(1.04) blur(0.6px)',
+  'super-8': 'sepia(0.35) saturate(1.2) contrast(0.95) brightness(1.03)',
+  'old-film': 'sepia(0.7) saturate(0.7) contrast(1.05) brightness(0.97)',
 };
 
 // The CSS filter for a look name, or 'none' for an unknown/cleared look.

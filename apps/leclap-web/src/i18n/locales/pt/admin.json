@@ -708,7 +708,11 @@
       "posterize": "Posterizar",
       "sketch": "Esboço",
       "glitch": "Glitch",
-      "soft-vignette": "Vinheta suave"
+      "soft-vignette": "Vinheta suave",
+      "vhs": "VHS",
+      "vhs-tracking": "VHS com tracking",
+      "super-8": "Super 8",
+      "old-film": "Filme antigo"
     }
   },
   "animation": {

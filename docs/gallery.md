@@ -126,7 +126,7 @@ The hook and stat beats of one story rendered with `--format landscape`, `portra
 
 ![Every LOOK preset](./media/gallery/looks.webp)
 
-One frame under every `look` preset, tiled by `leclap snapshot --looks`: the authored frame, `cinematic`, `warm`, `cool`, `vintage`, `noir`, `vivid`, `dreamy`, `teal-orange`, `warm-film`, `mono-film`, `noir-film`, `vivid-pop`, `golden-hour`, `cyberpunk`, `vaporwave`, `bleach-bypass`, `classic-chrome`, `duotone`, `posterize`, `sketch`, `glitch` and `soft-vignette`. Template: [`looks.json`](./gallery/templates/looks.json). Sheet: `bash docs/gallery/make-gallery.sh looks` (both look sheets).
+One frame under every `look` preset, tiled by `leclap snapshot --looks`: the authored frame, `cinematic`, `warm`, `cool`, `vintage`, `noir`, `vivid`, `dreamy`, `teal-orange`, `warm-film`, `mono-film`, `noir-film`, `vivid-pop`, `golden-hour`, `cyberpunk`, `vaporwave`, `bleach-bypass`, `classic-chrome`, `duotone`, `posterize`, `sketch`, `glitch`, `soft-vignette`, `vhs`, `vhs-tracking`, `super-8` and `old-film`. Template: [`looks.json`](./gallery/templates/looks.json). Sheet: `bash docs/gallery/make-gallery.sh looks` (both look sheets).
 
 ![LUT look strength](./media/gallery/look-strength.webp)
 

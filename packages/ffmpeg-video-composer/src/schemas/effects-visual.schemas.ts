@@ -41,12 +41,16 @@ export const LOOK_PRESETS = [
   'vaporwave',
   'bleach-bypass',
   'classic-chrome',
-  // Stylized looks (Phase 4): duotone/posterize/sketch/glitch/soft-vignette — see looks.ts LOOK_TABLE.
+  // Stylized looks (Phase 4): duotone/posterize/sketch/glitch/soft-vignette, then retro (vhs/vhs-tracking/super-8/old-film) — see looks.ts LOOK_TABLE.
   'duotone',
   'posterize',
   'sketch',
   'glitch',
   'soft-vignette',
+  'vhs',
+  'vhs-tracking',
+  'super-8',
+  'old-film',
 ] as const;
 
 /** The look presets backed by a generated `.cube` (lut3d): the only ones `strength` can blend. */

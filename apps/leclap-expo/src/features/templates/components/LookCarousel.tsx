@@ -37,6 +37,10 @@ const LOOK_SWATCHES: Record<(typeof LOOK_PRESETS)[number], [string, string]> = {
   sketch: ['#f4f1e8', '#1a1a1a'],
   glitch: ['#ff2ee6', '#00e5ff'],
   'soft-vignette': ['#3d3d3d', '#000000'],
+  vhs: ['#9aa7c7', '#2b2438'],
+  'vhs-tracking': ['#b9c2dc', '#3a2a4a'],
+  'super-8': ['#f0b46a', '#6b3a1d'],
+  'old-film': ['#c9b79c', '#2a2118'],
 };
 
 const OPTIONS: LookOption[] = [

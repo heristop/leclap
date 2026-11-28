@@ -9,6 +9,9 @@ import {
 import type { Filter } from '@/core/types';
 import { LOOK_PRESETS, LUT_LOOK_PRESETS } from '@/schemas/effects-visual.schemas';
 import { cubeFor, LUT_NAMES } from '@/editor/presets/lut-library';
+import { DEVICE_FILTERS } from '@/editor/utils/device-filters.generated';
+import { assertSafeFilterOptions, assertSafeFilterValue } from '@/editor/utils/filter-option-guard';
+import { validateTakeEdits } from '@/services/take-validation';
 import type { Grade, MotionEffect, BackgroundLayer } from '@/schemas/template.schemas';
 
 // ---------------------------------------------------------------------------
@@ -698,5 +701,95 @@ describe('LUT grade looks', () => {
     expect(muted).toBeLessThan(1);
     expect(muted).toBeLessThan(spread(sample('vivid', 1, 0, 0)) + 1e-9);
     expect(muted).toBeLessThan(spread(sample('teal-orange', 1, 0, 0)));
+  });
+});
+
+// ---------------------------------------------------------------------------
+// retro looks: vhs, vhs-tracking, super-8, old-film
+// ---------------------------------------------------------------------------
+
+describe('retro looks', () => {
+  const RETRO = ['vhs', 'vhs-tracking', 'super-8', 'old-film'] as const;
+  const FORBIDDEN = ['eq', 'geq', 'displace', 'boxblur'];
+
+  it.each(RETRO)('%s is a registered, non-LUT preset', (name) => {
+    expect(LOOK_PRESETS).toContain(name);
+    expect(LUT_LOOK_PRESETS).not.toContain(name);
+  });
+
+  it.each(RETRO)('%s lowers to device-only filters', (name) => {
+    const filters = lookToFilters(name);
+    expect(filters.length).toBeGreaterThan(2);
+    for (const f of filters) {
+      expect(DEVICE_FILTERS.has(f.type)).toBe(true);
+      expect(FORBIDDEN).not.toContain(f.type);
+    }
+  });
+
+  it.each(RETRO)('%s seeds every noise and is deterministic', (name) => {
+    const noises = lookToFilters(name).filter((f) => f.type === 'noise');
+    expect(noises.length).toBeGreaterThan(0);
+    for (const n of noises) expect(String(n.value)).toMatch(/all_seed=\d+/);
+    expect(lookToFilters(name)).toEqual(lookToFilters(name));
+  });
+
+  it.each(RETRO)('%s returns defensive copies', (name) => {
+    lookToFilters(name)[0].type = 'mutated';
+    expect(lookToFilters(name)[0].type).not.toBe('mutated');
+  });
+
+  it.each(RETRO)('%s keeps one geometry: a crop is followed by a scale back', (name) => {
+    const types = lookToFilters(name).map((f) => f.type);
+    const crop = types.indexOf('crop');
+    if (crop < 0) return;
+    expect(types[crop + 1]).toBe('scale');
+  });
+
+  it('vhs bleeds chroma and lifts blacks, with no moving band', () => {
+    const types = lookToFilters('vhs').map((f) => f.type);
+    expect(types).toEqual(expect.arrayContaining(['rgbashift', 'curves', 'noise']));
+    expect(types).not.toContain('drawbox');
+  });
+
+  it('vhs-tracking is vhs plus a time-driven band', () => {
+    const vhs = lookToFilters('vhs');
+    const tracking = lookToFilters('vhs-tracking');
+    expect(tracking.slice(0, vhs.length)).toEqual(vhs);
+    const bands = tracking.filter((f) => f.type === 'drawbox');
+    // drawbox reads its geometry once (no per-frame y), so the band hops through gated positions.
+    expect(bands.length).toBeGreaterThanOrEqual(8);
+    expect(new Set(bands.map((f) => f.values?.y)).size).toBe(bands.length);
+    for (const band of bands) expect(String(band.values?.enable)).toMatch(/t/);
+  });
+
+  it.each(['super-8', 'old-film'] as const)('%s has warm curves, grain, vignette, jitter and flicker', (name) => {
+    const types = lookToFilters(name).map((f) => f.type);
+    expect(types).toEqual(expect.arrayContaining(['curves', 'noise', 'vignette', 'crop', 'scale', 'hue']));
+    const flicker = lookToFilters(name).filter((f) => f.type === 'hue' && String(f.value).includes('b='));
+    expect(flicker).toHaveLength(1);
+  });
+
+  it('old-film is heavier than super-8', () => {
+    const grain = (name: string) =>
+      Number(/alls=(\d+)/.exec(String(lookToFilters(name).find((f) => f.type === 'noise')?.value))?.[1]);
+    expect(grain('old-film')).toBeGreaterThan(grain('super-8'));
+  });
+
+  it.each(RETRO)('%s rejects a strength', (name) => {
+    const template = {
+      sections: [{ type: 'video', name: 'clip', options: { duration: 4 }, look: { preset: name, strength: 0.5 } }],
+    };
+    expect(validateTakeEdits(template as never).map((e) => e.code)).toContain('look_strength_unsupported');
+  });
+});
+
+describe('retro looks through the option guard', () => {
+  it.each(['vhs', 'vhs-tracking', 'super-8', 'old-film'])('%s passes assertSafeFilterOptions', (name) => {
+    for (const f of lookToFilters(name)) {
+      if (f.value !== undefined) expect(() => assertSafeFilterOptions(f.type, String(f.value))).not.toThrow();
+      for (const [key, value] of Object.entries(f.values ?? {})) {
+        expect(() => assertSafeFilterValue(key, String(value))).not.toThrow();
+      }
+    }
   });
 });

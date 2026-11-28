@@ -708,7 +708,11 @@
       "posterize": "Posterisieren",
       "sketch": "Skizze",
       "glitch": "Glitch",
-      "soft-vignette": "Sanfte Vignette"
+      "soft-vignette": "Sanfte Vignette",
+      "vhs": "VHS",
+      "vhs-tracking": "VHS-Tracking",
+      "super-8": "Super 8",
+      "old-film": "Alter Film"
     }
   },
   "animation": {

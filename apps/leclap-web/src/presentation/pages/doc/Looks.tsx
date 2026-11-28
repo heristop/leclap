@@ -35,7 +35,9 @@ export const DocLooks = () => (
           <Code>cyberpunk</Code>, <Code>vaporwave</Code>, <Code>bleach-bypass</Code>, <Code>classic-chrome</Code>) are{' '}
           <strong>LUT-backed</strong> — a single <Code>lut3d</Code> with a bundled <Code>.cube</Code> file, a stronger
           and cleaner grade. They run on every backend; a backend without <Code>lut3d</Code> drops the look with a
-          warning rather than failing the render.
+          warning rather than failing the render. The <strong>retro</strong> looks (<Code>vhs</Code>,{' '}
+          <Code>vhs-tracking</Code>, <Code>super-8</Code>, <Code>old-film</Code>) stack chroma bleed, lifted blacks,
+          seeded grain, a frame weave and a flicker; they are not LUT-backed, so they take no <Code>strength</Code>.
         </p>
       </Prose>
       <Sample code={snippets.look} title="Applying a look" />

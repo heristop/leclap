@@ -23245,5 +23245,222 @@
         }
       ]
     }
+  },
+  {
+    "id": "fx-strobe",
+    "title": "Strobe pulses",
+    "description": "A light flash, an irregular projector flicker and red, green and blue tints on real footage (the strobe fx), each mode named on screen and capped at 3 pulses a second for photosensitive viewers.",
+    "category": "effects",
+    "source": "examples/motion-design/fx-strobe.json",
+    "orientation": "landscape",
+    "backend": "native",
+    "creativeDirection": "Audience: motion designers and editors checking the strobe primitive, and anyone who must keep footage safe for photosensitive viewers. Direction: one mode per beat on the same kind of footage, each named by a clean-bar lower third in lavender (#9298fb): flash at 2 pulses a second, flicker at 3 with seeded jitter so the gaps wander like an old projector, rgb at 3 so the picture is tinted red, green then blue. Each pulse moves a pixel at most 0.3 of the way to its colour and lasts a few frames; between pulses the footage is untouched. Photosensitivity: the engine never fires more than 3 pulses in any second, whatever rate is asked, and keeps a rest frame between pulses, which stays within the WCAG general-flash threshold. Review: count at most 3 pulses in any one second, the footage reads clean between pulses, the label matches the mode, and nothing flashes in the first third of a second of a beat.",
+    "showcasePath": "/showcase?sample=fx-strobe",
+    "preview": {
+      "video": "/videos/showcase/fx-strobe.mp4",
+      "poster": "/videos/showcase/fx-strobe.webp",
+      "template": "/videos/showcase/fx-strobe.json"
+    },
+    "requirements": {
+      "projectVideos": [
+        {
+          "name": "flash",
+          "duration": 3.4,
+          "captureMode": "upload"
+        },
+        {
+          "name": "flicker",
+          "duration": 3.3,
+          "captureMode": "upload"
+        },
+        {
+          "name": "rgb",
+          "duration": 3.3,
+          "captureMode": "upload"
+        }
+      ],
+      "formFields": [],
+      "variables": [],
+      "assets": [
+        {
+          "kind": "font",
+          "reference": "Anton.ttf",
+          "path": "sections[0].lowerThird.filters[2].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Oswald.ttf",
+          "path": "sections[0].lowerThird.filters[3].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Anton.ttf",
+          "path": "sections[1].lowerThird.filters[2].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Oswald.ttf",
+          "path": "sections[1].lowerThird.filters[3].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Anton.ttf",
+          "path": "sections[2].lowerThird.filters[2].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Oswald.ttf",
+          "path": "sections[2].lowerThird.filters[3].values.fontfile",
+          "source": "preset"
+        }
+      ],
+      "effects": [],
+      "setup": [
+        "Supply project_video clips by section name (userVideoPaths), customize form fields (fields) and global.variables, then validate the descriptor before rendering.",
+        "Preview media is not included. Supply or replace the listed authored asset references; relative references remain unchanged and must resolve in your configured assets/media directory.",
+        "Font assets marked source=preset are effective engine-resolved filenames from text presets and authored font overrides. Supply these font files; family-based font references also include their family, weight and style for resolution.",
+        "Render with an available FFmpeg backend: Node/system FFmpeg, browser/WASM, or the on-device engine. Provide the fonts and media used by the descriptor."
+      ]
+    },
+    "template": {
+      "meta": {
+        "name": "Strobe pulses",
+        "description": "The strobe fx primitive on real footage in three modes: a light flash on a steady rate, an irregular projector flicker that dips toward black, and red, green and blue tints in turn. Every mode is capped at 3 pulses a second.",
+        "creativeDirection": "Audience: motion designers and editors checking the strobe primitive, and anyone who must keep footage safe for photosensitive viewers. Direction: one mode per beat on the same kind of footage, each named by a clean-bar lower third in lavender (#9298fb): flash at 2 pulses a second, flicker at 3 with seeded jitter so the gaps wander like an old projector, rgb at 3 so the picture is tinted red, green then blue. Each pulse moves a pixel at most 0.3 of the way to its colour and lasts a few frames; between pulses the footage is untouched. Photosensitivity: the engine never fires more than 3 pulses in any second, whatever rate is asked, and keeps a rest frame between pulses, which stays within the WCAG general-flash threshold. Review: count at most 3 pulses in any one second, the footage reads clean between pulses, the label matches the mode, and nothing flashes in the first third of a second of a beat."
+      },
+      "global": {
+        "orientation": "landscape",
+        "fps": 30,
+        "musicEnabled": false,
+        "seed": 29,
+        "transition": {
+          "type": "cut"
+        },
+        "audio": {
+          "sourceVolume": 0.6
+        }
+      },
+      "sections": [
+        {
+          "name": "flash",
+          "type": "project_video",
+          "purpose": "strobe flash · capped at 3 flashes a second",
+          "options": {
+            "captureMode": "upload",
+            "duration": 3.4,
+            "clip": {
+              "from": 0,
+              "to": 3.4
+            }
+          },
+          "lowerThird": {
+            "title": {
+              "en": "Flash"
+            },
+            "subtitle": {
+              "en": "strobe flash · capped at 3 flashes a second"
+            },
+            "style": "clean-bar",
+            "accent": "#9298fb",
+            "reveal": {
+              "type": "slide-right",
+              "delay": 0.2
+            }
+          },
+          "graphics": [
+            {
+              "type": "fx",
+              "effect": "strobe",
+              "at": 0,
+              "duration": 3.4,
+              "mode": "flash",
+              "rate": 2,
+              "width": 0.3
+            }
+          ]
+        },
+        {
+          "name": "flicker",
+          "type": "project_video",
+          "purpose": "strobe flicker · irregular dips, at most 3 a second",
+          "options": {
+            "captureMode": "upload",
+            "duration": 3.3,
+            "clip": {
+              "from": 3,
+              "to": 6.3
+            }
+          },
+          "lowerThird": {
+            "title": {
+              "en": "Flicker"
+            },
+            "subtitle": {
+              "en": "strobe flicker · irregular dips, at most 3 a second"
+            },
+            "style": "clean-bar",
+            "accent": "#9298fb",
+            "reveal": {
+              "type": "slide-right",
+              "delay": 0.2
+            }
+          },
+          "graphics": [
+            {
+              "type": "fx",
+              "effect": "strobe",
+              "at": 0,
+              "duration": 3.3,
+              "mode": "flicker",
+              "rate": 3,
+              "jitter": 0.8
+            }
+          ]
+        },
+        {
+          "name": "rgb",
+          "type": "project_video",
+          "purpose": "strobe rgb · red, green, blue, at most 3 a second",
+          "options": {
+            "captureMode": "upload",
+            "duration": 3.3,
+            "clip": {
+              "from": 6,
+              "to": 9.3
+            }
+          },
+          "lowerThird": {
+            "title": {
+              "en": "RGB"
+            },
+            "subtitle": {
+              "en": "strobe rgb · red, green, blue, at most 3 a second"
+            },
+            "style": "clean-bar",
+            "accent": "#9298fb",
+            "reveal": {
+              "type": "slide-right",
+              "delay": 0.2
+            }
+          },
+          "graphics": [
+            {
+              "type": "fx",
+              "effect": "strobe",
+              "at": 0,
+              "duration": 3.3,
+              "mode": "rgb",
+              "rate": 3,
+              "width": 0.35
+            }
+          ]
+        }
+      ]
+    }
   }
 ]

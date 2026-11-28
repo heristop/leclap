@@ -851,6 +851,18 @@
       "templateSha256": "fdf17f78eeac87c7b0da800816fd5e54c9476474730163c95b111f501f9763f4",
       "media": "Synthetic clips from bundled photos (FFmpeg) and lavfi audio",
       "bytes": 1200292
+    },
+    {
+      "id": "fx-strobe",
+      "source": "examples/motion-design/fx-strobe.json",
+      "duration": 9.874349,
+      "hasAudio": true,
+      "orientation": "landscape",
+      "backend": "native",
+      "sha256": "f01d939967cddccadbf9cd86e34154cd7d74e1e639f32c3f60c39d122dbd5d72",
+      "templateSha256": "d79cff0ae303b234c0d72ec203fbc815a14f463b0e03e9c1543bcdeae86a4130",
+      "media": "Bundled catalog / demo app fixtures",
+      "bytes": 862836
     }
   ]
 }

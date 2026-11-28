@@ -71,6 +71,7 @@ const POSTER_AT = {
   'fx-halation': 2,
   'fx-flare': 1.2,
   'footage-cleanup': 1.0,
+  'fx-strobe': 0.8,
   'effects-tour': 2.2,
   'pr-evidence': 2.6,
   'before-after': 2.6,

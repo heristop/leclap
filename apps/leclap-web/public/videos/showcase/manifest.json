@@ -719,6 +719,18 @@
       "templateSha256": "70e06865d170005892f39fa919ef36abbcb5db623ec5c346965cec6595a11e80",
       "media": "Bundled catalog / demo app fixtures",
       "bytes": 396531
+    },
+    {
+      "id": "fx-chromatic",
+      "source": "examples/motion-design/fx-chromatic.json",
+      "duration": 12.226009,
+      "hasAudio": true,
+      "orientation": "landscape",
+      "backend": "native",
+      "sha256": "822379f26cc443911145a1402f3649e01e56f9d40bf3f9886992f3f170d045d7",
+      "templateSha256": "a2a47beb43509b7b97461305881537a22fd21fdd004c66712e36f14d8ce09b9e",
+      "media": "Bundled catalog / demo app fixtures",
+      "bytes": 118859
     }
   ]
 }

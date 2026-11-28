@@ -419,6 +419,13 @@
       "description": "A title torn into rows by the glitch tear, an iris that opens from the sun icon into the next scene, and a premium pill polished by a gloss sweep with a glint on its corner. Asset-free.",
       "category": "effects",
       "source": "examples/motion-design/fx-glitch-iris-sheen.json"
+    },
+    {
+      "id": "fx-chromatic",
+      "title": "Chromatic aberration",
+      "description": "An RGB split that pulses on the beat (repeat and every), a jittery glitch hit on a word, and the same hit turned through 0, 90 and 45 degrees. Asset-free.",
+      "category": "effects",
+      "source": "examples/motion-design/fx-chromatic.json"
     }
   ]
 }

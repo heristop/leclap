@@ -103,6 +103,8 @@ Each phrase is fitted to at most two balanced lines, held for at least a second,
 
 [`fx-liquid.json`](./fx-liquid.json) shows two liquid cheat-sheet moves: a lavender blob that stretches, splits into three droplets that bounce apart and merges back on one frame (`goo` with keyframed `blobs`), then a rose paint `drip` transition into a title. Asset-free.
 
+[`fx-chromatic.json`](./fx-chromatic.json) shows the `chromatic` fx primitive in three beats: an RGB split that rides a 0.5 s grid (`repeat` 8, `every` 0.5), a jittery hit whose split direction wobbles frame by frame (`jitter` 0.8), and one hit repeated at `angle` 0, 90 and 45. Asset-free.
+
 [`fx-masks.json`](./fx-masks.json) shows four mask and transition moves: a greeting that rises out of an invisible slot above an underline over café footage (kinetic `clip: "line"`, opaque while the slot edge reveals it), diagonal colour bands that sweep across the cut (`bands`), an iris that opens out of a sun icon as a circle and out of a star icon as a star (`shape: "star"`), and a fly-through the O of ZOOM into the next scene (`zoom-through` with `through`). Needs the library footage (`--assets`).
 
 [`masks.json`](./masks.json) shows three mask moves: a product card opening out of a feathered circle while its price tag wipes in behind a hard edge (`options.mask` shapes with `animate`), the footage playing inside the letters of LECLAP (a section `mask` whose `layer` is an html word, `mode: "luma"`), and the clip inside a star that grows and turns (a section path mask). Needs the library footage (`--assets`).

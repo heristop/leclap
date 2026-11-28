@@ -65,6 +65,7 @@ const POSTER_AT = {
   'fx-burst': 0.5,
   'fx-liquid': 2,
   'fx-glitch-iris-sheen': 1,
+  'fx-chromatic': 0.3,
   'effects-tour': 2.2,
   'pr-evidence': 2.6,
   'before-after': 2.6,

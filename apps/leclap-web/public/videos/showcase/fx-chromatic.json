@@ -1,0 +1,225 @@
+{
+  "meta": {
+    "name": "Chromatic aberration",
+    "description": "The chromatic fx primitive in three beats: a pulse that rides the beat with repeat and every, a jittery glitch hit on a word, and the same hit turned through 0, 90 and 45 degrees. Asset-free.",
+    "creativeDirection": "Audience: motion designers checking the chromatic primitive. Direction: one move per beat on an ink ground (#141416), a lavender (#9298fb) word and a small uppercase label naming the variation. The pulse fires eight clean horizontal splits on a 0.5 s grid (120 bpm) so the word jolts in time; the jitter hit tilts the split frame by frame (jitter 0.8) for a torn, glitchy snap; the angle beat repeats one hit three times, the label naming 0, 90 then 45 degrees as the split swings from side to side, vertical, then diagonal. Splits are 2-3 % of the short side so the red and blue planes read on a 960 px preview, each one gone within 0.35 s. Review: the word is clean between hits, the split direction matches the label, nothing lingers."
+  },
+  "global": {
+    "orientation": "landscape",
+    "fps": 30,
+    "musicEnabled": false,
+    "seed": 11,
+    "transition": {
+      "type": "cut"
+    },
+    "theme": {
+      "extends": "leclap",
+      "colors": {
+        "bg": "#141416",
+        "fg": "#f5f3f7",
+        "accent": "#f96f99",
+        "accent2": "#9298fb"
+      }
+    }
+  },
+  "sections": [
+    {
+      "name": "pulse",
+      "type": "color_background",
+      "purpose": "A word jolts on a 0.5 s grid: eight clean horizontal RGB splits with repeat and every.",
+      "options": {
+        "backgroundColor": "#141416",
+        "duration": 4.4
+      },
+      "inputs": [
+        {
+          "name": "label_1",
+          "type": "html",
+          "html": "<div class=\"label\"><span>01 · Beat pulse · repeat 8, every 0.5 s</span></div>",
+          "css": ".label { display: flex; align-items: center } span { color: #9298fb; font: 600 26px Rubik; text-transform: uppercase; letter-spacing: 4px }",
+          "width": 900,
+          "height": 48,
+          "options": {
+            "position": "64:48",
+            "motion": {
+              "type": "fade",
+              "delay": 0,
+              "duration": 0.3
+            }
+          }
+        }
+      ],
+      "kinetic": [
+        {
+          "text": {
+            "en": "PULSE"
+          },
+          "preset": "impact",
+          "size": 260,
+          "color": "#FFFFFF",
+          "delay": 0.1
+        }
+      ],
+      "graphics": [
+        {
+          "type": "fx",
+          "effect": "chromatic",
+          "target": "text:0",
+          "at": 0.25,
+          "repeat": 8,
+          "every": 0.5,
+          "shift": 0.025,
+          "angle": 0
+        }
+      ]
+    },
+    {
+      "name": "jitter",
+      "type": "color_background",
+      "purpose": "Two glitchy hits on a word: the split direction wobbles frame by frame.",
+      "options": {
+        "backgroundColor": "#141416",
+        "duration": 3.6
+      },
+      "inputs": [
+        {
+          "name": "label_2",
+          "type": "html",
+          "html": "<div class=\"label\"><span>02 · Jitter hit · jitter 0.8</span></div>",
+          "css": ".label { display: flex; align-items: center } span { color: #f96f99; font: 600 26px Rubik; text-transform: uppercase; letter-spacing: 4px }",
+          "width": 900,
+          "height": 48,
+          "options": {
+            "position": "64:48",
+            "motion": {
+              "type": "fade",
+              "delay": 0,
+              "duration": 0.3
+            }
+          }
+        }
+      ],
+      "kinetic": [
+        {
+          "text": {
+            "en": "JITTER"
+          },
+          "preset": "impact",
+          "size": 260,
+          "color": "#FFFFFF",
+          "delay": 0.1
+        }
+      ],
+      "graphics": [
+        {
+          "type": "fx",
+          "effect": "chromatic",
+          "target": "text:0",
+          "at": 0.7,
+          "shift": 0.03,
+          "jitter": 0.8,
+          "duration": 0.35
+        },
+        {
+          "type": "fx",
+          "effect": "chromatic",
+          "target": "text:0",
+          "at": 1.9,
+          "shift": 0.03,
+          "jitter": 0.8,
+          "duration": 0.35
+        }
+      ]
+    },
+    {
+      "name": "angle",
+      "type": "color_background",
+      "purpose": "One hit three times, turned through 0, 90 and 45 degrees.",
+      "options": {
+        "backgroundColor": "#141416",
+        "duration": 4.2
+      },
+      "inputs": [
+        {
+          "name": "label_3a",
+          "type": "html",
+          "html": "<div class=\"label\"><span>03 · Angle 0°</span></div>",
+          "css": ".label { display: flex; align-items: center } span { color: #9298fb; font: 600 26px Rubik; text-transform: uppercase; letter-spacing: 4px }",
+          "width": 900,
+          "height": 48,
+          "options": {
+            "position": "64:48",
+            "motion": {
+              "type": "fade",
+              "delay": 0,
+              "duration": 0.3
+            },
+            "duration": 1.4
+          }
+        },
+        {
+          "name": "label_3b",
+          "type": "html",
+          "html": "<div class=\"label\"><span>03 · Angle 90°</span></div>",
+          "css": ".label { display: flex; align-items: center } span { color: #9298fb; font: 600 26px Rubik; text-transform: uppercase; letter-spacing: 4px }",
+          "width": 900,
+          "height": 48,
+          "options": {
+            "position": "64:48",
+            "start": 1.4,
+            "duration": 1.4
+          }
+        },
+        {
+          "name": "label_3c",
+          "type": "html",
+          "html": "<div class=\"label\"><span>03 · Angle 45°</span></div>",
+          "css": ".label { display: flex; align-items: center } span { color: #9298fb; font: 600 26px Rubik; text-transform: uppercase; letter-spacing: 4px }",
+          "width": 900,
+          "height": 48,
+          "options": {
+            "position": "64:48",
+            "start": 2.8
+          }
+        }
+      ],
+      "kinetic": [
+        {
+          "text": {
+            "en": "ANGLE"
+          },
+          "preset": "impact",
+          "size": 260,
+          "color": "#FFFFFF",
+          "delay": 0.1
+        }
+      ],
+      "graphics": [
+        {
+          "type": "fx",
+          "effect": "chromatic",
+          "target": "text:0",
+          "at": 0.5,
+          "shift": 0.03,
+          "angle": 0
+        },
+        {
+          "type": "fx",
+          "effect": "chromatic",
+          "target": "text:0",
+          "at": 1.9,
+          "shift": 0.03,
+          "angle": 90
+        },
+        {
+          "type": "fx",
+          "effect": "chromatic",
+          "target": "text:0",
+          "at": 3.3,
+          "shift": 0.03,
+          "angle": 45
+        }
+      ]
+    }
+  ]
+}

@@ -148,10 +148,12 @@
       .split('\n')
       .filter((line) => !(/user-attachments\/assets|Uploading/.test(line) && !before.includes(line)))
       .join('\n');
+    // GitHub pads the link with blank lines: when nothing was typed meanwhile, the box goes back exactly as it was.
+    const tidy = kept.trim() === before.trim() ? before : kept;
 
-    if (kept === box.value) return;
+    if (tidy === box.value) return;
 
-    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(box, kept);
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(box, tidy);
     box.dispatchEvent(new Event('input', { bubbles: true }));
   }
 

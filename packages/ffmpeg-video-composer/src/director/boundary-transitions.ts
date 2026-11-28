@@ -10,6 +10,11 @@ type BoundaryTransition = ProjectBuildInfos['transitions'][number];
 /** The `transition` a section or the descriptor's `global` declares. */
 type DeclaredTransition = Section['transition'];
 
+// A flash is white unless it is given a colour.
+function flashColor(declared: NonNullable<DeclaredTransition>): Pick<BoundaryTransition, 'color'> {
+  return declared.type === 'flash' && declared.color ? { color: declared.color } : {};
+}
+
 function transitionOptions(
   declared: NonNullable<DeclaredTransition>,
   globalTransition: DeclaredTransition,
@@ -18,6 +23,7 @@ function transitionOptions(
   const options = {
     ...(declared.origin ? { origin: declared.origin } : {}),
     ...(declared.rim ? { rim: declared.rim } : {}),
+    ...flashColor(declared),
   };
 
   if (declared.type !== 'drip') return options;

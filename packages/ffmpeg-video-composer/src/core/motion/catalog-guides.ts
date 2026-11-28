@@ -150,6 +150,24 @@ export const TRANSITION_GUIDES: Record<string, MotionGuide> = {
     'impact',
     'whip transition',
   ]),
+  glitch: guide(
+    'GLITCHES',
+    'a hard cut on a beat, tech, gaming or hype edits',
+    'calm, premium or corporate tone, or every boundary',
+    ['glitch', 'impact']
+  ),
+  'rgb-split': guide(
+    'SPLITS',
+    'a fast, stylised wipe between two ideas, music-video energy',
+    'calm or premium tone, or two in a row',
+    ['glitch', 'camera hits']
+  ),
+  flash: guide(
+    'FLASHES',
+    'a cut on the strongest beat, an impact or a reveal',
+    'calm content, photosensitive audiences, or more than 3 per second',
+    ['impact', 'camera hits']
+  ),
 };
 
 export const GRAPHIC_GUIDES: Record<string, MotionGuide> = {

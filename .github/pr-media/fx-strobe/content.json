@@ -1,0 +1,54 @@
+{
+  "ticket": "183",
+  "summary": "A strobe fx primitive, capped at 3 pulses a second, in the builder",
+  "clipSeconds": 4,
+  "freeze": {
+    "at": 1.3,
+    "hold": 3
+  },
+  "intro": {
+    "headline": "THE STROBE PULSE"
+  },
+  "outro": {
+    "headline": "REVIEW THE PULSES",
+    "subtitle": "Never more than 3 a second, and never a hard flash"
+  },
+  "sides": [
+    {
+      "side": "before",
+      "badge": "BEFORE",
+      "capture": "before.webm",
+      "trim": 4,
+      "highlight": {
+        "x": 260,
+        "y": 447,
+        "w": 504,
+        "h": 294
+      },
+      "callout": "The link is refused",
+      "chip": "Strobe is unknown",
+      "pane": {
+        "title": "No such effect",
+        "desc": "The builder refuses a template that uses strobe: the effect is not in its list."
+      }
+    },
+    {
+      "side": "after",
+      "badge": "AFTER",
+      "capture": "after.webm",
+      "trim": 5,
+      "highlight": {
+        "x": 560,
+        "y": 245,
+        "w": 315,
+        "h": 175
+      },
+      "callout": "A capped pulse",
+      "chip": "At most 3 a second",
+      "pane": {
+        "title": "Pulses, capped",
+        "desc": "The selected effect pulses the block on the canvas, two a second, never past the three-a-second cap."
+      }
+    }
+  ]
+}

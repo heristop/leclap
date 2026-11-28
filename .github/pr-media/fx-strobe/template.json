@@ -1,0 +1,63 @@
+{
+  "meta": {
+    "name": "Strobe pulses",
+    "description": "A title card whose block takes a flash strobe, capped at 2 pulses a second."
+  },
+  "global": {
+    "orientation": "landscape",
+    "musicEnabled": false
+  },
+  "sections": [
+    {
+      "name": "pulse",
+      "type": "color_background",
+      "options": {
+        "backgroundColor": "#141416",
+        "duration": 4,
+        "layers": [
+          {
+            "color": "#2a2d6b",
+            "x": 340,
+            "y": 200,
+            "w": 600,
+            "h": 320
+          },
+          {
+            "color": "#f7f7f8",
+            "x": 340,
+            "y": 540,
+            "w": 600,
+            "h": 14
+          }
+        ]
+      },
+      "filters": [
+        {
+          "type": "drawtext",
+          "values": {
+            "text": {
+              "en": "DROP"
+            },
+            "fontfile": "Oswald.ttf",
+            "fontsize": 150,
+            "fontcolor": "#f7f7f8",
+            "x": 470,
+            "y": 270
+          }
+        }
+      ],
+      "graphics": [
+        {
+          "type": "fx",
+          "effect": "strobe",
+          "target": "layer:0",
+          "at": 0,
+          "duration": 4,
+          "rate": 2,
+          "width": 0.35,
+          "color": "#ffffff"
+        }
+      ]
+    }
+  ]
+}

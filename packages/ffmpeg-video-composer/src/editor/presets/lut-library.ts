@@ -54,6 +54,49 @@ const LUT_TRANSFORMS: Record<string, Transform> = {
 
     return saturate(warm, 1.05);
   },
+  // Golden hour: warm gold highlights, mids lifted toward orange, a touch more colour.
+  'golden-hour': (r, g, b) => {
+    const l = luma(r, g, b);
+    const warm: RGB = [clamp01(r + 0.03 + 0.07 * l), clamp01(g + 0.01 + 0.025 * l), clamp01(b - 0.02 - 0.08 * l)];
+    const lifted = warm.map((c) => Math.pow(c, 0.94)) as RGB;
+
+    return saturate(lifted, 1.12).map((c) => contrast(c, 1.04)) as RGB;
+  },
+  // Cyberpunk: cyan shadows against magenta highlights, blacks crushed to true black.
+  cyberpunk: (r, g, b) => {
+    const l = luma(r, g, b);
+    const shadow = (1 - l) * (1 - l);
+    const split: RGB = [
+      clamp01(r - 0.06 * shadow + 0.2 * l),
+      clamp01(g + 0.06 * shadow - 0.1 * l),
+      clamp01(b + 0.06 * shadow + 0.14 * l),
+    ];
+
+    return saturate(split, 1.25).map((c) => contrast(clamp01((c - 0.05) / 0.95), 1.12)) as RGB;
+  },
+  // Vaporwave: teal shadows, pink highlights, lifted blacks and low contrast for a soft, hazy look.
+  vaporwave: (r, g, b) => {
+    const l = luma(r, g, b);
+    const split: RGB = [
+      clamp01(r - 0.04 * (1 - l) + 0.1 * l),
+      clamp01(g + 0.06 * (1 - l) - 0.05 * l),
+      clamp01(b + 0.06 * (1 - l) + 0.06 * l),
+    ];
+    const soft = saturate(split, 1.15).map((c) => contrast(c, 0.85)) as RGB;
+
+    return soft.map((c) => clamp01(c * 0.94 + 0.05)) as RGB;
+  },
+  // Bleach bypass: half the colour kept, hard S-curve contrast.
+  'bleach-bypass': (r, g, b) => saturate([r, g, b], 0.5).map((c) => clamp01(contrast(c, 1.22) * 1.06 + 0.01)) as RGB,
+  // Classic chrome: muted reds and blues, a slightly cool shadow cast, gently faded blacks.
+  'classic-chrome': (r, g, b) => {
+    const l = luma(r, g, b);
+    const cool: RGB = [clamp01(r * 0.95 - 0.02 * (1 - l)), clamp01(g), clamp01(b * 0.94 + 0.04 * (1 - l))];
+
+    return saturate(cool, 0.8)
+      .map((c) => contrast(c, 1.08))
+      .map((c) => clamp01(c * 0.97 + 0.02)) as RGB;
+  },
   // Neutral black-and-white with a touch of contrast.
   mono: (r, g, b) => {
     const v = contrast(luma(r, g, b), 1.05);

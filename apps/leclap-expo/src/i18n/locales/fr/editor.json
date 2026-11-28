@@ -227,6 +227,11 @@
     "label": "Rendu",
     "none": "Aucun",
     "presets": {
+      "golden-hour": "Heure dorée",
+      "cyberpunk": "Cyberpunk",
+      "vaporwave": "Vaporwave",
+      "bleach-bypass": "Bleach bypass",
+      "classic-chrome": "Chrome classique",
       "duotone": "Duotone",
       "posterize": "Postérisation",
       "sketch": "Croquis",

@@ -227,6 +227,11 @@
     "label": "Look",
     "none": "None",
     "presets": {
+      "golden-hour": "Golden hour",
+      "cyberpunk": "Cyberpunk",
+      "vaporwave": "Vaporwave",
+      "bleach-bypass": "Bleach bypass",
+      "classic-chrome": "Classic chrome",
       "duotone": "Duotone",
       "posterize": "Posterize",
       "sketch": "Sketch",

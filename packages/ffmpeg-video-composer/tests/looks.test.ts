@@ -7,6 +7,9 @@ import {
   letterboxToFilters,
 } from '@/editor/presets/looks';
 import type { Filter } from '@/core/types';
+import { LOOK_PRESETS, LUT_LOOK_PRESETS } from '@/schemas/effects-visual.schemas';
+import { cubeFor, LUT_NAMES } from '@/editor/presets/lut-library';
+import { DEVICE_FILTERS } from '@/editor/utils/device-filters.generated';
 import type { Grade, MotionEffect, BackgroundLayer } from '@/schemas/template.schemas';
 
 // ---------------------------------------------------------------------------
@@ -617,5 +620,55 @@ describe('layersToFilters', () => {
 describe('gradeToFilters: curves preset', () => {
   it('refuses a name that is not an FFmpeg curves preset', () => {
     expect(() => gradeToFilters({ curvesPreset: 'vintage,metadata=print' } as never)).toThrow(/curvesPreset/);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// grade looks added in the LUT family: golden-hour, cyberpunk, vaporwave, bleach-bypass, classic-chrome
+// ---------------------------------------------------------------------------
+
+describe('LUT grade looks', () => {
+  const NEW_LOOKS = ['golden-hour', 'cyberpunk', 'vaporwave', 'bleach-bypass', 'classic-chrome'] as const;
+
+  it.each(NEW_LOOKS)('%s is a registered preset', (name) => {
+    expect(LOOK_PRESETS).toContain(name);
+    expect(LUT_LOOK_PRESETS).toContain(name);
+  });
+
+  it.each(NEW_LOOKS)('%s lowers to a single lut3d on the device filter set', (name) => {
+    const filters = lookToFilters(name);
+    expect(filters).toEqual<Filter[]>([{ type: 'lut3d', value: name }]);
+    expect(DEVICE_FILTERS).toContain('lut3d');
+  });
+
+  it.each(NEW_LOOKS)('%s has a generated LUT', (name) => {
+    expect(LUT_NAMES).toContain(name);
+    expect(cubeFor(name, 5)).not.toBeNull();
+  });
+
+  it.each(NEW_LOOKS)('%s accepts a strength', (name) => {
+    expect(lookToFilters({ preset: name, strength: 0.5 })).toEqual<Filter[]>([{ type: 'lut3d', value: `${name}@0.5` }]);
+  });
+
+  it('each new LUT grades mid-grey differently from the others', () => {
+    const mids = NEW_LOOKS.map(
+      (name) =>
+        cubeFor(name, 3)!
+          .split('\n')
+          .filter((l) => /^[0-9]/.test(l))[13]
+    );
+    expect(new Set(mids).size).toBe(NEW_LOOKS.length);
+  });
+
+  it('bleach-bypass desaturates and cyberpunk crushes blacks', () => {
+    const row = (name: string, index: number) =>
+      cubeFor(name, 3)!
+        .split('\n')
+        .filter((l) => /^[0-9]/.test(l))
+        [index].split(' ')
+        .map(Number);
+    const [r, g, b] = row('bleach-bypass', 5); // a saturated point (r=1,g=0.5,b=0)
+    expect(Math.max(r, g, b) - Math.min(r, g, b)).toBeLessThan(0.7);
+    expect(row('cyberpunk', 0).every((c) => c < 0.02)).toBe(true);
   });
 });

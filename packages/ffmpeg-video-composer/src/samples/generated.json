@@ -14073,6 +14073,379 @@
     }
   },
   {
+    "id": "transitions-glitch",
+    "title": "Glitch, split and flash cuts",
+    "description": "Beat-cut transitions between colour cards, photographs and footage: a glitch tear, an RGB-split wipe, a white flash and a pink flash, each named on screen as it plays.",
+    "category": "effects",
+    "source": "examples/motion-design/transitions-glitch.json",
+    "orientation": "landscape",
+    "backend": "native",
+    "creativeDirection": "Audience: editors who cut to a beat and want the hit baked into the edit. Direction: dark colour cards alternate with photographs and footage so every cut changes the picture completely, then the cut itself is the event. The glitch tears the picture and splits its channels for a few frames on the cut, the RGB split wipes a red, green and blue edge across the frame, and the flash lays a white then a pink strobe over the join. Each scene carries a small label naming the transition that ends it, so the name is on screen as it plays. The sound effects land on the cuts. Review: the switch happens on one frame under the hit, nothing lingers beyond a third of a second, each flash is a single pulse, the labels stay clear of the picture's subject, and the strobe is kept to two flashes in the whole piece.",
+    "showcasePath": "/showcase?sample=transitions-glitch",
+    "preview": {
+      "video": "/videos/showcase/transitions-glitch.mp4",
+      "poster": "/videos/showcase/transitions-glitch.webp",
+      "template": "/videos/showcase/transitions-glitch.json"
+    },
+    "requirements": {
+      "projectVideos": [
+        {
+          "name": "forest",
+          "duration": 2.4,
+          "captureMode": "upload"
+        }
+      ],
+      "formFields": [],
+      "variables": [],
+      "assets": [
+        {
+          "kind": "image",
+          "reference": "/assets/backgrounds/rocky-coast.jpg",
+          "path": "sections[1].options.pictureUrl"
+        },
+        {
+          "kind": "image",
+          "reference": "/assets/backgrounds/neon-alley.jpg",
+          "path": "sections[3].options.pictureUrl"
+        },
+        {
+          "kind": "font",
+          "reference": "Anton.ttf",
+          "path": "sections[0].lowerThird.filters[2].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Oswald.ttf",
+          "path": "sections[0].lowerThird.filters[3].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Anton.ttf",
+          "path": "sections[1].lowerThird.filters[2].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Oswald.ttf",
+          "path": "sections[1].lowerThird.filters[3].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Anton.ttf",
+          "path": "sections[2].lowerThird.filters[2].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Oswald.ttf",
+          "path": "sections[2].lowerThird.filters[3].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Anton.ttf",
+          "path": "sections[3].lowerThird.filters[2].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Oswald.ttf",
+          "path": "sections[3].lowerThird.filters[3].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Anton.ttf",
+          "path": "sections[4].lowerThird.filters[2].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Oswald.ttf",
+          "path": "sections[4].lowerThird.filters[3].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Anton.ttf",
+          "path": "sections[5].lowerThird.filters[1].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Oswald.ttf",
+          "path": "sections[5].lowerThird.filters[2].values.fontfile",
+          "source": "preset"
+        }
+      ],
+      "effects": [],
+      "setup": [
+        "Supply project_video clips by section name (userVideoPaths), customize form fields (fields) and global.variables, then validate the descriptor before rendering.",
+        "Preview media is not included. Supply or replace the listed authored asset references; relative references remain unchanged and must resolve in your configured assets/media directory.",
+        "Font assets marked source=preset are effective engine-resolved filenames from text presets and authored font overrides. Supply these font files; family-based font references also include their family, weight and style for resolution.",
+        "Render with an available FFmpeg backend: Node/system FFmpeg, browser/WASM, or the on-device engine. Provide the fonts and media used by the descriptor."
+      ]
+    },
+    "template": {
+      "meta": {
+        "name": "Glitch, split and flash cuts",
+        "description": "Three beat-cut transitions between distinct scenes: a glitch tear, an RGB-split wipe, a white flash and a pink flash. Each scene names the transition that ends it. Colour cards, two bundled photographs and one clip.",
+        "creativeDirection": "Audience: editors who cut to a beat and want the hit baked into the edit. Direction: dark colour cards alternate with photographs and footage so every cut changes the picture completely, then the cut itself is the event. The glitch tears the picture and splits its channels for a few frames on the cut, the RGB split wipes a red, green and blue edge across the frame, and the flash lays a white then a pink strobe over the join. Each scene carries a small label naming the transition that ends it, so the name is on screen as it plays. The sound effects land on the cuts. Review: the switch happens on one frame under the hit, nothing lingers beyond a third of a second, each flash is a single pulse, the labels stay clear of the picture's subject, and the strobe is kept to two flashes in the whole piece."
+      },
+      "global": {
+        "orientation": "landscape",
+        "fps": 30,
+        "musicEnabled": false,
+        "seed": 17,
+        "motion": {
+          "energy": 1
+        }
+      },
+      "sections": [
+        {
+          "name": "hook",
+          "type": "color_background",
+          "options": {
+            "backgroundColor": "#141416",
+            "duration": 2.2
+          },
+          "kinetic": [
+            {
+              "text": {
+                "en": "CUT ON THE HIT"
+              },
+              "preset": "impact",
+              "size": 150,
+              "delay": 0.15
+            }
+          ],
+          "lowerThird": {
+            "title": {
+              "en": "glitch"
+            },
+            "subtitle": {
+              "en": "transition.type"
+            },
+            "style": "kicker",
+            "accent": "#FF8AAE",
+            "position": "top",
+            "reveal": {
+              "type": "fade",
+              "delay": 0.5
+            }
+          },
+          "transition": {
+            "type": "glitch",
+            "duration": 0.5
+          },
+          "sfx": [
+            {
+              "id": "glitch",
+              "at": 1.87,
+              "volume": 0.6
+            }
+          ]
+        },
+        {
+          "name": "coast",
+          "type": "image_background",
+          "options": {
+            "pictureUrl": "/assets/backgrounds/rocky-coast.jpg",
+            "duration": 2.6
+          },
+          "lowerThird": {
+            "title": {
+              "en": "rgb-split"
+            },
+            "subtitle": {
+              "en": "transition.type"
+            },
+            "style": "clean-bar",
+            "accent": "#7C83FD",
+            "reveal": {
+              "type": "slide-right",
+              "delay": 0.3
+            }
+          },
+          "transition": {
+            "type": "rgb-split",
+            "duration": 0.5,
+            "ease": "ease-in-out-cubic"
+          },
+          "sfx": [
+            {
+              "id": "zap",
+              "at": 2.27,
+              "volume": 0.5
+            }
+          ],
+          "camera": {
+            "preset": "push-in"
+          }
+        },
+        {
+          "name": "split",
+          "type": "color_background",
+          "options": {
+            "backgroundColor": "#1B1830",
+            "duration": 2.2
+          },
+          "kinetic": [
+            {
+              "text": {
+                "en": "THREE PLANES"
+              },
+              "preset": "tracking-in",
+              "size": 120,
+              "y": 250,
+              "delay": 0.2
+            },
+            {
+              "text": {
+                "en": "ONE EDGE EACH"
+              },
+              "preset": "rise",
+              "size": 64,
+              "y": 410,
+              "delay": 0.6,
+              "color": "#7C83FD"
+            }
+          ],
+          "lowerThird": {
+            "title": {
+              "en": "flash"
+            },
+            "subtitle": {
+              "en": "white, 0.4 s"
+            },
+            "style": "kicker",
+            "accent": "#F5F3F7",
+            "position": "top",
+            "reveal": {
+              "type": "fade",
+              "delay": 0.5
+            }
+          },
+          "transition": {
+            "type": "flash",
+            "duration": 0.4
+          },
+          "sfx": [
+            {
+              "id": "hit",
+              "at": 1.92,
+              "volume": 0.55
+            }
+          ]
+        },
+        {
+          "name": "city",
+          "type": "image_background",
+          "options": {
+            "pictureUrl": "/assets/backgrounds/neon-alley.jpg",
+            "duration": 2.6
+          },
+          "lowerThird": {
+            "title": {
+              "en": "flash"
+            },
+            "subtitle": {
+              "en": "color: #FF8AAE"
+            },
+            "style": "clean-bar",
+            "accent": "#FF8AAE",
+            "reveal": {
+              "type": "slide-right",
+              "delay": 0.3
+            }
+          },
+          "transition": {
+            "type": "flash",
+            "duration": 0.4,
+            "color": "#FF8AAE"
+          },
+          "sfx": [
+            {
+              "id": "hit",
+              "at": 2.32,
+              "volume": 0.6
+            }
+          ],
+          "camera": {
+            "preset": "push-in"
+          }
+        },
+        {
+          "name": "forest",
+          "type": "project_video",
+          "options": {
+            "captureMode": "upload",
+            "duration": 2.4
+          },
+          "lowerThird": {
+            "title": {
+              "en": "glitch"
+            },
+            "subtitle": {
+              "en": "once more, into the title"
+            },
+            "style": "clean-bar",
+            "accent": "#FF8AAE",
+            "reveal": {
+              "type": "slide-right",
+              "delay": 0.3
+            }
+          },
+          "transition": {
+            "type": "glitch",
+            "duration": 0.45
+          },
+          "sfx": [
+            {
+              "id": "glitch",
+              "at": 2.09,
+              "volume": 0.6
+            }
+          ]
+        },
+        {
+          "name": "close",
+          "type": "color_background",
+          "options": {
+            "backgroundColor": "#2A2238",
+            "duration": 2.2
+          },
+          "kinetic": [
+            {
+              "text": {
+                "en": "Land it on the beat."
+              },
+              "preset": "rise",
+              "size": 96,
+              "delay": 0.2
+            }
+          ],
+          "lowerThird": {
+            "title": {
+              "en": "LeClap"
+            },
+            "subtitle": {
+              "en": "Glitch, split and flash cuts"
+            },
+            "style": "pill",
+            "reveal": {
+              "type": "fade",
+              "delay": 0.7
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
     "id": "word-captions",
     "title": "Word captions",
     "description": "Speech-to-text word timings turned into designed captions: a calm karaoke highlight, then loud popping capitals with a crowned payoff line.",

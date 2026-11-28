@@ -457,6 +457,18 @@
       "bytes": 1034101
     },
     {
+      "id": "transitions-glitch",
+      "source": "examples/motion-design/transitions-glitch.json",
+      "duration": 12.003991,
+      "hasAudio": true,
+      "orientation": "landscape",
+      "backend": "native",
+      "sha256": "ae0b11196492426f1f8f61407cf49574af6858455299a89bac31321a79664faa",
+      "templateSha256": "b67bd6785342e32132b95ff1249651d662f198e13e4fae9e36cd7986cf0b2c94",
+      "media": "Bundled catalog / demo app fixtures",
+      "bytes": 767042
+    },
+    {
       "id": "word-captions",
       "source": "examples/motion-design/word-captions.json",
       "duration": 8.045011,

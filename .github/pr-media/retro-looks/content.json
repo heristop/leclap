@@ -1,0 +1,36 @@
+{
+  "ticket": "162",
+  "summary": "Four retro looks in the builder picker",
+  "clipSeconds": 6,
+  "freeze": { "at": 5, "hold": 3 },
+  "intro": { "headline": "FOUR RETRO LOOKS" },
+  "outro": { "headline": "REVIEW THE RETRO LOOKS", "subtitle": "Picker, previews and the Looks doc page" },
+  "sides": [
+    {
+      "side": "before",
+      "badge": "BEFORE",
+      "capture": "before.webm",
+      "trim": 7.5,
+      "highlight": { "x": 435, "y": 172, "w": 570, "h": 320 },
+      "callout": "Footage stays clean",
+      "chip": "Ends at Soft vignette",
+      "pane": {
+        "title": "No retro look",
+        "desc": "The look picker stops at Soft vignette: no tape, Super 8 or aged-film grade."
+      }
+    },
+    {
+      "side": "after",
+      "badge": "AFTER",
+      "capture": "after.webm",
+      "trim": 7.5,
+      "highlight": { "x": 435, "y": 172, "w": 570, "h": 320 },
+      "callout": "Old film, live",
+      "chip": "Four more looks",
+      "pane": {
+        "title": "VHS to Old film",
+        "desc": "VHS, VHS tracking, Super 8 and Old film join the picker and regrade the clip."
+      }
+    }
+  ]
+}

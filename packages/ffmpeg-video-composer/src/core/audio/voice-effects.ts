@@ -39,10 +39,28 @@ const ATEMPO_MAX = 100;
 // Keeps the peak under -1 dBFS after any boost; the last entry of every effect that can raise the level.
 const LIMITER = 'alimiter=limit=0.891:level=0:latency=1';
 
+// Every effect that can raise the level works in 32-bit float planar: `aecho` and `equalizer` clamp to +-1 in
+// the integer formats (and in `aecho` in every format), which the limiter cannot undo afterwards.
+const FLOAT = 'aformat=sample_fmts=fltp';
+
+// The worst case `aecho` sums to (in + every decay) * out; kept at or under this so it never reaches +-1.
+const ECHO_HEADROOM = 0.95;
+
 // A space is a multi-tap aecho (delays in ms, each tap quieter) whose wet tail is darkened by a lowpass, then
-// limited. `aecho` and `lowpass` act on the whole signal, so the dry sound is softened a little too.
+// limited. `aecho` and `lowpass` act on the whole signal, so the dry sound is softened a little too. The echo
+// runs with its output gain scaled so the worst case stays under full scale, and the lost level is made up in
+// float after the lowpass, before the limiter.
 function space(delays: string, decays: string, tailHz: number, inGain = 0.8, outGain = 0.88): string[] {
-  return [`aecho=${inGain}:${outGain}:${delays}:${decays}`, `lowpass=f=${tailHz}`, LIMITER];
+  const worst = inGain + decays.split('|').reduce((sum, decay) => sum + Number(decay), 0);
+  const safeOut = Math.min(outGain, ECHO_HEADROOM / worst);
+
+  return [
+    FLOAT,
+    `aecho=${inGain}:${number(safeOut)}:${delays}:${decays}`,
+    `lowpass=f=${tailHz}`,
+    `volume=${number(outGain / safeOut)}`,
+    LIMITER,
+  ];
 }
 
 const BAND_EFFECTS: Partial<Record<AudioEffect, readonly string[]>> = {
@@ -65,8 +83,8 @@ const BAND_EFFECTS: Partial<Record<AudioEffect, readonly string[]>> = {
   // second source cannot be mixed in a single -af chain.
   vinyl: ['highpass=f=60', 'lowpass=f=9000', 'equalizer=f=250:t=o:w=2:g=2.5', LIMITER],
   // Wide equalizer bands (bass/treble are not on device); the limiter absorbs the +9 dB.
-  'bass-boost': ['equalizer=f=90:t=o:w=2:g=9', LIMITER],
-  'treble-boost': ['equalizer=f=7000:t=o:w=2:g=9', LIMITER],
+  'bass-boost': [FLOAT, 'equalizer=f=90:t=o:w=2:g=9', LIMITER],
+  'treble-boost': [FLOAT, 'equalizer=f=7000:t=o:w=2:g=9', LIMITER],
   // AM-radio band, wider than the telephone, a gentle mid lift and light levelling.
   radio: [
     'highpass=f=200',

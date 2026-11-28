@@ -91,17 +91,20 @@ describe('space and tone effect chains', () => {
   const LIMITER = 'alimiter=limit=0.891:level=0:latency=1';
 
   it.each([
-    ['room', 'aecho=0.8:0.85:15|27|41:0.5|0.35|0.25', 'lowpass=f=7000'],
-    ['hall', 'aecho=0.8:0.88:40|75|120|180:0.45|0.38|0.3|0.22', 'lowpass=f=6000'],
-    ['cathedral', 'aecho=0.7:0.9:90|170|260|380|520:0.5|0.45|0.4|0.3|0.2', 'lowpass=f=4500'],
-    ['stadium', 'aecho=0.7:0.9:150|300|480|700|950:0.5|0.45|0.4|0.3|0.2', 'lowpass=f=5000'],
-  ] as const)('%s is a multi-tap aecho, a lowpassed tail and the limiter', (effect, echo, lowpass) => {
-    expect(audioEffectChain(effect, ctx)).toEqual([echo, lowpass, LIMITER]);
-  });
+    ['room', 'aecho=0.8:0.5:15|27|41:0.5|0.35|0.25', 'lowpass=f=7000', 'volume=1.7'],
+    ['hall', 'aecho=0.8:0.44186:40|75|120|180:0.45|0.38|0.3|0.22', 'lowpass=f=6000', 'volume=1.991579'],
+    ['cathedral', 'aecho=0.7:0.372549:90|170|260|380|520:0.5|0.45|0.4|0.3|0.2', 'lowpass=f=4500', 'volume=2.415789'],
+    ['stadium', 'aecho=0.7:0.372549:150|300|480|700|950:0.5|0.45|0.4|0.3|0.2', 'lowpass=f=5000', 'volume=2.415789'],
+  ] as const)(
+    '%s is float, a headroom-scaled aecho, a lowpassed tail, a makeup gain and the limiter',
+    (effect, echo, lowpass, makeup) => {
+      expect(audioEffectChain(effect, ctx)).toEqual(['aformat=sample_fmts=fltp', echo, lowpass, makeup, LIMITER]);
+    }
+  );
 
   it('lengthens the spaces from room to stadium', () => {
     const longestDelay = (effect: 'room' | 'hall' | 'cathedral' | 'stadium') => {
-      const echo = audioEffectChain(effect, ctx)[0];
+      const echo = audioEffectChain(effect, ctx)[1];
       const delays = echo.split(':')[2].split('|').map(Number);
 
       return Math.max(...delays);
@@ -123,8 +126,16 @@ describe('space and tone effect chains', () => {
   });
 
   it('boosts bass and treble with equalizer bands, never the bass/treble filters', () => {
-    expect(audioEffectChain('bass-boost', ctx)).toEqual(['equalizer=f=90:t=o:w=2:g=9', LIMITER]);
-    expect(audioEffectChain('treble-boost', ctx)).toEqual(['equalizer=f=7000:t=o:w=2:g=9', LIMITER]);
+    expect(audioEffectChain('bass-boost', ctx)).toEqual([
+      'aformat=sample_fmts=fltp',
+      'equalizer=f=90:t=o:w=2:g=9',
+      LIMITER,
+    ]);
+    expect(audioEffectChain('treble-boost', ctx)).toEqual([
+      'aformat=sample_fmts=fltp',
+      'equalizer=f=7000:t=o:w=2:g=9',
+      LIMITER,
+    ]);
   });
 
   it.each(['room', 'hall', 'cathedral', 'stadium', 'vinyl', 'bass-boost', 'treble-boost'] as const)(

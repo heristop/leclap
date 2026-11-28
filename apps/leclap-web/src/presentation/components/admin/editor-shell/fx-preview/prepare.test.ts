@@ -242,17 +242,57 @@ describe('strokes', () => {
   });
 
   it('shades where the mirror lands, from the engine plan, and keeps it under reduced motion', () => {
+    const graphic = { type: 'fx', effect: 'mirror', target: 'layer:1', at: 1, mode: 'quad' } as Graphic;
     const fx = context<'mirror'>({ effect: 'mirror', target: 'layer:1', at: 1, mode: 'quad' });
-    const painter = preparePainter({ type: 'fx', effect: 'mirror', target: 'layer:1', at: 1 } as Graphic, 0, env());
+    const painter = preparePainter(graphic, 0, env());
 
     expect(painter?.paint).toBeTypeOf('function');
     // layer:1 is 640×432 at (320, 144): the right half, then the bottom half.
-    expect(reflectedBoxes(fx.target, mirrorPlan(fx))).toEqual([
+    const boxes = reflectedBoxes(fx.target, mirrorPlan(fx));
+
+    expect(boxes).toEqual([
       { x: 640, y: 144, w: 320, h: 432 },
       { x: 320, y: 360, w: 640, h: 216 },
     ]);
-    expect(
-      preparePainter({ type: 'fx', effect: 'mirror' } as Graphic, 0, env({ reduced: true }))?.absent
-    ).toBeUndefined();
+    expect(filledBoxes(painter, 1.5)).toEqual(boxes);
+
+    const reduced = preparePainter(graphic, 0, env({ reduced: true }));
+
+    expect(reduced).toBeDefined();
+    expect(reduced?.absent).not.toBe(true);
+    expect(filledBoxes(reduced, 1.5)).toEqual(boxes);
+  });
+
+  it('draws the mirror only inside a pass when it repeats', () => {
+    const graphic = {
+      type: 'fx',
+      effect: 'mirror',
+      target: 'layer:1',
+      at: 1,
+      duration: 0.5,
+      repeat: 3,
+      every: 1,
+    } as Graphic;
+    const painter = preparePainter(graphic, 0, env());
+
+    expect(filledBoxes(painter, 1.2)).toHaveLength(1);
+    expect(filledBoxes(painter, 1.7)).toHaveLength(0);
+    expect(filledBoxes(painter, 2.2)).toHaveLength(1);
+    expect(filledBoxes(painter, 3.2)).toHaveLength(1);
+    expect(filledBoxes(painter, 3.7)).toHaveLength(0);
   });
 });
+
+/** The areas a painter fills at section time `t`, recorded from a stub canvas context. */
+function filledBoxes(painter: ReturnType<typeof preparePainter>, t: number): unknown[] {
+  const boxes: unknown[] = [];
+  const noop = () => {};
+  const ctx = new Proxy(
+    { fillRect: (x: number, y: number, w: number, h: number) => boxes.push({ x, y, w, h }) },
+    { get: (target, key) => (key in target ? target[key as 'fillRect'] : noop), set: () => true }
+  ) as unknown as CanvasRenderingContext2D;
+
+  painter?.paint?.(ctx, t);
+
+  return boxes;
+}

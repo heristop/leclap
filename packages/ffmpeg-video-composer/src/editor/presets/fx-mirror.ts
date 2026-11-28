@@ -10,6 +10,7 @@
 
 import type { Filter, FilterGraphChain } from '@/core/types';
 import type { FxContext, FxEffect, FxLayer } from './fx-kit';
+import { fmt } from '@/core/motion/hermite';
 import { even, fromWindow } from './fx-light-kit';
 
 type Axis = 'x' | 'y';
@@ -45,13 +46,15 @@ function reflect(
   fx: FxContext<'mirror'>,
   step: Reflection,
   pads: { input: string; output: string; names: [string, string, string] },
-  lead: Filter[]
+  lead: Filter[],
+  enable: string
 ): FilterGraphChain[] {
   const { w, h } = fx.target;
   const [canvas, source, flipped] = pads.names.map((name) => `${fx.prefix}${name}`);
   const horizontal = step.axis === 'x';
   const crop = horizontal ? `${step.reach}:${h}:${step.strip}:0` : `${w}:${step.reach}:0:${step.strip}`;
-  const at = horizontal ? `x=${step.place}:y=0` : `x=0:y=${step.place}`;
+  const place = horizontal ? `x=${step.place}:y=0` : `x=0:y=${step.place}`;
+  const at = enable === '' ? place : `${place}:enable='${enable}'`;
 
   return [
     { inputs: [pads.input], filters: [...lead, { type: 'split', value: '2' }], outputs: [canvas, source] },
@@ -67,6 +70,22 @@ function reflect(
   ];
 }
 
+/**
+ * The overlay's `enable` when the effect repeats: one mid-frame window per pass (a frame's timestamp never
+ * sits on the rounded edge), summed so any pass being on turns the reflection on. Empty for a single pass,
+ * where the kit's composite window is the whole gate.
+ */
+function passWindows(fx: FxContext<'mirror'>): string {
+  if (fx.passes <= 1) return '';
+
+  const half = 0.5 / fx.frame.fps;
+
+  return Array.from({ length: fx.passes }, (_, k) => fx.at + k * fx.every)
+    .filter((start) => start < fx.end)
+    .map((start) => `between(t,${fmt(start - half)},${fmt(start + fx.duration - half)})`)
+    .join('+');
+}
+
 const NAMES: Array<[string, string, string]> = [
   ['ma', 'mb', 'mf'],
   ['mc', 'md', 'mg'],
@@ -75,15 +94,19 @@ const NAMES: Array<[string, string, string]> = [
 function lower(fx: FxContext<'mirror'>): FxLayer[] | null {
   const plan = mirrorPlan(fx);
 
+  // A reflection narrower than 2 px has no strip to crop (FFmpeg rejects a zero-width crop).
+  if (plan.some((step) => step.reach < 2)) return null;
+
   if (plan.some((step) => !fx.has(step.axis === 'x' ? 'hflip' : 'vflip'))) return null;
 
   const p = fx.prefix;
+  const enable = passWindows(fx);
   const chains = plan.flatMap((step, i) => {
     const input = i === 0 ? `${p}tap` : `${p}m${i - 1}`;
     const output = i === plan.length - 1 ? `${p}mo` : `${p}m${i}`;
 
     // The first step trims the tap to the window (later steps read its output).
-    return reflect(fx, step, { input, output, names: NAMES[i] }, i === 0 ? [fromWindow(fx)] : []);
+    return reflect(fx, step, { input, output, names: NAMES[i] }, i === 0 ? [fromWindow(fx)] : [], enable);
   });
 
   return [{ chains, label: `${p}mo`, x: '0', y: '0', taps: [`${p}tap`] }];

@@ -30,6 +30,11 @@ export function passTime(fx: AnyFxContext, t: number): number {
   return fx.passes > 1 ? since - Math.min(fx.passes - 1, Math.floor(since / fx.every)) * fx.every : since;
 }
 
+/** Whether `t` lies inside a pass (not in the gap between two passes of a repeating effect). */
+export function inPass(fx: AnyFxContext, t: number): boolean {
+  return inWindow(fx, t) && passTime(fx, t) <= fx.duration;
+}
+
 /** The start of the pass that covers `t`. */
 export function passStart(fx: AnyFxContext, t: number): number {
   return t - passTime(fx, t);

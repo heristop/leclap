@@ -3,7 +3,7 @@
 // (fx-mirror.ts), so a tweak moves the cue the way it moves the render.
 import { mirrorPlan, type Reflection } from 'ffmpeg-video-composer/src/editor/presets/fx-mirror.ts';
 import type { FxContext } from 'ffmpeg-video-composer/src/editor/presets/fx-kit.ts';
-import { inWindow } from './fx-time';
+import { inPass } from './fx-time';
 import type { Box, FxPainter } from './painter';
 
 /** The areas the reflections cover, in output px, in plan order. */
@@ -21,7 +21,7 @@ export function paintMirror(fx: FxContext<'mirror'>): NonNullable<FxPainter['pai
   const { x, y, w, h } = fx.target;
 
   return (ctx, t) => {
-    if (!inWindow(fx, t)) return;
+    if (!inPass(fx, t)) return;
 
     ctx.save();
     ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';

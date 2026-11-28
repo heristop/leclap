@@ -803,6 +803,18 @@
       "templateSha256": "9a2a9705e112866d50ca8e266a9084d92caa33474428ff3b321d9d62ef3f1138",
       "media": "Bundled catalog / demo app fixtures",
       "bytes": 1015462
+    },
+    {
+      "id": "fx-fisheye",
+      "source": "examples/motion-design/fx-fisheye.json",
+      "duration": 11.041016,
+      "hasAudio": true,
+      "orientation": "landscape",
+      "backend": "native",
+      "sha256": "9caa452573f74e7a104968a84a42bb2920bcfe394f6acd8efdc661e7ccc563aa",
+      "templateSha256": "4307acc52c63cd0839474fed02526a0c56e3698ce6a7c031d515a46fd60aca19",
+      "media": "Bundled catalog / demo app fixtures",
+      "bytes": 858190
     }
   ]
 }

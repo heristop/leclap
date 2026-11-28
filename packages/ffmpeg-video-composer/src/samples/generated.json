@@ -22410,5 +22410,192 @@
         }
       ]
     }
+  },
+  {
+    "id": "fx-fisheye",
+    "title": "Fisheye lens",
+    "description": "The fisheye primitive over real footage: a gentle dome at 0.3, an action-cam bulge at 0.8 and an off-centre lens whose axis sits in the lower left. Uses the bundled footage.",
+    "category": "effects",
+    "source": "examples/motion-design/fx-fisheye.json",
+    "orientation": "landscape",
+    "backend": "native",
+    "creativeDirection": "Audience: action and travel editors who want the wide-angle lens look without shooting it. Direction: real footage, one lens per beat, a dark chip at top left naming the lens and its strength in the house uppercase label. Each clip starts straight, so the viewer sees the picture before the lens bends it: the dome (0.3, curve 0.2) is a soft, even bulge, the action-cam bulge (0.8, curve 0.6) keeps a flatter middle and bows the borders hard, the off-centre lens (0.7) pins its axis at the lower left so the bend grows away from that point. The engine zooms in to hide the corners, so stronger lenses crop more. Review: no black or empty corners at any frame, the label bows with the picture and stays readable, the three lenses read as three different looks.",
+    "showcasePath": "/showcase?sample=fx-fisheye",
+    "preview": {
+      "video": "/videos/showcase/fx-fisheye.mp4",
+      "poster": "/videos/showcase/fx-fisheye.webp",
+      "template": "/videos/showcase/fx-fisheye.json"
+    },
+    "requirements": {
+      "projectVideos": [
+        {
+          "name": "dome",
+          "duration": 3.6,
+          "captureMode": "upload"
+        },
+        {
+          "name": "bulge",
+          "duration": 3.6,
+          "captureMode": "upload"
+        },
+        {
+          "name": "offcentre",
+          "duration": 3.8,
+          "captureMode": "upload"
+        }
+      ],
+      "formFields": [],
+      "variables": [],
+      "assets": [],
+      "effects": [],
+      "setup": [
+        "Supply project_video clips by section name (userVideoPaths), customize form fields (fields) and global.variables, then validate the descriptor before rendering.",
+        "Render with an available FFmpeg backend: Node/system FFmpeg, browser/WASM, or the on-device engine. Provide the fonts and media used by the descriptor."
+      ]
+    },
+    "template": {
+      "meta": {
+        "name": "fx fisheye",
+        "description": "The fisheye primitive over real footage: a gentle dome at strength 0.3, an action-cam bulge at 0.8 and an off-centre lens whose axis sits in the lower left.",
+        "creativeDirection": "Audience: action and travel editors who want the wide-angle lens look without shooting it. Direction: real footage, one lens per beat, a dark chip at top left naming the lens and its strength in the house uppercase label. Each clip starts straight, so the viewer sees the picture before the lens bends it: the dome (0.3, curve 0.2) is a soft, even bulge, the action-cam bulge (0.8, curve 0.6) keeps a flatter middle and bows the borders hard, the off-centre lens (0.7) pins its axis at the lower left so the bend grows away from that point. The engine zooms in to hide the corners, so stronger lenses crop more. Review: no black or empty corners at any frame, the label bows with the picture and stays readable, the three lenses read as three different looks."
+      },
+      "global": {
+        "orientation": "landscape",
+        "fps": 30,
+        "musicEnabled": false,
+        "seed": 37,
+        "transition": {
+          "type": "cut"
+        },
+        "audio": {
+          "sourceVolume": 0.6
+        }
+      },
+      "sections": [
+        {
+          "name": "dome",
+          "type": "project_video",
+          "purpose": "A gentle dome: a straight second, then a soft 0.3 lens.",
+          "options": {
+            "captureMode": "upload",
+            "duration": 3.6
+          },
+          "grade": {
+            "saturation": 1.1
+          },
+          "inputs": [
+            {
+              "name": "label_1",
+              "type": "html",
+              "html": "<div class=\"chip\"><span>01</span><span>·</span><span>GENTLE</span><span>DOME</span><span>·</span><span>0.3</span></div>",
+              "css": ".chip { display: flex; gap: 16px; align-items: center; height: 56px; padding: 0 26px; border-radius: 28px; background: rgba(20,20,22,0.78) } span { color: #f5f3f7; font: 600 26px Rubik; letter-spacing: 4px }",
+              "width": 520,
+              "height": 56,
+              "options": {
+                "position": "56:48",
+                "motion": {
+                  "type": "fade",
+                  "delay": 0.05,
+                  "duration": 0.25
+                }
+              }
+            }
+          ],
+          "graphics": [
+            {
+              "type": "fx",
+              "effect": "fisheye",
+              "at": 1,
+              "duration": 2.6,
+              "strength": 0.3,
+              "curve": 0.2
+            }
+          ]
+        },
+        {
+          "name": "bulge",
+          "type": "project_video",
+          "purpose": "An action-cam bulge: a flat middle and sharply bent borders at 0.8.",
+          "options": {
+            "captureMode": "upload",
+            "duration": 3.6
+          },
+          "grade": {
+            "saturation": 1.1
+          },
+          "inputs": [
+            {
+              "name": "label_2",
+              "type": "html",
+              "html": "<div class=\"chip\"><span>02</span><span>·</span><span>ACTION-CAM</span><span>BULGE</span><span>·</span><span>0.8</span></div>",
+              "css": ".chip { display: flex; gap: 16px; align-items: center; height: 56px; padding: 0 26px; border-radius: 28px; background: rgba(20,20,22,0.78) } span { color: #f5f3f7; font: 600 26px Rubik; letter-spacing: 4px }",
+              "width": 620,
+              "height": 56,
+              "options": {
+                "position": "56:48",
+                "motion": {
+                  "type": "fade",
+                  "delay": 0.05,
+                  "duration": 0.25
+                }
+              }
+            }
+          ],
+          "graphics": [
+            {
+              "type": "fx",
+              "effect": "fisheye",
+              "at": 1,
+              "duration": 2.6,
+              "strength": 0.8,
+              "curve": 0.6
+            }
+          ]
+        },
+        {
+          "name": "offcentre",
+          "type": "project_video",
+          "purpose": "An off-centre lens: the axis sits in the lower left, so the bend grows away from it.",
+          "options": {
+            "captureMode": "upload",
+            "duration": 3.8
+          },
+          "grade": {
+            "saturation": 1.1
+          },
+          "inputs": [
+            {
+              "name": "label_3",
+              "type": "html",
+              "html": "<div class=\"chip\"><span>03</span><span>·</span><span>OFF-CENTRE</span><span>LENS</span><span>·</span><span>0.7</span></div>",
+              "css": ".chip { display: flex; gap: 16px; align-items: center; height: 56px; padding: 0 26px; border-radius: 28px; background: rgba(20,20,22,0.78) } span { color: #f5f3f7; font: 600 26px Rubik; letter-spacing: 4px }",
+              "width": 580,
+              "height": 56,
+              "options": {
+                "position": "56:48",
+                "motion": {
+                  "type": "fade",
+                  "delay": 0.05,
+                  "duration": 0.25
+                }
+              }
+            }
+          ],
+          "graphics": [
+            {
+              "type": "fx",
+              "effect": "fisheye",
+              "at": 1,
+              "duration": 2.8,
+              "strength": 0.7,
+              "center": {
+                "x": 0.25,
+                "y": 0.7
+              }
+            }
+          ]
+        }
+      ]
+    }
   }
 ]

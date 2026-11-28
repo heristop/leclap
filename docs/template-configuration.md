@@ -1966,13 +1966,13 @@ More in the [gallery](./gallery.md#light-and-effects).
 
 The primitives fall into five families:
 
-| Family   | Primitives                                                       | Character                                                                                                                                          |
-| -------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Light    | `sheen`, `leak`, `edge-glow`, `bloom`                            | Adds luminance and never greys: a highlight stays inside its target (an edge-glow blooms just outside it).                                         |
-| Marks    | `ripple`, `glint`, `confetti`, `burst`                           | Start from a point of the target and may leave it: a tap, a sparkle, a confetti pop, impact lines.                                                 |
-| Ambient  | `bokeh`, `dust`, `vignette-breathe`, `grain`                     | Faint textures (≤ 0.12) that last the section. They are absent at `global.motion.energy: 0`.                                                       |
+| Family   | Primitives                                                                  | Character                                                                                                                                                          |
+| -------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Light    | `sheen`, `leak`, `edge-glow`, `bloom`                                       | Adds luminance and never greys: a highlight stays inside its target (an edge-glow blooms just outside it).                                                         |
+| Marks    | `ripple`, `glint`, `confetti`, `burst`                                      | Start from a point of the target and may leave it: a tap, a sparkle, a confetti pop, impact lines.                                                                 |
+| Ambient  | `bokeh`, `dust`, `vignette-breathe`, `grain`                                | Faint textures (≤ 0.12) that last the section. They are absent at `global.motion.energy: 0`.                                                                       |
 | Surfaces | `glass`, `resolve`, `chromatic`, `mosaic`, `zoom-blur`, `mirror`, `fisheye` | Rework the pixels inside the target: a frosted plate under text, a title that lands in focus, an RGB split, pixel blocks, a radial blur, a mirror, a barrel bulge. |
-| Liquid   | `goo`                                                            | A solid shape: blobs that stretch, split into droplets and merge back with gooey necks.                                                            |
+| Liquid   | `goo`                                                                       | A solid shape: blobs that stretch, split into droplets and merge back with gooey necks.                                                                            |
 
 ### Targets
 

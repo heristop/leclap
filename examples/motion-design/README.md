@@ -111,6 +111,8 @@ Each phrase is fitted to at most two balanced lines, held for at least a second,
 
 [`fx-mirror.json`](./fx-mirror.json) shows the `mirror` fx primitive on café footage (`video_2`, `video_4`, `video_1`, `video_3`) in six beats: a horizontal fold across the vertical seam, a vertical fold, a four-way `quad` kaleidoscope, `side: end` (the right half is the source), a moved `seam` (0.3), and a horizontal fold that flickers on a 0.5 s grid (`repeat` 4, `every` 0.5). The effect targets a rectangle below the label so the label stays readable. Uses bundled footage from the creative kit.
 
+[`fx-fisheye.json`](./fx-fisheye.json) shows the `fisheye` fx over library footage: a gentle dome (strength 0.3), an action-cam bulge (0.8, `curve` 0.6) and an off-centre lens (`center` in the lower left). Needs the library footage (`--assets`).
+
 [`fx-masks.json`](./fx-masks.json) shows four mask and transition moves: a greeting that rises out of an invisible slot above an underline over café footage (kinetic `clip: "line"`, opaque while the slot edge reveals it), diagonal colour bands that sweep across the cut (`bands`), an iris that opens out of a sun icon as a circle and out of a star icon as a star (`shape: "star"`), and a fly-through the O of ZOOM into the next scene (`zoom-through` with `through`). Needs the library footage (`--assets`).
 
 [`masks.json`](./masks.json) shows three mask moves: a product card opening out of a feathered circle while its price tag wipes in behind a hard edge (`options.mask` shapes with `animate`), the footage playing inside the letters of LECLAP (a section `mask` whose `layer` is an html word, `mode: "luma"`), and the clip inside a star that grows and turns (a section path mask). Needs the library footage (`--assets`).

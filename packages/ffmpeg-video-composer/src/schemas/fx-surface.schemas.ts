@@ -69,6 +69,7 @@ export const mirror = {
     seam: z.number().min(0.2).max(0.8).optional(),
   },
   // Not a light: it holds for `duration` (the ceiling only bounds the row; intensity is unused).
+  defaults: { duration: 2, ease: 'linear', ceiling: 0.35, intensity: 1 },
 };
 
 export const fisheye = {

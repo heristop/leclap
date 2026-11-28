@@ -4,7 +4,7 @@
 //   CLIP=/path/to/video_2.mp4 node .github/pr-media/retro-looks/make-looks-sheet.mjs
 //
 // Needs the CLI built on the branch (packages/leclap-cli/dist), and ffmpeg with drawtext and libwebp (mise's).
-// The tracking band hops every 0.15 s, so the sixth tile shows the same look 0.3 s later with the band elsewhere.
+// The tracking band hops every 0.12 s, so the sixth tile shows the same look 0.3 s later with the band lower down.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';

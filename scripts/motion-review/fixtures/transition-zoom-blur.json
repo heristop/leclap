@@ -1,0 +1,36 @@
+{
+  "label": "Zoom blur transition (zoom-blur, 0.5 s)",
+  "kind": "transition",
+  "window": { "at": 1.5, "duration": 0.5 },
+  "moments": [1.52, 1.62, 1.75, 1.88, 1.96, 2.0],
+  "hold": 0,
+  "section": {
+    "transition": { "type": "zoom-blur", "duration": "{{duration}}" },
+    "kinetic": [
+      {
+        "id": "before",
+        "text": { "en": "BEFORE" },
+        "preset": "fade",
+        "delay": 0,
+        "duration": 0.2,
+        "size": 150,
+        "y": "center",
+        "color": "#E8553A"
+      }
+    ]
+  },
+  "next": {
+    "kinetic": [
+      {
+        "id": "after",
+        "text": { "en": "AFTER" },
+        "preset": "fade",
+        "delay": 0,
+        "duration": 0.01,
+        "size": 150,
+        "y": "center",
+        "color": "#2F6BFF"
+      }
+    ]
+  }
+}

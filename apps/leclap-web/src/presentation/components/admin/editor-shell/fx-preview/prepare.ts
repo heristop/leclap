@@ -14,6 +14,7 @@ import { paintBurst } from './paint-burst';
 import { paintGoo } from './paint-goo';
 import { paintChromatic } from './paint-chromatic';
 import { paintMosaic } from './paint-mosaic';
+import { paintZoomBlur } from './paint-zoom-blur';
 import { bloomSurface, glassSurface, paintBokeh, paintDust, paintGrain, resolveSurface } from './paint-texture';
 import { strokePainter, type StrokeGraphic } from './paint-stroke';
 import type { Box, FxPainter } from './painter';
@@ -37,6 +38,7 @@ const FX_PARTS: Record<FxEffectName, (fx: never) => Parts | null> = {
   resolve: (fx) => ({ surface: resolveSurface(fx) }),
   chromatic: (fx) => ({ paint: paintChromatic(fx) }),
   mosaic: (fx) => ({ paint: paintMosaic(fx) }),
+  'zoom-blur': (fx) => ({ paint: paintZoomBlur(fx) }),
   bloom: (fx) => ({ surface: bloomSurface(fx) }),
   goo: (fx) => ({ paint: paintGoo(fx) }),
 };
@@ -49,6 +51,7 @@ export const ABSENT_WHEN_REDUCED: ReadonlySet<FxEffectName> = new Set([
   'bloom',
   'vignette-breathe',
   'chromatic',
+  'zoom-blur',
 ]);
 
 function nullable(paint: FxPainter['paint'] | null): Parts | null {

@@ -31,6 +31,7 @@ import { dripGraph, DRIP_FALLBACK_COLOR, hexSource } from './transition-drip';
 import { fnv1a32 } from '../determinism/hash';
 import { bandsGraph } from './transition-bands';
 import { spinGraph } from './transition-spin';
+import { zoomBlurPass } from './transition-zoom-blur';
 import { throughGraph, type ThroughMatte } from './transition-through';
 import { FIELD_LEVELS, SHAPE_FIELD_DIVISOR, type MatteShape } from './radial-matte';
 
@@ -61,6 +62,9 @@ export const DESIGNED_TRANSITION_DESCRIPTIONS: Record<DesignedTransition, string
     'The current scene turns clockwise and zooms in, then the next one keeps turning and settles upright: a ' +
     'full turn on the ease, motion-blurred along the rotation, never showing the frame behind its corners.',
   'spin-ccw': 'The same spin, counter-clockwise.',
+  'zoom-blur':
+    'zoom-through with a radial zoom blur on top: the scenes streak away from the centre as they cross, and ' +
+    'settle sharp on both sides of the cut.',
 };
 
 /** A point of the frame in fractions: 0 = left / top edge, 1 = right / bottom edge. */
@@ -155,6 +159,18 @@ function zoomThrough(b: DesignedBoundary, p: Pads): string {
     `[${p.tail}]${zoomChain(`1+0.6*(${e})`, b)}[${b.id}za];[${p.in}]${zoomChain(`1.25-0.25*(${e})`, b)}[${b.id}zb];` +
     `[${b.id}za][${b.id}zb]xfade=transition=fade:duration=${fmt(b.duration)}:offset=0[${p.mix}]`
   );
+}
+
+// zoom-through, then the zoom blur over its crossfade (transition-zoom-blur.ts).
+function zoomBlur(b: DesignedBoundary, p: Pads): string {
+  const sharp = `${b.id}zs`;
+  const { id, duration, width, height, fps, ease } = b;
+  const blur = zoomBlurPass(
+    { id, duration, width, height, fps, ease, from: sharp, out: p.mix },
+    DEFAULT_TRANSITION_EASE
+  );
+
+  return `${zoomThrough(b, { ...p, mix: sharp })};${blur}`;
 }
 
 /** The iris mask is drawn at this fraction of the frame size, then scaled up (its edge softens with it). */
@@ -287,6 +303,7 @@ const OWN_GRAPHS: Partial<Record<DesignedTransition, (b: DesignedBoundary, p: Pa
   bands: (b, p) => bandsGraph({ ...b, ...p }),
   spin: (b, p) => spinGraph({ ...b, ...p, direction: 1 }),
   'spin-ccw': (b, p) => spinGraph({ ...b, ...p, direction: -1 }),
+  'zoom-blur': zoomBlur,
 };
 
 function compose(b: DesignedBoundary, p: Pads): string {

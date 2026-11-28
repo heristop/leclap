@@ -75,7 +75,8 @@ const ART_DIRECTION = [
     '0 → 1.15 → 1. Squash and stretch: scaleX and scaleY in opposition on the landing. Flip: scaleX 1 → 0 → 1 ' +
     'with two faces swapped at the midpoint (start/duration). Needle: rotate about origin bottom with ' +
     'ease-out-back. Parallax: x tracks at different speeds per depth.',
-  'Transitions: push for sequence, swipe for layering, zoom-through for energy, iris for reveals (origin on the ' +
+  'Transitions: push for sequence, swipe for layering, zoom-through for energy (zoom-blur adds a radial blur ' +
+    'for a cut on a beat or a drop, 0.4–0.8 s), iris for reveals (origin on the ' +
     'icon it opens from, rim in its colour, the icon scaling up as it opens; shape: star / heart / ' +
     'rounded-square), whip for a fast jump on the beat (0.3–0.5 s); drip for a playful brand-colour change ' +
     '(0.8–1.2 s, color: the paint), bands for a brand-colour chapter change (0.8–1.2 s); spin / spin-ccw for an energetic jump on a beat (0.5–0.8 s; a full turn, so keep it to one or two per video); zoom-through `through` ' +

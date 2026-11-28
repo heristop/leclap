@@ -19,6 +19,9 @@ import { passStarts, ringAt, starScale } from './paint-marks';
 import { particleAt } from './paint-texture';
 import { splitAt } from './paint-chromatic';
 import { blockAt } from './paint-mosaic';
+  });
+
+import { streakAt } from './paint-zoom-blur';
 import { outlineBox, sampleAt, strokeRequest, type StrokeGraphic } from './paint-stroke';
 
 function section(): EditorSection {
@@ -237,5 +240,21 @@ describe('strokes', () => {
     expect(blockAt(runs, 3)).toBeNull();
     expect(mosaicRuns(context<'mosaic'>(fields, env({ reduced: true })))).toEqual([]);
     expect(mosaicRuns(context<'mosaic'>({ ...fields, mode: 'hold' }, env({ reduced: true })))).toHaveLength(1);
+  });
+
+  it('streaks a zoom blur from its centre by the strength the render uses, then nothing once it settles', () => {
+    const fields = { effect: 'zoom-blur', target: 'layer:1', at: 1, strength: 0.2, center: { x: 0.25, y: 0.5 } };
+    const fx = context<'zoom-blur'>(fields);
+    const painter = preparePainter({ type: 'fx', ...fields } as Graphic, 0, env());
+
+    expect(painter?.paint).toBeTypeOf('function');
+    // The layer card is 640 x 432 at (320, 144): a centre a quarter across it.
+    expect(streakAt(fx, 1.01)).toMatchObject({ x: 480, y: 360 });
+    expect(streakAt(fx, 1.01)?.reach).toBeGreaterThan(0.15);
+    expect(streakAt(fx, 1.2)?.reach).toBeLessThan(streakAt(fx, 1.05)?.reach as number);
+    expect(streakAt(fx, 3)).toBeNull();
+    expect(preparePainter({ type: 'fx', effect: 'zoom-blur' } as Graphic, 0, env({ reduced: true }))?.absent).toBe(
+      true
+    );
   });
 });

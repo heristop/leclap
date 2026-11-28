@@ -105,6 +105,12 @@ export const TRANSITION_GUIDES: Record<string, MotionGuide> = {
   'push-down': guide('PUSHES DOWN', 'revealing what sits above, a drop', 'the opening hook', ['drop']),
   'swipe-left': guide('SWIPES', 'layering a new idea over the last', 'calm tutorials', ['slide', 'wipe']),
   'swipe-right': guide('SWIPES BACK', 'layering in the opposite direction', 'calm tutorials', ['slide']),
+  'zoom-blur': guide(
+    'STREAKS',
+    'a cut on a beat or a drop, hype and sport edits',
+    'calm or premium tone, or more than once per video',
+    ['impact', 'camera hits']
+  ),
   'zoom-through': guide('FLIES THROUGH', 'one energy peak, hook into product', 'more than once per video', [
     'push-in',
     'impact',

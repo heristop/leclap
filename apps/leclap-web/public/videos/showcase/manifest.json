@@ -827,6 +827,18 @@
       "templateSha256": "6563466491f5c8977d388263ad005314715cab5d46ef4ebba6c88a1c648a735f",
       "media": "Bundled catalog / demo app fixtures",
       "bytes": 505627
+    },
+    {
+      "id": "fx-flare",
+      "source": "examples/motion-design/fx-flare.json",
+      "duration": 10.245011,
+      "hasAudio": true,
+      "orientation": "landscape",
+      "backend": "native",
+      "sha256": "cc58b8ee3bd56561eb9e5c7e63b161d22691f24e7692cc2b2f80313a0b14c90b",
+      "templateSha256": "f6a0c242bc6e0c7d5dc741d2bd33dc97be10f08501d5a6f502b05aa2b8691184",
+      "media": "Bundled catalog / demo app fixtures",
+      "bytes": 305776
     }
   ]
 }

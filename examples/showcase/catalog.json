@@ -482,6 +482,13 @@
       "description": "Café footage three ways: the plain clip, a plain bloom on its windows, then bloom with halation: true, the red-orange film glow. Needs the library footage.",
       "category": "effects",
       "source": "examples/motion-design/fx-halation.json"
+    },
+    {
+      "id": "fx-flare",
+      "title": "Lens flare",
+      "description": "A reveal flare, a drifting flare with a chain of ghosts and a flare that repeats on the beat, over the bundled night view of the Earth. Needs the library footage.",
+      "category": "effects",
+      "source": "examples/motion-design/fx-flare.json"
     }
   ]
 }

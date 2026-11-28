@@ -22804,5 +22804,228 @@
         }
       ]
     }
+  },
+  {
+    "id": "fx-flare",
+    "title": "Lens flare",
+    "description": "A reveal flare, a drifting flare with a chain of ghosts and a flare that repeats on the beat, over the bundled night view of the Earth. Needs the library footage.",
+    "category": "effects",
+    "source": "examples/motion-design/fx-flare.json",
+    "orientation": "landscape",
+    "backend": "native",
+    "creativeDirection": "Audience: motion designers checking the flare primitive. Direction: the bundled night view of the Earth, because a flare only reads against dark ground, with a small uppercase label (#9298fb) naming each move. The reveal is one catch of light on the planet's lit limb as the scene opens (origin on the planet's upper left limb, a short drift, a long streak); the drifting beat sets the source high in the upper left and slides it across the frame so the five ghosts travel the other way through the centre; the beat flare repeats four times on a 0.75 s grid with the accent tint, the same source each time. Peak light stays under the 0.35 ceiling: a catch of the lens, never a wash. Review: the flare is gone between hits, ghosts sit on the line through the centre, the label matches the move, nothing lingers.",
+    "showcasePath": "/showcase?sample=fx-flare",
+    "preview": {
+      "video": "/videos/showcase/fx-flare.mp4",
+      "poster": "/videos/showcase/fx-flare.webp",
+      "template": "/videos/showcase/fx-flare.json"
+    },
+    "requirements": {
+      "projectVideos": [],
+      "formFields": [],
+      "variables": [],
+      "assets": [
+        {
+          "kind": "video",
+          "reference": "videos/earth-no-audio.mp4",
+          "path": "sections[0].options.videoUrl"
+        },
+        {
+          "kind": "video",
+          "reference": "videos/earth-no-audio.mp4",
+          "path": "sections[1].options.videoUrl"
+        },
+        {
+          "kind": "video",
+          "reference": "videos/earth-no-audio.mp4",
+          "path": "sections[2].options.videoUrl"
+        }
+      ],
+      "effects": [],
+      "setup": [
+        "Supply project_video clips by section name (userVideoPaths), customize form fields (fields) and global.variables, then validate the descriptor before rendering.",
+        "Preview media is not included. Supply or replace the listed authored asset references; relative references remain unchanged and must resolve in your configured assets/media directory.",
+        "Render with an available FFmpeg backend: Node/system FFmpeg, browser/WASM, or the on-device engine. Provide the fonts and media used by the descriptor."
+      ]
+    },
+    "template": {
+      "meta": {
+        "name": "Lens flare",
+        "description": "The flare fx primitive over night footage in three beats: a reveal flare, a drifting flare with a chain of ghosts, and a flare that repeats on the beat. Needs the library footage (--assets).",
+        "creativeDirection": "Audience: motion designers checking the flare primitive. Direction: the bundled night view of the Earth, because a flare only reads against dark ground, with a small uppercase label (#9298fb) naming each move. The reveal is one catch of light on the planet's lit limb as the scene opens (origin on the planet's upper left limb, a short drift, a long streak); the drifting beat sets the source high in the upper left and slides it across the frame so the five ghosts travel the other way through the centre; the beat flare repeats four times on a 0.75 s grid with the accent tint, the same source each time. Peak light stays under the 0.35 ceiling: a catch of the lens, never a wash. Review: the flare is gone between hits, ghosts sit on the line through the centre, the label matches the move, nothing lingers."
+      },
+      "global": {
+        "orientation": "landscape",
+        "fps": 30,
+        "musicEnabled": false,
+        "seed": 19,
+        "transition": {
+          "type": "cut"
+        },
+        "theme": {
+          "extends": "leclap",
+          "colors": {
+            "bg": "#141416",
+            "fg": "#f5f3f7",
+            "accent": "#f9c36f",
+            "accent2": "#9298fb"
+          }
+        }
+      },
+      "sections": [
+        {
+          "name": "reveal",
+          "type": "video",
+          "purpose": "One flare catches the lit limb as the scene opens.",
+          "options": {
+            "videoUrl": "videos/earth-no-audio.mp4",
+            "duration": 3,
+            "fit": "cover"
+          },
+          "inputs": [
+            {
+              "name": "label_1",
+              "type": "html",
+              "html": "<div class=\"label\"><span>01 · Reveal flare</span></div>",
+              "css": ".label { display: flex; align-items: center } span { color: #9298fb; font: 600 26px Rubik; text-transform: uppercase; letter-spacing: 4px }",
+              "width": 900,
+              "height": 48,
+              "options": {
+                "position": "64:48",
+                "motion": {
+                  "type": "fade",
+                  "delay": 0,
+                  "duration": 0.3
+                }
+              }
+            }
+          ],
+          "graphics": [
+            {
+              "type": "fx",
+              "effect": "flare",
+              "at": 0.3,
+              "duration": 1.6,
+              "origin": {
+                "x": 0.36,
+                "y": 0.28
+              },
+              "drift": {
+                "x": 0.1,
+                "y": 0.02
+              },
+              "streak": 1.1,
+              "intensity": 1
+            }
+          ]
+        },
+        {
+          "name": "drift",
+          "type": "video",
+          "purpose": "A flare whose source slides across the frame: the ghosts travel the other way.",
+          "options": {
+            "videoUrl": "videos/earth-no-audio.mp4",
+            "duration": 3.6,
+            "fit": "cover",
+            "clip": {
+              "from": 6,
+              "to": 9.6
+            }
+          },
+          "inputs": [
+            {
+              "name": "label_2",
+              "type": "html",
+              "html": "<div class=\"label\"><span>02 · Drifting flare · five ghosts</span></div>",
+              "css": ".label { display: flex; align-items: center } span { color: #f9c36f; font: 600 26px Rubik; text-transform: uppercase; letter-spacing: 4px }",
+              "width": 900,
+              "height": 48,
+              "options": {
+                "position": "64:48",
+                "motion": {
+                  "type": "fade",
+                  "delay": 0,
+                  "duration": 0.3
+                }
+              }
+            }
+          ],
+          "graphics": [
+            {
+              "type": "fx",
+              "effect": "flare",
+              "at": 0.4,
+              "duration": 2.8,
+              "origin": {
+                "x": 0.12,
+                "y": 0.18
+              },
+              "drift": {
+                "x": 0.5,
+                "y": 0.1
+              },
+              "ghosts": 5,
+              "streak": 1.1,
+              "angle": -4,
+              "intensity": 1
+            }
+          ]
+        },
+        {
+          "name": "beat",
+          "type": "video",
+          "purpose": "The same flare four times on a 0.75 s grid, tinted with the accent.",
+          "options": {
+            "videoUrl": "videos/earth-no-audio.mp4",
+            "duration": 3.6,
+            "fit": "cover",
+            "clip": {
+              "from": 12,
+              "to": 15.6
+            }
+          },
+          "inputs": [
+            {
+              "name": "label_3",
+              "type": "html",
+              "html": "<div class=\"label\"><span>03 · Beat flare · repeat 4, every 0.75 s</span></div>",
+              "css": ".label { display: flex; align-items: center } span { color: #9298fb; font: 600 26px Rubik; text-transform: uppercase; letter-spacing: 4px }",
+              "width": 900,
+              "height": 48,
+              "options": {
+                "position": "64:48",
+                "motion": {
+                  "type": "fade",
+                  "delay": 0,
+                  "duration": 0.3
+                }
+              }
+            }
+          ],
+          "graphics": [
+            {
+              "type": "fx",
+              "effect": "flare",
+              "at": 0.3,
+              "duration": 0.7,
+              "repeat": 4,
+              "every": 0.75,
+              "origin": {
+                "x": 0.72,
+                "y": 0.3
+              },
+              "streak": 1.1,
+              "drift": {
+                "x": -0.08,
+                "y": 0
+              },
+              "ghosts": 4,
+              "color": "$color.accent",
+              "intensity": 1
+            }
+          ]
+        }
+      ]
+    }
   }
 ]

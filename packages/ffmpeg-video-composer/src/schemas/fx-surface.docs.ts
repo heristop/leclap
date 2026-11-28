@@ -131,10 +131,10 @@ export const fisheyeDoc = {
     summary:
       'A fisheye: the target barrel-distorts as through an action-cam lens, straight lines bowing away from the lens axis, held for the duration. The skate and sports look, with no new footage.',
     useWhen:
-      'an action shot, a skate trick, a POV or a hype beat needs a wide-angle punch; repeat + every pulses it on beats',
+      'an action shot, a skate trick or a POV wants a wide-angle, action-cam look; repeat + every bring it back in rhythm',
     avoidWhen:
       'faces in close-up (a bulged face is unflattering); text you need read near the edges; subtle, elegant pieces',
-    vary: 'strength sets how hard it bulges (0.2 a hint, 0.7+ a full fisheye); curve moves the bulge between the middle and the edges; center puts the lens axis on the subject; duration sets how long it holds; repeat + every flicker it on beats; target a layer or a rectangle to distort only part of the frame.',
+    vary: 'strength sets how hard it bulges (0.2 a hint, 0.7+ a full fisheye); curve moves the bulge between the middle and the edges; center puts the lens axis on the subject; duration sets how long it holds; repeat + every bring it back in rhythm; target a layer or a rectangle to distort only part of the frame.',
     reduced: 'unchanged (a still distortion does not move)',
   },
 } satisfies FxDoc<(typeof fisheye)['params']>;

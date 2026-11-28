@@ -63,7 +63,7 @@ describe('zoom-blur transition: graph', () => {
     expect(ZOOM_BLUR_STRENGTH).toBeGreaterThan(0.1);
     // The accumulated picture keeps most of each blend (opacity on the first input), not a fixed 1 / (k + 1).
     expect(Math.min(...opacities)).toBeGreaterThan(0.5);
-    // The blur is 0 at both ends (sin of the eased progress), so the first and last frames are the plain ones.
+    // The blur is 0 on the first and on the last frame of the transition (sin of the eased progress).
     expect(graph).toContain('sin(PI*');
   });
 
@@ -88,8 +88,8 @@ describe.skipIf(!hasFfmpeg())('zoom-blur transition: real frames', () => {
   const meanDiff = (a: Buffer, b: Buffer): number =>
     a.reduce((sum, value, i) => sum + Math.abs(value - b[i]), 0) / a.length;
 
-  function render(type: string, count = SECTIONS): Buffer[] {
-    const probes = Array.from({ length: count }, () => ({ duration: SECTION_SECONDS, hasAudio: false }));
+  function render(type: string, count = SECTIONS, seconds = SECTION_SECONDS): Buffer[] {
+    const probes = Array.from({ length: count }, () => ({ duration: seconds, hasAudio: false }));
     const transitions = Array.from({ length: count - 1 }, () => ({ type, duration: 0.8 }));
     const durations = effectiveDurations(transitions, probes);
     const offsets = computeOffsets(probes, durations);
@@ -97,7 +97,7 @@ describe.skipIf(!hasFfmpeg())('zoom-blur transition: real frames', () => {
       '-f',
       'lavfi',
       '-i',
-      `testsrc2=s=${W}x${H}:r=${FPS}:d=${SECTION_SECONDS},hue=h=${k * 70}`,
+      `testsrc2=s=${W}x${H}:r=${FPS}:d=${seconds},hue=h=${k * 70}`,
     ]).flat();
     const graph = [
       buildNormalizeGraph(count, `${W}:${H}`, true),
@@ -145,6 +145,17 @@ describe.skipIf(!hasFfmpeg())('zoom-blur transition: real frames', () => {
     expect(meanDiff(blur[8], plain[8])).toBeLessThan(0.5);
     expect(meanDiff(blur[12], plain[12])).toBeGreaterThan(3);
     expect(blur.at(-1)?.equals(plain.at(-1) as Buffer)).toBe(true);
+  }, 90000);
+
+  it("is plain on the transition's own last frame, not only on the video's", () => {
+    // 1 s sections, the 0.8 s ask capped to 0.5 s: the first transition runs on frames 15..29 (its last frame is at
+    // t = 14 / 30 into it, one frame short of its duration), then the second section is plain.
+    const [blur, plain] = [render('zoom-blur', 2, 1), render('zoom-through', 2, 1)];
+
+    expect(meanDiff(blur[15], plain[15])).toBeLessThan(0.5);
+    expect(meanDiff(blur[22], plain[22])).toBeGreaterThan(3);
+    expect(meanDiff(blur[29], plain[29])).toBeLessThan(0.5);
+    expect(blur[30].equals(plain[30])).toBe(true);
   }, 90000);
 
   it('matches zoom-through outside the transitions and differs from it inside them (the blur)', () => {

@@ -6,8 +6,8 @@
 // zoom-exact.ts) and blended onto it one by one (a running mean, weights in zoom-blur-blend.ts: the
 // sharp frame weighs most, the copies fade with their zoom). Blurring the mix
 // rather than each side blurs the outgoing tail and the incoming head at once, for N zooms instead of 2N.
-// hit(t) = sin(PI × e(t))^SHOULDER on the transition's eased progress e: 0 on the first and last frames (so they are the
-// plain frames the neighbouring sections show), 1 where the scenes cross. Filters: split, setpts, scale, format,
+// hit(t) = sin(PI × e(t))^SHOULDER on the transition's eased progress e: 0 on the first and last frames of the transition (the
+// last is at t = duration - 1 / fps, so the eased progress is stretched to reach 1 there: plain frames, as the neighbouring sections show), 1 where the scenes cross. Filters: split, setpts, scale, format,
 // zoompan, settb, blend (all on the on-device allowlist).
 
 import { parseEasing, type EasingSpec } from './easing';
@@ -34,17 +34,24 @@ export interface ZoomBlurPass {
   out: string;
 }
 
-/** The blur's hit as an expression in ZOOM_TIME: 0 at both ends of the transition, 1 where it peaks. */
-export function hitExpr(pass: Pick<ZoomBlurPass, 'duration' | 'ease'>, defaultEase: string): string {
+/** The time of the transition's last frame: with n frames at fps its timestamps stop one frame short of the duration. */
+function lastFrameTime(pass: Pick<ZoomBlurPass, 'duration' | 'fps'>): number {
+  return Math.max(1 / pass.fps, pass.duration - 1 / pass.fps);
+}
+
+/** The blur's hit as an expression in ZOOM_TIME: 0 on the first and last frame of the transition, 1 where it peaks. */
+export function hitExpr(pass: Pick<ZoomBlurPass, 'duration' | 'ease' | 'fps'>, defaultEase: string): string {
   const progress = easedProgressExpr(
     parseEasing(pass.ease ?? defaultEase),
-    { delay: 0, duration: pass.duration },
+    { delay: 0, duration: lastFrameTime(pass) },
     `(${ZOOM_TIME})`
   );
 
   return `pow(max(0,sin(PI*(${progress}))),${ZOOM_BLUR_SHOULDER})`;
 }
 
+// Both streams of a blend carry the frame clock as their timebase (pts = N): AVTB rounds the base's stamps and
+// the copies' differently, and the blend then pairs every third frame with its neighbour's copy.
 /** [from] → [out]: the frame with its zoomed copies blended over it. */
 export function zoomBlurPass(pass: ZoomBlurPass, defaultEase: string): string {
   const { id, width, height, fps } = pass;
@@ -55,7 +62,7 @@ export function zoomBlurPass(pass: ZoomBlurPass, defaultEase: string): string {
     const zoom = `1+${fmt((ZOOM_BLUR_STRENGTH * k) / ZOOM_BLUR_SAMPLES)}*(${hit})`;
     const chain = exactZoomFilters({ zoom }, { width, height, fps, identityAtRest: true }).join(',');
 
-    return `[${id}zf${k}]${chain},settb=AVTB[${id}zz${k}]`;
+    return `[${id}zf${k}]${chain},settb=1/${fps}[${id}zz${k}]`;
   });
   // A running mean at the opacities of zoom-blur-blend.ts: the sharp frame weighs most, the copies fade with k.
   const opacities = zoomBlurOpacities(ZOOM_BLUR_SAMPLES);
@@ -69,7 +76,7 @@ export function zoomBlurPass(pass: ZoomBlurPass, defaultEase: string): string {
 
   return [
     `[${pass.from}]split=${forks.length}${forks.map((fork) => `[${fork}]`).join('')}`,
-    `[${id}zf0]setpts=N/(${fps}*TB),settb=AVTB[${id}za0]`,
+    `[${id}zf0]setpts=N/(${fps}*TB),settb=1/${fps}[${id}za0]`,
     ...zoomed,
     ...blends,
   ].join(';');

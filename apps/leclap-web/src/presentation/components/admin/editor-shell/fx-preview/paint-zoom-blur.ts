@@ -1,7 +1,7 @@
 // The zoom blur hit on the edit canvas. The canvas cannot read the picture, so it draws the streaks instead:
 // rays running outward from the blur's centre, as long as the outermost copy's zoom (strength × hit) from the
 // engine's own look and curve (fx-zoom-blur.ts), so a tweak moves the cue the way it moves the render.
-import { zoomBlurHit, zoomBlurLook } from 'ffmpeg-video-composer/src/editor/presets/fx-zoom-blur.ts';
+import { zoomBlurHit, zoomBlurLook, type ZoomBlurLook } from 'ffmpeg-video-composer/src/editor/presets/fx-zoom-blur.ts';
 import type { FxContext } from 'ffmpeg-video-composer/src/editor/presets/fx-kit.ts';
 import type { FxPainter } from './painter';
 
@@ -10,12 +10,14 @@ const RAYS = 28;
 const INNER = 0.35;
 
 /** The blur at section time `t`: its centre (frame px) and the outermost copy's extra zoom, or null between hits. */
-export function streakAt(fx: FxContext<'zoom-blur'>, t: number): { x: number; y: number; reach: number } | null {
+export function streakAt(
+  fx: FxContext<'zoom-blur'>,
+  t: number,
+  look: ZoomBlurLook = zoomBlurLook(fx)
+): { x: number; y: number; reach: number } | null {
   const hit = zoomBlurHit(fx, t);
 
   if (hit <= 0) return null;
-
-  const look = zoomBlurLook(fx);
 
   return { x: fx.target.x + look.centre.x, y: fx.target.y + look.centre.y, reach: look.strength * hit };
 }
@@ -23,9 +25,11 @@ export function streakAt(fx: FxContext<'zoom-blur'>, t: number): { x: number; y:
 export function paintZoomBlur(fx: FxContext<'zoom-blur'>): NonNullable<FxPainter['paint']> {
   const { x, y, w, h } = fx.target;
   const half = Math.hypot(w, h) / 2;
+  // Drawn once: an untuned strength comes from fx.random, a stateful stream, so a look per paint would flicker.
+  const look = zoomBlurLook(fx);
 
   return (ctx, t) => {
-    const streak = streakAt(fx, t);
+    const streak = streakAt(fx, t, look);
 
     if (!streak) return;
 

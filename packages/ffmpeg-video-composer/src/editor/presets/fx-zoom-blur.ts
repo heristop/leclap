@@ -6,8 +6,9 @@
 // each pass (a streak held long enough to read) and eased to 0 by its end. The copies are blended onto the
 // picture one by one (a running mean, weights in zoom-blur-blend.ts): the sharp picture weighs most and the
 // copies fade with their zoom, so the nearest-to-centre pixels (which barely move) stay sharp while the edges
-// streak and the ghosts trail off. `smear` adds a `tmix` over that many extra frames during the pass. At rest
-// every copy is the untouched picture, so the settled frames are the clean ones.
+// streak and the ghosts trail off. `smear` adds a `tmix` over that many extra frames (it runs the whole window, ungated,
+// so a pass never averages in stale frames of the previous one). The blurred picture is overlaid on the plain
+// one only inside each pass's hit, so rest and gap frames are the untouched picture, chroma included.
 //
 // Cost: `samples` exact zooms of the region per frame, whatever `repeat` is (one chain per copy: the hit is a
 // per-frame expression, not a run of windows). Local clock: the exact zoom restamps its input from 0, so
@@ -104,18 +105,27 @@ function copyChain(fx: FxContext<'zoom-blur'>, look: ZoomBlurLook, k: number): F
 
   return {
     inputs: [`${p}b${k}`],
-    filters: [...exact, { type: 'settb', value: 'AVTB' }],
+    filters: [...exact, { type: 'settb', value: `1/${fx.frame.fps}` }],
     outputs: [`${p}z${k}`],
   };
 }
 
-/** The tmix over the pass, off between passes (the clock is the local one: the window start is 0). */
+/**
+ * The overlay `enable` that shows the blurred picture only in each pass's hit (the clock is the local one: the
+ * window start is 0). Mid-frame-safe bounds: a frame's timestamp never sits on the rounded edge.
+ */
+function inPass(fx: FxContext<'zoom-blur'>): string {
+  const half = fmt(0.5 / fx.frame.fps);
+  const time = fx.passes > 1 ? `mod(t+${half},${fmt(fx.every)})` : `(t+${half})`;
+
+  return `lt(${time},${fmt(fx.duration)})`;
+}
+
+/** The ungated tmix: it takes in every frame, so a pass never averages in stale frames of the previous one. */
 function smearFilters(fx: FxContext<'zoom-blur'>, look: ZoomBlurLook): Filter[] {
   if (look.smear === 0 || !fx.has('tmix')) return [];
 
-  const inPass = fx.passes > 1 ? `lt(mod(t,${fmt(fx.every)}),${fmt(fx.duration)})` : `lt(t,${fmt(fx.duration)})`;
-
-  return [{ type: 'tmix', value: `frames=${look.smear + 1}:enable='${inPass}'` }];
+  return [{ type: 'tmix', value: `frames=${look.smear + 1}` }];
 }
 
 function lower(fx: FxContext<'zoom-blur'>): FxLayer[] | null {
@@ -129,7 +139,7 @@ function lower(fx: FxContext<'zoom-blur'>): FxLayer[] | null {
 
   const p = fx.prefix;
   const copies = Array.from({ length: look.samples }, (_, i) => i + 1);
-  const forks = [`${p}b0`, ...copies.map((k) => `${p}b${k}`)];
+  const forks = [`${p}b0`, `${p}pl`, ...copies.map((k) => `${p}b${k}`)];
   const start: FilterGraphChain = {
     inputs: [`${p}tap`],
     filters: [
@@ -141,7 +151,7 @@ function lower(fx: FxContext<'zoom-blur'>): FxLayer[] | null {
   };
   const base: FilterGraphChain = {
     inputs: [`${p}b0`],
-    filters: [{ type: 'settb', value: 'AVTB' }],
+    filters: [{ type: 'settb', value: `1/${fx.frame.fps}` }],
     outputs: [`${p}a0`],
   };
   // A running mean at the opacities of zoom-blur-blend.ts: the sharp picture weighs most, the copies fade with k.
@@ -151,15 +161,30 @@ function lower(fx: FxContext<'zoom-blur'>): FxLayer[] | null {
     filters: [{ type: 'blend', value: `all_mode=normal:all_opacity=${opacities[k - 1]}:shortest=1` }],
     outputs: [`${p}a${k}`],
   }));
-  const finish: FilterGraphChain = {
+  // The blurred picture (smeared) goes over the plain one only inside a pass's hit: everywhere else the layer is
+  // the untouched picture (the zoom copies round-trip the chroma, so they must not show at rest).
+  const plain: FilterGraphChain = {
+    inputs: [`${p}pl`],
+    filters: [{ type: 'settb', value: `1/${fx.frame.fps}` }],
+    outputs: [`${p}pn`],
+  };
+  const smeared: FilterGraphChain = {
     inputs: [`${p}a${look.samples}`],
-    filters: [...smearFilters(fx, look), { type: 'setpts', value: `PTS+${fmt(fx.at)}/TB` }],
+    filters: [...smearFilters(fx, look), { type: 'settb', value: `1/${fx.frame.fps}` }],
+    outputs: [`${p}sm`],
+  };
+  const finish: FilterGraphChain = {
+    inputs: [`${p}pn`, `${p}sm`],
+    filters: [
+      { type: 'overlay', value: `x=0:y=0:shortest=1:enable='${inPass(fx)}'` },
+      { type: 'setpts', value: `PTS+${fmt(fx.at)}/TB` },
+    ],
     outputs: [`${p}zb`],
   };
 
   return [
     {
-      chains: [start, base, ...copies.map((k) => copyChain(fx, look, k)), ...blends, finish],
+      chains: [start, base, ...copies.map((k) => copyChain(fx, look, k)), ...blends, plain, smeared, finish],
       label: `${p}zb`,
       x: '0',
       y: '0',

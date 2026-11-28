@@ -196,3 +196,36 @@ describe.skipIf(!hasFfmpeg())('fx zoom-blur render', () => {
     expect(at(frames[8], 450)).toBe(at(frames[6], 450));
   });
 });
+
+describe.skipIf(!hasFfmpeg())('fx zoom-blur render: passes', () => {
+  const W = 640;
+  const H = 360;
+  const dir = testBuildDir('fx-zoom-blur-passes');
+
+  it('does not carry the smear trail of one pass into the next', () => {
+    // A flat picture whose luma ramps with time: the blur leaves it flat, so each frame is the tmix mean alone.
+    const base = `color=c=gray:s=${W}x${H}:r=30:d=2,format=yuv420p,geq=lum='16+T*100':cb=128:cr=128`;
+    const lowered = fx({ repeat: 2, every: 1, smear: 3, duration: 0.5 }, { scale: `${W}:${H}`, at: 0 });
+    const frames = renderFrames({ base, width: W, height: H, seconds: 2, dir, name: 'ramp' }, lowered);
+    const ramp = (i: number): number => 16 + (100 * i) / 30;
+    const mean = (n: number): number => [0, 1, 2, 3].reduce((sum, k) => sum + ramp(Math.max(0, n - k)), 0) / 4;
+
+    for (const n of [30, 31, 32]) {
+      expect(Math.abs(lumaAt(frames[n], W, 100, 100) - mean(n)), `frame ${n}`).toBeLessThan(2);
+    }
+  }, 90000);
+
+  it('leaves the rest and gap frames byte-identical to the picture, chroma included', () => {
+    const base = `testsrc2=s=${W}x${H}:r=30:d=2`;
+    const spec = { base, width: W, height: H, seconds: 2, dir, name: 'rest' };
+    const lowered = fx({ repeat: 2, every: 0.8, duration: 0.5 }, { scale: `${W}:${H}`, at: 0.2 });
+    const [frames, plain] = [renderFrames(spec, lowered), renderFrames(spec, null)];
+    // Pass 1 runs 0.2-0.7 s and pass 2 1.0-1.5 s: the gap between them and what follows are the plain picture.
+    const rest = [...Array.from({ length: 8 }, (_, i) => 22 + i), 46, 50, 55];
+
+    expect(frames).toHaveLength(plain.length);
+    for (const n of [0, 5, ...rest]) expect(frames[n].equals(plain[n]), `frame ${n}`).toBe(true);
+    // And the pass itself still changes the picture.
+    expect(frames[7].equals(plain[7])).toBe(false);
+  }, 90000);
+});

@@ -19,8 +19,7 @@ import { passStarts, ringAt, starScale } from './paint-marks';
 import { particleAt } from './paint-texture';
 import { splitAt } from './paint-chromatic';
 import { blockAt } from './paint-mosaic';
-  });
-
+import { zoomBlurLook } from 'ffmpeg-video-composer/src/editor/presets/fx-zoom-blur.ts';
 import { streakAt } from './paint-zoom-blur';
 import { outlineBox, sampleAt, strokeRequest, type StrokeGraphic } from './paint-stroke';
 
@@ -256,5 +255,30 @@ describe('strokes', () => {
     expect(preparePainter({ type: 'fx', effect: 'zoom-blur' } as Graphic, 0, env({ reduced: true }))?.absent).toBe(
       true
     );
+  });
+  it('draws an untuned zoom blur the same on every paint, at the strength the engine draws from the seed', () => {
+    const graphic = { type: 'fx', effect: 'zoom-blur', at: 1 } as Graphic;
+    const alphas: number[] = [];
+    const ctx = new Proxy({} as Record<string, unknown>, {
+      get: (target, key) => (key in target ? target[key as string] : () => undefined),
+      set: (target, key, value) => {
+        if (key === 'globalAlpha') alphas.push(value as number);
+        target[key as string] = value;
+
+        return true;
+      },
+    }) as unknown as CanvasRenderingContext2D;
+    const painter = preparePainter(graphic, 0, env());
+
+    painter?.paint?.(ctx, 1.01);
+    painter?.paint?.(ctx, 1.01);
+    painter?.paint?.(ctx, 1.01);
+
+    // A fresh context with the same seed draws the strength once: the alpha is 3 x strength (hit 1, under the cap).
+    const expected = 3 * zoomBlurLook(context<'zoom-blur'>({ effect: 'zoom-blur', at: 1 })).strength;
+
+    expect(alphas).toHaveLength(3);
+    expect(new Set(alphas).size).toBe(1);
+    expect(alphas[0]).toBeCloseTo(expected, 8);
   });
 });

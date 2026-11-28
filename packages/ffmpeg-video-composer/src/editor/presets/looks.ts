@@ -187,7 +187,8 @@ function curvesPreset(name: string): string {
 
 /**
  * Translates a Grade descriptor object into an ordered array of Filter objects.
- * Emission order: atadenoise, lut3d, eq, hue, colorbalance, unsharp, gblur, noise, curves.
+ * Emission order: atadenoise, bilateral (luma), bilateral (chroma), lut3d, eq, hue, colorbalance, unsharp, gblur, noise,
+ * curves.
  * Returns [] for undefined or empty grade.
  */
 export function gradeToFilters(grade?: Grade): Filter[] {
@@ -195,9 +196,10 @@ export function gradeToFilters(grade?: Grade): Filter[] {
     return [];
   }
 
-  // Denoise runs first, on the untouched pixels: the colour steps below would amplify the noise it removes.
   const filters: Filter[] = [];
-  addPositive(filters, grade.denoise, denoiseFilter);
+
+  // Denoise runs first, on the untouched pixels: the colour steps below would amplify the noise it removes.
+  if (grade.denoise !== undefined && grade.denoise > 0) filters.push(...denoiseFilters(grade.denoise));
   // A user LUT (camera Log → Rec.709, a colourist's cube) converts the footage next, so the eq/balance/
   // curves adjustments below work on display-referred pixels.
   addMapped(filters, grade.lut, (lut) => ({ type: 'lut3d', value: urlLutValue(lut.url, lut.strength) }));
@@ -219,19 +221,37 @@ export function gradeToFilters(grade?: Grade): Filter[] {
   return filters;
 }
 
+/** The filters grade.denoise lowers to: they all run first (see `mergeBackgroundSugar`), before any colour step. */
+export const DENOISE_FILTER_TYPES: readonly string[] = ['atadenoise', 'bilateral'];
+
 /**
- * grade.denoise → atadenoise (temporal averaging; hqdn3d is GPL-only). Strength scales the adaptive
- * thresholds linearly from 0 (A up to 0.05, B twice A) and the window (5, 7 or 9 frames, odd, held in
- * memory: capped for the phone). A is capped below 13 luma levels so a hard cut between two clearly
- * different frames (16+ levels apart) is never averaged: no ghost; a cut under that blends over a few
- * frames. At 1080p it costs about 17 ms per frame CPU at window 5 and 37 ms at 9 (desktop x86).
+ * grade.denoise → a temporal pass, then two edge-preserving spatial passes (hqdn3d is GPL-only):
+ * - atadenoise, adaptive temporal averaging. Strength scales the thresholds linearly from 0 (A up to 0.05,
+ *   B twice A) and the window (5, or 7 from half strength: frames held in memory, capped for the phone). A stays
+ *   under 13 luma levels so a hard cut between two clearly different frames (16+ levels apart) is never
+ *   averaged: no ghost; a cut under that blends over a few frames (3 at 6 levels, 2 at 10, 0 from 14 with the
+ *   7-frame window). That ceiling is also why it alone barely touches grain above ~13 levels.
+ * - bilateral on luma, then on chroma (`planes=1`, `planes=6`): spatial, so no motion smear and no cut ghost
+ *   whatever the grain. sigmaR (the range a pixel may differ and still be averaged) sits above the grain and
+ *   below real edges, so detail survives. Chroma, the worst noise of a phone and cheap to flatten (colour
+ *   detail is low), gets a larger radius and range than luma.
+ * At 1080p a full-strength denoise costs about 75 ms of CPU per frame net of decode and scale (window 7 about
+ * 28, luma bilateral 25, chroma 12; desktop arm64, single thread): 1.9x the 39 ms of the temporal-only
+ * version (window 9) it replaces.
  */
-function denoiseFilter(strength: number): Filter {
+function denoiseFilters(strength: number): Filter[] {
   const a = (0.05 * strength).toFixed(3);
   const b = (0.1 * strength).toFixed(3);
   const planes = [0, 1, 2].map((plane) => `${plane}a=${a}:${plane}b=${b}`).join(':');
+  const window = 5 + 2 * Math.round(strength);
+  const luma = `sigmaS=${(0.5 + 2 * strength).toFixed(2)}:sigmaR=${(0.04 + 0.08 * strength).toFixed(3)}:planes=1`;
+  const chroma = `sigmaS=${(1 + 2 * strength).toFixed(2)}:sigmaR=${(0.1 + 0.25 * strength).toFixed(3)}:planes=6`;
 
-  return { type: 'atadenoise', value: `${planes}:s=${5 + 2 * Math.round(strength * 2)}` };
+  return [
+    { type: 'atadenoise', value: `${planes}:s=${window}` },
+    { type: 'bilateral', value: luma },
+    { type: 'bilateral', value: chroma },
+  ];
 }
 
 /**

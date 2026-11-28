@@ -135,7 +135,8 @@ export const GradeSchema = z
       .optional()
       .describe(
         'Noise reduction for grainy low-light footage, 0..1 (default 0; lowered to atadenoise, a temporal ' +
-          'denoiser, before every other grade step). Needs atadenoise: a build without it skips it with a warning.'
+          'denoiser, then edge-preserving bilateral passes on luma and chroma, before every other grade step). ' +
+          'Needs atadenoise and bilateral: a build without one skips that pass with a warning.'
       ),
     sharpen: z
       .number()

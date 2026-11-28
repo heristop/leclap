@@ -23,6 +23,7 @@ export const DEVICE_FILTERS: ReadonlySet<string> = new Set([
   'atadenoise',
   'atempo',
   'atrim',
+  'bilateral',
   'blend',
   'color',
   'colorbalance',

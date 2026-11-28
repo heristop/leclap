@@ -24,6 +24,7 @@
 | `atadenoise`        | yes               | yes                       | yes                        |
 | `atempo`            | yes               | yes                       | yes                        |
 | `atrim`             | yes               | yes                       | yes                        |
+| `bilateral`         | yes               | yes                       | yes                        |
 | `blend`             | yes               | yes                       | yes                        |
 | `color`             | yes               | yes                       | yes                        |
 | `colorbalance`      | yes               | yes                       | yes                        |

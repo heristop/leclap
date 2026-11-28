@@ -101,12 +101,19 @@ describe('LGPL device filter audit', () => {
     }
   });
 
-  it('denoise and sharpen use the LGPL atadenoise and unsharp, never the GPL hqdn3d', () => {
+  it('denoise and sharpen use the LGPL atadenoise, bilateral and unsharp, never the GPL hqdn3d', () => {
     expect(enabled.has('atadenoise')).toBe(true);
+    expect(enabled.has('bilateral')).toBe(true);
     expect(enabled.has('unsharp')).toBe(true);
     expect(enabled.has('hqdn3d')).toBe(false);
     expect(ENGINE_EMITTED_FILTERS).not.toContain('hqdn3d');
-    expect(gradeToFilters({ denoise: 1, sharpen: 1 } as never).map((f) => f.type)).toEqual(['atadenoise', 'unsharp']);
+    // the denoise is a temporal pass plus a luma and a chroma bilateral pass (one filter each)
+    expect(gradeToFilters({ denoise: 1, sharpen: 1 } as never).map((f) => f.type)).toEqual([
+      'atadenoise',
+      'bilateral',
+      'bilateral',
+      'unsharp',
+    ]);
   });
 
   it('every filter the engine declares it can emit is device-safe', () => {

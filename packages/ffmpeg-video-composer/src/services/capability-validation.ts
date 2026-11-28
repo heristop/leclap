@@ -56,11 +56,13 @@ function gradeUses(section: Bag, path: string): FeatureUse[] {
   return [
     ...look.map((filter) => ({ filter, path: `${path}.look`, what: `the "${String(section.look)}" look` })),
     ...grade.map((filter) => ({ filter, path: `${path}.grade`, what: 'the grade' })),
-  ].flatMap(({ filter, ...use }) => {
-    const feature = featureOfFilter(filter.type);
+  ]
+    .flatMap(({ filter, ...use }) => {
+      const feature = featureOfFilter(filter.type);
 
-    return feature ? [{ feature, ...use }] : [];
-  });
+      return feature ? [{ feature, ...use }] : [];
+    })
+    .filter((use, i, uses) => uses.findIndex((o) => o.feature === use.feature && o.path === use.path) === i);
 }
 
 function transitionUse(transition: unknown, path: string): FeatureUse[] {

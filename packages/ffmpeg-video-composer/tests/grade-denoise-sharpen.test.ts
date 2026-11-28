@@ -11,7 +11,8 @@ import FilterManager from '@/editor/managers/FilterManager';
 import { hasFfmpeg } from './fixtures/fx-test-kit';
 import type { Filter } from '@/core/types';
 
-// grade.denoise (atadenoise, a temporal denoiser: hqdn3d is GPL-only) and grade.sharpen (unsharp, luma only).
+// grade.denoise (atadenoise, a temporal denoiser, then two edge-preserving bilateral passes, luma and chroma: hqdn3d
+// is GPL-only) and grade.sharpen (unsharp, luma only).
 
 const W = 320;
 const H = 180;
@@ -37,6 +38,22 @@ describe('grade.denoise / grade.sharpen lowering', () => {
     expect(gradeToFilters({ contrast: 1.1 } as never).map((f) => f.type)).toEqual(['eq']);
   });
 
+  it('denoises with atadenoise then a luma and a chroma bilateral pass, scaling with the strength', () => {
+    const types = gradeToFilters({ denoise: 0.5 } as never).map((f) => f.type);
+    const [, luma, chroma] = gradeToFilters({ denoise: 0.8 } as never).map((f) => String(f.value));
+    const light = gradeToFilters({ denoise: 0.25 } as never).map((f) => String(f.value));
+    const num = (text: string, key: string): number => Number(new RegExp(`(?:^|:)${key}=([\\d.]+)`).exec(text)?.[1]);
+
+    expect(types).toEqual(['atadenoise', 'bilateral', 'bilateral']);
+    expect(luma).toMatch(/(^|:)planes=1(:|$)/);
+    expect(chroma).toMatch(/(^|:)planes=6(:|$)/);
+    // chroma noise is the worst on a phone: it is denoised harder than luma
+    expect(num(chroma, 'sigmaS')).toBeGreaterThan(num(luma, 'sigmaS'));
+    expect(num(chroma, 'sigmaR')).toBeGreaterThan(num(luma, 'sigmaR'));
+    expect(num(luma, 'sigmaR')).toBeGreaterThan(num(light[1], 'sigmaR'));
+    expect(num(luma, 'sigmaS')).toBeGreaterThan(num(light[1], 'sigmaS'));
+  });
+
   it('denoises with atadenoise, scaling the thresholds and window with the strength', () => {
     const light = String(gradeToFilters({ denoise: 0.25 } as never)[0].value);
     const strong = String(gradeToFilters({ denoise: 1 } as never)[0].value);
@@ -46,8 +63,9 @@ describe('grade.denoise / grade.sharpen lowering', () => {
     expect(num(strong, '0a')).toBeGreaterThan(num(light, '0a'));
     expect(num(strong, 's')).toBeGreaterThan(num(light, 's'));
     expect(num(strong, 's') % 2).toBe(1);
-    // device-safe window: the frames held in memory stay bounded
-    expect(num(strong, 's')).toBeLessThanOrEqual(9);
+    // device-safe window: the frames held in memory stay bounded (7: the spatial passes carry the strength,
+    // a longer window only smears motion and ghosts more frames after a cut)
+    expect(num(strong, 's')).toBeLessThanOrEqual(7);
   });
 
   it('sharpens luma only with unsharp, with a halo-safe amount', () => {
@@ -77,6 +95,8 @@ describe('grade.denoise / grade.sharpen lowering', () => {
     expect(types.indexOf('unsharp')).toBeLessThan(types.indexOf('gblur'));
     expect(types.indexOf('unsharp')).toBeLessThan(types.indexOf('noise'));
     expect(types.indexOf('atadenoise')).toBeLessThan(types.indexOf('unsharp'));
+    // the spatial passes are part of the denoise: they too run before any colour step
+    expect(types.lastIndexOf('bilateral')).toBeLessThan(types.indexOf('hue'));
   });
 });
 
@@ -167,7 +187,9 @@ describe('denoise runs before every colour step, at every level', () => {
 });
 
 describe('probed features', () => {
-  it('atadenoise and unsharp are probed features backed by their filters', () => {
+  it('atadenoise, bilateral and unsharp are probed features backed by their filters', () => {
+    expect(CAPABILITY_FEATURES).toContain('bilateral');
+    expect(FEATURE_FILTERS.bilateral).toEqual(['bilateral']);
     expect(CAPABILITY_FEATURES).toContain('atadenoise');
     expect(CAPABILITY_FEATURES).toContain('unsharp');
     expect(FEATURE_FILTERS.atadenoise).toEqual(['atadenoise']);
@@ -179,7 +201,7 @@ describe('probed features', () => {
       sections: [{ name: 'a', type: 'color_background', grade: { denoise: 0.5, sharpen: 0.5 } }],
     });
 
-    expect(uses.map((use) => use.feature).sort()).toEqual(['atadenoise', 'unsharp']);
+    expect(uses.map((use) => use.feature).sort()).toEqual(['atadenoise', 'bilateral', 'unsharp']);
   });
 
   it('a build without them drops the filter with a warning and no emission', () => {
@@ -206,6 +228,13 @@ describe('probed features', () => {
     };
     const { manager, logger } = build(['atadenoise']);
     const out = manager.addFilter({ type: 'atadenoise', value: 's=5' });
+    const spatial = build(['bilateral']);
+
+    // each pass degrades on its own: without bilateral the temporal pass still runs, and the other way round
+    expect(spatial.manager.addFilter({ type: 'bilateral', value: 'sigmaS=2:planes=1' })).toBe('null');
+    expect(spatial.manager.addFilter({ type: 'atadenoise', value: 's=5' })).toBe('atadenoise=s=5');
+    expect(spatial.logger.warn).toHaveBeenCalledWith(expect.stringContaining('dropped unavailable filter "bilateral"'));
+    expect(manager.addFilter({ type: 'bilateral', value: 'sigmaS=2:planes=1' })).toBe('bilateral=sigmaS=2:planes=1');
 
     expect(manager.addFilter({ type: 'unsharp', value: 'la=1' })).toBe('unsharp=la=1');
     expect(out).toBe('null');
@@ -245,6 +274,34 @@ function stats(frames: Buffer[], x0: number, x1: number, y0 = 20, y1 = H - 20): 
   return { mean, variance };
 }
 
+/** Raw yuv420p frames of `source` through the grade's filters. */
+function yuvFrames(source: string, grade: Record<string, unknown>, seconds = 1.2): Buffer[] {
+  const vf = [source, 'format=yuv420p', chain(grade)].filter((part) => part !== '').join(',');
+  const raw = execFileSync(
+    'ffmpeg',
+    ['-v', 'error', '-f', 'lavfi', '-i', vf, '-t', String(seconds), '-pix_fmt', 'yuv420p', '-f', 'rawvideo', '-'],
+    { maxBuffer: 1 << 28 }
+  );
+  const size = (W * H * 3) / 2;
+
+  return Array.from({ length: Math.floor(raw.length / size) }, (_, i) => raw.subarray(i * size, (i + 1) * size));
+}
+
+/** Standard deviation of the luma and of the two chroma planes together, over the frames after the warm-up. */
+function planeSigmas(frames: Buffer[], skip = 8): { luma: number; chroma: number } {
+  const sigma = (from: number, to: number): number => {
+    const values: number[] = [];
+
+    for (const frame of frames.slice(skip)) for (let i = from; i < to; i++) values.push(frame[i]);
+
+    const mean = values.reduce((a, b) => a + b, 0) / values.length;
+
+    return Math.sqrt(values.reduce((a, b) => a + (b - mean) ** 2, 0) / values.length);
+  };
+
+  return { luma: sigma(0, W * H), chroma: sigma(W * H, (W * H * 3) / 2) };
+}
+
 // A hard vertical step (dark left, light right) under temporally random noise.
 const NOISY_STEP = `color=c=0x303030:s=${W}x${H}:r=25,drawbox=x=${W / 2}:y=0:w=${W / 2}:h=${H}:c=0xc0c0c0:t=fill,noise=alls=10:allf=t`;
 const SHARP_STEP = `color=c=0x606060:s=${W}x${H}:r=25,drawbox=x=${W / 2}:y=0:w=${W / 2}:h=${H}:c=0xa0a0a0:t=fill`;
@@ -268,6 +325,38 @@ describe.runIf(ffmpeg)('real renders', () => {
     const row = (x: number): number => frame[90 * W + x];
 
     expect(row(W / 2 + 3) - row(W / 2 - 4)).toBeGreaterThan(stepBefore * 0.8);
+  });
+
+  // The grainy low-light clip of the footage-cleanup sample (noise on all planes, ~10 levels) and a milder phone
+  // one (~5 levels): at 0.8 the grain must visibly drop, not merely move, on both.
+  it.each([
+    ['grainy low-light', 38],
+    ['phone low-light', 18],
+  ])('denoise 0.8 visibly cuts the grain of a %s clip', (_name, amount) => {
+    const noisy = `color=c=0x707070:s=${W}x${H}:r=25,noise=alls=${amount}:allf=t+u:all_seed=5`;
+    const before = planeSigmas(yuvFrames(noisy, {}));
+    const after = planeSigmas(yuvFrames(noisy, { denoise: 0.8 }));
+
+    expect(after.luma).toBeLessThan(before.luma * 0.6);
+    expect(after.chroma).toBeLessThan(before.chroma * 0.4);
+  });
+
+  it('a cut between two noisy clips 32 levels apart is not ghosted at denoise 1', () => {
+    const noisy = (level: string): string =>
+      `color=c=0x${level}${level}${level}:s=${W}x${H}:r=25:d=0.6,noise=alls=18:allf=t+u:all_seed=5`;
+    const cut = `${noisy('30')}[a];${noisy('50')}[b];[a][b]concat=n=2:v=1`;
+    const mean = (frame: Buffer): number => {
+      let sum = 0;
+
+      for (let i = 0; i < W * H; i++) sum += frame[i];
+
+      return sum / (W * H);
+    };
+    const plain = yuvFrames(cut, {}, 1.2).map(mean);
+    const denoised = yuvFrames(cut, { denoise: 1 }, 1.2).map(mean);
+
+    // every frame of both clips keeps its own level: not one frame blends the other side of the cut
+    for (const [i, level] of denoised.entries()) expect(Math.abs(level - plain[i]), `frame ${i}`).toBeLessThan(1.5);
   });
 
   it('sharpen raises edge contrast', () => {

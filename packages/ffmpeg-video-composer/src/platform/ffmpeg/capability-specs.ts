@@ -153,6 +153,12 @@ export const FEATURE_SPECS: Record<CapabilityFeature, FeatureSpec> = {
     precheck: listed('atadenoise'),
     probe: videoProbe('atadenoise=s=5'),
   },
+  bilateral: {
+    ok: 'bilateral renders',
+    fix: `the spatial pass of grade.denoise is skipped (the temporal pass still runs); ${FULL_BUILD}`,
+    precheck: listed('bilateral'),
+    probe: videoProbe('bilateral=sigmaS=2:sigmaR=0.1:planes=1'),
+  },
   unsharp: {
     ok: 'unsharp renders',
     fix: `grade.sharpen is skipped; ${FULL_BUILD}`,

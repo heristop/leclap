@@ -631,10 +631,10 @@
       "hasAudio": true,
       "orientation": "landscape",
       "backend": "native",
-      "sha256": "da76591388ddeaab7b3dc218c490e8817833b0208b22178a8d6428ac7307961c",
+      "sha256": "8b66174583a7ca684e40dc74ba5341536eb3161fdf00e4c999c1a4e851ebaa4b",
       "templateSha256": "ecf05eb0b332b96e1e443c51862fc9efa394cc59395fe05195a91f9c798badfa",
       "media": "Synthetic clips from bundled photos (FFmpeg) and lavfi audio",
-      "bytes": 1171909
+      "bytes": 1455292
     },
     {
       "id": "html-card",

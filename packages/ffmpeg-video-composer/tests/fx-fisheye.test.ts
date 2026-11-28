@@ -1,4 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { CAPABILITY_FEATURES, probedCapabilities, type CapabilityReport } from '@/core/capabilities';
+import { engineCapabilities, hasFilter } from '@/editor/utils/filter-compat';
 import { FX_PRIMITIVES, FxGraphicSchema } from '@/schemas/fx.schemas';
 import { fisheyePlan, lensSource, type FisheyePlan } from '@/editor/presets/fx-fisheye';
 import type { FxContext } from '@/editor/presets/fx-kit';
@@ -37,10 +39,10 @@ function staysInside(plan: FisheyePlan, w: number, h: number): boolean {
   const { x, y, w: cw, h: ch } = plan.crop;
   const steps = 48;
   const edge = Array.from({ length: steps + 1 }, (_, i) => i / steps).flatMap((u) => [
-    [x + u * cw, y],
-    [x + u * cw, y + ch],
-    [x, y + u * ch],
-    [x + cw, y + u * ch],
+    [x + u * (cw - 1), y],
+    [x + u * (cw - 1), y + ch - 1],
+    [x, y + u * (ch - 1)],
+    [x + cw - 1, y + u * (ch - 1)],
   ]);
 
   return edge.every(([px, py]) => {
@@ -49,6 +51,15 @@ function staysInside(plan: FisheyePlan, w: number, h: number): boolean {
     return sx >= 0 && sx <= w - 1 && sy >= 0 && sy <= h - 1;
   });
 }
+
+const EDGE_CENTERS = [
+  { x: 0, y: 0 },
+  { x: 1, y: 0 },
+  { x: 0, y: 1 },
+  { x: 1, y: 1 },
+  { x: 0.002, y: 0.5 },
+  { x: 0.995, y: 0.5 },
+];
 
 describe('fx fisheye', () => {
   it('is a registered primitive with validated fields', () => {
@@ -75,7 +86,7 @@ describe('fx fisheye', () => {
 
     expect(text).toContain('[fx0_tap]trim=start=0.3,split=2[fx0_fa][fx0_fb]');
     expect(text).toMatch(
-      /\[fx0_fb\]lenscorrection=cx=0\.5:cy=0\.5:k1=[\d.]+:k2=0:i=bilinear,crop=\d+:\d+:\d+:\d+,scale=1280:720:flags=bicubic\[fx0_fz\]/
+      /\[fx0_fb\]lenscorrection=cx=0\.5:cy=0\.5:k1=[\d.]+:k2=0:i=bilinear,crop=\d+:\d+:\d+:\d+,scale=1280:720:flags=bicubic,setsar=1\[fx0_fz\]/
     );
     expect(text).toContain('[fx0_fa][fx0_fz]overlay=x=0:y=0');
     expect(lens(text).k1).toBeGreaterThan(0);
@@ -131,6 +142,22 @@ describe('fx fisheye', () => {
     }
   });
 
+  it('keeps the documented zoom ceiling for a centre on the edge, at any strength', () => {
+    for (const center of EDGE_CENTERS) {
+      for (const strength of [0.05, 0.5, 1]) {
+        const plan = fisheyePlan(ctx({ strength, center }));
+
+        expect(plan.zoom, JSON.stringify({ center, strength })).toBeLessThan(1.6);
+        expect(staysInside(plan, 1280, 720), JSON.stringify({ center, strength })).toBe(true);
+      }
+    }
+  });
+
+  it('skips a target too small for the axis clamp, and ends the graph in square pixels', () => {
+    expect(lowerGraphic({ effect: 'fisheye', duration: 2 }, { scale: '2:2' }).warnings.join()).toContain('fx_skipped');
+    expect(fx().text).toMatch(/scale=1280:720:flags=bicubic,setsar=1\[fx0_fz\]/);
+  });
+
   it('zooms more as the distortion grows', () => {
     const zoom = (strength: number): number => fisheyePlan(ctx({ strength, curve: 0.3 })).zoom;
 
@@ -173,6 +200,22 @@ describe('fx fisheye', () => {
     expect(missing.filters).toEqual([]);
     expect(missing.warnings.join()).toContain('fx_skipped');
     expect(missing.warnings.join()).toContain('fisheye');
+  });
+
+  it('skips on an engine probed without lenscorrection, and keeps it on one probed with it', () => {
+    const features = Object.fromEntries(
+      CAPABILITY_FEATURES.map((id) => [id, { usable: id === 'lenscorrection' ? 'no' : 'yes', detail: '' }])
+    );
+    const report = { features, fonts: { fribidi: true, harfbuzz: true } } as unknown as CapabilityReport;
+    const probed = engineCapabilities({}, probedCapabilities(report));
+
+    expect(hasFilter(probed, 'lenscorrection')).toBe(false);
+
+    const gated = fx({}, { has: (f: string) => hasFilter(probed, f) });
+
+    expect(gated.text).not.toContain('lenscorrection');
+    expect(gated.warnings.join()).toContain('fx_skipped');
+    expect(fx({}, { has: () => true }).text).toContain('lenscorrection');
   });
 });
 

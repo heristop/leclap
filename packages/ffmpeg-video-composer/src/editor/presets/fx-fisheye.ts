@@ -6,8 +6,9 @@
 // inside the picture and scaled back up to the region, so no empty corner or background ever shows; the
 // stronger the bulge, the more of the edges is cropped. The crop leans toward the lens axis, which stays
 // put. The distorted copy is laid over the tap, with an `enable` window per pass when it repeats. It holds
-// for the window and does not move, so reduced motion leaves it as is; skipped without lenscorrection (not
-// in a device engine built before it joined the on-device allowlist).
+// for the window and does not move, so reduced motion leaves it as is. Skipped (`fx_skipped`) when the
+// engine lacks lenscorrection: a Node FFmpeg is probed for it (FEATURE_FILTERS), but a device engine is
+// only known by its allowlist, so one built before lenscorrection joined it fails the render.
 
 import type { Filter, FilterGraphChain } from '@/core/types';
 import { fmt } from '@/core/motion/hermite';
@@ -28,8 +29,8 @@ export interface FisheyePlan {
 
 /** The growth of the sampling radius at the corner farthest from the axis, at strength 1 (before the crop). */
 const BULGE = 1;
-/** Pixels kept between the crop and the edge of the picture (bilinear taps one pixel further). */
-const MARGIN = 2;
+/** The smallest target the axis clamp (lenscorrection reads cx, cy in 0..1) leaves room for. */
+const MIN_SIDE = 6;
 /** The largest zoom searched for (a degenerate target that never fits keeps its widest crop). */
 const MAX_ZOOM = 8;
 
@@ -45,11 +46,30 @@ export function lensSource(plan: FisheyePlan, w: number, h: number, x: number, y
   return [ax + dx * mult, ay + dy * mult];
 }
 
-function cropAt(w: number, h: number, cx: number, cy: number, zoom: number): FisheyePlan['crop'] {
-  const cw = Math.min(w, even(w / zoom));
-  const ch = Math.min(h, even(h / zoom));
+/** The crop's size at a zoom, even so the scale back keeps square pixels. */
+function cropSize(w: number, h: number, zoom: number): { cw: number; ch: number } {
+  return { cw: Math.min(w, even(w / zoom)), ch: Math.min(h, even(h / zoom)) };
+}
 
-  return { x: Math.round(cx * (w - cw)), y: Math.round(cy * (h - ch)), w: cw, h: ch };
+/** Where a crop of `room` free pixels sits: leaning to the axis first, then every other place by distance. */
+function offsets(lean: number, room: number): number[] {
+  const steps = 8;
+  const spots = [
+    Math.round(lean * room),
+    ...Array.from({ length: steps + 1 }, (_, i) => Math.round((i / steps) * room)),
+  ];
+
+  return [...new Set(spots)].sort((a, b) => Math.abs(a - lean * room) - Math.abs(b - lean * room));
+}
+
+/** Pixels of room kept at the picture's edge: lenscorrection reads black a pixel or two inside it on a steep curve. */
+const TAP = 2;
+
+/** A sample inside the picture, or one that does not move outward and so reads what it always did. */
+function reads(source: number, at: number, axis: number, size: number): boolean {
+  if (Math.abs(source - axis) <= Math.abs(at - axis)) return true;
+
+  return source >= TAP && source <= size - 2 - TAP;
 }
 
 function insideAll(plan: FisheyePlan, w: number, h: number): boolean {
@@ -59,14 +79,14 @@ function insideAll(plan: FisheyePlan, w: number, h: number): boolean {
   // Sampling grows with the distance from the axis, so the worst pixels of the crop sit on its boundary.
   return Array.from({ length: steps + 1 }, (_, i) => i / steps).every((u) =>
     [
-      [x + u * cw, y],
-      [x + u * cw, y + ch],
-      [x, y + u * ch],
-      [x + cw, y + u * ch],
+      [x + u * (cw - 1), y],
+      [x + u * (cw - 1), y + ch - 1],
+      [x, y + u * (ch - 1)],
+      [x + cw - 1, y + u * (ch - 1)],
     ].every(([px, py]) => {
       const [sx, sy] = lensSource(plan, w, h, px, py);
 
-      return sx >= MARGIN && sx <= w - 1 - MARGIN && sy >= MARGIN && sy <= h - 1 - MARGIN;
+      return reads(sx, px, plan.cx * w, w) && reads(sy, py, plan.cy * h, h);
     })
   );
 }
@@ -77,9 +97,9 @@ function lensOf(fx: FxContext<'fisheye'>): Omit<FisheyePlan, 'zoom' | 'crop'> {
   const g = fx.graphic;
   // The one seeded default; centre and curve are fixed.
   const strength = (g.strength ?? 0.45 + fx.random() * 0.2) * (g.intensity ?? 1);
-  // The axis stays a couple of pixels inside the picture: lenscorrection reads w·cx as a pixel, one past the last.
-  const cx = Math.min(1 - (MARGIN + 1) / w, Math.max((MARGIN + 1) / w, g.center?.x ?? 0.5));
-  const cy = Math.min(1 - (MARGIN + 1) / h, Math.max((MARGIN + 1) / h, g.center?.y ?? 0.5));
+  // The axis stays on a pixel of the picture: lenscorrection reads w·cx as a pixel, one past the last at 1.
+  const cx = Math.min(1 - 1 / w, Math.max(0, g.center?.x ?? 0.5));
+  const cy = Math.min(1 - 1 / h, Math.max(0, g.center?.y ?? 0.5));
   const curve = g.curve ?? 0.35;
 
   // Normalised squared distance (1 at a corner of a centred axis) of the corner farthest from the axis.
@@ -110,16 +130,26 @@ function fitZoom(fits: (zoom: number) => boolean): number {
   return high;
 }
 
+/** The first crop of this zoom (the one leaning most to the axis) whose every pixel samples inside, if any. */
+function fittingCrop(lens: Omit<FisheyePlan, 'zoom' | 'crop'>, w: number, h: number, zoom: number): FisheyePlan | null {
+  const { cw, ch } = cropSize(w, h, zoom);
+  const xs = offsets(lens.cx, w - cw);
+  const ys = offsets(lens.cy, h - ch);
+  const plans = xs
+    .flatMap((x, i) =>
+      ys.map((y, j): [number, FisheyePlan] => [i + j, { ...lens, zoom, crop: { x, y, w: cw, h: ch } }])
+    )
+    .sort((a, b) => a[0] - b[0]);
+
+  return plans.find(([, plan]) => insideAll(plan, w, h))?.[1] ?? null;
+}
+
 /** The lens and the crop it needs. */
 export function fisheyePlan(fx: FxContext<'fisheye'>): FisheyePlan {
   const { w, h } = fx.target;
   const lens = lensOf(fx);
-  function planAt(zoom: number): FisheyePlan {
-    return { ...lens, zoom, crop: cropAt(w, h, lens.cx, lens.cy, zoom) };
-  }
-
-  const zoom = fitZoom((z) => insideAll(planAt(z), w, h));
-  const plan = planAt(zoom);
+  const zoom = fitZoom((z) => fittingCrop(lens, w, h, z) !== null);
+  const plan = fittingCrop(lens, w, h, zoom) ?? { ...lens, zoom, crop: { x: 0, y: 0, w, h } };
 
   // The crop is rounded to even pixels: report the magnification it really gives.
   return { ...plan, zoom: w / plan.crop.w };
@@ -147,6 +177,9 @@ function lower(fx: FxContext<'fisheye'>): FxLayer[] | null {
   if ((fx.graphic.intensity ?? 1) <= 0) return [];
 
   const { w, h } = fx.target;
+
+  if (Math.min(w, h) < MIN_SIDE) return null;
+
   const plan = fisheyePlan(fx);
   const p = fx.prefix;
   const enable = passWindows(fx);
@@ -157,6 +190,7 @@ function lower(fx: FxContext<'fisheye'>): FxLayer[] | null {
     },
     { type: 'crop', value: `${plan.crop.w}:${plan.crop.h}:${plan.crop.x}:${plan.crop.y}` },
     { type: 'scale', value: `${w}:${h}:flags=bicubic` },
+    { type: 'setsar', value: '1' },
   ];
   const chains: FilterGraphChain[] = [
     { inputs: [`${p}tap`], filters: [fromWindow(fx), { type: 'split', value: '2' }], outputs: [`${p}fa`, `${p}fb`] },

@@ -24,6 +24,7 @@ export const CAPABILITY_FEATURES = [
   'xfade',
   'gblur',
   'alphamerge',
+  'lenscorrection',
   'loudnorm',
   'ebur128',
   'libx264',
@@ -57,6 +58,7 @@ export const FEATURE_FILTERS: Partial<Record<CapabilityFeature, readonly string[
   xfade: ['xfade'],
   gblur: ['gblur'],
   alphamerge: ['alphamerge'],
+  lenscorrection: ['lenscorrection'],
   loudnorm: ['loudnorm'],
   ebur128: ['ebur128'],
 };

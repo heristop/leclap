@@ -36,7 +36,7 @@ import {
   buildGradientSource,
   resolveLayerGeometry,
 } from './utils/input-sources';
-import { buildAudioFadeArg } from './utils/audio-fade';
+import { buildAudioFadeArg, pitchEffectUnavailable } from './utils/audio-fade';
 import { getPerfTimer } from '../utils/perf-timer';
 import {
   resolveVideoCodec,
@@ -819,7 +819,26 @@ class SegmentBuilder {
    * is pointless). Delegates to the pure module-level buildAudioFadeArg to keep this class within line
    * limits.
    */
-  protected buildAudioFadeArg = (): string => buildAudioFadeArg(this.section.options, false, this.project.config);
+  protected buildAudioFadeArg = (): string => {
+    this.warnPitchUnavailable();
+
+    return buildAudioFadeArg(
+      this.section.options,
+      false,
+      this.project.config,
+      { head: [] },
+      this.project.engineFeatures
+    );
+  };
+
+  // chipmunk/deep need `asetrate`; an engine built without it renders the section with the sound unchanged.
+  protected warnPitchUnavailable = (): void => {
+    if (!pitchEffectUnavailable(this.section.options, this.project.config, this.project.engineFeatures)) return;
+
+    this.logger.warn(
+      `[${this.section.name}][audio_effect_unavailable] options.audioEffect "${this.section.options?.audioEffect}" needs asetrate, absent from this FFmpeg build; the sound is left unchanged`
+    );
+  };
 
   // Default COVER (scale up until the frame is filled, crop the overflow) never stretches a source whose
   // aspect differs from the output; letterbox keeps the whole frame with bars; blur fills the bars with

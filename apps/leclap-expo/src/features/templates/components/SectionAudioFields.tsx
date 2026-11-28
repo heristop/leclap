@@ -12,11 +12,19 @@ import type { AudioEffect, EditorSection, SectionAudioFade, AudioFadeSide } from
 
 type FadeSide = 'in' | 'out';
 
-// Section options.audioEffect enum (echo/telephone/muffled), plus the sentinel "none" the Segmented
+// Section options.audioEffect enum (echo/telephone/muffled/megaphone/radio/chipmunk/deep), plus the sentinel "none" the Segmented
 // control needs to represent "no effect" as a real, selectable option.
 const AUDIO_EFFECT_NONE = 'none' as const;
 type AudioEffectOption = AudioEffect | typeof AUDIO_EFFECT_NONE;
-const AUDIO_EFFECT_OPTIONS: readonly AudioEffect[] = ['echo', 'telephone', 'muffled'];
+const AUDIO_EFFECT_OPTIONS: readonly AudioEffect[] = [
+  'echo',
+  'telephone',
+  'muffled',
+  'megaphone',
+  'radio',
+  'chipmunk',
+  'deep',
+];
 
 interface SectionAudioFieldsProps {
   musicVolume: number | undefined;

@@ -60,7 +60,7 @@ export function audioCatalog(): AudioCatalog {
       'Levels: sounds mix at their library default (0.35–0.7); lower them under speech, raise them only for ' +
         'the one big moment. Normalisation (loudnorm) runs after the sounds, so peaks stay under the target.',
       'voice on a recorded section (video / project_video) cleans speech; combine with audioEffect only for ' +
-        'a creative colour (telephone, echo).',
+        'a creative colour (telephone, radio, megaphone, echo; chipmunk / deep shift the pitch and keep the length).',
     ],
     compose: composeCatalog(),
   };

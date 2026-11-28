@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { AUDIO_EFFECTS } from '../core/audio/voice-effects';
 import { ColorToken } from './color-token.schemas';
 import { EffectReferenceSchema } from './effect-reference.schema';
 import { PARTIAL_REF_TIMING_FIELDS, TemplatePartialSchema } from './partial.schemas';
@@ -87,9 +88,11 @@ export const BaseSectionOptionsSchema = z
       .optional()
       .describe('Audio fade-in/out applied to this section.'),
     audioEffect: z
-      .enum(['echo', 'telephone', 'muffled'])
+      .enum(AUDIO_EFFECTS)
       .optional()
-      .describe('Voice effect applied to the section audio: echo (aecho), telephone band-pass, or muffled low-pass.'),
+      .describe(
+        'Voice effect applied to the section audio: echo (aecho), telephone band-pass, muffled low-pass, megaphone (narrow band, mid boost, compression drive), radio (AM band, light compression), chipmunk (pitch up) or deep (pitch down), both keeping the duration. The pitch effects need asetrate and leave the sound unchanged, with a warning, on an engine built without it.'
+      ),
     fields: z.array(FieldSchema).optional().describe('Form fields defined for this section (used in form sections).'),
     speed: z
       .number()

@@ -67,7 +67,7 @@ drawbox,gblur,noise,hue,vignette,hflip,vflip,rotate,transpose,negate,colorchanne
 lut3d,colorkey,split,setparams,null,rgbashift,edgedetect,lenscorrection,\
 atrim,asetpts,aresample,aformat,amix,afade,acrossfade,afftdn,sidechaincompress,volume,anull,anullsrc,aevalsrc,color,sine,gradients,\
 acompressor,adelay,agate,alimiter,equalizer,\
-atempo,asplit,loudnorm,dynaudnorm,aecho,highpass,lowpass \
+atempo,asplit,loudnorm,dynaudnorm,aecho,highpass,lowpass,asetrate \
  --enable-bsf=h264_mp4toannexb,hevc_mp4toannexb,aac_adtstoasc"
 
 # Fetch the FFmpeg source once (shallow), cached under .work/.

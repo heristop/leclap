@@ -13,11 +13,19 @@ import type { AudioEffect, EditorSection, SectionAudioFade } from '../../templat
 import { SegmentedControl, VolumeSlider, type SegmentOption } from '../controls';
 import { EditorSelectContent } from '../editor-select-content';
 
-// Section options.audioEffect enum (echo/telephone/muffled), plus the sentinel "none" the
+// Section options.audioEffect enum (echo/telephone/muffled/megaphone/radio/chipmunk/deep), plus the sentinel "none" the
 // SegmentedControl needs to represent "no effect" as a real, selectable option.
 const AUDIO_EFFECT_NONE = 'none' as const;
 type AudioEffectOption = AudioEffect | typeof AUDIO_EFFECT_NONE;
-const AUDIO_EFFECT_OPTIONS: readonly AudioEffect[] = ['echo', 'telephone', 'muffled'];
+const AUDIO_EFFECT_OPTIONS: readonly AudioEffect[] = [
+  'echo',
+  'telephone',
+  'muffled',
+  'megaphone',
+  'radio',
+  'chipmunk',
+  'deep',
+];
 
 type VisualSection = Extract<EditorSection, { kind: 'video' } | { kind: 'color' } | { kind: 'image' }>;
 
@@ -90,7 +98,7 @@ export const SectionAudioFields = ({ section, onChange }: SectionAudioFieldsProp
         </button>
       )}
 
-      {/* Voice effect (effects-pack): echo / telephone / muffled, or none */}
+      {/* Voice effect (effects-pack): echo / telephone / muffled / megaphone / radio / chipmunk / deep, or none */}
       <AudioEffectField
         value={section.audioEffect}
         onChange={(audioEffect) => {
@@ -165,7 +173,7 @@ export const SectionAudioFields = ({ section, onChange }: SectionAudioFieldsProp
   );
 };
 
-// Voice effect segmented control: echo/telephone/muffled + a "None" option that clears the field.
+// Voice effect segmented control: echo/telephone/muffled/megaphone/radio/chipmunk/deep + a "None" option that clears the field.
 const AudioEffectField = ({
   value,
   onChange,

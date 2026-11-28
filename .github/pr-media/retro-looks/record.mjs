@@ -3,7 +3,10 @@
 // doc page. Writes the WebP stills next to this file; the WebM captures and PNG frames go to build/pr/retro-looks.
 //
 //   BEFORE=http://localhost:6201 AFTER=http://localhost:6202 MEDIA=http://127.0.0.1:6203 \
-//     node .github/pr-media/retro-looks/record.mjs [stills|video]
+//     node .github/pr-media/retro-looks/record.mjs [stills|builder|video]
+//
+// `builder` records only the builder stills (not the doc pages); ONLY=after (or before) limits them to one side,
+// so a refresh of the AFTER side needs no server on the merge base.
 //
 // BEFORE runs a dev server on the merge-base worktree, AFTER on the branch. MEDIA serves video_2.webm (serve-media.mjs) (the cafe
 // clip, transcoded to VP9 because Playwright's Chromium has no H.264) with Range and
@@ -25,6 +28,7 @@ const OUT = import.meta.dirname;
 const SCRATCH = process.env.SCRATCH ?? path.join(ROOT, 'build/pr/retro-looks');
 const VIEWPORTS = { 1440: { width: 1440, height: 900 }, 390: { width: 390, height: 844 } };
 const NEW_LOOK = 'Old film';
+const SIDE_LIST = process.env.ONLY ? [process.env.ONLY] : ['before', 'after'];
 fs.mkdirSync(SCRATCH, { recursive: true });
 
 const template = JSON.parse(fs.readFileSync(path.join(OUT, 'template.json'), 'utf8'));
@@ -90,7 +94,7 @@ async function showStrip(page) {
 
 async function stills(browser) {
   for (const [name, viewport] of Object.entries(VIEWPORTS)) {
-    for (const side of ['before', 'after']) {
+    for (const side of SIDE_LIST) {
       const { context, page } = await openBuilder(browser, side, viewport);
       if (side === 'after') {
         await page.getByRole('radio', { name: NEW_LOOK, exact: true }).first().click();
@@ -159,9 +163,7 @@ async function videos(browser) {
 
 const browser = await chromium.launch();
 const mode = process.argv[2] ?? 'stills';
-if (mode === 'stills') {
-  await stills(browser);
-  await docs(browser);
-}
+if (mode === 'stills' || mode === 'builder') await stills(browser);
+if (mode === 'stills') await docs(browser);
 if (mode === 'video') await videos(browser);
 await browser.close();

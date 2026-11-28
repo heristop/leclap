@@ -17,6 +17,7 @@ import { BLOOM } from './fx-bloom';
 import { VIGNETTE_BREATHE } from './fx-vignette';
 import { GRAIN } from './fx-grain';
 import { GOO } from './fx-goo';
+import { STROBE } from './fx-strobe';
 
 /** The registry: one line per primitive. */
 export const FX_EFFECTS: { readonly [N in FxEffectName]?: FxEffect<N> } = {
@@ -35,4 +36,5 @@ export const FX_EFFECTS: { readonly [N in FxEffectName]?: FxEffect<N> } = {
   'vignette-breathe': VIGNETTE_BREATHE,
   grain: GRAIN,
   goo: GOO,
+  strobe: STROBE,
 };

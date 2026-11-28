@@ -18,6 +18,7 @@ import { paintChromatic } from './paint-chromatic';
 import { paintMosaic } from './paint-mosaic';
 import { paintZoomBlur } from './paint-zoom-blur';
 import { paintMirror } from './paint-mirror';
+import { paintStrobe } from './paint-strobe';
 import { bloomSurface, glassSurface, paintBokeh, paintDust, paintGrain, resolveSurface } from './paint-texture';
 import { strokePainter, type StrokeGraphic } from './paint-stroke';
 import type { Box, FxPainter } from './painter';
@@ -47,6 +48,7 @@ const FX_PARTS: Record<FxEffectName, (fx: never) => Parts | null> = {
   fisheye: (fx) => ({ paint: paintFisheye(fx) }),
   bloom: (fx) => ({ surface: bloomSurface(fx) }),
   goo: (fx) => ({ paint: paintGoo(fx) }),
+  strobe: (fx) => ({ paint: paintStrobe(fx) }),
 };
 
 /** Primitives the engine leaves out under reduced motion (their reduced form is "absent"). */
@@ -58,6 +60,7 @@ export const ABSENT_WHEN_REDUCED: ReadonlySet<FxEffectName> = new Set([
   'vignette-breathe',
   'chromatic',
   'zoom-blur',
+  'strobe',
 ]);
 
 function nullable(paint: FxPainter['paint'] | null): Parts | null {

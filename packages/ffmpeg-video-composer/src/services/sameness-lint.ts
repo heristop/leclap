@@ -11,11 +11,14 @@
 //   literal instead of a $color token once global.theme is set, else a hex used nowhere else.
 // - decor_overload: more than DECOR_MAX_PER_SECTION decorative effects (fx, light hits, frames, animation
 //   overlays) layered in one section.
+// - fx_strobe_rate (safety, not sameness): a strobe that asks for more pulses a second than the photosensitivity
+//   cap; the engine renders it at the cap.
 // - fx_gloss_target (restraint, not sameness; it rides along with the fx rules): a flat-graphic profile
 //   (the sheen's "gloss") aimed at the frame or a pane, where it keeps the light doctrine's lower ceiling.
 
 import { FX_PRIMITIVES } from '../schemas/fx-primitives.schemas';
 import { deniedFlatProfile } from '../schemas/fx-flat-target';
+import { STROBE_MAX_RATE } from '../schemas/fx-pulse.schemas';
 import { librarySampleOf, type LibrarySample } from '@/core/motion/library-samples';
 import { RENDERING_SECTION_TYPES } from '@/core/motion/timeline';
 import { parseHexColor } from '@/core/theme/palette';
@@ -106,6 +109,24 @@ function glossTarget(section: Section): SamenessWarning[] {
         'fx_gloss_target',
         `Section "${section.name}": fx "${String(graphic.effect)}" profile "${profile}" targets ${targetName(graphic.target)}, so it keeps the 0.35 light ceiling`,
         'Aim it at the flat graphic it glosses ("layer:<i>", "text:<i>" or a {x, y, w, h, radius} rectangle), or use profile "specular" over footage.'
+      ),
+    ];
+  });
+}
+
+// Photosensitivity: a strobe asked above the cap still renders (at the cap), but its author should know.
+function strobeRate(section: Section): SamenessWarning[] {
+  return graphicsOf(section).flatMap(({ graphic, path }) => {
+    const rate = graphic.type === 'fx' && graphic.effect === 'strobe' ? graphic.rate : undefined;
+
+    if (typeof rate !== 'number' || rate <= STROBE_MAX_RATE) return [];
+
+    return [
+      warn(
+        path,
+        'fx_strobe_rate',
+        `Section "${section.name}": fx "strobe" asks for ${rate} pulses a second, above the photosensitivity cap of ${STROBE_MAX_RATE}`,
+        `The engine renders it at ${STROBE_MAX_RATE} a second. Set rate to ${STROBE_MAX_RATE} or less, and keep strobe passes short: flashing can trigger seizures.`
       ),
     ];
   });
@@ -295,7 +316,12 @@ export function samenessWarnings(data: unknown): SamenessWarning[] {
   const sections = renderingSections(template);
 
   return [
-    ...sections.flatMap((section) => [...fxUntuned(section), ...decorOverload(section), ...glossTarget(section)]),
+    ...sections.flatMap((section) => [
+      ...fxUntuned(section),
+      ...decorOverload(section),
+      ...glossTarget(section),
+      ...strobeRate(section),
+    ]),
     ...effectRepeated(sections),
     ...librarySamples(template, sections),
     ...offTheme(template, sections),

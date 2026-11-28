@@ -11,6 +11,7 @@ import { planOf as glintPlan } from 'ffmpeg-video-composer/src/editor/presets/fx
 import { bokehField } from 'ffmpeg-video-composer/src/editor/presets/fx-particles.ts';
 import { chromaticRuns } from 'ffmpeg-video-composer/src/editor/presets/fx-chromatic.ts';
 import { mosaicRuns } from 'ffmpeg-video-composer/src/editor/presets/fx-mosaic.ts';
+import { strobePlan } from 'ffmpeg-video-composer/src/editor/presets/fx-strobe.ts';
 import { newSection, type EditorSection } from '../../templateEditorModel';
 import { previewFxContext, type PreviewEnv } from './fx-context';
 import { preparePainter } from './prepare';
@@ -20,6 +21,7 @@ import { particleAt } from './paint-texture';
 import { splitAt } from './paint-chromatic';
 import { blockAt } from './paint-mosaic';
 import { fisheyeGrid } from './paint-fisheye';
+import { pulseAt } from './paint-strobe';
 import { outlineBox, sampleAt, strokeRequest, type StrokeGraphic } from './paint-stroke';
 
 function section(): EditorSection {
@@ -258,5 +260,55 @@ describe('fisheye', () => {
 
     expect(painter?.absent).toBeUndefined();
     expect(painter?.paint).toBeTypeOf('function');
+  });
+
+  describe('strobe', () => {
+    const fields = { effect: 'strobe', mode: 'flash', rate: 12, at: 1, duration: 2, color: '#ffffff' };
+
+    it('flashes with the pulses the render uses, computed once, and nothing between them', () => {
+      const plan = strobePlan(context<'strobe'>(fields));
+      const painter = preparePainter({ type: 'fx', ...fields } as Graphic, 0, env());
+
+      expect(painter?.paint).toBeTypeOf('function');
+      expect(plan.length).toBeGreaterThan(2);
+      expect(pulseAt(plan, plan[0].from + 0.001)).toBe(plan[0]);
+      expect(pulseAt(plan, plan[0].to + 0.001)).toBeNull();
+      expect(pulseAt(plan, 5)).toBeNull();
+      // The same graphic prepared twice draws the same pulses: no random draw happens per paint.
+      expect(strobePlan(context<'strobe'>(fields))).toEqual(plan);
+    });
+
+    it('fills the target with the pulse colour at the pulse strength, and leaves rest frames alone', () => {
+      const [pulse] = strobePlan(context<'strobe'>(fields));
+      const fills: { style: unknown; alpha: number; rect: number[] }[] = [];
+      const ctx = {
+        fillStyle: '',
+        globalAlpha: 1,
+        save: () => {},
+        restore: () => {},
+        beginPath: () => {},
+        rect: () => {},
+        roundRect: () => {},
+        clip: () => {},
+        fill: () => {},
+        fillRect: (...rect: number[]) => fills.push({ style: ctx.fillStyle, alpha: ctx.globalAlpha, rect }),
+      } as unknown as CanvasRenderingContext2D;
+      const painter = preparePainter({ type: 'fx', ...fields } as Graphic, 0, env());
+
+      painter?.paint?.(ctx, pulse.from + 0.001);
+
+      expect(fills).toHaveLength(1);
+      expect(fills[0].alpha).toBeCloseTo(pulse.amount, 5);
+      expect(fills[0].alpha).toBeLessThanOrEqual(0.3);
+
+      fills.length = 0;
+      painter?.paint?.(ctx, pulse.to + 0.001);
+
+      expect(fills).toEqual([]);
+    });
+
+    it('is absent under reduced motion', () => {
+      expect(preparePainter({ type: 'fx', ...fields } as Graphic, 0, env({ reduced: true }))?.absent).toBe(true);
+    });
   });
 });

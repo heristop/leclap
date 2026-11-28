@@ -14,6 +14,7 @@ import { chromaticDoc, fisheyeDoc, glassDoc, mirrorDoc, mosaicDoc, resolveDoc, z
 import { edgeGlowDoc, flareDoc, leakDoc } from './fx-light.docs';
 import { bloomDoc, grainDoc, vignetteBreatheDoc } from './fx-ambient.docs';
 import { gooDoc } from './fx-liquid.docs';
+import { strobeDoc } from './fx-pulse.docs';
 
 const sheenDoc = {
   params: {
@@ -68,6 +69,7 @@ export const FX_DOCS: { [N in FxEffectName]: FxDoc<(typeof FX_PRIMITIVES)[N]['pa
   'vignette-breathe': vignetteBreatheDoc,
   grain: grainDoc,
   goo: gooDoc,
+  strobe: strobeDoc,
 };
 
 // What `.describe(text)` records, on the schema itself (keeping any metadata it has, e.g. an id).

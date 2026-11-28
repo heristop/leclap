@@ -755,6 +755,18 @@
       "templateSha256": "a2a47beb43509b7b97461305881537a22fd21fdd004c66712e36f14d8ce09b9e",
       "media": "Bundled catalog / demo app fixtures",
       "bytes": 118859
+    },
+    {
+      "id": "fx-mosaic",
+      "source": "examples/motion-design/fx-mosaic.json",
+      "duration": 9.84,
+      "hasAudio": true,
+      "orientation": "landscape",
+      "backend": "native",
+      "sha256": "5fde0c37f2a588104b2bf7e92482211f0a191e52b33b8da0e89395f808a0d8d9",
+      "templateSha256": "b405db0686041e88e7591d5a2902c70d641da5b640fa9724437dcdb9bb152833",
+      "media": "Bundled catalog / demo app fixtures",
+      "bytes": 67694
     }
   ]
 }

@@ -1,0 +1,186 @@
+{
+  "meta": {
+    "name": "Mosaic",
+    "description": "The mosaic fx primitive in three beats: a title that resolves from big blocks, a word that pixelates away, and a held redaction box over a card number. Asset-free.",
+    "creativeDirection": "Audience: motion designers checking the mosaic primitive. Direction: one move per beat on an ink ground (#141416) with lavender (#9298fb) and rose (#f96f99) labels naming the mode. RESOLVE snaps from 5 coarse block sizes into the sharp word, an 8-bit entrance; PIXELATE holds the word, then breaks it into blocks over 60 % of the pass and keeps them; the last beat shows a lavender payment card whose number is readable for 0.9 s, then hidden under a held mosaic box (mode hold, blocks about 24 px) that covers the digits only, the chip, name and expiry untouched. Review: block edges are flat squares, the resolve ends fully sharp, the redaction covers every digit and stays on to the last frame, the label is never pixelated."
+  },
+  "global": {
+    "orientation": "landscape",
+    "fps": 30,
+    "musicEnabled": false,
+    "seed": 9,
+    "transition": {
+      "type": "cut"
+    },
+    "theme": {
+      "extends": "leclap",
+      "colors": {
+        "bg": "#141416",
+        "fg": "#f5f3f7",
+        "accent": "#f96f99",
+        "accent2": "#9298fb"
+      }
+    }
+  },
+  "sections": [
+    {
+      "name": "resolve",
+      "type": "color_background",
+      "purpose": "The title resolves from big blocks into the sharp word.",
+      "options": {
+        "backgroundColor": "#141416",
+        "duration": 2.8
+      },
+      "inputs": [
+        {
+          "name": "label_1",
+          "type": "html",
+          "html": "<div class=\"label\"><span>01 · Resolve · mode resolve</span></div>",
+          "css": ".label { display: flex; align-items: center } span { color: #9298fb; font: 600 26px Rubik; text-transform: uppercase; letter-spacing: 4px }",
+          "width": 1000,
+          "height": 48,
+          "options": {
+            "position": "64:40",
+            "motion": {
+              "type": "fade",
+              "delay": 0,
+              "duration": 0.3
+            }
+          }
+        }
+      ],
+      "kinetic": [
+        {
+          "text": {
+            "en": "RESOLVE"
+          },
+          "preset": "fade",
+          "size": 220,
+          "color": "#FFFFFF",
+          "delay": 0.0
+        }
+      ],
+      "graphics": [
+        {
+          "type": "fx",
+          "effect": "mosaic",
+          "target": "text:0",
+          "at": 0.2,
+          "duration": 1.2,
+          "mode": "resolve",
+          "block": 0.14,
+          "steps": 5
+        }
+      ]
+    },
+    {
+      "name": "pixelate",
+      "type": "color_background",
+      "purpose": "The word holds, then breaks into blocks and stays pixelated to the end of the pass.",
+      "options": {
+        "backgroundColor": "#141416",
+        "duration": 3.0
+      },
+      "inputs": [
+        {
+          "name": "label_2",
+          "type": "html",
+          "html": "<div class=\"label\"><span>02 · Pixelate exit · mode pixelate</span></div>",
+          "css": ".label { display: flex; align-items: center } span { color: #f96f99; font: 600 26px Rubik; text-transform: uppercase; letter-spacing: 4px }",
+          "width": 1000,
+          "height": 48,
+          "options": {
+            "position": "64:40",
+            "motion": {
+              "type": "fade",
+              "delay": 0,
+              "duration": 0.3
+            }
+          }
+        }
+      ],
+      "kinetic": [
+        {
+          "text": {
+            "en": "PIXELATE"
+          },
+          "preset": "fade",
+          "size": 220,
+          "color": "#FFFFFF",
+          "delay": 0.0
+        }
+      ],
+      "graphics": [
+        {
+          "type": "fx",
+          "effect": "mosaic",
+          "target": "text:0",
+          "at": 1.0,
+          "duration": 2.0,
+          "mode": "pixelate",
+          "block": 0.14,
+          "steps": 6
+        }
+      ]
+    },
+    {
+      "name": "redact",
+      "type": "color_background",
+      "purpose": "A payment card whose number is hidden by a held mosaic box.",
+      "options": {
+        "backgroundColor": "#141416",
+        "duration": 4.0
+      },
+      "inputs": [
+        {
+          "name": "label_3",
+          "type": "html",
+          "html": "<div class=\"label\"><span>03 · Redaction · mode hold</span></div>",
+          "css": ".label { display: flex; align-items: center } span { color: #9298fb; font: 600 26px Rubik; text-transform: uppercase; letter-spacing: 4px }",
+          "width": 1000,
+          "height": 48,
+          "options": {
+            "position": "64:40",
+            "motion": {
+              "type": "fade",
+              "delay": 0,
+              "duration": 0.3
+            }
+          }
+        },
+        {
+          "name": "card",
+          "type": "html",
+          "html": "<div class=\"card\"><div class=\"top\"><div class=\"chip\"></div><b>LECLAP PAY</b></div><div class=\"num\">4242 4242 4242 4242</div><div class=\"row\"><span>ALEX MOGERE</span><span>09/29</span></div></div>",
+          "css": ".card { display: flex; flex-direction: column; justify-content: space-between; box-sizing: border-box; width: 760px; height: 420px; padding: 44px 50px; border-radius: 36px; background: #9298fb } .top { display: flex; align-items: center; justify-content: space-between } .chip { width: 90px; height: 66px; border-radius: 14px; background: #f5f3f7 } b { color: #141416; font: 700 34px Rubik; letter-spacing: 4px } .num { color: #141416; font: 600 58px Rubik; letter-spacing: 3px; white-space: nowrap } .row { display: flex; justify-content: space-between; color: #141416; font: 500 28px Rubik; letter-spacing: 3px }",
+          "width": 760,
+          "height": 420,
+          "options": {
+            "position": "260:200",
+            "motion": {
+              "type": "fade",
+              "delay": 0,
+              "duration": 0.3
+            }
+          }
+        }
+      ],
+      "graphics": [
+        {
+          "type": "fx",
+          "effect": "mosaic",
+          "target": {
+            "x": 300,
+            "y": 372,
+            "w": 720,
+            "h": 84
+          },
+          "at": 0.9,
+          "duration": 3.1,
+          "mode": "hold",
+          "block": 0.3
+        }
+      ]
+    }
+  ]
+}

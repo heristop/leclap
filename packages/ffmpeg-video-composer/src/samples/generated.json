@@ -17130,6 +17130,257 @@
     }
   },
   {
+    "id": "voice-effects",
+    "title": "Voice effects",
+    "description": "One spoken line through four voice effects, megaphone, radio, chipmunk and deep, each named on screen after the plain take.",
+    "category": "effects",
+    "source": "examples/motion-design/voice-effects.json",
+    "orientation": "landscape",
+    "backend": "native",
+    "creativeDirection": "Audience: creators who want a voice to sound like a place or a character without an audio editor. Direction: the same recorded line played five times in 2.4-second beats, so only the effect changes; the plain take opens as the reference, then a compressed, bright megaphone, a band-limited AM radio, a chipmunk pitched up seven semitones and a deep voice pitched down five. Every effect is named by a clean-bar label that appears with its first syllable. Review: each beat's sound is audibly different from its neighbours, the line keeps its length in every effect (no sped-up or slowed pitch shifts), the megaphone stays under the limiter without clipping, and the labels never cover the waveform.",
+    "showcasePath": "/showcase?sample=voice-effects",
+    "preview": {
+      "video": "/videos/showcase/voice-effects.mp4",
+      "poster": "/videos/showcase/voice-effects.webp",
+      "template": "/videos/showcase/voice-effects.json"
+    },
+    "requirements": {
+      "projectVideos": [
+        {
+          "name": "plain",
+          "duration": 2.4,
+          "captureMode": "upload"
+        },
+        {
+          "name": "megaphone",
+          "duration": 2.4,
+          "captureMode": "upload"
+        },
+        {
+          "name": "radio",
+          "duration": 2.4,
+          "captureMode": "upload"
+        },
+        {
+          "name": "chipmunk",
+          "duration": 2.4,
+          "captureMode": "upload"
+        },
+        {
+          "name": "deep",
+          "duration": 2.4,
+          "captureMode": "upload"
+        }
+      ],
+      "formFields": [],
+      "variables": [],
+      "assets": [
+        {
+          "kind": "font",
+          "reference": "Anton.ttf",
+          "path": "sections[0].lowerThird.filters[2].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Oswald.ttf",
+          "path": "sections[0].lowerThird.filters[3].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Anton.ttf",
+          "path": "sections[1].lowerThird.filters[2].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Oswald.ttf",
+          "path": "sections[1].lowerThird.filters[3].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Anton.ttf",
+          "path": "sections[2].lowerThird.filters[2].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Oswald.ttf",
+          "path": "sections[2].lowerThird.filters[3].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Anton.ttf",
+          "path": "sections[3].lowerThird.filters[2].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Oswald.ttf",
+          "path": "sections[3].lowerThird.filters[3].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Anton.ttf",
+          "path": "sections[4].lowerThird.filters[2].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Oswald.ttf",
+          "path": "sections[4].lowerThird.filters[3].values.fontfile",
+          "source": "preset"
+        }
+      ],
+      "effects": [],
+      "setup": [
+        "Supply project_video clips by section name (userVideoPaths), customize form fields (fields) and global.variables, then validate the descriptor before rendering.",
+        "Preview media is not included. Supply or replace the listed authored asset references; relative references remain unchanged and must resolve in your configured assets/media directory.",
+        "Font assets marked source=preset are effective engine-resolved filenames from text presets and authored font overrides. Supply these font files; family-based font references also include their family, weight and style for resolution.",
+        "Render with an available FFmpeg backend: Node/system FFmpeg, browser/WASM, or the on-device engine. Provide the fonts and media used by the descriptor."
+      ]
+    },
+    "template": {
+      "meta": {
+        "name": "Voice effects",
+        "description": "One spoken line through four voice effects, each named on screen after the plain take: megaphone, radio, chipmunk and deep.",
+        "creativeDirection": "Audience: creators who want a voice to sound like a place or a character without an audio editor. Direction: the same recorded line played five times in 2.4-second beats, so only the effect changes; the plain take opens as the reference, then a compressed, bright megaphone, a band-limited AM radio, a chipmunk pitched up seven semitones and a deep voice pitched down five. Every effect is named by a clean-bar label that appears with its first syllable. Review: each beat's sound is audibly different from its neighbours, the line keeps its length in every effect (no sped-up or slowed pitch shifts), the megaphone stays under the limiter without clipping, and the labels never cover the waveform."
+      },
+      "global": {
+        "orientation": "landscape",
+        "fps": 30,
+        "musicEnabled": false,
+        "seed": 41,
+        "transition": {
+          "type": "cut"
+        },
+        "audio": {
+          "sourceVolume": 1
+        }
+      },
+      "sections": [
+        {
+          "name": "plain",
+          "type": "project_video",
+          "options": {
+            "captureMode": "upload",
+            "duration": 2.4
+          },
+          "lowerThird": {
+            "title": {
+              "en": "Plain"
+            },
+            "subtitle": {
+              "en": "no audioEffect"
+            },
+            "style": "clean-bar",
+            "accent": "#FF8AAE",
+            "reveal": {
+              "type": "slide-right",
+              "delay": 0.15
+            }
+          }
+        },
+        {
+          "name": "megaphone",
+          "type": "project_video",
+          "options": {
+            "captureMode": "upload",
+            "duration": 2.4,
+            "audioEffect": "megaphone"
+          },
+          "lowerThird": {
+            "title": {
+              "en": "Megaphone"
+            },
+            "subtitle": {
+              "en": "audioEffect: \"megaphone\" · band 500 Hz to 4 kHz, hard compression"
+            },
+            "style": "clean-bar",
+            "accent": "#FF8AAE",
+            "reveal": {
+              "type": "slide-right",
+              "delay": 0.15
+            }
+          }
+        },
+        {
+          "name": "radio",
+          "type": "project_video",
+          "options": {
+            "captureMode": "upload",
+            "duration": 2.4,
+            "audioEffect": "radio"
+          },
+          "lowerThird": {
+            "title": {
+              "en": "Radio"
+            },
+            "subtitle": {
+              "en": "audioEffect: \"radio\" · AM band 200 Hz to 5 kHz"
+            },
+            "style": "clean-bar",
+            "accent": "#FF8AAE",
+            "reveal": {
+              "type": "slide-right",
+              "delay": 0.15
+            }
+          }
+        },
+        {
+          "name": "chipmunk",
+          "type": "project_video",
+          "options": {
+            "captureMode": "upload",
+            "duration": 2.4,
+            "audioEffect": "chipmunk"
+          },
+          "lowerThird": {
+            "title": {
+              "en": "Chipmunk"
+            },
+            "subtitle": {
+              "en": "audioEffect: \"chipmunk\" · pitch up 7 semitones"
+            },
+            "style": "clean-bar",
+            "accent": "#FF8AAE",
+            "reveal": {
+              "type": "slide-right",
+              "delay": 0.15
+            }
+          }
+        },
+        {
+          "name": "deep",
+          "type": "project_video",
+          "options": {
+            "captureMode": "upload",
+            "duration": 2.4,
+            "audioEffect": "deep"
+          },
+          "lowerThird": {
+            "title": {
+              "en": "Deep"
+            },
+            "subtitle": {
+              "en": "audioEffect: \"deep\" · pitch down 5 semitones"
+            },
+            "style": "clean-bar",
+            "accent": "#FF8AAE",
+            "reveal": {
+              "type": "slide-right",
+              "delay": 0.15
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
     "id": "html-card",
     "title": "HTML layers: listing reel",
     "description": "A three-scene property reel laid out in HTML and CSS: an address card and price tag, a stat row with feature chips, then the agent's card under an open-visit badge, every fact filled from typed fields.",

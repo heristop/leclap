@@ -63,14 +63,21 @@ function warmCube(): string {
   return `${rows.join('\n')}\n`;
 }
 
+// A richer voice-like line for judging voice effects: a glide with four harmonics (so band-limits and pitch
+// shifts are audible), syllable-gated, with a little breath noise between phrases.
+const SPEAKER =
+  String.raw`aevalsrc=0.3*(sin(2*PI*(130+30*sin(2*PI*1.1*t))*t)+0.6*sin(4*PI*(130+30*sin(2*PI*1.1*t))*t)` +
+  String.raw`+0.4*sin(6*PI*(130+30*sin(2*PI*1.1*t))*t)+0.25*sin(8*PI*(130+30*sin(2*PI*1.1*t))*t))` +
+  String.raw`*(0.5+0.5*sin(2*PI*3.6*t))*gt(sin(2*PI*0.4*t+1.2)+0.5\,0):s=44100:d=${SECONDS}`;
+
 // The talking-head stand-in: a blurred, dimmed desk with the line's own waveform drawn over it.
-function voiceClip(library: string): CommandFixture {
+function voiceClip(library: string, audio = VOICE, file = 'voice.mp4'): CommandFixture {
   const graph =
     '[0:v]scale=640:360,boxblur=10,eq=brightness=-0.18[bg];[1:a]asplit[a][w];' +
     '[w]showwaves=s=640x140:mode=cline:rate=30:colors=white@0.85[wave];[bg][wave]overlay=0:200[v]';
 
   return {
-    file: 'voice.mp4',
+    file,
     args: [
       '-loop',
       '1',
@@ -81,7 +88,7 @@ function voiceClip(library: string): CommandFixture {
       '-f',
       'lavfi',
       '-i',
-      VOICE,
+      audio,
       '-filter_complex',
       graph,
       '-map',
@@ -135,6 +142,7 @@ export function syntheticFixture(id: string, library: string): SyntheticFixture 
       return { ...clip, args: clip.args.map((arg, index) => (index === crf + 1 ? H264_FINE_CRF : arg)) };
     },
     voice: () => voiceClip(library),
+    speaker: () => voiceClip(library, SPEAKER, 'speaker.mp4'),
     lut: () => ({ file: 'warm-print.cube', text: warmCube() }),
   };
 
@@ -157,6 +165,9 @@ const SAMPLE_SYNTHETIC: Record<string, SyntheticInputs> = {
     ),
   },
   'footage-cleanup': { clips: { original: 'noisy', denoise: 'noisy', sharpen: 'noisy', both: 'noisy' } },
+  'voice-effects': {
+    clips: Object.fromEntries(['plain', 'megaphone', 'radio', 'chipmunk', 'deep'].map((name) => [name, 'speaker'])),
+  },
 };
 
 export function syntheticFor(sampleId: string): SyntheticInputs {

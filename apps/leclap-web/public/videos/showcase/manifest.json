@@ -767,6 +767,18 @@
       "templateSha256": "b405db0686041e88e7591d5a2902c70d641da5b640fa9724437dcdb9bb152833",
       "media": "Bundled catalog / demo app fixtures",
       "bytes": 67694
+    },
+    {
+      "id": "fx-zoom-blur",
+      "source": "examples/motion-design/fx-zoom-blur.json",
+      "duration": 11.076009,
+      "hasAudio": true,
+      "orientation": "landscape",
+      "backend": "native",
+      "sha256": "6fccbe2140f97a6016a09e6b1c941d9b34b6d7d700908bc1ed806f077729e6fc",
+      "templateSha256": "043356a47f433af686ba0e76d84284d5c7ec8e8cba8ba00f58fe02a6fa8a3568",
+      "media": "Bundled catalog / demo app fixtures",
+      "bytes": 1351400
     }
   ]
 }

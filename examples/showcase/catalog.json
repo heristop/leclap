@@ -447,6 +447,13 @@
       "description": "A title that resolves from big blocks into the sharp word, a word that pixelates away, and a held mosaic box hiding the number on a payment card. Asset-free.",
       "category": "effects",
       "source": "examples/motion-design/fx-mosaic.json"
+    },
+    {
+      "id": "fx-zoom-blur",
+      "title": "Zoom blur hits",
+      "description": "The zoom-blur primitive over real footage: one impact punch-in, a pulse that repeats on the beat, and the zoom-blur transition flying from one clip into the next. Uses the bundled footage.",
+      "category": "effects",
+      "source": "examples/motion-design/fx-zoom-blur.json"
     }
   ]
 }

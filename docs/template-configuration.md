@@ -2012,14 +2012,14 @@ Every primitive takes these fields, on top of its own parameters:
 
 `intensity` 1 maps to the primitive's ceiling, the highest peak alpha it may reach:
 
-| Ceiling  | Primitives                                                                              |
-| -------- | --------------------------------------------------------------------------------------- |
-| 0.12     | `bloom`, `bokeh`, `dust`, `vignette-breathe`, `grain` (`grain` is noise strength 12)    |
-| 0.25     | `leak`                                                                                  |
-| 0.3–0.35 | `sheen`, `edge-glow`, `resolve` (0.35), `glass` (0.3)                                   |
-| 0.7      | `sheen` with `profile: "gloss"` on a flat target (`layer:<i>`, `text:<i>`, a rectangle) |
-| 0.85–1   | `ripple` (0.85), `glint` (0.9), `confetti` and `burst` (1): small marks that must read  |
-| 1        | `goo`: a solid shape, not light                                                         |
+| Ceiling  | Primitives                                                                                                       |
+| -------- | ---------------------------------------------------------------------------------------------------------------- |
+| 0.12     | `bloom` (0.3 with `halation: true`), `bokeh`, `dust`, `vignette-breathe`, `grain` (`grain` is noise strength 12) |
+| 0.25     | `leak`                                                                                                           |
+| 0.3–0.35 | `sheen`, `edge-glow`, `resolve` (0.35), `glass` (0.3)                                                            |
+| 0.7      | `sheen` with `profile: "gloss"` on a flat target (`layer:<i>`, `text:<i>`, a rectangle)                          |
+| 0.85–1   | `ripple` (0.85), `glint` (0.9), `confetti` and `burst` (1): small marks that must read                           |
+| 1        | `goo`: a solid shape, not light                                                                                  |
 
 The gloss ceiling is for flat graphics only, such as a badge, a pill or a button: no footage sits under the light, so it cannot grey skin. Aimed at the frame or a pane, a gloss sheen keeps the 0.35 ceiling, and the lint warns with `fx_gloss_target`.
 
@@ -2089,14 +2089,21 @@ Use when: a name card, a CTA or a product card that should read as lit or active
 
 Highlight halation: the brightest parts of the picture bleed a soft, warm glow into their surroundings, as film does. Built from the frame itself, so it follows the footage. Defaults: 6 s on `cubic-bezier(0.4, 0, 0.2, 1)`, ceiling 0.12, intensity 0.85. Reduced motion: absent.
 
-| Field       | Range      | What it does                                                                                                                                                       |
-| ----------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `threshold` | 0.3–0.98   | Luma (0..1 of the video range) above which highlights halate (default 0.68–0.78 from the seed). Lower = more of the picture glows; 0.9 = only speculars and skies. |
-| `knee`      | 0.02–0.4   | Softness of the threshold, in luma (default 0.12): small = only clipped highlights, large = gradual.                                                               |
-| `radius`    | 0.002–0.06 | Halation spread (gaussian σ) as a fraction of the target's short side (default ~0.011, i.e. 12 px at 1080p, from the seed). 0.03+ = a dreamy haze.                 |
-| `ramp`      | 0.13–2     | Seconds of fade-in and fade-out at both ends of the life (default 0.5).                                                                                            |
+| Field       | Range      | What it does                                                                                                                                                                                                                                                                                         |
+| ----------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `threshold` | 0.3–0.98   | Luma (0..1 of the video range) above which highlights halate (default 0.68–0.78 from the seed). Lower = more of the picture glows; 0.9 = only speculars and skies.                                                                                                                                   |
+| `knee`      | 0.02–0.4   | Softness of the threshold, in luma (default 0.12): small = only clipped highlights, large = gradual.                                                                                                                                                                                                 |
+| `radius`    | 0.002–0.06 | Halation spread (gaussian σ) as a fraction of the target's short side (default ~0.011, i.e. 12 px at 1080p, from the seed). 0.03+ = a dreamy haze.                                                                                                                                                   |
+| `halation`  | boolean    | true = film halation: the glow turns red-orange (`#ff4010`), spreads about 2.6x wider and is stronger than plain bloom (ceiling 0.3 instead of 0.12, so about 0.255 at the default intensity; default false). An explicit `color` or `radius` still wins. The picture outside the glow is untouched. |
+| `ramp`      | 0.13–2     | Seconds of fade-in and fade-out at both ends of the life (default 0.5).                                                                                                                                                                                                                              |
 
 Use when: bright skies, windows, product speculars; a filmic, warm finish on photos or footage. Avoid: on flat UI cards or text-only sections (nothing to bloom); stacked with leak and vignette at once.
+
+Example, the red halation of film around practical lights and windows:
+
+```json
+{ "type": "fx", "effect": "bloom", "halation": true, "threshold": 0.8, "duration": 5 }
+```
 
 #### `ripple` (marks)
 

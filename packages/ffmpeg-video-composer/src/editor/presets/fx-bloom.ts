@@ -5,7 +5,8 @@
 // back, then used as the alpha of a warm light colour laid over the picture: bright areas bleed a soft halo
 // into their surroundings. The mask is blurred at full 8-bit range and only then scaled to the peak (≤ 0.12),
 // with a static ±1 dither, so the halo's tail never bands. Ambient: soft ramps at both ends of the life;
-// absent under reduced motion. Needs gblur and alphamerge (skipped with a warning otherwise).
+// absent under reduced motion. `halation: true` swaps the warm-white light for a red-orange one and widens the
+// default spread (an explicit `color` or `radius` still wins). Needs gblur and alphamerge (skipped with a warning otherwise).
 
 import type { Filter, FilterGraphChain } from '@/core/types';
 import { fmt } from '@/core/motion/hermite';
@@ -14,6 +15,9 @@ import { ambientRamps, even, fromWindow, hexOf, mix, rgbOf, softDither, type Rgb
 
 const WARM: Rgb = [0xff, 0xd9, 0xa8];
 const WHITE: Rgb = [255, 255, 255];
+// Film halation: light scattered back through the emulsion reads red-orange, wider than a plain bloom.
+const HALATION = '#ff4010';
+const HALATION_SPREAD = 2.6;
 
 export interface Bloom {
   /** Luma on the full-range gray plane (yuv → gray stretches 16..235 to 0..255): mask start and full. */
@@ -24,15 +28,22 @@ export interface Bloom {
   color: string;
 }
 
+function tintOf(fx: FxContext<'bloom'>): string {
+  if (fx.graphic.halation) return HALATION;
+
+  return hexOf(mix(rgbOf(fx.color) ?? WHITE, WARM, 0.5));
+}
+
 // Context defaults, drawn in a fixed order: threshold, radius.
 export function bloomOf(fx: FxContext<'bloom'>): Bloom {
   const g = fx.graphic;
   const [thresholdDraw, radiusDraw] = [fx.random(), fx.random()];
   const threshold = g.threshold ?? 0.68 + thresholdDraw * 0.1;
   const knee = g.knee ?? 0.12;
-  const radius = g.radius ?? 0.011 * (0.85 + radiusDraw * 0.3);
+  const spread = g.halation ? HALATION_SPREAD : 1;
+  const radius = g.radius ?? 0.011 * spread * (0.85 + radiusDraw * 0.3);
   const centre = 255 * threshold;
-  const color = g.color ? fx.color : hexOf(mix(rgbOf(fx.color) ?? WHITE, WARM, 0.5));
+  const color = g.color ? fx.color : tintOf(fx);
 
   return {
     low: centre - (255 * knee) / 2,

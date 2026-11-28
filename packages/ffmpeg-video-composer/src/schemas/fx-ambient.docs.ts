@@ -10,6 +10,8 @@ export const bloomDoc = {
     knee: 'Softness of the threshold, in luma (default 0.12): small = only clipped highlights, large = gradual.',
     radius:
       "Halation spread (gaussian σ) as a fraction of the target's short side (default ~0.011, i.e. 12 px at 1080p, from the seed). 0.03+ = a dreamy haze.",
+    halation:
+      'true = film halation: the glow turns red-orange (#ff4010) spreads about 2.6x wider and is stronger than plain bloom (ceiling 0.3 instead of 0.12; default false). An explicit color or radius still wins. The picture outside the glow is untouched.',
     ramp: 'Seconds of fade-in and fade-out at both ends of the life (default 0.5).',
   },
   intent: {
@@ -17,7 +19,7 @@ export const bloomDoc = {
       'Highlight halation: the brightest parts of the picture bleed a soft, warm glow into their surroundings, as film does. Built from the frame itself, so it follows the footage.',
     useWhen: 'bright skies, windows, product speculars; a filmic, warm finish on photos or footage',
     avoidWhen: 'on flat UI cards or text-only sections (nothing to bloom); stacked with leak and vignette at once',
-    vary: 'threshold and knee choose what glows; radius sets how far; color (warm white, gold, the accent) tints the halo; intensity ≤ 1 keeps it ≤ 0.12.',
+    vary: 'threshold and knee choose what glows; radius sets how far; color (warm white, gold, the accent) tints the halo; halation: true gives the red-orange film glow; intensity ≤ 1 keeps it ≤ 0.12.',
     reduced: 'absent',
   },
 } satisfies FxDoc<(typeof BLOOM)['params']>;

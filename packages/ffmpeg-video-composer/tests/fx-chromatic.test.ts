@@ -87,6 +87,24 @@ describe('fx chromatic', () => {
     expect(hits[1].from - hits[0].from).toBeCloseTo(1, 5);
   });
 
+  it('keeps one window per pass: a pass ending on the next pass first offset never bridges the gap', () => {
+    const runs = steps(
+      fx({
+        shift: 0.001,
+        angle: 0,
+        target: { x: 0, y: 0, w: 200, h: 100 },
+        duration: 2 / 30,
+        ease: 'linear',
+        repeat: 3,
+        every: 1,
+      }).text
+    );
+
+    expect(runs).toHaveLength(3);
+    for (const run of runs) expect(run.to - run.from).toBeLessThan(0.5);
+    for (const [i, run] of runs.entries()) if (i > 0) expect(run.from - runs[i - 1].to).toBeGreaterThan(0.5);
+  });
+
   it('derives its look from the seed when untuned', () => {
     const { text } = fx();
 

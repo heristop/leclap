@@ -62,12 +62,16 @@ function passOffsets(fx: FxContext<'chromatic'>, start: number, pixels: number, 
 /** The split over every pass, as runs of frames sharing an offset, zero offsets dropped (the preview reads it). */
 export function chromaticRuns(fx: FxContext<'chromatic'>): ChromaticRun[] {
   const { pixels, radians } = lookOf(fx);
-  const offsets = Array.from({ length: fx.passes }, (_, k) => fx.at + k * fx.every)
-    .filter((start) => start < fx.end)
-    .flatMap((start) => passOffsets(fx, start, pixels, radians))
-    .filter((offset) => offset.from < offset.to);
 
-  return mergeRuns(offsets, (offset) => `${offset.dx},${offset.dy}`).filter((run) => run.dx !== 0 || run.dy !== 0);
+  // Merged within a pass only: two passes never join across the gap between them, whatever their edge offsets.
+  return Array.from({ length: fx.passes }, (_, k) => fx.at + k * fx.every)
+    .filter((start) => start < fx.end)
+    .flatMap((start) => {
+      const offsets = passOffsets(fx, start, pixels, radians).filter((offset) => offset.from < offset.to);
+
+      return mergeRuns(offsets, (offset) => `${offset.dx},${offset.dy}`);
+    })
+    .filter((run) => run.dx !== 0 || run.dy !== 0);
 }
 
 /** One rgbashift per run, red pushed by −offset and blue by +offset. */

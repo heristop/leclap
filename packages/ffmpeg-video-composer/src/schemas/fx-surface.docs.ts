@@ -42,7 +42,7 @@ export const resolveDoc = {
 export const chromaticDoc = {
   params: {
     shift:
-      "Red/blue offset at the hit as a share of the target's short side (default ~0.008–0.014, e.g. 7 px on 720p), each plane pushed the opposite way; it settles to 0 over the pass on the ease.",
+      "Red/blue offset at the hit as a share of the target's short side (default ~0.008–0.014, e.g. 7 px on 720p; at least 1 px at the hit whenever intensity > 0), each plane pushed the opposite way; it settles to 0 over the pass on the ease.",
     angle:
       'Direction of the split in degrees (0 = horizontal, red left and blue right; 90 = vertical; default a seeded tilt within ±15 of horizontal).',
     jitter:

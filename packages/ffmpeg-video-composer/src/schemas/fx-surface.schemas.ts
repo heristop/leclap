@@ -35,5 +35,5 @@ export const chromatic = {
     jitter: z.number().min(0).max(1).optional(),
   },
   // Not a light: intensity scales the split at the hit (the ceiling only bounds the row). A hit, then a fast settle.
-  defaults: { duration: 0.35, ease: 'cubic-bezier(0.16, 1, 0.3, 1)', ceiling: 0.35, intensity: 1, period: 0.25 },
+  defaults: { duration: 0.35, ease: 'cubic-bezier(0.16, 1, 0.3, 1)', ceiling: 0.35, intensity: 1 },
 };

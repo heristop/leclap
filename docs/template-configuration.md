@@ -2253,11 +2253,11 @@ Use when: an intro logo, a brand lock-up or a one-word title lands on a calm car
 
 A chromatic aberration hit: the red and blue planes of the target split apart at the start of each pass and snap back to the clean picture, the classic RGB-split accent on a cut, a drop or a word. The split is `rgbashift` on a copy of the target region, stepped frame by frame in whole pixels (at least 1 px at the hit), with edges smeared rather than wrapped. Defaults: 0.35 s on `cubic-bezier(0.16, 1, 0.3, 1)`, ceiling 0.35 (intensity scales the split), intensity 1. Reduced motion: absent.
 
-| Field    | Range      | What it does                                                                                                                                                     |
-| -------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `shift`  | 0.001–0.03 | Red/blue offset at the hit as a share of the target's short side (default ~0.008–0.014, e.g. 7 px on 720p), each plane pushed the opposite way; it settles to 0. |
-| `angle`  | −180–180   | Direction of the split in degrees (0 = horizontal, red left and blue right; 90 = vertical; default a seeded tilt within ±15° of horizontal).                     |
-| `jitter` | 0–1        | Frame-by-frame wobble of the split direction, seeded (0 = a clean straight split, default; 1 = up to ±60° per frame, a glitchy hit).                             |
+| Field    | Range      | What it does                                                                                                                                                                                                      |
+| -------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `shift`  | 0.001–0.03 | Red/blue offset at the hit as a share of the target's short side (default ~0.008–0.014, e.g. 7 px on 720p; at least 1 px at the hit whenever intensity > 0), each plane pushed the opposite way; it settles to 0. |
+| `angle`  | −180–180   | Direction of the split in degrees (0 = horizontal, red left and blue right; 90 = vertical; default a seeded tilt within ±15° of horizontal).                                                                      |
+| `jitter` | 0–1        | Frame-by-frame wobble of the split direction, seeded (0 = a clean straight split, default; 1 = up to ±60° per frame, a glitchy hit).                                                                              |
 
 ```jsonc
 "graphics": [

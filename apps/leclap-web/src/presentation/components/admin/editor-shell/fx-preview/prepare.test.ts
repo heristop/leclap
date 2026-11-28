@@ -195,4 +195,32 @@ describe('strokes', () => {
       true
     );
   });
+
+  it('strokes the red and blue fringes at the run offsets on a hit, and draws nothing between hits', () => {
+    const fields = { effect: 'chromatic', target: 'layer:1', at: 1, shift: 0.02, angle: 0 };
+    const fx = context<'chromatic'>(fields);
+    const [run] = chromaticRuns(fx);
+    const { x, y, w, h } = fx.target;
+    const strokes: { style: unknown; rect: number[] }[] = [];
+    const ctx = {
+      strokeStyle: '',
+      save: () => {},
+      restore: () => {},
+      setLineDash: () => {},
+      strokeRect: (...rect: number[]) => strokes.push({ style: ctx.strokeStyle, rect }),
+    } as unknown as CanvasRenderingContext2D;
+    const painter = preparePainter({ type: 'fx', ...fields } as Graphic, 0, env());
+
+    painter?.paint?.(ctx, run.from + 0.001);
+
+    expect(strokes).toEqual([
+      { style: '#ff2030', rect: [x - run.dx, y - run.dy, w, h] },
+      { style: '#2050ff', rect: [x + run.dx, y + run.dy, w, h] },
+    ]);
+
+    strokes.length = 0;
+    painter?.paint?.(ctx, 3);
+
+    expect(strokes).toEqual([]);
+  });
 });

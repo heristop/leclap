@@ -150,7 +150,8 @@ export const TransitionSchema = z
           'a designed transition: push-left/right/up/down, swipe-left/right, zoom-through, iris, ' +
           'whip-left/right/up/down (a push motion-blurred at peak speed), drip (paint drips down over the ' +
           'frame, then the next scene drips down over the paint), bands (colour bands sweep across at an ' +
-          'angle, then on out).'
+          'angle, then on out), spin / spin-ccw (the scene turns and zooms in, the next one keeps turning and ' +
+          'settles upright, clockwise or counter-clockwise).'
       ),
     ease: EasingSpecSchema.optional().describe(
       'Curve of a designed transition (default cubic-bezier(0.65, 0, 0.35, 1)); springs overshoot.'

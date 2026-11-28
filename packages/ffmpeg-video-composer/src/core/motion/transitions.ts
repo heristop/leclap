@@ -30,6 +30,7 @@ export {
 import { dripGraph, DRIP_FALLBACK_COLOR, hexSource } from './transition-drip';
 import { fnv1a32 } from '../determinism/hash';
 import { bandsGraph } from './transition-bands';
+import { spinGraph } from './transition-spin';
 import { throughGraph, type ThroughMatte } from './transition-through';
 import { FIELD_LEVELS, SHAPE_FIELD_DIVISOR, type MatteShape } from './radial-matte';
 
@@ -56,6 +57,10 @@ export const DESIGNED_TRANSITION_DESCRIPTIONS: Record<DesignedTransition, string
   bands:
     'Parallel colour bands sweep in at an angle, staggered, cover the frame, then sweep on out to uncover the ' +
     'next scene (count, angle, colors, stagger).',
+  spin:
+    'The current scene turns clockwise and zooms in, then the next one keeps turning and settles upright: a ' +
+    'full turn on the ease, motion-blurred along the rotation, never showing the frame behind its corners.',
+  'spin-ccw': 'The same spin, counter-clockwise.',
 };
 
 /** A point of the frame in fractions: 0 = left / top edge, 1 = right / bottom edge. */
@@ -276,10 +281,18 @@ function drip(b: DesignedBoundary, p: Pads): string {
   return dripGraph({ id, duration, fps, width, height, ease, color, seed: fnv1a32(id), ...p });
 }
 
-function compose(b: DesignedBoundary, p: Pads): string {
-  if (b.type === 'drip') return drip(b, p);
+// The transitions that are a graph of their own, by name.
+const OWN_GRAPHS: Partial<Record<DesignedTransition, (b: DesignedBoundary, p: Pads) => string>> = {
+  drip,
+  bands: (b, p) => bandsGraph({ ...b, ...p }),
+  spin: (b, p) => spinGraph({ ...b, ...p, direction: 1 }),
+  'spin-ccw': (b, p) => spinGraph({ ...b, ...p, direction: -1 }),
+};
 
-  if (b.type === 'bands') return bandsGraph({ ...b, ...p });
+function compose(b: DesignedBoundary, p: Pads): string {
+  const own = OWN_GRAPHS[b.type];
+
+  if (own) return own(b, p);
 
   if (b.type === 'zoom-through' && b.matte) return throughGraph({ ...b, ...p }, b.matte);
 

@@ -134,6 +134,16 @@ export const TRANSITION_GUIDES: Record<string, MotionGuide> = {
     'calm or premium tone, or two in a row',
     ['rise', 'clip']
   ),
+  spin: guide(
+    'SPINS',
+    'an energetic jump between two ideas, a reveal on a beat, social and hype edits',
+    'calm, premium or corporate tone, or every boundary',
+    ['impact', 'camera hits']
+  ),
+  'spin-ccw': guide('SPINS BACK', 'a spin in the opposite direction, to answer a first spin', 'calm or premium tone', [
+    'impact',
+    'whip transition',
+  ]),
 };
 
 export const GRAPHIC_GUIDES: Record<string, MotionGuide> = {

@@ -78,7 +78,7 @@ const ART_DIRECTION = [
   'Transitions: push for sequence, swipe for layering, zoom-through for energy, iris for reveals (origin on the ' +
     'icon it opens from, rim in its colour, the icon scaling up as it opens; shape: star / heart / ' +
     'rounded-square), whip for a fast jump on the beat (0.3–0.5 s); drip for a playful brand-colour change ' +
-    '(0.8–1.2 s, color: the paint), bands for a brand-colour chapter change (0.8–1.2 s); zoom-through `through` ' +
+    '(0.8–1.2 s, color: the paint), bands for a brand-colour chapter change (0.8–1.2 s); spin / spin-ccw for an energetic jump on a beat (0.5–0.8 s; a full turn, so keep it to one or two per video); zoom-through `through` ' +
     'flies into a letter counter of the word on screen (same text, font, size, x, y as its kinetic block); keep ' +
     'the others 0.5–0.8 s and prefer cut between beats of the same idea. ' +
     'Designed transitions ease like any other motion (ease: $snappy…).',

@@ -16,6 +16,8 @@ export const DESIGNED_TRANSITIONS = [
   'whip-down',
   'drip',
   'bands',
+  'spin',
+  'spin-ccw',
 ] as const;
 
 export type DesignedTransition = (typeof DESIGNED_TRANSITIONS)[number];

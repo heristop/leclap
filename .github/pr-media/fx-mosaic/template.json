@@ -1,0 +1,74 @@
+{
+  "meta": {
+    "name": "Redaction box",
+    "description": "A card with an account number, redacted by a held mosaic box."
+  },
+  "global": {
+    "orientation": "landscape",
+    "musicEnabled": false
+  },
+  "sections": [
+    {
+      "name": "mosaic",
+      "type": "color_background",
+      "options": {
+        "backgroundColor": "#141416",
+        "duration": 4,
+        "layers": [
+          {
+            "color": "#2a2d6b",
+            "x": 240,
+            "y": 150,
+            "w": 800,
+            "h": 420
+          },
+          {
+            "color": "#3fb6a8",
+            "x": 280,
+            "y": 470,
+            "w": 300,
+            "h": 40
+          },
+          {
+            "color": "#f5c542",
+            "x": 880,
+            "y": 470,
+            "w": 120,
+            "h": 40
+          }
+        ]
+      },
+      "filters": [
+        {
+          "type": "drawtext",
+          "values": {
+            "text": {
+              "en": "4421 9087 3315"
+            },
+            "fontfile": "Oswald.ttf",
+            "fontsize": 96,
+            "fontcolor": "#ffffff",
+            "x": "(w-text_w)/2",
+            "y": 330
+          }
+        }
+      ],
+      "graphics": [
+        {
+          "type": "fx",
+          "effect": "mosaic",
+          "target": {
+            "x": 260,
+            "y": 320,
+            "w": 760,
+            "h": 130
+          },
+          "mode": "hold",
+          "block": 0.08,
+          "at": 0.5,
+          "duration": 3
+        }
+      ]
+    }
+  ]
+}

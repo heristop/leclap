@@ -1,0 +1,54 @@
+{
+  "ticket": "187",
+  "summary": "Seven audio spaces and tone effects in the section audio picker",
+  "clipSeconds": 8,
+  "freeze": {
+    "at": 5,
+    "hold": 3
+  },
+  "intro": {
+    "headline": "SEVEN NEW AUDIO EFFECTS"
+  },
+  "outro": {
+    "headline": "REVIEW THE AUDIO EFFECTS",
+    "subtitle": "Picker first, then listen to the audio demo"
+  },
+  "sides": [
+    {
+      "side": "before",
+      "badge": "BEFORE",
+      "capture": "before.webm",
+      "trim": 9,
+      "highlight": {
+        "x": 90,
+        "y": 516,
+        "w": 296,
+        "h": 130
+      },
+      "callout": "Stops at Deep",
+      "chip": "Seven voice effects",
+      "pane": {
+        "title": "Echo to Deep",
+        "desc": "The section Voice effect picker offers seven effects and no room, hall or boost."
+      }
+    },
+    {
+      "side": "after",
+      "badge": "AFTER",
+      "capture": "after.webm",
+      "trim": 9,
+      "highlight": {
+        "x": 100,
+        "y": 136,
+        "w": 280,
+        "h": 590
+      },
+      "callout": "Spaces, vinyl, boosts",
+      "chip": "Seven more effects",
+      "pane": {
+        "title": "Room to Treble boost",
+        "desc": "Room, Hall, Cathedral, Stadium, Vinyl, Bass and Treble boost join a Select. Audio demo attached."
+      }
+    }
+  ]
+}

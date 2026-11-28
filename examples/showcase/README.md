@@ -82,7 +82,7 @@ The **Effects & editing** category (`effects`) demonstrates the native motion, c
 
 `footage-edit`, `footage-cleanup` and `sound-design` record their scenes with clips that [`synthetic-media.ts`](./synthetic-media.ts) generates on the fly: the bundled background photographs set in motion by FFmpeg (a slow drift, a push-in, a running clock that makes speed ramps and freezes readable, a waveform over a voice-like test tone, a soft clip under moving grain for `footage-cleanup`). The LUT and B-roll fixtures replace the descriptor's `{{ lut }}` and `{{ broll }}` variables for the preview only; the downloaded JSON keeps its defaults. Those previews illustrate the controls, not real footage.
 | `voice-effects` | One spoken line through the `audioEffect` presets `megaphone`, `radio`, `chipmunk` and `deep` |
-| `audio-spaces`         | One spoken line in a room, hall, cathedral and stadium, then vinyl, bass boost and treble boost                   |
+| `audio-spaces` | One spoken line in a room, hall, cathedral and stadium, then vinyl, bass boost and treble boost |
 
 `effects-tour` plays back its ten chapter templates (`examples/motion-design/effects-tour/`), so its preview runs [`effects-tour.sh --chapters-only`](../motion-design/effects-tour.sh) first: the script generates the same kind of clips, renders every chapter into `build/effects-tour/assets/videos/effects-tour/`, and the preview renders the tour from that staging directory. The downloaded JSON is the assembly; the chapter templates sit next to it in the repository.
 

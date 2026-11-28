@@ -46,13 +46,26 @@ function frameGrid(fps: number): string {
   return `setpts=round(N/(${fps}*TB))`;
 }
 
-/** The frame of the transition (0-based) the incoming scene starts on: its midpoint. */
+/** The frame of the transition (0-based) the incoming scene starts on: its midpoint, with a frame on each side. */
 function cutFrame(duration: number, fps: number): number {
-  return Math.round((duration / 2) * fps);
+  return Math.min(frameCount(duration, fps) - 1, Math.max(1, Math.round((duration / 2) * fps)));
 }
 
 function frameCount(duration: number, fps: number): number {
   return Math.max(1, Math.round(duration * fps));
+}
+
+/** Under two frames there is no turn to show: each half needs a frame of its own. */
+function isTurnable(duration: number, fps: number): boolean {
+  return frameCount(duration, fps) >= 2;
+}
+
+// An ease that sits on 0 or 1 at the cut (a one-step staircase) leaves nothing to divide by: that half reaches
+// its peak at once.
+const MIN_SPAN = 1e-9;
+
+function reachOf(progress: number, span: number): number {
+  return span < MIN_SPAN ? 1 : progress / span;
 }
 
 export interface SpinSpec {
@@ -113,7 +126,7 @@ export function spinZooms(spec: SpinSpec): number[] {
     function at(seconds: number): number {
       return ease(clamp(seconds / duration));
     }
-    const reach = outgoing ? at(frame / fps) / eased : (1 - at(frame / fps)) / (1 - eased);
+    const reach = outgoing ? reachOf(at(frame / fps), eased) : reachOf(1 - at(frame / fps), 1 - eased);
     const rise = 1 + (SPIN_PEAK_ZOOM - 1) * smooth(clamp(reach));
     const need = Math.max(
       ...sampleInstants(frame, fps).map((seconds) =>
@@ -174,6 +187,14 @@ function half(spec: SpinSpec, kind: 'tail' | 'in', source: string, out: string, 
 
 /** The spin composite: [tail] + [in] → [mix]. */
 export function spinGraph(spec: SpinSpec): string {
+  // Too short to turn: the incoming scene's first frame, in place of the (single frame) transition.
+  if (!isTurnable(spec.duration, spec.fps)) {
+    return (
+      `[${spec.tail}][${spec.in}]overlay=shortest=1,trim=end_frame=1,setsar=1,` +
+      `setpts=PTS-STARTPTS,settb=AVTB[${spec.mix}]`
+    );
+  }
+
   const curve = parseEasing(spec.ease ?? DEFAULT_TRANSITION_EASE);
 
   return [

@@ -89,16 +89,62 @@ describe('spin: graph shape', () => {
     expect(graph).toContain('trim=start_frame=9');
   });
 
+  // The deepest parenthesis nesting of an expression: FFmpeg's parser has a fixed limit on it.
+  function depth(expression: string): number {
+    let current = 0;
+    let max = 0;
+
+    for (const char of expression) {
+      if (char === '(') max = Math.max(max, ++current);
+      if (char === ')') current--;
+    }
+
+    return max;
+  }
+
   it('keeps every expression shallow enough for FFmpeg to parse', () => {
-    for (const ease of [undefined, 'spring(300, 26, 1, 0)', 'ease-out-back', 'spring(120, 8, 1, 0)']) {
-      const graph = designedTransitionGraph({ ...BOUNDARY, type: 'spin', ease });
+    const cases = [
+      ...[undefined, 'spring(300, 26, 1, 0)', 'ease-out-back', 'spring(120, 8, 1, 0)'].map((ease) => ({
+        ease,
+        duration: BOUNDARY.duration,
+        fps: BOUNDARY.fps,
+      })),
+      { ease: undefined, duration: 1.5, fps: 60 },
+      { ease: 'spring(300, 26, 1, 0)', duration: 1.5, fps: 60 },
+    ];
+
+    for (const { ease, duration, fps } of cases) {
+      const graph = designedTransitionGraph({ ...BOUNDARY, type: 'spin', ease, duration, fps });
       const expressions = [...graph.matchAll(/(?:a|w|h)='([^']*)'/g)].map((m) => m[1]);
 
       expect(expressions.length).toBeGreaterThan(0);
       for (const expression of expressions) {
-        expect(expression.match(/if\(lt\(/g)?.length ?? 0, `${ease}: ${expression.slice(0, 40)}`).toBeLessThanOrEqual(
-          64
-        );
+        expect(depth(expression), `${ease} ${duration}s @${fps}: ${expression.slice(0, 40)}`).toBeLessThanOrEqual(40);
+      }
+    }
+  });
+
+  it('keeps the zoom table finite when the ease sits on 0 or 1 at the cut', () => {
+    for (const type of TYPES) {
+      for (const ease of ['steps(1)', 'steps(1, start)']) {
+        const graph = designedTransitionGraph({ ...BOUNDARY, type, ease });
+
+        expect(graph, `${type} ${ease}`).not.toMatch(/NaN|Infinity/);
+      }
+    }
+  });
+
+  it('survives a duration under one frame, or of exactly one: a plain cut, one frame, no recursion', () => {
+    for (const [duration, fps] of [
+      [0.02, 30],
+      [0.04, 25],
+      [0.01, 60],
+    ]) {
+      for (const type of TYPES) {
+        const graph = designedTransitionGraph({ ...BOUNDARY, type, duration, fps });
+
+        expect(graph, `${type} ${duration}s @${fps}`).toContain('[dt0mix]');
+        expect(graph).not.toMatch(/NaN|Infinity/);
       }
     }
   });
@@ -126,9 +172,11 @@ describe.skipIf(!hasFfmpeg())('spin: on real frames', () => {
     [W, H]: [number, number],
     source: [string, string],
     type: (typeof TYPES)[number],
-    ease?: string
+    ease?: string,
+    timing: { duration?: number; fps?: number } = {}
   ): Buffer[] {
-    const boundary = { ...BOUNDARY, offset: OFFSET, duration: DURATION, width: W, height: H, fps: FPS, type, ease };
+    const { duration = DURATION, fps = FPS } = timing;
+    const boundary = { ...BOUNDARY, offset: OFFSET, duration, width: W, height: H, fps, type, ease };
     const graph =
       `${source[0]},format=yuv420p,settb=AVTB[vs0];${source[1]},format=yuv420p,settb=AVTB[vs1];` +
       designedTransitionGraph(boundary);
@@ -142,7 +190,7 @@ describe.skipIf(!hasFfmpeg())('spin: on real frames', () => {
     return Array.from({ length: raw.length / size }, (_, i) => raw.subarray(i * size, (i + 1) * size));
   }
 
-  const flat = ([W, H]: [number, number], color: string) => `color=c=${color}:s=${W}x${H}:r=${FPS}:d=2`;
+  const flat = ([W, H]: [number, number], color: string, fps = FPS) => `color=c=${color}:s=${W}x${H}:r=${fps}:d=2`;
 
   // A scene's first frame after the same yuv420p → rgb24 round trip as `render`: the exact pixels a frame that shows
   // that scene untouched has, whatever this FFmpeg's colour conversion rounds to.
@@ -209,21 +257,77 @@ describe.skipIf(!hasFfmpeg())('spin: on real frames', () => {
     }
   }
 
-  it('starts on the outgoing scene and lands on the incoming one', () => {
+  it('starts on the outgoing scene and lands on the incoming one, upright and unzoomed', () => {
     const size: [number, number] = [320, 180];
     const [W, H] = size;
-    const frames = render(size, [half(size), flat(size, '0x40A0E0')], 'spin');
-    const incoming = plain(size, flat(size, '0x40A0E0'));
-    const at = (frame: Buffer, x: number, y: number) => frame[(y * W + x) * 3];
+    // Both scenes are two-tone: the angle and the zoom show on the incoming one too.
+    const frames = render(size, [half(size), half(size)], 'spin');
+    const row = H / 2;
+    // Where, along a row, the bright left half gives way to the dark one.
+    const edge = (frame: Buffer, y: number) => {
+      for (let x = 0; x < W; x++) if (px(frame, W, x, y) < 0x90) return x;
+
+      return W;
+    };
 
     // The scene's bright left half and dark right half, in place on the first frame of the mix.
-    expect(at(frames[MIX], W / 4, H / 2)).toBeGreaterThan(0xe0);
-    expect(at(frames[MIX], (3 * W) / 4, H / 2)).toBeLessThan(0x40);
-    // The last frame of the mix is already (all but) the incoming scene.
-    expect(at(frames[MIX + FRAMES - 1], W / 2, H / 2)).toBeCloseTo(0x40, -1);
-    // After the mix, the frame is the incoming scene itself: compared with that scene through the same conversion,
-    // not with its nominal colour (FFmpeg builds round 0x40 to 0x40–0x42).
-    expect(Math.abs((frames.at(-1)?.[0] ?? 0) - incoming[0])).toBeLessThanOrEqual(1);
+    expect(px(frames[MIX], W, W / 4, row)).toBeGreaterThan(0xe0);
+    expect(px(frames[MIX], W, (3 * W) / 4, row)).toBeLessThan(0x40);
+    expect(Math.abs(edge(frames[MIX], row) - W / 2)).toBeLessThanOrEqual(4);
+
+    // The last frame of the mix is the incoming scene, upright and unzoomed: the edge is back at W/2 on every row
+    // (a tilt moves it with the row), and the halves keep their size.
+    const last = frames[MIX + FRAMES - 1];
+
+    for (const y of [Math.round(H * 0.2), row, Math.round(H * 0.8)]) {
+      expect(Math.abs(edge(last, y) - W / 2), `row ${y}`).toBeLessThanOrEqual(4);
+    }
+    expect(px(last, W, W / 4, row)).toBeGreaterThan(0xe0);
+    expect(px(last, W, (3 * W) / 4, row)).toBeLessThan(0x40);
+
+    // After the mix the frame is the incoming scene itself, through the same conversion.
+    const incoming = plain(size, half(size));
+
+    expect(Math.abs(px(frames.at(-1) as Buffer, W, W / 4, row) - px(incoming, W, W / 4, row))).toBeLessThanOrEqual(1);
+  });
+
+  it('never shows a corner with an ease that sits on 0 or 1 at the cut (a one-step staircase)', () => {
+    const size: [number, number] = [320, 180];
+    const [W, H] = size;
+
+    for (const type of TYPES) {
+      for (const ease of ['steps(1)', 'steps(1, start)']) {
+        const frames = render(size, [flat(size, '0xB0B0B0'), flat(size, '0x90D0FF')], type, ease);
+
+        expect(frames.length, `${type} ${ease}`).toBe(Math.round((OFFSET + 2) * FPS));
+        for (const frame of frames.slice(MIX, MIX + FRAMES)) {
+          const corners = [0, W - 1].flatMap((x) =>
+            [0, H - 1].map((y) => Math.min(...frame.subarray((y * W + x) * 3, (y * W + x) * 3 + 3)))
+          );
+
+          expect(Math.min(...corners), `${type} ${ease}`).toBeGreaterThan(100);
+        }
+      }
+    }
+  });
+
+  it('renders a transition under one frame as a plain cut, the timeline intact', () => {
+    const size: [number, number] = [320, 180];
+
+    // The frame counts xfade itself gives (checked against `xfade=duration=…:offset=0.3`).
+    for (const [duration, fps, expected] of [
+      [0.02, 30, 69],
+      [0.04, 25, 58],
+    ]) {
+      for (const type of TYPES) {
+        const frames = render(size, [flat(size, '0xB0B0B0', fps), flat(size, '0x90D0FF', fps)], type, undefined, {
+          duration,
+          fps,
+        });
+
+        expect(frames.length, `${type} ${duration}s @${fps}`).toBe(expected);
+      }
+    }
   });
 
   it('turns clockwise for spin and counter-clockwise for spin-ccw', () => {

@@ -27,6 +27,14 @@ function contrast(x: number, k: number): number {
   return clamp01((x - 0.5) * k + 0.5);
 }
 
+// Soft S-curve: blends x toward smoothstep by `amount` (0 = identity, 1 = full smoothstep). Fixes
+// 0, 0.5 and 1, stays monotonic, and never clips — unlike a stretched linear contrast.
+function softS(x: number, amount: number): number {
+  const v = clamp01(x);
+
+  return clamp01(v + amount * (v * v * (3 - 2 * v) - v));
+}
+
 // Push a colour away from (s > 1) or toward (s < 1) its own luma — a saturation control.
 function saturate([r, g, b]: RGB, s: number): RGB {
   const l = luma(r, g, b);
@@ -86,16 +94,18 @@ const LUT_TRANSFORMS: Record<string, Transform> = {
 
     return soft.map((c) => clamp01(c * 0.94 + 0.05)) as RGB;
   },
-  // Bleach bypass: half the colour kept, hard S-curve contrast.
-  'bleach-bypass': (r, g, b) => saturate([r, g, b], 0.5).map((c) => clamp01(contrast(c, 1.22) * 1.06 + 0.01)) as RGB,
-  // Classic chrome: muted reds and blues, a slightly cool shadow cast, gently faded blacks.
+  // Bleach bypass: half the colour kept, a soft S-curve (60% blend toward smoothstep) — darker
+  // shadows, brighter highlights, mid-grey and both ends pinned, so highlight detail survives.
+  'bleach-bypass': (r, g, b) => saturate([r, g, b], 0.5).map((c) => softS(c, 0.6)) as RGB,
+  // Classic chrome: muted reds and blues, gently faded blacks, then a cool cast weighted to the
+  // shadows (zero at white, so highlights stay neutral), applied AFTER the contrast so it survives near black.
   'classic-chrome': (r, g, b) => {
-    const l = luma(r, g, b);
-    const cool: RGB = [clamp01(r * 0.95 - 0.02 * (1 - l)), clamp01(g), clamp01(b * 0.94 + 0.04 * (1 - l))];
-
-    return saturate(cool, 0.8)
+    const faded = saturate([r, g, b], 0.8)
       .map((c) => contrast(c, 1.08))
       .map((c) => clamp01(c * 0.97 + 0.02)) as RGB;
+    const shade = (1 - luma(faded[0], faded[1], faded[2])) ** 2;
+
+    return [clamp01(faded[0] - 0.03 * shade), faded[1], clamp01(faded[2] + 0.05 * shade)];
   },
   // Neutral black-and-white with a touch of contrast.
   mono: (r, g, b) => {

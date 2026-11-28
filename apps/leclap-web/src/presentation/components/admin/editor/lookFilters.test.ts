@@ -50,6 +50,22 @@ describe('gradeFilter / lookFilter', () => {
   });
 });
 
+describe('LUT look previews', () => {
+  const stages = (look: string) => lookFilter(look).match(/[a-z-]+\([^)]*\)/g) ?? [];
+
+  it('cyberpunk tints neutral greys: sepia comes before its hue-rotate', () => {
+    const names = stages('cyberpunk').map((stage) => stage.split('(')[0]);
+    expect(names).toContain('sepia');
+    expect(names.indexOf('sepia')).toBeLessThan(names.indexOf('hue-rotate'));
+  });
+
+  it('classic-chrome mutes instead of rotating hue (no violet-pushed blues)', () => {
+    const css = lookFilter('classic-chrome');
+    expect(css).not.toContain('hue-rotate');
+    expect(css).toMatch(/saturate\(0\.[0-9]+\)/);
+  });
+});
+
 describe('combinedLookGradeFilter', () => {
   it('returns undefined when neither the section nor the whole video is treated', () => {
     expect(combinedLookGradeFilter({}, {})).toBeUndefined();

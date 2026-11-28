@@ -104,6 +104,21 @@ describe('fx mosaic', () => {
     expect(peaks[1].from - peaks[0].from).toBeCloseTo(1, 5);
   });
 
+  it('never bridges the gap between two passes when one ends on the size the next starts with', () => {
+    // pixelate with one step holds the full block over the pass, so every pass starts and ends on it.
+    const runs = steps(fx({ block: 0.1, mode: 'pixelate', steps: 1, repeat: 3, every: 1 }).text);
+
+    for (const run of runs) {
+      // Passes start at 0.3 s (see the tap trim) and repeat every second.
+      const pass = Math.round(run.from - 0.3) + 0.3;
+
+      expect(run.from, 'window start').toBeGreaterThanOrEqual(pass - 0.05);
+      expect(run.to, 'window end').toBeLessThanOrEqual(pass + 0.5 + 0.05);
+    }
+
+    expect(runs).toHaveLength(3);
+  });
+
   it('builds one pixelation per distinct size, however many passes repeat', () => {
     const { text } = fx({ block: 0.1, steps: 6, repeat: 8, every: 1 });
     const sizes = new Set(steps(text).map((run) => run.size));

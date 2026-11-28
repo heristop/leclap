@@ -73,12 +73,16 @@ export function mosaicRuns(fx: FxContext<'mosaic'>): MosaicRun[] {
 
   if (mode === 'hold') return [{ from: fx.at, to: fx.end, size: peak }];
 
-  const sizes = Array.from({ length: fx.passes }, (_, k) => fx.at + k * fx.every)
+  // Merged per pass: a pass ending on the size the next one starts with must not bridge the gap between them.
+  return Array.from({ length: fx.passes }, (_, k) => fx.at + k * fx.every)
     .filter((start) => start < fx.end)
-    .flatMap((start) => passRuns(fx, start, mode, peak, steps))
-    .filter((run) => run.from < run.to);
-
-  return mergeRuns(sizes, (run) => String(run.size)).filter((run) => run.size >= MIN_BLOCK);
+    .flatMap((start) =>
+      mergeRuns(
+        passRuns(fx, start, mode, peak, steps).filter((run) => run.from < run.to),
+        (run) => String(run.size)
+      )
+    )
+    .filter((run) => run.size >= MIN_BLOCK);
 }
 
 /** One pixelation of the tap `from` at block `size`, laid over it in each of the size's windows: [chains, label]. */

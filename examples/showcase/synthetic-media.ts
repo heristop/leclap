@@ -70,6 +70,13 @@ const SPEAKER =
   String.raw`+0.4*sin(6*PI*(130+30*sin(2*PI*1.1*t))*t)+0.25*sin(8*PI*(130+30*sin(2*PI*1.1*t))*t))` +
   String.raw`*(0.5+0.5*sin(2*PI*3.6*t))*gt(sin(2*PI*0.4*t+1.2)+0.5\,0):s=44100:d=${SECONDS}`;
 
+// The same line with sibilants: bursts of broadband hiss between syllables, so a treble boost or a band-limit
+// has high-frequency content to act on (the harmonics alone stop near 1 kHz).
+const SPEAKER_BRIGHT = SPEAKER.replace(
+  `*(0.5+0.5*sin(2*PI*3.6*t))*gt(sin(2*PI*0.4*t+1.2)+0.5\\,0)`,
+  `*(0.5+0.5*sin(2*PI*3.6*t))*gt(sin(2*PI*0.4*t+1.2)+0.5\\,0)+0.12*(random(0)-0.5)*gt(sin(2*PI*2.3*t)\\,0.55)`
+);
+
 // The talking-head stand-in: a blurred, dimmed desk with the line's own waveform drawn over it.
 function voiceClip(library: string, audio = VOICE, file = 'voice.mp4'): CommandFixture {
   const graph =
@@ -143,6 +150,7 @@ export function syntheticFixture(id: string, library: string): SyntheticFixture 
     },
     voice: () => voiceClip(library),
     speaker: () => voiceClip(library, SPEAKER, 'speaker.mp4'),
+    'speaker-bright': () => voiceClip(library, SPEAKER_BRIGHT, 'speaker-bright.mp4'),
     lut: () => ({ file: 'warm-print.cube', text: warmCube() }),
   };
 
@@ -167,6 +175,14 @@ const SAMPLE_SYNTHETIC: Record<string, SyntheticInputs> = {
   'footage-cleanup': { clips: { original: 'noisy', denoise: 'noisy', sharpen: 'noisy', both: 'noisy' } },
   'voice-effects': {
     clips: Object.fromEntries(['plain', 'megaphone', 'radio', 'chipmunk', 'deep'].map((name) => [name, 'speaker'])),
+  },
+  'audio-spaces': {
+    clips: Object.fromEntries(
+      ['plain', 'room', 'hall', 'cathedral', 'stadium', 'vinyl', 'bass_boost', 'treble_boost'].map((name) => [
+        name,
+        'speaker-bright',
+      ])
+    ),
   },
 };
 

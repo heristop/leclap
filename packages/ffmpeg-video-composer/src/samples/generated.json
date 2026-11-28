@@ -17381,6 +17381,417 @@
     }
   },
   {
+    "id": "audio-spaces",
+    "title": "Audio spaces",
+    "description": "One spoken line in a room, a hall, a cathedral and a stadium, then through vinyl, bass boost and treble boost, each named on screen after the plain take.",
+    "category": "effects",
+    "source": "examples/motion-design/audio-spaces.json",
+    "orientation": "landscape",
+    "backend": "native",
+    "creativeDirection": "Audience: creators who want a voice to sit in a place or take a tonal colour without an audio editor. Direction: the same recorded line played eight times in 2.4-second beats, so only the effect changes; the plain take opens as the reference, then four reverb spaces of growing size (a close room, a concert hall, a long dark cathedral, a far stadium), a warm band-limited vinyl, a low-end bass boost and a bright treble boost. Every effect is named by a clean-bar label that appears with its first syllable, and every beat fades out over 0.4 seconds so the reverb tail is cut gracefully instead of at the clip edge. Review: each beat sounds different from its neighbours, the tails lengthen from room to stadium, the boosts never clip under the limiter, and the labels never cover the waveform.",
+    "showcasePath": "/showcase?sample=audio-spaces",
+    "preview": {
+      "video": "/videos/showcase/audio-spaces.mp4",
+      "poster": "/videos/showcase/audio-spaces.webp",
+      "template": "/videos/showcase/audio-spaces.json"
+    },
+    "requirements": {
+      "projectVideos": [
+        {
+          "name": "plain",
+          "duration": 2.4,
+          "captureMode": "upload"
+        },
+        {
+          "name": "room",
+          "duration": 2.4,
+          "captureMode": "upload"
+        },
+        {
+          "name": "hall",
+          "duration": 2.4,
+          "captureMode": "upload"
+        },
+        {
+          "name": "cathedral",
+          "duration": 2.4,
+          "captureMode": "upload"
+        },
+        {
+          "name": "stadium",
+          "duration": 2.4,
+          "captureMode": "upload"
+        },
+        {
+          "name": "vinyl",
+          "duration": 2.4,
+          "captureMode": "upload"
+        },
+        {
+          "name": "bass_boost",
+          "duration": 2.4,
+          "captureMode": "upload"
+        },
+        {
+          "name": "treble_boost",
+          "duration": 2.4,
+          "captureMode": "upload"
+        }
+      ],
+      "formFields": [],
+      "variables": [],
+      "assets": [
+        {
+          "kind": "font",
+          "reference": "Anton.ttf",
+          "path": "sections[0].lowerThird.filters[2].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Oswald.ttf",
+          "path": "sections[0].lowerThird.filters[3].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Anton.ttf",
+          "path": "sections[1].lowerThird.filters[2].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Oswald.ttf",
+          "path": "sections[1].lowerThird.filters[3].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Anton.ttf",
+          "path": "sections[2].lowerThird.filters[2].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Oswald.ttf",
+          "path": "sections[2].lowerThird.filters[3].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Anton.ttf",
+          "path": "sections[3].lowerThird.filters[2].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Oswald.ttf",
+          "path": "sections[3].lowerThird.filters[3].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Anton.ttf",
+          "path": "sections[4].lowerThird.filters[2].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Oswald.ttf",
+          "path": "sections[4].lowerThird.filters[3].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Anton.ttf",
+          "path": "sections[5].lowerThird.filters[2].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Oswald.ttf",
+          "path": "sections[5].lowerThird.filters[3].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Anton.ttf",
+          "path": "sections[6].lowerThird.filters[2].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Oswald.ttf",
+          "path": "sections[6].lowerThird.filters[3].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Anton.ttf",
+          "path": "sections[7].lowerThird.filters[2].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Oswald.ttf",
+          "path": "sections[7].lowerThird.filters[3].values.fontfile",
+          "source": "preset"
+        }
+      ],
+      "effects": [],
+      "setup": [
+        "Supply project_video clips by section name (userVideoPaths), customize form fields (fields) and global.variables, then validate the descriptor before rendering.",
+        "Preview media is not included. Supply or replace the listed authored asset references; relative references remain unchanged and must resolve in your configured assets/media directory.",
+        "Font assets marked source=preset are effective engine-resolved filenames from text presets and authored font overrides. Supply these font files; family-based font references also include their family, weight and style for resolution.",
+        "Render with an available FFmpeg backend: Node/system FFmpeg, browser/WASM, or the on-device engine. Provide the fonts and media used by the descriptor."
+      ]
+    },
+    "template": {
+      "meta": {
+        "name": "Audio spaces",
+        "description": "One spoken line placed in a room, a hall, a cathedral and a stadium, then through vinyl, bass boost and treble boost, each named on screen after the plain take.",
+        "creativeDirection": "Audience: creators who want a voice to sit in a place or take a tonal colour without an audio editor. Direction: the same recorded line played eight times in 2.4-second beats, so only the effect changes; the plain take opens as the reference, then four reverb spaces of growing size (a close room, a concert hall, a long dark cathedral, a far stadium), a warm band-limited vinyl, a low-end bass boost and a bright treble boost. Every effect is named by a clean-bar label that appears with its first syllable, and every beat fades out over 0.4 seconds so the reverb tail is cut gracefully instead of at the clip edge. Review: each beat sounds different from its neighbours, the tails lengthen from room to stadium, the boosts never clip under the limiter, and the labels never cover the waveform."
+      },
+      "global": {
+        "orientation": "landscape",
+        "fps": 30,
+        "musicEnabled": false,
+        "seed": 43,
+        "transition": {
+          "type": "cut"
+        },
+        "audio": {
+          "sourceVolume": 1
+        }
+      },
+      "sections": [
+        {
+          "name": "plain",
+          "type": "project_video",
+          "options": {
+            "captureMode": "upload",
+            "duration": 2.4,
+            "audioFade": {
+              "out": {
+                "duration": 0.4
+              }
+            }
+          },
+          "lowerThird": {
+            "title": {
+              "en": "Plain"
+            },
+            "subtitle": {
+              "en": "no audioEffect"
+            },
+            "style": "clean-bar",
+            "accent": "#FF8AAE",
+            "reveal": {
+              "type": "slide-right",
+              "delay": 0.15
+            }
+          }
+        },
+        {
+          "name": "room",
+          "type": "project_video",
+          "options": {
+            "captureMode": "upload",
+            "duration": 2.4,
+            "audioEffect": "room",
+            "audioFade": {
+              "out": {
+                "duration": 0.4
+              }
+            }
+          },
+          "lowerThird": {
+            "title": {
+              "en": "Room"
+            },
+            "subtitle": {
+              "en": "audioEffect: \"room\" · a small, close space"
+            },
+            "style": "clean-bar",
+            "accent": "#FF8AAE",
+            "reveal": {
+              "type": "slide-right",
+              "delay": 0.15
+            }
+          }
+        },
+        {
+          "name": "hall",
+          "type": "project_video",
+          "options": {
+            "captureMode": "upload",
+            "duration": 2.4,
+            "audioEffect": "hall",
+            "audioFade": {
+              "out": {
+                "duration": 0.4
+              }
+            }
+          },
+          "lowerThird": {
+            "title": {
+              "en": "Hall"
+            },
+            "subtitle": {
+              "en": "audioEffect: \"hall\" · a concert hall tail"
+            },
+            "style": "clean-bar",
+            "accent": "#FF8AAE",
+            "reveal": {
+              "type": "slide-right",
+              "delay": 0.15
+            }
+          }
+        },
+        {
+          "name": "cathedral",
+          "type": "project_video",
+          "options": {
+            "captureMode": "upload",
+            "duration": 2.4,
+            "audioEffect": "cathedral",
+            "audioFade": {
+              "out": {
+                "duration": 0.4
+              }
+            }
+          },
+          "lowerThird": {
+            "title": {
+              "en": "Cathedral"
+            },
+            "subtitle": {
+              "en": "audioEffect: \"cathedral\" · long, dark reverb"
+            },
+            "style": "clean-bar",
+            "accent": "#FF8AAE",
+            "reveal": {
+              "type": "slide-right",
+              "delay": 0.15
+            }
+          }
+        },
+        {
+          "name": "stadium",
+          "type": "project_video",
+          "options": {
+            "captureMode": "upload",
+            "duration": 2.4,
+            "audioEffect": "stadium",
+            "audioFade": {
+              "out": {
+                "duration": 0.4
+              }
+            }
+          },
+          "lowerThird": {
+            "title": {
+              "en": "Stadium"
+            },
+            "subtitle": {
+              "en": "audioEffect: \"stadium\" · far, slow echoes"
+            },
+            "style": "clean-bar",
+            "accent": "#FF8AAE",
+            "reveal": {
+              "type": "slide-right",
+              "delay": 0.15
+            }
+          }
+        },
+        {
+          "name": "vinyl",
+          "type": "project_video",
+          "options": {
+            "captureMode": "upload",
+            "duration": 2.4,
+            "audioEffect": "vinyl",
+            "audioFade": {
+              "out": {
+                "duration": 0.4
+              }
+            }
+          },
+          "lowerThird": {
+            "title": {
+              "en": "Vinyl"
+            },
+            "subtitle": {
+              "en": "audioEffect: \"vinyl\" · warm, band-limited"
+            },
+            "style": "clean-bar",
+            "accent": "#FF8AAE",
+            "reveal": {
+              "type": "slide-right",
+              "delay": 0.15
+            }
+          }
+        },
+        {
+          "name": "bass_boost",
+          "type": "project_video",
+          "options": {
+            "captureMode": "upload",
+            "duration": 2.4,
+            "audioEffect": "bass-boost",
+            "audioFade": {
+              "out": {
+                "duration": 0.4
+              }
+            }
+          },
+          "lowerThird": {
+            "title": {
+              "en": "Bass boost"
+            },
+            "subtitle": {
+              "en": "audioEffect: \"bass-boost\" · +9 dB around 90 Hz"
+            },
+            "style": "clean-bar",
+            "accent": "#FF8AAE",
+            "reveal": {
+              "type": "slide-right",
+              "delay": 0.15
+            }
+          }
+        },
+        {
+          "name": "treble_boost",
+          "type": "project_video",
+          "options": {
+            "captureMode": "upload",
+            "duration": 2.4,
+            "audioEffect": "treble-boost",
+            "audioFade": {
+              "out": {
+                "duration": 0.4
+              }
+            }
+          },
+          "lowerThird": {
+            "title": {
+              "en": "Treble boost"
+            },
+            "subtitle": {
+              "en": "audioEffect: \"treble-boost\" · +9 dB around 7 kHz"
+            },
+            "style": "clean-bar",
+            "accent": "#FF8AAE",
+            "reveal": {
+              "type": "slide-right",
+              "delay": 0.15
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
     "id": "html-card",
     "title": "HTML layers: listing reel",
     "description": "A three-scene property reel laid out in HTML and CSS: an address card and price tag, a stat row with feature chips, then the agent's card under an open-visit badge, every fact filled from typed fields.",

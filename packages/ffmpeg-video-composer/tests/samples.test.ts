@@ -14,7 +14,7 @@ describe('packaged sample catalog', () => {
   it('matches every canonical entry and preserves its authored descriptor', async () => {
     const catalog = await readJson('examples/showcase/catalog.json');
     expect(listSamples().map(({ id }) => id)).toEqual(catalog.samples.map(({ id }: { id: string }) => id));
-    expect(listSamples()).toHaveLength(62);
+    expect(listSamples()).toHaveLength(catalog.samples.length);
     for (const sample of catalog.samples) {
       const detail = getSample(sample.id);
       const authored = await readJson(sample.source);
@@ -47,11 +47,19 @@ describe('packaged sample catalog', () => {
     }
   });
 
-  it('filters categories, backends and case-insensitive search together', () => {
+  it('filters categories, backends and case-insensitive search together', async () => {
     expect(SAMPLE_CATEGORIES).toContain('evidence');
     expect(SAMPLE_BACKENDS).toEqual(['native', 'remotion']);
-    expect(listSamples({ backend: 'native' })).toHaveLength(52);
-    expect(listSamples({ backend: 'remotion' })).toHaveLength(10);
+    const catalog = await readJson('examples/showcase/catalog.json');
+    // The Remotion samples are exactly the ones authored under examples/llm-remotion-title.
+    const remotion = catalog.samples.filter(({ source }: { source: string }) =>
+      source.startsWith('examples/llm-remotion-title/')
+    );
+    expect(remotion.length).toBeGreaterThan(0);
+    expect(listSamples({ backend: 'remotion' }).map(({ id }) => id)).toEqual(
+      remotion.map(({ id }: { id: string }) => id)
+    );
+    expect(listSamples({ backend: 'native' })).toHaveLength(catalog.samples.length - remotion.length);
     expect(listSamples({ category: 'evidence' }).map(({ id }) => id)).toEqual([
       'pr-evidence',
       'before-after',
@@ -64,36 +72,11 @@ describe('packaged sample catalog', () => {
       'spring-kinetics',
       'camera-and-graphics',
     ]);
-    expect(listSamples({ category: 'effects' }).map(({ id }) => id)).toEqual([
-      'effects-tour',
-      'fx-pack',
-      'transitions-spin',
-      'word-captions',
-      'formats',
-      'kinetic-fills',
-      'split-layouts',
-      'rtl-type',
-      'emoji-type',
-      'beat-grid',
-      'theme-roles',
-      'footage-edit',
-      'sound-design',
-      'looks-grades',
-      'html-card',
-      'html-testimonial',
-      'html-speaker',
-      'html-stats',
-      'layer-keyframes',
-      'blend-motion-blur',
-      'masks',
-      'html-motion',
-      'vector-shapes',
-      'line-draw',
-      'fx-burst',
-      'fx-liquid',
-      'fx-glitch-iris-sheen',
-      'fx-chromatic',
-    ]);
+    const effectIds = catalog.samples
+      .filter(({ category }: { category: string }) => category === 'effects')
+      .map(({ id }: { id: string }) => id);
+    expect(listSamples({ category: 'effects' }).map(({ id }) => id)).toEqual(effectIds);
+    expect(effectIds).toEqual(expect.arrayContaining(['effects-tour', 'fx-pack', 'word-captions', 'masks']));
     expect(listSamples({ category: 'effects', backend: 'remotion' })).toEqual([]);
     expect(listSamples({ query: 'WoRd StAgGeR' }).map(({ id }) => id)).toEqual(['editorial-word-stagger']);
     expect(listSamples({ category: 'evidence', query: 'BEFORE' }).map(({ id }) => id)).toEqual([

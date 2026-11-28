@@ -47,6 +47,10 @@ The **Effects & editing** category (`effects`) demonstrates the native motion, c
 
 `effects-tour` plays back its ten chapter templates (`examples/motion-design/effects-tour/`), so its preview runs [`effects-tour.sh --chapters-only`](../motion-design/effects-tour.sh) first: the script generates the same kind of clips, renders every chapter into `build/effects-tour/assets/videos/effects-tour/`, and the preview renders the tour from that staging directory. The downloaded JSON is the assembly; the chapter templates sit next to it in the repository.
 
+## Adding a sample
+
+Add the entry to [`catalog.json`](./catalog.json) and regenerate the packaged catalog. There is no sample count to bump: the README, docs, web copy and tests derive the totals from the catalog (`catalog.samples`) or use count-free wording, so a new sample touches only its own files.
+
 ## Rebuild previews
 
 Preview rendering uses native `ProjectConfig` for media/fields and the MCP configuration for

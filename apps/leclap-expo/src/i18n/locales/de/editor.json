@@ -289,7 +289,14 @@
       "megaphone": "Megafon",
       "radio": "Radio",
       "chipmunk": "Quietschig",
-      "deep": "Tief"
+      "deep": "Tief",
+      "room": "Raum",
+      "hall": "Halle",
+      "cathedral": "Kathedrale",
+      "stadium": "Stadion",
+      "vinyl": "Vinyl",
+      "bass-boost": "Bassverstärkung",
+      "treble-boost": "Höhenverstärkung"
     }
   },
   "layers": {

@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
-// ── fx primitives "glass", "resolve" and "chromatic": they reshape the target's own pixels (rows of FX_PRIMITIVES) ──
+// ── fx primitives "glass", "resolve", "chromatic" and "mosaic": they reshape the target's own pixels (rows of FX_PRIMITIVES) ──
 //
-// Lowered by editor/presets/fx-glass.ts, fx-resolve.ts and fx-chromatic.ts, from a copy of the target region the fx kit
+// Lowered by editor/presets/fx-glass.ts, fx-resolve.ts, fx-chromatic.ts and fx-mosaic.ts, from a copy of the target region the fx kit
 // hands them.
 
 export const glass = {
@@ -36,4 +36,14 @@ export const chromatic = {
   },
   // Not a light: intensity scales the split at the hit (the ceiling only bounds the row). A hit, then a fast settle.
   defaults: { duration: 0.35, ease: 'cubic-bezier(0.16, 1, 0.3, 1)', ceiling: 0.35, intensity: 1 },
+};
+
+export const mosaic = {
+  params: {
+    block: z.number().min(0.005).max(0.5).optional(),
+    mode: z.enum(['resolve', 'pixelate', 'hold']).optional(),
+    steps: z.number().int().min(2).max(12).optional(),
+  },
+  // Not a light: intensity scales the block size (the ceiling only bounds the row).
+  defaults: { duration: 0.7, ease: 'cubic-bezier(0.16, 1, 0.3, 1)', ceiling: 0.35, intensity: 1 },
 };

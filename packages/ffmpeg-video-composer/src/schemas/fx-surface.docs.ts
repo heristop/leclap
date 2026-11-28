@@ -1,6 +1,6 @@
-// The prose of the glass, resolve and chromatic rows (fx-surface.schemas.ts): a row of FX_DOCS each (fx-docs.ts).
+// The prose of the glass, resolve, chromatic and mosaic rows (fx-surface.schemas.ts): a row of FX_DOCS each (fx-docs.ts).
 import type { FxDoc } from './fx-primitives.schemas';
-import type { chromatic, glass, resolve } from './fx-surface.schemas';
+import type { chromatic, glass, mosaic, resolve } from './fx-surface.schemas';
 
 export const glassDoc = {
   params: {
@@ -58,3 +58,23 @@ export const chromaticDoc = {
     reduced: 'absent (a flashing distortion; reduced motion drops it)',
   },
 } satisfies FxDoc<(typeof chromatic)['params']>;
+
+export const mosaicDoc = {
+  params: {
+    block:
+      "Block edge at the start of a pass as a share of the target's short side (0.005–0.5; default a seeded 0.06–0.1, e.g. 58 px on 720p). Blocks are never under 2 px.",
+    mode: "'resolve' (default): big blocks sharpen into the picture over the pass. 'pixelate': the picture breaks into blocks over the first 60% of the pass, then holds the full blocks. 'hold': the blocks stay put for the whole window, a redaction box.",
+    steps:
+      'How many block sizes a pass steps through (2–12, default 6): scale sizes cannot be animated, so each size is its own window. Fewer steps read as a chunkier, more 8-bit resolve.',
+  },
+  intent: {
+    summary:
+      'A pixelation of the target region: it resolves from big blocks into the sharp picture (an 8-bit entrance), pixelates away, or holds as a static mosaic over a rectangle to hide a face, a plate or a screen.',
+    useWhen:
+      'a retro entrance for a title, logo or clip; a censor box over something that must not be read (target a rectangle, mode hold)',
+    avoidWhen: 'a calm, premium piece; stacking it with resolve or glass on the same element',
+    vary: 'block sets how coarse it is (0.02 fine, 0.15+ chunky); mode picks entrance, exit or redaction; steps trades smoothness for the 8-bit stutter; duration and ease set the pace; target a layer or a rectangle to pixelate only part of the frame.',
+    reduced:
+      "absent for the default 'resolve' (pure motion); 'pixelate' and 'hold' show their full blocks, still (a redaction must stay hidden)",
+  },
+} satisfies FxDoc<(typeof mosaic)['params']>;

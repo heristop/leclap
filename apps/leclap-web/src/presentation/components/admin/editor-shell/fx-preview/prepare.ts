@@ -13,6 +13,7 @@ import { paintConfetti, paintGlint, paintRipple } from './paint-marks';
 import { paintBurst } from './paint-burst';
 import { paintGoo } from './paint-goo';
 import { paintChromatic } from './paint-chromatic';
+import { paintMosaic } from './paint-mosaic';
 import { bloomSurface, glassSurface, paintBokeh, paintDust, paintGrain, resolveSurface } from './paint-texture';
 import { strokePainter, type StrokeGraphic } from './paint-stroke';
 import type { Box, FxPainter } from './painter';
@@ -35,6 +36,7 @@ const FX_PARTS: Record<FxEffectName, (fx: never) => Parts | null> = {
   glass: (fx) => ({ surface: glassSurface(fx) }),
   resolve: (fx) => ({ surface: resolveSurface(fx) }),
   chromatic: (fx) => ({ paint: paintChromatic(fx) }),
+  mosaic: (fx) => ({ paint: paintMosaic(fx) }),
   bloom: (fx) => ({ surface: bloomSurface(fx) }),
   goo: (fx) => ({ paint: paintGoo(fx) }),
 };

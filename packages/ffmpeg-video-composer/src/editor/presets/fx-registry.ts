@@ -12,6 +12,7 @@ import { BOKEH, DUST } from './fx-particles';
 import { GLASS } from './fx-glass';
 import { RESOLVE } from './fx-resolve';
 import { CHROMATIC } from './fx-chromatic';
+import { MOSAIC } from './fx-mosaic';
 import { LEAK } from './fx-leak';
 import { EDGE_GLOW } from './fx-edge-glow';
 import { BLOOM } from './fx-bloom';
@@ -31,6 +32,7 @@ export const FX_EFFECTS: { readonly [N in FxEffectName]?: FxEffect<N> } = {
   glass: GLASS,
   resolve: RESOLVE,
   chromatic: CHROMATIC,
+  mosaic: MOSAIC,
   leak: LEAK,
   'edge-glow': EDGE_GLOW,
   bloom: BLOOM,

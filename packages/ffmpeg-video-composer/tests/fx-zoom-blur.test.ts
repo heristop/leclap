@@ -3,11 +3,13 @@ import { FX_PRIMITIVES, FxGraphicSchema } from '@/schemas/fx.schemas';
 import { DEVICE_FILTERS } from '@/editor/utils/device-filters.generated';
 import { hasFfmpeg, lowerGraphic, lumaAt, renderFrames, type Lowered } from './fixtures/fx-test-kit';
 import { testBuildDir } from './fixtures/build-dir';
-import { zoomBlurHit } from '@/editor/presets/fx-zoom-blur';
+import { zoomBlurHit, zoomBlurLook, ZOOM_BLUR_HOLD } from '@/editor/presets/fx-zoom-blur';
+import { zoomBlurOpacities } from '@/core/motion/zoom-blur-blend';
 import type { FxContext } from '@/editor/presets/fx-kit';
 
-// fx "zoom-blur": N progressively upscaled copies of the frame, centre-cropped back to size and blended at
-// decreasing opacity, so every edge streaks away from `center` at the hit and settles to the clean picture.
+// fx "zoom-blur": N progressively upscaled copies of the frame, centre-cropped back to size and blended
+// with the sharp picture weighted above them and the copies fading with their zoom, so every edge streaks
+// away from `center` at the hit (held at its peak for a few frames) and settles to the clean picture.
 
 const fx = (graphic: Record<string, unknown> = {}, options = {}): Lowered =>
   lowerGraphic({ effect: 'zoom-blur', duration: 0.5, ...graphic }, options);
@@ -43,14 +45,57 @@ describe('fx zoom-blur', () => {
     expect(FxGraphicSchema.safeParse({ type: 'fx', effect: 'zoom-blur', smear: 9 }).success).toBe(false);
   });
 
-  it('blends one upscaled copy per sample over a tap of the picture, at decreasing opacity', () => {
+  it('blends one upscaled copy per sample over a tap of the picture, nearer copies heavier', () => {
     const { text } = fx({ samples: 4 });
 
     expect(text).toContain('[fx0_tap]trim=start=0.3');
     expect(text).toContain('zoompan=');
-    expect(opacities(text)).toEqual([1 / 2, 1 / 3, 1 / 4, 1 / 5].map((value) => Number(value.toFixed(4))));
-    expect(opacities(fx({ samples: 3 }).text)).toHaveLength(3);
-    expect(opacities(fx({ samples: 5 }).text)).toHaveLength(5);
+    expect(opacities(text)).toEqual(zoomBlurOpacities(4));
+    expect(opacities(fx({ samples: 3 }).text)).toEqual(zoomBlurOpacities(3));
+    expect(opacities(fx({ samples: 5 }).text)).toEqual(zoomBlurOpacities(5));
+  });
+
+  it('blends each copy under the accumulated picture: the opacity is the share of what is already there', () => {
+    // ffmpeg's `blend` weighs its FIRST input (the accumulated picture) by all_opacity and the second (the new
+    // copy) by the rest: a running mean needs total_before / total_after, close to 1, not 1 / (k + 1).
+    for (const n of [3, 4, 5]) {
+      const opacity = zoomBlurOpacities(n);
+
+      expect(opacity).toHaveLength(n);
+      for (const value of opacity) expect(value).toBeGreaterThan(0.5);
+      // Later copies join a heavier pile, so they get less of it.
+      for (let k = 1; k < n; k++) expect(opacity[k]).toBeGreaterThan(opacity[k - 1]);
+    }
+  });
+
+  it('keeps the sharp picture the heaviest layer and fades the copies with their zoom', () => {
+    for (const n of [3, 4, 5]) {
+      const opacity = zoomBlurOpacities(n);
+      // Final weight of copy k: its share when it joins (1 - opacity_k), diluted by every later blend.
+      const weights = opacity.map((o, k) => opacity.slice(k + 1).reduce((w, later) => w * later, 1 - o));
+      const base = opacity.reduce((w, o) => w * o, 1);
+
+      expect(base + weights.reduce((sum, w) => sum + w, 0)).toBeCloseTo(1, 3);
+      expect(base).toBeGreaterThan(weights[0]);
+      for (let k = 1; k < n; k++) expect(weights[k]).toBeLessThan(weights[k - 1]);
+      // The outermost copy still carries a visible share: the streak reaches the full zoom.
+      expect(weights[n - 1]).toBeGreaterThan(0.07);
+    }
+  });
+
+  it('draws the default strength from the seed', () => {
+    const look = (seed: number): number => {
+      const context = {
+        graphic: {},
+        random: () => seed,
+        target: { w: 1280, h: 720 },
+      } as unknown as FxContext<'zoom-blur'>;
+
+      return zoomBlurLook(context).strength;
+    };
+
+    expect(look(0)).toBeCloseTo(0.09, 5);
+    expect(look(1)).toBeCloseTo(0.13, 5);
   });
 
   it('keeps the graph bounded by `samples`, however many passes repeat', () => {
@@ -91,13 +136,23 @@ describe('fx zoom-blur', () => {
     } as unknown as FxContext<'zoom-blur'>;
     const rhythm = { ...pass, passes: 2, every: 1, end: 2.5 } as FxContext<'zoom-blur'>;
 
+    const held = pass.duration * ZOOM_BLUR_HOLD;
+    const eased = (local: number): number => 1 - (local - held) / (pass.duration - held);
+
     expect(zoomBlurHit(pass, 0.5)).toBe(0);
     expect(zoomBlurHit(pass, 1)).toBe(1);
-    expect(zoomBlurHit(pass, 1.25)).toBeCloseTo(0.5, 5);
     expect(zoomBlurHit(pass, 1.5)).toBe(0);
     expect(zoomBlurHit(rhythm, 2)).toBe(1);
-    expect(zoomBlurHit(rhythm, 2.25)).toBeCloseTo(0.5, 5);
     expect(zoomBlurHit(rhythm, 1.75)).toBe(0);
+    // Held at the peak for the first share of the pass, then eased out over the rest.
+    expect(zoomBlurHit(pass, 1 + held * 0.99)).toBe(1);
+    expect(zoomBlurHit(pass, 1.25)).toBeCloseTo(eased(0.25), 5);
+    expect(zoomBlurHit(rhythm, 2.25)).toBeCloseTo(eased(0.25), 5);
+  });
+
+  it('holds the peak in the expression too: no decay before the hold ends', () => {
+    expect(ZOOM_BLUR_HOLD).toBeGreaterThan(0.1);
+    expect(fx({ strength: 0.2 }).text).toContain(`lt(t,${ZOOM_BLUR_HOLD * 0.5})`);
   });
 
   it('is absent under reduced motion and skipped without zoompan or blend', () => {
@@ -137,5 +192,7 @@ describe.skipIf(!hasFfmpeg())('fx zoom-blur render', () => {
     // At the hit: light spreads outward of the bar (the outermost copy lands past x = 450), not inward.
     expect(at(frames[6], 450)).toBeGreaterThan(30);
     expect(at(frames[6], 300)).toBe(16);
+    // The peak is held for a few frames before it eases out: the streak is as strong on the third frame.
+    expect(at(frames[8], 450)).toBe(at(frames[6], 450));
   });
 });

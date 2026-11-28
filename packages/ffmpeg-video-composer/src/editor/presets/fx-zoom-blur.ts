@@ -2,10 +2,11 @@
 //
 // A copy of the target region (a kit tap) is split into `samples` + 1 streams. The first is the picture as it
 // is; copy k is zoomed about `center` by 1 + strength × k / samples × hit(t), an exact sub-pixel zoom
-// (zoom-exact.ts, centre-cropped back to the region's size), where hit(t) is 1 at the start of each pass and
-// eased to 0 by its end. The copies are blended onto the picture one by one at opacity 1/(k + 1): a running
-// mean, so every copy weighs the same in the end and the nearest-to-centre pixels (which barely move) stay
-// sharp while the edges streak. `smear` adds a `tmix` over that many extra frames during the pass. At rest
+// (zoom-exact.ts, centre-cropped back to the region's size), where hit(t) is 1 for the first ZOOM_BLUR_HOLD of
+// each pass (a streak held long enough to read) and eased to 0 by its end. The copies are blended onto the
+// picture one by one (a running mean, weights in zoom-blur-blend.ts): the sharp picture weighs most and the
+// copies fade with their zoom, so the nearest-to-centre pixels (which barely move) stay sharp while the edges
+// streak and the ghosts trail off. `smear` adds a `tmix` over that many extra frames during the pass. At rest
 // every copy is the untouched picture, so the settled frames are the clean ones.
 //
 // Cost: `samples` exact zooms of the region per frame, whatever `repeat` is (one chain per copy: the hit is a
@@ -21,8 +22,11 @@ import { exactZoomFilterObjects, ZOOM_TIME } from '@/core/motion/zoom-exact';
 import { ZOOM_BLUR_MAX_SAMPLES } from '../../schemas/fx-surface.schemas';
 import type { FxContext, FxEffect, FxLayer } from './fx-kit';
 import { fromWindow } from './fx-light-kit';
+import { zoomBlurOpacities } from '@/core/motion/zoom-blur-blend';
 
 const DEFAULT_SAMPLES = 4;
+/** The share of a pass the hit holds at its peak before it eases out. */
+export const ZOOM_BLUR_HOLD = 0.2;
 
 export interface ZoomBlurLook {
   /** Extra scale of the outermost copy at the hit (0.1 = 10 %), intensity applied. */
@@ -37,7 +41,7 @@ export interface ZoomBlurLook {
 // Context defaults, drawn in a fixed order: strength (the only one drawn, so tuning another field never shifts it).
 export function zoomBlurLook(fx: FxContext<'zoom-blur'>): ZoomBlurLook {
   const g = fx.graphic;
-  const strength = g.strength ?? 0.06 + fx.random() * 0.04;
+  const strength = g.strength ?? 0.09 + fx.random() * 0.04;
   const centre = g.center ?? { x: 0.5, y: 0.5 };
 
   return {
@@ -48,10 +52,17 @@ export function zoomBlurLook(fx: FxContext<'zoom-blur'>): ZoomBlurLook {
   };
 }
 
+/** The span of a pass the hit eases out over: after its hold, until the end. */
+function easeWindow(fx: Pick<FxContext<'zoom-blur'>, 'duration'>): { delay: number; duration: number } {
+  const delay = fx.duration * ZOOM_BLUR_HOLD;
+
+  return { delay, duration: fx.duration - delay };
+}
+
 /** The zoom of copy `k` (1-based) as an expression in ZOOM_TIME: 1 at rest, 1 + strength × k / samples at the hit. */
 export function copyZoom(fx: FxContext<'zoom-blur'>, look: ZoomBlurLook, k: number): string {
   const time = fx.passes > 1 ? `mod(${ZOOM_TIME},${fmt(fx.every)})` : ZOOM_TIME;
-  const progress = easedProgressExpr(parseEasing(fx.ease), { delay: 0, duration: fx.duration }, time);
+  const progress = easedProgressExpr(parseEasing(fx.ease), easeWindow(fx), time);
   const reach = (look.strength * k) / look.samples;
 
   return `1+${fmt(reach)}*(1-(${progress}))`;
@@ -59,7 +70,7 @@ export function copyZoom(fx: FxContext<'zoom-blur'>, look: ZoomBlurLook, k: numb
 
 /**
  * The hit at section time `t` as a number, the same curve copyZoom writes as an expression (the preview reads
- * it): 1 at the start of each pass, eased to 0 by its end, 0 before the first pass, between passes and after
+ * it): 1 for the first ZOOM_BLUR_HOLD of each pass, eased to 0 by its end, 0 before the first pass, between passes and after
  * the last.
  */
 export function zoomBlurHit(
@@ -72,7 +83,11 @@ export function zoomBlurHit(
 
   if (local >= fx.duration) return 0;
 
-  return 1 - parseEasing(fx.ease).fn(local / fx.duration);
+  const { delay, duration } = easeWindow(fx);
+
+  if (local < delay) return 1;
+
+  return 1 - parseEasing(fx.ease).fn((local - delay) / duration);
 }
 
 /** The view-centre pan that zooms about the point `centre` of a `size`-px axis, in the zoom expression's terms. */
@@ -129,12 +144,11 @@ function lower(fx: FxContext<'zoom-blur'>): FxLayer[] | null {
     filters: [{ type: 'settb', value: 'AVTB' }],
     outputs: [`${p}a0`],
   };
-  // A running mean: copy k at opacity 1 / (k + 1) leaves the base and every copy at the same weight.
+  // A running mean at the opacities of zoom-blur-blend.ts: the sharp picture weighs most, the copies fade with k.
+  const opacities = zoomBlurOpacities(look.samples);
   const blends = copies.map((k): FilterGraphChain => ({
     inputs: [`${p}a${k - 1}`, `${p}z${k}`],
-    filters: [
-      { type: 'blend', value: `all_mode=normal:all_opacity=${(1 / (k + 1)).toFixed(4).replace(/0+$/, '')}:shortest=1` },
-    ],
+    filters: [{ type: 'blend', value: `all_mode=normal:all_opacity=${opacities[k - 1]}:shortest=1` }],
     outputs: [`${p}a${k}`],
   }));
   const finish: FilterGraphChain = {

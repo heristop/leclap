@@ -82,7 +82,7 @@ export const mosaicDoc = {
 export const zoomBlurDoc = {
   params: {
     strength:
-      'How far the outermost copy is upscaled at the hit, as a share of the frame (0.01–0.4; default a seeded 0.06–0.1, so edges streak by about 6–10 % of their distance from `center`). It settles to 0 over the pass on the ease. Intensity scales it.',
+      'How far the outermost copy is upscaled at the hit, as a share of the frame (0.01–0.4; default a seeded 0.09–0.13, so edges streak by about 9–13 % of their distance from `center`). It holds at that peak for the first fifth of the pass, then settles to 0 on the ease. Intensity scales it.',
     center:
       'The point the streaks radiate from, as `{ x, y }` fractions of the target (0 = left / top, 1 = right / bottom; default the middle).',
     samples:
@@ -92,10 +92,10 @@ export const zoomBlurDoc = {
   },
   intent: {
     summary:
-      'A radial zoom blur: progressively upscaled copies of the target, cropped back to size and blended, so everything streaks away from a centre at the start of each pass and snaps back to the clean picture. The hit on a drop or a cut.',
+      'A radial zoom blur: progressively upscaled copies of the target, cropped back to size and blended, so everything streaks away from a centre at the start of each pass, holds the streak for a few frames and snaps back to the clean picture. The hit on a drop or a cut.',
     useWhen: 'a beat drop, a hard cut or a title slam needs a jolt; repeat + every rides the beat',
     avoidWhen: 'calm or elegant pieces; long passes on faces; stacking it with a camera shake on the same beat',
-    vary: 'strength sets how violent the hit is (0.04 subtle, 0.15+ loud); center aims it at a subject; samples trades smoothness for cost; duration and ease set how fast it settles; repeat + every pulse it on beats; target a layer or a rectangle to blur only part of the frame.',
+    vary: 'strength sets how violent the hit is (0.05 subtle, 0.2+ violent); center aims it at a subject; samples trades smoothness for cost; duration and ease set how fast it settles; repeat + every pulse it on beats; target a layer or a rectangle to blur only part of the frame.',
     reduced: 'absent (a fast radial distortion; reduced motion drops it)',
   },
 } satisfies FxDoc<(typeof zoomBlur)['params']>;

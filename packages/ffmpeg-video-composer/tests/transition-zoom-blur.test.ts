@@ -11,6 +11,8 @@ import {
   buildNormalizeGraph,
   buildVideoGraph,
 } from '@/editor/utils/transition-graph';
+import { zoomBlurOpacities } from '@/core/motion/zoom-blur-blend';
+import { ZOOM_BLUR_SAMPLES, ZOOM_BLUR_STRENGTH } from '@/core/motion/transition-zoom-blur';
 import { DEVICE_FILTERS } from '@/editor/utils/device-filters.generated';
 import { TransitionSchema } from '@/schemas/effects.schemas';
 import { hasFfmpeg } from './fixtures/fx-test-kit';
@@ -54,10 +56,13 @@ describe('zoom-blur transition: graph', () => {
     expect(graph).toContain('concat=n=3:v=1:a=0');
   });
 
-  it('blends upscaled copies of the crossfade at decreasing opacity, strongest mid-transition', () => {
+  it('blends upscaled copies of the crossfade, the sharp frame heaviest, strongest mid-transition', () => {
     const opacities = [...graph.matchAll(/all_opacity=([\d.]+)/g)].map((m) => Number(m[1]));
 
-    expect(opacities).toEqual([0.5, 0.3333, 0.25]);
+    expect(opacities).toEqual(zoomBlurOpacities(ZOOM_BLUR_SAMPLES));
+    expect(ZOOM_BLUR_STRENGTH).toBeGreaterThan(0.1);
+    // The accumulated picture keeps most of each blend (opacity on the first input), not a fixed 1 / (k + 1).
+    expect(Math.min(...opacities)).toBeGreaterThan(0.5);
     // The blur is 0 at both ends (sin of the eased progress), so the first and last frames are the plain ones.
     expect(graph).toContain('sin(PI*');
   });

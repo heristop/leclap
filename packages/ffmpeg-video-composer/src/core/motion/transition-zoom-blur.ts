@@ -3,20 +3,24 @@
 //
 // The blur is the fx primitive's recipe (editor/presets/fx-zoom-blur.ts) on the mixed frame: SAMPLES copies of
 // it are zoomed about the frame centre by 1 + STRENGTH × k / SAMPLES × hit(t) (an exact sub-pixel zoom,
-// zoom-exact.ts) and blended onto it one by one at opacity 1/(k + 1), a running mean. Blurring the mix
+// zoom-exact.ts) and blended onto it one by one (a running mean, weights in zoom-blur-blend.ts: the
+// sharp frame weighs most, the copies fade with their zoom). Blurring the mix
 // rather than each side blurs the outgoing tail and the incoming head at once, for N zooms instead of 2N.
-// hit(t) = sin(PI × e(t)) on the transition's eased progress e: 0 on the first and last frames (so they are the
+// hit(t) = sin(PI × e(t))^SHOULDER on the transition's eased progress e: 0 on the first and last frames (so they are the
 // plain frames the neighbouring sections show), 1 where the scenes cross. Filters: split, setpts, scale, format,
 // zoompan, settb, blend (all on the on-device allowlist).
 
 import { parseEasing, type EasingSpec } from './easing';
 import { easedProgressExpr, fmt } from './hermite';
 import { exactZoomFilters, ZOOM_TIME } from './zoom-exact';
+import { zoomBlurOpacities } from './zoom-blur-blend';
 
 /** Copies blended on top of the picture (each costs one exact zoom per frame: measured: docs/template-configuration.md). */
 export const ZOOM_BLUR_SAMPLES = 3;
 /** Extra scale of the outermost copy at the peak: edges streak by this share of their distance from the centre. */
-export const ZOOM_BLUR_STRENGTH = 0.18;
+export const ZOOM_BLUR_STRENGTH = 0.16;
+/** Exponent of the hit's sine: below 1 it flattens the peak, so the streak holds a few frames around the cut. */
+export const ZOOM_BLUR_SHOULDER = 0.6;
 
 export interface ZoomBlurPass {
   id: string;
@@ -38,7 +42,7 @@ export function hitExpr(pass: Pick<ZoomBlurPass, 'duration' | 'ease'>, defaultEa
     `(${ZOOM_TIME})`
   );
 
-  return `sin(PI*(${progress}))`;
+  return `pow(max(0,sin(PI*(${progress}))),${ZOOM_BLUR_SHOULDER})`;
 }
 
 /** [from] → [out]: the frame with its zoomed copies blended over it. */
@@ -53,9 +57,10 @@ export function zoomBlurPass(pass: ZoomBlurPass, defaultEase: string): string {
 
     return `[${id}zf${k}]${chain},settb=AVTB[${id}zz${k}]`;
   });
-  // A running mean: copy k at opacity 1 / (k + 1) leaves the picture and every copy at the same weight.
+  // A running mean at the opacities of zoom-blur-blend.ts: the sharp frame weighs most, the copies fade with k.
+  const opacities = zoomBlurOpacities(ZOOM_BLUR_SAMPLES);
   const blends = copies.map((k) => {
-    const opacity = (1 / (k + 1)).toFixed(4).replace(/0+$/, '');
+    const opacity = opacities[k - 1];
     const under = k === 1 ? `${id}za0` : `${id}zb${k - 1}`;
     const out = k === ZOOM_BLUR_SAMPLES ? pass.out : `${id}zb${k}`;
 

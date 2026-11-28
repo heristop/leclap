@@ -114,8 +114,8 @@ platform constraints and environment-variable scope.
 
 ## `samples` — discover and adapt a showcase
 
-The installed CLI includes the same 61 samples as the [web showcase](https://leclap.dev/showcase/):
-51 native and 10 registered Remotion examples. Discovery and export work without a repository checkout,
+The installed CLI includes the same 62 samples as the [web showcase](https://leclap.dev/showcase/):
+52 native and 10 registered Remotion examples. Discovery and export work without a repository checkout,
 FFmpeg or Remotion, and do not download media or render effects.
 
 ```bash

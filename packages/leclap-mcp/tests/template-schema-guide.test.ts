@@ -38,6 +38,12 @@ describe('get_template_schema guide', () => {
     expect(text).toContain('shape_too_large');
   });
 
+  it('names the spin transitions among the designed ones', () => {
+    const text = guideText();
+
+    expect(text).toContain('spin / spin-ccw');
+  });
+
   it('tells agents raw filters are allow-listed and how an operator opts in', () => {
     const text = guideText();
 

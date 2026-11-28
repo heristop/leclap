@@ -1,7 +1,7 @@
 {
   "meta": {
     "name": "Gallery: designed transitions",
-    "description": "Thirteen alternating A/B sections joined by every designed transition (push, swipe, zoom-through, iris, whip), for the docs gallery."
+    "description": "Fifteen alternating A/B sections joined by every designed transition (push, swipe, zoom-through, iris, whip, spin), for the docs gallery."
   },
   "global": {
     "orientation": "landscape",
@@ -411,6 +411,72 @@
     },
     {
       "name": "s12",
+      "type": "color_background",
+      "options": {
+        "backgroundColor": "#FF8AAE",
+        "duration": 1.6
+      },
+      "kinetic": [
+        {
+          "text": {
+            "en": "A"
+          },
+          "preset": "fade",
+          "duration": 0.01,
+          "delay": 0,
+          "size": 300,
+          "color": "#141416"
+        }
+      ],
+      "graphics": [
+        {
+          "type": "frame",
+          "duration": 0.01,
+          "inset": 40,
+          "thickness": 10,
+          "color": "#141416"
+        }
+      ],
+      "transition": {
+        "type": "spin",
+        "duration": 0.6
+      }
+    },
+    {
+      "name": "s13",
+      "type": "color_background",
+      "options": {
+        "backgroundColor": "#7C83FD",
+        "duration": 1.6
+      },
+      "kinetic": [
+        {
+          "text": {
+            "en": "B"
+          },
+          "preset": "fade",
+          "duration": 0.01,
+          "delay": 0,
+          "size": 300,
+          "color": "#141416"
+        }
+      ],
+      "graphics": [
+        {
+          "type": "frame",
+          "duration": 0.01,
+          "inset": 40,
+          "thickness": 10,
+          "color": "#141416"
+        }
+      ],
+      "transition": {
+        "type": "spin-ccw",
+        "duration": 0.6
+      }
+    },
+    {
+      "name": "s14",
       "type": "color_background",
       "options": {
         "backgroundColor": "#FF8AAE",

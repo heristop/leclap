@@ -260,6 +260,13 @@
       "source": "examples/motion-design/fx-pack.json"
     },
     {
+      "id": "transitions-spin",
+      "title": "Spin transitions",
+      "description": "Clockwise and counter-clockwise turns between colour cards, photographs and footage: a plain spin, a spring that overshoots and settles, and an ease-out turn, each named on screen.",
+      "category": "effects",
+      "source": "examples/motion-design/transitions-spin.json"
+    },
+    {
       "id": "word-captions",
       "title": "Word captions",
       "description": "Speech-to-text word timings turned into designed captions: a calm karaoke highlight, then loud popping capitals with a crowned payoff line.",

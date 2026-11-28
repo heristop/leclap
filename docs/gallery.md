@@ -70,7 +70,7 @@ Every `graphics[].type: "fx"` primitive, each anchored to what it decorates and 
 
 ![Every designed transition, mid-way](./media/gallery/transitions.webp)
 
-Every designed `transition.type`, 0.3 s into a 0.6 s transition between a pink "A" section and a lavender "B" section: `push-left`, `push-right`, `push-up`, `push-down`, `swipe-left`, `swipe-right`, `zoom-through`, `iris`, `whip-left`, `whip-right`, `whip-up` and `whip-down` (the whips blur along their travel). Template: [`transitions.json`](./gallery/templates/transitions.json). Sheet: `bash docs/gallery/make-gallery.sh transitions`.
+Every designed `transition.type`, 0.3 s into a 0.6 s transition between a pink "A" section and a lavender "B" section: `push-left`, `push-right`, `push-up`, `push-down`, `swipe-left`, `swipe-right`, `zoom-through`, `iris`, `whip-left`, `whip-right`, `whip-up`, `whip-down` (the whips blur along their travel), `spin` and `spin-ccw` (a full turn, motion-blurred, zooming in and settling upright). Template: [`transitions.json`](./gallery/templates/transitions.json). Sheet: `bash docs/gallery/make-gallery.sh transitions`.
 
 ## Lower thirds and title cards
 

@@ -261,7 +261,7 @@ def strokes():
 
 
 DESIGNED = ['push-left', 'push-right', 'push-up', 'push-down', 'swipe-left', 'swipe-right', 'zoom-through', 'iris',
-            'whip-left', 'whip-right', 'whip-up', 'whip-down']
+            'whip-left', 'whip-right', 'whip-up', 'whip-down', 'spin', 'spin-ccw']
 
 
 def transitions():

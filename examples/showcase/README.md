@@ -18,6 +18,7 @@ The **Effects & editing** category (`effects`) demonstrates the native motion, c
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | `effects-tour`         | The whole vocabulary in ten chapters, every effect named on screen (assembled from chapter renders)               |
 | `fx-pack`              | Whip transitions, glitch and rack-focus hits, bar chart, progress bar, ticker, kinetic trails, lower-third styles |
+| `transitions-spin`     | Clockwise and counter-clockwise spin transitions, one on a spring ease, between cards, photos and footage         |
 | `word-captions`        | Word-timed captions with karaoke and two caption DNA styles                                                       |
 | `formats`              | One story authored for landscape, portrait and square (the landscape cut is previewed)                            |
 | `kinetic-fills`        | Gradient, photo-texture and shimmer-sweep fills on kinetic type                                                   |

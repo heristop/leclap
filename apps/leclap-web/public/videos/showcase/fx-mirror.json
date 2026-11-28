@@ -1,8 +1,8 @@
 {
   "meta": {
     "name": "Mirror",
-    "description": "The mirror fx primitive in four beats: a horizontal fold, a vertical fold, a four-way quad kaleidoscope, and a beat flicker driven by repeat and every. Asset-free.",
-    "creativeDirection": "Audience: motion designers checking the mirror primitive. Direction: a small asymmetric composition on an ink ground (#141416), a lavender disc, a rose triangle and two bars in the top-left quadrant, so each fold visibly fills the empty half. Each beat shows the plain scene for 0.6 s, then folds it, a small uppercase label naming the mode. Horizontal reflects the left half onto the right across the vertical seam, vertical the top half downward, quad runs both so the shapes land in all four corners; the last beat flickers the horizontal fold on a 0.5 s grid (repeat 6, every 0.5, 0.25 s each), the picture snapping between plain and mirrored. Review: the fold seam is dead centre, the source quadrant is never altered, the labels sit outside the mirrored region and stay readable."
+    "description": "The mirror fx primitive on café footage in six beats: a horizontal fold, a vertical fold, a four-way quad kaleidoscope, side end, a moved seam, and a beat flicker driven by repeat and every.",
+    "creativeDirection": "Audience: motion designers checking the mirror primitive. Direction: real café footage (a barista crossing the room, a woman at a laptop off-centre, brick and steel behind them) so every reflection is easy to read, one mode per beat, a lavender pill label naming the mode above the folded region. Beats of about 2 s, each showing the plain shot for 0.5 s before the fold. 01 horizontal: the barista walks in from the left and meets his own reflection across the vertical seam. 02 vertical: the top half (brick, lamps, her head) folds down. 03 quad: the upper-left quadrant, barista and column, lands in all four corners. 04 side end (rose labels from here): the right half is the source, so she is reflected onto the left while the barista reaches across the seam. 05 seam 0.3: the axis moves off-centre, the strip beside it is reflected and the rest of the café stays as shot. 06 beat flicker: the horizontal fold snaps on a 0.5 s grid (repeat 4, every 0.5, 0.25 s each) and the picture returns to plain between hits. Review: the fold seam sits where the mode says, the source side is never altered, the labels sit above the mirrored region and stay readable."
   },
   "global": {
     "orientation": "landscape",
@@ -25,33 +25,26 @@
   "sections": [
     {
       "name": "horizontal",
-      "type": "color_background",
-      "purpose": "Plain scene, then folded across the vertical seam.",
+      "type": "video",
+      "purpose": "The barista walks in from the left; the left half folds onto the right, so he is met by his own reflection.",
       "options": {
-        "backgroundColor": "#141416",
-        "duration": 3.2
+        "videoUrl": "videos/video_2.mp4",
+        "duration": 2.2,
+        "clip": {
+          "from": 0,
+          "to": 2.2
+        }
       },
       "inputs": [
-        {
-          "name": "scene_1",
-          "type": "html",
-          "html": "<div class=\"scene\"><div class=\"a\"></div><div class=\"b\"></div><div class=\"c\"></div><div class=\"d\"></div></div>",
-          "css": ".scene { position: relative; width: 1280px; height: 610px; background: #141416 } .a { position: absolute; left: 80px; top: 40px; width: 260px; height: 260px; border-radius: 130px; background: #9298fb } .b { position: absolute; left: 380px; top: 70px; width: 180px; height: 24px; border-radius: 12px; background: #f96f99 } .c { position: absolute; left: 380px; top: 130px; width: 120px; height: 24px; border-radius: 12px; background: #f5f3f7 } .d { position: absolute; left: 150px; top: 200px; width: 200px; height: 170px; background: #f96f99; clip-path: polygon(50% 0%, 100% 100%, 0% 100%) }",
-          "width": 1280,
-          "height": 610,
-          "options": {
-            "position": "0:110"
-          }
-        },
         {
           "name": "label_1",
           "type": "html",
           "html": "<div class=\"label\"><span>01 · Horizontal · mode horizontal</span></div>",
-          "css": ".label { display: flex; align-items: center } span { color: #9298fb; font: 600 26px Rubik; text-transform: uppercase; letter-spacing: 4px }",
-          "width": 1000,
+          "css": ".label { display: inline-flex; align-items: center; height: 48px; padding: 0 22px; border-radius: 24px; background: rgba(20, 20, 22, 0.78) } span { color: #9298fb; font: 600 24px Rubik; text-transform: uppercase; letter-spacing: 4px }",
+          "width": 900,
           "height": 48,
           "options": {
-            "position": "64:40",
+            "position": "48:30",
             "motion": {
               "type": "fade",
               "delay": 0,
@@ -70,41 +63,34 @@
             "w": 1280,
             "h": 610
           },
-          "mode": "horizontal",
-          "at": 0.6,
-          "duration": 2.4
+          "at": 0.5,
+          "duration": 1.7,
+          "mode": "horizontal"
         }
       ]
     },
     {
       "name": "vertical",
-      "type": "color_background",
-      "purpose": "Plain scene, then folded across the horizontal seam.",
+      "type": "video",
+      "purpose": "The top half (brick, pendant lamps, her head) folds down across the horizontal seam.",
       "options": {
-        "backgroundColor": "#141416",
-        "duration": 3.2
+        "videoUrl": "videos/video_4.mp4",
+        "duration": 2,
+        "clip": {
+          "from": 1,
+          "to": 3
+        }
       },
       "inputs": [
-        {
-          "name": "scene_2",
-          "type": "html",
-          "html": "<div class=\"scene\"><div class=\"a\"></div><div class=\"b\"></div><div class=\"c\"></div><div class=\"d\"></div></div>",
-          "css": ".scene { position: relative; width: 1280px; height: 610px; background: #141416 } .a { position: absolute; left: 80px; top: 40px; width: 260px; height: 260px; border-radius: 130px; background: #9298fb } .b { position: absolute; left: 380px; top: 70px; width: 180px; height: 24px; border-radius: 12px; background: #f96f99 } .c { position: absolute; left: 380px; top: 130px; width: 120px; height: 24px; border-radius: 12px; background: #f5f3f7 } .d { position: absolute; left: 150px; top: 200px; width: 200px; height: 170px; background: #f96f99; clip-path: polygon(50% 0%, 100% 100%, 0% 100%) }",
-          "width": 1280,
-          "height": 610,
-          "options": {
-            "position": "0:110"
-          }
-        },
         {
           "name": "label_2",
           "type": "html",
           "html": "<div class=\"label\"><span>02 · Vertical · mode vertical</span></div>",
-          "css": ".label { display: flex; align-items: center } span { color: #9298fb; font: 600 26px Rubik; text-transform: uppercase; letter-spacing: 4px }",
-          "width": 1000,
+          "css": ".label { display: inline-flex; align-items: center; height: 48px; padding: 0 22px; border-radius: 24px; background: rgba(20, 20, 22, 0.78) } span { color: #9298fb; font: 600 24px Rubik; text-transform: uppercase; letter-spacing: 4px }",
+          "width": 900,
           "height": 48,
           "options": {
-            "position": "64:40",
+            "position": "48:30",
             "motion": {
               "type": "fade",
               "delay": 0,
@@ -123,41 +109,34 @@
             "w": 1280,
             "h": 610
           },
-          "mode": "vertical",
-          "at": 0.6,
-          "duration": 2.4
+          "at": 0.5,
+          "duration": 1.5,
+          "mode": "vertical"
         }
       ]
     },
     {
       "name": "quad",
-      "type": "color_background",
-      "purpose": "Plain scene, then a four-way kaleidoscope.",
+      "type": "video",
+      "purpose": "The upper-left quadrant, with the barista and the steel column, lands in all four corners.",
       "options": {
-        "backgroundColor": "#141416",
-        "duration": 3.2
+        "videoUrl": "videos/video_1.mp4",
+        "duration": 2,
+        "clip": {
+          "from": 6,
+          "to": 8
+        }
       },
       "inputs": [
-        {
-          "name": "scene_3",
-          "type": "html",
-          "html": "<div class=\"scene\"><div class=\"a\"></div><div class=\"b\"></div><div class=\"c\"></div><div class=\"d\"></div></div>",
-          "css": ".scene { position: relative; width: 1280px; height: 610px; background: #141416 } .a { position: absolute; left: 80px; top: 40px; width: 260px; height: 260px; border-radius: 130px; background: #9298fb } .b { position: absolute; left: 380px; top: 70px; width: 180px; height: 24px; border-radius: 12px; background: #f96f99 } .c { position: absolute; left: 380px; top: 130px; width: 120px; height: 24px; border-radius: 12px; background: #f5f3f7 } .d { position: absolute; left: 150px; top: 200px; width: 200px; height: 170px; background: #f96f99; clip-path: polygon(50% 0%, 100% 100%, 0% 100%) }",
-          "width": 1280,
-          "height": 610,
-          "options": {
-            "position": "0:110"
-          }
-        },
         {
           "name": "label_3",
           "type": "html",
           "html": "<div class=\"label\"><span>03 · Quad · mode quad</span></div>",
-          "css": ".label { display: flex; align-items: center } span { color: #9298fb; font: 600 26px Rubik; text-transform: uppercase; letter-spacing: 4px }",
-          "width": 1000,
+          "css": ".label { display: inline-flex; align-items: center; height: 48px; padding: 0 22px; border-radius: 24px; background: rgba(20, 20, 22, 0.78) } span { color: #9298fb; font: 600 24px Rubik; text-transform: uppercase; letter-spacing: 4px }",
+          "width": 900,
           "height": 48,
           "options": {
-            "position": "64:40",
+            "position": "48:30",
             "motion": {
               "type": "fade",
               "delay": 0,
@@ -176,41 +155,34 @@
             "w": 1280,
             "h": 610
           },
-          "mode": "quad",
-          "at": 0.6,
-          "duration": 2.4
+          "at": 0.5,
+          "duration": 1.5,
+          "mode": "quad"
         }
       ]
     },
     {
-      "name": "flicker",
-      "type": "color_background",
-      "purpose": "The horizontal fold flickers on a 0.5 s grid.",
+      "name": "side-end",
+      "type": "video",
+      "purpose": "The right half is the source: she is reflected onto the left, as the barista reaches across the seam.",
       "options": {
-        "backgroundColor": "#141416",
-        "duration": 3.6
+        "videoUrl": "videos/video_2.mp4",
+        "duration": 2.2,
+        "clip": {
+          "from": 5,
+          "to": 7.2
+        }
       },
       "inputs": [
         {
-          "name": "scene_4",
-          "type": "html",
-          "html": "<div class=\"scene\"><div class=\"a\"></div><div class=\"b\"></div><div class=\"c\"></div><div class=\"d\"></div></div>",
-          "css": ".scene { position: relative; width: 1280px; height: 610px; background: #141416 } .a { position: absolute; left: 80px; top: 40px; width: 260px; height: 260px; border-radius: 130px; background: #9298fb } .b { position: absolute; left: 380px; top: 70px; width: 180px; height: 24px; border-radius: 12px; background: #f96f99 } .c { position: absolute; left: 380px; top: 130px; width: 120px; height: 24px; border-radius: 12px; background: #f5f3f7 } .d { position: absolute; left: 150px; top: 200px; width: 200px; height: 170px; background: #f96f99; clip-path: polygon(50% 0%, 100% 100%, 0% 100%) }",
-          "width": 1280,
-          "height": 610,
-          "options": {
-            "position": "0:110"
-          }
-        },
-        {
           "name": "label_4",
           "type": "html",
-          "html": "<div class=\"label\"><span>04 · Beat flicker · repeat 6, every 0.5 s</span></div>",
-          "css": ".label { display: flex; align-items: center } span { color: #f96f99; font: 600 26px Rubik; text-transform: uppercase; letter-spacing: 4px }",
-          "width": 1000,
+          "html": "<div class=\"label\"><span>04 · Side end · source is the right half</span></div>",
+          "css": ".label { display: inline-flex; align-items: center; height: 48px; padding: 0 22px; border-radius: 24px; background: rgba(20, 20, 22, 0.78) } span { color: #f96f99; font: 600 24px Rubik; text-transform: uppercase; letter-spacing: 4px }",
+          "width": 900,
           "height": 48,
           "options": {
-            "position": "64:40",
+            "position": "48:30",
             "motion": {
               "type": "fade",
               "delay": 0,
@@ -229,10 +201,104 @@
             "w": 1280,
             "h": 610
           },
+          "at": 0.5,
+          "duration": 1.7,
           "mode": "horizontal",
-          "at": 0.4,
+          "side": "end"
+        }
+      ]
+    },
+    {
+      "name": "seam",
+      "type": "video",
+      "purpose": "The seam moves to 30 % of the width: the strip beside it is reflected, the rest of the café stays untouched.",
+      "options": {
+        "videoUrl": "videos/video_3.mp4",
+        "duration": 2,
+        "clip": {
+          "from": 0,
+          "to": 2
+        }
+      },
+      "inputs": [
+        {
+          "name": "label_5",
+          "type": "html",
+          "html": "<div class=\"label\"><span>05 · Moved seam · seam 0.3</span></div>",
+          "css": ".label { display: inline-flex; align-items: center; height: 48px; padding: 0 22px; border-radius: 24px; background: rgba(20, 20, 22, 0.78) } span { color: #f96f99; font: 600 24px Rubik; text-transform: uppercase; letter-spacing: 4px }",
+          "width": 900,
+          "height": 48,
+          "options": {
+            "position": "48:30",
+            "motion": {
+              "type": "fade",
+              "delay": 0,
+              "duration": 0.3
+            }
+          }
+        }
+      ],
+      "graphics": [
+        {
+          "type": "fx",
+          "effect": "mirror",
+          "target": {
+            "x": 0,
+            "y": 110,
+            "w": 1280,
+            "h": 610
+          },
+          "at": 0.5,
+          "duration": 1.5,
+          "mode": "horizontal",
+          "seam": 0.3
+        }
+      ]
+    },
+    {
+      "name": "beat",
+      "type": "video",
+      "purpose": "The fold snaps on a 0.5 s grid (120 bpm), plain between hits.",
+      "options": {
+        "videoUrl": "videos/video_2.mp4",
+        "duration": 2.4,
+        "clip": {
+          "from": 3,
+          "to": 5.4
+        }
+      },
+      "inputs": [
+        {
+          "name": "label_6",
+          "type": "html",
+          "html": "<div class=\"label\"><span>06 · Beat flicker · repeat 4, every 0.5 s</span></div>",
+          "css": ".label { display: inline-flex; align-items: center; height: 48px; padding: 0 22px; border-radius: 24px; background: rgba(20, 20, 22, 0.78) } span { color: #f96f99; font: 600 24px Rubik; text-transform: uppercase; letter-spacing: 4px }",
+          "width": 900,
+          "height": 48,
+          "options": {
+            "position": "48:30",
+            "motion": {
+              "type": "fade",
+              "delay": 0,
+              "duration": 0.3
+            }
+          }
+        }
+      ],
+      "graphics": [
+        {
+          "type": "fx",
+          "effect": "mirror",
+          "target": {
+            "x": 0,
+            "y": 110,
+            "w": 1280,
+            "h": 610
+          },
+          "at": 0.3,
           "duration": 0.25,
-          "repeat": 6,
+          "mode": "horizontal",
+          "repeat": 4,
           "every": 0.5
         }
       ]

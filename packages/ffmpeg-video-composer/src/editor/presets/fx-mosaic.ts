@@ -1,7 +1,9 @@
 // fx "mosaic": the target's pixels collapse into square blocks (schemas/fx-surface.schemas.ts for the fields).
 //
-// A copy of the target region (a kit tap) is pixelated by a downscale (`scale` flags=area, an average) and an
-// upscale by the same factor (flags=neighbor), cropped back to the region: blocks of exactly N px. `scale`
+// A copy of the target region (a kit tap) is pixelated in 4:4:4 (colour at the luma's block resolution): padded
+// to whole blocks with its edge pixels (a partial last block averages only the pixels under it), a downscale
+// (`scale` flags=area, an average) and an upscale by the same factor (flags=neighbor), cropped back to the
+// region: blocks of exactly N px. `scale`
 // takes no per-frame expression, so an animated block size is a run of those pixelations, one per block size,
 // one pixelation per distinct size, laid over the untouched tap in the sum of that size's mid-frame `enable` windows.
 // The sizes are quantised to `steps` levels per pass, so the filter count stays bounded whatever the frame
@@ -9,7 +11,7 @@
 // RAMP of the pass, then hold) and `hold` (one size over the whole window: a redaction). Outside the windows
 // the tap is the untouched picture. Reduced motion: `resolve` is absent; `pixelate` and `hold` show their full
 // blocks, still, so a redaction never un-hides. Skipped without `scale` (on-device allowlist: scale, crop,
-// split, overlay).
+// split, overlay, pad, format).
 
 import type { Filter, FilterGraphChain } from '@/core/types';
 import { parseEasing } from '@/core/motion/easing';
@@ -85,6 +87,63 @@ export function mosaicRuns(fx: FxContext<'mosaic'>): MosaicRun[] {
     .filter((run) => run.size >= MIN_BLOCK);
 }
 
+/** A pad strip: the last row/column of `from` (a `crop`), stretched over the pad, laid at `at` beside the picture. */
+interface Strip {
+  crop: string;
+  stretch: string;
+  canvas: string;
+  at: string;
+}
+
+function extend(p: string, from: string, strip: Strip): FilterGraphChain[] {
+  const { crop, stretch, canvas, at } = strip;
+
+  return [
+    { inputs: [from], filters: [{ type: 'split', value: '2' }], outputs: [`${p}0`, `${p}1`] },
+    { inputs: [`${p}0`], filters: [{ type: 'pad', value: `${canvas}:0:0` }], outputs: [`${p}p`] },
+    {
+      inputs: [`${p}1`],
+      filters: [
+        { type: 'crop', value: crop },
+        { type: 'scale', value: `${stretch}:flags=neighbor` },
+      ],
+      outputs: [`${p}s`],
+    },
+    // 4:4:4 end to end: the default overlay format would drop the colour back to 4:2:0.
+    { inputs: [`${p}p`, `${p}s`], filters: [{ type: 'overlay', value: `${at}:format=yuv444` }], outputs: [`${p}d`] },
+  ];
+}
+
+/**
+ * `from` padded to whole blocks, the pad filled with the picture's edge pixels so a partial last block averages
+ * only the pixels under it: [chains, label of the padded picture].
+ */
+function padded(fx: FxContext<'mosaic'>, size: number, p: string, from: string): [FilterGraphChain[], string] {
+  const { w, h } = fx.target;
+  const [pw, ph] = [Math.ceil(w / size) * size, Math.ceil(h / size) * size];
+  const right =
+    pw === w
+      ? []
+      : extend(`${p}r`, from, {
+          crop: `1:${h}:${w - 1}:0`,
+          stretch: `${pw - w}:${h}`,
+          canvas: `${pw}:${h}`,
+          at: `${w}:0`,
+        });
+  const afterRight = right.length === 0 ? from : `${p}rd`;
+  const bottom =
+    ph === h
+      ? []
+      : extend(`${p}b`, afterRight, {
+          crop: `${pw}:1:0:${h - 1}`,
+          stretch: `${pw}:${ph - h}`,
+          canvas: `${pw}:${ph}`,
+          at: `0:${h}`,
+        });
+
+  return [[...right, ...bottom], bottom.length === 0 ? afterRight : `${p}bd`];
+}
+
 /** One pixelation of the tap `from` at block `size`, laid over it in each of the size's windows: [chains, label]. */
 function pixelate(
   fx: FxContext<'mosaic'>,
@@ -99,6 +158,8 @@ function pixelate(
   const [cols, rows] = [Math.ceil(w / size), Math.ceil(h / size)];
   // Mid-frame bounds: a frame's timestamp never sits on the rounded edge of a window.
   const enable = windows.map((run) => `between(t,${fmt(run.from - half)},${fmt(run.to - half)})`).join('+');
+  // The blocks are cut in 4:4:4 so the colour keeps the luma's block resolution (4:2:0 would halve it).
+  const [edges, whole] = padded(fx, size, `${p}e`, `${p}f`);
   const blocks: Filter[] = [
     { type: 'scale', value: `${cols}:${rows}:flags=area` },
     { type: 'scale', value: `${cols * size}:${rows * size}:flags=neighbor` },
@@ -108,7 +169,9 @@ function pixelate(
   return [
     [
       { inputs: [from], filters: [{ type: 'split', value: '2' }], outputs: [`${p}a`, `${p}b`] },
-      { inputs: [`${p}b`], filters: blocks, outputs: [`${p}p`] },
+      { inputs: [`${p}b`], filters: [{ type: 'format', value: 'yuv444p' }], outputs: [`${p}f`] },
+      ...edges,
+      { inputs: [whole], filters: blocks, outputs: [`${p}p`] },
       {
         inputs: [`${p}a`, `${p}p`],
         filters: [{ type: 'overlay', value: `0:0:enable='${enable}'` }],

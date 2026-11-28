@@ -93,7 +93,11 @@ describe('fx mosaic', () => {
 
   it('scales the blocks with intensity and never goes under 2 px', () => {
     expect(steps(fx({ block: 0.1, mode: 'hold', intensity: 0.5 }).text)[0].size).toBe(36);
-    expect(steps(fx({ block: 0.001, mode: 'hold' }).text)[0].size).toBe(2);
+
+    const tiny = { block: 0.005, mode: 'hold', intensity: 0.1 };
+
+    expect(FxGraphicSchema.parse({ type: 'fx', effect: 'mosaic', ...tiny })).toBeDefined();
+    expect(steps(fx(tiny).text)[0].size).toBe(2);
   });
 
   it('resolves again on every pass', () => {
@@ -105,13 +109,18 @@ describe('fx mosaic', () => {
   });
 
   it('never bridges the gap between two passes when one ends on the size the next starts with', () => {
-    // pixelate with one step holds the full block over the pass, so every pass starts and ends on it.
-    const runs = steps(fx({ block: 0.1, mode: 'pixelate', steps: 1, repeat: 3, every: 1 }).text);
+    // A 2 px peak with 2 steps: every pass starts and ends on the one surviving size (the 1 px level is dropped).
+    const graphic = { block: 0.005, intensity: 0.5, mode: 'pixelate', steps: 2, repeat: 3, every: 1 };
+
+    expect(FxGraphicSchema.parse({ type: 'fx', effect: 'mosaic', duration: 0.5, ...graphic })).toBeDefined();
+
+    const runs = steps(fx(graphic).text);
 
     for (const run of runs) {
       // Passes start at 0.3 s (see the tap trim) and repeat every second.
       const pass = Math.round(run.from - 0.3) + 0.3;
 
+      expect(run.size).toBe(2);
       expect(run.from, 'window start').toBeGreaterThanOrEqual(pass - 0.05);
       expect(run.to, 'window end').toBeLessThanOrEqual(pass + 0.5 + 0.05);
     }
@@ -119,11 +128,18 @@ describe('fx mosaic', () => {
     expect(runs).toHaveLength(3);
   });
 
+  it('works in 4:4:4 so colour has the luma block resolution', () => {
+    const { text } = fx({ block: 0.1, mode: 'hold' });
+
+    expect(text).toContain('format=yuv444p');
+    expect(text.indexOf('format=yuv444p')).toBeLessThan(text.indexOf('flags=area'));
+  });
+
   it('builds one pixelation per distinct size, however many passes repeat', () => {
     const { text } = fx({ block: 0.1, steps: 6, repeat: 8, every: 1 });
     const sizes = new Set(steps(text).map((run) => run.size));
 
-    expect(text.split('flags=neighbor').length - 1).toBe(sizes.size);
+    expect(text.split('flags=area').length - 1).toBe(sizes.size);
     expect(sizes.size).toBeLessThanOrEqual(7);
     expect(steps(text).length).toBeGreaterThan(sizes.size);
     expect(text).toMatch(/enable='between\([^']*\)\+between\(/);
@@ -175,4 +191,38 @@ describe.skipIf(!hasFfmpeg())('fx mosaic render', () => {
     expect(pair(frames[7])[0]).toBe(pair(frames[7])[1]);
     expect(pair(frames[28])[0]).not.toBe(pair(frames[28])[1]);
   });
+});
+
+describe.skipIf(!hasFfmpeg())('fx mosaic blocks cover their own pixels', () => {
+  // 102 and 110 are not multiples of the 50 px block: the last block is a 2 px column and a 10 px row.
+  const W = 102;
+  const H = 110;
+  const RAMP = `nullsrc=s=${W}x${H}:r=30:d=1,geq=lum='16+X':cb=128:cr=128`;
+  const SPEC = { base: RAMP, width: W, height: H, seconds: 1, dir: testBuildDir('fx-mosaic'), name: 'edge' };
+  const graphic = { block: 0.49, duration: 0.5 };
+  const options = { scale: `${W}:${H}`, at: 0.2 };
+  const mean = (from: number, to: number): number => 16 + (from + to - 1) / 2;
+
+  // [from, to) columns of each block and a probe column inside it (the right edge is x = W - 1).
+  const blocks: [number, number, number][] = [
+    [0, 50, 25],
+    [50, 100, 75],
+    [100, 102, 101],
+  ];
+
+  it('holds each block at the mean of the source pixels under it, right edge included', () => {
+    const frame = renderFrames(SPEC, fx({ ...graphic, mode: 'hold' }, options))[10];
+
+    for (const [from, to, x] of blocks) {
+      expect(Math.abs(lumaAt(frame, W, x, 30) - mean(from, to)), `block [${from},${to})`).toBeLessThanOrEqual(3);
+    }
+  }, 60000);
+
+  it('pixelates to the same blocks once the ramp is over', () => {
+    const frame = renderFrames(SPEC, fx({ ...graphic, mode: 'pixelate' }, options))[14];
+
+    for (const [from, to, x] of blocks) {
+      expect(Math.abs(lumaAt(frame, W, x, 30) - mean(from, to)), `block [${from},${to})`).toBeLessThanOrEqual(3);
+    }
+  }, 60000);
 });

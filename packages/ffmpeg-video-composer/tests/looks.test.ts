@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { spawnSync } from 'node:child_process';
 import {
   lookToFilters,
   gradeToFilters,
@@ -736,13 +737,86 @@ describe('retro looks', () => {
   it.each(RETRO)('%s returns defensive copies', (name) => {
     lookToFilters(name)[0].type = 'mutated';
     expect(lookToFilters(name)[0].type).not.toBe('mutated');
+    for (const filter of lookToFilters(name)) {
+      if (filter.values) filter.values.y = 'mutated';
+    }
+    for (const filter of lookToFilters(name)) {
+      expect(filter.values?.y).not.toBe('mutated');
+    }
   });
 
-  it.each(RETRO)('%s keeps one geometry: a crop is followed by a scale back', (name) => {
+  it.each(RETRO)('%s keeps one geometry: a crop is followed by a scale back and a setsar', (name) => {
     const types = lookToFilters(name).map((f) => f.type);
-    const crop = types.indexOf('crop');
-    if (crop < 0) return;
-    expect(types[crop + 1]).toBe('scale');
+    const crops = types.flatMap((type, i) => (type === 'crop' ? [i] : []));
+    for (const crop of crops) {
+      expect(types[crop + 1]).toBe('scale');
+      expect(types[crop + 2]).toBe('setsar');
+    }
+  });
+
+  // Render-level: the weave's non-uniform scale back must not leak a non-square SAR or change the size.
+  describe('rendered geometry', () => {
+    const chain = (name: (typeof RETRO)[number]) =>
+      lookToFilters(name)
+        .map((f) => {
+          const options = f.values
+            ? Object.entries(f.values)
+                .map(([k, v]) => `${k}=${v}`)
+                .join(':')
+            : String(f.value ?? '');
+          return options ? `${f.type}=${options}` : f.type;
+        })
+        .join(',');
+
+    it.each(RETRO.flatMap((name) => [`${name} 1280x720`, `${name} 720x1280`, `${name} 721x405`]))(
+      '%s keeps size and SAR 1:1',
+      (label) => {
+        const [name, size] = label.split(' ') as [(typeof RETRO)[number], string];
+        const [w, h] = size.split('x').map(Number);
+        const run = spawnSync(
+          'ffmpeg',
+          [
+            '-v',
+            'error',
+            '-f',
+            'lavfi',
+            '-i',
+            `testsrc=s=${size}:r=30:d=1,setsar=1`,
+            '-vf',
+            `${chain(name)},format=yuv420p`,
+            '-frames:v',
+            '3',
+            '-f',
+            'null',
+            '-',
+          ],
+          { encoding: 'utf8' }
+        );
+        expect(run.stderr).toBe('');
+        const info = spawnSync(
+          'ffmpeg',
+          [
+            '-v',
+            'info',
+            '-f',
+            'lavfi',
+            '-i',
+            `testsrc=s=${size}:r=30:d=1,setsar=1`,
+            '-vf',
+            `${chain(name)},format=yuv420p,showinfo`,
+            '-frames:v',
+            '1',
+            '-f',
+            'null',
+            '-',
+          ],
+          { encoding: 'utf8' }
+        );
+        const shown = /showinfo.*?sar:(\d+)\/(\d+).*?s:(\d+)x(\d+)/.exec(info.stderr);
+        expect(shown?.slice(1).map(Number)).toEqual([1, 1, w, h]);
+      },
+      60_000
+    );
   });
 
   it('vhs bleeds chroma and lifts blacks, with no moving band', () => {

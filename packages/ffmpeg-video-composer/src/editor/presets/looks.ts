@@ -34,6 +34,8 @@ function jitter(margin: number): Filter[] {
   return [
     { type: 'crop', value: `iw-${margin}:ih-${margin}:x=${hop(12.9898)}:y=${hop(78.233)}` },
     { type: 'scale', value: `iw+${margin}:ih+${margin}` },
+    // The non-uniform scale back would otherwise write a non-square SAR into the output.
+    { type: 'setsar', value: '1' },
   ];
 }
 
@@ -88,7 +90,7 @@ function filmStock(opts: {
 
 // Defensive copies are returned at call-time so downstream managers that mutate
 // Filter objects in place cannot corrupt the table. The table must stay
-// primitives-only (strings/numbers) so that a shallow spread copy is sufficient.
+// primitives-only (strings/numbers) so that a copy of each filter and its `values` is sufficient.
 const LOOK_TABLE: Record<string, LookEntry> = {
   cinematic: [
     { type: 'eq', value: 'contrast=1.12:saturation=1.18:gamma=0.95' },
@@ -176,7 +178,10 @@ export function lookToFilters(look?: LookInput): Filter[] {
   // lut3d; strength 0 drops it). The string form and strength 1 lower exactly as before. Strength on a
   // non-LUT preset is rejected by validation (look_strength_unsupported) and ignored here.
   const { preset, strength } = typeof look === 'string' ? { preset: look, strength: undefined } : look;
-  const filters = (LOOK_TABLE[preset] ?? []).map((filter) => ({ ...filter }));
+  const filters = (LOOK_TABLE[preset] ?? []).map((filter) => ({
+    ...filter,
+    ...(filter.values && { values: { ...filter.values } }),
+  }));
   const amount = quantizeStrength(strength);
 
   if (amount === 1 || !filters.every((filter) => filter.type === 'lut3d')) {

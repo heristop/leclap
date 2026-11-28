@@ -815,6 +815,18 @@
       "templateSha256": "4307acc52c63cd0839474fed02526a0c56e3698ce6a7c031d515a46fd60aca19",
       "media": "Bundled catalog / demo app fixtures",
       "bytes": 858190
+    },
+    {
+      "id": "fx-halation",
+      "source": "examples/motion-design/fx-halation.json",
+      "duration": 10.041016,
+      "hasAudio": true,
+      "orientation": "landscape",
+      "backend": "native",
+      "sha256": "5e96bb05477d5747766f55b99ff9e07ba89b3eeeb8489dfdb07bffed208cf887",
+      "templateSha256": "6563466491f5c8977d388263ad005314715cab5d46ef4ebba6c88a1c648a735f",
+      "media": "Bundled catalog / demo app fixtures",
+      "bytes": 505627
     }
   ]
 }

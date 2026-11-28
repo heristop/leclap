@@ -68,6 +68,7 @@ const POSTER_AT = {
   'fx-chromatic': 0.3,
   'fx-mosaic': 0.5,
   'fx-mirror': 1.5,
+  'fx-halation': 2,
   'effects-tour': 2.2,
   'pr-evidence': 2.6,
   'before-after': 2.6,

@@ -1,0 +1,119 @@
+{
+  "meta": {
+    "name": "Footage cleanup",
+    "description": "The same soft, noisy low-light clip four times: as shot, with grade.denoise, with grade.sharpen, and with both. Runs on a generated clip, so it needs no footage of your own.",
+    "creativeDirection": "Audience: editors checking what denoise and sharpen do to phone footage shot in low light. Direction: one clip, four cuts of the same two and a half seconds, so the only thing that changes is the grade. Each scene carries a clean lower third naming the key and its value. As shot is the control: soft detail and moving grain. denoise 0.8 averages the grain away over time and leaves static areas calm; sharpen 0.6 pulls the edges back on luma only, and on its own it also lifts the grain; both runs denoise first, then sharpen, which is the order the engine applies them whatever the descriptor lists. Review: the grain visibly drops in the denoise and both scenes, the edges visibly tighten in the sharpen and both scenes, and the both scene is the cleanest and crispest of the four."
+  },
+  "global": {
+    "orientation": "landscape",
+    "fps": 30,
+    "musicEnabled": false,
+    "seed": 31,
+    "transition": {
+      "type": "cut"
+    },
+    "audio": {
+      "sourceVolume": 0.6
+    }
+  },
+  "sections": [
+    {
+      "name": "original",
+      "type": "project_video",
+      "options": {
+        "captureMode": "upload",
+        "duration": 2.5
+      },
+      "lowerThird": {
+        "title": {
+          "en": "As shot"
+        },
+        "subtitle": {
+          "en": "no grade"
+        },
+        "style": "clean-bar",
+        "accent": "#FF8AAE",
+        "reveal": {
+          "type": "slide-right",
+          "delay": 0.2
+        }
+      }
+    },
+    {
+      "name": "denoise",
+      "type": "project_video",
+      "options": {
+        "captureMode": "upload",
+        "duration": 2.5
+      },
+      "grade": {
+        "denoise": 0.8
+      },
+      "lowerThird": {
+        "title": {
+          "en": "Denoise"
+        },
+        "subtitle": {
+          "en": "grade.denoise: 0.8"
+        },
+        "style": "clean-bar",
+        "accent": "#FF8AAE",
+        "reveal": {
+          "type": "slide-right",
+          "delay": 0.2
+        }
+      }
+    },
+    {
+      "name": "sharpen",
+      "type": "project_video",
+      "options": {
+        "captureMode": "upload",
+        "duration": 2.5
+      },
+      "grade": {
+        "sharpen": 0.6
+      },
+      "lowerThird": {
+        "title": {
+          "en": "Sharpen"
+        },
+        "subtitle": {
+          "en": "grade.sharpen: 0.6"
+        },
+        "style": "clean-bar",
+        "accent": "#FF8AAE",
+        "reveal": {
+          "type": "slide-right",
+          "delay": 0.2
+        }
+      }
+    },
+    {
+      "name": "both",
+      "type": "project_video",
+      "options": {
+        "captureMode": "upload",
+        "duration": 2.5
+      },
+      "grade": {
+        "denoise": 0.8,
+        "sharpen": 0.6
+      },
+      "lowerThird": {
+        "title": {
+          "en": "Denoise + sharpen"
+        },
+        "subtitle": {
+          "en": "grade.denoise: 0.8 · grade.sharpen: 0.6"
+        },
+        "style": "clean-bar",
+        "accent": "#FF8AAE",
+        "reveal": {
+          "type": "slide-right",
+          "delay": 0.2
+        }
+      }
+    }
+  ]
+}

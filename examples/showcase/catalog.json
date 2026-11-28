@@ -489,6 +489,13 @@
       "description": "A reveal flare, a drifting flare with a chain of ghosts and a flare that repeats on the beat, over the bundled night view of the Earth. Needs the library footage.",
       "category": "effects",
       "source": "examples/motion-design/fx-flare.json"
+    },
+    {
+      "id": "footage-cleanup",
+      "title": "Footage cleanup",
+      "description": "The same soft, noisy low-light clip four times: as shot, denoised, sharpened and both, each labelled with its grade key. The preview uses a generated clip.",
+      "category": "effects",
+      "source": "examples/motion-design/footage-cleanup.json"
     }
   ]
 }

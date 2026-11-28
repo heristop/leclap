@@ -15,6 +15,8 @@ export type SyntheticInputs = { clips?: Record<string, string>; variables?: Reco
 
 const SECONDS = '8';
 const H264 = ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '24', '-pix_fmt', 'yuv420p', '-r', '30'];
+// Near-lossless, so the grain the cleanup samples work on survives the fixture's own encode.
+const H264_FINE_CRF = '12';
 const AAC = ['-c:a', 'aac', '-b:a', '96k'];
 // A soft two-note pad so recorded scenes keep their own sound under the edit.
 const PAD = `aevalsrc=0.1*sin(2*PI*220*t)+0.07*sin(2*PI*330*t):s=44100:d=${SECONDS}`;
@@ -119,6 +121,19 @@ export function syntheticFixture(id: string, library: string): SyntheticFixture 
     broll: () => photoClip(library, 'broll.mp4', 'desk-flatlay.jpg', "scale=800:-2,crop=640:360:x='160-20*t':y=40"),
     // One steady shot for the look samples, so only the grade changes between sections.
     grade: () => photoClip(library, 'grade.mp4', 'forest-sea.jpg', `scale=1280:-2,${PUSH_IN}`),
+    // A soft low-light shot: dimmed and slightly blurred desk footage under moving (temporal) grain.
+    noisy: () => {
+      const clip = photoClip(
+        library,
+        'noisy.mp4',
+        'laptop-desk.jpg',
+        "scale=1600:-2,crop=1280:720:x='40+30*t':y=60,gblur=sigma=1.3,eq=brightness=-0.12:saturation=0.85," +
+          'noise=alls=26:allf=t+u'
+      );
+      const crf = clip.args.indexOf('-crf');
+
+      return { ...clip, args: clip.args.map((arg, index) => (index === crf + 1 ? H264_FINE_CRF : arg)) };
+    },
     voice: () => voiceClip(library),
     lut: () => ({ file: 'warm-print.cube', text: warmCube() }),
   };
@@ -141,6 +156,7 @@ const SAMPLE_SYNTHETIC: Record<string, SyntheticInputs> = {
       ])
     ),
   },
+  'footage-cleanup': { clips: { original: 'noisy', denoise: 'noisy', sharpen: 'noisy', both: 'noisy' } },
 };
 
 export function syntheticFor(sampleId: string): SyntheticInputs {

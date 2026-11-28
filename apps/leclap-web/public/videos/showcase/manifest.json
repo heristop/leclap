@@ -769,6 +769,7 @@
       "bytes": 118859
     },
     {
+<<<<<<< HEAD
       "id": "fx-mosaic",
       "source": "examples/motion-design/fx-mosaic.json",
       "duration": 9.84,
@@ -819,10 +820,15 @@
     {
       "id": "fx-halation",
       "source": "examples/motion-design/fx-halation.json",
+=======
+      "id": "footage-cleanup",
+      "source": "examples/motion-design/footage-cleanup.json",
+>>>>>>> aa23442d (docs(samples): add the footage cleanup showcase sample)
       "duration": 10.041016,
       "hasAudio": true,
       "orientation": "landscape",
       "backend": "native",
+<<<<<<< HEAD
       "sha256": "5e96bb05477d5747766f55b99ff9e07ba89b3eeeb8489dfdb07bffed208cf887",
       "templateSha256": "6563466491f5c8977d388263ad005314715cab5d46ef4ebba6c88a1c648a735f",
       "media": "Bundled catalog / demo app fixtures",
@@ -839,6 +845,12 @@
       "templateSha256": "f6a0c242bc6e0c7d5dc741d2bd33dc97be10f08501d5a6f502b05aa2b8691184",
       "media": "Bundled catalog / demo app fixtures",
       "bytes": 305776
+=======
+      "sha256": "885e9de2d754167f6a74fba9f8a35025e316920a1e3517cf51d0d763d004075a",
+      "templateSha256": "fdf17f78eeac87c7b0da800816fd5e54c9476474730163c95b111f501f9763f4",
+      "media": "Synthetic clips from bundled photos (FFmpeg) and lavfi audio",
+      "bytes": 1200292
+>>>>>>> aa23442d (docs(samples): add the footage cleanup showcase sample)
     }
   ]
 }

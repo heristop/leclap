@@ -61,10 +61,9 @@ describe('fx flare: graph', () => {
     expect(new Set([1, 2, 3, 4, 5, 6].map((seed) => flare({}, { seed }).text)).size).toBeGreaterThan(1);
   });
 
-  it('keeps every sprite alpha under the 0.35 light ceiling, and scales with intensity', () => {
+  it('scales with intensity', () => {
     const peak = (text: string): number => Math.max(...[...text.matchAll(/aa=([\d.]+)/g)].map((m) => Number(m[1])));
 
-    expect(peak(flare({ intensity: 1 }).text)).toBeLessThanOrEqual(0.35 + 1e-9);
     expect(peak(flare({ intensity: 0.5 }).text)).toBeLessThan(peak(flare({ intensity: 1 }).text));
   });
 
@@ -204,6 +203,45 @@ describe.skipIf(!hasFfmpeg())('fx flare render', () => {
     }
     // The second pass lights again.
     expect(pulsed[Math.round(2 * 30)].equals(plain[Math.round(2 * 30)])).toBe(false);
+  });
+
+  it('never exceeds the 0.35 ceiling on black, stacked pieces included', () => {
+    // Luma 16 + 219 * 0.35 on a black backdrop, one level of slack for rounding.
+    const limit = 16 + 219 * 0.35 + 1;
+    const peakOf = (graphic: Record<string, unknown>, name: string): number => {
+      const frames = renderFrames(
+        { base: BLACK, width: W, height: H, seconds: 1.2, dir, name },
+        flare({ duration: 0.6, ...graphic }, opts)
+      );
+
+      return Math.max(...frames.map(brightest));
+    };
+
+    expect(peakOf({}, 'peak-default')).toBeLessThanOrEqual(limit);
+    expect(peakOf({ intensity: 1 }, 'peak-full')).toBeLessThanOrEqual(limit);
+    expect(peakOf({ intensity: 1, origin: { x: 0.5, y: 0.5 } }, 'peak-centre')).toBeLessThanOrEqual(limit);
+    expect(peakOf({ intensity: 1, origin: { x: 0.52, y: 0.5 }, ghosts: 5 }, 'peak-near')).toBeLessThanOrEqual(limit);
+    // Still a flare: the core is clearly lit.
+    expect(peakOf({ intensity: 1 }, 'peak-lit')).toBeGreaterThan(16 + 219 * 0.25);
+  });
+
+  it.each([
+    ['every equals duration', 0.5, 0.5],
+    ['every is 16 frames', 0.5, 16 / 30],
+  ])('keeps repeated passes on the every grid when %s', (_name, duration, every) => {
+    const period = Math.round(every * 30);
+    const frames = renderFrames(
+      { base: `color=c=black:s=${W}x${H}:r=30:d=5`, width: W, height: H, seconds: 4.5, dir, name: `grid-${period}` },
+      flare({ duration, every, repeat: 6, ghosts: 3 }, opts)
+    );
+    const start = Math.round(0.3 * 30);
+    const peakFrame = (k: number): number => {
+      const window = frames.slice(start + k * period, start + (k + 1) * period).map(brightest);
+
+      return window.indexOf(Math.max(...window));
+    };
+
+    for (let k = 1; k < 6; k++) expect(peakFrame(k), `pass ${k}`).toBe(peakFrame(0));
   });
 
   it('leaves the output at a square pixel aspect, rotated streak included', () => {

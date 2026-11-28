@@ -61,7 +61,7 @@ export const flareDoc = {
   },
   intent: {
     summary:
-      'A lens flare: a hot core with a soft halo and an anamorphic streak at the source, and 3–5 ghost discs spread along the line through the target centre that slide the opposite way as the source drifts. It rises fast and decays, like the sun catching the lens.',
+      'A lens flare: a hot core with a soft halo and an anamorphic streak at the source, and 3–5 ghost discs (none when the source sits near the centre) spread along the line through the target centre that slide the opposite way as the source drifts. It rises fast and decays, like the sun catching the lens.',
     useWhen: 'a reveal, a drop or a hero shot that needs a catch of light; repeat + every rides a beat',
     avoidWhen:
       'text-heavy or UI frames (the ghosts cross the copy); calm editorial pieces; stacked with sheen or leak on the same beat',

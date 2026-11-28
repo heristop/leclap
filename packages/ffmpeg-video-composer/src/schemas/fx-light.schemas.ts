@@ -60,6 +60,7 @@ export const FLARE = {
     angle: z.number().min(-90).max(90).optional(),
     ghosts: z.number().int().min(3).max(5).optional(),
   },
-  // Peak 0.32 at the core by default (doctrine: light ≤ 0.35): a catch of the lens, never a wash.
+  // Peak 0.32 by default (doctrine: light ≤ 0.35): halo, streak and core share it, so where they stack the
+  // composite stays at it; a catch of the lens, never a wash.
   defaults: { duration: 1.2, ease: SMOOTH, ceiling: 0.35, intensity: 0.32 / 0.35 },
 };

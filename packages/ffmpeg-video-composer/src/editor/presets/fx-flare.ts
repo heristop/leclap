@@ -39,6 +39,21 @@ const GHOST_FROM = -0.25;
 const GHOST_TO = 1;
 /** Sprite side (px) of the disc the streak is stretched from. */
 const STREAK_SPRITE = 64;
+/**
+ * How the peak is split where the pieces stack: halo, streak and core all sit on the source, so they share
+ * the peak's transmittance (their composite is the peak, not their sum). A ghost takes its own share.
+ */
+const HALO_SHARE = 0.2;
+const STREAK_SHARE = 0.3;
+const CORE_SHARE = 0.5;
+const GHOST_SHARE = 0.4;
+/** Closer than this to the target centre (share of the short side) the ghosts would stack on the core: none. */
+const GHOST_MIN_REACH = 0.15;
+
+/** The part of the peak a piece carries so that `share`'s worth of its transmittance composes to the peak. */
+function stacked(peak: number, share: number): number {
+  return peak > 0 ? (1 - (1 - peak) ** share) / peak : share;
+}
 
 export interface FlarePiece {
   kind: 'halo' | 'core' | 'streak' | 'ghost';
@@ -103,6 +118,9 @@ function ghostsOf(fx: Ctx, r: number[], line: GhostLine): FlarePiece[] {
   const [mx, my] = [w / 2, h / 2];
   const [ox, oy] = line.source;
   const [dx, dy] = line.drift;
+  const share = stacked(fx.peak, GHOST_SHARE);
+
+  if (Math.hypot(mx - ox, my - oy) < GHOST_MIN_REACH * short) return [];
 
   return Array.from({ length: count }, (_, i): FlarePiece => {
     const k = count > 1 ? GHOST_FROM + ((GHOST_TO - GHOST_FROM) * i) / (count - 1) : GHOST_TO;
@@ -119,7 +137,7 @@ function ghostsOf(fx: Ctx, r: number[], line: GhostLine): FlarePiece[] {
       h: side,
       radius,
       soft,
-      alpha: 1 - 0.1 * i - 0.1 * r[8 + 2 * i],
+      alpha: share * (1 - 0.1 * i - 0.1 * r[8 + 2 * i]),
       color: hexOf(mix(color, GHOST_TINTS[i % GHOST_TINTS.length], 0.35)),
     });
   });
@@ -148,10 +166,18 @@ export function flarePlan(fx: Ctx): FlarePiece[] {
   const ghosts = ghostsOf(fx, r, { count, source: [ox, oy], drift: [dx, dy], color });
 
   return [
-    piece('halo', { ...base, w: halo, h: halo, alpha: 0.6, color: tint }),
-    ...(streak < 0.02 ? [] : [piece('streak', { ...base, w: long, h: thick, alpha: 0.9, color: tint, angle })]),
+    piece('halo', { ...base, w: halo, h: halo, alpha: stacked(fx.peak, HALO_SHARE), color: tint }),
+    ...(streak < 0.02
+      ? []
+      : [piece('streak', { ...base, w: long, h: thick, alpha: stacked(fx.peak, STREAK_SHARE), color: tint, angle })]),
     ...ghosts,
-    piece('core', { ...base, w: core, h: core, alpha: 1, color: hexOf(mix(color, WHITE, 0.6)) }),
+    piece('core', {
+      ...base,
+      w: core,
+      h: core,
+      alpha: stacked(fx.peak, CORE_SHARE),
+      color: hexOf(mix(color, WHITE, 0.6)),
+    }),
   ];
 }
 
@@ -200,7 +226,7 @@ function shapeFilters(fx: Ctx, p: FlarePiece): Filter[] {
 function clipChain(fx: Ctx, input: string, p: FlarePiece, out: string): FilterGraphChain {
   const rise = riseOf(fx);
   const frames = Math.round(fx.every * fx.frame.fps);
-  const clip = Math.max(frames, Math.round(fx.duration * fx.frame.fps) + 2);
+  const clip = frames;
   const again: Filter[] = fx.passes > 1 ? [{ type: 'loop', value: `loop=${fx.passes - 1}:size=${clip}:start=0` }] : [];
   const filters: Filter[] = [
     { type: 'format', value: 'rgba' },

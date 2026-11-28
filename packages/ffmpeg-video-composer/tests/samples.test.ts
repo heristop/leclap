@@ -67,6 +67,7 @@ describe('packaged sample catalog', () => {
     expect(listSamples({ category: 'effects' }).map(({ id }) => id)).toEqual([
       'effects-tour',
       'fx-pack',
+      'transitions-spin',
       'word-captions',
       'formats',
       'kinetic-fills',

@@ -445,6 +445,18 @@
       "bytes": 199358
     },
     {
+      "id": "transitions-spin",
+      "source": "examples/motion-design/transitions-spin.json",
+      "duration": 12.352993,
+      "hasAudio": true,
+      "orientation": "landscape",
+      "backend": "native",
+      "sha256": "14173d4a7bf7203232737c223f0e0922aeb7f06992f50c42c492c47d7bc8f244",
+      "templateSha256": "20f267c150d560e62db04f64fd6eb4f3df428bc55b1592f56eb3425fb9dc22fe",
+      "media": "Bundled catalog / demo app fixtures",
+      "bytes": 1034101
+    },
+    {
       "id": "word-captions",
       "source": "examples/motion-design/word-captions.json",
       "duration": 8.045011,

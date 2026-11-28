@@ -1,0 +1,106 @@
+{
+  "meta": {
+    "name": "Spin transitions",
+    "description": "The spin and spin-ccw transitions between distinct scenes: a clockwise turn, a counter-clockwise turn, a clockwise turn on a spring that overshoots, and a counter-clockwise turn that eases out hard. Each scene names the transition that ends it. Colour cards, two bundled photographs and one clip.",
+    "creativeDirection": "Audience: editors who want a turn that carries the eye from one scene to the next without a hard wipe. Direction: colour cards alternate with photographs and footage so every spin changes the whole picture. The outgoing scene turns and zooms in, the cut hides under the fastest part of the turn, and the incoming scene keeps turning and settles upright. A clockwise spin opens, a counter-clockwise spin answers it, a spring ease lets the third turn overshoot and settle, and the last turn eases out hard in the opposite sense. Each scene carries a small label naming the transition that ends it, so the name is on screen as it plays. A whoosh lands under every turn. Review: the picture never shows a corner of background at any angle, the cut is invisible under the turn, the spring settles upright before the scene is read, the labels sit clear of the picture's subject, and the four turns alternate sense so the film never winds in one direction."
+  },
+  "global": {
+    "orientation": "landscape",
+    "fps": 30,
+    "musicEnabled": false,
+    "seed": 29,
+    "motion": { "energy": 1 }
+  },
+  "sections": [
+    {
+      "name": "hook",
+      "type": "color_background",
+      "options": { "backgroundColor": "#141416", "duration": 2.6 },
+      "kinetic": [{ "text": { "en": "ROUND AND ROUND" }, "preset": "impact", "size": 130, "delay": 0.15 }],
+      "lowerThird": {
+        "title": { "en": "spin" },
+        "subtitle": { "en": "clockwise, 0.6 s" },
+        "style": "kicker",
+        "accent": "#FF8AAE",
+        "position": "top",
+        "reveal": { "type": "fade", "delay": 0.5 }
+      },
+      "sfx": [{ "id": "whoosh", "at": 2.1, "volume": 0.5 }],
+      "transition": { "type": "spin", "duration": 0.6 }
+    },
+    {
+      "name": "dunes",
+      "type": "image_background",
+      "options": { "pictureUrl": "/assets/backgrounds/desert-dunes.jpg", "duration": 2.8 },
+      "camera": { "preset": "push-in" },
+      "lowerThird": {
+        "title": { "en": "spin-ccw" },
+        "subtitle": { "en": "counter-clockwise, 0.6 s" },
+        "style": "clean-bar",
+        "accent": "#7C83FD",
+        "reveal": { "type": "slide-right", "delay": 0.3 }
+      },
+      "sfx": [{ "id": "whoosh", "at": 2.3, "volume": 0.5 }],
+      "transition": { "type": "spin-ccw", "duration": 0.6 }
+    },
+    {
+      "name": "overshoot",
+      "type": "color_background",
+      "options": { "backgroundColor": "#1B1830", "duration": 2.6 },
+      "kinetic": [
+        { "text": { "en": "OVERSHOOT" }, "preset": "tracking-in", "size": 130, "y": 260, "delay": 0.2 },
+        { "text": { "en": "AND SETTLE" }, "preset": "rise", "size": 64, "y": 410, "delay": 0.6, "color": "#7C83FD" }
+      ],
+      "lowerThird": {
+        "title": { "en": "spin" },
+        "subtitle": { "en": "ease: spring(140, 13)" },
+        "style": "kicker",
+        "accent": "#F5F3F7",
+        "position": "top",
+        "reveal": { "type": "fade", "delay": 0.5 }
+      },
+      "sfx": [{ "id": "swoosh-long", "at": 2.0, "volume": 0.5 }],
+      "transition": { "type": "spin", "duration": 0.8, "ease": "spring(140, 13)" }
+    },
+    {
+      "name": "alley",
+      "type": "image_background",
+      "options": { "pictureUrl": "/assets/backgrounds/neon-alley.jpg", "duration": 2.8 },
+      "camera": { "preset": "push-in" },
+      "lowerThird": {
+        "title": { "en": "spin-ccw" },
+        "subtitle": { "en": "ease: ease-out-expo" },
+        "style": "clean-bar",
+        "accent": "#FF8AAE",
+        "reveal": { "type": "slide-right", "delay": 0.3 }
+      },
+      "sfx": [{ "id": "whoosh", "at": 2.3, "volume": 0.5 }],
+      "transition": { "type": "spin-ccw", "duration": 0.7, "ease": "ease-out-expo" }
+    },
+    {
+      "name": "cafe",
+      "type": "project_video",
+      "options": { "captureMode": "upload", "duration": 2.4 },
+      "lowerThird": {
+        "title": { "en": "Into the clip" },
+        "subtitle": { "en": "footage, upright again" },
+        "style": "clean-bar",
+        "accent": "#FF8AAE",
+        "reveal": { "type": "slide-right", "delay": 0.3 }
+      },
+      "transition": { "type": "spin", "duration": 0.6 }
+    },
+    {
+      "name": "close",
+      "type": "color_background",
+      "options": { "backgroundColor": "#2A2238", "duration": 2.4 },
+      "kinetic": [{ "text": { "en": "Turn the page." }, "preset": "rise", "size": 100, "delay": 0.2 }],
+      "lowerThird": {
+        "title": { "en": "LeClap" },
+        "subtitle": { "en": "Spin transitions" },
+        "style": "pill",
+        "reveal": { "type": "fade", "delay": 0.7 }
+      }
+    }
+  ]
+}

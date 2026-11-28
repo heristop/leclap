@@ -47,6 +47,11 @@ const LOOK_TABLE: Record<string, LookEntry> = {
   'mono-film': [{ type: 'lut3d', value: 'mono' }],
   'noir-film': [{ type: 'lut3d', value: 'noir' }],
   'vivid-pop': [{ type: 'lut3d', value: 'vivid' }],
+  'golden-hour': [{ type: 'lut3d', value: 'golden-hour' }],
+  cyberpunk: [{ type: 'lut3d', value: 'cyberpunk' }],
+  vaporwave: [{ type: 'lut3d', value: 'vaporwave' }],
+  'bleach-bypass': [{ type: 'lut3d', value: 'bleach-bypass' }],
+  'classic-chrome': [{ type: 'lut3d', value: 'classic-chrome' }],
   // Stylized looks (Phase 4): each stays LGPL-safe (no eq/geq/boxblur) — contrast/brightness tweaks go
   // through eqValueToLutyuv instead of the GPL-only `eq` filter.
   duotone: [

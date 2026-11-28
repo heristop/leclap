@@ -1,0 +1,36 @@
+{
+  "ticket": "168",
+  "summary": "Five new grade looks in the builder picker",
+  "clipSeconds": 5,
+  "freeze": { "at": 3.5, "hold": 3 },
+  "intro": { "headline": "FIVE NEW LOOKS" },
+  "outro": { "headline": "REVIEW THE GRADES", "subtitle": "Picker, previews and the Looks doc page" },
+  "sides": [
+    {
+      "side": "before",
+      "badge": "BEFORE",
+      "capture": "before.webm",
+      "trim": 6,
+      "highlight": { "x": 435, "y": 172, "w": 570, "h": 320 },
+      "callout": "Footage stays flat",
+      "chip": "Ends at Vivid pop",
+      "pane": {
+        "title": "Seventeen looks",
+        "desc": "The look picker goes from Vivid pop straight to Duotone: no warm, neon or film-stock grade."
+      }
+    },
+    {
+      "side": "after",
+      "badge": "AFTER",
+      "capture": "after.webm",
+      "trim": 6,
+      "highlight": { "x": 435, "y": 172, "w": 570, "h": 320 },
+      "callout": "Cyberpunk, live",
+      "chip": "Five more looks",
+      "pane": {
+        "title": "Twenty-two looks",
+        "desc": "Golden hour to Classic chrome join the picker and regrade the clip in the preview."
+      }
+    }
+  ]
+}

@@ -577,6 +577,18 @@
       "bytes": 361664
     },
     {
+      "id": "looks-grades",
+      "source": "examples/motion-design/looks-grades.json",
+      "duration": 12.042993,
+      "hasAudio": true,
+      "orientation": "landscape",
+      "backend": "native",
+      "sha256": "0900ec8f24e5b005013e3c24db98c574ee6125672a8d7fe5ad93f1122a3e2539",
+      "templateSha256": "742114568f7511315b0dbcb7f64c6a8d671053b40a5c294b7fd470142969ceb0",
+      "media": "Synthetic clips from bundled photos (FFmpeg) and lavfi audio",
+      "bytes": 1064994
+    },
+    {
       "id": "html-card",
       "source": "examples/motion-design/html-card.json",
       "duration": 10.449002,

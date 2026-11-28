@@ -36,6 +36,11 @@ export const LOOK_PRESETS = [
   'mono-film',
   'noir-film',
   'vivid-pop',
+  'golden-hour',
+  'cyberpunk',
+  'vaporwave',
+  'bleach-bypass',
+  'classic-chrome',
   // Stylized looks (Phase 4): duotone/posterize/sketch/glitch/soft-vignette — see looks.ts LOOK_TABLE.
   'duotone',
   'posterize',
@@ -45,7 +50,18 @@ export const LOOK_PRESETS = [
 ] as const;
 
 /** The look presets backed by a generated `.cube` (lut3d): the only ones `strength` can blend. */
-export const LUT_LOOK_PRESETS = ['teal-orange', 'warm-film', 'mono-film', 'noir-film', 'vivid-pop'] as const;
+export const LUT_LOOK_PRESETS = [
+  'teal-orange',
+  'warm-film',
+  'mono-film',
+  'noir-film',
+  'vivid-pop',
+  'golden-hour',
+  'cyberpunk',
+  'vaporwave',
+  'bleach-bypass',
+  'classic-chrome',
+] as const;
 
 // ── grade / look ───────────────────────────────────────────────────────────────
 

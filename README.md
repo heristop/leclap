@@ -66,7 +66,7 @@ Three templates from this repo and what they render to. Click a frame to play th
 | [`before-after.json`](examples/agentic-pr-video/before-after.json)<br/>a PR review clip        | <a href="https://leclap.dev/videos/showcase/before-after.mp4"><img src="apps/leclap-web/public/videos/showcase/before-after.webp" alt="Before/after PR evidence render" width="260" /></a> | The video an agent attaches to a pull request: the change named, the old behaviour, a wipe to the new one, what to check.                        |
 | [`effects-tour.json`](examples/motion-design/effects-tour.json)<br/>ten chapters, one template | <a href="https://leclap.dev/videos/showcase/effects-tour.mp4"><img src="apps/leclap-web/public/videos/showcase/effects-tour.webp" alt="The effects tour render" width="260" /></a>         | Seven minutes of kinetic type, camera moves, transitions, captions, light effects, looks, footage edits, sound and music.                        |
 
-All 60 samples, with their templates, are on the [showcase](https://leclap.dev/showcase). Each effect, one frame at a
+All 61 samples, with their templates, are on the [showcase](https://leclap.dev/showcase). Each effect, one frame at a
 time, in the [gallery](docs/gallery.md).
 
 For a video, editable JSON and step-by-step rendering instructions, start with
@@ -120,7 +120,7 @@ repo itself: [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).
 - **[Architecture](docs/architecture.md)** and **[on-device compilation](docs/on-device-compilation.md)**: how one core runs on three FFmpeg builds.
 - **[One descriptor, three FFmpeg builds](https://heristop.github.io/blog/2026-08-17-one-descriptor-three-ffmpeg-builds/)**: the long version, on the blog.
 - **[Agent-made PR videos](examples/agentic-pr-video)** and **[browser agents in the builder](docs/webmcp.md)**.
-- **[Showcase](https://leclap.dev/showcase)**: 50 templates with their renders.
+- **[Showcase](https://leclap.dev/showcase)**: 51 templates with their renders.
 
 ## 🤝 Contributing & licence
 

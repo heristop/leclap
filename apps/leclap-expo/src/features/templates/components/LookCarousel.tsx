@@ -26,6 +26,11 @@ const LOOK_SWATCHES: Record<(typeof LOOK_PRESETS)[number], [string, string]> = {
   'mono-film': ['#9a9a9a', '#2c2c2c'],
   'noir-film': ['#3a3a3a', '#050505'],
   'vivid-pop': ['#ff2e74', '#ffd23f'],
+  'golden-hour': ['#f2a54a', '#8a4b1f'],
+  cyberpunk: ['#00d9ff', '#ff2ea6'],
+  vaporwave: ['#ff9ad5', '#4fd1c5'],
+  'bleach-bypass': ['#8a9096', '#1c1f22'],
+  'classic-chrome': ['#7f9aa6', '#a65f4a'],
   // Stylized looks (Phase 4) — swatches approximating each filter stack's effect.
   duotone: ['#1a2b3c', '#c96b4a'],
   posterize: ['#2f6b4f', '#e0c14c'],

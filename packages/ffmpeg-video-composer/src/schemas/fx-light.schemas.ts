@@ -17,6 +17,9 @@ export const FxColorSchema = z
 /** The `$smooth` curve, spelled out (defaults are applied after token resolution). */
 export const SMOOTH = 'cubic-bezier(0.4, 0, 0.2, 1)';
 
+const FlarePointSchema = z.object({ x: z.number().min(-0.5).max(1.5), y: z.number().min(-0.5).max(1.5) }).strict();
+const FlareDriftSchema = z.object({ x: z.number().min(-1).max(1), y: z.number().min(-1).max(1) }).strict();
+
 const LEAK_EDGES = ['left', 'right', 'top', 'bottom', 'top-left', 'top-right', 'bottom-left', 'bottom-right'] as const;
 
 export const LEAK = {
@@ -47,4 +50,16 @@ export const EDGE_GLOW = {
   },
   // Bloom peak 0.18 by default (intensity 0.18 / 0.35); the hairline has its own `line` opacity.
   defaults: { duration: 4, ease: SMOOTH, ceiling: 0.35, intensity: 0.18 / 0.35 },
+};
+
+export const FLARE = {
+  params: {
+    origin: FlarePointSchema.optional(),
+    drift: FlareDriftSchema.optional(),
+    streak: z.number().min(0).max(1.2).optional(),
+    angle: z.number().min(-90).max(90).optional(),
+    ghosts: z.number().int().min(3).max(5).optional(),
+  },
+  // Peak 0.32 at the core by default (doctrine: light ≤ 0.35): a catch of the lens, never a wash.
+  defaults: { duration: 1.2, ease: SMOOTH, ceiling: 0.35, intensity: 0.32 / 0.35 },
 };

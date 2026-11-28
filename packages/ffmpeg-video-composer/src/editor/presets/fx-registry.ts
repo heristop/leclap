@@ -17,6 +17,7 @@ import { ZOOM_BLUR } from './fx-zoom-blur';
 import { MIRROR } from './fx-mirror';
 import { FISHEYE } from './fx-fisheye';
 import { LEAK } from './fx-leak';
+import { FLARE } from './fx-flare';
 import { EDGE_GLOW } from './fx-edge-glow';
 import { BLOOM } from './fx-bloom';
 import { VIGNETTE_BREATHE } from './fx-vignette';
@@ -40,6 +41,7 @@ export const FX_EFFECTS: { readonly [N in FxEffectName]?: FxEffect<N> } = {
   mirror: MIRROR,
   fisheye: FISHEYE,
   leak: LEAK,
+  flare: FLARE,
   'edge-glow': EDGE_GLOW,
   bloom: BLOOM,
   'vignette-breathe': VIGNETTE_BREATHE,

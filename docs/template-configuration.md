@@ -1968,7 +1968,7 @@ The primitives fall into five families:
 
 | Family   | Primitives                                                                  | Character                                                                                                                                                          |
 | -------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Light    | `sheen`, `leak`, `edge-glow`, `bloom`                                       | Adds luminance and never greys: a highlight stays inside its target (an edge-glow blooms just outside it).                                                         |
+| Light    | `sheen`, `leak`, `flare`, `edge-glow`, `bloom`                                     | Adds luminance and never greys: a highlight stays inside its target (an edge-glow blooms just outside it).                                                         |
 | Marks    | `ripple`, `glint`, `confetti`, `burst`                                      | Start from a point of the target and may leave it: a tap, a sparkle, a confetti pop, impact lines.                                                                 |
 | Ambient  | `bokeh`, `dust`, `vignette-breathe`, `grain`                                | Faint textures (≤ 0.12) that last the section. They are absent at `global.motion.energy: 0`.                                                                       |
 | Surfaces | `glass`, `resolve`, `chromatic`, `mosaic`, `zoom-blur`, `mirror`, `fisheye` | Rework the pixels inside the target: a frosted plate under text, a title that lands in focus, an RGB split, pixel blocks, a radial blur, a mirror, a barrel bulge. |
@@ -2069,6 +2069,27 @@ A warm light leak: two soft radial lobes from an off-frame source at one edge, d
 | `fall`      | 0.1–0.8                                                                                                | Share of the life spent fading out (default 0.5): a leak leaves more slowly than it arrives.                                                                                                         |
 
 Use when: a beat change or an entrance on footage or photos; a warm, analogue transition accent. Avoid: over text-heavy cards or UI screenshots; several leaks in a row (one per scene change at most).
+
+#### `flare` (light)
+
+A lens flare: a soft halo, a hot core and an anamorphic streak at the source, and 3–5 ghost discs spread along the line from the source through the target centre. As the source drifts, the ghosts slide the opposite way (each by its own share of the travel). It rises fast and decays on the ease, like the sun catching the lens. Every piece is a compile-time sprite composited with an alpha overlay (never above the ceiling); a repeating flare loops one pass-long clip per piece, so the rest between passes is exactly the source picture. Defaults: 1.2 s on `cubic-bezier(0.4, 0, 0.2, 1)`, ceiling 0.35, intensity 0.91, colour warm white leaning toward the theme accent. Reduced motion: one still, faint core that fades in and out.
+
+| Field    | Range                     | What it does                                                                                                                                            |
+| -------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `origin` | `{ x, y }`, -0.5–1.5 each | Where the light source sits as a share of the target (default a seeded spot in the upper third). The ghosts sit on the line from it through the centre. |
+| `drift`  | `{ x, y }`, -1–1 each     | Travel of the source over one pass, as a share of the target's width and height; the ghosts move the opposite way (default a slow seeded drift).        |
+| `streak` | 0–1.2                     | Length of the streak as a share of the target's width (default 0.5–0.75; 0 = none).                                                                     |
+| `angle`  | -90–90                    | Streak direction in degrees (0 = horizontal; default a seeded tilt within ±8°).                                                                         |
+| `ghosts` | 3–5                       | Number of ghost discs (default seeded).                                                                                                                 |
+
+```jsonc
+"graphics": [
+  { "type": "fx", "effect": "flare", "at": 0.4, "origin": { "x": 0.2, "y": 0.25 }, "drift": { "x": 0.25, "y": 0.05 } },
+  { "type": "fx", "effect": "flare", "at": "beat:1", "repeat": 4, "every": 2, "ghosts": 5, "color": "$color.accent" }
+]
+```
+
+Use when: a reveal, a drop or a hero shot needs a catch of light; `repeat` + `every` rides a beat. Avoid: text-heavy or UI frames (the ghosts cross the copy); calm editorial pieces; stacking it with `sheen` or `leak` on the same beat.
 
 #### `edge-glow` (light)
 

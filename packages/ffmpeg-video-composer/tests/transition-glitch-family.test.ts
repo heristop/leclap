@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { designedTransitionGraph, isDesignedTransition } from '@/core/motion/transitions';
 import { flashLevels } from '@/core/motion/transition-flash';
 import { glitchWindow } from '@/core/motion/transition-glitch';
+import { rgbSplitWindow } from '@/core/motion/transition-rgb-split';
 import { boundaryTransitions } from '@/director/prepare-build';
 import {
   buildNormalizeGraph,
@@ -84,6 +85,89 @@ describe('flash: the levels of the hit', () => {
   });
 });
 
+describe('flash: short transitions keep the fade-out', () => {
+  it('fits the peak and at least one eased frame inside the transition', () => {
+    for (const [duration, fps] of [
+      [0.1, 30],
+      [0.0667, 24],
+      [0.15, 30],
+    ]) {
+      const count = Math.max(1, Math.round(duration * fps));
+      const levels = flashLevels({ duration, fps });
+      const peak = levels.find((l) => l.level === 1);
+      const cut = Math.round((duration / 2) * fps);
+
+      expect(
+        levels.every((l) => l.frame >= 0 && l.frame < count),
+        `${duration}s ${fps}fps`
+      ).toBe(true);
+      expect(peak, `${duration}s ${fps}fps peak`).toBeDefined();
+      expect(Math.abs((peak?.frame ?? 99) - cut), `${duration}s ${fps}fps near the cut`).toBeLessThanOrEqual(1);
+      expect(
+        levels.some((l) => l.frame > (peak?.frame ?? 99) && l.level < 1),
+        `${duration}s ${fps}fps decay`
+      ).toBe(true);
+    }
+  });
+});
+
+describe('flash: colour alpha', () => {
+  it('scales every level by the colour @alpha and parses #rgb', () => {
+    const base = { ...BOUNDARY, type: 'flash' as const };
+    const full = designedTransitionGraph({ ...base, color: '#FF0000' });
+    const faint = designedTransitionGraph({ ...base, color: '#FF0000@0.3' });
+
+    expect(full).not.toContain('aa=0.3');
+    expect(faint).toContain('color=c=0xFF0000:');
+    expect(faint).toContain('colorchannelmixer=aa=0.3');
+    for (const level of flashLevels(BOUNDARY)) {
+      expect(faint).toContain(`colorchannelmixer=aa=${Number((level.level * 0.3).toFixed(6))}`);
+    }
+    expect(designedTransitionGraph({ ...base, color: '#f00' })).toContain('color=c=0xFF0000:');
+  });
+});
+
+describe('boundary colour: inherited only from the same type', () => {
+  const sections = [{ name: 'a' }, { name: 'b' }] as Section[];
+
+  it('a section drip does not paint with the global flash colour', () => {
+    const [boundary] = boundaryTransitions(
+      sections.map((s, i) => (i === 0 ? { ...s, transition: { type: 'drip' } } : s)) as Section[],
+      {
+        type: 'flash',
+        color: '#FFFFFF',
+      }
+    );
+
+    expect(boundary.type).toBe('drip');
+    expect(boundary.color).not.toBe('#FFFFFF');
+  });
+
+  it('a section flash without a colour takes the global flash colour', () => {
+    const [boundary] = boundaryTransitions(
+      sections.map((s, i) => (i === 0 ? { ...s, transition: { type: 'flash' } } : s)) as Section[],
+      {
+        type: 'flash',
+        color: '#FFE08A',
+      }
+    );
+
+    expect(boundary.color).toBe('#FFE08A');
+  });
+
+  it('a section flash does not take a global drip colour', () => {
+    const [boundary] = boundaryTransitions(
+      sections.map((s, i) => (i === 0 ? { ...s, transition: { type: 'flash' } } : s)) as Section[],
+      {
+        type: 'drip',
+        color: '#123456',
+      }
+    );
+
+    expect(boundary.color).toBeUndefined();
+  });
+});
+
 describe('graph shape', () => {
   it('flash switches on the cut frame and lays white frames, not an xfade', () => {
     const graph = designedTransitionGraph({ ...BOUNDARY, type: 'flash' });
@@ -153,10 +237,16 @@ describe.skipIf(!hasFfmpeg())('on real frames', () => {
   const MIX = Math.round(OFFSET * FPS);
   const CUT = MIX + Math.round((DURATION / 2) * FPS);
 
-  function render(source: [string, string], type: (typeof TYPES)[number] | 'plain-cut', id = 'dt0'): Buffer[] {
+  function render(
+    source: [string, string],
+    type: (typeof TYPES)[number] | 'plain-cut',
+    id = 'dt0',
+    at?: number
+  ): Buffer[] {
     const boundary = { ...BOUNDARY, id, offset: OFFSET, duration: DURATION, width: W, height: H, fps: FPS };
     // `plain-cut`: the glitch's own switch with no hit over it, the reference the hit is measured against.
-    const compose = type === 'plain-cut' ? plainCut(boundary.duration) : designedTransitionGraph({ ...boundary, type });
+    const compose =
+      type === 'plain-cut' ? plainCut(boundary.duration, at) : designedTransitionGraph({ ...boundary, type });
     const graph = `${source[0]},format=yuv420p,settb=AVTB[vs0];${source[1]},format=yuv420p,settb=AVTB[vs1];${compose}`;
     const raw = execFileSync(
       'ffmpeg',
@@ -169,7 +259,7 @@ describe.skipIf(!hasFfmpeg())('on real frames', () => {
   }
 
   // The same head / tail / in / rest assembly as a designed boundary, the incoming scene switched on at the midpoint.
-  function plainCut(duration: number): string {
+  function plainCut(duration: number, at = Math.round((duration / 2) * FPS)): string {
     return [
       'split=2[l1][l2]'.replace(/^/, '[vs0]'),
       '[vs1]split=2[r1][r2]',
@@ -177,7 +267,7 @@ describe.skipIf(!hasFfmpeg())('on real frames', () => {
       `[l2]trim=start=${OFFSET}:end=${OFFSET + duration},setpts=PTS-STARTPTS[tail]`,
       `[r1]trim=end=${duration},setpts=PTS-STARTPTS[in]`,
       `[r2]trim=start=${duration},setpts=PTS-STARTPTS[rest]`,
-      `[tail][in]overlay=0:0:enable='gte(t,${(Math.round((duration / 2) * FPS) - 0.5) / FPS})'[mix]`,
+      `[tail][in]overlay=0:0:enable='gte(t,${(at - 0.5) / FPS})'[mix]`,
       '[head][mix][rest]concat=n=3:v=1:a=0,settb=AVTB[v0]',
     ].join(';');
   }
@@ -262,6 +352,20 @@ describe.skipIf(!hasFfmpeg())('on real frames', () => {
       // Inside the window the planes are still on their way: some right-edge frame is not yet clean.
       expect(rightEdge(frames[MIX + Math.round(count / 2)]), `${duration}s mid-window`).toBeGreaterThan(100);
     }
+  });
+
+  it('rgb-split: frames outside the moving-edge window are the plain scenes, byte for byte', () => {
+    const source: [string, string] = [`testsrc2=s=${W}x${H}:r=${FPS}:d=2`, `smptebars=s=${W}x${H}:r=${FPS}:d=2`];
+    const { from, to } = rgbSplitWindow({ duration: DURATION, fps: FPS });
+    const frames = render(source, 'rgb-split');
+    const plain = render(source, 'plain-cut', 'dt0', to);
+
+    expect(from).toBeGreaterThanOrEqual(0);
+    expect(to).toBeLessThanOrEqual(Math.round(DURATION * FPS));
+    expect(to).toBeGreaterThan(from);
+    for (let i = 0; i < MIX + from; i++) expect(frames[i].equals(plain[i]), `frame ${i} before`).toBe(true);
+    for (let i = MIX + to; i < frames.length; i++) expect(frames[i].equals(plain[i]), `frame ${i} after`).toBe(true);
+    expect(frames[MIX + Math.floor((from + to) / 2)].equals(plain[MIX + Math.floor((from + to) / 2)])).toBe(false);
   });
 
   it('glitch: clean outside the hit window, torn inside it, and reproducible', () => {

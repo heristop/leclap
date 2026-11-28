@@ -35,6 +35,8 @@ export function frameWindow(from: number, to: number | undefined, fps: number, f
 }
 
 interface Switch {
+  /** The frame the incoming scene starts on; the transition's midpoint by default. */
+  at?: number;
   tail: string;
   in: string;
   id: string;
@@ -47,17 +49,10 @@ interface Switch {
 /** The hard switch: the outgoing scene until the cut frame, the incoming one from it on. */
 export function cutSwitch(s: Switch): string {
   const grid = frameGrid(s.fps);
-  const enable = frameWindow(cutFrame(s.duration, s.fps), undefined, s.fps, s.format);
+  const enable = frameWindow(s.at ?? cutFrame(s.duration, s.fps), undefined, s.fps, s.format);
 
   return (
     `[${s.tail}]${grid}[${s.id}tg];[${s.in}]${grid}[${s.id}ig];` +
     `[${s.id}tg][${s.id}ig]overlay=0:0:enable=${enable}[${s.out}]`
   );
-}
-
-/** A #RRGGBB colour as `color` takes it, or undefined. */
-export function sourceColor(color: string | undefined): string | undefined {
-  const hex = /^#?([0-9a-f]{6})(?:@.*)?$/i.exec(color?.trim() ?? '')?.[1];
-
-  return hex ? `0x${hex.toUpperCase()}` : undefined;
 }

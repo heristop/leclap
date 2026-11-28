@@ -10,7 +10,7 @@
 
 import { parseEasing, type EasingSpec } from './easing';
 import { easedProgressExpr, fmt } from './hermite';
-import { frameGrid } from './transition-hit';
+import { cutSwitch, frameCount, frameGrid, frameWindow } from './transition-hit';
 import { DEFAULT_TRANSITION_EASE } from './transition-names';
 
 /** Share of the transition the red plane is ahead of the blue one. */
@@ -35,6 +35,37 @@ export interface RgbSplitSpec {
   mix: string;
 }
 
+// The plane timings: the trailing plane lands one and a half frames before the end (the transition's last
+// frame is at duration - 1/fps, and it must already be the clean incoming scene).
+function planeTiming(spec: Pick<RgbSplitSpec, 'duration' | 'fps'>) {
+  const span = Math.max(spec.duration * 0.5, spec.duration - 1.5 / spec.fps);
+
+  return { span, travel: span * (1 - RGB_SPLIT_LAG) };
+}
+
+/**
+ * The frames [from, to) of the transition in which an edge is moving: some plane has left the outgoing scene
+ * and not all have landed on the incoming one. Before it the frames are the outgoing scene, after it the
+ * incoming one, and only the window goes through the RGB path.
+ */
+export function rgbSplitWindow(spec: Pick<RgbSplitSpec, 'duration' | 'fps' | 'ease'>): { from: number; to: number } {
+  const { span, travel } = planeTiming(spec);
+  const fn = parseEasing(spec.ease ?? DEFAULT_TRANSITION_EASE).fn;
+  const total = frameCount(spec.duration, spec.fps);
+  function moving(frame: number): boolean {
+    return PLANES.some((plane) => {
+      const progress = fn(Math.min(1, Math.max(0, (frame / spec.fps - span * RGB_SPLIT_LAG * plane.lag) / travel)));
+
+      return progress > 1e-6 && progress < 1 - 1e-6;
+    });
+  }
+  const frames = Array.from({ length: total }, (_, i) => i).filter(moving);
+
+  if (frames.length === 0) return { from: 0, to: 0 };
+
+  return { from: Math.max(0, frames[0] - 1), to: Math.min(total, (frames.at(-1) as number) + 2) };
+}
+
 // The three branches of a split, `[<id><prefix>0][<id><prefix>1][<id><prefix>2]`.
 function labels(id: string, prefix: string): string {
   return PLANES.map((_, i) => `[${id}${prefix}${i}]`).join('');
@@ -44,14 +75,16 @@ function labels(id: string, prefix: string): string {
 export function rgbSplitGraph(spec: RgbSplitSpec): string {
   const { id, width: w, height: h, fps } = spec;
   const d = fmt(spec.duration);
-  // The trailing plane lands one and a half frames before the end: the transition's last frame is at
-  // duration - 1/fps, and it must already be the clean incoming scene.
-  const span = Math.max(spec.duration * 0.5, spec.duration - 1.5 / fps);
+  const { span, travel } = planeTiming(spec);
+  const { from, to } = rgbSplitWindow(spec);
   const curve = parseEasing(spec.ease ?? DEFAULT_TRANSITION_EASE);
   const grid = frameGrid(fps);
+
+  if (to <= from) return cutSwitch({ ...spec, at: to, format: fmt, out: spec.mix });
+
   const planes = PLANES.map((plane, i) => {
     const delay = span * RGB_SPLIT_LAG * plane.lag;
-    const progress = easedProgressExpr(curve, { delay, duration: span * (1 - RGB_SPLIT_LAG) });
+    const progress = easedProgressExpr(curve, { delay, duration: travel });
 
     return (
       `[${id}b${i}][${id}w${i}]overlay=x='${w}*(${progress})-${w}':y=0:eof_action=pass,format=gray[${id}m${i}];` +
@@ -61,12 +94,16 @@ export function rgbSplitGraph(spec: RgbSplitSpec): string {
   });
 
   return [
-    `[${spec.tail}]${grid},format=gbrp,split=3${labels(id, 't')}`,
-    `[${spec.in}]${grid},format=gbrp,split=3${labels(id, 'i')}`,
+    `[${spec.tail}]split=2[${id}tk][${id}tr]`,
+    `[${spec.in}]split=2[${id}ik][${id}ir]`,
+    cutSwitch({ ...spec, at: to, format: fmt, tail: `${id}tk`, in: `${id}ik`, out: `${id}k` }),
+    `[${id}tr]${grid},format=gbrp,split=3${labels(id, 't')}`,
+    `[${id}ir]${grid},format=gbrp,split=3${labels(id, 'i')}`,
     `color=c=black:s=${w}x${h}:r=${fps}:d=${d},format=yuv420p,split=3${labels(id, 'b')}`,
     `color=c=white:s=${w}x${h}:r=${fps}:d=${d},format=yuv420p,split=3${labels(id, 'w')}`,
     ...planes,
     `[${id}p0][${id}p1]blend=all_mode=addition[${id}rg]`,
-    `[${id}rg][${id}p2]blend=all_mode=addition,format=yuv420p[${spec.mix}]`,
+    `[${id}rg][${id}p2]blend=all_mode=addition,format=yuv420p[${id}rgb]`,
+    `[${id}k][${id}rgb]overlay=0:0:enable=${frameWindow(from, to, fps, fmt)}[${spec.mix}]`,
   ].join(';');
 }

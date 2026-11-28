@@ -1,0 +1,66 @@
+{
+  "meta": {
+    "name": "Quad mirror",
+    "description": "A block and a title in the top-left corner, mirrored across both axes."
+  },
+  "global": {
+    "orientation": "landscape",
+    "musicEnabled": false
+  },
+  "sections": [
+    {
+      "name": "mirror",
+      "type": "color_background",
+      "options": {
+        "backgroundColor": "#141416",
+        "duration": 4,
+        "layers": [
+          {
+            "color": "#2a2d6b",
+            "x": 240,
+            "y": 150,
+            "w": 300,
+            "h": 140
+          },
+          {
+            "color": "#f96f99",
+            "x": 260,
+            "y": 250,
+            "w": 110,
+            "h": 24
+          }
+        ]
+      },
+      "filters": [
+        {
+          "type": "drawtext",
+          "values": {
+            "text": {
+              "en": "DROP"
+            },
+            "fontfile": "Oswald.ttf",
+            "fontsize": 80,
+            "fontcolor": "#f7f7f8",
+            "x": 260,
+            "y": 158
+          }
+        }
+      ],
+      "graphics": [
+        {
+          "type": "fx",
+          "effect": "mirror",
+          "target": {
+            "x": 160,
+            "y": 90,
+            "w": 960,
+            "h": 540
+          },
+          "mode": "quad",
+          "at": 0.5,
+          "duration": 3
+        }
+      ]
+    }
+  ]
+}

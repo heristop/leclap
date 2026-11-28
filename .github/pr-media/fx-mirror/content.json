@@ -1,0 +1,36 @@
+{
+  "ticket": "PR #172",
+  "summary": "A mirror fx primitive: reflect a region, with seams shown in the builder",
+  "clipSeconds": 4,
+  "freeze": { "at": 1.5, "hold": 3 },
+  "intro": { "headline": "THE MIRROR FX" },
+  "outro": { "headline": "REVIEW THE SEAMS", "subtitle": "Mode, side and seam of each reflection" },
+  "sides": [
+    {
+      "side": "before",
+      "badge": "BEFORE",
+      "capture": "before.webm",
+      "trim": 5.5,
+      "highlight": { "x": 258, "y": 445, "w": 508, "h": 298 },
+      "callout": "The link is refused",
+      "chip": "Mirror is unknown",
+      "pane": {
+        "title": "No such effect",
+        "desc": "The builder refuses a template that uses mirror: the effect is not in its list."
+      }
+    },
+    {
+      "side": "after",
+      "badge": "AFTER",
+      "capture": "after.webm",
+      "trim": 5.5,
+      "highlight": { "x": 500, "y": 208, "w": 432, "h": 248 },
+      "callout": "Seams and reflections",
+      "chip": "Seams drawn on canvas",
+      "pane": {
+        "title": "Seams and shaded copies",
+        "desc": "The canvas shades each reflected area and draws a dashed line on each seam while it is active."
+      }
+    }
+  ]
+}

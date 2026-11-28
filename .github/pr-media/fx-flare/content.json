@@ -1,0 +1,54 @@
+{
+  "ticket": "182",
+  "summary": "A flare fx primitive: a lens flare with ghosts, previewed live in the builder",
+  "clipSeconds": 4,
+  "freeze": {
+    "at": 1.3,
+    "hold": 3
+  },
+  "intro": {
+    "headline": "THE LENS FLARE"
+  },
+  "outro": {
+    "headline": "REVIEW THE LIGHT",
+    "subtitle": "Source, ghosts and timing of each pass"
+  },
+  "sides": [
+    {
+      "side": "before",
+      "badge": "BEFORE",
+      "capture": "before.webm",
+      "trim": 4,
+      "highlight": {
+        "x": 260,
+        "y": 447,
+        "w": 504,
+        "h": 294
+      },
+      "callout": "The link is refused",
+      "chip": "Flare is unknown",
+      "pane": {
+        "title": "No such effect",
+        "desc": "The builder refuses a template that uses flare: the effect is not in its list."
+      }
+    },
+    {
+      "side": "after",
+      "badge": "AFTER",
+      "capture": "after.webm",
+      "trim": 6.45,
+      "highlight": {
+        "x": 520,
+        "y": 230,
+        "w": 330,
+        "h": 180
+      },
+      "callout": "Core, streak and ghosts",
+      "chip": "A flare on every pass",
+      "pane": {
+        "title": "A flare per pass",
+        "desc": "The selected effect loops on the canvas: a hot core, a streak and ghost discs slide across the plate."
+      }
+    }
+  ]
+}

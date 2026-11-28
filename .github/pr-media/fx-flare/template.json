@@ -1,0 +1,66 @@
+{
+  "meta": {
+    "name": "Night flare",
+    "description": "A dark night plate that catches a lens flare."
+  },
+  "global": {
+    "orientation": "landscape",
+    "musicEnabled": false
+  },
+  "sections": [
+    {
+      "name": "night",
+      "type": "color_background",
+      "options": {
+        "backgroundColor": "#06070d",
+        "duration": 4,
+        "layers": [
+          {
+            "color": "#0c1230",
+            "x": 240,
+            "y": 160,
+            "w": 800,
+            "h": 400
+          },
+          {
+            "color": "#f7f7f8",
+            "x": 240,
+            "y": 580,
+            "w": 800,
+            "h": 10
+          }
+        ]
+      },
+      "filters": [
+        {
+          "type": "drawtext",
+          "values": {
+            "text": {
+              "en": "NIGHT"
+            },
+            "fontfile": "Oswald.ttf",
+            "fontsize": 150,
+            "fontcolor": "#f7f7f8",
+            "x": 460,
+            "y": 270
+          }
+        }
+      ],
+      "graphics": [
+        {
+          "type": "fx",
+          "effect": "flare",
+          "target": "layer:0",
+          "at": 0.5,
+          "duration": 1.4,
+          "origin": { "x": 0.2, "y": 0.25 },
+          "drift": { "x": 0.25, "y": 0.05 },
+          "ghosts": 4,
+          "repeat": 4,
+          "every": 1,
+          "intensity": 1
+        }
+      ]
+    }
+  ]
+}

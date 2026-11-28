@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
-// ── fx primitives "glass", "resolve", "chromatic", "mosaic" and "zoom-blur": they reshape the target's own pixels (rows of FX_PRIMITIVES) ──
+// ── fx primitives "glass", "resolve", "chromatic", "mosaic", "zoom-blur" and "mirror": they reshape the target's own pixels (rows of FX_PRIMITIVES) ──
 //
-// Lowered by editor/presets/fx-glass.ts, fx-resolve.ts, fx-chromatic.ts, fx-mosaic.ts and fx-zoom-blur.ts, from a copy of the target region the fx kit
+// Lowered by editor/presets/fx-glass.ts, fx-resolve.ts, fx-chromatic.ts, fx-mosaic.ts, fx-zoom-blur.ts and fx-mirror.ts, from a copy of the target region the fx kit
 // hands them.
 
 export const glass = {
@@ -60,4 +60,14 @@ export const zoomBlur = {
   },
   // Not a light: intensity scales the zoom (the ceiling only bounds the row). A hit, then a fast settle.
   defaults: { duration: 0.45, ease: 'cubic-bezier(0.16, 1, 0.3, 1)', ceiling: 0.35, intensity: 1, period: 0.3 },
+};
+
+export const mirror = {
+  params: {
+    mode: z.enum(['horizontal', 'vertical', 'quad']).optional(),
+    side: z.enum(['start', 'end']).optional(),
+    seam: z.number().min(0.2).max(0.8).optional(),
+  },
+  // Not a light: it holds for `duration` (the ceiling only bounds the row; intensity is unused).
+  defaults: { duration: 2, ease: 'linear', ceiling: 0.35, intensity: 1 },
 };

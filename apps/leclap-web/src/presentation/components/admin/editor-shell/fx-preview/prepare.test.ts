@@ -11,6 +11,7 @@ import { planOf as glintPlan } from 'ffmpeg-video-composer/src/editor/presets/fx
 import { bokehField } from 'ffmpeg-video-composer/src/editor/presets/fx-particles.ts';
 import { chromaticRuns } from 'ffmpeg-video-composer/src/editor/presets/fx-chromatic.ts';
 import { mosaicRuns } from 'ffmpeg-video-composer/src/editor/presets/fx-mosaic.ts';
+import { mirrorPlan } from 'ffmpeg-video-composer/src/editor/presets/fx-mirror.ts';
 import { newSection, type EditorSection } from '../../templateEditorModel';
 import { previewFxContext, type PreviewEnv } from './fx-context';
 import { preparePainter } from './prepare';
@@ -19,6 +20,7 @@ import { passStarts, ringAt, starScale } from './paint-marks';
 import { particleAt } from './paint-texture';
 import { splitAt } from './paint-chromatic';
 import { blockAt } from './paint-mosaic';
+import { reflectedBoxes } from './paint-mirror';
 import { outlineBox, sampleAt, strokeRequest, type StrokeGraphic } from './paint-stroke';
 
 function section(): EditorSection {
@@ -237,5 +239,20 @@ describe('strokes', () => {
     expect(blockAt(runs, 3)).toBeNull();
     expect(mosaicRuns(context<'mosaic'>(fields, env({ reduced: true })))).toEqual([]);
     expect(mosaicRuns(context<'mosaic'>({ ...fields, mode: 'hold' }, env({ reduced: true })))).toHaveLength(1);
+  });
+
+  it('shades where the mirror lands, from the engine plan, and keeps it under reduced motion', () => {
+    const fx = context<'mirror'>({ effect: 'mirror', target: 'layer:1', at: 1, mode: 'quad' });
+    const painter = preparePainter({ type: 'fx', effect: 'mirror', target: 'layer:1', at: 1 } as Graphic, 0, env());
+
+    expect(painter?.paint).toBeTypeOf('function');
+    // layer:1 is 640×432 at (320, 144): the right half, then the bottom half.
+    expect(reflectedBoxes(fx.target, mirrorPlan(fx))).toEqual([
+      { x: 640, y: 144, w: 320, h: 432 },
+      { x: 320, y: 360, w: 640, h: 216 },
+    ]);
+    expect(
+      preparePainter({ type: 'fx', effect: 'mirror' } as Graphic, 0, env({ reduced: true }))?.absent
+    ).toBeUndefined();
   });
 });

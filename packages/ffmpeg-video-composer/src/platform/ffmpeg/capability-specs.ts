@@ -119,7 +119,7 @@ export const FEATURE_SPECS: Record<CapabilityFeature, FeatureSpec> = {
   },
   lut3d: {
     ok: 'lut3d renders a .cube LUT',
-    fix: `LUT looks (teal-orange, warm-film, mono-film, noir-film, vivid-pop) will be dropped; ${FULL_BUILD}`,
+    fix: `LUT looks (teal-orange, warm-film, mono-film, noir-film, vivid-pop, golden-hour, cyberpunk, vaporwave, bleach-bypass, classic-chrome) will be dropped; ${FULL_BUILD}`,
     precheck: listed('lut3d'),
     probe: (ctx) => [...VIDEO, '-vf', `lut3d=file=${filterPath(ctx.scratch.cube)}`, ...NULL_FRAME],
   },

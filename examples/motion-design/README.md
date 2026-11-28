@@ -154,6 +154,8 @@ leclap render examples/motion-design/formats.json --formats all \
 
 [`sound-design.json`](./sound-design.json) scores an edit from JSON: `global.audio.sfx: "auto"` adds a hit on the impact landing and whooshes on the designed transitions, a `drop` cue gets an automatic riser plus an authored boom and flash, the recorded line uses the `clean` voice preset and `audioAutomation` to fade in and out, and the close rings once. Every sound comes from the bundled library.
 
+[`looks-grades.json`](./looks-grades.json) cuts one steady shot six times: the ungraded original, then the `golden-hour`, `cyberpunk`, `vaporwave`, `bleach-bypass` and `classic-chrome` looks, each named by a clean-bar label so the grades compare at a glance.
+
 [`composed-sounds.json`](./composed-sounds.json) composes every sound in the template instead (`sfx[].sound`): a glide-and-noise impact, a varied `whoosh` preset, a riser built from a swept tone and air that ends on the drop with a varied `boom`, and two bell strikes a fifth apart. Check each with the MCP `analyze_sound` tool before placing it; see [Composed sounds](../../docs/template-configuration.md#composed-sounds).
 
 ## HTML layers

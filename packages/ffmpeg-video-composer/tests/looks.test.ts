@@ -7,6 +7,8 @@ import {
   letterboxToFilters,
 } from '@/editor/presets/looks';
 import type { Filter } from '@/core/types';
+import { LOOK_PRESETS, LUT_LOOK_PRESETS } from '@/schemas/effects-visual.schemas';
+import { cubeFor, LUT_NAMES } from '@/editor/presets/lut-library';
 import type { Grade, MotionEffect, BackgroundLayer } from '@/schemas/template.schemas';
 
 // ---------------------------------------------------------------------------
@@ -617,5 +619,84 @@ describe('layersToFilters', () => {
 describe('gradeToFilters: curves preset', () => {
   it('refuses a name that is not an FFmpeg curves preset', () => {
     expect(() => gradeToFilters({ curvesPreset: 'vintage,metadata=print' } as never)).toThrow(/curvesPreset/);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// grade looks added in the LUT family: golden-hour, cyberpunk, vaporwave, bleach-bypass, classic-chrome
+// ---------------------------------------------------------------------------
+
+describe('LUT grade looks', () => {
+  const NEW_LOOKS = ['golden-hour', 'cyberpunk', 'vaporwave', 'bleach-bypass', 'classic-chrome'] as const;
+
+  it.each(NEW_LOOKS)('%s is a registered preset', (name) => {
+    expect(LOOK_PRESETS).toContain(name);
+    expect(LUT_LOOK_PRESETS).toContain(name);
+  });
+
+  it.each(NEW_LOOKS)('%s lowers to a single lut3d on the device filter set', (name) => {
+    const filters = lookToFilters(name);
+    expect(filters).toEqual<Filter[]>([{ type: 'lut3d', value: name }]);
+    expect(filters).not.toEqual(lookToFilters('cinematic'));
+  });
+
+  it.each(NEW_LOOKS)('%s has a generated LUT', (name) => {
+    expect(LUT_NAMES).toContain(name);
+    expect(cubeFor(name, 5)).not.toBeNull();
+  });
+
+  it.each(NEW_LOOKS)('%s accepts a strength', (name) => {
+    expect(lookToFilters({ preset: name, strength: 0.5 })).toEqual<Filter[]>([{ type: 'lut3d', value: `${name}@0.5` }]);
+  });
+
+  // Samples a LUT at an exact grid point of a 5^3 cube (steps of 0.25), red varying fastest.
+  const sample = (name: string, r: number, g: number, b: number): number[] => {
+    const at = (x: number) => Math.round(x * 4);
+    const rows = cubeFor(name, 5)!
+      .split('\n')
+      .filter((l) => /^[0-9]/.test(l));
+
+    return rows[at(r) + at(g) * 5 + at(b) * 25].split(' ').map(Number);
+  };
+  const spread = (rgb: number[]) => Math.max(...rgb) - Math.min(...rgb);
+
+  it('each new LUT grades a colour sample differently from the others and from existing LUTs', () => {
+    const existing = ['teal-orange', 'warm-film', 'mono', 'noir', 'vivid'];
+    const mids = [...NEW_LOOKS, ...existing].map((name) => sample(name, 0.75, 0.5, 0.25).join(' '));
+    expect(new Set(mids).size).toBe(mids.length);
+  });
+
+  it('each new look differs from the cinematic look pipeline', () => {
+    for (const name of NEW_LOOKS) {
+      expect(lookToFilters(name)).not.toEqual(lookToFilters('cinematic'));
+    }
+  });
+
+  it('golden-hour warms mid-grey (r > b)', () => {
+    const [r, , b] = sample('golden-hour', 0.5, 0.5, 0.5);
+    expect(r).toBeGreaterThan(b);
+  });
+
+  it('cyberpunk tints mid-grey magenta (r and b above g) and crushes blacks', () => {
+    const [r, g, b] = sample('cyberpunk', 0.5, 0.5, 0.5);
+    expect(r).toBeGreaterThan(g);
+    expect(b).toBeGreaterThan(g);
+    expect(sample('cyberpunk', 0, 0, 0).every((c) => c < 0.02)).toBe(true);
+  });
+
+  it('vaporwave lifts black', () => {
+    expect(sample('vaporwave', 0, 0, 0).every((c) => c > 0.03)).toBe(true);
+  });
+
+  it('bleach-bypass desaturates a saturated input', () => {
+    expect(spread(sample('bleach-bypass', 1, 0.5, 0))).toBeLessThan(spread([1, 0.5, 0]));
+    expect(spread(sample('bleach-bypass', 1, 0, 0))).toBeLessThan(0.7);
+  });
+
+  it('classic-chrome mutes saturated red, more than vivid-style LUTs', () => {
+    const muted = spread(sample('classic-chrome', 1, 0, 0));
+    expect(muted).toBeLessThan(1);
+    expect(muted).toBeLessThan(spread(sample('vivid', 1, 0, 0)) + 1e-9);
+    expect(muted).toBeLessThan(spread(sample('teal-orange', 1, 0, 0)));
   });
 });

@@ -23,6 +23,12 @@ const LOOK_FILTERS: Partial<Record<string, string>> = {
   'mono-film': 'grayscale(1) contrast(1.06)',
   'noir-film': 'grayscale(1) contrast(1.38) brightness(0.94)',
   'vivid-pop': 'saturate(1.75) contrast(1.12)',
+  'golden-hour': 'sepia(0.3) saturate(1.2) hue-rotate(-8deg) brightness(1.05) contrast(1.04)',
+  // sepia first gives greys a warm base that hue-rotate then swings to magenta (hue-rotate alone cannot tint neutrals).
+  cyberpunk: 'sepia(0.3) hue-rotate(-95deg) saturate(1.5) contrast(1.15) brightness(0.95)',
+  vaporwave: 'saturate(1.2) contrast(0.85) hue-rotate(-30deg) brightness(1.08)',
+  'bleach-bypass': 'saturate(0.5) contrast(1.3)',
+  'classic-chrome': 'saturate(0.75) contrast(1.05) brightness(0.98)',
   // Stylized looks (Phase 4) — CSS stand-ins for their filter stacks.
   duotone: 'grayscale(1) sepia(0.4) hue-rotate(190deg) saturate(1.8) contrast(1.1)',
   posterize: 'contrast(1.4) saturate(1.3)',

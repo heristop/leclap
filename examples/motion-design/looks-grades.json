@@ -1,0 +1,168 @@
+{
+  "meta": {
+    "name": "Grade looks",
+    "description": "One clip, five graded looks: golden-hour, cyberpunk, vaporwave, bleach-bypass and classic-chrome, each named on screen after the ungraded original.",
+    "creativeDirection": "Audience: creators choosing a grade for their footage. Direction: the same shot, cut six times in two-second beats, so only the grade changes; the ungraded original opens as the reference and every look is named by a clean-bar label that stays out of the picture's centre. Review: the shot and its camera move are identical in every beat, each look reads differently from its neighbours (warm gold, cyan and magenta, pastel teal and pink, desaturated hard contrast, muted faded film), nothing clips to flat colour, and each label is readable on its grade."
+  },
+  "global": {
+    "orientation": "landscape",
+    "fps": 30,
+    "musicEnabled": false,
+    "seed": 31,
+    "transition": {
+      "type": "cut"
+    },
+    "audio": {
+      "sourceVolume": 0.6
+    }
+  },
+  "sections": [
+    {
+      "name": "original",
+      "type": "project_video",
+      "options": {
+        "captureMode": "upload",
+        "duration": 2
+      },
+      "lowerThird": {
+        "title": {
+          "en": "Original"
+        },
+        "subtitle": {
+          "en": "no look"
+        },
+        "style": "clean-bar",
+        "accent": "#FF8AAE",
+        "reveal": {
+          "type": "slide-right",
+          "delay": 0.2
+        }
+      }
+    },
+    {
+      "name": "golden_hour",
+      "type": "project_video",
+      "options": {
+        "captureMode": "upload",
+        "duration": 2
+      },
+      "look": {
+        "preset": "golden-hour"
+      },
+      "lowerThird": {
+        "title": {
+          "en": "golden-hour"
+        },
+        "subtitle": {
+          "en": "look.preset: \"golden-hour\""
+        },
+        "style": "clean-bar",
+        "accent": "#FF8AAE",
+        "reveal": {
+          "type": "slide-right",
+          "delay": 0.2
+        }
+      }
+    },
+    {
+      "name": "cyberpunk",
+      "type": "project_video",
+      "options": {
+        "captureMode": "upload",
+        "duration": 2
+      },
+      "look": {
+        "preset": "cyberpunk"
+      },
+      "lowerThird": {
+        "title": {
+          "en": "cyberpunk"
+        },
+        "subtitle": {
+          "en": "look.preset: \"cyberpunk\""
+        },
+        "style": "clean-bar",
+        "accent": "#FF8AAE",
+        "reveal": {
+          "type": "slide-right",
+          "delay": 0.2
+        }
+      }
+    },
+    {
+      "name": "vaporwave",
+      "type": "project_video",
+      "options": {
+        "captureMode": "upload",
+        "duration": 2
+      },
+      "look": {
+        "preset": "vaporwave"
+      },
+      "lowerThird": {
+        "title": {
+          "en": "vaporwave"
+        },
+        "subtitle": {
+          "en": "look.preset: \"vaporwave\""
+        },
+        "style": "clean-bar",
+        "accent": "#FF8AAE",
+        "reveal": {
+          "type": "slide-right",
+          "delay": 0.2
+        }
+      }
+    },
+    {
+      "name": "bleach_bypass",
+      "type": "project_video",
+      "options": {
+        "captureMode": "upload",
+        "duration": 2
+      },
+      "look": {
+        "preset": "bleach-bypass"
+      },
+      "lowerThird": {
+        "title": {
+          "en": "bleach-bypass"
+        },
+        "subtitle": {
+          "en": "look.preset: \"bleach-bypass\""
+        },
+        "style": "clean-bar",
+        "accent": "#FF8AAE",
+        "reveal": {
+          "type": "slide-right",
+          "delay": 0.2
+        }
+      }
+    },
+    {
+      "name": "classic_chrome",
+      "type": "project_video",
+      "options": {
+        "captureMode": "upload",
+        "duration": 2
+      },
+      "look": {
+        "preset": "classic-chrome"
+      },
+      "lowerThird": {
+        "title": {
+          "en": "classic-chrome"
+        },
+        "subtitle": {
+          "en": "look.preset: \"classic-chrome\""
+        },
+        "style": "clean-bar",
+        "accent": "#FF8AAE",
+        "reveal": {
+          "type": "slide-right",
+          "delay": 0.2
+        }
+      }
+    }
+  ]
+}

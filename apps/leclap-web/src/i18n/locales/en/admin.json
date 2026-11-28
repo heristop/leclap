@@ -861,6 +861,7 @@
       "tilt": "Tilt (°)",
       "direction": "Direction",
       "bloom": "Bloom",
+      "halation": "Film halation",
       "variant": "Variant",
       "radius": "Radius",
       "rings": "Rings",

@@ -5,6 +5,7 @@
 import type { Graphic } from 'ffmpeg-video-composer/src/schemas/graphics.schemas.ts';
 import { fxGraphicOf, type FxGraphic, type FxTarget } from 'ffmpeg-video-composer/src/schemas/fx.schemas.ts';
 import { FX_PRIMITIVES } from 'ffmpeg-video-composer/src/schemas/fx-primitives.schemas.ts';
+import { fxCeiling } from 'ffmpeg-video-composer/src/schemas/fx-flat-target.ts';
 import type { MotionTokens } from 'ffmpeg-video-composer/src/schemas/motion.schemas.ts';
 import type { AnyFxContext } from 'ffmpeg-video-composer/src/editor/presets/fx-kit.ts';
 import type { FxTargetRect } from 'ffmpeg-video-composer/src/editor/presets/fx-target.ts';
@@ -188,7 +189,7 @@ export function previewFxContext(graphic: Graphic, index: number, env: PreviewEn
     ease: resolveEasingRef(g.ease ?? defaults.ease, resolveTokens(env.tokens)),
     color: previewColor(g.color, env.theme),
     theme: env.theme,
-    peak: defaults.ceiling * (g.intensity ?? defaults.intensity),
+    peak: fxCeiling(g) * (g.intensity ?? defaults.intensity),
     energy,
     reduced: energy === 0,
     seed,

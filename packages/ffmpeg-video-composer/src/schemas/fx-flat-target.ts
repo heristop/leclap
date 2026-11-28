@@ -30,9 +30,8 @@ export function fxCeiling(graphic: { effect: string; profile?: unknown; target?:
   const flat = defaults.flat;
   const boost = defaults.boost;
 
-  if (boost && (graphic as Record<string, unknown>)[boost.param] === true) return boost.ceiling;
+  const boosted = boost && (graphic as Record<string, unknown>)[boost.param] === true ? boost.ceiling : 0;
+  const raised = flat && graphic.profile === flat.profile && isFlatFxTarget(graphic.target) ? flat.ceiling : 0;
 
-  if (flat && graphic.profile === flat.profile && isFlatFxTarget(graphic.target)) return flat.ceiling;
-
-  return defaults.ceiling;
+  return Math.max(defaults.ceiling, boosted, raised);
 }

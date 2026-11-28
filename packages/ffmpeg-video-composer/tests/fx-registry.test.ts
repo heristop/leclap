@@ -7,6 +7,7 @@ import { lightInTarget, passProgress, staticHighlight, type AnyFxContext } from 
 import type { SugarContext } from '@/editor/presets/sugar-context';
 import { FX_PRIMITIVES, FxGraphicSchema } from '@/schemas/fx.schemas';
 import { describeFxPrimitives } from '@/schemas/fx-docs';
+import type { FxDefaults } from '@/schemas/fx-primitives.schemas';
 import { templateDescriptorJsonSchema } from '@/schemas/template.schemas';
 import { GraphicSchema, type Graphic } from '@/schemas/graphics.schemas';
 
@@ -96,6 +97,10 @@ describe('fx schema', () => {
 
       // Light washes stay under the doctrine's 0.35; marks (a ring, a star point, paper confetti, a goo blob) are solid.
       expect(row.defaults.ceiling).toBeLessThanOrEqual(MARKS.has(name) ? 1 : 0.35);
+      const defaults: FxDefaults = row.defaults;
+
+      expect(defaults.boost?.ceiling ?? 0, `${name} boost`).toBeLessThanOrEqual(0.35);
+      expect(defaults.flat?.ceiling ?? 0, `${name} flat`).toBeLessThanOrEqual(1);
       expect(row.defaults.ceiling * row.defaults.intensity).toBeLessThanOrEqual(row.defaults.ceiling);
     }
   });

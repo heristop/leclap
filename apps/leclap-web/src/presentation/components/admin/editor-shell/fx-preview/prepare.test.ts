@@ -307,6 +307,53 @@ describe('fisheye', () => {
       expect(fills).toEqual([]);
     });
 
+    it('plans a known input pulse by pulse, independently of the planner', () => {
+      // 12 a second is clamped to every 10 frames at 30 fps; a flash is 0.3 of that (3 frames) wide.
+      const plan = strobePlan(context<'strobe'>(fields));
+
+      expect(plan.map((pulse) => Math.round(pulse.from * 30))).toEqual([30, 40, 50, 60, 70, 80]);
+      expect(plan.map((pulse) => Math.round((pulse.to - pulse.from) * 30))).toEqual([3, 3, 3, 3, 3, 3]);
+      expect(plan.every((pulse) => pulse.color.toLowerCase() === '#ffffff' && pulse.amount <= 0.3)).toBe(true);
+    });
+
+    it('plays the one capped train of a section that stacks strobes', () => {
+      const graphics = [
+        { type: 'fx', ...fields, rate: 3, at: 0 },
+        { type: 'fx', ...fields, rate: 3, at: 1 / 6 },
+      ] as Graphic[];
+      const starts = graphics.flatMap((g, i) => {
+        const fx = previewFxContext(g, i, env()) as unknown as FxContext<'strobe'>;
+
+        fx.siblings = [previewFxContext(graphics[1 - i], 1 - i, env())!];
+
+        return strobePlan(fx).map((pulse) => Math.round(pulse.from * 30));
+      });
+
+      expect(starts.length).toBeGreaterThan(3);
+      expect(Math.max(...starts.map((s) => starts.filter((o) => o >= s && o < s + 30).length))).toBeLessThanOrEqual(3);
+    });
+
+    it('veils an rgb pulse with the chroma share, as the render pushes the colour twice as far', () => {
+      const rgb = { ...fields, mode: 'rgb', rate: 3 };
+      const [pulse] = strobePlan(context<'strobe'>(rgb));
+      const alphas: number[] = [];
+      const ctx = {
+        save: () => {},
+        restore: () => {},
+        beginPath: () => {},
+        roundRect: () => {},
+        clip: () => {},
+        fillRect: () => alphas.push(ctx.globalAlpha),
+        globalAlpha: 1,
+        fillStyle: '',
+      } as unknown as CanvasRenderingContext2D;
+
+      preparePainter({ type: 'fx', ...rgb } as Graphic, 0, env())?.paint?.(ctx, pulse.from + 0.001);
+
+      expect(pulse.chroma).toBeCloseTo(2 * pulse.amount, 5);
+      expect(alphas[0]).toBeCloseTo(pulse.chroma, 5);
+    });
+
     it('is absent under reduced motion', () => {
       expect(preparePainter({ type: 'fx', ...fields } as Graphic, 0, env({ reduced: true }))?.absent).toBe(true);
     });

@@ -73,10 +73,26 @@ function isWholeFrame(box: Box, env: PreviewEnv): boolean {
   return box.x <= 0 && box.y <= 0 && box.w >= width - 2 && box.h >= height - 2;
 }
 
-function prepareFx(graphic: Extract<Graphic, { type: 'fx' }>, index: number, env: PreviewEnv): FxPainter | null {
+/** The section's other strobes, so the preview plays the one capped train the render does. */
+function strobeSiblings(index: number, env: PreviewEnv, graphics: readonly Graphic[]): AnyFxContext[] {
+  return graphics.flatMap((other, i) => {
+    if (i === index || other.type !== 'fx' || other.effect !== 'strobe') return [];
+
+    return previewFxContext(other, i, env) ?? [];
+  });
+}
+
+function prepareFx(
+  graphic: Extract<Graphic, { type: 'fx' }>,
+  index: number,
+  env: PreviewEnv,
+  graphics: readonly Graphic[]
+): FxPainter | null {
   const fx: AnyFxContext | null = previewFxContext(graphic, index, env);
 
   if (!fx) return null;
+
+  if (graphic.effect === 'strobe') fx.siblings = strobeSiblings(index, env, graphics);
 
   const target: Box = { ...fx.target };
   const outline = isWholeFrame(target, env) ? null : target;
@@ -104,8 +120,13 @@ function prepareStroke(g: StrokeGraphic, index: number, env: PreviewEnv): FxPain
 }
 
 /** The live preview of `graphic` (section.graphics[index]), or null when the canvas has no preview for it. */
-export function preparePainter(graphic: Graphic, index: number, env: PreviewEnv): FxPainter | null {
-  if (graphic.type === 'fx') return prepareFx(graphic, index, env);
+export function preparePainter(
+  graphic: Graphic,
+  index: number,
+  env: PreviewEnv,
+  graphics: readonly Graphic[] = []
+): FxPainter | null {
+  if (graphic.type === 'fx') return prepareFx(graphic, index, env, graphics);
 
   if (graphic.type === 'frame' || graphic.type === 'corners' || graphic.type === 'underline') {
     return prepareStroke(graphic, index, env);

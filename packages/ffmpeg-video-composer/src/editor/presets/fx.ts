@@ -26,7 +26,13 @@
 
 import type { Filter } from '@/core/types';
 import { fnv1a32, seededRandom } from '@/core/determinism/hash';
-import { FX_PRIMITIVES, fxGraphicOf, type FxDefaults, type FxEffectName } from '../../schemas/fx.schemas';
+import {
+  FX_PRIMITIVES,
+  fxGraphicOf,
+  type FxDefaults,
+  type FxEffectName,
+  type FxGraphic,
+} from '../../schemas/fx.schemas';
 import { fxCeiling } from '../../schemas/fx-flat-target';
 import { FX_PASS_REST } from './fx-spec';
 import { defaultLightColor, WARM_WHITE } from './fx-color';
@@ -35,6 +41,8 @@ import { spriteUrl } from './fx-sprites';
 import { lightInTarget, type AnyFxContext, type FxEffect } from './fx-kit';
 import { FX_EFFECTS } from './fx-registry';
 import type { FxRequest } from './sugar-context';
+import type { Graphic } from '../../schemas/graphics.schemas';
+import { resolvedTimes } from '@/core/timing/seconds';
 
 export { defaultLightColor } from './fx-color';
 
@@ -106,6 +114,44 @@ function context(request: FxRequest, target: FxTargetRect, time: Timing): AnyFxC
   };
 }
 
+/** One sibling as a request, from the element's own fields (its window and its seed as the section hands them out). */
+function requestOf(g: FxGraphic, i: number, request: FxRequest): FxRequest {
+  const { section, ctx } = request;
+  const resolved = resolvedTimes(g);
+
+  return {
+    graphic: g,
+    at: resolved.at ?? 0,
+    until: resolved.until,
+    seed: ctx.motion?.seedFor(`graphics[${i}]`) ?? request.seed,
+    index: i,
+    section,
+    ctx,
+  };
+}
+
+/** The section's other fx graphics of this primitive, as the dispatcher would lower them (quietly: they warn on their own). */
+function siblingsOf(request: FxRequest): AnyFxContext[] {
+  const { section, ctx, index, graphic } = request;
+  const graphics = (section as { graphics?: Graphic[] }).graphics ?? [];
+  const shaped = ctx.masks?.available === true;
+
+  return graphics.flatMap((g, i) => {
+    if (i === index || g.type !== 'fx' || g.effect !== graphic.effect) return [];
+
+    const other = requestOf(g, i, request);
+    const target = resolveFxTarget(g.target, { section, ctx });
+    const time = timing(other, ctx.motion?.energy ?? 1);
+
+    return target && time && (shaped || target.mask === 'none') ? [context(other, target, time)] : [];
+  });
+}
+
+/** The context, with the section's siblings when the primitive plans against them. */
+function pooledContext(effect: FxEffect<FxEffectName>, request: FxRequest, fx: AnyFxContext): AnyFxContext {
+  return effect.pooled ? { ...fx, siblings: siblingsOf(request) } : fx;
+}
+
 // The target, or null (with a warning) when it names nothing or needs a mask this build cannot draw.
 function targetOf(request: FxRequest): FxTargetRect | null {
   const target = resolveFxTarget(request.graphic.target, { section: request.section, ctx: request.ctx });
@@ -140,7 +186,8 @@ export function lowerFx(request: FxRequest): Filter[] {
 
   if (!target || !time) return [];
 
-  const fx = context(request, target, time);
+  const fx = pooledContext(effect, request, context(request, target, time));
+
   const layers = effect.lower(fx);
 
   // An empty list is a deliberate "nothing" (ambient particles or texture under reduced motion): no warning.

@@ -23,7 +23,8 @@ export function paintStrobe(fx: FxContext<'strobe'>): NonNullable<FxPainter['pai
     ctx.beginPath();
     ctx.roundRect(x, y, w, h, radius);
     ctx.clip();
-    ctx.globalAlpha = pulse.amount;
+    // The render moves the chroma by `chroma` (twice the luma share in rgb mode): the veil takes the colour's share.
+    ctx.globalAlpha = pulse.chroma;
     ctx.fillStyle = pulse.color;
     ctx.fillRect(x, y, w, h);
     ctx.restore();

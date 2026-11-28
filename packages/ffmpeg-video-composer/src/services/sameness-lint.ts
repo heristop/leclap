@@ -13,6 +13,7 @@
 //   overlays) layered in one section.
 // - fx_strobe_rate (safety, not sameness): a strobe that asks for more pulses a second than the photosensitivity
 //   cap; the engine renders it at the cap.
+// - fx_strobe_stacked (safety): more than one strobe in a section; the engine merges them into one capped pulse train.
 // - fx_gloss_target (restraint, not sameness; it rides along with the fx rules): a flat-graphic profile
 //   (the sheen's "gloss") aimed at the frame or a pane, where it keeps the light doctrine's lower ceiling.
 
@@ -130,6 +131,22 @@ function strobeRate(section: Section): SamenessWarning[] {
       ),
     ];
   });
+}
+
+// Photosensitivity: strobes of one section share one train, so a second adds no pulses a second, only a different mix.
+function strobeStacked(section: Section): SamenessWarning[] {
+  const strobes = graphicsOf(section).filter(({ graphic }) => graphic.type === 'fx' && graphic.effect === 'strobe');
+
+  if (strobes.length < 2) return [];
+
+  return [
+    warn(
+      strobes[1].path,
+      'fx_strobe_stacked',
+      `Section "${section.name}": ${strobes.length} fx "strobe" graphics are layered; they are merged into one pulse train capped at ${STROBE_MAX_RATE} a second`,
+      'Keep one strobe per section: the stacked ones only trade pulses with each other, and some of their pulses are dropped.'
+    ),
+  ];
 }
 
 // The effect keys a section uses, once each: fx:<effect>, graphic:<type>, kinetic:<preset>, camera:<preset>.
@@ -321,6 +338,7 @@ export function samenessWarnings(data: unknown): SamenessWarning[] {
       ...decorOverload(section),
       ...glossTarget(section),
       ...strobeRate(section),
+      ...strobeStacked(section),
     ]),
     ...effectRepeated(sections),
     ...librarySamples(template, sections),

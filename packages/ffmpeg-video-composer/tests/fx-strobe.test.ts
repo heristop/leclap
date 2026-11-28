@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { FX_PRIMITIVES, FxGraphicSchema } from '@/schemas/fx.schemas';
 import { samenessWarnings } from '@/services/sameness-lint';
-import { hasFfmpeg, lowerGraphic, renderFrames, type Lowered } from './fixtures/fx-test-kit';
+import { hasFfmpeg, lowerGraphic, lowerGraphics, renderFrames, type Lowered } from './fixtures/fx-test-kit';
 import { testBuildDir } from './fixtures/build-dir';
 
 // fx "strobe": brightness spikes (flash), irregular dips (flicker) or cycling tints (rgb), never more than 3 a second.
@@ -75,7 +75,8 @@ describe('fx strobe', () => {
     expect(found[0].u).toMatch(/^val\+\(128-val\)\*/);
     expect(starts).toHaveLength(4);
     expect(starts[1] - starts[0]).toBeCloseTo(0.5, 1);
-    expect(starts[0]).toBeLessThan(0.05);
+    // The leading guard: nothing fires in the first third of a second of the section.
+    expect(starts[0]).toBeGreaterThanOrEqual(1 / 3 - 0.05);
   });
 
   it('never fires more than 3 pulses in any second, however high the rate', () => {
@@ -130,12 +131,86 @@ describe('fx strobe', () => {
   });
 
   it('cycles red, green and blue tints in rgb mode, with the colour pushed in chroma', () => {
-    const found = steps(fx({ mode: 'rgb', rate: 3, duration: 1 }).text);
+    const found = steps(fx({ mode: 'rgb', rate: 3, duration: 2 }).text);
 
     expect(found).toHaveLength(3);
     expect(new Set(found.map((step) => step.v)).size).toBe(3);
     // The chroma moves further than the luma: a tint, not a flash.
     expect(amountOf(found[0].u)).toBeGreaterThan(amountOf(found[0].y));
+  });
+
+  describe('one pulse train per section', () => {
+    const stacked = (second: Record<string, unknown> = {}) =>
+      lowerGraphics([
+        { effect: 'strobe', rate: 3, duration: 2, at: 0 },
+        { effect: 'strobe', rate: 3, duration: 2, at: 1 / 6, ...second },
+      ])
+        .map((lowered) => lowered.text)
+        .join(';');
+
+    it('keeps the 3-a-second cap across stacked strobes', () => {
+      const starts = pulses(stacked()).map((p) => Math.round(p.from * FPS));
+
+      expect(starts.length).toBeGreaterThan(3);
+      expect(busiestSecond(starts)).toBeLessThanOrEqual(3);
+    });
+
+    it('never lets two pulses overlap, so the strength stays at one pulse', () => {
+      const all = steps(stacked())
+        .flatMap((step) => step.windows.map((w) => ({ ...w, amount: amountOf(step.y) })))
+        .sort((a, b) => a.from - b.from);
+
+      for (const [i, w] of all.slice(1).entries()) expect(w.from, `pulse ${i + 1}`).toBeGreaterThanOrEqual(all[i].to);
+      expect(Math.max(...all.map((w) => w.amount))).toBeLessThanOrEqual(0.3);
+    });
+
+    it('is the same whichever strobe is lowered, and deterministic', () => {
+      expect(stacked()).toBe(stacked());
+      expect(stacked({ seed: 3 })).not.toBe('');
+    });
+
+    it('pushes a pulse placed at the section start past the guard', () => {
+      const first = pulses(fx({ rate: 3, at: 0 }).text)[0];
+
+      expect(first.from + 0.5 / FPS).toBeGreaterThanOrEqual(Math.ceil(FPS / 3) / FPS - 1e-6);
+    });
+
+    it('leaves a frame between the end of a pulse and the start of the next, even across touching passes', () => {
+      const windows = pulses(fx({ rate: 3, duration: 1, repeat: 3, every: 1, width: 0.8 }).text);
+
+      expect(windows.length).toBeGreaterThan(2);
+      for (const [i, w] of windows.slice(1).entries()) {
+        expect(w.from - windows[i].to).toBeGreaterThanOrEqual(1 / FPS - 1e-6);
+      }
+    });
+
+    it('warns once when a section stacks strobes', () => {
+      const template = (count: number) => ({
+        sections: [
+          {
+            name: 's',
+            type: 'color_background',
+            graphics: Array.from({ length: count }, () => ({ type: 'fx', effect: 'strobe' })),
+          },
+        ],
+      });
+
+      expect(samenessWarnings(template(1)).filter((w) => w.code === 'fx_strobe_stacked')).toEqual([]);
+
+      const found = samenessWarnings(template(2)).filter((w) => w.code === 'fx_strobe_stacked');
+
+      expect(found).toHaveLength(1);
+      expect(found[0].message).toContain('one');
+    });
+  });
+
+  it('splits a long train into filters of at most 90 terms', () => {
+    const { text } = fx({ rate: 3, duration: 12, repeat: 3, every: 12 });
+    const enables = [...text.matchAll(/enable='([^']+)'/g)].map((m) => m[1]);
+
+    expect(pulses(text).length).toBeGreaterThan(100);
+    expect(enables.length).toBeGreaterThan(1);
+    for (const enable of enables) expect(enable.split('+').length).toBeLessThanOrEqual(90);
   });
 
   it('is absent under reduced motion, skipped without lutyuv and on a tiny target', () => {
@@ -211,4 +286,40 @@ describe.skipIf(!hasFfmpeg())('fx strobe render', () => {
     expect(delta).toBeGreaterThan(5);
     expect(delta).toBeLessThanOrEqual(0.3 * 219 + 1);
   });
+});
+
+describe.skipIf(!hasFfmpeg())('fx strobe render, long and across sections', () => {
+  const W = 160;
+  const H = 90;
+  const base = (seconds: number) => `color=c=0x4070a0:s=${W}x${H}:r=${FPS}:d=${seconds}`;
+  const dir = testBuildDir('fx-strobe-train');
+  const meanLuma = (frame: Buffer): number => frame.subarray(0, W * H).reduce((sum, v) => sum + v, 0) / (W * H);
+  const litStarts = (spec: { seconds: number; name: string }, lowered: Lowered, offset = 0): number[] => {
+    const frames = renderFrames({ base: base(spec.seconds), width: W, height: H, dir, ...spec }, lowered);
+    const plain = renderFrames(
+      { base: base(spec.seconds), width: W, height: H, dir, ...spec, name: `${spec.name}-p` },
+      null
+    );
+    const lit = frames.map((frame, i) => meanLuma(frame) > meanLuma(plain[i]) + 0.5);
+
+    return lit.flatMap((on, i) => (on && !lit[i - 1] ? [i + offset] : []));
+  };
+  const options = { scale: `${W}:${H}` };
+
+  it('renders three 12 s passes (more than 100 terms in one enable would fail)', () => {
+    const lowered = fx({ rate: 3, duration: 12, repeat: 3, every: 12 }, options);
+
+    expect(() => litStarts({ seconds: 36, name: 'long' }, lowered)).not.toThrow();
+    expect(litStarts({ seconds: 36, name: 'long' }, lowered).length).toBeGreaterThan(100);
+  }, 120000);
+
+  it('keeps 3 a second across two sections that end and start with strobes', () => {
+    const section = lowerGraphics([{ effect: 'strobe', rate: 12, duration: 2, at: 0 }], options)[0];
+    const first = litStarts({ seconds: 2, name: 'a' }, section);
+    const second = litStarts({ seconds: 2, name: 'b' }, section, 2 * FPS);
+
+    expect(first.length).toBeGreaterThan(2);
+    expect(second.length).toBeGreaterThan(2);
+    expect(busiestSecond([...first, ...second])).toBeLessThanOrEqual(3);
+  }, 60000);
 });

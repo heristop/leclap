@@ -17,12 +17,12 @@ export const strobeDoc = {
   },
   intent: {
     summary:
-      'A pulse train on the target: brightness spikes, irregular projector dips or cycling colour tints, switched on per frame and capped at 3 pulses a second with a bounded luminance change; the picture between pulses is untouched, byte for byte.',
+      'A pulse train on the target: brightness spikes, irregular projector dips or cycling colour tints, switched on per frame and capped at 3 pulses a second with a bounded luminance change (the strobes of one section are merged into one capped train, and none fires in the first third of a second of a section); the picture between pulses is untouched, byte for byte.',
     useWhen:
       'a drop, a hype section or a countdown needs a pulse; an old-film or broken-light mood (flicker); a club or glitch accent (rgb)',
     avoidWhen:
       'calm or elegant pieces; long passes over faces; audiences sensitive to flashing (keep the pass short, or leave it out); stacking it with other hits on the same beat',
-    vary: 'mode sets the character; rate and width set the pulse; jitter makes it irregular; intensity sets how far each pulse reaches (never past 0.3 of the way to the colour); colour tints a flash ("$color.accent"); duration, repeat + every place the passes on beats; target pulses only part of the frame.',
+    vary: 'mode sets the character; rate and width set the pulse; jitter makes it irregular; intensity sets how far each pulse reaches (never past 0.3 of the way to the colour); colour tints a flash ("$color.accent"; an @alpha on it only lowers the strength); duration, repeat + every place the passes on beats; target pulses only part of the frame.',
     reduced: 'absent (a flashing effect; reduced motion drops it)',
   },
 } satisfies FxDoc<(typeof strobe)['params']>;

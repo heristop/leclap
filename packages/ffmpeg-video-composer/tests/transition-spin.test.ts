@@ -143,6 +143,28 @@ describe.skipIf(!hasFfmpeg())('spin: on real frames', () => {
   }
 
   const flat = ([W, H]: [number, number], color: string) => `color=c=${color}:s=${W}x${H}:r=${FPS}:d=2`;
+
+  // A scene's first frame after the same yuv420p → rgb24 round trip as `render`: the exact pixels a frame that shows
+  // that scene untouched has, whatever this FFmpeg's colour conversion rounds to.
+  function plain([W, H]: [number, number], source: string): Buffer {
+    const raw = execFileSync('ffmpeg', [
+      '-v',
+      'error',
+      '-filter_complex',
+      `${source},format=yuv420p[v]`,
+      '-map',
+      '[v]',
+      '-frames:v',
+      '1',
+      '-f',
+      'rawvideo',
+      '-pix_fmt',
+      'rgb24',
+      '-',
+    ]);
+
+    return raw.subarray(0, W * H * 3);
+  }
   const half = ([W, H]: [number, number]) =>
     `color=c=0xF0F0F0:s=${W / 2}x${H}:r=${FPS}:d=2[l];color=c=0x303030:s=${W / 2}x${H}:r=${FPS}:d=2[r];[l][r]hstack`;
   const px = (frame: Buffer, W: number, x: number, y: number) => frame[(y * W + x) * 3];
@@ -191,6 +213,7 @@ describe.skipIf(!hasFfmpeg())('spin: on real frames', () => {
     const size: [number, number] = [320, 180];
     const [W, H] = size;
     const frames = render(size, [half(size), flat(size, '0x40A0E0')], 'spin');
+    const incoming = plain(size, flat(size, '0x40A0E0'));
     const at = (frame: Buffer, x: number, y: number) => frame[(y * W + x) * 3];
 
     // The scene's bright left half and dark right half, in place on the first frame of the mix.
@@ -198,7 +221,9 @@ describe.skipIf(!hasFfmpeg())('spin: on real frames', () => {
     expect(at(frames[MIX], (3 * W) / 4, H / 2)).toBeLessThan(0x40);
     // The last frame of the mix is already (all but) the incoming scene.
     expect(at(frames[MIX + FRAMES - 1], W / 2, H / 2)).toBeCloseTo(0x40, -1);
-    expect(Math.abs((frames.at(-1)?.[0] ?? 0) - 0x40)).toBeLessThanOrEqual(1);
+    // After the mix, the frame is the incoming scene itself: compared with that scene through the same conversion,
+    // not with its nominal colour (FFmpeg builds round 0x40 to 0x40–0x42).
+    expect(Math.abs((frames.at(-1)?.[0] ?? 0) - incoming[0])).toBeLessThanOrEqual(1);
   });
 
   it('turns clockwise for spin and counter-clockwise for spin-ccw', () => {

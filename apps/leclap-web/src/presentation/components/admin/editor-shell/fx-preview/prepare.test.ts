@@ -19,6 +19,7 @@ import { passStarts, ringAt, starScale } from './paint-marks';
 import { particleAt } from './paint-texture';
 import { splitAt } from './paint-chromatic';
 import { blockAt } from './paint-mosaic';
+import { fisheyeGrid } from './paint-fisheye';
 import { outlineBox, sampleAt, strokeRequest, type StrokeGraphic } from './paint-stroke';
 
 function section(): EditorSection {
@@ -237,5 +238,25 @@ describe('strokes', () => {
     expect(blockAt(runs, 3)).toBeNull();
     expect(mosaicRuns(context<'mosaic'>(fields, env({ reduced: true })))).toEqual([]);
     expect(mosaicRuns(context<'mosaic'>({ ...fields, mode: 'hold' }, env({ reduced: true })))).toHaveLength(1);
+  });
+});
+
+describe('fisheye', () => {
+  it('bows a vertical grid line away from the lens axis at mid height, from the engine plan', () => {
+    const fx = context<'fisheye'>({ effect: 'fisheye', strength: 0.8, curve: 0 });
+    const grid = fisheyeGrid(fx);
+    const left = grid[0];
+    const top = left[0];
+    const middle = left[Math.floor(left.length / 2)];
+
+    expect(grid).toHaveLength(10);
+    expect(middle[0]).toBeLessThan(top[0] - 6);
+  });
+
+  it('holds still under reduced motion and draws on the canvas', () => {
+    const painter = preparePainter({ type: 'fx', effect: 'fisheye' } as Graphic, 0, env({ reduced: true }));
+
+    expect(painter?.absent).toBeUndefined();
+    expect(painter?.paint).toBeTypeOf('function');
   });
 });

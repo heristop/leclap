@@ -43,6 +43,7 @@ export const DEVICE_FILTERS: ReadonlySet<string> = new Set([
   'hflip',
   'highpass',
   'hue',
+  'lenscorrection',
   'loop',
   'loudnorm',
   'lowpass',

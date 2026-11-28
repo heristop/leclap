@@ -1971,7 +1971,7 @@ The primitives fall into five families:
 | Light    | `sheen`, `leak`, `edge-glow`, `bloom`                            | Adds luminance and never greys: a highlight stays inside its target (an edge-glow blooms just outside it).                                         |
 | Marks    | `ripple`, `glint`, `confetti`, `burst`                           | Start from a point of the target and may leave it: a tap, a sparkle, a confetti pop, impact lines.                                                 |
 | Ambient  | `bokeh`, `dust`, `vignette-breathe`, `grain`                     | Faint textures (≤ 0.12) that last the section. They are absent at `global.motion.energy: 0`.                                                       |
-| Surfaces | `glass`, `resolve`, `chromatic`, `mosaic`, `zoom-blur`, `mirror` | Rework the pixels inside the target: a frosted plate under text, a title that lands in focus, an RGB split, pixel blocks, a radial blur, a mirror. |
+| Surfaces | `glass`, `resolve`, `chromatic`, `mosaic`, `zoom-blur`, `mirror`, `fisheye` | Rework the pixels inside the target: a frosted plate under text, a title that lands in focus, an RGB split, pixel blocks, a radial blur, a mirror, a barrel bulge. |
 | Liquid   | `goo`                                                            | A solid shape: blobs that stretch, split into droplets and merge back with gooey necks.                                                            |
 
 ### Targets
@@ -2349,6 +2349,18 @@ A mirror: one side of the target reflected onto the other across a seam, or acro
 ```
 
 Use when: a dance, a skate trick or a crowd shot needs a punchy, symmetric beat. Avoid: faces or text (a mirrored word is unreadable); long holds on talking heads.
+
+#### `fisheye` (surfaces)
+
+A barrel distortion of the target, as through an action-cam lens: straight lines bow away from the lens axis, held for the duration. A copy of the region goes through `lenscorrection` with positive coefficients (negative ones correct a barrel lens, so they pinch it), which reads beyond the region at its edges. The result is zoomed in just enough that no empty corner, black or background ever shows, so a stronger bulge also crops more of the edges (about 1.3x at 0.5, under 1.5x at 1). The crop leans toward the lens axis, which stays put. With `repeat` the distortion holds for each pass and the picture is untouched in the gaps. Defaults: 2 s, ceiling 0.35, intensity 1 (scales `strength`). Reduced motion: unchanged (a still distortion does not move). Needs `lenscorrection` in the engine: an on-device engine built before it joined the allowlist skips the effect with an `fx_skipped` warning and renders the plain picture (rebuild with `scripts/ffmpeg/build-engine.sh`).
+
+| Field      | Range                | What it does                                                                                                                                          |
+| ---------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `strength` | 0.05–1               | How hard the lens bulges (default a seeded 0.45–0.65): 0.2 a hint, 0.7+ a full fisheye.                                                               |
+| `center`   | `{ x, y }`, each 0–1 | The lens axis as fractions of the target (default `{ "x": 0.5, "y": 0.5 }`): the point that stays put while the rest bows away from it.               |
+| `curve`    | 0–1                  | Where the bulge builds (default 0.35): 0 from the middle outward (a soft, even dome), 1 mostly at the edges (a flat middle and sharply bent borders). |
+
+Use when: an action shot, a skate trick, a POV or a hype beat needs a wide-angle punch; `repeat` + `every` pulses it on beats. Avoid: faces in close-up, text you need read near the edges, subtle or elegant pieces.
 
 #### `goo` (liquid)
 

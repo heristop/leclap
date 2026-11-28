@@ -1,6 +1,6 @@
-// The prose of the glass, resolve, chromatic, mosaic, zoom-blur and mirror rows (fx-surface.schemas.ts): a row of FX_DOCS each (fx-docs.ts).
+// The prose of the glass, resolve, chromatic, mosaic, zoom-blur, mirror and fisheye rows (fx-surface.schemas.ts): a row of FX_DOCS each (fx-docs.ts).
 import type { FxDoc } from './fx-primitives.schemas';
-import type { chromatic, glass, mirror, mosaic, resolve, zoomBlur } from './fx-surface.schemas';
+import type { chromatic, fisheye, glass, mirror, mosaic, resolve, zoomBlur } from './fx-surface.schemas';
 
 export const glassDoc = {
   params: {
@@ -117,3 +117,24 @@ export const mirrorDoc = {
     reduced: 'unchanged (it does not move)',
   },
 } satisfies FxDoc<(typeof mirror)['params']>;
+
+export const fisheyeDoc = {
+  params: {
+    strength:
+      'How hard the lens bulges, 0.05 (a hint of curve) to 1 (a wide-angle action-cam look). Default a seeded 0.45–0.65. The picture is zoomed in just enough that no empty corner ever shows, so a stronger bulge also crops more of the edges.',
+    center:
+      'Where the lens axis sits, as fractions of the target ({ x: 0.5, y: 0.5 } = its centre, the default): the point that stays put while the rest bows away from it. Off-centre, the crop leans toward that point.',
+    curve:
+      'Where the bulge builds, 0 = from the middle outward (a soft, even dome, the default 0.35 leans this way), 1 = mostly at the edges (a flat middle and sharply bent borders, a stronger fisheye).',
+  },
+  intent: {
+    summary:
+      'A fisheye: the target barrel-distorts as through an action-cam lens, straight lines bowing away from the lens axis, held for the duration. The skate and sports look, with no new footage.',
+    useWhen:
+      'an action shot, a skate trick, a POV or a hype beat needs a wide-angle punch; repeat + every pulses it on beats',
+    avoidWhen:
+      'faces in close-up (a bulged face is unflattering); text you need read near the edges; subtle, elegant pieces',
+    vary: 'strength sets how hard it bulges (0.2 a hint, 0.7+ a full fisheye); curve moves the bulge between the middle and the edges; center puts the lens axis on the subject; duration sets how long it holds; repeat + every flicker it on beats; target a layer or a rectangle to distort only part of the frame.',
+    reduced: 'unchanged (a still distortion does not move)',
+  },
+} satisfies FxDoc<(typeof fisheye)['params']>;

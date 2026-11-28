@@ -59,7 +59,7 @@ FF_COMMON="--enable-static --disable-shared --enable-pic --enable-version3 --dis
  --enable-filter=scale,crop,pad,setsar,setdar,format,fps,trim,setpts,settb,fade,drawtext,overlay,concat,xfade,loop,tile,\
 alphamerge,blend,tmix,\
 drawbox,gblur,noise,hue,vignette,hflip,vflip,rotate,transpose,negate,colorchannelmixer,colorbalance,curves,zoompan,lutyuv,\
-lut3d,colorkey,split,setparams,null,rgbashift,edgedetect,\
+lut3d,colorkey,split,setparams,null,rgbashift,edgedetect,lenscorrection,\
 atrim,asetpts,aresample,aformat,amix,afade,acrossfade,afftdn,sidechaincompress,volume,anull,anullsrc,aevalsrc,color,sine,gradients,\
 acompressor,adelay,agate,alimiter,equalizer,\
 atempo,asplit,loudnorm,dynaudnorm,aecho,highpass,lowpass \

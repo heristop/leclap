@@ -424,6 +424,13 @@ describe('LGPL device filter audit', () => {
     expect(DEVICE_FILTERS.has('tmix')).toBe(true);
     expect(ENGINE_EMITTED_FILTERS as readonly string[]).toEqual(expect.arrayContaining(['blend', 'tmix']));
   });
+
+  // LENSCORRECTION_BUILD: the fisheye fx lowers to lenscorrection (vf_lenscorrection.c, LGPL, no configure deps).
+  it('builds lenscorrection on device for the fisheye fx', () => {
+    expect(enabled.has('lenscorrection')).toBe(true);
+    expect(DEVICE_FILTERS.has('lenscorrection')).toBe(true);
+    expect(ENGINE_EMITTED_FILTERS as readonly string[]).toContain('lenscorrection');
+  });
 });
 
 // Masks and transitions: clip boxes, the bands transition, shaped irises and zoom-through windows lower to

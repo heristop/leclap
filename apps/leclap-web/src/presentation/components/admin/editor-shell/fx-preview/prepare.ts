@@ -11,6 +11,7 @@ import { loopSpan } from './fx-time';
 import { paintEdgeGlow, paintLeak, paintSheen, paintVignette } from './paint-light';
 import { paintConfetti, paintGlint, paintRipple } from './paint-marks';
 import { paintBurst } from './paint-burst';
+import { paintFisheye } from './paint-fisheye';
 import { paintGoo } from './paint-goo';
 import { paintChromatic } from './paint-chromatic';
 import { paintMosaic } from './paint-mosaic';
@@ -41,6 +42,7 @@ const FX_PARTS: Record<FxEffectName, (fx: never) => Parts | null> = {
   mosaic: (fx) => ({ paint: paintMosaic(fx) }),
   'zoom-blur': (fx) => ({ paint: paintZoomBlur(fx) }),
   mirror: (fx) => ({ paint: paintMirror(fx) }),
+  fisheye: (fx) => ({ paint: paintFisheye(fx) }),
   bloom: (fx) => ({ surface: bloomSurface(fx) }),
   goo: (fx) => ({ paint: paintGoo(fx) }),
 };

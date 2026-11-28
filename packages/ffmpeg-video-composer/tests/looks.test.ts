@@ -817,23 +817,83 @@ describe('retro looks', () => {
       },
       60_000
     );
+
+    it.each(RETRO)(
+      '%s keeps every frame and its timestamp',
+      (name) => {
+        const ptsOf = (vf: string) => {
+          const run = spawnSync(
+            'ffmpeg',
+            [
+              '-v',
+              'info',
+              '-f',
+              'lavfi',
+              '-i',
+              'testsrc=s=320x180:r=30:d=0.5',
+              '-vf',
+              `${vf}showinfo`,
+              '-f',
+              'null',
+              '-',
+            ],
+            { encoding: 'utf8' }
+          );
+          return [...run.stderr.matchAll(/showinfo.*? pts:\s*(\d+)/g)].map((m) => Number(m[1]));
+        };
+        const source = ptsOf('');
+        expect(source).toHaveLength(15);
+        expect(ptsOf(`${chain(name)},format=yuv420p,`)).toEqual(source);
+      },
+      60_000
+    );
   });
 
-  it('vhs bleeds chroma and lifts blacks, with no moving band', () => {
-    const types = lookToFilters('vhs').map((f) => f.type);
-    expect(types).toEqual(expect.arrayContaining(['rgbashift', 'curves', 'noise']));
-    expect(types).not.toContain('drawbox');
+  const drawboxes = (name: string) => lookToFilters(name).filter((f) => f.type === 'drawbox');
+  // `between(mod(t,C),a,b)`: a window [a, b] of a repeating C-second cycle.
+  const windowOf = (filter: Filter) => {
+    const match = /between\(mod\(t,([\d.]+)\),([\d.]+),([\d.]+)\)/.exec(String(filter.values?.enable));
+    return match ? { cycle: Number(match[1]), from: Number(match[2]), to: Number(match[3]) } : undefined;
+  };
+
+  it('vhs lowers its chroma resolution: a chroma-only blur on yuv planes, wider than the luma smear', () => {
+    const filters = lookToFilters('vhs');
+    const types = filters.map((f) => f.type);
+    const format = types.indexOf('format');
+    expect(filters[format].value).toBe('yuv420p');
+    const blurs = filters.filter((f) => f.type === 'gblur').map((f) => String(f.value));
+    const chroma = blurs.find((v) => v.includes('planes=6'));
+    const luma = blurs.find((v) => v.includes('planes=1'));
+    expect(types.indexOf('gblur')).toBeGreaterThan(format);
+    const sigma = (v = '') => Number(/sigma=([\d.]+)/.exec(v)?.[1]);
+    expect(sigma(chroma)).toBeGreaterThan(sigma(luma));
+    expect(types).toEqual(expect.arrayContaining(['curves', 'noise']));
   });
 
-  it('vhs-tracking is vhs plus a time-driven band', () => {
+  it('vhs tears only its bottom lines (head switching), with a gap that changes every frame', () => {
+    const boxes = drawboxes('vhs');
+    expect(boxes.length).toBeGreaterThan(2);
+    for (const box of boxes) expect(String(box.values?.y)).toMatch(/^ih-ih\//);
+    const gated = boxes.filter((box) => box.values?.enable !== undefined);
+    expect(new Set(gated.map((box) => box.values?.enable)).size).toBeGreaterThan(2);
+    for (const box of gated) expect(String(box.values?.enable)).toMatch(/floor\(t\*25\)/);
+  });
+
+  it('vhs-tracking is vhs plus a band that appears only in the first half of its cycle', () => {
     const vhs = lookToFilters('vhs');
     const tracking = lookToFilters('vhs-tracking');
-    expect(tracking.slice(0, vhs.length)).toEqual(vhs);
-    const bands = tracking.filter((f) => f.type === 'drawbox');
+    const band = tracking.filter((f) => f.type === 'drawbox' && !String(f.values?.y).startsWith('ih-'));
+    expect(tracking.filter((f) => !band.includes(f))).toEqual(vhs);
+    const windows = band.map(windowOf);
+    for (const w of windows) {
+      expect(w).toBeDefined();
+      expect(w!.to).toBeLessThanOrEqual(w!.cycle / 2);
+      expect(w!.from).toBeLessThan(w!.to);
+    }
     // drawbox reads its geometry once (no per-frame y), so the band hops through gated positions.
-    expect(bands.length).toBeGreaterThanOrEqual(8);
-    expect(new Set(bands.map((f) => f.values?.y)).size).toBe(bands.length);
-    for (const band of bands) expect(String(band.values?.enable)).toMatch(/t/);
+    expect(new Set(windows.map((w) => w!.from)).size).toBeGreaterThanOrEqual(8);
+    const rows = band.filter((f) => f.values?.w === 'iw');
+    expect(new Set(rows.map((f) => f.values?.y)).size).toBe(rows.length);
   });
 
   it.each(['super-8', 'old-film'] as const)('%s has warm curves, grain, vignette, jitter and flicker', (name) => {
@@ -843,9 +903,53 @@ describe('retro looks', () => {
     expect(flicker).toHaveLength(1);
   });
 
+  it.each(['super-8', 'old-film'] as const)('%s flickers per camera frame from a stateless hash of t', (name) => {
+    const flicker = String(lookToFilters(name).find((f) => f.type === 'hue' && String(f.value).includes('b='))?.value);
+    expect(flicker).toMatch(/mod\(sin\(floor\(t\*\d+\)\*[\d.]+\)\*43758\.5453,1\)/);
+    expect(flicker).not.toMatch(/random/);
+  });
+
+  it.each([
+    ['super-8', 8],
+    ['old-film', 12],
+  ] as const)('%s weaves smoothly inside its crop margin', (name, margin) => {
+    const crop = String(lookToFilters(name).find((f) => f.type === 'crop')?.value);
+    expect(crop).toContain(`w=iw-${margin}:h=ih-${margin}`);
+    expect(crop).toContain('exact=1');
+    const clips = crop.match(new RegExp(`,0,${margin}\\)`, 'g')) ?? [];
+    expect(clips).toHaveLength(2);
+    expect(crop).toMatch(/sin\(t\*/);
+  });
+
+  it('old-film is monochrome before it is toned', () => {
+    const [first] = lookToFilters('old-film');
+    expect(first).toEqual({ type: 'hue', value: 's=0' });
+  });
+
+  it('old-film scratches and dust are seeded drawboxes, each gated to a short window of its cycle', () => {
+    const marks = drawboxes('old-film');
+    expect(marks.length).toBeGreaterThanOrEqual(20);
+    expect(marks).toEqual(drawboxes('old-film'));
+    for (const mark of marks) {
+      const w = windowOf(mark);
+      expect(w).toBeDefined();
+      expect(w!.from).toBeGreaterThanOrEqual(0);
+      expect(w!.to).toBeLessThanOrEqual(w!.cycle);
+      expect(w!.to - w!.from).toBeLessThanOrEqual(0.5);
+      // Relative geometry (the same marks at 720p and 1080p), and a size that never truncates to 0:
+      // drawbox reads w=0 or h=0 as the full frame.
+      expect(String(mark.values?.x)).toMatch(/^(0|iw\*0\.\d+)$/);
+      expect(String(mark.values?.y)).toMatch(/^(0|ih\*0\.\d+)$/);
+      expect(String(mark.values?.w)).toMatch(/^'max\([12],iw/);
+      expect(String(mark.values?.h)).toMatch(/^(ih|ih\*0\.\d+|'max\(2,iw\*0\.\d+\)')$/);
+    }
+    // Scattered, not stacked: the seed spreads them over the frame.
+    expect(new Set(marks.map((m) => m.values?.x)).size).toBeGreaterThan(marks.length / 2);
+  });
+
   it('old-film is heavier than super-8', () => {
     const grain = (name: string) =>
-      Number(/alls=(\d+)/.exec(String(lookToFilters(name).find((f) => f.type === 'noise')?.value))?.[1]);
+      Number(/(?:alls|c0s)=(\d+)/.exec(String(lookToFilters(name).find((f) => f.type === 'noise')?.value))?.[1]);
     expect(grain('old-film')).toBeGreaterThan(grain('super-8'));
   });
 

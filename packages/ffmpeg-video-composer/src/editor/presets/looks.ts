@@ -5,6 +5,7 @@ import type { Grade, BackgroundLayer } from '../../schemas/template.schemas';
 import { revealEnableExpr } from './text';
 import { parseScale, motionToFilters } from './motion';
 import { CURVES_PRESETS } from '../../schemas/effects-visual.schemas';
+import { RETRO_LOOKS } from './retro-looks';
 
 // motionToFilters lives in ./motion (split out to keep this file under the max-lines budget) and is
 // re-exported here so importers keep a single `@/editor/presets/looks` entry point.
@@ -15,78 +16,6 @@ export { motionToFilters };
 // ---------------------------------------------------------------------------
 
 type LookEntry = Filter[];
-
-// Retro looks. Every piece is an on-device filter (no geq/displace/eq/boxblur) and every noise is seeded, so
-// a render is reproducible. Anything time-driven reads `t`, never a random state.
-//
-// Frame jitter: crop a window that hops to a new pseudo-random offset `JITTER_RATE` times a second (sin of
-// an index times a large constant, a stateless hash), then scale back up by exactly the crop's margin, so the
-// output geometry equals the input's. Flicker: `hue=b` takes a per-frame expression and adds to luma.
-const JITTER_RATE = 18;
-
-function jitter(margin: number): Filter[] {
-  const half = margin / 2;
-
-  function hop(k: number): string {
-    return `'${half}+${half * 0.75}*sin(floor(t*${JITTER_RATE})*${k})'`;
-  }
-
-  return [
-    { type: 'crop', value: `iw-${margin}:ih-${margin}:x=${hop(12.9898)}:y=${hop(78.233)}` },
-    { type: 'scale', value: `iw+${margin}:ih+${margin}` },
-    // The non-uniform scale back would otherwise write a non-square SAR into the output.
-    { type: 'setsar', value: '1' },
-  ];
-}
-
-function flicker(depth: number, a: number, b: number): Filter {
-  return { type: 'hue', value: `b='${depth}*gt(sin(t*${a})*sin(t*${b}),0.6)'` };
-}
-
-const VHS_BASE: Filter[] = [
-  { type: 'rgbashift', value: 'rh=-3:bh=3:edge=smear' },
-  { type: 'gblur', value: 'sigma=1.2:sigmaV=0.01' },
-  { type: 'curves', value: "all='0/0.06 0.5/0.5 1/0.94'" },
-  { type: 'hue', value: 's=0.75' },
-  { type: 'noise', value: 'alls=14:allf=t:all_seed=7' },
-];
-
-// drawbox reads its geometry once (no per-frame `y`), so the tracking band hops: one translucent box per
-// position, each gated by `enable` to its slot of a repeating cycle. Real tracking errors jump too.
-const BAND_STEPS = 16;
-const BAND_STEP_SECONDS = 0.15;
-
-const TRACKING_BAND: Filter[] = Array.from({ length: BAND_STEPS }, (_, k) => ({
-  type: 'drawbox',
-  values: {
-    x: 0,
-    y: `ih*${k}/${BAND_STEPS}`,
-    w: 'iw',
-    h: 'ih/14',
-    c: 'white@0.2',
-    t: 'fill',
-    enable: `'eq(floor(mod(t,${BAND_STEPS * BAND_STEP_SECONDS})/${BAND_STEP_SECONDS}),${k})'`,
-  },
-}));
-
-function filmStock(opts: {
-  curves: string;
-  saturation: number;
-  grain: number;
-  seed: number;
-  vignette: string;
-  margin: number;
-  flicker: Filter;
-}): Filter[] {
-  return [
-    { type: 'hue', value: `s=${opts.saturation}` },
-    { type: 'curves', value: opts.curves },
-    { type: 'noise', value: `alls=${opts.grain}:allf=t+u:all_seed=${opts.seed}` },
-    { type: 'vignette', value: opts.vignette },
-    ...jitter(opts.margin),
-    opts.flicker,
-  ];
-}
 
 // Defensive copies are returned at call-time so downstream managers that mutate
 // Filter objects in place cannot corrupt the table. The table must stay
@@ -141,28 +70,8 @@ const LOOK_TABLE: Record<string, LookEntry> = {
     { type: 'noise', value: 'alls=6:allf=t' },
   ],
   'soft-vignette': [{ type: 'vignette', value: 'angle=PI/5' }],
-  vhs: VHS_BASE,
-  'vhs-tracking': [...VHS_BASE, ...TRACKING_BAND],
-  // Super 8: warm, faded, saturated stock with a light grain and a gentle gate weave.
-  'super-8': filmStock({
-    curves: "r='0/0.04 0.5/0.56 1/1':g='0/0.02 0.5/0.5 1/0.97':b='0/0 0.5/0.42 1/0.82'",
-    saturation: 1.1,
-    grain: 22,
-    seed: 11,
-    vignette: 'angle=PI/4',
-    margin: 8,
-    flicker: flicker(0.25, 37, 11.3),
-  }),
-  // Old film: sepia, heavy grain, a deeper vignette, a bigger weave and a stronger flicker.
-  'old-film': filmStock({
-    curves: "r='0/0.05 0.5/0.57 1/1':g='0/0.03 0.5/0.5 1/0.95':b='0/0 0.5/0.4 1/0.78'",
-    saturation: 0.3,
-    grain: 34,
-    seed: 23,
-    vignette: 'angle=PI/3.2',
-    margin: 12,
-    flicker: flicker(0.4, 29, 7.1),
-  }),
+  // Retro looks (retro-looks.ts): vhs, vhs-tracking, super-8, old-film.
+  ...RETRO_LOOKS,
 };
 
 /**

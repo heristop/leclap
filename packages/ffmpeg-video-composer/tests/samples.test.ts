@@ -77,6 +77,7 @@ describe('packaged sample catalog', () => {
       'theme-roles',
       'footage-edit',
       'sound-design',
+      'looks-grades',
       'html-card',
       'html-testimonial',
       'html-speaker',

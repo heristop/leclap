@@ -117,6 +117,8 @@ export function syntheticFixture(id: string, library: string): SyntheticFixture 
     // Main footage under the cutaway, and the B-roll itself.
     main: () => photoClip(library, 'main.mp4', 'laptop-desk.jpg', `scale=1280:-2,${PUSH_IN}`),
     broll: () => photoClip(library, 'broll.mp4', 'desk-flatlay.jpg', "scale=800:-2,crop=640:360:x='160-20*t':y=40"),
+    // One steady shot for the look samples, so only the grade changes between sections.
+    grade: () => photoClip(library, 'grade.mp4', 'forest-sea.jpg', `scale=1280:-2,${PUSH_IN}`),
     voice: () => voiceClip(library),
     lut: () => ({ file: 'warm-print.cube', text: warmCube() }),
   };
@@ -131,6 +133,14 @@ const SAMPLE_SYNTHETIC: Record<string, SyntheticInputs> = {
     variables: { broll: 'broll', lut: 'lut' },
   },
   'sound-design': { clips: { voice: 'voice' } },
+  'looks-grades': {
+    clips: Object.fromEntries(
+      ['original', 'golden_hour', 'cyberpunk', 'vaporwave', 'bleach_bypass', 'classic_chrome'].map((name) => [
+        name,
+        'grade',
+      ])
+    ),
+  },
 };
 
 export function syntheticFor(sampleId: string): SyntheticInputs {

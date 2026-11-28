@@ -187,7 +187,7 @@ function curvesPreset(name: string): string {
 
 /**
  * Translates a Grade descriptor object into an ordered array of Filter objects.
- * Emission order: eq, hue, colorbalance, gblur, curves.
+ * Emission order: atadenoise, lut3d, eq, hue, colorbalance, unsharp, gblur, noise, curves.
  * Returns [] for undefined or empty grade.
  */
 export function gradeToFilters(grade?: Grade): Filter[] {
@@ -197,11 +197,14 @@ export function gradeToFilters(grade?: Grade): Filter[] {
 
   // A user LUT (camera Log → Rec.709, a colourist's cube) converts the footage first, so the eq/balance/
   // curves adjustments below work on display-referred pixels.
+  // Denoise runs first, on the untouched pixels: the colour steps below would amplify the noise it removes.
   const filters: Filter[] = [];
+  addPositive(filters, grade.denoise, denoiseFilter);
   addMapped(filters, grade.lut, (lut) => ({ type: 'lut3d', value: urlLutValue(lut.url, lut.strength) }));
   addParts(filters, buildEqParts(grade), 'eq');
   addMapped(filters, grade.hue, (hue) => ({ type: 'hue', value: `h=${hue}` }));
   addParts(filters, buildCbParts(grade), 'colorbalance');
+  addPositive(filters, grade.sharpen, sharpenFilter);
   addPositive(filters, grade.blur, (blur) => ({ type: 'gblur', value: `sigma=${blur}` }));
   // A grain that rounds to strength 0 is a no-op: no noise filter.
   addPositive(filters, grade.grain === undefined ? undefined : Math.round(grade.grain * 20), (strength) => ({
@@ -214,6 +217,27 @@ export function gradeToFilters(grade?: Grade): Filter[] {
   }));
 
   return filters;
+}
+
+/**
+ * grade.denoise → atadenoise (temporal averaging; hqdn3d is GPL-only). Strength scales the adaptive
+ * thresholds (0.02..0.08, B twice A) and the window (5, 7 or 9 frames, odd, held in memory: capped for
+ * the phone). At 1080p it costs about 17 ms per frame CPU at window 5 and 37 ms at 9.
+ */
+function denoiseFilter(strength: number): Filter {
+  const a = (0.02 + 0.06 * strength).toFixed(3);
+  const b = (0.04 + 0.12 * strength).toFixed(3);
+  const planes = [0, 1, 2].map((plane) => `${plane}a=${a}:${plane}b=${b}`).join(':');
+
+  return { type: 'atadenoise', value: `${planes}:s=${5 + 2 * Math.round(strength * 2)}` };
+}
+
+/**
+ * grade.sharpen → unsharp on luma only (5x5 kernel, amount up to 1.2: past that the edges halo), chroma
+ * untouched (ca=0). The amount is explicit because unsharp's own default is 1.
+ */
+function sharpenFilter(strength: number): Filter {
+  return { type: 'unsharp', value: `lx=5:ly=5:la=${(strength * 1.2).toFixed(2)}:cx=5:cy=5:ca=0` };
 }
 
 function addMapped<T>(filters: Filter[], value: T | undefined, create: (value: T) => Filter): void {

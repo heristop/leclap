@@ -341,10 +341,14 @@ A LUT look can be dialled down with `{ "preset": "teal-orange", "strength": 0.6 
 | `colorBalance.{shadows,midtones,highlights}.{r,g,b}` | -1..1                | —       | `colorbalance` |
 | `blur`                                               | 0..20 (px)           | 0       | `gblur`        |
 | `grain`                                              | 0..1                 | 0       | `noise`        |
+| `denoise`                                            | 0..1                 | 0       | `atadenoise`   |
+| `sharpen`                                            | 0..1                 | 0       | `unsharp`      |
 | `curvesPreset`                                       | string key           | —       | `curves`       |
 | `lut`                                                | `{ url, strength? }` | —       | `lut3d`        |
 
 Looks and grades compile to ordinary FFmpeg filters (`eq`, `colorbalance`, `curves`, `gblur`, `noise`, `hue`) — nothing exotic, on-device-safe. `grain` lowers to `noise=alls=<0..20>:allf=t+u` (strength scaled from the 0..1 input).
+
+`denoise` and `sharpen` clean up phone footage. `denoise` lowers to `atadenoise`, a temporal averager (the sharper `hqdn3d` is GPL-only, so it is not in the LGPL on-device build): the strength scales its adaptive thresholds (0.02 to 0.08) and its window (5, 7 or 9 frames, capped so a phone holds few frames in memory). It runs first, before the LUT and colour steps would amplify the noise. Cost at 1080p, measured with `ffmpeg -benchmark` over 120 frames: about 17 ms of CPU per frame at window 5 and 37 ms at window 9. Averaging over time cleans static areas best; fast motion keeps its noise rather than ghosting. `sharpen` lowers to `unsharp` on luma only (5x5 kernel, amount up to 1.2, chroma untouched), after the colour steps and before `blur` and `grain`; about 8 ms per frame at 1080p. A flat area stays flat. Both are probed features: a Node or static FFmpeg without `atadenoise` or `unsharp` skips the step with a `feature_unavailable` finding and a render warning. An on-device engine is known only by its allowlist, so one built before these filters joined it fails a render that uses them (rebuild with `scripts/ffmpeg/build-engine.sh`). The builder's grade controls are hand-built (web `lookFilters.ts`, Expo `GradeFields.tsx`) and do not expose these two yet; the schema-driven grade doc page lists them.
 
 `grade.lut` applies a user 3D `.cube` (e.g. a camera Log → Rec.709 conversion) before the other grade settings, at `strength` 0..1 (default 1). A malformed cube fails the section and names the line (`LUT_3D_SIZE` 2..256, size³ rows, `DOMAIN_MIN` < `DOMAIN_MAX`; 1D LUTs are rejected).
 

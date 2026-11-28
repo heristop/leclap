@@ -90,6 +90,8 @@ describe('LGPL device filter audit', () => {
       gamma: 0.98,
       hue: 10,
       blur: 0.5,
+      denoise: 0.5,
+      sharpen: 0.5,
       curvesPreset: 'vintage',
       colorBalance: { shadows: { r: 0.05 } },
     };
@@ -97,6 +99,14 @@ describe('LGPL device filter audit', () => {
     for (const filter of gradeToFilters(fullGrade as never)) {
       expect(isDeviceSafe(filter.type, enabled), `grade emits "${filter.type}"`).toBe(true);
     }
+  });
+
+  it('denoise and sharpen use the LGPL atadenoise and unsharp, never the GPL hqdn3d', () => {
+    expect(enabled.has('atadenoise')).toBe(true);
+    expect(enabled.has('unsharp')).toBe(true);
+    expect(enabled.has('hqdn3d')).toBe(false);
+    expect(ENGINE_EMITTED_FILTERS).not.toContain('hqdn3d');
+    expect(gradeToFilters({ denoise: 1, sharpen: 1 } as never).map((f) => f.type)).toEqual(['atadenoise', 'unsharp']);
   });
 
   it('every filter the engine declares it can emit is device-safe', () => {

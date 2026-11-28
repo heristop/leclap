@@ -128,6 +128,24 @@ export const GradeSchema = z
       .max(1)
       .optional()
       .describe('Film-grain strength, 0..1 (default 0; lowered to the FFmpeg noise filter).'),
+    denoise: z
+      .number()
+      .min(0)
+      .max(1)
+      .optional()
+      .describe(
+        'Noise reduction for grainy low-light footage, 0..1 (default 0; lowered to atadenoise, a temporal ' +
+          'denoiser, before every other grade step). Needs atadenoise: a build without it skips it with a warning.'
+      ),
+    sharpen: z
+      .number()
+      .min(0)
+      .max(1)
+      .optional()
+      .describe(
+        'Sharpening for soft footage, 0..1 (default 0; lowered to unsharp on luma only, after denoise and the ' +
+          'colour steps). Needs unsharp: a build without it skips it with a warning.'
+      ),
     curvesPreset: z
       .enum(CURVES_PRESETS)
       .optional()

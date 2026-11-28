@@ -151,6 +151,9 @@ export const ENGINE_EMITTED_FILTERS = [
   'colorbalance',
   'gblur',
   'noise',
+  // grade.denoise / grade.sharpen (looks.ts: atadenoise is LGPL, hqdn3d is GPL-only)
+  'atadenoise',
+  'unsharp',
   'curves',
   'lut3d',
   // stylized looks (Phase 4 LOOK_TABLE rows: duotone/sketch/glitch)

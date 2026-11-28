@@ -21,6 +21,7 @@
 | `anullsrc`          | yes               | yes                       | yes                        |
 | `asetpts`           | yes               | yes                       | yes                        |
 | `asplit`            | yes               | yes                       | yes                        |
+| `atadenoise`        | yes               | yes                       | yes                        |
 | `atempo`            | yes               | yes                       | yes                        |
 | `atrim`             | yes               | yes                       | yes                        |
 | `blend`             | yes               | yes                       | yes                        |
@@ -69,6 +70,7 @@
 | `tmix`              | yes               | yes                       | yes                        |
 | `trim`              | yes               | yes                       | yes                        |
 | `trim`              | yes               | yes                       | yes                        |
+| `unsharp`           | yes               | yes                       | yes                        |
 | `vflip`             | yes               | yes                       | yes                        |
 | `vignette`          | yes               | yes                       | yes                        |
 | `volume`            | yes               | yes                       | yes                        |

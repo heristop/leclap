@@ -111,6 +111,12 @@ Final outputs on the Node and static adapters are written to `output.partial.mp4
 `TemplateDirector.init()` resolves both, once, right after `project.applyDefault()` — before any segment builds — so every segment and the final assembly see the same resolved `videoConfig`:
 
 - **Orientation → scale** (`resolveOrientationScale`): `global.orientation === 'square'` forces the fixed `1080:1080` square preset; `'portrait'` swaps the configured `width:height` scale to `height:width`; `'landscape'` (default, `1280:720`) leaves the scale untouched.
+- **Resolution** (`global.resolution`, `core/resolution.ts`): `720p` | `1080p` | `4k` name the SHORT side (720 / 1080 / 2160) of every orientation. Landscape is 16:9 (`1280:720`, `1920:1080`), portrait 9:16 (`720:1280`, `1080:1920`), square N:N (`720:720`, `1080:1080`). Omitted, a template renders the size it always had: `720p` for landscape and portrait, `1080p` for square, so existing renders and goldens are byte-identical. `4k` is accepted by the schema but refused with `resolution_unsupported` (validation, and the build itself on the unvalidated Node path) until a follow-up enables it per platform.
+- **Precedence:** a `videoConfig.scale` the host set explicitly wins over `global.resolution` (the frame then follows the orientation rules above, and authored pixels are not scaled). Otherwise `global.resolution` sets the frame; the CLI's `--resolution` and the MCP `compose_video { resolution }` just override `global.resolution` before the build.
+- **Authored pixels:** a template's pixel values (a 40 px title, a 6 px rule, an overlay 900 px wide) are written for 720 on the short side (1080 for square). At another resolution the director scales them by `short side / authoring short side` (`core/resolution-pixels.ts`, once, after the time references resolve): drawtext/drawbox/scale/crop/pad values, kinetic copy (size, position, distance, shadow/outline, sweep width), px graphics (paths, shapes, strokes and their radius), overlay inputs and their motion and clip/mask boxes, `options.layers`, camera x/y keyframes and shake, reveal/exit distances, title card and caption font overrides, the zoom-through `through` window, `global.animations`, `global.theme.radius`, the watermark margin. Negative offsets scale too; `-1` and `-2` on a size stay FFmpeg's keep-aspect. Fractions, `iw`/`ih` expressions and times are left alone, and so is any expression that mentions `t` (a time-based `y: "h-(t-0.5)*200"` stays as written). A constant expression (`2*40`) scales whole. The engine's own px defaults (the default `rise` of a title card and lower third, the 2 px text shadow/outline, the 6 px shake, stroke and graphic defaults, the caption presets, the watermark margin) grow by the same factor. An `html` layer keeps its authored box and CSS (px) and is drawn at 2x, then scaled into the grown box (sharp up to a 2x factor). Presets that derive sizes from the frame (subtitles, `fx` primitives) already follow it.
+- **Host `videoConfig.scale`:** with no `global.resolution` the factor is 1 and every default is as before this option, whatever scale the host chose.
+- **Platforms:** the browser (WASM) and on-device entries render a `1080p` template at `720p` and log `resolution_downgraded`, until each is capability-gated. The MCP Remotion effect backend keeps its fixed 1280x720 clip: `effect_output_incompatible` refuses a template with an effect and a `global.resolution` other than `720p`.
+- **Not covered:** `html` captions and the subtitle DNA entrance distances, `path` graphics given a `target` (their coordinates are fractions).
 - **`fps` precedence** (`resolveFps`): the descriptor's `global.fps` wins over any host-supplied `videoConfig.fps` whenever the descriptor sets one; every consumer reads `videoConfig.fps ?? 30` (the default).
 
 ### `maxRenderConcurrency`
@@ -215,11 +221,12 @@ Reproducibility requires preserving the descriptor, media, fonts, bindings, reso
 
 ## Descriptor-side knobs
 
-Two `global` fields on the template descriptor resolve onto `ProjectConfig.videoConfig` at construct time (see above):
+Three `global` fields on the template descriptor resolve onto `ProjectConfig.videoConfig` at construct time (see above):
 
 | Field                | Type                                    | Effect                                                                                                               |
 | -------------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | `global.orientation` | `'landscape' \| 'portrait' \| 'square'` | Resolves the output scale (landscape `1280:720` / portrait `720:1280` / square `1080:1080`).                         |
+| `global.resolution`  | `'720p' \| '1080p' \| '4k'`             | Short side of the frame for every orientation (default 720p, square 1080p); `4k` is refused for now.                 |
 | `global.fps`         | `number`                                | Output frame rate for every re-encode pass (segments + final assembly); wins over a host-supplied `videoConfig.fps`. |
 
 ## Environment variables

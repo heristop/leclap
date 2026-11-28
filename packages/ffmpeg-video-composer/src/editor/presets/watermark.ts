@@ -41,10 +41,10 @@ const POSITION_EXPRESSIONS: Record<WatermarkPosition, (margin: number) => string
  * vanishes. No `loop`/`persistent` flags are set: the `still` flag alone already routes AnimationComposer
  * to the infinite `-loop 1` source with a `shortest=1` terminator, so a watermark image needs neither.
  */
-export function watermarkToAnimation(watermark: Watermark, outputScale: string): InternalAnimation {
+export function watermarkToAnimation(watermark: Watermark, outputScale: string, pixelFactor = 1): InternalAnimation {
   const { w } = parseScale(outputScale);
   const scale = watermark.scale ?? DEFAULT_SCALE;
-  const margin = watermark.margin ?? DEFAULT_MARGIN;
+  const margin = watermark.margin ?? Math.round(DEFAULT_MARGIN * pixelFactor);
   const position = watermark.position ?? DEFAULT_POSITION;
   const px = Math.round(w * scale);
 

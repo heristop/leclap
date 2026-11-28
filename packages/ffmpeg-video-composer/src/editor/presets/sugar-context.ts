@@ -36,6 +36,8 @@ export type SugarContext = {
   /** Output scale as 'W:H', e.g. '1280:720'. */
   scale: string;
   fps: number;
+  /** How far authored pixels grew at this build's `global.resolution` (absent: 1), for the engine's px defaults. */
+  pixelFactor?: number;
   /** True for real footage (project_video/video) so motion advances one output frame per input frame. */
   isVideo: boolean;
   /** `global.platform` (core/platforms.ts): the default caption clears that app's bottom UI. */

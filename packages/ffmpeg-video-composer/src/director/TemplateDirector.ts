@@ -25,6 +25,7 @@ import {
   qcExpectations,
   recordBuildCommands,
   resolveBuildVideoConfig,
+  buildPixelFactor,
   resolveOutputPaths,
   timingOptions,
   type TimingOptions,
@@ -120,15 +121,26 @@ class TemplateDirector {
     this.filesystemAdapter.setAssetsDir(this.project.config.assetsDir ?? 'assets');
     this.filesystemAdapter.setFontDirs(this.project.config.fontDirs ?? []);
 
+    // A scale the host set itself beats `global.resolution`: read it before applyDefault fills the default one.
+    const hostScale = projectConfig.videoConfig?.scale;
+
     this.project.applyDefault();
-    // Resolve orientation + fps ONCE, here — the single point where the descriptor and the project config meet.
+    // Resolve orientation + resolution + fps ONCE, here — the single point where the descriptor and the project
+    // config meet.
     this.project.config.videoConfig = resolveBuildVideoConfig(
       this.project.config.videoConfig,
-      this.template.descriptor
+      this.template.descriptor,
+      hostScale
     );
+    // The engine's own px defaults (strokes, insets, a watermark margin) read the factor from the build's video
+    // config; at the default size it is absent, so nothing about that render changes.
+    const pixelFactor = buildPixelFactor(expanded, hostScale);
+
+    if (pixelFactor !== 1) this.project.config.videoConfig = { ...this.project.config.videoConfig, pixelFactor };
+
     // Resolve $tokens, energy and time references once, before any lowering, against the resolved
     // frame, locale and fields (prepare-build.ts) — after the music analysis when the beats await one.
-    const timing = timingOptions(this.project.config);
+    const timing = { ...timingOptions(this.project.config), pixelFactor };
     this.pendingTiming = awaitsBeatsAnalysis(expanded) ? timing : null;
     this.template.descriptor = this.pendingTiming ? expanded : prepareMotion(expanded, timing);
 

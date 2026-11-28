@@ -61,7 +61,8 @@ the descriptor those values produce and exits 1 listing what a render would refu
 
 Use the descriptor's effective section and field names. Repeat `--video` and `--field` to bind
 multiple inputs; later values win for the same key. All relative file/directory paths resolve from
-the working directory. `--orientation` overrides `template.global.orientation`, while frame rate
+the working directory. `--orientation` overrides `template.global.orientation` and `--resolution 720p|1080p`
+overrides `template.global.resolution` (the frame's short side; `4k` is not available yet), while frame rate
 comes from `global.fps`. `--output` copies the finished video atomically after successful compilation,
 and refuses a path that is the template or a `--video` clip.
 

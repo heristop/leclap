@@ -62,33 +62,48 @@ for distinct example treatments, the CLI starter flag and MCP prompt arguments.
 
 Project-wide defaults and the options a builder/editor exposes to end users. `global` is `strict` — unknown keys are rejected.
 
-| Field                   | Type                                    | Description                                                                                                                                    |
-| ----------------------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `variables`             | `Record<string, string \| string[]>`    | Named values referenced anywhere via `{{ varName }}`.                                                                                          |
-| `fields`                | map or list of typed fields             | The template's declared inputs, filled into `{{ name }}` with typed values. See [Typed fields](#typed-fields-globalfields).                    |
-| `orientation`           | `'landscape' \| 'portrait' \| 'square'` | Output orientation → resolution preset: landscape `1280x720`, portrait `720x1280`, square `1080x1080` (default `landscape`).                   |
-| `fps`                   | `number`                                | Output frame rate for the rendered video — integer `1..120` (default `30`). Applies to every re-encode pass (segments and the final assembly). |
-| `colorsList`            | `string[]`                              | Palette offered to the user; reference as `{{ color1 }}`, `{{ color2 }}`.                                                                      |
-| `musicEnabled`          | `boolean`                               | Whether background music is enabled (default `true`).                                                                                          |
-| `music`                 | `{ name: string, url?: string }`        | Default background track. Omit `url` to use an app-managed track.                                                                              |
-| `animations`            | `GlobalAnimation[]`                     | Whole-video overlays, composited over the whole video (see [Whole-video animations](#whole-video-animations)).                                 |
-| `fonts`                 | `TemplateFont[]`                        | Font faces the template brings for its HTML layers, `{ family, src, weight?, style? }` (see [Template fonts](#template-fonts-globalfonts)).    |
-| `overlays`              | `GlobalTextOverlay[]`                   | Whole-video TEXT overlays — a brand watermark authored once, drawn on every section (see [Global decorations](#global-decorations)).           |
-| `look`                  | look preset                             | Colour-grade preset applied across every section (whole-video look).                                                                           |
-| `grade`                 | `Grade`                                 | Fine-grained colour grade applied across every section.                                                                                        |
-| `transition`            | `Transition`                            | Default boundary transition between sections (see [Transitions](#transitions)).                                                                |
-| `audio`                 | `GlobalAudio`                           | Global audio mix (see [Audio](#audio)).                                                                                                        |
-| `allowedMusic`          | `string[]`                              | Allowlist of music identifiers the user may choose.                                                                                            |
-| `allowUploadMusic`      | `boolean`                               | Allow the user to upload a custom music file (default `false`).                                                                                |
-| `allowedBackgrounds`    | `string[]`                              | Allowlist of background identifiers the user may choose.                                                                                       |
-| `allowUploadBackground` | `boolean`                               | Allow the user to upload a custom background (default `false`).                                                                                |
-| `seed`                  | `number` (uint32)                       | Root seed of every procedural effect (grain, shake, scramble, random order); default `0` (see [Determinism](#determinism)).                    |
-| `motion`                | `MotionTokens`                          | Motion tokens and the energy dial (see [Motion tokens](#motion-tokens)).                                                                       |
-| `theme`                 | theme name or `Theme`                   | Palette, fonts and motion feel referenced as `$color.*` / `$font.*` (see [Themes](#themes)).                                                   |
-| `platform`              | platform id                             | Delivery destination: orientation default, UI safe zones, loudness (see [Delivery platforms](#delivery-platforms)).                            |
-| `beats`                 | `Beats`                                 | Beat grid for `"beat:n"` / `"bar:n"` time references, or `{ analyze: "music" }` (see [Time references](#time-references)).                     |
-| `emoji`                 | `'image' \| 'strip' \| 'error'`         | How colour emoji in drawn text render (default `image`; see [Emoji](#emoji-globalemoji)).                                                      |
-| `sfx`                   | `SfxCue[]`                              | Sound effects on the whole-video timeline (see [Audio](#audio)).                                                                               |
+| Field                   | Type                                    | Description                                                                                                                                                                               |
+| ----------------------- | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `variables`             | `Record<string, string \| string[]>`    | Named values referenced anywhere via `{{ varName }}`.                                                                                                                                     |
+| `fields`                | map or list of typed fields             | The template's declared inputs, filled into `{{ name }}` with typed values. See [Typed fields](#typed-fields-globalfields).                                                               |
+| `orientation`           | `'landscape' \| 'portrait' \| 'square'` | Output orientation → resolution preset: landscape `1280x720`, portrait `720x1280`, square `1080x1080` (default `landscape`).                                                              |
+| `resolution`            | `'720p' \| '1080p' \| '4k'`             | Short side of the frame for every orientation (see [Resolution](#resolution-globalresolution)). Default `720p`, and `1080p` for square. `4k` fails with `resolution_unsupported` for now. |
+| `fps`                   | `number`                                | Output frame rate for the rendered video — integer `1..120` (default `30`). Applies to every re-encode pass (segments and the final assembly).                                            |
+| `colorsList`            | `string[]`                              | Palette offered to the user; reference as `{{ color1 }}`, `{{ color2 }}`.                                                                                                                 |
+| `musicEnabled`          | `boolean`                               | Whether background music is enabled (default `true`).                                                                                                                                     |
+| `music`                 | `{ name: string, url?: string }`        | Default background track. Omit `url` to use an app-managed track.                                                                                                                         |
+| `animations`            | `GlobalAnimation[]`                     | Whole-video overlays, composited over the whole video (see [Whole-video animations](#whole-video-animations)).                                                                            |
+| `fonts`                 | `TemplateFont[]`                        | Font faces the template brings for its HTML layers, `{ family, src, weight?, style? }` (see [Template fonts](#template-fonts-globalfonts)).                                               |
+| `overlays`              | `GlobalTextOverlay[]`                   | Whole-video TEXT overlays — a brand watermark authored once, drawn on every section (see [Global decorations](#global-decorations)).                                                      |
+| `look`                  | look preset                             | Colour-grade preset applied across every section (whole-video look).                                                                                                                      |
+| `grade`                 | `Grade`                                 | Fine-grained colour grade applied across every section.                                                                                                                                   |
+| `transition`            | `Transition`                            | Default boundary transition between sections (see [Transitions](#transitions)).                                                                                                           |
+| `audio`                 | `GlobalAudio`                           | Global audio mix (see [Audio](#audio)).                                                                                                                                                   |
+| `allowedMusic`          | `string[]`                              | Allowlist of music identifiers the user may choose.                                                                                                                                       |
+| `allowUploadMusic`      | `boolean`                               | Allow the user to upload a custom music file (default `false`).                                                                                                                           |
+| `allowedBackgrounds`    | `string[]`                              | Allowlist of background identifiers the user may choose.                                                                                                                                  |
+| `allowUploadBackground` | `boolean`                               | Allow the user to upload a custom background (default `false`).                                                                                                                           |
+| `seed`                  | `number` (uint32)                       | Root seed of every procedural effect (grain, shake, scramble, random order); default `0` (see [Determinism](#determinism)).                                                               |
+| `motion`                | `MotionTokens`                          | Motion tokens and the energy dial (see [Motion tokens](#motion-tokens)).                                                                                                                  |
+| `theme`                 | theme name or `Theme`                   | Palette, fonts and motion feel referenced as `$color.*` / `$font.*` (see [Themes](#themes)).                                                                                              |
+| `platform`              | platform id                             | Delivery destination: orientation default, UI safe zones, loudness (see [Delivery platforms](#delivery-platforms)).                                                                       |
+| `beats`                 | `Beats`                                 | Beat grid for `"beat:n"` / `"bar:n"` time references, or `{ analyze: "music" }` (see [Time references](#time-references)).                                                                |
+| `emoji`                 | `'image' \| 'strip' \| 'error'`         | How colour emoji in drawn text render (default `image`; see [Emoji](#emoji-globalemoji)).                                                                                                 |
+| `sfx`                   | `SfxCue[]`                              | Sound effects on the whole-video timeline (see [Audio](#audio)).                                                                                                                          |
+
+## Resolution (`global.resolution`)
+
+`global.resolution` sets the SHORT side of the output frame, for every orientation: `720p` (720), `1080p` (1080) or `4k` (2160).
+
+| Orientation | `720p`     | `1080p`     |
+| ----------- | ---------- | ----------- |
+| `landscape` | `1280x720` | `1920x1080` |
+| `portrait`  | `720x1280` | `1080x1920` |
+| `square`    | `720x720`  | `1080x1080` |
+
+Omitted, a template renders the size it always had: `720p` for landscape and portrait, `1080p` for square (existing renders are unchanged). `4k` parses but fails validation with `resolution_unsupported` until it is enabled per platform.
+
+Write pixel values (font sizes, strokes, offsets, overlay boxes) for the default size, 720 on the short side (1080 for square). At another resolution they grow with the frame, so a 40 px title is 60 px at `1080p` and the layout is identical, only sharper. Fractions, `iw`/`ih` expressions and times are not scaled. A host `videoConfig.scale` overrides `global.resolution`. `leclap render --resolution 1080p` and MCP `compose_video { resolution: "1080p" }` override it for one render. See [Engine configuration](./engine-configuration.md#orientation--scale-and-fps-precedence) for the exact rules and what is not scaled.
 
 ## Sections
 

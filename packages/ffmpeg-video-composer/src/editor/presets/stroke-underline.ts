@@ -61,7 +61,7 @@ function lineOf(request: UnderlineRequest): Line {
     x: Math.round(g.x ?? width * 0.08),
     y: even(g.y ?? height * 0.62),
     width: Math.round(g.width ?? width * 0.3),
-    thickness: Math.max(2, even(g.thickness ?? 6)),
+    thickness: Math.max(2, even(g.thickness ?? 6 * (request.ctx.pixelFactor ?? 1))),
     origin: g.origin ?? 'left',
   };
 }

@@ -181,7 +181,7 @@ export function graphicToFilters(graphic: Graphic, frame: Frame, env: GraphicEnv
 function frameOf(ctx: SugarContext): Frame {
   const [width, height] = ctx.scale.split(':').map(Number);
 
-  return { width, height, fps: ctx.fps };
+  return { width, height, fps: ctx.fps, pixelFactor: ctx.pixelFactor };
 }
 
 /** The section's graphics drawn under (`above: false`) or over (`above: true`) its text. */

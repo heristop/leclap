@@ -689,7 +689,12 @@ class SegmentBuilder {
     this.segment.mapsList.push(outPad);
   };
 
-  private readonly sugarTiming = (): { scale: string; isVideo: boolean; duration: number; fps: number } => {
+  private readonly sugarTiming = (): {
+    scale: string;
+    isVideo: boolean;
+    duration: number;
+    fps: number;
+  } => {
     const scale = this.project.config.videoConfig?.scale ?? DefaultConfig.SCALE;
     const isVideo = this.section.type === 'project_video' || this.section.type === 'video';
     const probedDuration = isVideo ? this.project.buildInfos.durations[this.section.name] : undefined;
@@ -709,6 +714,7 @@ class SegmentBuilder {
   // TemplateDirector.calculateTotalLength before segments build, so read it here.
   private readonly sugarContext = (): SugarContext => {
     const { scale, isVideo, duration, fps } = this.sugarTiming();
+    const pixelFactor = this.project.config.videoConfig?.pixelFactor;
     const motion = motionSugarContext(this.template.descriptor, this.section.name);
 
     const platform = this.template.descriptor.global?.platform;
@@ -729,6 +735,7 @@ class SegmentBuilder {
       duration,
       scale,
       fps,
+      pixelFactor,
       isVideo,
       platform,
       theme,

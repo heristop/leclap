@@ -67,8 +67,8 @@ export type {
 } from './filter-types';
 import type { Filter, Input, Map, Translation } from './filter-types';
 // Whole-video overlays (global.overlays / animations / watermark) live in a sibling for the budget too.
-export type { GlobalTextOverlay, GlobalAnimation, WatermarkPosition, Watermark } from './descriptor-global';
-import type { GlobalTextOverlay, GlobalAnimation, TemplateMeta, Watermark } from './descriptor-global';
+export type * from './descriptor-global';
+import type { GlobalTextOverlay, GlobalAnimation, TemplateMeta, Watermark, VideoConfig } from './descriptor-global';
 
 export type LogParams = Record<string, unknown>;
 
@@ -128,8 +128,6 @@ type HardwareConfig = { hwaccel?: string | null; preset?: string; maxRenderConcu
 
 type AudioConfig = { sampleRate?: number; channelLayout?: string };
 
-export type VideoConfig = { orientation?: string; scale?: string; setsar?: string; fps?: number };
-
 export type ProjectBuildInfos = TakeBuildInfos & {
   totalSegments: number;
   totalLength: number;
@@ -176,6 +174,8 @@ export interface TemplateDescriptorGlobal {
    */
   fields?: Record<string, TypedFieldSpec> | Array<TypedFieldSpec & { name: string }>;
   orientation?: string;
+  /** Output short side: 720p (default for landscape/portrait), 1080p (default for square) or 4k (refused for now). */
+  resolution?: '720p' | '1080p' | '4k';
   /** Delivery platform id or alias (core/platforms.ts): orientation default, safe zones, loudness. */
   platform?: PlatformName;
   /** Colour emoji in drawn text: composited bundled images (default), stripped, or a validation error. */

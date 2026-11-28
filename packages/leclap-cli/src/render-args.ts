@@ -1,5 +1,10 @@
 import path from 'node:path';
-import { OrientationSchema, type ProjectConfig, type TemplateDescriptor } from 'ffmpeg-video-composer';
+import {
+  OrientationSchema,
+  ResolutionSchema,
+  type ProjectConfig,
+  type TemplateDescriptor,
+} from 'ffmpeg-video-composer';
 import { parseFormatFlag } from './render-formats.js';
 
 // Pure assembly of a render's ProjectConfig from CLI flags — kept out of the command so it is unit
@@ -16,6 +21,8 @@ export interface RenderFlags {
   locale?: string;
   /** `--orientation` → overrides `descriptor.global.orientation` (see withOrientation). */
   orientation?: string;
+  /** `--resolution` → overrides `descriptor.global.resolution` (see withResolution). */
+  resolution?: string;
   /** `--format` → `ProjectConfig.format`: the template's composition for that format (its `formats` override). */
   format?: string;
   /** `--assets` dir override (resolved vs cwd; defaults to `<cwd>/assets`). */
@@ -170,4 +177,30 @@ export function withOrientation(template: TemplateDescriptor, orientation: strin
   }
 
   return { ...template, global: { ...template.global, orientation: parsed.data } };
+}
+
+/**
+ * Apply the `--resolution` override (720p | 1080p | 4k) to the loaded template, the way `--orientation` does:
+ * the engine reads it from `descriptor.global.resolution`. A host-set `videoConfig.scale` still wins.
+ */
+export function withResolution(template: TemplateDescriptor, resolution: string | undefined): TemplateDescriptor {
+  if (!resolution) {
+    return template;
+  }
+
+  const parsed = ResolutionSchema.safeParse(resolution);
+
+  if (!parsed.success) {
+    throw new Error(`--resolution expects ${ResolutionSchema.options.join(' | ')}, got "${resolution}"`);
+  }
+
+  return { ...template, global: { ...template.global, resolution: parsed.data } };
+}
+
+/** The loaded template with every descriptor override flag applied (`--orientation`, `--resolution`). */
+export function withDescriptorOverrides(
+  template: TemplateDescriptor,
+  flags: { orientation?: string; resolution?: string }
+): TemplateDescriptor {
+  return withResolution(withOrientation(template, flags.orientation), flags.resolution);
 }

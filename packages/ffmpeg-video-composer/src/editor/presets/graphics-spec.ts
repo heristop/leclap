@@ -18,6 +18,12 @@ export interface Frame {
   width: number;
   height: number;
   fps: number;
+  pixelFactor?: number;
+}
+
+/** How much the engine's px defaults grow in this build (`global.resolution`; 1 when it is not set). */
+export function frameUnit(frame: Pick<Frame, 'pixelFactor'>): number {
+  return frame.pixelFactor ?? 1;
 }
 
 /** Per-render inputs a procedural graphic needs: its seed, derived from global.seed and its path. */

@@ -86,7 +86,7 @@ class AnimationComposer {
 
     const outputScale = this.project.config.videoConfig?.scale ?? DefaultConfig.SCALE;
 
-    return [watermarkToAnimation(global.watermark, outputScale), ...raw];
+    return [watermarkToAnimation(global.watermark, outputScale, this.project.config.videoConfig?.pixelFactor), ...raw];
   }
 
   /**

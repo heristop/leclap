@@ -23,7 +23,7 @@ import { fieldsArg, fieldValues, type FieldArgs } from '../compose/field-values.
 import { validateTemplate } from '../compose/validation.js';
 import { runRender, type RenderResult } from '../compose/renderRunner.js';
 import { applyOutputName, pruneRenderDir, removeDir } from '../compose/renderDir.js';
-import { formatArg, prepareComposeTemplate } from '../compose/format.js';
+import { formatArg, prepareComposeTemplate, resolutionArg } from '../compose/format.js';
 
 // Standard Schema objects, not the raw `{ field: z.type() }` shapes: the SDK's raw-shape overload is
 // deprecated since v2 and the object form is what `tools/list` converts to JSON Schema.
@@ -34,6 +34,7 @@ const inputSchema = z.object({
   userVideoPaths: z.record(z.string(), z.string()).optional(),
   locale: z.string().optional(),
   format: formatArg,
+  resolution: resolutionArg,
   outputBaseName: z
     .string()
     .regex(/^[\w-]+$/)
@@ -76,6 +77,7 @@ export type ComposeArgs = {
   userVideoPaths?: Record<string, string>;
   locale?: string;
   format?: 'landscape' | 'portrait' | 'square';
+  resolution?: '720p' | '1080p' | '4k';
   outputBaseName?: string;
 };
 
@@ -393,7 +395,8 @@ export function registerCompose(server: McpServer, config: McpConfig): void {
         'Render a video from an inline template descriptor (`template`). Supply user clips via ' +
         'userVideoPaths (absolute paths under the configured media dir) for each project_video ' +
         'section, optional form `fields`, an optional `locale` and an optional `format` (the template ' +
-        'composition for landscape | portrait | square). Renders in a forked worker and ' +
+        'composition for landscape | portrait | square) and an optional `resolution` (720p | 1080p, the frame short side; ' +
+        'overrides global.resolution). Renders in a forked worker and ' +
         'returns the output mp4 path plus duration/codec metadata.',
       inputSchema,
       outputSchema,

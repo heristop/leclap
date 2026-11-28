@@ -13,7 +13,7 @@ import {
 } from 'ffmpeg-video-composer';
 import { setEngineLogLevel } from '../log.js';
 import { LiveRenderer } from '../render-progress.js';
-import { buildProjectConfig, collectRepeated, withOrientation, type RenderFlags } from '../render-args.js';
+import { buildProjectConfig, collectRepeated, withDescriptorOverrides, type RenderFlags } from '../render-args.js';
 import { summaryLine, safeSize } from '../render-format.js';
 import { watchPaths } from '../watch.js';
 import { assertOutputIsNotInput, finalizeOutput, writeManifest } from '../render-manifest.js';
@@ -29,6 +29,7 @@ interface RenderOptions {
   projectConfig: ProjectConfig & { buildDir: string };
   /** `--orientation` override, applied to the loaded descriptor each compile (watch re-loads). */
   orientation?: string;
+  resolution?: string;
   outputAbs?: string;
   quiet: boolean;
   json: boolean;
@@ -69,7 +70,7 @@ async function ensureTemplateExists(templatePath: string, json: boolean): Promis
 // Re-load the template (so watch picks up edits), compile, and place the output. Throws on failure,
 // with the engine's own cause (e.g. which section failed) when it reported one.
 async function compileOnce(opts: RenderOptions, reporter?: CompileReporter): Promise<string> {
-  const template = withOrientation(await loadConfig(opts.templatePath), opts.orientation);
+  const template = withDescriptorOverrides(await loadConfig(opts.templatePath), opts);
   const captured: { error?: Error; manifest?: RenderManifest } = {};
   const result = await compile(opts.projectConfig, template, {
     ...reporter,
@@ -99,6 +100,7 @@ export const render = defineCommand({
     video: { type: 'string', description: 'Map a project_video section to a file: --video section=path (repeatable)' },
     locale: { type: 'string', description: 'Locale for translated text (e.g. en, fr)' },
     orientation: { type: 'string', description: 'Override orientation: landscape | portrait | square' },
+    resolution: { type: 'string', description: 'Override the frame short side: 720p | 1080p (4k not yet)' },
     ...FORMAT_ARGS,
     assets: { type: 'string', description: 'Assets directory (default ./assets)' },
     fonts: { type: 'string', description: 'A dir for global.fonts after the template dir (repeatable)' },
@@ -139,6 +141,7 @@ export const render = defineCommand({
       video: repeatedFlag(rawArgs, args.video, 'video'),
       locale: args.locale,
       orientation: args.orientation,
+      resolution: args.resolution,
       format: args.format,
       assets: args.assets,
       build: args.build,
@@ -181,6 +184,7 @@ function buildOptions(templatePath: string, flags: RenderFlags, mode: ModeFlags)
       templatePath,
       projectConfig,
       orientation: flags.orientation,
+      resolution: flags.resolution,
       outputAbs,
       quiet: mode.quiet,
       json: mode.json,

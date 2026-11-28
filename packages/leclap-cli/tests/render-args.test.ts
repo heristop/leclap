@@ -1,6 +1,36 @@
 import path from 'node:path';
 import { describe, it, expect } from 'vitest';
-import { parseKeyValues, buildProjectConfig, withOrientation, collectRepeated, fontDirsFor } from '../src/render-args';
+import {
+  parseKeyValues,
+  buildProjectConfig,
+  withOrientation,
+  withResolution,
+  collectRepeated,
+  fontDirsFor,
+} from '../src/render-args';
+
+describe('withResolution', () => {
+  const template = {
+    global: { orientation: 'portrait', resolution: '720p' },
+    sections: [{ name: 'intro', type: 'video' }],
+  } as Parameters<typeof withResolution>[0];
+
+  it('returns the template untouched when no resolution flag was passed', () => {
+    expect(withResolution(template, undefined)).toBe(template);
+  });
+
+  it('overrides descriptor.global.resolution without mutating the loaded template', () => {
+    const out = withResolution(template, '1080p');
+
+    expect(out.global?.resolution).toBe('1080p');
+    expect(out.global?.orientation).toBe('portrait');
+    expect(template.global?.resolution).toBe('720p');
+  });
+
+  it('rejects a value the engine schema would refuse', () => {
+    expect(() => withResolution(template, '8k')).toThrow(/--resolution/);
+  });
+});
 
 describe('withOrientation', () => {
   const template = {

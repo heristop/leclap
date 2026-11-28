@@ -177,6 +177,12 @@ export const FEATURE_SPECS: Record<CapabilityFeature, FeatureSpec> = {
     precheck: listed('ebur128'),
     probe: () => [...AUDIO, '-af', 'ebur128', ...NULL_AUDIO],
   },
+  asetrate: {
+    ok: 'asetrate runs',
+    fix: `the chipmunk and deep audio effects leave the sound unchanged; ${FULL_BUILD}`,
+    precheck: listed('asetrate'),
+    probe: () => [...AUDIO, '-af', 'asetrate=66150', ...NULL_AUDIO],
+  },
   libx264: {
     ok: 'libx264 encoder available',
     fix: 'the default H.264 encoder is missing; install a GPL build with libx264, or set codecConfig.videoCodec',

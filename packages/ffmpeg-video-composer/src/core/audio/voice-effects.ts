@@ -1,6 +1,7 @@
 // Creative voice effects for a section's own sound (`options.audioEffect`), as `-af` chain entries. The
-// band/drive effects use filters every build has; the pitch effects need `asetrate`, so a build without
-// it (an on-device engine older than the filter) gets no pitch change instead of a failed render. Pure.
+// band/drive effects use filters every build has; the pitch effects need `asetrate`. A Node/static FFmpeg
+// without it (capability probe) gets no pitch change instead of a failed render; an on-device engine built
+// before the filter was added is not detected and fails until rebuilt. Pure.
 
 export const AUDIO_EFFECTS = ['echo', 'telephone', 'muffled', 'megaphone', 'radio', 'chipmunk', 'deep'] as const;
 
@@ -9,7 +10,7 @@ export type AudioEffect = (typeof AUDIO_EFFECTS)[number];
 export interface VoiceEffectContext {
   /** The project audio sample rate the pitch shift is anchored to. */
   sampleRate: number;
-  /** The build has `asetrate` (every full build, the on-device engine once rebuilt). */
+  /** The build has `asetrate` (every full build, the on-device engine once rebuilt; a probed Node build without it sets this false). */
   pitch: boolean;
 }
 
@@ -24,7 +25,7 @@ const BAND_EFFECTS: Partial<Record<AudioEffect, readonly string[]>> = {
   echo: ['aecho=0.8:0.7:60:0.4'],
   telephone: ['highpass=f=300', 'lowpass=f=3400'],
   muffled: ['lowpass=f=1200'],
-  // Narrow band, upper-mid boost, hard 8:1 compression and a ceiling for the horn's distortion.
+  // Narrow band, upper-mid boost, hard 8:1 compression and a limiter that keeps the boosted level under -1 dBFS.
   megaphone: [
     'highpass=f=500',
     'lowpass=f=4000',
@@ -38,6 +39,7 @@ const BAND_EFFECTS: Partial<Record<AudioEffect, readonly string[]>> = {
     'lowpass=f=5000',
     'equalizer=f=1000:t=o:w=1.5:g=3',
     'acompressor=threshold=0.125:ratio=3:attack=10:release=150:makeup=2',
+    'alimiter=limit=0.891:level=0:latency=1',
   ],
 };
 

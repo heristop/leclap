@@ -130,13 +130,15 @@ interface SegmentedProps<T extends string> {
   value: T;
   options: ReadonlyArray<SegmentChoice<T>>;
   onChange: (value: T) => void;
+  /** Let the options flow onto several lines instead of squeezing one row (long option lists). */
+  wrap?: boolean;
 }
 
 // An accessible segmented toggle. Each option is a radio; the active one fills with the brand colour.
-export const Segmented = <T extends string>({ label, value, options, onChange }: SegmentedProps<T>) => (
+export const Segmented = <T extends string>({ label, value, options, onChange, wrap = false }: SegmentedProps<T>) => (
   <View style={styles.segWrap}>
     {label ? <Text style={styles.controlLabel}>{label}</Text> : null}
-    <View style={styles.segRow} accessibilityRole="radiogroup">
+    <View style={[styles.segRow, wrap && styles.segRowWrap]} accessibilityRole="radiogroup">
       {options.map((option) => {
         const active = option.value === value;
 
@@ -149,7 +151,7 @@ export const Segmented = <T extends string>({ label, value, options, onChange }:
             onPress={() => {
               onChange(option.value);
             }}
-            style={[styles.segItem, active && styles.segItemActive]}
+            style={[styles.segItem, wrap && styles.segItemWrap, active && styles.segItemActive]}
           >
             {option.icon ? <Icon name={option.icon} size={15} color={active ? '#fff' : colors.textSecondary} /> : null}
             <Text style={[styles.segText, active && styles.segTextActive]} numberOfLines={1}>
@@ -226,6 +228,8 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     paddingHorizontal: spacing.xs,
   },
+  segRowWrap: { flexWrap: 'wrap' },
+  segItemWrap: { flexGrow: 1, flexBasis: 'auto', minWidth: 84 },
   segItemActive: { backgroundColor: colors.primary },
   segText: { ...typography.caption, fontSize: 13, color: colors.textSecondary },
   segTextActive: { color: '#fff', fontWeight: '600' },

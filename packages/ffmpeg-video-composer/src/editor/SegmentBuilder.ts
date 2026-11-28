@@ -831,7 +831,7 @@ class SegmentBuilder {
     );
   };
 
-  // chipmunk/deep need `asetrate`; an engine built without it renders the section with the sound unchanged.
+  // chipmunk/deep need `asetrate`; a Node/static FFmpeg without it (capability probe) renders the section with the sound unchanged.
   protected warnPitchUnavailable = (): void => {
     if (!pitchEffectUnavailable(this.section.options, this.project.config, this.project.engineFeatures)) return;
 

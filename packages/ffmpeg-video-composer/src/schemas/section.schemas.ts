@@ -91,7 +91,7 @@ export const BaseSectionOptionsSchema = z
       .enum(AUDIO_EFFECTS)
       .optional()
       .describe(
-        'Voice effect applied to the section audio: echo (aecho), telephone band-pass, muffled low-pass, megaphone (narrow band, mid boost, compression drive), radio (AM band, light compression), chipmunk (pitch up) or deep (pitch down), both keeping the duration. The pitch effects need asetrate and leave the sound unchanged, with a warning, on an engine built without it.'
+        'Voice effect applied to the section audio: echo (aecho), telephone band-pass, muffled low-pass, megaphone (narrow band, mid boost, compression drive), radio (AM band, light compression), chipmunk (pitch up) or deep (pitch down), both keeping the duration. The pitch effects need asetrate: a Node or static FFmpeg without it leaves the sound unchanged with a warning, while an on-device engine built before asetrate was added fails until it is rebuilt.'
       ),
     fields: z.array(FieldSchema).optional().describe('Form fields defined for this section (used in form sections).'),
     speed: z

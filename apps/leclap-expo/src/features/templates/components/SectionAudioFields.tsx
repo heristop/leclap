@@ -104,6 +104,7 @@ export const SectionAudioFields = ({ musicVolume, audioFade, audioEffect, t, onC
 
       <Segmented<AudioEffectOption>
         label={t('audio.effectLabel')}
+        wrap
         value={audioEffect ?? AUDIO_EFFECT_NONE}
         options={[
           { value: AUDIO_EFFECT_NONE, label: t('audio.effectNone') },

@@ -30,6 +30,7 @@ export const CAPABILITY_FEATURES = [
   'unsharp',
   'loudnorm',
   'ebur128',
+  'asetrate',
   'libx264',
   'x264ColorParams',
   'gpl',
@@ -67,6 +68,7 @@ export const FEATURE_FILTERS: Partial<Record<CapabilityFeature, readonly string[
   unsharp: ['unsharp'],
   loudnorm: ['loudnorm'],
   ebur128: ['ebur128'],
+  asetrate: ['asetrate'],
 };
 
 /** GPL-only filters the engine may write (rewritten or dropped on an LGPL build). */

@@ -44,6 +44,7 @@ describe('voice effect chains', () => {
       'lowpass=f=5000',
       'equalizer=f=1000:t=o:w=1.5:g=3',
       'acompressor=threshold=0.125:ratio=3:attack=10:release=150:makeup=2',
+      'alimiter=limit=0.891:level=0:latency=1',
     ]);
     expect(radio.join(',')).not.toContain('highpass=f=300');
   });

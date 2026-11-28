@@ -421,7 +421,7 @@ The bar height is `(ih - iw/aspect) / 2`, computed from the compiled output fram
 | `chipmunk`  | `aresample=SR,asetrate=SR*1.5,aresample=SR,atempo=0.666667` (pitch up, duration kept)                                                                               |
 | `deep`      | `aresample=SR,asetrate=SR*0.75,aresample=SR,atempo=1.333333` (pitch down, duration kept)                                                                            |
 
-`SR` is `audioConfig.sampleRate` (44100 by default). `chipmunk` and `deep` need `asetrate`: on an on-device engine built before that filter was added they leave the sound unchanged and log `[audio_effect_unavailable]` instead of failing. A `robot` effect is not offered: it needs `afftfilt`, which the on-device build does not include.
+`SR` is `audioConfig.sampleRate` (44100 by default). `chipmunk` and `deep` need `asetrate`: a Node or static FFmpeg without it (the capability probe reports it) leaves the sound unchanged and logs `[audio_effect_unavailable]` instead of failing. The on-device engine has no runtime filter list, so an engine built before `asetrate` was added fails with `No such filter 'asetrate'` until it is rebuilt (`scripts/ffmpeg/build-engine.sh`). A `robot` effect is not offered: it needs `afftfilt`, which the on-device build does not include.
 
 **Voice clean-up** — `options.voice` on `video` / `project_video`: `clean` (highpass 80 Hz, light denoise, −3 dB at 250 Hz, +3 dB at 3 kHz, 2.5:1 compression, −1 dB limiter), `broadcast` (stronger presence, 4:1), `warm` (low-mid lift, softer highs), `rumble-cut` (highpass 100 Hz only) or `room-gate` (a gate between phrases). The `-af` chain runs voice → `audioEffect` → automation → fades. Stages the engine build lacks are skipped.
 

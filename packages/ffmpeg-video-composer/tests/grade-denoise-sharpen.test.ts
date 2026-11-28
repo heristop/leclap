@@ -2,7 +2,8 @@ import 'reflect-metadata';
 import { execFileSync } from 'node:child_process';
 import { describe, expect, it, vi } from 'vitest';
 import { GradeSchema } from '@/schemas/effects.schemas';
-import { gradeToFilters } from '@/editor/presets/looks';
+import { gradeToFilters, lookToFilters } from '@/editor/presets/looks';
+import { compileGlobalDecorations, mergeBackgroundSugar, type SugarContext } from '@/editor/presets/registry';
 import { applyFilterCompat, engineCapabilities } from '@/editor/utils/filter-compat';
 import { CAPABILITY_FEATURES, FEATURE_FILTERS } from '@/core/capabilities';
 import { templateFeatureUses } from '@/services/capability-validation';
@@ -76,6 +77,92 @@ describe('grade.denoise / grade.sharpen lowering', () => {
     expect(types.indexOf('unsharp')).toBeLessThan(types.indexOf('gblur'));
     expect(types.indexOf('unsharp')).toBeLessThan(types.indexOf('noise'));
     expect(types.indexOf('atadenoise')).toBeLessThan(types.indexOf('unsharp'));
+  });
+});
+
+describe('denoise and sharpen edge cases', () => {
+  const value = (filter: Filter | undefined, key: string): number =>
+    Number(new RegExp(`(?:^|:)${key}=([\\d.]+)`).exec(String(filter?.value))?.[1]);
+
+  it('ramps the denoise thresholds smoothly from 0 instead of jumping to the FFmpeg default', () => {
+    const tiny = gradeToFilters({ denoise: 0.01 } as never)[0];
+    const half = gradeToFilters({ denoise: 0.5 } as never)[0];
+    const full = gradeToFilters({ denoise: 1 } as never)[0];
+
+    // FFmpeg's own default threshold A is 0.02; a barely-on slider must stay far below it
+    expect(value(tiny, '0a')).toBeLessThan(0.005);
+    expect(value(half, '0a')).toBeCloseTo(value(full, '0a') / 2, 3);
+    expect(value(full, '0a')).toBeLessThanOrEqual(0.05);
+  });
+
+  it('skips unsharp when the amount rounds to a no-op', () => {
+    expect(gradeToFilters({ sharpen: 0.002 } as never)).toEqual([]);
+    expect(gradeToFilters({ sharpen: 0.02 } as never).map((f) => f.type)).toEqual(['unsharp']);
+  });
+});
+
+describe('denoise runs before every colour step, at every level', () => {
+  const types = (filters: Filter[]): string[] => filters.map((f) => f.type);
+  const ctx: SugarContext = { duration: 5, scale: '1280:720', fps: 30, isVideo: true };
+  const colour = ['lut3d', 'curves', 'colorbalance', 'eq', 'hue'];
+
+  function expectDenoiseFirst(list: string[]): void {
+    const denoise = list.indexOf('atadenoise');
+    const firstColour = Math.min(...colour.map((type) => (list.includes(type) ? list.indexOf(type) : Infinity)));
+
+    expect(denoise).toBeGreaterThanOrEqual(0);
+    expect(firstColour).not.toBe(Infinity);
+    expect(denoise).toBeLessThan(firstColour);
+  }
+
+  it('global look + global grade with denoise', () => {
+    const { background } = compileGlobalDecorations(
+      { look: 'teal-orange', grade: { denoise: 0.5, contrast: 1.1 } } as never,
+      { name: 's', type: 'video' } as never,
+      ctx
+    );
+
+    expectDenoiseFirst(types(background));
+  });
+
+  it('section look + global grade with denoise', () => {
+    const sectionLook = lookToFilters('teal-orange');
+    const { background } = compileGlobalDecorations(
+      { grade: { denoise: 0.5, contrast: 1.1 } } as never,
+      { name: 's', type: 'video', look: 'teal-orange' } as never,
+      ctx
+    );
+
+    expectDenoiseFirst(types(mergeBackgroundSugar(sectionLook, background)));
+  });
+
+  it('a section grade plus a global grade keeps one denoise ahead of both colour chains', () => {
+    const sectionGrade = gradeToFilters({ contrast: 1.2 } as never);
+    const { background } = compileGlobalDecorations(
+      { grade: { denoise: 0.5, saturation: 1.2 } } as never,
+      { name: 's', type: 'video' } as never,
+      ctx
+    );
+
+    expectDenoiseFirst(types(mergeBackgroundSugar(sectionGrade, background)));
+  });
+
+  it('leaves the order of everything else alone', () => {
+    const merged = mergeBackgroundSugar(
+      [{ type: 'a' }, { type: 'atadenoise', value: 's=5' }, { type: 'b' }],
+      [{ type: 'c' }]
+    );
+
+    expect(types(merged)).toEqual(['atadenoise', 'a', 'b', 'c']);
+  });
+
+  it('does not denoise stills or colour cards from the global grade', () => {
+    const global = { grade: { denoise: 0.5, contrast: 1.1 } } as never;
+    const still = compileGlobalDecorations(global, { name: 's', type: 'image' } as never, { ...ctx, isVideo: false });
+    const video = compileGlobalDecorations(global, { name: 's', type: 'video' } as never, ctx);
+
+    expect(types(still.background)).toEqual(['eq']);
+    expect(types(video.background)).toContain('atadenoise');
   });
 });
 
@@ -166,7 +253,7 @@ const FLAT_CARD = `color=c=0x808080:s=${W}x${H}:r=25`;
 describe.runIf(ffmpeg)('real renders', () => {
   it('denoise cuts the variance of a noisy source and keeps the edge', () => {
     const before = lumaFrames(NOISY_STEP, {}, 1.2).slice(8);
-    const after = lumaFrames(NOISY_STEP, { denoise: 0.75 }, 1.2).slice(8);
+    const after = lumaFrames(NOISY_STEP, { denoise: 1 }, 1.2).slice(8);
     const flatBefore = stats(before, 20, 120);
     const flatAfter = stats(after, 20, 120);
     const stepBefore = stats(before, W / 2 + 20, W - 20).mean - stats(before, 20, W / 2 - 20).mean;
@@ -195,6 +282,46 @@ describe.runIf(ffmpeg)('real renders', () => {
     expect(edge(sharp)).toBeGreaterThanOrEqual(edge(plain));
     // halo-safe: the overshoot stays modest on this 64-level step
     expect(peak(sharp)).toBeLessThan(peak(plain) + 40);
+  });
+
+  it('a hard cut inside one clip stays a cut at denoise 1 (no ghosting)', () => {
+    // Two greys 16 luma levels apart: above the strongest threshold (0.05 of the range = 12.75 levels).
+    const source = `color=c=0x303030:s=${W}x${H}:r=25:d=0.6[a];color=c=0x404040:s=${W}x${H}:r=25:d=0.6[b];[a][b]concat=n=2:v=1`;
+    const fc = (grade: Record<string, unknown>): string =>
+      [source, 'format=yuv420p', chain(grade), 'format=gray'].filter((part) => part !== '').join(',');
+    const run = (grade: Record<string, unknown>): number[] => {
+      const raw = execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', fc(grade), '-f', 'rawvideo', '-'], {
+        maxBuffer: 1 << 26,
+      });
+
+      return Array.from({ length: Math.floor(raw.length / (W * H)) }, (_, i) => raw[i * W * H + (W * H) / 2]);
+    };
+    const plain = run({});
+    const denoised = run({ denoise: 1 });
+
+    // every frame, before and after the cut, is exactly the untouched level: zero frames blend
+    expect(denoised).toEqual(plain);
+    expect(new Set(denoised).size).toBe(2);
+  });
+
+  it('sharpen leaves chroma untouched on a coloured edge', () => {
+    const edge = `color=c=0xc03030:s=${W}x${H}:r=25,drawbox=x=${W / 2}:y=0:w=${W / 2}:h=${H}:c=0x30c030:t=fill`;
+    const planes = (grade: Record<string, unknown>): Buffer => {
+      const vf = [edge, 'format=yuv420p', chain(grade)].filter((part) => part !== '').join(',');
+
+      return execFileSync(
+        'ffmpeg',
+        ['-v', 'error', '-f', 'lavfi', '-i', vf, '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'yuv420p', '-'],
+        { maxBuffer: 1 << 26 }
+      );
+    };
+    const plain = planes({});
+    const sharp = planes({ sharpen: 1 });
+    const chromaStart = W * H;
+
+    expect(Buffer.compare(sharp.subarray(chromaStart), plain.subarray(chromaStart))).toBe(0);
+    // while the luma did change at the edge
+    expect(Buffer.compare(sharp.subarray(0, chromaStart), plain.subarray(0, chromaStart))).not.toBe(0);
   });
 
   it('sharpen leaves a flat card flat', () => {

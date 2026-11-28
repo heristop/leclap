@@ -16,6 +16,7 @@ import { SectionError } from '@/core/errors/section-error';
 import {
   compileSugarLayers,
   compileGlobalDecorations,
+  mergeBackgroundSugar,
   compositingContext,
   createEmojiPlan,
   createExtraInputs,
@@ -768,7 +769,7 @@ class SegmentBuilder {
     const sectionSugar = compileSugarLayers(this.section, ctx);
     const globalSugar = compileGlobalDecorations(this.template.descriptor.global, this.section, ctx);
 
-    const background = [...sectionSugar.background, ...globalSugar.background];
+    const background = mergeBackgroundSugar(sectionSugar.background, globalSugar.background);
     this.pendingOverlaySugar = [...sectionSugar.overlay, ...globalSugar.overlay];
     this.pendingTopSugar = sectionSugar.top;
     // The authored chain, with an includeText:false camera spliced after its framing (presets/camera.ts).

@@ -195,11 +195,11 @@ export function gradeToFilters(grade?: Grade): Filter[] {
     return [];
   }
 
-  // A user LUT (camera Log → Rec.709, a colourist's cube) converts the footage first, so the eq/balance/
-  // curves adjustments below work on display-referred pixels.
   // Denoise runs first, on the untouched pixels: the colour steps below would amplify the noise it removes.
   const filters: Filter[] = [];
   addPositive(filters, grade.denoise, denoiseFilter);
+  // A user LUT (camera Log → Rec.709, a colourist's cube) converts the footage next, so the eq/balance/
+  // curves adjustments below work on display-referred pixels.
   addMapped(filters, grade.lut, (lut) => ({ type: 'lut3d', value: urlLutValue(lut.url, lut.strength) }));
   addParts(filters, buildEqParts(grade), 'eq');
   addMapped(filters, grade.hue, (hue) => ({ type: 'hue', value: `h=${hue}` }));
@@ -221,12 +221,14 @@ export function gradeToFilters(grade?: Grade): Filter[] {
 
 /**
  * grade.denoise → atadenoise (temporal averaging; hqdn3d is GPL-only). Strength scales the adaptive
- * thresholds (0.02..0.08, B twice A) and the window (5, 7 or 9 frames, odd, held in memory: capped for
- * the phone). At 1080p it costs about 17 ms per frame CPU at window 5 and 37 ms at 9.
+ * thresholds linearly from 0 (A up to 0.05, B twice A) and the window (5, 7 or 9 frames, odd, held in
+ * memory: capped for the phone). A is capped below 13 luma levels so a hard cut between two clearly
+ * different frames (16+ levels apart) is never averaged: no ghost; a cut under that blends over a few
+ * frames. At 1080p it costs about 17 ms per frame CPU at window 5 and 37 ms at 9 (desktop x86).
  */
 function denoiseFilter(strength: number): Filter {
-  const a = (0.02 + 0.06 * strength).toFixed(3);
-  const b = (0.04 + 0.12 * strength).toFixed(3);
+  const a = (0.05 * strength).toFixed(3);
+  const b = (0.1 * strength).toFixed(3);
   const planes = [0, 1, 2].map((plane) => `${plane}a=${a}:${plane}b=${b}`).join(':');
 
   return { type: 'atadenoise', value: `${planes}:s=${5 + 2 * Math.round(strength * 2)}` };
@@ -236,8 +238,13 @@ function denoiseFilter(strength: number): Filter {
  * grade.sharpen → unsharp on luma only (5x5 kernel, amount up to 1.2: past that the edges halo), chroma
  * untouched (ca=0). The amount is explicit because unsharp's own default is 1.
  */
-function sharpenFilter(strength: number): Filter {
-  return { type: 'unsharp', value: `lx=5:ly=5:la=${(strength * 1.2).toFixed(2)}:cx=5:cy=5:ca=0` };
+function sharpenFilter(strength: number): Filter | undefined {
+  const amount = (strength * 1.2).toFixed(2);
+
+  // An amount that rounds to 0.00 changes nothing: no filter.
+  if (Number(amount) === 0) return undefined;
+
+  return { type: 'unsharp', value: `lx=5:ly=5:la=${amount}:cx=5:cy=5:ca=0` };
 }
 
 function addMapped<T>(filters: Filter[], value: T | undefined, create: (value: T) => Filter): void {
@@ -248,8 +255,16 @@ function addParts(filters: Filter[], parts: string[], type: string): void {
   if (parts.length > 0) filters.push({ type, value: parts.join(':') });
 }
 
-function addPositive(filters: Filter[], value: number | undefined, create: (value: number) => Filter): void {
-  if (value !== undefined && value > 0) filters.push(create(value));
+function addPositive(
+  filters: Filter[],
+  value: number | undefined,
+  create: (value: number) => Filter | undefined
+): void {
+  if (value === undefined || value <= 0) return;
+
+  const filter = create(value);
+
+  if (filter) filters.push(filter);
 }
 
 // ---------------------------------------------------------------------------

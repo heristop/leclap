@@ -95,6 +95,18 @@ export function compileSugarLayers(
   return { background: select('background'), overlay: select('overlay'), top: select('top') };
 }
 
+const DENOISE = 'atadenoise';
+
+/**
+ * Joins background filter lists in order, hoisting any denoise to the front: it must see the untouched
+ * pixels, before a look, LUT or colour step (the section's own, or the global one) amplifies the noise.
+ */
+export function mergeBackgroundSugar(...lists: Filter[][]): Filter[] {
+  const all = lists.flat();
+
+  return [...all.filter((f) => f.type === DENOISE), ...all.filter((f) => f.type !== DENOISE)];
+}
+
 /**
  * Lowers the GLOBAL decoration set (the whole-video siblings of the section sugar) for one section,
  * split by layer. `look`/`grade` apply across every section as background colour; text `overlays`
@@ -116,8 +128,9 @@ export function compileGlobalDecorations(
   }
 
   const look = section.look === undefined ? lookToFilters(global.look) : [];
+  // Temporal denoise averages frames: stills and colour cards have nothing to average, so only footage gets it.
   const grade = section.grade === undefined ? gradeToFilters(global.grade) : [];
-  const background = [...look, ...grade];
+  const background = mergeBackgroundSugar(look, ctx.isVideo ? grade : grade.filter((f) => f.type !== DENOISE));
 
   const overlay = (global.overlays ?? [])
     .filter((overlay) => overlay.sections === undefined || overlay.sections.includes(section.name))

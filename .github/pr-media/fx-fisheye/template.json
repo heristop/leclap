@@ -1,0 +1,73 @@
+{
+  "meta": {
+    "name": "Lens card",
+    "description": "A title card seen through a fisheye lens."
+  },
+  "global": {
+    "orientation": "landscape",
+    "musicEnabled": false
+  },
+  "sections": [
+    {
+      "name": "fisheye",
+      "type": "color_background",
+      "options": {
+        "backgroundColor": "#141416",
+        "duration": 4,
+        "layers": [
+          {
+            "color": "#2a2d6b",
+            "x": 240,
+            "y": 150,
+            "w": 800,
+            "h": 420
+          },
+          {
+            "color": "#3fb6a8",
+            "x": 280,
+            "y": 470,
+            "w": 300,
+            "h": 40
+          },
+          {
+            "color": "#f5c542",
+            "x": 880,
+            "y": 470,
+            "w": 120,
+            "h": 40
+          }
+        ]
+      },
+      "filters": [
+        {
+          "type": "drawtext",
+          "values": {
+            "text": {
+              "en": "WIDE ANGLE"
+            },
+            "fontfile": "Oswald.ttf",
+            "fontsize": 96,
+            "fontcolor": "#ffffff",
+            "x": "(w-text_w)/2",
+            "y": 330
+          }
+        }
+      ],
+      "graphics": [
+        {
+          "type": "fx",
+          "effect": "fisheye",
+          "strength": 0.7,
+          "target": {
+            "x": 240,
+            "y": 150,
+            "w": 800,
+            "h": 420
+          },
+          "at": 0.5,
+          "duration": 3
+        }
+      ]
+    }
+  ]
+}

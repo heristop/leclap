@@ -73,6 +73,7 @@ The **Effects & editing** category (`effects`) demonstrates the native motion, c
 | `fx-glitch-iris-sheen` | A glitch tear on a title, an iris opening out of a sun icon, a gloss sweep and glint on a pill badge               |
 | `fx-chromatic`         | An RGB split on the beat (`repeat` / `every`), a jittery hit on a word, and one hit turned through 0, 90 and 45°   |
 | `transitions-glitch`   | Beat-cut transitions: a glitch tear, an RGB-split wipe, a white and a pink flash between cards, photos and footage |
+| `fx-mirror`            | A scene folded horizontally, vertically and as a quad kaleidoscope, then a beat flicker (`repeat` / `every`)      |
 
 `footage-edit` and `sound-design` record their scenes with clips that [`synthetic-media.ts`](./synthetic-media.ts) generates on the fly: the bundled background photographs set in motion by FFmpeg (a slow drift, a push-in, a running clock that makes speed ramps and freezes readable, a waveform over a voice-like test tone). The LUT and B-roll fixtures replace the descriptor's `{{ lut }}` and `{{ broll }}` variables for the preview only; the downloaded JSON keeps its defaults. Those previews illustrate the controls, not real footage.
 

@@ -791,6 +791,18 @@
       "templateSha256": "043356a47f433af686ba0e76d84284d5c7ec8e8cba8ba00f58fe02a6fa8a3568",
       "media": "Bundled catalog / demo app fixtures",
       "bytes": 1351400
+    },
+    {
+      "id": "fx-mirror",
+      "source": "examples/motion-design/fx-mirror.json",
+      "duration": 13.245011,
+      "hasAudio": true,
+      "orientation": "landscape",
+      "backend": "native",
+      "sha256": "7dddec9fb11f65cb8cc56aee5b444297ca9f051e8ab1428b587443f79456fe4b",
+      "templateSha256": "72a3bce757006a087c3d8a957f35c9bd406b519188755636c62d0e04df8a67ec",
+      "media": "Bundled catalog / demo app fixtures",
+      "bytes": 76462
     }
   ]
 }

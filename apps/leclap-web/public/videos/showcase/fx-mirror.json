@@ -1,0 +1,241 @@
+{
+  "meta": {
+    "name": "Mirror",
+    "description": "The mirror fx primitive in four beats: a horizontal fold, a vertical fold, a four-way quad kaleidoscope, and a beat flicker driven by repeat and every. Asset-free.",
+    "creativeDirection": "Audience: motion designers checking the mirror primitive. Direction: a small asymmetric composition on an ink ground (#141416), a lavender disc, a rose triangle and two bars in the top-left quadrant, so each fold visibly fills the empty half. Each beat shows the plain scene for 0.6 s, then folds it, a small uppercase label naming the mode. Horizontal reflects the left half onto the right across the vertical seam, vertical the top half downward, quad runs both so the shapes land in all four corners; the last beat flickers the horizontal fold on a 0.5 s grid (repeat 6, every 0.5, 0.25 s each), the picture snapping between plain and mirrored. Review: the fold seam is dead centre, the source quadrant is never altered, the labels sit outside the mirrored region and stay readable."
+  },
+  "global": {
+    "orientation": "landscape",
+    "fps": 30,
+    "musicEnabled": false,
+    "seed": 5,
+    "transition": {
+      "type": "cut"
+    },
+    "theme": {
+      "extends": "leclap",
+      "colors": {
+        "bg": "#141416",
+        "fg": "#f5f3f7",
+        "accent": "#f96f99",
+        "accent2": "#9298fb"
+      }
+    }
+  },
+  "sections": [
+    {
+      "name": "horizontal",
+      "type": "color_background",
+      "purpose": "Plain scene, then folded across the vertical seam.",
+      "options": {
+        "backgroundColor": "#141416",
+        "duration": 3.2
+      },
+      "inputs": [
+        {
+          "name": "scene_1",
+          "type": "html",
+          "html": "<div class=\"scene\"><div class=\"a\"></div><div class=\"b\"></div><div class=\"c\"></div><div class=\"d\"></div></div>",
+          "css": ".scene { position: relative; width: 1280px; height: 610px; background: #141416 } .a { position: absolute; left: 80px; top: 40px; width: 260px; height: 260px; border-radius: 130px; background: #9298fb } .b { position: absolute; left: 380px; top: 70px; width: 180px; height: 24px; border-radius: 12px; background: #f96f99 } .c { position: absolute; left: 380px; top: 130px; width: 120px; height: 24px; border-radius: 12px; background: #f5f3f7 } .d { position: absolute; left: 150px; top: 200px; width: 200px; height: 170px; background: #f96f99; clip-path: polygon(50% 0%, 100% 100%, 0% 100%) }",
+          "width": 1280,
+          "height": 610,
+          "options": {
+            "position": "0:110"
+          }
+        },
+        {
+          "name": "label_1",
+          "type": "html",
+          "html": "<div class=\"label\"><span>01 · Horizontal · mode horizontal</span></div>",
+          "css": ".label { display: flex; align-items: center } span { color: #9298fb; font: 600 26px Rubik; text-transform: uppercase; letter-spacing: 4px }",
+          "width": 1000,
+          "height": 48,
+          "options": {
+            "position": "64:40",
+            "motion": {
+              "type": "fade",
+              "delay": 0,
+              "duration": 0.3
+            }
+          }
+        }
+      ],
+      "graphics": [
+        {
+          "type": "fx",
+          "effect": "mirror",
+          "target": {
+            "x": 0,
+            "y": 110,
+            "w": 1280,
+            "h": 610
+          },
+          "mode": "horizontal",
+          "at": 0.6,
+          "duration": 2.4
+        }
+      ]
+    },
+    {
+      "name": "vertical",
+      "type": "color_background",
+      "purpose": "Plain scene, then folded across the horizontal seam.",
+      "options": {
+        "backgroundColor": "#141416",
+        "duration": 3.2
+      },
+      "inputs": [
+        {
+          "name": "scene_2",
+          "type": "html",
+          "html": "<div class=\"scene\"><div class=\"a\"></div><div class=\"b\"></div><div class=\"c\"></div><div class=\"d\"></div></div>",
+          "css": ".scene { position: relative; width: 1280px; height: 610px; background: #141416 } .a { position: absolute; left: 80px; top: 40px; width: 260px; height: 260px; border-radius: 130px; background: #9298fb } .b { position: absolute; left: 380px; top: 70px; width: 180px; height: 24px; border-radius: 12px; background: #f96f99 } .c { position: absolute; left: 380px; top: 130px; width: 120px; height: 24px; border-radius: 12px; background: #f5f3f7 } .d { position: absolute; left: 150px; top: 200px; width: 200px; height: 170px; background: #f96f99; clip-path: polygon(50% 0%, 100% 100%, 0% 100%) }",
+          "width": 1280,
+          "height": 610,
+          "options": {
+            "position": "0:110"
+          }
+        },
+        {
+          "name": "label_2",
+          "type": "html",
+          "html": "<div class=\"label\"><span>02 · Vertical · mode vertical</span></div>",
+          "css": ".label { display: flex; align-items: center } span { color: #9298fb; font: 600 26px Rubik; text-transform: uppercase; letter-spacing: 4px }",
+          "width": 1000,
+          "height": 48,
+          "options": {
+            "position": "64:40",
+            "motion": {
+              "type": "fade",
+              "delay": 0,
+              "duration": 0.3
+            }
+          }
+        }
+      ],
+      "graphics": [
+        {
+          "type": "fx",
+          "effect": "mirror",
+          "target": {
+            "x": 0,
+            "y": 110,
+            "w": 1280,
+            "h": 610
+          },
+          "mode": "vertical",
+          "at": 0.6,
+          "duration": 2.4
+        }
+      ]
+    },
+    {
+      "name": "quad",
+      "type": "color_background",
+      "purpose": "Plain scene, then a four-way kaleidoscope.",
+      "options": {
+        "backgroundColor": "#141416",
+        "duration": 3.2
+      },
+      "inputs": [
+        {
+          "name": "scene_3",
+          "type": "html",
+          "html": "<div class=\"scene\"><div class=\"a\"></div><div class=\"b\"></div><div class=\"c\"></div><div class=\"d\"></div></div>",
+          "css": ".scene { position: relative; width: 1280px; height: 610px; background: #141416 } .a { position: absolute; left: 80px; top: 40px; width: 260px; height: 260px; border-radius: 130px; background: #9298fb } .b { position: absolute; left: 380px; top: 70px; width: 180px; height: 24px; border-radius: 12px; background: #f96f99 } .c { position: absolute; left: 380px; top: 130px; width: 120px; height: 24px; border-radius: 12px; background: #f5f3f7 } .d { position: absolute; left: 150px; top: 200px; width: 200px; height: 170px; background: #f96f99; clip-path: polygon(50% 0%, 100% 100%, 0% 100%) }",
+          "width": 1280,
+          "height": 610,
+          "options": {
+            "position": "0:110"
+          }
+        },
+        {
+          "name": "label_3",
+          "type": "html",
+          "html": "<div class=\"label\"><span>03 · Quad · mode quad</span></div>",
+          "css": ".label { display: flex; align-items: center } span { color: #9298fb; font: 600 26px Rubik; text-transform: uppercase; letter-spacing: 4px }",
+          "width": 1000,
+          "height": 48,
+          "options": {
+            "position": "64:40",
+            "motion": {
+              "type": "fade",
+              "delay": 0,
+              "duration": 0.3
+            }
+          }
+        }
+      ],
+      "graphics": [
+        {
+          "type": "fx",
+          "effect": "mirror",
+          "target": {
+            "x": 0,
+            "y": 110,
+            "w": 1280,
+            "h": 610
+          },
+          "mode": "quad",
+          "at": 0.6,
+          "duration": 2.4
+        }
+      ]
+    },
+    {
+      "name": "flicker",
+      "type": "color_background",
+      "purpose": "The horizontal fold flickers on a 0.5 s grid.",
+      "options": {
+        "backgroundColor": "#141416",
+        "duration": 3.6
+      },
+      "inputs": [
+        {
+          "name": "scene_4",
+          "type": "html",
+          "html": "<div class=\"scene\"><div class=\"a\"></div><div class=\"b\"></div><div class=\"c\"></div><div class=\"d\"></div></div>",
+          "css": ".scene { position: relative; width: 1280px; height: 610px; background: #141416 } .a { position: absolute; left: 80px; top: 40px; width: 260px; height: 260px; border-radius: 130px; background: #9298fb } .b { position: absolute; left: 380px; top: 70px; width: 180px; height: 24px; border-radius: 12px; background: #f96f99 } .c { position: absolute; left: 380px; top: 130px; width: 120px; height: 24px; border-radius: 12px; background: #f5f3f7 } .d { position: absolute; left: 150px; top: 200px; width: 200px; height: 170px; background: #f96f99; clip-path: polygon(50% 0%, 100% 100%, 0% 100%) }",
+          "width": 1280,
+          "height": 610,
+          "options": {
+            "position": "0:110"
+          }
+        },
+        {
+          "name": "label_4",
+          "type": "html",
+          "html": "<div class=\"label\"><span>04 · Beat flicker · repeat 6, every 0.5 s</span></div>",
+          "css": ".label { display: flex; align-items: center } span { color: #f96f99; font: 600 26px Rubik; text-transform: uppercase; letter-spacing: 4px }",
+          "width": 1000,
+          "height": 48,
+          "options": {
+            "position": "64:40",
+            "motion": {
+              "type": "fade",
+              "delay": 0,
+              "duration": 0.3
+            }
+          }
+        }
+      ],
+      "graphics": [
+        {
+          "type": "fx",
+          "effect": "mirror",
+          "target": {
+            "x": 0,
+            "y": 110,
+            "w": 1280,
+            "h": 610
+          },
+          "mode": "horizontal",
+          "at": 0.4,
+          "duration": 0.25,
+          "repeat": 6,
+          "every": 0.5
+        }
+      ]
+    }
+  ]
+}

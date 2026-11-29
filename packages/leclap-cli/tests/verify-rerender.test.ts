@@ -44,3 +44,30 @@ describe('verify --rerender --allow-raw-filters', () => {
     expect(config.allowRawFilters).toBe(true);
   });
 });
+
+describe('verify --rerender format', () => {
+  const withFormat = (format?: string) => ({ ...manifest, config: { format } }) as unknown as RenderManifest;
+
+  it.each(['portrait', 'square', 'landscape'])('renders the recorded %s format again', (format) => {
+    const config = rerenderConfig({
+      manifest: withFormat(format),
+      buildDir: '/tmp/b',
+      assetsDir: '/tmp/a',
+      inputs: {},
+    });
+
+    expect(config.format).toBe(format);
+  });
+
+  it('renders a manifest without a recorded format the default way', () => {
+    expect(
+      rerenderConfig({ manifest: withFormat(), buildDir: '/tmp/b', assetsDir: '/tmp/a', inputs: {} }).format
+    ).toBeUndefined();
+  });
+
+  it('refuses a recorded format the engine does not know', () => {
+    expect(() =>
+      rerenderConfig({ manifest: withFormat('cinema'), buildDir: '/tmp/b', assetsDir: '/tmp/a', inputs: {} })
+    ).toThrow(/format/);
+  });
+});

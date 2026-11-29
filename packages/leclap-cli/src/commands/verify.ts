@@ -7,6 +7,8 @@ import {
   MANIFEST_SCHEMA_VERSION,
   compile,
   digestRenderedFile,
+  isFormatName,
+  type FormatName,
   type ProjectConfig,
   type RenderManifest,
   type TemplateDescriptor,
@@ -47,11 +49,25 @@ export interface RerenderInput {
   allowRawFilters?: boolean;
 }
 
+// The format the recorded render resolved its `$format` values for (portrait, square, landscape). Older
+// manifests record none: those were rendered in the template's own orientation, which is the default.
+function recordedFormat(value: unknown): FormatName | undefined {
+  if (value === undefined || value === null) return undefined;
+
+  if (isFormatName(value)) return value;
+
+  throw new Error(`Manifest records an unknown format ${JSON.stringify(value)}`);
+}
+
 // The recorded config (locale, fields, codec, scale…) with this machine's directories and clips. The
 // descriptor is validated again: a manifest is a file from anywhere, and the recorded descriptor is the
 // authored one the original render validated (the build works on a clone).
 export function rerenderConfig(input: RerenderInput): ProjectConfig {
-  const recorded = input.manifest.config as Partial<ProjectConfig> & { videoCodec?: string | null };
+  const recorded = input.manifest.config as Omit<Partial<ProjectConfig>, 'format'> & {
+    videoCodec?: string | null;
+    format?: unknown;
+  };
+  const format = recordedFormat(recorded.format);
 
   return {
     buildDir: input.buildDir,
@@ -59,6 +75,7 @@ export function rerenderConfig(input: RerenderInput): ProjectConfig {
     currentLocale: recorded.currentLocale ?? undefined,
     fields: recorded.fields,
     qualityTier: recorded.qualityTier,
+    ...(format && { format }),
     videoConfig: recorded.videoConfig ?? undefined,
     audioConfig: recorded.audioConfig ?? undefined,
     ...(recorded.videoCodec && { codecConfig: { videoCodec: recorded.videoCodec } }),

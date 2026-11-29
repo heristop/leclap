@@ -135,6 +135,7 @@ function relevantConfig(config: ProjectConfig): Record<string, unknown> {
     videoCodec: config.codecConfig?.videoCodec ?? null,
     videoConfig: config.videoConfig ?? null,
     audioConfig: config.audioConfig ?? null,
+    format: config.format ?? null,
     userVideoSections: Object.keys(config.userVideoPaths ?? {}).sort(),
   };
 }

@@ -1,0 +1,14 @@
+{
+  "meta": { "name": "cli-formats" },
+  "global": { "orientation": "landscape", "musicEnabled": false, "seed": 3 },
+  "sections": [
+    {
+      "name": "card",
+      "type": "color_background",
+      "options": {
+        "backgroundColor": "#1d2140",
+        "duration": { "$format": { "landscape": 1, "portrait": 1.5, "square": 1 } }
+      }
+    }
+  ]
+}

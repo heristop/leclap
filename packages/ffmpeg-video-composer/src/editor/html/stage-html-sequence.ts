@@ -13,6 +13,7 @@ import type { LayerElement } from '@/core/html/html-element';
 import type { HtmlRasteriser, RasterFont } from '@/core/html/html-rasteriser';
 import {
   HTML_LAYER_DENSITY,
+  HTML_MOTION_MAX_PIXELS,
   HTML_MOTION_DEADLINE_MS,
   HTML_MOTION_MAX_BYTES,
   HTML_MOTION_MAX_NAMES,
@@ -59,6 +60,8 @@ export interface SequenceContext {
   section: string;
   fps: number;
   now: () => number;
+  /** Pixels drawn per output pixel (default HTML_LAYER_DENSITY). */
+  density?: number;
 }
 
 const MB = 1024 * 1024;
@@ -80,6 +83,17 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/**
+ * The density a card's frames are drawn at: the context's (3 at 4k), or the base density when the denser frames
+ * would pass HTML_MOTION_MAX_PIXELS. The card is never staged as a still for that: the extra density only buys
+ * sharpness, and the validator already admitted the card at the base density.
+ */
+export function sequenceDensity(plan: MotionFramePlan, layer: SequenceLayer, density = HTML_LAYER_DENSITY): number {
+  const pixels = plan.frames.length * layer.width * density * layer.height * density;
+
+  return pixels > HTML_MOTION_MAX_PIXELS ? HTML_LAYER_DENSITY : density;
+}
+
 // The frame's PNG, or why it could not be drawn.
 async function drawFrame(
   layer: SequenceLayer,
@@ -93,7 +107,7 @@ async function drawFrame(
       element,
       width: layer.width,
       height: layer.height,
-      density: HTML_LAYER_DENSITY,
+      density: ctx.density ?? HTML_LAYER_DENSITY,
       fonts,
     });
 
@@ -203,6 +217,7 @@ function planOf(layer: SequenceLayer, ctx: SequenceContext): MotionFramePlan | n
   // One state for the whole span (single-key tracks): the still in that state is the card.
   if (plan.frames.length === 1) return null;
 
+  // Checked at the base density, like the validator: a denser raster is a quality choice, not authored content.
   const problem = motionBudget(plan, layer.width, layer.height).problem;
 
   if (problem) return stillInstead(ctx, layer.name, problem);
@@ -221,7 +236,7 @@ export async function stageHtmlSequence(layer: SequenceLayer, ctx: SequenceConte
 
   if (await ctx.filesystem.stat(staged.path)) return staged;
 
-  const drawn = await drawFrames(layer, plan, ctx);
+  const drawn = await drawFrames(layer, plan, { ...ctx, density: sequenceDensity(plan, layer, ctx.density) });
 
   if (typeof drawn === 'string') return stillInstead(ctx, layer.name, drawn);
 

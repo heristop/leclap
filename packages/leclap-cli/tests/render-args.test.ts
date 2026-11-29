@@ -15,6 +15,10 @@ describe('withResolution', () => {
     sections: [{ name: 'intro', type: 'video' }],
   } as Parameters<typeof withResolution>[0];
 
+  it('accepts 4k', () => {
+    expect(withResolution(template, '4k').global?.resolution).toBe('4k');
+  });
+
   it('returns the template untouched when no resolution flag was passed', () => {
     expect(withResolution(template, undefined)).toBe(template);
   });

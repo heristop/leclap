@@ -19,7 +19,7 @@ export interface SectionValidation {
   hasErrors: boolean;
 }
 
-const validator = new TemplateValidator();
+const validator = new TemplateValidator({ resolutionPlatform: 'browser' });
 
 function missingPartialRefErrors(descriptor: TemplateDescriptor): ValidationError[] {
   const errors: ValidationError[] = [];

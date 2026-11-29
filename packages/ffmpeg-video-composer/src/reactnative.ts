@@ -21,7 +21,7 @@ import VideoEditor from './editor/VideoEditor';
 import MusicComposer from './editor/MusicComposer';
 import AnimationComposer from './editor/AnimationComposer';
 import Project from './core/models/Project';
-import Template, { assertEffectsResolved, clampResolution } from './core/models/Template';
+import Template, { assertEffectsResolved, clampResolution, setResolutionPlatform } from './core/models/Template';
 import { HTML_RASTERISER, type HtmlRasteriser } from './core/html/html-rasteriser';
 import type { ProjectConfig, TemplateDescriptor } from './core/types';
 
@@ -42,6 +42,9 @@ class ReactNativeLogger extends AbstractLogger {
     console.error(`[FFmpeg Video Composer] ${message}`);
   }
 }
+
+// The device encoders are not probed for 4k frames yet: refused here, clamped by compileReactNative.
+setResolutionPlatform('device');
 
 let isInitialized = false;
 

@@ -17,7 +17,7 @@ import type { CustomFontFace } from './template-fonts';
 
 import { HTML_LAYER_DENSITY, HTML_LAYOUT_VERSION } from './limits';
 
-export { HTML_LAYER_DENSITY, HTML_LAYER_MAX_SIZE, HTML_LAYOUT_VERSION } from './limits';
+export { HTML_LAYER_DENSITY, HTML_LAYER_MAX_SIZE, HTML_LAYOUT_VERSION, htmlLayerDensity } from './limits';
 
 export interface HtmlLayerSpec {
   html: string;
@@ -148,11 +148,13 @@ export interface HtmlLayerKeyParts {
   height: number;
   /** The rasteriser's own version (its Satori and resvg builds). */
   renderer?: string;
+  /** Pixels drawn per output pixel (default HTML_LAYER_DENSITY). */
+  density?: number;
 }
 
 /** The content hash naming a rendered layer: same parts, same file, on every platform. */
 export function htmlLayerKey(parts: HtmlLayerKeyParts): string {
-  const payload = { ...parts, density: HTML_LAYER_DENSITY, layout: HTML_LAYOUT_VERSION };
+  const payload = { ...parts, density: parts.density ?? HTML_LAYER_DENSITY, layout: HTML_LAYOUT_VERSION };
 
   return sha256Hex(canonicalJson(payload)).slice(0, 16);
 }

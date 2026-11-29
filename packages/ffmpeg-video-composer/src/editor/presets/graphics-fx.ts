@@ -51,8 +51,9 @@ function glitchFrame(
   g: { intensity: number; color: string; frame: Frame }
 ): Filter[] {
   const strength = g.intensity * glitchEnvelope(step.p);
-  const split = Math.round(signed(random) * GLITCH_SHIFT * strength);
-  const jitter = Math.round(signed(random) * GLITCH_JITTER * strength);
+  const unit = frameUnit(g.frame);
+  const split = Math.round(signed(random) * GLITCH_SHIFT * unit * strength);
+  const jitter = Math.round(signed(random) * GLITCH_JITTER * unit * strength);
   const slice = random() < 0.6 * strength;
   const [sy, sh, sx, sw] = [random(), random(), random(), random()];
   const enable = windowExpr(step.from, step.to);

@@ -449,3 +449,24 @@ describe('addBlankAudio (inherited)', () => {
     );
   });
 });
+
+describe('colour and image segments pin the same H.264 level as the encoded segments', () => {
+  const at = (scale: string, fps = 30) => ({ projectConfig: { videoConfig: { scale, setsar: '1/1', fps } } });
+
+  it.each([
+    ['ColorBackground', ColorBackground],
+    ['ImageBackground', ImageBackground],
+  ] as const)('%s at 4k and 2160x2160 names its -level, and none at 720p', (_name, ctor) => {
+    const command = (scale: string) => {
+      const { seg } = buildSegment(ctor, { ...at(scale), options: { duration: 2 } });
+
+      seg.configure();
+
+      return seg.getCommand() as string;
+    };
+
+    expect(command('3840:2160')).toContain('-c:v h264 -level 5.1');
+    expect(command('2160:2160')).toContain('-c:v h264 -level 5.0');
+    expect(command('1280:720')).not.toContain('-level');
+  });
+});

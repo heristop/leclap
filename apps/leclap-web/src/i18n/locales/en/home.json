@@ -2,7 +2,7 @@
   "hero": {
     "eyebrow": "The video engine for AI agents",
     "headlineA": "Same template. Same video. Every time.",
-    "subtagline": "A JSON template engine with no model in the render path. Your agent writes the template once; every render after that is the same video per platform, proven by a digest, and spends zero tokens.",
+    "subtagline": "A JSON template engine with no model in the render path. Your agent writes the template once; LeClap renders it into real video in every format, the same per platform, proven by a digest, for zero tokens.",
     "privacy": "Render locally. Keep your template editable.",
     "tally": "LeClap · On-device",
     "scrubAria": "Scrub the background film",
@@ -22,18 +22,6 @@
       "compare": "LeClap vs Remotion"
     }
   },
-  "showcase": {
-    "eyebrow": "See it in action",
-    "title": "Every effect, one template away",
-    "subtitle": "Light leaks, glints, frames, camera moves and cuts on the beat: explore editable templates and inspect their rendered results.",
-    "videoAria": "A reel of LeClap motion effects, playing on a loop",
-    "play": "Play the render",
-    "pause": "Pause the render",
-    "cta": "Make your own",
-    "viewShowcase": "See the showcase",
-    "browseTemplates": "Browse templates",
-    "readDocs": "Read the docs"
-  },
   "sound": {
     "on": "Sound on",
     "off": "Mute"
@@ -48,148 +36,6 @@
     "pause": "Pause the film",
     "captions": "English captions",
     "captionsToggle": "Captions"
-  },
-  "mobile": {
-    "eyebrow": "On your phone",
-    "title": "Shoot and render, right on the phone.",
-    "subtitle": "The same templates run on the phone: FFmpeg is compiled into the app, so your footage never leaves your hands.",
-    "chapters": {
-      "pick": {
-        "title": "Pick a template",
-        "body": "Browse ready-made looks and choose the one that fits your story."
-      },
-      "shoot": {
-        "title": "Shoot your clip",
-        "body": "Film straight from the app, with a countdown and a framing guide."
-      },
-      "render": {
-        "title": "Render it on the phone",
-        "body": "FFmpeg composes the finished video on the device. No server, no upload."
-      },
-      "result": {
-        "title": "Your video, finished",
-        "body": "Titles, grade and lower third baked in, ready to post, and still on your phone."
-      }
-    },
-    "badge": "On-device · no upload",
-    "phoneAria": "A phone running the LeClap app",
-    "cta": "Try the templates in your browser",
-    "screen": {
-      "title": "Making your video",
-      "preparing": "Preparing your scenes…",
-      "private": "Rendering privately on your device",
-      "cancel": "Cancel render",
-      "readyTitle": "Your video is ready",
-      "readyBody": "Keep a copy or share your story.",
-      "share": "Share"
-    }
-  },
-  "agentic": {
-    "eyebrow": "For agentic development",
-    "title": "Don’t describe the change. Show it.",
-    "subtitle": "Your coding agent records the change, LeClap renders a short before/after video, and your workflow attaches it to the pull request.",
-    "chapters": {
-      "implement": {
-        "title": "The agent implements",
-        "body": "It changes the product and states what the reviewer should look at."
-      },
-      "record": {
-        "title": "It records before and after",
-        "body": "Real screen recordings of the base branch and of the change, not generated footage."
-      },
-      "render": {
-        "title": "LeClap validates and renders",
-        "body": "The template is validated first, then composed into a deterministic video."
-      },
-      "attach": {
-        "title": "Your workflow attaches it",
-        "body": "The reviewer presses play on the pull request instead of imagining the change."
-      }
-    },
-    "steps": {
-      "implement": "Implement",
-      "record": "Record",
-      "render": "Render",
-      "attach": "Attach"
-    },
-    "cardAria": "A pull request with a rendered before/after video attached",
-    "evidencePlay": "Play the before/after video",
-    "evidencePause": "Pause the before/after video",
-    "filmTitle": "From user story to preview",
-    "filmName": "LeClap for agentic development — the film",
-    "filmBadge": "Agentic development · 0:50",
-    "cta": "Open the runnable example",
-    "ctaSecondary": "Use the MCP recipe"
-  },
-  "features": {
-    "badge": "Built for the authoring loop",
-    "title": "From instructions to a finished video",
-    "subtitle": "Give your agent structured tools, inspect the result and stay in control.",
-    "items": {
-      "templates": {
-        "title": "Structured authoring",
-        "description": "A schema, motion catalog and runnable samples give your agent concrete building blocks."
-      },
-      "forms": {
-        "title": "Human control",
-        "description": "Keep the editable JSON and open it in the visual builder to review and adjust the composition."
-      },
-      "processing": {
-        "title": "Precise revisions",
-        "description": "Validate the template, inspect rendered frames and change the scenes that need work."
-      },
-      "privacy": {
-        "title": "Local rendering",
-        "description": "FFmpeg renders on your device. Your external AI provider has its own data handling."
-      },
-      "wasm": {
-        "title": "MCP and CLI",
-        "description": "Connect an MCP client or let an agent use the command line to discover, preview and render."
-      },
-      "crossPlatform": {
-        "title": "One template, multiple platforms",
-        "description": "Compose on Node, in the browser or in a native app. Supported effects and encoded pixels vary by backend."
-      }
-    }
-  },
-  "workflow": {
-    "eyebrow": "Your brief, your next video",
-    "title": "A workflow you can inspect",
-    "subtitle": "Your agent makes the creative decisions. LeClap turns an editable template and your assets into a video.",
-    "steps": {
-      "compose": {
-        "title": "Compose",
-        "body": "Start with a brief and assets. Discover a sample and author against the schema."
-      },
-      "validate": {
-        "title": "Validate",
-        "body": "Check the template and inspect actual frames before rendering the full video."
-      },
-      "revise": {
-        "title": "Revise",
-        "body": "Ask for a shorter intro or a new closing line. Update the relevant scenes."
-      },
-      "render": {
-        "title": "Render",
-        "body": "Export the finished video and keep the template for the next revision."
-      }
-    },
-    "cases": {
-      "product": {
-        "title": "Product demos",
-        "body": "Turn real screen recordings into a clear product walkthrough."
-      },
-      "social": {
-        "title": "Branded social clips",
-        "body": "Reuse your copy, colors and assets across editable compositions."
-      },
-      "review": {
-        "title": "PR evidence",
-        "body": "Give reviewers a before/after video of the actual change."
-      }
-    },
-    "guide": "Follow the agent guide",
-    "studio": "Try the studio"
   },
   "engine": {
     "eyebrow": "Template engine",
@@ -285,7 +131,8 @@
         "title": "Shot and rendered on a phone",
         "body": "Film a clip, add effects and music, render it on the device. Nothing is uploaded."
       }
-    }
+    },
+    "showcaseLink": "See the showcase"
   },
   "determinism": {
     "eyebrow": "Deterministic",

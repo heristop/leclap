@@ -20,10 +20,10 @@ describe('filmAsset', () => {
   });
 
   it('serves the portrait cut and its poster to a portrait screen', () => {
-    expect(filmAsset('agentic', 'fr', 'portrait')).toEqual({
-      mp4: '/videos/films/leclap-agentic-portrait.fr.mp4',
-      poster: '/videos/films/leclap-agentic-portrait.fr.webp',
-      captions: '/videos/films/leclap-agentic.fr.vtt',
+    expect(filmAsset('showcase', 'fr', 'portrait')).toEqual({
+      mp4: '/videos/films/leclap-showcase-portrait.fr.mp4',
+      poster: '/videos/films/leclap-showcase-portrait.fr.webp',
+      captions: '/videos/films/leclap-showcase.fr.vtt',
     });
   });
 

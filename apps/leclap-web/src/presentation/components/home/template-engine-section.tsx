@@ -251,6 +251,35 @@ const TemplateToRender = () => {
   );
 };
 
+/**
+ * The template up close: the composite, then the two ways further in, its schema and the full sample. It sits
+ * under the agents pillar, as the JSON an agent writes beside the video LeClap renders from it.
+ */
+export const TemplateComposite = () => {
+  const { t } = useTranslation('home');
+
+  return (
+    <div>
+      <TemplateToRender />
+      <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
+        <Button asChild variant="link" className="group gap-1 px-3 [&_svg]:size-4">
+          <a href="/doc/schema">
+            {t('engine.schemaLink')}
+            <ArrowRight className="transition-transform group-hover:translate-x-0.5" />
+          </a>
+        </Button>
+        <Button asChild variant="link" className="group gap-1 px-3 [&_svg]:size-4">
+          <a href="/showcase/type-impact">
+            {t('engine.sampleLink')}
+            <ArrowRight className="transition-transform group-hover:translate-x-0.5" />
+          </a>
+        </Button>
+      </div>
+    </div>
+  );
+};
+
+// The page's first pillar is the whole idea in one scrubbed gesture: write, compile, render, fan out, verify.
 export const TemplateEngineSection = () => {
   const { t } = useTranslation('home');
 
@@ -260,29 +289,7 @@ export const TemplateEngineSection = () => {
       eyebrow={t('engine.eyebrow')}
       title={t('engine.title')}
       subtitle={t('engine.subtitle')}
-      intro={
-        <>
-          {/* The whole idea in one scrubbed gesture first, then one template up close, line by line. */}
-          <ConceptScroll />
-          <div className="mt-24 sm:mt-32">
-            <TemplateToRender />
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
-              <Button asChild variant="link" className="group gap-1 px-3 [&_svg]:size-4">
-                <a href="/doc/schema">
-                  {t('engine.schemaLink')}
-                  <ArrowRight className="transition-transform group-hover:translate-x-0.5" />
-                </a>
-              </Button>
-              <Button asChild variant="link" className="group gap-1 px-3 [&_svg]:size-4">
-                <a href="/showcase/type-impact">
-                  {t('engine.sampleLink')}
-                  <ArrowRight className="transition-transform group-hover:translate-x-0.5" />
-                </a>
-              </Button>
-            </div>
-          </div>
-        </>
-      }
+      intro={<ConceptScroll />}
     />
   );
 };

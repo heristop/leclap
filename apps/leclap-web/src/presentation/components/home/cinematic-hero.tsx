@@ -2,7 +2,7 @@ import { useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react';
 import { motion } from 'motion/react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, Shield, Play as PlayIcon } from '@/presentation/components/icons';
+import { ArrowDown, ArrowRight, Shield, Play as PlayIcon } from '@/presentation/components/icons';
 import { useIconHover } from '@/presentation/components/icons/useIconHover';
 import { Button } from '@/presentation/components/ui';
 import { KineticHeading } from '@/presentation/components/kinetic';
@@ -15,6 +15,7 @@ import { HeroStage } from './hero-stage';
 import { HeroViewfinder } from './hero-viewfinder';
 import { HeroTimeline } from './hero-timeline';
 import { useHeroPlayhead } from './use-hero-playhead';
+import { USE_CASES } from './use-cases';
 
 // The reference pages the hero points at, by the translation key of their anchor.
 const HERO_DOC_LINKS = [
@@ -27,6 +28,11 @@ const HERO_LINK_CLASS =
   'inline-flex min-h-11 items-center rounded px-1 text-gray-300 underline decoration-brand-300/40 underline-offset-4 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40';
 
 // Each word lands on a beat; the gradient rule follows the final word.
+// A glimpse of what people build, under the claim: five of the use-case renders, one link down to their section.
+const HERO_USE_CASES = ['promo', 'listing', 'speaker', 'data', 'evidence'].flatMap(
+  (id) => USE_CASES.find((useCase) => useCase.id === id)?.posters.slice(0, 1) ?? []
+);
+
 const BEAT_STAGGER = 0.065;
 const wordCount = (text: string): number => text.trim().split(/\s+/).length;
 
@@ -176,8 +182,33 @@ export const CinematicHero = () => {
           </p>
         </div>
 
+        {/* What comes out, before any button: real renders from the use cases below, as one quiet link to them. */}
+        <a
+          href="#use-cases"
+          className="fade-in group mx-auto mt-7 flex w-fit max-w-full flex-col items-center gap-2.5 rounded-xl p-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
+          style={{ animationDelay: '0.3s' }}
+        >
+          <span className="flex gap-2">
+            {HERO_USE_CASES.map(({ src }) => (
+              <img
+                key={src}
+                src={src}
+                alt=""
+                width={160}
+                height={90}
+                decoding="async"
+                className="aspect-video w-16 rounded-md object-cover ring-1 ring-white/15 transition-transform duration-300 ease-[var(--ease-out-expo)] group-hover:-translate-y-0.5 sm:w-20"
+              />
+            ))}
+          </span>
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-gray-300 transition-colors group-hover:text-white [&_svg]:size-3.5">
+            {t('useCases.title')}
+            <ArrowDown aria-hidden="true" className="transition-transform group-hover:translate-y-0.5" />
+          </span>
+        </a>
+
         <div
-          className="fade-in mx-auto mt-8 grid max-w-2xl gap-5 sm:grid-cols-2 sm:gap-8"
+          className="fade-in mx-auto mt-7 grid max-w-2xl gap-5 sm:grid-cols-2 sm:gap-8"
           style={{ animationDelay: '0.35s' }}
         >
           <div className="flex flex-col items-center gap-3">

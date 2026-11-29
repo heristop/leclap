@@ -90,7 +90,7 @@ describe('home page pillars', () => {
     }
   });
 
-  it('leads with the pillars as H2s, in order, with the old sections demoted beneath them', () => {
+  it('leads with the pillars as H2s, in order, the use cases straight after the template engine', () => {
     const h2 = headingTexts(pages.en['/'], 'h2');
 
     expect(h2).toEqual([
@@ -102,7 +102,7 @@ describe('home page pillars', () => {
       home.faq.title,
     ]);
     expect(headingTexts(pages.en['/'], 'h3')).toEqual(
-      expect.arrayContaining([home.workflow.title, home.agentic.title, home.showcase.title, home.film.title])
+      expect.arrayContaining([home.film.title, home.useCases.items.promo.title])
     );
   });
 

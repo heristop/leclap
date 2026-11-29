@@ -1,11 +1,11 @@
 import type { PromoOrientation } from './promo-orientation.logic';
 
-// The two LeClap films on the home page, rendered in the private leclap-brand-motion repo (`render-film.ts --film
+// The LeClap film on the home page, rendered in the private leclap-brand-motion repo (`render-film.ts --film
 // <id> --lang <lang>`, plus `--portrait` for the 9:16 cut) and exported for the web under public/videos/films: one
 // MP4 per language and cut, each with its poster, and WebVTT captions per language that both cuts share (they run
 // on one clock). French visitors get the French cut; every other locale gets the English one. Phones held upright
 // get the portrait cut (promo-orientation.logic.ts).
-export type FilmId = 'showcase' | 'agentic';
+export type FilmId = 'showcase';
 export type FilmLang = 'en' | 'fr';
 
 export interface FilmAsset {

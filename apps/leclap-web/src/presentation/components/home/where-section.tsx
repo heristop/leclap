@@ -22,8 +22,8 @@ export const WhereSection = ({ children }: { children: ReactNode }) => {
       title={t('where.title')}
       subtitle={t('where.subtitle')}
       intro={
-        <Settle className="ease-[var(--ease-out-expo)]">
-          <ul className="grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+        <Settle>
+          <ul className="grid grid-cols-2 gap-x-6 gap-y-8 sm:gap-x-10 lg:grid-cols-4">
             {RUNTIMES.map(({ id, Icon }) => (
               <li key={id} className="border-t border-divider pt-7">
                 <Icon aria-hidden="true" className="size-6 text-brand-600 dark:text-brand-300" />

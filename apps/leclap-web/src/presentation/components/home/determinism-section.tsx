@@ -21,7 +21,7 @@ export const DeterminismSection = () => {
       title={t('determinism.title')}
       subtitle={t('determinism.subtitle')}
       intro={
-        <Settle className="ease-[var(--ease-out-expo)]">
+        <Settle>
           <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16">
             <ul className="grid gap-8">
               {ITEMS.map((id) => (

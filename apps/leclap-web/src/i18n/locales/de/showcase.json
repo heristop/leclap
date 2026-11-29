@@ -53,6 +53,13 @@
       "watch": "Echte Clips ansehen",
       "recipe": "Vorlage holen"
     },
+    "film": {
+      "eyebrow": "Der Film",
+      "title": "Von der User Story zur Vorschau",
+      "subtitle": "Fünfzig Sekunden von Anfang bis Ende: Der Agent setzt die Änderung um, sammelt die Belege, LeClap rendert den Clip, und der Pull Request zeigt ihn.",
+      "name": "LeClap für agentische Entwicklung: der Film",
+      "badge": "Agentische Entwicklung · 0:50"
+    },
     "flow": {
       "eyebrow": "Ein Pull Request",
       "title": "Scrollen, und die Beschreibung füllt sich",

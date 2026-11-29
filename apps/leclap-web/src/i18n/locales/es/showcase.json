@@ -53,6 +53,13 @@
       "watch": "Ver clips reales",
       "recipe": "Obtener la plantilla"
     },
+    "film": {
+      "eyebrow": "La película",
+      "title": "De la historia de usuario a la vista previa",
+      "subtitle": "Cincuenta segundos de principio a fin: el agente implementa el cambio, reúne la evidencia, LeClap renderiza el clip y la pull request lo muestra.",
+      "name": "LeClap para el desarrollo agéntico: la película",
+      "badge": "Desarrollo agéntico · 0:50"
+    },
     "flow": {
       "eyebrow": "Una pull request",
       "title": "Desplázate y la descripción se completa",

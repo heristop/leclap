@@ -6,7 +6,10 @@ import { Button } from '@/presentation/components/ui';
 import { VideoPlayer } from '@/presentation/components/player/video-player';
 import { EvidenceScroll } from '@/presentation/components/evidence/evidence-scroll';
 import { EVIDENCE_CLIPS, PULL_URL } from '@/presentation/components/evidence/evidence-clips';
+import { FilmPlayer } from '@/presentation/components/home/film-player';
+import { filmAsset, filmLang } from '@/presentation/components/home/films';
 import { PillarSection } from '@/presentation/components/home/pillar-section';
+import { usePromoOrientation } from '@/presentation/components/home/use-promo-orientation';
 import { Settle } from '@/presentation/components/home/settle';
 
 const EXAMPLE_URL = 'https://github.com/heristop/leclap/tree/main/examples/agentic-pr-video';
@@ -155,6 +158,40 @@ const Cta = () => {
 // clips from this repo's own pull requests follow, then why the clip can be trusted and how to start. Every block
 // stands finished at rest, in the prerender and under reduced motion. overflow-x-clip, not overflow-hidden, so the
 // pinned stage still sticks.
+/**
+ * The 50-second agentic development film: the whole flow, user story to preview, for a visitor who would rather
+ * watch than scroll. Localised cut and captions; a phone held upright gets the 9:16 cut. The player's labels are
+ * the home film's.
+ */
+const Film = () => {
+  const { t, i18n } = useTranslation('showcase', { keyPrefix: 'evidencePage.film' });
+  const { t: home } = useTranslation('home');
+  const orientation = usePromoOrientation();
+  const film = filmAsset('agentic', i18n.resolvedLanguage, orientation);
+
+  return (
+    <PillarSection
+      id="film"
+      eyebrow={t('eyebrow')}
+      title={t('title')}
+      subtitle={t('subtitle')}
+      intro={
+        // Keyed by the cut, so a language switch or a turned phone starts the new one fresh.
+        <FilmPlayer
+          key={film.mp4}
+          film={film}
+          shape={orientation}
+          title={t('name')}
+          badge={t('badge')}
+          captionsLabel={home('film.captions')}
+          captionsLang={filmLang(i18n.resolvedLanguage)}
+          labels={{ play: home('film.play'), pause: home('film.pause'), captions: home('film.captionsToggle') }}
+        />
+      }
+    />
+  );
+};
+
 export const Evidence = () => {
   const { t } = useTranslation('showcase', { keyPrefix: 'evidencePage' });
 
@@ -167,6 +204,7 @@ export const Evidence = () => {
           path="/evidence"
         />
         <Hero />
+        <Film />
         <PillarSection
           id="flow"
           eyebrow={t('flow.eyebrow')}

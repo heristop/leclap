@@ -53,6 +53,13 @@
       "watch": "Watch real clips",
       "recipe": "Get the template"
     },
+    "film": {
+      "eyebrow": "The film",
+      "title": "From user story to preview",
+      "subtitle": "Fifty seconds, start to finish: the agent implements the change, collects the evidence, LeClap renders the clip, and the pull request shows it.",
+      "name": "LeClap for agentic development: the film",
+      "badge": "Agentic development · 0:50"
+    },
     "flow": {
       "eyebrow": "One pull request",
       "title": "Scroll, and the description fills in",

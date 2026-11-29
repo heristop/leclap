@@ -53,6 +53,13 @@
       "watch": "Voir de vrais clips",
       "recipe": "Récupérer le modèle"
     },
+    "film": {
+      "eyebrow": "Le film",
+      "title": "De la user story à l'aperçu",
+      "subtitle": "Cinquante secondes, du début à la fin : l'agent implémente le changement, collecte les preuves, LeClap rend la vidéo et la pull request la montre.",
+      "name": "LeClap pour le développement agentique : le film",
+      "badge": "Développement agentique · 0:50"
+    },
     "flow": {
       "eyebrow": "Une pull request",
       "title": "Faites défiler, la description se remplit",

@@ -30,4 +30,12 @@ describe('filmAsset', () => {
   it('keeps one captions track per language: both cuts run on the same clock', () => {
     expect(filmAsset('showcase', 'en', 'portrait').captions).toBe(filmAsset('showcase', 'en').captions);
   });
+
+  it('serves the agentic development film the same way', () => {
+    expect(filmAsset('agentic', 'fr')).toEqual({
+      mp4: '/videos/films/leclap-agentic.fr.mp4',
+      poster: '/videos/films/leclap-agentic.fr.webp',
+      captions: '/videos/films/leclap-agentic.fr.vtt',
+    });
+  });
 });

@@ -191,6 +191,13 @@ describe('home page pillars', () => {
 describe('evidence page', () => {
   const evidence = showcase.evidencePage;
 
+  it('plays the agentic development film near the top', () => {
+    const html = pages.en['/evidence'];
+
+    expect(html).toContain('/videos/films/leclap-agentic.en.webp');
+    expect(html.indexOf('leclap-agentic.en')).toBeLessThan(html.indexOf('id="clips"'));
+  });
+
   // t() keys are not type-checked: every string the page reads from the en bundle has to reach the HTML.
   it('renders every string of the English bundle', () => {
     const html = pages.en['/evidence'];

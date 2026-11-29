@@ -175,6 +175,18 @@ describe('evidence rules: labels.columnSide', () => {
     expect(codes({ ...both, layout: { padding: 0, gap: 0 } }, side, [mobile])).toEqual([]);
   });
 
+  it('measures the column against the phone the portrait layout gives, not the default pane', () => {
+    const phone = { ...mobile, width: 360, height: 780 };
+    const wide = (layout: object) => codes({ ...both, layout }, side, [desktop, phone]);
+
+    // A 288 px pane leaves 104 px at gap 200; the 252 px phone of top 120 / bottom 54 leaves 140.
+    expect(wide({ gap: 200 })).toEqual(['error evidence_column_too_small labels.columnSide']);
+    expect(wide({ gap: 200, portrait: { top: 120, bottom: 54 } })).toEqual([]);
+    expect(wide({ gap: 32, portrait: { gap: 200 } })).toEqual(['error evidence_column_too_small labels.columnSide']);
+    expect(wide({ gap: 200, portrait: { gap: 32 } })).toEqual([]);
+    expect(wide({ padding: 200, portrait: { padding: 0 } })).toEqual([]);
+  });
+
   it('says nothing about a columnSide the author left out', () => {
     expect(codes({ labels: { position: 'row' } }, {}, [desktop])).toEqual([]);
   });

@@ -34048,21 +34048,29 @@
                   "maximum": 400
                 },
                 "pane": {
-                  "description": "A fixed pane size [w, h] in px at 1280 wide, the pair centred (the portrait default).",
-                  "type": "array",
-                  "prefixItems": [
+                  "description": "A fixed pane size [w, h] in px at 1280 wide, the pair centred (the portrait default); \"fit\" sizes it to the room between top and bottom, at the aspect of the pane `size`.",
+                  "anyOf": [
                     {
-                      "type": "number",
-                      "exclusiveMinimum": 0
+                      "type": "array",
+                      "prefixItems": [
+                        {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        }
+                      ],
+                      "items": false,
+                      "minItems": 2,
+                      "maxItems": 2
                     },
                     {
-                      "type": "number",
-                      "exclusiveMinimum": 0
+                      "type": "string",
+                      "const": "fit"
                     }
-                  ],
-                  "items": false,
-                  "minItems": 2,
-                  "maxItems": 2
+                  ]
                 },
                 "columns": {
                   "description": "Fixed (portrait) panes only: outer (default) centres the pair; right puts each pane at the left of its half (at padding and padding + half the rest) with room for a column at its right, and `gap` then spaces a pane from its column.",
@@ -34120,21 +34128,29 @@
                       "maximum": 400
                     },
                     "pane": {
-                      "description": "A fixed pane size [w, h] in px at 1280 wide, the pair centred (the portrait default).",
-                      "type": "array",
-                      "prefixItems": [
+                      "description": "A fixed pane size [w, h] in px at 1280 wide, the pair centred (the portrait default); \"fit\" sizes it to the room between top and bottom, at the aspect of the pane `size`.",
+                      "anyOf": [
                         {
-                          "type": "number",
-                          "exclusiveMinimum": 0
+                          "type": "array",
+                          "prefixItems": [
+                            {
+                              "type": "number",
+                              "exclusiveMinimum": 0
+                            },
+                            {
+                              "type": "number",
+                              "exclusiveMinimum": 0
+                            }
+                          ],
+                          "items": false,
+                          "minItems": 2,
+                          "maxItems": 2
                         },
                         {
-                          "type": "number",
-                          "exclusiveMinimum": 0
+                          "type": "string",
+                          "const": "fit"
                         }
-                      ],
-                      "items": false,
-                      "minItems": 2,
-                      "maxItems": 2
+                      ]
                     },
                     "columns": {
                       "description": "Fixed (portrait) panes only: outer (default) centres the pair; right puts each pane at the left of its half (at padding and padding + half the rest) with room for a column at its right, and `gap` then spaces a pane from its column.",
@@ -34195,21 +34211,29 @@
                       "maximum": 400
                     },
                     "pane": {
-                      "description": "A fixed pane size [w, h] in px at 1280 wide, the pair centred (the portrait default).",
-                      "type": "array",
-                      "prefixItems": [
+                      "description": "A fixed pane size [w, h] in px at 1280 wide, the pair centred (the portrait default); \"fit\" sizes it to the room between top and bottom, at the aspect of the pane `size`.",
+                      "anyOf": [
                         {
-                          "type": "number",
-                          "exclusiveMinimum": 0
+                          "type": "array",
+                          "prefixItems": [
+                            {
+                              "type": "number",
+                              "exclusiveMinimum": 0
+                            },
+                            {
+                              "type": "number",
+                              "exclusiveMinimum": 0
+                            }
+                          ],
+                          "items": false,
+                          "minItems": 2,
+                          "maxItems": 2
                         },
                         {
-                          "type": "number",
-                          "exclusiveMinimum": 0
+                          "type": "string",
+                          "const": "fit"
                         }
-                      ],
-                      "items": false,
-                      "minItems": 2,
-                      "maxItems": 2
+                      ]
                     },
                     "columns": {
                       "description": "Fixed (portrait) panes only: outer (default) centres the pair; right puts each pane at the left of its half (at padding and padding + half the rest) with room for a column at its right, and `gap` then spaces a pane from its column.",

@@ -773,7 +773,80 @@
           "type": "number",
           "minimum": 0,
           "maximum": 8,
-          "description": "A ring of the side colour, this many px wide, around each pane and its radius; 0: none."
+          "description": "A ring, this many px wide, around each pane and its radius; 0: none."
+        },
+        "ringColor": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]* ?\\}\\}(?:@[0-9.]+)?)$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The colour of the rings; null (default): each ring takes the accent of its side."
+        },
+        "portrait": {
+          "type": "object",
+          "properties": {
+            "top": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000,
+              "description": "Px above the panes (header and labels)."
+            },
+            "bottom": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000,
+              "description": "Px below the panes (titles and descriptions)."
+            },
+            "padding": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 400,
+              "description": "Side margin in px at 1280 wide."
+            },
+            "gap": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 400,
+              "description": "Px between the two panes."
+            },
+            "paneRadius": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 64,
+              "description": "Corner radius of a pane."
+            },
+            "paneBorder": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 8,
+              "description": "A square border of this many px around each pane, in the hairline colour; 0: none."
+            },
+            "ring": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 8,
+              "description": "A ring, this many px wide, around each pane and its radius; 0: none."
+            },
+            "ringColor": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]* ?\\}\\}(?:@[0-9.]+)?)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The colour of the rings; null (default): each ring takes the accent of its side."
+            }
+          },
+          "additionalProperties": false,
+          "description": "The layout keys a portrait viewport reads instead of the top-level ones (top, bottom, padding, gap, paneRadius, paneBorder, ring, ringColor); a landscape viewport keeps the top-level values."
         }
       },
       "additionalProperties": false,

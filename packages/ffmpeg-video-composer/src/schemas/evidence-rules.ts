@@ -161,18 +161,25 @@ function columnFindings(merged: unknown, given: unknown, values: unknown): Scope
   }));
 }
 
+function sizeOf(viewport: unknown): { w: number; h: number } | undefined {
+  const [w, h] = [at(viewport, 'width'), at(viewport, 'height')];
+
+  return typeof w === 'number' && typeof h === 'number' && w > 0 && h > 0 ? { w, h } : undefined;
+}
+
 function columnSide(merged: unknown, given: unknown, values: unknown): ScopeRuleFinding[] {
   const viewports = at(values, 'viewports');
   const known = Array.isArray(viewports) && viewports.length > 0;
-  const phones = (known ? viewports : [])
-    .filter((viewport: unknown) => orientationOf(viewport) === 'portrait')
-    .map((viewport: unknown) => JSON.stringify(at(viewport, 'name') ?? ''));
+  const portrait = (known ? viewports : []).filter((viewport: unknown) => orientationOf(viewport) === 'portrait');
+  const phones = portrait.map((viewport: unknown) => JSON.stringify(at(viewport, 'name') ?? ''));
+  const sizes = portrait.map((viewport: unknown) => sizeOf(viewport));
 
   return columnSideFindings(merged, given, {
     drawn: columnDrawn(merged, values),
     known,
     landscapeLayout: positionFor(merged, 'portrait') === 'column' && at(merged, 'layout.orientation') === 'landscape',
     phones,
+    sizes,
   });
 }
 

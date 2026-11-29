@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { TemplateValidator } from '@/services/TemplateValidator';
 import { describe, expect, it } from 'vitest';
 import { applyComparisonDurations, comparisonTimeline } from '@/core/layout/comparison-timeline';
+import { comparisonRects } from '@/core/layout/comparison-geometry';
 import { expandSectionsSafe } from '@/core/expand-sections';
 import type { ComparisonLayout } from '@/schemas/layout.schemas';
 
@@ -237,6 +238,34 @@ describe('applyComparisonDurations', () => {
     const [placed] = (out.sections[0] as { inputs: Array<Record<string, unknown>> }).inputs;
 
     expect(placed).toMatchObject({ width: 292, height: 628, options: { position: '654:74' } });
+  });
+
+  it('grows the ring layer by the gap in output px at any frame size, as its own css draws the ring', () => {
+    const ring = {
+      name: 'ring',
+      type: 'html',
+      html: '<p>x</p>',
+      width: 10,
+      height: 10,
+      options: { anchor: { pane: 0, edge: 'over', gap: 8 } },
+    };
+    const source = descriptor(undefined, { orientation: 'portrait' });
+    const placed = (global?: Record<string, unknown>) => {
+      const section = { ...source.sections[0], inputs: [ring] };
+      const out = applyComparisonDurations({ ...(global && { global }), sections: [section] }, 30).descriptor;
+
+      return (out.sections[0] as { inputs: Array<Record<string, unknown>> }).inputs[0];
+    };
+    const square = placed({ orientation: 'square' });
+    const [pane] = comparisonRects(source.sections[0].layout, { w: 1080, h: 1080 }, 'portrait');
+
+    // A 1080 square scales the geometry by 0.84375; the ring stays 8 px on every side, as its css padding says.
+    expect(square).toMatchObject({
+      width: pane.w + 16,
+      height: pane.h + 16,
+      options: { position: `${pane.x - 8}:${pane.y - 8}` },
+    });
+    expect(placed()).toMatchObject({ width: 288 + 16, height: 624 + 16 });
   });
 
   it('reports a column with no room, or too little, and keeps drawing it', () => {

@@ -42,7 +42,7 @@ interface Resolved {
   gap: number;
   top: number;
   bottom: number;
-  pane?: [number, number];
+  pane?: [number, number] | 'fit';
   columns?: 'outer' | 'right';
 }
 
@@ -85,15 +85,34 @@ function pickGeometry(layer: Partial<Resolved> | undefined): Partial<Resolved> {
   return Object.fromEntries(entries);
 }
 
+// The fixed pane size in frame px: the authored [w, h] scaled with the frame, or (pane "fit") the room between top and
+// bottom at the aspect of the first captured size; the orientation default when no size is known.
+function fixedPane(layout: ComparisonLayout, resolved: Resolved, frame: Size, k: number): Size | undefined {
+  const { pane } = resolved;
+
+  if (pane === undefined) return undefined;
+
+  if (pane !== 'fit') return { w: even(pane[0] * k), h: even(pane[1] * k) };
+
+  const size = layout.panes.find((entry) => entry.size)?.size;
+  const [width, height] = DEFAULTS.portrait.pane as [number, number];
+
+  if (!size) return { w: even(width * k), h: even(height * k) };
+
+  const h = even(frame.h - Math.round(resolved.top * k) - Math.round(resolved.bottom * k));
+
+  return { w: even((h * size[0]) / size[1]), h };
+}
+
 export function comparisonRects(layout: ComparisonLayout, frame: Size, orientation: Orientation): [Rect, Rect] {
   const resolved = resolveGeometry(layout, orientation);
   const k = Math.max(frame.w, frame.h) / REFERENCE_WIDTH;
   const gap = Math.round(resolved.gap * k);
   const top = Math.round(resolved.top * k);
   const padding = Math.round(resolved.padding * k);
-  const fixed = resolved.pane;
-  const w = fixed ? even(fixed[0] * k) : even((frame.w - 2 * padding - gap) / 2);
-  const h = fixed ? even(fixed[1] * k) : even(frame.h - top - Math.round(resolved.bottom * k));
+  const fixed = fixedPane(layout, resolved, frame, k);
+  const w = fixed ? fixed.w : even((frame.w - 2 * padding - gap) / 2);
+  const h = fixed ? fixed.h : even(frame.h - top - Math.round(resolved.bottom * k));
   const beside = fixed !== undefined && resolved.columns === 'right';
 
   if (beside) {

@@ -7,6 +7,8 @@ import type { ComparisonLayout } from './layout.schemas';
 
 const FRAME = { w: 1280, h: 720 };
 
+type Size = { w: number; h: number };
+
 function at(holder: unknown, dotted: string): unknown {
   return dotted
     .split('.')
@@ -23,13 +25,34 @@ function numberAt(holder: unknown, dotted: string, fallback: number): number {
   return typeof value === 'number' ? value : fallback;
 }
 
-/** What the engine leaves of the phone's half for the column: its narrowest width, in px at 1280 wide. */
-function narrowestColumn(merged: unknown): number {
-  const geometry = { padding: numberAt(merged, 'layout.padding', 32), gap: numberAt(merged, 'layout.gap', 32) };
-  const layout = { geometry: { ...geometry, columns: 'right' } } as unknown as ComparisonLayout;
-  const columns = comparisonColumns(layout, FRAME, 'portrait') ?? [];
+/** A layout key as a portrait viewport reads it: layout.portrait first, then the top-level key, then the default. */
+function portraitKey(merged: unknown, key: string, fallback: number): number {
+  return numberAt(merged, `layout.portrait.${key}`, numberAt(merged, `layout.${key}`, fallback));
+}
 
-  return Math.min(...columns.map((column) => column.w));
+/**
+ * What the engine leaves of the phone's half for the column: its narrowest width, in px at 1280 wide, for the phones
+ * of the video (a phone viewport of unknown size has the default pane). A portrait top or bottom sizes the pane to
+ * the room they leave, at the aspect of the viewport, as the template asks the engine ("fit").
+ */
+function narrowestColumn(merged: unknown, sizes: Array<Size | undefined>): number {
+  const fit = at(merged, 'layout.portrait.top') !== undefined || at(merged, 'layout.portrait.bottom') !== undefined;
+  const geometry = {
+    padding: portraitKey(merged, 'padding', 32),
+    gap: portraitKey(merged, 'gap', 32),
+    top: portraitKey(merged, 'top', 76),
+    bottom: portraitKey(merged, 'bottom', 20),
+    columns: 'right',
+    ...(fit && { pane: 'fit' }),
+  };
+  const widths = (sizes.length > 0 ? sizes : [undefined]).flatMap((size) => {
+    const panes = [{ source: 'x', ...(size && { size: [size.w, size.h] }) }, { source: 'x' }];
+    const layout = { panes, geometry } as unknown as ComparisonLayout;
+
+    return (comparisonColumns(layout, FRAME, 'portrait') ?? []).map((column) => column.w);
+  });
+
+  return Math.min(...widths);
 }
 
 /**
@@ -40,11 +63,17 @@ function narrowestColumn(merged: unknown): number {
 export function columnSideFindings(
   merged: unknown,
   given: unknown,
-  values: { drawn: boolean | undefined; known: boolean; landscapeLayout: boolean; phones: string[] }
+  values: {
+    drawn: boolean | undefined;
+    known: boolean;
+    landscapeLayout: boolean;
+    phones: string[];
+    sizes: Array<Size | undefined>;
+  }
 ): ScopeRuleFinding[] {
   if (at(given, 'labels.columnSide') === undefined) return [];
 
-  if (values.drawn === true) return tooNarrow(merged, values.phones);
+  if (values.drawn === true) return tooNarrow(merged, values);
 
   if (values.landscapeLayout) return [];
 
@@ -59,14 +88,14 @@ export function columnSideFindings(
   ];
 }
 
-function tooNarrow(merged: unknown, phones: string[]): ScopeRuleFinding[] {
+function tooNarrow(merged: unknown, values: { phones: string[]; sizes: Array<Size | undefined> }): ScopeRuleFinding[] {
   if (at(merged, 'labels.columnSide') !== 'right') return [];
 
-  const width = narrowestColumn(merged);
+  const width = narrowestColumn(merged, values.sizes);
 
   if (width >= COLUMN_MIN_WIDTH) return [];
 
-  const named = phones.length > 0 ? ` beside viewport ${phones.join(', ')}` : '';
+  const named = values.phones.length > 0 ? ` beside viewport ${values.phones.join(', ')}` : '';
 
   return [
     {

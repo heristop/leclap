@@ -731,6 +731,81 @@ export const APP_PARTIALS: TemplatePartial[] = [
       columnBadgeRadius: 4,
       columnGaps: [16, 11, 22],
       ring: 0,
+      ringColor: null,
+      viewportOrientation: 'landscape',
+      portraitTop: null,
+      portraitBottom: null,
+      portraitPadding: null,
+      portraitGap: null,
+      portraitPaneRadius: null,
+      portraitPaneBorder: null,
+      portraitRing: null,
+      portraitRingColor: null,
+      portraitView: { $when: 'viewportOrientation=portrait', on: true },
+      topIn: {
+        $first: [{ $when: ['portraitView', 'portraitTop'], value: '{{ portraitTop }}' }, { value: '{{ top }}' }],
+      },
+      bottomIn: {
+        $first: [
+          { $when: ['portraitView', 'portraitBottom'], value: '{{ portraitBottom }}' },
+          { value: '{{ bottom }}' },
+        ],
+      },
+      paddingIn: {
+        $first: [
+          { $when: ['portraitView', 'portraitPadding'], value: '{{ portraitPadding }}' },
+          { value: '{{ padding }}' },
+        ],
+      },
+      gapIn: {
+        $first: [{ $when: ['portraitView', 'portraitGap'], value: '{{ portraitGap }}' }, { value: '{{ gap }}' }],
+      },
+      paneRadiusIn: {
+        $first: [
+          { $when: ['portraitView', 'portraitPaneRadius'], value: '{{ portraitPaneRadius }}' },
+          { value: '{{ paneRadius }}' },
+        ],
+      },
+      paneBorderIn: {
+        $first: [
+          { $when: ['portraitView', 'portraitPaneBorder'], value: '{{ portraitPaneBorder }}' },
+          { value: '{{ paneBorder }}' },
+        ],
+      },
+      ringIn: {
+        $first: [{ $when: ['portraitView', 'portraitRing'], value: '{{ portraitRing }}' }, { value: '{{ ring }}' }],
+      },
+      ringDrawn: {
+        $first: [
+          { $when: ['portraitView', 'portraitRing', '!portraitRing=0'], on: true },
+          { $when: ['portraitView', 'portraitRing'], on: false },
+          { $when: ['ring', '!ring=0'], on: true },
+        ],
+      },
+      ringColorIn: {
+        $first: [
+          { $when: ['portraitView', 'portraitRingColor'], value: '{{ portraitRingColor }}' },
+          { $when: 'ringColor', value: '{{ ringColor }}' },
+        ],
+      },
+      paneFit: {
+        $first: [
+          { $when: ['portraitView', 'portraitTop'], on: true },
+          { $when: ['portraitView', 'portraitBottom'], on: true },
+        ],
+      },
+      paneGeometry: {
+        $first: [
+          { $when: 'paneFit', value: 'fit' },
+          { $when: 'pane', value: '{{ pane }}' },
+        ],
+      },
+      ringOver: {
+        $first: [
+          { $when: 'columnBeside', on: true },
+          { $when: 'paneFit', on: true },
+        ],
+      },
       frameSize: [1280, 720],
       ringPane: null,
       headerBand: false,
@@ -756,8 +831,8 @@ export const APP_PARTIALS: TemplatePartial[] = [
         columnStart: ' .c { align-items: flex-start; text-align: left } .co { flex-direction: row-reverse }',
         columnBeside: ' .c { width: 100%; height: 100% }',
         ringBeside:
-          '.f { display: flex; width: 100%; height: 100%; padding: {{ ring }}px } .p { flex-grow: 1; border-radius: {{ paneRadius }}px } .rb { box-shadow: 0 0 0 {{ ring }}px {{ before }} } .ra { box-shadow: 0 0 0 {{ ring }}px {{ after }} }',
-        ring: '.f { display: flex; justify-content: center; width: {{ frameSize.0 }}px; height: {{ frameSize.1 }}px; padding: {{ top }}px {{ padding }}px {{ bottom }}px; gap: {{ gap }}px } .p { border-radius: {{ paneRadius }}px } .rb { box-shadow: 0 0 0 {{ ring }}px {{ before }} } .ra { box-shadow: 0 0 0 {{ ring }}px {{ after }} }',
+          '.f { display: flex; width: 100%; height: 100%; padding: {{ ringIn.value }}px } .p { flex-grow: 1; border-radius: {{ paneRadiusIn.value }}px }',
+        ring: '.f { display: flex; justify-content: center; width: {{ frameSize.0 }}px; height: {{ frameSize.1 }}px; padding: {{ topIn.value }}px {{ paddingIn.value }}px {{ bottomIn.value }}px; gap: {{ gapIn.value }}px } .p { border-radius: {{ paneRadiusIn.value }}px }',
         band: '.hb { display: flex; align-items: baseline; width: {{ frameSize.0 }}px; height: 57px; padding: {{ bandTop }}px {{ bandInset }}px 0; border-bottom: 1px solid {{ paneBorderColor }} } .i { width: {{ iconSize }}px; margin-right: 12px } .p { font: 700 18px {{ displayFont }}; color: {{ ink }} } .k { margin-left: 16px; font: 500 14px {{ monoFont }}; color: {{ neutral }} } .g { flex-grow: 1 } .m { font: 500 12px {{ monoFont }}; color: {{ inkFaint }}; text-transform: uppercase } .d { margin: 0 5px }',
         caption:
           '.cb { margin: 0; font: {{ rowBadgeWeight }} {{ labelSize }}px {{ labelFont }}; line-height: {{ labelHeight }}px; color: {{ ink }} }',
@@ -1020,34 +1095,34 @@ export const APP_PARTIALS: TemplatePartial[] = [
         options: { position: '0:0' },
       },
       ringLayer: {
-        $when: ['ring', '!ring=0', '!columnBeside'],
+        $when: ['ringDrawn.on', '!ringOver'],
         name: 'pane_ring',
         type: 'html',
         width: '{{ frameSize.0 }}',
         height: '{{ frameSize.1 }}',
         html: '<div class="f"><div class="p rb"></div><div class="p ra"></div></div>',
-        css: '{{ styles.ring }}{{ ringFixedStyle.css }}{{ ringFlexStyle.css }}',
+        css: '{{ styles.ring }}{{ ringSideStyle.css }}{{ ringColorStyle.css }}{{ ringFixedStyle.css }}{{ ringFlexStyle.css }}',
         options: { position: '0:0' },
       },
       beforeRingBeside: {
-        $when: ['ring', '!ring=0', 'columnBeside'],
+        $when: ['ringDrawn.on', 'ringOver'],
         name: 'ring_before',
         type: 'html',
         width: 10,
         height: 10,
         html: '<div class="f"><div class="p rb"></div></div>',
-        css: '{{ styles.ringBeside }}',
-        options: { anchor: { pane: 0, edge: 'over', gap: '{{ ring }}' } },
+        css: '{{ styles.ringBeside }}{{ ringSideStyle.css }}{{ ringColorStyle.css }}',
+        options: { anchor: { pane: 0, edge: 'over', gap: '{{ ringIn.value }}' } },
       },
       afterRingBeside: {
-        $when: ['ring', '!ring=0', 'columnBeside'],
+        $when: ['ringDrawn.on', 'ringOver'],
         name: 'ring_after',
         type: 'html',
         width: 10,
         height: 10,
         html: '<div class="f"><div class="p ra"></div></div>',
-        css: '{{ styles.ringBeside }}',
-        options: { anchor: { pane: 1, edge: 'over', gap: '{{ ring }}' } },
+        css: '{{ styles.ringBeside }}{{ ringSideStyle.css }}{{ ringColorStyle.css }}',
+        options: { anchor: { pane: 1, edge: 'over', gap: '{{ ringIn.value }}' } },
       },
       beforeColumnText: { $when: 'text', html: '{{ beforeTitleItem.html }}{{ beforeDescriptionItem.html }}' },
       afterColumnText: { $when: 'text', html: '{{ afterTitleItem.html }}{{ afterDescriptionItem.html }}' },
@@ -1094,6 +1169,14 @@ export const APP_PARTIALS: TemplatePartial[] = [
         css: '{{ styles.column }}{{ styles.columnStart }}{{ styles.columnBeside }}',
         options: { anchor: { pane: 1, edge: 'right', offset: 24 } },
         motion: '{{ afterRowMotion.map }}',
+      },
+      ringSideStyle: {
+        $when: '!ringColorIn.value',
+        css: ' .rb { box-shadow: 0 0 0 {{ ringIn.value }}px {{ before }} } .ra { box-shadow: 0 0 0 {{ ringIn.value }}px {{ after }} }',
+      },
+      ringColorStyle: {
+        $when: 'ringColorIn.value',
+        css: ' .rb, .ra { box-shadow: 0 0 0 {{ ringIn.value }}px {{ ringColorIn.value }} }',
       },
       ringFixedStyle: {
         $when: 'ringPane',

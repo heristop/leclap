@@ -585,6 +585,9 @@ describe('graphics on a comparison pane (space: source)', () => {
     expect(edge({ paneInset: 8 })).toMatchObject({ x: 664, y: 160 });
     expect(edge({ paneInset: 0 })).toMatchObject({ x: 656, y: 152 });
     expect(edge({ paneInset: -6 })).toMatchObject({ x: 650, y: 146 });
+    // A clearance larger than the inset keeps the rect inside the pane, but the frame still runs past it by paneInset.
+    expect(edge({ paneInset: -4 })).toMatchObject({ x: 652, y: 148 });
+    expect(edge({ paneInset: 4 }, -8)).toMatchObject({ x: 660, y: 156 });
     expect(edge({ paneInset: -6 }, 16)).toMatchObject({ x: 650, y: 146 });
     expect(edge({ paneInset: -12 }, 4)).toMatchObject({ x: 644, y: 140 });
   });

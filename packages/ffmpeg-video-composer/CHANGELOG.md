@@ -124,6 +124,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   block, default 0): px between the drawn frame's outer edge and the pane edge. 0 sits on the edge (today's look with
   the default clearance), positive keeps the frame inside, negative runs past it (`-6` overshoots by 6 px), never off
   the video nor beyond the middle of the gap between the panes. It is refused without a pane rectangle.
+- Evidence: `layout.portrait` (`top`, `bottom`, `padding`, `gap`, `paneRadius`, `paneBorder`, `ring`, `ringColor`)
+  holds the layout keys a phone viewport reads instead of the top-level ones, and `layout.ringColor` (default: each
+  ring takes the accent of its side) colours the rings. A portrait `top` or `bottom` sizes each phone pane to the room
+  they leave, at the aspect of the viewport (`geometry.pane: "fit"`); a landscape viewport keeps the top-level values.
 
 ### Changed
 
@@ -144,6 +148,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `dist/reactnative.js`).
 
 ### Fixed
+
+- A non-default `highlight.clearance` no longer shifts the frame relative to the pane edge: `paneInset` measures from
+  the pane edge to the frame's outer edge whatever the clearance (a frame running past its pane is held at the middle
+  of the gap by `paneInset` alone, not by the inset plus the clearance).
+- An `edge: "over"` anchor grows the layer by its `gap` in output px, not scaled with the frame, so an html ring (its
+  padding and shadow) stays one width with it at any frame size.
+- `evidence_column_too_small` measures the column beside the phone the portrait layout gives (`layout.portrait.padding`,
+  `gap`, `top`, `bottom` and the viewport size), not the default pane.
 
 - An `image` input that is a `.gif` (the evidence corner mark, for one) is stream-looped instead of given `-loop 1`,
   which the GIF demuxer rejects ("Option loop not found"); every other image is still held with `-loop 1`.

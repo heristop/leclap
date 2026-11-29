@@ -65,7 +65,8 @@ function beside(rect: Rect, anchor: Anchor, place: Place): Record<string, unknow
   return { ...fitted, position: `${x}:${y}` };
 }
 
-// Over the pane, grown by the gap on every side (a ring).
+// Over the pane, grown by the gap on every side (a ring). The gap is in output px, never scaled with the frame: the
+// html layer draws its ring in output px (its padding and shadow), so the two stay one width at any frame size.
 function over(rect: Rect, gap: number): Record<string, unknown> {
   return { width: rect.w + 2 * gap, height: rect.h + 2 * gap, position: `${rect.x - gap}:${rect.y - gap}` };
 }
@@ -79,7 +80,7 @@ function anchored(input: Record<string, unknown>, anchor: Anchor, place: Place, 
   const options = keep ? (input.options as Record<string, unknown>) : withoutAnchor(input);
   const edges: Record<Anchor['edge'], Record<string, unknown>> = {
     right: beside(rect, anchor, place),
-    over: over(rect, gap),
+    over: over(rect, anchor.gap ?? ANCHOR_GAP),
     above: { width: rect.w, position: `${rect.x}:${rect.y - gap - height}` },
     below: { width: rect.w, position: `${rect.x}:${rect.y + rect.h + gap}` },
   };

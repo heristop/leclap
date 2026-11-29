@@ -268,6 +268,29 @@ describe('render values a merged scope takes', () => {
     expect(validate({ ticket: 'T-1', fps: 25, highlight: { thickness: 6 } }).errors ?? []).toEqual([]);
   });
 
+  it('takes the phone layout and a ring colour, and refuses a portrait key it does not take or a colour that is not one', () => {
+    const portrait = { top: 120, bottom: 54, padding: 32, gap: 32, paneRadius: 24, paneBorder: 1, ring: 6 };
+
+    expect(
+      validate({ layout: { ringColor: '$color.ink', portrait: { ...portrait, ringColor: '#112233' } } }).errors ?? []
+    ).toEqual([]);
+    expect(validate({ layout: { ringColor: null } }).errors ?? []).toEqual([]);
+    expect(validate({ layout: { portrait: { fit: 'cover' } } }).errors?.[0]).toMatchObject({
+      code: 'scope_unknown_key',
+      path: 'evidence.layout.portrait.fit',
+    });
+    expect(validate({ layout: { ringColor: 'red;negate' } }).errors?.[0]).toMatchObject({
+      path: 'evidence.layout.ringColor',
+    });
+    expect(validate({ layout: { portrait: { ring: 9 } } }).errors?.[0]).toMatchObject({
+      code: 'scope_invalid_value',
+      path: 'evidence.layout.portrait.ring',
+    });
+    expect(issuesOf({ evidence: { layout: { portrait: { orientation: 'portrait' } } } })[0]).toMatch(
+      /^evidence\.layout\.portrait: /
+    );
+  });
+
   it('refuses a key the block does not have, by path, with the nearest key', () => {
     const [error] = validate({ ticket: 'T-1', highlight: { thicknes: 6 } }).errors ?? [];
 

@@ -310,9 +310,10 @@ export function mapCaptureRect(
 
   const mapped = mapSourceRect({ x, y, w, h }, place.fit, place.rect, view, target.inset ?? GRAPHIC_CLEARANCE);
 
-  return (target.inset ?? 0) < 0
-    ? keepOutOfGap(mapped, place.rect, places[1 - target.pane].rect, target.clearance ?? 0)
-    : mapped;
+  // `inset` is paneInset + clearance: the frame runs past its pane when paneInset itself is negative.
+  const paneInset = target.inset === undefined ? 0 : target.inset - (target.clearance ?? 0);
+
+  return paneInset < 0 ? keepOutOfGap(mapped, place.rect, places[1 - target.pane].rect, target.clearance ?? 0) : mapped;
 }
 
 function gapLow(own: number, their: number, theirSize: number, clearance: number): number {

@@ -10,6 +10,7 @@ import { timeValue } from './time.schemas';
 import { CornerMarkSchema, LogoBeatSchema, weight } from './evidence-brand.schemas';
 import { EvidencePosterSchema } from './evidence-poster.schemas';
 import { LABELS_SHAPE } from './evidence-labels.schemas';
+import { LAYOUT_SHAPE } from './evidence-layout.schemas';
 import {
   CARD_STYLES,
   CARD_STYLE_NOTE,
@@ -84,25 +85,7 @@ export const EvidenceConfigSchema = group(
       'The copy of the outro card.'
     ),
     sides: group({ before: SideSchema, after: SideSchema }, 'The badge and chip of each side.'),
-    layout: group(
-      {
-        orientation: z
-          .enum(['auto', 'landscape', 'portrait'])
-          .describe('The shape of the panes; auto follows the captures.'),
-        fit: z.enum(['contain', 'cover']).describe('contain keeps the whole capture; cover crops it.'),
-        padding: px(400).describe('Side margin in px at 1280 wide.'),
-        gap: px(400).describe('Px between the two panes.'),
-        top: px(1000).describe('Px above the panes (header and labels).'),
-        bottom: px(1000).describe('Px below the panes (titles and descriptions).'),
-        labelHeight: px(400).describe('Height of the badge and chip band.'),
-        paneRadius: px(64).describe('Corner radius of a pane.'),
-        paneBorder: px(8).describe(
-          'A square border of this many px around each pane, in the hairline colour; 0: none.'
-        ),
-        ring: px(8).describe('A ring of the side colour, this many px wide, around each pane and its radius; 0: none.'),
-      },
-      'The geometry of a comparison.'
-    ),
+    layout: group(LAYOUT_SHAPE, 'The geometry of a comparison.'),
     theme: group(
       {
         surface: ColorToken.describe('Background of the video.'),

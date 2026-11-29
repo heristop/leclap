@@ -69,6 +69,40 @@ describe('comparison geometry', () => {
     );
   });
 
+  it('sizes a fit pane to the room between top and bottom, at the aspect of its viewport', () => {
+    const frame = { w: 1280, h: 720 };
+    const phone = layout({
+      panes: [
+        { source: 'before.webm', size: [360, 780] },
+        { source: 'after.webm', size: [360, 780] },
+      ],
+      geometry: { top: 120, bottom: 54, pane: 'fit', columns: 'right' },
+    });
+
+    expect(comparisonRects(phone, frame, 'portrait').map((r) => [r.x, r.y, r.w, r.h])).toEqual([
+      [32, 120, 252, 546],
+      [656, 120, 252, 546],
+    ]);
+    expect(comparisonColumns(phone, frame, 'portrait')?.map((c) => [c.x, c.w])).toEqual([
+      [316, 308],
+      [940, 308],
+    ]);
+    // Scaled with the frame, and the default panes stay as they are without it.
+    expect(comparisonRects(phone, { w: 1920, h: 1080 }, 'portrait')[0]).toEqual({ x: 48, y: 180, w: 376, h: 818 });
+    expect(comparisonRects(layout({ geometry: { top: 120, bottom: 54 } }), frame, 'portrait')[0]).toMatchObject({
+      w: 288,
+      h: 624,
+    });
+  });
+
+  it('keeps the portrait default pane for a fit pane with no known viewport size', () => {
+    const frame = { w: 1280, h: 720 };
+
+    expect(comparisonRects(layout({ geometry: { pane: 'fit' } }), frame, 'portrait')).toEqual(
+      comparisonRects(layout({}), frame, 'portrait')
+    );
+  });
+
   it('scales the geometry with the frame width', () => {
     const [a, b] = comparisonRects(layout({}), { w: 1920, h: 1080 }, 'landscape');
     expect([a.x, a.y, a.w, a.h]).toEqual([48, 228, 888, 666]);

@@ -103,6 +103,41 @@ describe('CLI bundle (dist/index.js)', () => {
     expect(tampered.code).toBe(1);
   }, 180_000);
 
+  // Each format of a multi-format render has its own manifest; the re-render must come out at that
+  // format's size, not the landscape default, or every digest after the template differs.
+  it('re-renders each format of --formats at its own size', async () => {
+    const work = fs.mkdtempSync(path.join(os.tmpdir(), 'leclap-formats-'));
+    const video = path.join(work, 'out.mp4');
+    const fixture = path.join(here, 'fixtures/cli-formats.json');
+    const rendered = await runCli([
+      'render',
+      fixture,
+      '--formats',
+      'all',
+      '--output',
+      video,
+      '--manifest',
+      '--build',
+      path.join(work, 'build'),
+    ]);
+
+    expect(rendered.code).toBe(0);
+
+    for (const format of ['landscape', 'portrait', 'square']) {
+      const verified = await runCli([
+        'verify',
+        path.join(work, `out-${format}.mp4.manifest.json`),
+        '--rerender',
+        '--json',
+        '--build',
+        path.join(work, `again-${format}`),
+      ]);
+
+      expect(JSON.parse(verified.stdout), format).toMatchObject({ ok: true });
+      expect(verified.code, format).toBe(0);
+    }
+  }, 240_000);
+
   it('checks the output with --qc and reuses sections with --cache', async () => {
     const work = fs.mkdtempSync(path.join(os.tmpdir(), 'leclap-qc-'));
     const fixture = path.join(here, 'fixtures/cli-deterministic.json');

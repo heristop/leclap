@@ -49,7 +49,7 @@ Work from two worktrees, one on the merge base and one on the branch, so both si
 
 ## 3. Snapshots
 
-- **Format**: still WebP at quality 80–85, converted with `ffmpeg -i shot.png -c:v libwebp -quality 82 shot.webp`. Use mise's FFmpeg; Homebrew's has no `libwebp`. Never an animated WebP: like a GIF, it's banned.
+- **Format**: still WebP at quality 80–85, converted with `ffmpeg -i shot.png -c:v libwebp -quality 82 shot.webp`. Use mise's FFmpeg; Homebrew's has no `libwebp`. Snapshots are stills; the only animated WebP allowed is the evidence preview (below).
 - **Curate**: about 15 images at most. Prefer before/after pairs of the same state, side by side, composed with `ffmpeg … hstack` or one row of a markdown table.
 - **Look at every image yourself** before it goes in. A shot of the wrong state, a spinner or a cropped control is worse than none.
 
@@ -104,7 +104,8 @@ Run it from the repository root: the house style is the root [`leclap.config.jso
 
   - Never say the evidence is complete while only the fallback is in place.
   - The committed `.mp4` under `.github/pr-media/<pr-slug>/` stays the source of truth for regenerating the video; the attachment is what plays.
-  - **No GIF anywhere**, not even as a preview.
+  - **Preview, optional**: an animated WebP of the comparison hold (`leclap render … --preview`, a few seconds, under 2 MB) may sit above the inline player, so the change reads before anyone presses play. It goes next to the video, never instead of it: the inline player stays mandatory.
+  - **No GIF anywhere**, not even as a preview: use the animated WebP above.
 - **Publishing needs consent**: uploading the video, committing, pushing and editing the PR are outward-facing. Do them only once the user has asked for the PR or approved it.
 
 ## 6. Description shape
@@ -119,7 +120,7 @@ Run it from the repository root: the house style is the root [`leclap.config.jso
 - [ ] `git diff --name-only origin/main...HEAD` touches `apps/leclap-web/` or `apps/leclap-expo/` → evidence required (or a one-line "No visible change" note).
 - [ ] Before from `git merge-base origin/main HEAD`, after from the branch, same state and data.
 - [ ] Web: 1440 and 390 px, light and dark where both exist. Expo: iOS simulator and Android emulator, Release builds.
-- [ ] Every snapshot is a still WebP, looked at, about 15 at most, and pinned to the full commit SHA.
+- [ ] Every snapshot is a still WebP (an optional animated WebP preview of the video is the only exception), looked at, about 15 at most, and pinned to the full commit SHA.
 - [ ] The video is rendered by LeClap (`leclap render evidence-house --content …`), H.264 bt709 with faststart, under 10 MB, and watched end to end.
 - [ ] The video plays inline in the saved description: a `user-attachments` URL on its own line, checked on the page or in `gh pr view --json body`. Without a connected browser, the click-to-download capture is in place and the user knows the player is waiting. No GIF.
 - [ ] The video is named `<project>-<ticket>-evidence.mp4`.

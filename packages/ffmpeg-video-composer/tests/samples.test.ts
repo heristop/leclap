@@ -86,8 +86,11 @@ describe('packaged sample catalog', () => {
     }
   });
 
-  it('tells a template with fields and a project_video clip to supply the clip too (house-evidence)', () => {
-    const { requirements } = getSample('house-evidence');
+  it('tells a template with fields and a project_video clip to supply the clip too', () => {
+    const requirements = sampleRequirements({
+      global: { fields: { ticket: { type: 'text', default: 'SHOP-123', maxLength: 32 } } },
+      sections: [{ name: 'sidebyside', type: 'project_video' }],
+    } as unknown as TemplateDescriptor);
 
     expect(requirements.projectVideos.map(({ name }) => name)).toContain('sidebyside');
     expect(requirements.setup.join(' ')).toMatch(/project_video clips by section name \(userVideoPaths.*sidebyside/);

@@ -708,7 +708,41 @@
       "posterize": "Posterisieren",
       "sketch": "Skizze",
       "glitch": "Glitch",
-      "soft-vignette": "Sanfte Vignette"
+      "soft-vignette": "Sanfte Vignette",
+      "vhs": "VHS",
+      "vhs-tracking": "VHS-Tracking",
+      "super-8": "Super 8",
+      "old-film": "Alter Film"
+    },
+    "tune": "Look-Optionen",
+    "strength": "Stärke",
+    "option": {
+      "tracking": "Tracking",
+      "bleed": "Farbbluten",
+      "noise": "Bandrauschen",
+      "headSwitch": "Kopfumschaltstreifen",
+      "grain": "Korn",
+      "weave": "Bildstandschwankung",
+      "flicker": "Flackern",
+      "warmth": "Wärme",
+      "fps": "Bildrate",
+      "halation": "Halation",
+      "tone": "Tönung",
+      "scratches": "Kratzer",
+      "dust": "Staub",
+      "vignette": "Vignette"
+    },
+    "optionValue": {
+      "off": "Aus",
+      "rare": "Selten",
+      "occasional": "Gelegentlich",
+      "constant": "Ständig",
+      "sepia": "Sepia",
+      "mono": "Mono",
+      "cyan": "Cyan",
+      "16": "16 B/s",
+      "18": "18 B/s",
+      "24": "24 B/s"
     }
   },
   "animation": {

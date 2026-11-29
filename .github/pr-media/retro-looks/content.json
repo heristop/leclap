@@ -1,0 +1,54 @@
+{
+  "ticket": "162",
+  "summary": "Four retro looks in the builder picker, tunable through look options",
+  "clipSeconds": 10,
+  "freeze": {
+    "at": 9,
+    "hold": 3
+  },
+  "intro": {
+    "headline": "RETRO LOOKS, TUNABLE"
+  },
+  "outro": {
+    "headline": "REVIEW THE RETRO LOOKS",
+    "subtitle": "Picker, look options, previews and the Looks doc page"
+  },
+  "sides": [
+    {
+      "side": "before",
+      "badge": "BEFORE",
+      "capture": "before.webm",
+      "trim": 7.5,
+      "highlight": {
+        "x": 435,
+        "y": 172,
+        "w": 570,
+        "h": 320
+      },
+      "callout": "Footage stays clean",
+      "chip": "Ends at Soft vignette",
+      "pane": {
+        "title": "No retro look",
+        "desc": "The look picker stops at Soft vignette: no tape, Super 8 or aged-film grade."
+      }
+    },
+    {
+      "side": "after",
+      "badge": "AFTER",
+      "capture": "after.webm",
+      "trim": 6.5,
+      "highlight": {
+        "x": 435,
+        "y": 172,
+        "w": 570,
+        "h": 320
+      },
+      "callout": "Old film, mono tone",
+      "chip": "Four looks, tunable",
+      "pane": {
+        "title": "VHS to Old film, tuned",
+        "desc": "VHS, VHS tracking, Super 8 and Old film join the picker; a look options panel tunes strength, tone, grain and more."
+      }
+    }
+  ]
+}

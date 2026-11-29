@@ -5,7 +5,8 @@
 //   build can't reorder right-to-left lines (no libfribidi) or can't draw kinetic fills, masks or track mattes (no alphamerge);
 // - caption_html_unavailable (only when the caller says the host has no HTML rasteriser): subtitles asking
 //   for the html renderer are drawn with drawbox there.
-// Blend/motion-blur advisories (composite-lint.ts) are appended here too.
+// Blend/motion-blur advisories (composite-lint.ts) and the tuned retro-look advisories (retro-look-lint.ts)
+// are appended here too.
 // Render-free and never errors, like the pacing lint.
 
 import { expandPartialsSafe } from '@/core/partials';
@@ -15,6 +16,7 @@ import { collectCompositeWarnings } from './composite-lint';
 import type { KineticBlock } from '../schemas/kinetic.schemas';
 import type { MotionWarning } from './motion-lint';
 import { maskAdvisories } from './mask-advisories';
+import { collectRetroLookWarnings } from './retro-look-lint';
 
 /** What the target FFmpeg build can do, for the capability-dependent advisories. */
 export interface ScriptLintCapabilities {
@@ -120,5 +122,6 @@ export function collectScriptWarnings(template: unknown, caps?: ScriptLintCapabi
     ...htmlCaptionWarnings(expansion.data, caps),
     ...collectCompositeWarnings(expansion.data, caps),
     ...(caps ? maskAdvisories(expansion.data, caps) : []),
+    ...collectRetroLookWarnings(expansion.data, caps),
   ];
 }

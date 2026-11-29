@@ -62,7 +62,7 @@ const BACKGROUND_SUGAR_COMPILERS: SugarCompiler[] = [
     key: 'look',
     order: 40,
     layer: 'background',
-    compile: (section) => lookToFilters(section.look),
+    compile: (section, ctx) => lookToFilters(section.look, ctx),
   },
   {
     key: 'letterbox',
@@ -136,7 +136,7 @@ export function compileGlobalDecorations(
     return { background: [], overlay: [] };
   }
 
-  const look = section.look === undefined ? lookToFilters(global.look) : [];
+  const look = section.look === undefined ? lookToFilters(global.look, ctx) : [];
   // Denoise is for footage (its temporal pass averages frames, its grain model is a camera's): stills and colour
   // cards skip it.
   const grade = section.grade === undefined ? gradeToFilters(global.grade) : [];

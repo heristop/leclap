@@ -176,6 +176,8 @@ leclap render examples/motion-design/formats.json --formats all \
 
 [`audio-spaces.json`](./audio-spaces.json) plays one recorded line eight times: plain, then through `options.audioEffect` presets `room`, `hall`, `cathedral`, `stadium`, `vinyl`, `bass-boost` and `treble-boost`, each named by a clean-bar label and faded out over 0.4 s so the reverb tail is cut gracefully. The showcase preview uses the same generated voice-like test tone as `voice-effects`.
 
+[`looks-retro.json`](./looks-retro.json) cuts one steady shot seven times: the clean original, then the `vhs`, `vhs-tracking`, `super-8` and `old-film` looks, each named by a clean-bar label. The `vhs-tracking` section runs 3.2 s so its band has time to hop down the frame. The last two beats tune the looks through `{ preset, strength, options }`: a `vhs` with `tracking: "off"`, `bleed: 2.5` and `noise: 0.5`, and an `old-film` at strength 0.85 with `tone: "cyan"`, `dust: 2` and `halation: 0.8`.
+
 [`composed-sounds.json`](./composed-sounds.json) composes every sound in the template instead (`sfx[].sound`): a glide-and-noise impact, a varied `whoosh` preset, a riser built from a swept tone and air that ends on the drop with a varied `boom`, and two bell strikes a fifth apart. Check each with the MCP `analyze_sound` tool before placing it; see [Composed sounds](../../docs/template-configuration.md#composed-sounds).
 
 ## HTML layers

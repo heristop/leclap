@@ -5,6 +5,9 @@ import type { Grade, BackgroundLayer } from '../../schemas/template.schemas';
 import { revealEnableExpr } from './text';
 import { parseScale, motionToFilters } from './motion';
 import { CURVES_PRESETS } from '../../schemas/effects-visual.schemas';
+import { isRetroLook, retroLookFilters, type LookContext } from './retro-looks';
+
+export type { LookContext };
 
 // motionToFilters lives in ./motion (split out to keep this file under the max-lines budget) and is
 // re-exported here so importers keep a single `@/editor/presets/looks` entry point.
@@ -18,7 +21,7 @@ type LookEntry = Filter[];
 
 // Defensive copies are returned at call-time so downstream managers that mutate
 // Filter objects in place cannot corrupt the table. The table must stay
-// primitives-only (strings/numbers) so that a shallow spread copy is sufficient.
+// primitives-only (strings/numbers) so that a copy of each filter and its `values` is sufficient.
 const LOOK_TABLE: Record<string, LookEntry> = {
   cinematic: [
     { type: 'eq', value: 'contrast=1.12:saturation=1.18:gamma=0.95' },
@@ -72,19 +75,32 @@ const LOOK_TABLE: Record<string, LookEntry> = {
 };
 
 /**
- * Translates a named look preset into an array of Filter objects.
+ * Translates a named look preset into an array of Filter objects. `ctx` (the section's frame size and
+ * build) sizes the film looks to the frame and gates their halation; without it they lower at 720p, unglowed.
  * Returns [] for undefined or unknown look (Zod rejects unknown values upstream).
  */
-export function lookToFilters(look?: LookInput): Filter[] {
+export function lookToFilters(look?: LookInput, ctx?: LookContext): Filter[] {
   if (!look) {
     return [];
+  }
+
+  const name = typeof look === 'string' ? look : look.preset;
+
+  // Retro looks (retro-looks.ts): tunable, and scaled by strength rather than LUT-blended.
+  if (isRetroLook(name)) {
+    const { strength, options } = typeof look === 'string' ? {} : look;
+
+    return retroLookFilters(name, strength, options, ctx);
   }
 
   // `{ preset, strength }` blends a LUT look toward identity inside its generated `.cube` (still one
   // lut3d; strength 0 drops it). The string form and strength 1 lower exactly as before. Strength on a
   // non-LUT preset is rejected by validation (look_strength_unsupported) and ignored here.
   const { preset, strength } = typeof look === 'string' ? { preset: look, strength: undefined } : look;
-  const filters = (LOOK_TABLE[preset] ?? []).map((filter) => ({ ...filter }));
+  const filters = (LOOK_TABLE[preset] ?? []).map((filter) => ({
+    ...filter,
+    ...(filter.values && { values: { ...filter.values } }),
+  }));
   const amount = quantizeStrength(strength);
 
   if (amount === 1 || !filters.every((filter) => filter.type === 'lut3d')) {

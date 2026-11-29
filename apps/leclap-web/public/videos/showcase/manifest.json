@@ -625,6 +625,18 @@
       "bytes": 1335633
     },
     {
+      "id": "looks-retro",
+      "source": "examples/motion-design/looks-retro.json",
+      "duration": 15.638005,
+      "hasAudio": true,
+      "orientation": "landscape",
+      "backend": "native",
+      "sha256": "fe4312ba49924de89fb12d56ef8cf5b3881526ec7483f672270e48a6a746f8ab",
+      "templateSha256": "94302513cc1fd35ef84d4a1634994524aceda706e42ca8e6c9c7d52f4eaf3d6c",
+      "media": "Synthetic clips from bundled photos (FFmpeg) and lavfi audio",
+      "bytes": 2013698
+    },
+    {
       "id": "html-card",
       "source": "examples/motion-design/html-card.json",
       "duration": 10.449002,

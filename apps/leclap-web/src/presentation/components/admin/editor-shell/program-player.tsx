@@ -215,7 +215,7 @@ export const ProgramPlayer = ({ state, clock, timeline }: ProgramPlayerProps) =>
               orientation={state.orientation}
               frameRef={frameRef}
               previewH={previewH}
-              globalTreatment={{ look: state.globalLook, grade: state.globalGrade }}
+              globalTreatment={{ look: state.globalLook, lookTune: state.globalLookTune, grade: state.globalGrade }}
               fx={{ env: previewEnvOf(state, section, reduced), subscribe: sceneTime(clock, timeline, index) }}
             />
           </div>

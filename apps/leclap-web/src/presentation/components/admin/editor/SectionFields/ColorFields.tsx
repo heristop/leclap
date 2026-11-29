@@ -68,10 +68,14 @@ export const ColorFields = ({ section, variables, onChange, inputCls }: ColorFie
             />
             <VisualEffects
               look={section.look}
+              lookTune={section.lookTune}
               grade={section.grade}
               letterbox={section.letterbox}
               onLook={(look) => {
-                onChange({ look });
+                onChange({ look, lookTune: undefined });
+              }}
+              onLookTune={(lookTune) => {
+                onChange({ lookTune });
               }}
               onGrade={(grade) => {
                 onChange({ grade });

@@ -35,13 +35,53 @@ const LOOK_FILTERS: Partial<Record<string, string>> = {
   sketch: 'grayscale(1) contrast(1.6) brightness(1.1)',
   glitch: 'saturate(1.8) hue-rotate(15deg) contrast(1.15)',
   'soft-vignette': 'brightness(0.96) contrast(1.05)',
+  // Retro looks: tape is soft, lifted and a little cool; Super 8 warm, saturated and soft; old film a toned
+  // monochrome print.
+  vhs: 'saturate(0.9) contrast(0.88) brightness(1.05) hue-rotate(-4deg) blur(0.7px)',
+  'vhs-tracking': 'saturate(0.9) contrast(0.88) brightness(1.05) hue-rotate(-4deg) blur(0.7px)',
+  'super-8': 'sepia(0.4) saturate(1.6) contrast(1.08) blur(0.4px)',
+  'old-film': 'grayscale(1) sepia(0.55) contrast(1.15) brightness(0.95)',
 };
 
-// The CSS filter for a look name, or 'none' for an unknown/cleared look.
-export function lookFilter(look: string | undefined): string {
+type Tune = { strength?: number; options?: Record<string, unknown> };
+
+const num = (options: Record<string, unknown>, key: string, fallback: number): number =>
+  typeof options[key] === 'number' ? options[key] : fallback;
+
+const fixed = (value: number): string => String(Math.round(value * 1000) / 1000);
+
+// A tuned retro look's preview: the same CSS stand-in, each amount scaled by strength and its options
+// (warmth → sepia, tone → sepia/hue, bleed → blur, halation → a touch of brightness).
+const RETRO_PREVIEWS: Partial<Record<string, (s: number, o: Record<string, unknown>) => string>> = {
+  vhs: (s, o) =>
+    `saturate(${fixed(1 - 0.1 * s)}) contrast(${fixed(1 - 0.12 * s)}) brightness(${fixed(1 + 0.05 * s)}) hue-rotate(${fixed(-4 * s)}deg) blur(${fixed((0.35 + 0.35 * num(o, 'bleed', 1)) * s)}px)`,
+  'super-8': (s, o) =>
+    `sepia(${fixed(0.4 * num(o, 'warmth', 1) * s)}) saturate(${fixed(1 + 0.6 * s)}) contrast(${fixed(1 + 0.08 * s)}) brightness(${fixed(1 + 0.06 * num(o, 'halation', 0.5) * s)}) blur(${fixed(0.4 * s)}px)`,
+  'old-film': (s, o) => {
+    const tone = typeof o.tone === 'string' ? o.tone : 'sepia';
+    const sepia = tone === 'mono' ? 0 : 0.55 * s;
+    const hue = tone === 'cyan' ? ` hue-rotate(${fixed(170 * s)}deg)` : '';
+
+    return `grayscale(${fixed(s)}) sepia(${fixed(sepia)})${hue} contrast(${fixed(1 + 0.15 * s)}) brightness(${fixed(1 - 0.05 * num(o, 'vignette', 1) * s)})`;
+  },
+};
+RETRO_PREVIEWS['vhs-tracking'] = RETRO_PREVIEWS.vhs;
+
+// The CSS filter for a look name (and its tuned strength/options), or 'none' for an unknown/cleared look.
+export function lookFilter(look: string | undefined, tune?: Tune): string {
   if (!look) return 'none';
 
-  return LOOK_FILTERS[look] ?? 'none';
+  const preview = RETRO_PREVIEWS[look];
+
+  if (!preview || !isTuned(tune)) return LOOK_FILTERS[look] ?? 'none';
+
+  const strength = tune.strength ?? 1;
+
+  return strength <= 0 ? 'none' : preview(strength, tune.options ?? {});
+}
+
+function isTuned(tune: Tune | undefined): tune is Tune {
+  return tune?.strength !== undefined || Object.keys(tune?.options ?? {}).length > 0;
 }
 
 // The default value for each grade field (matches the schema's documented defaults).
@@ -81,6 +121,8 @@ export function gradeFilter(grade: Grade | undefined): string {
 // whole-video one authored in the Advanced panel (EditorState.globalLook/globalGrade).
 export interface LookGradeTreatment {
   look?: string;
+  /** A tuned look's strength and options (EditorSection.lookTune). */
+  lookTune?: Tune;
   grade?: Grade;
 }
 
@@ -90,9 +132,9 @@ export interface LookGradeTreatment {
 // Returns undefined when nothing is set so callers can skip the style entirely.
 export function combinedLookGradeFilter(section: LookGradeTreatment, global: LookGradeTreatment): string | undefined {
   const parts = [
-    lookFilter(section.look),
+    lookFilter(section.look, section.lookTune),
     gradeFilter(section.grade),
-    lookFilter(global.look),
+    lookFilter(global.look, global.lookTune),
     gradeFilter(global.grade),
   ].filter((part) => part !== 'none');
 

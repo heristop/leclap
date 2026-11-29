@@ -30,6 +30,7 @@ The **Effects & editing** category (`effects`) demonstrates the native motion, c
 | `footage-edit`         | Fit blur, focus pan, user LUT, clip range, speed ramp, freeze with flash, B-roll cutaway, look strength                                           |
 | `sound-design`         | Placed and automatic sound effects, a riser into a drop cue, a voice preset and clip volume automation                                            |
 | `looks-grades`         | One clip under five graded looks: `golden-hour`, `cyberpunk`, `vaporwave`, `bleach-bypass`, `classic-chrome`                                      |
+| `looks-retro`          | One clip under four retro looks: `vhs`, `vhs-tracking`, `super-8`, `old-film`, then two tuned through `options`                                   |
 | `html-card`            | A listing reel of HTML and CSS cards (`inputs[].type: "html"`): address and price, stats and chips, agent contact                                 |
 | `html-testimonial`     | A portrait Reels quote card: mixed weights in one sentence, a round portrait, star rating chips                                                   |
 | `html-speaker`         | A conference opener and speaker lower third: text wordmark, wrapped talk title, time and room badges                                              |
@@ -60,6 +61,7 @@ The **Effects & editing** category (`effects`) demonstrates the native motion, c
 | `footage-edit`         | Fit blur, focus pan, user LUT, clip range, speed ramp, freeze with flash, B-roll cutaway, look strength                                           |
 | `sound-design`         | Placed and automatic sound effects, a riser into a drop cue, a voice preset and clip volume automation                                            |
 | `looks-grades`         | One clip under five graded looks: `golden-hour`, `cyberpunk`, `vaporwave`, `bleach-bypass`, `classic-chrome`                                      |
+| `looks-retro`          | One clip under four retro looks: `vhs`, `vhs-tracking`, `super-8`, `old-film`, then two tuned through `options`                                   |
 | `html-card`            | A listing reel of HTML and CSS cards (`inputs[].type: "html"`): address and price, stats and chips, agent contact                                 |
 | `html-testimonial`     | A portrait Reels quote card: mixed weights in one sentence, a round portrait, star rating chips                                                   |
 | `html-speaker`         | A conference opener and speaker lower third: text wordmark, wrapped talk title, time and room badges                                              |

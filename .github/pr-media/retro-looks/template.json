@@ -1,0 +1,12 @@
+{
+  "meta": { "name": "Cafe clip", "description": "A real clip in the builder, ready to be graded." },
+  "global": { "orientation": "landscape", "musicEnabled": false },
+  "sections": [
+    {
+      "name": "clip",
+      "type": "video",
+      "title": { "en": "Cafe clip" },
+      "options": { "duration": 6, "videoUrl": "http://127.0.0.1:5904/video_2.webm" }
+    }
+  ]
+}

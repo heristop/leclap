@@ -42,6 +42,7 @@ export { DEFAULT_TRANSITION, type DefaultTransition, type SectionTransition } fr
 export type { EditorMotion, FootageEdits, MotionBlocks } from './motion-passthrough';
 import type { VisualAudio } from './visual-audio';
 import type { HtmlLayer } from './html-layer';
+import type { LookTune } from './look-tune';
 export type { AudioEffect, AudioFadeSide, SectionAudioFade, VisualAudio } from './visual-audio';
 import type {
   Orientation,
@@ -299,6 +300,8 @@ export type EditorSection =
       countdownCustomized?: boolean;
       transitionAfter?: SectionTransition;
       look?: string;
+      // The look's strength and options (look-tune.ts), absent for a bare preset.
+      lookTune?: LookTune;
       grade?: Grade;
       // Cinemascope-style horizontal bars simulating a wider aspect ratio (descriptor shape, pass-through).
       letterbox?: Letterbox;
@@ -330,6 +333,8 @@ export type EditorSection =
       color: string;
       transitionAfter?: SectionTransition;
       look?: string;
+      // The look's strength and options (look-tune.ts), absent for a bare preset.
+      lookTune?: LookTune;
       grade?: Grade;
       // Cinemascope-style horizontal bars simulating a wider aspect ratio (descriptor shape, pass-through).
       letterbox?: Letterbox;
@@ -354,6 +359,8 @@ export type EditorSection =
       duration: number;
       transitionAfter?: SectionTransition;
       look?: string;
+      // The look's strength and options (look-tune.ts), absent for a bare preset.
+      lookTune?: LookTune;
       grade?: Grade;
       // Cinemascope-style horizontal bars simulating a wider aspect ratio (descriptor shape, pass-through).
       letterbox?: Letterbox;
@@ -416,6 +423,7 @@ export interface EditorState extends EditorMeta {
   watermark?: WatermarkChoice;
   // Whole-video colour grade applied across every section (descriptor global.look / global.grade).
   globalLook?: string;
+  globalLookTune?: LookTune;
   globalGrade?: Grade;
   // The template's colour palette, 1-indexed as '{{ colorN }}' tokens in any colour field. Emitted
   // to BOTH descriptor locations: global.colorsList (the schema's user-facing palette, read by the

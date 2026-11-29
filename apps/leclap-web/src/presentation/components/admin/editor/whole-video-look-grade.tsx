@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import type { EditorState } from '../templateEditorModel';
 import { LookGallery } from './LookGallery';
 import { GradePanel } from './GradePanel';
+import { RetroLookPanel } from './retro-look-panel';
 
 interface WholeVideoLookGradeProps {
   state: EditorState;
@@ -24,8 +25,16 @@ export const WholeVideoLookGrade = ({ state, patch }: WholeVideoLookGradeProps) 
       <div className="space-y-3">
         <LookGallery
           look={state.globalLook}
+          tune={state.globalLookTune}
           onChange={(look) => {
-            patch({ globalLook: look });
+            patch({ globalLook: look, globalLookTune: undefined });
+          }}
+        />
+        <RetroLookPanel
+          preset={state.globalLook}
+          tune={state.globalLookTune}
+          onChange={(tune) => {
+            patch({ globalLookTune: tune });
           }}
         />
         <GradePanel

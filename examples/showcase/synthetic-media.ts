@@ -133,7 +133,7 @@ export function syntheticFixture(id: string, library: string): SyntheticFixture 
     // Main footage under the cutaway, and the B-roll itself.
     main: () => photoClip(library, 'main.mp4', 'laptop-desk.jpg', `scale=1280:-2,${PUSH_IN}`),
     broll: () => photoClip(library, 'broll.mp4', 'desk-flatlay.jpg', "scale=800:-2,crop=640:360:x='160-20*t':y=40"),
-    // One steady shot for the look samples, so only the grade changes between sections.
+    // One steady shot for the look samples, so only the treatment changes between sections.
     grade: () => photoClip(library, 'grade.mp4', 'forest-sea.jpg', `scale=1280:-2,${PUSH_IN}`),
     // A soft low-light shot: dimmed and slightly blurred desk footage under moving (temporal) grain.
     noisy: () => {
@@ -181,6 +181,14 @@ const SAMPLE_SYNTHETIC: Record<string, SyntheticInputs> = {
       ['plain', 'room', 'hall', 'cathedral', 'stadium', 'vinyl', 'bass_boost', 'treble_boost'].map((name) => [
         name,
         'speaker-bright',
+      ])
+    ),
+  },
+  'looks-retro': {
+    clips: Object.fromEntries(
+      ['original', 'vhs', 'vhs_tracking', 'super_8', 'old_film', 'vhs_tuned', 'old_film_cyan'].map((name) => [
+        name,
+        'grade',
       ])
     ),
   },

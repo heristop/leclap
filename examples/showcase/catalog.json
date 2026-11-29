@@ -365,6 +365,13 @@
       "source": "examples/motion-design/audio-spaces.json"
     },
     {
+      "id": "looks-retro",
+      "title": "Retro looks",
+      "description": "One clip under four retro looks: vhs, vhs-tracking with its hopping band, super-8 and old-film, each named on screen after the clean original, then a tuned VHS and a cyan-toned old film.",
+      "category": "effects",
+      "source": "examples/motion-design/looks-retro.json"
+    },
+    {
       "id": "html-card",
       "title": "HTML layers: listing reel",
       "description": "A three-scene property reel laid out in HTML and CSS: an address card and price tag, a stat row with feature chips, then the agent's card under an open-visit badge, every fact filled from typed fields.",

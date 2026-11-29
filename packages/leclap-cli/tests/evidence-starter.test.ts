@@ -2,6 +2,11 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import http from 'node:http';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { fileURLToPath } from 'node:url';
+import { prBlock } from '../src/pr-block';
 import { evidenceSkill, repositoryTraits, writeEvidenceStarter } from '../src/evidence-starter';
 
 const SKILL = '.agents/skills/leclap-evidence/SKILL.md';
@@ -83,6 +88,65 @@ describe('evidence starter', () => {
       expect(skill).toContain(install);
       expect(skill.indexOf(install)).toBeLessThan(skill.indexOf(`${runner} render`));
     }
+  });
+
+  it('names what the GitLab upload reads, locally and in CI, and asks for the bare URL', () => {
+    const skill = evidenceSkill({ runner: 'npx leclap', host: 'gitlab' });
+
+    for (const name of ['CI_API_V4_URL', 'CI_PROJECT_ID', 'GITLAB_TOKEN']) expect(skill).toContain(name);
+    expect(skill).toContain('node evidence/attach-gitlab.mjs --url pr/out/evidence.mp4');
+    expect(skill).toContain('{{PREVIEW_URL}}');
+    expect(skill).toContain('evidence.preview.webp');
+  });
+
+  it('fills the GitLab block with the uploaded paths when its attach commands run as written', async () => {
+    const uploads: string[] = [];
+    const server = http.createServer((request, response) => {
+      const name = request.headers['private-token'] === 'secret' ? `f${uploads.length}` : '';
+      uploads.push(`${request.method} ${request.url} ${name}`);
+      request.resume();
+      request.on('end', () => {
+        const url = `/uploads/${name}/file`;
+        response.setHeader('content-type', 'application/json');
+        response.end(JSON.stringify({ url, markdown: `![file](${url})` }));
+      });
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const { port } = server.address() as { port: number };
+    const recipe = fileURLToPath(new URL('../../../examples/evidence-ci/attach-gitlab.mjs', import.meta.url));
+    await fs.mkdir(path.join(tmp, 'evidence'));
+    await fs.mkdir(path.join(tmp, 'pr/out'), { recursive: true });
+    await fs.copyFile(recipe, path.join(tmp, 'evidence/attach-gitlab.mjs'));
+    await fs.writeFile(path.join(tmp, 'pr/out/evidence.mp4'), 'video');
+    await fs.writeFile(path.join(tmp, 'pr/out/evidence.preview.webp'), 'preview');
+    await fs.writeFile(
+      path.join(tmp, 'pr/out/evidence.pr.md'),
+      prBlock({ host: 'gitlab', ticket: 'SHOP-1', viewports: ['desktop'], preview: true })
+    );
+    const skill = evidenceSkill({ runner: 'npx leclap', host: 'gitlab' });
+    const attach = skill.slice(skill.indexOf('## Attach'));
+    const script = /```bash\n([\s\S]*?)```/.exec(attach)?.[1] ?? '';
+    const env = {
+      ...process.env,
+      CI_API_V4_URL: `http://127.0.0.1:${port}/api/v4`,
+      CI_PROJECT_ID: 'group/app',
+      GITLAB_TOKEN: 'secret',
+    };
+
+    try {
+      await promisify(execFile)('bash', ['-euc', script], { cwd: tmp, env });
+    } finally {
+      server.close();
+    }
+    const block = await fs.readFile(path.join(tmp, 'pr/out/evidence.pr.md'), 'utf8');
+
+    expect(uploads).toEqual([
+      'POST /api/v4/projects/group%2Fapp/uploads f0',
+      'POST /api/v4/projects/group%2Fapp/uploads f1',
+    ]);
+    expect(block).toContain('![Evidence video: SHOP-1](/uploads/f0/file)');
+    expect(block).toContain('![Before and after, looping](/uploads/f1/file)');
+    expect(block).not.toMatch(/\{\{|\]\(!\[/);
   });
 
   it('keeps the inline video mandatory and never suggests a gif', () => {

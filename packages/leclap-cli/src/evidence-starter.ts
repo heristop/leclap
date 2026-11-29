@@ -77,14 +77,27 @@ function installCommand(runner: string): string {
   return `npm i -D ${tools} && npx playwright install chromium`;
 }
 
+const GITLAB_ATTACH = [
+  '```bash',
+  'url=$(node evidence/attach-gitlab.mjs --url pr/out/evidence.mp4)',
+  'sed -i.bak "s#{{VIDEO_URL}}#$url#" pr/out/evidence.pr.md',
+  '# with --preview only: the looping WebP goes up the same way',
+  'preview=$(node evidence/attach-gitlab.mjs --url pr/out/evidence.preview.webp)',
+  'sed -i.bak "s#{{PREVIEW_URL}}#$preview#" pr/out/evidence.pr.md',
+  '```',
+  '',
+];
+
 function attachSection(host: EvidenceHost): string[] {
   const github = [
     `- GitHub: open the pull request page in a logged-in browser and run \`await attachVideo('<raw URL of the mp4>')\``,
     `  from [attach-github.js](${RECIPES}/attach-github.js) there. It returns a \`user-attachments\` URL.`,
   ];
   const gitlab = [
-    `- GitLab: \`node evidence/attach-gitlab.mjs pr/out/evidence.mp4\` ([attach-gitlab.mjs](${RECIPES}/attach-gitlab.mjs),`,
-    '  needs `GITLAB_TOKEN`, a project access token with the `api` scope) uploads the file and prints the Markdown.',
+    `- GitLab: [attach-gitlab.mjs](${RECIPES}/attach-gitlab.mjs) uploads a file to the project; \`--url\` prints its path`,
+    '  alone. It reads `GITLAB_TOKEN` (a project access token with the `api` scope), `CI_API_V4_URL` and `CI_PROJECT_ID`.',
+    '  A GitLab CI job sets the last two; on a laptop export them: `https://<gitlab host>/api/v4` and the project id',
+    '  (or its `group/project` path). Then fill the block:',
   ];
   const lines = { github, gitlab, both: [...github, ...gitlab] }[host];
 
@@ -93,7 +106,10 @@ function attachSection(host: EvidenceHost): string[] {
     '',
     ...lines,
     '',
-    'Put the URL in `pr/out/evidence.pr.md` in place of `{{VIDEO_URL}}`, then paste the block into the description.',
+    ...(host === 'github' ? [] : GITLAB_ATTACH),
+    'Put the bare URL, not Markdown, in `pr/out/evidence.pr.md` in place of `{{VIDEO_URL}}`: the block already wraps it.',
+    'With `--preview` the block also holds `{{PREVIEW_URL}}`: upload `pr/out/evidence.preview.webp` like the video and',
+    'put its URL there, or delete that line. Then paste the block into the description.',
     'The inline video is mandatory: a link to a file is not evidence. The animated WebP preview may sit above it, never',
     'instead of it. No GIF.',
   ];

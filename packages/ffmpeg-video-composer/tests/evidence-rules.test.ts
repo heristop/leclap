@@ -118,9 +118,9 @@ describe('evidence rules: the copy column', () => {
 
   it('accepts it when a landscape viewport or a landscape layout keeps the pane labels', () => {
     expect(codes(column, { callout: { radius: 10 } }, [desktop, mobile])).toEqual([]);
-    expect(codes({ ...column, layout: { orientation: 'landscape' } }, { callout: { radius: 10 } }, [mobile])).toEqual(
-      []
-    );
+    expect(codes({ ...column, layout: { orientation: 'landscape' } }, { callout: { radius: 10 } }, [mobile])).toEqual([
+      'warn evidence_column_layout labels.position',
+    ]);
   });
 
   it('reads the badge width and weight and the callout square, which the label row reads too', () => {
@@ -249,6 +249,20 @@ describe('evidence rules: the label position per orientation', () => {
 
   it('reads a position switched off (null) as the pane labels', () => {
     expect(codes({ labels: { position: null } }, { callout: { radius: 10 } }, [desktop, mobile])).toEqual([]);
+  });
+
+  it('advises that a landscape layout keeps the pane labels on a phone set to the column, naming it', () => {
+    const forced = {
+      labels: { position: { landscape: 'row', portrait: 'column' } },
+      layout: { orientation: 'landscape' },
+    };
+    const [found] = evidenceScopeRule(forced, forced, template, { viewports: [desktop, mobile] });
+
+    expect(codes(forced, forced, [desktop, mobile])).toEqual(['warn evidence_column_layout labels.position.portrait']);
+    expect(found.message).toContain('"mobile"');
+    expect(found.hint).toBe('Remove layout.orientation, or set labels.position for landscape.');
+    expect(codes(forced, forced, [desktop])).toEqual([]);
+    expect(codes({ labels: forced.labels }, {}, [desktop, mobile])).toEqual([]);
   });
 
   it('keeps the row layout advisory for the landscape key', () => {

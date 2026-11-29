@@ -272,6 +272,14 @@ describe('render values a merged scope takes', () => {
     expect(validate({ labels: { position: { portrait: 'row' } } }).errors?.[0]?.path).toBe(
       'evidence.labels.position.portrait'
     );
+    const [unknown] = validate({ labels: { position: { landscap: 'row' } } }).errors ?? [];
+
+    expect(unknown).toMatchObject({
+      code: 'scope_unknown_key',
+      path: 'evidence.labels.position.landscap',
+      suggestion: 'landscape',
+    });
+    expect(unknown.hint).toBe('Did you mean "landscape"?');
     expect(issuesOf({ evidence: { labels: { position: { landscape: 'column' } } } })[0]).toMatch(
       /^evidence\.labels\.position/
     );

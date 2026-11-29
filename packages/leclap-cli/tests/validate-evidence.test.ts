@@ -167,6 +167,22 @@ describe('validate evidence --content', () => {
     expect(result.success).toBe(true);
   });
 
+  it('advises that a landscape layout keeps the pane labels on a phone set to the column', async () => {
+    const mobile = { name: 'mobile', orientation: 'portrait', sides: minimal.viewports[0].sides };
+    const result = await run({
+      ...minimal,
+      viewports: [...minimal.viewports, mobile],
+      labels: { position: { landscape: 'row', portrait: 'column' } },
+      layout: { orientation: 'landscape' },
+    });
+    const advisory = (result.warnings as Array<Finding & { path?: string }>).find(
+      (w) => w.code === 'evidence_column_layout'
+    );
+
+    expect(result.success).toBe(true);
+    expect(advisory?.path).toBe('evidence.labels.position.portrait');
+  });
+
   it('refuses a label position its orientation cannot draw, by its path', async () => {
     const result = await run({ ...minimal, labels: { position: { portrait: 'row' } } });
 

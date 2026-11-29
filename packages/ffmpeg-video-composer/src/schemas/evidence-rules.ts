@@ -160,6 +160,32 @@ function columnFindings(merged: unknown, given: unknown, values: unknown): Scope
   }));
 }
 
+// A portrait viewport set to the column in a layout forced landscape: its panes are landscape, no column sits beside
+// them and it keeps the pane labels. Advised, naming the viewports, since the partial gate stays as it is.
+function columnLayoutFindings(merged: unknown, values: unknown): ScopeRuleFinding[] {
+  if (positionFor(merged, 'portrait') !== 'column' || at(merged, 'layout.orientation') !== 'landscape') return [];
+
+  const viewports = at(values, 'viewports');
+  const phones = (Array.isArray(viewports) ? viewports : []).filter(
+    (viewport) => orientationOf(viewport) === 'portrait'
+  );
+
+  if (phones.length === 0) return [];
+
+  const path = at(merged, 'labels.position.portrait') === undefined ? 'labels.position' : 'labels.position.portrait';
+  const names = phones.map((viewport) => JSON.stringify(at(viewport, 'name') ?? '')).join(', ');
+
+  return [
+    {
+      path,
+      code: 'evidence_column_layout',
+      message: `${path} "column" draws beside portrait panes, and layout.orientation "landscape" lays viewport ${names} out in landscape panes: it keeps the pane labels`,
+      hint: 'Remove layout.orientation, or set labels.position for landscape.',
+      severity: 'warn' as const,
+    },
+  ];
+}
+
 // A landscape viewport draws the row: its position row and the layout landscape (or not set).
 function rowBeside(merged: unknown): boolean {
   const layout = at(merged, 'layout.orientation');
@@ -316,6 +342,7 @@ export function evidenceScopeRule(
   return [
     ...rowFindings(merged, given, values),
     ...columnFindings(merged, given, values),
+    ...columnLayoutFindings(merged, values),
     ...rowOnlyFindings(merged, given, values),
     ...weightFindings(merged, given),
     ...logoBeatFindings(merged),

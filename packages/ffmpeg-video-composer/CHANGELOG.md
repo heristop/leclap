@@ -113,6 +113,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   stay on the intro card instead of failing `label_overflow`. The rules read the row-only and column keys per
   viewport. A scalar keeps its meaning. A render value a union refuses is reported at the leaf it missed
   (`evidence.labels.position.portrait`).
+  `evidence_column_layout` advises when a phone set to the column is laid out in landscape panes by
+  `layout.orientation: landscape`, and an unknown key under the object names the nearest one.
 
 ### Changed
 

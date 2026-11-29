@@ -114,25 +114,18 @@
     },
     "clips": {
       "eyebrow": "La référence",
-      "title": "Des clips tirés des pull requests de ce dépôt",
-      "subtitle": "Ici, les pull requests de l'application en livrent un. En voici quatre, tels qu'ils ont été relus.",
+      "title": "Rendus depuis une configuration",
+      "subtitle": "Un fichier de configuration et le modèle de preuve fourni avec LeClap : le changement de la boutique de démo tel qu'il se rend aujourd'hui, puis un aperçu de la prochaine itération.",
       "open": "Ouvrir la pull request #{{number}}",
+      "preview": "Aperçu",
       "items": {
-        "glow": {
-          "title": "Un halo sans débordement",
-          "body": "Sur téléphone, le halo de la vitrine élargissait la page de 33 px. Le même geste de défilement, avant et après le correctif."
+        "shipped": {
+          "title": "Ajouter au panier, avant et après",
+          "body": "SHOP-123 sur la boutique de démo LeClap : un lien discret devient un bouton principal qui ouvre le panier. Les deux enregistrements côte à côte, figés sur le changement, en 12 secondes."
         },
-        "builder": {
-          "title": "Peaufiner l'éditeur de modèles",
-          "body": "Une grille de pochettes aux titres coupés devient une liste de pistes qu'on peut lire, écouter et choisir."
-        },
-        "flare": {
-          "title": "Le reflet d'objectif",
-          "body": "Avant, l'éditeur refusait un modèle utilisant flare. Après, l'effet tourne en boucle sur le canevas."
-        },
-        "settle": {
-          "title": "Se poser sans trembler",
-          "body": "Zoomé et six fois plus lent : les pastilles qui tremblaient avant de se poser tombent sur leur pixel et y restent."
+        "preview": {
+          "title": "Ensuite : ordinateur et téléphone dans un même clip",
+          "body": "Une maquette de la direction que prend le modèle, pas une fonctionnalité livrée : le même changement sur ordinateur et sur téléphone, avec un verdict pour finir. 23 secondes."
         }
       }
     },

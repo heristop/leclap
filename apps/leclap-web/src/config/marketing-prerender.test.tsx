@@ -212,23 +212,24 @@ describe('evidence page', () => {
       expect(html.includes(escapeHtml(text)) || rendered.includes(escapeHtml(text)), text).toBe(true);
     }
 
-    expect(html).toContain(escapeHtml(evidence.clips.open.replace('{{number}}', '156')));
+    expect(html).toContain(escapeHtml(evidence.clips.open.replace('{{number}}', '202')));
   });
 
-  it('stands finished in the static HTML, its review clip and the four real clips in place', () => {
+  it('stands finished in the static HTML: its review clip, the two renders from configuration', () => {
     const html = pages.en['/evidence'];
 
     expect(headingTexts(html, 'h1')).toEqual([escapeHtml(evidence.hero.title)]);
     expect(html).toContain('/videos/home/evidence/shop-123-scrub.mp4');
-    expect(html.match(/<video\b/g)).toHaveLength(5);
+    expect(html.match(/<video\b/g)).toHaveLength(3);
 
-    for (const file of ['pr-156', 'pr-139', 'pr-198', 'pr-138']) {
+    for (const file of ['shop-123-evidence', 'shop-123-preview']) {
       expect(html).toContain(`/videos/home/evidence/${file}.mp4`);
+      expect(html).toContain(`/videos/home/evidence/${file}.webp`);
     }
 
-    for (const pr of [156, 139, 198, 138]) {
-      expect(html).toContain(`https://github.com/heristop/leclap/pull/${pr}`);
-    }
+    // The shipped render links its pull request; the preview is labelled as one and links nothing.
+    expect(html).toContain('https://github.com/heristop/leclap/pull/202');
+    expect(html.match(/github\.com\/heristop\/leclap\/pull\//g)).toHaveLength(1);
   });
 
   it('is linked from the home page use-case card in every language', () => {

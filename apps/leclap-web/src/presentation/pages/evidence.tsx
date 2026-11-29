@@ -49,7 +49,23 @@ const Hero = () => {
   );
 };
 
-/** Four clips this repo shipped on its own pull requests, each with the pull request it was made for. */
+/** The pull request number in mono, or the preview's chip: what the clip is, before what it shows. */
+const ClipTag = ({ pr }: { pr?: number }) => {
+  const { t } = useTranslation('showcase', { keyPrefix: 'evidencePage' });
+
+  if (pr) return <span className="shrink-0 font-mono text-sm tabular-nums text-muted-foreground">#{pr}</span>;
+
+  return (
+    <span className="shrink-0 self-center rounded-full px-2.5 py-0.5 font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-accent-700 ring-1 ring-accent-600/60 dark:text-accent-300 dark:ring-accent-400/50">
+      {t('clips.preview')}
+    </span>
+  );
+};
+
+/**
+ * Two renders of the demo shop's SHOP-123 change, both from a configuration file and the packaged evidence
+ * template: the one pull request #202 ships, then a clearly labelled preview of the next iteration.
+ */
 const Clips = () => {
   const { t } = useTranslation('showcase', { keyPrefix: 'evidencePage' });
 
@@ -63,17 +79,17 @@ const Clips = () => {
         <ul className="grid gap-x-6 gap-y-12 md:grid-cols-2">
           {EVIDENCE_CLIPS.map(({ id, pr, file }, index) => (
             <li key={id}>
-              <Settle step={index % 2}>
+              <Settle step={index}>
                 <VideoPlayer
                   src={`/videos/home/evidence/${file}.mp4`}
                   poster={`/videos/home/evidence/${file}.webp`}
                   title={t(`clips.items.${id}.title`)}
-                  label={`#${pr}`}
+                  label={pr ? `#${pr}` : t('clips.preview')}
                   className="aspect-video w-full overflow-hidden rounded-xl shadow-lg shadow-brand-900/10 ring-1 ring-foreground/10"
                   videoClassName="h-full w-full object-cover"
                 />
                 <div className="mt-4 flex items-baseline gap-3">
-                  <span className="shrink-0 font-mono text-sm tabular-nums text-muted-foreground">#{pr}</span>
+                  <ClipTag pr={pr} />
                   <h3 className="font-display text-lg font-bold uppercase leading-tight tracking-[0.02em] text-balance">
                     {t(`clips.items.${id}.title`)}
                   </h3>
@@ -81,10 +97,12 @@ const Clips = () => {
                 <p className="mt-1.5 max-w-xl text-[0.9375rem] leading-relaxed text-gray-400 text-pretty">
                   {t(`clips.items.${id}.body`)}
                 </p>
-                <a href={`${PULL_URL}${pr}`} className={`${LINK} -ml-2 mt-1 text-sm`}>
-                  {t('clips.open', { number: pr })}
-                  <ArrowUpRight aria-hidden="true" />
-                </a>
+                {pr && (
+                  <a href={`${PULL_URL}${pr}`} className={`${LINK} -ml-2 mt-1 text-sm`}>
+                    {t('clips.open', { number: pr })}
+                    <ArrowUpRight aria-hidden="true" />
+                  </a>
+                )}
               </Settle>
             </li>
           ))}
@@ -154,8 +172,8 @@ const Cta = () => {
 };
 
 // /evidence: the homepage's "pull request evidence in CI" card, told in full. The hero states it, one pull request
-// fills in as the page scrolls (the landing's scroll system, pinned on desktop, panel by panel on a phone), real
-// clips from this repo's own pull requests follow, then why the clip can be trusted and how to start. Every block
+// fills in as the page scrolls (the landing's scroll system, pinned on desktop, panel by panel on a phone), two
+// renders of the demo shop's change from configuration follow, then why the clip can be trusted and how to start. Every block
 // stands finished at rest, in the prerender and under reduced motion. overflow-x-clip, not overflow-hidden, so the
 // pinned stage still sticks.
 /**

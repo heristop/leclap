@@ -114,25 +114,18 @@
     },
     "clips": {
       "eyebrow": "La referencia",
-      "title": "Clips de las propias pull requests de este repositorio",
-      "subtitle": "Aquí las pull requests de la aplicación traen uno. Cuatro de ellos, tal como se vieron en la revisión.",
+      "title": "Renderizados desde una configuración",
+      "subtitle": "Un archivo de configuración y la plantilla de evidencia que trae LeClap: el cambio de la tienda de demostración tal como se renderiza hoy y, después, un adelanto de la próxima iteración.",
       "open": "Abrir la pull request #{{number}}",
+      "preview": "Adelanto",
       "items": {
-        "glow": {
-          "title": "Brillo sin desbordar",
-          "body": "En el móvil, el brillo del showcase ensanchaba la página 33 px. El mismo gesto de scroll, antes y después del arreglo."
+        "shipped": {
+          "title": "Añadir al carrito, antes y después",
+          "body": "SHOP-123 en la tienda de demostración de LeClap: un enlace apagado se convierte en un botón principal que abre el carrito. Las dos grabaciones lado a lado, congeladas en el cambio, en 12 segundos."
         },
-        "builder": {
-          "title": "Pulir el editor de plantillas",
-          "body": "Una cuadrícula de portadas con títulos cortados se convierte en una lista de pistas que puedes leer, oír y elegir."
-        },
-        "flare": {
-          "title": "El destello de lente",
-          "body": "Antes, el editor rechazaba una plantilla que usaba flare. Después, el efecto se repite en bucle en el lienzo."
-        },
-        "settle": {
-          "title": "Asentarse sin temblar",
-          "body": "Con zoom y seis veces más lento: las etiquetas que temblaban antes de posarse ahora caen en su píxel y se quedan."
+        "preview": {
+          "title": "Lo siguiente: escritorio y móvil en un solo clip",
+          "body": "Una maqueta de hacia dónde va la plantilla, no una función publicada: el mismo cambio en escritorio y en móvil, cerrando con un veredicto. 23 segundos."
         }
       }
     },

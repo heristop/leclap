@@ -114,25 +114,18 @@
     },
     "clips": {
       "eyebrow": "Die Referenz",
-      "title": "Clips aus den eigenen Pull Requests dieses Repos",
-      "subtitle": "App-Pull-Requests bringen hier einen mit. Vier davon, so wie sie im Review liefen.",
+      "title": "Aus einer Konfiguration gerendert",
+      "subtitle": "Eine Konfigurationsdatei und die mitgelieferte Evidence-Vorlage von LeClap: die Änderung am Demo-Shop, wie sie heute rendert, dann eine Vorschau auf die nächste Iteration.",
       "open": "Pull Request #{{number}} öffnen",
+      "preview": "Vorschau",
       "items": {
-        "glow": {
-          "title": "Glow ohne Überlauf",
-          "body": "Auf dem Handy machte der Glow der Showcase die Seite 33 px breiter. Dieselbe Scrollgeste, vor und nach dem Fix."
+        "shipped": {
+          "title": "In den Warenkorb, vorher und nachher",
+          "body": "SHOP-123 im LeClap-Demo-Shop: Aus einem blassen Link wird ein primärer Button, der den Warenkorb öffnet. Beide Aufnahmen nebeneinander, angehalten auf der Änderung, in 12 Sekunden."
         },
-        "builder": {
-          "title": "Den Vorlagen-Builder polieren",
-          "body": "Ein Raster aus Covern mit abgeschnittenen Titeln wird zu einer Trackliste, die man lesen, hören und wählen kann."
-        },
-        "flare": {
-          "title": "Der Lens Flare",
-          "body": "Vorher lehnte der Builder eine Vorlage mit flare ab. Nachher läuft der Effekt in Schleife auf der Leinwand."
-        },
-        "settle": {
-          "title": "Landen ohne Zittern",
-          "body": "Gezoomt und sechsmal langsamer: Chips, die vor dem Landen zitterten, landen jetzt auf ihrem Pixel und bleiben."
+        "preview": {
+          "title": "Als Nächstes: Desktop und Handy in einem Clip",
+          "body": "Ein Mockup, wohin die Vorlage geht, kein ausgeliefertes Feature: dieselbe Änderung auf dem Desktop und auf dem Handy, mit einem Fazit am Schluss. 23 Sekunden."
         }
       }
     },

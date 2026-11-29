@@ -114,25 +114,18 @@
     },
     "clips": {
       "eyebrow": "A referência",
-      "title": "Clipes dos próprios pull requests deste repositório",
-      "subtitle": "Aqui, os pull requests do app vêm com um. Quatro deles, do jeito que tocaram na revisão.",
+      "title": "Renderizados a partir de uma configuração",
+      "subtitle": "Um arquivo de configuração e o template de evidência que vem com o LeClap: a mudança da loja de demonstração como é renderizada hoje e, depois, uma prévia da próxima iteração.",
       "open": "Abrir o pull request #{{number}}",
+      "preview": "Prévia",
       "items": {
-        "glow": {
-          "title": "Brilho sem transbordar",
-          "body": "No celular, o brilho do showcase deixava a página 33 px mais larga. O mesmo gesto de rolagem, antes e depois da correção."
+        "shipped": {
+          "title": "Adicionar ao carrinho, antes e depois",
+          "body": "SHOP-123 na loja de demonstração do LeClap: um link apagado vira um botão principal que abre o carrinho. As duas gravações lado a lado, congeladas na mudança, em 12 segundos."
         },
-        "builder": {
-          "title": "Polir o editor de modelos",
-          "body": "Uma grade de capas com títulos cortados vira uma lista de faixas que você pode ler, ouvir e escolher."
-        },
-        "flare": {
-          "title": "O reflexo de lente",
-          "body": "Antes, o editor recusava um modelo que usava flare. Depois, o efeito roda em loop na tela."
-        },
-        "settle": {
-          "title": "Assentar sem tremer",
-          "body": "Com zoom e seis vezes mais lento: as etiquetas que tremiam antes de pousar agora caem no pixel certo e ficam."
+        "preview": {
+          "title": "A seguir: desktop e celular num só clipe",
+          "body": "Um mockup de para onde o template está indo, não um recurso lançado: a mesma mudança no desktop e no celular, fechando com um veredito. 23 segundos."
         }
       }
     },

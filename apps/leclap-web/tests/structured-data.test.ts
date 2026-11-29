@@ -119,11 +119,17 @@ describe('structured data', () => {
     }
   });
 
-  it('keeps the old AI-first framing out of every locale', () => {
+  // The owner's positioning: the deterministic video engine for AI agents, the brand first, within 60 characters.
+  it('titles every locale as the deterministic video engine for AI agents', () => {
+    expect(locale('en', 'seo').default.title).toBe('LeClap: the deterministic video engine for AI agents');
+
     for (const lng of LOCALES) {
       const { title } = locale(lng, 'seo').default;
 
-      expect(title, lng).not.toMatch(/\bIA\b|\bKI\b|\bAI\b/);
+      expect(title, lng).toMatch(/^LeClap/);
+      expect(title, lng).toMatch(/d[eé]termin/i);
+      expect(title, lng).toMatch(/\bIA\b|\bKI\b|\bAI\b/);
+      expect(title.length, lng).toBeLessThanOrEqual(60);
     }
   });
 });
@@ -170,7 +176,9 @@ describe('llms.txt', () => {
   });
 
   it('opens with the definition and the three pillars, in order', () => {
-    expect(llmsTxt).toMatch(/^# LeClap[^\n]*\n\n> LeClap is a JSON template engine for video\./);
+    expect(llmsTxt).toMatch(/^# LeClap[^\n]*\n\n> LeClap is the deterministic video engine for AI agents/);
+    expect(llmsTxt).toMatch(/zero tokens/);
+    expect(llmsTxt).toMatch(/LeClap is a JSON template engine for video\./);
     const pillars = ['**A template engine.**', '**Deterministic.**', '**AI-driven.**'].map((pillar) =>
       llmsTxt.indexOf(pillar)
     );

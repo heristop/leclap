@@ -155,7 +155,7 @@ export const ChapterList = ({
                 (É, Ä, Ñ…) clear the letters above (see SectionHeading). */}
             <h4
               className={cn(
-                'mt-3 font-display text-4xl font-bold uppercase leading-none tracking-[-0.01em] text-balance transition-opacity duration-500 sm:text-5xl [&:not(:lang(en))]:leading-[1.16]',
+                'mt-3 font-display text-3xl font-bold uppercase leading-none tracking-[-0.01em] text-balance transition-opacity duration-500 sm:text-4xl [&:not(:lang(en))]:leading-[1.16]',
                 !current && 'lg:opacity-50'
               )}
             >

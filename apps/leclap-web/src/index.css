@@ -281,15 +281,17 @@ body {
   /* Kinetic Editorial — oversized display ramp (web port of the Expo displayHero…displayS scale).
      Used by the KineticHeading primitive; layered alongside the existing --text-display tokens.
      `mega` is the homepage-hero poster size — one step past `hero`, still clamped so long
-     translations (de/fr) wrap instead of overflowing. */
-  --text-display-mega: clamp(3.1rem, 1.5rem + 7vw, 7.5rem);
+     translations (de/fr) wrap instead of overflowing. It tops out at 6rem, where the claim's first two
+     sentences share a line on desktop and its payoff ("Every time.") lands alone on the second. */
+  --text-display-mega: clamp(3.1rem, 1.5rem + 6vw, 6rem);
   --text-display-hero: clamp(3rem, 1.9rem + 5.2vw, 4.5rem);
   --text-display-xl: clamp(2.5rem, 1.7rem + 3.6vw, 3.5rem);
   --text-display-l: clamp(2rem, 1.5rem + 2.4vw, 2.75rem);
   --text-display-m: clamp(1.65rem, 1.35rem + 1.4vw, 2.125rem);
   --text-display-s: clamp(1.4rem, 1.25rem + 0.9vw, 1.75rem);
-  /* The landing's section headlines (SectionHeading): 48px on phones growing to 81px on desktop, fluid
-     in between rather than jumping at a breakpoint, one clear step under the hero's `mega`. */
+  /* The landing's pillar headlines (SectionHeading's h2): 48px on phones growing to 72px on desktop, fluid
+     in between rather than jumping at a breakpoint, one clear step under the hero's `mega`. The sub-sections
+     nested under a pillar step down to `display-xl`, their chapters to text-3xl/4xl. */
   --text-display-section: clamp(3rem, 1.6rem + 4.4vw, 4.5rem);
 
   /* Kinetic Editorial — shared motion durations (seconds), aligned to the Expo motion vocabulary.

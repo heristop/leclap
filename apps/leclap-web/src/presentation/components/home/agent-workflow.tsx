@@ -18,7 +18,7 @@ export const AgentWorkflow = () => {
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-20">
           <Reveal rootMargin="0px" threshold={0.15}>
-            <h3 className="max-w-[12ch] font-display text-[length:var(--text-display-section)] font-bold uppercase leading-[0.95] tracking-[-0.015em] text-balance [&:not(:lang(en))]:leading-[1.16]">
+            <h3 className="max-w-[12ch] font-display text-[length:var(--text-display-xl)] font-bold uppercase leading-[0.95] tracking-[-0.015em] text-balance [&:not(:lang(en))]:leading-[1.16]">
               {t('workflow.title')}
             </h3>
             <p className="mt-6 max-w-md text-lg leading-relaxed text-muted-foreground">{t('workflow.subtitle')}</p>

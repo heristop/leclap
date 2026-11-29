@@ -204,6 +204,89 @@
     "schemaLink": "Read the template schema",
     "sampleLink": "Open the full sample"
   },
+  "concept": {
+    "aria": "How LeClap works: write, compile, render, fan out, verify",
+    "excerpt": "excerpt",
+    "codeAria": "An excerpt of the formats sample: one section whose title is sized for each format",
+    "timelineLabel": "Compiled timeline",
+    "framesLabel": "Renders",
+    "frames": {
+      "landscape": "Landscape render, 1280 by 720: “One story. Three compositions, not three crops.”",
+      "portrait": "Portrait render, 720 by 1280, of the same frame",
+      "square": "Square render, 1080 by 1080, of the same frame"
+    },
+    "verify": {
+      "format": "Format",
+      "render": "Render",
+      "rerender": "Re-render",
+      "match": "Same digest"
+    },
+    "caption": "Real digests: examples/motion-design/formats.json rendered, then rendered again, with FFmpeg 8.1 on Node. Another platform encodes other bytes, then repeats its own.",
+    "sampleLink": "Open the formats sample",
+    "steps": {
+      "write": {
+        "title": "Write",
+        "body": "One JSON file describes the video: sections, text, camera, effects, timing."
+      },
+      "compile": {
+        "title": "Compile",
+        "body": "LeClap turns it into an FFmpeg timeline. Each key becomes a track."
+      },
+      "render": {
+        "title": "Render",
+        "body": "FFmpeg renders the frames. No model, no prompt, no dice."
+      },
+      "fan": {
+        "title": "Fan out",
+        "body": "Same template, every format, every set of inputs you feed it."
+      },
+      "verify": {
+        "title": "Verify",
+        "body": "Render it again: same digest, on the same platform."
+      }
+    }
+  },
+  "useCases": {
+    "eyebrow": "Use cases",
+    "title": "What people build with it",
+    "subtitle": "Eight jobs the showcase already renders. One of them probably looks like your week.",
+    "open": "Open the sample",
+    "usedAt": "Used at {{company}}",
+    "items": {
+      "promo": {
+        "title": "Product launches and promos",
+        "body": "A screenshot, a headline and a camera tilt. Swap the screenshot, keep the launch."
+      },
+      "formats": {
+        "title": "Reels in three formats",
+        "body": "One template: a 16:9 film, a 9:16 cut and a square post. Recomposed, not cropped."
+      },
+      "listing": {
+        "title": "Real-estate listings",
+        "body": "Address, price and rooms are typed fields. One template lists every property."
+      },
+      "speaker": {
+        "title": "Conference openers and lower thirds",
+        "body": "Date, venue, speaker and talk title, laid out in HTML and CSS, rendered by FFmpeg."
+      },
+      "captions": {
+        "title": "Word-timed captions",
+        "body": "Speech-to-text timings in; a karaoke highlight or loud capitals out."
+      },
+      "evidence": {
+        "title": "Pull request evidence in CI",
+        "body": "An agent writes the template, LeClap renders the review clip. This repo does it on its own pull requests."
+      },
+      "data": {
+        "title": "Recaps and stat cards from data",
+        "body": "The numbers are typed fields. leclap render --set fills them, one render per row."
+      },
+      "device": {
+        "title": "Shot and rendered on a phone",
+        "body": "Film a clip, add effects and music, render it on the device. Nothing is uploaded."
+      }
+    }
+  },
   "determinism": {
     "eyebrow": "Deterministic",
     "title": "Deterministic by construction",

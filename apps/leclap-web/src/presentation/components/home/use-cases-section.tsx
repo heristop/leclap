@@ -1,0 +1,130 @@
+import type { CSSProperties, ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
+import { cn } from '@/lib/utils';
+import { samplePage } from '@/config/sample-pages';
+import { ArrowRight } from '@/presentation/components/icons';
+import { PillarSection } from './pillar-section';
+import { USE_CASES, sampleHref, type UseCase, type UseCasePoster } from './use-cases';
+import './use-cases.css';
+
+/** The one command a card quotes stays on one line: a break after `--` would read as a different flag. */
+const COMMAND = 'leclap render --set';
+
+const withCommand = (text: string): ReactNode => {
+  const at = text.indexOf(COMMAND);
+
+  if (at === -1) return text;
+
+  return (
+    <>
+      {text.slice(0, at)}
+      <code className="font-mono text-[0.8125rem] whitespace-nowrap text-foreground/80">{COMMAND}</code>
+      {text.slice(at + COMMAND.length)}
+    </>
+  );
+};
+
+const ASPECT: Record<UseCasePoster['shape'], string> = {
+  landscape: 'aspect-video',
+  portrait: 'aspect-[9/16]',
+  square: 'aspect-square',
+};
+
+/** A sample with a watch page is a plain document link (the pages are English); the others open the dialog. */
+const CardLink = ({ sample, className, children }: { sample: string; className: string; children: ReactNode }) => {
+  if (samplePage(sample)) {
+    return (
+      <a href={sampleHref(sample)} className={className}>
+        {children}
+      </a>
+    );
+  }
+
+  return (
+    <Link to={sampleHref(sample)} className={className}>
+      {children}
+    </Link>
+  );
+};
+
+/** One poster fills the screen; the formats card sets its three cuts side by side at one height instead. */
+const Media = ({ posters }: Pick<UseCase, 'posters'>) => {
+  if (posters.length === 1) {
+    const [{ src }] = posters;
+
+    return (
+      <img
+        src={src}
+        alt=""
+        width={720}
+        height={405}
+        loading="lazy"
+        decoding="async"
+        className="use-case-poster absolute inset-0 size-full object-cover"
+      />
+    );
+  }
+
+  return (
+    <div className="use-case-poster absolute inset-0 flex items-center justify-center gap-[3%] px-[6%]">
+      {posters.map(({ src, shape }) => (
+        <img
+          key={src}
+          src={src}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className={cn('h-[46%] w-auto rounded-[3px] object-cover ring-1 ring-player-fg/20', ASPECT[shape])}
+        />
+      ))}
+    </div>
+  );
+};
+
+// What people build with it: one card per job the showcase already renders, each showing that render and
+// opening it. The cards settle as they cross into view (use-cases.css), a quieter echo of the concept moment
+// above, and stand finished at rest.
+export const UseCasesSection = () => {
+  const { t } = useTranslation('home');
+
+  return (
+    <PillarSection
+      id="use-cases"
+      eyebrow={t('useCases.eyebrow')}
+      title={t('useCases.title')}
+      subtitle={t('useCases.subtitle')}
+      intro={
+        <>
+          <ul className="grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+            {USE_CASES.map(({ id, sample, posters }, index) => (
+              <li key={id} className="use-case" style={{ '--column': index % 4 } as CSSProperties}>
+                <CardLink
+                  sample={sample}
+                  className="group block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+                >
+                  <div className="relative isolate aspect-video overflow-hidden rounded-xl bg-player-ink shadow-lg shadow-brand-900/10 ring-1 ring-foreground/10">
+                    <Media posters={posters} />
+                  </div>
+                  <h3 className="mt-4 font-display text-lg font-bold uppercase leading-tight tracking-[0.02em] text-balance">
+                    {t(`useCases.items.${id}.title`)}
+                  </h3>
+                  <p className="mt-1.5 text-[0.9375rem] leading-relaxed text-gray-400 text-pretty">
+                    {withCommand(t(`useCases.items.${id}.body`))}
+                  </p>
+                  <span className="mt-2.5 inline-flex items-center gap-1 text-sm font-medium text-brand-700 dark:text-brand-300 [&_svg]:size-3.5">
+                    {t('useCases.open')}
+                    <ArrowRight aria-hidden="true" className="transition-transform group-hover:translate-x-0.5" />
+                  </span>
+                </CardLink>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-12 text-center text-sm text-muted-foreground">
+            {t('useCases.usedAt', { company: 'Carrefour' })}
+          </p>
+        </>
+      }
+    />
+  );
+};

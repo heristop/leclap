@@ -1,0 +1,65 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { SAMPLE_PAGES } from '@/config/sample-pages';
+import { LOCALE_CODES } from '@/config/site';
+import { SHOWCASE_SAMPLES } from '@/presentation/components/showcase/catalog';
+import { USE_CASES, sampleHref } from './use-cases';
+
+const publicDir = join(import.meta.dirname, '../../../../public');
+
+const homeBundle = async (language: string) =>
+  (await import(`../../../i18n/locales/${language}/home.json`)).default as {
+    useCases: { items: Record<string, { title: string; body: string }> };
+  };
+
+describe('use cases', () => {
+  it('lists six to eight, each once', () => {
+    expect(USE_CASES.length).toBeGreaterThanOrEqual(6);
+    expect(USE_CASES.length).toBeLessThanOrEqual(8);
+    expect(new Set(USE_CASES.map(({ id }) => id)).size).toBe(USE_CASES.length);
+  });
+
+  // Every card is backed by a sample the repo actually renders: no invented customers or capabilities.
+  it('points every card at a sample in the showcase catalog', () => {
+    const ids = new Set(SHOWCASE_SAMPLES.map(({ id }) => id));
+
+    for (const { id, sample } of USE_CASES) {
+      expect(ids.has(sample), `${id} → ${sample}`).toBe(true);
+    }
+  });
+
+  it('shows real posters that are on disk', () => {
+    for (const { id, posters } of USE_CASES) {
+      expect(posters.length, id).toBeGreaterThan(0);
+
+      for (const { src } of posters) {
+        expect(src, id).toMatch(/^\/(videos\/showcase|images\/concept)\/[\w-]+\.webp$/);
+        expect(existsSync(join(publicDir, src)), src).toBe(true);
+      }
+    }
+  });
+
+  it('is titled and described in every language', async () => {
+    for (const language of LOCALE_CODES) {
+      const { useCases } = await homeBundle(language);
+
+      for (const { id } of USE_CASES) {
+        expect(useCases.items[id]?.title, `${language} ${id}`).toBeTruthy();
+        expect(useCases.items[id]?.body, `${language} ${id}`).toBeTruthy();
+      }
+    }
+  });
+});
+
+describe('sampleHref', () => {
+  it('opens a sample with a watch page on that page', () => {
+    const [page] = SAMPLE_PAGES;
+
+    expect(sampleHref(page.id)).toBe(page.path);
+  });
+
+  it('opens any other sample in the showcase dialog', () => {
+    expect(sampleHref('html-card')).toBe('/showcase?sample=html-card');
+  });
+});

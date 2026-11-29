@@ -204,6 +204,89 @@
     "schemaLink": "Leer el esquema de plantillas",
     "sampleLink": "Abrir el ejemplo completo"
   },
+  "concept": {
+    "aria": "Cómo funciona LeClap: escribir, compilar, renderizar, multiplicar, verificar",
+    "excerpt": "extracto",
+    "codeAria": "Un extracto del ejemplo formats: una sección cuyo título tiene un tamaño para cada formato",
+    "timelineLabel": "Timeline compilada",
+    "framesLabel": "Renders",
+    "frames": {
+      "landscape": "Render horizontal, 1280 por 720: «One story. Three compositions, not three crops.»",
+      "portrait": "Render vertical, 720 por 1280, del mismo fotograma",
+      "square": "Render cuadrado, 1080 por 1080, del mismo fotograma"
+    },
+    "verify": {
+      "format": "Formato",
+      "render": "Render",
+      "rerender": "Nuevo render",
+      "match": "Misma huella"
+    },
+    "caption": "Huellas reales: examples/motion-design/formats.json renderizado y vuelto a renderizar con FFmpeg 8.1 en Node. Otra plataforma codifica otros bytes y luego repite los suyos.",
+    "sampleLink": "Abrir el ejemplo formats",
+    "steps": {
+      "write": {
+        "title": "Escribir",
+        "body": "Un archivo JSON describe el vídeo: secciones, texto, cámara, efectos, tiempos."
+      },
+      "compile": {
+        "title": "Compilar",
+        "body": "LeClap lo convierte en una timeline de FFmpeg. Cada clave se vuelve una pista."
+      },
+      "render": {
+        "title": "Renderizar",
+        "body": "FFmpeg renderiza los fotogramas. Sin modelo, sin prompt, sin lotería."
+      },
+      "fan": {
+        "title": "Multiplicar",
+        "body": "La misma plantilla, todos los formatos, cada juego de entradas que le des."
+      },
+      "verify": {
+        "title": "Verificar",
+        "body": "Vuelve a renderizar: misma huella, en la misma plataforma."
+      }
+    }
+  },
+  "useCases": {
+    "eyebrow": "Casos de uso",
+    "title": "Qué se construye con él",
+    "subtitle": "Ocho trabajos que el showcase ya renderiza. Seguro que uno se parece a tu semana.",
+    "open": "Abrir el ejemplo",
+    "usedAt": "Se usa en {{company}}",
+    "items": {
+      "promo": {
+        "title": "Lanzamientos y promos de producto",
+        "body": "Una captura, un titular y una leve inclinación de cámara. Cambia la captura, conserva el lanzamiento."
+      },
+      "formats": {
+        "title": "Reels en tres formatos",
+        "body": "Una plantilla: una película 16:9, un corte 9:16 y un post cuadrado. Recompuestos, no recortados."
+      },
+      "listing": {
+        "title": "Anuncios inmobiliarios",
+        "body": "Dirección, precio y habitaciones son campos tipados. Una plantilla para cada inmueble."
+      },
+      "speaker": {
+        "title": "Aperturas de conferencia y rótulos",
+        "body": "Fecha, lugar, ponente y título de la charla, maquetados en HTML y CSS, renderizados por FFmpeg."
+      },
+      "captions": {
+        "title": "Subtítulos sincronizados por palabra",
+        "body": "Entran los tiempos de la transcripción; sale un resaltado karaoke o unas mayúsculas que gritan."
+      },
+      "evidence": {
+        "title": "Evidencias de pull request en CI",
+        "body": "Un agente escribe la plantilla y LeClap renderiza el clip de revisión. Este repositorio lo hace en sus propias pull requests."
+      },
+      "data": {
+        "title": "Resúmenes y cifras a partir de datos",
+        "body": "Los números son campos tipados. leclap render --set los rellena, un render por fila."
+      },
+      "device": {
+        "title": "Grabado y renderizado en el móvil",
+        "body": "Graba un clip, añade efectos y música, renderízalo en el dispositivo. No se sube nada."
+      }
+    }
+  },
   "determinism": {
     "eyebrow": "Determinista",
     "title": "Determinista por construcción",

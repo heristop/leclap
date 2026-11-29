@@ -12,6 +12,7 @@ import { DeterminismSection } from '@/presentation/components/home/determinism-s
 import { FaqSection } from '@/presentation/components/home/faq-section';
 import { RenderTrack } from '@/presentation/components/home/render-track';
 import { TemplateEngineSection } from '@/presentation/components/home/template-engine-section';
+import { UseCasesSection } from '@/presentation/components/home/use-cases-section';
 import { WhereSection } from '@/presentation/components/home/where-section';
 
 // The landing follows the visitor's theme like the rest of the site: a lavender-grey page in light, near-black
@@ -29,9 +30,11 @@ export const Home = () => (
       {/* Hero — the "living program monitor": the product previewing itself, with a scrubbable film. */}
       <CinematicHero />
 
-      {/* The pillars lead, in this order: a template engine, deterministic, agents that write templates, and
-          where it runs. The existing deep dives live under the last two, with their headings demoted to H3. */}
+      {/* The pillars lead, in this order: a template engine (opening on the scrubbed concept moment), what people
+          build with it, deterministic, agents that write templates, and where it runs. The existing deep dives
+          live under the last two, with their headings demoted to H3. */}
       <TemplateEngineSection />
+      <UseCasesSection />
       <DeterminismSection />
 
       <AgentsSection>

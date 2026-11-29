@@ -204,6 +204,89 @@
     "schemaLink": "Lire le schéma des modèles",
     "sampleLink": "Ouvrir l’exemple complet"
   },
+  "concept": {
+    "aria": "Comment fonctionne LeClap : écrire, compiler, rendre, décliner, vérifier",
+    "excerpt": "extrait",
+    "codeAria": "Un extrait de l’exemple formats : une section dont le titre est dimensionné pour chaque format",
+    "timelineLabel": "Timeline compilée",
+    "framesLabel": "Rendus",
+    "frames": {
+      "landscape": "Rendu paysage, 1280 sur 720 : « One story. Three compositions, not three crops. »",
+      "portrait": "Rendu portrait, 720 sur 1280, de la même image",
+      "square": "Rendu carré, 1080 sur 1080, de la même image"
+    },
+    "verify": {
+      "format": "Format",
+      "render": "Rendu",
+      "rerender": "Nouveau rendu",
+      "match": "Même empreinte"
+    },
+    "caption": "De vraies empreintes : examples/motion-design/formats.json rendu, puis rendu à nouveau, avec FFmpeg 8.1 sur Node. Une autre plateforme encode d’autres octets, puis répète les siens.",
+    "sampleLink": "Ouvrir l’exemple formats",
+    "steps": {
+      "write": {
+        "title": "Écrire",
+        "body": "Un fichier JSON décrit la vidéo : sections, texte, caméra, effets, timing."
+      },
+      "compile": {
+        "title": "Compiler",
+        "body": "LeClap en fait une timeline FFmpeg. Chaque clé devient une piste."
+      },
+      "render": {
+        "title": "Rendre",
+        "body": "FFmpeg calcule les images. Pas de modèle, pas de prompt, pas de loterie."
+      },
+      "fan": {
+        "title": "Décliner",
+        "body": "Le même modèle, tous les formats, autant de jeux d’entrées que vous voulez."
+      },
+      "verify": {
+        "title": "Vérifier",
+        "body": "Rendez-le à nouveau : même empreinte, sur la même plateforme."
+      }
+    }
+  },
+  "useCases": {
+    "eyebrow": "Cas d’usage",
+    "title": "Ce qu’on en fait",
+    "subtitle": "Huit usages que la vitrine rend déjà. L’un d’eux ressemble sans doute à votre semaine.",
+    "open": "Ouvrir l’exemple",
+    "usedAt": "Utilisé chez {{company}}",
+    "items": {
+      "promo": {
+        "title": "Lancements produit et promos",
+        "body": "Une capture, un titre et un léger basculement de caméra. Changez la capture, gardez le lancement."
+      },
+      "formats": {
+        "title": "Reels en trois formats",
+        "body": "Un modèle : un film 16:9, une version 9:16 et un post carré. Recomposés, pas recadrés."
+      },
+      "listing": {
+        "title": "Annonces immobilières",
+        "body": "Adresse, prix et pièces sont des champs typés. Un modèle pour toutes les annonces."
+      },
+      "speaker": {
+        "title": "Ouvertures de conférence et synthés",
+        "body": "Date, lieu, intervenant et titre du talk, mis en page en HTML et CSS, rendus par FFmpeg."
+      },
+      "captions": {
+        "title": "Sous-titres calés au mot",
+        "body": "Les timings de la transcription en entrée ; un surlignage karaoké ou des capitales qui claquent en sortie."
+      },
+      "evidence": {
+        "title": "Preuves de pull request en CI",
+        "body": "Un agent écrit le modèle, LeClap rend le clip de revue. Ce dépôt le fait sur ses propres pull requests."
+      },
+      "data": {
+        "title": "Bilans et chiffres clés depuis vos données",
+        "body": "Les chiffres sont des champs typés. leclap render --set les remplit, un rendu par ligne."
+      },
+      "device": {
+        "title": "Filmé et rendu sur le téléphone",
+        "body": "Filmez un clip, ajoutez effets et musique, rendez-le sur l’appareil. Rien n’est envoyé."
+      }
+    }
+  },
   "determinism": {
     "eyebrow": "Déterministe",
     "title": "Déterministe par construction",

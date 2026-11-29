@@ -5,6 +5,7 @@ import { FilmScreen } from '@/presentation/components/film-frame';
 import { ArrowDown, ArrowRight, Braces, Film, Pause, Play } from '@/presentation/components/icons';
 import { Button, Reveal } from '@/presentation/components/ui';
 import { CodeLines, PanelBar } from './code-block';
+import { ConceptScroll } from './concept-scroll';
 import { markExcerptLines, type ExcerptMark, type ExcerptPhase } from './code-tokens.logic';
 import { PillarSection } from './pillar-section';
 import { useSamplePlayback } from './use-sample-playback';
@@ -238,23 +239,27 @@ export const TemplateEngineSection = () => {
       title={t('engine.title')}
       subtitle={t('engine.subtitle')}
       intro={
-        <Reveal className="ease-[var(--ease-out-expo)]">
-          <TemplateToRender />
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
-            <Button asChild variant="link" className="group gap-1 px-3 [&_svg]:size-4">
-              <a href="/doc/schema">
-                {t('engine.schemaLink')}
-                <ArrowRight className="transition-transform group-hover:translate-x-0.5" />
-              </a>
-            </Button>
-            <Button asChild variant="link" className="group gap-1 px-3 [&_svg]:size-4">
-              <a href="/showcase/type-impact">
-                {t('engine.sampleLink')}
-                <ArrowRight className="transition-transform group-hover:translate-x-0.5" />
-              </a>
-            </Button>
-          </div>
-        </Reveal>
+        <>
+          {/* The whole idea in one scrubbed gesture first, then one template up close, line by line. */}
+          <ConceptScroll />
+          <Reveal className="mt-24 ease-[var(--ease-out-expo)] sm:mt-32">
+            <TemplateToRender />
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
+              <Button asChild variant="link" className="group gap-1 px-3 [&_svg]:size-4">
+                <a href="/doc/schema">
+                  {t('engine.schemaLink')}
+                  <ArrowRight className="transition-transform group-hover:translate-x-0.5" />
+                </a>
+              </Button>
+              <Button asChild variant="link" className="group gap-1 px-3 [&_svg]:size-4">
+                <a href="/showcase/type-impact">
+                  {t('engine.sampleLink')}
+                  <ArrowRight className="transition-transform group-hover:translate-x-0.5" />
+                </a>
+              </Button>
+            </div>
+          </Reveal>
+        </>
       }
     />
   );

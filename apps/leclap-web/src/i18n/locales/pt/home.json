@@ -204,6 +204,89 @@
     "schemaLink": "Ler o esquema do modelo",
     "sampleLink": "Abrir o exemplo completo"
   },
+  "concept": {
+    "aria": "Como o LeClap funciona: escrever, compilar, renderizar, multiplicar, verificar",
+    "excerpt": "trecho",
+    "codeAria": "Um trecho do exemplo formats: uma seção cujo título tem um tamanho para cada formato",
+    "timelineLabel": "Timeline compilada",
+    "framesLabel": "Renders",
+    "frames": {
+      "landscape": "Render horizontal, 1280 por 720: “One story. Three compositions, not three crops.”",
+      "portrait": "Render vertical, 720 por 1280, do mesmo quadro",
+      "square": "Render quadrado, 1080 por 1080, do mesmo quadro"
+    },
+    "verify": {
+      "format": "Formato",
+      "render": "Render",
+      "rerender": "Novo render",
+      "match": "Mesmo digest"
+    },
+    "caption": "Digests reais: examples/motion-design/formats.json renderizado e renderizado de novo, com FFmpeg 8.1 no Node. Outra plataforma codifica outros bytes e depois repete os seus.",
+    "sampleLink": "Abrir o exemplo formats",
+    "steps": {
+      "write": {
+        "title": "Escrever",
+        "body": "Um arquivo JSON descreve o vídeo: seções, texto, câmera, efeitos, tempos."
+      },
+      "compile": {
+        "title": "Compilar",
+        "body": "O LeClap transforma isso em uma timeline do FFmpeg. Cada chave vira uma faixa."
+      },
+      "render": {
+        "title": "Renderizar",
+        "body": "O FFmpeg renderiza os quadros. Sem modelo, sem prompt, sem sorteio."
+      },
+      "fan": {
+        "title": "Multiplicar",
+        "body": "O mesmo modelo, todos os formatos, cada conjunto de entradas que você der."
+      },
+      "verify": {
+        "title": "Verificar",
+        "body": "Renderize de novo: mesmo digest, na mesma plataforma."
+      }
+    }
+  },
+  "useCases": {
+    "eyebrow": "Casos de uso",
+    "title": "O que se constrói com ele",
+    "subtitle": "Oito trabalhos que o showcase já renderiza. Um deles provavelmente parece a sua semana.",
+    "open": "Abrir o exemplo",
+    "usedAt": "Usado no {{company}}",
+    "items": {
+      "promo": {
+        "title": "Lançamentos e promos de produto",
+        "body": "Uma captura de tela, um título e uma leve inclinação de câmera. Troque a captura, mantenha o lançamento."
+      },
+      "formats": {
+        "title": "Reels em três formatos",
+        "body": "Um modelo: um filme 16:9, um corte 9:16 e um post quadrado. Recompostos, não recortados."
+      },
+      "listing": {
+        "title": "Anúncios de imóveis",
+        "body": "Endereço, preço e cômodos são campos tipados. Um modelo para cada imóvel."
+      },
+      "speaker": {
+        "title": "Aberturas de conferência e lower thirds",
+        "body": "Data, local, palestrante e título da palestra, diagramados em HTML e CSS, renderizados pelo FFmpeg."
+      },
+      "captions": {
+        "title": "Legendas sincronizadas por palavra",
+        "body": "Entram os tempos da transcrição; sai um destaque de karaokê ou maiúsculas em volume máximo."
+      },
+      "evidence": {
+        "title": "Evidências de pull request na CI",
+        "body": "Um agente escreve o modelo, o LeClap renderiza o clipe de revisão. Este repositório faz isso nas próprias pull requests."
+      },
+      "data": {
+        "title": "Resumos e números a partir de dados",
+        "body": "Os números são campos tipados. leclap render --set os preenche, um render por linha."
+      },
+      "device": {
+        "title": "Filmado e renderizado no celular",
+        "body": "Grave um clipe, adicione efeitos e música, renderize no aparelho. Nada é enviado."
+      }
+    }
+  },
   "determinism": {
     "eyebrow": "Determinístico",
     "title": "Determinístico por construção",

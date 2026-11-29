@@ -1,0 +1,252 @@
+/* The concept moment: one progress, --p (0..1), drives the whole gesture. At rest --p is 1, the finished
+   composition, and nothing here moves unless the component has marked itself [data-scrub] (JavaScript ran and
+   the visitor allows motion). Every animated element carries its window as --a/--b (and --a2/--b2 when it
+   moves twice), handed down from concept-scroll.logic.ts, and turns --p into its own local progress --t and
+   eased --e. Only transform-family properties and opacity change; no layout depends on the scroll.
+
+   Two drivers feed --p. Where scroll-driven animations exist ([data-scrub='css']), a keyframe animation on a
+   view timeline sets it off the main thread's scroll position; elsewhere ([data-scrub='js']) the landing's
+   frame loop writes it inline. The pinned layout (a wide and tall viewport) holds the stage while the track
+   scrolls past; the stacked layout (phones, short laptops) lets each block play its own stage as it rises. */
+
+@property --p {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+
+@keyframes concept-progress {
+  from {
+    --p: 0;
+  }
+  to {
+    --p: 1;
+  }
+}
+
+@keyframes concept-block-progress {
+  from {
+    --p: var(--block-from);
+  }
+  to {
+    --p: var(--block-to);
+  }
+}
+
+.concept {
+  --p: 1;
+}
+
+.concept .cx {
+  --t: clamp(0, (var(--p) - var(--a, 0)) / (var(--b, 1) - var(--a, 0)), 1);
+  --t2: clamp(0, (var(--p) - var(--a2, 0)) / (var(--b2, 1) - var(--a2, 0)), 1);
+  /* Ease-out cubic: fast off the mark, settling into place, no overshoot on a scrubbed value. */
+  --e: calc(1 - (1 - var(--t)) * (1 - var(--t)) * (1 - var(--t)));
+  --f: calc(1 - (1 - var(--t2)) * (1 - var(--t2)) * (1 - var(--t2)));
+}
+
+/* The canvas measures the flights: a chip flies in from the template's side by a share of its width. */
+.concept-canvas {
+  container-type: inline-size;
+  --fly-x: -26cqw;
+  --fly-y: 0rem;
+}
+
+/* The renders. Desktop: one row at a common height, 16:9 + 9:16 + 1:1 filling the row with two 3cqw gaps.
+   Phone: the landscape frame full width, the portrait and square ones side by side under it. */
+.concept-frames-box {
+  container-type: inline-size;
+}
+
+.concept-frames {
+  display: grid;
+  gap: 3cqw;
+  grid-template-columns: 34.92cqw 62.08cqw;
+  align-items: end;
+  /* Where the landscape frame sits while it renders alone, and where the other two fan out from. */
+  --render-x: 0cqw;
+  --render-scale: 1;
+  --portrait-x: 32.54cqw;
+  --portrait-y: -62.17cqw;
+  --square-x: -18.96cqw;
+  --square-y: -62.17cqw;
+}
+
+.concept-frame--landscape {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 64rem) {
+  .concept-frames {
+    grid-template-columns: 50.03cqw 15.83cqw 28.14cqw;
+    --render-x: 24.98cqw;
+    --render-scale: 1.3;
+    --portrait-x: -10.95cqw;
+    --portrait-y: 0cqw;
+    --square-x: -35.93cqw;
+    --square-y: 0cqw;
+  }
+
+  .concept-frame--landscape {
+    grid-column: auto;
+  }
+}
+
+/* The format lines of the excerpt and their frames share a hue: lavender, rose, yellow. */
+.concept [data-format='landscape'] {
+  --format-hue: var(--color-brand-300);
+}
+.concept [data-format='portrait'] {
+  --format-hue: var(--color-secondary-300);
+}
+.concept [data-format='square'] {
+  --format-hue: var(--color-accent-400);
+}
+
+.concept-format-line {
+  position: relative;
+}
+.concept-format-line::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: color-mix(in oklab, var(--format-hue) 16%, transparent);
+  box-shadow: inset 2px 0 0 var(--format-hue);
+  pointer-events: none;
+}
+
+/* The playhead box spans the lanes with its line on the right edge; sliding the box sweeps the line. */
+.concept-playhead {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  /* Only a render in progress has a playhead: the finished composition shows none. */
+  opacity: 0;
+}
+.concept-playhead::after {
+  content: '';
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  right: 0;
+  width: 2px;
+  border-radius: 9999px;
+  background: var(--color-player-fg);
+  box-shadow: 0 0 0 1px var(--color-player-ink);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .concept[data-scrub] .concept-canvas {
+    --fly-x: 0cqw;
+    --fly-y: -2.5rem;
+  }
+
+  @media (min-width: 64rem) {
+    .concept[data-scrub] .concept-canvas {
+      --fly-x: -26cqw;
+      --fly-y: 0rem;
+    }
+  }
+
+  /* Pinned: a tall track, the stage held under the header while it scrolls past. */
+  @media (min-width: 64rem) and (min-height: 44rem) {
+    .concept[data-scrub] .concept-track {
+      height: 340vh;
+      view-timeline: --concept-track block;
+      view-timeline-inset: 4rem 0;
+    }
+
+    .concept[data-scrub] .concept-stage {
+      position: sticky;
+      top: 4rem;
+      display: grid;
+      align-content: center;
+      min-height: calc(100vh - 4rem);
+    }
+
+    /* On a laptop the finished stage can be a little taller than the viewport: the driver measures it and
+       hands over --fit, and the canvas scales down from its top edge to fit under the header. */
+    .concept[data-scrub] .concept-canvas {
+      scale: var(--fit, 1);
+      transform-origin: 50% 0;
+    }
+
+    .concept[data-scrub='css'] .concept-stage {
+      animation: concept-progress linear both;
+      animation-timeline: --concept-track;
+      animation-range: contain 0% contain 100%;
+    }
+  }
+
+  /* Stacked: each block plays its own stage as it rises through the viewport. */
+  @media not ((min-width: 64rem) and (min-height: 44rem)) {
+    .concept[data-scrub='css'] [data-cx-block] {
+      animation: concept-block-progress linear both;
+      animation-timeline: view();
+      animation-range: entry 0% contain 0%;
+    }
+  }
+
+  /* 01 Write: the excerpt assembles line by line, each one sliding in from the gutter. */
+  .concept[data-scrub] .cx-line {
+    opacity: calc(0.1 + 0.9 * var(--e));
+    translate: calc((1 - var(--e)) * -0.75rem) 0;
+  }
+
+  /* 02 Compile: section bars and chips fly out of the template into their lanes. */
+  .concept[data-scrub] .cx-fly {
+    opacity: var(--e);
+    translate: calc((1 - var(--e)) * var(--fly-x)) calc((1 - var(--e)) * var(--fly-y));
+    scale: calc(0.86 + 0.14 * var(--e));
+  }
+
+  .concept[data-scrub] .cx-playhead {
+    opacity: calc(min(1, var(--t) * 12) * (1 - var(--t2)));
+    translate: calc((var(--e) - 1) * 100%) 0;
+  }
+
+  /* 03 Render, 04 Fan out: the landscape frame resolves alone, centred and large, then steps aside as the
+     portrait and square cuts slide out from behind it to their places. */
+  .concept[data-scrub] .cx-frame-landscape {
+    opacity: var(--e);
+    translate: calc((1 - var(--f)) * var(--render-x)) 0;
+    scale: calc((0.94 + 0.06 * var(--e)) * (var(--render-scale) + (1 - var(--render-scale)) * var(--f)));
+  }
+
+  .concept[data-scrub] .cx-frame-portrait {
+    opacity: var(--e);
+    translate: calc((1 - var(--e)) * var(--portrait-x)) calc((1 - var(--e)) * var(--portrait-y));
+    scale: calc(0.6 + 0.4 * var(--e));
+  }
+
+  .concept[data-scrub] .cx-frame-square {
+    opacity: var(--e);
+    translate: calc((1 - var(--e)) * var(--square-x)) calc((1 - var(--e)) * var(--square-y));
+    scale: calc(0.6 + 0.4 * var(--e));
+  }
+
+  /* The three format lines light up as their frames arrive. */
+  .concept[data-scrub] .cx-format::before {
+    opacity: var(--f);
+  }
+
+  /* 05 Verify: the digests settle row by row, each check landing last. */
+  .concept[data-scrub] .cx-rise {
+    opacity: var(--e);
+    translate: 0 calc((1 - var(--e)) * 0.5rem);
+  }
+
+  .concept[data-scrub] .cx-check {
+    opacity: var(--e);
+    scale: calc(0.5 + 0.5 * var(--e));
+  }
+
+  /* The step labels brighten as their stage begins and stay lit, so the finished gesture reads whole. */
+  .concept[data-scrub] .cx-step {
+    opacity: calc(0.38 + 0.62 * var(--e));
+  }
+
+  .concept[data-scrub] .cx-step-mark {
+    opacity: var(--e);
+  }
+}

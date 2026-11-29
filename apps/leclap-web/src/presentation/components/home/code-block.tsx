@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { HTMLAttributes, ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import {
   splitIndent,
@@ -32,6 +32,9 @@ const MARK_CLASS: Record<Exclude<ExcerptMark, null>, string> = {
   reveal: 'bg-secondary-400/[0.07] data-lit:bg-secondary-400/20 data-lit:[&>[data-gutter]]:text-secondary-300',
 };
 
+/** Attributes for one line of an excerpt, `data-*` included. */
+export type LineProps = HTMLAttributes<HTMLSpanElement> & { [key: `data-${string}`]: string | undefined };
+
 /**
  * The lines of an excerpt, coloured by a small tokenizer (code-tokens.logic.ts). A long line wraps under its
  * own indent instead of scrolling, so nothing on the landing scrolls sideways. Never translated: it is what you
@@ -44,6 +47,7 @@ export const CodeLines = ({
   marks,
   lit = [],
   numbered = false,
+  lineProps,
   className,
 }: {
   code: string;
@@ -54,6 +58,8 @@ export const CodeLines = ({
   /** The marks lit right now. */
   lit?: readonly ExcerptMark[];
   numbered?: boolean;
+  /** Extra attributes for one line, such as the concept moment's per-line scroll window. */
+  lineProps?: (index: number) => LineProps | undefined;
   className?: string;
 }) => {
   const tokenize = language === 'json' ? tokenizeJsonLine : tokenizeShellLine;
@@ -70,13 +76,19 @@ export const CodeLines = ({
         {code.split('\n').map((line, index) => {
           const { indent, content } = splitIndent(line);
           const mark = marks?.[index] ?? null;
+          const extra = lineProps?.(index);
 
           return (
             <span
               // The lines of a fixed excerpt never reorder.
               key={index}
               data-lit={mark && lit.includes(mark) ? '' : undefined}
-              className={cn('flex px-4 transition-colors duration-300 sm:px-5', mark && MARK_CLASS[mark])}
+              {...extra}
+              className={cn(
+                'flex px-4 transition-colors duration-300 sm:px-5',
+                mark && MARK_CLASS[mark],
+                extra?.className
+              )}
             >
               {numbered && (
                 <span

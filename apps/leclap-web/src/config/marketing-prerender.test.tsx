@@ -72,6 +72,9 @@ describe('home page pillars', () => {
       home.hero.subtagline,
       ...leaves(home.hero.links),
       ...leaves(home.engine),
+      ...leaves(home.concept),
+      ...leaves(home.useCases).filter((text) => !text.includes('{{')),
+      home.useCases.usedAt.replace('{{company}}', 'Carrefour'),
       ...leaves(home.determinism),
       ...leaves(home.agents),
       ...leaves(home.where),
@@ -79,8 +82,11 @@ describe('home page pillars', () => {
       ...leaves(common.footerDocs),
     ];
 
+    // Text a component splits around inline markup (a quoted command) is compared as rendered text.
+    const rendered = html.replace(/<[^>]+>/g, '');
+
     for (const text of strings) {
-      expect(html, text).toContain(escapeHtml(text));
+      expect(html.includes(escapeHtml(text)) || rendered.includes(escapeHtml(text)), text).toBe(true);
     }
   });
 
@@ -89,6 +95,7 @@ describe('home page pillars', () => {
 
     expect(h2).toEqual([
       home.engine.title,
+      home.useCases.title,
       home.determinism.title,
       home.agents.title,
       home.where.title,

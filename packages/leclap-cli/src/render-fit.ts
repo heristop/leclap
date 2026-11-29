@@ -114,6 +114,8 @@ export function printAdvisories(list: Advisory[], write: (line: string) => void 
 /** What a run has printed: the keys of its last pass, so a `--formats` or `--watch` pass prints only what changed. */
 export interface AdvisoryMemory {
   last: Set<string>;
+  /** The advisories known only after a pass compiled (the output size), printed once per run. */
+  late: Set<string>;
 }
 
 function advisoryKey(found: Advisory): string {
@@ -131,4 +133,14 @@ export function announceAdvisories(
     write
   );
   memory.last = new Set(list.map(advisoryKey));
+}
+
+/** Print an advisory found after the compile (the output size) unless this run already showed it. */
+export function announceLate(found: Advisory, memory: AdvisoryMemory, write: (line: string) => void = stderr): void {
+  const key = advisoryKey(found);
+
+  if (memory.late.has(key)) return;
+
+  memory.late.add(key);
+  printAdvisories([found], write);
 }

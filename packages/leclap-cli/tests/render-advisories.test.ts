@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import type * as Engine from 'ffmpeg-video-composer';
-import { announceAdvisories, printAdvisories, renderAdvisories } from '../src/render-fit';
+import { announceAdvisories, announceLate, printAdvisories, renderAdvisories } from '../src/render-fit';
 import { validate } from '../src/commands/validate';
 
 // The real engine validates; only the FFmpeg compile is replaced by a file that stands for its output.
@@ -101,7 +101,7 @@ describe('render advisories', () => {
 
   it('prints an advisory once per run, and again only when the set changed', () => {
     const lines: string[] = [];
-    const memory = { last: new Set<string>() };
+    const memory = { last: new Set<string>(), late: new Set<string>() };
     const found = (code: string) => ({ code, path: 'p', message: code, severity: 'warn' as const, approx: false });
     const write = (line: string) => lines.push(line);
 
@@ -112,6 +112,20 @@ describe('render advisories', () => {
     announceAdvisories([found('a')], memory, write);
 
     expect(lines).toEqual(['! p: a\n', '! p: b\n', '! p: a\n']);
+  });
+
+  it('prints a late advisory once per run, across the passes of a watch', () => {
+    const lines: string[] = [];
+    const memory = { last: new Set<string>(), late: new Set<string>() };
+    const found = (code: string) => ({ code, path: 'p', message: code, severity: 'warn' as const, approx: false });
+    const write = (line: string) => lines.push(line);
+
+    for (let pass = 0; pass < 3; pass++) {
+      announceAdvisories([found('a')], memory, write);
+      announceLate(found('size'), memory, write);
+    }
+
+    expect(lines).toEqual(['! p: a\n', '! p: size\n']);
   });
 
   it('carries the advisories of a --formats run in its JSON, once when the formats agree', async () => {

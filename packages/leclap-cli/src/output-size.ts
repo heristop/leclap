@@ -37,13 +37,17 @@ export function outputSizeAdvisory(input: {
   });
 }
 
-/** --max-size in MB, as bytes; undefined when the flag is absent. Throws on a value that is not a number above 0. */
+const MAX_SIZE_VALUE = /^(\d+(?:\.\d+)?|\.\d+)\s*(?:mb)?$/i;
+
+/** --max-size in MB, as bytes; undefined when the flag is absent. Takes a plain decimal number, `MB` optional. */
 export function parseMaxSize(value: unknown): number | undefined {
   if (value === undefined) return undefined;
 
-  const megabyteCount = typeof value === 'string' && value.trim() !== '' ? Number(value) : Number.NaN;
+  const shown = typeof value === 'string' ? value : JSON.stringify(value);
+  const match = MAX_SIZE_VALUE.exec(shown.trim());
+  const megabyteCount = match ? Number(match[1]) : Number.NaN;
 
-  if (!Number.isFinite(megabyteCount) || megabyteCount <= 0) throw new Error('--max-size takes a size in MB above 0');
+  if (!(megabyteCount > 0)) throw new Error(`--max-size takes a size in MB above 0, got "${shown}"`);
 
   return megabyteCount * MEGABYTE;
 }

@@ -59,7 +59,17 @@ describe('output size', () => {
     expect(parseMaxSize('8')).toBe(8 * 1024 * 1024);
     expect(parseMaxSize(undefined)).toBeUndefined();
     expect(() => parseMaxSize('0')).toThrow('--max-size takes a size in MB above 0');
-    expect(() => parseMaxSize('big')).toThrow('--max-size takes a size in MB above 0');
+    expect(() => parseMaxSize('big')).toThrow('--max-size takes a size in MB above 0, got "big"');
+  });
+
+  it('accepts only a plain decimal number with an optional MB unit', () => {
+    expect(parseMaxSize('1.5')).toBe(1.5 * 1024 * 1024);
+    expect(parseMaxSize('8MB')).toBe(8 * 1024 * 1024);
+    expect(parseMaxSize(' 8 mb ')).toBe(8 * 1024 * 1024);
+
+    for (const bad of ['0x10', '1e1', 'Infinity', '-3', '.', '1_0', '8GB']) {
+      expect(() => parseMaxSize(bad)).toThrow(`got "${bad}"`);
+    }
   });
 
   it('names the output, its size and the limit when it is over --max-size', () => {
@@ -152,6 +162,29 @@ describe('render output size', () => {
     const result = await renderJson({ 'max-size': 'big' });
 
     expect(result.code).toBe(1);
-    expect(JSON.parse(result.stdout)).toMatchObject({ ok: false, error: '--max-size takes a size in MB above 0' });
+    expect(JSON.parse(result.stdout)).toMatchObject({
+      ok: false,
+      error: '--max-size takes a size in MB above 0, got "big"',
+    });
+  });
+
+  it('checks every format of --formats against --max-size', async () => {
+    await fs.truncate(compiled.file, 20_000);
+    const result = await renderJson({ 'max-size': '0.01', formats: 'landscape,portrait' });
+
+    expect(result.code).toBe(1);
+    expect(JSON.parse(result.stdout)).toMatchObject({
+      ok: false,
+      error: expect.stringMatching(/out-landscape\.mp4 is .* MB, over 0\.01 MB/),
+      bytes: expect.any(Number),
+    });
+    await expect(fs.stat(path.join(tmp, 'out-landscape.mp4'))).resolves.toBeTruthy();
+  });
+
+  it('lets every format through --formats under --max-size', async () => {
+    const result = await renderJson({ 'max-size': '1', formats: 'landscape,portrait' });
+
+    expect(result.code).toBe(0);
+    expect(JSON.parse(result.stdout).outputs).toHaveLength(2);
   });
 });

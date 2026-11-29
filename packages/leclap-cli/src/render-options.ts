@@ -82,7 +82,7 @@ export function optionsFor(template: OptionsTemplate, flags: RenderFlags, mode: 
     poster: parsePosterFlag(mode.poster),
     ...(mode.maxBytes !== undefined && { maxBytes: mode.maxBytes }),
     posterOutcome: {},
-    advisoryMemory: { last: new Set() },
+    advisoryMemory: { last: new Set(), late: new Set() },
   };
 }
 

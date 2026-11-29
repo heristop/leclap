@@ -12,7 +12,7 @@ import { readRenderOptions, rereadEachPass, type RenderOptions } from '../render
 import { ensureBuildDir, finalizeOutput, writeManifest } from '../render-manifest.js';
 import { fail, hint } from '../ui.js';
 import { compileFailure, errorMessage, printErrorHints } from '../render-errors.js';
-import { checkCopy, announceAdvisories, renderAdvisories, validationAdvisories } from '../render-fit.js';
+import { checkCopy, announceAdvisories, announceLate, renderAdvisories, validationAdvisories } from '../render-fit.js';
 import { TEMPLATE_ARG_DESCRIPTION, resolveTemplateRef, type TemplateRef } from '../template-ref.js';
 import { printHeader } from '../render-header.js';
 import { failedChecks, reportQc } from '../render-qc.js';
@@ -92,7 +92,7 @@ function checkOutputSize(output: string, template: unknown, opts: RenderOptions)
   if (!advisory) return;
 
   opts.advisories = [...(opts.advisories ?? []), advisory];
-  announceAdvisories(opts.advisories, opts.advisoryMemory);
+  announceLate(advisory, opts.advisoryMemory);
 }
 
 export const render = defineCommand({

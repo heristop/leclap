@@ -94,36 +94,42 @@ export const UseCasesSection = () => {
       eyebrow={t('useCases.eyebrow')}
       title={t('useCases.title')}
       subtitle={t('useCases.subtitle')}
+      aside={
+        <p className="inline-flex items-center gap-3">
+          <span className="-mr-[0.25em] text-[0.6875rem] font-semibold uppercase tracking-[0.25em] text-muted-foreground">
+            {t('useCases.usedAt')}
+          </span>
+          <span aria-hidden="true" className="h-px w-6 bg-foreground/20" />{' '}
+          <span className="font-display text-base font-semibold uppercase tracking-[0.04em] text-foreground/80">
+            Carrefour
+          </span>
+        </p>
+      }
       intro={
-        <>
-          <ul className="grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
-            {USE_CASES.map(({ id, sample, posters }, index) => (
-              <li key={id} className="use-case" style={{ '--column': index % 4 } as CSSProperties}>
-                <CardLink
-                  sample={sample}
-                  className="group block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
-                >
-                  <div className="relative isolate aspect-video overflow-hidden rounded-xl bg-player-ink shadow-lg shadow-brand-900/10 ring-1 ring-foreground/10">
-                    <Media posters={posters} />
-                  </div>
-                  <h3 className="mt-4 font-display text-lg font-bold uppercase leading-tight tracking-[0.02em] text-balance">
-                    {t(`useCases.items.${id}.title`)}
-                  </h3>
-                  <p className="mt-1.5 text-[0.9375rem] leading-relaxed text-gray-400 text-pretty">
-                    {withCommand(t(`useCases.items.${id}.body`))}
-                  </p>
-                  <span className="mt-2.5 inline-flex items-center gap-1 text-sm font-medium text-brand-700 dark:text-brand-300 [&_svg]:size-3.5">
-                    {t('useCases.open')}
-                    <ArrowRight aria-hidden="true" className="transition-transform group-hover:translate-x-0.5" />
-                  </span>
-                </CardLink>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-12 text-center text-sm text-muted-foreground">
-            {t('useCases.usedAt', { company: 'Carrefour' })}
-          </p>
-        </>
+        <ul className="grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+          {USE_CASES.map(({ id, sample, posters }, index) => (
+            <li key={id} className="use-case" style={{ '--column': index % 4 } as CSSProperties}>
+              <CardLink
+                sample={sample}
+                className="group block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+              >
+                <div className="relative isolate aspect-video overflow-hidden rounded-xl bg-player-ink shadow-lg shadow-brand-900/10 ring-1 ring-foreground/10">
+                  <Media posters={posters} />
+                </div>
+                <h3 className="mt-4 font-display text-lg font-bold uppercase leading-tight tracking-[0.02em] text-balance">
+                  {t(`useCases.items.${id}.title`)}
+                </h3>
+                <p className="mt-1.5 text-[0.9375rem] leading-relaxed text-gray-400 text-pretty">
+                  {withCommand(t(`useCases.items.${id}.body`))}
+                </p>
+                <span className="mt-2.5 inline-flex items-center gap-1 text-sm font-medium text-brand-700 dark:text-brand-300 [&_svg]:size-3.5">
+                  {t('useCases.open')}
+                  <ArrowRight aria-hidden="true" className="transition-transform group-hover:translate-x-0.5" />
+                </span>
+              </CardLink>
+            </li>
+          ))}
+        </ul>
       }
     />
   );

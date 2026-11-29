@@ -85,6 +85,8 @@ It runs on Node, in the browser (WebAssembly) and on-device, with no server in b
 Eight jobs the [showcase](https://leclap.dev/showcase) already renders, each with its template. Click a frame to open
 the sample.
 
+<sub>USED AT &nbsp;—&nbsp; <b>Carrefour</b></sub>
+
 <table>
   <tr>
     <td width="25%" valign="top">
@@ -131,8 +133,6 @@ the sample.
     </td>
   </tr>
 </table>
-
-<sub>Used at Carrefour.</sub>
 
 ## 🎥 Demo
 

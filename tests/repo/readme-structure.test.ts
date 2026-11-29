@@ -113,7 +113,7 @@ describe('README structure', () => {
       expect(existsSync(join(repoRoot, src)), src).toBe(true);
     }
 
-    expect(grid).toContain('Used at Carrefour.');
+    expect(grid).toContain('<sub>USED AT &nbsp;—&nbsp; <b>Carrefour</b></sub>');
   });
 
   it('spells the brand LeClap everywhere', () => {

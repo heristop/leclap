@@ -251,7 +251,7 @@
     "title": "What people build with it",
     "subtitle": "Eight jobs the showcase already renders. One of them probably looks like your week.",
     "open": "Open the sample",
-    "usedAt": "Used at {{company}}",
+    "usedAt": "Used at",
     "items": {
       "promo": {
         "title": "Product launches and promos",

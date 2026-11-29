@@ -14,6 +14,7 @@ export const PillarSection = ({
   eyebrow,
   title,
   subtitle,
+  aside,
   intro,
   children,
 }: {
@@ -21,12 +22,13 @@ export const PillarSection = ({
   eyebrow: string;
   title: string;
   subtitle: string;
+  aside?: ReactNode;
   intro?: ReactNode;
   children?: ReactNode;
 }) => (
   <section id={id} className="scroll-mt-20 bg-background text-foreground">
     <div className="pt-28 sm:pt-40">
-      <SectionHeading eyebrow={eyebrow} title={title} subtitle={subtitle} />
+      <SectionHeading eyebrow={eyebrow} title={title} subtitle={subtitle} aside={aside} />
       {intro && <div className="mx-auto mt-12 w-full max-w-6xl px-4 sm:mt-16 sm:px-6">{intro}</div>}
     </div>
     {children ? (

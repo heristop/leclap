@@ -1,7 +1,7 @@
 {
   "default": {
-    "title": "LeClap: JSON-Vorlagen-Engine für deterministisches Video",
-    "description": "Beschreibe ein Video als JSON. LeClap kompiliert es mit FFmpeg: gleiche Eingabe, gleiches Video. Agenten schreiben es per MCP. Für Node, Browser, Handy."
+    "title": "LeClap: die deterministische Video-Engine für KI-Agenten",
+    "description": "Beschreibe ein Video als JSON. LeClap kompiliert es mit FFmpeg: gleiche Eingabe, gleiches Video, null Tokens pro Render. Agenten schreiben es per MCP."
   },
   "studio": {
     "title": "Studio",

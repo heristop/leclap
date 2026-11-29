@@ -148,7 +148,9 @@ describe('home page pillars', () => {
   });
 
   it('says "per platform" wherever the page claims the same video', () => {
-    expect(home.hero.subtagline).toMatch(/given platform/);
+    expect(home.hero.subtagline).toMatch(/per platform/);
+    expect(home.hero.subtagline).toMatch(/zero tokens/);
+    expect(home.faq.items.tokens.a).toMatch(/free of tokens/);
     expect(home.determinism.subtitle).toMatch(/per platform/);
     expect(home.faq.items.deterministic.a).toMatch(/per platform/);
     expect(home.hero.subtagline).toContain('JSON template engine');

@@ -1,8 +1,8 @@
 {
   "hero": {
-    "eyebrow": "Rendering video deterministico",
+    "eyebrow": "Il motore video per agenti IA",
     "headlineA": "Stesso modello. Stesso video. Ogni volta.",
-    "subtagline": "Un motore di modelli JSON senza modelli generativi nel rendering. Stesso modello, stessi input e stesso runtime danno lo stesso video su una data piattaforma, e un’impronta lo dimostra. Confrontalo, testalo con riferimenti, pubblicalo.",
+    "subtagline": "Un motore di modelli JSON senza modelli nel rendering. Il tuo agente scrive il modello una volta; ogni rendering successivo dà lo stesso video su una data piattaforma, lo dimostra un’impronta, e non spende token.",
     "privacy": "Rendering locale. Modelli modificabili.",
     "tally": "LeClap · Sul dispositivo",
     "scrubAria": "Scorri il film di sfondo",
@@ -271,6 +271,10 @@
       "ai": {
         "q": "L’IA genera il video?",
         "a": "No. Nel rendering non c’è alcun modello generativo. Un agente può scrivere il modello via MCP; LeClap lo renderizza in locale con FFmpeg."
+      },
+      "tokens": {
+        "q": "Il rendering costa token?",
+        "a": "No. L’agente spende token per scrivere o modificare il modello; LeClap lo renderizza in locale con FFmpeg, senza modelli nel ciclo, quindi nuovi rendering e varianti non costano token."
       },
       "agent": {
         "q": "Come collego un agente?",

@@ -1,7 +1,7 @@
 {
   "default": {
-    "title": "LeClap: motor de plantillas JSON para vídeo determinista",
-    "description": "Describe un vídeo en JSON. LeClap lo compila con FFmpeg: misma entrada, mismo vídeo. Los agentes lo escriben vía MCP; renderiza en Node, navegador o móvil."
+    "title": "LeClap: el motor de vídeo determinista para agentes de IA",
+    "description": "Describe un vídeo en JSON. LeClap lo compila con FFmpeg: misma entrada, mismo vídeo, cero tokens por render. Los agentes lo escriben vía MCP."
   },
   "studio": {
     "title": "Studio",

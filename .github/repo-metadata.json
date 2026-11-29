@@ -1,5 +1,5 @@
 {
-  "description": "JSON template engine for video. Describe sections, effects, music and transitions in one file; LeClap compiles it to FFmpeg, deterministically. Agents author templates over MCP; render on Node, in the browser (WASM) or on-device. CLI included.",
+  "description": "The deterministic video engine for AI agents. JSON template engine for video: one template, many videos. Describe sections, effects, music and transitions; LeClap compiles it to FFmpeg. Agents write the templates over MCP. Product promos, reels in three formats, captions, listings, CI evidence videos. Node, browser (WASM), on-device, CLI.",
   "homepage": "https://leclap.dev",
   "topics": [
     "ffmpeg",

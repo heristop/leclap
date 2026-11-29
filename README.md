@@ -2,7 +2,7 @@
 
 <img src=".github/media/clappy.png" alt="Clappy, the LeClap mascot" width="96" height="92" />
 
-**LeClap is a JSON template engine for video.** Describe sections, effects, music and transitions in one file; LeClap compiles it to FFmpeg, deterministically, on Node, in the browser or on a phone.
+**LeClap is the deterministic video engine for AI agents.** It is a JSON template engine: your agent writes the template once, LeClap compiles it to FFmpeg, and every render gives the same video per platform for zero tokens. Node, browser or phone.
 
 [![CI](https://github.com/heristop/leclap/actions/workflows/ci.yml/badge.svg)](https://github.com/heristop/leclap/actions/workflows/ci.yml)
 [![npm: ffmpeg-video-composer](https://img.shields.io/npm/v/ffmpeg-video-composer.svg?label=ffmpeg-video-composer)](https://www.npmjs.com/package/ffmpeg-video-composer)
@@ -55,7 +55,8 @@ effect shows up as a failing diff or a golden test.
 
 **3. AI-driven.** Agents author templates through [`@leclap/mcp`](https://leclap.dev/doc/mcp): `get_capabilities`,
 `get_template_schema`, `validate_template`, then `compose_video`. The agent writes the template; LeClap renders it
-locally. No AI generates the video.
+locally. No AI generates the video. The agent spends tokens once, writing the template; every render after that,
+re-renders and variants included, calls no model and costs zero tokens.
 
 ```json
 {

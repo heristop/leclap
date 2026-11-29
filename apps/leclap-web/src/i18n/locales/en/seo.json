@@ -1,7 +1,7 @@
 {
   "default": {
-    "title": "LeClap: JSON template engine for deterministic video",
-    "description": "Describe a video as JSON. LeClap compiles it with FFmpeg, same input, same video. Agents author it over MCP; render on Node, browser or phone."
+    "title": "LeClap: the deterministic video engine for AI agents",
+    "description": "Describe a video as JSON. LeClap compiles it with FFmpeg: same input, same video, zero tokens per render. Agents write it over MCP."
   },
   "studio": {
     "title": "Studio",

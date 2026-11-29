@@ -1,8 +1,8 @@
 {
   "hero": {
-    "eyebrow": "Rendu vidéo déterministe",
+    "eyebrow": "Le moteur vidéo pour agents IA",
     "headlineA": "Même modèle. Même vidéo. À chaque fois.",
-    "subtagline": "Un moteur de modèles JSON, sans modèle génératif dans le rendu. Même modèle, mêmes entrées, même environnement : même vidéo sur une plateforme donnée, et une empreinte pour le prouver. Comparez-la, testez-la contre des références, livrez-la.",
+    "subtagline": "Un moteur de modèles JSON, sans modèle d’IA dans le rendu. Votre agent écrit le modèle une fois ; chaque rendu ensuite donne la même vidéo sur une plateforme donnée, prouvée par une empreinte, et ne coûte aucun token.",
     "privacy": "Rendu local. Modèle toujours modifiable.",
     "tally": "LeClap · Sur l'appareil",
     "scrubAria": "Faire défiler le film d'arrière-plan",
@@ -271,6 +271,10 @@
       "ai": {
         "q": "L’IA génère-t-elle la vidéo ?",
         "a": "Non. Il n’y a aucun modèle génératif dans le rendu. Un agent peut écrire le modèle via MCP ; LeClap le rend en local avec FFmpeg."
+      },
+      "tokens": {
+        "q": "Le rendu coûte-t-il des tokens ?",
+        "a": "Non. L’agent dépense des tokens pour écrire ou modifier le modèle ; LeClap le rend en local avec FFmpeg, sans modèle dans la boucle, donc les nouveaux rendus et les variantes ne coûtent aucun token."
       },
       "agent": {
         "q": "Comment connecter un agent ?",

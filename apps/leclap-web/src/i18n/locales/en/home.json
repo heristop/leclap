@@ -1,8 +1,8 @@
 {
   "hero": {
-    "eyebrow": "Deterministic video rendering",
+    "eyebrow": "The video engine for AI agents",
     "headlineA": "Same template. Same video. Every time.",
-    "subtagline": "A JSON template engine with no generative model in the render path. The same template, inputs and runtime give the same video on a given platform, and a digest proves it. Diff it, golden-test it, ship it.",
+    "subtagline": "A JSON template engine with no model in the render path. Your agent writes the template once; every render after that is the same video per platform, proven by a digest, and spends zero tokens.",
     "privacy": "Render locally. Keep your template editable.",
     "tally": "LeClap · On-device",
     "scrubAria": "Scrub the background film",
@@ -271,6 +271,10 @@
       "ai": {
         "q": "Does AI generate the video?",
         "a": "No. There is no generative model in the render path. An agent can write the template over MCP; LeClap renders it locally with FFmpeg."
+      },
+      "tokens": {
+        "q": "Does rendering cost tokens?",
+        "a": "No. The agent spends tokens writing or editing the template; LeClap renders it locally with FFmpeg, with no model in the loop, so re-renders and variants are free of tokens."
       },
       "agent": {
         "q": "How do I connect an agent?",

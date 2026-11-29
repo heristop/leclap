@@ -1,8 +1,8 @@
 {
   "hero": {
-    "eyebrow": "Deterministisches Video-Rendering",
+    "eyebrow": "Die Video-Engine für KI-Agenten",
     "headlineA": "Gleiche Vorlage. Gleiches Video. Jedes Mal.",
-    "subtagline": "Eine JSON-Vorlagen-Engine ohne generatives Modell im Render-Pfad. Gleiche Vorlage, gleiche Eingaben und gleiche Laufzeit ergeben auf derselben Plattform dasselbe Video, ein Digest belegt es. Vergleiche es, teste es gegen Referenzen, liefere es aus.",
+    "subtagline": "Eine JSON-Vorlagen-Engine ohne Modell im Render-Pfad. Dein Agent schreibt die Vorlage einmal; jeder Render danach ergibt auf derselben Plattform dasselbe Video, belegt durch einen Digest, und kostet null Tokens.",
     "privacy": "Lokal rendern. Vorlagen weiter bearbeiten.",
     "tally": "LeClap · Auf dem Gerät",
     "scrubAria": "Durch den Hintergrundfilm scrubben",
@@ -271,6 +271,10 @@
       "ai": {
         "q": "Erzeugt KI das Video?",
         "a": "Nein. Im Render-Pfad gibt es kein generatives Modell. Ein Agent kann die Vorlage per MCP schreiben; LeClap rendert sie lokal mit FFmpeg."
+      },
+      "tokens": {
+        "q": "Kostet das Rendern Tokens?",
+        "a": "Nein. Der Agent verbraucht Tokens, wenn er die Vorlage schreibt oder ändert; LeClap rendert sie lokal mit FFmpeg, ohne Modell in der Schleife, also kosten erneute Renders und Varianten keine Tokens."
       },
       "agent": {
         "q": "Wie verbinde ich einen Agenten?",

@@ -1,6 +1,6 @@
 # LeClap (ffmpeg-video-composer)
 
-> LeClap is a JSON template engine for video. One file describes sections, effects, music and transitions, and LeClap compiles it to FFmpeg, on Node, in the browser through WebAssembly and on-device, with no render server.
+> LeClap is the deterministic video engine for AI agents: the agent writes a JSON template once, and every render after that is the same video per platform and costs zero tokens. LeClap is a JSON template engine for video. One file describes sections, effects, music and transitions, and LeClap compiles it to FFmpeg, on Node, in the browser through WebAssembly and on-device, with no render server.
 
 Three pillars, in this order:
 

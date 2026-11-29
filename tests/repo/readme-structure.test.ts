@@ -61,7 +61,7 @@ describe('README structure', () => {
       .replace(/<[^>]+>/g, '')
       .split('\n')
       .find((line) => /\w/.test(line));
-    expect(firstText).toMatch(/^\*\*LeClap is a JSON template engine for video\.\*\*/);
+    expect(firstText).toMatch(/^\*\*LeClap is the deterministic video engine for AI agents\.\*\*/);
 
     const why = readme.indexOf('## 🧭 Why LeClap');
     const comparison = readme.indexOf('## 🆚 How it compares');

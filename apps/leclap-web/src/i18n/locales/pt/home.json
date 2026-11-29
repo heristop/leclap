@@ -1,8 +1,8 @@
 {
   "hero": {
-    "eyebrow": "Renderização de vídeo determinística",
+    "eyebrow": "O motor de vídeo para agentes de IA",
     "headlineA": "Mesmo modelo. Mesmo vídeo. Sempre.",
-    "subtagline": "Um motor de modelos JSON sem modelo generativo no caminho de renderização. O mesmo modelo, entradas e ambiente geram o mesmo vídeo em uma dada plataforma, e um digest prova isso. Compare, teste contra referências, publique.",
+    "subtagline": "Um motor de modelos JSON sem modelo no caminho de renderização. Seu agente escreve o modelo uma vez; cada render depois disso gera o mesmo vídeo em uma dada plataforma, comprovado por um digest, e não gasta tokens.",
     "privacy": "Renderize localmente. Mantenha seu modelo editável.",
     "tally": "LeClap · No dispositivo",
     "scrubAria": "Navegar pelo filme de fundo",
@@ -271,6 +271,10 @@
       "ai": {
         "q": "A IA gera o vídeo?",
         "a": "Não. Não há modelo generativo no caminho de renderização. Um agente pode escrever o modelo via MCP; o LeClap o renderiza localmente com FFmpeg."
+      },
+      "tokens": {
+        "q": "Renderizar custa tokens?",
+        "a": "Não. O agente gasta tokens ao escrever ou editar o modelo; o LeClap o renderiza localmente com FFmpeg, sem modelo no circuito, então novos renders e variantes não custam tokens."
       },
       "agent": {
         "q": "Como conecto um agente?",

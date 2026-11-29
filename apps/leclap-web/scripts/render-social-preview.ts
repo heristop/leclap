@@ -88,6 +88,7 @@ try {
     const html = `<!doctype html><html><head><meta charset="utf-8"><style>
 @font-face{font-family:Oswald;src:url("${font}");font-weight:200 700}
 *{margin:0;box-sizing:border-box}
+svg{overflow:visible}
 body{width:${width}px;height:${height}px;overflow:hidden;background:${INK};position:relative;font-family:Oswald,sans-serif}
 .glow{position:absolute;inset:0;background:radial-gradient(ellipse ${clappy.width}px 440px at ${clappy.left + clappy.width / 2}px ${height / 2 + 10}px,${LAVENDER}38,transparent 70%)}
 .floor{position:absolute;left:${clappy.left + 70}px;width:${clappy.width - 140}px;top:${clappy.top + 440}px;height:22px;border-radius:50%;background:rgba(5,4,14,.7);filter:blur(8px)}

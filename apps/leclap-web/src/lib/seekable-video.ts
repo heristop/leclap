@@ -1,11 +1,13 @@
-// A video the server can't seek: some static hosts (the *.pages.dev preview deployments among them) answer a
-// byte-range request with the whole file, and the browser then reports no seekable range. Every seek snaps
-// back to 0:00: a click on a player's progress bar restarts the clip, and a scroll-scrubbed frame stays on
-// its first (often black) frame. leclap.dev serves ranges, so there this never fires.
+// A video the server can't seek: a static host that answers a byte-range request with the whole file leaves the
+// browser with no seekable range, and every seek snaps back to 0:00: a click on a player's progress bar restarts
+// the clip, and a scroll-scrubbed frame stays on its first (often black) frame.
 //
-// The fix is one page-wide listener, not a per-player patch: when a same-origin video loads with nothing
-// seekable, it is fetched once as a whole and swapped for an in-memory copy, which is always seekable. Its
-// time and play state carry over, and a synthetic scroll lets the scroll-driven frames seek again.
+// LeClap's own hosting serves ranges (the CDN on leclap.dev, the Pages handler on previews: see
+// hosting/pages-worker.ts), so there this never fires. It is the safety net for any other host: when a same-origin
+// video loads with nothing seekable, it is fetched once as a whole and swapped for an in-memory copy, which is
+// always seekable. That costs a second download and a reload of the clip, and seeking only works once it has
+// landed, so it is no substitute for a host that serves ranges. Its time and play state carry over, and a
+// synthetic scroll lets the scroll-driven frames seek again.
 
 interface Seekable {
   length: number;
@@ -25,11 +27,13 @@ export const isSameOrigin = (url: string, origin: string): boolean => {
 
 const swapped = new WeakSet<HTMLVideoElement>();
 
-async function playFromMemory(video: HTMLVideoElement, src: string): Promise<void> {
+export async function playFromMemory(video: HTMLVideoElement, src: string): Promise<void> {
   const response = await fetch(src);
 
   if (!response.ok) return;
 
+  // The whole file first: the video plays on while it downloads, and resumes from where it has got to by then.
+  const file = await response.blob();
   const resume = video.currentTime;
   const playing = !video.paused;
 
@@ -43,7 +47,7 @@ async function playFromMemory(video: HTMLVideoElement, src: string): Promise<voi
     },
     { once: true }
   );
-  video.src = URL.createObjectURL(await response.blob());
+  video.src = URL.createObjectURL(file);
 }
 
 function onLoadedMetadata(event: Event): void {

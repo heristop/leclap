@@ -4,6 +4,7 @@ import { FAQ_IDS } from './faq';
 import { LOCALE_CODES, LOCALIZED_ROUTES, type Language } from './site';
 import common from '@/i18n/locales/en/common.json';
 import home from '@/i18n/locales/en/home.json';
+import showcase from '@/i18n/locales/en/showcase.json';
 
 // renderToStaticMarkup escapes these five characters in text and attributes.
 const escapeHtml = (value: string) =>
@@ -161,5 +162,44 @@ describe('home page pillars', () => {
     expect(home.determinism.subtitle).toMatch(/per platform/);
     expect(home.faq.items.deterministic.a).toMatch(/per platform/);
     expect(home.hero.subtagline).toContain('JSON template engine');
+  });
+});
+
+describe('evidence page', () => {
+  const evidence = showcase.evidencePage;
+
+  // t() keys are not type-checked: every string the page reads from the en bundle has to reach the HTML.
+  it('renders every string of the English bundle', () => {
+    const html = pages.en['/evidence'];
+    const rendered = html.replace(/<[^>]+>/g, '');
+    const strings = leaves(evidence).filter((text) => !text.includes('{{'));
+
+    for (const text of strings) {
+      expect(html.includes(escapeHtml(text)) || rendered.includes(escapeHtml(text)), text).toBe(true);
+    }
+
+    expect(html).toContain(escapeHtml(evidence.clips.open.replace('{{number}}', '156')));
+  });
+
+  it('stands finished in the static HTML, its review clip and the four real clips in place', () => {
+    const html = pages.en['/evidence'];
+
+    expect(headingTexts(html, 'h1')).toEqual([escapeHtml(evidence.hero.title)]);
+    expect(html).toContain('/videos/home/evidence/shop-123-scrub.mp4');
+    expect(html.match(/<video\b/g)).toHaveLength(5);
+
+    for (const file of ['pr-156', 'pr-139', 'pr-198', 'pr-138']) {
+      expect(html).toContain(`/videos/home/evidence/${file}.mp4`);
+    }
+
+    for (const pr of [156, 139, 198, 138]) {
+      expect(html).toContain(`https://github.com/heristop/leclap/pull/${pr}`);
+    }
+  });
+
+  it('is linked from the home page use-case card in every language', () => {
+    expect(pages.en['/']).toContain('href="/evidence"');
+    expect(pages.fr['/']).toContain('href="/fr/evidence"');
+    expect(pages.fr['/evidence']).toContain('Montrez-le');
   });
 });

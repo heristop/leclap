@@ -26,5 +26,9 @@
   "showcase": {
     "title": "Vitrine de movimento",
     "description": "Assista a todos os exemplos do LeClap, explore o movimento nativo e com Remotion, leia a direção criativa e baixe modelos JSON editáveis."
+  },
+  "evidence": {
+    "title": "Vídeos de evidência para pull requests, renderizados pelo LeClap",
+    "description": "Um agente grava os dois lados de uma mudança de interface e escreve um modelo do LeClap. O LeClap renderiza um clipe de antes e depois no pull request."
   }
 }

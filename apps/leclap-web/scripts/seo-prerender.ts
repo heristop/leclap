@@ -65,6 +65,7 @@ const seoByLocale = Object.fromEntries(
     studio: SeoEntry;
     about: SeoEntry;
     compareRemotion: SeoEntry;
+    evidence: SeoEntry;
     legal: SeoEntry;
     privacy: SeoEntry;
     showcase: SeoEntry;

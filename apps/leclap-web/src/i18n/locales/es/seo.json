@@ -26,5 +26,9 @@
   "showcase": {
     "title": "Galería de movimiento",
     "description": "Mira todas las muestras LeClap, explora efectos nativos y Remotion, lee su dirección creativa y descarga plantillas JSON editables."
+  },
+  "evidence": {
+    "title": "Vídeos de evidencia para pull requests, renderizados por LeClap",
+    "description": "Un agente graba las dos versiones de un cambio de interfaz y escribe una plantilla de LeClap. LeClap renderiza un clip de antes y después en la pull request."
   }
 }

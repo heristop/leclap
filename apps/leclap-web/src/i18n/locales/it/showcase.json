@@ -44,5 +44,120 @@
     "landscape": "Orizzontale",
     "portrait": "Verticale",
     "square": "Quadrato"
+  },
+  "evidencePage": {
+    "hero": {
+      "eyebrow": "Prove nelle pull request",
+      "title": "Non descrivere la modifica. Mostrala.",
+      "tagline": "Quando una pull request cambia l’interfaccia, un agente registra entrambe le versioni e scrive un modello LeClap. LeClap renderizza una breve clip prima e dopo che si guarda direttamente nella descrizione. Questo repository lo fa sulle proprie pull request.",
+      "watch": "Guarda clip reali",
+      "recipe": "Prendi il modello"
+    },
+    "flow": {
+      "eyebrow": "Una pull request",
+      "title": "Scorri, e la descrizione si riempie",
+      "subtitle": "Da un diff a una clip che la revisione guarda prima di leggere il codice.",
+      "aria": "Una pull request la cui descrizione si riempie: il diff, le due registrazioni, il modello, il render e la clip riprodotta in linea",
+      "steps": {
+        "diff": {
+          "title": "Il diff tocca l’app",
+          "body": "Una modifica visibile richiede una prova. Senza, la descrizione spiega perché in una riga."
+        },
+        "capture": {
+          "title": "Si registrano entrambe le versioni",
+          "body": "La base di merge e il branch: stessa schermata, stesso stato, stessi dati, stesso viewport."
+        },
+        "template": {
+          "title": "Un agente scrive il modello",
+          "body": "Il ticket, la modifica in una riga, dove parte ogni ripresa, il fotogramma da fermare, l’area da cerchiare."
+        },
+        "render": {
+          "title": "LeClap renderizza la clip",
+          "body": "Prima validata, poi renderizzata con un manifest e controlli di qualità."
+        },
+        "play": {
+          "title": "Si guarda nella descrizione",
+          "body": "Allegata per essere riprodotta in linea, versionata con gli script che la rifanno."
+        }
+      },
+      "pr": {
+        "open": "Aperta",
+        "required": "Modifica visibile: prova richiesta",
+        "before": "Prima",
+        "after": "Dopo",
+        "beforeAlt": "Prima: Aggiungi al carrello è un piccolo link grigio sotto il testo del prodotto",
+        "afterAlt": "Dopo: un pulsante principale Aggiungi al carrello, con il carrello aperto",
+        "mergeBase": "base di merge",
+        "branch": "branch",
+        "templateAria": "Il content.json che l’agente scrive per il modello di prova",
+        "description": "Descrizione",
+        "timelineLabel": "Le quattro parti della clip: il ciak, le due riprese affiancate, il fermo immagine sulla modifica, la scheda finale",
+        "segments": {
+          "slate": "Ciak",
+          "compare": "Affiancate",
+          "freeze": "Fermo",
+          "card": "Scheda finale"
+        },
+        "clipLabel": "La clip di revisione renderizzata da LeClap per SHOP-123",
+        "validated": "Validata",
+        "inline": "Si guarda in linea"
+      },
+      "caption": "Questa pull request è la demo eseguibile del repository: una pagina negozio dove Aggiungi al carrello diventa un pulsante.",
+      "exampleLink": "Apri l’esempio"
+    },
+    "clips": {
+      "eyebrow": "Il riferimento",
+      "title": "Clip dalle pull request di questo repository",
+      "subtitle": "Qui le pull request dell’app ne portano una. Eccone quattro, così come sono state riviste.",
+      "open": "Apri la pull request #{{number}}",
+      "items": {
+        "glow": {
+          "title": "Bagliore senza sforare",
+          "body": "Sul telefono, il bagliore dello showcase allargava la pagina di 33 px. Lo stesso gesto di scorrimento, prima e dopo la correzione."
+        },
+        "builder": {
+          "title": "Rifinire l’editor dei modelli",
+          "body": "Una griglia di copertine con titoli tagliati diventa un elenco di tracce da leggere, ascoltare e scegliere."
+        },
+        "flare": {
+          "title": "Il riflesso dell’obiettivo",
+          "body": "Prima, l’editor rifiutava un modello che usava flare. Dopo, l’effetto gira in loop sulla tela."
+        },
+        "settle": {
+          "title": "Posarsi senza tremare",
+          "body": "Ingrandito e sei volte più lento: le etichette che tremavano prima di posarsi ora cadono sul loro pixel e restano lì."
+        }
+      }
+    },
+    "trust": {
+      "eyebrow": "Perché la revisione può fidarsi",
+      "title": "La stessa clip, ogni volta",
+      "subtitle": "Input espliciti, un modello validato, un render deterministico.",
+      "items": {
+        "real": {
+          "title": "Registrazioni reali",
+          "body": "Le due riprese sono registrazioni del codice in revisione. LeClap le compone; non genera mai un fotogramma."
+        },
+        "validated": {
+          "title": "Controllato prima del render",
+          "body": "Ogni testo viene misurato sul suo riquadro e il modello risolto viene validato: un testo che sforerebbe ferma la generazione."
+        },
+        "deterministic": {
+          "title": "Stessi input, stesso video",
+          "body": "Il render scrive un manifest di impronte, e leclap verify dimostra che un file è ancora quel render, per piattaforma."
+        },
+        "tokens": {
+          "title": "Zero token per render",
+          "body": "L’agente scrive il modello una volta. Renderizzarlo di nuovo non chiama alcun modello AI: è FFmpeg che esegue un file JSON."
+        }
+      },
+      "boundary": "LeClap renderizza la clip e ne restituisce il percorso. Allegarla alla pull request resta un passaggio esplicito del tuo flusso di lavoro."
+    },
+    "cta": {
+      "title": "Portalo sulle tue pull request",
+      "body": "Il negozio demo, il modello di prova e lo script che compone la clip sono nel repository, pronti all’uso.",
+      "example": "Apri l’esempio su GitHub",
+      "agents": "Leggi il flusso degli agenti"
+    }
   }
 }

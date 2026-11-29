@@ -132,6 +132,7 @@ The Expo / React Native app links an LGPL build of FFmpeg and compiles templates
 - [Animated titles with JSON and FFmpeg](https://leclap.dev/showcase/type-impact): kinetic typography without source footage; requires the referenced fonts and FFmpeg drawtext support.
 - [HTML motion graphics](https://leclap.dev/showcase/html-motion): animated listing cards and stat tiles; requires HTML-layer rendering and the declared assets.
 - [AI-agent PR evidence](https://leclap.dev/showcase/pr-evidence): compose a review video through MCP or CLI using your own screen recording.
+- [Pull request evidence](https://leclap.dev/evidence): how this repo's pull requests get their review clip. An agent captures the merge base and the branch and writes the template; LeClap validates it and renders the before/after clip that plays in the description. With real clips from the repo's own pull requests.
 - [Agentic development](https://leclap.dev/#agentic): turn implementation evidence into a deterministic review video and attach it to a pull or merge request.
 - [LeClap vs Remotion](https://leclap.dev/compare/remotion): the side-by-side against the closest neighbour — where each one wins, the per-platform determinism caveats, and when to pick Remotion instead. Every claim is sourced to Remotion's own docs.
 - [GitHub repository](https://github.com/heristop/leclap): full source, issues, and CI.

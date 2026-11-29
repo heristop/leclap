@@ -14,6 +14,8 @@ export interface UseCase {
   /** The showcase sample the card shows and opens. */
   sample: string;
   posters: readonly UseCasePoster[];
+  /** A page of the site that tells this use case in full; the card opens it instead of the sample. */
+  page?: string;
 }
 
 const poster = (sample: string): UseCasePoster[] => [{ src: `/videos/showcase/${sample}.webp`, shape: 'landscape' }];
@@ -34,7 +36,7 @@ export const USE_CASES: readonly UseCase[] = [
   { id: 'listing', sample: 'html-card', posters: poster('html-card') },
   { id: 'speaker', sample: 'html-speaker', posters: poster('html-speaker') },
   { id: 'captions', sample: 'word-captions', posters: poster('word-captions') },
-  { id: 'evidence', sample: 'pr-evidence', posters: poster('pr-evidence') },
+  { id: 'evidence', sample: 'pr-evidence', posters: poster('pr-evidence'), page: '/evidence' },
   { id: 'data', sample: 'html-stats', posters: poster('html-stats') },
   { id: 'device', sample: 'present-yourself', posters: poster('present-yourself') },
 ];

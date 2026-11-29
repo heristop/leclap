@@ -44,5 +44,120 @@
     "landscape": "Querformat",
     "portrait": "Hochformat",
     "square": "Quadratisch"
+  },
+  "evidencePage": {
+    "hero": {
+      "eyebrow": "Pull-Request-Nachweise",
+      "title": "Beschreib die Änderung nicht. Zeig sie.",
+      "tagline": "Ändert ein Pull Request die Oberfläche, nimmt ein Agent beide Seiten auf und schreibt eine LeClap-Vorlage. LeClap rendert einen kurzen Vorher-nachher-Clip, der direkt in der Beschreibung läuft. Dieses Repo macht das bei seinen eigenen Pull Requests.",
+      "watch": "Echte Clips ansehen",
+      "recipe": "Vorlage holen"
+    },
+    "flow": {
+      "eyebrow": "Ein Pull Request",
+      "title": "Scrollen, und die Beschreibung füllt sich",
+      "subtitle": "Vom Diff zu einem Clip, den das Review sieht, bevor es den Code liest.",
+      "aria": "Ein Pull Request, dessen Beschreibung sich füllt: der Diff, beide Aufnahmen, die Vorlage, das Rendering und der Clip, der inline läuft",
+      "steps": {
+        "diff": {
+          "title": "Der Diff betrifft die App",
+          "body": "Eine sichtbare Änderung braucht einen Nachweis. Ohne ihn sagt die Beschreibung in einer Zeile, warum."
+        },
+        "capture": {
+          "title": "Beide Seiten werden aufgenommen",
+          "body": "Merge-Base und Branch: gleicher Bildschirm, gleicher Zustand, gleiche Daten, gleicher Viewport."
+        },
+        "template": {
+          "title": "Ein Agent schreibt die Vorlage",
+          "body": "Das Ticket, die Änderung in einer Zeile, wo jeder Lauf beginnt, das Standbild, der markierte Bereich."
+        },
+        "render": {
+          "title": "LeClap rendert den Clip",
+          "body": "Erst validiert, dann mit Manifest und Qualitätsprüfungen gerendert."
+        },
+        "play": {
+          "title": "Er läuft in der Beschreibung",
+          "body": "Angehängt, damit er inline läuft, eingecheckt mit den Skripten, die ihn neu erzeugen."
+        }
+      },
+      "pr": {
+        "open": "Offen",
+        "required": "Sichtbare Änderung: Nachweis nötig",
+        "before": "Vorher",
+        "after": "Nachher",
+        "beforeAlt": "Vorher: In den Warenkorb ist ein kleiner grauer Link unter dem Produkttext",
+        "afterAlt": "Nachher: ein primärer Button In den Warenkorb, der Warenkorb ist offen",
+        "mergeBase": "Merge-Base",
+        "branch": "Branch",
+        "templateAria": "Die content.json, die der Agent für die Nachweis-Vorlage schreibt",
+        "description": "Beschreibung",
+        "timelineLabel": "Die vier Teile des Clips: die Klappe, beide Läufe nebeneinander, das Standbild der Änderung, die Abschlusskarte",
+        "segments": {
+          "slate": "Klappe",
+          "compare": "Nebeneinander",
+          "freeze": "Standbild",
+          "card": "Abschlusskarte"
+        },
+        "clipLabel": "Der Review-Clip, den LeClap für SHOP-123 gerendert hat",
+        "validated": "Validiert",
+        "inline": "Läuft inline"
+      },
+      "caption": "Dieser Pull Request ist die ausführbare Demo des Repos: eine Shop-Seite, auf der In den Warenkorb zum Button wird.",
+      "exampleLink": "Beispiel öffnen"
+    },
+    "clips": {
+      "eyebrow": "Die Referenz",
+      "title": "Clips aus den eigenen Pull Requests dieses Repos",
+      "subtitle": "App-Pull-Requests bringen hier einen mit. Vier davon, so wie sie im Review liefen.",
+      "open": "Pull Request #{{number}} öffnen",
+      "items": {
+        "glow": {
+          "title": "Glow ohne Überlauf",
+          "body": "Auf dem Handy machte der Glow der Showcase die Seite 33 px breiter. Dieselbe Scrollgeste, vor und nach dem Fix."
+        },
+        "builder": {
+          "title": "Den Vorlagen-Builder polieren",
+          "body": "Ein Raster aus Covern mit abgeschnittenen Titeln wird zu einer Trackliste, die man lesen, hören und wählen kann."
+        },
+        "flare": {
+          "title": "Der Lens Flare",
+          "body": "Vorher lehnte der Builder eine Vorlage mit flare ab. Nachher läuft der Effekt in Schleife auf der Leinwand."
+        },
+        "settle": {
+          "title": "Landen ohne Zittern",
+          "body": "Gezoomt und sechsmal langsamer: Chips, die vor dem Landen zitterten, landen jetzt auf ihrem Pixel und bleiben."
+        }
+      }
+    },
+    "trust": {
+      "eyebrow": "Warum das Review sich darauf verlassen kann",
+      "title": "Derselbe Clip, jedes Mal",
+      "subtitle": "Explizite Eingaben, eine validierte Vorlage, ein deterministisches Rendering.",
+      "items": {
+        "real": {
+          "title": "Echte Aufnahmen",
+          "body": "Beide Läufe sind Aufnahmen des Codes im Review. LeClap setzt sie zusammen; es generiert nie ein Bild."
+        },
+        "validated": {
+          "title": "Geprüft vor dem Rendern",
+          "body": "Jeder Text wird an seiner Box gemessen und die aufgelöste Vorlage validiert: Text, der überlaufen würde, stoppt den Build."
+        },
+        "deterministic": {
+          "title": "Gleiche Eingaben, gleiches Video",
+          "body": "Das Rendering schreibt ein Digest-Manifest, und leclap verify beweist, dass eine Datei noch dieses Rendering ist, pro Plattform."
+        },
+        "tokens": {
+          "title": "Null Tokens pro Rendering",
+          "body": "Der Agent schreibt die Vorlage einmal. Erneutes Rendern ruft kein Modell auf: Es ist FFmpeg, das eine JSON-Datei ausführt."
+        }
+      },
+      "boundary": "LeClap rendert den Clip und gibt seinen Pfad zurück. Ihn an den Pull Request zu hängen, bleibt ein expliziter Schritt deines Workflows."
+    },
+    "cta": {
+      "title": "Bring es in deine eigenen Pull Requests",
+      "body": "Der Demo-Shop, die Nachweis-Vorlage und das Skript, das den Clip zusammensetzt, liegen im Repo, startklar.",
+      "example": "Beispiel auf GitHub öffnen",
+      "agents": "Den Agenten-Workflow lesen"
+    }
   }
 }

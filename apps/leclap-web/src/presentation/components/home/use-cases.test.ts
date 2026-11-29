@@ -52,6 +52,12 @@ describe('use cases', () => {
   });
 });
 
+describe('use case pages', () => {
+  it('sends the pull request evidence card to its own page', () => {
+    expect(USE_CASES.find(({ id }) => id === 'evidence')?.page).toBe('/evidence');
+  });
+});
+
 describe('sampleHref', () => {
   it('opens a sample with a watch page on that page', () => {
     const [page] = SAMPLE_PAGES;

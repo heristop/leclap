@@ -31,8 +31,29 @@ const ASPECT: Record<UseCasePoster['shape'], string> = {
   square: 'aspect-square',
 };
 
-/** A sample with a watch page is a plain document link (the pages are English); the others open the dialog. */
-const CardLink = ({ sample, className, children }: { sample: string; className: string; children: ReactNode }) => {
+/**
+ * A use case with a page of its own opens it in the visitor's language; a sample with a watch page is a plain
+ * document link (the pages are English); the others open the dialog.
+ */
+const CardLink = ({
+  sample,
+  page,
+  className,
+  children,
+}: {
+  sample: string;
+  page?: string;
+  className: string;
+  children: ReactNode;
+}) => {
+  if (page) {
+    return (
+      <Link to={page} className={className}>
+        {children}
+      </Link>
+    );
+  }
+
   if (samplePage(sample)) {
     return (
       <a href={sampleHref(sample)} className={className}>
@@ -108,10 +129,11 @@ export const UseCasesSection = () => {
       intro={
         <>
           <ul className="grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 lg:grid-cols-4">
-            {USE_CASES.map(({ id, sample, posters }, index) => (
+            {USE_CASES.map(({ id, sample, posters, page }, index) => (
               <li key={id} className="use-case" style={{ '--column': index % 4 } as CSSProperties}>
                 <CardLink
                   sample={sample}
+                  page={page}
                   className="group block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
                 >
                   <div className="relative isolate aspect-video overflow-hidden rounded-xl bg-player-ink shadow-lg shadow-brand-900/10 ring-1 ring-foreground/10">

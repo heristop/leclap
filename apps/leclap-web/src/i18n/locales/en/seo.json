@@ -26,5 +26,9 @@
   "showcase": {
     "title": "Motion showcase",
     "description": "Watch every LeClap sample, explore native and Remotion motion, read the creative direction and download editable JSON templates."
+  },
+  "evidence": {
+    "title": "Pull request evidence videos, rendered by LeClap",
+    "description": "An agent captures both sides of a UI change and writes a LeClap template. LeClap renders a short before-and-after clip that plays in the pull request."
   }
 }

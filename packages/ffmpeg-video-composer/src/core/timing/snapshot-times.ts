@@ -157,13 +157,13 @@ function transitionMoments(timeline: VideoTimeline): SnapshotMoment[] {
 }
 
 function settledMoments(descriptor: unknown, timeline: VideoTimeline): SnapshotMoment[] {
-  const holds = new Map(sectionHolds(descriptor, timeline).map((hold) => [hold.section, hold]));
+  const holds = new Map(sectionHolds(descriptor, timeline).map((hold) => [hold.index, hold]));
 
   return timeline.sections.map((section) => {
     const landed = timeline.events
       .filter((event) => event.section === section.name && event.entrance && SETTLING_KINDS.has(event.kind))
       .map((event) => event.end);
-    const hold = holds.get(section.name);
+    const hold = holds.get(section.index);
     const entered = landed.length > 0 ? Math.max(...landed) + SETTLE : section.start + section.duration / 2;
     const settled = hold ? (hold.from + hold.to) / 2 : entered;
     const inside = Math.min(settled, section.end - 1 / timeline.fps);

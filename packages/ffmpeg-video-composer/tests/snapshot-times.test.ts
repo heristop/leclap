@@ -155,6 +155,56 @@ describe('a comparison hold in snapshotMoments', () => {
   });
 });
 
+function twoComparisons(names: [string, string]): TemplateDescriptor {
+  const comparison = (name: string, hold: { at: number; for: number }, extra: Record<string, unknown> = {}) =>
+    section(name, 1, {
+      ...extra,
+      layout: { type: 'comparison', panes: [{ source: '#112233' }, { source: '#223344' }], duration: 6, hold },
+    });
+  const fade = { transition: { type: 'fade', duration: 0.5 } };
+  const result = expandSectionsSafe({
+    global: { fps: 30 },
+    sections: [
+      section('intro', 4, fade),
+      comparison(names[0], { at: 1, for: 2 }, fade),
+      comparison(names[1], { at: 2, for: 2 }),
+    ],
+  });
+
+  if (!result.ok) throw new Error(result.error.message);
+
+  return result.data as TemplateDescriptor;
+}
+
+describe('the holds of several comparisons in snapshotMoments', () => {
+  const settled = (descriptor: TemplateDescriptor) =>
+    snapshotMoments(descriptor, { perSection: true })
+      .filter((moment) => moment.source === 'section' && moment.label.startsWith('compare'))
+      .map((moment) => moment.time);
+
+  // Each hold's middle in output time: the section start the fades moved, plus `at + for / 2`.
+  const middles = (descriptor: TemplateDescriptor) => {
+    const [, first, second] = videoTimeline(descriptor).sections;
+
+    return [first.start + 2, second.start + 3];
+  };
+
+  it('settles each viewport in the middle of its own hold, after the fades shifted it', () => {
+    const descriptor = twoComparisons(['compare_desktop', 'compare_mobile']);
+    const [, first, second] = videoTimeline(descriptor).sections;
+
+    expect(first.start).toBe(3.5);
+    expect(second.start).toBeLessThan(first.end);
+    expect(settled(descriptor)).toEqual(middles(descriptor));
+  });
+
+  it('keeps two viewports of the same name on their own holds', () => {
+    const descriptor = twoComparisons(['compare_phone', 'compare_phone']);
+
+    expect(settled(descriptor)).toEqual(middles(descriptor));
+  });
+});
+
 describe('comparisonHoldSpan', () => {
   const layout = (hold?: { at: number; for: number }) =>
     ComparisonLayoutSchema.parse({ type: 'comparison', panes: [{ source: 'a' }, { source: 'b' }], duration: 6, hold });

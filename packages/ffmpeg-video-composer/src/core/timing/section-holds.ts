@@ -8,6 +8,8 @@ import { videoTimeline, type VideoTimeline } from './video-timeline';
 export interface SectionHold {
   /** The section name. */
   section: string;
+  /** The section's place in the timeline: two sections may share a name. */
+  index: number;
   /** Output seconds of the first and last frame of the hold. */
   from: number;
   to: number;
@@ -19,7 +21,8 @@ function isBag(value: unknown): value is Bag {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function fpsOf(descriptor: unknown): number {
+/** The output fps of a descriptor: `global.fps`, else 30. */
+export function fpsOf(descriptor: unknown): number {
   const fps = isBag(descriptor) && isBag(descriptor.global) ? descriptor.global.fps : undefined;
 
   return typeof fps === 'number' && fps > 0 ? fps : 30;
@@ -37,6 +40,6 @@ export function sectionHolds(descriptor: unknown, timeline: VideoTimeline = vide
 
     if (!span) return [];
 
-    return [{ section: placed.name, from: placed.start + span.from, to: placed.start + span.to }];
+    return [{ section: placed.name, index: placed.index, from: placed.start + span.from, to: placed.start + span.to }];
   });
 }

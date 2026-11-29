@@ -12,7 +12,7 @@ import { escapeHtml } from '@/core/html/html-entities';
 import { HTML_LAYER_DENSITY, inlineImages, prepareHtmlLayer } from '@/core/html/html-layer';
 import type { HtmlRasteriser, RasterFont } from '@/core/html/html-rasteriser';
 import type { Poster } from '@/schemas/poster.schemas';
-import { sectionHolds } from '@/core/timing/section-holds';
+import { fpsOf, sectionHolds } from '@/core/timing/section-holds';
 import { snapshotMoments } from '@/core/timing/snapshot-times';
 import { resolveThemeDescriptor } from '@/core/theme/resolve';
 import { videoTimeline } from '@/core/timing/video-timeline';
@@ -25,7 +25,6 @@ import { createNodeHtmlRasteriser } from './html-node/html-rasteriser-node';
 
 const run = promisify(execFile);
 const WEBP_QUALITY = '88';
-const DEFAULT_FPS = 30;
 export const WEBP_MISSING = /Unknown encoder 'libwebp'|Encoder \(codec webp\) not found|Unrecognized option 'quality'/i;
 
 export const WEBP_UNAVAILABLE_HINT =
@@ -49,12 +48,6 @@ type Bag = Record<string, unknown>;
 
 function isBag(value: unknown): value is Bag {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function fpsOf(descriptor: unknown): number {
-  const fps = isBag(descriptor) && isBag(descriptor.global) ? descriptor.global.fps : undefined;
-
-  return typeof fps === 'number' && fps > 0 ? fps : DEFAULT_FPS;
 }
 
 /** The first comparison hold in output time (`comparisonHoldSpan` placed in its section); undefined without one. */

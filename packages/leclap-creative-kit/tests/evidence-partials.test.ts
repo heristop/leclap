@@ -316,6 +316,11 @@ describe('evidence comparison: every choice is a variable', () => {
     });
   });
 
+  it('carries highlight.paneInset to the frame of each side, 8 by default', () => {
+    expect(comparison({}).graphics.map((g: Bag) => g.paneInset)).toEqual([8, 8]);
+    expect(comparison({ highlightPaneInset: -6 }).graphics.map((g: Bag) => g.paneInset)).toEqual([-6, -6]);
+  });
+
   it('takes the type, the callout and the header look from variables', () => {
     const section = comparison({
       displayFont: 'Anton',

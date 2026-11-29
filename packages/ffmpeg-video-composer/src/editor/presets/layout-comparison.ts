@@ -297,7 +297,7 @@ const GRAPHIC_CLEARANCE = 8;
  */
 export function mapCaptureRect(
   layout: ComparisonLayout,
-  target: { pane: 0 | 1; rect: readonly [number, number, number, number] },
+  target: { pane: 0 | 1; rect: readonly [number, number, number, number]; inset?: number },
   env: PlaceEnv
 ): Rect | null {
   const place = comparisonPlaces(layout, env)[target.pane];
@@ -307,7 +307,7 @@ export function mapCaptureRect(
   const view = focusPlan(layout, place, env, ignore)?.view ?? null;
   const [x, y, w, h] = target.rect;
 
-  return mapSourceRect({ x, y, w, h }, place.fit, place.rect, view, GRAPHIC_CLEARANCE);
+  return mapSourceRect({ x, y, w, h }, place.fit, place.rect, view, target.inset ?? GRAPHIC_CLEARANCE);
 }
 
 /** The comparison layout as a sub-graph: the section frame in, the composed frame out. */

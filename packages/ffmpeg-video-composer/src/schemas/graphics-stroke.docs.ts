@@ -17,6 +17,8 @@ export const STROKE_DOCS: Record<string, Record<string, string>> = {
       'With target "pane:<i>" on a comparison layout: a rectangle [x, y, w, h] of that capture, in ' +
       'capture pixels. Same as target {pane, rect}.',
     clearance: 'With `target`. Px between the target edge and the strokes (default 24; negative = inside it).',
+    paneInset:
+      'With target `pane:<i>`: px the frame keeps inside the pane edge (default 8); negative lets it run past, into the gap.',
     radius:
       'Corner radius in px (default 0 = square corners); raised to the thickness when smaller. Rounded ' +
       'corners are anti-aliased arcs generated at their exact size.',

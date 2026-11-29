@@ -28448,6 +28448,12 @@
               "minimum": -200,
               "maximum": 400
             },
+            "paneInset": {
+              "description": "With target `pane:<i>`: px the frame keeps inside the pane edge (default 8); negative lets it run past, into the gap.",
+              "type": "number",
+              "minimum": -64,
+              "maximum": 64
+            },
             "radius": {
               "description": "Corner radius in px (default 0 = square corners); raised to the thickness when smaller. Rounded corners are anti-aliased arcs generated at their exact size.",
               "type": "number",
@@ -28591,6 +28597,12 @@
               "type": "number",
               "minimum": -200,
               "maximum": 400
+            },
+            "paneInset": {
+              "description": "With target `pane:<i>`: px the frame keeps inside the pane edge (default 8); negative lets it run past, into the gap.",
+              "type": "number",
+              "minimum": -64,
+              "maximum": 64
             },
             "radius": {
               "description": "Corner radius in px (default 0 = square corners); raised to the thickness when smaller. Rounded corners are anti-aliased arcs generated at their exact size.",

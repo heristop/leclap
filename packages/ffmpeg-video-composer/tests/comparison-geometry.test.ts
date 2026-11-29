@@ -84,6 +84,16 @@ describe('comparison geometry', () => {
     expect(wide).toEqual({ x: 40, y: 160, w: 576, h: 428 });
   });
 
+  it('clamps a rect at the pane edge by default and past it with a negative inset', () => {
+    const pane = { x: 48, y: 120, w: 568, h: 400 };
+    const fit = containFit({ w: 1136, h: 800 }, pane);
+    const rect = { x: 0, y: 0, w: 1136, h: 100 };
+
+    expect(mapSourceRect(rect, fit, pane, null, 8).x).toBe(56);
+    expect(mapSourceRect(rect, fit, pane, null, -6).x).toBe(48);
+    expect(mapSourceRect({ ...rect, x: -20 }, fit, pane, null, -6).x).toBe(42);
+  });
+
   it('picks portrait when the sources are taller than wide', () => {
     const frame = { w: 1280, h: 720 };
     expect(

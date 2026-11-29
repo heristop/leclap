@@ -530,11 +530,12 @@ describe('graphics on a comparison pane (space: source)', () => {
   });
 
   // The region the stroke occupies: the union of its drawbox segments (outer edge of the outline).
-  function drawnRegion(rect: number[], clearance = 8) {
+  function drawnRegion(rect: number[], clearance = 8, extra: Record<string, unknown> = {}, pane = 1) {
     const graphic = GraphicSchema.parse({
       type: 'frame',
-      target: { pane: 1, rect },
+      target: { pane, rect },
       clearance,
+      ...extra,
       thickness: 4,
       contrast: 'none',
     });
@@ -574,6 +575,31 @@ describe('graphics on a comparison pane (space: source)', () => {
     const region = drawnRegion([0, 0, 100, 50]);
 
     expect(region).toEqual({ x: 656, y: 152, r: 722, b: 188 });
+  });
+
+  it('lets the frame run past the pane edge once paneInset is 0 or less', () => {
+    // the rect at the capture origin sits on the pane edge (656, 152); the 8px clearance puts the frame outside it.
+    expect(drawnRegion([0, 0, 100, 50])).toMatchObject({ x: 656, y: 152 });
+    expect(drawnRegion([0, 0, 100, 50], 8, { paneInset: 8 })).toMatchObject({ x: 656, y: 152 });
+    expect(drawnRegion([0, 0, 100, 50], 8, { paneInset: 0 })).toMatchObject({ x: 648, y: 144 });
+    expect(drawnRegion([0, 0, 100, 50], 8, { paneInset: -6 })).toMatchObject({ x: 648, y: 144 });
+  });
+
+  it('accepts paneInset on the sugar form and refuses one out of range', () => {
+    const sugar = { type: 'frame', target: 'pane:1', frame: [0, 0, 100, 50], clearance: 0 };
+
+    expect(GraphicSchema.safeParse({ ...sugar, paneInset: -6 }).success).toBe(true);
+    expect(GraphicSchema.safeParse({ ...sugar, paneInset: -65 }).success).toBe(false);
+    expect(GraphicSchema.safeParse({ ...sugar, paneInset: 65 }).success).toBe(false);
+  });
+
+  it('never draws a frame outside the video, however far the inset reaches', () => {
+    const region = drawnRegion([0, 0, 1024, 768], 0, { paneInset: -64 }, 0);
+
+    expect(region.x).toBeGreaterThanOrEqual(0);
+    expect(region.y).toBeGreaterThanOrEqual(0);
+    expect(region.r).toBeLessThanOrEqual(1280);
+    expect(region.b).toBeLessThanOrEqual(720);
   });
 
   it('keeps the stroke inside the pane at the capture bottom-right corner', () => {

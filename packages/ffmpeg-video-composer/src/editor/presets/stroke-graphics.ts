@@ -7,7 +7,7 @@
 import type { Filter } from '@/core/types';
 import { parseEasing } from '@/core/motion/easing';
 import type { FxTarget } from '../../schemas/fx.schemas';
-import { resolveFxTarget } from './fx-target';
+import { resolveFxTarget, type PaneInsetTarget } from './fx-target';
 import { STROKE_DEFAULTS } from './graphics-lines';
 import { INK, type Rect } from './graphics-spec';
 import { backgroundAt, luminance, parseHex, pickInk } from './stroke-contrast';
@@ -37,14 +37,21 @@ function frameSize(request: StrokeRequest): { width: number; height: number } {
   return { width, height };
 }
 
+// A pane rect target carries the graphic's `paneInset`.
+function withInset(target: FxTarget | undefined, inset: number | undefined): FxTarget | PaneInsetTarget | undefined {
+  if (inset === undefined || !target || typeof target === 'string' || !('pane' in target)) return target;
+
+  return { ...target, inset };
+}
+
 // `target: "pane:<i>"` with a sibling `frame` rect is sugar for `target: { pane, rect }`.
-function paneTarget(g: OutlineRequest['graphic']): FxTarget | undefined {
+function paneTarget(g: OutlineRequest['graphic']): FxTarget | PaneInsetTarget | undefined {
   const named = typeof g.target === 'string' ? /^pane:(\d+)$/.exec(g.target) : null;
   const pane = Number(named?.[1]);
 
-  if (!g.frame || !named || (pane !== 0 && pane !== 1)) return g.target;
+  if (!g.frame || !named || (pane !== 0 && pane !== 1)) return withInset(g.target, g.paneInset);
 
-  return { pane, rect: g.frame };
+  return { pane, rect: g.frame, inset: g.paneInset };
 }
 
 // The rectangle the strokes run along: the target pushed out by `clearance`, or the frame minus `inset`.

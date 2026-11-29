@@ -1441,7 +1441,7 @@
         "wrap": {
           "type": "string",
           "enum": ["balance", "wrap"],
-          "description": "Line breaks of titles and descriptions: even lines, or filled first."
+          "description": "Line breaks of titles and descriptions: even, or filled first."
         },
         "titleWeight": {
           "type": "integer",
@@ -1483,6 +1483,12 @@
           "minimum": 0,
           "maximum": 64,
           "description": "Px between the region and the frame."
+        },
+        "paneInset": {
+          "type": "number",
+          "minimum": -64,
+          "maximum": 64,
+          "description": "Px the frame keeps inside the pane (default 8); negative runs past."
         },
         "delay": {
           "type": "number",

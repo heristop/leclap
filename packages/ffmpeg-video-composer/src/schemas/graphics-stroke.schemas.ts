@@ -25,6 +25,7 @@ const outlineFields = {
   target: FxTargetSchema.optional(),
   frame: z.tuple([z.number().min(0), z.number().min(0), z.number().positive(), z.number().positive()]).optional(),
   clearance: z.number().min(-200).max(400).optional(),
+  paneInset: z.number().min(-64).max(64).optional(),
   radius: z.number().min(0).max(400).optional(),
   contrast: z.enum(STROKE_CONTRASTS).optional(),
 };

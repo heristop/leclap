@@ -199,6 +199,12 @@ describe('the evidence block of leclap.config.json', () => {
     );
   });
 
+  it('takes highlight.paneInset from -64 to 64 and refuses any other with its path', () => {
+    expect(issuesOf({ evidence: { highlight: { paneInset: -6 } } })).toEqual([]);
+    expect(issuesOf({ evidence: { highlight: { paneInset: 64 } } })).toEqual([]);
+    expect(issuesOf({ evidence: { highlight: { paneInset: -65 } } })[0]).toMatch(/^evidence\.highlight\.paneInset: /);
+  });
+
   it('names an unknown key and an out-of-range value by path', () => {
     expect(issuesOf({ evidence: { highlight: { thicknes: 4 } } })[0]).toMatch(/^evidence\.highlight: .*thicknes/);
     expect(issuesOf({ evidence: { highlight: { thickness: 400 } } })[0]).toMatch(/^evidence\.highlight\.thickness: /);

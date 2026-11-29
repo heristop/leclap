@@ -581,6 +581,7 @@
             "highlightThickness": "{{ evidence.highlight.thickness }}",
             "highlightRadius": "{{ evidence.highlight.radius }}",
             "highlightClearance": "{{ evidence.highlight.clearance }}",
+            "highlightPaneInset": "{{ evidence.highlight.paneInset }}",
             "highlightDelay": "{{ evidence.highlight.delay }}",
             "highlightTrace": "{{ evidence.highlight.trace }}",
             "highlightExit": "{{ evidence.highlight.exit }}",

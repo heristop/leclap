@@ -35,8 +35,8 @@ function copy(max: number) {
   return z.string().max(max).nullable();
 }
 
-function px(max: number) {
-  return z.number().min(0).max(max);
+function px(max: number, min = 0) {
+  return z.number().min(min).max(max);
 }
 
 const FontFamily = z
@@ -211,9 +211,7 @@ export const EvidenceConfigSchema = group(
         descLeading: z.number().min(8).max(300).describe('Description line height in px.'),
         descLines: z.number().int().min(1).max(12).describe('Lines a description may take.'),
         descWeight: z.number().int().min(100).max(900).describe('Description font weight (300 is Light).'),
-        wrap: z
-          .enum(['balance', 'wrap'])
-          .describe('Line breaks of titles and descriptions: even lines, or filled first.'),
+        wrap: z.enum(['balance', 'wrap']).describe('Line breaks of titles and descriptions: even, or filled first.'),
         titleWeight: weight('Pane title (default 500, 400 in the label row)'),
         descGap: px(200).describe('labels.position row: px between the pane and its description (default 11).'),
       },
@@ -225,6 +223,7 @@ export const EvidenceConfigSchema = group(
         thickness: z.number().min(1).max(32).describe('Stroke of the frame in px.'),
         radius: px(64).describe('Corner radius of the frame.'),
         clearance: px(64).describe('Px between the region and the frame.'),
+        paneInset: px(64, -64).describe('Px the frame keeps inside the pane (default 8); negative runs past.'),
         delay: z.number().min(0).max(5).describe('Seconds after the hold starts before the frame draws.'),
         trace: z.enum(FRAME_TRACES).describe('How the frame appears.'),
         exit: z.enum(STROKE_EXITS).describe('How the frame leaves.'),

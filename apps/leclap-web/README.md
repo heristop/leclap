@@ -94,9 +94,10 @@ a compile end-to-end and hard-refresh a deep link (e.g. `/templates`) to confirm
 ### Social card
 
 `public/og-image.jpg` (1200×630, the 1.91:1 ratio link previews use, referenced by `index.html`/`Seo.tsx`)
-and the repo's GitHub social preview (`.github/media/social-preview.png`, 1280×640) are the same card —
-Clappy beside the wordmark — rendered from the Remotion composition: regenerate both with `pnpm render:og`
-in the private leclap-brand-motion repo. The GitHub one is uploaded by hand, in the repo's Settings → Social
+was rendered from the Remotion composition (`pnpm render:og` in the private leclap-brand-motion repo). The
+repo's GitHub social preview (`.github/media/social-preview.png`, 1280×640) is rendered here from the app's
+own Clappy component: `pnpm --filter @leclap/web render:social-preview` (add `--og <file>` for a 1200×630
+export). The GitHub one is uploaded by hand, in the repo's Settings → Social
 preview (there is no API for it).
 
 ---

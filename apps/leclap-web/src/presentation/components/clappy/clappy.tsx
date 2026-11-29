@@ -406,6 +406,11 @@ const Blush = ({ cx, cy }: { cx: number; cy: number }) => (
   </g>
 );
 
+// The open grin: a full mouth, its upper lip bowed a touch. The tongue is the slice of the mouth's lower
+// curve between t = 0.12 and 0.88 (its control point worked out from the mouth's own), closed by a shallow arc.
+const GRIN = 'M274 441 Q300 433 326 441 Q300 481 274 441 Z';
+const GRIN_TONGUE = 'M280.2 449.4 Q300 472.5 319.8 449.4 Q300 453 280.2 449.4 Z';
+
 const Mouth = ({ mood }: { mood: ClappyMood }) => {
   if (mood === 'wow') return <ellipse cx={300} cy={452} rx={16} ry={19} fill={PUPIL} />;
 
@@ -420,10 +425,11 @@ const Mouth = ({ mood }: { mood: ClappyMood }) => {
   if (mood === 'grin' || mood === 'wink' || mood === 'love') {
     return (
       <g>
-        {/* the tongue sits inside the mouth, and the ink goes on last so its bottom edge stays drawn */}
-        <path d="M274 440 Q300 480 326 440 Z" fill={PUPIL} />
-        <path d="M286 451 Q300 466 314 451 Q300 448 286 451 Z" fill={CHEEK} />
-        <path d="M274 440 Q300 480 326 440 Z" fill="none" stroke={OUTLINE} strokeWidth={7} strokeLinejoin="round" />
+        {/* the tongue is cut from the mouth's own lower curve, so it sits inside the outline instead of
+            spilling past it, and the ink goes on last so the mouth's whole edge stays drawn */}
+        <path d={GRIN} fill={PUPIL} />
+        <path d={GRIN_TONGUE} fill={CHEEK} />
+        <path d={GRIN} fill="none" stroke={OUTLINE} strokeWidth={7} strokeLinejoin="round" />
       </g>
     );
   }

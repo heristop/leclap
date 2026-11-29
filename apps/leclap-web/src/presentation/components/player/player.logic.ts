@@ -225,3 +225,74 @@ export function fullscreenPlan({ active, containerSupported, videoSupported }: F
 
   return 'none';
 }
+
+/** The time the bar and the clock show: the pointer's while a drag is under way, the playhead's otherwise. */
+export function shownTime(scrub: number | null, current: number, duration: number): number {
+  return clamp(scrub ?? current, duration);
+}
+
+/** What the play button offers: pause while the film plays, play while it waits, replay once it has ended. */
+export function playGlyph({ paused, ended }: { paused: boolean; ended: boolean }): 'play' | 'pause' | 'replay' {
+  if (!paused) return 'pause';
+
+  return ended ? 'replay' : 'play';
+}
+
+/** The player as a key press finds it, before the key acts. */
+export interface KeySnapshot {
+  current: number;
+  duration: number;
+  volume: number;
+  muted: boolean;
+  rate: number;
+}
+
+/** What a shortcut changed, said back over the picture for a moment (and to a screen reader). */
+export type KeyFeedback =
+  | { kind: 'seek'; seconds: number }
+  | { kind: 'jump'; time: number }
+  | { kind: 'volume'; level: number }
+  | { kind: 'rate'; rate: number };
+
+const level = (value: number): number => Math.round(clamp(value, 1) * 100) / 100;
+
+function seekFeedback(seconds: number, at: KeySnapshot): KeyFeedback | null {
+  const step = Math.round((clamp(at.current + seconds, at.duration) - at.current) * 100) / 100;
+
+  return step === 0 ? null : { kind: 'seek', seconds: step };
+}
+
+function muteFeedback(at: KeySnapshot): KeyFeedback {
+  if (!at.muted) return { kind: 'volume', level: 0 };
+
+  return { kind: 'volume', level: at.volume === 0 ? 1 : at.volume };
+}
+
+/**
+ * What to say back after a shortcut: the step a seek took, where a number key jumped, the volume or speed it landed
+ * on. Null where the change shows for itself (play, fullscreen, captions, picture-in-picture) or did nothing.
+ */
+export function keyFeedback(action: PlayerAction, at: KeySnapshot): KeyFeedback | null {
+  const timed = at.duration > 0;
+
+  switch (action.type) {
+    case 'seekBy': {
+      return timed ? seekFeedback(action.seconds, at) : null;
+    }
+    case 'seekTo': {
+      return timed ? { kind: 'jump', time: at.duration * action.fraction } : null;
+    }
+    case 'volumeBy': {
+      return { kind: 'volume', level: level((at.muted ? 0 : at.volume) + action.delta) };
+    }
+    case 'mute': {
+      return muteFeedback(at);
+    }
+    case 'rate': {
+      return { kind: 'rate', rate: stepRate(at.rate, action.direction) };
+    }
+    default: {
+      return null;
+    }
+  }
+}

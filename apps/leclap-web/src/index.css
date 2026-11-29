@@ -1648,6 +1648,18 @@ body {
   padding-inline: max(0.5rem, env(safe-area-inset-left, 0px)) max(0.5rem, env(safe-area-inset-right, 0px));
 }
 
+/* A narrow player keeps every control a full 44 px target: its clock drops the total first, and steps aside
+   while the sound hint ("Sound on") is spelled out beside the speaker, rather than squeezing the hint shut. */
+@container player (width < 24rem) {
+  .player-time-total {
+    display: none;
+  }
+
+  .player-bar:has([data-sound-hint]) [data-player-time] {
+    display: none;
+  }
+}
+
 /* The speed and more menus open with a short rise from their button. */
 @keyframes player-menu-in {
   from {

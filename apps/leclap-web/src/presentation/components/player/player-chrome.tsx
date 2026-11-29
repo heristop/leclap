@@ -1,4 +1,5 @@
-import type { ReactNode, RefObject } from 'react';
+import { useState, type ReactNode, type RefObject } from 'react';
+import { useTranslation } from 'react-i18next';
 import { PlayerBrackets, PlayerClap, PlayerTitleCard, type CardMeta } from './player-card';
 import {
   PlayerBar,
@@ -9,11 +10,14 @@ import {
   PlayerRateMenu,
   PlayerTime,
 } from './player-controls';
+import { PlayerFeedback } from './player-feedback';
+import { shownTime } from './player.logic';
 import { PlayerPipButton, PlayerPipCover } from './player-pip';
 import { PlayerStatus } from './player-status';
 import { PlayerTimeline } from './player-timeline';
 import type { MediaState } from './use-media-state';
 import type { PlayerPip } from './use-pip';
+import type { SaidFeedback } from './use-player-chrome';
 
 // The player's chrome, laid out once for every LeClap player: the transport bar (the film-strip timeline; play, sound
 // and time on the left; speed, captions, picture-in-picture and fullscreen on the right) and the overlays (the title card and the
@@ -30,7 +34,8 @@ export interface TransportBarProps {
   videoRef: RefObject<HTMLVideoElement | null>;
   /** Where scenes start, as shares of the bar. */
   markers?: readonly number[];
-  playLabels: { play: string; pause: string };
+  /** The play button's names; `replay` defaults to the player's own "Replay". */
+  playLabels: { play: string; pause: string; replay?: string };
   onToggle: () => void;
   onSeek: (seconds: number) => void;
   onScrub: (scrubbing: boolean) => void;
@@ -53,7 +58,11 @@ export interface TransportBarProps {
 }
 
 export function PlayerTransportBar(props: TransportBarProps) {
+  const { t } = useTranslation('player');
   const { media, captions } = props;
+  // While a drag holds the playhead, the clock reads the pointer's time and the button keeps offering pause if
+  // the film plays on afterwards.
+  const [scrub, setScrub] = useState<{ time: number | null; resumes: boolean }>({ time: null, resumes: false });
 
   return (
     <PlayerBar
@@ -67,14 +76,22 @@ export function PlayerTransportBar(props: TransportBarProps) {
           markers={props.markers}
           onSeek={props.onSeek}
           onScrub={props.onScrub}
+          onScrubTime={(time, resumes) => {
+            setScrub({ time, resumes });
+          }}
         />
       }
       start={
         <>
-          <PlayerPlayButton paused={media.paused} labels={props.playLabels} onToggle={props.onToggle} />
+          <PlayerPlayButton
+            paused={media.paused && !scrub.resumes}
+            ended={media.ended}
+            labels={{ replay: t('replay'), ...props.playLabels }}
+            onToggle={props.onToggle}
+          />
           {props.sound}
           <PlayerTime
-            current={media.current}
+            current={shownTime(scrub.time, media.current, media.duration)}
             duration={media.duration}
             className={props.timeClassName ?? '@max-[18rem]/player:hidden'}
           />
@@ -153,19 +170,22 @@ function PlayerCoverOverlay({
 function PlayerPauseOverlay({
   waitingForVisitor,
   media,
+  scrubbing,
   playLabel,
   onToggle,
 }: {
   waitingForVisitor: boolean;
   media: MediaState;
+  scrubbing: boolean;
   playLabel: string;
   onToggle: () => void;
 }) {
-  const ready = !media.failed && !media.waiting;
+  const { t } = useTranslation('player');
+  const ready = !media.failed && !media.waiting && !scrubbing;
 
-  return waitingForVisitor && media.paused && ready ? (
-    <PlayerCenterButton label={playLabel} onToggle={onToggle} />
-  ) : null;
+  if (!waitingForVisitor || !media.paused || !ready) return null;
+
+  return <PlayerCenterButton label={media.ended ? t('replay') : playLabel} replay={media.ended} onToggle={onToggle} />;
 }
 
 /**
@@ -186,6 +206,8 @@ export function PlayerOverlays({
   onToggle,
   onRetry,
   statusLabels,
+  scrubbing = false,
+  feedback = null,
 }: {
   media: MediaState;
   /** The title card's title. */
@@ -205,6 +227,10 @@ export function PlayerOverlays({
   onToggle: () => void;
   onRetry: () => void;
   statusLabels?: Partial<{ loading: string; error: string; retry: string }>;
+  /** A drag on the seek bar holds the film: the paused call to action stays away meanwhile. */
+  scrubbing?: boolean;
+  /** What the last shortcut changed, said back over the picture (usePlayerUi's `feedback`). */
+  feedback?: SaidFeedback | null;
 }) {
   return (
     <>
@@ -219,10 +245,12 @@ export function PlayerOverlays({
       <PlayerPauseOverlay
         waitingForVisitor={waitingForVisitor}
         media={media}
+        scrubbing={scrubbing}
         playLabel={playLabel}
         onToggle={onToggle}
       />
       <PlayerMoments clap={clap} floating={floating} />
+      <PlayerFeedback feedback={feedback} />
       <PlayerStatus media={media} labels={statusLabels} onRetry={onRetry} />
     </>
   );

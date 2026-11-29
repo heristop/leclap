@@ -297,6 +297,8 @@ function FilmMedia({
         onToggle={ui.toggle}
         onRetry={player.togglePlay}
         statusLabels={props.labels}
+        scrubbing={ui.scrubbing}
+        feedback={ui.feedback}
       />
       {cue && <FilmCue cue={cue} />}
     </>
@@ -333,6 +335,7 @@ export const FilmPlayer = (props: FilmPlayerProps) => {
     title: props.title,
     media,
     fullscreen,
+    videoRef,
     handlers: {
       toggle: player.togglePlay,
       seekTo,

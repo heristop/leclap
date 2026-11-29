@@ -102,6 +102,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
     title: props.title,
     media,
     fullscreen,
+    videoRef,
     handlers: {
       toggle: transport.toggle,
       seekTo: transport.seekTo,
@@ -140,6 +141,8 @@ export function VideoPlayer(props: VideoPlayerProps) {
         playLabel={media.started ? t('play') : `${t('play')}: ${props.title}`}
         onToggle={ui.toggle}
         onRetry={transport.retry}
+        scrubbing={ui.scrubbing}
+        feedback={ui.feedback}
       />
       <div
         aria-hidden="true"

@@ -20,5 +20,10 @@
   "pip": "Image dans l’image",
   "exitPip": "Quitter l’image dans l’image",
   "pipActive": "Lecture en image dans l’image",
-  "pipActiveHint": "La vidéo flotte dans sa propre fenêtre ; ces commandes la pilotent toujours."
+  "pipActiveHint": "La vidéo flotte dans sa propre fenêtre ; ces commandes la pilotent toujours.",
+  "replay": "Revoir",
+  "seekForward": "Avance de {{seconds}} secondes",
+  "seekBack": "Retour de {{seconds}} secondes",
+  "volumeLevel": "Volume {{percent}} %",
+  "muted": "Son coupé"
 }

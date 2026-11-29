@@ -20,5 +20,10 @@
   "pip": "Picture in picture",
   "exitPip": "Exit picture in picture",
   "pipActive": "Playing in picture-in-picture",
-  "pipActiveHint": "The video floats in its own window; these controls still drive it."
+  "pipActiveHint": "The video floats in its own window; these controls still drive it.",
+  "replay": "Replay",
+  "seekForward": "Forward {{seconds}} seconds",
+  "seekBack": "Back {{seconds}} seconds",
+  "volumeLevel": "Volume {{percent}}%",
+  "muted": "Sound off"
 }

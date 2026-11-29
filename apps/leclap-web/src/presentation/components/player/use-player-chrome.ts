@@ -1,5 +1,13 @@
-import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type PointerEvent } from 'react';
-import { IDLE_MS, controlsShown } from './player.logic';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FocusEvent,
+  type KeyboardEvent,
+  type PointerEvent,
+  type RefObject,
+} from 'react';
+import { IDLE_MS, controlsShown, keyFeedback, type KeyFeedback, type KeySnapshot } from './player.logic';
 import { playerKeyDown, type PlayerHandlers } from './player-keys';
 import type { MediaState } from './use-media-state';
 
@@ -64,6 +72,51 @@ export function usePlayerChrome({ playing, blocked, menuOpen, scrubbing, onContr
 
 export type PlayerChrome = ReturnType<typeof usePlayerChrome>;
 
+/** How long a shortcut's feedback stays over the picture. */
+const FEEDBACK_MS = 900;
+
+/** The last shortcut's feedback: `id` changes with each one, `shown` drops once it has been read. */
+export interface SaidFeedback {
+  id: number;
+  value: KeyFeedback;
+  shown: boolean;
+}
+
+const snapshotOf = (video: HTMLVideoElement): KeySnapshot => ({
+  current: video.currentTime,
+  duration: Number.isFinite(video.duration) ? video.duration : 0,
+  volume: video.volume,
+  muted: video.muted,
+  rate: video.playbackRate,
+});
+
+/**
+ * The player saying back what a shortcut did ("+5 s", "Volume 60%", "1.5×"), for a moment, so a key press over
+ * hidden controls never goes unanswered. A new shortcut replaces the last one at once.
+ */
+export function useKeyFeedback() {
+  const [feedback, setFeedback] = useState<SaidFeedback | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    []
+  );
+
+  const say = (value: KeyFeedback) => {
+    if (timer.current) clearTimeout(timer.current);
+
+    setFeedback((last) => ({ id: (last?.id ?? 0) + 1, value, shown: true }));
+    timer.current = setTimeout(() => {
+      setFeedback((last) => (last ? { ...last, shown: false } : null));
+    }, FEEDBACK_MS);
+  };
+
+  return { feedback, say };
+}
+
 /**
  * The frame's own props: a named region that wakes the controls on any pointer move, rests them when a mouse leaves,
  * answers the player's keys, and reports whether its controls show (`data-chrome`, read by index.css). `surfaceClick`
@@ -127,16 +180,20 @@ export function usePlayerUi({
   media,
   fullscreen,
   handlers,
+  videoRef,
 }: {
   title: string;
   media: MediaState;
   fullscreen: { active: boolean; toggle: () => void };
   handlers: PlayerHandlers;
+  /** The playing element: a shortcut's feedback reads it as the key lands. Without it, shortcuts stay silent. */
+  videoRef?: RefObject<HTMLVideoElement | null>;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrubbing, setScrubbing] = useState(false);
   const [onControls, setOnControls] = useState(false);
   const [clap, setClap] = useState(0);
+  const { feedback, say } = useKeyFeedback();
   const chrome = usePlayerChrome({
     playing: !media.paused,
     blocked: media.waiting || media.failed,
@@ -151,11 +208,17 @@ export function usePlayerUi({
   };
   const onKey = (event: KeyboardEvent<HTMLElement> | globalThis.KeyboardEvent) => {
     chrome.wake();
-    playerKeyDown(event, { ...handlers, toggle }, media);
+
+    const video = videoRef?.current;
+    const before = video ? snapshotOf(video) : null;
+    const action = playerKeyDown(event, { ...handlers, toggle }, media);
+    const said = action && before ? keyFeedback(action, before) : null;
+
+    if (said) say(said);
   };
   const frame = usePlayerFrame({ title, chrome, fullscreen: fullscreen.active, onKey });
 
-  return { ...frame, chrome, onKey, toggle, clap, setMenuOpen, setScrubbing, setOnControls };
+  return { ...frame, chrome, onKey, toggle, clap, feedback, scrubbing, setMenuOpen, setScrubbing, setOnControls };
 }
 
 export type PlayerUi = ReturnType<typeof usePlayerUi>;

@@ -20,5 +20,10 @@
   "pip": "Imagen en imagen",
   "exitPip": "Salir de imagen en imagen",
   "pipActive": "Reproduciendo en imagen en imagen",
-  "pipActiveHint": "El vídeo flota en su propia ventana; estos controles lo siguen manejando."
+  "pipActiveHint": "El vídeo flota en su propia ventana; estos controles lo siguen manejando.",
+  "replay": "Volver a ver",
+  "seekForward": "Adelantar {{seconds}} segundos",
+  "seekBack": "Retroceder {{seconds}} segundos",
+  "volumeLevel": "Volumen {{percent}} %",
+  "muted": "Sonido desactivado"
 }

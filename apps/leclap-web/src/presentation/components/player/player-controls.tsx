@@ -13,9 +13,10 @@ import {
   VolumeX,
   Play as PlayIcon,
   Pause as PauseIcon,
+  RotateCcw,
 } from '@/presentation/components/icons';
 import { cn } from '@/lib/utils';
-import { PLAYBACK_RATES, formatClock, formatRate } from './player.logic';
+import { PLAYBACK_RATES, formatClock, formatRate, playGlyph } from './player.logic';
 import { rateRoll } from './timeline.logic';
 
 // The LeClap player's controls: one set, shared by every player in the app, in the app's own vocabulary. The
@@ -72,27 +73,47 @@ export function PlayerButton({ label, size, className, children, ...props }: Pla
 const MORPH =
   'absolute grid place-items-center transition-[opacity,transform] duration-200 ease-[var(--ease-out-expo)]';
 
-/** Play or pause, in the bar: the two glyphs morph into each other (a turn and a scale), never a hard swap. */
+const GLYPH_SHOWN = 'scale-100 opacity-100';
+
+/** One of the play button's glyphs: in place while it is the one offered, turned and shrunk away otherwise. */
+function Glyph({ shown, away, children }: { shown: boolean; away: string; children: ReactNode }) {
+  return (
+    <span aria-hidden="true" className={cn(MORPH, shown ? GLYPH_SHOWN : away)}>
+      {children}
+    </span>
+  );
+}
+
+/**
+ * Play, pause or replay, in the bar: the glyphs morph into each other (a turn and a scale), never a hard swap. Once
+ * the film has ended it offers to watch it again, and says so.
+ */
 export function PlayerPlayButton({
   paused,
+  ended = false,
   labels,
   onToggle,
 }: {
   paused: boolean;
-  labels: { play: string; pause: string };
+  /** The film played to its end: the button replays it. */
+  ended?: boolean;
+  labels: { play: string; pause: string; replay?: string };
   onToggle: () => void;
 }) {
+  const glyph = playGlyph({ paused, ended });
+  const label = { play: labels.play, pause: labels.pause, replay: labels.replay ?? labels.play }[glyph];
+
   return (
-    <PlayerButton label={paused ? labels.play : labels.pause} onClick={onToggle} data-player-play="">
-      <span
-        aria-hidden="true"
-        className={cn(MORPH, paused ? 'scale-100 opacity-100' : '-rotate-90 scale-50 opacity-0')}
-      >
+    <PlayerButton label={label} onClick={onToggle} data-player-play="" data-glyph={glyph}>
+      <Glyph shown={glyph === 'play'} away="-rotate-90 scale-50 opacity-0">
         <PlayIcon size={20} className="translate-x-px" />
-      </span>
-      <span aria-hidden="true" className={cn(MORPH, paused ? 'rotate-90 scale-50 opacity-0' : 'scale-100 opacity-100')}>
+      </Glyph>
+      <Glyph shown={glyph === 'pause'} away="rotate-90 scale-50 opacity-0">
         <PauseIcon size={20} />
-      </span>
+      </Glyph>
+      <Glyph shown={glyph === 'replay'} away="rotate-180 scale-50 opacity-0">
+        <RotateCcw size={20} />
+      </Glyph>
     </PlayerButton>
   );
 }
@@ -101,12 +122,21 @@ export function PlayerPlayButton({
  * The big centre button over the poster and a paused film: the surface's one call to action, in the brand gradient
  * with its glow, and a soft halo breathing around it on the poster (still under reduced motion).
  */
-export function PlayerCenterButton({ label, onToggle }: { label: string; onToggle: () => void }) {
+export function PlayerCenterButton({
+  label,
+  replay = false,
+  onToggle,
+}: {
+  label: string;
+  /** The film has ended: the button watches it again. */
+  replay?: boolean;
+  onToggle: () => void;
+}) {
   return (
     <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center">
       <span aria-hidden="true" className="player-halo absolute size-16 rounded-full sm:size-[4.5rem]" />
       <PlayerButton size="hero" label={label} onClick={onToggle} className="pointer-events-auto" data-player-center="">
-        <PlayIcon size={28} className="translate-x-0.5" />
+        {replay ? <RotateCcw size={28} aria-hidden="true" /> : <PlayIcon size={28} className="translate-x-0.5" />}
       </PlayerButton>
     </div>
   );
@@ -128,6 +158,7 @@ export function PlayerTime({
   return (
     <span
       aria-hidden="true"
+      data-player-time=""
       className={cn(
         'flex items-baseline gap-1 whitespace-nowrap px-2 font-mono text-xs font-medium tabular-nums tracking-[0.04em] text-player-fg transition-opacity duration-200',
         duration === 0 && 'opacity-0',
@@ -137,7 +168,7 @@ export function PlayerTime({
       <span className="group-data-[fullscreen]/player:font-display group-data-[fullscreen]/player:text-2xl group-data-[fullscreen]/player:font-semibold group-data-[fullscreen]/player:tracking-normal">
         {formatClock(current)}
       </span>
-      <span className="text-player-fg/55">/ {formatClock(duration)}</span>
+      <span className="player-time-total text-player-fg/55">/ {formatClock(duration)}</span>
     </span>
   );
 }

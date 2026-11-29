@@ -9,6 +9,7 @@ import {
 } from './output-size.js';
 import { prBlockInputFrom, printPrBlock, writePrBlock, type PrBlockInput } from './pr-block.js';
 import { posterFailureJson, posterJson, printPoster, settlePoster, writePoster } from './poster.js';
+import { previewJson, printPreview, writePreview } from './preview.js';
 import { announceLate } from './render-fit.js';
 import { safeSize } from './render-format.js';
 import { writeManifest } from './render-manifest.js';
@@ -64,14 +65,23 @@ export async function settleOutput(settled: SettledOutput): Promise<void> {
     (written) => writeManifest(output, written)
   );
 
-  // The preview line joins the block when `--preview` writes one: pass it as the third argument of `prBlockInputFrom`.
-  if (prBlock) opts.prBlockOutcome.current = await writePrBlock(output, prBlock);
+  opts.previewOutcome.current = undefined;
+  opts.previewOutcome.current = await writePreview(output, template as TemplateDescriptor, opts.preview, projectConfig);
+
+  // The preview line joins the block only when a preview was written.
+  if (prBlock) {
+    opts.prBlockOutcome.current = await writePrBlock(output, {
+      ...prBlock,
+      preview: Boolean(opts.previewOutcome.current),
+    });
+  }
 }
 
 /** The `--json` fields of the files a render wrote. */
 export function sidecarJson(opts: RenderOptions): Record<string, unknown> {
   return {
     ...posterJson(opts.posterOutcome.current),
+    ...previewJson(opts.previewOutcome.current),
     ...(opts.prBlockOutcome.current && { prBlock: opts.prBlockOutcome.current }),
   };
 }
@@ -84,5 +94,6 @@ export function failureJson(error: unknown): Record<string, unknown> {
 /** The lines under the render summary for each file written. */
 export function printSidecars(opts: RenderOptions): void {
   printPoster(opts.posterOutcome.current, opts.quiet);
+  printPreview(opts.previewOutcome.current, opts.quiet);
   printPrBlock(opts.prBlockOutcome.current, opts.quiet);
 }

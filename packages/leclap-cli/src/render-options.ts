@@ -7,6 +7,7 @@ import { renderFlags, type RenderArgs } from './render-flags.js';
 import { buildProjectConfig, type RenderFlags } from './render-args.js';
 import { assertOutputIsNotInput } from './render-manifest.js';
 import { parsePosterFlag, type PosterFlag, type PosterOutcome } from './poster.js';
+import { parsePreviewFlag, type PreviewFlag, type PreviewOutcome } from './preview.js';
 import { parsePrBlockFlag, type PrHost } from './pr-block.js';
 import { parseMaxSize } from './output-size.js';
 import type { TemplateRef } from './template-ref.js';
@@ -43,6 +44,8 @@ export interface RenderOptions {
   advisoryMemory: AdvisoryMemory;
   /** `--poster`: write `<output>.webp` next to the video. */
   poster: PosterFlag;
+  /** `--preview`: write `<output>.preview.webp`, a looping WebP of the first hold. */
+  preview: PreviewFlag;
   /** `--max-size`: fail a render whose output is larger than this many bytes. */
   maxBytes?: number;
   /** `--pr-block`: write `<output>.pr.md` for this host. */
@@ -51,6 +54,8 @@ export interface RenderOptions {
   prBlockOutcome: { current?: string };
   /** The poster the last render wrote; shared by reference with the per-format copies of these options. */
   posterOutcome: { current?: PosterOutcome };
+  /** The preview the last render wrote; shared by reference like the poster outcome. */
+  previewOutcome: { current?: PreviewOutcome };
 }
 
 export interface ModeFlags {
@@ -61,6 +66,7 @@ export interface ModeFlags {
   output?: string;
   manifest: boolean;
   poster?: string | boolean;
+  preview?: string | boolean;
   /** `--max-size` and `--pr-block` as given; `optionsFor` checks them. */
   maxSize?: unknown;
   prBlock?: unknown;
@@ -90,9 +96,11 @@ export function optionsFor(template: OptionsTemplate, flags: RenderFlags, mode: 
     watch: mode.watch,
     manifest: mode.manifest,
     poster: parsePosterFlag(mode.poster),
+    preview: parsePreviewFlag(mode.preview),
     ...(maxBytes !== undefined && { maxBytes }),
     ...(prBlock && { prBlock }),
     posterOutcome: {},
+    previewOutcome: {},
     prBlockOutcome: {},
     advisoryMemory: { last: new Set(), late: new Set() },
   };
@@ -132,6 +140,7 @@ export function rereadEachPass(opts: RenderOptions, compile: Compile): (reporter
       ? {
           ...(await opts.reread()),
           posterOutcome: opts.posterOutcome,
+          previewOutcome: opts.previewOutcome,
           prBlockOutcome: opts.prBlockOutcome,
           advisoryMemory: opts.advisoryMemory,
         }

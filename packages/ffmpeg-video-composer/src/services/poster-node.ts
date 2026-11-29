@@ -27,7 +27,7 @@ import { createNodeHtmlRasteriser } from './html-node/html-rasteriser-node';
 const run = promisify(execFile);
 const WEBP_QUALITY = '88';
 const DEFAULT_FPS = 30;
-const WEBP_MISSING = /Unknown encoder 'libwebp'|Encoder \(codec webp\) not found|Unrecognized option 'quality'/i;
+export const WEBP_MISSING = /Unknown encoder 'libwebp'|Encoder \(codec webp\) not found|Unrecognized option 'quality'/i;
 
 export const WEBP_UNAVAILABLE_HINT =
   'set `ffmpeg` in leclap.config.json to a build with libwebp (a discovered leclap.config.json cannot set `ffmpeg`: ' +
@@ -64,11 +64,11 @@ function fpsOf(descriptor: unknown): number {
 }
 
 /**
- * The middle of the first comparison hold, in output time: its section start + the overview pass +
- * `hold.at` + half of `hold.for`. Read the descriptor AFTER repeat expansion and comparison durations, so
- * a repeated comparison counts as real sections. Without a hold, the middle of the video.
+ * The first comparison hold in output time: its section start + the overview pass + `hold.at`, and its length.
+ * Read the descriptor AFTER repeat expansion and comparison durations, so a repeated comparison counts as real
+ * sections. Undefined without a hold.
  */
-export function defaultPosterTime(descriptor: TemplateDescriptor): number {
+export function firstHold(descriptor: TemplateDescriptor): { from: number; seconds: number } | undefined {
   const timeline = videoTimeline(descriptor);
   const sections: unknown[] = isBag(descriptor) && Array.isArray(descriptor.sections) ? descriptor.sections : [];
   const fps = fpsOf(descriptor);
@@ -82,10 +82,19 @@ export function defaultPosterTime(descriptor: TemplateDescriptor): number {
     const { overview } = comparisonTimeline(layout as unknown as ComparisonLayout, fps);
     const hold = layout.hold as { at: number; for: number };
 
-    return Number((placed.start + overview + hold.at + hold.for / 2).toFixed(6));
+    return { from: placed.start + overview + hold.at, seconds: hold.for };
   }
 
-  return Number((timeline.duration / 2).toFixed(6));
+  return undefined;
+}
+
+/** The middle of the first comparison hold, in output time; without a hold, the middle of the video. */
+export function defaultPosterTime(descriptor: TemplateDescriptor): number {
+  const hold = firstHold(descriptor);
+
+  if (hold) return Number((hold.from + hold.seconds / 2).toFixed(6));
+
+  return Number((videoTimeline(descriptor).duration / 2).toFixed(6));
 }
 
 function posterOf(descriptor: unknown): Poster | undefined {

@@ -140,6 +140,13 @@ function assertPosterIsNotInput(target: string, context: PosterContext): void {
   if (clash) throw new Error(`--poster ${target} is also an input of this render (${clash}); choose another --output`);
 }
 
+/** The template filled and resolved for the format, as the build does: moments are read from the video drawn. */
+export function drawnDescriptor(template: TemplateDescriptor, context: PosterContext): TemplateDescriptor {
+  const expansion = expandSectionsSafe(template, context.fields, { project: context.project });
+
+  return resolveFormat((expansion.ok ? expansion.data : template) as TemplateDescriptor, context.format).descriptor;
+}
+
 /** Writes the poster of `output` when `--poster` is on; a failure throws a PosterFailure naming the kept video. */
 export async function writePoster(
   output: string,
@@ -149,10 +156,8 @@ export async function writePoster(
 ): Promise<PosterOutcome | undefined> {
   if (!flag.enabled) return undefined;
 
-  const { fields, project, assetsDir, fontDirs, format } = context;
-  const expansion = expandSectionsSafe(template, fields, { project });
-  // Filled, then resolved for the format, as the build does: the poster time is read from the video drawn.
-  const descriptor = resolveFormat((expansion.ok ? expansion.data : template) as TemplateDescriptor, format).descriptor;
+  const { assetsDir, fontDirs } = context;
+  const descriptor = drawnDescriptor(template, context);
   const target = posterPathFor(output);
 
   try {

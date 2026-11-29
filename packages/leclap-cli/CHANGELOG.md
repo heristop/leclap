@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `leclap render --preview` writes `<output>.preview.webp`, a looping animated WebP of the first comparison hold
+  (640 px, 12 fps, at most 4 s, 2 MB budget), and adds its line to the `--pr-block` output. `--json` carries `preview`
+  and `previewWarnings`; a failed preview keeps the video and exits 1.
 - `leclap render --pr-block github|gitlab` writes `<output>.pr.md`, a three to five line description block (ticket,
   summary, viewports, video) with `{{VIDEO_URL}}` for the attach step: a bare line on GitHub, GitLab's inline video
   Markdown on GitLab. `--json` carries `prBlock`.

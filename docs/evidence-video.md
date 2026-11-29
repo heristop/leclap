@@ -58,12 +58,13 @@ The video is an intro card, one side-by-side comparison per viewport (both captu
    fails the command when a check fails. `--max-size <MB>` fails the run (exit 1, the video kept) when the output is
    larger, for a CI gate under the attachment limit.
 
-   | File                             | What it is                                                                                     |
-   | -------------------------------- | ---------------------------------------------------------------------------------------------- |
-   | `out/evidence.mp4`               | The video. `-o` names it; the project file never does                                          |
-   | `out/evidence.webp`              | `--poster`: the first comparison hold with a player bar, to link to the video in a description |
-   | `out/evidence.mp4.manifest.json` | `--manifest`: the digests of the inputs and the output, for `leclap verify`                    |
-   | `out/evidence.pr.md`             | `--pr-block github\|gitlab`: a paste-ready description block with `{{VIDEO_URL}}` to fill      |
+   | File                             | What it is                                                                                        |
+   | -------------------------------- | ------------------------------------------------------------------------------------------------- |
+   | `out/evidence.mp4`               | The video. `-o` names it; the project file never does                                             |
+   | `out/evidence.webp`              | `--poster`: the first comparison hold with a player bar, to link to the video in a description    |
+   | `out/evidence.mp4.manifest.json` | `--manifest`: the digests of the inputs and the output, for `leclap verify`                       |
+   | `out/evidence.preview.webp`      | `--preview`: a looping animated WebP of the first hold (640 px, 12 fps, at most 4 s, 2 MB budget) |
+   | `out/evidence.pr.md`             | `--pr-block github\|gitlab`: a paste-ready description block with `{{VIDEO_URL}}` to fill         |
 
 Use `evidence-dark` in place of `evidence` for the dark look, or `evidence-house` for LeClap's own. All three read the same files: they differ only in their theme and in the defaults of the `evidence` block.
 
@@ -86,6 +87,12 @@ With `EVIDENCE_HIGHLIGHT=<css selector>`, the spec reads `locator(selector).boun
 ## Attach
 
 `--pr-block github` or `--pr-block gitlab` writes `out/evidence.pr.md`, three to five lines for the description: a heading with the ticket, the summary, the viewports and the video. It invents no URL: replace `{{VIDEO_URL}}` with the attachment URL below (`sed "s#{{VIDEO_URL}}#$URL#" out/evidence.pr.md`). On GitHub the video is that URL alone on its line; on GitLab it is `![Evidence video: <ticket>]({{VIDEO_URL}})`. The ticket and summary come from the content, escaped so copy never becomes Markdown.
+
+### Preview
+
+`--preview` writes `out/evidence.preview.webp`: a looping animated WebP of the first comparison hold, from one second before the hold to its end (at most 4 s), cut from the finished video and scaled to 640 px at 12 fps. Both panes are in the frame, so it is already a before and after. It is a flag with fixed values: no `evidence.preview` key, no manifest entry, and always WebP (a GIF is larger and limited to 256 colours). Over the 2 MB budget it is encoded once more at three quarters of the width; still over, it is kept with a `preview_too_large` warning (in `--json` as `previewWarnings`) and may be left out, because the inline video is the evidence. `--json` carries `preview: { path, bytes, frames, width }`. A failed preview (an FFmpeg without `libwebp`) keeps the video and exits 1, like a failed poster.
+
+With `--pr-block`, the block gains `![Before and after, looping]({{PREVIEW_URL}})` above the video: upload the WebP like the video and fill `{{PREVIEW_URL}}`. The preview goes above the inline video, never instead of it.
 
 - **GitHub:** the inline player needs a `https://github.com/user-attachments/assets/<id>` URL, which only a logged-in browser can make. Run [`attach-github.js`](../examples/evidence-ci/attach-github.js) (the same file as the `pr-evidence` skill's `attach-video.js`) on the pull request page with the browser tool's JavaScript execution: `await attachVideo('<raw URL of the committed mp4, pinned to the full SHA>')`. On the new pull request page it pastes into the "Leave a comment" box; nothing is posted. Put the returned URL on its own line in the description. An optional animated WebP preview may sit above the player, never instead of it; there is no GIF.
 - **GitLab:** `node evidence/attach-gitlab.mjs out/evidence.mp4` uploads the file (`POST /projects/:id/uploads`) and prints the Markdown; a merge request note with that Markdown plays the video inline. `--url` prints the upload path alone.

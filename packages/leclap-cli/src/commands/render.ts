@@ -5,7 +5,7 @@ import { compile, type CompileReporter, type RenderManifest } from 'ffmpeg-video
 import { setEngineLogLevel } from '../log.js';
 import { LiveRenderer, finishSuccess, makeReporter } from '../render-progress.js';
 import { CONFIG_ARG } from '../project-template.js';
-import { CONTENT_ARG, bindChecked } from '../render-args.js';
+import { CONTENT_ARG, bindChecked, previewFlagFromArgs } from '../render-args.js';
 import { summaryLine, safeSize } from '../render-format.js';
 import { renderWatch } from '../render-watch.js';
 import { readRenderOptions, rereadEachPass, type RenderOptions } from '../render-options.js';
@@ -98,6 +98,11 @@ export const render = defineCommand({
       description: 'Write <output>.webp (the first comparison hold); --poster=<seconds | m:ss> sets the time',
       default: false,
     },
+    preview: {
+      type: 'boolean',
+      description: 'Write <output>.preview.webp: a looping animated WebP of the first hold',
+      default: false,
+    },
     deterministic: {
       type: 'boolean',
       description: 'Bit-exact muxing + pinned encoder threads (--no-deterministic to disable)',
@@ -136,6 +141,7 @@ export const render = defineCommand({
       output: args.output,
       manifest: args.manifest,
       poster,
+      preview: previewFlagFromArgs(rawArgs, args.preview),
       maxSize: args['max-size'],
       prBlock: args['pr-block'],
     };

@@ -1,0 +1,146 @@
+// Node only: the looping animated WebP `leclap render --preview` writes next to the video. It is cut from the
+// finished video (one decode, no second render) from one second before the first comparison hold to its end, so
+// it shows exactly what the video shows. FFmpeg is the binary the caller selected (the adapter's, like the poster).
+import { execFile } from 'node:child_process';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { promisify } from 'node:util';
+import type { TemplateDescriptor } from '@/core/types';
+import { WEBP_MISSING, WEBP_UNAVAILABLE_HINT, firstHold } from './poster-node';
+
+const run = promisify(execFile);
+const LEAD_IN_SECONDS = 1;
+const SCALE_DOWN = 0.75;
+
+export const PREVIEW_DEFAULTS = { width: 640, fps: 12, seconds: 4, budgetBytes: 2 * 1024 * 1024 } as const;
+
+export type PreviewErrorCode = 'preview_webp_unavailable' | 'preview_failed';
+
+export class PreviewError extends Error {
+  constructor(
+    message: string,
+    readonly code: PreviewErrorCode,
+    readonly hint?: string
+  ) {
+    super(message);
+    this.name = 'PreviewError';
+  }
+}
+
+export interface PreviewOptions {
+  from: number;
+  to: number;
+  width: number;
+  fps: number;
+  budgetBytes: number;
+}
+
+export interface PreviewResult {
+  path: string;
+  bytes: number;
+  frames: number;
+  width: number;
+  warnings: string[];
+}
+
+/** The window `--preview` shows: 1 s before the first comparison hold to its end, at most `seconds` long. */
+export function previewWindow(descriptor: TemplateDescriptor, seconds: number): { from: number; to: number } {
+  const hold = firstHold(descriptor);
+
+  if (!hold) return { from: 0, to: seconds };
+
+  const from = Math.max(0, hold.from - LEAD_IN_SECONDS);
+
+  return { from: Number(from.toFixed(6)), to: Number(Math.min(hold.from + hold.seconds, from + seconds).toFixed(6)) };
+}
+
+function evenWidth(width: number): number {
+  return Math.max(2, Math.round(width / 2) * 2);
+}
+
+async function encode(video: string, out: string, options: PreviewOptions, width: number, ffmpeg: string) {
+  const args = [
+    '-y',
+    '-hide_banner',
+    '-loglevel',
+    'error',
+    '-ss',
+    options.from.toFixed(3),
+    '-to',
+    options.to.toFixed(3),
+    '-i',
+    video,
+    '-vf',
+    `fps=${options.fps},scale=${width}:-2`,
+    '-c:v',
+    'libwebp',
+    '-loop',
+    '0',
+    '-quality',
+    '70',
+    '-an',
+    out,
+  ];
+
+  try {
+    await run(ffmpeg, args);
+  } catch (error) {
+    const failure = error as { stderr?: string; message: string };
+    const stderr = failure.stderr?.trim() ? failure.stderr : failure.message;
+
+    if (WEBP_MISSING.test(stderr)) {
+      throw new PreviewError(
+        'this FFmpeg has no WebP encoder (libwebp)',
+        'preview_webp_unavailable',
+        WEBP_UNAVAILABLE_HINT
+      );
+    }
+
+    throw new PreviewError(`the preview could not be encoded: ${stderr.trim().split('\n').at(-1)}`, 'preview_failed');
+  }
+}
+
+// Each frame of an animated WebP is one ANMF chunk.
+async function framesOf(file: string): Promise<number> {
+  return (await fs.readFile(file)).toString('latin1').split('ANMF').length - 1;
+}
+
+function megabytes(bytes: number): string {
+  return (bytes / (1024 * 1024)).toFixed(1);
+}
+
+/**
+ * Writes the looping WebP of `video` between `options.from` and `options.to`. Over the budget it is encoded once
+ * more at three quarters of the width; still over, it is kept with a `preview_too_large` warning.
+ * Throws a PreviewError (`preview_webp_unavailable` for an FFmpeg without libwebp).
+ */
+export async function renderPreview(
+  video: string,
+  out: string,
+  options: PreviewOptions,
+  ffmpeg: string
+): Promise<PreviewResult> {
+  await fs.mkdir(path.dirname(out), { recursive: true });
+
+  let width = evenWidth(options.width);
+
+  await encode(video, out, options, width, ffmpeg);
+
+  let { size } = await fs.stat(out);
+
+  if (size > options.budgetBytes) {
+    width = evenWidth(width * SCALE_DOWN);
+    await encode(video, out, options, width, ffmpeg);
+    size = (await fs.stat(out)).size;
+  }
+
+  const warnings =
+    size > options.budgetBytes
+      ? [
+          `preview_too_large: ${megabytes(size)} MB at ${width} px, over the ${megabytes(options.budgetBytes)} MB budget; ` +
+            'the preview is kept and may be left out (the inline video is the evidence)',
+        ]
+      : [];
+
+  return { path: out, bytes: size, frames: await framesOf(out), width, warnings };
+}

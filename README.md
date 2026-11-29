@@ -4,13 +4,15 @@
 
 **LeClap is the deterministic video engine for AI agents.** It is a JSON template engine: your agent writes the template once, LeClap compiles it to FFmpeg, and every render gives the same video per platform for zero tokens. Node, browser or phone.
 
+<img src=".github/media/concept.webp" alt="LeClap in one loop: a JSON template is written, compiled into an FFmpeg timeline, rendered, fanned out into landscape, portrait and square videos, then rendered again to the same digests." width="720" />
+
 [![CI](https://github.com/heristop/leclap/actions/workflows/ci.yml/badge.svg)](https://github.com/heristop/leclap/actions/workflows/ci.yml)
 [![npm: ffmpeg-video-composer](https://img.shields.io/npm/v/ffmpeg-video-composer.svg?label=ffmpeg-video-composer)](https://www.npmjs.com/package/ffmpeg-video-composer)
 [![npm: @leclap/cli](https://img.shields.io/npm/v/@leclap/cli.svg?label=%40leclap%2Fcli)](https://www.npmjs.com/package/@leclap/cli)
 [![npm: @leclap/mcp](https://img.shields.io/npm/v/@leclap/mcp.svg?label=%40leclap%2Fmcp)](https://www.npmjs.com/package/@leclap/mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-[Try it](#-try-it-in-30-seconds) · [Why LeClap](#-why-leclap) · [Examples](#-template-in-video-out) · [Connect an agent](#-connect-an-agent) · [Docs](https://leclap.dev/doc) · [Showcase](https://leclap.dev/showcase)
+[Try it](#-try-it-in-30-seconds) · [Why LeClap](#-why-leclap) · [Use cases](#-what-people-build-with-it) · [Examples](#-template-in-video-out) · [Connect an agent](#-connect-an-agent) · [Docs](https://leclap.dev/doc) · [Showcase](https://leclap.dev/showcase)
 
 </div>
 
@@ -77,6 +79,60 @@ re-renders and variants included, calls no model and costs zero tokens.
 ```
 
 It runs on Node, in the browser (WebAssembly) and on-device, with no server in between, and there is a CLI.
+
+## 🧰 What people build with it
+
+Eight jobs the [showcase](https://leclap.dev/showcase) already renders, each with its template. Click a frame to open
+the sample.
+
+<table>
+  <tr>
+    <td width="25%" valign="top">
+      <a href="https://leclap.dev/showcase?sample=web-app-effect"><img src="apps/leclap-web/public/videos/showcase/web-app-effect.webp" alt="Product launches and promos: a frame of the web-app-effect sample" width="240" /></a><br />
+      <b>Product launches and promos</b><br />
+      A screenshot, a headline and a camera tilt. Swap the screenshot, keep the launch.
+    </td>
+    <td width="25%" valign="top">
+      <a href="https://leclap.dev/showcase?sample=formats"><img src="apps/leclap-web/public/videos/showcase/formats.webp" alt="Reels in three formats: a frame of the formats sample" width="240" /></a><br />
+      <b>Reels in three formats</b><br />
+      One template: a 16:9 film, a 9:16 cut and a square post. Recomposed, not cropped.
+    </td>
+    <td width="25%" valign="top">
+      <a href="https://leclap.dev/showcase?sample=html-card"><img src="apps/leclap-web/public/videos/showcase/html-card.webp" alt="Real-estate listings: a frame of the html-card sample" width="240" /></a><br />
+      <b>Real-estate listings</b><br />
+      Address, price and rooms are typed fields. One template lists every property.
+    </td>
+    <td width="25%" valign="top">
+      <a href="https://leclap.dev/showcase?sample=html-speaker"><img src="apps/leclap-web/public/videos/showcase/html-speaker.webp" alt="Conference openers and lower thirds: a frame of the html-speaker sample" width="240" /></a><br />
+      <b>Conference openers and lower thirds</b><br />
+      Date, venue, speaker and talk title, laid out in HTML and CSS, rendered by FFmpeg.
+    </td>
+  </tr>
+  <tr>
+    <td width="25%" valign="top">
+      <a href="https://leclap.dev/showcase?sample=word-captions"><img src="apps/leclap-web/public/videos/showcase/word-captions.webp" alt="Word-timed captions: a frame of the word-captions sample" width="240" /></a><br />
+      <b>Word-timed captions</b><br />
+      Speech-to-text timings in; a karaoke highlight or loud capitals out.
+    </td>
+    <td width="25%" valign="top">
+      <a href="https://leclap.dev/showcase/pr-evidence"><img src="apps/leclap-web/public/videos/showcase/pr-evidence.webp" alt="Pull request evidence in CI: a frame of the pr-evidence sample" width="240" /></a><br />
+      <b>Pull request evidence in CI</b><br />
+      An agent writes the template, LeClap renders the review clip. This repo does it on its own pull requests.
+    </td>
+    <td width="25%" valign="top">
+      <a href="https://leclap.dev/showcase?sample=html-stats"><img src="apps/leclap-web/public/videos/showcase/html-stats.webp" alt="Recaps and stat cards from data: a frame of the html-stats sample" width="240" /></a><br />
+      <b>Recaps and stat cards from data</b><br />
+      The numbers are typed fields. <code>leclap render --set</code> fills them, one render per row.
+    </td>
+    <td width="25%" valign="top">
+      <a href="https://leclap.dev/showcase?sample=present-yourself"><img src="apps/leclap-web/public/videos/showcase/present-yourself.webp" alt="Shot and rendered on a phone: a frame of the present-yourself sample" width="240" /></a><br />
+      <b>Shot and rendered on a phone</b><br />
+      Film a clip, add effects and music, render it on the device. Nothing is uploaded.
+    </td>
+  </tr>
+</table>
+
+<sub>Used at Carrefour.</sub>
 
 ## 🎥 Demo
 

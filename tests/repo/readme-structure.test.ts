@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -75,6 +75,45 @@ describe('README structure', () => {
     expect(readme).toContain('per\nplatform, not across platforms');
     expect(readme).toContain('leclap verify out.mp4.manifest.json --rerender');
     expect(readme).toContain('"--media-dir"');
+  });
+
+  // The concept loop sits right under the definition, inline (animated WebP, no GIF), stored outside LFS so
+  // GitHub renders it without an attachment upload.
+  it('shows the concept loop right after the definition, with alt text that states it', () => {
+    const definition = readme.indexOf('**LeClap is the deterministic video engine for AI agents.**');
+    const loop = readme.indexOf('<img src=".github/media/concept.webp"');
+    const badges = readme.indexOf('[![CI]');
+
+    expect(loop).toBeGreaterThan(definition);
+    expect(loop).toBeLessThan(badges);
+    expect(readme.slice(loop).split('\n')[0]).toMatch(/alt="[^"]*template[^"]*timeline[^"]*portrait[^"]*digest/);
+    expect(existsSync(join(repoRoot, '.github/media/concept.webp'))).toBe(true);
+    expect(readFileSync(join(repoRoot, '.gitattributes'), 'utf8')).toContain('.github/media/** -filter');
+  });
+
+  // A reader matches their own job in the grid right after "Why LeClap": six to eight real samples, each a
+  // thumbnail that opens it on leclap.dev, and the one factual reference line.
+  it('lists the use cases after Why LeClap, each a real showcase thumbnail linking to its sample', () => {
+    const why = readme.indexOf('## 🧭 Why LeClap');
+    const section = readme.indexOf('## 🧰 What people build with it');
+    const demo = readme.indexOf('## 🎥 Demo');
+
+    expect(why).toBeGreaterThan(-1);
+    expect([why, section, demo]).toEqual([why, section, demo].sort((a, b) => a - b));
+
+    const grid = readme.slice(section, demo);
+    const cards = [
+      ...grid.matchAll(/<a href="(https:\/\/leclap\.dev\/showcase[^"]*)"><img src="([^"]+\.webp)"[^>]*width="240"/g),
+    ];
+
+    expect(cards.length).toBeGreaterThanOrEqual(6);
+    expect(cards.length).toBeLessThanOrEqual(8);
+
+    for (const [, , src] of cards) {
+      expect(existsSync(join(repoRoot, src)), src).toBe(true);
+    }
+
+    expect(grid).toContain('Used at Carrefour.');
   });
 
   it('spells the brand LeClap everywhere', () => {

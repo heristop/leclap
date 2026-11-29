@@ -39,7 +39,7 @@ const placement = {
   width: z.number().positive().optional().describe('Width in px.'),
 };
 
-export const GraphicSchema = z
+const GraphicUnionSchema = z
   .discriminatedUnion('type', [
     z
       .object({
@@ -268,6 +268,16 @@ export const GraphicSchema = z
     FxGraphicSchema,
   ])
   .meta({ id: 'Graphic' });
+
+type GraphicUnionSchemaType = typeof GraphicUnionSchema;
+
+/**
+ * The graphic union under a name: declaration emit then references it instead of inlining it into every
+ * section and template type, which would exceed the length the compiler serializes (TS7056).
+ */
+export interface GraphicSchemaType extends GraphicUnionSchemaType {}
+
+export const GraphicSchema: GraphicSchemaType = GraphicUnionSchema;
 
 export const GraphicsSchema = z
   .array(GraphicSchema)

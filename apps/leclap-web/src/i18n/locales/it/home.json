@@ -136,25 +136,35 @@
   },
   "determinism": {
     "eyebrow": "Deterministico",
-    "title": "Deterministico per costruzione",
-    "subtitle": "Nel rendering non c’è alcun modello generativo, quindi non c’è nulla che possa farsi creativo. Stesso modello, risorse, configurazione e runtime danno lo stesso video, per piattaforma.",
+    "title": "Due render. Lo stesso video.",
+    "subtitle": "Al render nessun modello improvvisa: LeClap segue il template passo dopo passo. Rifai il render domani o in CI, con la stessa configurazione, e ottieni lo stesso file, byte per byte, per piattaforma.",
+    "twin": {
+      "first": "Primo render",
+      "second": "Secondo render",
+      "fingerprint": "Impronta",
+      "same": "Identici, byte per byte"
+    },
     "items": {
-      "manifest": {
-        "title": "Un manifesto di rendering",
-        "body": "leclap render --manifest scrive accanto al video le impronte di modello, risorse, filtergraph e output."
+      "review": {
+        "title": "Revisionabile",
+        "body": "Cambia un valore nel template e nel video cambia solo quello. Un diff di template si legge come un diff di codice."
       },
-      "verify": {
-        "title": "Verificare, non fidarsi",
-        "body": "leclap verify --rerender rifà il rendering del modello registrato e confronta ogni impronta."
+      "test": {
+        "title": "Testabile",
+        "body": "Tieni l'impronta in git. Se un aggiornamento cambia il tuo video, un test se ne accorge prima del tuo pubblico."
       },
-      "golden": {
-        "title": "Test di riferimento",
-        "body": "Tieni modello e manifesto in git. Un effetto cambiato diventa un diff che fallisce, non una sorpresa in produzione."
+      "free": {
+        "title": "Zero token per render",
+        "body": "Al render non gira nessun modello: il millesimo video costa quanto il primo, solo CPU."
       }
     },
-    "commandsLabel": "Due comandi, una risposta",
-    "caveat": "La garanzia vale per piattaforma, non tra piattaforme: Node e il browser codificano con libx264, Android con libopenh264, iOS con h264_videotoolbox. Stessa composizione, pixel diversi.",
-    "caveatLink": "Dove si spiegano i codificatori"
+    "commandsLabel": "I due comandi",
+    "footnote": {
+      "record": "registra le impronte",
+      "check": "le verifica",
+      "platform": "Vale per piattaforma: l'encoder di un telefono non è quello di un server.",
+      "link": "Come funziona"
+    }
   },
   "agents": {
     "eyebrow": "Guidato dall’IA",

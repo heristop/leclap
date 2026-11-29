@@ -136,25 +136,35 @@
   },
   "determinism": {
     "eyebrow": "Determinista",
-    "title": "Determinista por construcción",
-    "subtitle": "No hay ningún modelo generativo en el renderizado, así que no hay nada que se ponga creativo. La misma plantilla, recursos, configuración y entorno dan el mismo vídeo, por plataforma.",
+    "title": "Dos renders. El mismo vídeo.",
+    "subtitle": "Ningún modelo improvisa al renderizar: LeClap sigue la plantilla paso a paso. Vuelve a renderizar mañana o en CI, con la misma configuración, y obtienes el mismo archivo, byte a byte, por plataforma.",
+    "twin": {
+      "first": "Primer render",
+      "second": "Segundo render",
+      "fingerprint": "Huella",
+      "same": "Idénticos, byte a byte"
+    },
     "items": {
-      "manifest": {
-        "title": "Un manifiesto de render",
-        "body": "leclap render --manifest escribe junto al vídeo las huellas de la plantilla, los recursos, el filtergraph y la salida."
+      "review": {
+        "title": "Revisable",
+        "body": "Cambia un valor de la plantilla y solo cambia eso en el vídeo. Un diff de plantilla se lee como un diff de código."
       },
-      "verify": {
-        "title": "Verificar, no confiar",
-        "body": "leclap verify --rerender vuelve a renderizar la plantilla registrada y compara cada huella."
+      "test": {
+        "title": "Comprobable",
+        "body": "Guarda la huella en git. Si una actualización cambia tu vídeo, un test lo detecta antes que tu público."
       },
-      "golden": {
-        "title": "Tests de referencia",
-        "body": "Guarda la plantilla y su manifiesto en git. Un efecto modificado aparece como un diff que falla, no como una sorpresa en producción."
+      "free": {
+        "title": "Cero tokens por render",
+        "body": "No se ejecuta ningún modelo al renderizar: el vídeo número mil cuesta lo mismo que el primero, solo CPU."
       }
     },
-    "commandsLabel": "Dos comandos, una respuesta",
-    "caveat": "La garantía vale por plataforma, no entre ellas: Node y el navegador codifican con libx264, Android con libopenh264, iOS con h264_videotoolbox. Misma composición, píxeles distintos.",
-    "caveatLink": "Dónde se explican los codificadores"
+    "commandsLabel": "Los dos comandos",
+    "footnote": {
+      "record": "registra las huellas",
+      "check": "las comprueba",
+      "platform": "Igual por plataforma: el codificador de un teléfono no es el de un servidor.",
+      "link": "Cómo funciona"
+    }
   },
   "agents": {
     "eyebrow": "Con IA",

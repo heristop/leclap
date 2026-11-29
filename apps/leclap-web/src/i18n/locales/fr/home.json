@@ -136,25 +136,35 @@
   },
   "determinism": {
     "eyebrow": "Déterministe",
-    "title": "Déterministe par construction",
-    "subtitle": "Aucun modèle génératif dans le rendu, donc rien d’inventif à craindre. Même modèle, mêmes ressources, même configuration et même environnement : même vidéo, par plateforme.",
+    "title": "Deux rendus. La même vidéo.",
+    "subtitle": "Aucun modèle n'improvise au rendu : LeClap suit le template étape par étape. Relancez le rendu demain ou en CI, avec la même configuration, et vous obtenez le même fichier, à l'octet près, par plateforme.",
+    "twin": {
+      "first": "Premier rendu",
+      "second": "Deuxième rendu",
+      "fingerprint": "Empreinte",
+      "same": "Identiques, à l'octet près"
+    },
     "items": {
-      "manifest": {
-        "title": "Un manifeste de rendu",
-        "body": "leclap render --manifest écrit à côté de la vidéo les empreintes du modèle, des ressources, du filtergraph et de la sortie."
+      "review": {
+        "title": "Relisible",
+        "body": "Changez une valeur du template, et seule celle-ci change dans la vidéo. Un diff de template se lit comme un diff de code."
       },
-      "verify": {
-        "title": "Vérifier, pas croire",
-        "body": "leclap verify --rerender refait le rendu du modèle enregistré et compare chaque empreinte."
+      "test": {
+        "title": "Testable",
+        "body": "Gardez l'empreinte dans git. Si une mise à jour change votre vidéo, un test le voit avant vos spectateurs."
       },
-      "golden": {
-        "title": "Tests de référence",
-        "body": "Gardez le modèle et son manifeste dans git. Un effet modifié devient un diff qui échoue, pas une surprise en production."
+      "free": {
+        "title": "Zéro token par rendu",
+        "body": "Aucun modèle ne tourne au rendu : la millième vidéo coûte ce qu'a coûté la première, du CPU et rien d'autre."
       }
     },
-    "commandsLabel": "Deux commandes, une réponse",
-    "caveat": "La garantie vaut par plateforme, pas entre plateformes : Node et le navigateur encodent avec libx264, Android avec libopenh264, iOS avec h264_videotoolbox. Même composition, pixels différents.",
-    "caveatLink": "Où les encodeurs sont expliqués"
+    "commandsLabel": "Les deux commandes",
+    "footnote": {
+      "record": "enregistre les empreintes",
+      "check": "les vérifie",
+      "platform": "Identique par plateforme : l'encodeur d'un téléphone n'est pas celui d'un serveur.",
+      "link": "Comment ça marche"
+    }
   },
   "agents": {
     "eyebrow": "Piloté par l’IA",

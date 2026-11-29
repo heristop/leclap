@@ -136,25 +136,35 @@
   },
   "determinism": {
     "eyebrow": "Deterministisch",
-    "title": "Deterministisch durch Konstruktion",
-    "subtitle": "Im Render-Pfad steckt kein generatives Modell, also gibt es nichts, was kreativ werden könnte. Gleiche Vorlage, Assets, Konfiguration und Laufzeit ergeben dasselbe Video, pro Plattform.",
+    "title": "Zweimal rendern. Dasselbe Video.",
+    "subtitle": "Beim Rendern improvisiert kein Modell: LeClap folgt dem Template Schritt für Schritt. Rendern Sie morgen oder in der CI erneut, mit demselben Setup, und Sie erhalten dieselbe Datei, Byte für Byte, pro Plattform.",
+    "twin": {
+      "first": "Erster Render",
+      "second": "Zweiter Render",
+      "fingerprint": "Fingerabdruck",
+      "same": "Identisch, Byte für Byte"
+    },
     "items": {
-      "manifest": {
-        "title": "Ein Render-Manifest",
-        "body": "leclap render --manifest schreibt die Digests von Vorlage, Assets, Filtergraph und Ausgabe neben das Video."
+      "review": {
+        "title": "Prüfbar",
+        "body": "Ändern Sie einen Wert im Template, und nur der ändert sich im Video. Ein Template-Diff liest sich wie ein Code-Diff."
       },
-      "verify": {
-        "title": "Prüfen statt glauben",
-        "body": "leclap verify --rerender rendert die aufgezeichnete Vorlage erneut und vergleicht jeden Digest."
+      "test": {
+        "title": "Testbar",
+        "body": "Legen Sie den Fingerabdruck in Git ab. Ändert ein Update Ihr Video, merkt es ein Test vor Ihrem Publikum."
       },
-      "golden": {
-        "title": "Golden Tests",
-        "body": "Halte Vorlage und Manifest in git. Ein geänderter Effekt zeigt sich als fehlschlagender Diff, nicht als Überraschung in Produktion."
+      "free": {
+        "title": "Null Tokens pro Render",
+        "body": "Beim Rendern läuft kein Modell: Das tausendste Video kostet so viel wie das erste, nur CPU."
       }
     },
-    "commandsLabel": "Zwei Befehle, eine Antwort",
-    "caveat": "Die Garantie gilt pro Plattform, nicht plattformübergreifend: Node und der Browser kodieren mit libx264, Android mit libopenh264, iOS mit h264_videotoolbox. Gleiche Komposition, andere Pixel.",
-    "caveatLink": "Wo die Encoder erklärt werden"
+    "commandsLabel": "Die zwei Befehle",
+    "footnote": {
+      "record": "zeichnet die Fingerabdrücke auf",
+      "check": "prüft sie",
+      "platform": "Gilt pro Plattform: Der Encoder eines Telefons ist nicht der eines Servers.",
+      "link": "So funktioniert es"
+    }
   },
   "agents": {
     "eyebrow": "KI-gesteuert",

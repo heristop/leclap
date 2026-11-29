@@ -136,25 +136,35 @@
   },
   "determinism": {
     "eyebrow": "Determinístico",
-    "title": "Determinístico por construção",
-    "subtitle": "Não há modelo generativo no caminho de renderização, então não há nada ali para ficar criativo. O mesmo modelo, recursos, configuração e ambiente geram o mesmo vídeo, por plataforma.",
+    "title": "Dois renders. O mesmo vídeo.",
+    "subtitle": "Nenhum modelo improvisa na renderização: o LeClap segue o template passo a passo. Renderize de novo amanhã ou no CI, com a mesma configuração, e recebe o mesmo arquivo, byte a byte, por plataforma.",
+    "twin": {
+      "first": "Primeiro render",
+      "second": "Segundo render",
+      "fingerprint": "Impressão digital",
+      "same": "Idênticos, byte a byte"
+    },
     "items": {
-      "manifest": {
-        "title": "Um manifesto de renderização",
-        "body": "leclap render --manifest grava ao lado do vídeo os digests do modelo, dos recursos, do filtergraph e da saída."
+      "review": {
+        "title": "Revisável",
+        "body": "Mude um valor no template e só ele muda no vídeo. Um diff de template se lê como um diff de código."
       },
-      "verify": {
-        "title": "Verificar, não confiar",
-        "body": "leclap verify --rerender renderiza de novo o modelo registrado e compara cada digest."
+      "test": {
+        "title": "Testável",
+        "body": "Guarde a impressão digital no git. Se uma atualização mudar seu vídeo, um teste percebe antes do seu público."
       },
-      "golden": {
-        "title": "Testes de referência",
-        "body": "Guarde o modelo e o manifesto no git. Um efeito alterado aparece como um diff que falha, não como surpresa em produção."
+      "free": {
+        "title": "Zero tokens por render",
+        "body": "Nenhum modelo roda na renderização: o milésimo vídeo custa o mesmo que o primeiro, só CPU."
       }
     },
-    "commandsLabel": "Dois comandos, uma resposta",
-    "caveat": "A garantia vale por plataforma, não entre elas: Node e o navegador codificam com libx264, Android com libopenh264, iOS com h264_videotoolbox. Mesma composição, pixels diferentes.",
-    "caveatLink": "Onde os codificadores são explicados"
+    "commandsLabel": "Os dois comandos",
+    "footnote": {
+      "record": "registra as impressões digitais",
+      "check": "confere",
+      "platform": "Vale por plataforma: o codificador de um celular não é o de um servidor.",
+      "link": "Como funciona"
+    }
   },
   "agents": {
     "eyebrow": "Guiado por IA",

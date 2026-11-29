@@ -155,6 +155,20 @@ describe('home page pillars', () => {
     }
   });
 
+  it('proves determinism in plain words: the same fingerprint twice, then why it matters', () => {
+    const html = pages.en['/'];
+    const section = html.slice(html.indexOf('id="deterministic"'));
+    const text = section.slice(0, section.indexOf('</section>')).replace(/<[^>]+>/g, ' ');
+
+    expect(text.split('20063d6c07d1').length - 1).toBe(2);
+    expect(text).toContain(home.determinism.twin.same);
+
+    for (const id of ['review', 'test', 'free'] as const) {
+      expect(text).toContain(home.determinism.items[id].title);
+    }
+    expect(text).not.toMatch(/filtergraph/);
+  });
+
   it('says "per platform" wherever the page claims the same video', () => {
     expect(home.hero.subtagline).toMatch(/per platform/);
     expect(home.hero.subtagline).toMatch(/zero tokens/);

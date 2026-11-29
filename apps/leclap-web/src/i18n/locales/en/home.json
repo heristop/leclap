@@ -136,25 +136,35 @@
   },
   "determinism": {
     "eyebrow": "Deterministic",
-    "title": "Deterministic by construction",
-    "subtitle": "There is no generative model in the render path, so there is nothing to be creative about. The same template, assets, configuration and runtime give the same video, per platform.",
+    "title": "Render it twice. Same video.",
+    "subtitle": "No model improvises at render time: LeClap follows the template step by step. Render it again tomorrow or in CI, on the same setup, and you get the same file, byte for byte, per platform.",
+    "twin": {
+      "first": "First render",
+      "second": "Second render",
+      "fingerprint": "Fingerprint",
+      "same": "Identical, byte for byte"
+    },
     "items": {
-      "manifest": {
-        "title": "A render manifest",
-        "body": "leclap render --manifest writes the digests of the template, assets, filtergraph and output next to the video."
+      "review": {
+        "title": "Reviewable",
+        "body": "Change one value in the template and only that changes in the video. A template diff reads like a code diff."
       },
-      "verify": {
-        "title": "Verify, don’t trust",
-        "body": "leclap verify --rerender renders the recorded template again and compares every digest."
+      "test": {
+        "title": "Testable",
+        "body": "Keep the fingerprint in git. If an update changes your video, a test catches it before your viewers do."
       },
-      "golden": {
-        "title": "Golden tests",
-        "body": "Keep the template and its manifest in git. A changed effect shows up as a failing diff, not as a surprise in production."
+      "free": {
+        "title": "Zero tokens per render",
+        "body": "No model runs at render time, so the thousandth video costs what the first did: CPU, nothing else."
       }
     },
-    "commandsLabel": "Two commands, one answer",
-    "caveat": "The guarantee holds per platform, not across them: Node and the browser encode with libx264, Android with libopenh264, iOS with h264_videotoolbox. Same composition, different pixels.",
-    "caveatLink": "Where the encoders are explained"
+    "commandsLabel": "The two commands",
+    "footnote": {
+      "record": "records the fingerprints",
+      "check": "checks them",
+      "platform": "Same per platform: a phone's encoder isn't a server's.",
+      "link": "How it works"
+    }
   },
   "agents": {
     "eyebrow": "AI-driven",

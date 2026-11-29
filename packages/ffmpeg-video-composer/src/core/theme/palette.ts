@@ -23,8 +23,8 @@ export interface PaletteWarning {
 const HINT = 'use $color.* / $font.* tokens';
 const HEX = /^(?:#|0x)([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})(?:@\d*\.?\d+)?$/i;
 const FONT_KEYS = new Set(['font', 'fontfile']);
-// global keys that are not looks: the theme itself and the motion token set.
-const SKIPPED_GLOBAL = new Set(['theme', 'motion']);
+// global keys that are not looks: the theme, the motion tokens, the scopes (defaults a project replaces).
+const SKIPPED_GLOBAL = new Set(['theme', 'motion', 'scopes']);
 
 type Rgb = [number, number, number];
 

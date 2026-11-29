@@ -1,9 +1,25 @@
 import { z } from 'zod';
 import { TimeNameSchema, TimeRefSchema } from './time.schemas';
+import type { PartialValue } from '../core/partial-variables';
+
+// The prose of these schemas lives in partial.docs.ts, attached by describeSchemaDocs() (schema-docs.ts)
+// where a JSON schema is built: the browser validates with the schemas alone.
 
 // A reusable section fragment expanded into a template via `{ type: "partial", ref }` before
 // validation/compilation. `sections` are kept loose (`z.unknown()`) here — they are validated as real
 // sections once inlined. Kept in its own module so the root descriptor schema stays under max-lines.
+
+/** A partial variable: text, or a typed value (core/partial-variables.ts); null means "absent". */
+export const PartialValueSchema: z.ZodType<PartialValue> = z.lazy(() =>
+  z.union([
+    z.string(),
+    z.number(),
+    z.boolean(),
+    z.null(),
+    z.array(PartialValueSchema),
+    z.record(z.string(), PartialValueSchema),
+  ])
+);
 
 /** The rhetorical job a partial does in a video — what an agent picks it for. */
 export const PARTIAL_JOBS = [
@@ -34,54 +50,32 @@ export const PARTIAL_JOB_DESCRIPTIONS: Record<(typeof PARTIAL_JOBS)[number], str
 
 export const PartialEnvelopeSchema = z
   .object({
-    in: z
-      .number()
-      .min(0)
-      .max(600)
-      .describe('Seconds of fixed intro motion from the partial start (entrances); never stretched.'),
-    out: z
-      .number()
-      .min(0)
-      .max(600)
-      .describe('Seconds of fixed outro motion before the partial end (exits); never stretched, only shifted.'),
+    in: z.number().min(0).max(600),
+    out: z.number().min(0).max(600),
   })
-  .strict()
-  .describe(
-    'The partial motion envelope: IN (the first `in` s) and OUT (the last `out` s) are fixed; only the hold between ' +
-      'them stretches when a ref sets `duration`. Without it the whole partial counts as IN (the tail holds).'
-  );
+  .strict();
 
 export const SyncPointSchema = z
   .object({
-    id: TimeNameSchema.describe('Name of the moment; exported as the cue "cue:<id>" on the expanded section.'),
-    offset: z
-      .number()
-      .min(0)
-      .max(600)
-      .describe('Seconds from the partial start, inside the IN envelope (e.g. when the logo lands).'),
+    // clone(): a schema of its own, so the prose schema-docs.ts attaches stays off the shared one.
+    id: TimeNameSchema.clone(),
+    offset: z.number().min(0).max(600),
   })
-  .strict()
-  .describe('A named moment of the partial a ref can `align` to the music or another cue.');
+  .strict();
 
 export const TemplatePartialSchema = z
   .object({
-    id: z.string().describe('Stable id referenced by `{ type: "partial", ref }` sections.'),
-    description: z.string().optional().describe('Short human-readable summary of the partial.'),
-    variables: z.record(z.string(), z.string()).optional().describe('Default `{{ key }}` values, overridden per ref.'),
-    sections: z.array(z.unknown()).describe('The real sections this partial expands into (validated once inlined).'),
+    id: z.string(),
+    description: z.string().optional(),
+    variables: z.record(z.string(), PartialValueSchema).optional(),
+    variants: z.record(z.string(), z.record(z.string(), PartialValueSchema)).optional(),
+    escape: z.boolean().optional(),
+    sections: z.array(z.unknown()),
     envelope: PartialEnvelopeSchema.optional(),
-    syncPoints: z
-      .array(SyncPointSchema)
-      .max(16)
-      .optional()
-      .describe('Named moments (offset ≤ envelope.in) exported as section cues and targeted by a ref `align`.'),
-    jobs: z
-      .array(z.enum(PARTIAL_JOBS))
-      .max(4)
-      .optional()
-      .describe(`Rhetorical purpose of the partial, for agents choosing one: ${PARTIAL_JOBS.join(', ')}.`),
-    useWhen: z.string().max(400).optional().describe('One sentence: the situation this partial is right for.'),
-    avoidWhen: z.string().max(400).optional().describe('One sentence: the situation where it reads wrong.'),
+    syncPoints: z.array(SyncPointSchema).max(16).optional(),
+    jobs: z.array(z.enum(PARTIAL_JOBS)).max(4).optional(),
+    useWhen: z.string().max(400).optional(),
+    avoidWhen: z.string().max(400).optional(),
   })
   .superRefine((partial, ctx) => {
     const limit = partial.envelope?.in;
@@ -95,36 +89,23 @@ export const TemplatePartialSchema = z
         });
       }
     }
-  })
-  .describe('A reusable section fragment expanded into a template via `{ type: "partial", ref }`.');
+  });
 
 export const PartialAlignSchema = z
   .object({
-    sync: TimeNameSchema.describe('Id of one of the partial `syncPoints`.'),
-    to: z
-      .union([z.number().min(0), TimeRefSchema])
-      .describe(
-        'Where the sync point must land, in whole-video time: seconds, "beat:9", "bar:3" (needs global.beats) or ' +
-          '"cue:drop" (a cue of an EARLIER section), each with an optional offset.'
-      ),
+    sync: TimeNameSchema.clone(),
+    to: z.union([z.number().min(0), TimeRefSchema]),
   })
-  .strict()
-  .describe(
-    'Snap a sync point of the partial onto a beat or cue by lengthening/shortening the section right before the ref. ' +
-      'Every section up to the target must have a known duration.'
-  );
+  .strict();
 
 // Fields of the `{ type: "partial", ref }` section (spread into PartialSectionSchema).
+export const PARTIAL_REF_VARIABLE_FIELDS = {
+  variables: z.record(z.string(), PartialValueSchema).optional(),
+  variant: z.string().optional(),
+};
+
 export const PARTIAL_REF_TIMING_FIELDS = {
-  duration: z
-    .number()
-    .positive()
-    .max(3600)
-    .optional()
-    .describe(
-      'Total seconds for this use of the partial. Only the hold between envelope IN and OUT stretches: IN keeps ' +
-        'its times, OUT (exits) shifts by the extra. Shorter than IN + OUT compresses both (partial_compressed).'
-    ),
+  duration: z.number().positive().max(3600).optional(),
   align: PartialAlignSchema.optional(),
 };
 

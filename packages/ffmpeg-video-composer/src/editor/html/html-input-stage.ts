@@ -39,7 +39,7 @@ export type HtmlInputItem = MapAnimationInput & HtmlLayerInput;
 // failed read fails every layer the same way.
 const TEMPLATE_FONTS = new WeakMap<object, Promise<TemplateFontFace[]>>();
 
-function templateFonts(deps: HtmlAssetDeps): Promise<TemplateFontFace[]> {
+export function templateFonts(deps: Pick<HtmlAssetDeps, 'global' | 'filesystem'>): Promise<TemplateFontFace[]> {
   const specs = templateFontSpecs(deps.global);
 
   if (specs.length === 0 || deps.global === null || typeof deps.global !== 'object') return Promise.resolve([]);

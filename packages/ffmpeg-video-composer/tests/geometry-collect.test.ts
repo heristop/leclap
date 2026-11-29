@@ -436,3 +436,35 @@ it.each(['direct', 'inline', 'registry', 'variable'])(
     expect(raw).toEqual(before);
   }
 );
+
+describe('collectGeometryWarnings with repeated sections', () => {
+  it('addresses findings of repeated sections and repeated partial refs at their authored index', async () => {
+    const long = { text: { en: 'A caption a fair bit wider than the title-safe band' }, fontsize: 48 };
+    const wide = { type: 'color_background', name: 'w', options: { duration: 4 }, caption: long };
+    const template = {
+      global: {
+        orientation: 'landscape',
+        fields: {
+          viewports: {
+            type: 'list',
+            items: { type: 'object', properties: { name: { type: 'text' } } },
+            default: [{ name: 'desktop' }, { name: 'mobile' }],
+          },
+        },
+      },
+      partials: [{ id: 'wide', sections: [wide] }],
+      sections: [
+        { type: 'color_background', name: 'plain', options: { duration: 4 } },
+        { ...wide, name: 'cmp', repeat: { over: 'viewports' } },
+        { type: 'partial', ref: 'wide', repeat: { over: 'viewports' } },
+        { type: 'color_background', name: 'after', options: { duration: 4 } },
+      ],
+    } as unknown as TemplateDescriptor;
+
+    const paths = (await collectGeometryWarnings(template)).map((w) => w.path.split('.')[0]);
+
+    expect(paths).toContain('sections[1]');
+    expect(paths).toContain('sections[2]');
+    expect(paths.every((path) => path === 'sections[1]' || path === 'sections[2]')).toBe(true);
+  });
+});

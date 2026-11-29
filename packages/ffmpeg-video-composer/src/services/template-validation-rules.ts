@@ -1,4 +1,5 @@
 import { FONTS, findFont, isFontRef, type FontInput } from '@/core/fonts';
+import { templateFontSpecs } from '@/core/html/template-fonts';
 import { DEFAULT_TRANSITION_DURATION } from '../schemas/effects.schemas';
 import type { TemplateDescriptor, Section } from '../schemas/template.schemas';
 import { validateMotionSystem } from './motion-validation';
@@ -17,6 +18,7 @@ import { validateHtmlBoxes } from './html-validation';
 import { validateHtmlMotion } from './html-motion-validation';
 import { validateMasks } from './mask-validation';
 import { validateTemplateFonts } from './template-fonts-validation';
+import { validateSvgImages } from './svg-raster-validation';
 
 export type { ValidationError, ValidationFindingKind } from './validation/types';
 
@@ -168,7 +170,7 @@ export function validateGlobalWatermark(template: TemplateDescriptor): Validatio
       path: 'global.watermark.url',
       message: 'Watermark has no url',
       code: 'global_watermark_missing_url',
-      hint: 'Set url to a logo image (png/jpg), or remove global.watermark.',
+      hint: 'Set url to a logo image (png/jpg/svg), or remove global.watermark.',
       kind: 'judgement',
     },
   ];
@@ -182,13 +184,19 @@ export function validateGlobalWatermark(template: TemplateDescriptor): Validatio
 // catalog, so the family cannot be checked here — one that does not exist surfaces as a resolution
 // error during the render, naming the family. This is exactly why the object form is a separate
 // shape: registry ids keep their fast local typo check.
-function isResolvableFont(font: string): boolean {
-  return font.includes('{{') || font.endsWith('.ttf') || findFont(font) !== undefined;
+// A family the template declares (`global.fonts`) resolves too: drawn text may select it.
+function isResolvableFont(font: string, declared: ReadonlySet<string>): boolean {
+  return (
+    font.includes('{{') ||
+    font.endsWith('.ttf') ||
+    findFont(font) !== undefined ||
+    declared.has(font.trim().toLowerCase())
+  );
 }
 
 // The authored font when it is a string that won't resolve, else null.
-function unresolvableFont(font: FontInput | undefined): string | null {
-  if (!font || isFontRef(font) || isResolvableFont(font)) {
+function unresolvableFont(font: FontInput | undefined, declared: ReadonlySet<string>): string | null {
+  if (!font || isFontRef(font) || isResolvableFont(font, declared)) {
     return null;
   }
 
@@ -220,9 +228,10 @@ function unknownFontError(path: string, message: string, font: string): Validati
 export function validateFonts(template: TemplateDescriptor): ValidationError[] {
   const errors: ValidationError[] = [];
   const sections = template.sections ?? [];
+  const declared = new Set(templateFontSpecs(template.global).map((spec) => spec.family.toLowerCase()));
 
   for (let index = 0; index < sections.length; index++) {
-    const font = unresolvableFont(sections[index].caption?.font);
+    const font = unresolvableFont(sections[index].caption?.font, declared);
 
     if (font) {
       const message = `Section "${sections[index].name}": unknown caption font "${font}" (${KNOWN_FONTS_HINT})`;
@@ -234,7 +243,7 @@ export function validateFonts(template: TemplateDescriptor): ValidationError[] {
   const overlays = template.global?.overlays ?? [];
 
   for (let index = 0; index < overlays.length; index++) {
-    const font = unresolvableFont(overlays[index].font);
+    const font = unresolvableFont(overlays[index].font, declared);
 
     if (font) {
       const message = `Whole-video overlay ${index}: unknown font "${font}" (${KNOWN_FONTS_HINT})`;
@@ -277,19 +286,23 @@ export function validateMotion(template: TemplateDescriptor): ValidationError[] 
 }
 
 /** Every descriptor-level rule beyond the zod schema, in reporting order. */
-export function validateDescriptorRules(template: TemplateDescriptor): ValidationError[] {
+export function validateDescriptorRules(
+  template: TemplateDescriptor,
+  layoutBindings?: Readonly<Record<string, string>>
+): ValidationError[] {
   return [
     ...validateTransitions(template),
     ...validateMotion(template),
     ...validateGlobalAnimations(template),
     ...validateGlobalWatermark(template),
+    ...validateSvgImages(template),
     ...validateFonts(template),
     ...validateMotionSystem(template),
     ...validateTheme(template),
     ...validateAssertions(template),
     ...validateGlyphCoverage(template),
     ...validateTimeRefs(template),
-    ...validateLayouts(template),
+    ...validateLayouts(template, layoutBindings),
     ...validateSubtitles(template),
     ...validateTranscribeSources(template),
     ...validateTakeEdits(template),

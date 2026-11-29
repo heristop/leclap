@@ -1,0 +1,117 @@
+import path from 'node:path';
+import type { CompileReporter, ProjectConfig, QcReport, TemplateDescriptor } from 'ffmpeg-video-composer';
+import { contentBase, contentFromArg } from './content-file.js';
+import { findProjectFile } from './project-file.js';
+import { renderTemplate } from './project-template.js';
+import { renderFlags, type RenderArgs } from './render-flags.js';
+import { buildProjectConfig, type RenderFlags } from './render-args.js';
+import { assertOutputIsNotInput } from './render-manifest.js';
+import { parsePosterFlag, type PosterFlag, type PosterOutcome } from './poster.js';
+import type { TemplateRef } from './template-ref.js';
+
+// Everything a render pass needs, read from the CLI flags, the content file and the project file. A watch pass
+// reads all three again (`reread`), so it never mixes the new version of one with the old version of another.
+export interface RenderOptions {
+  /** The template as given: a file path, or the id of a packaged template. */
+  templatePath: string;
+  /** The absolute path of the template file; none for a packaged template. */
+  templateFile?: string;
+  projectConfig: ProjectConfig & { buildDir: string };
+  /** The template a pass compiles, read through the shared project path (descriptor flags, the brand theme). */
+  loadTemplate: () => Promise<TemplateDescriptor>;
+  outputAbs?: string;
+  /** The folder of leclap.config.json, else cwd (captures must sit inside it), and the content file's folder. */
+  media?: { root: string; base: string };
+  /** The content file and the project file: a watch re-renders when one changes. */
+  watchFiles?: string[];
+  /** The same options read again from the files (a watch pass). */
+  reread?: () => Promise<RenderOptions>;
+  quiet: boolean;
+  json: boolean;
+  verbose: boolean;
+  watch: boolean;
+  /** `--manifest`: write `<output>.manifest.json` next to the video. */
+  manifest: boolean;
+  /** The last render's QC report (`--qc`), read after the render settles. */
+  qc?: QcReport;
+  /** `--poster`: write `<output>.webp` next to the video. */
+  poster: PosterFlag;
+  /** The poster the last render wrote; shared by reference with the per-format copies of these options. */
+  posterOutcome: { current?: PosterOutcome };
+}
+
+export interface ModeFlags {
+  quiet: boolean;
+  json: boolean;
+  verbose: boolean;
+  watch: boolean;
+  output?: string;
+  manifest: boolean;
+  poster?: string | boolean;
+}
+
+type OptionsTemplate = { ref: string; file?: string; load: RenderOptions['loadTemplate'] };
+
+/** RenderOptions from the flags; throws on a bad `--field`/`--video` value or an output that is an input. */
+export function optionsFor(template: OptionsTemplate, flags: RenderFlags, mode: ModeFlags): RenderOptions {
+  const outputAbs = mode.output ? path.resolve(process.cwd(), mode.output) : undefined;
+  const projectConfig = buildProjectConfig(process.cwd(), flags, template.file);
+  const videos = Object.values(projectConfig.userVideoPaths ?? {});
+
+  assertOutputIsNotInput(outputAbs, template.file ? [template.file, ...videos] : videos);
+
+  return {
+    templatePath: template.ref,
+    templateFile: template.file,
+    projectConfig,
+    loadTemplate: template.load,
+    outputAbs,
+    quiet: mode.quiet,
+    json: mode.json,
+    verbose: mode.verbose,
+    watch: mode.watch,
+    manifest: mode.manifest,
+    poster: parsePosterFlag(mode.poster),
+    posterOutcome: {},
+  };
+}
+
+export interface RenderInputs {
+  args: RenderArgs & { template: string; content?: string; config?: string };
+  rawArgs: readonly string[] | undefined;
+  mode: ModeFlags;
+  /** The template the positional names, when the command resolved it first (to report a miss early). */
+  found?: TemplateRef;
+}
+
+/** The options of a render: the content file, then the template with the project file's defaults under the flags. */
+export async function readRenderOptions(inputs: RenderInputs): Promise<RenderOptions> {
+  const { args, rawArgs, mode, found } = inputs;
+  const cwd = process.cwd();
+  const content = await contentFromArg(args.content, cwd);
+  const passed = renderFlags(args, rawArgs, content);
+  const { ref, flags, root, load } = await renderTemplate(args.template, passed, { cwd, config: args.config, found });
+  const watchFiles = [args.content && path.resolve(cwd, args.content), findProjectFile(cwd, args.config)];
+
+  return {
+    ...optionsFor({ ref: args.template, file: ref.path, load }, flags, mode),
+    media: { root, base: contentBase(args.content, cwd) },
+    watchFiles: watchFiles.filter((file): file is string => Boolean(file)),
+    reread: () => readRenderOptions({ args, rawArgs, mode }),
+  };
+}
+
+type Compile = (opts: RenderOptions, reporter: CompileReporter) => Promise<string>;
+
+/** A watch pass: the options read again, compiled; its QC report and poster land on the watch's options. */
+export function rereadEachPass(opts: RenderOptions, compile: Compile): (reporter: CompileReporter) => Promise<string> {
+  return async (reporter) => {
+    const fresh = opts.reread ? { ...(await opts.reread()), posterOutcome: opts.posterOutcome } : opts;
+
+    try {
+      return await compile(fresh, reporter);
+    } finally {
+      opts.qc = fresh.qc;
+    }
+  };
+}

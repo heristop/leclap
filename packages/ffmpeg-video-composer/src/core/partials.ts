@@ -1,5 +1,6 @@
-import { applyVariables } from './partial-variables';
+import { applyVariables, spendBudget, type PartialValue, type VariableBudget } from './partial-variables';
 import { PartialError } from './partial-error';
+import { contentVariables } from './content-variables';
 import { applyAlign, type AlignRecord } from './partial-align';
 import { timePartial, type PartialFinding } from './partial-timing';
 // Template "partials": reusable section fragments referenced from a template via
@@ -16,6 +17,8 @@ import { timePartial, type PartialFinding } from './partial-timing';
 // `align` resizes the section before the ref so a sync point lands on a beat or cue
 // (core/partial-align.ts). Refs without those fields expand exactly as before.
 import type { TemplateDescriptor, Section, TemplatePartial } from '../schemas/template.schemas';
+import { requestBudget } from './request-budget';
+import { expansionBudget, spendSpliced } from './partial-budget';
 
 export { PartialError } from './partial-error';
 export type { PartialFinding } from './partial-timing';
@@ -26,11 +29,19 @@ interface PartialRefSection {
   prefix?: string;
   sections?: Section[];
   /** Values substituted into the partial's `{{ key }}` placeholders, so one partial serves many slots. */
-  variables?: Record<string, string>;
+  variables?: Record<string, PartialValue>;
+  /** One of the partial's `variants`, laid over its defaults. */
+  variant?: string;
   align?: unknown;
 }
 
 type Registry = Record<string, TemplatePartial | undefined>;
+
+/** One expansion: the partials it draws from and the budget every ref of it shares. */
+interface Run {
+  registry: Registry;
+  budget: VariableBudget;
+}
 type Bag = Record<string, unknown>;
 
 interface Expanded {
@@ -47,6 +58,29 @@ export function partialsById(partials: TemplatePartial[]): Registry {
   return Object.fromEntries(partials.map((partial) => [partial.id, partial]));
 }
 
+function variantOf(
+  section: PartialRefSection,
+  partial: TemplatePartial | undefined,
+  path: string
+): Record<string, PartialValue> {
+  const name = section.variant;
+
+  if (name === undefined) return {};
+
+  const variants = partial?.variants ?? {};
+
+  if (Object.hasOwn(variants, name)) return variants[name];
+
+  const known = Object.keys(variants).join(', ') || 'none';
+
+  throw new PartialError(
+    `${path}.variant`,
+    'partial_unknown_variant',
+    `The partial has no variant "${name}"`,
+    `Its variants: ${known}.`
+  );
+}
+
 // The registry (or inline) sections of a ref with the partial's default variables merged under the ref's
 // overrides. Null for an unconfigured ref (no ref picked yet): it expands to nothing, so a half-authored
 // template still previews/compiles. A NON-empty ref that resolves to nothing is a real mistake (typo /
@@ -54,7 +88,8 @@ export function partialsById(partials: TemplatePartial[]): Registry {
 function sourceSections(
   section: Section & PartialRefSection,
   partial: TemplatePartial | undefined,
-  path: string
+  path: string,
+  budget: VariableBudget
 ): Section[] | null {
   const sections = partial?.sections ?? section.sections;
 
@@ -64,16 +99,24 @@ function sourceSections(
     throw new PartialError(`${path}.ref`, 'unknown_partial', `Unknown template partial: "${section.ref}"`);
   }
 
-  // The partial's own defaults first, then the ref's overrides — so a ref can recolour/retext a
-  // partial while unspecified keys keep the partial's built-in values.
-  const variables = { ...partial?.variables, ...section.variables };
+  // The partial's own defaults first, then the variant the ref asks for, then the ref's overrides — so a
+  // ref can recolour/retext a partial while unspecified keys keep the partial's built-in values.
+  // A partial that sets `escape` treats them all as untrusted copy; what the ref gives is never template text.
+  const variables = { ...partial?.variables, ...variantOf(section, partial, path), ...section.variables };
+  const given = new Set(Object.keys(section.variables ?? {}));
 
-  return (Object.keys(variables).length > 0 ? applyVariables(sections, variables) : sections) as Section[];
+  // What a repeat item (or an enclosing partial) handed over as content is guarded wherever it lands.
+  const options = { path, escape: partial?.escape === true, given, content: contentVariables(section), budget };
+
+  // Every section a ref brings in is charged too, so partials that include each other twice cannot multiply.
+  spendBudget(budget, path, sections.length);
+
+  return applyVariables(sections, variables, options) as Section[];
 }
 
 function partialSource(
   section: Section & PartialRefSection,
-  registry: Registry,
+  run: Run,
   stack: string[],
   path: string
 ): { source: Section[] | null; ref: string; stack: string[] } {
@@ -83,7 +126,7 @@ function partialSource(
     throw new PartialError(path, 'cyclic_partial', `Cyclic template partial: "${ref}"`);
   }
 
-  const source = sourceSections(section, ref ? registry[ref] : undefined, path);
+  const source = sourceSections(section, ref ? run.registry[ref] : undefined, path, run.budget);
 
   return { source, ref, stack: ref ? [...stack, ref] : stack };
 }
@@ -94,8 +137,8 @@ function withPrefix(sections: Section[], prefix: string): Section[] {
 
 // Expand one ref: its nested refs first (so the timing sees real sections), then its timing, then the
 // name prefix. `path` is the authored top-level ref; `depth` > 0 inside another partial.
-function expandRef(section: Section & PartialRefSection, registry: Registry, stack: string[], path: string): Expanded {
-  const { source, ref, stack: nextStack } = partialSource(section, registry, stack, path);
+function expandRef(section: Section & PartialRefSection, run: Run, stack: string[], path: string): Expanded {
+  const { source, ref, stack: nextStack } = partialSource(section, run, stack, path);
 
   if (!source) return { sections: [], aligns: [], warnings: [] };
 
@@ -103,8 +146,12 @@ function expandRef(section: Section & PartialRefSection, registry: Registry, sta
     throw new PartialError(`${path}.align`, 'align_nested', 'align is only supported on top-level partial refs');
   }
 
-  const inner = expandSections(source, registry, nextStack, path);
-  const partial = ref ? registry[ref] : undefined;
+  const inner = expandSections(source, run, nextStack, path);
+
+  // What a ref yields is charged at every level it passes through: that is the work its timing and prefix do.
+  spendBudget(run.budget, path, inner.sections.length);
+
+  const partial = ref ? run.registry[ref] : undefined;
   const timed = timePartial(inner.sections, partial, section as unknown as Bag, path);
   const align = timed.align && { path, first: 0, ...timed.align };
 
@@ -118,7 +165,7 @@ function expandRef(section: Section & PartialRefSection, registry: Registry, sta
 // Expand refs recursively: a partial may itself contain partial refs, which must not survive into
 // validation or compilation (the compiler would skip them silently). `stack` holds the refs being
 // expanded so a partial that includes itself fails loudly instead of recursing forever.
-function expandSections(sections: Section[], registry: Registry, stack: string[], parentPath?: string): Expanded {
+function expandSections(sections: Section[], run: Run, stack: string[], parentPath?: string): Expanded {
   const out: Expanded = { sections: [], aligns: [], warnings: [] };
 
   for (const [index, section] of sections.entries()) {
@@ -127,7 +174,7 @@ function expandSections(sections: Section[], registry: Registry, stack: string[]
       continue;
     }
 
-    const expanded = expandRef(section, registry, stack, parentPath ?? `sections[${index}]`);
+    const expanded = expandRef(section, run, stack, parentPath ?? `sections[${index}]`);
     const base = out.sections.length;
 
     out.aligns.push(...expanded.aligns.map((a) => ({ ...a, first: a.first + base, syncIndex: a.syncIndex + base })));
@@ -144,7 +191,8 @@ function expandSections(sections: Section[], registry: Registry, stack: string[]
  */
 export function expandPartialsReport(
   descriptor: TemplateDescriptor,
-  partials: TemplatePartial[] = descriptor.partials ?? []
+  partials: TemplatePartial[] = descriptor.partials ?? [],
+  budget: VariableBudget = requestBudget()
 ): { descriptor: TemplateDescriptor; warnings: PartialFinding[] } {
   // Guard against a malformed non-array `sections` (the Node compile path doesn't validate): `?? []`
   // only covers null/undefined, so a truthy non-array would otherwise crash `.some()`/the loop below.
@@ -154,7 +202,13 @@ export function expandPartialsReport(
     return { descriptor, warnings: [] };
   }
 
-  const expanded = expandSections(sections, partialsById(partials), []);
+  // The typed-value budget is this expansion's own; text and nodes are the request's.
+  const run = { registry: partialsById(partials), budget: expansionBudget(budget) };
+  const expanded = expandSections(sections, run, []);
+
+  // What the refs spliced in, every copy counted, before any later pass walks it.
+  spendSpliced(run.budget, 'sections', expanded.sections);
+
   const out = expanded.sections as unknown as Bag[];
 
   for (const record of expanded.aligns) applyAlign(out, descriptor.global ?? {}, record);
@@ -183,7 +237,7 @@ export function expandPartials(descriptor: TemplateDescriptor): TemplateDescript
 
 export type PartialExpansion =
   | { ok: true; data: unknown; warnings?: PartialFinding[] }
-  | { ok: false; error: { path: string; message: string; code: string; hint?: string } };
+  | { ok: false; error: { path: string; message: string; code: string; hint?: string; suggestion?: unknown } };
 
 function expansionError(error: unknown): Extract<PartialExpansion, { ok: false }> {
   if (error instanceof PartialError) {
@@ -205,15 +259,17 @@ function expansionError(error: unknown): Extract<PartialExpansion, { ok: false }
 /**
  * Validation-friendly wrapper around {@link expandPartials}: passes non-objects through untouched
  * and turns an expansion throw into a structured error instead of an exception. Used by the
- * validator and director so partials are expanded before the schema + reference checks run.
+ * validator and director so partials are expanded before the schema + reference checks run. `budget` is
+ * shared with the other passes of one expansion (core/expand-sections.ts); default: one for this call.
  */
-export function expandPartialsSafe(templateData: unknown): PartialExpansion {
+export function expandPartialsSafe(templateData: unknown, budget?: VariableBudget): PartialExpansion {
   if (templateData === null || typeof templateData !== 'object') {
     return { ok: true, data: templateData };
   }
 
   try {
-    const { descriptor, warnings } = expandPartialsReport(templateData);
+    const partials = (templateData as TemplateDescriptor).partials ?? [];
+    const { descriptor, warnings } = expandPartialsReport(templateData, partials, budget);
 
     return warnings.length > 0 ? { ok: true, data: descriptor, warnings } : { ok: true, data: descriptor };
   } catch (error) {

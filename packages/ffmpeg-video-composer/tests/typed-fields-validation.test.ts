@@ -160,6 +160,39 @@ describe('getFieldWarnings', () => {
     expect(validator.getMotionWarnings(template).some((w) => w.code === 'field_unused')).toBe(true);
   });
 
+  it('judges the motion warnings field advisories against the values a render would pass', () => {
+    const fields = { TITLE: { type: 'text', required: true }, HOLD: { type: 'number' } };
+    const template = fielded(fields, [card('a', '{{ HOLD }}', '{{ TITLE }}')]);
+    const advisoryCodes = (values?: Record<string, unknown>) =>
+      validator
+        .getMotionWarnings(template, undefined, values)
+        .filter((w) => w.code.startsWith('field_'))
+        .map((w) => w.code);
+
+    expect(advisoryCodes()).toEqual(['field_missing_required', 'field_missing_required']);
+    expect(advisoryCodes({ TITLE: 'x', HOLD: 2 })).toEqual([]);
+    expect(advisoryCodes({ HOLD: 2 })).toEqual(['field_missing_required']);
+  });
+
+  it('counts the list a repeat walks as used', () => {
+    const template = {
+      global: { fields: { ITEMS: { type: 'list', items: { type: 'text' } } } },
+      sections: [{ ...card('a', 2, '{{ item }}'), repeat: { over: 'ITEMS', as: 'item' } }],
+    };
+
+    expect(validator.getFieldWarnings(template as never).map((w) => w.code)).not.toContain('field_unused');
+  });
+
+  it('still reports a placeholder naming an undeclared list that a repeat walks', () => {
+    const template = {
+      global: { fields: BASE },
+      sections: [{ ...card('a', '{{ HOLD }}', '{{ TITLE }} {{ ROWS }}'), repeat: { over: 'ROWS' } }],
+    };
+    const undefinedRef = validator.getFieldWarnings(template as never).find((w) => w.code === 'field_undefined');
+
+    expect(undefinedRef?.message).toContain('ROWS');
+  });
+
   it('replaces undefined_variable once fields are declared', () => {
     const template = { global: { fields: BASE, variables: { who: 'x' } }, sections: [card('a', 3, '{{ nope }}')] };
 

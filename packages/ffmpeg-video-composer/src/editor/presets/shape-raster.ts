@@ -7,7 +7,7 @@
 // the paint's RGB, so the overlay leg's scale never pulls a dark fringe into the edge. A URL is refused
 // before any allocation when it is larger than MAX_SHAPE_SIDE per side or MAX_SHAPE_PIXELS in all.
 
-import { fnv1a32 } from '@/core/determinism/hash';
+import { fnv1a32 } from '../../core/determinism/hash';
 import { encodePng, type PngImage } from './png-encode';
 import { flattenWithin, type Pt } from './path-geometry';
 import { urlPairs } from './path-raster';

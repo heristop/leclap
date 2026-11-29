@@ -3,8 +3,8 @@
 // set, points) goes through the curve engine in
 // core/motion/hermite.ts. Split out of text.ts, which re-exports easeRampExpr, for its line budget.
 
-import { isLegacyEasing, parseEasing, type EasingSpec } from '@/core/motion/easing';
-import { easedProgressExpr } from '@/core/motion/hermite';
+import { isLegacyEasing, parseEasing, type EasingSpec } from '../../core/motion/easing';
+import { easedProgressExpr } from '../../core/motion/hermite';
 
 // Minimal decimal rendering: 0.3 → "0.3", 0.9 → "0.9", avoiding 0.1+0.2 → "0.30000000000000004".
 export function num(value: number): string {

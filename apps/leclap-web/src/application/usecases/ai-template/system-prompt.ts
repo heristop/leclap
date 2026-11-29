@@ -64,9 +64,10 @@ export interface BuiltPrompt {
 // and catalog text then take the margin, and so do the flare, halation, denoise, sharpen and strobe additions
 // (180,500 fits the lot); the retro look options schema (vhs, super-8 and old-film tuning) then lifts it to 182,500
 // (182,000 truncates the schema). The four new formats (feed, classic, cinema, tall) and `global.aspect` in the
-// orientation schema lift it to 184,500 (184,000 truncates the schema); 185,000 leaves about 500 for longer shot
-// lines.
-export const DEFAULT_PROMPT_BUDGET = 185_000;
+// orientation schema lift it to 184,500 (184,000 truncates the schema). The spin transitions' catalog text and the
+// descriptor fields the evidence templates added lift it to 190,441 (190,440 truncates); 191,500 leaves about 1,000
+// for longer shot lines.
+export const DEFAULT_PROMPT_BUDGET = 191_500;
 // The schema never takes more than this, even with room to spare: past it the model reads noise.
 const SCHEMA_CAP = 96_000;
 const MIN_SCHEMA = 12_000;

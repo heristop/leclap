@@ -1,6 +1,7 @@
 // What an HTML layer's live preview needs from the template, React-free: the theme its `$color.*` /
 // `$font.*` tokens resolve against, a value for each `{{ placeholder }}` (a field's default, a variable's
 // value, a form field's label as a sample) and the names the inspector offers as insertable chips.
+import { fieldValueText } from '@/core/fields';
 import type { EditorState } from '../../templateEditorModel';
 
 export type HtmlFieldSource = 'field' | 'variable' | 'form';
@@ -21,7 +22,7 @@ function declaredFields(fields: Declared | undefined): [string, string][] {
     ? fields.map((field) => [field.name, field.default] as const)
     : Object.entries(fields).map(([name, field]) => [name, field.default] as const);
 
-  return entries.map(([name, value]) => [name, value === undefined ? '' : String(value)]);
+  return entries.map(([name, value]) => [name, fieldValueText(value)]);
 }
 
 function formFields(state: EditorState): [string, string][] {

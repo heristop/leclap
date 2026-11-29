@@ -4,7 +4,8 @@
 import type { KineticBlock, KineticExit } from '../../schemas/kinetic.schemas';
 import { isLegacyEasing, parseEasing, type EasingSpec } from '../motion/easing';
 import { seededRandom } from '../determinism/hash';
-import { findFont } from '../fonts';
+import { findFont, findFontByFamily, isFontRef, type FontInput } from '../fonts';
+import { pickTemplateFont, type StagedFace } from '../template-font-pick';
 import { seconds } from '../timing/seconds';
 import { needsShaping } from '../text-scripts';
 import { KINETIC_PRESET_DEFAULTS } from './presets';
@@ -20,6 +21,8 @@ export interface KineticFrame {
   /** Derived per-block seed (random order, scramble). */
   seed: number;
   energy: number;
+  /** The template's own faces (`global.fonts`), staged. */
+  fonts?: readonly StagedFace[];
 }
 
 export interface ResolvedExit {
@@ -55,11 +58,23 @@ const SAFE_MARGIN = 0.08;
 const DEFAULT_COLOR = '#F5F3F7';
 const DEFAULT_FONT = 'BebasNeue.ttf';
 
-/** The font file a kinetic block draws with: its bundled id or file, else Bebas Neue. */
-export function kineticFontFile(font: string | undefined): string {
+// A `{ family }` the registry ships, by its CSS family or its id; else the family as given.
+function registryFamilyFile(family: string): string {
+  return findFontByFamily(family)?.file ?? findFont(family)?.file ?? family;
+}
+
+/**
+ * The font file a kinetic block draws with: a declared face (`global.fonts`), its bundled id or file, a `{ family }`
+ * the registry has, else Bebas Neue.
+ */
+export function kineticFontFile(font: FontInput | undefined, faces?: readonly StagedFace[]): string {
   if (!font) return DEFAULT_FONT;
 
-  return findFont(font)?.file ?? font;
+  const declared = faces && pickTemplateFont(font, faces);
+
+  if (declared) return declared;
+
+  return isFontRef(font) ? registryFamilyFile(font.family) : (findFont(font)?.file ?? font);
 }
 
 // A spring's own settle time when no duration is authored, else the preset's.
@@ -101,7 +116,7 @@ function resolveType(
   const align = block.align ?? 'center';
 
   return {
-    font: kineticFontFile(block.font),
+    font: kineticFontFile(block.font, frame.fonts),
     size,
     color: block.color ?? DEFAULT_COLOR,
     align,

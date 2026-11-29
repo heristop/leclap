@@ -1,5 +1,6 @@
-import { findFont, isFontRef, type FontInput } from '@/core/fonts';
-import type { EasingSpec } from '@/core/motion/easing';
+import { findFont, isFontRef, type FontInput } from '../../core/fonts';
+import { pickTemplateFont, type StagedFace } from '../../core/template-font-pick';
+import type { EasingSpec } from '../../core/motion/easing';
 import { alphaRampExpr, easedRamp, num, phaseDuration, pixelOffset } from './eased-ramp';
 
 export { easeRampExpr } from './eased-ramp';
@@ -12,9 +13,20 @@ export type Translation = Record<string, string | undefined>;
 // A font named by family is passed through untouched: it is the FormatterManager that turns it into
 // a staged filename, because that is where the staging queue lives and where the family / weight /
 // style must travel together to the download.
-export function resolveFontFile(font: FontInput | undefined, presetFile: string): FontInput {
+export function resolveFontFile(
+  font: FontInput | undefined,
+  presetFile: string,
+  faces?: readonly StagedFace[]
+): FontInput {
   if (!font) {
     return presetFile;
+  }
+
+  // A family the template declares (`global.fonts`) wins over a registry id of the same name.
+  const declared = faces && pickTemplateFont(font, faces);
+
+  if (declared) {
+    return declared;
   }
 
   if (isFontRef(font)) {

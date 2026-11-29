@@ -79,6 +79,11 @@ export interface TakeBuildInfos {
 export interface ProbedTraits {
   /** Colour/timing traits of the video stream, when the adapter reports them. */
   traits?: MediaTraits;
+  /** Coded size of the video stream, before the display rotation in `traits.rotation`. */
+  width?: number;
+  height?: number;
+  /** The stream's DURATION tag in seconds: set for WebM/MKV recordings whose stream carries no `duration`. */
+  tagDuration?: number;
 }
 
 export type Media = {

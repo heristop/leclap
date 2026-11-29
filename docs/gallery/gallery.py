@@ -58,7 +58,29 @@ CLIPS = {
     'sunset.mp4': ('golden-hour.jpg', "scale=800:-2,crop=640:360:x='20*t':y=40"),
     'forest.mp4': ('forest-sea.jpg', "scale=800:-2,crop=640:360:x='20*t':y=60"),
 }
+# The evidence sheet compares two runs of one screen: a plain page drawn over a soft gradient (no photo, so no
+# product or logo shows), with the control that changed drawn as a thin outline (before) and as a filled button
+# (after), on a desktop and on a phone capture. The page drifts slowly so the panes visibly play.
+def page(w, h, blocks):
+    boxes = [f'drawbox=x=0:y=0:w={w}:h=56:color=0xFFFFFF@0.9:t=fill'] + [
+        f'drawbox=x={x}:y={y}:w={bw}:h={bh}:color={color}:t=fill' for x, y, bw, bh, color in blocks]
+    return ','.join(boxes)
 
+
+OUTLINE = 'drawbox=x={x}:y={y}:w=300:h=80:color=0x5B5F97:t=3'
+BUTTON = 'drawbox=x={x}:y={y}:w=300:h=80:color=0x7C83FD:t=fill'
+DESKTOP = "scale=1500:-2,crop=1280:800:x='4*t':y=20," + page(1280, 800, [
+    (80, 120, 560, 420, '0xFFFFFF@0.75'), (720, 140, 420, 36, '0x2B2D42@0.85'), (720, 200, 380, 18, '0x2B2D42@0.4'),
+    (720, 232, 400, 18, '0x2B2D42@0.4'), (720, 264, 300, 18, '0x2B2D42@0.4')]) + ','
+MOBILE = "scale=-2:900,crop=392:850:x='(iw-392)/2+3*t':y=20," + page(392, 850, [
+    (24, 80, 344, 220, '0xFFFFFF@0.75'), (24, 320, 300, 28, '0x2B2D42@0.85'), (24, 364, 340, 14, '0x2B2D42@0.4'),
+    (24, 388, 320, 14, '0x2B2D42@0.4')]) + ','
+CLIPS.update({
+    'evidence-desktop-before.mp4': ('pastel-gradient.jpg', DESKTOP + OUTLINE.format(x=760, y=330)),
+    'evidence-desktop-after.mp4': ('pastel-gradient.jpg', DESKTOP + BUTTON.format(x=760, y=330)),
+    'evidence-mobile-before.mp4': ('pastel-gradient.jpg', MOBILE + OUTLINE.format(x=46, y=440)),
+    'evidence-mobile-after.mp4': ('pastel-gradient.jpg', MOBILE + BUTTON.format(x=46, y=440)),
+})
 
 def make_clips():
     folder = ASSETS / 'videos/gallery'
@@ -317,6 +339,24 @@ def layouts():
                   'Layouts: split screens and before/after wipes (mid-wipe)')
 
 
+EVIDENCE = 'docs/gallery/evidence'
+EVIDENCE_MOMENTS = [
+    ('evidence_intro.start+3', 'intro card'), ('compare_desktop.start+3.4', 'desktop hold'),
+    ('compare_mobile.start+3.4', 'portrait hold'), ('evidence_outro.start+2.6', 'outro card'),
+]
+
+
+def evidence():
+    tiles = []
+    for template in ('evidence', 'evidence-dark'):
+        data = leclap('snapshot', template, '--content', f'{EVIDENCE}/content.json',
+                      '--at', ','.join(at for at, _ in EVIDENCE_MOMENTS),
+                      '--assets', str(ASSETS), '--cache', str(WORK / 'cache'), '--out', str(SNAP / template))
+        tiles += [(frame['path'], f'{template} · {label}') for frame, (_, label) in zip(data['frames'], EVIDENCE_MOMENTS)]
+    compose('evidence', 'Evidence video: the packaged template in its two themes',
+            f'leclap snapshot evidence --content {EVIDENCE}/content.json --at <one moment per section>', grid(tiles, 4))
+
+
 THEMES = ['leclap', 'midnight', 'editorial', 'bold', 'neon', 'paper', 'sunset', 'ocean', 'mono', 'candy', 'retro',
           'corporate']
 
@@ -412,7 +452,7 @@ SHEETS = {
     'fx': fx_primitives, 'strokes': strokes,
     'transitions': transitions, 'lower-thirds': lower_thirds, 'title-cards': title_cards, 'html-layers': html_layers,
     'captions': captions,
-    'layouts': layouts, 'themes': themes, 'platforms': platforms, 'formats': formats, 'looks': looks,
+    'layouts': layouts, 'evidence': evidence, 'themes': themes, 'platforms': platforms, 'formats': formats, 'looks': looks,
     'emoji-rtl': emoji_rtl, 'footage': footage, 'tooling': tooling,
 }
 

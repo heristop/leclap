@@ -1,0 +1,1822 @@
+{
+  "description": "The intro and outro cards of an evidence video: an intro with the headline, the summary and the BEFORE and AFTER rows, and an outro with a headline, a subtitle and a signature. Every look and timing choice is a variable with a default, and the values are escaped. intro or outro false leaves that card out, so one ref can open the video and another close it. kindLine, rows, beforeRow, afterRow, badges and chips take false, and a piece of copy (kind, ticket, headline, summary, a badge, a chip, the signature) takes null: the element goes with it. Colours default to the theme (global.theme). A ref lays the card out for a 720x1280 video with \"variant\": \"portrait\". signatureAlign is flex-start, center or flex-end. cardStyle slate draws a still page (mark, wordmark and its accent end, kind, a dashed rule, the headline, a brush mark in marker, the summary, a footer and a tag in accent); slate true with a slateTitle adds a title slate of slateDuration seconds with that title over the summary.",
+  "escape": true,
+  "variables": {
+    "intro": true,
+    "outro": true,
+    "introDuration": 4,
+    "outroDuration": 3.4,
+    "muteSection": true,
+    "kindLine": true,
+    "kind": "EVIDENCE",
+    "ticket": "TICKET-123",
+    "headline": "WHAT CHANGED",
+    "summary": "One line on what this change does for the user",
+    "rows": true,
+    "beforeRow": true,
+    "afterRow": true,
+    "beforeBadge": "BEFORE",
+    "afterBadge": "AFTER",
+    "beforeChip": "Merge base",
+    "afterChip": "This branch",
+    "badges": true,
+    "chips": true,
+    "outroHeadline": "REVIEW THE CHANGE",
+    "outroSubtitle": "Where to look first",
+    "signature": "Made with LeClap",
+    "signatureAlign": "flex-end",
+    "cardPosition": "160:192",
+    "cardSize": [960, 384],
+    "cardPadding": [40, 48],
+    "cardRadius": 20,
+    "cardBorder": 2,
+    "ruleHeight": 2,
+    "cardMotion": {
+      "type": "fade",
+      "delay": 0,
+      "duration": 0.3
+    },
+    "cardCamera": {
+      "preset": "push-in",
+      "amount": 0.04
+    },
+    "headlineSize": 64,
+    "headlineLeading": 72,
+    "headlineLines": 1,
+    "headlineWeight": 500,
+    "headlineSpacing": 0,
+    "summarySize": 24,
+    "summaryLeading": 32,
+    "summaryLines": 1,
+    "summaryWeight": 400,
+    "kindSize": 14,
+    "kindSpacing": 3,
+    "ticketSize": 18,
+    "metaWeight": 400,
+    "badgeSize": 20,
+    "badgeHeight": 36,
+    "badgeWidth": 96,
+    "badgeRadius": 6,
+    "badgeSpacing": 1,
+    "badgeWeight": 400,
+    "chipSize": 20,
+    "chipLines": 1,
+    "rowsDirection": "row",
+    "rowGap": 16,
+    "rowWidth": 416,
+    "signatureSize": 14,
+    "card": "$color.surface",
+    "hairline": "#323337",
+    "surface": "$color.bg",
+    "ink": "$color.fg",
+    "inkSubtle": "$color.muted",
+    "before": "$color.accent",
+    "after": "$color.brand",
+    "neutral": "$color.brand",
+    "onAccent": "$color.bg",
+    "displayFont": "Oswald",
+    "bodyFont": "Rubik",
+    "monoFont": "Roboto Mono",
+    "cardStyle": "card",
+    "frameSize": [1280, 720],
+    "glow": false,
+    "introGlow": "#7c83fd29",
+    "outroGlow": "#ff8aae1f",
+    "glowShape": "70% 60% at 50% 42%",
+    "outroSummary": false,
+    "clap": false,
+    "clapAt": "end - 1",
+    "clapVolume": 0.5,
+    "mark": null,
+    "wordmark": null,
+    "headlineGradient": null,
+    "sheen": false,
+    "cornerMark": null,
+    "logoBeat": null,
+    "logoUntil": null,
+    "logoText": null,
+    "logoMark": null,
+    "flatBodyWeight": 400,
+    "flatSizes": {
+      "kicker": 20,
+      "headline": 54,
+      "summary": 22,
+      "badge": 24,
+      "chip": 22
+    },
+    "flatIntro": [201, 236, 324, 344, 412],
+    "flatOutro": [249, 284, 372, 392, 428],
+    "flatRule": [557, 166, 4],
+    "flatBadge": [37, 14, 19, 16],
+    "introSheen": {
+      "at": 3.2,
+      "duration": 0.7,
+      "width": 0.16,
+      "tilt": 18,
+      "color": "#aeb2fb",
+      "intensity": 0.9
+    },
+    "outroSheen": {
+      "at": 1.9,
+      "duration": 0.8,
+      "width": 0.14,
+      "tilt": 18,
+      "color": "#ffa8bf",
+      "intensity": 0.7
+    },
+    "kineticDisplayFont": "oswald",
+    "kineticMonoFont": "mono",
+    "headPosition": "206:230",
+    "headSize": [400, 40],
+    "markSize": 40,
+    "wordmarkSize": 28,
+    "wordmarkWeight": 500,
+    "ticketAt": [1074, 238],
+    "headlineAt": [208, 328],
+    "headlineWidth": 864,
+    "rulesAt": [206, 294, 470],
+    "ruleWidth": 864,
+    "lineSize": [864, 40],
+    "summaryPosition": "208:408",
+    "beforeRowPosition": "208:496",
+    "afterRowPosition": "656:496",
+    "subtitlePosition": "208:496",
+    "signatureAt": [1074, 508],
+    "cardRect": {
+      "x": 160,
+      "y": 192,
+      "w": "{{ cardSize.0 }}",
+      "h": "{{ cardSize.1 }}",
+      "radius": "{{ cardRadius }}"
+    },
+    "slate": false,
+    "slateDuration": 3,
+    "slateTitle": null,
+    "marker": null,
+    "footer": null,
+    "tag": null,
+    "wordmarkAccent": null,
+    "accent": "$color.accent",
+    "outroKind": null,
+    "icon": null,
+    "product": null,
+    "styles": {
+      "card": ".card { display: flex; flex-direction: column; justify-content: space-between; width: {{ cardSize.0 }}px; height: {{ cardSize.1 }}px; padding: {{ cardPadding.0 }}px {{ cardPadding.1 }}px; background-color: {{ card }}; border: {{ cardBorder }}px solid {{ hairline }}; border-radius: {{ cardRadius }}px } .top { display: flex; justify-content: space-between; align-items: center } .kind { font: {{ metaWeight }} {{ kindSize }}px {{ monoFont }}; letter-spacing: {{ kindSpacing }}px; color: {{ inkSubtle }} } .ticket { font: {{ metaWeight }} {{ ticketSize }}px {{ monoFont }}; color: {{ neutral }} } .rule { height: {{ ruleHeight }}px; background-color: {{ hairline }} } .headline { margin: 0; font: {{ headlineWeight }} {{ headlineSize }}px {{ displayFont }}; line-height: {{ headlineLeading }}px; letter-spacing: {{ headlineSpacing }}px; color: {{ ink }}; line-clamp: {{ headlineLines }} } .summary { margin: 0; font: {{ summaryWeight }} {{ summarySize }}px {{ bodyFont }}; line-height: {{ summaryLeading }}px; color: {{ ink }}; line-clamp: {{ summaryLines }} } .subtitle { margin: 0; font: {{ summaryWeight }} {{ summarySize }}px {{ bodyFont }}; line-height: {{ summaryLeading }}px; color: {{ inkSubtle }}; line-clamp: {{ summaryLines }} } .rows { display: flex; flex-direction: {{ rowsDirection }}; gap: {{ rowGap }}px } .row { display: flex; align-items: center; gap: {{ rowGap }}px; width: {{ rowWidth }}px } .badge { display: flex; justify-content: center; align-items: center; width: {{ badgeWidth }}px; height: {{ badgeHeight }}px; border-radius: {{ badgeRadius }}px; font: {{ badgeWeight }} {{ badgeSize }}px {{ displayFont }}; letter-spacing: {{ badgeSpacing }}px; color: {{ onAccent }} } .before { background-color: {{ before }} } .after { background-color: {{ after }} } .copy { font: {{ summaryWeight }} {{ chipSize }}px {{ bodyFont }}; line-clamp: {{ chipLines }}; color: {{ inkSubtle }} } .signature { margin: 0; font: {{ metaWeight }} {{ signatureSize }}px {{ monoFont }}; color: {{ neutral }}; align-self: {{ signatureAlign }} }",
+      "plate": ".plate { width: {{ cardSize.0 }}px; height: {{ cardSize.1 }}px; background-color: {{ card }}; border: {{ cardBorder }}px solid {{ hairline }}; border-radius: {{ cardRadius }}px }",
+      "head": ".head { display: flex; align-items: center; width: {{ headSize.0 }}px; height: {{ headSize.1 }}px; gap: 12px } .m { width: {{ markSize }}px; height: {{ markSize }}px } .brand { font: {{ wordmarkWeight }} {{ wordmarkSize }}px {{ displayFont }}; line-height: {{ headSize.1 }}px; color: {{ ink }} } .kind { margin-left: 18px; font: {{ metaWeight }} {{ kindSize }}px {{ monoFont }}; letter-spacing: {{ kindSpacing }}px; line-height: 42px; color: {{ inkSubtle }} }",
+      "line": ".line { display: flex; align-items: center; width: {{ lineSize.0 }}px; height: {{ lineSize.1 }}px } .summary { margin: 0; font: {{ summaryWeight }} {{ summarySize }}px {{ bodyFont }}; line-height: {{ lineSize.1 }}px; color: {{ ink }}; line-clamp: 1 } .subtitle { margin: 0; font: {{ summaryWeight }} {{ chipSize }}px {{ bodyFont }}; color: {{ inkSubtle }}; line-clamp: 1 }",
+      "field": ".field { display: flex; align-items: center; width: {{ rowWidth }}px; height: {{ lineSize.1 }}px; gap: {{ rowGap }}px } .badge { display: flex; justify-content: center; align-items: center; width: {{ badgeWidth }}px; height: {{ badgeHeight }}px; border-radius: {{ badgeRadius }}px; font: {{ badgeWeight }} {{ badgeSize }}px {{ displayFont }}; letter-spacing: {{ badgeSpacing }}px; color: {{ onAccent }} } .before { background-color: {{ before }} } .after { background-color: {{ after }} } .copy { font: {{ summaryWeight }} {{ chipSize }}px {{ bodyFont }}; line-clamp: {{ chipLines }}; color: {{ inkSubtle }} }",
+      "flat": ".l { display: flex; justify-content: center; width: {{ frameSize.0 }}px } .k { font: {{ metaWeight }} {{ flatSizes.kicker }}px {{ monoFont }}; line-height: 40px; color: {{ neutral }} } .h { margin: 0; font: {{ headlineWeight }} {{ flatSizes.headline }}px {{ displayFont }}; line-height: 72px; letter-spacing: {{ headlineSpacing }}px; color: {{ ink }}; line-clamp: 1 } .s { margin: 0; font: {{ summaryWeight }} {{ flatSizes.summary }}px {{ bodyFont }}; line-height: 40px; color: {{ ink }}; line-clamp: 1 } .u { margin: 0; font: {{ flatBodyWeight }} {{ flatSizes.summary }}px {{ bodyFont }}; line-height: 40px; color: {{ inkSubtle }}; line-clamp: 1 }",
+      "flatRule": ".r { width: {{ flatRule.1 }}px; height: {{ flatRule.2 }}px; background-color: {{ neutral }} }",
+      "flatRows": ".l { display: flex; justify-content: center; width: {{ frameSize.0 }}px } .col { display: flex; flex-direction: column; gap: {{ flatBadge.2 }}px } .badge { display: flex; justify-content: center; align-items: center; height: {{ flatBadge.0 }}px; padding: 0 {{ flatBadge.1 }}px; font: {{ badgeWeight }} {{ flatSizes.badge }}px {{ displayFont }}; color: {{ onAccent }} } .before { background-color: {{ before }} } .after { background-color: {{ after }} } .copy { margin-left: {{ flatBadge.3 }}px; height: {{ flatBadge.0 }}px; font: {{ flatBodyWeight }} {{ flatSizes.chip }}px {{ bodyFont }}; line-height: {{ flatBadge.0 }}px; color: {{ inkSubtle }}; line-clamp: 1 }",
+      "document": ".hd { display: flex; align-items: center; width: 1088px; height: 40px; gap: 12px } .i { width: 40px; height: 40px } .p { font: 700 20px {{ displayFont }}; letter-spacing: 1px; line-height: 40px; color: {{ ink }} } .kd { margin-left: 4px; font: 500 14px {{ monoFont }}; letter-spacing: 2px; line-height: 40px; color: {{ inkSubtle }} } .hr { width: 1088px; height: 1px; background-color: {{ hairline }} } .kk { margin: 0; width: 1088px; height: 32px; font: {{ metaWeight }} 20px {{ monoFont }}; line-height: 32px; color: {{ neutral }}; line-clamp: 1 } .h { margin: 0; width: 1088px; height: 72px; font: {{ headlineWeight }} 56px {{ displayFont }}; letter-spacing: -0.4px; line-height: 72px; color: {{ ink }}; line-clamp: 1 } .s { margin: 0; width: 1088px; height: 40px; font: {{ summaryWeight }} 24px {{ bodyFont }}; line-height: 40px; color: {{ ink }}; line-clamp: 1 } .field { display: flex; align-items: center; width: 1088px; height: 40px; gap: 16px } .badge { display: flex; justify-content: center; align-items: center; width: 96px; height: 32px; border-radius: 4px; font: {{ badgeWeight }} 14px {{ displayFont }}; letter-spacing: 1px; color: {{ onAccent }} } .before { background-color: {{ before }} } .after { background-color: {{ after }} } .copy { font: {{ flatBodyWeight }} 20px {{ bodyFont }}; color: {{ inkSubtle }}; line-clamp: 1 } .row { display: flex; align-items: center; width: 1088px; height: 40px; gap: 12px } .tick { width: 12px; height: 12px; border-radius: 2px; background-color: {{ after }} } .focus { font: {{ flatBodyWeight }} 20px {{ bodyFont }}; color: {{ inkSubtle }}; line-clamp: 1 }",
+      "slate": ".sl { display: flex; flex-direction: column; width: 1280px; height: 720px; padding: 56px 76px; background-color: {{ surface }}; color: {{ ink }} } .hd { display: flex; align-items: center; height: 88px } .i { width: 80px; height: 80px; margin-right: 20px } .b { display: flex; font: 700 38px {{ displayFont }} } .wa { color: {{ accent }} } .kd { margin-left: auto; font: 400 20px {{ bodyFont }}; color: {{ inkSubtle }} } .rl { display: flex; width: 1128px; margin-top: 24px; border-top: 2px dashed {{ hairline }} } .h { margin: 42px 0 18px; max-width: 1080px; font: {{ headlineWeight }} 58px {{ displayFont }}; line-height: 1.14; letter-spacing: -1px } .s { margin: 0; max-width: 1050px; font: {{ summaryWeight }} 27px {{ bodyFont }}; line-height: 1.45; color: {{ inkSubtle }} } .ft { display: flex; align-items: center; margin-top: auto; padding-top: 24px; font: 400 19px {{ bodyFont }}; color: {{ inkSubtle }} } .tg { margin-left: auto; color: {{ accent }} }"
+    },
+    "kindItem": {
+      "$when": "kind",
+      "html": "<span class=\"kind\">{{ kind }}</span>"
+    },
+    "ticketItem": {
+      "$when": "ticket",
+      "html": "<span class=\"ticket\">{{ ticket }}</span>"
+    },
+    "kindLineItem": {
+      "$when": "kindLine",
+      "html": "<div class=\"top\">{{ kindItem.html }}{{ ticketItem.html }}</div><div class=\"rule\"></div>"
+    },
+    "headlineItem": {
+      "$when": "headline",
+      "html": "<p class=\"headline\">{{ headline }}</p>"
+    },
+    "summaryItem": {
+      "$when": "summary",
+      "html": "<p class=\"summary\">{{ summary }}</p>"
+    },
+    "beforeBadgeItem": {
+      "$when": ["beforeBadge", "badges"],
+      "html": "<span class=\"badge before\">{{ beforeBadge }}</span>"
+    },
+    "beforeChipItem": {
+      "$when": ["beforeChip", "chips"],
+      "html": "<span class=\"copy\">{{ beforeChip }}</span>"
+    },
+    "beforeRowItem": {
+      "$when": "beforeRow",
+      "html": "<div class=\"row\">{{ beforeBadgeItem.html }}{{ beforeChipItem.html }}</div>"
+    },
+    "afterBadgeItem": {
+      "$when": ["afterBadge", "badges"],
+      "html": "<span class=\"badge after\">{{ afterBadge }}</span>"
+    },
+    "afterChipItem": {
+      "$when": ["afterChip", "chips"],
+      "html": "<span class=\"copy\">{{ afterChip }}</span>"
+    },
+    "afterRowItem": {
+      "$when": "afterRow",
+      "html": "<div class=\"row\">{{ afterBadgeItem.html }}{{ afterChipItem.html }}</div>"
+    },
+    "rowsItem": {
+      "$when": "rows",
+      "html": "<div class=\"rule\"></div><div class=\"rows\">{{ beforeRowItem.html }}{{ afterRowItem.html }}</div>"
+    },
+    "outroHeadlineItem": {
+      "$when": "outroHeadline",
+      "html": "<p class=\"headline\">{{ outroHeadline }}</p>"
+    },
+    "outroSubtitleItem": {
+      "$when": "outroSubtitle",
+      "html": "<p class=\"subtitle\">{{ outroSubtitle }}</p>"
+    },
+    "signatureItem": {
+      "$when": "signature",
+      "html": "<div class=\"rule\"></div><p class=\"signature\">{{ signature }}</p>"
+    },
+    "outroSummaryItem": {
+      "$when": ["summary", "outroSummary"],
+      "html": "<p class=\"summary\">{{ summary }}</p>"
+    },
+    "markSpace": {
+      "$when": "mark",
+      "html": "<span class=\"m\"></span>"
+    },
+    "wordmarkItem": {
+      "$when": "wordmark",
+      "html": "<span class=\"brand\">{{ wordmark }}</span>"
+    },
+    "headKindItem": {
+      "$when": ["kind", "kindLine"],
+      "html": "<span class=\"kind\">{{ kind }}</span>"
+    },
+    "introGlowLayer": {
+      "$when": "glow",
+      "name": "glow",
+      "type": "html",
+      "width": "{{ frameSize.0 }}",
+      "height": "{{ frameSize.1 }}",
+      "html": "<div class=\"stage\"></div>",
+      "css": ".stage { width: {{ frameSize.0 }}px; height: {{ frameSize.1 }}px; background-color: {{ introGlow }}; mask-image: radial-gradient({{ glowShape }}, #000000, transparent) }",
+      "options": {
+        "position": "0:0"
+      }
+    },
+    "outroGlowLayer": {
+      "$when": "glow",
+      "name": "glow",
+      "type": "html",
+      "width": "{{ frameSize.0 }}",
+      "height": "{{ frameSize.1 }}",
+      "html": "<div class=\"stage\"></div>",
+      "css": ".stage { width: {{ frameSize.0 }}px; height: {{ frameSize.1 }}px; background-color: {{ outroGlow }}; mask-image: radial-gradient({{ glowShape }}, #000000, transparent) }",
+      "options": {
+        "position": "0:0"
+      }
+    },
+    "clapCue": {
+      "$when": "clap",
+      "id": "clap",
+      "at": "{{ clapAt }}",
+      "volume": "{{ clapVolume }}"
+    },
+    "headlineFill": {
+      "$when": "headlineGradient",
+      "gradient": {
+        "stops": "{{ headlineGradient }}",
+        "angle": 90
+      }
+    },
+    "introSheenFx": {
+      "$when": "sheen",
+      "type": "fx",
+      "effect": "sheen",
+      "target": "{{ cardRect }}",
+      "at": "{{ introSheen.at }}",
+      "duration": "{{ introSheen.duration }}",
+      "width": "{{ introSheen.width }}",
+      "tilt": "{{ introSheen.tilt }}",
+      "color": "{{ introSheen.color }}",
+      "intensity": "{{ introSheen.intensity }}"
+    },
+    "outroSheenFx": {
+      "$when": "sheen",
+      "type": "fx",
+      "effect": "sheen",
+      "target": "{{ cardRect }}",
+      "at": "{{ outroSheen.at }}",
+      "duration": "{{ outroSheen.duration }}",
+      "width": "{{ outroSheen.width }}",
+      "tilt": "{{ outroSheen.tilt }}",
+      "color": "{{ outroSheen.color }}",
+      "intensity": "{{ outroSheen.intensity }}"
+    },
+    "introMark": {
+      "$when": "mark",
+      "name": "card_mark",
+      "type": "image",
+      "url": "{{ mark }}",
+      "options": {
+        "position": "{{ headPosition }}",
+        "scale": "{{ markSize }}:-1",
+        "start": 0.4,
+        "motion": {
+          "type": "rise",
+          "delay": 0.4,
+          "duration": 0.5,
+          "distance": 10,
+          "easing": "$expo"
+        }
+      }
+    },
+    "outroMark": {
+      "$when": "mark",
+      "name": "card_mark",
+      "type": "image",
+      "url": "{{ mark }}",
+      "options": {
+        "position": "{{ headPosition }}",
+        "scale": "{{ markSize }}:-1"
+      }
+    },
+    "introSummaryLine": {
+      "$when": "summary",
+      "name": "summary",
+      "type": "html",
+      "width": "{{ lineSize.0 }}",
+      "height": "{{ lineSize.1 }}",
+      "html": "<div class=\"line\"><p class=\"summary\">{{ summary }}</p></div>",
+      "css": "{{ styles.line }}",
+      "options": {
+        "position": "{{ summaryPosition }}",
+        "start": 1.15,
+        "motion": {
+          "type": "rise",
+          "delay": 1.15,
+          "duration": 0.55,
+          "distance": 14,
+          "easing": "$expo"
+        }
+      }
+    },
+    "outroSummaryLine": {
+      "$when": ["summary", "outroSummary"],
+      "name": "summary",
+      "type": "html",
+      "width": "{{ lineSize.0 }}",
+      "height": "{{ lineSize.1 }}",
+      "html": "<div class=\"line\"><p class=\"summary\">{{ summary }}</p></div>",
+      "css": "{{ styles.line }}",
+      "options": {
+        "position": "{{ summaryPosition }}",
+        "start": 0.6,
+        "motion": {
+          "type": "rise",
+          "delay": 0.6,
+          "duration": 0.5,
+          "distance": 12,
+          "easing": "$expo"
+        }
+      }
+    },
+    "subtitleLine": {
+      "$when": "outroSubtitle",
+      "name": "subtitle",
+      "type": "html",
+      "width": "{{ lineSize.0 }}",
+      "height": "{{ lineSize.1 }}",
+      "html": "<div class=\"line\"><p class=\"subtitle\">{{ outroSubtitle }}</p></div>",
+      "css": "{{ styles.line }}",
+      "options": {
+        "position": "{{ subtitlePosition }}",
+        "start": 0.9,
+        "motion": {
+          "type": "rise",
+          "delay": 0.9,
+          "duration": 0.5,
+          "distance": 12,
+          "easing": "$expo"
+        }
+      }
+    },
+    "beforeField": {
+      "$when": ["rows", "beforeRow"],
+      "name": "before_field",
+      "type": "html",
+      "width": "{{ rowWidth }}",
+      "height": "{{ lineSize.1 }}",
+      "html": "<div class=\"field\">{{ beforeBadgeItem.html }}{{ beforeChipItem.html }}</div>",
+      "css": "{{ styles.field }}",
+      "options": {
+        "position": "{{ beforeRowPosition }}",
+        "start": 1.55,
+        "motion": {
+          "type": "rise",
+          "delay": 1.55,
+          "duration": 0.5,
+          "distance": 14,
+          "easing": "$expo"
+        }
+      }
+    },
+    "afterField": {
+      "$when": ["rows", "afterRow"],
+      "name": "after_field",
+      "type": "html",
+      "width": "{{ rowWidth }}",
+      "height": "{{ lineSize.1 }}",
+      "html": "<div class=\"field\">{{ afterBadgeItem.html }}{{ afterChipItem.html }}</div>",
+      "css": "{{ styles.field }}",
+      "options": {
+        "position": "{{ afterRowPosition }}",
+        "start": 1.75,
+        "motion": {
+          "type": "rise",
+          "delay": 1.75,
+          "duration": 0.5,
+          "distance": 14,
+          "easing": "$expo"
+        }
+      }
+    },
+    "cornerMarkLayer": {
+      "$when": "cornerMark",
+      "name": "corner_mark",
+      "type": "image",
+      "url": "{{ cornerMark.url }}",
+      "options": {
+        "position": "{{ cornerMark.position.0 }}:{{ cornerMark.position.1 }}",
+        "scale": "{{ cornerMark.width }}:-1",
+        "opacity": "{{ cornerMark.opacity }}"
+      }
+    },
+    "flatRowsHeight": 93,
+    "flatSummaryShown": {
+      "$when": ["summary", "outroSummary"],
+      "on": true
+    },
+    "flatBeforeBadge": {
+      "$when": ["beforeBadge", "badges", "beforeRow"],
+      "html": "<span class=\"badge before\" data-motion=\"b0\">{{ beforeBadge }}</span>"
+    },
+    "flatBeforeChip": {
+      "$when": ["beforeChip", "chips", "beforeRow"],
+      "html": "<span class=\"copy\" data-motion=\"c0\">{{ beforeChip }}</span>"
+    },
+    "flatAfterBadge": {
+      "$when": ["afterBadge", "badges", "afterRow"],
+      "html": "<span class=\"badge after\" data-motion=\"b1\">{{ afterBadge }}</span>"
+    },
+    "flatAfterChip": {
+      "$when": ["afterChip", "chips", "afterRow"],
+      "html": "<span class=\"copy\" data-motion=\"c1\">{{ afterChip }}</span>"
+    },
+    "logoMediaHeld": {
+      "$when": ["logoBeat", "!logoUntil"],
+      "name": "logo",
+      "type": "animation",
+      "url": "{{ logoBeat.media }}",
+      "options": {
+        "position": "(W-w)/2:(H-h)/2",
+        "scale": "{{ logoBeat.width }}:-2",
+        "persistent": true
+      }
+    },
+    "logoMediaUntil": {
+      "$when": ["logoBeat", "logoUntil"],
+      "name": "logo",
+      "type": "animation",
+      "url": "{{ logoBeat.media }}",
+      "options": {
+        "position": "(W-w)/2:(H-h)/2",
+        "scale": "{{ logoBeat.width }}:-2",
+        "duration": "{{ logoUntil }}"
+      }
+    },
+    "logoTextLayer": {
+      "$when": ["logoBeat", "logoUntil", "logoText"],
+      "name": "logo_text",
+      "type": "image",
+      "url": "{{ logoText.image }}",
+      "options": {
+        "position": "(W-w)/2:(H-h)/2",
+        "scale": "{{ logoBeat.width }}:-2",
+        "start": "{{ logoUntil }}",
+        "animate": {
+          "opacity": [
+            {
+              "t": "{{ logoUntil }}",
+              "v": 1
+            },
+            {
+              "t": "+{{ logoText.fade }}",
+              "v": 0
+            }
+          ]
+        }
+      }
+    },
+    "logoMarkLayer": {
+      "$when": ["logoBeat", "logoUntil", "logoMark"],
+      "name": "logo_mark",
+      "type": "image",
+      "url": "{{ logoMark.image }}",
+      "options": {
+        "position": "{{ logoMark.from.0 }}:{{ logoMark.from.1 }}",
+        "scale": "{{ logoMark.size }}:{{ logoMark.size }}",
+        "start": "{{ logoUntil }}",
+        "origin": "top-left",
+        "animate": {
+          "x": [
+            {
+              "t": "{{ logoUntil }}",
+              "v": "{{ logoMark.from.0 }}"
+            },
+            {
+              "t": "+{{ logoMark.move }}",
+              "v": "{{ logoMark.to.0 }}",
+              "ease": "ease-in-out-cubic"
+            }
+          ],
+          "y": [
+            {
+              "t": "{{ logoUntil }}",
+              "v": "{{ logoMark.from.1 }}"
+            },
+            {
+              "t": "+{{ logoMark.move }}",
+              "v": "{{ logoMark.to.1 }}",
+              "ease": "ease-in-out-cubic"
+            }
+          ],
+          "scale": [
+            {
+              "t": "{{ logoUntil }}",
+              "v": 1
+            },
+            {
+              "t": "+{{ logoMark.move }}",
+              "v": "{{ logoMark.scale }}",
+              "ease": "ease-in-out-cubic"
+            }
+          ],
+          "opacity": [
+            {
+              "t": "{{ logoUntil }}",
+              "v": 1
+            },
+            {
+              "t": "+{{ logoMark.move }}",
+              "v": "{{ logoMark.opacity }}",
+              "ease": "ease-in-out-cubic"
+            }
+          ]
+        }
+      }
+    },
+    "outroKindItem": {
+      "$when": "outroKind",
+      "html": "<span class=\"kind\">{{ outroKind }}</span>"
+    },
+    "outroFallbackKindItem": {
+      "$when": ["kind", "!outroKind"],
+      "html": "<span class=\"kind\">{{ kind }}</span>"
+    },
+    "outroKindLineItem": {
+      "$when": "kindLine",
+      "html": "<div class=\"top\">{{ outroKindItem.html }}{{ outroFallbackKindItem.html }}{{ ticketItem.html }}</div><div class=\"rule\"></div>"
+    },
+    "outroHeadKindItem": {
+      "$when": ["outroKind", "kindLine"],
+      "html": "<span class=\"kind\">{{ outroKind }}</span>"
+    },
+    "outroHeadFallbackKindItem": {
+      "$when": ["kind", "kindLine", "!outroKind"],
+      "html": "<span class=\"kind\">{{ kind }}</span>"
+    },
+    "docIconSpace": {
+      "$when": "icon",
+      "html": "<span class=\"i\"></span>"
+    },
+    "docProductItem": {
+      "$when": "product",
+      "html": "<span class=\"p\">{{ product }}</span>"
+    },
+    "docKindItem": {
+      "$when": ["kind", "kindLine"],
+      "html": "<span class=\"kd\">{{ kind }}</span>"
+    },
+    "docOutroKindItem": {
+      "$when": ["outroKind", "kindLine"],
+      "html": "<span class=\"kd\">{{ outroKind }}</span>"
+    },
+    "docOutroFallbackKindItem": {
+      "$when": ["kind", "kindLine", "!outroKind"],
+      "html": "<span class=\"kd\">{{ kind }}</span>"
+    },
+    "docIntroIcon": {
+      "$when": "icon",
+      "name": "doc_icon",
+      "type": "image",
+      "url": "{{ icon }}",
+      "options": {
+        "position": "96:40",
+        "scale": "40:-1",
+        "start": 0.1,
+        "motion": {
+          "type": "fade",
+          "delay": 0.1,
+          "duration": 0.3
+        }
+      }
+    },
+    "docOutroIcon": {
+      "$when": "icon",
+      "name": "doc_icon",
+      "type": "image",
+      "url": "{{ icon }}",
+      "options": {
+        "position": "96:40",
+        "scale": "40:-1"
+      }
+    },
+    "docHairline": {
+      "name": "doc_hairline",
+      "type": "html",
+      "width": 1088,
+      "height": 1,
+      "html": "<div class=\"hr\"></div>",
+      "css": "{{ styles.document }}",
+      "options": {
+        "position": "96:104"
+      }
+    },
+    "docSummaryShown": {
+      "$when": ["summary", "outroSummary"],
+      "on": true
+    },
+    "slateMarkSpace": {
+      "$when": "mark",
+      "html": "<span class=\"i\"></span>"
+    },
+    "slateWordmarkItem": {
+      "$when": "wordmark",
+      "html": "<span>{{ wordmark }}</span>"
+    },
+    "slateWordmarkAccentItem": {
+      "$when": "wordmarkAccent",
+      "html": "<span class=\"wa\">{{ wordmarkAccent }}</span>"
+    },
+    "slateMarkerItem": {
+      "$when": "marker",
+      "html": "<div class=\"mk\"></div>"
+    },
+    "slateMarkerStyle": {
+      "$when": "marker",
+      "css": " .mk { display: flex; width: 144px; height: 10px; margin-bottom: 22px; border-radius: 60% 35% 45% 25%; background-color: {{ marker }}; transform: rotate(-1deg) }"
+    },
+    "slateSummaryItem": {
+      "$when": "summary",
+      "html": "<p class=\"s\">{{ summary }}</p>"
+    },
+    "slateSubtitleItem": {
+      "$when": "outroSubtitle",
+      "html": "<p class=\"s\">{{ outroSubtitle }}</p>"
+    },
+    "slateFooterItem": {
+      "$when": "footer",
+      "html": "<span>{{ footer }}</span>"
+    },
+    "slateTagItem": {
+      "$when": "tag",
+      "html": "<span class=\"tg\">{{ tag }}</span>"
+    },
+    "slateMarkLayer": {
+      "$when": "mark",
+      "name": "slate_mark",
+      "type": "image",
+      "url": "{{ mark }}",
+      "options": {
+        "position": "76:60",
+        "scale": "80:80"
+      }
+    },
+    "slateHeadlineItem": {
+      "$when": "headline",
+      "html": "<p class=\"h\">{{ headline }}</p>"
+    },
+    "slateTitleItem": {
+      "$when": "slateTitle",
+      "html": "<p class=\"h\">{{ slateTitle }}</p>"
+    },
+    "slateOutroHeadlineItem": {
+      "$when": "outroHeadline",
+      "html": "<p class=\"h\">{{ outroHeadline }}</p>"
+    }
+  },
+  "variants": {
+    "portrait": {
+      "cardPosition": "40:360",
+      "cardSize": [640, 560],
+      "cardPadding": [36, 40],
+      "headlineSize": 52,
+      "headlineLeading": 60,
+      "headlineLines": 2,
+      "summaryLines": 3,
+      "rowsDirection": "column",
+      "rowWidth": 556,
+      "frameSize": [720, 1280]
+    }
+  },
+  "jobs": ["hook", "close"],
+  "useWhen": "Open an evidence video with its headline and the two sides, or close it with what to review.",
+  "avoidWhen": "The video needs no cards: give intro and outro false, or leave the partial out.",
+  "sections": [
+    {
+      "$when": ["intro", "logoBeat"],
+      "name": "evidence_logo",
+      "type": "color_background",
+      "options": {
+        "duration": "{{ logoBeat.duration }}",
+        "backgroundColor": "{{ surface }}",
+        "muteSection": "{{ muteSection }}",
+        "musicVolume": 1
+      },
+      "inputs": ["{{ logoMediaHeld }}", "{{ logoMediaUntil }}", "{{ logoTextLayer }}", "{{ logoMarkLayer }}"]
+    },
+    {
+      "$when": ["intro", "!cardStyle=kinetic", "!cardStyle=flat", "!cardStyle=document", "!cardStyle=slate"],
+      "name": "evidence_intro",
+      "type": "color_background",
+      "options": {
+        "duration": "{{ introDuration }}",
+        "backgroundColor": "{{ surface }}",
+        "muteSection": "{{ muteSection }}"
+      },
+      "inputs": [
+        "{{ introGlowLayer }}",
+        "{{ cornerMarkLayer }}",
+        {
+          "name": "card",
+          "type": "html",
+          "width": "{{ cardSize.0 }}",
+          "height": "{{ cardSize.1 }}",
+          "html": "<div class=\"card\">{{ kindLineItem.html }}{{ headlineItem.html }}{{ summaryItem.html }}{{ rowsItem.html }}</div>",
+          "css": "{{ styles.card }}",
+          "options": {
+            "position": "{{ cardPosition }}",
+            "motion": "{{ cardMotion }}"
+          }
+        }
+      ],
+      "camera": "{{ cardCamera }}",
+      "sfx": ["{{ clapCue }}"]
+    },
+    {
+      "$when": ["intro", "cardStyle=kinetic"],
+      "name": "evidence_intro",
+      "type": "color_background",
+      "options": {
+        "duration": "{{ introDuration }}",
+        "backgroundColor": "{{ surface }}",
+        "muteSection": "{{ muteSection }}"
+      },
+      "inputs": [
+        "{{ introGlowLayer }}",
+        "{{ cornerMarkLayer }}",
+        {
+          "name": "card",
+          "type": "html",
+          "width": "{{ cardSize.0 }}",
+          "height": "{{ cardSize.1 }}",
+          "html": "<div class=\"plate\"></div>",
+          "css": "{{ styles.plate }}",
+          "options": {
+            "position": "{{ cardPosition }}",
+            "motion": "{{ cardMotion }}"
+          }
+        },
+        "{{ introMark }}",
+        {
+          "name": "head",
+          "type": "html",
+          "width": "{{ headSize.0 }}",
+          "height": "{{ headSize.1 }}",
+          "html": "<div class=\"head\">{{ markSpace.html }}{{ wordmarkItem.html }}{{ headKindItem.html }}</div>",
+          "css": "{{ styles.head }}",
+          "options": {
+            "position": "{{ headPosition }}",
+            "start": 0.4,
+            "motion": {
+              "type": "rise",
+              "delay": 0.4,
+              "duration": 0.5,
+              "distance": 10,
+              "easing": "$expo"
+            }
+          }
+        },
+        "{{ introSummaryLine }}",
+        "{{ beforeField }}",
+        "{{ afterField }}"
+      ],
+      "kinetic": [
+        {
+          "$when": "headline",
+          "text": {
+            "en": "{{ headline }}"
+          },
+          "preset": "cascade",
+          "font": "{{ kineticDisplayFont }}",
+          "size": "{{ headlineSize }}",
+          "color": "{{ ink }}",
+          "align": "left",
+          "x": "{{ headlineAt.0 }}",
+          "y": "{{ headlineAt.1 }}",
+          "delay": 0.5,
+          "fill": "{{ headlineFill }}",
+          "maxWidth": "{{ headlineWidth }}",
+          "maxLines": "{{ headlineLines }}",
+          "role": "headline"
+        },
+        {
+          "$when": ["ticket", "kindLine"],
+          "text": {
+            "en": "{{ ticket }}"
+          },
+          "preset": "scramble",
+          "font": "{{ kineticMonoFont }}",
+          "size": "{{ ticketSize }}",
+          "color": "{{ neutral }}",
+          "align": "right",
+          "x": "{{ ticketAt.0 }}",
+          "y": "{{ ticketAt.1 }}",
+          "delay": 0.7
+        }
+      ],
+      "sfx": ["{{ clapCue }}"],
+      "graphics": [
+        {
+          "$when": "kindLine",
+          "type": "panel",
+          "at": 0.45,
+          "duration": 0.5,
+          "x": "{{ rulesAt.0 }}",
+          "y": "{{ rulesAt.1 }}",
+          "width": "{{ ruleWidth }}",
+          "height": "{{ ruleHeight }}",
+          "color": "{{ hairline }}",
+          "from": "left",
+          "ease": "linear"
+        },
+        {
+          "$when": "rows",
+          "type": "panel",
+          "at": 1.35,
+          "duration": 0.5,
+          "x": "{{ rulesAt.0 }}",
+          "y": "{{ rulesAt.2 }}",
+          "width": "{{ ruleWidth }}",
+          "height": "{{ ruleHeight }}",
+          "color": "{{ hairline }}",
+          "from": "left",
+          "ease": "linear"
+        },
+        "{{ introSheenFx }}"
+      ]
+    },
+    {
+      "$when": ["intro", "cardStyle=flat"],
+      "name": "evidence_intro",
+      "type": "color_background",
+      "options": {
+        "duration": "{{ introDuration }}",
+        "backgroundColor": "{{ surface }}",
+        "muteSection": "{{ muteSection }}"
+      },
+      "inputs": [
+        "{{ cornerMarkLayer }}",
+        {
+          "$when": ["ticket", "kindLine"],
+          "name": "kicker",
+          "type": "html",
+          "width": "{{ frameSize.0 }}",
+          "height": 40,
+          "html": "<div class=\"l\"><span class=\"k\">{{ ticket }}</span></div>",
+          "css": "{{ styles.flat }}",
+          "options": {
+            "position": "0:{{ flatIntro.0 }}",
+            "animate": {
+              "opacity": [
+                {
+                  "t": 0,
+                  "v": 0
+                },
+                {
+                  "t": 0.28,
+                  "v": 1,
+                  "ease": "ease-out-cubic"
+                }
+              ],
+              "y": [
+                {
+                  "t": 0,
+                  "v": "+12"
+                },
+                {
+                  "t": 0.28,
+                  "v": "+0",
+                  "ease": "ease-out-cubic"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "$when": "headline",
+          "name": "headline",
+          "type": "html",
+          "width": "{{ frameSize.0 }}",
+          "height": 72,
+          "html": "<div class=\"l\"><p class=\"h\">{{ headline }}</p></div>",
+          "css": "{{ styles.flat }}",
+          "options": {
+            "position": "0:{{ flatIntro.1 }}",
+            "animate": {
+              "opacity": [
+                {
+                  "t": 0.06,
+                  "v": 0
+                },
+                {
+                  "t": 0.26,
+                  "v": 1,
+                  "ease": "ease-out-cubic"
+                }
+              ],
+              "y": [
+                {
+                  "t": 0.06,
+                  "v": "+24"
+                },
+                {
+                  "t": 0.46,
+                  "v": "+0",
+                  "ease": "ease-out-quint"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "rule",
+          "type": "html",
+          "width": "{{ flatRule.1 }}",
+          "height": "{{ flatRule.2 }}",
+          "html": "<div class=\"r\"></div>",
+          "css": "{{ styles.flatRule }}",
+          "options": {
+            "position": "{{ flatRule.0 }}:{{ flatIntro.2 }}",
+            "origin": "center",
+            "animate": {
+              "scaleX": [
+                {
+                  "t": 0.1667,
+                  "v": 0
+                },
+                {
+                  "t": 0.4667,
+                  "v": 1,
+                  "ease": "ease-out-cubic"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "$when": "summary",
+          "name": "summary",
+          "type": "html",
+          "width": "{{ frameSize.0 }}",
+          "height": 40,
+          "html": "<div class=\"l\"><p class=\"s\">{{ summary }}</p></div>",
+          "css": "{{ styles.flat }}",
+          "options": {
+            "position": "0:{{ flatIntro.3 }}",
+            "animate": {
+              "opacity": [
+                {
+                  "t": 0.26,
+                  "v": 0
+                },
+                {
+                  "t": 0.54,
+                  "v": 1,
+                  "ease": "ease-out-cubic"
+                }
+              ],
+              "y": [
+                {
+                  "t": 0.26,
+                  "v": "+12"
+                },
+                {
+                  "t": 0.54,
+                  "v": "+0",
+                  "ease": "ease-out-cubic"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "$when": "rows",
+          "name": "rows",
+          "type": "html",
+          "width": "{{ frameSize.0 }}",
+          "height": "{{ flatRowsHeight }}",
+          "html": "<div class=\"l\"><div class=\"col\">{{ flatBeforeBadge.html }}{{ flatAfterBadge.html }}</div><div class=\"col\">{{ flatBeforeChip.html }}{{ flatAfterChip.html }}</div></div>",
+          "css": "{{ styles.flatRows }}",
+          "options": {
+            "position": "0:{{ flatIntro.4 }}"
+          },
+          "motion": {
+            "b0": {
+              "opacity": [
+                {
+                  "t": 0.3067,
+                  "v": 0
+                },
+                {
+                  "t": 0.5733,
+                  "v": 1
+                }
+              ]
+            },
+            "c0": {
+              "opacity": [
+                {
+                  "t": 0.4,
+                  "v": 0
+                },
+                {
+                  "t": 0.68,
+                  "v": 1,
+                  "ease": "ease-out-cubic"
+                }
+              ]
+            },
+            "b1": {
+              "opacity": [
+                {
+                  "t": 0.4467,
+                  "v": 0
+                },
+                {
+                  "t": 0.7133,
+                  "v": 1
+                }
+              ]
+            },
+            "c1": {
+              "opacity": [
+                {
+                  "t": 0.54,
+                  "v": 0
+                },
+                {
+                  "t": 0.82,
+                  "v": 1,
+                  "ease": "ease-out-cubic"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "sfx": ["{{ clapCue }}"]
+    },
+    {
+      "$when": ["intro", "cardStyle=document"],
+      "name": "evidence_intro",
+      "type": "color_background",
+      "options": {
+        "duration": "{{ introDuration }}",
+        "backgroundColor": "{{ surface }}",
+        "muteSection": "{{ muteSection }}"
+      },
+      "inputs": [
+        "{{ cornerMarkLayer }}",
+        "{{ docIntroIcon }}",
+        {
+          "name": "doc_head",
+          "type": "html",
+          "width": 1088,
+          "height": 40,
+          "html": "<div class=\"hd\">{{ docIconSpace.html }}{{ docProductItem.html }}{{ docKindItem.html }}</div>",
+          "css": "{{ styles.document }}",
+          "options": {
+            "position": "96:40",
+            "start": 0.1,
+            "motion": {
+              "type": "fade",
+              "delay": 0.1,
+              "duration": 0.3
+            }
+          }
+        },
+        "{{ docHairline }}",
+        {
+          "$when": ["ticket", "kindLine"],
+          "name": "kicker",
+          "type": "html",
+          "width": 1088,
+          "height": 32,
+          "html": "<p class=\"kk\">{{ ticket }}</p>",
+          "css": "{{ styles.document }}",
+          "options": {
+            "position": "96:236",
+            "start": 0.3,
+            "motion": {
+              "type": "rise",
+              "delay": 0.3,
+              "duration": 0.45,
+              "distance": 8,
+              "easing": "$expo"
+            }
+          }
+        },
+        {
+          "$when": "headline",
+          "name": "headline",
+          "type": "html",
+          "width": 1088,
+          "height": 72,
+          "html": "<p class=\"h\">{{ headline }}</p>",
+          "css": "{{ styles.document }}",
+          "options": {
+            "position": "96:272",
+            "start": 0.45,
+            "motion": {
+              "type": "rise",
+              "delay": 0.45,
+              "duration": 0.6,
+              "distance": 16,
+              "easing": "$expo"
+            }
+          }
+        },
+        {
+          "$when": "summary",
+          "name": "summary",
+          "type": "html",
+          "width": 1088,
+          "height": 40,
+          "html": "<p class=\"s\">{{ summary }}</p>",
+          "css": "{{ styles.document }}",
+          "options": {
+            "position": "96:384",
+            "start": 1,
+            "motion": {
+              "type": "rise",
+              "delay": 1,
+              "duration": 0.5,
+              "distance": 12,
+              "easing": "$expo"
+            }
+          }
+        },
+        {
+          "$when": ["rows", "beforeRow"],
+          "name": "before_field",
+          "type": "html",
+          "width": 1088,
+          "height": 40,
+          "html": "<div class=\"field\">{{ beforeBadgeItem.html }}{{ beforeChipItem.html }}</div>",
+          "css": "{{ styles.document }}",
+          "options": {
+            "position": "96:460",
+            "start": 1.4,
+            "motion": {
+              "type": "rise",
+              "delay": 1.4,
+              "duration": 0.5,
+              "distance": 12,
+              "easing": "$expo"
+            }
+          }
+        },
+        {
+          "$when": ["rows", "afterRow"],
+          "name": "after_field",
+          "type": "html",
+          "width": 1088,
+          "height": 40,
+          "html": "<div class=\"field\">{{ afterBadgeItem.html }}{{ afterChipItem.html }}</div>",
+          "css": "{{ styles.document }}",
+          "options": {
+            "position": "96:516",
+            "start": 1.6,
+            "motion": {
+              "type": "rise",
+              "delay": 1.6,
+              "duration": 0.5,
+              "distance": 12,
+              "easing": "$expo"
+            }
+          }
+        }
+      ],
+      "sfx": ["{{ clapCue }}"],
+      "graphics": [
+        {
+          "type": "panel",
+          "at": 0.8,
+          "duration": 0.45,
+          "x": 96,
+          "y": 360,
+          "width": 166,
+          "height": 4,
+          "color": "{{ neutral }}",
+          "from": "left",
+          "ease": "linear"
+        }
+      ]
+    },
+    {
+      "$when": ["intro", "cardStyle=slate"],
+      "name": "evidence_intro",
+      "type": "color_background",
+      "options": {
+        "duration": "{{ introDuration }}",
+        "backgroundColor": "{{ surface }}",
+        "muteSection": "{{ muteSection }}"
+      },
+      "inputs": [
+        {
+          "name": "slate",
+          "type": "html",
+          "width": 1280,
+          "height": 720,
+          "html": "<div class=\"sl\"><div class=\"hd\">{{ slateMarkSpace.html }}<div class=\"b\">{{ slateWordmarkItem.html }}{{ slateWordmarkAccentItem.html }}</div>{{ docKindItem.html }}</div><div class=\"rl\"></div>{{ slateHeadlineItem.html }}{{ slateMarkerItem.html }}{{ slateSummaryItem.html }}<div class=\"ft\">{{ slateFooterItem.html }}{{ slateTagItem.html }}</div></div>",
+          "css": "{{ styles.slate }}{{ slateMarkerStyle.css }}",
+          "options": {
+            "position": "0:0"
+          }
+        },
+        "{{ slateMarkLayer }}",
+        "{{ cornerMarkLayer }}"
+      ],
+      "sfx": ["{{ clapCue }}"]
+    },
+    {
+      "$when": ["slate", "cardStyle=slate", "slateTitle"],
+      "name": "evidence_slate",
+      "type": "color_background",
+      "options": {
+        "duration": "{{ slateDuration }}",
+        "backgroundColor": "{{ surface }}",
+        "muteSection": "{{ muteSection }}"
+      },
+      "inputs": [
+        {
+          "name": "slate",
+          "type": "html",
+          "width": 1280,
+          "height": 720,
+          "html": "<div class=\"sl\"><div class=\"hd\">{{ slateMarkSpace.html }}<div class=\"b\">{{ slateWordmarkItem.html }}{{ slateWordmarkAccentItem.html }}</div>{{ docKindItem.html }}</div><div class=\"rl\"></div>{{ slateTitleItem.html }}{{ slateMarkerItem.html }}{{ slateSummaryItem.html }}<div class=\"ft\">{{ slateFooterItem.html }}{{ slateTagItem.html }}</div></div>",
+          "css": "{{ styles.slate }}{{ slateMarkerStyle.css }}",
+          "options": {
+            "position": "0:0"
+          }
+        },
+        "{{ slateMarkLayer }}",
+        "{{ cornerMarkLayer }}"
+      ]
+    },
+    {
+      "$when": ["outro", "!cardStyle=kinetic", "!cardStyle=flat", "!cardStyle=document", "!cardStyle=slate"],
+      "name": "evidence_outro",
+      "type": "color_background",
+      "options": {
+        "duration": "{{ outroDuration }}",
+        "backgroundColor": "{{ surface }}",
+        "muteSection": "{{ muteSection }}"
+      },
+      "inputs": [
+        "{{ outroGlowLayer }}",
+        "{{ cornerMarkLayer }}",
+        {
+          "name": "card",
+          "type": "html",
+          "width": "{{ cardSize.0 }}",
+          "height": "{{ cardSize.1 }}",
+          "html": "<div class=\"card\">{{ outroKindLineItem.html }}{{ outroHeadlineItem.html }}{{ outroSummaryItem.html }}{{ outroSubtitleItem.html }}{{ signatureItem.html }}</div>",
+          "css": "{{ styles.card }}",
+          "options": {
+            "position": "{{ cardPosition }}",
+            "motion": "{{ cardMotion }}"
+          }
+        }
+      ],
+      "camera": "{{ cardCamera }}"
+    },
+    {
+      "$when": ["outro", "cardStyle=kinetic"],
+      "name": "evidence_outro",
+      "type": "color_background",
+      "options": {
+        "duration": "{{ outroDuration }}",
+        "backgroundColor": "{{ surface }}",
+        "muteSection": "{{ muteSection }}"
+      },
+      "inputs": [
+        "{{ outroGlowLayer }}",
+        "{{ cornerMarkLayer }}",
+        {
+          "name": "card",
+          "type": "html",
+          "width": "{{ cardSize.0 }}",
+          "height": "{{ cardSize.1 }}",
+          "html": "<div class=\"plate\"></div>",
+          "css": "{{ styles.plate }}",
+          "options": {
+            "position": "{{ cardPosition }}"
+          }
+        },
+        "{{ outroMark }}",
+        {
+          "name": "head",
+          "type": "html",
+          "width": "{{ headSize.0 }}",
+          "height": "{{ headSize.1 }}",
+          "html": "<div class=\"head\">{{ markSpace.html }}{{ wordmarkItem.html }}{{ outroHeadKindItem.html }}{{ outroHeadFallbackKindItem.html }}</div>",
+          "css": "{{ styles.head }}",
+          "options": {
+            "position": "{{ headPosition }}"
+          }
+        },
+        "{{ outroSummaryLine }}",
+        "{{ subtitleLine }}"
+      ],
+      "kinetic": [
+        {
+          "$when": "outroHeadline",
+          "text": {
+            "en": "{{ outroHeadline }}"
+          },
+          "preset": "rise",
+          "font": "{{ kineticDisplayFont }}",
+          "size": "{{ headlineSize }}",
+          "color": "{{ ink }}",
+          "align": "left",
+          "x": "{{ headlineAt.0 }}",
+          "y": "{{ headlineAt.1 }}",
+          "delay": 0.2,
+          "fill": "{{ headlineFill }}",
+          "maxWidth": "{{ headlineWidth }}",
+          "maxLines": "{{ headlineLines }}",
+          "role": "headline"
+        },
+        {
+          "$when": ["ticket", "kindLine"],
+          "text": {
+            "en": "{{ ticket }}"
+          },
+          "preset": "fade",
+          "font": "{{ kineticMonoFont }}",
+          "size": "{{ ticketSize }}",
+          "color": "{{ neutral }}",
+          "align": "right",
+          "x": "{{ ticketAt.0 }}",
+          "y": "{{ ticketAt.1 }}",
+          "delay": 0.15
+        },
+        {
+          "$when": "signature",
+          "text": {
+            "en": "{{ signature }}"
+          },
+          "preset": "typewriter",
+          "font": "{{ kineticMonoFont }}",
+          "size": "{{ signatureSize }}",
+          "color": "{{ neutral }}",
+          "align": "right",
+          "x": "{{ signatureAt.0 }}",
+          "y": "{{ signatureAt.1 }}",
+          "delay": 1.2
+        }
+      ],
+      "graphics": [
+        {
+          "$when": "kindLine",
+          "type": "panel",
+          "at": 0,
+          "duration": 0.5,
+          "x": "{{ rulesAt.0 }}",
+          "y": "{{ rulesAt.1 }}",
+          "width": "{{ ruleWidth }}",
+          "height": "{{ ruleHeight }}",
+          "color": "{{ hairline }}",
+          "from": "left",
+          "ease": "linear"
+        },
+        {
+          "$when": "outroSubtitle",
+          "type": "panel",
+          "at": 0,
+          "duration": 0.5,
+          "x": "{{ rulesAt.0 }}",
+          "y": "{{ rulesAt.2 }}",
+          "width": "{{ ruleWidth }}",
+          "height": "{{ ruleHeight }}",
+          "color": "{{ hairline }}",
+          "from": "left",
+          "ease": "linear"
+        },
+        "{{ outroSheenFx }}"
+      ]
+    },
+    {
+      "$when": ["outro", "cardStyle=flat"],
+      "name": "evidence_outro",
+      "type": "color_background",
+      "options": {
+        "duration": "{{ outroDuration }}",
+        "backgroundColor": "{{ surface }}",
+        "muteSection": "{{ muteSection }}"
+      },
+      "inputs": [
+        "{{ cornerMarkLayer }}",
+        {
+          "$when": ["ticket", "kindLine"],
+          "name": "kicker",
+          "type": "html",
+          "width": "{{ frameSize.0 }}",
+          "height": 40,
+          "html": "<div class=\"l\"><span class=\"k\">{{ ticket }}</span></div>",
+          "css": "{{ styles.flat }}",
+          "options": {
+            "position": "0:{{ flatOutro.0 }}",
+            "animate": {
+              "opacity": [
+                {
+                  "t": 0,
+                  "v": 0
+                },
+                {
+                  "t": 0.14,
+                  "v": 1,
+                  "ease": "ease-out-cubic"
+                }
+              ],
+              "y": [
+                {
+                  "t": 0,
+                  "v": "+12"
+                },
+                {
+                  "t": 0.14,
+                  "v": "+0",
+                  "ease": "ease-out-cubic"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "$when": "outroHeadline",
+          "name": "headline",
+          "type": "html",
+          "width": "{{ frameSize.0 }}",
+          "height": 72,
+          "html": "<div class=\"l\"><p class=\"h\">{{ outroHeadline }}</p></div>",
+          "css": "{{ styles.flat }}",
+          "options": {
+            "position": "0:{{ flatOutro.1 }}",
+            "animate": {
+              "opacity": [
+                {
+                  "t": 0.03,
+                  "v": 0
+                },
+                {
+                  "t": 0.13,
+                  "v": 1,
+                  "ease": "ease-out-cubic"
+                }
+              ],
+              "y": [
+                {
+                  "t": 0.03,
+                  "v": "+24"
+                },
+                {
+                  "t": 0.23,
+                  "v": "+0",
+                  "ease": "ease-out-quint"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "rule",
+          "type": "html",
+          "width": "{{ flatRule.1 }}",
+          "height": "{{ flatRule.2 }}",
+          "html": "<div class=\"r\"></div>",
+          "css": "{{ styles.flatRule }}",
+          "options": {
+            "position": "{{ flatRule.0 }}:{{ flatOutro.2 }}",
+            "origin": "center",
+            "animate": {
+              "scaleX": [
+                {
+                  "t": 0.0667,
+                  "v": 0
+                },
+                {
+                  "t": 0.2333,
+                  "v": 1,
+                  "ease": "ease-out-cubic"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "$when": ["summary", "outroSummary"],
+          "name": "summary",
+          "type": "html",
+          "width": "{{ frameSize.0 }}",
+          "height": 40,
+          "html": "<div class=\"l\"><p class=\"s\">{{ summary }}</p></div>",
+          "css": "{{ styles.flat }}",
+          "options": {
+            "position": "0:{{ flatOutro.3 }}",
+            "animate": {
+              "opacity": [
+                {
+                  "t": 0.13,
+                  "v": 0
+                },
+                {
+                  "t": 0.27,
+                  "v": 1,
+                  "ease": "ease-out-cubic"
+                }
+              ],
+              "y": [
+                {
+                  "t": 0.13,
+                  "v": "+12"
+                },
+                {
+                  "t": 0.27,
+                  "v": "+0",
+                  "ease": "ease-out-cubic"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "$when": ["outroSubtitle", "outroSummary", "summary"],
+          "name": "subtitle",
+          "type": "html",
+          "width": "{{ frameSize.0 }}",
+          "height": 40,
+          "html": "<div class=\"l\"><p class=\"u\">{{ outroSubtitle }}</p></div>",
+          "css": "{{ styles.flat }}",
+          "options": {
+            "position": "0:{{ flatOutro.4 }}",
+            "animate": {
+              "opacity": [
+                {
+                  "t": 0.16,
+                  "v": 0
+                },
+                {
+                  "t": 0.3,
+                  "v": 1,
+                  "ease": "ease-out-cubic"
+                }
+              ],
+              "y": [
+                {
+                  "t": 0.16,
+                  "v": "+12"
+                },
+                {
+                  "t": 0.3,
+                  "v": "+0",
+                  "ease": "ease-out-cubic"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "$when": ["outroSubtitle", "!flatSummaryShown"],
+          "name": "subtitle",
+          "type": "html",
+          "width": "{{ frameSize.0 }}",
+          "height": 40,
+          "html": "<div class=\"l\"><p class=\"u\">{{ outroSubtitle }}</p></div>",
+          "css": "{{ styles.flat }}",
+          "options": {
+            "position": "0:{{ flatOutro.3 }}",
+            "animate": {
+              "opacity": [
+                {
+                  "t": 0.16,
+                  "v": 0
+                },
+                {
+                  "t": 0.3,
+                  "v": 1,
+                  "ease": "ease-out-cubic"
+                }
+              ],
+              "y": [
+                {
+                  "t": 0.16,
+                  "v": "+12"
+                },
+                {
+                  "t": 0.3,
+                  "v": "+0",
+                  "ease": "ease-out-cubic"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "$when": ["outro", "cardStyle=document"],
+      "name": "evidence_outro",
+      "type": "color_background",
+      "options": {
+        "duration": "{{ outroDuration }}",
+        "backgroundColor": "{{ surface }}",
+        "muteSection": "{{ muteSection }}"
+      },
+      "inputs": [
+        "{{ cornerMarkLayer }}",
+        "{{ docOutroIcon }}",
+        {
+          "name": "doc_head",
+          "type": "html",
+          "width": 1088,
+          "height": 40,
+          "html": "<div class=\"hd\">{{ docIconSpace.html }}{{ docProductItem.html }}{{ docOutroKindItem.html }}{{ docOutroFallbackKindItem.html }}</div>",
+          "css": "{{ styles.document }}",
+          "options": {
+            "position": "96:40"
+          }
+        },
+        "{{ docHairline }}",
+        {
+          "$when": ["ticket", "kindLine"],
+          "name": "kicker",
+          "type": "html",
+          "width": 1088,
+          "height": 32,
+          "html": "<p class=\"kk\">{{ ticket }}</p>",
+          "css": "{{ styles.document }}",
+          "options": {
+            "position": "96:236",
+            "start": 0.1,
+            "motion": {
+              "type": "rise",
+              "delay": 0.1,
+              "duration": 0.45,
+              "distance": 8,
+              "easing": "$expo"
+            }
+          }
+        },
+        {
+          "$when": "outroHeadline",
+          "name": "headline",
+          "type": "html",
+          "width": 1088,
+          "height": 72,
+          "html": "<p class=\"h\">{{ outroHeadline }}</p>",
+          "css": "{{ styles.document }}",
+          "options": {
+            "position": "96:272",
+            "start": 0.2,
+            "motion": {
+              "type": "rise",
+              "delay": 0.2,
+              "duration": 0.6,
+              "distance": 16,
+              "easing": "$expo"
+            }
+          }
+        },
+        {
+          "$when": ["summary", "outroSummary"],
+          "name": "summary",
+          "type": "html",
+          "width": 1088,
+          "height": 40,
+          "html": "<p class=\"s\">{{ summary }}</p>",
+          "css": "{{ styles.document }}",
+          "options": {
+            "position": "96:384",
+            "start": 0.6,
+            "motion": {
+              "type": "rise",
+              "delay": 0.6,
+              "duration": 0.5,
+              "distance": 12,
+              "easing": "$expo"
+            }
+          }
+        },
+        {
+          "$when": ["outroSubtitle", "docSummaryShown"],
+          "name": "focus",
+          "type": "html",
+          "width": 1088,
+          "height": 40,
+          "html": "<div class=\"row\"><span class=\"tick\"></span><span class=\"focus\">{{ outroSubtitle }}</span></div>",
+          "css": "{{ styles.document }}",
+          "options": {
+            "position": "96:460",
+            "start": 0.9,
+            "motion": {
+              "type": "rise",
+              "delay": 0.9,
+              "duration": 0.5,
+              "distance": 12,
+              "easing": "$expo"
+            }
+          }
+        },
+        {
+          "$when": ["outroSubtitle", "!docSummaryShown"],
+          "name": "focus",
+          "type": "html",
+          "width": 1088,
+          "height": 40,
+          "html": "<div class=\"row\"><span class=\"tick\"></span><span class=\"focus\">{{ outroSubtitle }}</span></div>",
+          "css": "{{ styles.document }}",
+          "options": {
+            "position": "96:384",
+            "start": 0.9,
+            "motion": {
+              "type": "rise",
+              "delay": 0.9,
+              "duration": 0.5,
+              "distance": 12,
+              "easing": "$expo"
+            }
+          }
+        }
+      ],
+      "graphics": [
+        {
+          "type": "panel",
+          "at": 0.35,
+          "duration": 0.45,
+          "x": 96,
+          "y": 360,
+          "width": 166,
+          "height": 4,
+          "color": "{{ neutral }}",
+          "from": "left",
+          "ease": "linear"
+        }
+      ]
+    },
+    {
+      "$when": ["outro", "cardStyle=slate"],
+      "name": "evidence_outro",
+      "type": "color_background",
+      "options": {
+        "duration": "{{ outroDuration }}",
+        "backgroundColor": "{{ surface }}",
+        "muteSection": "{{ muteSection }}"
+      },
+      "inputs": [
+        {
+          "name": "slate",
+          "type": "html",
+          "width": 1280,
+          "height": 720,
+          "html": "<div class=\"sl\"><div class=\"hd\">{{ slateMarkSpace.html }}<div class=\"b\">{{ slateWordmarkItem.html }}{{ slateWordmarkAccentItem.html }}</div>{{ docOutroKindItem.html }}{{ docOutroFallbackKindItem.html }}</div><div class=\"rl\"></div>{{ slateOutroHeadlineItem.html }}{{ slateMarkerItem.html }}{{ slateSubtitleItem.html }}<div class=\"ft\">{{ slateFooterItem.html }}{{ slateTagItem.html }}</div></div>",
+          "css": "{{ styles.slate }}{{ slateMarkerStyle.css }}",
+          "options": {
+            "position": "0:0"
+          }
+        },
+        "{{ slateMarkLayer }}",
+        "{{ cornerMarkLayer }}"
+      ]
+    }
+  ]
+}

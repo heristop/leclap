@@ -22,6 +22,8 @@ import {
 import { PLATFORM_NAMES } from '../core/platforms';
 import { TemplateFontsSchema } from './template-fonts.schemas';
 import { FilterExpressionPair } from './filter-expression.schemas';
+import { PosterSchema } from './poster.schemas';
+import { ScopesSchema } from './scopes.schemas';
 
 export const TranslationSchema = z
   .record(z.string(), z.string())
@@ -163,7 +165,7 @@ export const WATERMARK_POSITIONS = ['top-left', 'top-right', 'bottom-left', 'bot
 
 export const WatermarkSchema = z
   .object({
-    url: z.string().describe('URL or path of the watermark image (png/jpg); may use {{ varName }}.'),
+    url: z.string().describe('URL or path of the watermark image (png/jpg/svg); may use {{ varName }}.'),
     position: z
       .enum(WATERMARK_POSITIONS)
       .optional()
@@ -249,6 +251,7 @@ export const GlobalConfigSchema = z
       'Template-wide variable definitions referenced via {{ varName }} syntax.'
     ),
     fields: FieldsSchema.optional(),
+    scopes: ScopesSchema.optional(),
     orientation: FormatOrientationSchema.optional(),
     aspect: AspectSchema.optional(),
     resolution: ResolutionSchema.optional(),
@@ -307,6 +310,7 @@ export const GlobalConfigSchema = z
       .array(GlobalTextOverlaySchema)
       .optional()
       .describe('Whole-video text overlays (e.g. a brand watermark) composited onto every section.'),
+    poster: PosterSchema.optional(),
     watermark: WatermarkSchema.optional().describe(
       'A still-image watermark (e.g. a logo) composited over the whole video, authored once per template.'
     ),

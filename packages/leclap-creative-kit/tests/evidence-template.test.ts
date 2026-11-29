@@ -1,0 +1,987 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import {
+  EvidenceConfigSchema,
+  ProjectFileSchema,
+  TemplateValidator,
+  contentJsonSchema,
+  expandSectionsSafe,
+  nodeGeometryWarnings,
+  nodeLabelFit,
+  projectFileJsonSchema,
+  resolveTemplate,
+} from 'ffmpeg-video-composer';
+import { APP_TEMPLATES } from '../src';
+import { APP_PARTIALS } from '../src/partials';
+
+// The `evidence` template: two shells (light, dark) over the evidence partials, filled from a content file and
+// the `evidence` block of leclap.config.json. The shells live in their own folder (src/templates/evidence/),
+// with their example files and JSON Schemas: they are rendered by the CLI (`leclap render evidence`), never
+// listed or bundled by the apps.
+
+type Bag = Record<string, any>;
+
+const DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../src/templates/evidence');
+const read = (file: string): Bag => JSON.parse(fs.readFileSync(path.join(DIR, file), 'utf8'));
+type ShellId = 'evidence' | 'evidence-dark' | 'evidence-house';
+
+const TEMPLATE_DESCRIPTORS: Record<ShellId, Bag> = {
+  evidence: read('evidence.json'),
+  'evidence-dark': read('evidence-dark.json'),
+  'evidence-house': read('evidence-house.json'),
+};
+const template = (id: ShellId = 'evidence'): Bag => ({
+  ...TEMPLATE_DESCRIPTORS[id],
+  partials: APP_PARTIALS,
+});
+const { $schema: _schema, _note, ...CONTENT } = read('evidence.content.example.json');
+
+function expanded(values?: Bag, project?: Bag, id: ShellId = 'evidence'): Bag {
+  const result = expandSectionsSafe(template(id), values, { project });
+
+  if (!result.ok) throw new Error(`${result.error.code} at ${result.error.path}: ${result.error.message}`);
+
+  return result.data as Bag;
+}
+
+const refusal = (values: Bag, project?: Bag): Bag => {
+  const result = expandSectionsSafe(template(), values, { project });
+
+  if (result.ok) throw new Error('expected the expansion to be refused');
+
+  return result.error;
+};
+
+const names = (descriptor: Bag): string[] => descriptor.sections.map((section: Bag) => section.name);
+const section = (descriptor: Bag, name: string): Bag => descriptor.sections.find((entry: Bag) => entry.name === name);
+const layer = (holder: Bag, name: string): Bag => holder.inputs.find((input: Bag) => input.name === name);
+const with_ = (over: Bag): Bag => ({ ...CONTENT, ...over });
+
+function omit(value: Bag, paths: string[]): Bag {
+  const copy = structuredClone(value);
+
+  for (const dotted of paths) {
+    const keys = dotted.split('.');
+    const holder = keys.slice(0, -1).reduce<Bag | undefined>((at, key) => at?.[key], copy);
+
+    delete holder?.[keys.at(-1) as string];
+  }
+
+  return copy;
+}
+
+describe('evidence template: the two shells', () => {
+  it('the light and dark shells differ only in theme and meta', () => {
+    // The player bar's rule follows the hairline of each theme.
+    const differing = ['global.theme', 'meta', 'global.scopes.evidence.defaults.theme'];
+
+    expect(omit(TEMPLATE_DESCRIPTORS.evidence, differing)).toEqual(
+      omit(TEMPLATE_DESCRIPTORS['evidence-dark'], differing)
+    );
+    expect(TEMPLATE_DESCRIPTORS.evidence.global.theme.colors).toMatchObject({
+      bg: '#ffffff',
+      fg: '#121212',
+      muted: '#454545',
+      accent: '#8f0004',
+      brand: '#155138',
+      accent2: '#0970e6',
+    });
+    expect(TEMPLATE_DESCRIPTORS['evidence-dark'].global.theme.colors).toMatchObject({
+      accent: '#f96f99',
+      brand: '#9298fb',
+    });
+    expect(expanded(CONTENT).sections[1].layout.geometry.letterbox).toBe('#f7f7f7');
+    expect(expanded(CONTENT, undefined, 'evidence-dark').sections[1].layout.geometry.letterbox).toBe('#0c0d11');
+  });
+
+  it('the house shell is the dark one with other scope defaults and the house comparison variant', () => {
+    const differing = ['meta', 'global.scopes.evidence.defaults'];
+    const house = structuredClone(TEMPLATE_DESCRIPTORS['evidence-house']);
+    const comparison = house.sections
+      .flatMap((entry: Bag) => entry.sections ?? [entry])
+      .find((entry: Bag) => entry.ref === 'evidence-comparison');
+
+    expect(comparison.variant).toBe('{{ item.orientation }}CapturesHouse');
+    comparison.variant = '{{ item.orientation }}Captures';
+    expect(omit(house, differing)).toEqual(omit(TEMPLATE_DESCRIPTORS['evidence-dark'], differing));
+    expect(Object.keys(house.global.scopes.evidence.defaults).filter((key) => key !== 'summary')).toEqual(
+      expect.arrayContaining(['cards', 'audio', 'labels', 'layout', 'text', 'header', 'poster'])
+    );
+  });
+
+  it('stays out of the app catalog: it is rendered from a content file, not filled in the app', () => {
+    expect(APP_TEMPLATES.map((entry) => entry.id).filter((id) => id.startsWith('evidence'))).toEqual([]);
+    expect(fs.readdirSync(path.dirname(DIR)).filter((file) => file.startsWith('evidence'))).toEqual(['evidence']);
+  });
+
+  it('declares no hard-coded brand asset', () => {
+    const text = JSON.stringify([TEMPLATE_DESCRIPTORS.evidence, TEMPLATE_DESCRIPTORS['evidence-dark']]).toLowerCase();
+
+    for (const name of ['acme', 'tasknest', 'example-co']) expect(text).not.toContain(name);
+
+    const bare = expanded(CONTENT);
+    const branded = expanded(CONTENT, { name: 'Shop', brand: { logo: '/b/logo.png', icon: '/b/icon.png' } });
+
+    expect(bare.global).not.toHaveProperty('watermark');
+    expect(layer(section(bare, 'compare_desktop'), 'header_icon')).toBeUndefined();
+    expect(branded.global.watermark).toEqual({
+      url: '/b/logo.png',
+      position: 'bottom-right',
+      scale: 0.08,
+      opacity: 0.9,
+      margin: 24,
+    });
+    expect(layer(section(branded, 'compare_desktop'), 'header_icon').url).toBe('/b/icon.png');
+    expect(layer(section(branded, 'compare_desktop'), 'header').html).toContain('<span class="p">Shop</span>');
+  });
+});
+
+describe('evidence template: content', () => {
+  it('validates on its own and with the example content', async () => {
+    for (const id of ['evidence', 'evidence-dark'] as const) {
+      expect(new TemplateValidator().validateTemplate(template(id)).errors ?? []).toEqual([]);
+
+      const result = new TemplateValidator().validateTemplate(template(id), { fields: CONTENT });
+
+      expect(result.errors ?? []).toEqual([]);
+    }
+
+    const fit = await nodeLabelFit(template(), { fields: CONTENT });
+    const resolved = resolveTemplate(template(), CONTENT).descriptor as Parameters<typeof nodeGeometryWarnings>[0];
+    const geometry = await nodeGeometryWarnings(resolved);
+
+    expect(fit.errors).toEqual([]);
+    expect(geometry.filter((warning) => warning.code === 'html_overflow')).toEqual([]);
+  });
+
+  it('expands one comparison per viewport, in order', () => {
+    const out = expanded(CONTENT);
+
+    expect(names(out)).toEqual(['evidence_intro', 'compare_desktop', 'compare_mobile', 'evidence_outro']);
+    expect(out.global).toMatchObject({ fps: 30, transition: { type: 'fade', duration: 0.5 } });
+    expect(section(out, 'compare_desktop').layout).toMatchObject({
+      duration: 6,
+      hold: { at: 2.4, for: 2.4 },
+      panes: [
+        { source: 'raw/desktop-before.webm', trim: { from: 0 }, label: 'BEFORE' },
+        { source: 'raw/desktop-after.webm', label: 'AFTER' },
+      ],
+    });
+    expect(section(out, 'compare_desktop').graphics.map((frame: Bag) => frame.frame)).toEqual([
+      [820, 420, 300, 90],
+      [820, 400, 320, 120],
+    ]);
+    expect(layer(section(out, 'evidence_intro'), 'card').html).toContain('ADD TO CART, VISIBLE');
+    expect(layer(section(out, 'evidence_intro'), 'card').html).toContain('SHOP-482');
+    expect(layer(section(out, 'evidence_outro'), 'card').html).toContain('SHOP-482');
+    expect(JSON.stringify(out.sections)).not.toContain('TICKET-123');
+  });
+
+  it('lays a portrait viewport out with the portrait variant of the partial', () => {
+    const out = expanded(CONTENT);
+
+    expect(section(out, 'compare_desktop').layout.orientation).toBe('landscape');
+    expect(section(out, 'compare_mobile').layout.orientation).toBe('portrait');
+    expect(layer(section(out, 'compare_mobile'), 'header').options.position).toBe('76:8');
+
+    // Tall captures keep the house icon too, left of the header column, as a landscape comparison does.
+    const branded = expanded(CONTENT, { brand: { icon: '/b/icon.png' } });
+    const icon = layer(section(branded, 'compare_mobile'), 'header_icon');
+    const header = layer(section(branded, 'compare_mobile'), 'header');
+
+    expect(layer(section(branded, 'compare_desktop'), 'header_icon').url).toBe('/b/icon.png');
+    expect(icon).toMatchObject({ url: '/b/icon.png', options: { position: '32:12', scale: '32:-1' } });
+    // The icon (32 px from x 32) ends left of the header, and the header keeps the text column's right edge.
+    expect(Number(header.options.position.split(':')[0])).toBeGreaterThan(32 + 32);
+    expect(Number(header.options.position.split(':')[0]) + header.width).toBe(32 + 280);
+  });
+
+  it('leaves out what a viewport does not give: no frame, no callout, no zoom', () => {
+    const [desktop] = CONTENT.viewports;
+    const sides = desktop.sides.map(({ highlight: _highlight, callout: _callout, ...side }: Bag) => side);
+    const out = expanded(with_({ viewports: [{ ...desktop, sides }] }));
+    const compare = section(out, 'compare_desktop');
+
+    expect(compare.graphics).toEqual([]);
+    expect(compare.inputs.map((input: Bag) => input.name)).toEqual(['header', 'before_text', 'after_text']);
+    expect(compare.layout).not.toHaveProperty('focus');
+    expect(compare.layout).not.toHaveProperty('slowmo');
+    expect(compare.layout).not.toHaveProperty('spotlight');
+  });
+
+  it('takes a zoom, a slow passage and a spotlight from the viewport, and their look from the house', () => {
+    const [desktop] = CONTENT.viewports;
+    const viewport = {
+      ...desktop,
+      zoom: { x: 10, y: 20, w: 300, h: 200 },
+      slowmo: { at: 1, span: 0.8 },
+      spotlight: { x: 1, y: 2, w: 30, h: 40 },
+    };
+    const project = {
+      evidence: { motion: { zoom: { ramp: 0.4 }, slowmo: { factor: 0.25 }, spotlight: { dim: 0.6 } } },
+    };
+    const layout = section(expanded(with_({ viewports: [viewport] }), project), 'compare_desktop').layout;
+
+    expect(layout.focus).toEqual({ rect: [10, 20, 300, 200], ramp: 0.4 });
+    expect(layout.slowmo).toEqual({ at: 1, span: 0.8, factor: 0.25 });
+    expect(layout.spotlight).toEqual({ rect: [1, 2, 30, 40], dim: 0.6 });
+    expect(
+      section(expanded(with_({ viewports: [viewport], motion: { zoom: null } }), project), 'compare_desktop').layout
+    ).not.toHaveProperty('focus');
+  });
+
+  it('omits the bumper by default and adds it with bumper on', () => {
+    expect(names(expanded(CONTENT))).not.toContain('logo_bumper');
+    expect(names(expanded(with_({ bumper: true }))).at(-1)).toBe('logo_bumper');
+    expect(names(expanded(CONTENT, { evidence: { bumper: true } })).at(-1)).toBe('logo_bumper');
+  });
+
+  it('draws the player bar under the poster unless it is switched off', () => {
+    expect(expanded(CONTENT).global.poster.footer.height).toBe(88);
+    expect(expanded(with_({ poster: { bar: false } })).global.poster).toEqual({});
+  });
+});
+
+describe('evidence template: three layers', () => {
+  const house = {
+    evidence: {
+      fps: 25,
+      transition: { duration: 0.3 },
+      sides: { before: { badge: 'AVANT' }, after: { badge: 'APRÈS' } },
+      highlight: { thickness: 6 },
+      theme: { before: '#aa0000' },
+      cards: { introDuration: 5 },
+    },
+  };
+
+  it('the project evidence block overrides a template default', () => {
+    const out = expanded(CONTENT, house);
+    const compare = section(out, 'compare_desktop');
+
+    expect(out.global).toMatchObject({ fps: 25, transition: { type: 'fade', duration: 0.3 } });
+    expect(compare.layout.panes.map((pane: Bag) => pane.label)).toEqual(['AVANT', 'APRÈS']);
+    expect(compare.layout.panes[0].accent).toBe('#aa0000');
+    expect(compare.graphics[0].thickness).toBe(6);
+    expect(section(out, 'evidence_intro').options.duration).toBe(5);
+  });
+
+  it('the content overrides the project block, key by key', () => {
+    const out = expanded(with_({ fps: 24, sides: { before: { badge: 'OLD' } }, highlight: { radius: 2 } }), house);
+    const compare = section(out, 'compare_desktop');
+
+    expect(out.global.fps).toBe(24);
+    expect(compare.layout.panes.map((pane: Bag) => pane.label)).toEqual(['OLD', 'APRÈS']);
+    expect(compare.graphics[0]).toMatchObject({ thickness: 6, radius: 2 });
+  });
+
+  it('null in the content switches off the hold and what depends on it', () => {
+    const held = section(expanded(CONTENT), 'compare_desktop');
+    const off = section(expanded(with_({ motion: { hold: null } })), 'compare_desktop');
+
+    expect(held.inputs.map((input: Bag) => input.name)).toContain('before_callout');
+    expect(off.layout).not.toHaveProperty('hold');
+    expect(off.cues).toEqual({});
+    expect(off.graphics).toEqual([]);
+    expect(off.inputs.map((input: Bag) => input.name)).toEqual(['header', 'before_text', 'after_text']);
+  });
+
+  it('switches a card, the header items, the badges and the callouts off with one key each', () => {
+    const out = expanded(
+      with_({
+        cards: { intro: false },
+        header: { ticket: false, viewport: false },
+        labels: { badges: false },
+        callout: { show: false },
+        summary: null,
+      })
+    );
+    const compare = section(out, 'compare_desktop');
+
+    expect(names(out)).toEqual(['compare_desktop', 'compare_mobile', 'evidence_outro']);
+    expect(layer(compare, 'header').html).toBe('<div class="h"></div>');
+    expect(compare.layout.panes[0]).not.toHaveProperty('label');
+    expect(compare.layout.panes[0].chip).toBe('Merge base');
+    expect(compare.inputs.map((input: Bag) => input.name)).not.toContain('before_callout');
+  });
+
+  it('reads every key of the evidence block somewhere', () => {
+    const text = JSON.stringify(TEMPLATE_DESCRIPTORS.evidence);
+    const read = (dotted: string): boolean =>
+      text.includes(`{{ evidence.${dotted} }}`) ||
+      text.includes(`"$when":"${dotted}"`) ||
+      text.includes(`{{ ${dotted} }}`) ||
+      text.includes(`{{ ${dotted}.`) ||
+      text.includes(`"${dotted}=`) ||
+      text.includes(`["${dotted}"`);
+    const leaves = (schema: Bag, prefix: string[] = []): string[][] => {
+      const object = schema.properties ? schema : (schema.anyOf ?? []).find((option: Bag) => option.properties);
+
+      if (!object) return [prefix];
+
+      return Object.entries(object.properties as Bag).flatMap(([key, child]) => leaves(child, [...prefix, key]));
+    };
+    const config = (projectFileJsonSchema().properties as Bag).evidence;
+    // Read by the cross-key rules of the block, not by the template: the most characters of the outro subtitle.
+    const ruleOnly = new Set(['outro.subtitleLength']);
+    const unread = leaves(config)
+      .filter((keys) => !ruleOnly.has(keys.join('.')))
+      .filter((keys) => !keys.some((_, at) => read(keys.slice(0, at + 1).join('.'))))
+      .map((keys) => keys.join('.'));
+
+    expect(Object.keys(config.properties).sort()).toEqual(Object.keys(EvidenceConfigSchema.shape).sort());
+    expect(unread).toEqual([]);
+  });
+});
+
+describe('evidence template: a clear config', () => {
+  const validate = (fields: Bag) => new TemplateValidator().validateTemplate(template(), { fields });
+
+  it('fails an unknown key with its path, in the content and in the project file', () => {
+    const [error] = validate(with_({ highlight: { thicknes: 6 } })).errors ?? [];
+    const parsed = ProjectFileSchema.safeParse({ evidence: { highlight: { thicknes: 6 } } });
+
+    expect(error).toMatchObject({ code: 'scope_unknown_key', path: 'evidence.highlight.thicknes' });
+    expect(error.hint).toContain('thickness');
+    expect(parsed.error?.issues[0].path).toEqual(['evidence', 'highlight']);
+    expect(parsed.error?.issues[0].message).toContain('thicknes');
+  });
+
+  it('fails a value out of range and an unknown key of a viewport with their paths', () => {
+    const [desktop] = CONTENT.viewports;
+
+    expect(validate(with_({ motion: { hold: 99 } })).errors?.[0]).toMatchObject({
+      code: 'scope_invalid_value',
+      path: 'evidence.motion.hold',
+    });
+    expect(validate(with_({ viewports: [{ ...desktop, freze: { at: 1 } }] })).errors?.[0]).toMatchObject({
+      code: 'field_unknown_key',
+    });
+  });
+
+  it('points a per-viewport hold duration at motion.hold', () => {
+    const [desktop] = CONTENT.viewports;
+    const [error] = validate(with_({ viewports: [{ ...desktop, freeze: { at: 2, hold: 3 } }] })).errors ?? [];
+
+    expect(error).toMatchObject({ code: 'field_unknown_key' });
+    expect(error.message).toContain('viewports[0].freeze.hold');
+    expect(error.message).toContain('motion.hold');
+  });
+
+  it('never executes a hostile value: refused, or drawn as text', () => {
+    const [desktop] = CONTENT.viewports;
+    const hostile = (pane: Bag): Bag =>
+      with_({ viewports: [{ ...desktop, sides: [{ ...desktop.sides[0], pane }, desktop.sides[1]] }] });
+    const drawn = section(
+      expanded(hostile({ title: '</style><script>x</script>', desc: '{{ x }} url(' })),
+      'compare_desktop'
+    );
+
+    expect(layer(drawn, 'before_text').html).toContain('&lt;/style&gt;&lt;script&gt;x&lt;/script&gt;');
+    expect(layer(drawn, 'before_text').html).toContain('&#123;&#123; x &#125;&#125; url(');
+    expect(refusal(with_({ theme: { ink: 'red } </style>' } })).code).toBe('partial_variable_unsafe');
+    expect(refusal(with_({ theme: { displayFont: 'x; background: url(http://a)' } })).code).toBe(
+      'partial_variable_unsafe'
+    );
+    expect(refusal(with_({ summary: 'see {{ project.brand.logo }}' })).code).toBe('prefill_placeholder_in_value');
+    expect(validate(with_({ theme: { ink: 'url(http://a)' } })).success).toBe(false);
+  });
+
+  it('ships the JSON Schemas generated from what validates the files, and examples that reference them', () => {
+    const fresh = (file: string, generated: unknown) =>
+      expect(JSON.parse(fs.readFileSync(path.join(DIR, file), 'utf8'))).toEqual(JSON.parse(JSON.stringify(generated)));
+    const config = read('evidence.config.example.json');
+
+    fresh('evidence.content.schema.json', contentJsonSchema(TEMPLATE_DESCRIPTORS.evidence));
+    fresh('evidence.config.schema.json', projectFileJsonSchema());
+    expect(read('evidence.content.example.json').$schema).toBe('./evidence.content.schema.json');
+    expect(config.$schema).toBe('./evidence.config.schema.json');
+    expect(ProjectFileSchema.safeParse(config).error?.issues ?? []).toEqual([]);
+    expect(contentJsonSchema(TEMPLATE_DESCRIPTORS.evidence)).toMatchObject({
+      required: ['ticket', 'viewports'],
+      additionalProperties: false,
+      properties: { ticket: { type: 'string', maxLength: 32 }, highlight: { type: 'object' } },
+    });
+  });
+});
+
+describe('evidence template: the LeClap house look', () => {
+  const LECLAP = { name: 'LeClap', brand: { icon: 'brand/icon.svg' } };
+  const inputNames = (holder: Bag): string[] => holder.inputs.map((input: Bag) => input.name);
+  const house = (values: Bag = CONTENT, project: Bag = LECLAP) => expanded(values, project, 'evidence-house');
+
+  it('opens on kinetic cards: mark, wordmark, gradient headline on one line, glow, rules, sheen and a clap', () => {
+    const intro = section(house(), 'evidence_intro');
+    const [headline, ticket] = intro.kinetic;
+
+    expect(inputNames(intro)).toEqual(['glow', 'card', 'card_mark', 'head', 'summary', 'before_field', 'after_field']);
+    expect(layer(intro, 'card_mark').url).toBe('brand/icon.svg');
+    expect(layer(intro, 'head').html).toContain('<span class="brand">LeClap</span>');
+    expect(headline).toMatchObject({
+      preset: 'cascade',
+      font: 'oswald',
+      maxLines: 1,
+      fill: { gradient: { stops: ['#aeb2fb', '#ffa8bf', '#fff685'], angle: 90 } },
+    });
+    expect(ticket).toMatchObject({ preset: 'scramble', text: { en: CONTENT.ticket } });
+    expect(intro.sfx).toEqual([{ id: 'clap', at: 'end - 1', volume: 0.5 }]);
+    expect(intro.graphics.map((g: Bag) => g.type)).toEqual(['panel', 'panel', 'fx']);
+    expect(intro.options.duration).toBe(4.4);
+  });
+
+  it('closes on the outro with the summary again and a typed signature', () => {
+    const outro = section(house(), 'evidence_outro');
+
+    expect(inputNames(outro)).toEqual(['glow', 'card', 'card_mark', 'head', 'summary', 'subtitle']);
+    expect(layer(outro, 'summary').html).toContain(CONTENT.summary);
+    expect(outro.kinetic.map((block: Bag) => block.preset)).toEqual(['rise', 'fade', 'typewriter']);
+  });
+
+  it('lays each pane out with a label row, the callout at its end, a hairline and the signature in the header', () => {
+    const compare = section(house(), 'compare_desktop');
+    const row = layer(compare, 'before_row');
+
+    expect(compare.layout.panes[0]).not.toHaveProperty('label');
+    expect(compare.layout.panes[0]).not.toHaveProperty('chip');
+    expect(compare.layout.panes[0].radius).toBe(0);
+    expect(compare.layout.geometry).toMatchObject({ border: 1, borderColor: '#323337' });
+    expect(row.html).toContain('<span class="b before">BEFORE</span>');
+    expect(row.html).toContain('data-motion="callout"');
+    expect(row.motion.callout.opacity.map((key: Bag) => key.t)).toEqual([
+      'cue:hold + 0.15',
+      '+0.2',
+      'cue:hold-end - 0.2',
+      'cue:hold-end',
+    ]);
+    expect(layer(compare, 'before_text').html).not.toContain('class="title"');
+    expect(layer(compare, 'before_text').css).toContain('font: 300 20px Rubik');
+    expect(layer(compare, 'header').html).toContain('<span class="s">Made with LeClap</span>');
+    expect(layer(compare, 'header').html).not.toContain('desktop');
+    expect(layer(compare, 'header').options.position).toBe('76:28');
+    expect(inputNames(compare)).not.toContain('before_callout');
+  });
+
+  it('places the row and the description on the panes, wherever the layout keys move them', () => {
+    const at = (project: Bag) => {
+      const compare = section(house(CONTENT, project), 'compare_desktop');
+
+      return ['before_row', 'after_row', 'before_text'].map((name) => {
+        const found = layer(compare, name);
+
+        return `${found.options.position} ${found.width}`;
+      });
+    };
+
+    expect(at(LECLAP)).toEqual(['32:100 592', '656:100 592', '32:607 592']);
+    expect(
+      at({ ...LECLAP, evidence: { layout: { padding: 64, gap: 48, top: 200, bottom: 160, labelHeight: 40 } } })
+    ).toEqual(['64:144 552', '664:144 552', '64:571 552']);
+  });
+
+  it('refuses a key the row ignores only when no viewport keeps the pane labels', () => {
+    const [desktop] = CONTENT.viewports;
+    const mobile = { ...desktop, name: 'mobile', orientation: 'portrait' };
+    const codes = (id: ShellId, fields: Bag, evidence: Bag) =>
+      (
+        new TemplateValidator().validateTemplate(template(id), { fields, project: { ...LECLAP, evidence } }).errors ??
+        []
+      ).map((error) => error.code);
+
+    expect(codes('evidence-house', with_({ viewports: [mobile] }), { text: { titleLines: 3 } })).toEqual([]);
+    expect(
+      codes('evidence-house', with_({ layout: { orientation: 'portrait' } }), { callout: { radius: 10 } })
+    ).toEqual([]);
+    expect(
+      codes('evidence-dark', with_({ viewports: [desktop, mobile] }), {
+        labels: { position: 'row' },
+        text: { titleLines: 2 },
+      })
+    ).toEqual([]);
+    expect(codes('evidence-house', with_({ viewports: [desktop] }), { callout: { radius: 10 } })).toEqual([
+      'scope_ignored_key',
+    ]);
+  });
+
+  it('keeps the pane labels for portrait captures, where no row fits', () => {
+    const [desktop] = CONTENT.viewports;
+    const compare = section(house(with_({ viewports: [{ ...desktop, orientation: 'portrait' }] })), 'compare_desktop');
+
+    expect(compare.layout.panes[0].label).toBe('BEFORE');
+    expect(inputNames(compare)).not.toContain('before_row');
+  });
+
+  it('lets a project switch any piece off, and the plain shells take the same knobs', () => {
+    const plainCards = house(CONTENT, { ...LECLAP, evidence: { cards: { style: 'card' }, audio: { clap: null } } });
+
+    expect(inputNames(section(plainCards, 'evidence_intro'))).toEqual(['glow', 'card']);
+    expect(section(plainCards, 'evidence_intro').sfx).toEqual([]);
+
+    const light = expanded(
+      with_({ labels: { position: 'row' }, header: { signature: 'Shop' }, layout: { paneBorder: 2 } }),
+      undefined,
+      'evidence'
+    );
+    const compare = section(light, 'compare_desktop');
+
+    expect(inputNames(compare)).toContain('after_row');
+    expect(compare.layout.geometry.border).toBe(2);
+    expect(layer(compare, 'header').html).toContain('<span class="s">Shop</span>');
+  });
+
+  it('validates with the example content, and refuses a headline wider than its one line', () => {
+    const ok = new TemplateValidator().validateTemplate(template('evidence-house'), { fields: CONTENT });
+    const long = new TemplateValidator().validateTemplate(template('evidence-house'), {
+      fields: with_({ intro: { headline: 'MAKE ADD TO CART OBVIOUS ON EVERY PAGE' } }),
+    });
+
+    expect(ok.errors ?? []).toEqual([]);
+    expect(long.success).toBe(false);
+    expect(long.errors?.map((error) => error.code)).toContain('kinetic_too_many_lines');
+  });
+
+  it('draws hostile copy in the kinetic headline as text, never as a filter or a placeholder', () => {
+    const intro = section(house(with_({ intro: { headline: "50% : 'OK' {{ X }}" } })), 'evidence_intro');
+
+    expect(intro.kinetic[0].text).toEqual({ en: "50% : 'OK' {{ X }}" });
+  });
+});
+
+describe('the lineage knobs: flat cards, a logo beat, a corner mark, a weight per role, the row badge and mark', () => {
+  const inputNames = (holder: Bag): string[] => holder.inputs.map((input: Bag) => input.name);
+  const LINEAGE: Bag = {
+    cards: {
+      style: 'flat',
+      headlineWeight: 700,
+      summaryWeight: 500,
+      ticketWeight: 500,
+      badgeWeight: 700,
+      logoBeat: {
+        media: 'brand/logo-intro.gif',
+        until: 3.1,
+        audio: 'brand/jingle.m4a',
+        text: { image: 'brand/logo-text.png' },
+        mark: { image: 'brand/mark.png', from: [226.74, 300.71], size: 119, to: [34, 34], scale: 0.47059 },
+      },
+    },
+    watermark: null,
+    cornerMark: { url: 'brand/mark.png', opacity: 0.9 },
+    outro: { summary: true },
+    labels: { position: 'row', weight: 700, badgeWidth: 114, gap: 15 },
+    text: { titleWeight: 700, descGap: 12 },
+    callout: { weight: 500, markSize: 14, markStroke: 3, top: 0 },
+  };
+
+  it('opens on the logo beat: the media until the lockup, then the wordmark fades and the mark moves, with its sound', () => {
+    const out = expanded(CONTENT, { evidence: LINEAGE });
+    const beat = section(out, 'evidence_logo');
+
+    expect(names(out).slice(0, 2)).toEqual(['evidence_logo', 'evidence_intro']);
+    expect(beat.options).toMatchObject({ duration: 4.2, musicVolume: 1 });
+    expect(inputNames(beat)).toEqual(['logo', 'logo_text', 'logo_mark']);
+    expect(layer(beat, 'logo').options).toMatchObject({ scale: '960:-2', duration: 3.1 });
+    expect(layer(beat, 'logo_text').options.animate.opacity).toEqual([
+      { t: 3.1, v: 1 },
+      { t: '+0.3', v: 0 },
+    ]);
+    expect(layer(beat, 'logo_mark').options).toMatchObject({ position: '226.74:300.71', scale: '119:119' });
+    expect(layer(beat, 'logo_mark').options.animate.scale.at(-1)).toMatchObject({ v: 0.47059, t: '+0.6' });
+    expect(out.global).toMatchObject({
+      musicEnabled: true,
+      music: { name: 'logo-beat', url: 'brand/jingle.m4a' },
+      audio: { musicVolume: 0, ducking: true },
+    });
+    expect(out.global).not.toHaveProperty('watermark');
+  });
+
+  it('draws the corner mark in every section after the beat', () => {
+    const out = expanded(CONTENT, { evidence: LINEAGE });
+    const mark = layer(section(out, 'compare_desktop'), 'corner_mark');
+
+    expect(mark).toMatchObject({ url: 'brand/mark.png', options: { position: '32:32', scale: '56:-1', opacity: 0.9 } });
+    expect(inputNames(section(out, 'evidence_intro'))).toContain('corner_mark');
+    expect(inputNames(section(out, 'evidence_outro'))).toContain('corner_mark');
+    expect(inputNames(section(out, 'evidence_logo'))).not.toContain('corner_mark');
+  });
+
+  it('lays the flat cards out: ticket, headline, rule, summary and stacked rows; the outro repeats the summary', () => {
+    const out = expanded(CONTENT, { evidence: LINEAGE });
+    const intro = section(out, 'evidence_intro');
+    const outro = section(out, 'evidence_outro');
+
+    expect(inputNames(intro)).toEqual(['corner_mark', 'kicker', 'headline', 'rule', 'summary', 'rows']);
+    expect(layer(intro, 'headline').css).toContain('font: 700 54px');
+    expect(layer(intro, 'summary').css).toContain('font: 500 22px');
+    expect(layer(intro, 'kicker').css).toContain('.k { font: 500 20px');
+    expect(layer(intro, 'rows').css).toContain('font: 700 24px');
+    expect(layer(intro, 'rows').html).toContain('data-motion="b1"');
+    expect(inputNames(outro)).toEqual(['corner_mark', 'kicker', 'headline', 'rule', 'summary', 'subtitle']);
+    expect(layer(outro, 'subtitle').options.position).toBe('0:428');
+
+    const noSummary = section(
+      expanded(CONTENT, { evidence: { ...LINEAGE, outro: { summary: false } } }),
+      'evidence_outro'
+    );
+
+    expect(inputNames(noSummary)).toEqual(['corner_mark', 'kicker', 'headline', 'rule', 'subtitle']);
+    expect(layer(noSummary, 'subtitle').options.position).toBe('0:392');
+  });
+
+  it('gives the label row the badge width and weight, the title weight, the callout weight, mark and offset', () => {
+    const compare = section(expanded(CONTENT, { evidence: LINEAGE }), 'compare_desktop');
+    const row = layer(compare, 'before_row');
+
+    expect(row.css).toContain('width: 114px');
+    expect(row.css).toContain('font: 700 20px');
+    expect(row.css).toContain('.t { margin-left: 16px; font: 700 24px');
+    expect(row.css).toContain('margin-top: 0px; gap: 8px; font: 500 ');
+    expect(row.css).toContain('.sq { width: 14px; height: 14px; border-width: 3px;');
+    // The row sits 15 px above the pane (top 152, 36 px high), the description 12 px under it (444 px high).
+    expect(row.options.position).toBe('32:101');
+    expect(layer(compare, 'before_text').options.position).toBe('32:608');
+  });
+
+  it('leaves a shell without the knobs as it was: no beat, no corner mark, no music', () => {
+    const out = expanded(CONTENT);
+
+    expect(names(out)).not.toContain('evidence_logo');
+    expect(out.global).not.toHaveProperty('music');
+    expect(out.global).not.toHaveProperty('musicEnabled');
+    expect(inputNames(section(out, 'compare_desktop'))).not.toContain('corner_mark');
+  });
+});
+
+describe('the lineage-B knobs: document cards, the copy column, the ring, the header band and its meta line', () => {
+  const inputNames = (holder: Bag): string[] => holder.inputs.map((input: Bag) => input.name);
+  const LINEAGE_B: Bag = {
+    cards: { style: 'document', headlineWeight: 700, summaryWeight: 500, ticketWeight: 500, badgeWeight: 700 },
+    outro: { kind: 'REVIEW FOCUS', summary: true },
+    labels: { position: 'column', size: 14, weight: 700 },
+    layout: { ring: 2, paneRadius: 24, labelHeight: 32 },
+    header: { band: true, meta: true },
+    text: { titleSize: 28, titleWeight: 700, titleLeading: 36, descLeading: 28 },
+    callout: { weight: 500, markSize: 12, markStroke: 6 },
+    theme: { inkFaint: '#696969' },
+  };
+  const PROJECT_B: Bag = { name: 'ACME MONITORING', brand: { icon: '/b/icon.svg' }, evidence: LINEAGE_B };
+  const [, mobile] = CONTENT.viewports;
+  const SIZED = with_({ viewports: [CONTENT.viewports[0], { ...mobile, width: 393, height: 851 }] });
+
+  it('opens on a document card: header band, hairline, ticket, headline, rule from the left, summary and rows', () => {
+    const intro = section(expanded(CONTENT, PROJECT_B), 'evidence_intro');
+
+    expect(inputNames(intro)).toEqual([
+      'doc_icon',
+      'doc_head',
+      'doc_hairline',
+      'kicker',
+      'headline',
+      'summary',
+      'before_field',
+      'after_field',
+    ]);
+    expect(layer(intro, 'doc_icon')).toMatchObject({ url: '/b/icon.svg', options: { position: '96:40' } });
+    expect(layer(intro, 'doc_head').html).toContain('ACME MONITORING');
+    expect(layer(intro, 'doc_head').html).toContain('EVIDENCE');
+    expect(layer(intro, 'doc_hairline').options.position).toBe('96:104');
+    expect(layer(intro, 'headline').css).toContain('font: 700 56px');
+    expect(layer(intro, 'headline').options).toMatchObject({
+      position: '96:272',
+      motion: { type: 'rise', delay: 0.45 },
+    });
+    expect(layer(intro, 'summary').css).toContain('font: 500 24px');
+    expect(layer(intro, 'before_field').css).toContain('font: 700 14px');
+    expect(intro.graphics).toEqual([
+      expect.objectContaining({ type: 'panel', x: 96, y: 360, width: 166, height: 4, from: 'left', at: 0.8 }),
+    ]);
+  });
+
+  it('closes on a document card with the outro kind, the summary again and the subtitle after a square', () => {
+    const outro = section(expanded(CONTENT, PROJECT_B), 'evidence_outro');
+
+    expect(inputNames(outro)).toEqual([
+      'doc_icon',
+      'doc_head',
+      'doc_hairline',
+      'kicker',
+      'headline',
+      'summary',
+      'focus',
+    ]);
+    expect(layer(outro, 'doc_head').html).toContain('REVIEW FOCUS');
+    expect(layer(outro, 'focus').html).toContain('class="tick"');
+    expect(layer(outro, 'focus').options.position).toBe('96:460');
+
+    const plain = section(expanded(CONTENT, { evidence: { cards: { style: 'document' } } }), 'evidence_outro');
+
+    expect(inputNames(plain)).toEqual(['doc_head', 'doc_hairline', 'kicker', 'headline', 'focus']);
+    expect(layer(plain, 'doc_head').html).toContain('EVIDENCE');
+    expect(layer(plain, 'focus').options.position).toBe('96:384');
+  });
+
+  it('takes the outro kind on the plain card too', () => {
+    const out = expanded(CONTENT, { evidence: { outro: { kind: 'REVIEW FOCUS' } } });
+
+    expect(layer(section(out, 'evidence_outro'), 'card').html).toContain('REVIEW FOCUS');
+    expect(layer(section(out, 'evidence_intro'), 'card').html).toContain('EVIDENCE');
+    expect(layer(section(out, 'evidence_intro'), 'card').html).not.toContain('REVIEW FOCUS');
+  });
+
+  it('puts the copy of a portrait pane in the column beside it: badge, title, description, callout and its square', () => {
+    const out = expanded(CONTENT, PROJECT_B);
+    const compare = section(out, 'compare_mobile');
+    const before = layer(compare, 'before_column');
+    const after = layer(compare, 'after_column');
+
+    expect(inputNames(compare)).not.toContain('before_text');
+    expect(inputNames(compare)).not.toContain('before_callout');
+    expect(compare.layout.panes[0].label).toBeUndefined();
+    expect(compare.layout.panes[1].chip).toBeUndefined();
+    expect(before).toMatchObject({ width: 280, options: { position: '24:100' } });
+    expect(after.options.position).toBe('976:100');
+    expect(before.css).toContain('align-items: flex-end');
+    expect(after.css).toContain('align-items: flex-start');
+    expect(before.css).toContain('width: 96px; height: 32px');
+    expect(before.css).toContain('font: 700 14px');
+    expect(before.css).toContain('font: 700 28px');
+    expect(before.html).toContain('Hidden under the copy');
+    expect(before.html).toContain('The link sits below the fold on a phone.');
+    expect(before.html).toContain('data-motion="callout"');
+    expect(before.css).toContain('.sq { width: 12px; height: 12px; border-width: 6px');
+    expect(before.motion.callout.opacity.at(-1)).toEqual({ t: 'cue:hold-end', v: 0 });
+    // A landscape viewport has no column beside it: it keeps the pane labels.
+    expect(section(out, 'compare_desktop').layout.panes[0].label).toBe('BEFORE');
+    expect(inputNames(section(out, 'compare_desktop'))).not.toContain('before_column');
+  });
+
+  it('draws a ring of the side colour around each pane, following the pane radius and the geometry', () => {
+    const out = expanded(CONTENT, PROJECT_B);
+    const ring = layer(section(out, 'compare_mobile'), 'pane_ring');
+
+    expect(ring).toMatchObject({ width: 1280, height: 720, options: { position: '0:0' } });
+    expect(ring.css).toContain('padding: 76px 32px 20px');
+    expect(ring.css).toContain('gap: 32px');
+    expect(ring.css).toContain('.p { border-radius: 24px }');
+    expect(ring.css).toContain('.p { width: 288px; height: 624px }');
+    expect(ring.css).toContain('box-shadow: 0 0 0 2px $color.accent');
+    expect(ring.css).toContain('box-shadow: 0 0 0 2px $color.brand');
+    expect(layer(section(out, 'compare_desktop'), 'pane_ring').css).toContain('flex-grow: 1');
+    expect(inputNames(section(expanded(CONTENT), 'compare_mobile'))).not.toContain('pane_ring');
+  });
+
+  it('draws the header as a band: icon, product and ticket, the meta line at the right, a hairline under it', () => {
+    const compare = section(expanded(SIZED, PROJECT_B), 'compare_mobile');
+    const band = layer(compare, 'header_band');
+
+    expect(inputNames(compare)).not.toContain('header');
+    expect(inputNames(compare)).not.toContain('header_icon');
+    expect(layer(compare, 'band_icon')).toMatchObject({ url: '/b/icon.svg', options: { position: '24:12' } });
+    expect(band).toMatchObject({ width: 1280, height: 57, options: { position: '0:0' } });
+    expect(band.html).toContain('ACME MONITORING');
+    expect(band.html).toContain('SHOP-482');
+    expect(band.html).toContain('mobile 393×851<span class="d">·</span>BEFORE / AFTER');
+    expect(band.css).toContain('text-transform: uppercase');
+    expect(band.css).toContain('border-bottom: 1px solid');
+    expect(band.css).toContain('color: #696969');
+
+    const unsized = layer(section(expanded(CONTENT, PROJECT_B), 'compare_mobile'), 'header_band');
+
+    expect(unsized.html).toContain('mobile<span class="d">·</span>BEFORE / AFTER');
+  });
+});
+
+describe('the theme colours reach the badges, the callouts and the player rule', () => {
+  const themed = (theme: Bag, id: ShellId = 'evidence', extra: Bag = {}): Bag =>
+    expanded(CONTENT, { evidence: { theme, ...extra } }, id);
+
+  it.each<[ShellId, string, string]>([
+    ['evidence', 'before_callout', 'color: #123456;'],
+    ['evidence-dark', 'before_callout', 'color: #123456;'],
+    ['evidence-house', 'before_row', 'color: #123456 }'],
+  ])('draws the badge text and the text on an accent in theme.onAccent (%s)', (id, name, drawn) => {
+    const compare = section(themed({ onAccent: '#123456' }, id), 'compare_desktop');
+
+    expect(compare.layout.labels.color).toBe('#123456');
+    expect(layer(compare, name).css).toContain(drawn);
+  });
+
+  it('fills the callouts with theme.before and theme.after', () => {
+    const compare = section(themed({ before: '#aa0000', after: '#00aa00' }), 'compare_desktop');
+
+    expect(layer(compare, 'before_callout').css).toContain('.before { background-color: #aa0000 }');
+    expect(layer(compare, 'before_callout').css).toContain('.after { background-color: #00aa00 }');
+  });
+
+  it.each<ShellId>(['evidence', 'evidence-dark', 'evidence-house'])(
+    'draws the rule of the player in theme.hairline (%s)',
+    (id) => {
+      const footer = themed({ hairline: '#abcdef' }, id, { poster: { style: 'player' } }).global.poster.footer;
+
+      expect(footer.css).toContain('border-top: 1px solid #abcdef');
+    }
+  );
+});
+
+describe('the poster style: the plain bar or the player mock, one implementation in every shell', () => {
+  const footerOf = (project?: Bag, id: ShellId = 'evidence'): Bag =>
+    expanded(CONTENT, project, id).global.poster.footer;
+
+  it('keeps the plain bar by default in the plain shells and draws the player in the house shell', () => {
+    expect(footerOf().html).toContain('{{ poster.duration }}');
+    expect(footerOf().html).not.toContain('DOWNLOAD MP4');
+    expect(footerOf(undefined, 'evidence-dark').html).not.toContain('DOWNLOAD MP4');
+    expect(footerOf(undefined, 'evidence-house').html).toContain('<div class="arrow">');
+    expect(footerOf({ evidence: { poster: { style: 'bar' } } }, 'evidence-house').html).not.toContain('DOWNLOAD MP4');
+  });
+
+  it('draws the player from the theme tokens, its faces and colours typed in poster.player', () => {
+    const player = footerOf({
+      evidence: { poster: { style: 'player', player: { titleFont: 'Ubuntu', titleWeight: 700, metaGap: 6 } } },
+    });
+
+    expect(player.height).toBe(88);
+    expect(player.html).toContain('DOWNLOAD MP4');
+    expect(player.html).toContain('{{ poster.megabytes }} MB');
+    expect(player.html).not.toContain('class="arrow"');
+    expect(player.css).toContain('background-color: $color.bg; border-top: 1px solid #ebebeb');
+    expect(player.css).toContain('linear-gradient(90deg, $color.accent2, $color.accent2)');
+    expect(player.css).toContain('.title { font: 700 23px Ubuntu');
+    expect(player.css).toContain('gap: 6px');
+    expect(player.css).toContain('justify-content: center');
+    expect(player.css).not.toContain('{{');
+    expect(footerOf({ evidence: { poster: { style: 'player' } } }, 'evidence-dark').css).toContain(
+      'border-top: 1px solid #323337'
+    );
+  });
+
+  it('never takes markup from the project file: a footer there is refused', () => {
+    expect(EvidenceConfigSchema.safeParse({ poster: { footer: { html: '<b>x</b>', height: 88 } } }).success).toBe(
+      false
+    );
+  });
+});
+
+describe('the lineage-C knobs: slate cards, title slates, caption labels, a heading line, zoom and marks per pane', () => {
+  const inputNames = (holder: Bag): string[] => holder.inputs.map((input: Bag) => input.name);
+  const LINEAGE_C: Bag = {
+    theme: { surface: '#fef9f3', ink: '#583e38', inkSubtle: '#665f59', accent: '#904233', hairline: '#bca59b' },
+    intro: { kind: 'UI walkthrough' },
+    outro: { signature: null, subtitleLength: 200 },
+    cards: {
+      style: 'slate',
+      slates: true,
+      mark: '/c/logo.png',
+      wordmark: 'Task',
+      wordmarkAccent: 'Nest',
+      marker: '#f7bfad',
+      footer: 'Recorded interface · local preview',
+      tag: 'tasknest.example',
+      headlineWeight: 700,
+    },
+    layout: { orientation: 'landscape', padding: 24, gap: 32, top: 136, bottom: 134, paneRadius: 0 },
+    header: { icon: null, product: 'TaskNest · Before / after', ticket: false, viewport: false },
+    labels: { position: 'caption', size: 30, weight: 700, chips: false },
+    highlight: { follow: true, thickness: 3 },
+    motion: {
+      hold: 7.3,
+      zoom: { target: 'highlight', scale: 1.9, ramp: 0.65, delay: 2, padding: 20, frame: 'pane' },
+      spotlight: { target: 'highlight', follow: true, dim: 0.65, color: '#fef9f3' },
+    },
+  };
+  const PROJECT_C: Bag = { name: 'TaskNest', evidence: LINEAGE_C };
+  const [desktop, mobile] = CONTENT.viewports;
+  const { orientation: _orientation, ...landscapeMobile } = mobile;
+  const TITLED = with_({
+    outro: { headline: 'Checks & scope', subtitle: 'A'.repeat(150) },
+    viewports: [
+      { ...desktop, title: 'From advice to a practical next step' },
+      { ...landscapeMobile, title: 'Mobile · 375px', hold: 9.3 },
+    ],
+    header: { productSize: 28, productWeight: 700, productColor: '#904233', position: [24, 20] },
+  });
+
+  it('opens on a slate, puts a title slate before each comparison and closes on a slate', () => {
+    const out = expanded(TITLED, PROJECT_C);
+
+    expect(names(out)).toEqual([
+      'evidence_intro',
+      'compare_desktop_evidence_slate',
+      'compare_desktop',
+      'compare_mobile_evidence_slate',
+      'compare_mobile',
+      'evidence_outro',
+    ]);
+
+    const slate = section(out, 'compare_mobile_evidence_slate');
+
+    expect(slate.options.duration).toBe(3);
+    expect(inputNames(slate)).toEqual(['slate', 'slate_mark']);
+    expect(layer(slate, 'slate').html).toContain('<p class="h">Mobile · 375px</p>');
+    expect(layer(slate, 'slate').html).toContain('<span>Task</span><span class="wa">Nest</span>');
+    expect(layer(slate, 'slate').html).toContain('<span class="kd">UI walkthrough</span>');
+    expect(layer(slate, 'slate').html).toContain('<span class="tg">tasknest.example</span>');
+    expect(layer(slate, 'slate').css).toContain('background-color: #f7bfad');
+    expect(layer(slate, 'slate').css).toContain('border-top: 2px dashed #bca59b');
+    expect(layer(slate, 'slate_mark')).toMatchObject({ url: '/c/logo.png', options: { position: '76:60' } });
+    expect(layer(section(out, 'evidence_outro'), 'slate').html).toContain('A'.repeat(150));
+  });
+
+  it('labels the panes with plain captions, draws the heading line and no pane label or chip', () => {
+    const cmp = section(expanded(TITLED, PROJECT_C), 'compare_desktop');
+
+    // Anchored above the pane: x 24, y 136 - 16 (labels.gap) - 36 (layout.labelHeight).
+    expect(layer(cmp, 'before_label')).toMatchObject({
+      html: '<p class="cb">BEFORE</p>',
+      options: { position: '24:84' },
+    });
+    expect(layer(cmp, 'after_text').html).toBe(
+      '<div class="t"><p class="title">One obvious button</p><p class="desc">A primary button where the eye already is. It confirms in place.</p></div>'
+    );
+    // Anchored below the pane: x 24 + 600 + 32, y 136 + 450 + 11 (text.descGap).
+    expect(layer(cmp, 'after_text').options.position).toBe('656:597');
+    expect(cmp.layout.panes.map((pane: Bag) => pane.label)).toEqual([undefined, undefined]);
+    expect(layer(cmp, 'header')).toMatchObject({ options: { position: '24:20' } });
+    expect(layer(cmp, 'header').css).toContain('font: 700 28px');
+    expect(layer(cmp, 'header').css).toContain('color: #904233');
+  });
+
+  it('zooms and lights each pane on its own highlight, after a delay, and draws the frame on the captures', () => {
+    const [cmp, phone] = ['compare_desktop', 'compare_mobile'].map((name) =>
+      section(expanded(TITLED, PROJECT_C), name)
+    );
+    const rects = [
+      [820, 420, 300, 90],
+      [820, 400, 320, 120],
+    ];
+
+    expect(cmp.layout.focus).toEqual({
+      rects,
+      ramp: 0.65,
+      scale: 1.9,
+      delay: 2,
+      padding: 20,
+      frame: 'pane',
+    });
+    expect(cmp.layout.spotlight).toEqual({ rects, dim: 0.65, color: '#fef9f3', follow: true });
+    expect(cmp.layout.outline).toMatchObject({ rects, thickness: 3 });
+    expect(cmp.graphics ?? []).toEqual([]);
+    expect(cmp.layout.hold).toEqual({ at: 2.4, for: 7.3 });
+    expect(phone.layout.hold).toEqual({ at: 2, for: 9.3 });
+  });
+
+  // The lineage-C look itself, pinned: a later kit change that moves it fails here, not only in the harness.
+  it('expands the slate-lineage config to the same sections', () => {
+    expect(expanded(TITLED, PROJECT_C).sections).toMatchSnapshot();
+  });
+
+  it('draws no description line when a pane gives none', () => {
+    const [, after] = desktop.sides;
+    const bare = with_({
+      viewports: [{ ...desktop, sides: [desktop.sides[0], { ...after, pane: { title: 'Only a title' } }] }],
+    });
+
+    expect(layer(section(expanded(bare), 'compare_desktop'), 'after_text').html).toBe(
+      '<div class="t"><p class="title">Only a title</p></div>'
+    );
+  });
+});

@@ -370,3 +370,12 @@ describe('browser.ts compileBrowser', () => {
     expect(typeof mod.compile).toBe('function');
   });
 });
+
+describe('browser entry and the Node WOFF2 decoder', () => {
+  it('does not reference wawoff2 from the built browser entry', async () => {
+    const { readFileSync } = await import('node:fs');
+    const built = readFileSync(new URL('../dist/browser.js', import.meta.url), 'utf8');
+
+    expect(built).not.toContain('wawoff2');
+  });
+});

@@ -1,4 +1,6 @@
 import 'reflect-metadata';
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, it, expect, vi } from 'vitest';
 
 const initialized = vi.hoisted(() => vi.fn());
@@ -57,5 +59,13 @@ describe('React Native unresolved effect guard', () => {
     expect(descriptor.global.resolution).toBe('1080p');
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('resolution_downgraded'));
     warn.mockRestore();
+  });
+});
+
+describe('React Native entry and the Node WOFF2 decoder', () => {
+  it('does not reference wawoff2 from the built React Native entry', () => {
+    const built = fs.readFileSync(fileURLToPath(new URL('../dist/reactnative.js', import.meta.url)), 'utf8');
+
+    expect(built).not.toContain('wawoff2');
   });
 });

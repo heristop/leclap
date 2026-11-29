@@ -1,10 +1,12 @@
 // D5/D7 — one choke point for every FFmpeg command a compile runs. The director taps the adapter for the
-// duration of a build: each command is (optionally) rewritten with the deterministic output profile, then
-// recorded for the render manifest. Doing it at the adapter seam, rather than in each of the command
-// builders (segments, concat, xfade assembly, music mix, whole-video animations), means no output path
-// can forget the profile, and the Node, WASM and on-device engines all get it identically.
+// duration of a build: each command gets its BT.709 colour pass (core/bt709-colours.ts), is (optionally)
+// rewritten with the deterministic output profile, then recorded for the render manifest. Doing it at the
+// adapter seam, rather than in each of the command builders (segments, concat, xfade assembly, music mix,
+// whole-video animations), means no output path can forget either, and the Node, WASM and on-device engines
+// all get them identically.
 
 import type AbstractFFmpeg from '../../platform/ffmpeg/AbstractFFmpeg';
+import { encodeBt709Colours } from '../bt709-colours';
 
 /**
  * Bit-exact muxing: no encoder/library version strings, no creation time, no inherited source metadata.
@@ -80,6 +82,13 @@ export type CommandInterceptor = (
   run: (command: string) => Promise<{ rc: number }>
 ) => Promise<{ rc: number }>;
 
+// The tap's entry for a command whose colour pass already ran. Kept on the tapped function, out of band, so no
+// text a command carries (a drawn `[bt709.0]`, a hand-built graph) can make the pass skip a command.
+const COLOURS_ENCODED = Symbol('colours encoded');
+
+type Execute = (command: string) => Promise<{ rc: number }>;
+type TappedExecute = Execute & { [COLOURS_ENCODED]?: Execute };
+
 export interface CommandTapOptions {
   deterministic: boolean;
   onCommand: (command: string) => void;
@@ -93,14 +102,21 @@ export interface CommandTapOptions {
  */
 export function tapFFmpegCommands(adapter: AbstractFFmpeg, options: CommandTapOptions): () => void {
   const own = Object.getOwnPropertyDescriptor(adapter, 'execute');
-  const original = adapter.execute.bind(adapter);
+  // Under a tap already in place, the commands this one passes down carry their colour pass: they skip it there.
+  // A tap sets its entry as an own property of the adapter.
+  const original: Execute =
+    (own?.value as TappedExecute | undefined)?.[COLOURS_ENCODED] ?? adapter.execute.bind(adapter);
 
-  adapter.execute = (command: string) => {
-    const effective = options.deterministic ? applyDeterministicProfile(command) : command;
+  function encoded(colours: string): Promise<{ rc: number }> {
+    const effective = options.deterministic ? applyDeterministicProfile(colours) : colours;
     options.onCommand(effective);
 
     return options.intercept ? options.intercept(effective, original) : original(effective);
-  };
+  }
+
+  adapter.execute = Object.assign((command: string) => encoded(encodeBt709Colours(command)), {
+    [COLOURS_ENCODED]: encoded,
+  });
 
   return () => {
     if (own) {

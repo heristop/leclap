@@ -2,11 +2,11 @@
 // value label rides the bar top and counts up (the kinetic counter's text expansion). Each bar is one
 // drawbox per distinct frame height behind an `enable` window; labels are drawtext.
 
-import type { Filter } from '@/core/types';
-import { parseEasing } from '@/core/motion/easing';
-import { easedProgressExpr, fmt } from '@/core/motion/hermite';
-import { counterText } from '@/core/kinetic/extras';
-import { kineticFontFile } from '@/core/kinetic/resolve';
+import type { Filter } from '../../core/types';
+import { parseEasing } from '../../core/motion/easing';
+import { easedProgressExpr, fmt } from '../../core/motion/hermite';
+import { counterText } from '../../core/kinetic/extras';
+import { kineticFontFile } from '../../core/kinetic/resolve';
 import {
   BRAND,
   INK,
@@ -84,6 +84,7 @@ interface BarContext {
   /** Seconds one bar takes to grow. */
   per: number;
   fps: number;
+  fonts?: Frame['fonts'];
 }
 
 function barBoxes(bar: Bar, geo: Geometry, ctx: BarContext): Filter[] {
@@ -120,7 +121,7 @@ function valueLabel(g: Chart, bar: Bar, geo: Geometry, ctx: BarContext): Filter 
     type: 'drawtext',
     values: {
       textExpr: counterText(counter, timing, ctx.spec.ease),
-      fontfile: kineticFontFile(g.font),
+      fontfile: kineticFontFile(g.font, ctx.fonts),
       fontsize: geo.size,
       fontcolor: g.textColor ?? INK,
       x: `'${fmt(bar.center)}-text_w/2'`,
@@ -132,7 +133,7 @@ function valueLabel(g: Chart, bar: Bar, geo: Geometry, ctx: BarContext): Filter 
   } as unknown as Filter;
 }
 
-function categoryLabel(g: Chart, bar: Bar, geo: Geometry, until: number | undefined): Filter[] {
+function categoryLabel(g: Chart, bar: Bar, geo: Geometry, until: number | undefined, fonts: Frame['fonts']): Filter[] {
   const label = g.labels?.[bar.index];
 
   if (!label?.trim()) return [];
@@ -142,7 +143,7 @@ function categoryLabel(g: Chart, bar: Bar, geo: Geometry, until: number | undefi
       type: 'drawtext',
       values: {
         text: label,
-        fontfile: kineticFontFile(g.font),
+        fontfile: kineticFontFile(g.font, fonts),
         fontsize: Math.round(geo.size * 0.8),
         fontcolor: withAlpha(g.textColor ?? INK, 0.8),
         x: `'${fmt(bar.center)}-text_w/2'`,
@@ -168,12 +169,12 @@ function chartSpec(g: Chart, frame: Frame, base: Base): Spec {
   return {
     ...spec,
     render: (window) => {
-      const ctx: BarContext = { spec, window, per, fps: frame.fps };
+      const ctx: BarContext = { spec, window, per, fps: frame.fps, fonts: frame.fonts };
 
       return bars(g, geo, window.at).flatMap((bar) => [
         ...barBoxes(bar, geo, ctx),
         ...(g.showValues === false ? [] : [valueLabel(g, bar, geo, ctx)]),
-        ...categoryLabel(g, bar, geo, window.until),
+        ...categoryLabel(g, bar, geo, window.until, frame.fonts),
       ]);
     },
   };

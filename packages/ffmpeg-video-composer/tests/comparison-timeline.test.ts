@@ -1,0 +1,301 @@
+import { readFileSync } from 'node:fs';
+import { TemplateValidator } from '@/services/TemplateValidator';
+import { describe, expect, it } from 'vitest';
+import { applyComparisonDurations, comparisonTimeline } from '@/core/layout/comparison-timeline';
+import { expandSectionsSafe } from '@/core/expand-sections';
+import type { ComparisonLayout } from '@/schemas/layout.schemas';
+
+function layout(extra: Partial<ComparisonLayout> = {}): ComparisonLayout {
+  return {
+    type: 'comparison',
+    panes: [{ source: 'before.webm' }, { source: 'after.webm' }],
+    duration: 6,
+    ...extra,
+  };
+}
+
+function descriptor(duration?: number, extra: Partial<ComparisonLayout> = {}, global?: { fps: number }) {
+  return {
+    ...(global && { global }),
+    sections: [
+      {
+        name: 'cmp',
+        type: 'color_background',
+        options: { backgroundColor: '#000000', ...(duration !== undefined && { duration }) },
+        layout: layout({ hold: { at: 4.2, for: 1.5 }, ...extra }),
+      },
+    ],
+  };
+}
+
+function durationOf(data: unknown): number {
+  return (data as ReturnType<typeof descriptor>).sections[0].options.duration as number;
+}
+
+describe('comparisonTimeline', () => {
+  it('adds the hold to the pane timeline', () => {
+    expect(comparisonTimeline(layout({ hold: { at: 4.2, for: 1.5 } }), 30)).toMatchObject({
+      overview: 0,
+      focus: 7.5,
+      total: 7.5,
+      holdStartFrame: 126,
+      holdFrames: 45,
+    });
+  });
+
+  it('stretches the beat by 1 / factor', () => {
+    expect(
+      comparisonTimeline(layout({ slowmo: { at: 3.6, span: 0.6, factor: 0.5 }, hold: { at: 4.2, for: 1.5 } }), 30)
+    ).toMatchObject({ slowmoExtra: 0.6, total: 8.1 });
+  });
+
+  it('plays the overview pass first', () => {
+    const timeline = comparisonTimeline(
+      layout({
+        slowmo: { at: 3.6, span: 0.6, factor: 0.5 },
+        hold: { at: 4.2, for: 1.5 },
+        focus: { rect: [0, 0, 10, 10], space: 'source', mode: 'overview-then-focus' },
+      }),
+      30
+    );
+
+    expect(timeline).toMatchObject({ overview: 6, focus: 8.1, total: 14.1 });
+  });
+
+  it('defaults the zoom window to the hold', () => {
+    const timeline = comparisonTimeline(
+      layout({ hold: { at: 4.2, for: 1.5 }, focus: { rect: [0, 0, 10, 10], space: 'source' } }),
+      30
+    );
+
+    expect(timeline.zoom).toEqual({ at: 4.2, until: 5.7, ramp: 0.4 });
+  });
+
+  it('fills the pass with the zoom without a hold: full from one ramp in, out one ramp before the end', () => {
+    const focus = { rect: [0, 0, 10, 10] as [number, number, number, number], space: 'source' as const };
+
+    expect(comparisonTimeline(layout({ focus }), 30).zoom).toEqual({ at: 0.4, until: 5.6, ramp: 0.4 });
+    expect(comparisonTimeline(layout({ focus: { ...focus, at: 1, ramp: 0.5 } }), 30).zoom).toEqual({
+      at: 1,
+      until: 5.5,
+      ramp: 0.5,
+    });
+  });
+
+  it('has no zoom without a focus', () => {
+    expect(comparisonTimeline(layout({ hold: { at: 4.2, for: 1.5 } }), 30).zoom).toBeNull();
+  });
+
+  it('rounds the hold to whole frames at 25 fps and keeps the section frame-aligned', () => {
+    const timeline = comparisonTimeline(layout({ hold: { at: 1.3, for: 1.5 } }), 25);
+
+    expect(timeline).toMatchObject({ holdStartFrame: 33, holdFrames: 38 });
+    expect(timeline.total * 25).toBeCloseTo(Math.round(timeline.total * 25), 6);
+    expect(timeline.total).toBe(7.52);
+  });
+});
+
+describe('applyComparisonDurations', () => {
+  it('writes the derived duration on the section', () => {
+    const { descriptor: out, findings } = applyComparisonDurations(descriptor(), 30);
+
+    expect(durationOf(out)).toBe(7.5);
+    expect(findings).toEqual([]);
+  });
+
+  it('keeps an authored duration that already matches, without a finding', () => {
+    const { descriptor: out, findings } = applyComparisonDurations(descriptor(7.5), 30);
+
+    expect(durationOf(out)).toBe(7.5);
+    expect(findings).toEqual([]);
+  });
+
+  it('reports an authored duration that differs, and overwrites it', () => {
+    const { descriptor: out, findings } = applyComparisonDurations(descriptor(5), 30);
+
+    expect(durationOf(out)).toBe(7.5);
+    expect(findings).toHaveLength(1);
+    expect(findings[0]).toMatchObject({ code: 'comparison_duration_conflict', path: 'sections[0].options.duration' });
+  });
+
+  it('names the start and the end of the hold as the cues "hold" and "hold-end", in section time', () => {
+    const cues = (extra: Partial<ComparisonLayout>) =>
+      (applyComparisonDurations(descriptor(undefined, extra), 30).descriptor.sections[0] as { cues?: unknown }).cues;
+    const focus = { rect: [0, 0, 100, 100] as [number, number, number, number] };
+
+    expect(cues({})).toEqual({ hold: 4.2, 'hold-end': 5.7 });
+    expect(cues({ focus })).toEqual({ hold: 4.2, 'hold-end': 5.7 });
+    // The overview pass plays the whole 6 s capture first: the hold is on the focus pass after it.
+    expect(cues({ focus: { ...focus, mode: 'overview-then-focus' } })).toEqual({ hold: 10.2, 'hold-end': 11.7 });
+    expect(cues({ hold: undefined })).toBeUndefined();
+  });
+
+  it('puts the hold cue on the frame the freeze starts on, not half a frame early', () => {
+    const cues = (fps: number, extra: Partial<ComparisonLayout> = {}) =>
+      (
+        applyComparisonDurations(descriptor(undefined, { hold: { at: 1.3, for: 1.5 }, ...extra }), fps).descriptor
+          .sections[0] as { cues?: unknown }
+      ).cues;
+    const focus = { rect: [0, 0, 100, 100] as [number, number, number, number], mode: 'overview-then-focus' as const };
+
+    // 1.3 s at 25 fps is frame 32.5: the freeze starts on frame 33, at 1.32 s.
+    expect(cues(25)).toEqual({ hold: 1.32, 'hold-end': 2.84 });
+    expect(cues(25, { focus })).toEqual({ hold: 7.32, 'hold-end': 8.84 });
+  });
+
+  it('leaves a layout it cannot read to the schema: a partial file validated on its own reports, never throws', () => {
+    const unfilled = {
+      sections: [
+        {
+          name: 'cmp',
+          type: 'color_background',
+          options: { backgroundColor: '#000000' },
+          layout: { type: 'comparison', duration: '{{ duration }}', hold: '{{ hold }}', panes: [] },
+        },
+      ],
+    };
+
+    expect(applyComparisonDurations(unfilled, 30).descriptor).toEqual(unfilled);
+
+    const partial = JSON.parse(
+      readFileSync(new URL('../../leclap-creative-kit/src/partials/evidence-comparison.json', import.meta.url), 'utf8')
+    );
+    const result = new TemplateValidator().validateTemplate(partial);
+
+    expect(result.success).toBe(false);
+    expect(result.errors?.length).toBeGreaterThan(0);
+  });
+
+  it('anchors an html layer above or below a pane: as wide as the pane, wherever the geometry puts it', () => {
+    const row = {
+      name: 'row',
+      type: 'html',
+      html: '<p>x</p>',
+      width: 10,
+      height: 36,
+      options: { anchor: { pane: 1, edge: 'above', gap: 16 } },
+    };
+    const desc = {
+      name: 'desc',
+      type: 'html',
+      html: '<p>x</p>',
+      width: 10,
+      height: 100,
+      options: { anchor: { pane: 0, edge: 'below', gap: 11 } },
+    };
+    const placed = (geometry: Record<string, number>, global?: Record<string, unknown>) => {
+      const source = descriptor(undefined, { orientation: 'landscape', geometry });
+      const section = { ...source.sections[0], inputs: [row, desc] };
+      const out = applyComparisonDurations({ ...(global && { global }), sections: [section] }, 30).descriptor;
+
+      return (out.sections[0] as { inputs: Array<{ width: number; options: Record<string, unknown> }> }).inputs;
+    };
+    const [defaultRow, defaultDesc] = placed({});
+    const [movedRow, movedDesc] = placed({ padding: 64, gap: 48, top: 200, bottom: 100 });
+
+    expect(defaultRow).toMatchObject({ width: 592, options: { position: '656:100' } });
+    expect(defaultDesc).toMatchObject({ width: 592, options: { position: '32:607' } });
+    expect(defaultRow.options).not.toHaveProperty('anchor');
+    // padding 64, gap 48: panes 552 wide at x 64 and 664; top 200, bottom 100: 420 tall.
+    expect(movedRow).toMatchObject({ width: 552, options: { position: '664:148' } });
+    expect(movedDesc).toMatchObject({ width: 552, options: { position: '64:631' } });
+  });
+
+  it('anchors html layers only: another input keeps its own place and is reported', () => {
+    const image = {
+      name: 'logo',
+      type: 'image',
+      url: 'logo.png',
+      options: { position: '10:10', anchor: { pane: 0, edge: 'above' } },
+    };
+    const source = descriptor(undefined, { orientation: 'landscape' });
+    const { descriptor: out, findings } = applyComparisonDurations(
+      { sections: [{ ...source.sections[0], inputs: [image] }] },
+      30
+    );
+    const [kept] = (out.sections[0] as { inputs: Array<Record<string, unknown>> }).inputs;
+
+    expect(kept).toEqual({ ...image, options: { position: '10:10' } });
+    expect(findings).toMatchObject([
+      { code: 'comparison_anchor_not_html', path: 'sections[0].inputs[0].options.anchor' },
+    ]);
+  });
+
+  it('warns when the geometry pushes a pane past the frame', () => {
+    const codes = (extra: Partial<ComparisonLayout>) =>
+      applyComparisonDurations(descriptor(undefined, extra), 30).findings.map((found) => `${found.code} ${found.path}`);
+
+    expect(codes({ orientation: 'portrait' })).toEqual([]);
+    expect(codes({ orientation: 'portrait', geometry: { top: 200 } })).toEqual([
+      'comparison_pane_off_frame sections[0].layout.geometry',
+    ]);
+  });
+
+  it('reports an anchor on a layer of a section with no comparison', () => {
+    const lone = {
+      sections: [
+        {
+          name: 'card',
+          type: 'color_background',
+          options: { backgroundColor: '#000000', duration: 2 },
+          inputs: [
+            {
+              name: 'x',
+              type: 'html',
+              html: '<p>x</p>',
+              width: 10,
+              height: 10,
+              options: { anchor: { pane: 0, edge: 'above' } },
+            },
+          ],
+        },
+      ],
+    };
+
+    expect(applyComparisonDurations(lone, 30).findings).toMatchObject([
+      { code: 'comparison_anchor_unused', path: 'sections[0].inputs[0].options.anchor' },
+    ]);
+  });
+
+  it('keeps each hold cue the section names itself, and names the other', () => {
+    const authored = descriptor(undefined, { focus: { rect: [0, 0, 100, 100], mode: 'overview-then-focus' } });
+    const cuesOf = (cues: Record<string, number>) => {
+      (authored.sections[0] as { cues?: Record<string, number> }).cues = cues;
+
+      return (applyComparisonDurations(authored, 30).descriptor.sections[0] as { cues?: unknown }).cues;
+    };
+
+    expect(cuesOf({ hold: 1, drop: 2 })).toEqual({ hold: 1, drop: 2, 'hold-end': 11.7 });
+    expect(cuesOf({ 'hold-end': 3 })).toEqual({ hold: 10.2, 'hold-end': 3 });
+  });
+
+  it('leaves other sections alone', () => {
+    const plain = { sections: [{ type: 'color_background', options: { duration: 2 } }] };
+
+    expect(applyComparisonDurations(plain, 30).descriptor).toEqual(plain);
+  });
+});
+
+describe('expandSectionsSafe comparison durations', () => {
+  it('derives the duration for every expansion', () => {
+    const out = expandSectionsSafe(descriptor());
+
+    expect(out.ok && durationOf(out.data)).toBe(7.5);
+  });
+
+  it('takes the frame rate from the options, then global.fps, then 30', () => {
+    const hold = { hold: { at: 1.3, for: 1.5 } };
+
+    expect(durationOf((expandSectionsSafe(descriptor(undefined, hold), undefined, { fps: 25 }) as any).data)).toBe(
+      7.52
+    );
+    expect(durationOf((expandSectionsSafe(descriptor(undefined, hold, { fps: 25 })) as any).data)).toBe(7.52);
+    expect(durationOf((expandSectionsSafe(descriptor(undefined, hold)) as any).data)).toBe(7.5);
+  });
+
+  it('surfaces the conflict as an advisory', () => {
+    const out = expandSectionsSafe(descriptor(5));
+
+    expect(out.ok && out.warnings?.map((w) => w.code)).toEqual(['comparison_duration_conflict']);
+  });
+});

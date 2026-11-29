@@ -3,7 +3,7 @@
 
   python3 build.py --content content.json --work build/evidence --leclap "npx @leclap/cli"
 
---content is the only file you write; content.example.json is its shape. The video is the LeClap
+--content is the only file you write; legacy-content.example.json is its shape. The video is the LeClap
 slate (intro), the two runs side by side and in step, and the closing card (outro).
 
 LeClap draws the slate and the outro from template.json: HTML layers for the board and its fields,
@@ -335,7 +335,7 @@ def keys(obj, where, required, optional=()):
         raise SystemExit(f"content: {where} must be an object")
     missing = [key for key in required if key not in obj]
     if missing:
-        raise SystemExit(f"content: {where} is missing {', '.join(missing)} (see content.example.json)")
+        raise SystemExit(f"content: {where} is missing {', '.join(missing)} (see legacy-content.example.json)")
     unknown = sorted(key for key in obj if key not in required and key not in optional and not key.startswith("_"))
     if unknown:
         raise SystemExit(f"content: {where} has unknown key(s) {', '.join(unknown)}: nothing draws them")
@@ -641,7 +641,7 @@ def poster(ffmpeg, video, at, v):
 
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
-    parser.add_argument("--content", required=True, help="the copy and the two captures (content.example.json)")
+    parser.add_argument("--content", required=True, help="the copy and the two captures (legacy-content.example.json)")
     parser.add_argument("--template", default=str(SKILL_DIR / "template.json"))
     parser.add_argument("--work", required=True, help="scratch render root: gets assets/, build/ and "
                                                       "evidence.template.json; capture paths are relative to it")

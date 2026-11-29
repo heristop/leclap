@@ -7,8 +7,9 @@ import { FFmpegError } from '../../core/errors/FFmpegError';
 import { reportedTraits } from '../../core/footage/media-traits';
 import { parseCommand } from './parse-command';
 import { spawnFailure, tailStderr } from './tail-stderr';
-import { withFilterScripts } from './filter-scripts-node';
+import { optionFileSyntaxOf, withFilterScripts } from './filter-scripts-node';
 import { measureLoudness } from './analyze-node';
+import { ffmpegBinary, ffprobeBinary } from './binary-override';
 import { getPerfTimer } from '../../utils/perf-timer';
 
 const execFileAsync = promisify(execFile);
@@ -33,7 +34,7 @@ class FFmpegNodeAdapter extends AbstractFFmpeg {
 
   // The same PATH lookup execute() and getInfos() use.
   override get binaries(): FFmpegBinaries {
-    return { ffmpeg: 'ffmpeg', ffprobe: 'ffprobe' };
+    return { ffmpeg: ffmpegBinary(), ffprobe: ffprobeBinary() };
   }
 
   execute = async (command: string): Promise<{ rc: number }> => {
@@ -41,7 +42,11 @@ class FFmpegNodeAdapter extends AbstractFFmpeg {
       // Errors only. At its default level ffmpeg also prints its banner, every input's stream dump, the
       // stream mapping and encoder stats, which bury the line saying why a command failed.
       await getPerfTimer().span('ffmpeg:execute', () =>
-        withFilterScripts(['-loglevel', 'error', ...parseCommand(command)], (args) => execFileAsync('ffmpeg', args))
+        withFilterScripts(
+          ['-loglevel', 'error', ...parseCommand(command)],
+          (args) => execFileAsync(ffmpegBinary(), args),
+          () => optionFileSyntaxOf(ffmpegBinary())
+        )
       );
 
       return { rc: 0 };
@@ -55,12 +60,12 @@ class FFmpegNodeAdapter extends AbstractFFmpeg {
   };
 
   override measureTruePeak = async (file: string): Promise<number | null> =>
-    (await measureLoudness('ffmpeg', file)).truePeak;
+    (await measureLoudness(ffmpegBinary(), file)).truePeak;
 
   getInfos = async (source: string): Promise<FFMpegInfos> => {
     try {
       const { stdout } = await getPerfTimer().span('ffmpeg:getInfos', () =>
-        execFileAsync('ffprobe', ['-v', 'quiet', '-print_format', 'json', '-show_streams', source])
+        execFileAsync(ffprobeBinary(), ['-v', 'quiet', '-print_format', 'json', '-show_streams', source])
       );
 
       const info = JSON.parse(stdout) as FFProbeData;

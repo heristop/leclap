@@ -18,6 +18,7 @@ import {
 import clsx from 'clsx';
 import { templateService, type Template } from '@/services/templateService';
 import { resolveTranslation } from '@/lib/i18nText';
+import { fieldValueText } from '@/core/fields';
 import { FieldInput } from './template-form-input';
 import {
   bindFieldContracts,
@@ -80,7 +81,7 @@ const getFieldPlaceholder = (field: FormField, label: string, t: TFunction<'temp
 
 // The template's default shows as the placeholder: it is what the video gets if the field stays empty.
 const fieldPlaceholder = (field: FormField, label: string, t: TFunction<'templates'>): string =>
-  field.contract?.default === undefined ? getFieldPlaceholder(field, label, t) : String(field.contract.default);
+  field.contract?.default === undefined ? getFieldPlaceholder(field, label, t) : fieldValueText(field.contract.default);
 
 // What the line under a field says: a value that does not fit always shows; "required" only once the
 // viewer has touched the field, so an untouched form does not open in red.

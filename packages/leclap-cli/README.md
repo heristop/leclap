@@ -20,7 +20,7 @@ leclap init [name]        # scaffold a starter project (template.json + assets/ 
 leclap init --studio <dir> # scaffold a production folder (brief, style guide, shot list, gates)
 leclap studio <template>  # a link that opens the template in the web builder (--open, --base <url>, --json)
 leclap studio status [dir] # passed production gates and what the next one needs (also `studio pass <gate>`)
-leclap render <template>  # compile a video from a template JSON
+leclap render <template>  # compile a video from a template JSON, or from a packaged template id
 leclap validate <template> # check a template without rendering (schema + text layout)
 leclap samples list       # discover showcase samples (also --category, --backend, --query, --json)
 leclap samples show <id>  # inspect direction and requirements (also --json)
@@ -41,6 +41,8 @@ leclap --version
 ```
 
 `leclap <template.json>` is a shorthand for `leclap render <template.json>`.
+
+`render`, `validate`, `snapshot`, `compare`, `timeline` and `resolve` take a template file or the id of a packaged template (`leclap samples list`): `leclap render evidence --content content.json` renders the packaged evidence template with the house style of the `evidence` block of `leclap.config.json`. A file that exists always wins over an id. The package ships the JSON Schemas of both files for editor autocompletion: `"$schema": "./node_modules/@leclap/cli/schemas/evidence.config.schema.json"` in `leclap.config.json` and `evidence.content.schema.json` in a content file. Every key and its default: [evidence videos from configuration](https://github.com/heristop/leclap/blob/main/docs/evidence-video.md).
 
 `render` reads assets from `<cwd>/assets` and writes output under `<cwd>/build`.
 
@@ -199,7 +201,7 @@ leclap snapshot template.json --at 4 --zoom 0.5,0,0.5,0.5   # crop x,y,w,h (frac
 leclap snapshot template.json --at 2 --looks          # the section at 2 s, once per LOOK preset, in one grid
 leclap compare a.json b.json --at 3                   # the same moment of each template, labelled
 leclap compare remix.json draft.json --at 3 --reference clip.mp4  # the reference clip's frame at that moment is the first tile
-leclap timeline template.json --json                  # where everything sits, without rendering
+leclap timeline template.json --json                  # where everything sits, without rendering (--content, --config)
 leclap snapshot template.json --format portrait       # one format of a template with `formats` (default: its own)
 ```
 

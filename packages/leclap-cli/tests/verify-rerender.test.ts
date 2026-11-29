@@ -1,6 +1,9 @@
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { RenderManifest } from 'ffmpeg-video-composer';
-import { rerenderConfig } from '../src/commands/verify';
+import { boundRerenderConfig, rerenderConfig } from '../src/commands/verify';
 
 // A manifest is a file from anywhere: its descriptor is validated again before it is re-rendered, as it
 // was for the recorded render (the build clones the descriptor, so the recorded one is the authored one).
@@ -69,5 +72,31 @@ describe('verify --rerender format', () => {
     expect(() =>
       rerenderConfig({ manifest: withFormat('imax-70mm'), buildDir: '/tmp/b', assetsDir: '/tmp/a', inputs: {} })
     ).toThrow(/format/);
+  });
+});
+
+describe('verify --rerender of an evidence render', () => {
+  it('replays the project values and binds the captures the recorded content names', async () => {
+    const root = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'leclap-verify-')));
+    const capture = path.join(root, 'before.webm');
+    await fs.writeFile(capture, Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0x9f, 0x42, 0x86, 0x81]));
+    const recorded = {
+      ...manifest,
+      template: {
+        ...manifest.template,
+        descriptor: { global: { fields: { capture: { type: 'media' } } }, sections: [] },
+      },
+      config: { fields: { capture }, project: { name: 'Shop' } },
+    } as unknown as RenderManifest;
+
+    const config = await boundRerenderConfig(
+      { manifest: recorded, buildDir: '/tmp/b', assetsDir: '/tmp/a', inputs: {} },
+      root
+    );
+    await fs.rm(root, { recursive: true, force: true });
+
+    expect(config.project).toEqual({ name: 'Shop' });
+    expect(config.trustedFiles).toEqual([capture]);
+    expect(config.userVideoPaths).toEqual({ [capture]: capture });
   });
 });

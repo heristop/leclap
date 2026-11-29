@@ -35,6 +35,16 @@ describe('palette_drift advisory', () => {
     expect(findPaletteDrift(themed('bold', [drawtext({ fontcolor: '$color.fg@0.8' })]) as never)).toEqual([]);
   });
 
+  it('leaves the defaults of a merged scope to the values that replace them', () => {
+    const template = themed('bold', [drawtext({ fontcolor: '$color.fg' })]);
+    const scoped = {
+      ...template,
+      global: { ...template.global, scopes: { evidence: { project: 'evidence', defaults: { hairline: '#ebebeb' } } } },
+    };
+
+    expect(findPaletteDrift(scoped as never)).toEqual([]);
+  });
+
   it('flags literal colours off the palette, once per section, listing each colour once', () => {
     const filters = [drawtext({ fontcolor: '#000000' }), drawtext({ fontcolor: '#000000@0.4', boxcolor: '#7b2ff7' })];
     const warnings = findPaletteDrift(themed('bold', filters) as never);

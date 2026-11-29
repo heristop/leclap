@@ -1,5 +1,11 @@
-import { declaresFields, resolveFields, type FieldIssue, type ResolvedFields } from '@/core/fields';
+import { declaredFields, declaresFields, resolveFields, type FieldIssue, type ResolvedFields } from '../../core/fields';
 import type { ValidationError } from './types';
+import { z } from 'zod';
+import { FieldsSchema } from '../../schemas/fields.schemas';
+import { zodIssueFindings, zodIssues } from './zod-findings';
+import type { VariableBudget } from '../../core/partial-budget';
+
+const TOO_LARGE = 'partial_expansion_too_large';
 
 // Validation of a template that declares `global.fields` (core/fields): the descriptor is validated as it
 // renders, with every declared field filled in, so a number in a numeric slot passes and a value the slot
@@ -74,15 +80,56 @@ function retag(error: ValidationError, resolved: ResolvedFields<unknown>): Valid
   };
 }
 
+const DeclarationSchema = z.object({ global: z.object({ fields: FieldsSchema }) });
+
+/**
+ * `global.fields` against the field schema, before any value is coerced through it: a list with no `items`
+ * would otherwise throw, and a maxItems past the ceiling let a `repeat` make that many sections.
+ */
+export function fieldDeclarationErrors(data: unknown): ValidationError[] {
+  if (!declaresFields(data)) return [];
+
+  const declaration = { global: { fields: (data as { global: { fields: unknown } }).global.fields } };
+  const parsed = DeclarationSchema.safeParse(declaration);
+
+  return parsed.success ? [] : zodIssueFindings(zodIssues(parsed.error), declaration);
+}
+
+/**
+ * What the render's values do not fit in a declared list or object field. Read before the sections expand:
+ * a `repeat` over a list that does not fit would only say the list is empty.
+ */
+export function structuredFieldErrors(data: unknown, values: Values | undefined): ValidationError[] {
+  if (values === undefined || !declaresFields(data)) return [];
+
+  const global = (data as { global?: unknown }).global;
+  const structured = new Set(
+    declaredFields(global)
+      .filter((field) => field.type === 'list' || field.type === 'object')
+      .map((field) => field.name)
+  );
+
+  if (structured.size === 0) return [];
+
+  return resolveFields({ global: { fields: (global as { fields?: unknown }).fields } }, values)
+    .issues.filter((issue) => structured.has(issue.field) && issue.code !== 'field_missing_required')
+    .map(issueError);
+}
+
 export function validateWithFields<T extends Validated>(
   data: unknown,
   values: Values | undefined,
-  validate: (resolved: unknown) => T
+  validate: (resolved: unknown) => T,
+  budget?: VariableBudget
 ): T {
   if (!declaresFields(data)) return validate(data);
 
   const strict = values !== undefined;
-  const resolved = resolveFields(data, values, { probe: !strict });
+  const resolved = resolveFields(data, values, { probe: !strict, budget });
+  // Past the text budget nothing was filled: the refusal is the finding, with or without values.
+  const tooLarge = resolved.issues.find((issue) => issue.code === TOO_LARGE);
+
+  if (tooLarge) return { success: false, errors: [issueError(tooLarge)] } as unknown as T;
   const result = validate(resolved.descriptor);
   const issues = strict ? resolved.issues : [];
   // A field already reported (missing, ill-typed) is not reported again at each slot it left unfilled.

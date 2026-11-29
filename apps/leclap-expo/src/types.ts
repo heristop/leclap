@@ -10,6 +10,10 @@ export interface Template {
   id?: string;
   name: string;
   content: TemplateDescriptor;
+  /** The template as written, partial refs unexpanded: compile expands it again with the viewer's answers. */
+  authored?: TemplateDescriptor;
+  /** Why the template cannot expand (its partials refused): it is not listed, and its compile reports the same refusal. */
+  unavailable?: string;
   /** `user` = built by the user in the editor; `sample` = a bundled @leclap/creative-kit template. */
   source?: 'sample' | 'user';
 }

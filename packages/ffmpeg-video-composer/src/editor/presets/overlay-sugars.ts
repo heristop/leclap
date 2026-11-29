@@ -43,7 +43,11 @@ export const OVERLAY_SUGAR_COMPILERS: SugarCompiler[] = [
     order: 55,
     layer: 'overlay',
     compile: (section, ctx) =>
-      titleCardToFilters(section.titleCard, { scale: ctx.scale, backgroundColor: section.options?.backgroundColor }),
+      titleCardToFilters(section.titleCard, {
+        scale: ctx.scale,
+        backgroundColor: section.options?.backgroundColor,
+        fonts: ctx.fonts,
+      }),
   },
   {
     key: 'lowerThird',

@@ -1,5 +1,7 @@
 import 'reflect-metadata';
 import { describe, it, expect } from 'vitest';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { FFmpegDetector, FFmpegAvailability } from '@/platform/ffmpeg/FFmpegDetector';
 
 describe('FFmpegDetector', () => {
@@ -76,5 +78,28 @@ describe('FFmpegDetector', () => {
       expect(instructions).toContain('To install FFmpeg');
       expect(instructions).toContain('npm install ffmpeg-static');
     });
+  });
+});
+
+describe('FFmpegDetector.detect with an explicit ffmpeg path', () => {
+  it('uses ProjectConfig.ffmpegPath before system detection', async () => {
+    const found = await FFmpegDetector.detectSystemFFmpeg();
+
+    // Any ffmpeg on this host is enough: the explicit path must be reported as is, not "system".
+    if (found.availability !== FFmpegAvailability.SYSTEM) return;
+
+    const { stdout } = await promisify(execFile)('which', ['ffmpeg']);
+    const explicit = stdout.trim();
+    const result = await FFmpegDetector.detect({ ffmpegPath: explicit });
+
+    expect(result.availability).toBe(FFmpegAvailability.SYSTEM);
+    expect(result.path).toBe(explicit);
+  });
+
+  it('fails with the path when ffmpegPath is not executable', async () => {
+    const result = await FFmpegDetector.detect({ ffmpegPath: '/nonexistent/dir/ffmpeg' });
+
+    expect(result.availability).toBe(FFmpegAvailability.NONE);
+    expect(result.error).toContain('/nonexistent/dir/ffmpeg');
   });
 });

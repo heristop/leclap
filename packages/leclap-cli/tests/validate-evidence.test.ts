@@ -1,0 +1,202 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { validate } from '../src/commands/validate';
+
+// Real engine, no mocks: the minimal content file of docs/evidence-video.md against the packaged template.
+const minimal = {
+  ticket: 'SHOP-482',
+  summary: 'Add to cart is now a button that opens the cart',
+  viewports: [
+    {
+      name: 'desktop',
+      sides: [
+        { capture: 'raw/before.webm', pane: { title: 'A link nobody sees' } },
+        { capture: 'raw/after.webm', pane: { title: 'One obvious button' } },
+      ],
+    },
+  ],
+};
+
+interface Finding {
+  code: string;
+}
+
+interface Result {
+  success: boolean;
+  errors?: Finding[];
+  warnings?: Finding[];
+  motionWarnings?: Finding[];
+}
+
+describe('validate evidence --content', () => {
+  let tmp: string;
+  let out: string[];
+  let previousExitCode: typeof process.exitCode;
+  let previousCwd: string;
+
+  beforeEach(async () => {
+    tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'validate-evidence-'));
+    await fs.mkdir(path.join(tmp, 'raw'));
+    // A webm header: the CLI checks that a capture is a video by its first bytes before binding it.
+    const webm = Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0x9f, 0x42, 0x86, 0x81]);
+    await Promise.all(['before', 'after'].map((side) => fs.writeFile(path.join(tmp, 'raw', `${side}.webm`), webm)));
+    previousCwd = process.cwd();
+    process.chdir(tmp);
+    previousExitCode = process.exitCode;
+    process.exitCode = undefined;
+    out = [];
+    vi.spyOn(process.stdout, 'write').mockImplementation((chunk) => {
+      out.push(String(chunk));
+
+      return true;
+    });
+  });
+
+  afterEach(async () => {
+    vi.restoreAllMocks();
+    process.chdir(previousCwd);
+    process.exitCode = previousExitCode;
+    await fs.rm(tmp, { recursive: true, force: true });
+  });
+
+  async function run(content: unknown): Promise<Result> {
+    await fs.writeFile(path.join(tmp, 'content.json'), JSON.stringify(content));
+    await validate.run?.({ args: { template: 'evidence', json: true, content: 'content.json' }, rawArgs: [] } as never);
+
+    return JSON.parse(out.join('')) as Result;
+  }
+
+  const codes = (result: Result) => [...(result.warnings ?? []), ...(result.motionWarnings ?? [])].map((w) => w.code);
+
+  it('passes the documented minimal example with no warning', async () => {
+    const result = await run(minimal);
+
+    expect(result.success).toBe(true);
+    expect(codes(result)).toEqual([]);
+  });
+
+  it('passes a content file that overrides the house style with no warning', async () => {
+    const result = await run({ ...minimal, intro: { headline: 'ADD TO CART' }, highlight: { thickness: 6 } });
+
+    expect(result.success).toBe(true);
+    expect(codes(result)).toEqual([]);
+  });
+
+  it('refuses a capture that is not a video, or that sits outside the project, by its path', async () => {
+    await fs.writeFile(path.join(tmp, 'raw', 'notes.webm'), 'plain text');
+    const outside = path.join(path.dirname(tmp), `${path.basename(tmp)}-outside.webm`);
+    await fs.copyFile(path.join(tmp, 'raw', 'before.webm'), outside);
+    const sides = minimal.viewports[0].sides;
+    const result = await run({
+      ...minimal,
+      viewports: [
+        {
+          name: 'desktop',
+          sides: [
+            { ...sides[0], capture: 'raw/notes.webm' },
+            { ...sides[1], capture: outside },
+          ],
+        },
+      ],
+    });
+    await fs.rm(outside);
+
+    expect(result.success).toBe(false);
+    expect(result.errors).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ code: 'media_not_media', path: 'viewports[0].sides[0].capture' }),
+        expect.objectContaining({ code: 'media_outside_project', path: 'viewports[0].sides[1].capture' }),
+      ])
+    );
+  });
+
+  it('refuses a relative capture that does not resolve next to the content file, naming its key', async () => {
+    await fs.mkdir(path.join(tmp, 'pr'));
+    await fs.writeFile(path.join(tmp, 'pr', 'content.json'), JSON.stringify(minimal));
+    await validate.run?.({
+      args: { template: 'evidence', json: true, content: 'pr/content.json' },
+      rawArgs: [],
+    } as never);
+    const result = JSON.parse(out.join('')) as Result & {
+      errors?: Array<Finding & { path?: string; message?: string }>;
+    };
+
+    expect(result.success).toBe(false);
+    expect(result.errors).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: 'media_missing',
+          path: 'viewports[0].sides[0].capture',
+          message: expect.stringContaining(path.join('pr', 'raw', 'before.webm')),
+        }),
+        expect.objectContaining({ code: 'media_missing', path: 'viewports[0].sides[1].capture' }),
+      ])
+    );
+  });
+
+  it('reports the evidence rules: a refusal fails, an advisory rides with the warnings', async () => {
+    const refused = await run({ ...minimal, labels: { position: 'row' }, callout: { radius: 4 } });
+
+    expect(refused.success).toBe(false);
+    expect(refused.errors?.map((e) => e.code)).toEqual(['scope_ignored_key']);
+
+    out = [];
+    const advised = await run({ ...minimal, cards: { style: 'kinetic' }, theme: { displayFont: 'Rubik' } });
+
+    expect(advised.success).toBe(true);
+    expect(codes(advised).filter((code) => code === 'evidence_kinetic_font')).toHaveLength(1);
+  });
+
+  it('shows the comparison findings the expansion makes from the viewports, once', async () => {
+    const mobile = {
+      name: 'mobile',
+      orientation: 'portrait',
+      width: 392,
+      height: 850,
+      sides: minimal.viewports[0].sides,
+    };
+    const result = await run({ ...minimal, viewports: [mobile], layout: { top: 200 } });
+
+    expect(result.success).toBe(true);
+    expect(codes(result).filter((code) => code === 'comparison_pane_off_frame')).toHaveLength(1);
+  });
+
+  it('shows a comparison finding of a plain template once, though both lists find it', async () => {
+    const template = {
+      global: { orientation: 'landscape' },
+      sections: [
+        {
+          name: 'card',
+          type: 'color_background',
+          options: { backgroundColor: '#000000', duration: 2 },
+          inputs: [
+            {
+              name: 'x',
+              type: 'html',
+              html: '<p>x</p>',
+              width: 10,
+              height: 10,
+              options: { anchor: { pane: 0, edge: 'above' } },
+            },
+          ],
+        },
+      ],
+    };
+
+    await fs.writeFile(path.join(tmp, 'plain.json'), JSON.stringify(template));
+    await validate.run?.({ args: { template: 'plain.json', json: true }, rawArgs: [] } as never);
+    const result = JSON.parse(out.join('')) as Result;
+
+    expect(codes(result).filter((code) => code === 'comparison_anchor_unused')).toHaveLength(1);
+  });
+
+  it('still refuses a content file that leaves a required field out', async () => {
+    const { ticket: _ticket, ...withoutTicket } = minimal;
+    const result = await run(withoutTicket);
+
+    expect(result.success).toBe(false);
+    expect(result.errors?.map((e) => e.code)).toEqual(['field_missing_required']);
+  });
+});

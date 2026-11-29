@@ -14,7 +14,8 @@ import {
   type TemplateDescriptor,
 } from 'ffmpeg-video-composer';
 import { setEngineLogLevel } from '../log.js';
-import { parseKeyValues, collectRepeated } from '../render-args.js';
+import { parseKeyValues, collectRepeated, bindChecked } from '../render-args.js';
+import { projectRoot } from '../project-file.js';
 import { checkOutput, compareRenders, firstGraphDifference, type VerifyCheck } from '../verify-checks.js';
 import { fail, hint } from '../ui.js';
 import { ok, bad } from '../theme.js';
@@ -74,6 +75,7 @@ export function rerenderConfig(input: RerenderInput): ProjectConfig {
     assetsDir: input.assetsDir,
     currentLocale: recorded.currentLocale ?? undefined,
     fields: recorded.fields,
+    ...(recorded.project && { project: recorded.project }),
     qualityTier: recorded.qualityTier,
     ...(format && { format }),
     videoConfig: recorded.videoConfig ?? undefined,
@@ -85,11 +87,22 @@ export function rerenderConfig(input: RerenderInput): ProjectConfig {
   };
 }
 
+/**
+ * rerenderConfig with the files the recorded content names checked and bound as `leclap render` binds them
+ * (captures probed and readable by exact path, house-style files trusted), inside the project `root`.
+ */
+export async function boundRerenderConfig(input: RerenderInput, root: string): Promise<ProjectConfig> {
+  const descriptor = input.manifest.template.descriptor as TemplateDescriptor;
+
+  return bindChecked(rerenderConfig(input), descriptor, { root });
+}
+
 async function rerender(input: RerenderInput): Promise<RenderManifest> {
   let fresh: RenderManifest | undefined;
   const failure: { error?: Error } = {};
   await fs.mkdir(input.buildDir, { recursive: true });
-  const output = await compile(rerenderConfig(input), input.manifest.template.descriptor as TemplateDescriptor, {
+  const config = await boundRerenderConfig(input, projectRoot(process.cwd()));
+  const output = await compile(config, input.manifest.template.descriptor as TemplateDescriptor, {
     onManifest: (manifest) => (fresh = manifest),
     onError: (error) => (failure.error = error),
   });

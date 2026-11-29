@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { Readable } from 'node:stream';
 import fsModule, { promises as fs } from 'node:fs';
 import os from 'node:os';
@@ -489,5 +489,92 @@ describe('FilesystemNodeAdapter.move', () => {
     expect(await fs.readFile(target, 'utf-8')).toBe('staged clip');
 
     await fs.rm(base, { recursive: true, force: true });
+  });
+});
+
+// The files a host bound by exact path (the CLI: the captures of a content file) are readable wherever they sit;
+// nothing else outside the staged roots is. The fixture lives outside os.tmpdir(), itself a staged root.
+describe('FilesystemNodeAdapter.fetch trusted files', () => {
+  let outside: string;
+  let assets: string;
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    await fs.mkdir(path.resolve('.vitest'), { recursive: true });
+    outside = await fs.mkdtemp(path.resolve('.vitest', 'trusted-'));
+    assets = await fs.mkdtemp(path.resolve('.vitest', 'assets-'));
+    await fs.writeFile(path.join(outside, 'before.mp4'), 'bound capture');
+    await fs.writeFile(path.join(outside, 'secret.txt'), 'not bound');
+  });
+
+  afterEach(async () => {
+    await Promise.all([outside, assets].map((dir) => fs.rm(dir, { recursive: true, force: true })));
+  });
+
+  const adapterWith = (trusted: string[]) => {
+    const adapter = makeAdapter();
+    adapter.setAssetsDir(assets);
+    adapter.setTrustedFiles(trusted);
+
+    return adapter;
+  };
+
+  it('reads a bound file outside the staged roots', async () => {
+    const dest = await adapterWith([path.join(outside, 'before.mp4')]).fetch(path.join(outside, 'before.mp4'));
+
+    expect(await fs.readFile(dest, 'utf-8')).toBe('bound capture');
+    await fs.unlink(dest);
+  });
+
+  it('still refuses another file of the same directory', async () => {
+    const adapter = adapterWith([path.join(outside, 'before.mp4')]);
+
+    await expect(adapter.fetch(path.join(outside, 'secret.txt'))).rejects.toThrow(/outside the staged media/);
+    await expect(adapter.fetch(outside)).rejects.toThrow(/outside the staged media/);
+  });
+
+  it('matches exact files after normalising the path, never a directory prefix', async () => {
+    const adapter = adapterWith([path.join(outside, 'sub', '..', 'before.mp4'), outside]);
+    const dest = await adapter.fetch(path.join(outside, 'before.mp4'));
+
+    expect(await fs.readFile(dest, 'utf-8')).toBe('bound capture');
+    await fs.unlink(dest);
+    await expect(adapter.fetch(path.join(outside, 'secret.txt'))).rejects.toThrow(/outside the staged media/);
+  });
+
+  it('checks a bound symlink against its real target', async () => {
+    const link = path.join(outside, 'link.mp4');
+    await fs.symlink(path.join(outside, 'secret.txt'), link);
+    const adapter = adapterWith([link]);
+
+    // The link is bound: what it names is its target, so the target is the one readable file.
+    const dest = await adapter.fetch(link);
+    expect(await fs.readFile(dest, 'utf-8')).toBe('not bound');
+    await fs.unlink(dest);
+    await expect(adapter.fetch(path.join(outside, 'before.mp4'))).rejects.toThrow(/outside the staged media/);
+  });
+
+  it('reads a bound file whose path holds /assets/ verbatim, never the file at the remapped assets path', async () => {
+    const capture = path.join(outside, 'x', 'assets', 'shot.png');
+    await fs.mkdir(path.dirname(capture), { recursive: true });
+    await fs.writeFile(capture, 'bound capture');
+    // The decoy sits where a web-rooted `/assets/` reference would be remapped: <assetsDir>/shot.png.
+    await fs.writeFile(path.join(assets, 'shot.png'), 'decoy');
+
+    const adapter = adapterWith([capture]);
+    const dest = await adapter.fetch(capture);
+
+    expect(await fs.readFile(dest, 'utf-8')).toBe('bound capture');
+    await fs.unlink(dest);
+    expect(await adapter.resolveLocalAsset(capture)).toBe(await fs.realpath(capture));
+  });
+
+  it('refuses an unbound symlink that points at a file outside the roots', async () => {
+    const link = path.join(outside, 'sneaky.mp4');
+    await fs.symlink(path.join(outside, 'secret.txt'), link);
+
+    await expect(adapterWith([path.join(outside, 'before.mp4')]).fetch(link)).rejects.toThrow(
+      /outside the staged media/
+    );
   });
 });

@@ -8,7 +8,8 @@ import { FX_PRIMITIVES, type FxDefaults } from './fx-primitives.schemas';
 
 /** A layer, a kinetic text block or an explicit rectangle: a graphic, not footage. */
 export function isFlatFxTarget(target: unknown): boolean {
-  if (typeof target === 'object' && target !== null) return true;
+  // A rectangle of a comparison pane sits on footage, like a pane.
+  if (typeof target === 'object' && target !== null) return !('pane' in target);
 
   return typeof target === 'string' && (target.startsWith('layer:') || target.startsWith('text:'));
 }

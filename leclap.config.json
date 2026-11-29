@@ -1,0 +1,16 @@
+{
+  "$schema": "./packages/leclap-creative-kit/src/templates/evidence/evidence.config.schema.json",
+  "project": {
+    "name": "LeClap"
+  },
+  "brand": {
+    "icon": "apps/leclap-web/public/favicon.svg"
+  },
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1280,
+      "height": 720
+    }
+  ]
+}

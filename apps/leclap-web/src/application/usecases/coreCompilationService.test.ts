@@ -39,9 +39,15 @@ vi.mock('@/services/browserMediaService', () => ({ browserMediaService: {} }));
 vi.mock('@/application/usecases/materializeTemplateMedia', () => ({ materializeTemplateMedia: vi.fn() }));
 vi.mock('@/application/usecases/applyMediaChoices', () => ({ applyMediaChoices: vi.fn() }));
 vi.mock('@/application/usecases/musicBeats', () => ({ analyzeMusicInBrowser: vi.fn() }));
-vi.mock('@/services/templatePartialService', () => ({
-  materializeTemplatePartials: (descriptor: unknown) => descriptor,
-}));
+// The kit's real expansion, with no catalog partials: the compile must hand it the parsed answers.
+vi.mock('@/services/templatePartialService', async () => {
+  const kit = await import('@leclap/creative-kit/partials');
+
+  return {
+    materializeTemplatePartials: (descriptor: never, _local: unknown, values?: Record<string, unknown>) =>
+      kit.expandPartialsWithRegistry(descriptor, [], values),
+  };
+});
 
 const { coreCompilationService } = await import('./coreCompilationService');
 
@@ -122,4 +128,36 @@ it('releases the screen lock when compilation fails', async () => {
   mocks.compile.mockRejectedValue(new Error('Render failed'));
   await expect(coreCompilationService.compileVideo(config, vi.fn())).rejects.toThrow();
   expect(mocks.releaseWakeLock).toHaveBeenCalledTimes(1);
+});
+
+describe('compileVideo answers', () => {
+  it('expands a repeat over a list field the viewer filled', async () => {
+    mocks.compile.mockResolvedValue('/tmp/build/out.mp4');
+    const listed = {
+      ...config,
+      template: {
+        id: 't',
+        descriptor: {
+          global: { fields: { rows: { type: 'list', items: { type: 'text' } } } },
+          sections: [
+            {
+              name: 'row',
+              type: 'color_background',
+              repeat: { over: 'rows' },
+              caption: { text: { en: '{{ item }}' } },
+              options: { duration: 1, backgroundColor: '#000000' },
+            },
+          ],
+        },
+      },
+      formData: { rows: '["x","y"]' },
+    } as unknown as typeof config;
+
+    await coreCompilationService.compileVideo(listed, vi.fn());
+
+    const sections = (JSON.stringify(mocks.compile.mock.calls[0]).match(/"caption":\{"text":\{"en":"[xy]"/g) ?? [])
+      .length;
+
+    expect(sections).toBe(2);
+  });
 });

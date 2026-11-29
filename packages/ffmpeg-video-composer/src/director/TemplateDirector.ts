@@ -24,13 +24,12 @@ import {
   publishOutput,
   qcExpectations,
   recordBuildCommands,
-  resolveBuildVideoConfig,
-  buildPixelMap,
+  resolveBuildFrame,
   resolveOutputPaths,
   timingOptions,
   type TimingOptions,
 } from './prepare-build';
-import { assertCanProbe, renderNeeds } from './render-needs';
+import { assertCanProbe, recordBuildComparisonSources, renderNeeds } from './render-needs';
 import { recordSectionLengths } from './footage-durations';
 import { transcribeBuild } from './transcribe-build';
 import { VIDEO_SEGMENT_TYPES } from '../editor/utils/section-types';
@@ -107,8 +106,11 @@ class TemplateDirector {
   config = (projectConfig: ProjectConfig, templateDescriptor: TemplateDescriptor): this => {
     // The clone the build compiles: partials expanded, then the requested format's composition, before
     // any other pass (prepare-build.ts, core/formats).
-    const { format, fields } = projectConfig;
-    const expanded = expandForBuild(templateDescriptor, this.logger, format, fields);
+    const { format, fields, project } = projectConfig;
+    const expanded = expandForBuild(templateDescriptor, this.logger, format, fields, {
+      project,
+      fps: projectConfig.videoConfig?.fps,
+    });
     this.template.descriptor = expanded;
     this.project.config = projectConfig;
 
@@ -126,22 +128,17 @@ class TemplateDirector {
 
     this.project.applyDefault();
     // Resolve orientation + resolution + fps ONCE, here — the single point where the descriptor and the project
-    // config meet.
-    this.project.config.videoConfig = resolveBuildVideoConfig(
-      this.project.config.videoConfig,
-      this.template.descriptor,
-      hostScale
-    );
-    // The engine's own px defaults (strokes, insets, a watermark margin) read the factor from the build's video
-    // config; at the default size it is absent, so nothing about that render changes.
-    const { factor: pixelFactor, dx, dy } = buildPixelMap(expanded, hostScale);
-
-    if (pixelFactor !== 1) this.project.config.videoConfig = { ...this.project.config.videoConfig, pixelFactor };
+    // config meet (director/build-frame.ts).
+    const frame = resolveBuildFrame(this.project.config.videoConfig, this.template.descriptor, hostScale);
+    this.project.config.videoConfig = frame.videoConfig;
 
     // Resolve $tokens, energy and time references once, before any lowering, against the resolved
     // frame, locale and fields (prepare-build.ts) — after the music analysis when the beats await one.
-    const pixelOffset = dx === 0 && dy === 0 ? undefined : { x: dx, y: dy };
-    const timing = { ...timingOptions(this.project.config), pixelFactor, pixelOffset };
+    const timing = {
+      ...timingOptions(this.project.config),
+      pixelFactor: frame.pixelFactor,
+      pixelOffset: frame.pixelOffset,
+    };
     this.pendingTiming = awaitsBeatsAnalysis(expanded) ? timing : null;
     this.template.descriptor = this.pendingTiming ? expanded : prepareMotion(expanded, timing);
 
@@ -247,6 +244,9 @@ class TemplateDirector {
     const probed = await Promise.all(probes.map((segment) => this.getVideoSectionDuration(segment)));
 
     for (const [index, segment] of probes.entries()) sourceDurations[segment.name] = probed[index];
+
+    // Comparison captures: size and length, before anything encodes (a bad capture stops the render here).
+    await recordBuildComparisonSources(this.template.descriptor, buildInfos, this.footageDeps());
 
     // Order: probed source → clip range / ramp / freeze (director/footage-durations.ts) → keep windows /
     // trimSilence / HDR tone-map (director/footage-plan.ts). The two edit families never share a section.

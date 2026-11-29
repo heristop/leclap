@@ -1,9 +1,7 @@
 {
-  "_note": "The only file you write. trim is a START offset into each capture, in seconds, not a length: pick it so both runs reach the change at the same second. The length is clipSeconds. freeze.at is section time (after trim); highlight is the changed area in capture pixels. Capture paths are relative to --work.",
+  "_note": "The only file you write. Paths are relative to this file. trim is a START offset into each capture, in seconds, not a length: pick it so both runs reach the change at the same second. The length is clipSeconds. freeze.at is section time (after trim); highlight is the changed area in capture pixels.",
   "ticket": "SHOP-123",
   "summary": "Add to cart becomes a primary button that opens the cart",
-  "clipSeconds": 3.1,
-  "freeze": { "at": 1.7, "hold": 2.4 },
   "intro": {
     "headline": "MAKE ADD TO CART OBVIOUS"
   },
@@ -11,32 +9,37 @@
     "headline": "REVIEW THE CART DRAWER",
     "subtitle": "Button contrast first, then focus in the drawer"
   },
-  "sides": [
+  "sides": {
+    "before": { "badge": "BEFORE", "chip": "A faint link" },
+    "after": { "badge": "AFTER", "chip": "One clear button" }
+  },
+  "viewports": [
     {
-      "side": "before",
-      "badge": "BEFORE",
-      "capture": "raw/before.mp4",
-      "trim": 1.2,
-      "highlight": { "x": 1140, "y": 18, "w": 84, "h": 32 },
-      "callout": "Only the count moves",
-      "chip": "A faint link, no feedback",
-      "pane": {
-        "title": "A link nobody sees",
-        "desc": "Add to cart is small grey text under the product copy. A click only bumps a quiet Cart (1) in the header."
-      }
-    },
-    {
-      "side": "after",
-      "badge": "AFTER",
-      "capture": "raw/after.mp4",
-      "trim": 0.1,
-      "highlight": { "x": 906, "y": 24, "w": 348, "h": 292 },
-      "callout": "The cart opens",
-      "chip": "One button, then the cart",
-      "pane": {
-        "title": "One obvious button",
-        "desc": "A primary button where the eye already is. It confirms in place and opens the cart, checkout one click away."
-      }
+      "name": "desktop",
+      "clipSeconds": 3.1,
+      "freeze": { "at": 1.7 },
+      "sides": [
+        {
+          "capture": "raw/before.mp4",
+          "trim": 1.2,
+          "highlight": { "x": 1140, "y": 18, "w": 84, "h": 32 },
+          "callout": "Only the count moves",
+          "pane": {
+            "title": "A link nobody sees",
+            "desc": "Add to cart is small grey text under the product copy. A click only bumps a quiet Cart (1) in the header."
+          }
+        },
+        {
+          "capture": "raw/after.mp4",
+          "trim": 0.1,
+          "highlight": { "x": 906, "y": 24, "w": 348, "h": 292 },
+          "callout": "The cart opens",
+          "pane": {
+            "title": "One obvious button",
+            "desc": "A primary button where the eye already is. It confirms in place and opens the cart, checkout one click away."
+          }
+        }
+      ]
     }
   ]
 }

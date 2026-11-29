@@ -68,6 +68,12 @@ describe('previewTarget', () => {
     expect(previewTarget('frame', env({ orientation: 'portrait' }))).toMatchObject({ w: 720, h: 1280 });
     expect(previewTarget('pane:1', env())).toMatchObject({ x: 0, y: 0, w: 1280, h: 720 });
   });
+
+  it('shows a rectangle of a comparison pane on the frame: panes are laid out at compile time', () => {
+    const target = { pane: 1 as const, rect: [600, 300, 200, 100] as [number, number, number, number] };
+
+    expect(previewTarget(target, env())).toEqual({ x: 0, y: 0, w: 1280, h: 720, radius: 0, mask: 'none' });
+  });
 });
 
 describe('colours', () => {

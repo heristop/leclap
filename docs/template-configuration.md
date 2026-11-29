@@ -62,35 +62,35 @@ for distinct example treatments, the CLI starter flag and MCP prompt arguments.
 
 Project-wide defaults and the options a builder/editor exposes to end users. `global` is `strict` — unknown keys are rejected.
 
-| Field                   | Type                                                                                 | Description                                                                                                                                                                                                                                                      |
-| ----------------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `variables`             | `Record<string, string \| string[]>`                                                 | Named values referenced anywhere via `{{ varName }}`.                                                                                                                                                                                                            |
-| `fields`                | map or list of typed fields                                                          | The template's declared inputs, filled into `{{ name }}` with typed values. See [Typed fields](#typed-fields-globalfields).                                                                                                                                      |
-| `orientation`           | `'landscape' \| 'portrait' \| 'square' \| 'feed' \| 'classic' \| 'cinema' \| 'tall'` | Output format → frame: landscape `1280x720`, portrait `720x1280`, square `1080x1080`, feed (4:5) `720x900`, classic (4:3) `960x720`, cinema (21:9) `1680x720`, tall (2:3) `720x1080` (default `landscape`; see [Aspect ratios](#aspect-ratios-and-frame-sizes)). |
-| `aspect`                | `"W:H"`                                                                              | A custom frame ratio: two positive integers, 1:4 to 4:1 (`"5:4"`). Wins over `orientation`; `aspect_invalid` / `aspect_out_of_range` otherwise (see [Aspect ratios](#aspect-ratios-and-frame-sizes)).                                                            |
-| `resolution`            | `'720p' \| '1080p' \| '4k'`                                                          | Short side of the frame for every orientation (see [Resolution](#resolution-globalresolution)). Default `720p`, and `1080p` for square. `4k` fails with `resolution_unsupported` for now.                                                                        |
-| `fps`                   | `number`                                                                             | Output frame rate for the rendered video — integer `1..120` (default `30`). Applies to every re-encode pass (segments and the final assembly).                                                                                                                   |
-| `colorsList`            | `string[]`                                                                           | Palette offered to the user; reference as `{{ color1 }}`, `{{ color2 }}`.                                                                                                                                                                                        |
-| `musicEnabled`          | `boolean`                                                                            | Whether background music is enabled (default `true`).                                                                                                                                                                                                            |
-| `music`                 | `{ name: string, url?: string }`                                                     | Default background track. Omit `url` to use an app-managed track.                                                                                                                                                                                                |
-| `animations`            | `GlobalAnimation[]`                                                                  | Whole-video overlays, composited over the whole video (see [Whole-video animations](#whole-video-animations)).                                                                                                                                                   |
-| `fonts`                 | `TemplateFont[]`                                                                     | Font faces the template brings for its HTML layers, `{ family, src, weight?, style? }` (see [Template fonts](#template-fonts-globalfonts)).                                                                                                                      |
-| `overlays`              | `GlobalTextOverlay[]`                                                                | Whole-video TEXT overlays — a brand watermark authored once, drawn on every section (see [Global decorations](#global-decorations)).                                                                                                                             |
-| `look`                  | look preset                                                                          | Colour-grade preset applied across every section (whole-video look).                                                                                                                                                                                             |
-| `grade`                 | `Grade`                                                                              | Fine-grained colour grade applied across every section.                                                                                                                                                                                                          |
-| `transition`            | `Transition`                                                                         | Default boundary transition between sections (see [Transitions](#transitions)).                                                                                                                                                                                  |
-| `audio`                 | `GlobalAudio`                                                                        | Global audio mix (see [Audio](#audio)).                                                                                                                                                                                                                          |
-| `allowedMusic`          | `string[]`                                                                           | Allowlist of music identifiers the user may choose.                                                                                                                                                                                                              |
-| `allowUploadMusic`      | `boolean`                                                                            | Allow the user to upload a custom music file (default `false`).                                                                                                                                                                                                  |
-| `allowedBackgrounds`    | `string[]`                                                                           | Allowlist of background identifiers the user may choose.                                                                                                                                                                                                         |
-| `allowUploadBackground` | `boolean`                                                                            | Allow the user to upload a custom background (default `false`).                                                                                                                                                                                                  |
-| `seed`                  | `number` (uint32)                                                                    | Root seed of every procedural effect (grain, shake, scramble, random order); default `0` (see [Determinism](#determinism)).                                                                                                                                      |
-| `motion`                | `MotionTokens`                                                                       | Motion tokens and the energy dial (see [Motion tokens](#motion-tokens)).                                                                                                                                                                                         |
-| `theme`                 | theme name or `Theme`                                                                | Palette, fonts and motion feel referenced as `$color.*` / `$font.*` (see [Themes](#themes)).                                                                                                                                                                     |
-| `platform`              | platform id                                                                          | Delivery destination: orientation default, UI safe zones, loudness (see [Delivery platforms](#delivery-platforms)).                                                                                                                                              |
-| `beats`                 | `Beats`                                                                              | Beat grid for `"beat:n"` / `"bar:n"` time references, or `{ analyze: "music" }` (see [Time references](#time-references)).                                                                                                                                       |
-| `emoji`                 | `'image' \| 'strip' \| 'error'`                                                      | How colour emoji in drawn text render (default `image`; see [Emoji](#emoji-globalemoji)).                                                                                                                                                                        |
-| `sfx`                   | `SfxCue[]`                                                                           | Sound effects on the whole-video timeline (see [Audio](#audio)).                                                                                                                                                                                                 |
+| Field                   | Type                                                                                 | Description                                                                                                                                                                                                                                                            |
+| ----------------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `variables`             | `Record<string, string \| string[]>`                                                 | Named values referenced anywhere via `{{ varName }}`.                                                                                                                                                                                                                  |
+| `fields`                | map or list of typed fields                                                          | The template's declared inputs, filled into `{{ name }}` with typed values. See [Typed fields](#typed-fields-globalfields).                                                                                                                                            |
+| `orientation`           | `'landscape' \| 'portrait' \| 'square' \| 'feed' \| 'classic' \| 'cinema' \| 'tall'` | Output format → frame: landscape `1280x720`, portrait `720x1280`, square `1080x1080`, feed (4:5) `720x900`, classic (4:3) `960x720`, cinema (21:9) `1680x720`, tall (2:3) `720x1080` (default `landscape`; see [Aspect ratios](#aspect-ratios-and-frame-sizes)).       |
+| `aspect`                | `"W:H"`                                                                              | A custom frame ratio: two positive integers, 1:4 to 4:1 (`"5:4"`). Wins over `orientation`; `aspect_invalid` / `aspect_out_of_range` otherwise (see [Aspect ratios](#aspect-ratios-and-frame-sizes)).                                                                  |
+| `resolution`            | `'720p' \| '1080p' \| '4k'`                                                          | Short side of the frame for every orientation (see [Resolution](#resolution-globalresolution)). Default `720p`, and `1080p` for square. `4k` fails with `resolution_unsupported` for now.                                                                              |
+| `fps`                   | `number`                                                                             | Output frame rate for the rendered video — integer `1..120` (default `30`). Applies to every re-encode pass (segments and the final assembly).                                                                                                                         |
+| `colorsList`            | `string[]`                                                                           | Palette offered to the user; reference as `{{ color1 }}`, `{{ color2 }}`.                                                                                                                                                                                              |
+| `musicEnabled`          | `boolean`                                                                            | Whether background music is enabled (default `true`).                                                                                                                                                                                                                  |
+| `music`                 | `{ name: string, url?: string }`                                                     | Default background track. Omit `url` to use an app-managed track; a `url` naming a local file (a path under the assets directory, or an absolute path inside the assets, build or temp directories or to a file the host trusts) plays that file, in any audio format. |
+| `animations`            | `GlobalAnimation[]`                                                                  | Whole-video overlays, composited over the whole video (see [Whole-video animations](#whole-video-animations)).                                                                                                                                                         |
+| `fonts`                 | `TemplateFont[]`                                                                     | Font faces the template brings for its HTML layers and drawn text, `{ family, src, weight?, style? }` (see [Template fonts](#template-fonts-globalfonts)).                                                                                                             |
+| `overlays`              | `GlobalTextOverlay[]`                                                                | Whole-video TEXT overlays — a brand watermark authored once, drawn on every section (see [Global decorations](#global-decorations)).                                                                                                                                   |
+| `look`                  | look preset                                                                          | Colour-grade preset applied across every section (whole-video look).                                                                                                                                                                                                   |
+| `grade`                 | `Grade`                                                                              | Fine-grained colour grade applied across every section.                                                                                                                                                                                                                |
+| `transition`            | `Transition`                                                                         | Default boundary transition between sections (see [Transitions](#transitions)).                                                                                                                                                                                        |
+| `audio`                 | `GlobalAudio`                                                                        | Global audio mix (see [Audio](#audio)).                                                                                                                                                                                                                                |
+| `allowedMusic`          | `string[]`                                                                           | Allowlist of music identifiers the user may choose.                                                                                                                                                                                                                    |
+| `allowUploadMusic`      | `boolean`                                                                            | Allow the user to upload a custom music file (default `false`).                                                                                                                                                                                                        |
+| `allowedBackgrounds`    | `string[]`                                                                           | Allowlist of background identifiers the user may choose.                                                                                                                                                                                                               |
+| `allowUploadBackground` | `boolean`                                                                            | Allow the user to upload a custom background (default `false`).                                                                                                                                                                                                        |
+| `seed`                  | `number` (uint32)                                                                    | Root seed of every procedural effect (grain, shake, scramble, random order); default `0` (see [Determinism](#determinism)).                                                                                                                                            |
+| `motion`                | `MotionTokens`                                                                       | Motion tokens and the energy dial (see [Motion tokens](#motion-tokens)).                                                                                                                                                                                               |
+| `theme`                 | theme name or `Theme`                                                                | Palette, fonts and motion feel referenced as `$color.*` / `$font.*` (see [Themes](#themes)).                                                                                                                                                                           |
+| `platform`              | platform id                                                                          | Delivery destination: orientation default, UI safe zones, loudness (see [Delivery platforms](#delivery-platforms)).                                                                                                                                                    |
+| `beats`                 | `Beats`                                                                              | Beat grid for `"beat:n"` / `"bar:n"` time references, or `{ analyze: "music" }` (see [Time references](#time-references)).                                                                                                                                             |
+| `emoji`                 | `'image' \| 'strip' \| 'error'`                                                      | How colour emoji in drawn text render (default `image`; see [Emoji](#emoji-globalemoji)).                                                                                                                                                                              |
+| `sfx`                   | `SfxCue[]`                                                                           | Sound effects on the whole-video timeline (see [Audio](#audio)).                                                                                                                                                                                                       |
 
 ## Resolution (`global.resolution`)
 
@@ -163,15 +163,28 @@ A `partial` section pulls in a reusable fragment from the shared registry ([`@le
 { "type": "partial", "ref": "flash-card", "prefix": "q1_", "variables": { "optionA": "{{ optionA1 }}" } }
 ```
 
-| Field       | Type                     | Description                                                                                 |
-| ----------- | ------------------------ | ------------------------------------------------------------------------------------------- |
-| `ref`       | `string`                 | Id of a partial in the registry; its sections replace this one.                             |
-| `prefix`    | `string`                 | Prepended to each expanded section's `name`, so the same partial can be used repeatedly.    |
-| `variables` | `Record<string, string>` | Substituted into the partial's `{{ key }}` placeholders (values may themselves be globals). |
-| `duration`  | `number` (s)             | Total length of this use of the partial; stretches only its hold (see below).               |
-| `align`     | `{ sync, to }`           | Moves the section before the ref so a sync point lands on a beat, cue or time.              |
+| Field       | Type                                                                    | Description                                                                                                 |
+| ----------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `ref`       | `string`                                                                | Id of a partial in the registry; its sections replace this one.                                             |
+| `prefix`    | `string`                                                                | Prepended to each expanded section's `name`, so the same partial can be used repeatedly.                    |
+| `variables` | `Record<string, string \| number \| boolean \| null \| list \| object>` | Substituted into the partial's `{{ key }}` placeholders (text values may themselves be globals); see below. |
+| `variant`   | `string`                                                                | One of the partial's `variants`, laid over its defaults under `variables`.                                  |
+| `duration`  | `number` (s)                                                            | Total length of this use of the partial; stretches only its hold (see below).                               |
+| `align`     | `{ sync, to }`                                                          | Moves the section before the ref so a sync point lands on a beat, cue or time.                              |
 
 Expansion happens **before** schema validation and compile, so everything downstream only sees real sections.
+
+**Typed variables.** A variable that is a number, a boolean, a list or an object lands as that type where its placeholder is the whole string (`"duration": "{{ seconds }}"` gives `6`). `null` leaves the key, or the list item, out, so an optional block (`hold`, `focus`) is off until a ref gives it a value. Inside a longer string only a scalar is written (`"cue:hold + {{ n }}"`), and an absent one writes nothing. A path reads inside a list or an object (`{{ hold.at }}`, `{{ size.0 }}`); a path into `null` is absent and one nothing answers stays as written. A text variable is a value: inserted as written and never re-scanned. Text inside a list or an object variable is template text: its placeholders are filled from the other variables wherever it lands, so several layers can share one `css` (`"css": "{{ styles.card }}"`).
+
+**`$when`.** An object that carries `"$when": "hold"` (or a list of names, paths allowed) is kept only while every variable it names is there: not `null`, not `false`, not an empty text, and not itself left out by its own `$when`. The key is removed from an object that stays. One variable then switches off everything that depends on it: `"hold": null` drops the frame `{ "$when": ["hold", "highlight"], "type": "frame", … }` and the callout that waits on that frame. A path into an object that is left out writes nothing, so an element is removed from markup with no empty tag behind: `"html": "<div>{{ productItem.html }}</div>"` with `"productItem": { "$when": "product", "html": "<span>{{ product }}</span>" }`. A test may also compare or negate: `"style=kinetic"` holds while the variable is there and equal to that value (a name, a number or a word), and a leading `!` holds where the test does not (`"!mark"`: the variable is null, false, an empty text or left out; `"!style=kinetic"`: any other value, or none). Values compare as text (`"n=2"` holds for `2` and `"2"`); `=false` and `=null` are refused (`partial_when_invalid`), since false and null already read as absent. One enum variable then picks between whole elements: `{ "$when": ["intro", "style=kinetic"], … }` and `{ "$when": ["intro", "!style=kinetic"], … }`. A `$when` that names no variable of the partial is `partial_when_unknown`, in a partial without variables too.
+
+**`$first`.** A variable of the partial may be `{ "$first": [ <case>, … ] }`: it takes the first case whose `$when` holds (a case without `$when` always holds), and is left out when none does. A path reads into the case it took, and `$when` tests it like any variable: `"hold": { "$first": [ { "$when": ["holdAt", "holdLength"], "at": "{{ holdAt }}", "for": "{{ holdLength }}" }, { "$when": ["holdAt", "holdFor"], "at": "{{ holdAt }}", "for": "{{ holdFor }}" } ] }` holds for one viewport's own length, else the house one. A `$first` holder may carry a `$when` of its own (checked first) and nothing else beside its list of cases (`partial_when_invalid` otherwise). A case is template text: a value the ref gives a partial that escapes its values, or content, carrying `$first` is refused with `content_structure`.
+
+**Escaping (`escape: true`).** By default a value is written as given, markup included, except what a `repeat` item hands the ref: that is content and gets the guards below in any partial (see [Repeated sections](#repeated-sections)). A partial definition that sets `"escape": true` treats every variable as untrusted copy, which is what a partial fed by a per-render content file wants. In the `html` of an html layer a value is escaped (`& < > " '` and braces), so it is drawn as text and no later pass fills a `{{ placeholder }}` it carries. In `css`, in a `<style>` element, in a `style` attribute and in an unquoted attribute a value that holds `{`, `}`, `;`, `<`, `>`, `url(`, `image-set(`, `expression(`, `@import`, a backslash or a comment (in an unquoted attribute also a space, a quote or `=`) is refused with `partial_variable_unsafe`, naming the variable. Escaping markup is not filter safety, so a value that lands in a raw filter value (`filters[].values.<key>` other than `text` / `textExpr`, `filters[].value`, `filters[].type`) is refused the same way when it holds a filtergraph separator (`, ; : ' " [ ] =` or a backslash), also inside a list or object handed there; drawn text keeps every character. Every string of a list or an object the **ref** gives is a value too, so a ref cannot hand markup or styles to an escaping partial; only the partial's own defaults are template text. Handed on to a nested partial ref, a value the ref gave keeps these guards where the nested partial writes it, whether that partial escapes or not. Escaping covers the values the partial pass writes: a value pre-filled into a ref's `variables` (see [Pre-filled ref variables](#pre-filled-ref-variables-and-merged-scopes-globalscopes)) is the copy itself and goes through these guards, and a field placeholder the partial's own markup holds is still escaped by the field pass in `html` but not checked in `css`.
+
+**Variants.** A partial definition may hold `variants`: named variable sets for another frame or mood (`"variants": { "portrait": { "cardSize": [640, 560] } }`). A ref picks one with `"variant": "portrait"`; it is laid over the defaults, and the ref's own `variables` still win. A name the partial does not have is `partial_unknown_variant`.
+
+**Limits.** Each template expansion has its own typed-value budget: typed variables may expand into 200 000 values (each `$when` check counts as one, and so does each section a ref brings in, once per partial it passes through) and write 4 000 000 characters, text they land included, and nest 64 levels deep (`partial_variables_too_large`, `partial_variables_too_deep`). A variable, a `$when` or a partial that names another twice doubles at every level. Text variables are not charged to that budget, however long or deep the template holds them; every pass of one request (a render, a validation, a CLI command, an MCP tool call) shares one budget (in the browser and React Native, each pass has its own: the budget cannot follow an `await` there): its passes (partials, `repeat`, the pre-fill of ref variables, the merged scopes, `{{ project.* }}`, the declared fields, and the checks that expand the template again) write at most 64 000 000 characters, counting what each placeholder writes and the text each fill copies around it, and reach at most 2 000 000 nodes, counting every node of the sections partial refs splice in (each copy of a shared ref) and every node a fill rebuilds (`partial_expansion_too_large`), so nested refs that each repeat a text or a section cannot multiply it.
 
 **Elastic partials.** A partial definition may declare `envelope: { in, out }` (seconds of fixed intro and outro motion), `syncPoints: [{ id, offset }]` (named moments, `offset` ≤ `envelope.in`, exported as `cue:<id>` on the expanded section; an authored cue of the same name wins), `jobs` (up to 4 of `hook`, `orient`, `reveal`, `emphasize`, `prove`, `compare`, `bridge`, `ask`, `brand`, `close`), `useWhen` and `avoidWhen`. A ref's `duration` stretches only the hold between IN and OUT: IN keeps its times and OUT shifts by the extra. A duration shorter than `in + out` compresses both and drops the hold (advisory `partial_compressed`). A partial without an envelope counts as all IN, so a longer duration holds its tail. Plain-seconds time fields and cues are re-timed; raw `enable`/`range` expressions are not.
 
@@ -179,7 +192,98 @@ Expansion happens **before** schema validation and compile, so everything downst
 { "type": "partial", "ref": "logo-bumper", "duration": 3, "align": { "sync": "logo", "to": "beat:9 - 0.1" } }
 ```
 
-`align` resizes the section just before the ref so the sync point lands on `to`: seconds, `"beat:n"`, `"bar:n"` or `"cue:<name>"` of an earlier section, each with an offset. Every earlier section needs a known `options.duration`, and only top-level refs can align. Errors: `partial_duration_unknown`, `partial_envelope_invalid`, `invalid_partial_ref`, `cyclic_partial`, `align_unknown_sync`, `align_unknown_cue`, `align_unresolvable`, `align_unreachable`, `align_nested`. `motionCatalog().partials` lists the jobs vocabulary and these rules; MCP `get_sample` adds a `partialCatalog` summary.
+`align` resizes the section just before the ref so the sync point lands on `to`: seconds, `"beat:n"`, `"bar:n"` or `"cue:<name>"` of an earlier section, each with an offset. Every earlier section needs a known `options.duration`, and only top-level refs can align. Errors: `partial_duration_unknown`, `partial_envelope_invalid`, `invalid_partial_ref`, `cyclic_partial`, `align_unknown_sync`, `align_unknown_cue`, `align_unresolvable`, `align_unreachable`, `align_nested`, `partial_variables_too_large`, `partial_variables_too_deep`, `partial_expansion_too_large`, `partial_variable_unsafe`, `partial_when_unknown`, `partial_when_invalid`, `partial_unknown_variant`. `motionCatalog().partials` lists the jobs vocabulary and these rules; MCP `get_sample` adds a `partialCatalog` summary.
+
+### Repeated sections
+
+Any section, including a `partial` ref, may carry `repeat: { over, as? }` to be written once and rendered once per item of a declared [list field](#typed-fields-globalfields):
+
+```jsonc
+{
+  "global": {
+    "fields": {
+      "viewports": {
+        "type": "list",
+        "items": { "type": "object", "properties": { "name": { "type": "text" }, "seconds": { "type": "number" } } },
+      },
+    },
+  },
+  "sections": [
+    {
+      "name": "compare",
+      "type": "color_background",
+      "repeat": { "over": "viewports" },
+      "options": { "duration": "{{ item.seconds }}" },
+    },
+    {
+      "type": "partial",
+      "ref": "evidence-comparison",
+      "repeat": { "over": "viewports", "as": "pair" },
+      "variables": { "label": "{{ pair.name }}" },
+    },
+  ],
+}
+```
+
+| Field  | Type     | Description                                                                                                                          |
+| ------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `over` | `string` | A declared list field, or an enclosing repeat's scope (`item.tags`). The `project.*` and merged scopes are not lists to repeat over. |
+| `as`   | `string` | The scope name in `{{ <as>.<path> }}` placeholders (default `item`); `{{ item.index }}` is the zero-based position.                  |
+
+A placeholder that is the whole string takes the typed value (a number lands in a numeric slot as a number); inside a longer string only a scalar is interpolated. Copy `i` of a section named `compare` is named `compare_<i>`, unless its name holds an `{{ item.* }}` placeholder (`cmp_{{ item.name }}`). A repeated `partial` ref gets `prefix: "<ref>_<i>"` (or its own prefix with `_<i>` added) and its `{{ item.* }}` are filled before the partial expands. Repeats expand before partials, then validation, snapshots, `leclap resolve` and the build all see the same sections. Without values, validating a template alone keeps a repeat whose list has no default as authored.
+
+An item is content, never template text, so it gets the guards of a scope value wherever it lands, and a refusal names its place in the content (`viewports[1].trim`). In a raw filter value (`filters[].values.<key>` but the drawn text, `filters[].value`, `filters[].type`) a text with a filtergraph separator (`, ; : ' " [ ] = \` or a control character) is refused with `scope_unsafe_value`. In the `html` of a layer it is escaped, never placed whole; in `css`, a style attribute, a style element or an unquoted attribute, a text that could rewrite the styles is refused. A text carrying a placeholder a later pass would fill (a declared field, a scope, `project`, a repeat, a variable) is refused with `scope_placeholder_in_value`. Drawn text keeps every character. Content never supplies structure: an item value shaped as a partial ref, an inline partial or a repeated section, an object placed where a section goes, or a `type` it would set to `partial`, is refused with `content_structure` (choose partials by their `ref` or `variant` names instead). Handed to a partial ref, an item is guarded by the partial where it lands, as in one that escapes (`partial_variable_unsafe`), whether the partial escapes or not and through the partial refs it is handed on to.
+
+Errors: `repeat_unknown_list` (not a declared list, with a `suggestion`), `repeat_empty` (no items, or an optional list with no value or default: a build refuses rather than render without the section), `repeat_duplicate_name` (two copies resolve to one name) and `repeat_invalid` (a malformed `repeat`).
+
+### Pre-filled ref variables and merged scopes (`global.scopes`)
+
+Fields, `{{ project.* }}` and the scopes below are resolved after the partials expand. So that a partial gets the value itself (and an [escaping](#partial-sections) partial can guard it), the `variables` of every authored partial ref, and nothing else, are filled **before** the partials expand:
+
+- from a merged scope (`{{ evidence.intro.headline }}`) and from `{{ project.* }}`: any value in a partial that sets `escape: true`; in any other partial only a value that holds no text (a number, a switch, `null`, a list or object of those). There a text keeps its placeholder, the partial writes it where it wants, and the pass that fills it afterwards knows the slot and guards it;
+- from a declared field (`{{ title }}`), in a partial that sets `escape: true` (in any other partial the field pass fills it later, with its own escaping and raw-filter guards, as before);
+- from the item of a `repeat`: what the item does not have has no value.
+
+A placeholder that is the whole string takes the typed value (a number, a list, an object). With **no value**, its key is dropped from `variables`, so the partial's own default applies; `null` is a value and switches the feature off. A list or an object its placeholders left empty is dropped the same way. Inside a longer string a scalar is written; a placeholder with no value there is `prefill_unresolved`, naming it. A filled value may not itself carry a placeholder a later pass would fill (`prefill_placeholder_in_value`). Placeholders of any other name (a partial variable, a `global.variables` entry, a form value) are left as written. A pre-filled field or scope value is content, like a repeat item: the partial guards it wherever it lands and hands it on to the partial refs it brings in, escaping or not.
+
+**Refusals a content value can hit**, whatever its source (a repeat item, a declared field, a merged scope). `project.*` values are guarded when they reach a template through a scope's defaults; a direct `{{ project.* }}` is written as-is, because `leclap.config.json` is the user's own project file, trusted like a command-line argument: do not put untrusted text there. Every fill checks a value against one sink table: a raw filter value (`filters[].value`, `filters[].type`, `filters[].values.<key>` but the drawn text) refuses a filtergraph separator; `css`, a style attribute and a style element refuse what could rewrite the styles; an unquoted attribute also refuses a space, a quote or `=`; where the markup reads a tag (a tag name, an attribute name, a closing tag, a comment, or the text right after a bare `<`) any text is refused; html content and quoted attributes take the value escaped, also inside a list or an object placed whole; drawn text keeps every character. Where a placeholder stands is read as the html parser reads the markup, so a comment holding a quote, a bare `<` in text or `<div/style=…>` before it does not change its sink. Which code names the refusal depends on the pass that writes the value, and each names where the value comes from:
+
+| Code                                                  | When                                                                                                                                                                                                      |
+| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `content_structure`                                   | Any pass: the value is shaped as a partial ref, an inline partial or a repeated section, lands where a section goes, or makes a `type` `partial`, whole or assembled with template text (`"par{{ k }}"`). |
+| `scope_unsafe_value`                                  | A repeat item, or a scope value filled outside a partial ref (including `project.*` values a scope's defaults read), breaks a sink of the table.                                                          |
+| `partial_variable_unsafe`                             | Inside a partial: a value of an escaping partial, or a content value in any partial (a repeat item, a pre-filled field or scope value, and what they hand on to nested refs), breaks a sink of the table. |
+| `field_type_mismatch`                                 | The field pass writes a declared field that breaks a sink of the table.                                                                                                                                   |
+| `scope_placeholder_in_value`                          | A repeat item or a scope value carries a placeholder a later pass would fill.                                                                                                                             |
+| `prefill_placeholder_in_value` / `prefill_unresolved` | A pre-filled value carries a placeholder a later pass would fill / a placeholder inside a longer string has no value.                                                                                     |
+
+Validation, `leclap resolve`, snapshots, the MCP tools and the build run the same pass.
+
+`global.scopes` declares a **merged scope**: one named value built from three layers, the later winning key by key.
+
+```json
+"global": {
+  "fps": "{{ evidence.fps }}",
+  "watermark": "{{ evidence.watermark }}",
+  "scopes": {
+    "evidence": {
+      "project": "evidence",
+      "defaults": {
+        "fps": 30,
+        "watermark": { "$when": "watermark.url", "url": "{{ project.brand.logo }}", "scale": 0.08 }
+      }
+    }
+  }
+}
+```
+
+| Layer            | Source                                                                                                                                                                     |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. `defaults`    | The template. A value may be `"{{ project.<path> }}"`: the project's value, or `null` without one.                                                                         |
+| 2. `project`     | The project block of that name: `ProjectConfig.project.evidence`, the `evidence` block of [`leclap.config.json`](./engine-configuration.md#project-file-leclapconfigjson). |
+| 3. render values | The values of the render (`--content`, `--set`, MCP `fields`); a declared field as its typed value.                                                                        |
+
+Objects merge, lists replace, and `null` switches a key off. In `defaults`, an object with `"$when": "<path of the scope>"` (or a list of paths) is `null` unless each path has a value in the merged result (not `null`, `false` or an empty text), so a block can depend on one of its own keys. Inside such an object a whole-string `"{{ <path of the scope> }}"` takes the merged value of that path (and the key goes when it has none), so one key can feed another: `"jingle": { "$when": "cards.logoBeat.audio", "track": { "name": "logo-beat", "url": "{{ cards.logoBeat.audio }}" } }`. A key the project or the render wrote is kept as written. A gate test may compare a value (`"poster.style=player"`, compared as text) and a leading `!` negates it (`"!poster.style=player"`). `{ "$first": [ <case>, … ] }` takes the first case whose `$when` holds (a case without `$when` always holds), and `null` when none does, so one typed key picks one of the template's own looks. Inside a longer string of the defaults, `{{ <path of the scope> }}` names a scalar of the merged scope (`"css": ".bar { color: {{ poster.player.ink }} }"`): a template value is written at the merge, filled in turn; a value the project or the render set is written where the string lands, with the guards of a direct write below (escaped in `html`, refused with `scope_unsafe_value` in `css`, a raw filter value or an attribute when it could break out), never dropped; a path with no scalar value is left as written. A whole-string self-reference to a value the project or the render set is written the same way, at its final sink. Such a string may reach its sink through a partial ref that does not escape its values (it is written after the partials expand, each value guarded where it lands); passed to a partial that escapes its values it is refused with `prefill_scope_text_in_escaping_ref`, since that partial would guard the whole string, its own css and markup included: pass the value itself there. Since that fill happens at the merge, a default string naming a path of its own scope no longer waits for the field or partial pass. `$first`, `$when` and these placeholders are template text: a `$first` or `$when` key in the project block or the render's values is refused with `content_structure`, naming its path. A node with both `$when` and `$first` passes its `$when` first. Self-references are filled in dependency order, inside lists too: one that reads an object declared later waits for it; references that only read each other back are refused with `scope_reference_loop`, never written as a placeholder. Outside partial refs a `{{ <scope>.<path> }}` is filled everywhere but the partial registry: a whole-string placeholder takes the typed value and its key is dropped when the value is `null` or missing; inside a longer string a placeholder with no scalar value is `scope_unresolved`. What a scope writes is a value, never template text, and gets the guards a declared field gets: in the `html` of a layer it is escaped (whole or inside text, braces included, so a later pass such as the poster's `{{ poster.name }}` never fills what content wrote), in a raw filter value (`filters[].values.<key>` other than `text`, `filters[].value`, `filters[].type`) a text carrying filtergraph separators is refused with `scope_unsafe_value`, also inside a list or object placed there, and a text carrying a placeholder a later pass would fill is refused with `scope_placeholder_in_value`.
 
 ### Base fields (native sections)
 
@@ -595,7 +699,7 @@ A native visual section (`video`, `project_video`, `image_background`, `color_ba
 
 ## Layouts
 
-A `color_background`, `image_background`, `video` or `project_video` section can take a `layout`: a split screen or a before/after wipe.
+A `color_background`, `image_background`, `video` or `project_video` section can take a `layout`: a split screen, a before/after wipe or a two-capture comparison.
 
 ![Split screens and before/after wipes](./media/gallery/layouts.webp)
 
@@ -607,9 +711,86 @@ More in the [gallery](./gallery.md#layouts).
 ```
 
 - `split`: 2–4 `sources`, `direction` `horizontal` or `vertical`, `ratio`, `gap` and an optional `divider { color?, width? }`. Each pane is cover-fitted.
+- `comparison`: two captures side by side, with a hold, a focus zoom, slow motion and a spotlight (see [Comparison layout](#comparison-layout)).
 - `before-after`: `before` is shown full frame, then `after` is uncovered by `wipe { at, duration?, direction?: right | left | down | up, ease? }`, with an optional `divider`. The picture stays still while the edge moves.
 
 A source is another section's name (its `backgroundColor`, `pictureUrl`, `videoUrl` or recorded clip), this section's own name (its own background), a media URL or path (`.png`/`.jpg`/`.webp`/`.bmp` are stills) or a `#RRGGBB` colour. Layouts are crop/pad/overlay only, so they run on device. Errors: `unknown_layout_source` (with the nearest section name), `layout_unsupported_section`, `layout_wipe_out_of_range`. Agents find the vocabulary in `motionCatalog().compositing.layouts`.
+
+### Comparison layout
+
+```jsonc
+"layout": {
+  "type": "comparison",
+  "duration": 6,
+  "panes": [
+    { "source": "captures/before.webm", "trim": { "from": 1.7 }, "radius": 8 },
+    { "source": "captures/after.webm", "trim": { "from": 1.6 }, "radius": 8 }
+  ],
+  "hold": { "at": 4.2, "for": 1.5 },
+  "focus": { "rect": [40, 600, 420, 120], "mode": "overview-then-focus" },
+  "slowmo": { "at": 3.6, "span": 0.4, "factor": 0.5 },
+  "spotlight": { "rect": [40, 600, 420, 120], "dim": 0.5 }
+}
+```
+
+`comparison` lays a before capture and an after capture side by side on the section's own frame (colour, image, video and project_video sections). Both panes run the same chain (trim, slow-motion stretch, constant frame rate, fit, hold), so they stay in step. The section duration is **derived** from the layout: the captures' `duration`, plus the slow-motion stretch, plus the hold, plus a whole extra `duration` pass for `overview-then-focus`. An authored `options.duration` that differs is overwritten and reported as `comparison_duration_conflict`.
+
+| Field                           | Default                    | Description                                                                                                                                                                                                                                                                                                                                      |
+| ------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `panes`                         | (required)                 | Exactly two: `[before, after]`. Each `{ source, trim?: { from }, fit?, radius?, size?, label?, chip?, accent? }`.                                                                                                                                                                                                                                |
+| `panes[].source`                |                            | A media path or URL, or a `--video` binding name.                                                                                                                                                                                                                                                                                                |
+| `panes[].trim.from`             | `0`                        | Seconds skipped at the start of the capture.                                                                                                                                                                                                                                                                                                     |
+| `panes[].fit`                   | `contain`                  | `contain` keeps the whole capture and letterboxes it; `cover` crops it. `focus` needs `contain`.                                                                                                                                                                                                                                                 |
+| `panes[].radius`                | `0`                        | Corner radius in px, 0..64.                                                                                                                                                                                                                                                                                                                      |
+| `panes[].label` / `chip`        | none                       | Caption in a pill above the pane (centred), and a short badge on one line 16 px right of the pill, on its baseline. Drawn literally.                                                                                                                                                                                                             |
+| `panes[].accent`                | `#f96f99` / `#9298fb`      | Pill colour (before / after).                                                                                                                                                                                                                                                                                                                    |
+| `panes[].size`                  | probed                     | Capture size `[w, h]`, for hosts that cannot probe the file. Focus and spotlight need a known size.                                                                                                                                                                                                                                              |
+| `duration`                      | (required)                 | Seconds of each capture shown, 0..60.                                                                                                                                                                                                                                                                                                            |
+| `orientation`                   | `auto`                     | `auto` follows the captures (all taller than wide: portrait); `landscape` or `portrait` forces it.                                                                                                                                                                                                                                               |
+| `hold` `{ at, for }`            | none                       | Freezes the picture on the source frame at `at` for `for` seconds (whole frames: `round(s * fps)`). Read after the slow-motion stretch.                                                                                                                                                                                                          |
+| `slowmo` `{ at, span, factor }` | none                       | Plays `span` seconds from `at` at `factor` speed (`0.5` is half speed, `factor: 1` is rejected).                                                                                                                                                                                                                                                 |
+| `focus.rect`                    | (required without `rects`) | `[x, y, w, h]` to push into, in capture pixels.                                                                                                                                                                                                                                                                                                  |
+| `focus.rects`                   | none                       | One rect per pane, `[before, after]`: each pane zooms on its own rect (with its own scale and centre). Replaces `rect`; `space: canvas` reads each against its own pane.                                                                                                                                                                         |
+| `focus.space`                   | `source`                   | `canvas` reads the rect in output-frame pixels, against the first pane, and repeats it on the other pane.                                                                                                                                                                                                                                        |
+| `focus.at` / `focus.until`      | hold start / hold end      | When the zoom is fully in, and when it starts to leave (without a hold: one `ramp` in, and one `ramp` before the end of the pass).                                                                                                                                                                                                               |
+| `focus.ramp`                    | `0.4`                      | Seconds of the smoothstep push in and out.                                                                                                                                                                                                                                                                                                       |
+| `focus.scale`                   | fits the rect, 1..4        | Zoom factor.                                                                                                                                                                                                                                                                                                                                     |
+| `focus.mode`                    | `focus`                    | `overview-then-focus` plays the plain captures for `duration` seconds first, then the focus pass (slow motion, hold and zoom).                                                                                                                                                                                                                   |
+| `focus.delay`                   | none                       | Seconds into the hold before the zoom ramps in; the zoom then stays inside the hold, back out when it ends (`focus.at` / `focus.until` are derived; `delay` + 2 × `ramp` must fit the hold: `comparison_focus_window`; a delay with no hold is `comparison_focus_delay`).                                                                        |
+| `focus.padding`                 | none                       | Pane px kept around the rect: the zoom stops where the rect and this margin fill the pane, and `scale` becomes its most.                                                                                                                                                                                                                         |
+| `focus.frame`                   | `capture`                  | `pane` zooms the whole pane, letterbox included, its centre moving from the pane's to the rect's (clamped to the pane), instead of the capture inside its fitted box.                                                                                                                                                                            |
+| `spotlight.rect`                | (required without `rects`) | `[x, y, w, h]` left clear; the rest of each pane is veiled. `space` as for `focus`.                                                                                                                                                                                                                                                              |
+| `spotlight.rects`               | none                       | One rect per pane, `[before, after]`, as for `focus.rects`.                                                                                                                                                                                                                                                                                      |
+| `spotlight.dim` / `color`       | `0.5` / `#000000`          | Peak veil opacity and colour.                                                                                                                                                                                                                                                                                                                    |
+| `spotlight.follow`              | `false`                    | Draw the veils on each pane before the zoom: they show for the whole hold (no fade) and move with the zoom. Needs a hold (`comparison_spotlight_needs_hold`).                                                                                                                                                                                    |
+| `outline`                       | none                       | `{ rects: [before, after], colors?, thickness? }`: a square frame around a rect of each pane, drawn on the pane before the zoom for the whole hold, so it moves and grows with the zoom. `colors` default to the pane accents, `thickness` (px at 1280 wide, default 3) is the stroke at zoom 1. Needs a hold (`comparison_outline_needs_hold`). |
+| `labels`                        | see below                  | `{ font?, size?: 20, chipSize?: 20, color?: #14141F, chipColor?: #FFFFFF }`: style of every label and chip (px at 1280 wide).                                                                                                                                                                                                                    |
+| `geometry`                      | see below                  | Pane placement, at a 1280-wide reference, scaled with the frame.                                                                                                                                                                                                                                                                                 |
+
+Geometry defaults (px at 1280 wide, scaled by `max(width, height) / 1280`; `geometry.portrait` and `geometry.landscape` override one orientation):
+
+| Orientation   | Default                                                                                                         |
+| ------------- | --------------------------------------------------------------------------------------------------------------- |
+| landscape     | `padding 32, gap 32, top 152, bottom 124`: two `592x444` panes at x `32` / `656`, y `152` on a 1280x720 frame   |
+| portrait      | `pane [288, 624], gap 32, top 76, bottom 20`, the pair centred: x `336` / `656`                                 |
+| `letterbox`   | `#000000` behind a capture that does not fill its pane                                                          |
+| `border`      | `0`: no border. `1` to `8` px draws a square border just outside each pane, under the labels (`drawbox`)        |
+| `borderColor` | `#323337`, the colour of that border                                                                            |
+| `labelHeight` | `36` (the pill height of `label`; its bottom edge sits 16 px above the pane); `0` draws the copy without a pill |
+
+Timing and behaviour:
+
+- The hold freezes the source frame at `hold.at`; the focus zoom reaches full scale while that frame is shown. The push is `zoompan` on a 2x supersampled pane, eased with `p*p*(3-2p)` over `focus.ramp`.
+- The spotlight is four veils around the rect (none over it), drawn on the composed frame after both panes, enabled for the hold (the focus pass without a hold) and faded in and out over 0.24 s. With a `focus`, the rect is mapped through the full zoom, so the veil only shows while the zoom is full (`focus.at` to `focus.until`) inside the hold; if they never overlap the spotlight is dropped with `comparison_spotlight_unavailable`.
+- A `follow` spotlight and the `outline` are drawn inside each pane's own chain, after the hold and before the zoom, at the supersampled size (`drawbox` only), enabled for the frames of the hold: they show at full view before a delayed zoom and then move with it. Without `zoompan` they stay on the unzoomed pane; without `drawbox` they are dropped with `comparison_marks_unavailable`.
+- The director probes both captures before anything encodes (`ffprobe`, so `orientation: auto`, the contain fit and the focus zoom follow the real size; `panes[].size` is only the fallback when the host cannot probe). A capture shorter than `trim.from + duration` stops the render with `comparison_source_too_short` ("the capture holds 3.20s but trim 1.7s + duration 4s needs 5.70s (2.50s short)"); captures of different size or orientation stop it with `comparison_source_mismatch` ("before is 1280x800, after is 393x851"; a 2 px difference from codec even-rounding is accepted); a source-space `focus.rect` or `spotlight.rect` that leaves a capture stops it with `comparison_rect_outside_source`.
+- Labels are `drawbox` pills with `drawtext` copy. Copy is untrusted: it is drawn with `expansion=none` and escaped for the quoted value, so `100% 'ok' {{x}}` appears as written (straight quotes are drawn typographically). The pill is at least 96 px wide and grows with a long label. A build without `drawtext` or `drawbox` draws no labels and warns `comparison_labels_unavailable`.
+- Copy fit is checked, and blocks. `leclap validate`, `leclap render`, the MCP `validate_template` and `compose_video` measure each label and chip in the font the render draws it with (a face from `global.fonts` first, else the registry's) against the pill and the pane, using the renderer's own pill geometry. A label wider than its pill's inner width (pill minus 14 px padding each side, at 1280 wide) or than the pane minus that padding, or a chip wider than the room right of the pill, fails with `label_overflow` ("the label is 132px wide, 64px available at size 20: shorten it or lower labels.size"), addressed at the authored field (`sections[2].layout.panes[0].label`; a repeated section is measured with its resolved copy). A font that cannot be loaded gives the `label_unmeasured` warning: nothing is guessed. Callouts in HTML layers stay an advisory (`html_overflow`); `leclap validate --strict html_overflow` (repeatable) promotes any warning code to an error.
+- A graphic can target a rectangle of a pane in capture pixels: `target: { pane: 0 | 1, rect: [x, y, w, h], space?: "source" | "canvas" }` (frame, corners, fx, shape and path graphics). It is mapped through the pane fit and, when the layout zooms, the full focus zoom, and kept 8 px inside the pane. `target: "pane:<i>"` with a sibling `frame: [x, y, w, h]` on a frame or corners graphic is sugar for the same target.
+- Graphics on the same section use section time. A section with a `hold` gets the cue `hold` at the start of the hold (`hold.at`, plus the overview pass with `overview-then-focus`) and the cue `hold-end` where it lets go; a cue its `cues` name itself wins: time a highlight or a callout from `"cue:hold"` and it shows on the zoomed hold, never on the overview pass.
+- An input of the comparison section can sit beside a pane instead of at a fixed `position`: `options.anchor: { pane: 0 | 1, edge: "above" | "below", gap?: 16 }` places it `gap` px (at 1280 wide) above or below that pane and makes it as wide as the pane, wherever `geometry` puts the panes: on the frame the render draws (the `global.platform` orientation when none is set) and, with `orientation: auto`, on the panes the probed captures give. Only an html layer is anchored (it is placed by its own height); an anchor on another input, or on a section with no comparison, is reported (`comparison_anchor_not_html`, `comparison_anchor_unused`). Geometry that puts a pane past the frame edge (a large `top` with the fixed portrait panes) is reported as `comparison_pane_off_frame`; geometry that leaves a pane no width or height (a `top` and `bottom` that meet) is refused as `comparison_pane_collapsed`.
+- A pane that has no usable capture input is left empty with a `comparison_pane_skipped` warning; with none the compile fails.
+- Builds without a filter degrade instead of failing: no `zoompan` keeps the panes unzoomed (spotlight still lands on the right pixels), no `loop` holds the last frame instead, no `split`/`concat` plays the focus pass only, no `alphamerge` drops the rounded corners, no `drawbox` drops the spotlight. Each warns once (`comparison_focus_unavailable`, `comparison_hold_unavailable`, `comparison_spotlight_unavailable`).
 
 ## Captions
 
@@ -1106,6 +1287,7 @@ An `inputs[]` entry of `type: "html"` lays out a card, a badge, a price tag or a
 - **Markup** — the allowed tags keep `class`, `style` and `data-motion` (`<img>` also keeps `src`, `alt`, `width` and `height`). `<script>`, `<iframe>`, `<form>`, `<svg>` and similar are dropped with their content, other unknown tags are unwrapped and keep their text, and event handlers and `href` are removed. Each removal is reported as `html_unsupported_markup`.
 - **CSS** — a flexbox subset. Selectors are tag, `.class`, `tag.class` and descendants, applied by specificity; `#id`, pseudo-classes, `>` `+` `~` and `@` rules are not supported. Properties cover flex layout, `position: relative | absolute`, box sizes, margins, padding and gaps, borders and radii, text (font, `text-align`, `text-transform`, `letter-spacing`, `line-height`, `text-shadow`, `line-clamp`, `white-space`…), backgrounds and gradients, `box-shadow`, `opacity`, `transform`, `filter`, `clip-path`, masks and custom properties. Grid, floats, `z-index`, animations, transitions and `calc()` are not. Each dropped declaration is reported as `html_unsupported_css`. `get_motion_catalog` (MCP) lists the full subset under `html`, with four layout recipes.
 - **Overflow** — validation lays the layer out and reports `html_overflow` when the content is larger than the box.
+- **Missing glyphs** — a character none of the layer's fonts can draw renders as a box. `leclap validate` and `leclap render` (on stderr) report it as the advisory `glyph_missing`, naming the character and the fonts (`none of the fonts Pally, Rubik has a glyph for "→": each draws as a box`). A comparison label or chip gets the same advisory for its label font.
 
 #### Animated cards (`motion`)
 
@@ -1179,13 +1361,13 @@ A template can bring its own font files, for a brand typeface the registry does 
 ```
 
 - **`family`** — the name `font-family` selects it by, matched case-insensitively. It wins over a bundled family of the same name.
-- **`src`** — a TrueType (`.ttf`), OpenType (`.otf`) or WOFF (`.woff`) file, or a base64 `data:font/ttf;base64,…` URI. At most 8 MB. **WOFF2 is refused** (`font_woff2_unsupported`): Satori and HarfBuzz read neither WOFF2 nor its Brotli-packed tables, so convert it once, e.g. `fonttools ttLib.woff2 decompress Brand.woff2` (`pip install fonttools brotli`) or `woff2_decompress Brand.woff2`. A URL is refused: fonts are never fetched.
+- **`src`** — a TrueType (`.ttf`), OpenType (`.otf`), WOFF (`.woff`) or WOFF2 (`.woff2`) file, or a base64 `data:font/ttf;base64,…` URI. At most 8 MB. **WOFF2 is read by the Node engine** (CLI, MCP server), which unpacks it with `wawoff2` (WebAssembly, no fontTools) for HTML layers and drawn text alike. The browser and the phone keep refusing it (`font_woff2_unsupported`): Satori and HarfBuzz read neither WOFF2 nor its Brotli-packed tables, so convert it once for them, e.g. `fonttools ttLib.woff2 decompress Brand.woff2` (`pip install fonttools brotli`) or `woff2_decompress Brand.woff2`. A damaged WOFF2 is `font_unreadable`. A URL is refused: fonts are never fetched.
 - **Where a path resolves** — a relative `src` is looked up in each font dir in turn, then in the assets dir; an absolute one must lie inside one of them, after symlinks are resolved. Nothing else is read, not even the temp and build dirs other media may be staged from. The CLI's font dirs are the template file's own directory, then each `--fonts <dir>`; the MCP server's is `--fonts-dir` (`LECLAP_MCP_FONTS_DIR`), before its media dir; a host passes `ProjectConfig.fontDirs`. The browser and the phone take `data:` URIs.
 - **`weight` / `style`** — the weight (`100`–`900`) and style (`normal` / `italic`) this face is used for. Without a weight a static face uses the one its file declares, and a variable face is pinned to the weights the layer asks for.
-- **Scope** — HTML layers only. Drawn text (`drawtext`, kinetic, captions, title cards) keeps the [registry](#fonts).
+- **Scope** — HTML layers (`font-family`) and drawn text: a `font` of a kinetic block, a `caption`, a title-card line style, a whole-video overlay or a comparison `label` names a declared family (`"font": "Ubuntu"`, or `{ "family": "Ubuntu", "weight": 700 }`) and gets that face, staged next to the render's other fonts. The nearest declared weight is used (the lighter on a tie), within the asked style when the family has it; a face declared without a `weight` counts as 400. A declared family wins over a registry id of the same name. A template without `global.fonts` draws with the [registry](#fonts) exactly as before. A chart or ticker graphic's `font` names a declared family too. A subtitle track keeps the registry too: its layout fits each cue with a bundled font's advances, so a declared family there is refused (`subtitle_font_unmeasurable`). A text-matte (`zoom-through`) font and theme `$font.*` tokens keep the registry: the matte cuts its window from a bundled font's outlines, so a declared family there is reported (`font_matte_unsupported`), and a family only a theme token names stays `font_unused`. Kinetic layout measures only registry fonts, so a kinetic block drawn with a template face takes `unit: "line"` and is placed unmeasured (a single line, no fit) like any other `.ttf`; its word and glyph units are refused (`kinetic_font_unmeasurable`), as is a `{ family }` that is neither declared nor bundled.
 - **Determinism** — a layer drawn with a template font is named by the hash of the font's bytes, so the same file gives the same frames, and an edited file under the same name is drawn again.
 
-Validation reports a `src` that is WOFF2 (`font_woff2_unsupported`) or names no font format (`font_format`), and warns about a declared family no HTML layer selects (`font_unused`). `leclap validate` and the MCP `validate_template` also open each file the way a render would, and fail on one that is missing or outside the font dirs (`font_not_found`), damaged (`font_unreadable`), not a font (`font_format`) or over the limit (`font_too_large`). See [`html-brand-font.json`](../examples/motion-design/html-brand-font.json) (render it with `--fonts packages/leclap-creative-kit/src/library/fonts`).
+Validation reports a `src` that is WOFF2 on a host with no WOFF2 decoder (`font_woff2_unsupported`; Node has one) or names no font format (`font_format`), and warns about a declared family no HTML layer selects (`font_unused`). `leclap validate` and the MCP `validate_template` also open each file the way a render would, and fail on one that is missing or outside the font dirs (`font_not_found`), damaged (`font_unreadable`), not a font (`font_format`) or over the limit (`font_too_large`). See [`html-brand-font.json`](../examples/motion-design/html-brand-font.json) (render it with `--fonts packages/leclap-creative-kit/src/library/fonts`).
 
 A layer moves as a whole with an entrance (`options.motion`) or [keyframe tracks](#layer-keyframes-optionsanimate) (`options.animate`); the elements inside it move with [`motion`](#animated-cards-motion). `rise` and `slide-*` only move the layer, so set `start` to the same time as the motion `delay` when the layer should not be visible before it moves in. Inline text and inline elements in one paragraph are laid out word by word on flexbox, so the browser's exact line breaks are not guaranteed.
 
@@ -1419,7 +1601,7 @@ Each entry takes the same placement/playback options as a section animation inpu
 ```jsonc
 "global": {
   "watermark": {
-    "url": "pictures/logo.png", // png/jpg watermark image; may use {{ varName }}
+    "url": "pictures/logo.png", // png/jpg/svg watermark image; may use {{ varName }}
     "position": "bottom-right", // top-left / top-right / bottom-left / bottom-right (default bottom-right)
     "scale": 0.12,              // fraction of the output WIDTH, 0.02..0.5 (default 0.12)
     "opacity": 0.8,             // 0..1 (default 0.8)
@@ -1429,6 +1611,8 @@ Each entry takes the same placement/playback options as a section animation inpu
 ```
 
 `scale` resolves against the project's output width into a pixel width emitted as `"<px>:-1"` (aspect-preserving); `position` resolves to the corner's overlay `x:y` expression (e.g. bottom-right → `"W-w-<margin>:H-h-<margin>"`). Exactly one watermark per template — it is authoring-time only (no end-user override) and always spans the whole video (no `start`/`duration`).
+
+An SVG watermark (or any `.svg` image input) is drawn to a transparent PNG by the engine itself with resvg into the build assets dir: at twice its drawn width when that is a pixel width (a watermark, an animation scaled to `<px>:-1`), else at the SVG's own width (its `width`, or its `viewBox` width), as a PNG of that size would be drawn, so an input's filters or an `iw`-relative scale size it from there (capped at 4096 px); the source file is untouched. The SVG is read as is: external resources (`<image href="http…">`, files outside it) are never loaded, and a file over 5 MB is refused. Browser and React Native hosts have no SVG rasteriser and report `image_svg_unsupported`: export the logo as PNG.
 
 ## Maps
 
@@ -1521,16 +1705,20 @@ use a filter outside the list need this opt-in.
 (or may) fill in, with a type the engine checks. Declare them as a map (name → spec) or as a list of
 `{ name, … }`; names are word characters (`[A-Za-z0-9_]`).
 
-| Key           | Type               | Description                                             |
-| ------------- | ------------------ | ------------------------------------------------------- |
-| `type`        | see below          | Required.                                               |
-| `default`     | `string \| number` | Used when no value is provided. Must fit the type.      |
-| `required`    | `boolean`          | A render without a value (and without a default) fails. |
-| `maxLength`   | `number`           | `text` only: longest accepted value.                    |
-| `min` / `max` | `number`           | `number` and `time`: accepted range.                    |
-| `options`     | `string[]`         | `enum` only (required there): the accepted values.      |
-| `label`       | `Translation`      | What a builder shows next to the input.                 |
-| `description` | `string`           | Help text for authors and agents.                       |
+| Key           | Type               | Description                                                |
+| ------------- | ------------------ | ---------------------------------------------------------- |
+| `type`        | see below          | Required.                                                  |
+| `default`     | `string \| number` | Used when no value is provided. Must fit the type.         |
+| `required`    | `boolean`          | A render without a value (and without a default) fails.    |
+| `maxLength`   | `number`           | `text` only: longest accepted value.                       |
+| `min` / `max` | `number`           | `number` and `time`: accepted range.                       |
+| `options`     | `string[]`         | `enum` only (required there): the accepted values.         |
+| `label`       | `Translation`      | What a builder shows next to the input.                    |
+| `description` | `string`           | Help text for authors and agents.                          |
+| `items`       | field spec         | `list` only (required there): the type of each item.       |
+| `properties`  | name → field spec  | `object` only (required there): the values it holds.       |
+| `minItems`    | `number`           | `list` only: fewest items accepted.                        |
+| `maxItems`    | `number`           | `list` only: most items accepted (default 24, at most 64). |
 
 | Type     | Accepts                                                                                                                                                                                      | Substituted as                                             |
 | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
@@ -1541,6 +1729,8 @@ use a filter outside the list need this opt-in.
 | `number` | a decimal number, or a decimal string (`"2.5"`, not `"0x10"`), within `min`/`max`                                                                                                            | number                                                     |
 | `enum`   | one of `options`                                                                                                                                                                             | string (a numeric option fills a numeric slot as a number) |
 | `time`   | seconds (`4.5`) or a clock (`"1:02.5"`, `"0:01:02"`; seconds and minutes below 60)                                                                                                           | number (s)                                                 |
+| `list`   | an array of `items` values, `minItems` to `maxItems` long                                                                                                                                    | the array (read an item as `{{ name.0.key }}`)             |
+| `object` | an object whose keys are the declared `properties` (an unknown key is refused with the nearest declared one suggested)                                                                       | the object (read a value as `{{ name.key }}`)              |
 
 ```json
 {
@@ -1561,6 +1751,33 @@ use a filter outside the list need this opt-in.
   ]
 }
 ```
+
+**Lists and objects.** A `list` field holds repeated values, an `object` field named values; both nest, and each
+leaf is coerced by its own type (`time` `"0:02"` becomes `2`). A default may be an array or object. Inputs pass them
+as structured values (`ProjectConfig.fields`, the MCP `fields` argument).
+
+```json
+{
+  "viewports": {
+    "type": "list",
+    "maxItems": 4,
+    "items": {
+      "type": "object",
+      "properties": { "name": { "type": "text" }, "trim": { "type": "time" }, "capture": { "type": "media" } }
+    }
+  }
+}
+```
+
+`{{ viewports.0.trim }}` reads into a value with a dotted path (`name.key`, `name.0.key`); a whole-string path takes
+the typed value, as for a scalar. A list or object placed whole inside longer text is `field_structured_in_text`;
+more items than `maxItems` is `field_list_too_long`; a key an object does not declare is `field_unknown_key`
+(with a `suggestion`). An ill-typed item is `field_type_mismatch` with a `path` such as `viewports[0].trim`.
+In an object, a property left out is skipped unless it is `required` or has a `default`.
+A path the value does not reach writes nothing when it names an optional text property, and is otherwise
+`field_missing_required` (an index past the end, a property of another type left out); a path to a key the field
+does not declare is `field_unknown_key`. Validating without values, a list stands in as one item and an object as
+the stand-ins of its properties, so `{{ viewports.0.trim }}` in a numeric slot still validates.
 
 **Resolution.** A value comes from the render's inputs (`ProjectConfig.fields`, `leclap render --set NAME=value`,
 the MCP `fields` argument), else from `default`. It is coerced by its type, then every `{{ NAME }}` of a declared
@@ -1593,12 +1810,15 @@ for into a "Template inputs" step, counted in its progress.
 **Advisories** (only for templates that declare `global.fields`; returned by `getFieldWarnings`, and with the
 motion feedback of `leclap validate` and `validate_template`):
 
-| Code                     | When                                                                                                   |
-| ------------------------ | ------------------------------------------------------------------------------------------------------ |
-| `field_undefined`        | `{{ x }}` names no declared field, variable, form field nor partial variable (nearest name suggested). |
-| `field_unused`           | A declared field is never referenced (a form field of that name counts as a use).                      |
-| `field_type_mismatch`    | A default or provided value does not fit its type, or a filled slot rejects it.                        |
-| `field_missing_required` | A required field, or a non-text one, has neither a value nor a default.                                |
+| Code                       | When                                                                                                                    |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `field_undefined`          | `{{ x }}` names no declared field, variable, form field nor partial variable (nearest name suggested).                  |
+| `field_unused`             | A declared field is never referenced (a form field of that name counts as a use).                                       |
+| `field_type_mismatch`      | A default or provided value does not fit its type, or a filled slot rejects it.                                         |
+| `field_missing_required`   | A required field, or a non-text one, has neither a value nor a default.                                                 |
+| `field_list_too_long`      | A list value has more items than `maxItems` (default 24).                                                               |
+| `field_structured_in_text` | A list or object is written inside longer text.                                                                         |
+| `field_unknown_key`        | An object value has a key its `properties` do not declare (nearest key suggested, then the object's own `description`). |
 
 Validating without values (`leclap validate`) fills a missing field with a stand-in of its type so the rest of
 the template is still checked, and hands back the descriptor as authored (placeholders kept) for the render to
@@ -1855,6 +2075,7 @@ More in the [gallery](./gallery.md#kinetic-typography).
 | `effect`                                        | —                                               | Shadow / outline, as for captions.                                                                                                                                                                                                                                                                                                            |
 | `exit`                                          | `none`                                          | `fade`, `rise`, `drop`, `slide`, `shrink`, `cascade`, or `{ preset, at, duration, stagger, ease, distance }`.                                                                                                                                                                                                                                 |
 | `wrap`                                          | `greedy`                                        | `balanced` keeps the line count but evens line widths and avoids ending a line on an article or preposition.                                                                                                                                                                                                                                  |
+| `maxLines`                                      | none                                            | The lines the copy may take at `maxWidth`. Copy that wraps onto more is refused before the render (`kinetic_too_many_lines`), measured as it would be laid out.                                                                                                                                                                               |
 | `trail`                                         | —                                               | `{ echoes: 2..6, delta = 0.04 s, fade = 0.5 }`: fading echoes of each unit while it moves; they collapse into it when it rests. Not on `counter`; at most 192 echoes per block.                                                                                                                                                               |
 | `motionBlur`                                    | —                                               | `true` or `{ shutter: 0-360 = 180, samples: 2-16 = 8 }`: blurs units while they travel (entrances and exits), sharp at rest. Ignored on `fade`, `typewriter`, `scramble` and `counter`, on blocks with a `fill` or `clip`, and under reduced motion. See [Blend modes and motion blur](#blend-modes-and-motion-blur-optionsblend-motionblur). |
 | `fill`                                          | —                                               | Gradient, texture or shimmer inside the letters (see below).                                                                                                                                                                                                                                                                                  |
@@ -2798,6 +3019,27 @@ Merge rules: objects merge key by key; arrays and scalars replace; `null` delete
 **Validation** checks every declared format: the base one, each `formats` key and each format a marker names. A finding that only some formats raise is prefixed with them (`[portrait] …`). Advisories: `format_crop_only` (a declared format with no overrides) and `format_story_diverges` (section names or order differ from the base other than by removals).
 
 Art direction: vertical means fewer simultaneous elements, larger type, a stronger top-to-bottom hierarchy and its own camera path; square means tighter typography and shorter holds; `feed` and `tall` lean portrait (reuse the portrait recomposition with a little less height) and `classic` and `cinema` lean landscape (cinema is very wide, keep titles in the centre third). Set `global.platform` per format for its safe zones. The catalog guide is `motionCatalog().formats`; the example is [`examples/motion-design/formats.json`](../examples/motion-design/formats.json).
+
+## Poster
+
+`global.poster` shapes the still `leclap render --poster` writes next to the video, as `<output without extension>.webp` (WebP, quality 88).
+
+```jsonc
+"global": {
+  "poster": {
+    "at": 6.8,
+    "footer": {
+      "html": "<div class=\"bar\"><span>{{ poster.name }}</span><span>{{ poster.duration }}</span></div>",
+      "css": ".bar { display: flex; justify-content: space-between; padding: 20px; background: #1E1E24; color: #fff; font: 32px Rubik }",
+      "height": 88
+    }
+  }
+}
+```
+
+- `at`: seconds, or a time reference on the whole video (`"compare.start + 1"`). Precedence: `--poster <time>`, then `global.poster.at`, then the middle of the first comparison hold (section start + the `overview-then-focus` first pass + `hold.at` + `hold.for / 2`, read after `repeat` expansion), or the middle of the video when no section holds. A time past the end is clamped to the last frame, with a warning.
+- `footer`: an HTML strip (the HTML layer subset) rasterised at the video width and stacked under the frame, so a 1280x720 render with `height: 88` gives a 1280x808 poster. `height` is 0..400; `0` means no footer. Placeholders: `{{ poster.name }}` (the video file name), `{{ poster.duration }}` (`m:ss`), `{{ poster.megabytes }}` (megabytes of 1 000 000 bytes, one decimal) and `{{ poster.progress }}` (0..1, the poster time over the duration). Values are escaped and read as text, never markup. `$color.*` and `$font.*` tokens in its `css` follow `global.theme`, as in an HTML layer. A family declared in `global.fonts` is drawn in its own face, read from the font directories and the assets directory as a render reads it.
+- The poster needs an FFmpeg with libwebp. Without one the render fails with `poster_webp_unavailable`, the video is kept and the exit code is 1; set `ffmpeg` in `leclap.config.json` to a build with libwebp (a discovered project file cannot set `ffmpeg`: pass it with `--config`, or set `LECLAP_FFMPEG_PATH`).
 
 ## Opening a template in the web builder
 

@@ -24,6 +24,13 @@ const external = [
   'node:util',
 ];
 
+// The JSON Schemas of the evidence files (leclap.config.json and a content file), generated in the creative kit
+// from the engine's own schemas. The kit is private, so the published CLI carries the build's copy: a consumer
+// writes `"$schema": "./node_modules/@leclap/cli/schemas/evidence.config.schema.json"`.
+const EVIDENCE_SCHEMAS = ['config', 'content'].map(
+  (name) => `../leclap-creative-kit/src/templates/evidence/evidence.${name}.schema.json`
+);
+
 export default defineConfig([
   // CLI entry — shebang so the `leclap` bin runs directly.
   {
@@ -37,6 +44,7 @@ export default defineConfig([
     target: 'es2024',
     platform: 'node',
     banner: { js: '#!/usr/bin/env node' },
+    copy: [{ from: EVIDENCE_SCHEMAS, to: 'schemas' }],
     deps: { onlyBundle: false, neverBundle: external },
   },
 ]);

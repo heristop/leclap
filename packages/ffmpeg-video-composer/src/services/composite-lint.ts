@@ -7,7 +7,7 @@
 // - blend_unavailable / motion_blur_unavailable: only when the caller names a build without blend / tmix.
 // Render-free and never errors, even on templates that skipped validation.
 
-import { expandPartialsSafe } from '@/core/partials';
+import { expandSectionsSafe } from '@/core/expand-sections';
 import { layerSpans } from '../editor/presets/motion-spans';
 import { BLEND_UNAVAILABLE_WARNING } from '../editor/presets/layer-blend';
 import { MOTION_BLUR_UNAVAILABLE_WARNING } from '../editor/presets/motion-blur';
@@ -153,7 +153,7 @@ function sectionWarnings(section: Bag, index: number, caps?: CompositeCapabiliti
 }
 
 export function collectCompositeWarnings(template: unknown, caps?: CompositeCapabilities): MotionWarning[] {
-  const expansion = expandPartialsSafe(template);
+  const expansion = expandSectionsSafe(template);
 
   if (!expansion.ok) return [];
 

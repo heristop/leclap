@@ -202,6 +202,73 @@ describe('LGPL device filter audit', () => {
     const layouts = [
       { type: 'split', sources: ['a.png', 'b.mp4', '#ff0000'], divider: {} },
       { type: 'before-after', before: 'a.png', after: 'b.mp4', wipe: { at: 0.5, direction: 'up' }, divider: {} },
+      { type: 'comparison', duration: 2, panes: [{ source: 'a.webm' }, { source: 'b.webm' }] },
+      {
+        type: 'comparison',
+        duration: 2,
+        hold: { at: 1, for: 0.5 },
+        slowmo: { at: 0.4, span: 0.4, factor: 0.5 },
+        panes: [
+          { source: 'a.webm', radius: 12, size: [640, 480] },
+          { source: 'b.webm', radius: 12, size: [393, 851] },
+        ],
+      },
+      {
+        type: 'comparison',
+        duration: 2,
+        labels: { size: 22, chipSize: 16 },
+        geometry: { border: 1, borderColor: '#323337' },
+        panes: [
+          { source: 'a.webm', label: 'Avant', chip: 'v1.0' },
+          { source: 'b.webm', label: 'Après', chip: 'v2.0' },
+        ],
+      },
+      {
+        type: 'comparison',
+        duration: 2,
+        hold: { at: 1, for: 0.5 },
+        focus: { rect: [40, 60, 200, 120], mode: 'overview-then-focus' },
+        spotlight: { rect: [40, 60, 200, 120] },
+        panes: [
+          { source: 'a.webm', radius: 12, size: [640, 480] },
+          { source: 'b.webm', radius: 12, size: [393, 851] },
+        ],
+      },
+      // Per-pane focus of the whole pane with a delay and a padding, follow veils and an outline (lineage C).
+      {
+        type: 'comparison',
+        duration: 2,
+        hold: { at: 1, for: 2 },
+        orientation: 'landscape',
+        focus: {
+          rects: [
+            [40, 60, 200, 120],
+            [20, 30, 100, 60],
+          ],
+          frame: 'pane',
+          delay: 0.5,
+          padding: 20,
+          scale: 1.9,
+        },
+        spotlight: {
+          rects: [
+            [40, 60, 200, 120],
+            [20, 30, 100, 60],
+          ],
+          follow: true,
+        },
+        outline: {
+          rects: [
+            [40, 60, 200, 120],
+            [20, 30, 100, 60],
+          ],
+          thickness: 3,
+        },
+        panes: [
+          { source: 'a.webm', size: [640, 480] },
+          { source: 'b.webm', size: [393, 851] },
+        ],
+      },
     ].flatMap((layout) =>
       layoutToFilters(layout as never, {
         ...env,
@@ -501,5 +568,22 @@ describe('LGPL device filter audit: clip boxes, bands, iris shapes, zoom-through
     expect(graphFilters(graphs[2])).toEqual(expect.arrayContaining(['zoompan', 'alphamerge']));
     // The transition assembly is not a section filter chain (no compat pass): on the build list is enough.
     for (const type of graphs.flatMap(graphFilters)) expect(DEVICE_FILTERS.has(type), `emits "${type}"`).toBe(true);
+  });
+});
+
+describe('LGPL device filter audit: the BT.709 colour pass', () => {
+  const names = (graph: string): Set<string> =>
+    new Set([...graph.matchAll(/(?:^|[\];,])([a-z]+)(?==|[[,;]|$)/g)].map((m) => m[1]));
+
+  it('adds only device filters to a section graph', async () => {
+    const { encodeBt709Colours } = await import('@/core/bt709-colours');
+    const command =
+      '-y -i clip.mp4 -loop 1 -i layer.png -filter_complex "[0:v]drawbox=color=#f96f99[m];[m][1:v]overlay[o]" -map [o] o.mp4';
+    const graph = (text: string) => /-filter_complex "([^"]*)"/.exec(text)?.[1] ?? '';
+    const before = names(graph(command));
+    const added = [...names(graph(encodeBt709Colours(command)))].filter((name) => !before.has(name));
+
+    expect(new Set(added)).toEqual(new Set(['setparams', 'format', 'scale']));
+    for (const type of added) expect(DEVICE_FILTERS.has(type), `adds "${type}"`).toBe(true);
   });
 });

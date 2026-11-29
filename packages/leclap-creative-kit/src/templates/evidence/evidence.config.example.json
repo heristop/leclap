@@ -1,0 +1,48 @@
+{
+  "$schema": "./evidence.config.schema.json",
+  "fonts": "fonts",
+  "brand": {
+    "logo": "brand/logo.png",
+    "icon": "brand/icon.png"
+  },
+  "project": {
+    "name": "Shop"
+  },
+  "evidence": {
+    "fps": 30,
+    "transition": {
+      "type": "fade",
+      "duration": 0.4
+    },
+    "sides": {
+      "before": {
+        "badge": "BEFORE",
+        "chip": "main"
+      },
+      "after": {
+        "badge": "AFTER",
+        "chip": "This branch"
+      }
+    },
+    "outro": {
+      "signature": "Shop web team"
+    },
+    "theme": {
+      "before": "#8f0004",
+      "after": "#155138"
+    },
+    "highlight": {
+      "thickness": 4,
+      "trace": "path"
+    },
+    "motion": {
+      "hold": 2.4,
+      "zoom": {
+        "ramp": 0.4
+      }
+    },
+    "poster": {
+      "bar": true
+    }
+  }
+}

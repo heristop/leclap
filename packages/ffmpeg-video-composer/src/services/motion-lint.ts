@@ -4,7 +4,7 @@
 
 import { motionTimeline } from '@/core/motion/timeline';
 import { longestStill, type MotionEvent, type SectionTimeline } from '@/core/motion/timeline-model';
-import { expandPartialsSafe } from '@/core/partials';
+import { expandSectionsSafe } from '@/core/expand-sections';
 import { skippedAssertions } from './motion-assertions';
 import { roleWarnings } from './motion-roles-lint';
 import { samenessWarnings } from './sameness-lint';
@@ -221,7 +221,7 @@ function sectionWarnings(section: SectionTimeline, position: number): MotionWarn
 
 /** Every pacing finding, plus the assertions that could not be checked render-free. Never throws. */
 export function collectMotionWarnings(template: unknown): MotionWarning[] {
-  const expansion = expandPartialsSafe(template);
+  const expansion = expandSectionsSafe(template);
 
   if (!expansion.ok) return [];
 

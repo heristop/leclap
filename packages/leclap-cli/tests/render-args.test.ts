@@ -1,8 +1,10 @@
 import path from 'node:path';
 import { describe, it, expect } from 'vitest';
+import type { TemplateDescriptor } from 'ffmpeg-video-composer';
 import {
   parseKeyValues,
   buildProjectConfig,
+  bindMedia,
   withAspect,
   withOrientation,
   withResolution,
@@ -242,5 +244,81 @@ describe('--allow-raw-filters', () => {
 
   it('trusts the template raw filters when passed', () => {
     expect(buildProjectConfig(cwd, { allowRawFilters: true }).allowRawFilters).toBe(true);
+  });
+});
+
+describe('--content', () => {
+  it('lets --set and --field override content values', () => {
+    const config = buildProjectConfig('/w', {
+      content: { ticket: 'A', summary: 'S', keep: 'K' },
+      field: ['ticket=B'],
+      set: ['summary=T'],
+    });
+
+    expect(config.fields).toEqual({ ticket: 'B', summary: 'T', keep: 'K' });
+  });
+
+  it('passes structured content values through', () => {
+    const config = buildProjectConfig('/w', { content: { viewports: [{ name: 'desktop' }] } });
+
+    expect(config.fields).toEqual({ viewports: [{ name: 'desktop' }] });
+  });
+});
+
+describe('bindMedia', () => {
+  const template = {
+    global: {
+      fields: {
+        logo: { type: 'media' },
+        note: { type: 'text' },
+        viewports: {
+          type: 'list',
+          items: {
+            type: 'object',
+            properties: {
+              name: { type: 'text' },
+              sides: { type: 'list', items: { type: 'object', properties: { capture: { type: 'media' } } } },
+            },
+          },
+        },
+      },
+    },
+    sections: [],
+  } as unknown as TemplateDescriptor;
+  const fields = {
+    logo: '/work/brand/logo.png',
+    note: '/work/not-media.txt',
+    viewports: [
+      { name: 'desktop', sides: [{ capture: '/work/raw/before.webm' }, { capture: '/work/raw/after.webm' }] },
+      { name: 'mobile', sides: [{ capture: 'relative/never-resolved.webm' }] },
+    ],
+  };
+
+  it('binds every file a media field holds under its own path, so the engine probes it like a --video input', () => {
+    const config = bindMedia<{ fields: unknown; userVideoPaths?: Record<string, string> }>({ fields }, template);
+
+    expect(config.userVideoPaths).toEqual({
+      '/work/brand/logo.png': '/work/brand/logo.png',
+      '/work/raw/before.webm': '/work/raw/before.webm',
+      '/work/raw/after.webm': '/work/raw/after.webm',
+    });
+  });
+
+  it('hands the engine exactly those files as readable, wherever they sit, and nothing else', () => {
+    const config = bindMedia<{ fields: unknown; trustedFiles?: string[] }>({ fields }, template);
+
+    expect(config.trustedFiles).toEqual(['/work/brand/logo.png', '/work/raw/before.webm', '/work/raw/after.webm']);
+  });
+
+  it('keeps the --video bindings and returns the config as is when no media field holds a file', () => {
+    const bound = bindMedia({ fields, userVideoPaths: { intro: '/work/intro.mp4' } }, template);
+    const plain = { fields: { note: 'x' } };
+
+    expect(bound.userVideoPaths).toMatchObject({
+      intro: '/work/intro.mp4',
+      '/work/raw/before.webm': '/work/raw/before.webm',
+    });
+    expect(bindMedia(plain, template)).toBe(plain);
+    expect(bindMedia({ fields }, { sections: [] } as unknown as TemplateDescriptor)).toEqual({ fields });
   });
 });

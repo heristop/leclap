@@ -18,7 +18,7 @@ import { templateRevision } from '../effects/template-revision.js';
 import type { McpConfig } from '../config.js';
 import { assertWithinMediaDir } from '../compose/pathGuard.js';
 import { assertDescriptorSafe } from '../compose/descriptorGuard.js';
-import { mediaRoots, withReadableFonts } from '../compose/template-fonts.js';
+import { labelFitError, labelFitFindings, mediaRoots, withReadableFonts } from '../compose/template-fonts.js';
 import { fieldsArg, fieldValues, type FieldArgs } from '../compose/field-values.js';
 import { validateTemplate } from '../compose/validation.js';
 import { runRender, type RenderResult } from '../compose/renderRunner.js';
@@ -299,6 +299,10 @@ export async function prepareCompose(
   const descriptor = await withReadableFonts(resolveDescriptor(args), config);
 
   if ('isError' in descriptor) return descriptor;
+
+  const fit = await labelFitFindings(args.template, fieldValues(args.fields), config);
+
+  if (fit.errors.length > 0) return labelFitError(fit.errors);
 
   // Contain the descriptor's raw filter chain (source filters, file/URL-bearing values, fontfile
   // paths) before it reaches ffmpeg — the schema alone does not stop it escaping the media-dir sandbox.

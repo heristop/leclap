@@ -381,6 +381,22 @@ describe('Build Output', () => {
       expect(code).not.toContain('Light profile across the band');
     });
 
+    // The same for the authoring prose of the comparison layout and the other described modules
+    // (schemas/schema-docs.ts): attached by describeSchemaDocs() where the JSON schema is built.
+    it('browser entry eager load carries no comparison or authoring prose', async () => {
+      const code = [...(await browserEagerFiles()).values()].join('\n');
+
+      expect(code).not.toContain('in capture pixels');
+    });
+
+    // Headroom under the 340 KB cap above. The resolution and aspect-ratio work (core/resolution.ts, core/aspect.ts)
+    // brought the eager load to about 335 KB; 336 KB keeps 4 KB for the next keys.
+    it('browser entry eager load leaves room for new keys', async () => {
+      const total = [...(await browserEagerFiles()).values()].reduce((sum, file) => sum + Buffer.byteLength(file), 0);
+
+      expect(total).toBeLessThan(336 * 1024);
+    });
+
     // HTML layers render with Satori + resvg (WebAssembly, megabytes): never part of the eager load.
     it('browser entry eager load carries no HTML layer rasteriser', async () => {
       const code = [...(await browserEagerFiles()).values()].join('\n');

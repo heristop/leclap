@@ -12,7 +12,7 @@ import type AnimationComposer from './AnimationComposer';
 import type { StagedAnimation } from './AnimationComposer';
 import { getPerfTimer } from '../utils/perf-timer';
 import type { VideoSource } from './utils/video-input';
-import { buildColorMetadataArgs, buildPixFmtArg, buildVideoEncoderArgs } from '@/core/encoding';
+import { buildColorMetadataArgs, buildPixFmtArg, buildVideoEncoderArgs, withColorMetadataOut } from '@/core/encoding';
 import { hasWholeVideoOverlays } from './presets/watermark';
 import {
   buildAudioGraph,
@@ -308,7 +308,9 @@ class VideoEditor {
       fps,
       mattes: matte.labels,
     });
-    const filterComplex = [normalizeGraph, videoGraph, overlay.graph, audioGraph].filter(Boolean).join(';');
+    const filterComplex = withColorMetadataOut(
+      [normalizeGraph, videoGraph, overlay.graph, audioGraph].filter(Boolean).join(';')
+    );
     const outputArgs = `${buildVideoEncoderArgs(this.project.config)} ${buildPixFmtArg(this.project.config)} ${buildColorMetadataArgs(this.project.config, this.project.ffmpegVersion)}`;
 
     return (
@@ -318,7 +320,7 @@ class VideoEditor {
       matte.args +
       (overlay.sources ? ` ${overlay.sources} ` : '') +
       ` -filter_complex "${filterComplex}" ` +
-      ` -map "[vout]" -map "[aout]" -r ${fps} ${outputArgs} -c:a aac -ac 2 -movflags +faststart ${finalOutputPath} `
+      ` -map "[vout.709]" -map "[aout]" -r ${fps} ${outputArgs} -c:a aac -ac 2 -movflags +faststart ${finalOutputPath} `
     );
   }
 

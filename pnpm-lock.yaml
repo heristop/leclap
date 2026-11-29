@@ -697,6 +697,9 @@ importers:
       tsyringe:
         specifier: ^4.10.0
         version: 4.10.0
+      wawoff2:
+        specifier: 2.0.1
+        version: 2.0.1
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -10972,6 +10975,10 @@ packages:
   watskeburt@6.0.0:
     resolution: {integrity: sha512-jfiuDABaxSkC71T6oZ3vCS99roYkSHm/+As+G0Dz8taAHQb+SJBvLEm5RlsgG71XdfAj3rv7eudUBTgwcQUPlQ==}
     engines: {node: ^22.13||^24||>=26}
+    hasBin: true
+
+  wawoff2@2.0.1:
+    resolution: {integrity: sha512-r0CEmvpH63r4T15ebFqeOjGqU4+EgTx4I510NtK35EMciSdcTxCw3Byy3JnBonz7iyIFZ0AbVo0bbFpEVuhCYA==}
     hasBin: true
 
   wcwidth@1.0.1:
@@ -24127,6 +24134,10 @@ snapshots:
       graceful-fs: 4.2.11
 
   watskeburt@6.0.0: {}
+
+  wawoff2@2.0.1:
+    dependencies:
+      argparse: 2.0.1
 
   wcwidth@1.0.1:
     dependencies:

@@ -1,7 +1,7 @@
 // Typed template fields (`global.fields`): the declared input contract, its coercion and its resolution.
 export { declaredFields, declaresFields } from './declared';
+export { coerceFieldValue, coerceStructured, nearestKey, textInputs, valueAtPath } from './structured';
 export {
-  coerceFieldValue,
   probeValue,
   DEFAULT_FIELD_COERCERS,
   type Coerced,
@@ -20,3 +20,5 @@ export {
   type ResolvedFields,
 } from './resolve';
 export { placeholderNames, PLACEHOLDER_PATTERN } from './placeholders';
+export { fieldValueText } from './value-text';
+export { fillScope, mentionsScope, replaceScope } from './scopes';

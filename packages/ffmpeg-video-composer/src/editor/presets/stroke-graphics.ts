@@ -6,6 +6,7 @@
 
 import type { Filter } from '@/core/types';
 import { parseEasing } from '@/core/motion/easing';
+import type { FxTarget } from '../../schemas/fx.schemas';
 import { resolveFxTarget } from './fx-target';
 import { STROKE_DEFAULTS } from './graphics-lines';
 import { INK, type Rect } from './graphics-spec';
@@ -36,6 +37,16 @@ function frameSize(request: StrokeRequest): { width: number; height: number } {
   return { width, height };
 }
 
+// `target: "pane:<i>"` with a sibling `frame` rect is sugar for `target: { pane, rect }`.
+function paneTarget(g: OutlineRequest['graphic']): FxTarget | undefined {
+  const named = typeof g.target === 'string' ? /^pane:(\d+)$/.exec(g.target) : null;
+  const pane = Number(named?.[1]);
+
+  if (!g.frame || !named || (pane !== 0 && pane !== 1)) return g.target;
+
+  return { pane, rect: g.frame };
+}
+
 // The rectangle the strokes run along: the target pushed out by `clearance`, or the frame minus `inset`.
 function boxOf(request: OutlineRequest): Rect | null {
   const g = request.graphic;
@@ -47,7 +58,7 @@ function boxOf(request: OutlineRequest): Rect | null {
     return { x: inset, y: inset, w: width - 2 * inset, h: height - 2 * inset };
   }
 
-  const target = resolveFxTarget(g.target, { section: request.section, ctx: request.ctx });
+  const target = resolveFxTarget(paneTarget(g), { section: request.section, ctx: request.ctx });
 
   if (!target) return null;
 

@@ -5,10 +5,13 @@ import {
   isBaseFormat,
   parseAspect,
   ResolutionSchema,
+  type FieldInput,
   type ProjectConfig,
   type TemplateDescriptor,
 } from 'ffmpeg-video-composer';
 import { parseFormatFlag } from './render-formats.js';
+import { assertBindableMedia, houseEntries, mediaEntries } from './bound-media.js';
+import { assertOutputIsNotInput } from './render-manifest.js';
 
 // Pure assembly of a render's ProjectConfig from CLI flags — kept out of the command so it is unit
 // testable without touching the filesystem or the engine.
@@ -46,7 +49,20 @@ export interface RenderFlags {
   fonts?: string[];
   /** `--allow-raw-filters`: trust the template's raw filters instead of the engine's allow-list. */
   allowRawFilters?: boolean;
+  /** Values loaded from `--content <file>` (content-file.ts): the lowest-precedence source of `fields`. */
+  content?: Record<string, FieldInput>;
+  /** `{{ project.* }}` values from `leclap.config.json` (project-file.ts). */
+  project?: Record<string, unknown>;
+  /** An explicit FFmpeg binary from `leclap.config.json` (`ProjectConfig.ffmpegPath`). */
+  ffmpegPath?: string;
+  /** The theme object of `brand.theme` in `leclap.config.json`, merged over `global.theme` (withBrandTheme). */
+  brandTheme?: Record<string, unknown>;
 }
+
+/** The `--content` arg every field-filling command declares. */
+export const CONTENT_ARG = {
+  content: { type: 'string', description: 'Fill fields from a JSON file (--field and --set win)' },
+} as const;
 
 /**
  * Where a template's `global.fonts[].src` paths resolve (ProjectConfig.fontDirs): the template's own
@@ -121,8 +137,14 @@ export function buildProjectConfig(
   const config: ProjectConfig & { buildDir: string } = {
     buildDir,
     assetsDir,
-    fields: { ...parseKeyValues(flags.field, 'field'), ...parseKeyValues(flags.set, 'set') },
+    fields: {
+      ...flags.content,
+      ...parseKeyValues(flags.field, 'field'),
+      ...parseKeyValues(flags.set, 'set'),
+    },
     ...(flags.allowRawFilters ? { allowRawFilters: true } : {}),
+    ...(flags.project ? { project: flags.project } : {}),
+    ...(flags.ffmpegPath ? { ffmpegPath: flags.ffmpegPath } : {}),
   };
   const fontDirs = fontDirsFor(cwd, templatePath, flags.fonts);
 
@@ -245,4 +267,94 @@ export function withDescriptorOverrides(
   flags: { orientation?: string; aspect?: string; resolution?: string }
 ): TemplateDescriptor {
   return withResolution(withAspect(withOrientation(template, flags.orientation), flags.aspect), flags.resolution);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function mergeTheme(base: Record<string, unknown>, over: Record<string, unknown>): Record<string, unknown> {
+  const entries = Object.entries(over).map(([key, value]): [string, unknown] => {
+    const current = base[key];
+
+    return [key, isRecord(current) && isRecord(value) ? mergeTheme(current, value) : value];
+  });
+
+  return { ...base, ...Object.fromEntries(entries) };
+}
+
+/**
+ * Merge the brand theme of `leclap.config.json` (the `theme` object `leclap brand --json` writes) over the
+ * template's `global.theme`: the brand wins key by key, the template keeps what the brand does not name.
+ */
+export function withBrandTheme(
+  template: TemplateDescriptor,
+  brand: Record<string, unknown> | undefined
+): TemplateDescriptor {
+  if (!brand) return template;
+
+  const theme = template.global?.theme;
+  const current = typeof theme === 'string' ? { extends: theme } : theme;
+
+  return { ...template, global: { ...template.global, theme: mergeTheme(current ?? {}, brand) } };
+}
+
+/** The template flags of a render: `--orientation`, `--aspect`, `--resolution`, then the project brand theme. */
+export function withTemplateFlags(
+  template: TemplateDescriptor,
+  flags: Pick<RenderFlags, 'orientation' | 'aspect' | 'resolution' | 'brandTheme'>
+): TemplateDescriptor {
+  return withBrandTheme(withDescriptorOverrides(template, flags), flags.brandTheme);
+}
+
+/**
+ * The config with every file a declared `media` field holds bound under its own path (`userVideoPaths`). The
+ * engine only probes a source the host vouches for: without the binding, a capture named in `--content` keeps
+ * an unknown size, so a comparison draws no highlight or zoom on it and cannot refuse one that is too short.
+ * The same files, and only them, are `trustedFiles`: readable outside the assets dir. `--video` bindings win.
+ */
+export function bindMedia<
+  T extends { fields?: unknown; userVideoPaths?: Record<string, string>; trustedFiles?: string[] },
+>(config: T, template: TemplateDescriptor): T {
+  const files = mediaEntries(template, config.fields).map((entry) => entry.file);
+
+  if (files.length === 0) return config;
+
+  return {
+    ...config,
+    userVideoPaths: { ...Object.fromEntries(files.map((file) => [file, file])), ...config.userVideoPaths },
+    // Readable by exact path (the pane reads its capture through the staged-file check). Checked first by
+    // assertBindableMedia: regular files, inside the project, images or videos.
+    trustedFiles: [...new Set([...(config.trustedFiles ?? []), ...files])],
+  };
+}
+
+/** Where bindChecked reads the content's files: the project root, the content folder, and the output to protect. */
+export interface BindPlace {
+  root?: string;
+  base?: string;
+  outputAbs?: string;
+}
+
+/**
+ * bindMedia after checking every file the content names (R19): what render, snapshot and compare bind. The
+ * content's paths become the real paths that were checked, so the engine reads the very file that passed. The
+ * house-style files the content names (logo beat, corner mark) are trusted the same way, though never probed (R43).
+ * The root defaults to the working directory. With `outputAbs`, an output that is one of the bound files (by real path) is refused: the render would
+ * overwrite the capture it reads. A relative capture path is read against `base`, the content file's folder (default:
+ * the working directory).
+ */
+export async function bindChecked<
+  T extends { fields?: unknown; userVideoPaths?: Record<string, string>; trustedFiles?: string[] },
+>(config: T, template: TemplateDescriptor, place: BindPlace = {}): Promise<T> {
+  const { root = process.cwd(), outputAbs, base = process.cwd() } = place;
+  const fields = await assertBindableMedia(template, config.fields, root, base);
+  const media = bindMedia(fields === config.fields ? config : { ...config, fields }, template);
+  const house = houseEntries(fields).map((entry) => entry.file);
+  const bound =
+    house.length === 0 ? media : { ...media, trustedFiles: [...new Set([...(media.trustedFiles ?? []), ...house])] };
+
+  assertOutputIsNotInput(outputAbs, bound.trustedFiles ?? []);
+
+  return bound;
 }

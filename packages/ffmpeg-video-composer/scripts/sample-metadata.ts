@@ -111,16 +111,37 @@ function variableSource(name: string, fields: Set<string>): SampleVariable['sour
   return 'placeholder';
 }
 
+// The declared fields (global.fields, a record or a list of named fields): a content file supplies them.
+function declaredFieldNames(content: Content): string[] {
+  const fields: unknown = content.global?.fields;
+
+  if (Array.isArray(fields)) return fields.map((field: { name: string }) => field.name);
+
+  return fields && typeof fields === 'object' ? Object.keys(fields) : [];
+}
+
+// Values the engine fills itself, never global.variables: `{{ project.* }}` (leclap.config.json), `{{ poster.* }}`
+// (the poster footer), a declared field, a scope's own keys, and every token of a scope default.
+function engineFilled(content: Content): (name: string, path: string) => boolean {
+  const roots = new Set([...declaredFieldNames(content), ...Object.keys(content.global?.scopes ?? {})]);
+
+  return (name, path) =>
+    path.startsWith('global.scopes.') || /^(?:project|poster)\./.test(name) || roots.has(name.split('.')[0]);
+}
+
 function variables(content: Content, fields: SampleFormField[]): SampleVariable[] {
   const names = new Set(fields.map(({ name }) => name));
+  const filled = engineFilled(content);
   const result = new Map<string, SampleVariable>(
     Object.entries(content.global?.variables ?? {}).map(([name, value]) => [
       name,
       { name, default: value, placeholders: [], source: names.has(name) ? 'form' : 'global' },
     ])
   );
-  walk(content, (value) => {
+  walk(content, (value, path) => {
     for (const { name, token } of tokens(value)) {
+      if (filled(name, path)) continue;
+
       const variable = result.get(name) ?? { name, placeholders: [], source: variableSource(name, names) };
 
       if (!variable.placeholders.includes(token)) variable.placeholders.push(token);
@@ -177,6 +198,9 @@ function assetKind(
 function assets(content: Content): SampleAsset[] {
   const result: SampleAsset[] = [];
   walk(content, (reference, path, key, parent) => {
+    // A scope default names its file through the project or the content (`{{ project.brand.logo }}`).
+    if (path.startsWith('global.scopes.')) return;
+
     const matches = tokens(reference);
     const defaultValue =
       matches.length === 1 && matches[0].token === reference ? content.global?.variables?.[matches[0].name] : undefined;
@@ -195,10 +219,20 @@ function assets(content: Content): SampleAsset[] {
   return result;
 }
 
-function setup(requirements: Omit<SampleRequirements, 'setup'>): string[] {
+function setup(requirements: Omit<SampleRequirements, 'setup'>, declared: string[]): string[] {
   const result = [
-    'Supply project_video clips by section name (userVideoPaths), customize form fields (fields) and global.variables, then validate the descriptor before rendering.',
+    declared.length > 0
+      ? `Supply the declared fields (global.fields) as field values, in a content file for the CLI (leclap render <id> --content content.json) or as fields: ${declared.join(', ')}. The {{ project.* }} values come from leclap.config.json (project). Validate them with the template before rendering.`
+      : 'Supply project_video clips by section name (userVideoPaths), customize form fields (fields) and global.variables, then validate the descriptor before rendering.',
   ];
+  const clips = requirements.projectVideos.map((clip) => clip.name);
+
+  // The field step replaces the generic one; a template that also records clips still needs them.
+  if (declared.length > 0 && clips.length > 0) {
+    result.push(
+      `Supply the project_video clips by section name (userVideoPaths; leclap render <id> --video <name>=<file>): ${clips.join(', ')}.`
+    );
+  }
 
   if (requirements.assets.length > 0) {
     result.push(
@@ -248,5 +282,5 @@ export function sampleRequirements(template: TemplateDescriptor): SampleRequirem
     effects: effects(template.sections ?? []),
   };
 
-  return { ...requirements, setup: setup(requirements) };
+  return { ...requirements, setup: setup(requirements, declaredFieldNames(content)) };
 }

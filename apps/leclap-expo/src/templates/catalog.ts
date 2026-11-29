@@ -1,6 +1,6 @@
 import type { Template, TemplateDescriptor } from '@/src/types';
-import { resolveTemplateRef } from '@leclap/creative-kit';
-import { expandPartialsSafe } from '@leclap/creative-kit/partials';
+import { resolveTemplateRef, type TemplateDescriptor as KitDescriptor } from '@leclap/creative-kit';
+import { APP_PARTIALS, expandPartialsWithRegistry } from '@leclap/creative-kit/partials';
 import { SAMPLE_TEMPLATES, type CatalogTemplate } from './sampleTemplates';
 import type { UserTemplate } from '@/src/stores/useUserTemplateStore';
 
@@ -11,38 +11,52 @@ import type { UserTemplate } from '@/src/stores/useUserTemplateStore';
  */
 
 // Templates reference reusable section fragments as `{ type: 'partial', ref }` (e.g. the brand
-// `logo-bumper-portrait`). Expand them here — at catalog load, before the cards read sections and
-// before compile — against the bundled partial registry, so the validator and engine only ever see
-// real sections (matches the web's materializeTemplatePartials and creative-kit's "expanded at load").
-export const expandCatalogPartials = (descriptor: TemplateDescriptor): TemplateDescriptor => {
-  const result = expandPartialsSafe(descriptor);
+// `logo-bumper-portrait`). They expand against the bundled partial registry — at catalog load, before the cards
+// read sections, and again at compile with the viewer's answers (`values`) — so the validator and engine only
+// ever see real sections (matches the web's materializeTemplatePartials). A partial that escapes its values
+// needs the answers before it expands, which is why compile expands the authored template again. Throws a
+// PartialError (code, message) when the template cannot expand: the compile reports it, never a substitute.
+export const expandCatalogPartials = (
+  descriptor: TemplateDescriptor,
+  values?: Readonly<Record<string, unknown>>
+): TemplateDescriptor =>
+  expandPartialsWithRegistry(
+    descriptor as unknown as KitDescriptor,
+    APP_PARTIALS,
+    values
+  ) as unknown as TemplateDescriptor;
 
-  if (result.ok) return result.data as TemplateDescriptor;
+// A template whose partials cannot expand (a stale user template naming a partial that is gone) keeps its
+// authored content but is marked unavailable, with the reason: it is left out of the list, and opening it
+// still compiles from `authored`, which reports the same refusal.
+const toTemplate = (entry: CatalogTemplate | UserTemplate): Template => {
+  const base = { id: entry.id, name: entry.name, authored: entry.descriptor, source: entry.source };
 
-  // An unknown ref (e.g. a stale user template) must not break the whole catalog — leave the
-  // descriptor raw so the rest of the list renders; its own compile surfaces the specific error.
-  return descriptor;
+  try {
+    return { ...base, content: expandCatalogPartials(entry.descriptor) };
+  } catch (error) {
+    const unavailable = error instanceof Error ? error.message : 'This template cannot be expanded.';
+
+    return { ...base, content: entry.descriptor, unavailable };
+  }
 };
 
-const toTemplate = (entry: CatalogTemplate | UserTemplate): Template => ({
-  id: entry.id,
-  name: entry.name,
-  content: expandCatalogPartials(entry.descriptor),
-  source: entry.source,
-});
-
-/** User templates first (most recently created on top), then the bundled samples. */
-export const buildCatalog = (userTemplates: UserTemplate[]): Template[] => [
+/** Every template, the unavailable ones included: user templates first (most recently created on top), then the bundled samples. */
+const allTemplates = (userTemplates: UserTemplate[]): Template[] => [
   ...userTemplates.map(toTemplate),
   ...SAMPLE_TEMPLATES.map(toTemplate),
 ];
+
+/** The templates to list: user templates first (most recently created on top), then the bundled samples. */
+export const buildCatalog = (userTemplates: UserTemplate[]): Template[] =>
+  allTemplates(userTemplates).filter((template) => template.unavailable === undefined);
 
 /**
  * Resolve a single template by name across user templates then samples. A project saved on a retired
  * variant ("Present Yourself (Portrait)") opens the sample that absorbed it.
  */
 export const findInCatalog = (userTemplates: UserTemplate[], name: string): Template | undefined => {
-  const catalog = buildCatalog(userTemplates);
+  const catalog = allTemplates(userTemplates);
   const named = catalog.find((t) => t.name === name);
 
   if (named) return named;

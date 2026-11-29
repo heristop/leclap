@@ -1,0 +1,127 @@
+import type { ComparisonLayout } from '../../schemas/layout.schemas';
+
+// Pane geometry of the `comparison` section layout. Pure: shared by the timeline, the lowering and validation.
+// Authored geometry is expressed at a 1280-wide reference and scales with the frame.
+
+export interface Size {
+  w: number;
+  h: number;
+}
+export interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+export interface Fit {
+  scale: number;
+  w: number;
+  h: number;
+  x: number;
+  y: number;
+}
+export interface FocusView {
+  scale: number;
+  vx: number;
+  vy: number;
+  vw: number;
+  vh: number;
+}
+
+type Orientation = 'landscape' | 'portrait';
+
+const REFERENCE_WIDTH = 1280;
+const EPSILON = 1e-9;
+
+interface Resolved {
+  padding: number;
+  gap: number;
+  top: number;
+  bottom: number;
+  pane?: [number, number];
+}
+
+const DEFAULTS: Record<Orientation, Resolved> = {
+  landscape: { padding: 32, gap: 32, top: 152, bottom: 124 },
+  portrait: { padding: 32, gap: 32, top: 76, bottom: 20, pane: [288, 624] },
+};
+
+export function comparisonOrientation(
+  layout: ComparisonLayout,
+  sources: readonly (Size | null)[],
+  frame: Size
+): Orientation {
+  if (layout.orientation === 'landscape' || layout.orientation === 'portrait') return layout.orientation;
+  const known = sources.filter((s): s is Size => s !== null);
+
+  if (known.length === 0) return frame.h > frame.w ? 'portrait' : 'landscape';
+
+  return known.every((s) => s.h > s.w) ? 'portrait' : 'landscape';
+}
+
+function even(n: number): number {
+  return 2 * Math.floor(n / 2 + EPSILON);
+}
+
+function resolveGeometry(layout: ComparisonLayout, orientation: Orientation): Resolved {
+  const geometry = layout.geometry;
+  const layers = [DEFAULTS[orientation], pickGeometry(geometry), pickGeometry(geometry?.[orientation])];
+
+  return Object.assign({}, ...layers) as Resolved;
+}
+
+function pickGeometry(layer: Partial<Resolved> | undefined): Partial<Resolved> {
+  if (!layer) return {};
+  const { padding, gap, top, bottom, pane } = layer;
+  const entries = Object.entries({ padding, gap, top, bottom, pane }).filter(([, value]) => value !== undefined);
+
+  return Object.fromEntries(entries);
+}
+
+export function comparisonRects(layout: ComparisonLayout, frame: Size, orientation: Orientation): [Rect, Rect] {
+  const resolved = resolveGeometry(layout, orientation);
+  const k = Math.max(frame.w, frame.h) / REFERENCE_WIDTH;
+  const gap = Math.round(resolved.gap * k);
+  const top = Math.round(resolved.top * k);
+  const padding = Math.round(resolved.padding * k);
+  const fixed = resolved.pane;
+  const w = fixed ? even(fixed[0] * k) : even((frame.w - 2 * padding - gap) / 2);
+  const h = fixed ? even(fixed[1] * k) : even(frame.h - top - Math.round(resolved.bottom * k));
+  const x0 = fixed ? Math.round((frame.w - 2 * w - gap) / 2) : padding;
+
+  return [
+    { x: x0, y: top, w, h },
+    { x: x0 + w + gap, y: top, w, h },
+  ];
+}
+
+export function containFit(source: Size, pane: Size): Fit {
+  const scale = Math.min(pane.w / source.w, pane.h / source.h);
+  const widthLimited = pane.w / source.w <= pane.h / source.h;
+  const w = widthLimited ? pane.w : even(source.w * scale);
+  const h = widthLimited ? even(source.h * scale) : pane.h;
+
+  return { scale, w, h, x: Math.floor((pane.w - w) / 2), y: Math.floor((pane.h - h) / 2) };
+}
+
+export function focusView(rect: Rect, source: Size, maxScale = 4, scale?: number): FocusView {
+  const zoom = scale ?? Math.max(1, Math.min(source.w / rect.w, source.h / rect.h, maxScale));
+  const vw = Math.round(source.w / zoom);
+  const vh = Math.round(source.h / zoom);
+  const vx = Math.round(Math.min(Math.max(rect.x + rect.w / 2 - vw / 2, 0), source.w - vw));
+  const vy = Math.round(Math.min(Math.max(rect.y + rect.h / 2 - vh / 2, 0), source.h - vh));
+
+  return { scale: zoom, vx, vy, vw, vh };
+}
+
+export function mapSourceRect(rect: Rect, fit: Fit, pane: Rect, view?: FocusView | null, clearance = 0): Rect {
+  const k = fit.scale * (view?.scale ?? 1);
+  const ox = pane.x + fit.x - (view?.vx ?? 0) * k;
+  const oy = pane.y + fit.y - (view?.vy ?? 0) * k;
+  const left = Math.max(pane.x + clearance, Math.round(ox + rect.x * k));
+  const top = Math.max(pane.y + clearance, Math.round(oy + rect.y * k));
+  const right = Math.min(pane.x + pane.w - clearance, Math.round(ox + (rect.x + rect.w) * k));
+  const bottom = Math.min(pane.y + pane.h - clearance, Math.round(oy + (rect.y + rect.h) * k));
+
+  return { x: left, y: top, w: Math.max(0, right - left), h: Math.max(0, bottom - top) };
+}

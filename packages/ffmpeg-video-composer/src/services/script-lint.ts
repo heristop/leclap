@@ -9,7 +9,7 @@
 // are appended here too.
 // Render-free and never errors, like the pacing lint.
 
-import { expandPartialsSafe } from '@/core/partials';
+import { expandSectionsSafe } from '@/core/expand-sections';
 import { hasRtl, textValues } from '@/core/text-scripts';
 import { coarsenedForScript } from '@/core/kinetic/resolve';
 import { collectCompositeWarnings } from './composite-lint';
@@ -110,7 +110,7 @@ function htmlCaptionWarnings(template: unknown, caps: ScriptLintCapabilities | u
 }
 
 export function collectScriptWarnings(template: unknown, caps?: ScriptLintCapabilities): MotionWarning[] {
-  const expansion = expandPartialsSafe(template);
+  const expansion = expandSectionsSafe(template);
 
   if (!expansion.ok) return [];
 

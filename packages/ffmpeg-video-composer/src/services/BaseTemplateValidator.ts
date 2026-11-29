@@ -15,7 +15,7 @@ import {
   type IssueSource,
 } from './validation/zod-findings';
 import { validateDescriptorRules, type ValidationError } from './template-validation-rules';
-import { expandPartialsSafe } from '@/core/partials';
+import { requestBudget } from '@/core/request-budget';
 import { resolveThemeDescriptor } from '@/core/theme/resolve';
 import { resolveSectionDurations } from '@/core/timing/durations';
 import { validateBeatsAnalysis } from './time-ref-validation';
@@ -23,12 +23,11 @@ import { validateTranscription } from './transcribe-validation';
 import { validateHtmlAvailability } from './html-validation';
 import { usesFormats } from '@/core/formats/resolve';
 import { validateEachFormat } from './validation/format-validation';
+import { renderValueFindings } from './validation/scope-validation';
 import { validateWithFields } from './validation/field-validation';
-import { formFieldBudgetErrors } from './validation/form-field-budget';
-import { authoredFilterIssues } from '../editor/utils/filter-allow-list';
-import { engineOnlyFilterIssues } from '../editor/utils/engine-only-filters';
-import { resolutionIssues } from './validation/resolution-issues';
+import { expandForValidation, retimedForValidation } from './validation/expand-for-validation';
 import type { ResolutionPlatform } from '@/core/resolution';
+import { budgetIssues } from './validation/budget-issues';
 
 export type { ValidationError } from './template-validation-rules';
 
@@ -40,6 +39,8 @@ export type { ValidationError } from './template-validation-rules';
 export interface ValidateOptions {
   format?: string;
   fields?: Readonly<Record<string, unknown>>;
+  /** The `{{ project.* }}` values of the render: they back the merged scopes (`global.scopes`). */
+  project?: Readonly<Record<string, unknown>>;
   /** Trust the template's raw filters (deny-list only) instead of the authored-filter allow-list. */
   allowRawFilters?: boolean;
 }
@@ -48,6 +49,8 @@ export interface ValidationResult {
   success: boolean;
   data?: TemplateDescriptor | Section;
   errors?: ValidationError[];
+  /** Advisories that do not fail the validation (a rule of a typed project block). */
+  warnings?: ValidationError[];
 }
 
 // Raw FFmpeg filter values are forwarded key-by-key to the filter (FormatterManager), so any
@@ -82,6 +85,8 @@ export interface ValidatorOptions {
    * its entry (the web builder) names it here, so the answer never depends on import order.
    */
   resolutionPlatform?: ResolutionPlatform;
+  /** `--video` bindings (`userVideoPaths`): names a layout pane `source` may use besides a section or a path. */
+  layoutBindings?: Readonly<Record<string, string>>;
 }
 
 export class BaseTemplateValidator {
@@ -151,9 +156,20 @@ export class BaseTemplateValidator {
   }
 
   validateTemplate(templateData: unknown, options: ValidateOptions = {}): ValidationResult {
+    // A render value that overrides a key of a typed project block (a merged scope) is checked first: a
+    // misspelt key would otherwise be ignored, and a bad value reported at the slot it lands in.
+    // So is a list or an object that does not fit its field: a `repeat` over it would only report it empty.
+    const { errors: valueErrors, warnings } = renderValueFindings(templateData, options.fields, options.project);
+
+    if (valueErrors.length > 0) {
+      return { success: false, errors: valueErrors };
+    }
+
     // Expand `{ type: "partial", ref }` sections to real sections first, so the schema + reference
-    // checks (and the engine downstream) only ever see real sections.
-    const expansion = expandPartialsSafe(templateData);
+    // checks (and the engine downstream) only ever see real sections; then the project fills, as in the build.
+    // One text budget for the expansion and the field pass that follows (core/partial-budget.ts).
+    const textBudget = requestBudget();
+    const expansion = expandForValidation(templateData, options, textBudget);
 
     if (!expansion.ok) {
       return { success: false, errors: [expansion.error] };
@@ -161,32 +177,46 @@ export class BaseTemplateValidator {
 
     // Declared fields are filled in after the partials expand (a ref's own variables win) and before the
     // formats resolve; `data` is then the descriptor as it renders (services/validation/field-validation.ts).
-    const result = validateWithFields(expansion.data, options.fields, (resolved) =>
-      usesFormats(resolved) || options.format !== undefined
-        ? this.validateFormats(resolved, options.format)
-        : this.validateParsed(resolved)
-    );
-    // Read on the expanded descriptor, where the field contract still says which form fields are typed.
-    // Raw filters are read on the AUTHORED descriptor: bundled partials are engine content.
-    const budget = [
-      ...formFieldBudgetErrors(expansion.data),
-      ...engineOnlyFilterIssues(templateData),
-      ...resolutionIssues(templateData, this.options.resolutionPlatform),
-      ...(options.allowRawFilters ? [] : authoredFilterIssues(templateData)),
-    ];
+    // The comparison pass again once the fields are filled, as in the build: a slot a field fills is read only now.
+    const retimed = retimedForValidation(expansion.comparison, options.fields, expansion.data);
+    const result = validateWithFields(
+      expansion.data,
+      options.fields,
+      (filled) => {
+        const resolved = retimed.apply(filled);
 
-    return budget.length > 0 ? { ...result, success: false, errors: [...(result.errors ?? []), ...budget] } : result;
+        return usesFormats(resolved) || options.format !== undefined
+          ? this.validateFormats(resolved, options.format)
+          : this.validateParsed(resolved);
+      },
+      textBudget
+    );
+    const budget = budgetIssues(templateData, expansion.expanded, {
+      resolutionPlatform: this.options.resolutionPlatform,
+      allowRawFilters: options.allowRawFilters,
+    });
+
+    const advisories = [...warnings, ...expansion.comparison, ...retimed.findings];
+    const advised = advisories.length > 0 ? { ...result, warnings: advisories } : result;
+
+    return budget.length > 0 ? { ...advised, success: false, errors: [...(result.errors ?? []), ...budget] } : advised;
   }
 
   // The validation a render runs: its format, and strict on declared fields — the render's own values (or
   // none) must fill every required one, each fitting its type (core/fields).
   validateForRender(
     templateData: unknown,
-    config: { format?: string; fields?: Record<string, string>; allowRawFilters?: boolean }
+    config: {
+      format?: string;
+      fields?: Record<string, unknown>;
+      project?: Record<string, unknown>;
+      allowRawFilters?: boolean;
+    }
   ): ValidationResult {
     return this.validateTemplate(templateData, {
       format: config.format,
       fields: config.fields ?? {},
+      project: config.project,
       allowRawFilters: config.allowRawFilters,
     });
   }
@@ -285,7 +315,7 @@ export class BaseTemplateValidator {
       ...validateBeatsAnalysis(template, this.options.beatsAnalysis ?? true),
       ...validateTranscription(template, this.options.transcription ?? true),
       ...validateHtmlAvailability(template, this.options.htmlLayers ?? true),
-      ...validateDescriptorRules(lowered),
+      ...validateDescriptorRules(lowered, this.options.layoutBindings),
     ];
   }
 

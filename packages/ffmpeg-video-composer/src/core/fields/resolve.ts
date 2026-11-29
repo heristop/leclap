@@ -1,8 +1,37 @@
 import type { TemplateField } from '../../schemas/fields.schemas';
-import { coerceFieldValue, probeValue, type FieldCoercers, type FieldValue } from './coerce';
+import { probeValue, type FieldCoercers, type FieldValue } from './coerce';
+import { coerceFieldValue, specAtPath, valueAtPath } from './structured';
 import { declaredFields, declaresFields, hasEmptyValue } from './declared';
 import { settleSlotTypes, type SlotCandidate } from './slot-types';
-import { escapeHtml } from '../html/html-entities';
+import { isRawFilterValue } from './filter-values';
+import {
+  assemblesStructure,
+  contentRefusal,
+  isStylesSink,
+  markupText,
+  placedContent,
+  slotsOf,
+  writtenPieces,
+  type HtmlSlot,
+} from '../partial-variable-guards';
+import { charged, spendPlaced, spendText, spendVisit, withinBudget, type VariableBudget } from '../partial-budget';
+import { requestBudget } from '../request-budget';
+import { PartialError } from '../partial-error';
+import {
+  budgetIssue,
+  issueOf,
+  mismatchIssue,
+  missingIssue,
+  missingPathIssue,
+  structuredInTextIssue,
+  structureIssue,
+  styleIssue,
+  unknownPathIssue,
+  unsafeIssue,
+  type FieldIssue,
+} from './field-issues';
+
+export type { FieldIssue, FieldIssueCode } from './field-issues';
 
 // Typed field resolution: each declared field's value (provided, else its default) is coerced by its type,
 // then every `{{ name }}` of a declared field is filled across the descriptor. A placeholder that is the
@@ -18,15 +47,6 @@ import { escapeHtml } from '../html/html-entities';
 // placeholders stay. Probe (`probe: true`, validation without values): such a field gets a stand-in of its
 // type instead, so the rest of the template can still be validated; the issue is still reported.
 
-export type FieldIssueCode = 'field_type_mismatch' | 'field_missing_required';
-
-export interface FieldIssue {
-  field: string;
-  code: FieldIssueCode;
-  message: string;
-  hint: string;
-}
-
 /** One placeholder of a declared field, at a dotted path (`sections.0.options.duration`). */
 export interface FieldSubstitution {
   path: string;
@@ -40,6 +60,11 @@ export interface ResolveFieldsOptions {
   coercers?: FieldCoercers;
   /** How a value is written into a longer string (default String). */
   encode?: (value: FieldValue, field: TemplateField) => string;
+  /**
+   * The text budget of the render or validation (core/partial-budget.ts), shared with the expansion before it;
+   * default: one for this call. Past it the fill stops with a `partial_expansion_too_large` issue.
+   */
+  budget?: VariableBudget;
 }
 
 export interface ResolvedFields<T> {
@@ -56,8 +81,11 @@ function owns(record: object, key: string): boolean {
   return Object.prototype.hasOwnProperty.call(record, key);
 }
 
-const PLACEHOLDER = /\{\{\s*(\w+)\s*\}\}/g;
-const WHOLE_PLACEHOLDER = /^\{\{\s*(\w+)\s*\}\}$/;
+// `{{ name }}`, or a dotted reference into a list / object field (`{{ intro.headline }}`, `{{ viewports.0.trim }}`).
+const REFERENCE = String.raw`\w+(?:\.\w+)*`;
+const PLACEHOLDER = new RegExp(String.raw`\{\{\s*(${REFERENCE})\s*\}\}`, 'g');
+const HAS_PLACEHOLDER = new RegExp(PLACEHOLDER.source);
+const WHOLE_PLACEHOLDER = new RegExp(String.raw`^\{\{\s*(${REFERENCE})\s*\}\}$`);
 
 // A value counts as given unless it is missing or blank (whitespace-only text is empty, as in the web form).
 function isBlank(raw: unknown): boolean {
@@ -68,30 +96,6 @@ function providedValue(field: TemplateField, provided: Provided): { raw: unknown
   const raw = provided && owns(provided, field.name) ? provided[field.name] : undefined;
 
   return isBlank(raw) ? { raw: field.default, fromDefault: true } : { raw, fromDefault: false };
-}
-
-function missingIssue(field: TemplateField): FieldIssue {
-  const why = field.required ? 'is required' : `has no default (a ${field.type} field cannot be left empty)`;
-
-  return {
-    field: field.name,
-    code: 'field_missing_required',
-    message: `Field "${field.name}" ${why} and no value was given`,
-    hint: `Give "${field.name}" a default, or pass a value (leclap render --set ${field.name}=…, MCP fields).`,
-  };
-}
-
-function mismatchIssue(field: TemplateField, reason: string, fromDefault: boolean): FieldIssue {
-  const source = fromDefault ? 'default' : 'value';
-
-  return {
-    field: field.name,
-    code: 'field_type_mismatch',
-    message: `Field "${field.name}" (${field.type}): the ${source} does not fit — ${reason}`,
-    hint: fromDefault
-      ? `Change the default of "${field.name}" to a valid ${field.type}.`
-      : `Pass a valid ${field.type}.`,
-  };
 }
 
 interface FieldOutcome {
@@ -119,7 +123,7 @@ function fieldOutcome(field: TemplateField, provided: Provided, options: Resolve
 
   if (coerced.ok) return { value: coerced.value };
 
-  return fallback(field, mismatchIssue(field, coerced.reason, fromDefault), probe);
+  return fallback(field, mismatchIssue(field, coerced, fromDefault), probe);
 }
 
 interface Walk {
@@ -128,100 +132,183 @@ interface Walk {
   encode: (value: FieldValue, field: TemplateField) => string;
   substitutions: FieldSubstitution[];
   candidates: SlotCandidate[];
+  /** One issue per field and code: a value that cannot go where a placeholder asks it to. */
   unsafe: Map<string, FieldIssue>;
+  budget: VariableBudget;
+  /** Validating without values: a path with no value keeps its placeholder. */
+  probe: boolean;
 }
 
-// Filtergraph syntax: a value carrying any of these could close the option or the filter and start another.
-// Control characters (newlines, NUL…) end an argument just as well.
-const FILTERGRAPH_UNSAFE = /[,;:'"[\]\\=\p{Cc}]/u;
-
-function hasFiltergraphSyntax(text: string): boolean {
-  return FILTERGRAPH_UNSAFE.test(text);
-}
 const NUMERIC_TEXT = /^[+-]?(?:\d+\.?\d*|\.\d+)$/;
 
-// `…filters.<n>.type`, `…filters.<n>.value` and `…filters.<n>.values.<key>` with a key other than drawtext's
-// text: forwarded to FFmpeg as it is written.
-function isRawFilterValue(path: Path): boolean {
-  const at = path.findIndex((key, index) => typeof key === 'number' && path[index - 1] === 'filters');
-  const slot = at < 0 ? undefined : path[at + 1];
-
-  if (slot === 'type' || slot === 'value') return path.length === at + 2;
-
-  const key = slot === 'values' ? path[at + 2] : undefined;
-
-  return key !== undefined && key !== 'text' && key !== 'textExpr';
+function headOf(ref: string): string {
+  return ref.split('.')[0];
 }
 
-function unsafeIssue(field: TemplateField, path: Path): FieldIssue {
-  return {
-    field: field.name,
-    code: 'field_type_mismatch',
-    message: `Field "${field.name}" (${field.type}): its value cannot go into the raw filter value ${path.join('.')} — it carries filtergraph separators (, ; : ' [ ] = \\)`,
-    hint: `Pass a plain value for "${field.name}", or place the field in a text slot (filters[].values.text, titleCard, reveal).`,
-  };
+// The declared field a reference reaches: the field itself for `name`, the nested spec for `name.key.0.key`.
+function referencedField(ref: string, walk: Walk): TemplateField | undefined {
+  const [head, ...rest] = ref.split('.');
+  const field = walk.declared.get(head);
+  const spec = field && specAtPath(field, rest);
+
+  return spec && { ...spec, name: ref };
+}
+
+function isStructured(value: FieldValue): value is FieldValue[] | { [key: string]: FieldValue } {
+  return typeof value === 'object';
 }
 
 // The value a placeholder writes at `path`, or null to leave the placeholder (no value, or unsafe there).
-function slotValue(name: string, path: Path, walk: Walk): FieldValue | null {
-  const field = walk.declared.get(name);
+function slotValue(ref: string, path: Path, walk: Walk, slot?: HtmlSlot): FieldValue | null {
+  const field = referencedField(ref, walk);
+  const value = field && valueAtPath(walk.values, ref);
 
-  if (!field || !owns(walk.values, name)) return null;
+  if (field === undefined || value === undefined) return absentValue(ref, field, walk);
 
-  const value = walk.values[name];
+  const placed = placedValue(value, path, field, slot);
 
-  if (!isRawFilterValue(path) || !hasFiltergraphSyntax(String(value))) return value;
+  if ('value' in placed) return placed.value;
 
-  if (!walk.unsafe.has(name)) walk.unsafe.set(name, unsafeIssue(field, path));
+  if (!walk.unsafe.has(ref)) walk.unsafe.set(ref, placed.issue);
 
   return null;
+}
+
+// A dotted reference with nothing at its path: an optional text property writes nothing, anything else is an issue
+// (a key the field does not declare, or no value there). Without values, or when the field itself has no value
+// (its own issue says why), the placeholder stays.
+function absentValue(ref: string, field: TemplateField | undefined, walk: Walk): FieldValue | null {
+  const head = headOf(ref);
+
+  if (walk.probe || !ref.includes('.') || !Object.hasOwn(walk.values, head)) return null;
+
+  if (field !== undefined && field.required !== true && hasEmptyValue(field)) return '';
+
+  const issue = field === undefined ? unknownPathIssue(ref, walk.declared.get(head)) : missingPathIssue(ref);
+
+  if (!walk.unsafe.has(ref)) walk.unsafe.set(ref, issue);
+
+  return null;
+}
+
+type Placed = { value: FieldValue } | { issue: FieldIssue };
+
+// The value where it lands, checked by the sink table (a list or object: each text where it lands, escaped under
+// `html`), or the issue that refuses it.
+function placedValue(value: FieldValue, path: Path, field: TemplateField, slot?: HtmlSlot): Placed {
+  if (isStructured(value) && isRawFilterValue(path)) return { issue: unsafeIssue(field, path) };
+
+  const found: { issue?: FieldIssue } = {};
+
+  function check(text: string, at: Path): boolean {
+    const refusal = contentRefusal(text, at, at === path ? slot : undefined);
+
+    found.issue ??= refusal ? issueOf(refusal, field, at) : undefined;
+
+    return refusal === null;
+  }
+
+  const placed = isStructured(value)
+    ? placedContent(value, path, check, () => {
+        found.issue ??= structureIssue(field);
+      })
+    : check(String(value), path) && value;
+
+  return found.issue === undefined ? { value: placed as FieldValue } : { issue: found.issue };
 }
 
 function otherForm(value: FieldValue, field: TemplateField): FieldValue | null {
   if (typeof value === 'number') return String(value);
 
-  return field.type === 'enum' && NUMERIC_TEXT.test(value) ? Number(value) : null;
+  return field.type === 'enum' && typeof value === 'string' && NUMERIC_TEXT.test(value) ? Number(value) : null;
 }
 
-function fillWhole(text: string, name: string, path: Path, walk: Walk): unknown {
-  walk.substitutions.push({ path: path.join('.'), field: name, whole: true });
+function fillWhole(text: string, ref: string, path: Path, walk: Walk): unknown {
+  walk.substitutions.push({ path: path.join('.'), field: headOf(ref), whole: true });
 
-  const value = slotValue(name, path, walk);
+  const value = slotValue(ref, path, walk);
 
   if (value === null) return text;
 
-  const alternative = otherForm(value, walk.declared.get(name) as TemplateField);
+  spendPlaced(walk.budget, headOf(ref), value);
+
+  const alternative = otherForm(value, referencedField(ref, walk) as TemplateField);
 
   if (alternative !== null) walk.candidates.push({ path, alternative });
 
   return value;
 }
 
-// An HTML layer's markup (`inputs[n].html`): a value is text inside HTML, so it is always escaped, never
-// placed whole, whatever the field's type.
+// Markup (the `html` of a layer, of the poster footer, any `html` key): a value is text inside HTML, so it is
+// always escaped, never placed whole, whatever the field's type.
 function isHtmlSlot(path: Path): boolean {
-  return path.at(-1) === 'html' && path.at(-3) === 'inputs';
+  return path.at(-1) === 'html';
 }
 
 function fillString(text: string, path: Path, walk: Walk): unknown {
   const whole = WHOLE_PLACEHOLDER.exec(text);
   const html = isHtmlSlot(path);
 
-  if (whole && !html && walk.declared.has(whole[1])) return fillWhole(text, whole[1], path, walk);
+  if (whole && !html && walk.declared.has(headOf(whole[1]))) return fillWhole(text, whole[1], path, walk);
 
-  return text.replace(PLACEHOLDER, (match, name: string) => {
-    const field = walk.declared.get(name);
+  const first = HAS_PLACEHOLDER.exec(text);
 
-    if (!field) return match;
+  // The replace copies the whole text: charged before it is built, as each value it writes.
+  if (first) spendText(walk.budget, headOf(first[1]), text.length);
 
-    walk.substitutions.push({ path: path.join('.'), field: name, whole: false });
+  const slots = html ? slotsOf(text) : undefined;
+  const pieces = writtenPieces();
+  const out = text.replace(PLACEHOLDER, (match, ref: string, offset: number) => {
+    const value = fieldText(match, ref, path, walk, slots && (() => slots(offset)));
 
-    const value = slotValue(name, path, walk);
+    const content = value !== match;
 
-    if (value === null) return match;
+    pieces.note(value, content, content && isStylesSink(path, slots?.(offset)), content ? slots?.(offset) : undefined);
 
-    return html ? escapeHtml(String(value)) : walk.encode(value, field);
+    return value;
   });
+
+  return assembled(out, text, path, walk, pieces.joined(text, out, PLACEHOLDER));
+}
+
+// What one placeholder of a declared field writes inside a longer text, or the placeholder when it may not.
+function fieldText(match: string, ref: string, path: Path, walk: Walk, slot?: () => HtmlSlot): string {
+  if (!walk.declared.has(headOf(ref))) return match;
+
+  walk.substitutions.push({ path: path.join('.'), field: headOf(ref), whole: false });
+
+  const value = slotValue(ref, path, walk, slot?.());
+  const field = referencedField(ref, walk);
+
+  if (value === null || field === undefined) return match;
+
+  if (isStructured(value)) {
+    walk.unsafe.set(ref, structuredInTextIssue(ref));
+
+    return match;
+  }
+
+  return charged(walk.budget, headOf(ref), slot ? markupText(String(value)) : walk.encode(value, field));
+}
+
+// Pieces of a field may not spell a partial ref, or a fetch or a comment in styles (`joined`), either.
+function assembled(out: string, text: string, path: Path, walk: Walk, joined: string | null): string {
+  const ref = [...text.matchAll(PLACEHOLDER)].map((match) => match[1]).find((name) => walk.declared.has(headOf(name)));
+  const field = ref === undefined ? undefined : referencedField(ref, walk);
+
+  if (ref === undefined || field === undefined) return out;
+
+  if (joined !== null) {
+    walk.unsafe.set(ref, styleIssue(field, path, 'the text beside another value', joined));
+
+    return text;
+  }
+
+  if (!assemblesStructure(out, text, path)) return out;
+
+  walk.unsafe.set(ref, structureIssue(field));
+
+  return text;
 }
 
 function isDeclarations(path: Path, key: string): boolean {
@@ -230,6 +317,8 @@ function isDeclarations(path: Path, key: string): boolean {
 
 function fill(node: unknown, path: Path, walk: Walk): unknown {
   if (typeof node === 'string') return fillString(node, path, walk);
+
+  spendVisit(walk.budget, 'fields', node);
 
   if (Array.isArray(node)) return node.map((item, index) => fill(item, [...path, index], walk));
 
@@ -265,12 +354,18 @@ export function resolveFields<T>(
   const walk: Walk = {
     declared: new Map(fields.map((field) => [field.name, field])),
     values,
-    encode: options.encode ?? ((value) => String(value)),
+    encode: options.encode ?? ((value) => (isStructured(value) ? JSON.stringify(value) : String(value))),
     substitutions: [],
     candidates: [],
     unsafe: new Map(),
+    budget: options.budget ?? requestBudget(),
+    probe: options.probe ?? false,
   };
-  const filled = fill(descriptor, [], walk);
+  const filled = withinBudget(() => fill(descriptor, [], walk));
+
+  if (filled instanceof PartialError) {
+    return { descriptor, values, substitutions: [], issues: [...issues, budgetIssue(filled)] };
+  }
 
   settleSlotTypes(filled, walk.candidates);
 

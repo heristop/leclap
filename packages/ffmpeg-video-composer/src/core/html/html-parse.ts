@@ -32,14 +32,36 @@ const VOID_TAGS = new Set([
   'source',
   'wbr',
 ]);
-const RAW_TEXT_TAGS = new Set(['script', 'style', 'textarea', 'title', 'iframe', 'noscript', 'xmp', 'noembed']);
+export const RAW_TEXT_TAGS = new Set(['script', 'style', 'textarea', 'title', 'iframe', 'noscript', 'xmp', 'noembed']);
 
 /** Deeper elements are kept childless, so a hostile input cannot recurse without bound. */
 const MAX_DEPTH = 48;
 
-const TAG_OPEN = /^<([a-zA-Z][a-zA-Z0-9-]*)/;
-const TAG_CLOSE = /^<\/([a-zA-Z][a-zA-Z0-9-]*)[^>]*>/;
-const ATTRIBUTE = /^\s*([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/;
+// The grammar is shared with core/html/html-slots.ts, which must read the markup exactly as this parser does.
+export const TAG_OPEN = /^<([a-zA-Z][a-zA-Z0-9-]*)/;
+export const TAG_CLOSE = /^<\/([a-zA-Z][a-zA-Z0-9-]*)[^>]*>/;
+export const ATTRIBUTE = /^\s*([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/;
+export const TAG_END = /^\s*(\/?)>/;
+/** How far ahead of a `<` the parser looks for a tag. */
+export const MARKUP_LOOKAHEAD = 256;
+
+const WHITESPACE = /\s*/y;
+
+/** Where the whitespace run at `at` ends: the attribute patterns read it before anything else. */
+export function whitespaceEnd(source: string, at: number): number {
+  WHITESPACE.lastIndex = at;
+  WHITESPACE.exec(source);
+
+  return WHITESPACE.lastIndex;
+}
+
+/**
+ * Where malformed attribute soup at `at` goes on: past its whitespace run and one character. Every position of the
+ * run fails the attribute patterns the same way, so skipping it whole reads the same tag in linear time.
+ */
+export function pastSoup(source: string, at: number): number {
+  return Math.min(whitespaceEnd(source, at) + 1, source.length);
+}
 
 interface Cursor {
   source: string;
@@ -73,7 +95,7 @@ function readAttributes(cursor: Cursor): { attrs: Partial<Record<string, string>
 
   for (;;) {
     const rest = cursor.source.slice(cursor.at);
-    const end = /^\s*(\/?)>/.exec(rest);
+    const end = TAG_END.exec(rest);
 
     if (end) {
       cursor.at += end[0].length;
@@ -84,8 +106,8 @@ function readAttributes(cursor: Cursor): { attrs: Partial<Record<string, string>
     const match = ATTRIBUTE.exec(rest);
 
     if (!match) {
-      // Malformed attribute soup: skip a character, or stop at the end of the input.
-      cursor.at += 1;
+      // Malformed attribute soup: skip its whitespace run and a character, or stop at the end of the input.
+      cursor.at = pastSoup(cursor.source, cursor.at);
 
       if (cursor.at >= cursor.source.length) return { attrs, selfClosing: false };
 
@@ -147,7 +169,7 @@ function skipPast(cursor: Cursor, marker: string, from: number): void {
 
 // One `<…>` construct at the cursor; false when the `<` starts no markup (it is then text).
 function readMarkup(cursor: Cursor): boolean {
-  const rest = cursor.source.slice(cursor.at, cursor.at + 256);
+  const rest = cursor.source.slice(cursor.at, cursor.at + MARKUP_LOOKAHEAD);
 
   if (rest.startsWith('<!--')) {
     skipPast(cursor, '-->', cursor.at + 4);

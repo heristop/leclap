@@ -88,9 +88,12 @@ export interface SampleSummary {
   resolution?: Resolution;
   backend: SampleBackend;
   creativeDirection?: string;
-  /** Relative website paths; previews/media are not included in the package. */
-  showcasePath: string;
-  preview: { video: string; poster: string; template: string };
+  /**
+   * Relative website paths; previews/media are not included in the package. Absent for a template packaged
+   * only to be rendered by id (`leclap render evidence`): it needs a content file, so it has no preview.
+   */
+  showcasePath?: string;
+  preview?: { video: string; poster: string; template: string };
   requirements: SampleRequirements;
 }
 

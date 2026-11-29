@@ -1,17 +1,21 @@
 import { defineCommand } from 'citty';
 import path from 'node:path';
 import {
-  loadConfig,
   lookSnapshots,
   NAMED_FORMATS,
   parseSheet,
   renderSnapshots,
   type CompareResult,
+  type FieldInput,
   type SheetLayout,
   type SnapshotResult,
 } from 'ffmpeg-video-composer';
 import { setEngineLogLevel } from '../log.js';
-import { parseKeyValues, collectRepeated } from '../render-args.js';
+import { contentBase, contentFromArg } from '../content-file.js';
+import { CONFIG_ARG } from '../project-file.js';
+import { loadProjectTemplate, type ProjectTemplate } from '../project-template.js';
+import { TEMPLATE_ARG_DESCRIPTION } from '../template-ref.js';
+import { CONTENT_ARG, parseKeyValues, collectRepeated, bindChecked, type RenderFlags } from '../render-args.js';
 import { resolveAssetsDir } from '../resolve-assets-dir.js';
 import { atValues, defaultCacheDir, parseZoom } from '../snapshot-args.js';
 import { fail, hint, success } from '../ui.js';
@@ -21,7 +25,7 @@ import { fail, hint, success } from '../ui.js';
 // platform's UI zones shaded or a region cropped. `--looks` renders the moment once per LOOK preset.
 
 export const snapshotArgs = {
-  template: { type: 'positional', description: 'Path to a template JSON file', required: true },
+  template: { type: 'positional', description: TEMPLATE_ARG_DESCRIPTION, required: true },
   at: {
     type: 'string',
     description: 'Moments, comma-separated or repeated: seconds or "intro.end", "beat:8", "50%", "cue:drop"',
@@ -34,6 +38,8 @@ export const snapshotArgs = {
   looks: { type: 'boolean', description: 'Tile the first --at moment once per LOOK preset', default: false },
   out: { type: 'string', description: 'Output directory for the PNGs (default ./frames)' },
   field: { type: 'string', description: 'Set a template variable: --field key=value (repeatable)' },
+  ...CONTENT_ARG,
+  ...CONFIG_ARG,
   video: { type: 'string', description: 'Map a project_video section to a file: --video section=path' },
   locale: { type: 'string', description: 'Locale for translated text (e.g. en, fr)' },
   assets: { type: 'string', description: 'Assets directory (default ./assets)' },
@@ -47,6 +53,8 @@ export const snapshotArgs = {
 
 interface SnapshotFlags {
   template: string;
+  content?: string;
+  config?: string;
   sheet?: string;
   safe?: string;
   zoom?: string;
@@ -57,16 +65,29 @@ interface SnapshotFlags {
   format?: string;
 }
 
-/** Engine options shared by `snapshot` and `compare`, from the flags. */
-export function renderOptions(args: SnapshotFlags, rawArgs: readonly string[] | undefined) {
+/** The flags `snapshot` and `compare` hand the project file, which fills what they leave unset. */
+export function projectFlags(args: SnapshotFlags): RenderFlags {
+  return { locale: args.locale, assets: args.assets };
+}
+
+/** Engine options shared by `snapshot` and `compare`, from the flags and the project as render reads it. */
+export async function renderOptions(
+  args: SnapshotFlags,
+  rawArgs: readonly string[] | undefined,
+  project: Pick<ProjectTemplate, 'flags' | 'fontDirs'>
+) {
+  const content: Record<string, FieldInput> = await contentFromArg(args.content, process.cwd());
+  const { flags } = project;
   const videos = parseKeyValues(rawArgs ? collectRepeated(rawArgs, 'video') : [], 'video');
 
   return {
     outDir: path.resolve(args.out ?? 'frames'),
-    assetsDir: args.assets ? path.resolve(args.assets) : resolveAssetsDir(process.cwd()),
+    assetsDir: flags.assets ? path.resolve(flags.assets) : resolveAssetsDir(process.cwd()),
     cacheDir: path.resolve(args.cache ?? defaultCacheDir()),
-    fields: parseKeyValues(rawArgs ? collectRepeated(rawArgs, 'field') : [], 'field'),
-    currentLocale: args.locale,
+    fields: { ...content, ...parseKeyValues(rawArgs ? collectRepeated(rawArgs, 'field') : [], 'field') },
+    currentLocale: flags.locale,
+    ...(flags.project && { project: flags.project }),
+    ...(project.fontDirs.length > 0 && { fontDirs: project.fontDirs }),
     userVideoPaths: Object.fromEntries(Object.entries(videos).map(([name, file]) => [name, path.resolve(file)])),
     safe: args.safe,
     zoom: parseZoom(args.zoom),
@@ -131,9 +152,16 @@ export const snapshot = defineCommand({
     setEngineLogLevel('silent');
 
     try {
-      const descriptor = await loadConfig(path.resolve(args.template));
+      const project = await loadProjectTemplate(args.template, projectFlags(args), {
+        cwd: process.cwd(),
+        config: args.config,
+      });
+      const descriptor = project.template;
       const at = atValues(rawArgs, args.at);
-      const options = renderOptions(args, rawArgs);
+      const options = await bindChecked(await renderOptions(args, rawArgs, project), descriptor, {
+        root: project.root,
+        base: contentBase(args.content, process.cwd()),
+      });
       const result = args.looks
         ? await lookSnapshots(descriptor, { ...options, at: at.at(0) ?? 0 })
         : await renderSnapshots(descriptor, {

@@ -1,0 +1,313 @@
+import { z } from 'zod';
+import { describeSchemaDocs } from './schema-docs';
+import { ColorToken } from './color-token.schemas';
+import { TransitionSchema } from './effects.schemas';
+import { WatermarkSchema } from './global.schemas';
+import { SlowmoFactorSchema } from './layout.schemas';
+import { FRAME_TRACES, STROKE_CONTRASTS, STROKE_EXITS } from './graphics-stroke.schemas';
+import { TemplateFontsSchema } from './template-fonts.schemas';
+import { timeValue } from './time.schemas';
+import { CornerMarkSchema, LogoBeatSchema, weight } from './evidence-brand.schemas';
+import { EvidencePosterSchema } from './evidence-poster.schemas';
+import {
+  CARD_STYLES,
+  CARD_STYLE_NOTE,
+  HEADER_LINE_KEYS,
+  HIGHLIGHT_FOLLOW_KEYS,
+  LABEL_POSITIONS,
+  LABEL_POSITION_NOTE,
+  OUTRO_LENGTH_KEYS,
+  SLATE_CARD_KEYS,
+  SPOTLIGHT_PANE_KEYS,
+  ZOOM_PANE_KEYS,
+} from './evidence-slate.schemas';
+
+export { CARD_STYLES, LABEL_POSITIONS };
+
+// The `evidence` block of `leclap.config.json`: the house style of a repository's evidence videos, read by the
+// `evidence` template as the `evidence` merged scope (core/scopes.ts). Every key is optional: what a project
+// leaves out keeps the template's default, and the content file of one render may override any of it. `null`
+// switches a piece off. The JSON Schemas shipped next to the template are generated from this file.
+
+function copy(max: number) {
+  return z.string().max(max).nullable();
+}
+
+function px(max: number) {
+  return z.number().min(0).max(max);
+}
+
+const FontFamily = z
+  .string()
+  .min(1)
+  .max(64)
+  .regex(/^[^,;{}"'<>]+$/, 'a font family name');
+
+function group<T extends z.ZodRawShape>(shape: T, description: string) {
+  return z.object(shape).partial().strict().describe(description);
+}
+
+const SideSchema = group(
+  {
+    badge: copy(8).describe('The badge of the side (BEFORE / AFTER); null hides it.'),
+    chip: copy(48).describe('What the side is (Merge base / This branch); null hides it.'),
+  },
+  'The copy of one side.'
+);
+
+export const EvidenceConfigSchema = group(
+  {
+    fps: z.number().int().min(1).max(60).describe('Frame rate of the video.'),
+    transition: TransitionSchema.describe('The transition between the cards and the comparisons.'),
+    watermark: WatermarkSchema.partial()
+      .nullable()
+      .describe('The watermark over the whole video; its url defaults to brand.logo. null, or no url: no watermark.'),
+    bumper: z.boolean().describe('Close the video on the logo bumper.'),
+    cornerMark: CornerMarkSchema,
+    poster: EvidencePosterSchema,
+    fonts: TemplateFontsSchema.describe('Font files the video brings (family, src); found in the font directories.'),
+    intro: group(
+      {
+        headline: copy(40).describe('The headline of the intro card.'),
+        kind: copy(24).describe('The small line above the headline (EVIDENCE).'),
+      },
+      'The copy of the intro card.'
+    ),
+    outro: group(
+      {
+        headline: copy(40).describe('The headline of the outro card.'),
+        ...OUTRO_LENGTH_KEYS,
+        signature: copy(60).describe('The signature at the bottom of the outro; null hides it.'),
+        summary: z.boolean().describe('Repeat the summary under the outro headline.'),
+        kind: copy(24).describe('The small line of the outro (REVIEW FOCUS); default: intro.kind.'),
+      },
+      'The copy of the outro card.'
+    ),
+    sides: group({ before: SideSchema, after: SideSchema }, 'The badge and chip of each side.'),
+    layout: group(
+      {
+        orientation: z
+          .enum(['auto', 'landscape', 'portrait'])
+          .describe('The shape of the panes; auto follows the captures.'),
+        fit: z.enum(['contain', 'cover']).describe('contain keeps the whole capture; cover crops it.'),
+        padding: px(400).describe('Side margin in px at 1280 wide.'),
+        gap: px(400).describe('Px between the two panes.'),
+        top: px(1000).describe('Px above the panes (header and labels).'),
+        bottom: px(1000).describe('Px below the panes (titles and descriptions).'),
+        labelHeight: px(400).describe('Height of the badge and chip band.'),
+        paneRadius: px(64).describe('Corner radius of a pane.'),
+        paneBorder: px(8).describe(
+          'A square border of this many px around each pane, in the hairline colour; 0: none.'
+        ),
+        ring: px(8).describe('A ring of the side colour, this many px wide, around each pane and its radius; 0: none.'),
+      },
+      'The geometry of a comparison.'
+    ),
+    theme: group(
+      {
+        surface: ColorToken.describe('Background of the video.'),
+        letterbox: ColorToken.describe('Behind a capture that does not fill its pane.'),
+        ink: ColorToken.describe('Main text.'),
+        inkSubtle: ColorToken.describe('Secondary text.'),
+        inkFaint: ColorToken.describe('The meta line of the header (header.meta); default: the muted colour.'),
+        hairline: ColorToken.describe('Rules and the card border.'),
+        card: ColorToken.describe('Background of the intro and outro cards.'),
+        before: ColorToken.describe('Accent of the before side.'),
+        after: ColorToken.describe('Accent of the after side.'),
+        neutral: ColorToken.describe('The ticket.'),
+        onAccent: ColorToken.describe('Text drawn on an accent.'),
+        accent: ColorToken.describe('slate cards and the heading line: the accent of the wordmark end and the tag.'),
+        displayFont: FontFamily.describe('Headlines and titles.'),
+        bodyFont: FontFamily.describe('Descriptions, summaries and callouts.'),
+        monoFont: FontFamily.describe('The ticket and the small meta lines.'),
+        labelFont: FontFamily.describe('The badges and chips of the panes.'),
+        introGlow: ColorToken.describe('The glow behind the intro card (cards.glow), with its alpha: #7c83fd29.'),
+        outroGlow: ColorToken.describe('The glow behind the outro card (cards.glow).'),
+      },
+      'Colours and font families; a colour left out follows the theme of the template (light or dark).'
+    ),
+    cards: group(
+      {
+        intro: z.boolean().describe('Open on the intro card.'),
+        introDuration: z.number().min(0.5).max(30).describe('Seconds of the intro card.'),
+        outro: z.boolean().describe('Close on the outro card.'),
+        outroDuration: z.number().min(0.5).max(30).describe('Seconds of the outro card.'),
+        kindLine: z.boolean().describe('The top line of the intro: kind and ticket.'),
+        rows: z.boolean().describe('The BEFORE and AFTER rows of the intro.'),
+        radius: px(64).describe('Corner radius of the card.'),
+        border: px(16).describe('Border of the card in px.'),
+        style: z.enum(CARD_STYLES).describe(CARD_STYLE_NOTE),
+        headlineWeight: weight('Headline (default 500)'),
+        summaryWeight: weight('Summary and subtitle (default 400)'),
+        ticketWeight: weight('Ticket and kind line (default 400)'),
+        badgeWeight: weight('Intro badge (default 400)'),
+        logoBeat: LogoBeatSchema.nullable(),
+        mark: z.string().nullable().describe('kinetic and slate cards: the image before the wordmark; null: none.'),
+        wordmark: copy(24).describe('kinetic and slate cards: the name beside the mark; null: none.'),
+        ...SLATE_CARD_KEYS,
+        headlineGradient: z
+          .array(ColorToken)
+          .min(2)
+          .max(4)
+          .nullable()
+          .describe('kinetic cards: the headline filled with these colours, left to right; null: the ink colour.'),
+        glow: z.boolean().describe('A soft glow behind the cards (theme.introGlow, theme.outroGlow).'),
+        sheen: z.boolean().describe('kinetic cards: a light sweeps across each card once it is in place.'),
+      },
+      'The intro and outro cards.'
+    ),
+    header: group(
+      {
+        show: z.boolean().describe('The header above each comparison.'),
+        icon: z.string().nullable().describe('The icon file; default brand.icon. null: no icon.'),
+        iconSize: px(200).describe('Width of the icon in px.'),
+        product: copy(40).describe('The product name; null hides it.'),
+        ticket: z.boolean().describe('Show the ticket.'),
+        viewport: z.boolean().describe('Show the name of the viewport.'),
+        signature: copy(60).describe('A line at the right of the header (Made with LeClap); null: none.'),
+        band: z
+          .boolean()
+          .describe('One row across the top: icon, product and ticket at the left, a hairline under it.'),
+        meta: z
+          .boolean()
+          .describe(
+            'The viewport line at the right of the header: its name in capitals, its width x height when the ' +
+              'viewport gives them, and the two badges (MOBILE 393x851 · BEFORE / AFTER).'
+          ),
+        ...HEADER_LINE_KEYS,
+      },
+      'The header of a comparison.'
+    ),
+    labels: group(
+      {
+        badges: z.boolean().describe('The BEFORE / AFTER badges.'),
+        chips: z.boolean().describe('The chips next to the badges.'),
+        size: z.number().min(8).max(200).describe('Badge font size in px.'),
+        chipSize: z.number().min(8).max(200).describe('Chip font size in px.'),
+        weight: weight('labels.position row or column: badge (default 400)'),
+        badgeWidth: px(400).describe('labels.position row or column: width of the badge in px (default 96).'),
+        gap: px(200).describe('labels.position row: px between the row and the pane (default 16).'),
+        position: z.enum(LABEL_POSITIONS).describe(LABEL_POSITION_NOTE),
+      },
+      'The badge and chip above each pane.'
+    ),
+    text: group(
+      {
+        show: z.boolean().describe('The title and description under each pane.'),
+        titleSize: z.number().min(8).max(200).describe('Title font size in px.'),
+        titleLeading: z.number().min(8).max(300).describe('Title line height in px.'),
+        titleLines: z.number().int().min(1).max(6).describe('Lines a title may take.'),
+        descSize: z.number().min(8).max(200).describe('Description font size in px.'),
+        descLeading: z.number().min(8).max(300).describe('Description line height in px.'),
+        descLines: z.number().int().min(1).max(12).describe('Lines a description may take.'),
+        descWeight: z.number().int().min(100).max(900).describe('Description font weight (300 is Light).'),
+        titleWeight: weight('Pane title (default 500, 400 in the label row)'),
+        descGap: px(200).describe('labels.position row: px between the pane and its description (default 11).'),
+      },
+      'The title and description of each pane.'
+    ),
+    highlight: group(
+      {
+        show: z.boolean().describe('Frame the changed region during the hold.'),
+        thickness: z.number().min(1).max(32).describe('Stroke of the frame in px.'),
+        radius: px(64).describe('Corner radius of the frame.'),
+        clearance: px(64).describe('Px between the region and the frame.'),
+        delay: z.number().min(0).max(5).describe('Seconds after the hold starts before the frame draws.'),
+        trace: z.enum(FRAME_TRACES).describe('How the frame appears.'),
+        exit: z.enum(STROKE_EXITS).describe('How the frame leaves.'),
+        contrast: z
+          .enum(STROKE_CONTRASTS)
+          .describe('shadow keeps the frame readable on any capture; none draws it bare.'),
+        beforeColor: ColorToken.describe('Frame colour on the before side.'),
+        afterColor: ColorToken.describe('Frame colour on the after side.'),
+        ...HIGHLIGHT_FOLLOW_KEYS,
+      },
+      'The frame around the changed region.'
+    ),
+    callout: group(
+      {
+        show: z.boolean().describe('The callout pill shown during the hold.'),
+        fade: z.number().min(0).max(2).describe('Seconds of its fade in and out.'),
+        lines: z.number().int().min(1).max(4).describe('Lines it may take.'),
+        fontSize: z.number().min(8).max(200).describe('Font size in px.'),
+        radius: px(64).describe('Corner radius of the pill.'),
+        delay: z
+          .number()
+          .min(0)
+          .max(5)
+          .describe('labels.position row: seconds after the hold starts before the callout fades in.'),
+        weight: weight('Callout (default 500, 400 in the label row)'),
+        markSize: z
+          .number()
+          .min(4)
+          .max(64)
+          .describe('labels.position row or column: side of the square of the callout.'),
+        markStroke: z.number().min(1).max(16).describe('labels.position row or column: its stroke in px (default 2).'),
+        top: z
+          .number()
+          .min(-40)
+          .max(40)
+          .describe('labels.position row: px from the top of the row to the callout (default 2).'),
+      },
+      'The callout of each pane.'
+    ),
+    audio: group(
+      {
+        clap: group(
+          {
+            at: timeValue(z.number().min(0)).describe('When in the intro card: seconds or a reference ("end - 1").'),
+            volume: z.number().min(0).max(2).describe('Its volume, 1 as recorded.'),
+          },
+          'A clap on the intro card; null: none.'
+        ).nullable(),
+      },
+      'Sound effects: the video has no music.'
+    ),
+    motion: group(
+      {
+        hold: z
+          .number()
+          .gt(0)
+          .max(10)
+          .nullable()
+          .describe('Seconds a comparison freezes on the change; null: no hold.'),
+        zoom: group(
+          {
+            ramp: z.number().min(0).max(5).describe('Seconds of the zoom in and out.'),
+            scale: z.number().min(1).max(4).nullable().describe('Zoom factor; null fits the region.'),
+            mode: z
+              .enum(['focus', 'overview-then-focus'])
+              .describe('Zoom straight in, or show the whole capture first.'),
+            ...ZOOM_PANE_KEYS,
+          },
+          'The zoom on a viewport that gives a zoom region.'
+        ).nullable(),
+        slowmo: group(
+          {
+            factor: SlowmoFactorSchema.describe('Playback speed of the slow passage: 0.5 is half speed; not 1.'),
+          },
+          'The slow motion of a viewport that gives a slowmo window.'
+        ).nullable(),
+        spotlight: group(
+          {
+            dim: z.number().gt(0).lt(1).describe('Darkness around the region.'),
+            color: ColorToken.describe('Colour of the dimming.'),
+            ...SPOTLIGHT_PANE_KEYS,
+          },
+          'The spotlight of a viewport that gives a spotlight region.'
+        ).nullable(),
+      },
+      'Timing defaults: a viewport says where, the house says how. null switches one off everywhere.'
+    ),
+  },
+  'The house style of the evidence videos of a project.'
+);
+
+export type EvidenceConfig = z.infer<typeof EvidenceConfigSchema>;
+
+/** The JSON Schema of the `evidence` block, generated from the schema that validates it. */
+export function evidenceConfigJsonSchema(): Record<string, unknown> {
+  describeSchemaDocs();
+
+  return z.toJSONSchema(EvidenceConfigSchema, { unrepresentable: 'any', io: 'input' });
+}

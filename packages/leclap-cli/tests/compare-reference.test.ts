@@ -1,8 +1,14 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
-import { assertReadableReference, referenceFrameArgs, referenceTilePath } from '../src/commands/compare';
+import { afterAll, describe, expect, it, vi } from 'vitest';
+import {
+  assertReadableReference,
+  assertTileCount,
+  loadVariants,
+  referenceFrameArgs,
+  referenceTilePath,
+} from '../src/commands/compare';
 
 describe('compare --reference', () => {
   it('grabs one frame of the reference at the compared moment, scaled to the tile width', () => {
@@ -20,6 +26,36 @@ describe('compare --reference', () => {
       'scale=640:-2',
       'out/reference.png',
     ]);
+  });
+
+  it('counts the reference as a tile, so one template against what it replaces is a comparison', () => {
+    expect(() => assertTileCount(1, true)).not.toThrow();
+    expect(() => assertTileCount(2, false)).not.toThrow();
+  });
+
+  it('loads a single template when a reference clip makes the second tile', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'leclap-compare-one-'));
+    const file = path.join(dir, 'one.json');
+
+    writeFileSync(file, JSON.stringify({ sections: [] }));
+    // From the temporary folder, so a leclap.config.json above the package does not apply.
+    const cwd = vi.spyOn(process, 'cwd').mockReturnValue(dir);
+
+    try {
+      const variants = await loadVariants([file], undefined, true);
+
+      expect(variants).toHaveLength(1);
+      await expect(loadVariants([file], undefined, false)).rejects.toThrow(/at least two templates/);
+    } finally {
+      cwd.mockRestore();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('still refuses a grid of one tile', () => {
+    expect(() => assertTileCount(1, false)).toThrow(
+      'compare needs at least two templates, or one template and --reference'
+    );
   });
 
   it('names the reference tile like the other compare tiles, so a user file is left alone', () => {

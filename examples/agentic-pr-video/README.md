@@ -108,22 +108,25 @@ For another branch, keep the partial and the label pattern, and swap in that bra
 
 ## Evidence-video agent skill
 
-[`evidence-skill/`](./evidence-skill) turns the before/after idea into an agent skill a team can copy into `.agents/skills/evidence-video/` of the app under review. Where `before-after.json` plays the two recordings one after the other, the skill plays them side by side and in step, inside a LeClap slate:
+[`evidence-skill/`](./evidence-skill) turns the before/after idea into an agent skill a team can copy into `.agents/skills/evidence-video/` of the app under review. Where `before-after.json` plays the two recordings one after the other, the skill plays them side by side and in step, with LeClap's packaged `evidence-dark` template:
 
-- a clapperboard intro on the ink canvas: the mark, the ticket, a brand-gradient headline that tracks in, the change in one line and the BEFORE/AFTER fields, then one clap on the cut into the comparison;
-- BEFORE and AFTER at the same time in two exact 4:3 panes, each trimmed so the change lands on the same second, letterboxed rather than cropped when the capture is not 4:3;
-- an optional freeze on that second, with a `frame` highlight around the changed area of each pane and a one-line callout per side;
-- copy measured on the fonts' real glyph advances, with a hard stop (`Overflow: before desc: 3 lines > 2 allowed`) instead of text running off the frame, and `leclap validate` on the resolved template;
-- a byte-identical re-render: the template pins `fps`, `seed` and the engine defaults, and the render runs with `--manifest --qc`.
+- an intro card with the ticket, the change as a headline, one line of summary and the BEFORE/AFTER rows;
+- BEFORE and AFTER at the same time in two panes, each trimmed so the change lands on the same second, letterboxed rather than cropped;
+- a hold on that second, with a highlight around the changed area of each pane and a callout per side;
+- copy checked against its box by `leclap validate`, which refuses a string that would not fit;
+- an outro card with what to review.
 
-`template.json` draws the slate, the closing card, the highlights and the clap; the skill's `build.py` composes the comparison clip with ffmpeg and fills the template's typed fields from one content file. The traps and the capture and publish checklists are in [`SKILL.md`](./evidence-skill/SKILL.md).
+The render needs no script and no template file: the repository writes its house style once in `leclap.config.json`, and each pull request one `content.json` ([`content.example.json`](./evidence-skill/content.example.json)). The capture, render and publish checklists are in [`SKILL.md`](./evidence-skill/SKILL.md); every key is in [evidence videos](../../docs/evidence-video.md).
 
-It needs Python 3 (standard library only), an ffmpeg with `drawtext`, and `rsvg-convert` to rasterise the mark. On the demo shop:
+It needs an FFmpeg with `drawtext`. On the demo shop, with the repository's root [`leclap.config.json`](../../leclap.config.json) as the project file (found by walking up):
 
 ```bash
 node demo-shop/record.mjs --out build/evidence/raw
-python3 evidence-skill/build.py --content evidence-skill/content.example.json --work build/evidence \
-  --leclap "npx @leclap/cli"
+cp evidence-skill/content.example.json build/evidence/content.json
+node ../../packages/leclap-cli/dist/index.js render evidence-house --content build/evidence/content.json \
+  --assets ../../apps/leclap-web/public --poster --manifest --qc -o build/evidence/leclap-shop-123-evidence.mp4
 ```
 
-The video lands in `build/evidence/leclap-shop-123-evidence.mp4`, which git ignores.
+The video lands in `build/evidence/leclap-shop-123-evidence.mp4`, with its poster beside it; git ignores both. `--assets` points at the folder of the LeClap mark the project file names as the header icon.
+
+The skill's earlier `build.py`, `wrap.py` and `template.json` still render the `house-evidence` showcase sample (from [`legacy-content.example.json`](./evidence-skill/legacy-content.example.json), the earlier content shape) and the PR media recipes under `.github/pr-media/`.

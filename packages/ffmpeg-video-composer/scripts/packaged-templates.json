@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "templates": [
+    {
+      "id": "evidence",
+      "title": "Evidence",
+      "description": "Before / after evidence of a UI change on a light canvas: an intro card, one held and highlighted comparison per viewport and an outro card, filled from a content file and the evidence block of leclap.config.json.",
+      "category": "evidence",
+      "source": "packages/leclap-creative-kit/src/templates/evidence/evidence.json"
+    },
+    {
+      "id": "evidence-dark",
+      "title": "Evidence (dark)",
+      "description": "The evidence video on a dark canvas: the same content file and house style, another theme.",
+      "category": "evidence",
+      "source": "packages/leclap-creative-kit/src/templates/evidence/evidence-dark.json"
+    },
+    {
+      "id": "evidence-house",
+      "title": "Evidence (LeClap house)",
+      "description": "LeClap's own before / after evidence video: the dark template with kinetic cards, a clap, a label row over each pane and a player bar under the poster, every piece a key of the same evidence block.",
+      "category": "evidence",
+      "source": "packages/leclap-creative-kit/src/templates/evidence/evidence-house.json"
+    }
+  ]
+}

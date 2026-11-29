@@ -119,6 +119,7 @@ repo itself: [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).
 - **[Engine configuration](docs/engine-configuration.md)**: `ProjectConfig`, environment variables, encoders.
 - **[Architecture](docs/architecture.md)** and **[on-device compilation](docs/on-device-compilation.md)**: how one core runs on three FFmpeg builds.
 - **[One descriptor, three FFmpeg builds](https://heristop.github.io/blog/2026-08-17-one-descriptor-three-ffmpeg-builds/)**: the long version, on the blog.
+- **[Evidence videos from configuration](docs/evidence-video.md)**: a before/after video per pull request from `leclap.config.json` and a content file, with `leclap render evidence`.
 - **[Agent-made PR videos](examples/agentic-pr-video)** and **[browser agents in the builder](docs/webmcp.md)**.
 - **[Showcase](https://leclap.dev/showcase)**: every template with its render.
 

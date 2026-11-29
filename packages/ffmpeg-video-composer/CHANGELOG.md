@@ -7,6 +7,153 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Comparison layout: `layout: { type: "comparison", panes: [before, after], duration }` plays two captures side by
+  side and in step, with an optional freeze (`hold`), a zoom on a rectangle (`focus`), slow motion (`slowmo`), a
+  `spotlight`, pane labels and chips (`labels`) and `geometry` (portrait captures get narrow centred panes). The
+  section length is derived. A capture shorter than `trim.from + duration` is refused
+  (`comparison_source_too_short`), as are captures of different sizes (`comparison_source_mismatch`) and a source
+  rectangle outside the capture (`comparison_rect_outside_source`). Lowered to the on-device filter set.
+- Graphic and fx targets on a comparison pane: `{ pane, rect, space }` (capture or frame pixels), and `frame` on
+  strokes with target `pane:<i>`.
+- Structured fields: `global.fields` takes `list` (`items`, `minItems`, `maxItems`, 24 by default, 64 at most) and
+  `object` (`properties`) types, read as `{{ name.key }}` / `{{ name.0.key }}`. A list or object alone in a
+  whole-string placeholder keeps its type; inside text it is `field_structured_in_text`.
+- Repeated sections: `repeat: { over: "<list field>", as?: "item" }` on a section or partial ref renders one copy per
+  item, `{{ item.<path> }}` and `{{ item.index }}` filled per copy (`repeat_empty`, `repeat_unknown_list`).
+- Partials: typed `variables` (number, boolean, list, object; null leaves a slot out), named `variants` picked by a
+  ref's `variant`, `$when` to drop an object while a variable is null or false, and `escape: true` to treat every
+  variable as untrusted copy. Ref variables are pre-filled from merged scopes, `{{ project.* }}` and the repeat
+  item before the partials expand. One budget per template (`partial_variables_too_large` / `_too_deep`). A partial
+  file validated on its own (`evidence-comparison.json`) reports its schema errors.
+- Merged scopes: `global.scopes: { "<name>": { project?, defaults? } }`, read as `{{ <name>.<path> }}`: the
+  defaults, then the project block, then the render's values, key by key. A scope may read another of its own
+  values, declared later or inside a list; references that only read each other back are refused
+  (`scope_reference_loop`).
+- `global.poster { at?, footer? }`: where the poster still is taken and an optional HTML footer strip with
+  `{{ poster.* }}` placeholders.
+- `global.fonts` faces now also drive drawn text (kinetic text on line units, captions, title cards, comparison
+  labels) through `font: "Family"` or `{ family, weight?, style? }`; subtitle tracks keep the registry. WOFF2
+  faces are accepted on Node.
+- SVG images (`global.watermark.url`, image inputs) are rasterised to PNG on Node before FFmpeg reads them. The
+  staged PNG is keyed on the SVG content, so an edited file under the same name is drawn again. The browser and
+  React Native entries refuse them with `image_svg_unsupported`.
+- Two packaged templates, `evidence` (light) and `evidence-dark`: a before/after video for a pull request,
+  rendered from a content file and the `evidence` block of `leclap.config.json`. They are samples outside the
+  showcase. See `docs/evidence-video.md`.
+- `ProjectConfig.project` (values for `{{ project.* }}` and the project blocks of merged scopes) and
+  `ProjectConfig.trustedFiles` (Node only, trusted callers only: exact files readable outside the assets, build
+  and temp directories).
+- `ProjectConfig.ffmpegPath` (Node only): the FFmpeg binary `compile()` spawns, ahead of `LECLAP_FFMPEG_PATH` and
+  detection. A path that does not run fails the render and names it.
+- New exports from the Node entry: `expandSectionsSafe`, `repeatValues`, `expandRepeats`, `RepeatError`,
+  `nodeLabelFit` (with the `LabelFit` and `LabelFitOptions` types), `ProjectFileSchema`, `PROJECT_BLOCK_SCHEMAS`,
+  `projectFileJsonSchema`, `EvidenceConfigSchema`, `evidenceConfigJsonSchema`, `contentJsonSchema`,
+  `fieldJsonSchema`, `nodeGlyphWarnings` (with the `GlyphCheckOptions` type), and the types `FieldInput`,
+  `ProjectFile`, `EvidenceConfig` and `FxPaneRectTarget`.
+- Missing glyphs: `nodeGlyphWarnings` reports the advisory `glyph_missing` for a character none of an html layer's
+  fonts can draw (it renders as a box), naming the character and the fonts; a comparison label or chip gets the
+  same advisory for its label font through `nodeLabelFit`.
+- Partial `$when` tests compare and negate: `"style=kinetic"` needs that value, a leading `!` the opposite.
+- Comparison layout: `geometry.border` (0 to 8 px) and `geometry.borderColor` draw a square border around each pane;
+  a hold also names the cue `hold-end`.
+- Kinetic blocks: `maxLines` refuses copy that wraps onto more lines (`kinetic_too_many_lines`).
+- The `evidence` block takes the parity knobs: `cards.style` (`card` or `kinetic`), `cards.mark`, `cards.wordmark`,
+  `cards.headlineGradient`, `cards.glow`, `cards.sheen`, `theme.introGlow` / `outroGlow`, `audio.clap`,
+  `outro.summary`, `header.signature`, `labels.position` (`pane` or `row`), `callout.delay`, `text.descWeight` and
+  `layout.paneBorder`. Left unset, `evidence` and `evidence-dark` render as before.
+- Packaged template `evidence-house`: LeClap's own evidence look, the dark template with those knobs on.
+- The `evidence` block takes the lineage knobs: `cards.style: flat` (centred lines that rise in, a rule drawn from the
+  centre, stacked rows), `cards.logoBeat` (a logo animation with its sound, then its mark moved into the corner),
+  `cornerMark` (a mark on every section after the beat), a weight per role (`cards.headlineWeight`, `summaryWeight`,
+  `ticketWeight`, `badgeWeight`, `text.titleWeight`, `labels.weight`, `callout.weight`; `evidence_font_weight` names
+  the face that draws a weight the family lacks) and the label row's `labels.badgeWidth`, `labels.gap`,
+  `callout.markSize`, `markStroke`, `top` and `text.descGap`. Left unset, the three shells render as before.
+- A gated scope default may name a path of its own scope (`"{{ cards.logoBeat.audio }}"`).
+- `global.music.url` may name a local sound file, in any audio format: a path under the assets directory, or an
+  absolute path inside the assets, build or temp directories or to a file the host trusts (`trustedFiles`).
+- `leclap validate` reports the comparison findings of a content-driven template
+  (`comparison_pane_off_frame`, `comparison_anchor_*`), and advise when `labels.position: row` meets
+  `layout.orientation: auto` (`evidence_row_layout`) or a row-only key has no row to apply to.
+- The `evidence` block takes the lineage-B knobs: `cards.style: document` (left-aligned cards under a header band and a
+  hairline, a rule drawn from the left, the outro subtitle after a square), `outro.kind`, `labels.position: column`
+  (badge, title, description and callout beside portrait panes; `evidence_column_unused` when no viewport is
+  portrait), `layout.ring` (a ring of the side colour around each pane), `header.band`, `header.meta` (the viewport
+  line, `MOBILE 393×851 · BEFORE / AFTER`) and `theme.inkFaint`. Left unset, the three shells render as before.
+- `poster.style: player` in the `evidence` block draws a video player mock under the poster (play disc, name ·
+  duration · size, the track at the poster moment, DOWNLOAD MP4) from theme tokens, its look typed in
+  `poster.player`; `evidence-house` draws its bar with the same implementation. The default stays the plain bar.
+- Scope defaults: a `$when` test may compare a value (`style=player`) or negate (`!`), `{ "$first": [ … ] }` picks the
+  first case that holds, and a template string may write a scalar of the scope (a plain token when the project or
+  the content set it).
+- The poster footer draws a family declared in `global.fonts` in its own face (`renderPoster` takes `fontDirs` and
+  `assetsDir`).
+- Comparison layout: `focus.rects` and `spotlight.rects` give each pane its own rect; `focus.delay` waits that long
+  into the hold and keeps the zoom inside it (`comparison_focus_delay` without a hold), `focus.padding` keeps a
+  margin around the rect (`scale` becomes a cap) and `focus.frame: pane` zooms the whole pane, letterbox included.
+  `spotlight.follow` and the new `outline` draw on each pane before the zoom, for the whole hold, so they show before
+  a delayed zoom and move with it (`comparison_outline_needs_hold`, `comparison_marks_unavailable`). Lowered to
+  `drawbox` and `zoompan`.
+- Partial variables take `{ "$first": [ … ] }`: the first case whose `$when` holds. A holder's own `$when` is
+  checked first; a non-list `$first` or a key beside it is `partial_when_invalid`. A value the ref gives an escaping
+  partial, or content, carrying `$first` is refused with `content_structure`.
+- The `evidence` block takes the lineage-C knobs: `cards.style: slate` (a still page: mark, wordmark and its accent
+  end, kind, a dashed rule, the headline, a brush mark, the summary, a footer and a tag) with `cards.slates` (a title
+  slate before each comparison, from the viewport's `title`), `cards.slateDuration`, `cards.marker`,
+  `cards.footer`, `cards.tag`, `cards.wordmarkAccent` and `theme.accent`; `outro.subtitleLength` (the outro subtitle
+  up to 240 characters, `evidence_copy_too_long` past the project's length); `labels.position: caption` (the badge as
+  text above the pane, the title under it); `header.productSize`, `productWeight`, `productColor` and `position`;
+  `highlight.follow`; `motion.zoom.target`, `delay`, `padding`, `frame`; `motion.spotlight.target` and `follow`. The
+  content gives a viewport its own `hold` and a slate `title`, and a pane without `desc` draws no generic line.
+  Left unset, the three shells render as before.
+
+### Changed
+
+- A `$when` gate, in a partial and in scope defaults, reads an empty text as absent, like `null` and `false`.
+
+- Stricter content guard: in a partial with `escape: true`, and for every declared field, scope or repeat value, a
+  value placed in `css`, a style element, a style attribute or an unquoted attribute is refused
+  (`partial_variable_unsafe`, `scope_unsafe_value`) when it holds `{ } ; < > url( image-set( expression(
+  @import`, a backslash or a comment, and a value placed in a raw filter value is refused when it holds a
+  filtergraph separator. Templates that passed 3.2.0 with such values now fail validation. Content can no longer
+  supply a partial ref, a section or a node `type` (`content_structure`).
+- Types: `ProjectConfig.fields` is `Record<string, FieldInput>` (was `Record<string, string>`), the typed field
+  `default` may be a list or an object, and a partial ref's `variables` take typed values. `SampleSummary.showcasePath`
+  and `preview` are now optional (the evidence samples have neither): code that reads them as always present must
+  check them. The probe results of `getInfos()` gain `width`, `height` and `tagDuration`.
+- `LECLAP_FFMPEG_PATH` now ranks below `ProjectConfig.ffmpegPath`.
+- Packaging: `wawoff2` is a new runtime dependency (Node only; it stays out of `dist/browser.js` and
+  `dist/reactnative.js`).
+
+### Fixed
+
+- Colours the engine draws decode as authored: the output is tagged BT.709, but drawbox, drawtext, pad, rotate,
+  the color source, gradient backgrounds and fx lights, and the conversion of PNG/HTML layers encoded with BT.601,
+  so `#f96f99` came out `#ff7f99`. Drawn colours (and colorkey/chromakey keys) are now pre-compensated, hex and the
+  named colours red, lime, green, blue, yellow, cyan, aqua, magenta, fuchsia, orange, purple, pink, gold, navy, teal,
+  maroon and olive (other names draw as before: write them in hex), image layers enter through an explicit BT.709
+  conversion, LUT/curves/colorbalance looks read BT.709 RGB, and every input is labelled alike so FFmpeg 6, the WASM
+  core and FFmpeg 8 / the device convert the same way. Recordings are never
+  converted, only labelled (FFmpeg 7.1+ used to convert a capture laid over a colour canvas). JPEG photos now decode
+  as JFIF intends, so their pixels shift slightly. Colours BT.601 cannot reach that way (pure primaries) are
+  clamped. `fade` colours are unchanged.
+- Expansion: one budget per request (a `compile()`, a CLI command or watch pass, an MCP tool call or worker job; a
+  library call outside one gets its own; in the browser and React Native, where it cannot follow an `await`, each
+  pass of a request gets its own) caps what expanding and filling the template costs: 64 000 000 characters
+  written and 2 000 000 nodes (`partial_expansion_too_large`), refused before anything walks the result. Every pass
+  of the request shares it: partials, `repeat`, the pre-fill of ref variables, the merged scopes, the
+  `{{ project.* }}` fill, the declared-field pass, and the advisories, label check and snapshots that expand the
+  template again. It counts what each placeholder writes, text variables included, a list or object placed whole
+  at its serialised size, the literal each fill copies around a placeholder, every node of the sections partial
+  refs splice in (each copy a shared ref brings in counted again) and every node a fill rebuilds. The typed-value
+  budget (`partial_variables_too_large`) stays per template expansion, so a command that expands many templates is
+  bounded only by the request's caps. Nested refs that repeat their parent's text, a large literal next to a
+  placeholder brought in by many refs, a field written into the sections shared refs multiply, or a section with
+  thousands of entries fanned out by shared refs, could turn kilobytes of template into gigabytes of memory or
+  minutes of validation. New exports: `inNewRequestBudget` and `inRequestBudget`, for hosts that run their own
+  requests.
+
 ## [3.2.0] - 2026-10-23
 
 ### Added

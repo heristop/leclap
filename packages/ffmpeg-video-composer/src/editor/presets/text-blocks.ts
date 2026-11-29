@@ -1,5 +1,6 @@
 import type { Filter, GlobalTextOverlay } from '@/core/types';
 import type { FontInput } from '@/core/fonts';
+import type { StagedFace } from '@/core/template-font-pick';
 import {
   type RevealInput,
   type TextEffect,
@@ -40,10 +41,11 @@ export type TitleCardLineStyle = {
 // registry so all sugar font handling stays in resolveFontFile.
 function styledLook(
   defaults: { font: string; size: number; color: string },
-  style: TitleCardLineStyle | undefined
+  style: TitleCardLineStyle | undefined,
+  fonts?: readonly StagedFace[]
 ): { font: FontInput; size: number; color: string } {
   return {
-    font: resolveFontFile(style?.font, defaults.font),
+    font: resolveFontFile(style?.font, defaults.font, fonts),
     size: style?.fontsize ?? defaults.size,
     color: style?.color ?? defaults.color,
   };
@@ -79,6 +81,8 @@ export type TitleCardContext = {
   scale: string;
   /** The color_background's base colour, used as the fade colour fallback. */
   backgroundColor?: string;
+  /** The template's own faces (`global.fonts`), staged. */
+  fonts?: readonly StagedFace[];
 };
 
 function titleCardFades(fade: TitleCard['fade'], color: string): Filter[] {
@@ -111,13 +115,14 @@ type TitleCardGeom = {
   accent: string | undefined;
   effect: TextEffect | undefined;
   x: string;
+  fonts?: readonly StagedFace[];
 };
 
 // Pushes the kicker, headline, accent underline and subtitle (in z-order). The bar underlines the
 // headline, so it follows the headline's staggered reveal; when the card has no headline it falls
 // back to the last pushed line (the kicker), or the base stagger slot.
 function pushTitleCardBody(filters: Filter[], titleCard: TitleCard, geom: TitleCardGeom): void {
-  const { w, h, align, margin, reveal, stagger, accent, effect, x } = geom;
+  const { w, h, align, margin, reveal, stagger, accent, effect, x, fonts } = geom;
 
   let index = 0;
   index = pushLine(
@@ -126,7 +131,11 @@ function pushTitleCardBody(filters: Filter[], titleCard: TitleCard, geom: TitleC
       text: titleCard.kicker,
       x,
       y: round(h * 0.4),
-      ...styledLook({ font: 'Oswald.ttf', size: round(h * 0.026), color: accent ?? '#ffffff' }, titleCard.kickerStyle),
+      ...styledLook(
+        { font: 'Oswald.ttf', size: round(h * 0.026), color: accent ?? '#ffffff' },
+        titleCard.kickerStyle,
+        fonts
+      ),
     },
     reveal,
     index,
@@ -139,7 +148,7 @@ function pushTitleCardBody(filters: Filter[], titleCard: TitleCard, geom: TitleC
       text: titleCard.headline,
       x,
       y: round(h * 0.452),
-      ...styledLook({ font: 'Anton.ttf', size: round(h * 0.085), color: '#ffffff' }, titleCard.headlineStyle),
+      ...styledLook({ font: 'Anton.ttf', size: round(h * 0.085), color: '#ffffff' }, titleCard.headlineStyle, fonts),
     },
     reveal,
     index,
@@ -165,7 +174,7 @@ function pushTitleCardBody(filters: Filter[], titleCard: TitleCard, geom: TitleC
       text: titleCard.subtitle,
       x,
       y: round(h * 0.63),
-      ...styledLook({ font: 'Oswald.ttf', size: round(h * 0.03), color: '#cfd3de' }, titleCard.subtitleStyle),
+      ...styledLook({ font: 'Oswald.ttf', size: round(h * 0.03), color: '#cfd3de' }, titleCard.subtitleStyle, fonts),
     },
     reveal,
     index,
@@ -199,6 +208,7 @@ export function titleCardToFilters(titleCard: TitleCard | undefined, ctx: TitleC
     accent: titleCard.accent,
     effect: titleCard.effect,
     x,
+    fonts: ctx.fonts,
   });
 
   const fadeColor = titleCard.background ?? ctx.backgroundColor ?? DEFAULT_FADE_COLOR;
@@ -360,6 +370,8 @@ export function lowerThirdToFilters(lowerThird: LowerThird | undefined, ctx: Low
 export type GlobalTextContext = {
   /** Output scale as 'W:H'. */
   scale: string;
+  /** The template's own faces (`global.fonts`), staged. */
+  fonts?: readonly StagedFace[];
 };
 
 // Anchor presets → drawtext x/y expressions, given the frame margins.
@@ -393,7 +405,7 @@ export function globalTextOverlayToFilters(overlay: GlobalTextOverlay, ctx: Glob
     text: { ...overlay.text },
     x: pos.x,
     y: pos.y,
-    fontfile: resolveFontFile(overlay.font, 'Oswald.ttf'),
+    fontfile: resolveFontFile(overlay.font, 'Oswald.ttf', ctx.fonts),
     fontsize: overlay.size ?? round(h * 0.03),
     fontcolor: overlay.color ?? '#ffffff',
   };

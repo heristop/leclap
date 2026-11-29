@@ -35,7 +35,7 @@ export const extrasOutput = {
   resolved: z
     .object({
       descriptor: z.record(z.string(), z.unknown()),
-      values: z.record(z.string(), z.union([z.string(), z.number()])),
+      values: z.record(z.string(), z.unknown()),
     })
     .optional(),
   timeline: z.record(z.string(), z.unknown()).optional(),
@@ -76,7 +76,7 @@ export function resolvedExtra(args: ExtrasArgs): { resolved: NonNullable<Extras[
 
 /** The whole-video timeline of the template in the requested format. */
 export function timelineExtra(args: ExtrasArgs): { timeline: Record<string, unknown> } | ToolError {
-  const formatted = applyComposeFormat({ template: args.template, format: args.format });
+  const formatted = applyComposeFormat({ template: args.template, format: args.format, fields: args.fields });
 
   if ('isError' in formatted) return formatted;
 

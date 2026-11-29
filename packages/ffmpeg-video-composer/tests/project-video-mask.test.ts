@@ -66,8 +66,11 @@ describe('masks on a project_video section', () => {
     const commands = await commandsOf({ options: { duration: 4, mask: { shape, feather: 8 } } });
 
     expect(commands).toMatch(/-i \$VIDEO\{clip\} -loop 1 -i \S*mask-\w+\.png/);
-    expect(commands).toContain('[0:v]setsar=1/1,scale=1280:720');
-    expect(commands).toContain('[1:v]null[sm.s.l]');
+    // Inputs enter through the BT.709 colour pass (core/bt709-colours.ts): the clip relabelled, the mask converted.
+    expect(commands).toMatch(/\[0:v\]setparams=colorspace=unknown\[(bt709\.\d+)\];.*\[\1\]setsar=1\/1,scale=1280:720/);
+    expect(commands).toMatch(
+      /\[1:v\]format=rgba,scale=out_color_matrix=bt709[^;]*\[(bt709\.\d+)\];.*\[\1\]null\[sm\.s\.l\]/
+    );
     expect(commands).toContain('[sm.s.d][sm.s.m]alphamerge[sm.s.a]');
     expect(commands).toContain('-map [ctag] -map 0:a?');
   });
@@ -78,7 +81,9 @@ describe('masks on a project_video section', () => {
       inputs: [{ name: 'hole', type: 'image', url: holePng(), options: { position: '100:100' } }],
     });
 
-    expect(commands).toContain('[1:v]null[hole.mt_src]');
+    expect(commands).toMatch(
+      /\[1:v\]format=rgba,scale=out_color_matrix=bt709[^;]*\[(bt709\.\d+)\];.*\[\1\]null\[hole\.mt_src\]/
+    );
     expect(commands).toContain('[sm.s.mk_z][hole.mt_src]overlay=100:100:eof_action=pass:format=rgb');
     expect(commands).toContain('[sm.s.mk_b][sm.s.mk_a]overlay=0:0[sm.s.mk_out];[sm.s.mk_out]setparams=');
     expect(commands).toContain('-map [ctag] -map 0:a?');

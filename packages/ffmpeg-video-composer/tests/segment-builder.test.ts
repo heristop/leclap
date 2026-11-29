@@ -16,6 +16,7 @@ function makeSegment() {
     filtersMapList: [] as string[],
     mapsList: [] as string[],
     tempFonts: [] as string[],
+    templateFaces: [],
     inputsAsset: [] as unknown,
     inputsMapCount: 0,
   };

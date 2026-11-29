@@ -107,8 +107,8 @@ describe('layer keyframes filtergraph', () => {
     it(`compiles to a stable graph (${profile})`, async () => {
       const graph = await compiledGraph(profile);
 
-      // Transforms run on the layer's own frame, before it meets the section canvas.
-      expect(graph).toContain('[2:v]fps=30,');
+      // Transforms run on the layer's own frame (converted to BT.709 as it enters), before it meets the canvas.
+      expect(graph).toMatch(/\[2:v\]format=rgba,scale=out_color_matrix=bt709[^;]*\[(bt709\.\d)\];.*\[\1\]fps=30,/);
       expect(graph).toMatch(/rotate=a='[^']+\*PI\/180':ow=284:oh=284:c=black@0,scale=w='/);
       expect(graph).toContain("colorchannelmixer=aa=0:enable='lt(t,0.016667)'");
       // The html card keeps its fade entrance (no opacity track) and squashes about its bottom edge.

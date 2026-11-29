@@ -95,6 +95,17 @@ class MusicComposer {
       return;
     }
 
+    // A url naming a file the host has (beside the project, or under the assets dir) plays as it is, in any
+    // audio format: a project's own sound, such as the jingle of an evidence logo beat.
+    const localPath = await this.resolveLocalMusic(music);
+
+    if (localPath) {
+      this.logger.info(`[Music] local ${localPath}`);
+      this.project.buildInfos.musicPath = localPath;
+
+      return;
+    }
+
     const musicFormattedName = formatMusicName(music);
 
     const cachedPath = await this.resolveCachedMusic(music, musicFormattedName);
@@ -108,6 +119,12 @@ class MusicComposer {
 
     this.project.buildInfos.musicPath = await this.resolveBundledOrDownloadedMusic(music, musicFormattedName);
   };
+
+  private async resolveLocalMusic(music: MusicConfig): Promise<string | null> {
+    if (!music.url || /^https?:\/\//i.test(music.url)) return null;
+
+    return await this.filesystemAdapter.resolveLocalAsset(music.url);
+  }
 
   // Prefer a track shipped with the package (resolved locally on Node) over a network download —
   // mirrors bundled-font resolution, so `global.music: { name }` works offline on Node/server/MCP.

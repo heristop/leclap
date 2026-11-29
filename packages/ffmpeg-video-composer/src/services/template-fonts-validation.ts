@@ -1,7 +1,7 @@
 // Rules for the fonts a template brings (`global.fonts`, core/html/template-fonts.ts), read without opening a
 // file (the Node entry opens them: html-node/template-fonts-node.ts):
 //
-// - font_woff2_unsupported: a src that is WOFF2 (Satori reads TrueType, OpenType and WOFF only).
+// - font_woff2_unsupported: a src that is WOFF2, on a host with no WOFF2 decoder (the Node entry has one).
 // - font_format: a src that names no font format (neither .ttf, .otf, .woff nor a font data URI).
 // - font_too_large: a data URI over the size limit.
 // The font_unused advisory (a declared family no HTML layer selects) is in html-advisories.ts.
@@ -10,6 +10,7 @@ import {
   TEMPLATE_FONT_MAX_BYTES,
   WOFF2_CONVERT_HINT,
   declaredFontFormat,
+  hasWoff2Decoder,
   isFontDataUri,
   templateFontSpecs,
   type TemplateFontSpec,
@@ -27,7 +28,7 @@ function srcError(spec: TemplateFontSpec, index: number): ValidationError | null
   const format = declaredFontFormat(spec.src);
   const where = isFontDataUri(spec.src) ? 'its data URI' : `"${spec.src}"`;
 
-  if (format === 'woff2') {
+  if (format === 'woff2' && !hasWoff2Decoder()) {
     return {
       path,
       code: 'font_woff2_unsupported',

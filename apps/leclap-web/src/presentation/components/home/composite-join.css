@@ -1,0 +1,78 @@
+/* The template composite's entrance. The concept moment above assembles a template piece by piece; this one only
+   closes a seam: the template and its render arrive as two screens a little apart and slide together as the
+   render pane rises into view, while the "compiles to" pill holds the middle of the gap and draws its arrow. It
+   scrubs both ways with the scroll, never fades anything out and moves only transforms.
+
+   One progress, --join (0 apart, 1 joined), drives it. At rest it is 1, so the prerender and a visitor who asks
+   for less motion see the joined composite. Where view timelines exist ([data-join='css']) the render pane's own
+   timeline sets it, over the first 32% of its cover range (composite-join.logic.ts holds the same number for the
+   frame-loop driver, [data-join='js']). Ease-out cubic, the concept moment's curve, so the two settle alike. */
+
+@property --join {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+
+@keyframes composite-join {
+  from {
+    --join: 0;
+  }
+  to {
+    --join: 1;
+  }
+}
+
+.composite {
+  --join: 1;
+  /* How far each pane starts from the seam: sideways when they sit side by side, vertically when stacked. */
+  --gap-x: 0rem;
+  --gap-y: 0.875rem;
+  timeline-scope: --composite-seam;
+}
+
+.composite-render {
+  view-timeline: --composite-seam block;
+}
+
+@media (min-width: 64rem) {
+  .composite {
+    --gap-x: 1.5rem;
+    --gap-y: 0rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .composite[data-join='css'] {
+    animation: composite-join linear both;
+    animation-timeline: --composite-seam;
+    animation-range: cover 0% cover 32%;
+  }
+
+  .composite[data-join] {
+    --apart: calc((1 - var(--join)) * (1 - var(--join)) * (1 - var(--join)));
+  }
+
+  .composite[data-join] .composite-code {
+    transform: translate(calc(var(--apart) * var(--gap-x) * -1), calc(var(--apart) * var(--gap-y) * -1));
+  }
+
+  .composite[data-join] .composite-render {
+    transform: translate(calc(var(--apart) * var(--gap-x)), calc(var(--apart) * var(--gap-y)));
+  }
+
+  /* The pill rides the render pane's edge; pulled back by the pane's offset it stays centred in the gap. */
+  .composite[data-join] .composite-pill {
+    transform: translate(calc(var(--apart) * var(--gap-x) * -1), calc(var(--apart) * var(--gap-y) * -1))
+      scale(calc(1 - 0.08 * var(--apart)));
+  }
+
+  /* The arrow draws in the direction it points as the seam closes. */
+  .composite[data-join] .composite-arrow-x {
+    clip-path: inset(0 calc(var(--apart) * 100%) 0 0);
+  }
+
+  .composite[data-join] .composite-arrow-y {
+    clip-path: inset(0 0 calc(var(--apart) * 100%) 0);
+  }
+}

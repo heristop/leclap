@@ -65,48 +65,39 @@ export const splitIndent = (line: string): { indent: string; content: string } =
   return { indent, content: line.slice(indent.length) };
 };
 
-/** What a line of the template excerpt drives on screen: the section's length, the title, or its reveal. */
+/** What a line of the template excerpt drives on screen: the section's length, the title (a drawtext's `text`, a
+ * title card's `headline`), or its reveal. */
 export type ExcerptMark = 'section' | 'text' | 'reveal' | null;
 
 const depthChange = (line: string) => (line.match(/[{[]/g)?.length ?? 0) - (line.match(/[}\]]/g)?.length ?? 0);
 
-export const markExcerptLines = (lines: readonly string[]): ExcerptMark[] => {
-  let revealDepth = 0;
+/** The mark a line starts: a reveal or a title spans its whole block, a section length is one line. */
+const lineMark = (line: string): ExcerptMark => {
+  if (line.includes('"reveal"')) return 'reveal';
 
-  return lines.map((line) => {
-    if (revealDepth > 0) {
-      revealDepth += depthChange(line);
+  if (line.includes('"text"') || line.includes('"headline"')) return 'text';
 
-      return 'reveal';
-    }
+  if (line.includes('"duration"')) return 'section';
 
-    if (line.includes('"reveal"')) {
-      revealDepth = depthChange(line);
-
-      return 'reveal';
-    }
-
-    if (line.includes('"text"')) return 'text';
-
-    if (line.includes('"duration"')) return 'section';
-
-    return null;
-  });
+  return null;
 };
 
-/** The excerpt's section: 3.2 s long, its title sliding in from 0.04 s for 0.38 s. */
-export const EXCERPT_SECTION_END = 3.2;
-const REVEAL_END = 0.04 + 0.38;
-/** The reveal stays lit a beat past its last frame, long enough to be read alongside the motion. */
-const REVEAL_LINGER = 0.33;
+export const markExcerptLines = (lines: readonly string[]): ExcerptMark[] => {
+  let open: ExcerptMark = null;
+  let depth = 0;
 
-export type ExcerptPhase = 'reveal' | 'hold' | 'later';
+  return lines.map((line) => {
+    if (depth > 0) {
+      depth += depthChange(line);
 
-/** Where the render is, relative to the excerpt: its title arriving, holding, or a later section playing. */
-export const excerptPhase = (time: number): ExcerptPhase => {
-  if (time < REVEAL_END + REVEAL_LINGER) return 'reveal';
+      return open;
+    }
 
-  if (time < EXCERPT_SECTION_END) return 'hold';
+    const mark = lineMark(line);
 
-  return 'later';
+    if (mark === 'reveal' || mark === 'text') depth = depthChange(line);
+    open = mark;
+
+    return mark;
+  });
 };

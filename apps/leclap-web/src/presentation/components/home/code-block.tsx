@@ -4,6 +4,7 @@ import {
   splitIndent,
   tokenizeJsonLine,
   tokenizeShellLine,
+  type CodeToken,
   type CodeTokenType,
   type ExcerptMark,
 } from './code-tokens.logic';
@@ -30,6 +31,28 @@ const MARK_CLASS: Record<Exclude<ExcerptMark, null>, string> = {
   section: 'bg-brand-400/[0.07] data-lit:bg-brand-400/22 data-lit:[&>[data-gutter]]:text-brand-300',
   text: 'bg-brand-400/[0.07] data-lit:bg-brand-400/22 data-lit:[&>[data-gutter]]:text-brand-300',
   reveal: 'bg-secondary-400/[0.07] data-lit:bg-secondary-400/20 data-lit:[&>[data-gutter]]:text-secondary-300',
+};
+
+const keepsWhole = ({ type, text }: CodeToken) => type !== 'space' && !(type === 'string' && text.includes(' '));
+
+/** One line's text: its indent kept apart, so a wrapped line hangs under it, then its coloured tokens. */
+const LineBody = ({ line, tokenize }: { line: string; tokenize: (line: string) => CodeToken[] }) => {
+  const { indent, content } = splitIndent(line);
+
+  return (
+    <>
+      <span className="shrink-0 whitespace-pre">{indent}</span>
+      <span className="min-w-0 whitespace-pre-wrap">
+        {tokenize(content).map((token, position) => (
+          // A line breaks between tokens, never inside one: `--rerender` or `"ease-out-back"` stay whole. Only a
+          // sentence (a string with spaces) may break between its words, or it would run past a phone's edge.
+          <span key={position} className={cn(TOKEN_CLASS[token.type], keepsWhole(token) && 'whitespace-nowrap')}>
+            {token.text}
+          </span>
+        ))}
+      </span>
+    </>
+  );
 };
 
 /** Attributes for one line of an excerpt, `data-*` included. */
@@ -74,7 +97,6 @@ export const CodeLines = ({
     >
       <code className="grid">
         {code.split('\n').map((line, index) => {
-          const { indent, content } = splitIndent(line);
           const mark = marks?.[index] ?? null;
           const extra = lineProps?.(index);
 
@@ -104,18 +126,84 @@ export const CodeLines = ({
                   $
                 </span>
               )}
-              <span className="shrink-0 whitespace-pre">{indent}</span>
-              <span className="min-w-0 whitespace-pre-wrap">
-                {tokenize(content).map((token, position) => (
-                  // A line breaks between tokens, never inside one: `--rerender` or `"ease-out-back"` stay whole.
-                  <span
-                    key={position}
-                    className={cn(TOKEN_CLASS[token.type], token.type !== 'space' && 'whitespace-nowrap')}
-                  >
-                    {token.text}
-                  </span>
-                ))}
+              <LineBody line={line} tokenize={tokenize} />
+            </span>
+          );
+        })}
+      </code>
+    </pre>
+  );
+};
+
+/**
+ * Several excerpts of one shape in one pane, one showing at a time: the template beside its render, following it
+ * from section to section. A line every excerpt shares is drawn once and holds still; a line that differs keeps
+ * each excerpt's version in the same cell, and a change crossfades just those values (top line first, a few
+ * milliseconds apart, so the edit reads as a sweep down the file). The cell keeps the height of its longest
+ * version, so the pane never jumps when a value wraps. Only the showing version is exposed to assistive tech.
+ */
+export const ExcerptLines = ({
+  excerpts,
+  active,
+  ariaLabel,
+  lit = [],
+  className,
+}: {
+  excerpts: readonly { code: string; marks: readonly ExcerptMark[] }[];
+  active: number;
+  ariaLabel: string;
+  lit?: readonly ExcerptMark[];
+  className?: string;
+}) => {
+  const versions = excerpts.map(({ code }) => code.split('\n'));
+  const length = Math.max(...versions.map((lines) => lines.length));
+  const marks = excerpts[active]?.marks ?? [];
+
+  return (
+    <pre
+      aria-label={ariaLabel}
+      className={cn(
+        'font-mono text-[0.75rem] leading-[1.7] text-player-fg selection:bg-brand-500/45 sm:text-[0.8125rem]',
+        className
+      )}
+    >
+      <code className="grid">
+        {Array.from({ length }, (_, index) => {
+          const lines = versions.map((version) => version[index] ?? '');
+          const shared = lines.every((line) => line === lines[0]);
+          const mark = marks[index] ?? null;
+
+          return (
+            <span
+              // The lines of a fixed excerpt never reorder.
+              key={index}
+              data-lit={mark && lit.includes(mark) ? '' : undefined}
+              className={cn('flex px-4 transition-colors duration-300 sm:px-5', mark && MARK_CLASS[mark])}
+            >
+              <span
+                aria-hidden="true"
+                data-gutter=""
+                className="w-6 shrink-0 pr-4 text-right tabular-nums text-player-fg/30 transition-colors duration-300 select-none sm:w-7"
+              >
+                {index + 1}
               </span>
+              {shared ? (
+                <LineBody line={lines[0]} tokenize={tokenizeJsonLine} />
+              ) : (
+                <span className="grid min-w-0 flex-1">
+                  {lines.map((line, version) => (
+                    <span
+                      key={version}
+                      aria-hidden={version === active ? undefined : true}
+                      data-showing={version === active ? '' : undefined}
+                      style={{ transitionDelay: `${index * 8}ms` }}
+                      className="flex min-w-0 [grid-area:1/1] opacity-0 blur-[3px] select-none data-showing:select-text transition-[opacity,filter] duration-200 ease-[var(--ease-out-expo)] data-showing:opacity-100 data-showing:blur-none data-showing:duration-300 motion-reduce:blur-none"
+                    >
+                      <LineBody line={line} tokenize={tokenizeJsonLine} />
+                    </span>
+                  ))}
+                </span>
+              )}
             </span>
           );
         })}

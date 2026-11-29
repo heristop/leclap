@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { excerptPhase, markExcerptLines, splitIndent, tokenizeJsonLine, tokenizeShellLine } from './code-tokens.logic';
+import { markExcerptLines, splitIndent, tokenizeJsonLine, tokenizeShellLine } from './code-tokens.logic';
 
 const joined = (tokens: { text: string }[]) => tokens.map(({ text }) => text).join('');
 
@@ -109,20 +109,25 @@ describe('markExcerptLines', () => {
     ]);
   });
 
+  it("marks a title card's headline as the title, not its style", () => {
+    expect(markExcerptLines(['"headline": { "en": "GO" },', '"headlineStyle": { "font": "bebas" },'])).toEqual([
+      'text',
+      null,
+    ]);
+  });
+
+  it('marks a whole title block when the title spans lines', () => {
+    expect(markExcerptLines(['"text": {', '  "en": "MOVE"', '},', '"fontsize": 250'])).toEqual([
+      'text',
+      'text',
+      'text',
+      null,
+    ]);
+  });
+
   it('closes the reveal block on its own brace, not the first one', () => {
     const nested = ['"reveal": {', '  "a": { "b": 1 },', '  "c": 2', '},', '"after": 1'];
 
     expect(markExcerptLines(nested)).toEqual(['reveal', 'reveal', 'reveal', 'reveal', null]);
-  });
-});
-
-describe('excerptPhase', () => {
-  it('follows the excerpt through the render: the reveal, the hold, then the sections beyond it', () => {
-    expect(excerptPhase(0)).toBe('reveal');
-    expect(excerptPhase(0.5)).toBe('reveal');
-    expect(excerptPhase(1.2)).toBe('hold');
-    expect(excerptPhase(3.19)).toBe('hold');
-    expect(excerptPhase(3.2)).toBe('later');
-    expect(excerptPhase(9)).toBe('later');
   });
 });

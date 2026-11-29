@@ -22,16 +22,25 @@ const detectDriver = (): ConceptDriver =>
   typeof CSS !== 'undefined' && CSS.supports('animation-timeline: view()') ? 'css' : 'js';
 
 /**
+ * Which driver runs the landing's scroll-linked motion, or none: CSS where view timelines exist, the frame loop
+ * elsewhere, nothing on the server, in the prerender or under reduced motion (the finished state stands).
+ */
+export const useScrollDriver = (): ConceptDriver | null => {
+  const reduced = useReducedMotion();
+  const driver = useSyncExternalStore<ConceptDriver | null>(never, detectDriver, serverDriver);
+
+  return reduced ? null : driver;
+};
+
+/**
  * Which driver scrubs the concept moment, or none. None on the server and in the prerendered HTML, and none
  * under reduced motion: the finished composition then simply stands. Where the browser has scroll-driven
  * animations, CSS drives it from the scroll timeline; elsewhere (Firefox at the time of writing) the
  * landing's one frame loop (lib/ticker.ts) writes the same `--p` the timeline would.
  */
 export const useConceptScrub = (root: RefObject<HTMLElement | null>): ConceptDriver | null => {
-  const reduced = useReducedMotion();
   const pinned = useMediaQuery(PINNED_QUERY);
-  const driver = useSyncExternalStore<ConceptDriver | null>(never, detectDriver, serverDriver);
-  const active = reduced ? null : driver;
+  const active = useScrollDriver();
 
   // Pinned, the stage has to fit under the header: past that height the canvas scales down (a transform, so
   // nothing reflows), never below 0.8, which the pinned query's minimum height guarantees.

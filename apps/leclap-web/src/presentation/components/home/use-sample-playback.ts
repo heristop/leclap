@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useInView } from '@/hooks/useInView';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
-import { excerptPhase, type ExcerptPhase } from './code-tokens.logic';
+import { sceneAt, type ScenePhase } from './type-impact-scenes.logic';
 
 /**
  * The template section's render: muted, looping, playing while it is on screen and pausing when it leaves.
  * Under reduced motion it waits for the visitor's play. While it plays, one frame loop moves the timeline's
- * playhead (a CSS variable, no re-render) and reports where the render is against the excerpt, re-rendering
- * only when that phase changes.
+ * playhead (a CSS variable, no re-render) and reports which section the render is on and whether its title is
+ * still arriving, re-rendering only when one of the two changes.
  */
 export const useSamplePlayback = (length: number) => {
   const reduced = useReducedMotion();
@@ -15,7 +15,8 @@ export const useSamplePlayback = (length: number) => {
   const playheadRef = useRef<HTMLDivElement>(null);
   const [viewRef, inView] = useInView<HTMLElement>({ once: false, threshold: 0.3, rootMargin: '0px' });
   const [playing, setPlaying] = useState(false);
-  const [phase, setPhase] = useState<ExcerptPhase>('reveal');
+  const [scene, setScene] = useState(0);
+  const [phase, setPhase] = useState<ScenePhase>('reveal');
   /** The visitor's last word: `paused` holds it still, `playing` plays it even under reduced motion. */
   const [choice, setChoice] = useState<'none' | 'playing' | 'paused'>('none');
 
@@ -46,7 +47,10 @@ export const useSamplePlayback = (length: number) => {
 
       if (video) {
         playheadRef.current?.style.setProperty('--playhead', String(Math.min(video.currentTime / length, 1)));
-        setPhase(excerptPhase(video.currentTime));
+        const moment = sceneAt(video.currentTime);
+
+        setScene(moment.scene);
+        setPhase(moment.phase);
       }
       frame = requestAnimationFrame(tick);
     };
@@ -80,6 +84,7 @@ export const useSamplePlayback = (length: number) => {
     videoRef,
     playheadRef,
     playing,
+    scene,
     phase,
     toggle,
     videoEvents: {

@@ -125,17 +125,6 @@ async function evidence() {
     [path.join(root, 'examples/agentic-pr-video/demo-shop/record.mjs'), '--out', path.join(directory, 'raw')],
     path.join(root, 'apps/leclap-web')
   );
-  run('python3', [
-    'examples/agentic-pr-video/evidence-skill/build.py',
-    '--content',
-    'examples/agentic-pr-video/evidence-skill/legacy-content.example.json',
-    '--work',
-    directory,
-    '--fonts',
-    path.join(library, 'fonts'),
-    '--logo',
-    path.join(root, 'apps/leclap-web/public/pwa-512x512.png'),
-  ]);
   evidenceReady = true;
 }
 const manifestPath = path.join(publicDir, 'manifest.json');
@@ -176,19 +165,6 @@ async function evidenceInputs(sample, template) {
   const clips = {};
   await evidence();
   const directory = path.join(work, 'evidence');
-
-  if (sample.id === 'house-evidence') {
-    const resolved = JSON.parse(await fs.readFile(path.join(directory, 'evidence.template.json'), 'utf8'));
-    const assets = path.join(directory, 'assets');
-
-    for (const section of validatedDescriptor(resolved, sample.id).sections.filter(
-      (section) => section.type === 'project_video'
-    )) {
-      clips[section.name] = path.join(assets, 'videos', `${section.name}.mp4`);
-    }
-
-    return { template: resolved, assetRoot: assets, clips, sampleFields: fields };
-  }
 
   for (const section of validatedDescriptor(template, sample.id).sections.filter(
     (section) => section.type === 'project_video'

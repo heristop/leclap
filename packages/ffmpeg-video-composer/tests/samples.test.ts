@@ -113,7 +113,6 @@ describe('packaged sample catalog', () => {
     expect(listSamples({ category: 'evidence' }).map(({ id }) => id)).toEqual([
       'pr-evidence',
       'before-after',
-      'house-evidence',
       'evidence',
       'evidence-dark',
       'evidence-house',
@@ -134,7 +133,6 @@ describe('packaged sample catalog', () => {
     expect(listSamples({ query: 'WoRd StAgGeR' }).map(({ id }) => id)).toEqual(['editorial-word-stagger']);
     expect(listSamples({ category: 'evidence', query: 'BEFORE' }).map(({ id }) => id)).toEqual([
       'before-after',
-      'house-evidence',
       'evidence',
       'evidence-dark',
       'evidence-house',
@@ -185,8 +183,6 @@ describe('packaged sample catalog', () => {
     expect(app.requirements.assets).toContainEqual(
       expect.objectContaining({ reference: 'lofi-study.mp3', kind: 'music' })
     );
-    // The house evidence video records one clip: build.py composes BEFORE and AFTER side by side into it.
-    expect(getSample('house-evidence').requirements.projectVideos.map(({ name }) => name)).toEqual(['sidebyside']);
     expect(getSample('before-after').requirements.variables).toContainEqual(
       expect.objectContaining({ name: 'change', default: 'Describe the change', placeholders: ['{{ change }}'] })
     );

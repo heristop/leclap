@@ -20,9 +20,7 @@ The video is three parts, joined by 0.5 s fades:
 
 It is an example from the LeClap repo, written to be dropped into `.agents/skills/evidence-video/` of
 the app under review: copy `SKILL.md` and `content.example.json` only. The template is packaged with
-LeClap, so the render needs no script and no template file. The `build.py`, `wrap.py`, `template.json` and
-`legacy-content.example.json` beside this file are the earlier build script: they stay only for the LeClap
-repo's `house-evidence` showcase preview and its `.github/pr-media` recipes, until they are removed.
+LeClap, so the render needs no script and no template file.
 
 The published artifact is the final `.mp4`, played inline in the description. **No GIF anywhere**, not
 even as a preview or fallback: it is not the deterministic artifact, and it makes the real video easy

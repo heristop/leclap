@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- The `house-evidence` showcase sample and its preview media: the packaged `evidence-house` template replaces it, and
+  the Python build script it rendered from is gone.
+
 ### Added
 
 - `global.cover { at }` replaces frame 0 of the video with the frame at `at` (seconds or a time reference such as

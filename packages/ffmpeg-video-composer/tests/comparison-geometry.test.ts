@@ -106,14 +106,16 @@ describe('comparison geometry', () => {
         geometry: { pane: 'fit', ...geometry },
       });
     const [collapsed] = comparisonRects(sized([360, 780], { top: 400, bottom: 400 }), frame, 'portrait');
-    const [first, second] = comparisonRects(sized([1000, 1100], { top: 120, bottom: 54 }), frame, 'portrait');
+    const [first, second] = comparisonRects(sized([1000, 1100], { top: 0, bottom: 0 }), frame, 'portrait');
 
     expect(collapsed.h).toBeGreaterThan(0);
     expect(collapsed.w).toBeGreaterThan(0);
-    // 1000 x 1100 into 546 px would be 496 wide: two panes, the gap and the padding must still fit 1280.
-    expect(first.w).toBeLessThanOrEqual(592);
+    // 1000 x 1100 into the full 720 px would be 654 wide: two panes, the gap and the padding must still fit 1280, so
+    // the width stops at 592 and the height follows the aspect.
+    expect(first.w).toBe(592);
     expect(second.x + second.w).toBeLessThanOrEqual(frame.w - 32);
-    expect(Math.round(first.h / first.w)).toBe(Math.round(1100 / 1000));
+    expect(first.h).toBeLessThan(720);
+    expect(first.h / first.w).toBeCloseTo(1100 / 1000, 1);
   });
 
   it('keeps the portrait default pane for a fit pane with no known viewport size', () => {

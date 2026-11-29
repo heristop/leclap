@@ -1,0 +1,51 @@
+{
+  "ticket": "SHOP-482",
+  "summary": "Add to cart is now a button that confirms and opens the cart",
+  "intro": { "headline": "ADD TO CART, VISIBLE" },
+  "outro": { "headline": "REVIEW THE CHANGE", "subtitle": "The product page, then the cart drawer" },
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1024,
+      "height": 768,
+      "clipSeconds": 7.2,
+      "freeze": { "at": 4.8 },
+      "sides": [
+        {
+          "capture": "raw/desktop-before.mp4",
+          "highlight": { "x": 640, "y": 420, "w": 280, "h": 90 },
+          "callout": "Only the count moves",
+          "pane": { "title": "A link nobody sees", "desc": "Add to cart is small grey text under the product copy." }
+        },
+        {
+          "capture": "raw/desktop-after.mp4",
+          "highlight": { "x": 640, "y": 400, "w": 300, "h": 120 },
+          "callout": "The cart opens",
+          "pane": { "title": "One obvious button", "desc": "A primary button where the eye already is." }
+        }
+      ]
+    },
+    {
+      "name": "mobile",
+      "orientation": "portrait",
+      "width": 360,
+      "height": 780,
+      "clipSeconds": 7.12,
+      "freeze": { "at": 4.7 },
+      "sides": [
+        {
+          "capture": "raw/mobile-before.mp4",
+          "highlight": { "x": 20, "y": 560, "w": 300, "h": 60 },
+          "callout": "Below the fold",
+          "pane": { "title": "Hidden under the copy", "desc": "The link sits below the fold on a phone." }
+        },
+        {
+          "capture": "raw/mobile-after.mp4",
+          "highlight": { "x": 20, "y": 520, "w": 300, "h": 80 },
+          "callout": "In view",
+          "pane": { "title": "A button in reach", "desc": "The button is the first thing under the photo." }
+        }
+      ]
+    }
+  ]
+}

@@ -603,6 +603,30 @@ leclap render evidence --content pr/content.json --poster --manifest -o pr/shop-
 
 The same content rendered with `evidence-dark` gives the dark look; `brand.theme` then replaces the dark tokens, so a repository that wants both looks leaves `brand.theme` out and sets the few `theme.*` colours it cares about.
 
+### Desktop and phone
+
+One video with a desktop viewport and a phone viewport: the label row above the desktop panes, each phone at the left of its half of the frame with its copy column at its right, in a heavy ring in the foreground colour. `labels.position` names a layout per orientation, `labels.columnSide: "right"` puts the column beside the phone, and `layout.portrait` holds the layout keys only the phone viewport reads (`top` and `bottom` size each phone to the room between them: a 360 × 780 capture between 120 and 54 gives panes of 252 × 546 at x 32 and 656, the columns at x 316 and 940). A phone viewport is an item with `"orientation": "portrait"` and its capture size; leave `layout.orientation` out, since `landscape` there lays the phones out in landscape panes where no column sits.
+
+```json
+{
+  "evidence": {
+    "fps": 30,
+    "transition": { "type": "fade", "duration": 0.5 },
+    "cards": { "introDuration": 2, "outroDuration": 1.5 },
+    "labels": { "position": { "landscape": "row", "portrait": "column" }, "columnSide": "right" },
+    "layout": {
+      "padding": 32,
+      "gap": 32,
+      "portrait": { "top": 120, "bottom": 54, "paneRadius": 24, "ring": 6, "ringColor": "$color.fg" }
+    },
+    "text": { "descLeading": 29 },
+    "motion": { "hold": 2.4 }
+  }
+}
+```
+
+With 7.2 s and 7.12 s clips, a 2.4 s hold, a 2 s intro and a 1.5 s outro this renders 21.12 s (see [Duration](#duration): 2 + 9.6 + 9.52 + 1.5 − 3 × 0.5). The fixture behind this example, with its content file, is pinned by `packages/ffmpeg-video-composer/tests/evidence-phone-render.test.ts`: the pane and column rectangles, the description leading, the rings, the duration and the quality control. The push some scripts draw between viewports is a fade here, and no viewport tag sits at the top right (`header.meta` draws the viewport name at the right of the header).
+
 ## Duration
 
 ```

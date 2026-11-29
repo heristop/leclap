@@ -76,7 +76,7 @@ The **Effects & editing** category (`effects`) demonstrates the native motion, c
 | `fx-mirror`            | Café footage folded horizontally, vertically and as a quad kaleidoscope, then `side: end`, a moved `seam` and a beat flicker (`repeat` / `every`) |
 | `fx-fisheye`           | The fisheye primitive on footage: a gentle dome, an action-cam bulge and an off-centre lens                                                       |
 | `fx-halation`          | Café footage three ways: the plain clip, a plain `bloom`, then `bloom` with `halation: true` (red-orange film glow)                               |
-| `fx-flare`             | A reveal flare on night footage, a drifting flare with a chain of ghosts, and a flare that repeats on the beat    |
+| `fx-flare`             | A reveal flare on night footage, a drifting flare with a chain of ghosts, and a flare that repeats on the beat                                    |
 
 `footage-edit` and `sound-design` record their scenes with clips that [`synthetic-media.ts`](./synthetic-media.ts) generates on the fly: the bundled background photographs set in motion by FFmpeg (a slow drift, a push-in, a running clock that makes speed ramps and freezes readable, a waveform over a voice-like test tone). The LUT and B-roll fixtures replace the descriptor's `{{ lut }}` and `{{ broll }}` variables for the preview only; the downloaded JSON keeps its defaults. Those previews illustrate the controls, not real footage.
 

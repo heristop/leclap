@@ -186,7 +186,10 @@ const SAMPLE_SYNTHETIC: Record<string, SyntheticInputs> = {
   },
   'looks-retro': {
     clips: Object.fromEntries(
-      ['original', 'vhs', 'vhs_tracking', 'super_8', 'old_film'].map((name) => [name, 'grade'])
+      ['original', 'vhs', 'vhs_tracking', 'super_8', 'old_film', 'vhs_tuned', 'old_film_cyan'].map((name) => [
+        name,
+        'grade',
+      ])
     ),
   },
 };

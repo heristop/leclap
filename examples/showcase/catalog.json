@@ -367,7 +367,7 @@
     {
       "id": "looks-retro",
       "title": "Retro looks",
-      "description": "One clip under four retro looks: vhs, vhs-tracking with its hopping band, super-8 and old-film, each named on screen after the clean original.",
+      "description": "One clip under four retro looks: vhs, vhs-tracking with its hopping band, super-8 and old-film, each named on screen after the clean original, then a tuned VHS and a cyan-toned old film.",
       "category": "effects",
       "source": "examples/motion-design/looks-retro.json"
     },

@@ -1,8 +1,8 @@
 {
   "meta": {
     "name": "Retro looks",
-    "description": "One clip, four retro looks: vhs, vhs-tracking, super-8 and old-film, each named on screen after the clean original.",
-    "creativeDirection": "Audience: creators who want a tape or film-stock feel without a plugin. Direction: the same shot cut five times, so only the treatment changes; the clean original opens as the reference, then a VHS smear with chroma bleed, the same tape with a tracking band hopping down the frame (given three seconds so the band crosses the picture), warm Super 8 grain with a vignette and a light weave, and sepia old film with heavy grain and flicker. Every look is named by a clean-bar label. Review: the shot and its camera move are identical in every beat, the four looks read differently from one another, the tracking band is visible and crosses most of the frame, grain is fine rather than blotchy, and each label stays readable on its treatment."
+    "description": "One clip, four retro looks: vhs, vhs-tracking, super-8 and old-film, each named on screen after the clean original, then two tuned ones: a clean, bleeding VHS and a cyan-toned old film.",
+    "creativeDirection": "Audience: creators who want a tape or film-stock feel without a plugin. Direction: the same shot cut five times, so only the treatment changes; the clean original opens as the reference, then a VHS smear with chroma bleed, the same tape with a tracking band hopping down the frame (given three seconds so the band crosses the picture), warm Super 8 grain with a vignette and a light weave, and sepia old film with heavy grain and flicker; then the same looks tuned through look options: a VHS with its tracking off, heavy colour bleed and little noise, and a cyan-toned old film with extra dust and a highlight glow. Every look is named by a clean-bar label. Review: the shot and its camera move are identical in every beat, the four looks read differently from one another, the tuned beats read differently from their bare presets, the tracking band is visible and crosses most of the frame, grain is fine rather than blotchy, and each label stays readable on its treatment."
   },
   "global": {
     "orientation": "landscape",
@@ -130,6 +130,67 @@
         },
         "subtitle": {
           "en": "look.preset: \"old-film\""
+        },
+        "style": "clean-bar",
+        "accent": "#FF8AAE",
+        "reveal": {
+          "type": "slide-right",
+          "delay": 0.2
+        }
+      }
+    },
+    {
+      "name": "vhs_tuned",
+      "type": "project_video",
+      "options": {
+        "captureMode": "upload",
+        "duration": 2.4
+      },
+      "look": {
+        "preset": "vhs",
+        "options": {
+          "tracking": "off",
+          "bleed": 2.5,
+          "noise": 0.5
+        }
+      },
+      "lowerThird": {
+        "title": {
+          "en": "vhs, tuned"
+        },
+        "subtitle": {
+          "en": "tracking off, bleed 2.5, noise 0.5"
+        },
+        "style": "clean-bar",
+        "accent": "#FF8AAE",
+        "reveal": {
+          "type": "slide-right",
+          "delay": 0.2
+        }
+      }
+    },
+    {
+      "name": "old_film_cyan",
+      "type": "project_video",
+      "options": {
+        "captureMode": "upload",
+        "duration": 2.4
+      },
+      "look": {
+        "preset": "old-film",
+        "strength": 0.85,
+        "options": {
+          "tone": "cyan",
+          "dust": 2,
+          "halation": 0.8
+        }
+      },
+      "lowerThird": {
+        "title": {
+          "en": "old-film, tuned"
+        },
+        "subtitle": {
+          "en": "tone cyan, dust 2, halation 0.8, strength 0.85"
         },
         "style": "clean-bar",
         "accent": "#FF8AAE",

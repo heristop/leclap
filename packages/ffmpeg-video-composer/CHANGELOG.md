@@ -128,6 +128,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The audio of a video assembled with transitions ends with its picture. Each segment's AAC audio decodes up to
+  one frame past its last picture and the joins added the excess up section after section, so a four-section
+  evidence video ended its audio 0.044 s late and a five-section one failed QC (`av_drift`). Every audio leg is now
+  cut to its probed video length (and padded to it, except on the on-device engine, which has no `apad`) before
+  the crossfade or concat. Picture frames are unchanged.
+
 - Colours the engine draws decode as authored: the output is tagged BT.709, but drawbox, drawtext, pad, rotate,
   the color source, gradient backgrounds and fx lights, and the conversion of PNG/HTML layers encoded with BT.601,
   so `#f96f99` came out `#ff7f99`. Drawn colours (and colorkey/chromakey keys) are now pre-compensated, hex and the

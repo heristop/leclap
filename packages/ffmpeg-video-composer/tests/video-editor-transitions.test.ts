@@ -1,6 +1,8 @@
 import 'reflect-metadata';
 import { vi, beforeEach, describe, it, expect } from 'vitest';
 import VideoEditor from '@/editor/VideoEditor';
+import { buildAudioGraph, type Transition } from '@/editor/utils/transition-graph';
+import { DEVICE_FILTERS } from '@/editor/utils/device-filters.generated';
 import type { FFMpegInfos, ProjectConfig, TemplateDescriptor } from '@/core/types';
 
 function makeLogger() {
@@ -212,7 +214,7 @@ describe('VideoEditor.assembleWithTransitions', () => {
 
     const command = ffmpeg.execute.mock.calls[0][0] as string;
     expect(command).toContain('[vs0][vs1]concat=n=2:v=1:a=0[vout]');
-    expect(command).toContain('[0:a][1:a]concat=n=2:v=0:a=1[aout]');
+    expect(command).toContain('[al0][al1]concat=n=2:v=0:a=1[aout]');
     expect(command).not.toContain('xfade');
   });
 
@@ -248,6 +250,37 @@ describe('VideoEditor.assembleWithTransitions', () => {
     expect(f.execute).not.toHaveBeenCalledWith(expect.stringContaining('-f concat'));
   });
 
+  it('normalises every audio leg to its probed segment length', async () => {
+    const durations = [4, 8.4, 3.4];
+    const ffmpeg = {
+      execute: vi.fn(async () => ({ rc: 0 })),
+      getInfos: vi.fn(async (src: string) => infos(durations[Number(src.match(/(\d)/)?.[1] ?? 0)])),
+    };
+    const { editor, ffmpeg: f } = makeEditor({ ffmpeg });
+
+    await editor.assembleWithTransitions(
+      ['/build/s0.mp4', '/build/s1.mp4', '/build/s2.mp4'],
+      [
+        { type: 'fade', duration: 0.5 },
+        { type: 'fade', duration: 0.5 },
+      ]
+    );
+
+    const command = f.execute.mock.calls[0][0] as string;
+    expect(command).toContain('[1:a]atrim=end=8.4,apad=whole_dur=8.4[al1]');
+  });
+
+  it('only trims the audio legs on the device engine, whose filter set has no apad', async () => {
+    const project = makeProject({ codecConfig: { videoCodec: 'libopenh264' } });
+    const { editor, ffmpeg } = makeEditor({ project });
+
+    await editor.assembleWithTransitions(['/build/s0.mp4', '/build/s1.mp4'], [{ type: 'fade', duration: 0.5 }]);
+
+    const command = ffmpeg.execute.mock.calls[0][0] as string;
+    expect(command).toContain('[0:a]atrim=end=5[al0];[1:a]atrim=end=5[al1]');
+    expect(command).not.toContain('apad');
+  });
+
   it('emits the videotoolbox encoder piece when hwaccel videotoolbox is configured', async () => {
     const project = makeProject({ codecConfig: { videoCodec: 'h264_videotoolbox' } });
     const { editor, ffmpeg } = makeEditor({ project });
@@ -256,5 +289,35 @@ describe('VideoEditor.assembleWithTransitions', () => {
 
     const command = ffmpeg.execute.mock.calls[0][0] as string;
     expect(command).toContain('-c:v h264_videotoolbox -b:v 8M');
+  });
+});
+
+describe('buildAudioGraph', () => {
+  const fade: Transition = { type: 'fade', duration: 0.5 };
+  const cut: Transition = { type: 'cut', duration: 0 };
+
+  it('cuts and pads every audio leg to its segment length before the join', () => {
+    const graph = buildAudioGraph([fade, fade], [0, 1, 2], [0.5, 0.5], [4, 8.4, 3.4]);
+
+    expect(graph).toContain('[0:a]atrim=end=4,apad=whole_dur=4[al0]');
+    expect(graph).toContain('[2:a]atrim=end=3.4,apad=whole_dur=3.4[al2]');
+    expect(graph).toContain('[al0][al1]acrossfade=d=0.5:c1=tri:c2=tri[a0]');
+    expect(graph).toContain('[a0][al2]acrossfade=d=0.5:c1=tri:c2=tri[aout]');
+  });
+
+  it('keeps the historical graph when no leg length is given', () => {
+    expect(buildAudioGraph([fade], [0, 1], [0.5])).toBe('[0:a][1:a]acrossfade=d=0.5:c1=tri:c2=tri[aout]');
+  });
+
+  it('joins a cut boundary with concat on the normalised legs', () => {
+    expect(buildAudioGraph([cut], [0, 1], [0], [2, 3])).toContain('[al0][al1]concat=n=2:v=0:a=1[aout]');
+  });
+
+  it('trims the legs with device filters only when padding is off (the LGPL engine has no apad)', () => {
+    const graph = buildAudioGraph([fade], [0, 1], [0.5], [4, 3.4], false);
+    const filters = [...graph.matchAll(/(?:^|[\];,])([a-z]+)(?=[=[,;]|$)/g)].map((match) => match[1]);
+
+    expect(graph).toBe('[0:a]atrim=end=4[al0];[1:a]atrim=end=3.4[al1];[al0][al1]acrossfade=d=0.5:c1=tri:c2=tri[aout]');
+    for (const type of filters) expect(DEVICE_FILTERS.has(type), `emits "${type}"`).toBe(true);
   });
 });

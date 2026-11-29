@@ -115,4 +115,26 @@ describe('render QC with sound', () => {
     expect(check(qc, 'true_peak')).toMatchObject({ status: settled ? 'pass' : 'warn', kind: 'format' });
     expect(qc.verified).toBe(settled);
   }, 240000);
+
+  // Each segment's AAC audio decodes up to one frame past its last picture; joined end to end, the
+  // excess used to add up section after section while xfade placed the picture by the video lengths.
+  it('the audio of a three-section assembly ends with its picture', async () => {
+    const section = (name: string, backgroundColor: string, duration: number) => ({
+      type: 'color_background',
+      name,
+      options: { backgroundColor, duration },
+    });
+    const { qc: report } = await render(
+      {
+        meta: { name: 'three-fades' },
+        global: { musicEnabled: false, transition: { type: 'fade', duration: 0.5 } },
+        sections: [section('one', '#204060', 4), section('two', '#406020', 8.4), section('three', '#602040', 3.4)],
+      } as unknown as TemplateDescriptor,
+      { videoConfig: { orientation: 'landscape', scale: '640:360', fps: 30 }, qc: true }
+    );
+    const drift = report.findings.find((finding) => finding.check === 'av_drift');
+
+    expect(drift?.status).toBe('pass');
+    expect(Math.abs(Number(drift?.value))).toBeLessThan(0.03);
+  }, 240000);
 });

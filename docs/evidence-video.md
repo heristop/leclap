@@ -50,8 +50,11 @@ The video is an intro card, one side-by-side comparison per viewport (both captu
 
    ```bash
    leclap validate evidence --content content.json
-   leclap render evidence --content content.json --poster --manifest -o out/evidence.mp4
+   leclap render evidence --content content.json --poster --manifest --qc -o out/evidence.mp4
    ```
+
+   `--qc` probes the output after the render (planned length, frame count, audio against picture, colour tags) and
+   fails the command when a check fails.
 
    | File                             | What it is                                                                                     |
    | -------------------------------- | ---------------------------------------------------------------------------------------------- |

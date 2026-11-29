@@ -12,9 +12,16 @@ import type AnimationComposer from './AnimationComposer';
 import type { StagedAnimation } from './AnimationComposer';
 import { getPerfTimer } from '../utils/perf-timer';
 import type { VideoSource } from './utils/video-input';
-import { buildColorMetadataArgs, buildPixFmtArg, buildVideoEncoderArgs, withColorMetadataOut } from '@/core/encoding';
+import {
+  buildColorMetadataArgs,
+  buildPixFmtArg,
+  buildVideoEncoderArgs,
+  usesLgplEngine,
+  withColorMetadataOut,
+} from '@/core/encoding';
 import { hasWholeVideoOverlays } from './presets/watermark';
 import {
+  audioInputIndexes,
   buildAudioGraph,
   buildNormalizeGraph,
   buildVideoGraph,
@@ -26,24 +33,6 @@ import {
 } from './utils/transition-graph';
 import { isDesignedTransition } from '@/core/motion/transitions';
 import { matteInputs, stageTransitionMattes, type StagedMatte } from './utils/matte-staging';
-
-function audioInputIndexes(
-  segmentFiles: string[],
-  probes: SegmentProbe[],
-  sampleRate: number
-): { silentInputs: string[]; indexes: number[] } {
-  const silentInputs: string[] = [];
-  const indexes = probes.map((probe, index) => {
-    if (probe.hasAudio) return index;
-
-    const inputIndex = segmentFiles.length + silentInputs.length;
-    silentInputs.push(` -f lavfi -i aevalsrc=0:d=${probe.duration}:s=${sampleRate} `);
-
-    return inputIndex;
-  });
-
-  return { silentInputs, indexes };
-}
 
 @injectable()
 class VideoEditor {
@@ -294,7 +283,13 @@ class VideoEditor {
       scale,
       transitions.some((transition) => isDesignedTransition(transition.type))
     );
-    const audioGraph = buildAudioGraph(transitions, audioInputIndex, effectiveDurations);
+    const audioGraph = buildAudioGraph(
+      transitions,
+      audioInputIndex,
+      effectiveDurations,
+      probes.map((probe) => probe.duration),
+      !usesLgplEngine(this.project.config)
+    );
 
     // Fused path: when the template has whole-video animation overlays, weave the overlay graph onto
     // the xfade output (`[vfx]`) so transitions + overlays re-encode in ONE pass instead of two

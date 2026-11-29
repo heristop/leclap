@@ -53,13 +53,14 @@ function cacheCore(request, response) {
     .catch(() => {});
 }
 
+const MEDIA_DESTINATIONS = ['video', 'audio'];
+
 function isMedia(request, url) {
-  return (
-    request.headers.has('range') ||
-    request.destination === 'video' ||
-    request.destination === 'audio' ||
-    url.pathname.startsWith('/videos/')
-  );
+  if (request.headers.has('range')) return true;
+
+  if (MEDIA_DESTINATIONS.includes(request.destination)) return true;
+
+  return url.pathname.startsWith('/videos/');
 }
 
 self.addEventListener('install', (event) => {

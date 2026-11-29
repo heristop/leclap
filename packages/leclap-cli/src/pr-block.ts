@@ -21,14 +21,24 @@ export interface PrBlockInput {
 const HOSTS: readonly PrHost[] = ['github', 'gitlab'];
 const HOST_ERROR = '--pr-block takes the host: github or gitlab';
 const MARKDOWN_SPECIALS = /[\\|`[\]()*_{}]/g;
+const JOINER = '\u200d';
 
-/** Content copy as inert Markdown text: one line, no formatting, link, table cell, HTML or placeholder. */
+/**
+ * Content copy as inert Markdown text: one line, no formatting, link, table cell, HTML, placeholder, mention or
+ * reference, and no line-start construct (heading, list, task item, quote, rule, setext underline).
+ */
 export function markdownText(value: string): string {
   return value
-    .replace(/\s*\n\s*/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/&/g, '&amp;')
     .replace(MARKDOWN_SPECIALS, (character) => `\\${character}`)
     .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
+    .replace(/>/g, '&gt;')
+    .replace(/@/g, `@${JOINER}`)
+    .replace(/#(?=\d)/g, `#${JOINER}`)
+    .replace(/^[#+\-=~]/, (start) => `\\${start}`)
+    .replace(/^(\d+)([.)])/, String.raw`$1\$2`);
 }
 
 /** `desktop`, `desktop and mobile`, `desktop, tablet and mobile`. */
@@ -82,6 +92,18 @@ function text(value: unknown): string | undefined {
   return typeof value === 'string' && value.trim() !== '' ? value : undefined;
 }
 
+function viewportNames(listed: unknown): string[] {
+  if (!Array.isArray(listed)) return [];
+
+  return listed.flatMap((item) => text((item as { name?: unknown } | null)?.name) ?? []);
+}
+
+function ticketMessage(given: unknown): string {
+  const got = given === undefined ? 'none' : JSON.stringify(given);
+
+  return `--pr-block needs a ticket in the content: a non-empty string (got ${got}); write "482", not 482`;
+}
+
 /** The block's values from the render's content: `ticket`, `summary` and the `viewports[].name`. */
 export function prBlockInputFrom(
   host: PrHost,
@@ -90,16 +112,15 @@ export function prBlockInputFrom(
 ): PrBlockInput {
   const ticket = text(fields?.ticket);
 
-  if (!ticket) throw new Error('--pr-block needs a ticket in the content');
+  if (!ticket) throw new Error(ticketMessage(fields?.ticket));
 
-  const listed = Array.isArray(fields?.viewports) ? (fields.viewports as unknown[]) : [];
-  const viewports = listed.map((item) => text((item as { name?: unknown } | null)?.name)).filter((name) => name);
+  const summary = text(fields?.summary);
 
   return {
     host,
     ticket,
-    ...(text(fields?.summary) && { summary: text(fields?.summary) }),
-    viewports: viewports as string[],
+    ...(summary && { summary }),
+    viewports: viewportNames(fields?.viewports),
     ...(preview && { preview }),
   };
 }

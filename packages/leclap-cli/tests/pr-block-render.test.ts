@@ -94,6 +94,16 @@ describe('render --pr-block', () => {
     );
   });
 
+  it('clears the previous pass block when the next pass fails', async () => {
+    const { prBlockFor } = await import('../src/render-sidecars');
+    const outcome = { current: '/old.pr.md' };
+
+    expect(() =>
+      prBlockFor({ prBlock: 'github', prBlockOutcome: outcome } as never, { fields: {} } as never)
+    ).toThrow();
+    expect(outcome.current).toBeUndefined();
+  });
+
   it('writes nothing without the flag', async () => {
     const { json, output } = await renderJson({});
 

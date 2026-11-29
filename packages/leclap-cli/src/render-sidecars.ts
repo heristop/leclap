@@ -19,6 +19,9 @@ import type { RenderOptions } from './render-options.js';
 
 /** The description block's values, read before the compile so a missing ticket costs no render; none without `--pr-block`. */
 export function prBlockFor(opts: RenderOptions, config: ProjectConfig): PrBlockInput | undefined {
+  // A pass starts without the previous pass's block (a --watch run shares the outcome).
+  opts.prBlockOutcome.current = undefined;
+
   return opts.prBlock ? prBlockInputFrom(opts.prBlock, config.fields) : undefined;
 }
 

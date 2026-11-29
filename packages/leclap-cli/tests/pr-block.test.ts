@@ -68,6 +68,40 @@ describe('pr block', () => {
     expect(markdownText('{{VIDEO_URL}}')).not.toContain('{{');
   });
 
+  it('keeps a summary from starting a line-level construct', () => {
+    const cases: [string, string][] = [
+      ['# Release notes', String.raw`\# Release notes`],
+      ['- [ ] ship it', String.raw`\- \[ \] ship it`],
+      ['- item', String.raw`\- item`],
+      ['* item', String.raw`\* item`],
+      ['+ item', String.raw`\+ item`],
+      ['1. first', String.raw`1\. first`],
+      ['2) first', String.raw`2\) first`],
+      ['> quoted', '&gt; quoted'],
+      ['---', String.raw`\---`],
+      ['===', String.raw`\===`],
+      ['| a | b |', String.raw`\| a \| b \|`],
+    ];
+
+    for (const [summary, expected] of cases) {
+      expect(markdownText(summary)).toBe(expected);
+      expect(prBlock({ ...base, host: 'github', summary })).toContain(`\n\n${expected}\n\n`);
+    }
+  });
+
+  it('folds a multi-line summary into one line', () => {
+    const block = prBlock({ ...base, host: 'github', summary: 'first\n\n# second\n- third' });
+
+    expect(block).toContain('\n\nfirst # second - third\n\n');
+  });
+
+  it('neutralises mentions and issue references', () => {
+    expect(markdownText('ping @octocat and @org/team')).not.toMatch(/@\w/);
+    expect(markdownText('fixes #123')).not.toMatch(/#\d/);
+    expect(markdownText('fixes #123').replace(/\u200d/g, '')).toBe('fixes #123');
+    expect(markdownText('a & b &lt;')).toBe('a &amp; b &amp;lt;');
+  });
+
   it('parses --pr-block per host and names the file after the output', () => {
     expect(parsePrBlockFlag('gitlab')).toBe('gitlab');
     expect(parsePrBlockFlag(undefined)).toBeUndefined();
@@ -86,5 +120,6 @@ describe('pr block', () => {
       viewports: ['desktop', 'mobile'],
     });
     expect(() => prBlockInputFrom('github', {})).toThrow('--pr-block needs a ticket in the content');
+    expect(() => prBlockInputFrom('github', { ticket: 482 })).toThrow('a non-empty string (got 482); write "482"');
   });
 });

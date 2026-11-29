@@ -156,25 +156,36 @@ describe('home page pillars', () => {
     }
   });
 
-  it("proves determinism with inputs: two face-cam clips, two videos, and the rerun with run 2's fingerprint", () => {
+  it('proves determinism with inputs: two clips, two videos, run 2 again with its fingerprint, and one new value', () => {
     const html = pages.en['/'];
     const section = html.slice(html.indexOf('id="deterministic"'));
     const own = section.slice(0, section.indexOf('</section>'));
     const text = own.replace(/<[^>]+>/g, ' ');
 
-    expect(text.split('7809f6413d80').length - 1).toBe(2);
-    expect(text.split('0c27584e346e').length - 1).toBe(1);
+    expect(text.split('48a05bb5f299').length - 1).toBe(2);
+    expect(text.split('228cc60de5bc').length - 1).toBe(1);
+    expect(text.split('eb7852b35945').length - 1).toBe(1);
     expect(text).toContain(home.determinism.proof.same);
     expect(text).toContain(home.determinism.proof.matches.replace('{{n}}', '2'));
     expect(text).toContain(home.determinism.proof.run.replace('{{n}}', '1'));
     expect(text).toContain(home.determinism.proof.again.replace('{{n}}', '2'));
+    expect(text).toContain(home.determinism.proof.changed.replace('{{n}}', '3'));
+    expect(text).toContain(home.determinism.proof.differs.replace('{{n}}', '2'));
+    expect(text).toContain(home.determinism.proof.newVideo);
     expect(text).toContain('{{ clip }}');
     expect(text).toContain('&quot;media&quot;');
-    for (const clip of ['podcast-guest.mp4', 'studio-vlogger.mp4']) expect(text).toContain(clip);
-    for (const name of ['Claire Martin', 'Sam Okafor']) expect(text).toContain(name);
+    for (const clip of ['doctor-desk.mp4', 'podcast-host.mp4']) expect(text).toContain(clip);
+    for (const name of ['Mai Tran', 'Sam Rivera', 'Sam Rivera, live']) expect(text).toContain(name);
     expect(text).toContain('{{ role }}');
+    for (const video of ['doctor-desk-render.mp4', 'podcast-host-render.mp4', 'podcast-host-live-render.mp4']) {
+      expect(own).toContain(`/videos/home/determinism/${video}`);
+    }
+    expect(own).toContain('poster="/images/determinism/podcast-host-live-render.webp"');
     expect(own).toContain('https://mixkit.co/license/#videoFree');
-    expect(own).not.toMatch(/Blender|Sintel/);
+    expect(own).not.toMatch(/Blender|Sintel|podcast-guest|studio-vlogger/);
+    expect(text).toContain('leclap verify');
+    expect(own).toContain('href="/doc/engine"');
+    expect(own).not.toContain('--rerender');
 
     for (const id of ['review', 'test', 'free'] as const) {
       expect(text).toContain(home.determinism.items[id].title);

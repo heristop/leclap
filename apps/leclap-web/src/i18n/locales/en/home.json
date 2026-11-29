@@ -134,13 +134,18 @@
     "proof": {
       "templateLabel": "The template, with its four inputs",
       "templateNote": "Typed inputs: a clip, a name, a role, a colour. Fill them with --set.",
-      "runsLabel": "Three renders of the same template",
+      "runsLabel": "Four renders of the same template",
       "run": "Run {{n}}",
       "again": "Run {{n}} again",
       "fingerprint": "Fingerprint",
-      "alt": "Frame from run {{n}}: {{name}}’s lower third over the clip",
+      "alt": "Run {{n}}: {{name}}’s lower third over the clip",
       "same": "Same input, same video",
       "matches": "Same as run {{n}}",
+      "changed": "Run {{n}}: one new value",
+      "differs": "Differs from run {{n}}",
+      "newVideo": "One new value, new video",
+      "newTag": "new",
+      "was": "changed from {{value}}",
       "credit": "Clips from Mixkit, under the Mixkit Stock Video Free License."
     },
     "items": {
@@ -157,13 +162,8 @@
         "body": "No model runs at render time, so the thousandth video costs what the first did: CPU, nothing else."
       }
     },
-    "commandsLabel": "The two commands",
-    "footnote": {
-      "record": "records the fingerprints",
-      "check": "checks them",
-      "platform": "Same per platform: a phone's encoder isn't a server's.",
-      "link": "How it works"
-    }
+    "check": "Anyone can check a video: LeClap writes a fingerprint file beside it, and leclap verify renders it again to confirm it’s identical.",
+    "checkLink": "How it works"
   },
   "agents": {
     "eyebrow": "AI-driven",

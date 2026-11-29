@@ -134,13 +134,18 @@
     "proof": {
       "templateLabel": "Il template e i suoi quattro input",
       "templateNote": "Input tipizzati: un clip, un nome, un ruolo, un colore. Si compilano con --set.",
-      "runsLabel": "Tre render dello stesso template",
+      "runsLabel": "Quattro render dello stesso template",
       "run": "Render {{n}}",
       "again": "Render {{n}}, di nuovo",
       "fingerprint": "Impronta",
-      "alt": "Fotogramma del render {{n}}: il sottopancia di {{name}} sul clip",
+      "alt": "Render {{n}}: il sottopancia di {{name}} sul clip",
       "same": "Stesso input, stesso video",
       "matches": "Come il render {{n}}",
+      "changed": "Render {{n}}: un valore nuovo",
+      "differs": "Diversa dal render {{n}}",
+      "newVideo": "Un valore nuovo, un video nuovo",
+      "newTag": "nuovo",
+      "was": "prima: {{value}}",
       "credit": "Clip: Mixkit, con la Mixkit Stock Video Free License."
     },
     "items": {
@@ -157,13 +162,8 @@
         "body": "Al render non gira nessun modello: il millesimo video costa quanto il primo, solo CPU."
       }
     },
-    "commandsLabel": "I due comandi",
-    "footnote": {
-      "record": "registra le impronte",
-      "check": "le verifica",
-      "platform": "Vale per piattaforma: l'encoder di un telefono non è quello di un server.",
-      "link": "Come funziona"
-    }
+    "check": "Chiunque può verificare un video: LeClap scrive accanto un file di impronta, e leclap verify lo renderizza di nuovo per confermare che è identico.",
+    "checkLink": "Come funziona"
   },
   "agents": {
     "eyebrow": "Guidato dall’IA",

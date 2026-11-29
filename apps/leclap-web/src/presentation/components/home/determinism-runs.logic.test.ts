@@ -1,23 +1,55 @@
 import { describe, expect, it } from 'vitest';
-import { DETERMINISM_RUNS, firstRunWithSameInputs, sameInputs, slotOfLine } from './determinism-runs.logic';
+import { DETERMINISM_RUNS, changeFrom, firstRunWithSameInputs, sameInputs, slotOfLine } from './determinism-runs.logic';
+
+const byRun = (run: number) => DETERMINISM_RUNS.find((lane) => lane.run === run && !firstRunWithSameInputs(lane))!;
 
 describe('determinism runs', () => {
   it('feeds two different clips into the same template, each giving its own video', () => {
-    const firsts = DETERMINISM_RUNS.filter((run) => firstRunWithSameInputs(run) === undefined);
+    const [one, two] = DETERMINISM_RUNS;
 
-    expect(firsts).toHaveLength(2);
-    expect(new Set(firsts.map(({ digest }) => digest)).size).toBe(2);
-    expect(new Set(firsts.map(({ inputs }) => inputs.clip)).size).toBe(2);
-    expect(new Set(firsts.map(({ poster }) => poster)).size).toBe(2);
+    expect(one.inputs.clip).not.toBe(two.inputs.clip);
+    expect(one.digest).not.toBe(two.digest);
+    expect(one.video).not.toBe(two.video);
+    expect(one.poster).not.toBe(two.poster);
   });
 
-  it('repeats one set of inputs last, and that rerun gives the first run’s fingerprint', () => {
-    const again = DETERMINISM_RUNS.at(-1)!;
+  it('numbers the lanes in order, one scroll timeline each', () => {
+    expect(DETERMINISM_RUNS.map(({ lane }) => lane)).toEqual([1, 2, 3, 4]);
+  });
+
+  it('repeats run 2’s inputs right under it, and that rerun gives run 2’s fingerprint and video', () => {
+    const again = DETERMINISM_RUNS[2];
     const first = firstRunWithSameInputs(again);
 
     expect(first?.run).toBe(2);
+    expect(again.run).toBe(2);
     expect(again.digest).toBe(first?.digest);
+    expect(again.video).toBe(first?.video);
     expect(again.poster).toBe(first?.poster);
+  });
+
+  it('changes one value of run 2 last, and that run comes out as a video of its own', () => {
+    const last = DETERMINISM_RUNS.at(-1)!;
+    const change = changeFrom(last);
+
+    expect(last.run).toBe(3);
+    expect(change?.run).toBe(byRun(2));
+    expect(change?.field).toBe('name');
+    expect(last.inputs.clip).toBe(byRun(2).inputs.clip);
+    expect(DETERMINISM_RUNS.filter(({ digest }) => digest === last.digest)).toHaveLength(1);
+    expect(last.video).not.toBe(byRun(2).video);
+    expect(last.poster).not.toBe(byRun(2).poster);
+  });
+
+  it('finds no single change for a run that repeats or starts from new footage', () => {
+    for (const lane of DETERMINISM_RUNS.slice(0, 3)) expect(changeFrom(lane)).toBeUndefined();
+  });
+
+  it('gives every distinct fingerprint its own scrub video, named after its content', () => {
+    const videos = new Map(DETERMINISM_RUNS.map(({ digest, video }) => [digest, video]));
+
+    expect(new Set(videos.values()).size).toBe(videos.size);
+    for (const { video } of DETERMINISM_RUNS) expect(video).toMatch(/^\/videos\/home\/determinism\/[a-z-]+\.mp4$/);
   });
 
   it('shows fingerprints as the first 12 hex characters of the output digest', () => {

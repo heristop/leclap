@@ -134,13 +134,18 @@
     "proof": {
       "templateLabel": "Das Template mit seinen vier Eingaben",
       "templateNote": "Typisierte Eingaben: ein Clip, ein Name, eine Rolle, eine Farbe. Befüllt mit --set.",
-      "runsLabel": "Drei Renders desselben Templates",
+      "runsLabel": "Vier Renders desselben Templates",
       "run": "Render {{n}}",
       "again": "Render {{n}}, noch einmal",
       "fingerprint": "Fingerabdruck",
-      "alt": "Bild aus Render {{n}}: die Bauchbinde von {{name}} über dem Clip",
+      "alt": "Render {{n}}: die Bauchbinde von {{name}} über dem Clip",
       "same": "Gleiche Eingabe, gleiches Video",
       "matches": "Wie Render {{n}}",
+      "changed": "Render {{n}}: ein neuer Wert",
+      "differs": "Anders als Render {{n}}",
+      "newVideo": "Ein neuer Wert, ein neues Video",
+      "newTag": "neu",
+      "was": "vorher: {{value}}",
       "credit": "Clips: Mixkit, unter der Mixkit Stock Video Free License."
     },
     "items": {
@@ -157,13 +162,8 @@
         "body": "Beim Rendern läuft kein Modell: Das tausendste Video kostet so viel wie das erste, nur CPU."
       }
     },
-    "commandsLabel": "Die zwei Befehle",
-    "footnote": {
-      "record": "zeichnet die Fingerabdrücke auf",
-      "check": "prüft sie",
-      "platform": "Gilt pro Plattform: Der Encoder eines Telefons ist nicht der eines Servers.",
-      "link": "So funktioniert es"
-    }
+    "check": "Jeder kann ein Video prüfen: LeClap legt eine Fingerabdruck-Datei daneben, und leclap verify rendert es erneut, um zu bestätigen, dass es identisch ist.",
+    "checkLink": "So funktioniert es"
   },
   "agents": {
     "eyebrow": "KI-gesteuert",

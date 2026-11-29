@@ -134,13 +134,18 @@
     "proof": {
       "templateLabel": "O template e suas quatro entradas",
       "templateNote": "Entradas tipadas: um clipe, um nome, uma função, uma cor. Preenchidas com --set.",
-      "runsLabel": "Três renders do mesmo template",
+      "runsLabel": "Quatro renders do mesmo template",
       "run": "Render {{n}}",
       "again": "Render {{n}}, de novo",
       "fingerprint": "Impressão digital",
-      "alt": "Quadro do render {{n}}: a legenda de {{name}} sobre o clipe",
+      "alt": "Render {{n}}: a legenda de {{name}} sobre o clipe",
       "same": "Mesma entrada, mesmo vídeo",
       "matches": "Igual ao render {{n}}",
+      "changed": "Render {{n}}: um valor novo",
+      "differs": "Diferente do render {{n}}",
+      "newVideo": "Um valor novo, um vídeo novo",
+      "newTag": "novo",
+      "was": "antes: {{value}}",
       "credit": "Clipes: Mixkit, sob a Mixkit Stock Video Free License."
     },
     "items": {
@@ -157,13 +162,8 @@
         "body": "Nenhum modelo roda na renderização: o milésimo vídeo custa o mesmo que o primeiro, só CPU."
       }
     },
-    "commandsLabel": "Os dois comandos",
-    "footnote": {
-      "record": "registra as impressões digitais",
-      "check": "confere",
-      "platform": "Vale por plataforma: o codificador de um celular não é o de um servidor.",
-      "link": "Como funciona"
-    }
+    "check": "Qualquer pessoa pode conferir um vídeo: o LeClap grava um arquivo de impressão digital ao lado, e leclap verify o renderiza de novo para confirmar que é idêntico.",
+    "checkLink": "Como funciona"
   },
   "agents": {
     "eyebrow": "Guiado por IA",

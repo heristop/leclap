@@ -134,13 +134,18 @@
     "proof": {
       "templateLabel": "La plantilla y sus cuatro entradas",
       "templateNote": "Entradas tipadas: un clip, un nombre, un rol, un color. Se rellenan con --set.",
-      "runsLabel": "Tres renders de la misma plantilla",
+      "runsLabel": "Cuatro renders de la misma plantilla",
       "run": "Render {{n}}",
       "again": "Render {{n}}, otra vez",
       "fingerprint": "Huella",
-      "alt": "Fotograma del render {{n}}: el rótulo de {{name}} sobre el clip",
+      "alt": "Render {{n}}: el rótulo de {{name}} sobre el clip",
       "same": "Misma entrada, mismo vídeo",
       "matches": "Igual que el render {{n}}",
+      "changed": "Render {{n}}: un valor nuevo",
+      "differs": "Distinta del render {{n}}",
+      "newVideo": "Un valor nuevo, un vídeo nuevo",
+      "newTag": "nuevo",
+      "was": "antes: {{value}}",
       "credit": "Clips: Mixkit, con la Mixkit Stock Video Free License."
     },
     "items": {
@@ -157,13 +162,8 @@
         "body": "No se ejecuta ningún modelo al renderizar: el vídeo número mil cuesta lo mismo que el primero, solo CPU."
       }
     },
-    "commandsLabel": "Los dos comandos",
-    "footnote": {
-      "record": "registra las huellas",
-      "check": "las comprueba",
-      "platform": "Igual por plataforma: el codificador de un teléfono no es el de un servidor.",
-      "link": "Cómo funciona"
-    }
+    "check": "Cualquiera puede comprobar un vídeo: LeClap escribe un archivo de huella a su lado, y leclap verify lo vuelve a renderizar para confirmar que es idéntico.",
+    "checkLink": "Cómo funciona"
   },
   "agents": {
     "eyebrow": "Con IA",

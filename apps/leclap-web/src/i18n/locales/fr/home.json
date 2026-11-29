@@ -134,13 +134,18 @@
     "proof": {
       "templateLabel": "Le template et ses quatre entrées",
       "templateNote": "Des entrées typées : un clip, un nom, un rôle, une couleur. Remplissez-les avec --set.",
-      "runsLabel": "Trois rendus du même template",
+      "runsLabel": "Quatre rendus du même template",
       "run": "Rendu {{n}}",
       "again": "Rendu {{n}}, à nouveau",
       "fingerprint": "Empreinte",
-      "alt": "Image du rendu {{n}} : le bandeau de {{name}} sur le clip",
+      "alt": "Rendu {{n}} : le bandeau de {{name}} sur le clip",
       "same": "Même entrée, même vidéo",
       "matches": "Comme le rendu {{n}}",
+      "changed": "Rendu {{n}} : une valeur change",
+      "differs": "Différente du rendu {{n}}",
+      "newVideo": "Une valeur change, nouvelle vidéo",
+      "newTag": "nouveau",
+      "was": "avant : {{value}}",
       "credit": "Extraits : Mixkit, sous la Mixkit Stock Video Free License."
     },
     "items": {
@@ -157,13 +162,8 @@
         "body": "Aucun modèle ne tourne au rendu : la millième vidéo coûte ce qu'a coûté la première, du CPU et rien d'autre."
       }
     },
-    "commandsLabel": "Les deux commandes",
-    "footnote": {
-      "record": "enregistre les empreintes",
-      "check": "les vérifie",
-      "platform": "Identique par plateforme : l'encodeur d'un téléphone n'est pas celui d'un serveur.",
-      "link": "Comment ça marche"
-    }
+    "check": "Chacun peut vérifier une vidéo : LeClap écrit un fichier d’empreinte à côté, et leclap verify la rend à nouveau pour confirmer qu’elle est identique.",
+    "checkLink": "Comment ça marche"
   },
   "agents": {
     "eyebrow": "Piloté par l’IA",

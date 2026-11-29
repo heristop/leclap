@@ -2,15 +2,17 @@
    (`--lane`, named per run so the template and the rerun's neighbours can see it), and its pass through the
    template plays on it as the lane rises, in one order on every screen: its values feed in from the left, a wire
    draws from them into the template (wide screens), the slots those values fill light up in their hue, a wire
-   draws out, the frame develops from a blurred, washed-out still, and the fingerprint locks in one character after
-   another (`--i`). The lanes stack, so one run's pass ends as the next one's begins. On the rerun's timeline the
-   badge lands last and every copy of the shared fingerprint turns green together: run 2's, straight above the
-   rerun's. The ranges are lengths, not shares, so a tall phone card times like a short desktop lane. The slot
-   glow runs once per lane on the same lines, three animations on three timelines that apply only inside their
-   own range, so they never fight. The frames clip with `overflow: clip`, not `hidden`, which would make each one a
-   scroll container and freeze the timelines inside it. Only opacity, translate, scale, filter and colour move.
-   At rest (the prerender, reduced motion, browsers without view timelines) everything stands finished: wires
-   drawn, slots tinted, frames sharp, fingerprints full, the badge in place, the shared fingerprint green. */
+   draws out, and the fingerprint locks in one character after another (`--i`), while the render itself plays
+   frame by frame with the scroll (use-sample-scrub.ts, not CSS). The lanes stack, so one run's pass ends as the
+   next one's begins. On the rerun's timeline (lane 3) its badge lands last and every copy of the shared
+   fingerprint turns green together: run 2's, straight above the rerun's. On the changed run's (lane 4) only the
+   changed field's lines light up, its badge lands and its new fingerprint turns rose. The ranges are lengths, not
+   shares, so a tall phone card times like a short desktop lane. The slot glow runs once per lane on the same
+   lines, one animation per timeline, each applying only inside its own range, so they never fight. The frames
+   clip with `overflow: clip`, not `hidden`, which would make each one a scroll container and freeze the timelines
+   inside it. Only opacity, translate, scale, filter and colour move. At rest (the prerender, reduced motion,
+   browsers without view timelines) everything stands finished: wires drawn, slots tinted, the renders on their
+   last frame, fingerprints full, the badges in place, the shared fingerprint green, the new one rose. */
 
 .det-in::after,
 .det-out::before {
@@ -76,14 +78,6 @@
   }
 }
 
-@keyframes det-develop {
-  from {
-    opacity: 0.55;
-    filter: blur(8px) saturate(0.2) brightness(0.7);
-    scale: 1.06;
-  }
-}
-
 @keyframes det-lock {
   from {
     opacity: 0.15;
@@ -108,7 +102,7 @@
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) and (timeline-scope: --det-lane-1) {
     .det-pipeline {
-      timeline-scope: --det-lane-1, --det-lane-2, --det-lane-3;
+      timeline-scope: --det-lane-1, --det-lane-2, --det-lane-3, --det-lane-4;
     }
 
     .det-lane {
@@ -136,34 +130,43 @@
       animation-range: contain 4rem contain 10rem;
     }
 
+    .det-slot-changed {
+      animation:
+        det-slot linear none,
+        det-slot linear none,
+        det-slot linear none,
+        det-slot linear none;
+      animation-timeline: --det-lane-1, --det-lane-2, --det-lane-3, --det-lane-4;
+    }
+
     .det-out::before {
       animation: det-wire cubic-bezier(0.33, 1, 0.68, 1) both;
       animation-timeline: var(--lane);
       animation-range: contain 7rem contain 9rem;
     }
 
-    .det-poster {
-      animation: det-develop cubic-bezier(0.33, 1, 0.68, 1) both;
-      animation-timeline: var(--lane);
-      animation-range: contain 7.5rem contain 10.5rem;
-    }
-
     .det-char {
       animation: det-lock cubic-bezier(0.33, 1, 0.68, 1) both;
       animation-timeline: var(--lane);
-      animation-range: contain calc(9rem + var(--i) * 0.35rem) contain calc(11rem + var(--i) * 0.35rem);
+      animation-range: contain calc(8rem + var(--i) * 0.25rem) contain calc(10rem + var(--i) * 0.25rem);
     }
 
     .det-badge {
       animation: det-land cubic-bezier(0.34, 1.56, 0.64, 1) both;
-      animation-timeline: --det-lane-3;
-      animation-range: contain 15rem contain 16.5rem;
+      animation-timeline: var(--lane);
+      animation-range: contain 13rem contain 14.5rem;
     }
 
     .det-shared {
       animation: det-agree cubic-bezier(0.33, 1, 0.68, 1) both;
       animation-timeline: --det-lane-3;
-      animation-range: contain 15rem contain 16.5rem;
+      animation-range: contain 13rem contain 14.5rem;
+    }
+
+    .det-new {
+      animation: det-agree cubic-bezier(0.33, 1, 0.68, 1) both;
+      animation-timeline: var(--lane);
+      animation-range: contain 13rem contain 14.5rem;
     }
   }
 }

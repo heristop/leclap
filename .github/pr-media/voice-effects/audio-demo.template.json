@@ -1,0 +1,126 @@
+{
+  "meta": {
+    "name": "Voice effects, heard",
+    "description": "One spoken greeting, five times: original, megaphone, radio, chipmunk, deep."
+  },
+  "global": {
+    "orientation": "landscape",
+    "musicEnabled": false
+  },
+  "sections": [
+    {
+      "name": "v1_none",
+      "type": "video",
+      "options": {
+        "duration": 5,
+        "muteSection": false,
+        "videoUrl": "speech.mp4"
+      },
+      "lowerThird": {
+        "title": {
+          "en": "ORIGINAL"
+        },
+        "subtitle": {
+          "en": "No effect"
+        },
+        "badge": {
+          "en": "1 / 5"
+        },
+        "accent": "#9298fb",
+        "style": "clean-bar"
+      }
+    },
+    {
+      "name": "v2_megaphone",
+      "type": "video",
+      "options": {
+        "duration": 5,
+        "muteSection": false,
+        "videoUrl": "speech.mp4",
+        "audioEffect": "megaphone"
+      },
+      "lowerThird": {
+        "title": {
+          "en": "MEGAPHONE"
+        },
+        "subtitle": {
+          "en": "audioEffect: megaphone"
+        },
+        "badge": {
+          "en": "2 / 5"
+        },
+        "accent": "#9298fb",
+        "style": "clean-bar"
+      }
+    },
+    {
+      "name": "v3_radio",
+      "type": "video",
+      "options": {
+        "duration": 5,
+        "muteSection": false,
+        "videoUrl": "speech.mp4",
+        "audioEffect": "radio"
+      },
+      "lowerThird": {
+        "title": {
+          "en": "RADIO"
+        },
+        "subtitle": {
+          "en": "audioEffect: radio"
+        },
+        "badge": {
+          "en": "3 / 5"
+        },
+        "accent": "#9298fb",
+        "style": "clean-bar"
+      }
+    },
+    {
+      "name": "v4_chipmunk",
+      "type": "video",
+      "options": {
+        "duration": 5,
+        "muteSection": false,
+        "videoUrl": "speech.mp4",
+        "audioEffect": "chipmunk"
+      },
+      "lowerThird": {
+        "title": {
+          "en": "CHIPMUNK"
+        },
+        "subtitle": {
+          "en": "audioEffect: chipmunk"
+        },
+        "badge": {
+          "en": "4 / 5"
+        },
+        "accent": "#9298fb",
+        "style": "clean-bar"
+      }
+    },
+    {
+      "name": "v5_deep",
+      "type": "video",
+      "options": {
+        "duration": 5,
+        "muteSection": false,
+        "videoUrl": "speech.mp4",
+        "audioEffect": "deep"
+      },
+      "lowerThird": {
+        "title": {
+          "en": "DEEP"
+        },
+        "subtitle": {
+          "en": "audioEffect: deep"
+        },
+        "badge": {
+          "en": "5 / 5"
+        },
+        "accent": "#9298fb",
+        "style": "clean-bar"
+      }
+    }
+  ]
+}

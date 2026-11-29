@@ -9,6 +9,10 @@ import {
 import { parseBuildconf, parseFilterNames, parseVersion, probeError } from '@/platform/ffmpeg/capability-parse';
 import { filterPath } from '@/platform/ffmpeg/capability-specs';
 import { probedCapabilities } from '@/core/capabilities';
+import { buildAudioFadeArg, pitchEffectUnavailable } from '@/editor/utils/audio-fade';
+import type { ProjectConfig, SectionOptions } from '@/core/types';
+
+const config = {} as unknown as ProjectConfig;
 
 const FILTERS = ` ------
  T.. = Timeline support
@@ -27,6 +31,7 @@ const FILTERS = ` ------
  ... tonemap           V->V       Conversion to/from different dynamic ranges.
  ... subtitles         V->V       Render text subtitles onto input video using the libass library.
  ... ass               V->V       Render ASS subtitles onto input video using the libass library.
+ ... asetrate          A->A       Change the sample rate without altering the data.
 `;
 
 const ENCODERS = ` V..... = Video
@@ -48,7 +53,7 @@ const ok = (stdout = ''): ProbeOutput => ({ code: 0, stdout, stderr: '' });
 
 // A fake FFmpeg 6.1 build: no zscale, and a drawtext that is listed but breaks on render.
 function fakeRunner(
-  overrides: { version?: string; drawtextFails?: boolean } = {}
+  overrides: { version?: string; drawtextFails?: boolean; filters?: string } = {}
 ): ProbeRunner & { calls: string[][] } {
   const calls: string[][] = [];
   const run = (async (_binary: string, args: string[]) => {
@@ -56,7 +61,7 @@ function fakeRunner(
 
     if (args.includes('-version')) return ok(`ffmpeg version ${overrides.version ?? '6.1.1'} Copyright\n`);
 
-    if (args.includes('-filters')) return ok(FILTERS);
+    if (args.includes('-filters')) return ok(overrides.filters ?? FILTERS);
 
     if (args.includes('-encoders')) return ok(ENCODERS);
 
@@ -96,6 +101,29 @@ describe('capability listing parsers', () => {
 });
 
 describe('probeCapabilitiesUncached (mocked FFmpeg)', () => {
+  it('reports a build without asetrate as missing it, so the pitch effects fall back', async () => {
+    const filters = FILTERS.split('\n')
+      .filter((line) => !line.includes('asetrate'))
+      .join('\n');
+    const report = await probeCapabilitiesUncached({ run: fakeRunner({ filters }), fontFile: null });
+    const probed = probedCapabilities(report);
+
+    expect(report.features.asetrate.usable).toBe('no');
+    expect(probed.missingFilters?.has('asetrate')).toBe(true);
+    expect(
+      buildAudioFadeArg({ duration: 3, audioEffect: 'chipmunk' } as SectionOptions, false, config, { head: [] }, probed)
+    ).toBe('');
+    expect(pitchEffectUnavailable({ audioEffect: 'deep' } as SectionOptions, config, probed)).toBe(true);
+  });
+
+  it('keeps the pitch effects on a build that lists asetrate', async () => {
+    const report = await probeCapabilitiesUncached({ run: fakeRunner(), fontFile: null });
+    const probed = probedCapabilities(report);
+
+    expect(report.features.asetrate.usable).toBe('yes');
+    expect(pitchEffectUnavailable({ audioEffect: 'deep' } as SectionOptions, config, probed)).toBe(false);
+  });
+
   it('reports listing gaps, build flags and real-render failures with fixes', async () => {
     const report = await probeCapabilitiesUncached({ run: fakeRunner({ drawtextFails: true }), fontFile: null });
 

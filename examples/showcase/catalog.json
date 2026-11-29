@@ -351,6 +351,13 @@
       "source": "examples/motion-design/looks-grades.json"
     },
     {
+      "id": "voice-effects",
+      "title": "Voice effects",
+      "description": "One spoken line through four voice effects, megaphone, radio, chipmunk and deep, each named on screen after the plain take.",
+      "category": "effects",
+      "source": "examples/motion-design/voice-effects.json"
+    },
+    {
       "id": "html-card",
       "title": "HTML layers: listing reel",
       "description": "A three-scene property reel laid out in HTML and CSS: an address card and price tag, a stat row with feature chips, then the agent's card under an open-visit badge, every fact filled from typed fields.",

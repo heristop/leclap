@@ -465,7 +465,11 @@
       "label": "Efeito de voz",
       "echo": "Eco",
       "telephone": "Telefone",
-      "muffled": "Abafado"
+      "muffled": "Abafado",
+      "megaphone": "Megafone",
+      "radio": "Rádio",
+      "chipmunk": "Esquilo",
+      "deep": "Grave"
     },
     "curves": {
       "tri": "Linear (tri)",

@@ -601,6 +601,18 @@
       "bytes": 1064994
     },
     {
+      "id": "voice-effects",
+      "source": "examples/motion-design/voice-effects.json",
+      "duration": 12.041016,
+      "hasAudio": true,
+      "orientation": "landscape",
+      "backend": "native",
+      "sha256": "3e19b44458005f92db88792b68e3ca60f53d386e0c55d18dfea587b2495ea8d0",
+      "templateSha256": "fc10317d50436954d8713d38b72dfcc39f7347bcbad8b81a7fc67447838d1555",
+      "media": "Synthetic clips from bundled photos (FFmpeg) and lavfi audio",
+      "bytes": 581044
+    },
+    {
       "id": "html-card",
       "source": "examples/motion-design/html-card.json",
       "duration": 10.449002,

@@ -223,10 +223,13 @@ export const ENGINE_EMITTED_FILTERS = [
   // the director requests them only through the Node FootageAnalyzer, never on the device engine.
   'trim',
   'concat',
-  // section audio effect presets (audio-fade.ts AUDIO_EFFECT_FILTERS: echo/telephone/muffled) —
-  // `telephone` chains highpass,lowpass in one -af value; listed as individual filter names since
-  // this string isn't a FilterManager filter object and so isn't FILTER_COMPAT-routed.
+  // section audio effect presets (core/audio/voice-effects.ts: echo/telephone/muffled/megaphone/radio/
+  // chipmunk/deep) — chained into one -af value, so listed as individual filter names since the string
+  // isn't a FilterManager filter object and so isn't FILTER_COMPAT-routed. chipmunk/deep are the only
+  // users of `asetrate` (gated on hasFilter via the Node capability probe; an on-device engine built before it was added has no runtime filter list, so it fails until rebuilt).
   'aecho',
+  'asetrate',
+  'aresample',
   'highpass',
   'lowpass',
   // voice clean-up presets (core/audio/voice-presets.ts VOICE_PRESET_STAGES, subset-filtered on device)

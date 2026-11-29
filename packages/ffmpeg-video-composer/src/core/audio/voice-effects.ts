@@ -1,0 +1,86 @@
+// Creative voice effects for a section's own sound (`options.audioEffect`), as `-af` chain entries. The
+// band/drive effects use filters every build has; the pitch effects need `asetrate`. A Node/static FFmpeg
+// without it (capability probe) gets no pitch change instead of a failed render; an on-device engine built
+// before the filter was added is not detected and fails until rebuilt. Pure.
+
+export const AUDIO_EFFECTS = ['echo', 'telephone', 'muffled', 'megaphone', 'radio', 'chipmunk', 'deep'] as const;
+
+export type AudioEffect = (typeof AUDIO_EFFECTS)[number];
+
+export interface VoiceEffectContext {
+  /** The project audio sample rate the pitch shift is anchored to. */
+  sampleRate: number;
+  /** The build has `asetrate` (every full build, the on-device engine once rebuilt; a probed Node build without it sets this false). */
+  pitch: boolean;
+}
+
+// Playback-rate ratio of each pitch effect: +7 semitones up, -5 semitones down.
+const PITCH_FACTORS: Partial<Record<AudioEffect, number>> = { chipmunk: 1.5, deep: 0.75 };
+
+// atempo accepts 0.5..100 per stage.
+const ATEMPO_MIN = 0.5;
+const ATEMPO_MAX = 100;
+
+const BAND_EFFECTS: Partial<Record<AudioEffect, readonly string[]>> = {
+  echo: ['aecho=0.8:0.7:60:0.4'],
+  telephone: ['highpass=f=300', 'lowpass=f=3400'],
+  muffled: ['lowpass=f=1200'],
+  // Narrow band, upper-mid boost, hard 8:1 compression and a limiter that keeps the boosted level under -1 dBFS.
+  megaphone: [
+    'highpass=f=500',
+    'lowpass=f=4000',
+    'equalizer=f=1800:t=o:w=1:g=6',
+    'acompressor=threshold=0.05:ratio=8:attack=5:release=80:makeup=4',
+    'alimiter=limit=0.891:level=0:latency=1',
+  ],
+  // AM-radio band, wider than the telephone, a gentle mid lift and light levelling.
+  radio: [
+    'highpass=f=200',
+    'lowpass=f=5000',
+    'equalizer=f=1000:t=o:w=1.5:g=3',
+    'acompressor=threshold=0.125:ratio=3:attack=10:release=150:makeup=2',
+    'alimiter=limit=0.891:level=0:latency=1',
+  ],
+};
+
+export function needsPitchShift(effect: AudioEffect): boolean {
+  return PITCH_FACTORS[effect] !== undefined;
+}
+
+function number(value: number): string {
+  return String(Number(value.toFixed(6)));
+}
+
+// The tempo that undoes the rate change, split into stages the atempo range accepts.
+function tempoStages(ratio: number): string[] {
+  const stages: string[] = [];
+  let rest = ratio;
+
+  while (rest < ATEMPO_MIN || rest > ATEMPO_MAX) {
+    const stage = rest < ATEMPO_MIN ? ATEMPO_MIN : ATEMPO_MAX;
+
+    stages.push(`atempo=${stage}`);
+    rest /= stage;
+  }
+
+  return [...stages, `atempo=${number(rest)}`];
+}
+
+// Pin the input to the project rate first (the source may be 48 kHz), reinterpret it at factor times that
+// rate (pitch and speed both move), resample back and slow/speed by 1/factor to restore the duration.
+function pitchShift(factor: number, sampleRate: number): string[] {
+  return [
+    `aresample=${sampleRate}`,
+    `asetrate=${Math.round(sampleRate * factor)}`,
+    `aresample=${sampleRate}`,
+    ...tempoStages(1 / factor),
+  ];
+}
+
+export function audioEffectChain(effect: AudioEffect, context: VoiceEffectContext): string[] {
+  const factor = PITCH_FACTORS[effect];
+
+  if (factor === undefined) return [...(BAND_EFFECTS[effect] ?? [])];
+
+  return context.pitch ? pitchShift(factor, context.sampleRate) : [];
+}

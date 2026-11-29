@@ -1,0 +1,36 @@
+{
+  "ticket": "167",
+  "summary": "Four new voice effects in the section audio picker",
+  "clipSeconds": 7,
+  "freeze": { "at": 6, "hold": 3 },
+  "intro": { "headline": "FOUR NEW VOICE EFFECTS" },
+  "outro": { "headline": "REVIEW THE VOICE EFFECTS", "subtitle": "Picker first, then listen to the audio demo" },
+  "sides": [
+    {
+      "side": "before",
+      "badge": "BEFORE",
+      "capture": "before.webm",
+      "trim": 9,
+      "highlight": { "x": 90, "y": 516, "w": 296, "h": 64 },
+      "callout": "Stops at Muffled",
+      "chip": "Three voice effects",
+      "pane": {
+        "title": "Echo to Muffled",
+        "desc": "The section Voice effect picker offers only Echo, Telephone and Muffled."
+      }
+    },
+    {
+      "side": "after",
+      "badge": "AFTER",
+      "capture": "after.webm",
+      "trim": 9,
+      "highlight": { "x": 90, "y": 504, "w": 296, "h": 136 },
+      "callout": "Deep, picked live",
+      "chip": "Four more effects",
+      "pane": {
+        "title": "Megaphone to Deep",
+        "desc": "Megaphone, Radio, Chipmunk and Deep join the picker. Audio demo attached."
+      }
+    }
+  ]
+}

@@ -285,7 +285,11 @@
     "effect": {
       "echo": "Eco",
       "telephone": "Telefone",
-      "muffled": "Abafado"
+      "muffled": "Abafado",
+      "megaphone": "Megafone",
+      "radio": "Rádio",
+      "chipmunk": "Esquilo",
+      "deep": "Grave"
     }
   },
   "layers": {

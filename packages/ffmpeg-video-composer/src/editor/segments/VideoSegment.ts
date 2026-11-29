@@ -120,9 +120,23 @@ class Video extends SegmentBuilder {
     // Keep windows / trimSilence, HDR tone-map and cutaways fold the audio map and -af into one graph.
     const footage = footageArgs(this.footageHost(), this.command, inputs, {
       input: this.footageAudioInput(),
-      chain: (options) => buildAudioFadeChain(options, false, this.project.config, keepAwareRetime(options, retime)),
+      chain: (options) =>
+        buildAudioFadeChain(
+          options,
+          false,
+          this.project.config,
+          keepAwareRetime(options, retime),
+          this.project.engineFeatures
+        ),
     });
-    const audioFadeArg = buildAudioFadeArg(this.section.options, false, this.project.config, retime);
+    this.warnPitchUnavailable();
+    const audioFadeArg = buildAudioFadeArg(
+      this.section.options,
+      false,
+      this.project.config,
+      retime,
+      this.project.engineFeatures
+    );
     const outputs = footage?.filters ?? ` ${this.filters} ${audioFadeArg}`;
 
     this.command +=

@@ -1,22 +1,12 @@
 import type { ProjectConfig, SectionOptions } from '@/core/types';
-import { engineCapabilities } from './filter-compat';
+import { engineCapabilities, hasFilter, type EngineFeatures } from './filter-compat';
+import { audioEffectChain, needsPitchShift } from '@/core/audio/voice-effects';
+import DefaultConfig from '@/core/default.config';
 import { voiceChain } from '@/core/audio/voice-presets';
 import { automationFilter } from '@/core/audio/automation';
 import { seconds } from '@/core/timing/seconds';
 
 type AudioFadeEntry = { duration: number; curve?: string };
-type AudioEffect = 'echo' | 'telephone' | 'muffled';
-
-// Voice-effect presets lowered onto the section `-af` chain, ahead of any fades. `telephone` is a
-// two-filter comma chain in a single table value (highpass then lowpass) — not a FilterManager
-// filter object, so it isn't FILTER_COMPAT-routed; see ENGINE_EMITTED_FILTERS/common.sh for the
-// individual `aecho`/`highpass`/`lowpass` device-filter entries this table depends on.
-const AUDIO_EFFECT_FILTERS: Record<AudioEffect, string> = {
-  echo: 'aecho=0.8:0.7:60:0.4',
-  telephone: 'highpass=f=300,lowpass=f=3400',
-  muffled: 'lowpass=f=1200',
-};
-
 function buildFadePart(type: 'in' | 'out', st: number, entry: AudioFadeEntry): string {
   const curveStr = entry.curve ? `:curve=${entry.curve}` : '';
 
@@ -43,6 +33,35 @@ function buildFadeOutPart(fade: SectionOptions['audioFade'], duration: number): 
 }
 
 // The voice clean-up stages the engine can run (options.voice).
+// The creative effect, with the pitch shift gated on the build having `asetrate`.
+function effectPart(
+  opts: SectionOptions | undefined,
+  config: ProjectConfig | undefined,
+  features: EngineFeatures | null
+): string[] {
+  const effect = opts?.audioEffect;
+
+  if (!effect) return [];
+
+  return audioEffectChain(effect, {
+    sampleRate: config?.audioConfig?.sampleRate ?? DefaultConfig.SAMPLE_RATE,
+    pitch: config === undefined || hasFilter(engineCapabilities(config, features), 'asetrate'),
+  });
+}
+
+/** True when the section asks for a pitch effect the build can't run, so it renders without it. */
+export function pitchEffectUnavailable(
+  opts: SectionOptions | undefined,
+  config: ProjectConfig | undefined,
+  features: EngineFeatures | null
+): boolean {
+  const effect = opts?.audioEffect;
+
+  if (!effect || !needsPitchShift(effect) || opts.muteSection === true) return false;
+
+  return config !== undefined && !hasFilter(engineCapabilities(config, features), 'asetrate');
+}
+
 function voicePart(opts: SectionOptions | undefined, config: ProjectConfig | undefined): string[] {
   if (!opts?.voice) return [];
 
@@ -62,13 +81,12 @@ function automationPart(opts: SectionOptions | undefined): string[] {
 function processingParts(
   opts: SectionOptions | undefined,
   config: ProjectConfig | undefined,
-  duration: number | undefined
+  duration: number | undefined,
+  features: EngineFeatures | null
 ): string[] {
-  const effect = opts?.audioEffect;
-
   return [
     ...voicePart(opts, config),
-    ...(effect ? [AUDIO_EFFECT_FILTERS[effect]] : []),
+    ...effectPart(opts, config, features),
     ...automationPart(opts),
     ...buildFadeInPart(opts?.audioFade),
     ...buildFadeOutPart(opts?.audioFade, duration ?? 0),
@@ -79,7 +97,7 @@ function processingParts(
  * Builds the `-af` argument string for a section's voice preset + audio effect + automation + fades,
  * or returns '' when none is configured or the section is muted (processing a silent track is
  * pointless). Chain order: the voice clean-up works on the raw recording, then the creative effect
- * (echo/telephone/muffled), then the volume automation, and the fades last so they still ramp the
+ * (echo/telephone/muffled/megaphone/radio/chipmunk/deep), then the volume automation, and the fades last so they still ramp the
  * final level in and out. `config` selects the engine: a voice stage its filter allowlist lacks is
  * skipped (core/audio/voice-presets.ts).
  *
@@ -94,9 +112,10 @@ export function buildAudioFadeArg(
   opts: SectionOptions | undefined,
   pad = false,
   config?: ProjectConfig,
-  footage: { head: string[]; duration?: number } = { head: [] }
+  footage: { head: string[]; duration?: number } = { head: [] },
+  features: EngineFeatures | null = null
 ): string {
-  const chain = buildAudioFadeChain(opts, pad, config, footage);
+  const chain = buildAudioFadeChain(opts, pad, config, footage, features);
 
   return chain === '' ? '' : ` -af "${chain}" `;
 }
@@ -109,7 +128,8 @@ export function buildAudioFadeChain(
   opts: SectionOptions | undefined,
   pad = false,
   config?: ProjectConfig,
-  footage: { head: string[]; duration?: number } = { head: [] }
+  footage: { head: string[]; duration?: number } = { head: [] },
+  features: EngineFeatures | null = null
 ): string {
   if (opts?.muteSection === true) {
     return '';
@@ -118,7 +138,7 @@ export function buildAudioFadeChain(
   return [
     // Footage edits (utils/footage-lowering.ts) retime the clip sound before any processing or fade.
     ...footage.head,
-    ...processingParts(opts, config, footage.duration ?? opts?.duration),
+    ...processingParts(opts, config, footage.duration ?? opts?.duration, features),
     ...(pad ? [padFilter(footage.duration)] : []),
   ].join(',');
 }

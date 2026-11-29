@@ -132,6 +132,11 @@ describe('LGPL device filter audit', () => {
     }
   });
 
+  it('the pitch effects keep asetrate (LGPL, af_asetrate.c) in the build and the engine inventory', () => {
+    expect(enabled.has('asetrate')).toBe(true);
+    expect(ENGINE_EMITTED_FILTERS as readonly string[]).toContain('asetrate');
+  });
+
   it('the sound-effect mix only emits device filters', () => {
     const placements = [
       { id: 'hit' as const, file: 'hit.m4a', start: 1.5, trim: 0, volume: 0.7 },

@@ -465,7 +465,11 @@
       "label": "Stimmeffekt",
       "echo": "Echo",
       "telephone": "Telefon",
-      "muffled": "Gedämpft"
+      "muffled": "Gedämpft",
+      "megaphone": "Megafon",
+      "radio": "Radio",
+      "chipmunk": "Quietschig",
+      "deep": "Tief"
     },
     "curves": {
       "tri": "Linear (tri)",

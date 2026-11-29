@@ -19,6 +19,7 @@ export const DEVICE_FILTERS: ReadonlySet<string> = new Set([
   'anullsrc',
   'aresample',
   'asetpts',
+  'asetrate',
   'asplit',
   'atadenoise',
   'atempo',

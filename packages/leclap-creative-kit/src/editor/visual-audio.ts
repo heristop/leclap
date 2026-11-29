@@ -3,10 +3,10 @@ import type { Section } from 'ffmpeg-video-composer/src/core/types.d.ts';
 import type { ClipAudioPassthrough } from './motion-passthrough';
 
 // Voice effect applied to the section's own audio (descriptor options.audioEffect): echo (aecho),
-// telephone (band-pass), or muffled (low-pass). Hand-modeled rather than schema-inferred (like
+// telephone (band-pass), muffled (low-pass), megaphone, radio, or chipmunk / deep (pitch, same length). Hand-modeled rather than schema-inferred (like
 // SectionFit in model.ts) since SectionOptionsSchema keeps every option flattened on one object with no
 // standalone exported enum to `z.infer` from.
-export type AudioEffect = 'echo' | 'telephone' | 'muffled';
+export type AudioEffect = 'echo' | 'telephone' | 'muffled' | 'megaphone' | 'radio' | 'chipmunk' | 'deep';
 
 // Per-section audio fade: applied to the music track at the start / end of a section.
 export interface AudioFadeSide {

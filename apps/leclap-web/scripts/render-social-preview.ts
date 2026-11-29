@@ -24,7 +24,7 @@ const INK = '#141416';
 const LAVENDER = '#7C83FD';
 const PINK = '#FF8AAE';
 const MUTED = '#C9CBE0';
-const TAGLINE = ['JSON TEMPLATE ENGINE', 'FOR DETERMINISTIC VIDEO'];
+const TAGLINE = ['DETERMINISTIC VIDEO ENGINE', 'FOR AI AGENTS'];
 
 interface Layout {
   width: number;

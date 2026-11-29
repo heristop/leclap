@@ -577,12 +577,32 @@ describe('graphics on a comparison pane (space: source)', () => {
     expect(region).toEqual({ x: 656, y: 152, r: 722, b: 188 });
   });
 
-  it('lets the frame run past the pane edge once paneInset is 0 or less', () => {
-    // the rect at the capture origin sits on the pane edge (656, 152); the 8px clearance puts the frame outside it.
-    expect(drawnRegion([0, 0, 100, 50])).toMatchObject({ x: 656, y: 152 });
-    expect(drawnRegion([0, 0, 100, 50], 8, { paneInset: 8 })).toMatchObject({ x: 656, y: 152 });
-    expect(drawnRegion([0, 0, 100, 50], 8, { paneInset: 0 })).toMatchObject({ x: 648, y: 144 });
-    expect(drawnRegion([0, 0, 100, 50], 8, { paneInset: -6 })).toMatchObject({ x: 648, y: 144 });
+  it('puts the frame outer edge paneInset px from the pane edge, for a rect at the capture origin', () => {
+    const edge = (extra: Record<string, unknown>, clearance = 8) => drawnRegion([0, 0, 100, 50], clearance, extra);
+
+    // pane 1 starts at x 656, y 152; unset keeps the frame on the edge (rect 8px inside, minus the clearance).
+    expect(edge({})).toMatchObject({ x: 656, y: 152 });
+    expect(edge({ paneInset: 8 })).toMatchObject({ x: 664, y: 160 });
+    expect(edge({ paneInset: 0 })).toMatchObject({ x: 656, y: 152 });
+    expect(edge({ paneInset: -6 })).toMatchObject({ x: 650, y: 146 });
+    expect(edge({ paneInset: -6 }, 16)).toMatchObject({ x: 650, y: 146 });
+    expect(edge({ paneInset: -12 }, 4)).toMatchObject({ x: 644, y: 140 });
+  });
+
+  it('never lets a frame cross the middle of the gap between the panes', () => {
+    // pane 0 ends at 624, pane 1 starts at 656: the gap middle is 640.
+    expect(drawnRegion([0, 0, 100, 50], 8, { paneInset: -64 }).x).toBeGreaterThanOrEqual(640);
+    expect(drawnRegion([900, 0, 124, 50], 8, { paneInset: -64 }, 0).r).toBeLessThanOrEqual(640);
+  });
+
+  it('refuses paneInset without a pane rectangle to apply it to', () => {
+    const bare = { type: 'frame', paneInset: -6 };
+
+    expect(GraphicSchema.safeParse({ ...bare, target: 'pane:1' }).success).toBe(false);
+    expect(GraphicSchema.safeParse({ ...bare, target: 'text:0' }).success).toBe(false);
+    expect(GraphicSchema.safeParse(bare).success).toBe(false);
+    expect(GraphicSchema.safeParse({ ...bare, target: 'pane:1', frame: [0, 0, 10, 10] }).success).toBe(true);
+    expect(GraphicSchema.safeParse({ ...bare, target: { pane: 1, rect: [0, 0, 10, 10] } }).success).toBe(true);
   });
 
   it('accepts paneInset on the sugar form and refuses one out of range', () => {

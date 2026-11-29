@@ -30,6 +30,16 @@ const outlineFields = {
   contrast: z.enum(STROKE_CONTRASTS).optional(),
 };
 
+/** `paneInset` places a frame against a pane rectangle: it needs `target: { pane, rect }` or "pane:<i>" with `frame`. */
+export function paneInsetIssue(g: { paneInset?: number; target?: unknown; frame?: unknown }): string | null {
+  if (g.paneInset === undefined) return null;
+
+  const object = typeof g.target === 'object' && g.target !== null && 'pane' in g.target;
+  const named = typeof g.target === 'string' && /^pane:\d+$/.test(g.target) && g.frame !== undefined;
+
+  return object || named ? null : 'paneInset needs target {pane, rect}, or "pane:<i>" with a frame rectangle';
+}
+
 export const frameStrokeFields = {
   ...outlineFields,
   trace: z.enum(FRAME_TRACES).optional(),

@@ -201,7 +201,9 @@ export const EvidenceConfigSchema = group(
         thickness: z.number().min(1).max(32).describe('Stroke of the frame in px.'),
         radius: px(64).describe('Corner radius of the frame.'),
         clearance: px(64).describe('Px between the region and the frame.'),
-        paneInset: px(64, -64).describe('Px the frame keeps inside the pane (default 8); negative runs past.'),
+        paneInset: px(64, -64).describe(
+          'Px of the frame outer edge from the pane edge (default 0); negative runs past.'
+        ),
         delay: z.number().min(0).max(5).describe('Seconds after the hold starts before the frame draws.'),
         trace: z.enum(FRAME_TRACES).describe('How the frame appears.'),
         exit: z.enum(STROKE_EXITS).describe('How the frame leaves.'),

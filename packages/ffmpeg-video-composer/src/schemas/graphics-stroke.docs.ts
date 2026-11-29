@@ -18,7 +18,10 @@ export const STROKE_DOCS: Record<string, Record<string, string>> = {
       'capture pixels. Same as target {pane, rect}.',
     clearance: 'With `target`. Px between the target edge and the strokes (default 24; negative = inside it).',
     paneInset:
-      'With target `pane:<i>`: px the frame keeps inside the pane edge (default 8); negative lets it run past, into the gap.',
+      "With a pane rectangle (target `pane:<i>` and `frame`, or {pane, rect}): px between the drawn frame's outer edge " +
+      'and the pane edge where the rectangle reaches it. 0 sits on the edge, positive keeps the frame inside, ' +
+      'negative runs past it (never off the video, nor beyond the middle of the gap to the other pane; it can ' +
+      'cover the label row). Unset: the rectangle keeps 8 px inside, so the frame sits at 8 - clearance.',
     radius:
       'Corner radius in px (default 0 = square corners); raised to the thickness when smaller. Rounded ' +
       'corners are anti-aliased arcs generated at their exact size.',

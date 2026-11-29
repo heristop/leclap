@@ -156,11 +156,11 @@ export function resolveFxTarget(target: FxTarget | PaneInsetTarget | undefined, 
   return { ...box, radius, mask: radius > 0 ? 'rounded' : 'none' };
 }
 
+/** A pane rectangle target with the px its mapped rect keeps inside the pane (default 8; negative runs past it). */
+export type PaneInsetTarget = FxPaneRectTarget & { inset?: number; clearance?: number };
+
 // A rectangle of a comparison pane: capture pixels followed through the fit and the zoom (editor/presets/layout-comparison.ts),
 // or frame pixels. Null when the section has no comparison layout or the capture size is unknown.
-/** A pane rectangle target with the px the mapped rect keeps inside the pane (default 8; negative runs past it). */
-export type PaneInsetTarget = FxPaneRectTarget & { inset?: number };
-
 function paneRectTarget(
   target: PaneInsetTarget,
   env: FxTargetEnv,

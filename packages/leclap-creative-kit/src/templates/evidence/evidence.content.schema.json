@@ -1493,7 +1493,7 @@
           "type": "number",
           "minimum": -64,
           "maximum": 64,
-          "description": "Px the frame keeps inside the pane (default 8); negative runs past."
+          "description": "Px of the frame outer edge from the pane edge (default 0); negative runs past."
         },
         "delay": {
           "type": "number",

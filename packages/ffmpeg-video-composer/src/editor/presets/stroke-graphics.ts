@@ -37,11 +37,20 @@ function frameSize(request: StrokeRequest): { width: number; height: number } {
   return { width, height };
 }
 
-// A pane rect target carries the graphic's `paneInset`.
-function withInset(target: FxTarget | undefined, inset: number | undefined): FxTarget | PaneInsetTarget | undefined {
-  if (inset === undefined || !target || typeof target === 'string' || !('pane' in target)) return target;
+// `paneInset` is where the frame's outer edge sits against the pane edge; the target rect keeps that plus the clearance.
+function paneInset(g: OutlineRequest['graphic']): Pick<PaneInsetTarget, 'inset' | 'clearance'> {
+  if (g.paneInset === undefined) return {};
 
-  return { ...target, inset };
+  const clearance = even(g.clearance ?? DEFAULT_CLEARANCE);
+
+  return { inset: g.paneInset + clearance, clearance };
+}
+
+// A pane rect target carries the graphic's `paneInset`.
+function withInset(target: FxTarget | undefined, g: OutlineRequest['graphic']): FxTarget | PaneInsetTarget | undefined {
+  if (!target || typeof target === 'string' || !('pane' in target)) return target;
+
+  return { ...target, ...paneInset(g) };
 }
 
 // `target: "pane:<i>"` with a sibling `frame` rect is sugar for `target: { pane, rect }`.
@@ -49,9 +58,9 @@ function paneTarget(g: OutlineRequest['graphic']): FxTarget | PaneInsetTarget | 
   const named = typeof g.target === 'string' ? /^pane:(\d+)$/.exec(g.target) : null;
   const pane = Number(named?.[1]);
 
-  if (!g.frame || !named || (pane !== 0 && pane !== 1)) return withInset(g.target, g.paneInset);
+  if (!g.frame || !named || (pane !== 0 && pane !== 1)) return withInset(g.target, g);
 
-  return { pane, rect: g.frame, inset: g.paneInset };
+  return { pane, rect: g.frame, ...paneInset(g) };
 }
 
 // The rectangle the strokes run along: the target pushed out by `clearance`, or the frame minus `inset`.

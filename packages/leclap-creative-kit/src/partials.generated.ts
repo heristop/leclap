@@ -624,7 +624,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
       highlightThickness: 4,
       highlightRadius: 8,
       highlightClearance: 8,
-      highlightPaneInset: 8,
+      highlightPaneInset: 0,
       highlightDelay: 0.15,
       highlightTrace: 'fade',
       highlightExit: 'fade',

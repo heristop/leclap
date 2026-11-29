@@ -4,7 +4,12 @@ import { EasingSpecSchema, MotionRoleSchema } from './motion.schemas';
 import { ElementIdSchema, timeValue } from './time.schemas';
 import { TranslationSchema } from './global.schemas';
 import { FxGraphicSchema } from './fx.schemas';
-import { cornerStrokeFields, frameStrokeFields, underlineStrokeFields } from './graphics-stroke.schemas';
+import {
+  cornerStrokeFields,
+  frameStrokeFields,
+  paneInsetIssue,
+  underlineStrokeFields,
+} from './graphics-stroke.schemas';
 import { pathGeometryError, pathStrokeFields } from './graphics-path.schemas';
 import { shapeFields, shapeGraphicError } from './graphics-shape.schemas';
 
@@ -84,6 +89,11 @@ const GraphicUnionSchema = z
         ...frameStrokeFields,
       })
       .strict()
+      .superRefine((g, ctx) => {
+        const message = paneInsetIssue(g);
+
+        if (message) ctx.addIssue({ code: 'custom', message, path: ['paneInset'] });
+      })
       .describe(
         'A rectangle outline that traces itself clockwise: optional rounded corners, a constant-speed trace from the top-left with a head ' +
           'fade, a visible exit and contrast-aware colour.'
@@ -106,6 +116,11 @@ const GraphicUnionSchema = z
         ...cornerStrokeFields,
       })
       .strict()
+      .superRefine((g, ctx) => {
+        const message = paneInsetIssue(g);
+
+        if (message) ctx.addIssue({ code: 'custom', message, path: ['paneInset'] });
+      })
       .describe(
         'Four corner brackets that extend from the corners (viewfinder / focus framing): brackets around a subject that close ' +
           'in on a spring, extend clockwise from the top-left, exit by expanding and fading, and stay readable on ' +

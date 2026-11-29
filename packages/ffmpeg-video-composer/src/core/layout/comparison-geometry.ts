@@ -156,14 +156,23 @@ export function focusView(rect: Rect, source: Size, maxScale = 4, scale?: number
   return { scale: zoom, vx, vy, vw, vh };
 }
 
+// A low edge keeps `clearance` px inside the pane; a negative one lets an edge that reaches the pane run past it.
+function lowEdge(raw: number, edge: number, clearance: number): number {
+  return clearance < 0 && raw <= edge ? edge + clearance : Math.max(edge + clearance, raw);
+}
+
+function highEdge(raw: number, edge: number, clearance: number): number {
+  return clearance < 0 && raw >= edge ? edge - clearance : Math.min(edge - clearance, raw);
+}
+
 export function mapSourceRect(rect: Rect, fit: Fit, pane: Rect, view?: FocusView | null, clearance = 0): Rect {
   const k = fit.scale * (view?.scale ?? 1);
   const ox = pane.x + fit.x - (view?.vx ?? 0) * k;
   const oy = pane.y + fit.y - (view?.vy ?? 0) * k;
-  const left = Math.max(pane.x + clearance, Math.round(ox + rect.x * k));
-  const top = Math.max(pane.y + clearance, Math.round(oy + rect.y * k));
-  const right = Math.min(pane.x + pane.w - clearance, Math.round(ox + (rect.x + rect.w) * k));
-  const bottom = Math.min(pane.y + pane.h - clearance, Math.round(oy + (rect.y + rect.h) * k));
+  const left = lowEdge(Math.round(ox + rect.x * k), pane.x, clearance);
+  const top = lowEdge(Math.round(oy + rect.y * k), pane.y, clearance);
+  const right = highEdge(Math.round(ox + (rect.x + rect.w) * k), pane.x + pane.w, clearance);
+  const bottom = highEdge(Math.round(oy + (rect.y + rect.h) * k), pane.y + pane.h, clearance);
 
   return { x: left, y: top, w: Math.max(0, right - left), h: Math.max(0, bottom - top) };
 }

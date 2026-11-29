@@ -120,9 +120,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `text.wrap` in the `evidence` block (`balance` or `wrap`) sets how every title and description breaks its lines in
   every label position: lines of even length, or each line filled before the next. Left out, each layout keeps its
   own breaks.
-- `paneInset` on a `frame` or `corners` graphic that targets a pane (and `highlight.paneInset` in the `evidence` block):
-  px the frame keeps inside the pane edge, 8 by default; a negative value lets it run past the edge, into the gap,
-  never off the video.
+- `paneInset` on a `frame` or `corners` graphic aimed at a pane rectangle (and `highlight.paneInset` in the `evidence`
+  block, default 0): px between the drawn frame's outer edge and the pane edge. 0 sits on the edge (today's look with
+  the default clearance), positive keeps the frame inside, negative runs past it (`-6` overshoots by 6 px), never off
+  the video nor beyond the middle of the gap between the panes. It is refused without a pane rectangle.
 
 ### Changed
 

@@ -127,8 +127,10 @@ describe('comparison geometry', () => {
     const rect = { x: 0, y: 0, w: 1136, h: 100 };
 
     expect(mapSourceRect(rect, fit, pane, null, 8).x).toBe(56);
-    expect(mapSourceRect(rect, fit, pane, null, -6).x).toBe(48);
+    expect(mapSourceRect(rect, fit, pane, null, 0).x).toBe(48);
+    expect(mapSourceRect(rect, fit, pane, null, -6).x).toBe(42);
     expect(mapSourceRect({ ...rect, x: -20 }, fit, pane, null, -6).x).toBe(42);
+    expect(mapSourceRect(rect, fit, pane, null, -6).x + mapSourceRect(rect, fit, pane, null, -6).w).toBe(622);
   });
 
   it('picks portrait when the sources are taller than wide', () => {

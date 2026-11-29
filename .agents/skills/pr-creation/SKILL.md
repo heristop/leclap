@@ -1,13 +1,13 @@
 ---
 name: pr-creation
-description: Use when committing, opening, updating or merging a pull request in this repo. Covers commit messages, the PR title (it becomes the squash commit), the description shape, evidence, CI and the squash merge whose body only closes the issue.
+description: Use when committing, opening, updating or merging a pull request in this repo. Covers commit messages, the PR title (it becomes the squash commit), the description shape, evidence, CI and the squash merge (its body is just `Close #N` when the PR is related to an issue, empty otherwise).
 ---
 
 # Pull requests in this repo
 
 ## The rule
 
-A PR merges as **one squash commit: the PR title as the subject, and `Close #N` as the only extended description** (the issue the PR closes). Everything else (the description, the evidence, the review) lives on GitHub, never in `git log`.
+A PR merges as **one squash commit: the PR title as the subject**, and, only when the PR is related to an issue, `Close #N` as the only extended description. A PR with no issue merges with an empty body. Everything else (the description, the evidence, the review) lives on GitHub, never in `git log`.
 
 ## 1. Commits on the branch
 
@@ -41,7 +41,7 @@ Pin raw media URLs to the full commit SHA. Name videos `<project>-<ticket>-evide
 
 ## 5. Merging
 
-- **Squash, title plus `Close #N`:**
+- **Squash, title plus `Close #N` when there's an issue:**
 
   ```bash
   gh pr merge <n> --squash --subject "$(gh pr view <n> --json title -q .title) (#<n>)" --body "Close #<issue>"
@@ -62,4 +62,4 @@ Pin raw media URLs to the full commit SHA. Name videos `<project>-<ticket>-evide
 - [ ] Title: reads as the squash commit subject.
 - [ ] Description: reason first, evidence (or "No visible change"), change, tests, limits.
 - [ ] CI green, checked with `gh pr checks`.
-- [ ] Merged by squash: the title, and `Close #<issue>` as the only body.
+- [ ] Merged by squash: the title, and `Close #<issue>` as the only body when the PR is related to an issue (empty otherwise).

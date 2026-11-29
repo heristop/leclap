@@ -1,5 +1,5 @@
 import type { ScopeRuleFinding } from '../core/scopes';
-import { columnSideFindings } from './evidence-column-rules';
+import { columnSideFindings, portraitFitFindings } from './evidence-column-rules';
 import { slateScopeFindings } from './evidence-slate-rules';
 import { labelPositionFor } from './evidence-slate.schemas';
 
@@ -367,6 +367,7 @@ export function evidenceScopeRule(
     ...columnFindings(merged, given, values),
     ...columnLayoutFindings(merged, values),
     ...columnSide(merged, given, values),
+    ...portraitFitFindings(merged),
     ...rowOnlyFindings(merged, given, values),
     ...weightFindings(merged, given),
     ...logoBeatFindings(merged),

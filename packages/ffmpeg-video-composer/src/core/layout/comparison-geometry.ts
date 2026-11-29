@@ -99,9 +99,15 @@ function fixedPane(layout: ComparisonLayout, resolved: Resolved, frame: Size, k:
 
   if (!size) return { w: even(width * k), h: even(height * k) };
 
-  const h = even(frame.h - Math.round(resolved.top * k) - Math.round(resolved.bottom * k));
+  // At least 2 px, so top and bottom that leave no room never give a negative pane (reported as collapsed).
+  const room = Math.max(2, even(frame.h - Math.round(resolved.top * k) - Math.round(resolved.bottom * k)));
+  const widest = Math.max(2, even((frame.w - 2 * Math.round(resolved.padding * k) - Math.round(resolved.gap * k)) / 2));
+  const w = Math.min(widest, Math.max(2, even((room * size[0]) / size[1])));
 
-  return { w: even((h * size[0]) / size[1]), h };
+  // Two panes, the gap and the padding fit the frame: a near-square viewport gives the height up, keeping its aspect.
+  return w === widest && even((room * size[0]) / size[1]) > widest
+    ? { w, h: Math.max(2, even((w * size[1]) / size[0])) }
+    : { w, h: room };
 }
 
 export function comparisonRects(layout: ComparisonLayout, frame: Size, orientation: Orientation): [Rect, Rect] {

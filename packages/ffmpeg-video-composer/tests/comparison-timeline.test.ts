@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { applyComparisonDurations, comparisonTimeline } from '@/core/layout/comparison-timeline';
 import { comparisonRects } from '@/core/layout/comparison-geometry';
 import { expandSectionsSafe } from '@/core/expand-sections';
+import { validateLayouts } from '@/services/layout-validation';
+import type { TemplateDescriptor } from '@/schemas/template.schemas';
 import type { ComparisonLayout } from '@/schemas/layout.schemas';
 
 function layout(extra: Partial<ComparisonLayout> = {}): ComparisonLayout {
@@ -306,6 +308,20 @@ describe('applyComparisonDurations', () => {
     expect(findings).toMatchObject([
       { code: 'comparison_anchor_not_html', path: 'sections[0].inputs[0].options.anchor' },
     ]);
+  });
+
+  it('refuses a fit pane that top and bottom leave no room for (floored at 2 px)', () => {
+    const source = descriptor(undefined, {
+      orientation: 'portrait',
+      panes: [
+        { source: 'before.webm', size: [360, 780] },
+        { source: 'after.webm', size: [360, 780] },
+      ],
+      geometry: { pane: 'fit', top: 400, bottom: 400 },
+    });
+    const errors = validateLayouts(source as unknown as TemplateDescriptor);
+
+    expect(errors.map((found) => found.code)).toContain('comparison_pane_collapsed');
   });
 
   it('warns when the geometry pushes a pane past the frame', () => {

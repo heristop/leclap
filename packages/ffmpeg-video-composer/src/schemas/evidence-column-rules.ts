@@ -25,6 +25,29 @@ function numberAt(holder: unknown, dotted: string, fallback: number): number {
   return typeof value === 'number' ? value : fallback;
 }
 
+/**
+ * Whether the phone panes are sized to the room a portrait top or bottom leaves (the engine's `pane: "fit"`): the one
+ * condition the template's `paneFit` follows and the column width is measured with.
+ */
+export function phoneFits(merged: unknown): boolean {
+  return at(merged, 'layout.portrait.top') !== undefined || at(merged, 'layout.portrait.bottom') !== undefined;
+}
+
+/** A portrait top or bottom resizes the phone, which only the right-hand column follows (the outer one is placed by the template). */
+export function portraitFitFindings(merged: unknown): ScopeRuleFinding[] {
+  if (!phoneFits(merged) || at(merged, 'labels.columnSide') === 'right') return [];
+
+  return [
+    {
+      path: 'layout.portrait',
+      code: 'evidence_portrait_needs_right_column',
+      message: 'layout.portrait.top and bottom resize the phone panes, and the outer copy columns do not follow them',
+      hint: 'Use labels.columnSide: right with layout.portrait.top/bottom.',
+      severity: 'error' as const,
+    },
+  ];
+}
+
 /** A layout key as a portrait viewport reads it: layout.portrait first, then the top-level key, then the default. */
 function portraitKey(merged: unknown, key: string, fallback: number): number {
   return numberAt(merged, `layout.portrait.${key}`, numberAt(merged, `layout.${key}`, fallback));
@@ -36,7 +59,7 @@ function portraitKey(merged: unknown, key: string, fallback: number): number {
  * the room they leave, at the aspect of the viewport, as the template asks the engine ("fit").
  */
 function narrowestColumn(merged: unknown, sizes: Array<Size | undefined>): number {
-  const fit = at(merged, 'layout.portrait.top') !== undefined || at(merged, 'layout.portrait.bottom') !== undefined;
+  const fit = phoneFits(merged);
   const geometry = {
     padding: portraitKey(merged, 'padding', 32),
     gap: portraitKey(merged, 'gap', 32),

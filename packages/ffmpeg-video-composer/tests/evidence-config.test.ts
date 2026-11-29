@@ -272,7 +272,10 @@ describe('render values a merged scope takes', () => {
     const portrait = { top: 120, bottom: 54, padding: 32, gap: 32, paneRadius: 24, paneBorder: 1, ring: 6 };
 
     expect(
-      validate({ layout: { ringColor: '$color.ink', portrait: { ...portrait, ringColor: '#112233' } } }).errors ?? []
+      validate({
+        labels: { columnSide: 'right' },
+        layout: { ringColor: '$color.ink', portrait: { ...portrait, ringColor: '#112233' } },
+      }).errors ?? []
     ).toEqual([]);
     expect(validate({ layout: { ringColor: null } }).errors ?? []).toEqual([]);
     expect(validate({ layout: { portrait: { fit: 'cover' } } }).errors?.[0]).toMatchObject({

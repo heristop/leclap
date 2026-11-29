@@ -8,7 +8,7 @@ import type { Filter, Section } from '@/core/types';
 import { ComparisonLayoutSchema, type ComparisonLayout } from '@/schemas/layout.schemas';
 import { comparisonTimeline } from '@/core/layout/comparison-timeline';
 import { comparisonOrientation, comparisonRects, type Size } from '@/core/layout/comparison-geometry';
-import { comparisonGraph } from '@/editor/presets/layout-comparison';
+import { comparisonGraph, mapCaptureRect } from '@/editor/presets/layout-comparison';
 import { layoutToFilters, sectionLayoutFilters, type LayoutEnv } from '@/editor/presets/layout';
 import { resolveFxTarget } from '@/editor/presets/fx-target';
 import { lowerStroke } from '@/editor/presets/stroke-graphics';
@@ -596,6 +596,36 @@ describe('graphics on a comparison pane (space: source)', () => {
     // pane 0 ends at 624, pane 1 starts at 656: the gap middle is 640.
     expect(drawnRegion([0, 0, 100, 50], 8, { paneInset: -64 }).x).toBeGreaterThanOrEqual(640);
     expect(drawnRegion([900, 0, 124, 50], 8, { paneInset: -64 }, 0).r).toBeLessThanOrEqual(640);
+  });
+
+  it('holds a frame that runs past its pane at the middle of the gap, whatever the clearance (paneInset -4, clearance 8)', () => {
+    // A 4 px gap: the middle is 2 px from the pane edge, so a frame 4 px past it must stop there. The inset the
+    // mapper gets (paneInset + clearance) is +4: the clamp follows paneInset, not that sum.
+    const narrow = layout({
+      geometry: { gap: 4, padding: 32 },
+      panes: [
+        { source: 'a.webm', size: [606, 444] },
+        { source: 'b.webm', size: [606, 444] },
+      ],
+    });
+    const target = { pane: 1 as const, rect: [0, 0, 100, 50] as const, inset: 4, clearance: 8 };
+    const mapped = mapCaptureRect(narrow, target, {
+      width: 1280,
+      height: 720,
+      fps: 30,
+      sizes: [
+        { w: 606, h: 444 },
+        { w: 606, h: 444 },
+      ],
+    } as never);
+    const pane = comparisonRects(narrow, { w: 1280, h: 720 }, 'landscape')[1];
+
+    // The frame's outer edge is the mapped edge less the clearance: at the gap middle (pane edge - 2, rounded up),
+    // not the 4 px past the pane that paneInset alone would give.
+    expect(mapped?.x).toBeDefined();
+    expect((mapped?.x ?? 0) - 8).toBeGreaterThan(pane.x - 4);
+    expect(mapped?.x).toBeDefined();
+    expect((mapped?.x ?? 0) - 8).toBeLessThanOrEqual(pane.x - 1);
   });
 
   it('refuses paneInset without a pane rectangle to apply it to', () => {

@@ -34070,7 +34070,7 @@
                   "maximum": 400
                 },
                 "pane": {
-                  "description": "A fixed pane size [w, h] in px at 1280 wide, the pair centred (the portrait default); \"fit\" sizes it to the room between top and bottom, at the aspect of the pane `size`.",
+                  "description": "A fixed pane size [w, h] in px at 1280 wide, the pair centred (the portrait default); \"fit\" sizes it to the room between top and bottom, at the aspect of the first pane `size` (the height gives way when two panes would not fit the frame width; no room left is `comparison_pane_collapsed`).",
                   "anyOf": [
                     {
                       "type": "array",
@@ -34150,7 +34150,7 @@
                       "maximum": 400
                     },
                     "pane": {
-                      "description": "A fixed pane size [w, h] in px at 1280 wide, the pair centred (the portrait default); \"fit\" sizes it to the room between top and bottom, at the aspect of the pane `size`.",
+                      "description": "A fixed pane size [w, h] in px at 1280 wide, the pair centred (the portrait default); \"fit\" sizes it to the room between top and bottom, at the aspect of the first pane `size` (the height gives way when two panes would not fit the frame width; no room left is `comparison_pane_collapsed`).",
                       "anyOf": [
                         {
                           "type": "array",
@@ -34233,7 +34233,7 @@
                       "maximum": 400
                     },
                     "pane": {
-                      "description": "A fixed pane size [w, h] in px at 1280 wide, the pair centred (the portrait default); \"fit\" sizes it to the room between top and bottom, at the aspect of the pane `size`.",
+                      "description": "A fixed pane size [w, h] in px at 1280 wide, the pair centred (the portrait default); \"fit\" sizes it to the room between top and bottom, at the aspect of the first pane `size` (the height gives way when two panes would not fit the frame width; no room left is `comparison_pane_collapsed`).",
                       "anyOf": [
                         {
                           "type": "array",

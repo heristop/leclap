@@ -131,7 +131,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Evidence: `layout.portrait` (`top`, `bottom`, `padding`, `gap`, `paneRadius`, `paneBorder`, `ring`, `ringColor`)
   holds the layout keys a phone viewport reads instead of the top-level ones, and `layout.ringColor` (default: each
   ring takes the accent of its side) colours the rings. A portrait `top` or `bottom` sizes each phone pane to the room
-  they leave, at the aspect of the viewport (`geometry.pane: "fit"`); a landscape viewport keeps the top-level values.
+  they leave, at the aspect of the viewport (`geometry.pane: "fit"`, held inside the frame width, `comparison_pane_collapsed`
+  when no room is left); it needs `labels.columnSide: right` (`evidence_portrait_needs_right_column`). A landscape
+  viewport keeps the top-level values.
 
 ### Changed
 

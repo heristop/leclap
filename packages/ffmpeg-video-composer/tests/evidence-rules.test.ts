@@ -187,6 +187,17 @@ describe('evidence rules: labels.columnSide', () => {
     expect(wide({ padding: 200, portrait: { padding: 0 } })).toEqual([]);
   });
 
+  it('refuses layout.portrait top or bottom with the outer columns, which do not follow the resized phone', () => {
+    const outer = { labels: { position: { portrait: 'column' } }, layout: { portrait: { top: 120 } } };
+    const [found] = evidenceScopeRule(outer, outer, template, { viewports: [mobile] });
+
+    expect(codes(outer, outer, [mobile])).toEqual(['error evidence_portrait_needs_right_column layout.portrait']);
+    expect(found.hint).toBe('Use labels.columnSide: right with layout.portrait.top/bottom.');
+    expect(codes({ ...outer, layout: { portrait: { bottom: 54 } } }, outer, [mobile])).toHaveLength(1);
+    expect(codes({ ...outer, layout: { portrait: { ring: 4 } } }, outer, [mobile])).toEqual([]);
+    expect(codes({ ...outer, labels: { ...outer.labels, columnSide: 'right' } }, outer, [mobile])).toEqual([]);
+  });
+
   it('says nothing about a columnSide the author left out', () => {
     expect(codes({ labels: { position: 'row' } }, {}, [desktop])).toEqual([]);
   });

@@ -95,6 +95,27 @@ describe('comparison geometry', () => {
     });
   });
 
+  it('never gives a fit pane a negative height, and caps its width so both panes fit the frame', () => {
+    const frame = { w: 1280, h: 720 };
+    const sized = (size: [number, number], geometry: Record<string, unknown>) =>
+      layout({
+        panes: [
+          { source: 'before.webm', size },
+          { source: 'after.webm', size },
+        ],
+        geometry: { pane: 'fit', ...geometry },
+      });
+    const [collapsed] = comparisonRects(sized([360, 780], { top: 400, bottom: 400 }), frame, 'portrait');
+    const [first, second] = comparisonRects(sized([1000, 1100], { top: 120, bottom: 54 }), frame, 'portrait');
+
+    expect(collapsed.h).toBeGreaterThan(0);
+    expect(collapsed.w).toBeGreaterThan(0);
+    // 1000 x 1100 into 546 px would be 496 wide: two panes, the gap and the padding must still fit 1280.
+    expect(first.w).toBeLessThanOrEqual(592);
+    expect(second.x + second.w).toBeLessThanOrEqual(frame.w - 32);
+    expect(Math.round(first.h / first.w)).toBe(Math.round(1100 / 1000));
+  });
+
   it('keeps the portrait default pane for a fit pane with no known viewport size', () => {
     const frame = { w: 1280, h: 720 };
 

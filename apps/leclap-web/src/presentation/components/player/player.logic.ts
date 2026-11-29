@@ -256,10 +256,15 @@ export type KeyFeedback =
 
 const level = (value: number): number => Math.round(clamp(value, 1) * 100) / 100;
 
+// A whole step reads as the step; one the film's end cut short reads as where it landed.
 function seekFeedback(seconds: number, at: KeySnapshot): KeyFeedback | null {
-  const step = Math.round((clamp(at.current + seconds, at.duration) - at.current) * 100) / 100;
+  const target = clamp(at.current + seconds, at.duration);
 
-  return step === 0 ? null : { kind: 'seek', seconds: step };
+  if (Math.abs(target - at.current) < 0.01) return null;
+
+  if (target === at.current + seconds) return { kind: 'seek', seconds };
+
+  return { kind: 'jump', time: target };
 }
 
 function muteFeedback(at: KeySnapshot): KeyFeedback {

@@ -286,10 +286,14 @@ describe('playGlyph', () => {
 describe('keyFeedback', () => {
   const at = { current: 30, duration: 60, volume: 0.5, muted: false, rate: 1 };
 
-  it('names the step a seek key took, clamped to the film', () => {
+  it('names the step a seek key took', () => {
     expect(keyFeedback({ type: 'seekBy', seconds: 5 }, at)).toEqual({ kind: 'seek', seconds: 5 });
     expect(keyFeedback({ type: 'seekBy', seconds: -10 }, at)).toEqual({ kind: 'seek', seconds: -10 });
-    expect(keyFeedback({ type: 'seekBy', seconds: 10 }, { ...at, current: 57 })).toEqual({ kind: 'seek', seconds: 3 });
+  });
+
+  it('reads the time a step landed on where the film ran out first, never a fraction of a step', () => {
+    expect(keyFeedback({ type: 'seekBy', seconds: 10 }, { ...at, current: 57 })).toEqual({ kind: 'jump', time: 60 });
+    expect(keyFeedback({ type: 'seekBy', seconds: -5 }, { ...at, current: 1.47 })).toEqual({ kind: 'jump', time: 0 });
     expect(keyFeedback({ type: 'seekBy', seconds: -5 }, { ...at, current: 0 })).toBeNull();
   });
 

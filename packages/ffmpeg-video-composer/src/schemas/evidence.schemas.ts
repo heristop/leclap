@@ -104,6 +104,7 @@ export const EvidenceConfigSchema = group(
         bodyFont: FontFamily.describe('Descriptions, summaries and callouts.'),
         monoFont: FontFamily.describe('The ticket and the small meta lines.'),
         labelFont: FontFamily.describe('The badges and chips of the panes.'),
+        fallbackFont: FontFamily.nullable().describe('Last face of the card and comparison text; null: none.'),
         introGlow: ColorToken.describe('The glow behind the intro card (cards.glow), with its alpha: #7c83fd29.'),
         outroGlow: ColorToken.describe('The glow behind the outro card (cards.glow).'),
       },

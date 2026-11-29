@@ -412,3 +412,16 @@ describe('the content file JSON Schema', () => {
     expect(danglingRefs(projectFileJsonSchema())).toEqual([]);
   });
 });
+
+describe('theme.fallbackFont', () => {
+  it('takes a family, or null for none', () => {
+    expect(issuesOf({ evidence: { theme: { fallbackFont: 'Noto Sans' } } })).toEqual([]);
+    expect(issuesOf({ evidence: { theme: { fallbackFont: null } } })).toEqual([]);
+  });
+
+  it('refuses a value that is not a family, with its path', () => {
+    const issues = issuesOf({ evidence: { theme: { fallbackFont: 'Rubik; color: red' } } });
+
+    expect(issues[0]).toContain('evidence.theme.fallbackFont');
+  });
+});

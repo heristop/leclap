@@ -238,26 +238,27 @@ A key applies to every viewport of the video. "portrait viewport" is the default
 
 ### Theme
 
-| Key                 | Type                | Default                                | Effect                                                                 |
-| ------------------- | ------------------- | -------------------------------------- | ---------------------------------------------------------------------- |
-| `theme.surface`     | colour              | `$color.bg`                            | Background of the video                                                |
-| `theme.letterbox`   | colour              | `#f7f7f7` (`evidence-dark`: `#0c0d11`) | Behind a capture that does not fill its pane                           |
-| `theme.ink`         | colour              | `$color.fg`                            | Main text                                                              |
-| `theme.inkSubtle`   | colour              | `$color.muted`                         | Secondary text                                                         |
-| `theme.inkFaint`    | colour              | `$color.muted`                         | The meta line of the header (`header.meta`)                            |
-| `theme.hairline`    | colour              | `#ebebeb` (`evidence-dark`: `#323337`) | Rules and the card border                                              |
-| `theme.card`        | colour              | `$color.surface`                       | Background of the intro and outro cards                                |
-| `theme.before`      | colour              | `$color.accent`                        | Accent of the before side                                              |
-| `theme.after`       | colour              | `$color.brand`                         | Accent of the after side                                               |
-| `theme.neutral`     | colour              | `$color.accent2`                       | The ticket                                                             |
-| `theme.onAccent`    | colour              | `$color.bg`                            | Text drawn on an accent                                                |
-| `theme.accent`      | colour              | `$color.accent`                        | `slate` cards: the end of the wordmark and the tag                     |
-| `theme.displayFont` | font family, 64 max | `Oswald`                               | Headlines and titles                                                   |
-| `theme.bodyFont`    | font family, 64 max | `Rubik`                                | Descriptions, summaries and callouts                                   |
-| `theme.monoFont`    | font family, 64 max | `Roboto Mono`                          | The ticket and the small meta lines                                    |
-| `theme.labelFont`   | font family, 64 max | `rubik`                                | The badges and chips of the panes                                      |
-| `theme.introGlow`   | colour              | `#7c83fd29`                            | The glow behind the intro card (`cards.glow`): a colour with its alpha |
-| `theme.outroGlow`   | colour              | `#ff8aae1f`                            | The glow behind the outro card                                         |
+| Key                  | Type                           | Default                                | Effect                                                                                                                                                                  |
+| -------------------- | ------------------------------ | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `theme.surface`      | colour                         | `$color.bg`                            | Background of the video                                                                                                                                                 |
+| `theme.letterbox`    | colour                         | `#f7f7f7` (`evidence-dark`: `#0c0d11`) | Behind a capture that does not fill its pane                                                                                                                            |
+| `theme.ink`          | colour                         | `$color.fg`                            | Main text                                                                                                                                                               |
+| `theme.inkSubtle`    | colour                         | `$color.muted`                         | Secondary text                                                                                                                                                          |
+| `theme.inkFaint`     | colour                         | `$color.muted`                         | The meta line of the header (`header.meta`)                                                                                                                             |
+| `theme.hairline`     | colour                         | `#ebebeb` (`evidence-dark`: `#323337`) | Rules and the card border                                                                                                                                               |
+| `theme.card`         | colour                         | `$color.surface`                       | Background of the intro and outro cards                                                                                                                                 |
+| `theme.before`       | colour                         | `$color.accent`                        | Accent of the before side                                                                                                                                               |
+| `theme.after`        | colour                         | `$color.brand`                         | Accent of the after side                                                                                                                                                |
+| `theme.neutral`      | colour                         | `$color.accent2`                       | The ticket                                                                                                                                                              |
+| `theme.onAccent`     | colour                         | `$color.bg`                            | Text drawn on an accent                                                                                                                                                 |
+| `theme.accent`       | colour                         | `$color.accent`                        | `slate` cards: the end of the wordmark and the tag                                                                                                                      |
+| `theme.displayFont`  | font family, 64 max            | `Oswald`                               | Headlines and titles                                                                                                                                                    |
+| `theme.bodyFont`     | font family, 64 max            | `Rubik`                                | Descriptions, summaries and callouts                                                                                                                                    |
+| `theme.monoFont`     | font family, 64 max            | `Roboto Mono`                          | The ticket and the small meta lines                                                                                                                                     |
+| `theme.labelFont`    | font family, 64 max            | `rubik`                                | The badges and chips of the panes                                                                                                                                       |
+| `theme.fallbackFont` | font family, 64 max, or `null` | `null`                                 | A family appended to the font stacks of the cards and the comparison text, for glyphs the theme fonts lack. Badges and chips are not covered: they keep `glyph_missing` |
+| `theme.introGlow`    | colour                         | `#7c83fd29`                            | The glow behind the intro card (`cards.glow`): a colour with its alpha                                                                                                  |
+| `theme.outroGlow`    | colour                         | `#ff8aae1f`                            | The glow behind the outro card                                                                                                                                          |
 
 A colour is a hex value (`#155138`) or a theme token (`$color.brand`). The light template's tokens are `bg #ffffff`, `fg #121212`, `muted #454545`, `surface #f7f7f7`, `accent #8f0004`, `brand #155138`, `accent2 #0970e6`.
 
@@ -725,7 +726,7 @@ The path is relative to the file that carries it: a content file in `pr/` writes
 - **Slate cards are laid out for 1280 × 720** (padding 56/76, an 80 px mark, a 38 px wordmark, a 58 px headline, a 27 px summary): a long headline wraps, nothing clamps it; keep it to two lines. A zoom or a spotlight on the highlights needs a highlight on both sides of the viewport (`evidence_highlight_missing`); `highlight.follow` draws a square frame, ignoring `highlight.radius`, `clearance`, `delay`, `trace` and `exit`.
 - **A logo beat's sound is the video's only sound.** `cards.logoBeat.audio` plays as the video's music, at full volume on the beat and silent after it; it fades in over the transition length at the very start.
 - **Exactly two panes.** Before and after; no third state.
-- **Fonts are never downloaded.** A family named in `theme.*Font` is either bundled (Oswald, Rubik, Roboto Mono and the other [bundled families](./template-configuration.md#fonts)) or declared in `fonts` with a file found in the font directories.
+- **Fonts are never downloaded.** A family named in `theme.*Font` is either bundled (Oswald, Rubik, Roboto Mono and the other [bundled families](./template-configuration.md#fonts)) or declared in `fonts` with a file found in the font directories. `theme.fallbackFont` follows the same rule and only reaches the HTML layers (cards and comparison text); a badge or chip glyph its `labelFont` lacks is still reported as `glyph_missing`.
 
 ## Migrating from a build script
 

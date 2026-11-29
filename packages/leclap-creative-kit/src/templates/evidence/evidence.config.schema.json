@@ -1029,6 +1029,20 @@
               "pattern": "^[^,;{}\"'<>]+$",
               "description": "The badges and chips of the panes."
             },
+            "fallbackFont": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64,
+                  "pattern": "^[^,;{}\"'<>]+$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last face of the card and comparison text; null: none."
+            },
             "introGlow": {
               "type": "string",
               "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$",

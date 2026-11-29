@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   evidence shells set it for the `card`, `kinetic`, `flat` and `document` intro cards.
 - Evidence: `labels.columnSide: right` puts each phone at the left of its half with its copy column at its right
   (`geometry.columns: "right"`, `options.anchor.edge: "right"`); the default `outer` keeps today's layout.
+- `evidence.theme.fallbackFont`: a family appended to the font stacks of the evidence cards and comparison text, for
+  glyphs the theme fonts lack (`null`: none, the default). Badges and chips keep `glyph_missing`.
 - `snapshotMoments` with `perSection` settles a comparison with a hold in the middle of that hold, using the new
   `comparisonHoldSpan`, the one place the poster, the preview and the snapshot read a hold from.
 - Node only: `renderPreview` and `previewWindow` write the looping animated WebP of the first comparison hold that

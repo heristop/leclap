@@ -576,3 +576,33 @@ describe('evidence cards', () => {
     expect(intro.inputs[0].css).toContain('.rows { display: flex; flex-direction: column');
   });
 });
+
+describe('fallbackFont', () => {
+  const stacks = (sections: Bag[]): string[] =>
+    sections
+      .flatMap((section) => section.inputs as Bag[])
+      .filter((input) => input.type === 'html')
+      .flatMap((input) => [...`${input.html}${input.css}`.matchAll(/font(?:-family)?:[^;}]*/g)].map((m) => m[0]))
+      .filter((declaration) => /Oswald|Rubik|Roboto Mono|Noto/.test(declaration));
+
+  it('appends the fallback family to every font stack of the comparison and card layers', () => {
+    const found = [
+      ...stacks([comparison({ fallbackFont: 'Noto Sans', beforeTitle: 'A', afterTitle: 'B', ticket: 'T-1' })]),
+      ...stacks(cards({ fallbackFont: 'Noto Sans', ticket: 'T-1', headline: 'H', summary: 'S' })),
+    ];
+
+    expect(found.length).toBeGreaterThan(0);
+    expect(found.every((stack) => stack.trimEnd().endsWith(', Noto Sans'))).toBe(true);
+  });
+
+  it('adds nothing without a fallback', () => {
+    const joined = JSON.stringify([comparison(), ...cards()]);
+
+    expect(joined).not.toContain('Noto');
+    expect(joined).not.toMatch(/(Oswald|Rubik|Roboto Mono), \}/);
+  });
+
+  it('refuses a family that would inject css', () => {
+    expect(refusal('evidence-cards', { fallbackFont: 'Rubik; color: red' })).toBeDefined();
+  });
+});

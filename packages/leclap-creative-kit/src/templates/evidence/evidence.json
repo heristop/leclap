@@ -360,7 +360,8 @@
           "theme": {
             "letterbox": "#f7f7f7",
             "hairline": "#ebebeb",
-            "neutral": "$color.accent2"
+            "neutral": "$color.accent2",
+            "fallbackFont": null
           },
           "cards": {
             "intro": true,
@@ -433,6 +434,7 @@
         "displayFont": "{{ evidence.theme.displayFont }}",
         "bodyFont": "{{ evidence.theme.bodyFont }}",
         "monoFont": "{{ evidence.theme.monoFont }}",
+        "fallbackFont": "{{ evidence.theme.fallbackFont }}",
         "cardStyle": "{{ evidence.cards.style }}",
         "mark": "{{ evidence.cards.mark }}",
         "wordmark": "{{ evidence.cards.wordmark }}",
@@ -622,6 +624,7 @@
             "displayFont": "{{ evidence.theme.displayFont }}",
             "bodyFont": "{{ evidence.theme.bodyFont }}",
             "monoFont": "{{ evidence.theme.monoFont }}",
+            "fallbackFont": "{{ evidence.theme.fallbackFont }}",
             "titleWeight": "{{ evidence.text.titleWeight }}",
             "rowTitleWeight": "{{ evidence.text.titleWeight }}",
             "rowBadgeWeight": "{{ evidence.labels.weight }}",
@@ -695,6 +698,7 @@
         "displayFont": "{{ evidence.theme.displayFont }}",
         "bodyFont": "{{ evidence.theme.bodyFont }}",
         "monoFont": "{{ evidence.theme.monoFont }}",
+        "fallbackFont": "{{ evidence.theme.fallbackFont }}",
         "cardStyle": "{{ evidence.cards.style }}",
         "mark": "{{ evidence.cards.mark }}",
         "wordmark": "{{ evidence.cards.wordmark }}",

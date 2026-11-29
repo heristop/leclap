@@ -151,7 +151,8 @@ const SampleTrace = ({ phase }: { phase: ExcerptPhase }) => (
 
 /**
  * One framed composite: the template on the left, the render it compiles to on the right, joined at the seam by
- * a "compiles to" pill. Both are screens on the player ink, in both themes. While the render plays, the lines
+ * a "compiles to" pill (in the title bars on desktop, so it reads template.json → type-impact.mp4 and never
+ * covers the screen). Both are screens on the player ink, in both themes. While the render plays, the lines
  * that drive the current moment light up, and the timeline under it shows where the excerpt's section ends.
  */
 const TemplateToRender = () => {
@@ -164,7 +165,7 @@ const TemplateToRender = () => {
         aria-hidden="true"
         className="pointer-events-none absolute -inset-6 -z-10 rounded-[2.5rem] bg-linear-to-tr from-brand-500/16 via-brand-400/6 to-secondary-400/14 blur-2xl"
       />
-      <div className="grid overflow-hidden rounded-2xl bg-player-ink shadow-xl shadow-brand-900/15 ring-1 ring-foreground/10 lg:grid-cols-2">
+      <div className="grid overflow-hidden rounded-2xl bg-player-ink shadow-xl shadow-brand-900/15 ring-1 ring-foreground/10 lg:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
         <div className="min-w-0">
           <PanelBar icon={<Braces />} label={t('engine.snippetLabel')} />
           <CodeLines
@@ -174,18 +175,21 @@ const TemplateToRender = () => {
             marks={EXCERPT_MARKS}
             lit={LIT[phase]}
             numbered
-            className="py-4 sm:py-5"
+            className="py-4 sm:py-5 lg:leading-[1.6]"
           />
         </div>
 
         <div className="relative flex min-w-0 flex-col border-t border-player-fg/10 pt-5 lg:border-t-0 lg:border-l lg:pt-0">
-          <span className="brand-gradient absolute left-1/2 top-0 z-10 inline-flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] whitespace-nowrap text-player-ink shadow-lg shadow-brand-900/30 ring-4 ring-player-ink lg:left-0 lg:top-1/2 [&_svg]:size-3.5">
+          <span className="brand-gradient absolute left-1/2 top-0 z-10 inline-flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] whitespace-nowrap text-player-ink shadow-lg shadow-brand-900/30 ring-4 ring-player-ink lg:left-0 lg:top-5 [&_svg]:size-3.5">
             {t('engine.compilesTo')}
             <ArrowDown aria-hidden="true" className="lg:hidden" />
             <ArrowRight aria-hidden="true" className="hidden lg:block" />
           </span>
-          <PanelBar icon={<Film />} label="type-impact.mp4" detail={`${LENGTH.toFixed(1)} s`} />
-          <div className="flex flex-1 flex-col justify-center p-4 sm:p-6">
+          {/* On desktop the pill sits on this bar's left edge, so the file name starts clear of it. */}
+          <PanelBar icon={<Film />} label="type-impact.mp4" detail={`${LENGTH.toFixed(1)} s`} className="lg:pl-24" />
+          {/* The screen shares the code's first line, with its timeline and trace kept with it as one group: the
+              render reads level with the template that drives it instead of floating in the middle of the pane. */}
+          <div className="flex flex-1 flex-col p-4 sm:p-6 lg:pt-5">
             <FilmScreen paused={!playing}>
               {/* Nothing streams until the frame is on screen and starts playing; until then, the poster. */}
               <video

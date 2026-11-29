@@ -113,8 +113,23 @@ export const CodeLines = ({
 };
 
 /** A screen's title bar: an icon and a file name on the left, a detail on the right. */
-export const PanelBar = ({ icon, label, detail }: { icon?: ReactNode; label: ReactNode; detail?: ReactNode }) => (
-  <div className="flex h-10 items-center gap-2 border-b border-player-fg/10 px-4 font-mono text-xs text-player-fg/75 sm:px-5 [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-brand-300">
+export const PanelBar = ({
+  icon,
+  label,
+  detail,
+  className,
+}: {
+  icon?: ReactNode;
+  label: ReactNode;
+  detail?: ReactNode;
+  className?: string;
+}) => (
+  <div
+    className={cn(
+      'flex h-10 items-center gap-2 border-b border-player-fg/10 px-4 font-mono text-xs text-player-fg/75 sm:px-5 [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-brand-300',
+      className
+    )}
+  >
     {icon}
     <span className="min-w-0 truncate">{label}</span>
     {detail && <span className="ml-auto shrink-0 tabular-nums text-player-fg/50">{detail}</span>}

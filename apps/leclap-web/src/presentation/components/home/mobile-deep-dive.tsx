@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
@@ -7,7 +7,7 @@ import { useMediaQuery } from '@/hooks/use-media-query';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { ArrowRight } from '@/presentation/components/icons';
 import { Button } from '@/presentation/components/ui';
-import { ChapterList, PINNED_QUERY, useActiveChapter } from './scroll-chapters';
+import { ChapterList, ChapterText, PINNED_QUERY, useActiveChapter, type Chapter } from './scroll-chapters';
 import { RenderScreen } from './render-screen';
 import { SectionHeading } from './section-heading';
 
@@ -42,6 +42,52 @@ const clipUrl = (clip: string, ext: 'webm' | 'mp4' | 'webp'): string => `/videos
 
 const RENDER_CHAPTER = CLIPS.findIndex(({ key }) => key === 'render');
 
+/**
+ * Desktop: the chapter's words and the phone are pinned together, the text centred on the phone, and the
+ * scroll swaps both in place. Invisible markers, one row per chapter, set the pace: a chapter turns active as
+ * its marker reaches the reading band (useActiveChapter), and the render chapter's marker is the anchor the
+ * phone's render follows (render-screen.tsx). Every chapter's text stays in the page for assistive tech; only
+ * the active one is shown.
+ */
+const PinnedStage = ({
+  chapters,
+  active,
+  register,
+  phone,
+}: {
+  chapters: readonly Chapter[];
+  active: number;
+  register: (index: number) => (node: HTMLElement | null) => void;
+  phone: ReactNode;
+}) => (
+  <div className="relative mx-auto mt-4 w-full max-w-6xl px-6">
+    <div aria-hidden="true">
+      {chapters.map(({ key }, index) => (
+        // Each marker sits in its own row, so the render reads the row's height from its parent.
+        <div key={key}>
+          <div ref={register(index)} className="h-[76vh]" />
+        </div>
+      ))}
+    </div>
+    <div className="absolute inset-0 px-6">
+      <div className="sticky top-[12vh] grid grid-cols-[minmax(0,1fr)_minmax(0,380px)] items-center gap-x-20 py-[6vh]">
+        <ol className="grid">
+          {chapters.map((chapter, index) => (
+            <li
+              key={chapter.key}
+              data-current={index === active ? '' : undefined}
+              className="translate-y-4 opacity-0 transition-[opacity,translate] duration-500 ease-[var(--ease-out-expo)] [grid-area:1/1] data-current:translate-y-0 data-current:opacity-100 motion-reduce:translate-y-0"
+            >
+              <ChapterText index={index} chapter={chapter} current />
+            </li>
+          ))}
+        </ol>
+        {phone}
+      </div>
+    </div>
+  </div>
+);
+
 export const MobileDeepDive = () => {
   const { t } = useTranslation('home');
   const { active, register } = useActiveChapter(CLIPS.length);
@@ -74,38 +120,36 @@ export const MobileDeepDive = () => {
       />
       <SectionHeading as="h3" eyebrow={t('mobile.eyebrow')} title={t('mobile.title')} subtitle={t('mobile.subtitle')} />
 
-      {/* grid-cols-1 below lg: an implicit `auto` column would grow to its widest unbreakable line. */}
-      <div className="relative mx-auto mt-10 grid w-full max-w-6xl grid-cols-1 gap-x-20 px-4 sm:px-6 lg:mt-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)]">
-        <ChapterList
+      {pinned ? (
+        <PinnedStage
           chapters={chapters}
           active={active}
           register={registerChapter}
-          mediaAside
-          media={(index) =>
-            pinned ? null : (
-              <Phone clips={[CLIPS[index]]} active={0} load={near} label={t('mobile.phoneAria')} className="w-52" />
-            )
+          phone={
+            <Phone
+              clips={CLIPS}
+              active={active}
+              load={near}
+              label={t('mobile.phoneAria')}
+              anchor={renderText}
+              className="w-full max-w-[min(340px,calc(36.5vh_+_11px))]"
+            />
           }
         />
-        {pinned && (
-          <div>
-            {/* The phone is pinned 18vh down, so its width also follows the viewport's height: at 340px it
-                stands 713px tall, taller than a laptop window leaves it, and it would stay cut off at the fold
-                for all four chapters. 36.5vh + 11px keeps its foot a couple of vh above the fold, and reaches
-                340px at a 900px-tall window. */}
-            <div className="sticky top-[12vh] py-[6vh]">
-              <Phone
-                clips={CLIPS}
-                active={active}
-                load={near}
-                label={t('mobile.phoneAria')}
-                anchor={renderText}
-                className="w-full max-w-[min(340px,calc(36.5vh_+_11px))]"
-              />
-            </div>
-          </div>
-        )}
-      </div>
+      ) : (
+        // grid-cols-1: an implicit `auto` column would grow to its widest unbreakable line.
+        <div className="relative mx-auto mt-10 grid w-full max-w-6xl grid-cols-1 px-4 sm:px-6">
+          <ChapterList
+            chapters={chapters}
+            active={active}
+            register={registerChapter}
+            mediaAside
+            media={(index) => (
+              <Phone clips={[CLIPS[index]]} active={0} load={near} label={t('mobile.phoneAria')} className="w-52" />
+            )}
+          />
+        </div>
+      )}
 
       {/* The status reads as a light, not a control: the footer's on-device dot, no outline to press. */}
       <div className="relative mt-12 flex flex-col items-center gap-6 px-4 text-center">

@@ -143,35 +143,42 @@ export const ChapterList = ({
           {/* The text block, not the tall row, is what enters the reading band: the pinned visual switches
               as the words reach the middle of the screen. */}
           <div ref={register(index)} className="min-w-0">
-            <p
-              className={cn(
-                'font-display text-sm font-bold tabular-nums tracking-[0.2em] transition-colors duration-500',
-                current ? 'text-brand-700 dark:text-brand-300' : 'text-gray-500'
-              )}
-            >
-              {String(index + 1).padStart(2, '0')}
-            </p>
-            {/* Solid leading in English; the other languages open it so a wrapped line's accented capitals
-                (É, Ä, Ñ…) clear the letters above (see SectionHeading). */}
-            <h4
-              className={cn(
-                'mt-3 font-display text-3xl font-bold uppercase leading-none tracking-[-0.01em] text-balance transition-opacity duration-500 sm:text-4xl [&:not(:lang(en))]:leading-[1.16]',
-                !current && 'lg:opacity-50'
-              )}
-            >
-              {chapter.title}
-            </h4>
-            <p
-              className={cn(
-                'mt-4 max-w-md text-lg leading-relaxed text-gray-400 text-pretty transition-opacity duration-500',
-                !current && 'lg:opacity-85 dark:lg:opacity-70'
-              )}
-            >
-              {chapter.body}
-            </p>
+            <ChapterText index={index} chapter={chapter} current={current} />
           </div>
         </li>
       );
     })}
   </ol>
+);
+
+/** A chapter's number, title and body; the inactive ones recede on desktop (see ChapterList). */
+export const ChapterText = ({ index, chapter, current }: { index: number; chapter: Chapter; current: boolean }) => (
+  <>
+    <p
+      className={cn(
+        'font-display text-sm font-bold tabular-nums tracking-[0.2em] transition-colors duration-500',
+        current ? 'text-brand-700 dark:text-brand-300' : 'text-gray-500'
+      )}
+    >
+      {String(index + 1).padStart(2, '0')}
+    </p>
+    {/* Solid leading in English; the other languages open it so a wrapped line's accented capitals
+        (É, Ä, Ñ…) clear the letters above (see SectionHeading). */}
+    <h4
+      className={cn(
+        'mt-3 font-display text-3xl font-bold uppercase leading-none tracking-[-0.01em] text-balance transition-opacity duration-500 sm:text-4xl [&:not(:lang(en))]:leading-[1.16]',
+        !current && 'lg:opacity-50'
+      )}
+    >
+      {chapter.title}
+    </h4>
+    <p
+      className={cn(
+        'mt-4 max-w-md text-lg leading-relaxed text-gray-400 text-pretty transition-opacity duration-500',
+        !current && 'lg:opacity-85 dark:lg:opacity-70'
+      )}
+    >
+      {chapter.body}
+    </p>
+  </>
 );

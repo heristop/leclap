@@ -159,5 +159,9 @@
       "example": "Abrir el ejemplo en GitHub",
       "agents": "Leer el flujo de los agentes"
     }
+  },
+  "evidenceLinks": {
+    "home": "Ver la evidencia en pull requests",
+    "card": "Ver cómo funciona"
   }
 }

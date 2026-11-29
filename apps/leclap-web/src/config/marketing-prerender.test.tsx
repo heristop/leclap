@@ -76,7 +76,8 @@ describe('home page pillars', () => {
       ...leaves(home.concept),
       ...leaves(home.useCases),
       'Carrefour',
-      ...leaves(home.determinism),
+      // The run labels are filled per run; the determinism test checks them filled.
+      ...leaves(home.determinism).filter((text) => !text.includes('{{')),
       ...leaves(home.agents),
       ...leaves(home.where),
       ...leaves(home.faq),
@@ -155,13 +156,21 @@ describe('home page pillars', () => {
     }
   });
 
-  it('proves determinism in plain words: the same fingerprint twice, then why it matters', () => {
+  it("proves determinism with inputs: two clips, two videos, and the rerun with run 2's fingerprint", () => {
     const html = pages.en['/'];
     const section = html.slice(html.indexOf('id="deterministic"'));
     const text = section.slice(0, section.indexOf('</section>')).replace(/<[^>]+>/g, ' ');
 
-    expect(text.split('20063d6c07d1').length - 1).toBe(2);
-    expect(text).toContain(home.determinism.twin.same);
+    expect(text.split('6ef504d3fdb8').length - 1).toBe(2);
+    expect(text.split('37c3d40bc030').length - 1).toBe(1);
+    expect(text).toContain(home.determinism.proof.same);
+    expect(text).toContain(home.determinism.proof.matches.replace('{{n}}', '2'));
+    expect(text).toContain(home.determinism.proof.run.replace('{{n}}', '1'));
+    expect(text).toContain(home.determinism.proof.again.replace('{{n}}', '2'));
+    expect(text).toContain('{{ clip }}');
+    expect(text).toContain('&quot;media&quot;');
+    for (const clip of ['sintel.mp4', 'tears-of-steel.mp4']) expect(text).toContain(clip);
+    expect(section).toContain('https://creativecommons.org/licenses/by/3.0/');
 
     for (const id of ['review', 'test', 'free'] as const) {
       expect(text).toContain(home.determinism.items[id].title);

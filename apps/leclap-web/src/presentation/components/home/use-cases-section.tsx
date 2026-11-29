@@ -108,6 +108,7 @@ const Media = ({ posters }: Pick<UseCase, 'posters'>) => {
 // above, and stand finished at rest.
 export const UseCasesSection = () => {
   const { t } = useTranslation('home');
+  const { t: links } = useTranslation('showcase');
 
   return (
     <PillarSection
@@ -146,14 +147,21 @@ export const UseCasesSection = () => {
                     {withCommand(t(`useCases.items.${id}.body`))}
                   </p>
                   <span className="mt-2.5 inline-flex items-center gap-1 text-sm font-medium text-brand-700 dark:text-brand-300 [&_svg]:size-3.5">
-                    {t('useCases.open')}
+                    {page ? links('evidenceLinks.card') : t('useCases.open')}
                     <ArrowRight aria-hidden="true" className="transition-transform group-hover:translate-x-0.5" />
                   </span>
                 </CardLink>
               </li>
             ))}
           </ul>
-          <p className="mt-12 text-center">
+          <p className="mt-12 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-center">
+            <Link
+              to="/evidence"
+              className="group inline-flex min-h-11 items-center gap-1.5 rounded px-2 font-medium text-brand-700 underline decoration-brand-700/30 underline-offset-4 transition-colors hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary dark:text-brand-300 dark:decoration-brand-300/30 [&_svg]:size-4"
+            >
+              {links('evidenceLinks.home')}
+              <ArrowRight aria-hidden="true" className="transition-transform group-hover:translate-x-0.5" />
+            </Link>
             <Link
               to="/showcase"
               className="group inline-flex min-h-11 items-center gap-1.5 rounded px-2 font-medium text-brand-700 underline decoration-brand-700/30 underline-offset-4 transition-colors hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary dark:text-brand-300 dark:decoration-brand-300/30 [&_svg]:size-4"

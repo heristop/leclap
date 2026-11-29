@@ -129,13 +129,19 @@
   },
   "determinism": {
     "eyebrow": "Determinista",
-    "title": "Dos renders. El mismo vídeo.",
-    "subtitle": "Ningún modelo improvisa al renderizar: LeClap sigue la plantilla paso a paso. Vuelve a renderizar mañana o en CI, con la misma configuración, y obtienes el mismo archivo, byte a byte, por plataforma.",
-    "twin": {
-      "first": "Primer render",
-      "second": "Segundo render",
+    "title": "Nuevas entradas, nuevo vídeo. Mismas entradas, mismo vídeo.",
+    "subtitle": "Una plantilla declara sus entradas: tu clip, tus palabras, tus colores. Cada conjunto de entradas da su propio vídeo, y el mismo conjunto vuelve a dar el mismo archivo, byte a byte, por plataforma. Ningún modelo improvisa al renderizar: LeClap sigue la plantilla paso a paso.",
+    "proof": {
+      "templateLabel": "La plantilla y sus tres entradas",
+      "templateNote": "Entradas tipadas: un clip, una línea de texto, un color. Se rellenan con --set.",
+      "runsLabel": "Tres renders de la misma plantilla",
+      "run": "Render {{n}}",
+      "again": "Render {{n}}, otra vez",
       "fingerprint": "Huella",
-      "same": "Idénticos, byte a byte"
+      "alt": "Fotograma del render {{n}}: «{{title}}» sobre el clip",
+      "same": "Misma entrada, mismo vídeo",
+      "matches": "La misma huella que el render {{n}}",
+      "credit": "Clips: Sintel y Tears of Steel, © Blender Foundation (durian.blender.org, mango.blender.org), CC BY 3.0."
     },
     "items": {
       "review": {

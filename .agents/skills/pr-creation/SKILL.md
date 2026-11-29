@@ -1,13 +1,13 @@
 ---
 name: pr-creation
-description: Use when committing, opening, updating or merging a pull request in this repo. Covers commit messages, the PR title (it becomes the squash commit), the description shape, evidence, CI and the squash merge with no commit body.
+description: Use when committing, opening, updating or merging a pull request in this repo. Covers commit messages, the PR title (it becomes the squash commit), the description shape, evidence, CI and the squash merge whose body only closes the issue.
 ---
 
 # Pull requests in this repo
 
 ## The rule
 
-A PR merges as **one squash commit whose message is the PR title alone**. Everything else (the description, the evidence, the review) lives on GitHub, never in `git log`.
+A PR merges as **one squash commit: the PR title as the subject, and `Close #N` as the only extended description** (the issue the PR closes). Everything else (the description, the evidence, the review) lives on GitHub, never in `git log`.
 
 ## 1. Commits on the branch
 
@@ -41,13 +41,13 @@ Pin raw media URLs to the full commit SHA. Name videos `<project>-<ticket>-evide
 
 ## 5. Merging
 
-- **Squash, title only:**
+- **Squash, title plus `Close #N`:**
 
   ```bash
-  gh pr merge <n> --squash --subject "$(gh pr view <n> --json title -q .title) (#<n>)" --body ""
+  gh pr merge <n> --squash --subject "$(gh pr view <n> --json title -q .title) (#<n>)" --body "Close #<issue>"
   ```
 
-  An empty `--body` keeps the long description out of the commit. The repository should also be set to squash with the PR title and a blank message, so merging from the web UI does the same:
+  The body is only the issue line (`Close #191, close #192` when the PR closes two), so the long description stays out of the commit and the issue still closes. With no issue, leave the body empty. The repository is set to squash with the PR title and a blank message, so in the web UI type `Close #<issue>` into the extended description:
 
   ```bash
   gh api -X PATCH repos/heristop/leclap -f squash_merge_commit_title=PR_TITLE -f squash_merge_commit_message=BLANK
@@ -62,4 +62,4 @@ Pin raw media URLs to the full commit SHA. Name videos `<project>-<ticket>-evide
 - [ ] Title: reads as the squash commit subject.
 - [ ] Description: reason first, evidence (or "No visible change"), change, tests, limits.
 - [ ] CI green, checked with `gh pr checks`.
-- [ ] Merged by squash with the title only, no body.
+- [ ] Merged by squash: the title, and `Close #<issue>` as the only body.

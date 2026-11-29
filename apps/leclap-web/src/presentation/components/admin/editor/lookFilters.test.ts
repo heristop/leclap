@@ -28,6 +28,14 @@ describe('pruneGrade', () => {
     expect(pruned).toEqual({ colorBalance: { highlights: { r: 0, g: 0.3, b: 0 } } });
   });
 
+  it('keeps the grade keys the sliders do not manage (denoise, sharpen, lut)', () => {
+    const lut = { url: 'https://example.com/log.cube', strength: 0.8 };
+    const grade = { denoise: 0.6, sharpen: 0.4, lut, contrast: 1, saturation: 1.3 };
+
+    expect(pruneGrade(grade)).toEqual({ denoise: 0.6, sharpen: 0.4, lut, saturation: 1.3 });
+    expect(pruneGrade({ denoise: 0.6, contrast: 1 })).toEqual({ denoise: 0.6 });
+  });
+
   it('drops an empty curvesPreset', () => {
     // An older descriptor can still carry the empty string the schema no longer accepts.
     const legacy = '' as never;

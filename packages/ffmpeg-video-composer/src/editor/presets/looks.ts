@@ -187,7 +187,8 @@ function curvesPreset(name: string): string {
 
 /**
  * Translates a Grade descriptor object into an ordered array of Filter objects.
- * Emission order: eq, hue, colorbalance, gblur, curves.
+ * Emission order: atadenoise, bilateral (luma), bilateral (chroma), lut3d, eq, hue, colorbalance, unsharp, gblur, noise,
+ * curves.
  * Returns [] for undefined or empty grade.
  */
 export function gradeToFilters(grade?: Grade): Filter[] {
@@ -195,13 +196,17 @@ export function gradeToFilters(grade?: Grade): Filter[] {
     return [];
   }
 
-  // A user LUT (camera Log → Rec.709, a colourist's cube) converts the footage first, so the eq/balance/
-  // curves adjustments below work on display-referred pixels.
   const filters: Filter[] = [];
+
+  // Denoise runs first, on the untouched pixels: the colour steps below would amplify the noise it removes.
+  if (grade.denoise !== undefined && grade.denoise > 0) filters.push(...denoiseFilters(grade.denoise));
+  // A user LUT (camera Log → Rec.709, a colourist's cube) converts the footage next, so the eq/balance/
+  // curves adjustments below work on display-referred pixels.
   addMapped(filters, grade.lut, (lut) => ({ type: 'lut3d', value: urlLutValue(lut.url, lut.strength) }));
   addParts(filters, buildEqParts(grade), 'eq');
   addMapped(filters, grade.hue, (hue) => ({ type: 'hue', value: `h=${hue}` }));
   addParts(filters, buildCbParts(grade), 'colorbalance');
+  addPositive(filters, grade.sharpen, sharpenFilter);
   addPositive(filters, grade.blur, (blur) => ({ type: 'gblur', value: `sigma=${blur}` }));
   // A grain that rounds to strength 0 is a no-op: no noise filter.
   addPositive(filters, grade.grain === undefined ? undefined : Math.round(grade.grain * 20), (strength) => ({
@@ -216,6 +221,52 @@ export function gradeToFilters(grade?: Grade): Filter[] {
   return filters;
 }
 
+/** The filters grade.denoise lowers to: they all run first (see `mergeBackgroundSugar`), before any colour step. */
+export const DENOISE_FILTER_TYPES: readonly string[] = ['atadenoise', 'bilateral'];
+
+/**
+ * grade.denoise → a temporal pass, then two edge-preserving spatial passes (hqdn3d is GPL-only):
+ * - atadenoise, adaptive temporal averaging. Strength scales the thresholds linearly from 0 (A up to 0.05,
+ *   B twice A) and the window (5, or 7 from half strength: frames held in memory, capped for the phone). A stays
+ *   under 13 luma levels so a hard cut between two clearly different frames (16+ levels apart) is never
+ *   averaged: no ghost; a cut under that blends over a few frames (3 at 6 levels, 2 at 10, 0 from 14 with the
+ *   7-frame window). That ceiling is also why it alone barely touches grain above ~13 levels.
+ * - bilateral on luma, then on chroma (`planes=1`, `planes=6`): spatial, so no motion smear and no cut ghost
+ *   whatever the grain. sigmaR (the range a pixel may differ and still be averaged) sits above the grain and
+ *   below real edges, so detail survives. Chroma, the worst noise of a phone and cheap to flatten (colour
+ *   detail is low), gets a larger radius and range than luma.
+ * At 1080p a full-strength denoise costs about 75 ms of CPU per frame net of decode and scale (window 7 about
+ * 28, luma bilateral 25, chroma 12; desktop arm64, single thread): 1.9x the 39 ms of the temporal-only
+ * version (window 9) it replaces.
+ */
+function denoiseFilters(strength: number): Filter[] {
+  const a = (0.05 * strength).toFixed(3);
+  const b = (0.1 * strength).toFixed(3);
+  const planes = [0, 1, 2].map((plane) => `${plane}a=${a}:${plane}b=${b}`).join(':');
+  const window = 5 + 2 * Math.round(strength);
+  const luma = `sigmaS=${(0.5 + 2 * strength).toFixed(2)}:sigmaR=${(0.04 + 0.08 * strength).toFixed(3)}:planes=1`;
+  const chroma = `sigmaS=${(1 + 2 * strength).toFixed(2)}:sigmaR=${(0.1 + 0.25 * strength).toFixed(3)}:planes=6`;
+
+  return [
+    { type: 'atadenoise', value: `${planes}:s=${window}` },
+    { type: 'bilateral', value: luma },
+    { type: 'bilateral', value: chroma },
+  ];
+}
+
+/**
+ * grade.sharpen → unsharp on luma only (5x5 kernel, amount up to 1.2: past that the edges halo), chroma
+ * untouched (ca=0). The amount is explicit because unsharp's own default is 1.
+ */
+function sharpenFilter(strength: number): Filter | undefined {
+  const amount = (strength * 1.2).toFixed(2);
+
+  // An amount that rounds to 0.00 changes nothing: no filter.
+  if (Number(amount) === 0) return undefined;
+
+  return { type: 'unsharp', value: `lx=5:ly=5:la=${amount}:cx=5:cy=5:ca=0` };
+}
+
 function addMapped<T>(filters: Filter[], value: T | undefined, create: (value: T) => Filter): void {
   if (value !== undefined) filters.push(create(value));
 }
@@ -224,8 +275,16 @@ function addParts(filters: Filter[], parts: string[], type: string): void {
   if (parts.length > 0) filters.push({ type, value: parts.join(':') });
 }
 
-function addPositive(filters: Filter[], value: number | undefined, create: (value: number) => Filter): void {
-  if (value !== undefined && value > 0) filters.push(create(value));
+function addPositive(
+  filters: Filter[],
+  value: number | undefined,
+  create: (value: number) => Filter | undefined
+): void {
+  if (value === undefined || value <= 0) return;
+
+  const filter = create(value);
+
+  if (filter) filters.push(filter);
 }
 
 // ---------------------------------------------------------------------------

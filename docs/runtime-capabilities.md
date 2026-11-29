@@ -21,8 +21,10 @@
 | `anullsrc`          | yes               | yes                       | yes                        |
 | `asetpts`           | yes               | yes                       | yes                        |
 | `asplit`            | yes               | yes                       | yes                        |
+| `atadenoise`        | yes               | yes                       | yes                        |
 | `atempo`            | yes               | yes                       | yes                        |
 | `atrim`             | yes               | yes                       | yes                        |
+| `bilateral`         | yes               | yes                       | yes                        |
 | `blend`             | yes               | yes                       | yes                        |
 | `color`             | yes               | yes                       | yes                        |
 | `colorbalance`      | yes               | yes                       | yes                        |
@@ -69,10 +71,11 @@
 | `tmix`              | yes               | yes                       | yes                        |
 | `trim`              | yes               | yes                       | yes                        |
 | `trim`              | yes               | yes                       | yes                        |
+| `unsharp`           | yes               | yes                       | yes                        |
 | `vflip`             | yes               | yes                       | yes                        |
 | `vignette`          | yes               | yes                       | yes                        |
 | `volume`            | yes               | yes                       | yes                        |
 | `xfade`             | yes               | yes                       | yes                        |
 | `zoompan`           | yes               | yes                       | yes                        |
 
-Device allowlist size: 71 filters. The on-device engine binary must be rebuilt (`scripts/ffmpeg/build-engine.sh`) whenever the allowlist changes; until then, older installed engines lack newly added filters and affected renders can fail. Expo compilation stays local; there is no server fallback.
+Device allowlist size: 74 filters. The on-device engine binary must be rebuilt (`scripts/ffmpeg/build-engine.sh`) whenever the allowlist changes; until then, older installed engines lack newly added filters and affected renders can fail. Expo compilation stays local; there is no server fallback.

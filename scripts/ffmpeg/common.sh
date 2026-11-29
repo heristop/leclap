@@ -45,6 +45,11 @@ DIST_DIR="$REPO_ROOT/scripts/ffmpeg/dist"
 # and `tmix` (motion blur: averages the supersampled frames of a moving span) are LGPL (vf_blend.c,
 # vf_mix.c; no `_deps` in configure). The engine gates both via engineCapabilities: without them a layer
 # composites normally / is drawn sharp, with a [blend_unavailable] / [motion_blur_unavailable] warning.
+# `atadenoise` and `bilateral` (grade.denoise, vf_atadenoise.c, vf_bilateral.c) and `unsharp` (grade.sharpen,
+# vf_unsharp.c) are LGPL-2.1+ with no `_deps` in configure (n8.0). The GPL `hqdn3d`, `owdenoise`, `vaguedenoiser`
+# (all `_filter_deps="gpl"`) stay out; `nlmeans` and `dctdnoiz` are LGPL but ~200 ms and ~1 s per 1080p frame. A Node FFmpeg is
+# probed for both (core/capabilities.ts: the grade step is skipped with a warning); a device engine cannot be
+# probed, so one built before these lines fails a render that uses them until rebuilt (build-engine.sh).
 FF_COMMON="--enable-static --disable-shared --enable-pic --enable-version3 --disable-gpl \
  --disable-ffplay --disable-doc --disable-autodetect \
  --enable-zlib \
@@ -57,7 +62,7 @@ FF_COMMON="--enable-static --disable-shared --enable-pic --enable-version3 --dis
  --enable-decoder=h264,hevc,aac,mp3,pcm_s16le,mpeg4,png,mjpeg,apng,gif,webp,vp9,libvpx_vp9 \
  --enable-encoder=aac,mpeg4,libopenh264 \
  --enable-filter=scale,crop,pad,setsar,setdar,format,fps,trim,setpts,settb,fade,drawtext,overlay,concat,xfade,loop,tile,\
-alphamerge,blend,tmix,\
+alphamerge,blend,tmix,atadenoise,bilateral,unsharp,\
 drawbox,gblur,noise,hue,vignette,hflip,vflip,rotate,transpose,negate,colorchannelmixer,colorbalance,curves,zoompan,lutyuv,\
 lut3d,colorkey,split,setparams,null,rgbashift,edgedetect,lenscorrection,\
 atrim,asetpts,aresample,aformat,amix,afade,acrossfade,afftdn,sidechaincompress,volume,anull,anullsrc,aevalsrc,color,sine,gradients,\

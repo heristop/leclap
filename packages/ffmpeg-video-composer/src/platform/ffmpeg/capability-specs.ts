@@ -147,6 +147,24 @@ export const FEATURE_SPECS: Record<CapabilityFeature, FeatureSpec> = {
     precheck: listed('lenscorrection'),
     probe: videoProbe('lenscorrection=cx=0.5:cy=0.5:k1=0.1:k2=0'),
   },
+  atadenoise: {
+    ok: 'atadenoise renders',
+    fix: `grade.denoise is skipped; ${FULL_BUILD}`,
+    precheck: listed('atadenoise'),
+    probe: videoProbe('atadenoise=s=5'),
+  },
+  bilateral: {
+    ok: 'bilateral renders',
+    fix: `the spatial pass of grade.denoise is skipped (the temporal pass still runs); ${FULL_BUILD}`,
+    precheck: listed('bilateral'),
+    probe: videoProbe('bilateral=sigmaS=2:sigmaR=0.1:planes=1'),
+  },
+  unsharp: {
+    ok: 'unsharp renders',
+    fix: `grade.sharpen is skipped; ${FULL_BUILD}`,
+    precheck: listed('unsharp'),
+    probe: videoProbe('unsharp=lx=5:ly=5:la=0.5:cx=5:cy=5:ca=0'),
+  },
   loudnorm: {
     ok: 'loudnorm runs',
     fix: `global.audio.normalize "loudnorm" will fail; use "dynaudnorm" or ${FULL_BUILD}`,

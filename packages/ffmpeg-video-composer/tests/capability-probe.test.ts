@@ -13,6 +13,9 @@ import { probedCapabilities } from '@/core/capabilities';
 const FILTERS = ` ------
  T.. = Timeline support
  TSC = Command support
+ ... atadenoise       V->V       Apply an Adaptive Temporal Averaging Denoiser.
+ ... bilateral        V->V       Apply Bilateral filter, spatial smoothing while preserving edges.
+ ... unsharp          V->V       Sharpen or blur the input video.
  ... alphamerge        VV->V      Copy the luma value of the second input into the alpha channel.
  TSC drawtext          V->V       Draw text on top of video frames using libfreetype library.
  T.. gblur             V->V       Apply Gaussian Blur filter.

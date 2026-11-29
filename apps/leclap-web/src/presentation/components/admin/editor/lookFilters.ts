@@ -125,21 +125,20 @@ function pruneColorBalance(balance: ColorBalance | undefined): ColorBalance | un
 }
 
 // Drop any slider field still at its default, an all-zero colorBalance and an empty curvesPreset,
-// returning `undefined` when nothing remains — so buildDescriptor never writes a no-op grade.
+// returning `undefined` when nothing remains — so buildDescriptor never writes a no-op grade. Keys
+// the sliders do not manage (denoise, sharpen, lut) pass through untouched.
 export function pruneGrade(grade: Grade): Grade | undefined {
-  const out: Grade = {};
+  const out: Grade = { ...grade };
   const colorBalance = pruneColorBalance(grade.colorBalance);
+
+  delete out.colorBalance;
 
   if (colorBalance) out.colorBalance = colorBalance;
 
-  if (grade.curvesPreset) out.curvesPreset = grade.curvesPreset;
+  if (!grade.curvesPreset) delete out.curvesPreset;
 
   for (const key of Object.keys(GRADE_DEFAULTS) as GradeKey[]) {
-    const value = grade[key];
-
-    if (value !== undefined && value !== GRADE_DEFAULTS[key]) {
-      out[key] = value;
-    }
+    if (out[key] === undefined || out[key] === GRADE_DEFAULTS[key]) delete out[key];
   }
 
   return Object.keys(out).length > 0 ? out : undefined;

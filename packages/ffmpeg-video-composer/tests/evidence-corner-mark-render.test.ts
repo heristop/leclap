@@ -129,13 +129,14 @@ describe('evidence corner mark as a gif', () => {
 
   afterAll(() => fs.promises.rm(buildDir, { recursive: true, force: true }));
 
-  it('renders with a 2-frame gif mark and lasts as long as without a mark', async () => {
+  it('renders with a 2-frame gif mark that is drawn, as long as without a mark', async () => {
     await writeMark('gif', 'mark.gif');
 
     const [plain, gif] = [await render('plain'), await render('gif', 'mark.gif')];
 
     expect(plain.length).toBeGreaterThan(10);
     expect(gif).toHaveLength(plain.length);
+    expect(gif.some((digest, at) => digest !== plain[at])).toBe(true);
   }, 600_000);
 
   it('draws a png mark: some frame differs from the render without it', async () => {

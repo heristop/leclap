@@ -333,7 +333,7 @@ export function buildSingleFileImageSource(path: string): string {
  * ("Option loop not found"). A `.gif` is stream-looped instead; any other image stays a held still.
  */
 export function isLoopedImage(path: string): boolean {
-  return /\.gif$/i.test(path);
+  return /\.gif$/i.test(path.replace(/[?#].*$/, ''));
 }
 
 /** The `-i` source of an `image` input: a gif stream-looped, every other image held with `-loop 1`. */

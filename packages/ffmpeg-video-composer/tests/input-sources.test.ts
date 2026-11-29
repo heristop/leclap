@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { extensionFromUrl } from '@/editor/utils/media-naming';
 import {
   buildAnimationLegFilters,
   buildGradientSource,
@@ -538,5 +539,21 @@ describe('isLoopedImage / buildImageInputSource', () => {
     expect(buildImageInputSource('/assets/mark.png')).toBe('-loop 1 -i /assets/mark.png');
     expect(buildImageInputSource('/assets/mark.jpg')).toBe('-loop 1 -i /assets/mark.jpg');
     expect(buildImageInputSource('/assets/mark.webp')).toBe('-loop 1 -i /assets/mark.webp');
+  });
+});
+
+describe('a remote gif mark with a query or a fragment', () => {
+  it('keeps a clean extension on the staged name', () => {
+    expect(extensionFromUrl('https://cdn.example/brand/mark.gif?v=2')).toBe('gif');
+    expect(extensionFromUrl('https://cdn.example/brand/mark.gif#frag')).toBe('gif');
+    expect(extensionFromUrl('https://cdn.example/brand/MARK.GIF?v=2&x=a.b')).toBe('GIF');
+    expect(extensionFromUrl('assets/brand/mark.png')).toBe('png');
+  });
+
+  it('is stream-looped whichever way the path ends', () => {
+    expect(isLoopedImage('/assets/mark.gif?v=2')).toBe(true);
+    expect(isLoopedImage('/assets/mark.gif#frag')).toBe(true);
+    expect(isLoopedImage('/assets/MARK.GIF')).toBe(true);
+    expect(isLoopedImage('/assets/mark.png?name=a.gif')).toBe(false);
   });
 });

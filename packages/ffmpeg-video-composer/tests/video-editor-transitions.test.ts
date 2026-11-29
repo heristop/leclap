@@ -325,7 +325,7 @@ describe('buildAudioGraph', () => {
 describe('coverGraph', () => {
   it('replaces frame 0 with the frame at the cover time and keeps every other frame', () => {
     expect(coverGraph('vout', 'vcover', 3.4, 30)).toBe(
-      '[vout]split=2[cv0][cv1];[cv0]trim=start=3.4:duration=0.033,setpts=PTS-STARTPTS[cvc];' +
+      '[vout]split=2[cv0][cv1];[cv0]trim=start=3.4,trim=end_frame=1,setpts=PTS-STARTPTS[cvc];' +
         '[cv1]trim=start_frame=1,setpts=PTS-STARTPTS+1/(30*TB)[cvr];[cvc][cvr]concat=n=2:v=1:a=0[vcover]'
     );
   });
@@ -343,7 +343,13 @@ describe('coverGraph on the device', () => {
 
 describe('VideoEditor.assembleWithTransitions with global.cover', () => {
   it('shows the frame at the cover time first, after the last join, and maps the covered stream', async () => {
-    const template = makeTemplate({ global: { cover: { at: 4 } } } as unknown as TemplateDescriptor);
+    const template = makeTemplate({
+      global: { cover: { at: 4 } },
+      sections: [
+        { type: 'color_background', name: 'a', options: { duration: 5 } },
+        { type: 'color_background', name: 'b', options: { duration: 5 } },
+      ],
+    } as unknown as TemplateDescriptor);
     const { editor, ffmpeg } = makeEditor({ template });
 
     await editor.assembleWithTransitions(['/build/s0.mp4', '/build/s1.mp4'], [{ type: 'fade', duration: 0.5 }]);
@@ -352,7 +358,7 @@ describe('VideoEditor.assembleWithTransitions with global.cover', () => {
     const graph = command.slice(command.indexOf('-filter_complex'));
 
     expect(graph).toContain('xfade=transition=fade:duration=0.5:offset=4.5[vout]');
-    expect(graph).toContain('[vout]split=2[cv0][cv1];[cv0]trim=start=4:duration=0.033');
+    expect(graph).toContain('[vout]split=2[cv0][cv1];[cv0]trim=start=4,trim=end_frame=1');
     expect(graph).toContain('concat=n=2:v=1:a=0[vcover]');
     expect(graph).toContain('[vcover]');
     expect(command).toContain('-map "[vcover.709]"');

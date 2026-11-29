@@ -139,36 +139,81 @@ describe('render QC with sound', () => {
     expect(Math.abs(Number(drift?.value))).toBeLessThan(0.03);
   }, 240000);
 
-  it('the cover changes frame 0 only: same frame count, audio still ends with the picture', async () => {
-    const section = (name: string, backgroundColor: string, duration: number) => ({
-      type: 'color_background',
-      name,
-      options: { backgroundColor, duration },
-    });
-    const sections = [section('one', '#204060', 4), section('two', '#406020', 8.4), section('three', '#602040', 3.4)];
-    const extra = { videoConfig: { orientation: 'landscape', scale: '640:360', fps: 30 }, qc: true } as const;
-    const build = async (name: string, global: Record<string, unknown>) => {
-      const dir = path.join(buildDir, name);
-      const descriptor = {
-        meta: { name },
-        global: { musicEnabled: false, transition: { type: 'fade', duration: 0.5 }, ...global },
-        sections,
-      };
-      const captured: { qc?: QcReport } = {};
-      const video = await compile({ ...config, ...extra, buildDir: dir }, descriptor as unknown as TemplateDescriptor, {
-        onQc: (report) => (captured.qc = report),
-      });
+  const coverSection = (name: string, backgroundColor: string, duration: number) => ({
+    type: 'color_background',
+    name,
+    options: { backgroundColor, duration },
+  });
+  const coverSections = [
+    coverSection('one', '#204060', 4),
+    coverSection('two', '#406020', 4),
+    coverSection('three', '#602040', 2),
+  ];
+  const buildCover = async (
+    name: string,
+    fps: number,
+    global: Record<string, unknown>,
+    sections: object[] = coverSections
+  ) => {
+    const dir = path.join(buildDir, name);
+    const descriptor = { meta: { name }, global: { musicEnabled: false, ...global }, sections };
+    const captured: { qc?: QcReport } = {};
+    const video = await compile(
+      {
+        ...config,
+        videoConfig: { orientation: 'landscape', scale: '640:360', fps },
+        qc: true,
+        buildDir: dir,
+        userVideoPaths: { clip },
+      },
+      descriptor as unknown as TemplateDescriptor,
+      { onQc: (report) => (captured.qc = report) }
+    );
 
-      return { video: video as string, qc: captured.qc as QcReport };
-    };
-    const plain = await build('cover-plain', {});
-    const covered = await build('cover-on', { cover: { at: 5 } });
+    return { video: video as string, qc: captured.qc as QcReport };
+  };
+  const fade = { transition: { type: 'fade', duration: 0.5 } };
+
+  it.each([15, 24, 30, 60])(
+    'the cover changes frame 0 only at %i fps: same frame count, audio still ends with the picture',
+    async (fps) => {
+      const plain = await buildCover(`cover-plain-${fps}`, fps, fade);
+      const covered = await buildCover(`cover-on-${fps}`, fps, { ...fade, cover: { at: 3 } });
+      const last = 3 * fps;
+
+      expect(frameCount(covered.video)).toBe(frameCount(plain.video));
+      expect(
+        compareFrames(covered.video, covered.video, { frames: [0], framesB: [last], minPsnr: 35 }).failing
+      ).toEqual([]);
+      expect(compareFrames(plain.video, covered.video, { frames: [1, 5 * fps, 8 * fps], minPsnr: 35 }).failing).toEqual(
+        []
+      );
+      expect(Math.abs(Number(check(covered.qc, 'av_drift')?.value))).toBeLessThanOrEqual(0.01);
+    },
+    240000
+  );
+
+  it('an all-cut template with a cover still opens on the cover frame', async () => {
+    const moving = [
+      { type: 'project_video', name: 'clip', options: { duration: 3 } },
+      coverSection('two', '#406020', 3),
+    ];
+    const cuts = { transition: { type: 'cut', duration: 0.5 } };
+    const plain = await buildCover('cover-cut-plain', 30, cuts, moving);
+    const covered = await buildCover('cover-cut-on', 30, { ...cuts, cover: { at: 2 } }, moving);
 
     expect(frameCount(covered.video)).toBe(frameCount(plain.video));
-    expect(compareFrames(covered.video, covered.video, { frames: [0], framesB: [150], minPsnr: 35 }).failing).toEqual(
+    expect(compareFrames(covered.video, covered.video, { frames: [0], framesB: [60], minPsnr: 35 }).failing).toEqual(
       []
     );
-    expect(compareFrames(plain.video, covered.video, { frames: [1, 300], minPsnr: 35 }).failing).toEqual([]);
-    expect(check(covered.qc, 'av_drift')?.status).toBe('pass');
+    expect(compareFrames(plain.video, covered.video, { frames: [0], minPsnr: 35 }).failing).not.toEqual([]);
+  }, 240000);
+
+  it('a cover time before the start is clamped to the first frame', async () => {
+    const plain = await buildCover('cover-neg-plain', 30, fade);
+    const covered = await buildCover('cover-neg-on', 30, { ...fade, cover: { at: 'one.end-9' } });
+
+    expect(frameCount(covered.video)).toBe(frameCount(plain.video));
+    expect(compareFrames(plain.video, covered.video, { frames: [0, 60], minPsnr: 35 }).failing).toEqual([]);
   }, 240000);
 });

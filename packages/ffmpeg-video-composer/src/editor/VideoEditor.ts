@@ -27,13 +27,14 @@ import {
   buildVideoGraph,
   computeOffsets,
   coverStage,
+  needsAssembly,
   effectiveDurations as computeEffectiveDurations,
   round,
   type SegmentProbe,
   type Transition,
 } from './utils/transition-graph';
 import { isDesignedTransition } from '@/core/motion/transitions';
-import { resolveSnapshotTime } from '@/core/timing/snapshot-times';
+import { coverMoment } from './utils/cover-time';
 import { matteInputs, stageTransitionMattes, type StagedMatte } from './utils/matte-staging';
 
 @injectable()
@@ -306,7 +307,7 @@ class VideoEditor {
       mattes: matte.labels,
     });
     // `global.cover`: the frame at that moment replaces frame 0, after the last join and the overlays.
-    const covered = coverStage(this.coverAt(), fps);
+    const covered = this.coverFor(fps);
     const filterComplex = withColorMetadataOut(
       [normalizeGraph, videoGraph, overlay.graph, covered.graph, audioGraph].filter(Boolean).join(';'),
       covered.out
@@ -324,11 +325,11 @@ class VideoEditor {
     );
   }
 
-  // The moment `global.cover.at` names, in seconds (a time reference is read on the descriptor's timeline).
-  private coverAt(): number | null {
-    const at = this.template.descriptor.global?.cover?.at;
+  // `global.cover`: the frame at that moment replaces frame 0, after the last join and the overlays.
+  private coverFor(fps: number): { graph: string; out: string } {
+    const { descriptor } = this.template;
 
-    return at === undefined ? null : resolveSnapshotTime(at, this.template.descriptor);
+    return coverStage(coverMoment(descriptor.global?.cover?.at, descriptor, fps), fps);
   }
 
   private sum(values: number[]): number {
@@ -356,9 +357,9 @@ class VideoEditor {
     // xfade re-encode — running a second overlay pass here would double-apply them. Only overlay
     // standalone when there are no transitions (the plain-concat assembly path), or when fusion was
     // forced off (FVC_DISABLE_FUSION) so assembly skipped it and this pass must run.
-    const hasTransition = this.project.buildInfos.transitions.some((t) => t.type !== 'cut');
+    const assembled = needsAssembly(this.project.buildInfos.transitions, this.template.descriptor.global);
 
-    if (hasTransition && !process.env.FVC_DISABLE_FUSION) {
+    if (assembled && !process.env.FVC_DISABLE_FUSION) {
       return;
     }
 

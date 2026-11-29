@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `global.cover { at }` replaces frame 0 of the video with the frame at `at` (seconds or a time reference such as
   `intro.end-0.6`), so an inline player shows a drawn frame before play; the frame count and the audio do not change.
-  `cover_time_invalid` (error) and `cover_needs_assembly` (advisory) report a bad time and a one-section template. The
+  A cover selects the filter assembly even when every boundary is a cut. `cover_time_invalid` (error: not placeable, past the first section or 10 s) and `cover_needs_assembly` (advisory) report a bad time and a one-section template. The
   evidence shells set it for the `card`, `kinetic`, `flat` and `document` intro cards.
 - Evidence: `labels.columnSide: right` puts each phone at the left of its half with its copy column at its right
   (`geometry.columns: "right"`, `options.anchor.edge: "right"`); the default `outer` keeps today's layout.

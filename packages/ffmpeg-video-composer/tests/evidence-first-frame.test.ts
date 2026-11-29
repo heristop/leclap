@@ -144,4 +144,17 @@ describe('evidence video: frame 0 is a drawn frame', () => {
 
     expect(warnings.map((warning) => warning.code)).toContain('cover_needs_assembly');
   });
+
+  it.each([
+    ['a moment past the first section', 'two.end'],
+    ['a moment past ten seconds', 12],
+  ])('%s is a cover_time_invalid', (_name, at) => {
+    const section = (name: string, duration: number) => ({ type: 'color_background', name, options: { duration } });
+    const template = { global: { cover: { at } }, sections: [section('one', 30), section('two', 4)] };
+    const result = new TemplateValidator().validateTemplate(
+      at === 'two.end' ? { ...template, sections: [section('one', 3), section('two', 4)] } : template
+    );
+
+    expect(result.errors?.[0]).toMatchObject({ code: 'cover_time_invalid', path: 'global.cover.at' });
+  });
 });

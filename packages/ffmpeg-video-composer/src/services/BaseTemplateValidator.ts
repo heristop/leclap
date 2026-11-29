@@ -313,7 +313,7 @@ export class BaseTemplateValidator {
     return [
       ...this.validateSectionReferences(template),
       ...validateBeatsAnalysis(template, this.options.beatsAnalysis ?? true),
-      ...validateCover(template),
+      ...validateCover(lowered),
       ...validateTranscription(template, this.options.transcription ?? true),
       ...validateHtmlAvailability(template, this.options.htmlLayers ?? true),
       ...validateDescriptorRules(lowered, this.options.layoutBindings),

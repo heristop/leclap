@@ -2,13 +2,14 @@ import type { ProjectBuildInfos, Section, TemplateDescriptorGlobal } from '@/cor
 import { FFmpegError } from '../core/errors/FFmpegError';
 import type AbstractFFmpeg from '../platform/ffmpeg/AbstractFFmpeg';
 import { hasWholeVideoOverlays } from '../editor/presets/watermark';
+import { needsAssembly } from '../editor/utils/transition-graph';
 import { probeComparisonSources } from './comparison-probe';
 import { comparisonFrame, placeProbedAnchors } from '@/core/layout/comparison-anchors';
 
 // The finalize steps one compile runs, read once music has loaded and the transitions are built.
 // Shared by the finalize path selection and the probe pre-flight so the two can't disagree.
 export interface RenderNeeds {
-  /** Any non-cut boundary sends the join through the xfade assembly. */
+  /** Any non-cut boundary, or a `global.cover`, sends the join through the filter assembly. */
   hasTransition: boolean;
   /** Whole-video overlays (global.animations or the watermark), composited over the joined video. */
   hasAnimations: boolean;
@@ -18,7 +19,7 @@ export interface RenderNeeds {
 
 export function renderNeeds(global: TemplateDescriptorGlobal | undefined, buildInfos: ProjectBuildInfos): RenderNeeds {
   return {
-    hasTransition: buildInfos.transitions.some((transition) => transition.type !== 'cut'),
+    hasTransition: needsAssembly(buildInfos.transitions, global),
     hasAnimations: hasWholeVideoOverlays(global),
     musicWillRun: Boolean(global?.musicEnabled) && Boolean(buildInfos.musicPath),
   };

@@ -8,7 +8,6 @@ import { compile } from '@/index';
 import { expandSectionsSafe } from '@/core/expand-sections';
 import type { ProjectConfig, TemplateDescriptor } from '@/core/types';
 import { testBuildDir } from './fixtures/build-dir';
-import { compareFrames, frameCount } from './fixtures/pixel-compare';
 
 // The knobs of the evidence block are opt-in: with none of them set, the packaged `evidence`, `evidence-dark` and
 // `evidence-house` shells render the very frames they rendered before the knobs existed (house: before the lineage
@@ -18,9 +17,9 @@ import { compareFrames, frameCount } from './fixtures/pixel-compare';
 // pixels moves both alike. Three contents: a landscape viewport, a landscape and a portrait viewport, and portrait
 // only. The plain shells have no sound (no clap, no music); the house clap is compared packet for packet too.
 //
-// Task M4: a shell whose intro card fades or cascades in sets `global.cover`, so frame 0 of the video is the drawn
-// card. Its baseline (written before the cover) differs at frame 0 on purpose; the encoder re-spends its bits when
-// frame 0 changes, so the other frames are compared by pixels (PSNR) instead of by digest.
+// Task M4: the shells whose intro card fades or cascades in set `global.cover` (frame 0 is the drawn card). The nine
+// baselines were regenerated with that same cover, so only frame 0 differs from the pre-cover renders; every frame
+// and the audio of today's render must still equal the baseline's, digest for digest.
 
 const execFileAsync = promisify(execFile);
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -150,7 +149,7 @@ describe('evidence shells: the knobs leave the default look as it was', () => {
   afterAll(() => fs.promises.rm(buildDir, { recursive: true, force: true }));
 
   // Each render in its own build directory, with its own captures: nothing of one render is read by the other.
-  async function render(descriptor: Bag, name: string): Promise<{ digests: string[]; video: string }> {
+  async function frameDigests(descriptor: Bag, name: string): Promise<string[]> {
     const dir = path.join(buildDir, name);
     const captures = {
       before: path.join(dir, 'before.mp4'),
@@ -174,12 +173,10 @@ describe('evidence shells: the knobs leave the default look as it was', () => {
 
     const { stdout } = await execFileAsync('ffmpeg', ['-v', 'error', '-i', output as string, '-f', 'framemd5', '-']);
 
-    const digests = stdout
+    return stdout
       .split('\n')
       .filter((line) => line !== '' && !line.startsWith('#'))
       .map((line) => line.split(',').at(-1)?.trim() ?? '');
-
-    return { digests, video: output as string };
   }
 
   it.each(CASES)(
@@ -188,20 +185,10 @@ describe('evidence shells: the knobs leave the default look as it was', () => {
       const baseline = JSON.parse(fs.readFileSync(baselineFile(shell, content), 'utf8')) as Bag;
       const now = expandedShell(shell, content);
       const name = `${shell}-${content}`;
-      const [was, is] = [await render(baseline, `${name}-baseline`), await render(now, name)];
-      const [before, after] = [was.digests, is.digests];
+      const [before, after] = [await frameDigests(baseline, `${name}-baseline`), await frameDigests(now, name)];
 
       expect(before.length).toBeGreaterThan(10);
-
-      if (!now.global.cover) return expect(after).toEqual(before);
-
-      // Covered: the same frames, frame 0 now the drawn card, every other frame the baseline's pixels.
-      expect(after.length).toBe(before.length);
-      expect(after[0]).not.toBe(before[0]);
-
-      const frames = Array.from({ length: frameCount(was.video) - 1 }, (_, i) => i + 1);
-
-      expect(compareFrames(was.video, is.video, { frames, minPsnr: 40 }).failing).toEqual([]);
+      expect(after).toEqual(before);
     },
     600_000
   );

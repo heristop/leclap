@@ -821,7 +821,7 @@
     "fonts": [],
     "poster": {
       "footer": {
-        "html": "<div class=\"bar\"><div class=\"play\"><div class=\"tri\"></div></div><div class=\"what\"><span class=\"title\">Play the evidence video</span><div class=\"meta\"><span>{{ poster.name }}</span><span>·</span><span>{{ poster.duration }}</span><span>·</span><span>{{ poster.megabytes }} MB</span></div></div><div class=\"track\"><div class=\"holes\"></div><div class=\"rail\"><div class=\"fill\" style=\"transform: scaleX({{ poster.progress }})\"></div><div class=\"head\" style=\"transform: translateX({{ poster.progress }}%)\"><div class=\"cursor\"></div></div></div><div class=\"holes\"></div></div><div class=\"dl\"><div class=\"arrow\"><div class=\"shaft\"></div><div class=\"tip\"></div></div><span class=\"label\">DOWNLOAD MP4</span></div></div>",
+        "html": "<div class=\"bar\"><div class=\"play\"><div class=\"tri\"></div></div><div class=\"what\"><span class=\"title\">Play the evidence video</span><div class=\"meta\"><span>{{ poster.name }}</span><span>\u00b7</span><span>{{ poster.duration }}</span><span>\u00b7</span><span>{{ poster.megabytes }} MB</span></div></div><div class=\"track\"><div class=\"holes\"></div><div class=\"rail\"><div class=\"fill\" style=\"transform: scaleX({{ poster.progress }})\"></div><div class=\"head\" style=\"transform: translateX({{ poster.progress }}%)\"><div class=\"cursor\"></div></div></div><div class=\"holes\"></div></div><div class=\"dl\"><div class=\"arrow\"><div class=\"shaft\"></div><div class=\"tip\"></div></div><span class=\"label\">DOWNLOAD MP4</span></div></div>",
         "css": ".bar { display: flex; align-items: center; width: 1280px; height: 88px; padding: 0 24px; background-color: #0c0d11; border-top: 1px solid #323337 } .play { display: flex; width: 56px; height: 56px; border-radius: 28px; background-image: linear-gradient(90deg, #9298fb, #ffa8bf) } .tri { width: 56px; height: 56px; background-color: #141416; clip-path: polygon(12px 12px, 40px 28px, 12px 44px) } .what { display: flex; flex-direction: column; width: 440px; margin-left: 18px } .title { font: 400 23px Oswald; line-height: 32px; color: #f7f7f8 } .meta { display: flex; gap: 15.6px; font: 400 13px Roboto Mono; line-height: 22px; color: #afb0b4 } .track { display: flex; flex-direction: column; justify-content: space-between; width: 490px; height: 28px; margin-left: 22px } .holes { width: 490px; height: 4px; background-image: repeating-linear-gradient(90deg, #323337 0px, #323337 5px, rgba(0, 0, 0, 0) 5px, rgba(0, 0, 0, 0) 15px) } .rail { display: flex; position: relative; width: 490px; height: 3px; background-color: #323337 } .fill { width: 490px; height: 3px; background-color: #9298fb; transform-origin: left } .head { position: absolute; left: 0; top: -7px; width: 49000px; height: 17px } .cursor { width: 3px; height: 17px; margin-left: -1px; background-color: #f7f7f8 } .dl { display: flex; align-items: center; width: 160px; height: 44px; margin-left: 45px; border: 1.5px solid #9298fb } .arrow { display: flex; flex-direction: column; align-items: center; width: 14px; margin-left: 13px } .shaft { width: 2px; height: 13px; background-color: #9298fb } .tip { width: 14px; height: 11px; background-color: #9298fb; clip-path: polygon(0px 0px, 14px 0px, 7px 11px) } .label { margin-left: 11px; font: 400 17px Oswald; color: #9298fb }",
         "height": 88
       }
@@ -835,6 +835,9 @@
         "brand": "#9298fb",
         "accent2": "#aeb2fb"
       }
+    },
+    "cover": {
+      "at": "evidence_intro.end-0.6"
     }
   }
 }

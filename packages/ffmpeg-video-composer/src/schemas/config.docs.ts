@@ -17,7 +17,8 @@ export const CONFIG_DOCS: Record<string, Record<string, string>> = {
     '': 'Frame 0 of the video replaced by the frame at a moment, so an inline player shows a drawn frame before play.',
     at:
       'Moment of the video shown as its first frame, so an inline player shows a drawn frame before play: ' +
-      'seconds, or a time reference such as intro.end-0.6. The frame count and the audio do not change.',
+      'seconds, or a time reference such as intro.end-0.6, inside the first section and its first 10 seconds. The ' +
+      'frame count and the audio do not change.',
   },
   ScopeSchema: {
     project: 'The project block laid over the defaults (leclap.config.json: "evidence" reads its evidence block).',

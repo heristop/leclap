@@ -292,6 +292,9 @@
         "brand": "#9298fb",
         "accent2": "#aeb2fb"
       }
+    },
+    "cover": {
+      "at": "evidence_intro.end-0.6"
     }
   }
 }

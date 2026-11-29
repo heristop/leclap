@@ -173,10 +173,20 @@ export function buildVideoGraph(
  * frame before play shows a drawn picture. The frame count and the timestamps do not change.
  */
 export function coverGraph(input: string, output: string, at: number, fps: number): string {
-  const trim = `[cv0]trim=start=${round(at)}:duration=${round(1 / fps)},setpts=PTS-STARTPTS[cvc]`;
+  const trim = `[cv0]trim=start=${round(at)},trim=end_frame=1,setpts=PTS-STARTPTS[cvc]`;
   const rest = `[cv1]trim=start_frame=1,setpts=PTS-STARTPTS+1/(${fps}*TB)[cvr]`;
 
   return `[${input}]split=2[cv0][cv1];${trim};${rest};[cvc][cvr]concat=n=2:v=1:a=0[${output}]`;
+}
+
+/**
+ * Whether the join goes through the filter assembly: a non-cut boundary needs xfade, and `global.cover` replaces
+ * frame 0 inside that graph, so a cover sends cut-only boundaries there too (the stream-copy concat has no graph).
+ */
+export function needsAssembly(transitions: Transition[], global?: object): boolean {
+  const cover: unknown = Reflect.get(global ?? {}, 'cover');
+
+  return transitions.length > 0 && (cover !== undefined || transitions.some((t) => t.type !== 'cut'));
 }
 
 /** The cover step of the assembly: the graph and the label the colour pass reads (`vout` when there is no cover). */

@@ -9,6 +9,8 @@ import {
   type ProjectConfig,
 } from 'ffmpeg-video-composer';
 import { EngineFailure } from './render-errors.js';
+import { templateCaptureChecks } from './capture-size.js';
+import { engineCaptureProbe } from './capture-probe.js';
 
 /** A validation advisory with the fix the validator knows, when it knows one. */
 export type Advisory = Omit<GeometryWarning, 'severity'> & { severity: 'warn' | 'info'; hint?: string };
@@ -53,8 +55,8 @@ export async function checkCopy(template: unknown, config: ProjectConfig): Promi
 
 /**
  * The advisories `validate` reports for the template a render is about to compile: the validator's own (the
- * evidence rules, the comparison findings), the geometry ones and the motion ones, read with the content and
- * project values. The label-fit and glyph findings come from `checkCopy`.
+ * evidence rules, the comparison findings), the geometry ones, the capture ones (a capture not the size of its viewport refuses, a rect past it
+ * advises) and the motion ones, read with the content and project values. The label-fit and glyph findings come from `checkCopy`.
  */
 export async function validationAdvisories(template: unknown, config: ProjectConfig): Promise<Advisory[]> {
   const { fields, project } = config;
@@ -64,10 +66,19 @@ export async function validationAdvisories(template: unknown, config: ProjectCon
     ...(project !== undefined && { project }),
   });
   const advised = warnings.map(toAdvisory);
+  const captures = await templateCaptureChecks(template, config, engineCaptureProbe);
+
+  if (captures.errors.length > 0) {
+    throw new EngineFailure(
+      captures.errors.map((found) => `${found.path}: ${found.message}\n  → ${found.hint}`).join('\n')
+    );
+  }
+
   const geometry = await nodeGeometryWarnings(template as Parameters<typeof nodeGeometryWarnings>[0], { validator });
 
   return [
     ...advised,
+    ...captures.warnings.map(toAdvisory),
     ...geometry,
     ...(success ? motionFindings(validator, template, fields, advised).map(toAdvisory) : []),
   ];

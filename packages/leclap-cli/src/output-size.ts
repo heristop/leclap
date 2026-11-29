@@ -11,13 +11,6 @@ function megabytes(bytes: number): string {
   return String(Math.round((bytes / MEGABYTE) * 100) / 100);
 }
 
-/** True when the template declares a `viewports` field: it is an evidence template. */
-export function declaresViewports(template: unknown): boolean {
-  const global = (template as { global?: { fields?: Record<string, unknown> } } | null)?.global;
-
-  return Boolean(global?.fields && 'viewports' in global.fields);
-}
-
 /** The advisory for an evidence output past the attachment limit, else null. */
 export function outputSizeAdvisory(input: {
   bytes: number;

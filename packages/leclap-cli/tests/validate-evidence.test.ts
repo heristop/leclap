@@ -4,6 +4,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { validate } from '../src/commands/validate';
 
+// The captures here are header-only stubs; the size a probe reads from them is set per test.
+const probed = vi.hoisted(() => ({ size: null as { width: number; height: number } | null }));
+
+vi.mock('../src/capture-probe', () => ({ engineCaptureProbe: async () => probed.size }));
+
 // Real engine, no mocks: the minimal content file of docs/evidence-video.md against the packaged template.
 const minimal = {
   ticket: 'SHOP-482',
@@ -42,6 +47,7 @@ describe('validate evidence --content', () => {
     // A webm header: the CLI checks that a capture is a video by its first bytes before binding it.
     const webm = Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0x9f, 0x42, 0x86, 0x81]);
     await Promise.all(['before', 'after'].map((side) => fs.writeFile(path.join(tmp, 'raw', `${side}.webm`), webm)));
+    probed.size = null;
     previousCwd = process.cwd();
     process.chdir(tmp);
     previousExitCode = process.exitCode;
@@ -134,6 +140,31 @@ describe('validate evidence --content', () => {
         expect.objectContaining({ code: 'media_missing', path: 'viewports[0].sides[1].capture' }),
       ])
     );
+  });
+
+  it('refuses a capture that is not the size of its viewport, and says when a rect runs past it', async () => {
+    probed.size = { width: 1280, height: 720 };
+    const sides = minimal.viewports[0].sides;
+    const refused = await run({
+      ...minimal,
+      viewports: [{ name: 'mobile', width: 393, height: 851, sides }],
+    });
+
+    expect(refused.success).toBe(false);
+    expect(refused.errors).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ code: 'capture_size_mismatch', path: 'viewports[0].sides[0].capture' }),
+      ])
+    );
+
+    out.length = 0;
+    const advised = await run({
+      ...minimal,
+      viewports: [{ name: 'desktop', sides: [{ ...sides[0], highlight: { x: 1200, y: 0, w: 200, h: 80 } }, sides[1]] }],
+    });
+
+    expect(advised.success).toBe(true);
+    expect(codes(advised)).toEqual(['evidence_rect_outside_capture']);
   });
 
   it('reports the evidence rules: a refusal fails, an advisory rides with the warnings', async () => {

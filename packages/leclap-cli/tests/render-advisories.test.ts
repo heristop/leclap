@@ -10,6 +10,11 @@ import { validate } from '../src/commands/validate';
 // The real engine validates; only the FFmpeg compile is replaced by a file that stands for its output.
 const compiled = vi.hoisted(() => ({ file: '' }));
 
+// The captures are header-only stubs; the size a probe reads from them is set per test.
+const probed = vi.hoisted(() => ({ size: null as { width: number; height: number } | null }));
+
+vi.mock('../src/capture-probe', () => ({ engineCaptureProbe: async () => probed.size }));
+
 vi.mock('ffmpeg-video-composer', async (importOriginal) => ({
   ...(await importOriginal<typeof Engine>()),
   compile: async () => compiled.file,
@@ -43,6 +48,7 @@ describe('render advisories', () => {
     await Promise.all(['before', 'after'].map((side) => fs.writeFile(path.join(tmp, 'raw', `${side}.webm`), webm)));
     compiled.file = path.join(tmp, 'compiled.mp4');
     await fs.writeFile(compiled.file, 'video');
+    probed.size = null;
     previousCwd = process.cwd();
     process.chdir(tmp);
     stdout = [];
@@ -152,6 +158,34 @@ describe('render advisories', () => {
 
     expect(rendered.length).toBeGreaterThan(0);
     expect([...rendered].sort(order)).toEqual(listed.sort(order));
+  });
+
+  it('reports the capture rect advisory in render and validate alike, ', async () => {
+    probed.size = { width: 1280, height: 720 };
+    const sides = minimal.viewports[0].sides;
+    const outside = {
+      viewports: [{ name: 'desktop', sides: [{ ...sides[0], highlight: { x: 1200, y: 0, w: 200, h: 80 } }, sides[1]] }],
+    };
+    const rendered = JSON.parse((await renderJson(outside)).stdout).warnings;
+    stdout.length = 0;
+    await validate.run?.({ args: { template: 'evidence', json: true, content: 'content.json' }, rawArgs: [] } as never);
+    const validated = JSON.parse(stdout.join('')).warnings;
+
+    expect(rendered.map((w: { code: string }) => w.code)).toEqual(['evidence_rect_outside_capture']);
+    expect(validated).toEqual(rendered);
+    expect(stderr.join('')).toContain('rects are in capture pixels');
+  });
+
+  it('stops a render before compiling when a capture is not the size of its viewport', async () => {
+    probed.size = { width: 1280, height: 720 };
+    const exit = vi.spyOn(process, 'exit').mockImplementation((() => undefined) as never);
+    const sides = minimal.viewports[0].sides;
+    const result = await renderJson({ viewports: [{ name: 'mobile', width: 393, height: 851, sides }] });
+
+    expect(exit).toHaveBeenCalledWith(1);
+    expect(JSON.parse(result.stdout)).toMatchObject({ ok: false });
+    expect(result.stdout).toContain('1280×720');
+    expect(result.stdout).toContain('393×851');
   });
 
   it('omits warnings from the --json result when there are none', async () => {

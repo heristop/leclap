@@ -4,13 +4,8 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import type * as Engine from 'ffmpeg-video-composer';
-import {
-  ATTACHMENT_LIMIT_BYTES,
-  declaresViewports,
-  maxSizeFailure,
-  outputSizeAdvisory,
-  parseMaxSize,
-} from '../src/output-size';
+import { ATTACHMENT_LIMIT_BYTES, maxSizeFailure, outputSizeAdvisory, parseMaxSize } from '../src/output-size';
+import { declaresViewports } from '../src/evidence-template';
 
 const compiled = vi.hoisted(() => ({ file: '' }));
 

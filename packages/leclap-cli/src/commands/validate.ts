@@ -18,6 +18,8 @@ import { resolveAssetsDir } from '../resolve-assets-dir.js';
 import { contentBase, contentFromArg } from '../content-file.js';
 import { motionFindings, toAdvisory } from '../render-fit.js';
 import { mediaRefusals } from '../bound-media.js';
+import { templateCaptureChecks } from '../capture-size.js';
+import { engineCaptureProbe } from '../capture-probe.js';
 import { CONFIG_ARG, projectRoot } from '../project-file.js';
 import { loadProjectTemplate } from '../project-template.js';
 import { CONTENT_ARG, collectRepeated } from '../render-args.js';
@@ -203,7 +205,7 @@ async function runValidation(
   const inputs = { fields, project };
   const measured = await attachGeometryWarnings(validator, data, render, inputs, dirs.assetsDir);
   const fitted = await attachLabelFit(
-    await attachMediaErrors(await attachFontErrors(measured, asRendered(data, inputs), dirs), data, fields, args),
+    await attachMediaErrors(await attachFontErrors(measured, asRendered(data, inputs), dirs), data, inputs, args),
     data,
     inputs,
     dirs
@@ -217,9 +219,11 @@ async function runValidation(
 async function attachMediaErrors(
   result: ValidationResult,
   data: unknown,
-  fields: Record<string, FieldInput> | undefined,
+  inputs: RenderInputs,
   files: { config?: string; content?: string }
 ): Promise<ValidationResult> {
+  const { fields } = inputs;
+
   if (fields === undefined) return result;
 
   const refusals = await mediaRefusals(
@@ -229,9 +233,29 @@ async function attachMediaErrors(
     contentBase(files.content, process.cwd())
   );
 
-  if (refusals.length === 0) return result;
+  if (refusals.length > 0) return { ...result, success: false, errors: [...(result.errors ?? []), ...refusals] };
 
-  return { ...result, success: false, errors: [...(result.errors ?? []), ...refusals] };
+  return attachCaptureFindings(result, data, inputs);
+}
+
+// The captures against the size of their viewport: a size that is not its viewport's is an error, a rect past
+// the capture an advisory (the same findings a render makes before it compiles).
+async function attachCaptureFindings(
+  result: ValidationResult,
+  data: unknown,
+  inputs: RenderInputs
+): Promise<ValidationResult> {
+  const found = await templateCaptureChecks(data, inputs, engineCaptureProbe);
+  const warnings = [...(result.warnings ?? []), ...found.warnings.map(toAdvisory)];
+
+  return {
+    ...result,
+    ...(found.errors.length > 0 && {
+      success: false,
+      errors: [...(result.errors ?? []), ...found.errors.map((error) => ({ ...error, kind: 'judgement' as const }))],
+    }),
+    ...(warnings.length > 0 && { warnings }),
+  };
 }
 
 // Where a render looks for files: the assets dir, and the font dirs before it.

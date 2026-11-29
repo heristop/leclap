@@ -1,12 +1,7 @@
 import path from 'node:path';
 import type { ProjectConfig, RenderManifest, TemplateDescriptor } from 'ffmpeg-video-composer';
-import {
-  OutputTooLarge,
-  declaresViewports,
-  maxSizeFailure,
-  outputSizeAdvisory,
-  sizeFailureJson,
-} from './output-size.js';
+import { OutputTooLarge, maxSizeFailure, outputSizeAdvisory, sizeFailureJson } from './output-size.js';
+import { declaresViewports } from './evidence-template.js';
 import { prBlockInputFrom, printPrBlock, writePrBlock, type PrBlockInput } from './pr-block.js';
 import { posterFailureJson, posterJson, printPoster, settlePoster, writePoster } from './poster.js';
 import { previewJson, printPreview, writePreview } from './preview.js';

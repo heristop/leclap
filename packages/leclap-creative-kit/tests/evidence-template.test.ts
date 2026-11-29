@@ -1098,9 +1098,28 @@ describe('the copy column at the right of each phone', () => {
     expect(section(panes, 'compare_mobile').layout.geometry).not.toHaveProperty('columns');
   });
 
-  it('draws the ring of each pane where the phone now sits', () => {
-    const out = expanded(with_(right({ layout: { ring: 2 } })));
+  it.each([0, 32, 48, 64])('draws the ring around both phones at padding %i, where the engine puts them', (padding) => {
+    const out = expanded(with_(right({ layout: { padding, ring: 2 } })));
+    const compare = section(out, 'compare_mobile');
+    const [before, after] = ['ring_before', 'ring_after'].map((name) => layer(compare, name));
+    const second = padding + Math.round((1280 - padding) / 2);
 
-    expect(layer(section(out, 'compare_mobile'), 'pane_ring').css).toContain('justify-content: flex-start; gap: 336px');
+    expect(compare.inputs.map((input: Bag) => input.name)).not.toContain('pane_ring');
+    expect(before).toMatchObject({ width: 292, height: 628, options: { position: `${padding - 2}:74` } });
+    expect(after).toMatchObject({ width: 292, height: 628, options: { position: `${second - 2}:74` } });
+    expect(before.options).not.toHaveProperty('anchor');
+  });
+
+  it('keeps the one full-frame ring layer with the outer columns', () => {
+    const compare = section(expanded(with_({ ...PHONE, layout: { ring: 2 } })), 'compare_mobile');
+
+    expect(layer(compare, 'pane_ring').options.position).toBe('0:0');
+    expect(compare.inputs.map((input: Bag) => input.name)).not.toContain('ring_before');
+  });
+
+  it('gives the column the engine height, down to the bottom of its pane', () => {
+    const [before] = columns(expanded(with_(right())));
+
+    expect(before).toMatchObject({ width: 272, height: 600, options: { position: '352:100' } });
   });
 });

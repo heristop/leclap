@@ -33,6 +33,10 @@ type Orientation = 'landscape' | 'portrait';
 const REFERENCE_WIDTH = 1280;
 const EPSILON = 1e-9;
 
+/** The least room, in px at 1280 wide, a copy column at the right of a pane may have: a badge and a few words. */
+export const COLUMN_MIN_WIDTH = 120;
+export const COLUMN_MIN_HEIGHT = 200;
+
 interface Resolved {
   padding: number;
   gap: number;

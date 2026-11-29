@@ -154,13 +154,25 @@ describe('evidence rules: labels.columnSide', () => {
       'warn evidence_column_unused labels.position',
       'error scope_ignored_key labels.columnSide',
     ]);
+    // A layout forced landscape has one cause, named once by evidence_column_layout.
     expect(codes({ ...both, layout: { orientation: 'landscape' } }, side, [mobile])).toEqual([
       'warn evidence_column_layout labels.position.portrait',
-      'error scope_ignored_key labels.columnSide',
     ]);
     expect(codes({ labels: { position: 'row', columnSide: 'right' } }, side)).toEqual([
       'warn scope_ignored_key labels.columnSide',
     ]);
+  });
+
+  it('refuses a column the padding and the gap leave too narrow, naming the phone and the keys', () => {
+    const tight = { ...both, layout: { padding: 64, gap: 150 } };
+    const [found] = evidenceScopeRule(tight, tight, template, { viewports: [desktop, mobile] });
+
+    expect(codes(tight, tight, [desktop, mobile])).toEqual(['error evidence_column_too_small labels.columnSide']);
+    expect(found.message).toContain('"mobile"');
+    expect(found.hint).toContain('layout.padding');
+    expect(found.hint).toContain('layout.gap');
+    expect(codes({ ...both, layout: { padding: 32, gap: 32 } }, side, [desktop, mobile])).toEqual([]);
+    expect(codes({ ...both, layout: { padding: 0, gap: 0 } }, side, [mobile])).toEqual([]);
   });
 
   it('says nothing about a columnSide the author left out', () => {

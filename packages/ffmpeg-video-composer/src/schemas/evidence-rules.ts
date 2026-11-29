@@ -1,4 +1,5 @@
 import type { ScopeRuleFinding } from '../core/scopes';
+import { columnSideFindings } from './evidence-column-rules';
 import { slateScopeFindings } from './evidence-slate-rules';
 import { labelPositionFor } from './evidence-slate.schemas';
 
@@ -160,27 +161,19 @@ function columnFindings(merged: unknown, given: unknown, values: unknown): Scope
   }));
 }
 
-// labels.columnSide moves the copy column of a portrait pane: refused where no viewport draws it, advised while
-// the viewports are not known.
-function columnSideFindings(merged: unknown, given: unknown, values: unknown): ScopeRuleFinding[] {
-  if (at(given, 'labels.columnSide') === undefined) return [];
-
-  const drawn = columnDrawn(merged, values);
-
-  if (drawn === true) return [];
-
+function columnSide(merged: unknown, given: unknown, values: unknown): ScopeRuleFinding[] {
   const viewports = at(values, 'viewports');
   const known = Array.isArray(viewports) && viewports.length > 0;
+  const phones = (known ? viewports : [])
+    .filter((viewport: unknown) => orientationOf(viewport) === 'portrait')
+    .map((viewport: unknown) => JSON.stringify(at(viewport, 'name') ?? ''));
 
-  return [
-    {
-      path: 'labels.columnSide',
-      code: 'scope_ignored_key',
-      message: 'labels.columnSide has no effect: no portrait viewport of this video draws the copy column',
-      hint: 'Remove the key, or set labels.position (portrait) to "column" with a portrait viewport.',
-      severity: known ? ('error' as const) : ('warn' as const),
-    },
-  ];
+  return columnSideFindings(merged, given, {
+    drawn: columnDrawn(merged, values),
+    known,
+    landscapeLayout: positionFor(merged, 'portrait') === 'column' && at(merged, 'layout.orientation') === 'landscape',
+    phones,
+  });
 }
 
 // A portrait viewport set to the column in a layout forced landscape: its panes are landscape, no column sits beside
@@ -366,7 +359,7 @@ export function evidenceScopeRule(
     ...rowFindings(merged, given, values),
     ...columnFindings(merged, given, values),
     ...columnLayoutFindings(merged, values),
-    ...columnSideFindings(merged, given, values),
+    ...columnSide(merged, given, values),
     ...rowOnlyFindings(merged, given, values),
     ...weightFindings(merged, given),
     ...logoBeatFindings(merged),

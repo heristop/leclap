@@ -4,6 +4,8 @@ import type { PartialFinding } from '../partial-timing';
 import { effectiveOrientation } from '../platforms';
 import { timingFrame } from '../timing/context';
 import {
+  COLUMN_MIN_HEIGHT,
+  COLUMN_MIN_WIDTH,
   comparisonColumns,
   comparisonOrientation,
   comparisonRects,
@@ -23,7 +25,7 @@ export type ProbedPanes = Readonly<Record<string, ReadonlyArray<Size | null> | u
 
 interface Anchor {
   pane: 0 | 1;
-  edge: 'above' | 'below' | 'right';
+  edge: 'above' | 'below' | 'right' | 'over';
   gap?: number;
   offset?: number;
 }
@@ -50,32 +52,61 @@ function withoutAnchor(input: Record<string, unknown>): Record<string, unknown> 
   return options;
 }
 
-type Column = { x: number; w: number };
+type Place = { rects: Rect[]; columns: { x: number; w: number }[] | null; k: number };
 
-// An input anchored to a pane: placed above or below the pane rect the geometry gives, and as wide as it; or in the
-// column at its right (geometry.columns right), as wide as that column.
-function anchored(
-  input: Record<string, unknown>,
-  anchor: Anchor,
-  place: { rects: Rect[]; columns: Column[] | null },
-  at: { k: number; keep: boolean }
-) {
-  const rect = place.rects[anchor.pane];
-  const gap = Math.round((anchor.gap ?? ANCHOR_GAP) * at.k);
-  const height = typeof input.height === 'number' ? input.height : 0;
-  const options = at.keep ? (input.options as Record<string, unknown>) : withoutAnchor(input);
+// In the column at the pane's right (geometry.columns right): as wide as that column, down to the bottom of the pane.
+function beside(rect: Rect, anchor: Anchor, place: Place): Record<string, unknown> {
   const column = place.columns?.[anchor.pane];
+  const gap = Math.round((anchor.gap ?? ANCHOR_GAP) * place.k);
+  const x = column?.x ?? rect.x + rect.w + gap;
+  const y = rect.y + Math.round((anchor.offset ?? 0) * place.k);
+  const fitted = column && { width: column.w, height: Math.max(0, rect.y + rect.h - y) };
 
-  if (anchor.edge === 'right') {
-    const x = column?.x ?? rect.x + rect.w + gap;
-    const y = rect.y + Math.round((anchor.offset ?? 0) * at.k);
+  return { ...fitted, position: `${x}:${y}` };
+}
 
-    return { ...input, ...(column && { width: column.w }), options: { ...options, position: `${x}:${y}` } };
-  }
+// Over the pane, grown by the gap on every side (a ring).
+function over(rect: Rect, gap: number): Record<string, unknown> {
+  return { width: rect.w + 2 * gap, height: rect.h + 2 * gap, position: `${rect.x - gap}:${rect.y - gap}` };
+}
 
-  const y = anchor.edge === 'above' ? rect.y - gap - height : rect.y + rect.h + gap;
+// An input anchored to a pane: placed above or below the pane rect the geometry gives, and as wide as it; beside it,
+// in its column; or over it.
+function anchored(input: Record<string, unknown>, anchor: Anchor, place: Place, keep: boolean) {
+  const rect = place.rects[anchor.pane];
+  const gap = Math.round((anchor.gap ?? ANCHOR_GAP) * place.k);
+  const height = typeof input.height === 'number' ? input.height : 0;
+  const options = keep ? (input.options as Record<string, unknown>) : withoutAnchor(input);
+  const edges: Record<Anchor['edge'], Record<string, unknown>> = {
+    right: beside(rect, anchor, place),
+    over: over(rect, gap),
+    above: { width: rect.w, position: `${rect.x}:${rect.y - gap - height}` },
+    below: { width: rect.w, position: `${rect.x}:${rect.y + rect.h + gap}` },
+  };
+  const { position, ...size } = edges[anchor.edge];
 
-  return { ...input, width: rect.w, options: { ...options, position: `${rect.x}:${y}` } };
+  return { ...input, ...size, options: { ...options, position } };
+}
+
+// A column too small to read (the padding and gap leave it too little room): drawn as it is, and reported.
+function columnRoom(
+  placed: Record<string, unknown>,
+  anchor: Anchor,
+  where: { index: number; at: number; k: number }
+): PartialFinding[] {
+  const { width, height } = placed as { width: number; height: number };
+  const small = anchor.edge === 'right' && (width < COLUMN_MIN_WIDTH * where.k || height < COLUMN_MIN_HEIGHT * where.k);
+
+  if (!small) return [];
+
+  return [
+    {
+      path: `sections[${where.index}].inputs[${where.at}].options.anchor`,
+      code: 'comparison_column_too_small',
+      message: `the column at the right of pane ${anchor.pane} is ${width}x${height} px: too small to hold its copy`,
+      hint: 'Lower geometry.padding or geometry.gap, or put the column on the outer side.',
+    },
+  ];
 }
 
 /** The frame a comparison is laid out on: the output frame, in the platform's orientation when none is authored. */
@@ -127,13 +158,20 @@ export function withAnchors(
   const { frame, index, findings, probed } = place;
   const rects = paneRects(layout, frame, probed);
   const columns = comparisonColumns(layout, frame, orientationOf(layout, frame, probed));
-  const at = { k: Math.max(frame.w, frame.h) / 1280, keep: probed === undefined && awaitsProbe(layout) };
+  const k = Math.max(frame.w, frame.h) / 1280;
+  const keep = probed === undefined && awaitsProbe(layout);
   const inputs = (section.inputs as unknown[]).map((input, position) => {
     const anchor = anchorOf(input);
 
     if (!anchor) return input;
 
-    if (placeable(input)) return anchored(input, anchor, { rects, columns }, at);
+    if (placeable(input)) {
+      const placed = anchored(input, anchor, { rects, columns, k }, keep);
+
+      findings.push(...columnRoom(placed, anchor, { index, at: position, k }));
+
+      return placed;
+    }
 
     findings.push({
       path: `sections[${index}].inputs[${position}].options.anchor`,

@@ -218,9 +218,45 @@ describe('applyComparisonDurations', () => {
     const out = applyComparisonDurations({ sections: [section] }, 30).descriptor;
     const inputs = (out.sections[0] as { inputs: Array<{ width: number; options: Record<string, unknown> }> }).inputs;
 
-    expect(inputs[0]).toMatchObject({ width: 308, options: { position: '316:100' } });
+    expect(inputs[0]).toMatchObject({ width: 308, height: 522, options: { position: '316:100' } });
     expect(inputs[1]).toMatchObject({ width: 308, options: { position: '940:100' } });
     expect(inputs[0].options).not.toHaveProperty('anchor');
+  });
+
+  it('grows an html layer over a pane by the gap on every side', () => {
+    const ring = {
+      name: 'ring',
+      type: 'html',
+      html: '<p>x</p>',
+      width: 10,
+      height: 10,
+      options: { anchor: { pane: 1, edge: 'over', gap: 2 } },
+    };
+    const source = descriptor(undefined, { orientation: 'portrait' });
+    const out = applyComparisonDurations({ sections: [{ ...source.sections[0], inputs: [ring] }] }, 30).descriptor;
+    const [placed] = (out.sections[0] as { inputs: Array<Record<string, unknown>> }).inputs;
+
+    expect(placed).toMatchObject({ width: 292, height: 628, options: { position: '654:74' } });
+  });
+
+  it('reports a column with no room, or too little, and keeps drawing it', () => {
+    const column = {
+      name: 'column',
+      type: 'html',
+      html: '<p>x</p>',
+      width: 10,
+      height: 600,
+      options: { anchor: { pane: 0, edge: 'right', gap: 32 } },
+    };
+    const source = descriptor(undefined, {
+      orientation: 'portrait',
+      geometry: { padding: 64, gap: 150, columns: 'right' },
+    });
+    const result = applyComparisonDurations({ sections: [{ ...source.sections[0], inputs: [column] }] }, 30);
+
+    expect(result.findings).toContainEqual(
+      expect.objectContaining({ code: 'comparison_column_too_small', path: 'sections[0].inputs[0].options.anchor' })
+    );
   });
 
   it('anchors html layers only: another input keeps its own place and is reported', () => {

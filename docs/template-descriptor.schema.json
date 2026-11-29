@@ -2066,7 +2066,7 @@
                           "exclusiveMinimum": 0
                         },
                         "anchor": {
-                          "description": "Comparison section: sits above or below a pane, as wide as it, or (right) in the column at its right under geometry.columns right; sets position and width.",
+                          "description": "Comparison section: sits above or below a pane, as wide as it, in the column at its right (right, under geometry.columns right), or over it grown by the gap (over, a ring); sets position and size.",
                           "type": "object",
                           "properties": {
                             "pane": {
@@ -2083,7 +2083,7 @@
                             },
                             "edge": {
                               "type": "string",
-                              "enum": ["above", "below", "right"]
+                              "enum": ["above", "below", "right", "over"]
                             },
                             "gap": {
                               "description": "Px from the pane (default 16).",
@@ -5174,7 +5174,7 @@
                           "exclusiveMinimum": 0
                         },
                         "anchor": {
-                          "description": "Comparison section: sits above or below a pane, as wide as it, or (right) in the column at its right under geometry.columns right; sets position and width.",
+                          "description": "Comparison section: sits above or below a pane, as wide as it, in the column at its right (right, under geometry.columns right), or over it grown by the gap (over, a ring); sets position and size.",
                           "type": "object",
                           "properties": {
                             "pane": {
@@ -5191,7 +5191,7 @@
                             },
                             "edge": {
                               "type": "string",
-                              "enum": ["above", "below", "right"]
+                              "enum": ["above", "below", "right", "over"]
                             },
                             "gap": {
                               "description": "Px from the pane (default 16).",
@@ -8324,7 +8324,7 @@
                           "exclusiveMinimum": 0
                         },
                         "anchor": {
-                          "description": "Comparison section: sits above or below a pane, as wide as it, or (right) in the column at its right under geometry.columns right; sets position and width.",
+                          "description": "Comparison section: sits above or below a pane, as wide as it, in the column at its right (right, under geometry.columns right), or over it grown by the gap (over, a ring); sets position and size.",
                           "type": "object",
                           "properties": {
                             "pane": {
@@ -8341,7 +8341,7 @@
                             },
                             "edge": {
                               "type": "string",
-                              "enum": ["above", "below", "right"]
+                              "enum": ["above", "below", "right", "over"]
                             },
                             "gap": {
                               "description": "Px from the pane (default 16).",
@@ -11193,7 +11193,7 @@
                           "exclusiveMinimum": 0
                         },
                         "anchor": {
-                          "description": "Comparison section: sits above or below a pane, as wide as it, or (right) in the column at its right under geometry.columns right; sets position and width.",
+                          "description": "Comparison section: sits above or below a pane, as wide as it, in the column at its right (right, under geometry.columns right), or over it grown by the gap (over, a ring); sets position and size.",
                           "type": "object",
                           "properties": {
                             "pane": {
@@ -11210,7 +11210,7 @@
                             },
                             "edge": {
                               "type": "string",
-                              "enum": ["above", "below", "right"]
+                              "enum": ["above", "below", "right", "over"]
                             },
                             "gap": {
                               "description": "Px from the pane (default 16).",
@@ -14042,7 +14042,7 @@
                           "exclusiveMinimum": 0
                         },
                         "anchor": {
-                          "description": "Comparison section: sits above or below a pane, as wide as it, or (right) in the column at its right under geometry.columns right; sets position and width.",
+                          "description": "Comparison section: sits above or below a pane, as wide as it, in the column at its right (right, under geometry.columns right), or over it grown by the gap (over, a ring); sets position and size.",
                           "type": "object",
                           "properties": {
                             "pane": {
@@ -14059,7 +14059,7 @@
                             },
                             "edge": {
                               "type": "string",
-                              "enum": ["above", "below", "right"]
+                              "enum": ["above", "below", "right", "over"]
                             },
                             "gap": {
                               "description": "Px from the pane (default 16).",
@@ -17377,7 +17377,7 @@
                           "exclusiveMinimum": 0
                         },
                         "anchor": {
-                          "description": "Comparison section: sits above or below a pane, as wide as it, or (right) in the column at its right under geometry.columns right; sets position and width.",
+                          "description": "Comparison section: sits above or below a pane, as wide as it, in the column at its right (right, under geometry.columns right), or over it grown by the gap (over, a ring); sets position and size.",
                           "type": "object",
                           "properties": {
                             "pane": {
@@ -17394,7 +17394,7 @@
                             },
                             "edge": {
                               "type": "string",
-                              "enum": ["above", "below", "right"]
+                              "enum": ["above", "below", "right", "over"]
                             },
                             "gap": {
                               "description": "Px from the pane (default 16).",
@@ -20226,7 +20226,7 @@
                           "exclusiveMinimum": 0
                         },
                         "anchor": {
-                          "description": "Comparison section: sits above or below a pane, as wide as it, or (right) in the column at its right under geometry.columns right; sets position and width.",
+                          "description": "Comparison section: sits above or below a pane, as wide as it, in the column at its right (right, under geometry.columns right), or over it grown by the gap (over, a ring); sets position and size.",
                           "type": "object",
                           "properties": {
                             "pane": {
@@ -20243,7 +20243,7 @@
                             },
                             "edge": {
                               "type": "string",
-                              "enum": ["above", "below", "right"]
+                              "enum": ["above", "below", "right", "over"]
                             },
                             "gap": {
                               "description": "Px from the pane (default 16).",
@@ -23074,7 +23074,7 @@
                           "exclusiveMinimum": 0
                         },
                         "anchor": {
-                          "description": "Comparison section: sits above or below a pane, as wide as it, or (right) in the column at its right under geometry.columns right; sets position and width.",
+                          "description": "Comparison section: sits above or below a pane, as wide as it, in the column at its right (right, under geometry.columns right), or over it grown by the gap (over, a ring); sets position and size.",
                           "type": "object",
                           "properties": {
                             "pane": {
@@ -23091,7 +23091,7 @@
                             },
                             "edge": {
                               "type": "string",
-                              "enum": ["above", "below", "right"]
+                              "enum": ["above", "below", "right", "over"]
                             },
                             "gap": {
                               "description": "Px from the pane (default 16).",

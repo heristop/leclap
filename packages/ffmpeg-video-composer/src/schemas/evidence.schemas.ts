@@ -16,6 +16,8 @@ import {
   HIGHLIGHT_FOLLOW_KEYS,
   LABEL_POSITIONS,
   LABEL_POSITION_NOTE,
+  LANDSCAPE_LABEL_POSITIONS,
+  PORTRAIT_LABEL_POSITIONS,
   OUTRO_LENGTH_KEYS,
   SLATE_CARD_KEYS,
   SPOTLIGHT_PANE_KEYS,
@@ -187,7 +189,15 @@ export const EvidenceConfigSchema = group(
         weight: weight('labels.position row or column: badge (default 400)'),
         badgeWidth: px(400).describe('labels.position row or column: width of the badge in px (default 96).'),
         gap: px(200).describe('labels.position row: px between the row and the pane (default 16).'),
-        position: z.enum(LABEL_POSITIONS).describe(LABEL_POSITION_NOTE),
+        position: z
+          .union([
+            z.enum(LABEL_POSITIONS),
+            z
+              .object({ landscape: z.enum(LANDSCAPE_LABEL_POSITIONS), portrait: z.enum(PORTRAIT_LABEL_POSITIONS) })
+              .partial()
+              .strict(),
+          ])
+          .describe(LABEL_POSITION_NOTE),
       },
       'The badge and chip above each pane.'
     ),

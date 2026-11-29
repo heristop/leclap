@@ -1449,9 +1449,27 @@
               "description": "labels.position row: px between the row and the pane (default 16)."
             },
             "position": {
-              "type": "string",
-              "enum": ["pane", "row", "column", "caption"],
-              "description": "pane: badge and chip above the pane, title and description under it, the callout as a pill; row: badge and pane title on one row above the pane with the callout as text at its end, the description alone under the pane (landscape captures; portrait captures keep pane); column: badge, title, description and the callout as text in the columns beside portrait panes, the before column aligned towards its pane (portrait captures; landscape captures keep pane); caption: the badge as plain text above the pane, the pane title and its description, when given, under it (a landscape layout; portrait panes keep pane)."
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": ["pane", "row", "column", "caption"]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "landscape": {
+                      "type": "string",
+                      "enum": ["pane", "row", "caption"]
+                    },
+                    "portrait": {
+                      "type": "string",
+                      "enum": ["pane", "column"]
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              ],
+              "description": "pane: badge and chip above the pane, title and description under it, the callout as a pill; row: badge and pane title on one row above the pane with the callout as text at its end, the description alone under the pane (landscape captures; portrait captures keep pane); column: badge, title, description and the callout as text in the columns beside portrait panes, the before column aligned towards its pane (portrait captures; landscape captures keep pane); caption: the badge as plain text above the pane, the pane title and its description, when given, under it (a landscape layout; portrait panes keep pane). An object picks one per orientation: landscape pane, row or caption, portrait pane or column; an orientation it leaves out keeps pane."
             }
           },
           "additionalProperties": false,

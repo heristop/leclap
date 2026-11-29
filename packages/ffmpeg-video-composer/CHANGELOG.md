@@ -107,6 +107,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `highlight.follow`; `motion.zoom.target`, `delay`, `padding`, `frame`; `motion.spotlight.target` and `follow`. The
   content gives a viewport its own `hold` and a slate `title`, and a pane without `desc` draws no generic line.
   Left unset, the three shells render as before.
+- `labels.position` in the `evidence` block takes one layout per orientation, `{ landscape, portrait }`
+  (`landscape`: `pane`, `row` or `caption`; `portrait`: `pane` or `column`; left out: `pane`), so a video with a
+  desktop and a phone viewport draws the row on the desktop and the column beside the phones, and its long chips
+  stay on the intro card instead of failing `label_overflow`. The rules read the row-only and column keys per
+  viewport. A scalar keeps its meaning. A render value a union refuses is reported at the leaf it missed
+  (`evidence.labels.position.portrait`).
 
 ### Changed
 

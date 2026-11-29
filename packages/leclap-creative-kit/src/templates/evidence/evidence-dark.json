@@ -328,6 +328,24 @@
               }
             ]
           },
+          "labelsBy": {
+            "landscape": {
+              "$first": [
+                { "$when": "labels.position.landscape=row", "position": "row" },
+                { "$when": "labels.position.landscape=caption", "position": "caption" },
+                { "$when": "labels.position=row", "position": "row" },
+                { "$when": "labels.position=caption", "position": "caption" },
+                { "position": "pane" }
+              ]
+            },
+            "portrait": {
+              "$first": [
+                { "$when": "labels.position.portrait=column", "position": "column" },
+                { "$when": "labels.position=column", "position": "column" },
+                { "position": "pane" }
+              ]
+            }
+          },
           "fonts": [],
           "summary": null,
           "header": {
@@ -533,7 +551,7 @@
             "labelSize": "{{ evidence.labels.size }}",
             "chipSize": "{{ evidence.labels.chipSize }}",
             "labelFont": "{{ evidence.theme.labelFont }}",
-            "labelPosition": "{{ evidence.labels.position }}",
+            "labelPosition": "{{ evidence.labelsBy.{{ item.orientation }}.position }}",
             "text": "{{ evidence.text.show }}",
             "beforeTitle": "{{ item.sides.0.pane.title }}",
             "afterTitle": "{{ item.sides.1.pane.title }}",

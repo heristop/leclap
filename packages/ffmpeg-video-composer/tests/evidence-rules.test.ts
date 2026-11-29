@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { evidenceScopeRule } from '@/schemas/evidence-rules';
+import { labelPositionFor } from '@/schemas/evidence-slate.schemas';
 
 // The label row draws only on landscape captures in a landscape layout: a portrait viewport, or
 // layout.orientation other than landscape, keeps the pane labels, the title lines and the callout pill. A key
@@ -212,5 +213,47 @@ describe('evidence rules: a long outro subtitle outside slate cards', () => {
     expect(
       codes({ cards: { style: 'card' }, outro: { subtitleLength: 90 } }, { outro: { subtitleLength: 90 } })
     ).toEqual([]);
+  });
+});
+
+// `labels.position` per orientation: `{ landscape, portrait }` picks the layout each viewport draws; a scalar keeps
+// its meaning, drawn only by the orientation that can draw it.
+describe('evidence rules: the label position per orientation', () => {
+  it.each([
+    [{ landscape: 'row', portrait: 'column' }, 'landscape', 'row'],
+    [{ landscape: 'row', portrait: 'column' }, 'portrait', 'column'],
+    [{ landscape: 'row' }, 'portrait', 'pane'],
+    ['row', 'portrait', 'pane'],
+    ['column', 'landscape', 'pane'],
+    ['caption', 'landscape', 'caption'],
+    [undefined, 'portrait', 'pane'],
+  ] as const)('labelPositionFor(%j, %s) is %s', (position, orientation, expected) => {
+    expect(labelPositionFor(position, orientation)).toBe(expected);
+  });
+
+  it('reads the row-only and column keys per viewport', () => {
+    const both = { labels: { position: { landscape: 'row', portrait: 'column' }, gap: 16, badgeWidth: 96 } };
+    const found = codes(both, both, [desktop, mobile]);
+
+    expect(found.filter((code) => code.includes('scope_ignored_key'))).toEqual([]);
+    expect(found.join(' ')).not.toContain('evidence_column_unused');
+  });
+
+  it('reports a key both the row and the column ignore once, as the row refusal', () => {
+    const both = { labels: { position: { landscape: 'row', portrait: 'column' } } };
+
+    expect(codes(both, { callout: { radius: 10 } }, [desktop, mobile])).toEqual([
+      'error scope_ignored_key callout.radius',
+    ]);
+  });
+
+  it('reads a position switched off (null) as the pane labels', () => {
+    expect(codes({ labels: { position: null } }, { callout: { radius: 10 } }, [desktop, mobile])).toEqual([]);
+  });
+
+  it('keeps the row layout advisory for the landscape key', () => {
+    const merged = { labels: { position: { landscape: 'row' } }, layout: { orientation: 'auto' } };
+
+    expect(codes(merged, {}, [desktop])).toEqual(['warn evidence_row_layout layout.orientation']);
   });
 });

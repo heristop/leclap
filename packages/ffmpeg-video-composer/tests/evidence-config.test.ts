@@ -267,6 +267,16 @@ describe('render values a merged scope takes', () => {
     expect(error).toMatchObject({ code: 'scope_invalid_value', path: 'evidence.fps' });
   });
 
+  it('takes a label position per orientation, and refuses one its orientation cannot draw, with its path', () => {
+    expect(validate({ labels: { position: { landscape: 'row', portrait: 'column' } } }).errors ?? []).toEqual([]);
+    expect(validate({ labels: { position: { portrait: 'row' } } }).errors?.[0]?.path).toBe(
+      'evidence.labels.position.portrait'
+    );
+    expect(issuesOf({ evidence: { labels: { position: { landscape: 'column' } } } })[0]).toMatch(
+      /^evidence\.labels\.position/
+    );
+  });
+
   it('refuses a key the label row does not use, wherever each half is set', () => {
     const validator = new BaseTemplateValidator();
     const row = { evidence: { labels: { position: 'row' } } };

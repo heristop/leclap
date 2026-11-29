@@ -99,6 +99,11 @@ function flattenIssues(issues: SchemaIssue[], prefix: Path, data: unknown): Sche
   });
 }
 
+/** The leaf issues of a failed parse of `data`: each failed union resolved into the branch the value meant. */
+export function leafIssues(issues: SchemaIssue[], data: unknown): SchemaIssue[] {
+  return flattenIssues(issues, [], data);
+}
+
 /** The value at `path` inside `data`, or undefined when the path leaves the data. */
 export function valueAt(data: unknown, path: Path): unknown {
   return path.reduce<unknown>(

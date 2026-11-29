@@ -985,3 +985,58 @@ describe('the lineage-C knobs: slate cards, title slates, caption labels, a head
     );
   });
 });
+
+// `labels.position` per orientation: a video with a desktop and a phone viewport draws the label row above the
+// desktop panes and the copy column beside the phone panes. The layout follows the captures (no
+// layout.orientation): a landscape layout lays the phone out in landscape panes, where no column can sit.
+describe('the label position per orientation', () => {
+  const BOTH: Bag = { labels: { position: { landscape: 'row', portrait: 'column' } } };
+  const inputNames = (holder: Bag): string[] => holder.inputs.map((input: Bag) => input.name);
+  const labelLayoutOf = (descriptor: Bag, name: string): string => {
+    const names = inputNames(section(descriptor, name));
+
+    if (names.includes('before_row')) return 'row';
+
+    if (names.includes('before_column')) return 'column';
+
+    return 'pane';
+  };
+
+  it('draws the row on the desktop viewport and the column on the phone viewport of one video', () => {
+    for (const id of ['evidence', 'evidence-dark', 'evidence-house'] as const) {
+      const out = expanded(with_(BOTH), undefined, id);
+
+      expect(labelLayoutOf(out, 'compare_desktop')).toBe('row');
+      expect(labelLayoutOf(out, 'compare_mobile')).toBe('column');
+    }
+  });
+
+  it('takes the per-orientation position from the house style as from the content', () => {
+    const out = expanded(CONTENT, { evidence: BOTH });
+
+    expect(labelLayoutOf(out, 'compare_desktop')).toBe('row');
+    expect(labelLayoutOf(out, 'compare_mobile')).toBe('column');
+  });
+
+  it('keeps the pane labels for the orientation the object leaves out, and the scalar where it draws', () => {
+    const landscapeOnly = expanded(with_({ labels: { position: { landscape: 'caption' } } }));
+    const scalar = expanded(with_({ labels: { position: 'column' } }));
+
+    expect(labelLayoutOf(landscapeOnly, 'compare_mobile')).toBe('pane');
+    expect(labelLayoutOf(scalar, 'compare_desktop')).toBe('pane');
+    expect(labelLayoutOf(scalar, 'compare_mobile')).toBe('column');
+  });
+
+  it('a phone under the column draws no chip, so a long chip no longer overflows', async () => {
+    const chips: Bag = {
+      sides: { before: { chip: 'Merge base (develop)' }, after: { chip: 'This branch (feature)' } },
+    };
+    const row = await nodeLabelFit(template(), {
+      fields: with_({ ...chips, labels: { position: 'row' } }),
+    });
+    const fit = await nodeLabelFit(template(), { fields: with_({ ...chips, ...BOTH }) });
+
+    expect(row.errors.map((error) => error.code)).toContain('label_overflow');
+    expect(fit.errors).toEqual([]);
+  });
+});

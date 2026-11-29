@@ -149,6 +149,31 @@ describe('validate evidence --content', () => {
     expect(codes(advised).filter((code) => code === 'evidence_kinetic_font')).toHaveLength(1);
   });
 
+  it('passes long chips on a desktop and a phone viewport with the row and the column per orientation', async () => {
+    const mobile = { name: 'mobile', orientation: 'portrait', sides: minimal.viewports[0].sides };
+    const content = {
+      ...minimal,
+      viewports: [...minimal.viewports, mobile],
+      sides: { before: { chip: 'Merge base (develop)' }, after: { chip: 'This branch (feature)' } },
+    };
+    const refused = await run({ ...content, labels: { position: 'row' } });
+
+    expect(refused.errors?.map((e) => e.code)).toContain('label_overflow');
+
+    out = [];
+    const result = await run({ ...content, labels: { position: { landscape: 'row', portrait: 'column' } } });
+
+    expect(result.errors ?? []).toEqual([]);
+    expect(result.success).toBe(true);
+  });
+
+  it('refuses a label position its orientation cannot draw, by its path', async () => {
+    const result = await run({ ...minimal, labels: { position: { portrait: 'row' } } });
+
+    expect(result.success).toBe(false);
+    expect((result.errors as Array<Finding & { path?: string }>)[0].path).toBe('evidence.labels.position.portrait');
+  });
+
   it('shows the comparison findings the expansion makes from the viewports, once', async () => {
     const mobile = {
       name: 'mobile',

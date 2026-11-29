@@ -56,7 +56,8 @@ export interface DeterminismRun {
 //
 // output.sha256: run1 0c27584e346e…, run2 7809f6413d80…, run2-again 7809f6413d80… (the same 1,263,397 bytes, from a
 // fresh build directory), and verify --rerender rendered run 2 once more to the same output digest. Frames at 2.4 s,
-// as WebP, in public/images/determinism/ (render-*.webp from the outputs, clip-*.webp from the staged clips).
+// as WebP, in public/images/determinism/ (<clip>-render.webp from the outputs, <clip>-clip.webp from the staged
+// clips). They are named after the clip, so a cached frame of an earlier clip can never stand in for a new one.
 const RUN_2 = {
   clip: 'videos/studio-vlogger.mp4',
   name: 'Sam Okafor',
@@ -68,22 +69,22 @@ export const DETERMINISM_RUNS: readonly DeterminismRun[] = [
   {
     run: 1,
     inputs: { clip: 'videos/podcast-guest.mp4', name: 'Claire Martin', role: 'Host, Open Mic', accent: '#FF8AAE' },
-    thumb: '/images/determinism/clip-1.webp',
-    poster: '/images/determinism/render-1.webp',
+    thumb: '/images/determinism/podcast-guest-clip.webp',
+    poster: '/images/determinism/podcast-guest-render.webp',
     digest: '0c27584e346e',
   },
   {
     run: 2,
     inputs: RUN_2,
-    thumb: '/images/determinism/clip-2.webp',
-    poster: '/images/determinism/render-2.webp',
+    thumb: '/images/determinism/studio-vlogger-clip.webp',
+    poster: '/images/determinism/studio-vlogger-render.webp',
     digest: '7809f6413d80',
   },
   {
     run: 3,
     inputs: RUN_2,
-    thumb: '/images/determinism/clip-2.webp',
-    poster: '/images/determinism/render-2.webp',
+    thumb: '/images/determinism/studio-vlogger-clip.webp',
+    poster: '/images/determinism/studio-vlogger-render.webp',
     digest: '7809f6413d80',
   },
 ];

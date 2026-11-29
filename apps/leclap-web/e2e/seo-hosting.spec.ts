@@ -34,13 +34,11 @@ test.describe('Cloudflare Pages SEO responses', () => {
     expect(sitemap).toContain('<loc>https://leclap.dev/showcase/type-impact</loc>');
     expect(sitemap).not.toContain('<loc>https://leclap.dev/templates');
     const range = await request.get('/videos/showcase/type-impact.mp4', { headers: { Range: 'bytes=0-99' } });
-    // Wrangler's local asset cache may return the full file; the handler unit test
-    // separately verifies that Range requests and 206 responses pass through unchanged.
-    expect([200, 206]).toContain(range.status());
+    // The asset host hands back the whole file; the handler cuts the range out, or no video could be seeked.
+    expect(range.status()).toBe(206);
     expect(range.headers()['content-type']).toContain('video/mp4');
-    const bytes = await range.body();
-    if (range.status() === 206) expect(bytes.length).toBe(100);
-    else expect(bytes.length).toBeGreaterThan(100);
+    expect(range.headers()['content-range']).toMatch(/^bytes 0-99\/\d+$/);
+    expect((await range.body()).length).toBe(100);
   });
 
   test('mobile watch page works without JavaScript', async ({ browser, baseURL }) => {

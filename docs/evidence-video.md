@@ -683,6 +683,8 @@ leclap compare evidence evidence-dark --content content.json --at 6
 leclap timeline evidence --content content.json                      # each section and the hold cue, without rendering
 ```
 
+`snapshot --per-section` shows each comparison in the middle of its hold (the frame the poster and the preview centre on), so a highlight is checked where a reader sees it; every other section keeps its settled moment, after its last entrance.
+
 `snapshot`, `compare` and `timeline` need `--content`, like `render`: the template repeats one section per viewport, and without the list there is nothing to draw (the commands stop with `repeat_empty`). `validate` without `--content` checks the template alone. All five commands read the project as `render` does: the template by file or packaged id, then `leclap.config.json` (`--config`, or the nearest one above): its fonts, brand and `evidence` block. So `validate` opens the declared font files and measures the badges and chips in them, and a snapshot draws with the same faces as the render.
 
 `render` prints the same advisories as `validate` (the evidence rules, geometry findings, `glyph_missing`, `evidence_rect_outside_capture`) before it compiles, one `! <path>: <message>` line each with its `  → <hint>`, on stderr, so a render log shows them too. `evidence_rect_outside_capture` says a `highlight`, `zoom` or `spotlight` rect passes the capture, written in CSS pixels instead of capture pixels: multiply by the device pixel ratio. They never stop a render, `--quiet` keeps them, and `render --json` leaves stdout one JSON document and carries them in its `warnings` array (absent when there are none).

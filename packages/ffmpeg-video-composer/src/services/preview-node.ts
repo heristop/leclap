@@ -51,7 +51,7 @@ export function previewWindow(descriptor: TemplateDescriptor, seconds: number): 
 
   const from = Math.max(0, hold.from - LEAD_IN_SECONDS);
 
-  return { from: Number(from.toFixed(6)), to: Number(Math.min(hold.from + hold.seconds, from + seconds).toFixed(6)) };
+  return { from: Number(from.toFixed(6)), to: Number(Math.min(hold.to, from + seconds).toFixed(6)) };
 }
 
 function evenWidth(width: number): number {

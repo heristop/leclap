@@ -5,6 +5,7 @@
 // Pure; the render-side helper (services/snapshot-node.ts) grabs the frames.
 
 import { nearestName, parseTimeRef, type TimeRef } from './grammar';
+import { sectionHolds } from './section-holds';
 import { barTime, beatTime, type Beats } from './timeline';
 import { sectionAt, videoTimeline, type VideoTimeline } from './video-timeline';
 
@@ -155,12 +156,16 @@ function transitionMoments(timeline: VideoTimeline): SnapshotMoment[] {
   });
 }
 
-function settledMoments(timeline: VideoTimeline): SnapshotMoment[] {
+function settledMoments(descriptor: unknown, timeline: VideoTimeline): SnapshotMoment[] {
+  const holds = new Map(sectionHolds(descriptor, timeline).map((hold) => [hold.section, hold]));
+
   return timeline.sections.map((section) => {
     const landed = timeline.events
       .filter((event) => event.section === section.name && event.entrance && SETTLING_KINDS.has(event.kind))
       .map((event) => event.end);
-    const settled = landed.length > 0 ? Math.max(...landed) + SETTLE : section.start + section.duration / 2;
+    const hold = holds.get(section.name);
+    const entered = landed.length > 0 ? Math.max(...landed) + SETTLE : section.start + section.duration / 2;
+    const settled = hold ? (hold.from + hold.to) / 2 : entered;
     const inside = Math.min(settled, section.end - 1 / timeline.fps);
 
     return { ...moment(inside, `${section.name} settled`, 'section', timeline), section: section.name };
@@ -189,7 +194,7 @@ export function snapshotMoments(
   const moments = [
     ...explicitMoments(plan.at ?? [], descriptor, timeline),
     ...(plan.atTransitions ? transitionMoments(timeline) : []),
-    ...(plan.perSection || nothing ? settledMoments(timeline) : []),
+    ...(plan.perSection || nothing ? settledMoments(descriptor, timeline) : []),
   ];
   const seen = new Set<number>();
 

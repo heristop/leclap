@@ -11,9 +11,8 @@ import { defaultHtmlFamily } from '@/core/html/html-fonts';
 import { escapeHtml } from '@/core/html/html-entities';
 import { HTML_LAYER_DENSITY, inlineImages, prepareHtmlLayer } from '@/core/html/html-layer';
 import type { HtmlRasteriser, RasterFont } from '@/core/html/html-rasteriser';
-import type { ComparisonLayout } from '@/schemas/layout.schemas';
 import type { Poster } from '@/schemas/poster.schemas';
-import { comparisonTimeline } from '@/core/layout/comparison-timeline';
+import { sectionHolds } from '@/core/timing/section-holds';
 import { snapshotMoments } from '@/core/timing/snapshot-times';
 import { resolveThemeDescriptor } from '@/core/theme/resolve';
 import { videoTimeline } from '@/core/timing/video-timeline';
@@ -48,11 +47,6 @@ export class PosterError extends Error {
 
 type Bag = Record<string, unknown>;
 
-interface Sectioned {
-  index: number;
-  layout?: unknown;
-}
-
 function isBag(value: unknown): value is Bag {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -63,36 +57,16 @@ function fpsOf(descriptor: unknown): number {
   return typeof fps === 'number' && fps > 0 ? fps : DEFAULT_FPS;
 }
 
-/**
- * The first comparison hold in output time: its section start + the overview pass + `hold.at`, and its length.
- * Read the descriptor AFTER repeat expansion and comparison durations, so a repeated comparison counts as real
- * sections. Undefined without a hold.
- */
-export function firstHold(descriptor: TemplateDescriptor): { from: number; seconds: number } | undefined {
-  const timeline = videoTimeline(descriptor);
-  const sections: unknown[] = isBag(descriptor) && Array.isArray(descriptor.sections) ? descriptor.sections : [];
-  const fps = fpsOf(descriptor);
-
-  for (const placed of timeline.sections) {
-    const raw = sections[placed.index] as Sectioned | undefined;
-    const layout = isBag(raw) && isBag(raw.layout) ? raw.layout : undefined;
-
-    if (layout?.type !== 'comparison' || !layout.hold) continue;
-
-    const { overview } = comparisonTimeline(layout as unknown as ComparisonLayout, fps);
-    const hold = layout.hold as { at: number; for: number };
-
-    return { from: placed.start + overview + hold.at, seconds: hold.for };
-  }
-
-  return undefined;
+/** The first comparison hold in output time (`comparisonHoldSpan` placed in its section); undefined without one. */
+export function firstHold(descriptor: TemplateDescriptor): { from: number; to: number } | undefined {
+  return sectionHolds(descriptor).at(0);
 }
 
 /** The middle of the first comparison hold, in output time; without a hold, the middle of the video. */
 export function defaultPosterTime(descriptor: TemplateDescriptor): number {
   const hold = firstHold(descriptor);
 
-  if (hold) return Number((hold.from + hold.seconds / 2).toFixed(6));
+  if (hold) return Number(((hold.from + hold.to) / 2).toFixed(6));
 
   return Number((videoTimeline(descriptor).duration / 2).toFixed(6));
 }

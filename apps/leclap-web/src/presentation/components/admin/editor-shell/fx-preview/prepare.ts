@@ -15,6 +15,7 @@ import { paintGoo } from './paint-goo';
 import { paintChromatic } from './paint-chromatic';
 import { paintMosaic } from './paint-mosaic';
 import { paintZoomBlur } from './paint-zoom-blur';
+import { paintMirror } from './paint-mirror';
 import { bloomSurface, glassSurface, paintBokeh, paintDust, paintGrain, resolveSurface } from './paint-texture';
 import { strokePainter, type StrokeGraphic } from './paint-stroke';
 import type { Box, FxPainter } from './painter';
@@ -39,6 +40,7 @@ const FX_PARTS: Record<FxEffectName, (fx: never) => Parts | null> = {
   chromatic: (fx) => ({ paint: paintChromatic(fx) }),
   mosaic: (fx) => ({ paint: paintMosaic(fx) }),
   'zoom-blur': (fx) => ({ paint: paintZoomBlur(fx) }),
+  mirror: (fx) => ({ paint: paintMirror(fx) }),
   bloom: (fx) => ({ surface: bloomSurface(fx) }),
   goo: (fx) => ({ paint: paintGoo(fx) }),
 };

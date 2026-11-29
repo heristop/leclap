@@ -461,6 +461,13 @@
       "description": "The zoom-blur primitive over real footage: one impact punch-in, a pulse that repeats on the beat, and the zoom-blur transition flying from one clip into the next. Uses the bundled footage.",
       "category": "effects",
       "source": "examples/motion-design/fx-zoom-blur.json"
+    },
+    {
+      "id": "fx-mirror",
+      "title": "Mirror and kaleidoscope",
+      "description": "Café footage folded across a vertical seam, a horizontal seam and both at once (quad), then from the right (side end), around a moved seam, and on a 0.5 s beat flicker with repeat and every. Bundled footage.",
+      "category": "effects",
+      "source": "examples/motion-design/fx-mirror.json"
     }
   ]
 }

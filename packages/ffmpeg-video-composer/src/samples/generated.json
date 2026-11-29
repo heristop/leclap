@@ -22044,5 +22044,371 @@
         }
       ]
     }
+  },
+  {
+    "id": "fx-mirror",
+    "title": "Mirror and kaleidoscope",
+    "description": "Café footage folded across a vertical seam, a horizontal seam and both at once (quad), then from the right (side end), around a moved seam, and on a 0.5 s beat flicker with repeat and every. Bundled footage.",
+    "category": "effects",
+    "source": "examples/motion-design/fx-mirror.json",
+    "orientation": "landscape",
+    "backend": "native",
+    "creativeDirection": "Audience: motion designers checking the mirror primitive. Direction: real café footage (a barista crossing the room, a woman at a laptop off-centre, brick and steel behind them) so every reflection is easy to read, one mode per beat, a lavender pill label naming the mode above the folded region. Beats of about 2 s, each showing the plain shot for 0.5 s before the fold. 01 horizontal: the barista walks in from the left and meets his own reflection across the vertical seam. 02 vertical: the top half (brick, lamps, her head) folds down. 03 quad: the upper-left quadrant, barista and column, lands in all four corners. 04 side end (rose labels from here): the right half is the source, so she is reflected onto the left while the barista reaches across the seam. 05 seam 0.3: the axis moves off-centre, the strip beside it is reflected and the rest of the café stays as shot. 06 beat flicker: the horizontal fold snaps on a 0.5 s grid (repeat 4, every 0.5, 0.25 s each) and the picture returns to plain between hits. Review: the fold seam sits where the mode says, the source side is never altered, the labels sit above the mirrored region and stay readable.",
+    "showcasePath": "/showcase?sample=fx-mirror",
+    "preview": {
+      "video": "/videos/showcase/fx-mirror.mp4",
+      "poster": "/videos/showcase/fx-mirror.webp",
+      "template": "/videos/showcase/fx-mirror.json"
+    },
+    "requirements": {
+      "projectVideos": [],
+      "formFields": [],
+      "variables": [],
+      "assets": [
+        {
+          "kind": "video",
+          "reference": "videos/video_2.mp4",
+          "path": "sections[0].options.videoUrl"
+        },
+        {
+          "kind": "video",
+          "reference": "videos/video_4.mp4",
+          "path": "sections[1].options.videoUrl"
+        },
+        {
+          "kind": "video",
+          "reference": "videos/video_1.mp4",
+          "path": "sections[2].options.videoUrl"
+        },
+        {
+          "kind": "video",
+          "reference": "videos/video_2.mp4",
+          "path": "sections[3].options.videoUrl"
+        },
+        {
+          "kind": "video",
+          "reference": "videos/video_3.mp4",
+          "path": "sections[4].options.videoUrl"
+        },
+        {
+          "kind": "video",
+          "reference": "videos/video_2.mp4",
+          "path": "sections[5].options.videoUrl"
+        }
+      ],
+      "effects": [],
+      "setup": [
+        "Supply project_video clips by section name (userVideoPaths), customize form fields (fields) and global.variables, then validate the descriptor before rendering.",
+        "Preview media is not included. Supply or replace the listed authored asset references; relative references remain unchanged and must resolve in your configured assets/media directory.",
+        "Render with an available FFmpeg backend: Node/system FFmpeg, browser/WASM, or the on-device engine. Provide the fonts and media used by the descriptor."
+      ]
+    },
+    "template": {
+      "meta": {
+        "name": "Mirror",
+        "description": "The mirror fx primitive on café footage in six beats: a horizontal fold, a vertical fold, a four-way quad kaleidoscope, side end, a moved seam, and a beat flicker driven by repeat and every.",
+        "creativeDirection": "Audience: motion designers checking the mirror primitive. Direction: real café footage (a barista crossing the room, a woman at a laptop off-centre, brick and steel behind them) so every reflection is easy to read, one mode per beat, a lavender pill label naming the mode above the folded region. Beats of about 2 s, each showing the plain shot for 0.5 s before the fold. 01 horizontal: the barista walks in from the left and meets his own reflection across the vertical seam. 02 vertical: the top half (brick, lamps, her head) folds down. 03 quad: the upper-left quadrant, barista and column, lands in all four corners. 04 side end (rose labels from here): the right half is the source, so she is reflected onto the left while the barista reaches across the seam. 05 seam 0.3: the axis moves off-centre, the strip beside it is reflected and the rest of the café stays as shot. 06 beat flicker: the horizontal fold snaps on a 0.5 s grid (repeat 4, every 0.5, 0.25 s each) and the picture returns to plain between hits. Review: the fold seam sits where the mode says, the source side is never altered, the labels sit above the mirrored region and stay readable."
+      },
+      "global": {
+        "orientation": "landscape",
+        "fps": 30,
+        "musicEnabled": false,
+        "seed": 5,
+        "transition": {
+          "type": "cut"
+        },
+        "theme": {
+          "extends": "leclap",
+          "colors": {
+            "bg": "#141416",
+            "fg": "#f5f3f7",
+            "accent": "#f96f99",
+            "accent2": "#9298fb"
+          }
+        }
+      },
+      "sections": [
+        {
+          "name": "horizontal",
+          "type": "video",
+          "purpose": "The barista walks in from the left; the left half folds onto the right, so he is met by his own reflection.",
+          "options": {
+            "videoUrl": "videos/video_2.mp4",
+            "duration": 2.2,
+            "clip": {
+              "from": 0,
+              "to": 2.2
+            }
+          },
+          "inputs": [
+            {
+              "name": "label_1",
+              "type": "html",
+              "html": "<div class=\"label\"><span>01 · Horizontal · mode horizontal</span></div>",
+              "css": ".label { display: inline-flex; align-items: center; height: 48px; padding: 0 22px; border-radius: 24px; background: rgba(20, 20, 22, 0.78) } span { color: #9298fb; font: 600 24px Rubik; text-transform: uppercase; letter-spacing: 4px }",
+              "width": 900,
+              "height": 48,
+              "options": {
+                "position": "48:30",
+                "motion": {
+                  "type": "fade",
+                  "delay": 0,
+                  "duration": 0.3
+                }
+              }
+            }
+          ],
+          "graphics": [
+            {
+              "type": "fx",
+              "effect": "mirror",
+              "target": {
+                "x": 0,
+                "y": 110,
+                "w": 1280,
+                "h": 610
+              },
+              "at": 0.5,
+              "duration": 1.7,
+              "mode": "horizontal"
+            }
+          ]
+        },
+        {
+          "name": "vertical",
+          "type": "video",
+          "purpose": "The top half (brick, pendant lamps, her head) folds down across the horizontal seam.",
+          "options": {
+            "videoUrl": "videos/video_4.mp4",
+            "duration": 2,
+            "clip": {
+              "from": 1,
+              "to": 3
+            }
+          },
+          "inputs": [
+            {
+              "name": "label_2",
+              "type": "html",
+              "html": "<div class=\"label\"><span>02 · Vertical · mode vertical</span></div>",
+              "css": ".label { display: inline-flex; align-items: center; height: 48px; padding: 0 22px; border-radius: 24px; background: rgba(20, 20, 22, 0.78) } span { color: #9298fb; font: 600 24px Rubik; text-transform: uppercase; letter-spacing: 4px }",
+              "width": 900,
+              "height": 48,
+              "options": {
+                "position": "48:30",
+                "motion": {
+                  "type": "fade",
+                  "delay": 0,
+                  "duration": 0.3
+                }
+              }
+            }
+          ],
+          "graphics": [
+            {
+              "type": "fx",
+              "effect": "mirror",
+              "target": {
+                "x": 0,
+                "y": 110,
+                "w": 1280,
+                "h": 610
+              },
+              "at": 0.5,
+              "duration": 1.5,
+              "mode": "vertical"
+            }
+          ]
+        },
+        {
+          "name": "quad",
+          "type": "video",
+          "purpose": "The upper-left quadrant, with the barista and the steel column, lands in all four corners.",
+          "options": {
+            "videoUrl": "videos/video_1.mp4",
+            "duration": 2,
+            "clip": {
+              "from": 6,
+              "to": 8
+            }
+          },
+          "inputs": [
+            {
+              "name": "label_3",
+              "type": "html",
+              "html": "<div class=\"label\"><span>03 · Quad · mode quad</span></div>",
+              "css": ".label { display: inline-flex; align-items: center; height: 48px; padding: 0 22px; border-radius: 24px; background: rgba(20, 20, 22, 0.78) } span { color: #9298fb; font: 600 24px Rubik; text-transform: uppercase; letter-spacing: 4px }",
+              "width": 900,
+              "height": 48,
+              "options": {
+                "position": "48:30",
+                "motion": {
+                  "type": "fade",
+                  "delay": 0,
+                  "duration": 0.3
+                }
+              }
+            }
+          ],
+          "graphics": [
+            {
+              "type": "fx",
+              "effect": "mirror",
+              "target": {
+                "x": 0,
+                "y": 110,
+                "w": 1280,
+                "h": 610
+              },
+              "at": 0.5,
+              "duration": 1.5,
+              "mode": "quad"
+            }
+          ]
+        },
+        {
+          "name": "side-end",
+          "type": "video",
+          "purpose": "The right half is the source: she is reflected onto the left, as the barista reaches across the seam.",
+          "options": {
+            "videoUrl": "videos/video_2.mp4",
+            "duration": 2.2,
+            "clip": {
+              "from": 5,
+              "to": 7.2
+            }
+          },
+          "inputs": [
+            {
+              "name": "label_4",
+              "type": "html",
+              "html": "<div class=\"label\"><span>04 · Side end · source is the right half</span></div>",
+              "css": ".label { display: inline-flex; align-items: center; height: 48px; padding: 0 22px; border-radius: 24px; background: rgba(20, 20, 22, 0.78) } span { color: #f96f99; font: 600 24px Rubik; text-transform: uppercase; letter-spacing: 4px }",
+              "width": 900,
+              "height": 48,
+              "options": {
+                "position": "48:30",
+                "motion": {
+                  "type": "fade",
+                  "delay": 0,
+                  "duration": 0.3
+                }
+              }
+            }
+          ],
+          "graphics": [
+            {
+              "type": "fx",
+              "effect": "mirror",
+              "target": {
+                "x": 0,
+                "y": 110,
+                "w": 1280,
+                "h": 610
+              },
+              "at": 0.5,
+              "duration": 1.7,
+              "mode": "horizontal",
+              "side": "end"
+            }
+          ]
+        },
+        {
+          "name": "seam",
+          "type": "video",
+          "purpose": "The seam moves to 30 % of the width: the strip beside it is reflected, the rest of the café stays untouched.",
+          "options": {
+            "videoUrl": "videos/video_3.mp4",
+            "duration": 2,
+            "clip": {
+              "from": 0,
+              "to": 2
+            }
+          },
+          "inputs": [
+            {
+              "name": "label_5",
+              "type": "html",
+              "html": "<div class=\"label\"><span>05 · Moved seam · seam 0.3</span></div>",
+              "css": ".label { display: inline-flex; align-items: center; height: 48px; padding: 0 22px; border-radius: 24px; background: rgba(20, 20, 22, 0.78) } span { color: #f96f99; font: 600 24px Rubik; text-transform: uppercase; letter-spacing: 4px }",
+              "width": 900,
+              "height": 48,
+              "options": {
+                "position": "48:30",
+                "motion": {
+                  "type": "fade",
+                  "delay": 0,
+                  "duration": 0.3
+                }
+              }
+            }
+          ],
+          "graphics": [
+            {
+              "type": "fx",
+              "effect": "mirror",
+              "target": {
+                "x": 0,
+                "y": 110,
+                "w": 1280,
+                "h": 610
+              },
+              "at": 0.5,
+              "duration": 1.5,
+              "mode": "horizontal",
+              "seam": 0.3
+            }
+          ]
+        },
+        {
+          "name": "beat",
+          "type": "video",
+          "purpose": "The fold snaps on a 0.5 s grid (120 bpm), plain between hits.",
+          "options": {
+            "videoUrl": "videos/video_2.mp4",
+            "duration": 2.4,
+            "clip": {
+              "from": 3,
+              "to": 5.4
+            }
+          },
+          "inputs": [
+            {
+              "name": "label_6",
+              "type": "html",
+              "html": "<div class=\"label\"><span>06 · Beat flicker · repeat 4, every 0.5 s</span></div>",
+              "css": ".label { display: inline-flex; align-items: center; height: 48px; padding: 0 22px; border-radius: 24px; background: rgba(20, 20, 22, 0.78) } span { color: #f96f99; font: 600 24px Rubik; text-transform: uppercase; letter-spacing: 4px }",
+              "width": 900,
+              "height": 48,
+              "options": {
+                "position": "48:30",
+                "motion": {
+                  "type": "fade",
+                  "delay": 0,
+                  "duration": 0.3
+                }
+              }
+            }
+          ],
+          "graphics": [
+            {
+              "type": "fx",
+              "effect": "mirror",
+              "target": {
+                "x": 0,
+                "y": 110,
+                "w": 1280,
+                "h": 610
+              },
+              "at": 0.3,
+              "duration": 0.25,
+              "mode": "horizontal",
+              "repeat": 4,
+              "every": 0.5
+            }
+          ]
+        }
+      ]
+    }
   }
 ]

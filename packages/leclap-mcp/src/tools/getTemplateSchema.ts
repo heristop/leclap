@@ -99,14 +99,16 @@ const GUIDE = [
     'options.freeze [{at,hold,flash}] holds frames. Ramps and freezes change the section length. ' +
     'get_motion_catalog lists footage presets and rules.',
   'Delivery platforms: set global.platform (tiktok, reels/ig, shorts/yt-shorts, youtube, x/twitter, linkedin, ' +
-    'facebook, square-feed) when the video has a destination. It defaults the orientation (portrait for ' +
-    'tiktok/reels/shorts), lifts the default caption above the app UI, aims loudnorm at the platform loudness, ' +
+    'facebook, square-feed, instagram-feed/ig-feed, pinterest) when the video has a destination. It defaults the orientation (portrait for ' +
+    'tiktok/reels/shorts, feed 4:5 for instagram-feed, tall 2:3 for pinterest), lifts the default caption above the app UI, aims loudnorm at the platform loudness, ' +
     'and validate_template then warns platform_ui_overlap (text under the app UI, per-edge safe zones such as ' +
     "TikTok's bottom 22%), platform_duration_exceeded and platform_fps_mismatch. get_motion_catalog lists " +
     'platforms[] with safe zones, max duration and loudness.',
   'Resolution: global.resolution (720p | 1080p | 4k; 4k renders 3840x2160 here, slower and heavier, and is refused with effect_output_incompatible when the template has Remotion effects) sets the ' +
     'short side of the frame for every orientation: landscape 1280x720 / 1920x1080, portrait 720x1280 / 1080x1920, ' +
-    'square 720x720 / 1080x1080. Omitted: 720p, and square 1080p. Write pixel values (font sizes, strokes, offsets) ' +
+    'square 720x720 / 1080x1080, feed (4:5) 720x900 / 1080x1350, classic (4:3) 960x720, cinema (21:9) 1680x720, ' +
+    'tall (2:3) 720x1080; global.aspect "W:H" (integers, 1:4 to 4:1, else aspect_invalid / aspect_out_of_range) renders any other ' +
+    'ratio the same way. Omitted: 720p, and square 1080p. Write pixel values (font sizes, strokes, offsets) ' +
     'for the default size: they grow with the frame, so a 1080p render has the same layout, only sharper. ' +
     'compose_video { resolution } overrides it for one render.',
   'Emoji in any drawn text (captions, title cards, lower thirds, kinetic blocks, drawtext filters) render as ' +
@@ -114,10 +116,10 @@ const GUIDE = [
     '(global.emoji "image", the default). About 250 common emoji ship (faces, hands, hearts, symbols, arrows, ' +
     'flags, keycaps, skin tones); validate_template warns emoji_missing_asset for one without an image (it is ' +
     'stripped) and emoji_overlay_cap past 24 per section. global.emoji "strip" drops them, "error" rejects them.',
-  'One story, several formats: top-level `formats` ({ landscape?, portrait?, square? }) holds per-orientation ' +
+  'One story, several formats: top-level `formats` ({ landscape?, portrait?, square?, feed?, classic?, cinema?, tall? }) holds per-orientation ' +
     'compositions, each a deep-merge patch ({ global, sections: { "<name>": patch | { remove: true } } }; arrays ' +
     'replace, or patch by element id with { byId: { "<id>": patch | { remove: true } } }). Any value may be ' +
-    '{ "$format": { landscape, portrait, square, default } }. Recompose, do not crop: vertical = fewer elements, ' +
+    '{ "$format": { landscape, portrait, square, feed, classic, cinema, tall, default } } (feed and tall fall back to portrait, classic and cinema to landscape, a custom aspect to the nearest of the three, then default). Recompose, do not crop: vertical = fewer elements, ' +
     'larger type, its own camera path; square = tighter type, shorter holds. compose_video { format } renders one; ' +
     'validate_template checks every declared format. get_motion_catalog lists formats.merge.',
   'Text reveal easing accepts linear, ease-out, ease-in-out and ease-out-back. Back easing overshoots travel by ' +

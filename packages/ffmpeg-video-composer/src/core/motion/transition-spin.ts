@@ -185,8 +185,33 @@ function half(spec: SpinSpec, kind: 'tail' | 'in', source: string, out: string, 
   ].join(';');
 }
 
+/** The longest side the zoomed frame may reach: past it FFmpeg's scaler (and most encoders) refuse the image. */
+export const SPIN_MAX_SIDE = 8192;
+
+/** The longest side the turn's zoom reaches: the worst angle covers at sqrt(1 + k²), k the aspect, plus the margin. */
+function zoomedSide(width: number, height: number): number {
+  const k = aspect(width, height);
+
+  return Math.max(width, height) * Math.max(SPIN_PEAK_ZOOM, Math.sqrt(1 + k * k) + COVER_MARGIN);
+}
+
+// A frame so wide (or tall) that covering its corners would zoom past SPIN_MAX_SIDE: the two halves crossfade
+// over the transition instead of turning (a 4:1 frame at 720p would need a 11 900 px wide intermediate).
+function crossfade(spec: SpinSpec): string {
+  const { id, tail, fps, duration } = spec;
+  const mix = `min(1,T/${fmt(duration)})`;
+
+  return [
+    `[${tail}]${frameGrid(fps)}[${id}fa]`,
+    `[${spec.in}]${frameGrid(fps)}[${id}fb]`,
+    `[${id}fa][${id}fb]blend=all_expr='A*(1-${mix})+B*${mix}':shortest=1,setsar=1,setpts=PTS-STARTPTS,settb=AVTB[${spec.mix}]`,
+  ].join(';');
+}
+
 /** The spin composite: [tail] + [in] → [mix]. */
 export function spinGraph(spec: SpinSpec): string {
+  if (zoomedSide(spec.width, spec.height) > SPIN_MAX_SIDE) return crossfade(spec);
+
   // Too short to turn: the incoming scene's first frame, in place of the (single frame) transition.
   if (!isTurnable(spec.duration, spec.fps)) {
     return (

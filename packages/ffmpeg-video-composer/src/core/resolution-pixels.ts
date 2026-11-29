@@ -5,20 +5,52 @@
 // primitives) already follow the frame and are left alone; this scales only what the author typed.
 //
 // Fractions (`0.5`, `"iw*0.25"`), times, counts, colours and unknown expressions are never touched.
+//
+// A frame that is not one of the three base frames (feed, classic, cinema, tall, a custom ratio) also moves the
+// absolute positions the author typed as plain numbers (`x: 640`, `position: "100:200"`, an x/y keyframe): each
+// axis maps by the frame over the authored base frame, so a centred title stays centred and a bottom caption
+// stays at the bottom. Sizes still follow the short side only, and expressions (`w-150`, `(w-text_w)/2`) are
+// left to the frame they already read.
 
 import { LOWER_THIRD_STYLE_REVEALS, type LowerThirdStyle } from '../schemas/text.schemas';
+import {
+  X_KEYS,
+  Y_KEYS,
+  delta,
+  scaleNumber,
+  scalePathData,
+  withOffset,
+  type PixelOffset,
+} from './resolution-pixel-math';
+
+export type { PixelOffset };
 
 type Json = unknown;
 type Obj = Record<string, Json>;
 
-function isObj(value: Json): value is Obj {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
+function plainNumber(value: Json): number | undefined {
+  if (typeof value === 'number') return value;
+
+  return typeof value === 'string' && /^\d+(\.\d+)?$/.test(value.trim()) ? Number(value) : undefined;
 }
 
-function scaleNumber(value: number, factor: number): number {
-  const scaled = value * factor;
+// An absolute coordinate: its value times the factor, plus the centring offset. Expressions and relative
+// offsets ("+20") read the frame or the position they are added to, so they only scale.
+function scalePosition(value: Json, key: string, factor: number, zeroIsPixel: boolean): Json {
+  const scaled = scaleValue(value, factor);
+  const shift = delta(key);
+  const plain = plainNumber(value);
 
-  return Number.isInteger(value) ? Math.round(scaled) : Math.round(scaled * 100) / 100;
+  if (shift === 0 || plain === undefined || (plain === 0 && !zeroIsPixel) || !isPixels(plain, false)) return scaled;
+
+  const moved = plain * factor + shift;
+  const result = Number.isInteger(plain) ? Math.round(moved) : Math.round(moved * 100) / 100;
+
+  return typeof value === 'number' ? result : String(result);
+}
+
+function isObj(value: Json): value is Obj {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
 // A fraction in (-1,1) reads as a share of the frame, never as pixels. On a size, -1 and -2 are FFmpeg's keep-aspect.
@@ -83,25 +115,44 @@ function scaleString(value: string, factor: number, keepAspect: boolean): Json {
 }
 
 // "x:y" / "w:h" pairs ("100:200", "640:-1", "iw:ih-80").
-function scalePair(value: Json, factor: number, keepAspect: boolean): Json {
+function scalePair(value: Json, factor: number, keepAspect: boolean, position = false): Json {
   if (typeof value !== 'string') return value;
 
   return value
     .split(':')
-    .map((part) => String(scaleValue(part, factor, keepAspect)))
+    .map((part, index) =>
+      String(
+        position ? scalePosition(part, index === 0 ? 'x' : 'y', factor, true) : scaleValue(part, factor, keepAspect)
+      )
+    )
     .join(':');
 }
 
 // Keys that are a size: FFmpeg reads a negative one as keep-aspect.
 const SIZE_KEYS = new Set(['w', 'h', 'width', 'height']);
 
-function scaleKeys(node: Obj, keys: readonly string[], factor: number, pair = false): Obj {
+// A box that also has a pixel size reads its zero x/y as pixels (a full-frame mask { x: 0, w: 1280 }); a bare
+// 0 may be a fraction of a target.
+function hasPixelSize(node: Obj): boolean {
+  return [...SIZE_KEYS].some((key) => typeof node[key] === 'number' && Math.abs(node[key]) >= 2);
+}
+
+function scaleKeys(node: Obj, keys: readonly string[], factor: number, pair = false, positions = true): Obj {
   const out: Obj = { ...node };
+  const zeroIsPixel = hasPixelSize(node);
 
   for (const key of keys) {
     if (!(key in out)) continue;
 
-    out[key] = pair ? scalePair(out[key], factor, key === 'scale') : scaleValue(out[key], factor, SIZE_KEYS.has(key));
+    if (pair) {
+      out[key] = scalePair(out[key], factor, key === 'scale', key === 'position');
+      continue;
+    }
+
+    out[key] =
+      positions && (X_KEYS.has(key) || Y_KEYS.has(key))
+        ? scalePosition(out[key], key, factor, zeroIsPixel)
+        : scaleValue(out[key], factor, SIZE_KEYS.has(key));
   }
 
   return out;
@@ -124,6 +175,9 @@ const GRAPHIC_KEYS: Record<string, readonly string[]> = {
   fx: [],
 };
 
+// A mask's shape, on an overlay input or on a section's own clip.
+const MASK_SHAPE = /^sections\.(inputs\.)?options\.mask\.shape$/;
+
 const PATH_KEYS: Array<[RegExp, readonly string[]]> = [
   [/(^|\.)(reveal|exit)$/, ['distance']],
   [/^sections\.kinetic$/, ['size', 'x', 'y', 'maxWidth', 'amplitude', 'distance']],
@@ -140,7 +194,7 @@ const PATH_KEYS: Array<[RegExp, readonly string[]]> = [
   [/^sections\.options\.layers$/, ['x', 'y', 'w', 'h']],
   [/^sections\.inputs\.options\.motion$/, ['distance']],
   [/(^|\.)(target|clip)$/, ['x', 'y', 'w', 'h', 'radius']],
-  [/^sections\.inputs\.options\.mask\.shape$/, ['x', 'y', 'w', 'h', 'radius', 'cx', 'cy', 'rx', 'ry']],
+  [MASK_SHAPE, ['x', 'y', 'w', 'h', 'radius', 'cx', 'cy', 'rx', 'ry']],
   [/^global\.overlays$/, ['size']],
   [/^global\.watermark$/, ['margin']],
   [/^sections\.subtitles\.style$/, ['size']],
@@ -174,15 +228,14 @@ function scaleTracks(animate: Obj, factor: number): Obj {
   return out;
 }
 
-// An SVG path of M L H V C Q Z with absolute or relative numbers: every number is a coordinate or a length.
-function scalePathData(d: string, factor: number): string {
-  return d.replace(/\d+(?:\.\d+)?/g, (digits) => String(scaleNumber(Number(digits), factor)));
-}
-
 const SHAPE_KEYS = ['cx', 'cy', 'r', 'rx', 'ry', 'x', 'y', 'width', 'amplitude', 'wavelength'];
 
 function scalePoints(points: Json[], factor: number): Json[] {
-  return points.map((point: Json) => (Array.isArray(point) ? point.map((n: Json) => scaleValue(n, factor)) : point));
+  return points.map((point: Json) =>
+    Array.isArray(point)
+      ? point.map((n: Json, i: number) => scalePosition(n, i === 0 ? 'x' : 'y', factor, true))
+      : point
+  );
 }
 
 // A `path` graphic draws in output px unless it has a `target` (then its coordinates are fractions of it).
@@ -223,7 +276,13 @@ function scaleGraphic(graphic: Obj, factor: number): Obj {
 
   if (type === 'shape') return scaleShapeGraphic(graphic, factor);
 
-  const scaled = scaleKeys(graphic, GRAPHIC_KEYS[type] ?? GRAPHIC_KEYS['*'], factor);
+  const scaled = scaleKeys(
+    graphic,
+    GRAPHIC_KEYS[type] ?? GRAPHIC_KEYS['*'],
+    factor,
+    false,
+    graphic.target === undefined
+  );
 
   return type === 'path' ? scalePathGraphic(scaled, factor) : scaled;
 }
@@ -337,6 +396,11 @@ function scaleAt(node: Obj, path: string, factor: number): Obj {
 
   if (path === 'sections.inputs') return scaleInput(out, factor);
 
+  // A mask drawn as a path is in frame px unless a viewBox fits it to the box.
+  if (MASK_SHAPE.test(path) && typeof out.d === 'string' && out.viewBox === undefined) {
+    return { ...out, d: scalePathData(out.d, factor) };
+  }
+
   return TRACK_PATH.test(path) ? scaleTracks(out, factor) : out;
 }
 
@@ -357,9 +421,22 @@ function walk(node: Json, path: string, factor: number): Json {
   return out;
 }
 
-/** The descriptor with every authored pixel multiplied by `factor` (the same object at 1). Pure. */
-export function scaleAuthoredPixels<T>(descriptor: T, factor: number): T {
-  if (factor === 1) return descriptor;
+/**
+ * The descriptor with every authored pixel multiplied by `factor` (the same object at 1), and every absolute
+ * x/y position moved by `shift` (the centring offset of an authored frame fitted inside another one). Pure.
+ */
+export function scaleAuthoredPixels<T>(descriptor: T, factor: number, shift?: PixelOffset): T {
+  if (factor === 1 && (shift === undefined || (shift.x === 0 && shift.y === 0))) return descriptor;
 
-  return walk(descriptor, '', factor) as T;
+  return withOffset(shift, () => walk(descriptor, '', factor) as T);
+}
+
+/**
+ * A subtree of the descriptor (at `path`, in the walk's own path scheme: array indices add nothing) with its
+ * pixels moved by `factor` and `shift`. Used to rebase the values a format branch wrote for another frame.
+ */
+export function reframePixels<T>(node: T, path: string, factor: number, shift: PixelOffset): T {
+  if (factor === 1 && shift.x === 0 && shift.y === 0) return node;
+
+  return withOffset(shift, () => walk(node, path, factor) as T);
 }

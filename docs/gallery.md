@@ -114,7 +114,7 @@ One card whose colours and fonts are all `$color.*` / `$font.*` tokens, rendered
 
 ![Every platform safe-zone overlay](./media/gallery/platforms.webp)
 
-One card composed per orientation (`formats` with `$format` markers) and checked under every platform's UI with `leclap snapshot --safe <platform>`: `tiktok`, `reels`, `shorts`, `square-feed`, `youtube`, `x`, `linkedin` and `facebook`. Red is covered by the app's UI. Template: [`platform-safe.json`](./gallery/templates/platform-safe.json). Sheet: `bash docs/gallery/make-gallery.sh platforms`.
+One card composed per orientation (`formats` with `$format` markers) and checked under every platform's UI with `leclap snapshot --safe <platform>`: `tiktok`, `reels`, `shorts`, `square-feed`, `youtube`, `x`, `linkedin` and `facebook` (`instagram-feed` is 4:5 and `pinterest` 2:3 and are not in the sheet yet). Red is covered by the app's UI. Template: [`platform-safe.json`](./gallery/templates/platform-safe.json). Sheet: `bash docs/gallery/make-gallery.sh platforms`.
 
 ## Formats
 

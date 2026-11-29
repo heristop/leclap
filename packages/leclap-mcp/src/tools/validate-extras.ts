@@ -27,7 +27,7 @@ export const extrasInput = {
     ),
   fields: fieldsArg,
   format: formatArg.describe(
-    'Format for `include` (landscape | portrait | square). Default: the template orientation.'
+    'Format for `include` (landscape | portrait | square | feed | classic | cinema | tall). Default: the template orientation.'
   ),
 };
 

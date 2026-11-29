@@ -334,14 +334,17 @@ describe('Build Output', () => {
     // The template validator is lazy: its rules lower every overlay sugar (text, lower thirds, kinetic,
     // subtitles, graphics) to find where text lands, so each new graphic or effect grew the eager load with it.
     // It loads with loadTemplateValidation(), resolveTemplateEffects() or the first compile.
-    it('browser entry eager load (browser.js + static chunks) should be under 340KB', async () => {
+    // 340 -> 360 KB: seven named formats and `global.aspect` (core/aspect, the pixel map and the rebasing of
+    // format branches, the schema descriptions of each) are eager, since the formats resolver and the platform
+    // catalog sit behind the entry's exports.
+    it('browser entry eager load (browser.js + static chunks) should be under 360KB', async () => {
       const files = await browserEagerFiles();
       const sizes = await Promise.all(
         [...files.keys()].map(async (file) => (await stat(path.join(DIST_DIR, file))).size)
       );
       const total = sizes.reduce((a, b) => a + b, 0);
 
-      expect(total).toBeLessThan(340 * 1024);
+      expect(total).toBeLessThan(360 * 1024);
       console.log(`  browser eager load: ${(total / 1024).toFixed(2)} KB across ${files.size} files`);
     });
 

@@ -76,7 +76,7 @@ export type ComposeArgs = {
   fields?: FieldArgs;
   userVideoPaths?: Record<string, string>;
   locale?: string;
-  format?: 'landscape' | 'portrait' | 'square';
+  format?: 'landscape' | 'portrait' | 'square' | 'feed' | 'classic' | 'cinema' | 'tall';
   resolution?: '720p' | '1080p' | '4k';
   outputBaseName?: string;
 };
@@ -395,7 +395,7 @@ export function registerCompose(server: McpServer, config: McpConfig): void {
         'Render a video from an inline template descriptor (`template`). Supply user clips via ' +
         'userVideoPaths (absolute paths under the configured media dir) for each project_video ' +
         'section, optional form `fields`, an optional `locale` and an optional `format` (the template ' +
-        'composition for landscape | portrait | square) and an optional `resolution` (720p | 1080p, the frame short side; ' +
+        'composition for landscape | portrait | square | feed | classic | cinema | tall) and an optional `resolution` (720p | 1080p, the frame short side; ' +
         'overrides global.resolution). Renders in a forked worker and ' +
         'returns the output mp4 path plus duration/codec metadata.',
       inputSchema,

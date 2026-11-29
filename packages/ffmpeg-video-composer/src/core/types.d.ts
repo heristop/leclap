@@ -113,7 +113,7 @@ export type ProjectConfig = {
   // FFmpeg build and engine version all match a previous render is copied instead of re-encoded.
   cacheDir?: string;
   // Format to render (core/formats: `formats[format]` + `$format` values); default: the own orientation.
-  format?: 'landscape' | 'portrait' | 'square';
+  format?: 'landscape' | 'portrait' | 'square' | 'feed' | 'classic' | 'cinema' | 'tall';
 };
 
 export type MusicConfig = {
@@ -174,7 +174,9 @@ export interface TemplateDescriptorGlobal {
    */
   fields?: Record<string, TypedFieldSpec> | Array<TypedFieldSpec & { name: string }>;
   orientation?: string;
-  /** Output short side: 720p (default for landscape/portrait), 1080p (default for square) or 4k (refused for now). */
+  /** A custom frame ratio "W:H" (integers, 1:4 to 4:1); wins over `orientation` (core/aspect.ts). */
+  aspect?: string;
+  /** Output short side: 720p (default, except 1080p for square) or 4k (refused for now). */
   resolution?: '720p' | '1080p' | '4k';
   /** Delivery platform id or alias (core/platforms.ts): orientation default, safe zones, loudness. */
   platform?: PlatformName;

@@ -1,4 +1,6 @@
 import DefaultConfig from '@/core/default.config';
+import { isBaseFormat } from '@/core/aspect';
+import { resolutionScale } from '@/core/resolution';
 import type { Canvas } from './geometry-types';
 
 // From the engine's own scale constants; portrait is the landscape preset transposed, exactly what
@@ -18,6 +20,8 @@ const CANVASES: Record<string, Canvas> = {
 // `Object.hasOwn`: a plain object inherits truthy `toString`/`constructor`, so `??` never falls back.
 export function canvasFor(orientation: string | undefined): Canvas {
   const key = orientation ?? 'landscape';
+
+  if (!isBaseFormat(key)) return canvasFromScale(resolutionScale(key));
 
   return Object.hasOwn(CANVASES, key) ? CANVASES[key] : CANVASES.landscape;
 }

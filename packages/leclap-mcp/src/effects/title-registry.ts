@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import type { EffectSection } from 'ffmpeg-video-composer';
+import { effectiveOrientation, type EffectSection } from 'ffmpeg-video-composer';
 import type { McpConfig } from '../config.js';
 import { validateTemplate } from '../compose/validation.js';
 import { assertWithinMediaDir } from '../compose/pathGuard.js';
@@ -189,11 +189,13 @@ export async function validateEffects(
   return prepareSections(sections, config, signal);
 }
 
-function isCompatibleOutput(global: { fps?: number; orientation?: string; resolution?: string } | undefined) {
+function isCompatibleOutput(
+  global: { fps?: number; orientation?: string; aspect?: string; resolution?: string } | undefined
+) {
   // The clip is rendered 1280x720: another resolution would upscale it (or leave it a window in the frame).
   return (
     (global?.fps ?? 30) === 30 &&
-    (global?.orientation ?? 'landscape') === 'landscape' &&
+    (effectiveOrientation(global) ?? 'landscape') === 'landscape' &&
     (global?.resolution ?? '720p') === '720p'
   );
 }

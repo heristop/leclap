@@ -1,9 +1,12 @@
 import path from 'node:path';
 import {
   FORMAT_NAMES,
+  aspectOrientation,
+  baseFormat,
   declaredFormats,
   isFormatName,
   loadConfig,
+  markerFormats,
   type FormatName,
   type ProjectConfig,
 } from 'ffmpeg-video-composer';
@@ -18,8 +21,8 @@ import { errorMessage, printErrorHints } from './render-errors.js';
  * The formats `--formats` asks for: `all` is every format the template declares (its base orientation,
  * each `formats` key, each format a `$format` value names); otherwise a comma-separated list.
  */
-export function parseFormatsFlag(value: string, template: unknown): FormatName[] {
-  if (value.trim() === 'all') return declaredFormats(template);
+export function parseFormatsFlag(value: string, template: unknown): FormatTarget[] {
+  if (value.trim() === 'all') return allTargets(template);
 
   const names = [
     ...new Set(
@@ -38,6 +41,25 @@ export function parseFormatsFlag(value: string, template: unknown): FormatName[]
   return FORMAT_NAMES.filter((name) => names.includes(name));
 }
 
+/** A format name, or the "WxH" label of a template's own custom `aspect`. */
+export type FormatTarget = string;
+
+// `all`: the declared formats. A template with a custom aspect renders that frame itself (labelled "5x4"),
+// not the nearest base format it falls back to for markers, unless a marker or override names that format.
+function allTargets(template: unknown): FormatTarget[] {
+  const declared = declaredFormats(template);
+  const global = (template as { global?: { aspect?: unknown }; formats?: object } | null)?.global;
+  const own = typeof global?.aspect === 'string' ? aspectOrientation(global.aspect) : undefined;
+
+  if (own === undefined || isFormatName(own)) return declared;
+
+  const formats = (template as { formats?: object }).formats ?? {};
+  const base = baseFormat(template);
+  const named = Object.hasOwn(formats, base) || markerFormats(template).has(base);
+
+  return [...declared.filter((name) => name !== base || named), own.replace(':', 'x')];
+}
+
 /** `--format` value, checked against the engine's formats. */
 export function parseFormatFlag(value: string): FormatName {
   if (!isFormatName(value)) throw new Error(`--format expects ${FORMAT_NAMES.join(' | ')}, got "${value}"`);
@@ -52,7 +74,7 @@ export function parseFormatFlag(value: string): FormatName {
 export function formatOutputPath(
   output: string | undefined,
   templatePath: string,
-  format: FormatName,
+  format: FormatTarget,
   cwd: string
 ): string {
   const base = output ?? path.resolve(cwd, `${path.basename(templatePath, path.extname(templatePath))}.mp4`);
@@ -63,15 +85,15 @@ export function formatOutputPath(
 }
 
 export interface FormatRender {
-  format: FormatName;
+  format: FormatTarget;
   output: string;
 }
 
 /** Render each format in turn (they share the build directory), stopping at the first failure. */
 export async function renderEachFormat(
-  formats: readonly FormatName[],
-  outputFor: (format: FormatName) => string,
-  compileFormat: (format: FormatName, output: string) => Promise<string>
+  formats: readonly FormatTarget[],
+  outputFor: (format: FormatTarget) => string,
+  compileFormat: (format: FormatTarget, output: string) => Promise<string>
 ): Promise<FormatRender[]> {
   // Sequential on purpose: the formats share one build directory.
   return formats.reduce<Promise<FormatRender[]>>(async (previous, format) => {
@@ -83,10 +105,13 @@ export async function renderEachFormat(
 
 /** The `render` flags that pick formats (spread into the command's args). */
 export const FORMAT_ARGS = {
-  format: { type: 'string', description: 'Render one format of the template: landscape | portrait | square' },
+  format: {
+    type: 'string',
+    description: 'Render one format of the template: landscape | portrait | square | feed | classic | cinema | tall',
+  },
   formats: {
     type: 'string',
-    description: 'Render several formats, each to <output>-<format>.mp4: all | landscape,portrait,square',
+    description: 'Render several formats, each to <output>-<format>.mp4: all | landscape,portrait,feed',
   },
 } as const;
 
@@ -96,7 +121,7 @@ export interface MultiFormatRun {
   json: boolean;
   quiet: boolean;
   /** Compile one format and place it at `output`; resolves to the path written. */
-  compile: (format: FormatName, output: string) => Promise<string>;
+  compile: (format: FormatTarget, output: string) => Promise<string>;
 }
 
 interface SingleRenderOptions {
@@ -117,8 +142,13 @@ export function multiFormatRun<O extends SingleRenderOptions>(
     outputAbs: opts.outputAbs,
     json: opts.json,
     quiet: opts.quiet,
+    // A custom aspect label renders the template's own frame: no format to request.
     compile: (format, outputAbs) =>
-      compileOnce({ ...opts, outputAbs, projectConfig: { ...opts.projectConfig, format } }),
+      compileOnce({
+        ...opts,
+        outputAbs,
+        projectConfig: { ...opts.projectConfig, ...(isFormatName(format) && { format }) },
+      }),
   };
 }
 

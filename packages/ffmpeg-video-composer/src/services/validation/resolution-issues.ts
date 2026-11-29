@@ -1,4 +1,5 @@
 import { supportedResolutions, type ResolutionPlatform } from '@/core/resolution';
+import { aspectIssues } from './aspect-issues';
 import type { ValidationError } from './types';
 
 /**
@@ -6,6 +7,10 @@ import type { ValidationError } from './types';
  * validation error rather than a render that silently falls back to another size.
  */
 export function resolutionIssues(descriptor: unknown, platform?: ResolutionPlatform): ValidationError[] {
+  return [...unsupportedResolution(descriptor, platform), ...aspectIssues(descriptor)];
+}
+
+function unsupportedResolution(descriptor: unknown, platform?: ResolutionPlatform): ValidationError[] {
   const global = (descriptor as { global?: { resolution?: unknown } } | null)?.global;
   const resolution = global?.resolution;
 

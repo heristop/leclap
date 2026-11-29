@@ -3,6 +3,7 @@ import { describe, it, expect } from 'vitest';
 import {
   parseKeyValues,
   buildProjectConfig,
+  withAspect,
   withOrientation,
   withResolution,
   collectRepeated,
@@ -59,6 +60,48 @@ describe('withOrientation', () => {
 
   it('rejects a value the engine schema would refuse', () => {
     expect(() => withOrientation(template, 'diagonal')).toThrow(/--orientation/);
+  });
+});
+
+describe('withAspect and the new formats', () => {
+  const template = { global: { orientation: 'portrait' }, sections: [] } as unknown as Parameters<typeof withAspect>[0];
+
+  it('leaves the template alone without the flag', () => {
+    expect(withAspect(template, undefined)).toBe(template);
+  });
+
+  it('sets a reduced custom ratio on global.aspect', () => {
+    expect(withAspect(template, '10:8').global).toMatchObject({ aspect: '5:4', orientation: 'portrait' });
+  });
+
+  it.each([
+    ['five by four', /aspect_invalid/],
+    ['1:5', /aspect_out_of_range/],
+    ['0:4', /aspect_invalid/],
+  ])('refuses %s with the engine code', (value, message) => {
+    expect(() => withAspect(template, value)).toThrow(message);
+  });
+
+  it('accepts every new format through --orientation (as its ratio) and --format', () => {
+    const ratios = { feed: '4:5', classic: '4:3', cinema: '21:9', tall: '2:3' };
+
+    for (const [name, aspect] of Object.entries(ratios)) {
+      const out = withOrientation({ global: { orientation: 'landscape', aspect: '5:4' }, sections: [] } as never, name);
+
+      // The template's own orientation stays: it is the frame its pixels are written for.
+      expect(out.global).toEqual({ orientation: 'landscape', aspect });
+      expect(buildProjectConfig('/work', { format: name }).format).toBe(name);
+    }
+  });
+
+  it('sets a base orientation as the orientation, dropping a template aspect', () => {
+    expect(withOrientation({ global: { aspect: '5:4' }, sections: [] } as never, 'square').global).toEqual({
+      orientation: 'square',
+    });
+  });
+
+  it('refuses --format together with --aspect', () => {
+    expect(() => buildProjectConfig('/work', { format: 'feed', aspect: '5:4' })).toThrow(/use one of them/);
   });
 });
 

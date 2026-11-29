@@ -25,7 +25,7 @@ import {
   qcExpectations,
   recordBuildCommands,
   resolveBuildVideoConfig,
-  buildPixelFactor,
+  buildPixelMap,
   resolveOutputPaths,
   timingOptions,
   type TimingOptions,
@@ -134,13 +134,14 @@ class TemplateDirector {
     );
     // The engine's own px defaults (strokes, insets, a watermark margin) read the factor from the build's video
     // config; at the default size it is absent, so nothing about that render changes.
-    const pixelFactor = buildPixelFactor(expanded, hostScale);
+    const { factor: pixelFactor, dx, dy } = buildPixelMap(expanded, hostScale);
 
     if (pixelFactor !== 1) this.project.config.videoConfig = { ...this.project.config.videoConfig, pixelFactor };
 
     // Resolve $tokens, energy and time references once, before any lowering, against the resolved
     // frame, locale and fields (prepare-build.ts) — after the music analysis when the beats await one.
-    const timing = { ...timingOptions(this.project.config), pixelFactor };
+    const pixelOffset = dx === 0 && dy === 0 ? undefined : { x: dx, y: dy };
+    const timing = { ...timingOptions(this.project.config), pixelFactor, pixelOffset };
     this.pendingTiming = awaitsBeatsAnalysis(expanded) ? timing : null;
     this.template.descriptor = this.pendingTiming ? expanded : prepareMotion(expanded, timing);
 

@@ -6,10 +6,10 @@ import type Template from '../core/models/Template';
 import { tapFFmpegCommands } from '@/core/determinism/command-tap';
 import { resolveDeterministic } from '@/core/determinism/contract';
 import { resolveFps, resolveOrientationScale } from './resolve-video-config';
-import { scaleAuthoredPixels } from '@/core/resolution-pixels';
-import { assertResolutionSupported, resolveBuildScale } from '@/core/resolution';
+import { scaleAuthoredPixels, type PixelOffset } from '@/core/resolution-pixels';
+import { assertResolutionSupported, pixelMap, resolveBuildScale, type PixelMap } from '@/core/resolution';
 import { resolveMotionDescriptor } from '@/core/motion/tokens';
-import { effectiveOrientation } from '@/core/platforms';
+import { authoredOrientation, effectiveOrientation } from '@/core/platforms';
 import { resolveThemeDescriptor } from '@/core/theme/resolve';
 import { expandAutoSfx } from '@/core/audio/auto-sfx';
 import { assertEffectsResolved, expandPartialsSafe } from '@/core/partials';
@@ -48,9 +48,18 @@ export function resolveBuildVideoConfig(
  * or the host forced its own scale): text sizes, strokes and positions are written for a 720p frame.
  */
 export function buildPixelFactor(descriptor: Pick<TemplateDescriptor, 'global'>, hostScale?: string): number {
+  return buildPixelMap(descriptor, hostScale).factor;
+}
+
+/**
+ * How authored pixels land in this build's frame: sizes by `factor`, absolute positions by `factor` plus the
+ * centring offset when the authored frame is fitted inside another one (core/resolution.ts). Nothing moves
+ * under a host `videoConfig.scale`.
+ */
+export function buildPixelMap(descriptor: Pick<TemplateDescriptor, 'global'>, hostScale?: string): PixelMap {
   const { global } = descriptor;
 
-  return resolveBuildScale(effectiveOrientation(global), global?.resolution, hostScale).factor;
+  return pixelMap(effectiveOrientation(global), global?.resolution, authoredOrientation(global), hostScale);
 }
 
 /**
@@ -127,7 +136,8 @@ export function timingOptions(config: ProjectConfig): TimingOptions & Pick<Proje
  */
 export function prepareMotion<T extends { meta?: unknown; global?: unknown; sections?: unknown }>(
   descriptor: T,
-  timing: TimingOptions & Pick<ProjectConfig, 'allowRawFilters'> & { pixelFactor?: number } = {}
+  timing: TimingOptions &
+    Pick<ProjectConfig, 'allowRawFilters'> & { pixelFactor?: number; pixelOffset?: PixelOffset } = {}
 ): T {
   const { descriptor: resolved, issues } = resolveTimeRefs(
     resolveMotionDescriptor(resolveThemeDescriptor(descriptor)),
@@ -143,7 +153,7 @@ export function prepareMotion<T extends { meta?: unknown; global?: unknown; sect
   assertRawFiltersAllowed(prepared, timing.allowRawFilters);
 
   // Last: every pass above reads the authored pixels, then they grow with `global.resolution` (core/resolution-pixels.ts).
-  return scaleAuthoredPixels(prepared, timing.pixelFactor ?? 1);
+  return scaleAuthoredPixels(prepared, timing.pixelFactor ?? 1, timing.pixelOffset);
 }
 
 /**
@@ -154,7 +164,7 @@ export function prepareMotion<T extends { meta?: unknown; global?: unknown; sect
 export async function prepareMeasuredMotion(
   template: Template,
   project: Project,
-  timing: TimingOptions & { pixelFactor?: number }
+  timing: TimingOptions & { pixelFactor?: number; pixelOffset?: PixelOffset }
 ): Promise<void> {
   const measured = await analyzeTemplateMusic(template.descriptor, project.buildInfos.musicPath);
 

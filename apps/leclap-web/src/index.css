@@ -2049,20 +2049,6 @@ html.theme-vt::view-transition-new(root) {
   background: linear-gradient(90deg, var(--color-brand-500), var(--color-secondary-400));
 }
 
-/* Clappy runs as the hero's playhead (hero-clappy.tsx): the thumb stays, invisible, so the drag, the keys and
-   the spoken value are the range's own; the focus ring moves to him. */
-.studio-range.hero-scrub-runner::-webkit-slider-thumb {
-  opacity: 0;
-}
-
-.studio-range.hero-scrub-runner::-moz-range-thumb {
-  opacity: 0;
-}
-
-.studio-range.hero-scrub-runner:focus-visible + .hero-clappy {
-  filter: drop-shadow(0 0 0 var(--color-background)) drop-shadow(0 0 3px var(--color-foreground));
-}
-
 /* The thumb ring below is the indicator; the browser's own outline would box the whole 44px strip. */
 .studio-range.hero-scrub:focus-visible {
   outline: none;

@@ -24,7 +24,7 @@ const HERO_DOC_LINKS = [
   { id: 'cli', href: '/doc/cli' },
 ] as const;
 const HERO_LINK_CLASS =
-  'inline-flex min-h-10 items-center rounded px-1 text-gray-300 underline decoration-brand-300/40 underline-offset-4 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40';
+  'inline-flex min-h-11 items-center rounded px-1 text-gray-300 underline decoration-brand-300/40 underline-offset-4 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40';
 
 // Each word lands on a beat; the gradient rule follows the final word.
 const BEAT_STAGGER = 0.065;
@@ -139,7 +139,7 @@ export const CinematicHero = () => {
           <p className="fade-in mb-5 text-xs font-bold uppercase tracking-[0.2em] sm:text-sm sm:tracking-[0.35em]">
             <span className="text-gradient-animated">{t('hero.eyebrow')}</span>
           </p>
-          {/* Each word lands on the stagger. The claim
+          {/* Each word lands on the stagger, and the lines break between the claim's sentences only. The claim
               is real text (one copy, spaced) rather than an aria-label, so translation, reader mode, braille and
               plain-text extraction keep it, and read it once.
               Where the call wraps, the other languages get a row gap on top of the heading's 0.98 leading, so a
@@ -152,6 +152,7 @@ export const CinematicHero = () => {
               level="mega"
               align="center"
               uppercase
+              phrases
               stagger={BEAT_STAGGER}
               className="[&:not(:lang(en))]:gap-y-[0.18em]"
             />

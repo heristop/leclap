@@ -3,7 +3,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import { cn } from '@/lib/utils';
 import { kineticMotion } from './motion';
 import { alignJustify, type HeadingAlign } from './kinetic-heading.logic';
-import { revealDelay, splitWords } from './split-text.logic';
+import { headingGroups, revealDelay } from './split-text.logic';
 
 type DisplayLevel = 'mega' | 'hero' | 'xl' | 'l' | 'm' | 's';
 
@@ -52,8 +52,41 @@ export interface KineticHeadingProps {
   /** Keep the words as the heading's own readable text, spaced, instead of an aria-label over hidden
       spans: the page's one H1 then reads once to a screen reader, a crawler or reader mode. */
   plainText?: boolean;
+  /** Wrap between sentences, never inside one: each sentence is held together on its line (and only breaks
+      when it alone is wider than the measure), so "Same template. / Same video." never splits as "Same / video.". */
+  phrases?: boolean;
   className?: string;
 }
+
+// One word of the heading, rising on its place in the stagger (or settled under reduced motion).
+const KineticWord = ({
+  word,
+  index,
+  plainText,
+  reduced,
+  revealOnView,
+  stagger,
+  delay,
+}: {
+  word: string;
+  index: number;
+  plainText: boolean | undefined;
+  reduced: boolean;
+  revealOnView: boolean;
+  stagger: number;
+  delay: number;
+}) => (
+  <motion.span
+    {...wordProps(plainText)}
+    className="inline-block"
+    initial={reduced ? false : { opacity: 0, y: '0.5em' }}
+    {...headingReveal(reduced, revealOnView)}
+    viewport={revealOnView ? { once: true, amount: 0.5 } : undefined}
+    transition={headingTransition(reduced, index, stagger, delay)}
+  >
+    {word}
+  </motion.span>
+);
 
 // The oversized Oswald hero type, revealed word-by-word on mount — each word rises in staggered, the
 // signature "kinetic" entrance. Near-black ink on light (foreground); brand/gradient is reserved for
@@ -69,15 +102,13 @@ export function KineticHeading({
   delay = 0,
   revealOnView = false,
   plainText,
+  phrases,
   className,
 }: KineticHeadingProps) {
-  const words = splitWords(text);
+  const groups = headingGroups(text, phrases);
   const prefersReducedMotion = useReducedMotion();
   // Static guide HTML must remain readable before JavaScript starts.
   const reduced = typeof window === 'undefined' || Boolean(prefersReducedMotion);
-  // Reduced motion renders settled; otherwise reveal either on mount (`animate`) or once the heading
-  // scrolls into view (`whileInView`) for below-the-fold section titles.
-  const revealProps = headingReveal(reduced, revealOnView);
 
   return (
     <Tag
@@ -90,22 +121,36 @@ export function KineticHeading({
       )}
       style={{ fontSize: LEVEL_SIZE[level], lineHeight: 0.98, columnGap: '0.24em' }}
     >
-      {words.map((word, index) => (
-        <Fragment key={`${word}-${index}`}>
-          {/* Between flex items a bare space is not rendered; it only lets plain-text extraction read words apart. */}
-          {wordGap(plainText, index)}
-          <motion.span
-            {...wordProps(plainText)}
-            className="inline-block"
-            initial={reduced ? false : { opacity: 0, y: '0.5em' }}
-            {...revealProps}
-            viewport={revealOnView ? { once: true, amount: 0.5 } : undefined}
-            transition={headingTransition(reduced, index, stagger, delay)}
-          >
-            {word}
-          </motion.span>
-        </Fragment>
-      ))}
+      {groups.map((group, groupIndex) => {
+        // The stagger counts words across the whole heading, not within a group.
+        const first = groups.slice(0, groupIndex).reduce((count, previous) => count + previous.length, 0);
+
+        return (
+          <Fragment key={`${group.join(' ')}-${groupIndex}`}>
+            {/* Between flex items a bare space is not rendered; it only lets plain-text extraction read words apart. */}
+            {wordGap(plainText, first)}
+            <span
+              className={cn('flex max-w-full flex-wrap [row-gap:inherit]', alignJustify(align))}
+              style={{ columnGap: '0.24em' }}
+            >
+              {group.map((word, offset) => (
+                <Fragment key={`${word}-${offset}`}>
+                  {wordGap(plainText, offset)}
+                  <KineticWord
+                    word={word}
+                    index={first + offset}
+                    plainText={plainText}
+                    reduced={reduced}
+                    revealOnView={revealOnView}
+                    stagger={stagger}
+                    delay={delay}
+                  />
+                </Fragment>
+              ))}
+            </span>
+          </Fragment>
+        );
+      })}
     </Tag>
   );
 }

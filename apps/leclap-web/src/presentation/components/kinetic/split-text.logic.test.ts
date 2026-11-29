@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { splitWords, splitLines, staggerDelay, revealDelay } from './split-text.logic';
+import { headingGroups, splitWords, splitLines, splitPhrases, staggerDelay, revealDelay } from './split-text.logic';
 
 describe('splitWords', () => {
   it('splits on whitespace and drops empties', () => {
@@ -22,6 +22,51 @@ describe('splitLines', () => {
 
   it('keeps a single line intact', () => {
     expect(splitLines('DRINK & CODE')).toEqual(['DRINK & CODE']);
+  });
+});
+
+describe('splitPhrases', () => {
+  it('groups the words of each sentence so a line never breaks inside one', () => {
+    expect(splitPhrases('Same template. Same video. Every time.')).toEqual([
+      ['Same', 'template.'],
+      ['Same', 'video.'],
+      ['Every', 'time.'],
+    ]);
+  });
+
+  it('ends a phrase on any closing punctuation, including the inverted and ellipsis forms', () => {
+    expect(splitPhrases('¿Lista? Sí: ya… Vamos!')).toEqual([['¿Lista?'], ['Sí:'], ['ya…'], ['Vamos!']]);
+  });
+
+  it('keeps a trailing phrase without punctuation', () => {
+    expect(splitPhrases('One template. Every screen')).toEqual([
+      ['One', 'template.'],
+      ['Every', 'screen'],
+    ]);
+  });
+
+  it('treats a closing quote or bracket after the punctuation as part of the end', () => {
+    expect(splitPhrases('Say "cut." Then render')).toEqual([
+      ['Say', '"cut."'],
+      ['Then', 'render'],
+    ]);
+  });
+
+  it('returns no phrases for a blank string', () => {
+    expect(splitPhrases('  ')).toEqual([]);
+  });
+});
+
+describe('headingGroups', () => {
+  it('holds each sentence together when asked to wrap by phrase', () => {
+    expect(headingGroups('Same template. Same video.', true)).toEqual([
+      ['Same', 'template.'],
+      ['Same', 'video.'],
+    ]);
+  });
+
+  it('puts every word in its own group otherwise', () => {
+    expect(headingGroups('Same template. Same video.')).toEqual([['Same'], ['template.'], ['Same'], ['video.']]);
   });
 });
 

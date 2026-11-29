@@ -118,6 +118,7 @@ export function scopeValueErrors(template: unknown, values: Values | undefined):
 
   return Object.entries(scopeBlocks(template)).flatMap(([scope, block]) => {
     const schema = scopeBlockSchema(block);
+
     if (!schema) return [];
 
     const keys = new Set(keysAt(schema, []));

@@ -778,7 +778,7 @@ Geometry defaults (px at 1280 wide, scaled by `max(width, height) / 1280`; `geom
 | `pane`        | `[w, h]` (px at 1280 wide) or `"fit"`: `fit` sizes each pane to the room between `top` and `bottom`, at the aspect of the first pane `size` (360 x 780 into 546 px: 252 wide), shrunk when two panes would not fit the frame width, and reported as `comparison_pane_collapsed` when `top` and `bottom` leave no room; without a `size` it keeps the portrait default |
 | `border`      | `0`: no border. `1` to `8` px draws a square border just outside each pane, under the labels (`drawbox`)                                                                                                                                                                                                                                                              |
 | `borderColor` | `#323337`, the colour of that border                                                                                                                                                                                                                                                                                                                                  |
-| `labelHeight` | `36` (the pill height of `label`; its bottom edge sits 16 px above the pane); `0` draws the copy without a pill |
+| `labelHeight` | `36` (the pill height of `label`; its bottom edge sits 16 px above the pane); `0` draws the copy without a pill                                                                                                                                                                                                                                                       |
 
 Timing and behaviour:
 

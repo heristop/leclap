@@ -127,7 +127,11 @@ export function paneRects(layout: ComparisonLayout, frame: Size, probed?: Readon
   return comparisonRects(layout, frame, orientationOf(layout, frame, probed));
 }
 
-function orientationOf(layout: ComparisonLayout, frame: Size, probed?: ReadonlyArray<Size | null>): 'landscape' | 'portrait' {
+function orientationOf(
+  layout: ComparisonLayout,
+  frame: Size,
+  probed?: ReadonlyArray<Size | null>
+): 'landscape' | 'portrait' {
   const sizes = layout.panes.map(
     (pane, index) => probed?.[index] ?? (pane.size === undefined ? null : { w: pane.size[0], h: pane.size[1] })
   );

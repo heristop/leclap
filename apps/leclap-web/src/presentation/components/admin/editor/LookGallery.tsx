@@ -6,14 +6,17 @@ import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { lookFilter } from './lookFilters';
 import { PreviewSurface } from './PreviewSurface';
+import type { LookTune } from '../templateEditorModel';
 
 interface LookGalleryProps {
   /** Current look name, or undefined for none. */
   look: string | undefined;
+  /** The current look's strength and options, previewed on its own card. */
+  tune?: LookTune;
   onChange: (look: string | undefined) => void;
 }
 
-export const LookGallery = ({ look, onChange }: LookGalleryProps) => {
+export const LookGallery = ({ look, tune, onChange }: LookGalleryProps) => {
   const { t } = useTranslation('admin');
 
   const options: Array<{ value: string | undefined; label: string }> = [
@@ -36,7 +39,7 @@ export const LookGallery = ({ look, onChange }: LookGalleryProps) => {
           <LookCard
             key={option.label}
             label={option.label}
-            filter={lookFilter(option.value)}
+            filter={lookFilter(option.value, option.value === look ? tune : undefined)}
             active={(look ?? undefined) === option.value}
             onSelect={() => {
               onChange(option.value);

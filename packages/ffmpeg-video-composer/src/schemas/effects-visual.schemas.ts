@@ -2,6 +2,13 @@ import { z } from 'zod';
 import { ColorToken } from './color-token.schemas';
 import { RevealSchema } from './reveal.schemas';
 import { FilterExpression } from './filter-expression.schemas';
+import {
+  OldFilmLookOptionsSchema,
+  RETRO_LOOK_PRESETS,
+  RetroStrengthSchema,
+  Super8LookOptionsSchema,
+  VhsLookOptionsSchema,
+} from './retro-look.schemas';
 
 // Section visual effects — the look/grade preset list, colour-grade, motion/geometry and background
 // layer/framing schemas — live here to keep `effects.schemas` under the max-lines budget; all are
@@ -53,6 +60,8 @@ export const LOOK_PRESETS = [
   'old-film',
 ] as const;
 
+type LookPreset = (typeof LOOK_PRESETS)[number];
+
 /** The look presets backed by a generated `.cube` (lut3d): the only ones `strength` can blend. */
 export const LUT_LOOK_PRESETS = [
   'teal-orange',
@@ -75,20 +84,39 @@ const LutStrengthSchema = z
   .max(1)
   .describe('How much of the LUT to apply, 0..1 (default 1): 0 = untouched footage, 1 = the full grade.');
 
+const RETRO_LOOKS = new Set<string>(RETRO_LOOK_PRESETS);
+
+function retroLook<P extends z.ZodType<string>, O extends z.ZodObject>(preset: P, options: O) {
+  return z
+    .object({
+      preset: preset.describe('Look preset name (same values as the string form).'),
+      strength: RetroStrengthSchema.optional(),
+      options: options.optional(),
+    })
+    .strict();
+}
+
 export const LookSchema = z
   .union([
     z.enum(LOOK_PRESETS),
-    z
-      .object({
-        preset: z.enum(LOOK_PRESETS).describe('Look preset name (same values as the string form).'),
-        strength: LutStrengthSchema.optional().describe(
-          `Grade strength 0..1 (default 1), blended into the generated LUT; only for the LUT looks (${LUT_LOOK_PRESETS.join(', ')}).`
-        ),
-      })
-      .strict(),
+    z.discriminatedUnion('preset', [
+      z
+        .object({
+          preset: z
+            .enum(LOOK_PRESETS.filter((name) => !RETRO_LOOKS.has(name)) as [LookPreset, ...LookPreset[]])
+            .describe('Look preset name (same values as the string form).'),
+          strength: LutStrengthSchema.optional().describe(
+            `Grade strength 0..1 (default 1), blended into the generated LUT; only for the LUT looks (${LUT_LOOK_PRESETS.join(', ')}) and the retro looks (${RETRO_LOOK_PRESETS.join(', ')}).`
+          ),
+        })
+        .strict(),
+      retroLook(z.enum(['vhs', 'vhs-tracking']), VhsLookOptionsSchema),
+      retroLook(z.literal('super-8'), Super8LookOptionsSchema),
+      retroLook(z.literal('old-film'), OldFilmLookOptionsSchema),
+    ]),
   ])
   .describe(
-    'Named colour-grade preset: a preset string, or { preset, strength } to dial a LUT look down (e.g. { "preset": "teal-orange", "strength": 0.6 }).'
+    'Named colour-grade preset: a preset string, { preset, strength } to dial a LUT look down (e.g. { "preset": "teal-orange", "strength": 0.6 }), or { preset, strength, options } to tune a retro look (e.g. { "preset": "vhs", "options": { "tracking": "rare", "bleed": 2 } }).'
   );
 
 export const GradeLutSchema = z

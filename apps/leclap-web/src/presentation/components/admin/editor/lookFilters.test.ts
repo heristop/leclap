@@ -94,3 +94,34 @@ describe('combinedLookGradeFilter', () => {
     expect(css).toBe([lookFilter('noir'), lookFilter('warm')].join(' '));
   });
 });
+
+describe('lookFilter with a tuned retro look', () => {
+  const blur = (css: string) => Number(/blur\(([\d.]+)px\)/.exec(css)?.[1] ?? 0);
+
+  it('keeps the bare preview when nothing is tuned', () => {
+    expect(lookFilter('super-8', undefined)).toBe(lookFilter('super-8'));
+    expect(lookFilter('vhs', {})).toBe(lookFilter('vhs'));
+  });
+
+  it('shows no look at strength 0, and a lighter one below 1', () => {
+    expect(lookFilter('old-film', { strength: 0 })).toBe('none');
+    expect(lookFilter('old-film', { strength: 0.5 })).toContain('grayscale(0.5)');
+  });
+
+  it('follows the old-film tone', () => {
+    expect(lookFilter('old-film', { options: { tone: 'cyan' } })).toMatch(/hue-rotate\(1\d\ddeg\)/);
+    expect(lookFilter('old-film', { options: { tone: 'mono' } })).toContain('sepia(0)');
+  });
+
+  it('follows the super-8 warmth and the vhs bleed', () => {
+    expect(lookFilter('super-8', { options: { warmth: 0 } })).toContain('sepia(0)');
+    expect(lookFilter('super-8', { options: { warmth: 2 } })).toContain('sepia(0.8)');
+    expect(blur(lookFilter('vhs', { options: { bleed: 3 } }))).toBeGreaterThan(
+      blur(lookFilter('vhs', { options: { bleed: 0 } }))
+    );
+  });
+
+  it('leaves a non-retro look as it is', () => {
+    expect(lookFilter('teal-orange', { strength: 0.4 })).toBe(lookFilter('teal-orange'));
+  });
+});

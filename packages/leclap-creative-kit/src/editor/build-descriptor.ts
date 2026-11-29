@@ -19,6 +19,7 @@ import {
   watermarkField,
 } from './build-descriptor-fragments';
 import { fieldSpecsGlobal } from './form-field-specs';
+import { lookDescriptor } from './look-tune';
 
 function formDescriptorFrom(section: { kind: 'form'; fields: FormField[] }, index: number): Section {
   return {
@@ -310,7 +311,7 @@ export function buildDescriptor(state: EditorState): TemplateDescriptor {
     // Whole-video text overlays (brand watermark, etc.) authored once and composited onto every section.
     ...globalOverlaysField(state.globalOverlays),
     ...watermarkField(state.watermark),
-    ...(state.globalLook ? { look: state.globalLook } : {}),
+    ...(state.globalLook ? { look: lookDescriptor(state.globalLook, state.globalLookTune) } : {}),
     ...(state.globalGrade ? { grade: state.globalGrade } : {}),
     // The colour palette lands in BOTH descriptor slots: global.colorsList (user-facing, read by the
     // apps) and global.variables.colorsList (engine — FormatterManager.formatColor resolves the

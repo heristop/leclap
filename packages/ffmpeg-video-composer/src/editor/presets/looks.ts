@@ -5,7 +5,9 @@ import type { Grade, BackgroundLayer } from '../../schemas/template.schemas';
 import { revealEnableExpr } from './text';
 import { parseScale, motionToFilters } from './motion';
 import { CURVES_PRESETS } from '../../schemas/effects-visual.schemas';
-import { RETRO_LOOKS } from './retro-looks';
+import { isRetroLook, retroLookFilters, type LookContext } from './retro-looks';
+
+export type { LookContext };
 
 // motionToFilters lives in ./motion (split out to keep this file under the max-lines budget) and is
 // re-exported here so importers keep a single `@/editor/presets/looks` entry point.
@@ -70,17 +72,25 @@ const LOOK_TABLE: Record<string, LookEntry> = {
     { type: 'noise', value: 'alls=6:allf=t' },
   ],
   'soft-vignette': [{ type: 'vignette', value: 'angle=PI/5' }],
-  // Retro looks (retro-looks.ts): vhs, vhs-tracking, super-8, old-film.
-  ...RETRO_LOOKS,
 };
 
 /**
- * Translates a named look preset into an array of Filter objects.
+ * Translates a named look preset into an array of Filter objects. `ctx` (the section's frame size and
+ * build) sizes the film looks to the frame and gates their halation; without it they lower at 720p, unglowed.
  * Returns [] for undefined or unknown look (Zod rejects unknown values upstream).
  */
-export function lookToFilters(look?: LookInput): Filter[] {
+export function lookToFilters(look?: LookInput, ctx?: LookContext): Filter[] {
   if (!look) {
     return [];
+  }
+
+  const name = typeof look === 'string' ? look : look.preset;
+
+  // Retro looks (retro-looks.ts): tunable, and scaled by strength rather than LUT-blended.
+  if (isRetroLook(name)) {
+    const { strength, options } = typeof look === 'string' ? {} : look;
+
+    return retroLookFilters(name, strength, options, ctx);
   }
 
   // `{ preset, strength }` blends a LUT look toward identity inside its generated `.cube` (still one

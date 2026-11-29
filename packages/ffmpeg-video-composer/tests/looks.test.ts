@@ -953,9 +953,17 @@ describe('retro looks', () => {
     expect(grain('old-film')).toBeGreaterThan(grain('super-8'));
   });
 
-  it.each(RETRO)('%s rejects a strength', (name) => {
+  // Retro looks scale every component by strength (retro-look-options.test.ts); other non-LUT looks still refuse it.
+  it.each(RETRO)('%s accepts a strength', (name) => {
     const template = {
       sections: [{ type: 'video', name: 'clip', options: { duration: 4 }, look: { preset: name, strength: 0.5 } }],
+    };
+    expect(validateTakeEdits(template as never).map((e) => e.code)).not.toContain('look_strength_unsupported');
+  });
+
+  it('a stylized look still rejects a strength', () => {
+    const template = {
+      sections: [{ type: 'video', name: 'clip', options: { duration: 4 }, look: { preset: 'glitch', strength: 0.5 } }],
     };
     expect(validateTakeEdits(template as never).map((e) => e.code)).toContain('look_strength_unsupported');
   });

@@ -151,7 +151,8 @@ const SceneAdvanced = ({ section, t, variables, onChange, onLayers }: SceneAdvan
             look={section.look}
             t={t}
             onChange={(look) => {
-              onChange({ look });
+              // A new preset drops the previous look's strength and options (they belong to one look).
+              onChange({ look, lookTune: undefined });
             }}
           />
         </Disclosure>
@@ -243,7 +244,8 @@ const SceneAdvanced = ({ section, t, variables, onChange, onLayers }: SceneAdvan
             look={section.look}
             t={t}
             onChange={(look) => {
-              onChange({ look });
+              // A new preset drops the previous look's strength and options (they belong to one look).
+              onChange({ look, lookTune: undefined });
             }}
           />
         </Disclosure>
@@ -315,7 +317,8 @@ const SceneAdvanced = ({ section, t, variables, onChange, onLayers }: SceneAdvan
           look={section.look}
           t={t}
           onChange={(look) => {
-            onChange({ look });
+            // A new preset drops the previous look's strength and options (they belong to one look).
+            onChange({ look, lookTune: undefined });
           }}
         />
       </Disclosure>

@@ -17,6 +17,7 @@ import type {
   TitleCard,
   Orientation,
   BackgroundLayer,
+  LookTune,
   SectionFit,
 } from '../templateEditorModel';
 import { clampFraction, fontSizeFromResize } from '../overlayGeometry';
@@ -134,10 +135,12 @@ interface SectionCanvasProps {
   // engine bakes look/grade into the linear chain BEFORE the text sugar and the authored drawtext
   // overlays (SegmentBuilder.injectSugarFilters), so text must stay ungraded here too.
   look?: string;
+  lookTune?: LookTune;
   grade?: Grade;
   // The whole-video treatment (EditorState.globalLook/globalGrade) — the engine bakes it into every
   // section's base frame AFTER the section's own look/grade, so it chains onto the same backdrop filter.
   globalLook?: string;
+  globalLookTune?: LookTune;
   globalGrade?: Grade;
   // The section's text sugar, rendered as a WYSIWYG layer with direct manipulation
   // (SugarPreviewLayer): click-select, double-click line edit, drag-snap, caption resize.
@@ -274,8 +277,10 @@ export const SectionCanvas = ({
   htmlLayers,
   htmlEnv,
   look,
+  lookTune,
   grade,
   globalLook,
+  globalLookTune,
   globalGrade,
   caption,
   titleCard,
@@ -307,7 +312,10 @@ export const SectionCanvas = ({
   const animationList = animations ?? [];
   // CSS approximation of the section's look + grade chained with the whole-video one, applied to
   // the backdrop group only (combinedLookGradeFilter mirrors the engine's section-then-global order).
-  const gradeCss = combinedLookGradeFilter({ look, grade }, { look: globalLook, grade: globalGrade });
+  const gradeCss = combinedLookGradeFilter(
+    { look, lookTune, grade },
+    { look: globalLook, lookTune: globalLookTune, grade: globalGrade }
+  );
   const backdropFilter = gradeCss ? { filter: gradeCss } : undefined;
 
   const { resizeStart, resizeTo } = useOverlayResize(overlays, frameRect, onChange);

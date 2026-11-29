@@ -713,6 +713,36 @@
       "vhs-tracking": "VHS con tracking",
       "super-8": "Super 8",
       "old-film": "Película antigua"
+    },
+    "tune": "Opciones del look",
+    "strength": "Intensidad",
+    "option": {
+      "tracking": "Tracking",
+      "bleed": "Sangrado de color",
+      "noise": "Ruido de cinta",
+      "headSwitch": "Desgarro de cabezal",
+      "grain": "Grano",
+      "weave": "Vaivén del fotograma",
+      "flicker": "Parpadeo",
+      "warmth": "Calidez",
+      "fps": "Cadencia",
+      "halation": "Halación",
+      "tone": "Tono",
+      "scratches": "Rayas",
+      "dust": "Polvo",
+      "vignette": "Viñeta"
+    },
+    "optionValue": {
+      "off": "Desactivado",
+      "rare": "Rara vez",
+      "occasional": "Ocasional",
+      "constant": "Constante",
+      "sepia": "Sepia",
+      "mono": "Mono",
+      "cyan": "Cian",
+      "16": "16 fps",
+      "18": "18 fps",
+      "24": "24 fps"
     }
   },
   "animation": {

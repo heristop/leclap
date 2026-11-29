@@ -36,6 +36,7 @@ import { sectionAudioExtrasFrom } from './visual-audio';
 import { optionalTemplateFields } from './optional-template-fields';
 import { videoSectionOptions } from './video-section-fields';
 import { bindFieldSpecs } from './form-field-specs';
+import { lookTuneFrom, type LookTune } from './look-tune';
 
 function formSectionFrom(s: Section): EditorSection {
   const fields = (s.options?.fields ?? []) as Array<{
@@ -95,6 +96,7 @@ type VisualExtras = MotionBlocks & {
   transitionAfter?: SectionTransition;
   caption?: EditorCaption;
   look?: string;
+  lookTune?: LookTune;
   grade?: Grade;
   letterbox?: Letterbox;
   motion?: MotionEffect[];
@@ -107,6 +109,7 @@ function visualCoreFrom(s: Section, caption: EditorCaption | undefined): VisualE
     ...(s.transition ? { transitionAfter: s.transition } : {}),
     ...(caption ? { caption } : {}),
     ...(s.look ? { look: typeof s.look === 'string' ? s.look : s.look.preset } : {}),
+    ...(lookTuneFrom(s.look) ? { lookTune: lookTuneFrom(s.look) } : {}),
     ...(s.grade ? { grade: s.grade } : {}),
     ...(s.letterbox ? { letterbox: s.letterbox } : {}),
   };

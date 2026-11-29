@@ -20,6 +20,7 @@ import type {
 import { htmlInputsFrom, type HtmlLayer } from './html-layer';
 import { motionBlocksOf, type MotionBlocks } from './motion-passthrough';
 import { pruneEmpty } from './prune';
+import { lookDescriptor, type LookTune } from './look-tune';
 
 // Default authoring locale for Translation fields the editor emits (section descriptions,
 // overlay/form text all key under 'en'). Single source so future i18n has one place to change.
@@ -205,6 +206,7 @@ export function visualExtras(
     transitionAfter?: SectionTransition;
     caption?: EditorCaption;
     look?: string;
+    lookTune?: LookTune;
     grade?: Grade;
     letterbox?: Letterbox;
     motion?: MotionEffect[];
@@ -218,7 +220,7 @@ export function visualExtras(
   return {
     ...(section.transitionAfter ? { transition: section.transitionAfter } : {}),
     ...(caption ? { caption } : {}),
-    ...(section.look ? { look: section.look } : {}),
+    ...(section.look ? { look: lookDescriptor(section.look, section.lookTune) } : {}),
     ...(section.grade ? { grade: section.grade } : {}),
     ...(section.letterbox ? { letterbox: section.letterbox } : {}),
     ...(section.motion && section.motion.length > 0 ? { motion: section.motion } : {}),

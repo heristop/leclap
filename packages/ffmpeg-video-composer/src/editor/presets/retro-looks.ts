@@ -1,249 +1,301 @@
 import type { Filter } from '@/core/types';
-import { seededRandom } from '@/core/determinism/hash';
+import type { MaskSugarContext } from './sugar-context';
+import { parseScale } from './motion';
+import { RETRO_LOOK_PRESETS, type RetroLookOptions, type RetroLookPreset } from '../../schemas/retro-look.schemas';
+import {
+  curvesAt,
+  curvesFilter,
+  flicker,
+  halation,
+  mixPoints,
+  noise,
+  round,
+  roundPx,
+  weave,
+  type Curves,
+} from './retro-kit';
+import { BAND_ROLL, dust, headSwitch, scratches, trackingBand } from './retro-marks';
 
-// Retro looks: vhs, vhs-tracking, super-8, old-film. Every piece is an on-device filter (no geq/displace/eq/
-// boxblur), every noise is seeded and every mark is placed from a fixed seed at compile time, so a render is
-// reproducible. Anything time-driven reads `t`, never a random state.
+// Retro looks: vhs, vhs-tracking, super-8, old-film, tunable through `{ preset, strength, options }`
+// (schemas/retro-look.schemas.ts). Every piece is an on-device filter (no geq/displace/eq/boxblur), every
+// noise is seeded and every mark is placed from a fixed seed at compile time, so a render is reproducible.
 //
 // Where it goes, the grain is added before the blur and the tone curve: the blur clumps it like film grain
 // instead of per-pixel digital noise, and the curve's flat toe and shoulder quieten it in the blacks and
-// highlights, as film does. Marks (dust, scratches, tape tears) are drawn before the blur too, so they soften
-// into the picture.
+// highlights, as film does. Marks (dust, scratches, tape tears) are drawn before the blur too.
+//
+// Options are multipliers of the designed values, and `strength` scales every component toward the
+// untouched footage (a weave cannot be cross-faded without a double image, so the look is scaled rather
+// than mixed). With no options and strength 1, each look lowers exactly as the bare preset always has.
+//
+// The film looks size their grain clump, grain strength, weave and halation to the frame (720p is the
+// design size), so 1080p reads like 720p. VHS keeps its pixel sizes: a bare "vhs" is byte-identical at
+// every size.
 
-function round(value: number): number {
-  return Math.round(value * 1000) / 1000;
+/** What the lowering reads of the section context: the frame size and the build's filters. */
+export type LookContext = {
+  scale?: string;
+  masks?: Pick<MaskSugarContext, 'warn' | 'has'>;
+};
+
+const RETRO = new Set<string>(RETRO_LOOK_PRESETS);
+
+export function isRetroLook(preset: string): preset is RetroLookPreset {
+  return RETRO.has(preset);
 }
 
-/** fract(sin(i·k)·43758.5453): a stateless per-step hash in [0, 1) that FFmpeg's evaluator can compute. */
-function hash(step: string, k: number): string {
-  return `mod(sin(${step}*${k})*43758.5453,1)`;
-}
+/** The frame's short side over the 720p design size (1 without a context). */
+function frameScale(ctx: LookContext | undefined): number {
+  if (!ctx?.scale) return 1;
 
-type BoxSpec = { x: string | number; y: string; w: string; h: string; c: string; enable?: string };
+  const { w, h } = parseScale(ctx.scale);
+  const short = Math.min(w, h);
 
-function drawbox({ x, y, w, h, c, enable }: BoxSpec): Filter {
-  return {
-    type: 'drawbox',
-    values: { x, y, w, h, c, t: 'fill', ...(enable !== undefined && { enable: `'${enable}'` }) },
-  };
-}
-
-function windowGate(cycle: number, from: number, to: number): string {
-  return `between(mod(t,${round(cycle)}),${round(from)},${round(to)})`;
+  return short > 0 ? short / 720 : 1;
 }
 
 // ---------------------------------------------------------------------------
-// Film: gate weave and exposure flicker
+// VHS
 // ---------------------------------------------------------------------------
 
-// Gate weave: a crop window that drifts slowly (two incommensurate sines) plus a small per-frame jump at the
-// camera's cadence, clipped to the crop margin, then scaled back up by exactly that margin so the output
-// geometry equals the input's. `exact=1` keeps 1-pixel steps on 4:2:0 input.
-function weave(opts: { margin: number; drift: number; jump: number; fps: number }): Filter[] {
-  const { margin, drift, jump, fps } = opts;
-  const half = margin / 2;
-  const step = `floor(t*${fps})`;
-  const x = `${half}+${drift}*(0.6*sin(t*2.3)+0.4*sin(t*5.9+1.3))+${jump / 2}*(${hash(step, 12.9898)}-0.5)`;
-  const y = `${half}+${drift / 2}*sin(t*1.7+0.4)+${jump}*(${hash(step, 78.233)}-0.5)`;
+const VHS_CURVES: Curves = {
+  r: [
+    [0, 0.06],
+    [0.5, 0.52],
+    [1, 0.94],
+  ],
+  g: [
+    [0, 0.06],
+    [0.5, 0.5],
+    [1, 0.93],
+  ],
+  b: [
+    [0, 0.1],
+    [0.5, 0.5],
+    [1, 0.88],
+  ],
+};
+
+const TRACKING_CYCLE: Record<string, number> = { rare: 6, occasional: 2 * BAND_ROLL, constant: BAND_ROLL };
+
+function vhs(preset: RetroLookPreset, o: RetroLookOptions, s: number): Filter[] {
+  const tracking = o.tracking ?? (preset === 'vhs-tracking' ? 'occasional' : 'off');
+  const bleed = (o.bleed ?? 1) * s;
+  const tape = (o.noise ?? 1) * s;
+  const chroma: Filter[] =
+    bleed > 0 ? [{ type: 'gblur', value: `sigma=${round(5 * bleed)}:sigmaV=${round(0.6 * bleed)}:planes=6` }] : [];
 
   return [
-    {
-      type: 'crop',
-      value: `w=iw-${margin}:h=ih-${margin}:x='clip(${x},0,${margin})':y='clip(${y},0,${margin})':exact=1`,
-    },
-    { type: 'scale', value: `iw+${margin}:ih+${margin}` },
-    // The non-uniform scale back would otherwise write a non-square SAR into the output.
-    { type: 'setsar', value: '1' },
+    // Lifted blacks with a blue cast, a soft highlight roll-off, a slight red/blue misregistration.
+    curvesFilter(curvesAt(VHS_CURVES, s)),
+    { type: 'rgbashift', value: `rh=${roundPx(2 * s)}:bh=${roundPx(-s)}:edge=smear` },
+    { type: 'hue', value: `s=${round(1 - 0.1 * s)}` },
+    ...(o.headSwitch === false ? [] : headSwitch(5, s)),
+    ...(tracking === 'off' ? [] : trackingBand(9, TRACKING_CYCLE[tracking], s)),
+    // Tape resolution: luma and chroma noise on the yuv planes, a horizontal luma smear (it streaks the
+    // noise) and a much wider chroma-only blur (planes=6: U and V), so colour bleeds past the edges.
+    { type: 'format', value: 'yuv420p' },
+    ...noise([18 * tape, 28 * tape, 28 * tape], 7),
+    { type: 'gblur', value: `sigma=${round(1.5 * s)}:sigmaV=${round(0.25 * s)}:planes=1` },
+    ...chroma,
   ];
 }
 
-// Exposure flicker for `hue=b` (per-frame expression, added to luma): an irregular step every camera frame
-// plus a slow breathing, both symmetric around the graded exposure.
-function flicker(step: number, breathe: number, fps: number): string {
-  return `b='${step}*(${hash(`floor(t*${fps})`, 91.7)}-0.5)+${breathe}*sin(t*1.9)*sin(t*0.73)'`;
-}
-
-// Dust: specks (a quarter are hairs), each on screen for about one frame, spread over a repeating cycle.
-// Mostly dark (dirt on the print), some light (dirt on the negative).
-function dust(seed: number, count: number, cycle: number): Filter[] {
-  const rand = seededRandom(seed);
-
-  return Array.from({ length: count }, (_, k) => {
-    const x = round(0.02 + rand() * 0.96);
-    const y = round(0.02 + rand() * 0.96);
-    const size = round(0.0015 + rand() * 0.003);
-    const hair = rand() < 0.25;
-    const light = rand() < 0.3;
-    // Slots end 0.1 s before the cycle does, so the longest mark (a hair, 0.08 s) is never cut by the wrap.
-    const start = ((k + rand() * 0.5) / count) * (cycle - 0.1);
-    const speck = `'max(2,iw*${size})'`;
-
-    return drawbox({
-      x: `iw*${x}`,
-      y: `ih*${y}`,
-      w: hair ? "'max(1,iw/1100)'" : speck,
-      h: hair ? `ih*${round(0.02 + rand() * 0.04)}` : speck,
-      c: light ? 'white@0.55' : 'black@0.7',
-      enable: windowGate(cycle, start, start + (hair ? 0.08 : 0.042)),
-    });
-  });
-}
-
-// Scratches: thin light lines that live a few frames, and one long dark line that creeps sideways across a
-// double cycle (a scratch along the reel).
-function scratches(seed: number, count: number, cycle: number): Filter[] {
-  const rand = seededRandom(seed);
-  const short = Array.from({ length: count }, (_, k) => {
-    const x = round(0.05 + rand() * 0.9);
-    const length = 0.08 + rand() * 0.25;
-    const start = ((k + rand() * 0.5) / count) * (cycle - 0.35);
-    const top = round(rand() * 0.4);
-
-    return drawbox({
-      x: `iw*${x}`,
-      y: top === 0 ? '0' : `ih*${top}`,
-      w: "'max(1,iw/1000)'",
-      h: `ih*${round(0.4 + rand() * 0.59)}`,
-      c: 'white@0.4',
-      enable: windowGate(cycle, start, start + length),
-    });
-  });
-  const line = Array.from({ length: 10 }, (_, k) =>
-    drawbox({
-      x: `iw*${round(0.31 + k * 0.004 + rand() * 0.002)}`,
-      y: '0',
-      w: "'max(1,iw/900)'",
-      h: 'ih',
-      c: 'black@0.45',
-      enable: windowGate(cycle * 2, k * 0.25, k * 0.25 + 0.25),
-    })
-  );
-
-  return [...short, ...line];
-}
-
 // ---------------------------------------------------------------------------
-// VHS: tape grade, head switching, tracking band, tape resolution
+// Film: super-8 and old-film share grain, grade, halation, vignette, weave and flicker
 // ---------------------------------------------------------------------------
 
-// Lifted blacks with a blue cast, a soft highlight roll-off, a slight red/blue misregistration.
-const VHS_GRADE: Filter[] = [
-  { type: 'curves', value: "r='0/0.06 0.5/0.52 1/0.94':g='0/0.06 0.5/0.5 1/0.93':b='0/0.1 0.5/0.5 1/0.88'" },
-  { type: 'rgbashift', value: 'rh=2:bh=-1:edge=smear' },
-  { type: 'hue', value: 's=0.9' },
-];
-
-// Tape resolution: luma and chroma noise on the yuv planes, then a horizontal luma smear (it streaks the
-// noise) and a much wider chroma-only blur (planes=6: U and V), so colour bleeds past the edges in blotches.
-const VHS_TAPE: Filter[] = [
-  { type: 'format', value: 'yuv420p' },
-  { type: 'noise', value: 'c0s=18:c1s=28:c2s=28:allf=t:all_seed=7' },
-  { type: 'gblur', value: 'sigma=1.5:sigmaV=0.25:planes=1' },
-  { type: 'gblur', value: 'sigma=5:sigmaV=0.6:planes=6' },
-];
-
-const HEAD_VARIANTS = 5;
-const HEAD_STRIP = 'ih/45';
-
-// Head switching: the bottom lines tear every field. A dark strip, then per frame one of a few variants: a
-// black gap at its left edge and a light streak through it.
-function headSwitch(seed: number): Filter[] {
-  const rand = seededRandom(seed);
-  const strip = drawbox({ x: 0, y: `ih-${HEAD_STRIP}`, w: 'iw', h: HEAD_STRIP, c: 'black@0.4' });
-  const variants = Array.from({ length: HEAD_VARIANTS }, (_, k) => {
-    const enable = `eq(mod(floor(t*25),${HEAD_VARIANTS}),${k})`;
-
-    return [
-      drawbox({
-        x: 0,
-        y: `ih-${HEAD_STRIP}`,
-        w: `iw*${round(0.01 + rand() * 0.04)}`,
-        h: HEAD_STRIP,
-        c: 'black@0.9',
-        enable,
-      }),
-      drawbox({
-        x: `iw*${round(rand() * 0.25)}`,
-        y: `ih-ih/${round(55 + rand() * 60)}`,
-        w: `iw*${round(0.35 + rand() * 0.6)}`,
-        h: "'max(2,ih/240)'",
-        c: `white@${round(0.35 + rand() * 0.25)}`,
-        enable,
-      }),
-    ];
-  });
-
-  return [strip, ...variants.flat()];
+interface FilmPlan {
+  /** Filters ahead of the grain (old film: desaturation and its marks). */
+  head: Filter[];
+  grain: number[];
+  seed: number;
+  blur: number;
+  curves: Curves;
+  /** Super 8's saturation: its `hue` also carries the flicker. Old film flickers on a `hue` of its own, last. */
+  saturation?: number;
+  vignette?: string;
+  halation: { amount: number; tint: [number, number, number] };
+  weave: { margin: number; drift: number; jump: number };
+  flicker: { step: number; breathe: number };
+  fps: number;
 }
 
-// drawbox reads its geometry once (no per-frame `y`), so the tracking band hops: a washed row plus broken
-// light streaks per position, each gated to its slot. It rolls down in the first half of the cycle and is
-// gone in the second, like a tracking error that comes and goes.
-const BAND_STEPS = 12;
-const BAND_STEP_SECONDS = 0.12;
-const BAND_CYCLE = 2 * BAND_STEPS * BAND_STEP_SECONDS;
+// The halation tints, as limited-range yuv: warm amber (super-8, sepia), silver (mono), cyan.
+const AMBER: [number, number, number] = [210, 92, 162];
+const SILVER: [number, number, number] = [230, 128, 128];
+const CYAN: [number, number, number] = [210, 152, 108];
 
-function trackingBand(seed: number): Filter[] {
-  const rand = seededRandom(seed);
+function halationFilters(plan: FilmPlan, k: number, ctx: LookContext | undefined): Filter[] {
+  const masks = ctx?.masks;
 
-  return Array.from({ length: BAND_STEPS }, (_, k) => {
-    const y = 0.05 + (k / BAND_STEPS) * 0.85;
-    const enable = windowGate(BAND_CYCLE, k * BAND_STEP_SECONDS, (k + 1) * BAND_STEP_SECONDS);
-    const streaks = Array.from({ length: 7 }, () =>
-      drawbox({
-        x: `iw*${round(rand() * 0.9)}`,
-        y: `ih*${round(y + rand() * 0.036)}`,
-        w: `iw*${round(0.03 + rand() * 0.25)}`,
-        h: "'max(1,ih/360)'",
-        c: `white@${round(0.3 + rand() * 0.4)}`,
-        enable,
-      })
+  if (plan.halation.amount <= 0 || !masks || !ctx.scale) return [];
+
+  const has = masks.has ?? (() => false);
+
+  if (!['split', 'alphamerge', 'overlay'].every((filter) => has(filter))) {
+    masks.warn(
+      '[look] halation needs split, alphamerge and overlay, absent from this FFmpeg build: the glow is skipped'
     );
 
-    return [drawbox({ x: 0, y: `ih*${round(y)}`, w: 'iw', h: 'ih/26', c: 'white@0.14', enable }), ...streaks];
-  }).flat();
+    return [];
+  }
+
+  const { w, h } = parseScale(ctx.scale);
+
+  return [halation({ opacity: plan.halation.amount, sigma: 3.5 * k, tint: plan.halation.tint, width: w, height: h })];
 }
 
-const HEAD_SWITCH = headSwitch(5);
+function film(plan: FilmPlan, k: number, ctx: LookContext | undefined): Filter[] {
+  const margin = Math.max(0, 2 * Math.round((plan.weave.margin * k) / 2));
+  const { step, breathe } = plan.flicker;
+  const flick = step > 0 || breathe > 0 ? flicker(step, breathe, plan.fps) : '';
+  const saturation = plan.saturation === undefined ? '' : `s=${plan.saturation}`;
+  const hue = [saturation, flick].filter(Boolean).join(':');
+  const grain = noise(
+    plan.grain.map((g) => g * k),
+    plan.seed
+  );
 
-// ---------------------------------------------------------------------------
-// The looks
-// ---------------------------------------------------------------------------
-
-export const RETRO_LOOKS: Record<string, Filter[]> = {
-  vhs: [...VHS_GRADE, ...HEAD_SWITCH, ...VHS_TAPE],
-  'vhs-tracking': [...VHS_GRADE, ...HEAD_SWITCH, ...trackingBand(9), ...VHS_TAPE],
-  // Super 8: soft, warm, saturated reversal stock (dense blacks, golden highlights, blue pulled down), a
-  // clumped colour grain, a soft vignette, an 18 fps flicker and gate weave.
-  'super-8': [
+  return [
+    ...plan.head,
     { type: 'format', value: 'yuv420p' },
-    { type: 'noise', value: 'c0s=20:c1s=6:c2s=6:allf=t:all_seed=11' },
-    { type: 'gblur', value: 'sigma=0.9:planes=1' },
-    {
-      type: 'curves',
-      value:
-        "r='0/0.03 0.25/0.28 0.5/0.65 0.8/0.95 1/1':g='0/0.01 0.25/0.21 0.5/0.53 0.8/0.85 1/0.95':b='0/0.02 0.25/0.14 0.5/0.36 0.8/0.6 1/0.74'",
-    },
-    { type: 'hue', value: `s=1.3:${flicker(0.4, 0.15, 18)}` },
-    { type: 'vignette', value: 'angle=PI/4' },
-    ...weave({ margin: 8, drift: 2, jump: 2.5, fps: 18 }),
+    ...grain,
+    ...(grain.length > 0 ? [{ type: 'gblur', value: `sigma=${round(plan.blur * k)}:planes=1` }] : []),
+    curvesFilter(plan.curves),
+    ...(saturation ? [{ type: 'hue', value: hue }] : []),
+    ...halationFilters(plan, k, ctx),
+    ...(plan.vignette ? [{ type: 'vignette', value: plan.vignette }] : []),
+    ...weave({ margin, drift: round(plan.weave.drift * k), jump: round(plan.weave.jump * k), fps: plan.fps }),
+    ...(!saturation && flick ? [{ type: 'hue', value: flick }] : []),
+  ];
+}
+
+// Super 8: soft, warm, saturated reversal stock (dense blacks, golden highlights, blue pulled down). Warmth
+// moves the red and blue curves away from the neutral (green) one.
+const SUPER8_NEUTRAL: Curves['g'] = [
+  [0, 0.01],
+  [0.25, 0.21],
+  [0.5, 0.53],
+  [0.8, 0.85],
+  [1, 0.95],
+];
+const SUPER8_RED: Curves['r'] = [
+  [0, 0.03],
+  [0.25, 0.28],
+  [0.5, 0.65],
+  [0.8, 0.95],
+  [1, 1],
+];
+const SUPER8_BLUE: Curves['b'] = [
+  [0, 0.02],
+  [0.25, 0.14],
+  [0.5, 0.36],
+  [0.8, 0.6],
+  [1, 0.74],
+];
+
+function super8(o: RetroLookOptions, s: number): FilmPlan {
+  const grain = (o.grain ?? 1) * s;
+  const warmth = o.warmth ?? 1;
+  const motion = (o.weave ?? 1) * s;
+  const flick = (o.flicker ?? 1) * s;
+  const curves = {
+    r: mixPoints(SUPER8_NEUTRAL, SUPER8_RED, warmth),
+    g: SUPER8_NEUTRAL,
+    b: mixPoints(SUPER8_NEUTRAL, SUPER8_BLUE, warmth),
+  };
+
+  return {
+    head: [],
+    grain: [20 * grain, 6 * grain, 6 * grain],
+    seed: 11,
+    blur: 0.9,
+    curves: curvesAt(curves, s),
+    saturation: round(1 + 0.3 * s),
+    vignette: s === 1 ? 'angle=PI/4' : `angle=${round((Math.PI / 4) * s)}`,
+    halation: { amount: (o.halation ?? 0.5) * s, tint: AMBER },
+    weave: { margin: 8 * motion, drift: 2 * motion, jump: 2.5 * motion },
+    flicker: { step: round(0.4 * flick), breathe: round(0.15 * flick) },
+    fps: o.fps ?? 18,
+  };
+}
+
+// Old film: monochrome, then dust and scratches, heavy grain, a contrasty toned print curve, a deep vignette.
+const PRINT: Curves = {
+  r: [
+    [0, 0.05],
+    [0.2, 0.21],
+    [0.5, 0.7],
+    [0.85, 0.97],
+    [1, 1],
   ],
-  // Old film: monochrome, then dust and scratches, a heavy luma grain, a contrasty sepia print curve, a deep
-  // vignette, a 16 fps weave and a strong flicker.
-  'old-film': [
-    { type: 'hue', value: 's=0' },
-    ...scratches(23, 7, 3),
-    ...dust(29, 22, 2),
-    { type: 'format', value: 'yuv420p' },
-    { type: 'noise', value: 'c0s=30:allf=t:all_seed=23' },
-    { type: 'gblur', value: 'sigma=0.8:planes=1' },
-    {
-      type: 'curves',
-      value:
-        "r='0/0.05 0.2/0.21 0.5/0.7 0.85/0.97 1/1':g='0/0.04 0.2/0.18 0.5/0.62 0.85/0.9 1/0.95':b='0/0.03 0.2/0.13 0.5/0.5 0.85/0.77 1/0.83'",
-    },
-    { type: 'vignette', value: 'angle=PI/3' },
-    ...weave({ margin: 12, drift: 2, jump: 4, fps: 16 }),
-    { type: 'hue', value: flicker(0.55, 0.25, 16) },
+  g: [
+    [0, 0.04],
+    [0.2, 0.18],
+    [0.5, 0.62],
+    [0.85, 0.9],
+    [1, 0.95],
+  ],
+  b: [
+    [0, 0.03],
+    [0.2, 0.13],
+    [0.5, 0.5],
+    [0.85, 0.77],
+    [1, 0.83],
   ],
 };
+
+// Sepia warms the print, mono keeps it silver (every channel on the green curve), cyan swaps red and blue
+// for a cyanotype. The halation glow takes the tone's tint.
+const TONES: Record<string, { curves: Curves; tint: [number, number, number] }> = {
+  sepia: { curves: PRINT, tint: AMBER },
+  mono: { curves: { r: PRINT.g, g: PRINT.g, b: PRINT.g }, tint: SILVER },
+  cyan: { curves: { r: PRINT.b, g: PRINT.g, b: PRINT.r }, tint: CYAN },
+};
+
+function vignetteAngle(depth: number): string | undefined {
+  if (depth <= 0) return undefined;
+
+  return depth === 1 ? 'angle=PI/3' : `angle=${round(Math.min(Math.PI / 2, (Math.PI / 3) * depth))}`;
+}
+
+function oldFilm(o: RetroLookOptions, s: number): FilmPlan {
+  const grain = (o.grain ?? 1) * s;
+  const motion = (o.weave ?? 1) * s;
+  const flick = (o.flicker ?? 1) * s;
+  const tone = TONES[o.tone ?? 'sepia'];
+
+  return {
+    head: [
+      { type: 'hue', value: `s=${round(1 - s)}` },
+      ...scratches(23, Math.round(7 * (o.scratches ?? 1)), 3, s),
+      ...dust(29, Math.round(22 * (o.dust ?? 1)), 2, s),
+    ],
+    grain: [30 * grain],
+    seed: 23,
+    blur: 0.8,
+    curves: curvesAt(tone.curves, s),
+    vignette: vignetteAngle((o.vignette ?? 1) * s),
+    halation: { amount: (o.halation ?? 0.3) * s, tint: tone.tint },
+    weave: { margin: 12 * motion, drift: 2 * motion, jump: 4 * motion },
+    flicker: { step: round(0.55 * flick), breathe: round(0.25 * flick) },
+    fps: o.fps ?? 16,
+  };
+}
+
+/** The filters of a retro look; [] at strength 0. */
+export function retroLookFilters(
+  preset: RetroLookPreset,
+  strength = 1,
+  options: RetroLookOptions = {},
+  ctx?: LookContext
+): Filter[] {
+  if (strength <= 0) return [];
+
+  if (preset === 'vhs' || preset === 'vhs-tracking') return vhs(preset, options, strength);
+
+  const plan = preset === 'super-8' ? super8(options, strength) : oldFilm(options, strength);
+
+  return film(plan, frameScale(ctx), ctx);
+}

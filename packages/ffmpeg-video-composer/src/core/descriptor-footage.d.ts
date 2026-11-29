@@ -2,10 +2,15 @@
 // cutaways and the probed source traits. Split out of `types.d.ts` for its max-lines budget and
 // re-exported from there, with the footage editing option types (type-only, from the schemas) and the
 // media bookkeeping types. Nothing here imports types.d.ts, so the module graph stays acyclic.
+import type { RetroLookOptions } from '../schemas/retro-look.schemas';
+
 export type { ClipRange, FitFill, Focus, FootageFit, Freeze, SpeedRamp } from '../schemas/footage.schemas';
 
-/** A look preset by name, or `{ preset, strength }` to blend a LUT look toward the untouched footage. */
-export type LookInput = string | { preset: string; strength?: number };
+/**
+ * A look preset by name, `{ preset, strength }` to blend a LUT look toward the untouched footage, or
+ * `{ preset, strength, options }` to tune a retro look (schemas/retro-look.schemas.ts).
+ */
+export type LookInput = string | { preset: string; strength?: number; options?: RetroLookOptions };
 
 /** Silence trimming for a recorded clip: cut leading/trailing silence and long pauses (Node analysis). */
 export interface TrimSilence {

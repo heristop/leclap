@@ -68,7 +68,10 @@ export const sceneLayers = (section: VisualSection): BackgroundLayer[] => {
 // carries the CSS look/grade filter (mirrors SectionCanvas), with the whole-video treatment
 // (EditorState.globalLook/globalGrade) chained after the section's own — the engine's order.
 const backdropFilter = (section: VisualSection, globalTreatment: LookGradeTreatment): CSSProperties => {
-  const css = combinedLookGradeFilter({ look: section.look, grade: section.grade }, globalTreatment);
+  const css = combinedLookGradeFilter(
+    { look: section.look, lookTune: section.lookTune, grade: section.grade },
+    globalTreatment
+  );
 
   return css ? { filter: css } : {};
 };

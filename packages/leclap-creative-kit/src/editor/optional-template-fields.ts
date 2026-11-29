@@ -2,6 +2,7 @@ import type { EditableTemplate, EditorState } from './model';
 import { editorFormatsFrom } from './formats-passthrough';
 import { editorMotionFrom } from './motion-passthrough';
 import { watermarkFrom } from './to-editor-overlay';
+import { lookTuneFrom } from './look-tune';
 
 export function optionalTemplateFields(template: EditableTemplate): Partial<EditorState> {
   const motion = editorMotionFrom(template.descriptor.global);
@@ -14,5 +15,6 @@ export function optionalTemplateFields(template: EditableTemplate): Partial<Edit
     ...(formats ? { formats } : {}),
     ...(watermark ? { watermark } : {}),
     ...(global?.look ? { globalLook: typeof global.look === 'string' ? global.look : global.look.preset } : {}),
+    ...(lookTuneFrom(global?.look) ? { globalLookTune: lookTuneFrom(global?.look) } : {}),
   };
 }

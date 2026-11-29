@@ -92,7 +92,8 @@ function fieldOf(key: string, node: JsonSchemaNode & { pattern?: string; exclusi
   return { key, kind: 'number', min, max, step: stepFor(min, max, node.type === 'integer') } as ParamField;
 }
 
-function fieldsOf(shape: z.ZodRawShape): ParamField[] {
+/** The parameter fields of a zod object shape (also read by the retro look options panel, look-tune.ts). */
+export function fieldsOf(shape: z.ZodRawShape): ParamField[] {
   const json = z.toJSONSchema(z.object(shape), { unrepresentable: 'any' }) as JsonSchemaNode;
 
   return Object.entries(json.properties ?? {})

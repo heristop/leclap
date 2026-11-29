@@ -37,8 +37,10 @@ export const DocLooks = () => (
           and cleaner grade. They run on every backend; a backend without <Code>lut3d</Code> drops the look with a
           warning rather than failing the render. The <strong>retro</strong> looks (<Code>vhs</Code>,{' '}
           <Code>vhs-tracking</Code>, <Code>super-8</Code>, <Code>old-film</Code>) stack chroma bleed, lifted blacks,
-          seeded grain, tape tears or dust and scratches, a frame weave and a flicker; they are not LUT-backed, so they
-          take no <Code>strength</Code>.
+          seeded grain, tape tears or dust and scratches, a frame weave, a flicker and, on film, a highlight glow. They
+          are tunable:{' '}
+          <Code>{'{ "preset": "vhs", "strength": 0.8, "options": { "tracking": "off", "bleed": 2.5 } }'}</Code> scales
+          the whole look and sets its tracking band, colour bleed, grain, weave, warmth, cadence or print tone.
         </p>
       </Prose>
       <Sample code={snippets.look} title="Applying a look" />

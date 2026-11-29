@@ -120,8 +120,10 @@ function EditorMonitorCanvas({
         htmlLayers={section.htmlLayers}
         htmlEnv={htmlPreviewEnv(state)}
         look={section.look}
+        lookTune={section.lookTune}
         grade={section.grade}
         globalLook={state.globalLook}
+        globalLookTune={state.globalLookTune}
         globalGrade={state.globalGrade}
         caption={section.caption}
         titleCard={section.kind === 'color' ? section.titleCard : undefined}

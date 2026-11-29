@@ -1,7 +1,7 @@
 // Descriptor rules for the recorded-footage vocabulary (look strength, grade.lut, trimSilence, keep,
 // cutaways), plus the advisory that silence trimming only runs where the Node analysis does.
 //
-// - look_strength_unsupported: `strength` on a look that is not LUT-backed (it has no cube to blend).
+// - look_strength_unsupported: `strength` on a look that is neither LUT-backed nor retro (nothing to dial).
 // - keep_and_trim_silence: both the explicit windows and the analysis on one section.
 // - trim_silence_noop: `edges: false` without `gaps` cuts nothing.
 // - keep_range_invalid: a window that ends before it starts, or windows out of order / overlapping.
@@ -11,12 +11,13 @@
 //   edits run on the raw clip ahead of the section chain, the clip/ramp/freeze edits inside it, so their
 //   timelines would disagree; one family per section.
 
-import { LUT_LOOK_PRESETS } from '../schemas/effects.schemas';
+import { LUT_LOOK_PRESETS, RETRO_LOOK_PRESETS } from '../schemas/effects.schemas';
 import type { Section, TemplateDescriptor } from '../schemas/template.schemas';
 import { knownDuration } from '@/core/timing/timeline';
 import type { ValidationError } from './validation/types';
 
-const LUT_LOOKS = new Set<string>(LUT_LOOK_PRESETS);
+// The retro looks scale every component by strength (editor/presets/retro-looks.ts).
+const LUT_LOOKS = new Set<string>([...LUT_LOOK_PRESETS, ...RETRO_LOOK_PRESETS]);
 
 function lookStrengthErrors(look: unknown, path: string): ValidationError[] {
   if (typeof look !== 'object' || look === null) return [];
@@ -28,9 +29,9 @@ function lookStrengthErrors(look: unknown, path: string): ValidationError[] {
   return [
     {
       path: `${path}.strength`,
-      message: `look "${preset}" is not LUT-backed, so it has no strength to dial`,
+      message: `look "${preset}" is neither LUT-backed nor retro, so it has no strength to dial`,
       code: 'look_strength_unsupported',
-      hint: `Drop strength (use "${preset}" at full strength), or pick a LUT look: ${LUT_LOOK_PRESETS.join(', ')}.`,
+      hint: `Drop strength (use "${preset}" at full strength), or pick a LUT or retro look: ${[...LUT_LOOK_PRESETS, ...RETRO_LOOK_PRESETS].join(', ')}.`,
       suggestion: preset,
       kind: 'judgement',
     },

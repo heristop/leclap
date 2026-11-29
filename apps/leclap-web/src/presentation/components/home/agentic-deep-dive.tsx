@@ -6,13 +6,14 @@ import { useInView } from '@/hooks/useInView';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { ArrowRight, Pause, Play } from '@/presentation/components/icons';
-import { Button, Reveal } from '@/presentation/components/ui';
+import { Button } from '@/presentation/components/ui';
 import { FilmScreen } from '@/presentation/components/film-frame';
 import { FilmPlayer } from './film-player';
 import { filmAsset, filmLang } from './films';
 import { ChapterList, PINNED_QUERY, useActiveChapter } from './scroll-chapters';
 import { SectionHeading } from './section-heading';
 import { usePromoOrientation } from './use-promo-orientation';
+import { Settle } from './settle';
 
 // The agentic-development deep dive: the loop in four chapters beside a pinned pull request, whose step rail
 // follows the chapters while the real evidence plays inside it — a LeClap engine render of before/after
@@ -81,11 +82,11 @@ export const AgenticDeepDive = () => {
       </div>
 
       <div className="relative mx-auto mt-16 w-full max-w-6xl px-4 sm:mt-24 sm:px-6">
-        <Reveal className="text-center ease-[var(--ease-out-expo)]">
+        <Settle className="text-center">
           <h4 className="font-display text-3xl font-bold uppercase tracking-[-0.01em] text-balance sm:text-4xl">
             {t('agentic.filmTitle')}
           </h4>
-        </Reveal>
+        </Settle>
         <FilmPlayer
           key={film.mp4}
           className="mt-8"
@@ -218,7 +219,7 @@ const PullRequestCard = ({
             <span className="relative block h-1 overflow-hidden rounded-full bg-foreground/10">
               <span
                 className={cn(
-                  'brand-gradient absolute inset-0 origin-left transition-transform duration-500 ease-[var(--ease-out-expo)]',
+                  'brand-gradient absolute inset-0 origin-left transition-transform duration-500',
                   index <= active ? 'scale-x-100' : 'scale-x-0'
                 )}
               />

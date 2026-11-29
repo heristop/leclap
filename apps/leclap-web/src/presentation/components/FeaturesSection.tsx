@@ -10,8 +10,8 @@ import {
 import { useIconHover, type AnimatedIconHandle } from '@/presentation/components/icons/useIconHover';
 import { useTranslation } from 'react-i18next';
 import { useMediaQuery } from '@/hooks/use-media-query';
-import { Reveal } from '@/presentation/components/ui';
 import { SectionHeading } from '@/presentation/components/home/section-heading';
+import { Settle } from '@/presentation/components/home/settle';
 
 type AnimIcon = React.ForwardRefExoticComponent<{ className?: string } & React.RefAttributes<AnimatedIconHandle>>;
 
@@ -78,14 +78,9 @@ export const FeaturesSection = () => {
       <ul className="relative mx-auto mt-14 grid w-full max-w-6xl grid-cols-1 gap-x-10 px-4 sm:mt-20 sm:grid-cols-2 sm:px-6 lg:grid-cols-3 lg:gap-x-14">
         {features.map(({ id, Icon }, index) => (
           <li key={id}>
-            <Reveal
-              delay={(index % columns) * 70}
-              className="h-full ease-[var(--ease-out-expo)]"
-              rootMargin="0px"
-              threshold={0.2}
-            >
+            <Settle step={index % columns} className="h-full">
               <FeatureItem id={id} Icon={Icon} />
-            </Reveal>
+            </Settle>
           </li>
         ))}
       </ul>

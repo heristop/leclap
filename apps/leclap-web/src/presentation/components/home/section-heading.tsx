@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
-import { Reveal } from '@/presentation/components/ui';
+import { Settle } from './settle';
 
 /**
- * The landing's section header: an eyebrow, one headline and one supporting line, centred, fading up whole
- * on the out-expo curve (no overshoot on text). Every section after the hero opens with it, so the page
+ * The landing's section header: an eyebrow, one headline and one supporting line, centred, settling into place
+ * whole as it scrolls into view (settle.css, no overshoot on text). Every section after the hero opens with it, so the page
  * keeps one type ramp from the film down to the features. The eyebrow's trailing tracking is pulled back
  * so the centred label sits on the axis, and the supporting line is balanced rather than left with a widow.
  * The eyebrow is the one lavender line: brand-700 on the light page, brand-300 on the dark one, each well
@@ -36,7 +36,7 @@ export const SectionHeading = ({
   const nested = Heading === 'h3';
 
   return (
-    <Reveal className={cn('mx-auto max-w-4xl px-4 text-center ease-[var(--ease-out-expo)] sm:px-6', className)}>
+    <Settle className={cn('mx-auto max-w-4xl px-4 text-center sm:px-6', className)}>
       <p
         className={cn(
           '-mr-[0.3em] text-xs font-semibold uppercase tracking-[0.3em]',
@@ -55,6 +55,6 @@ export const SectionHeading = ({
       </Heading>
       <p className="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-gray-400 text-balance">{subtitle}</p>
       {aside && <div className="mt-7">{aside}</div>}
-    </Reveal>
+    </Settle>
   );
 };

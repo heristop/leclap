@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Code2, Cpu, Globe, MonitorSmartphone } from '@/presentation/components/icons';
-import { Reveal } from '@/presentation/components/ui';
 import { PillarSection } from './pillar-section';
+import { Settle } from './settle';
 
 // The spec-sheet line of the features below: a hairline, the icon, a title and one precise sentence.
 const RUNTIMES = [
@@ -22,7 +22,7 @@ export const WhereSection = ({ children }: { children: ReactNode }) => {
       title={t('where.title')}
       subtitle={t('where.subtitle')}
       intro={
-        <Reveal className="ease-[var(--ease-out-expo)]">
+        <Settle className="ease-[var(--ease-out-expo)]">
           <ul className="grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
             {RUNTIMES.map(({ id, Icon }) => (
               <li key={id} className="border-t border-divider pt-7">
@@ -34,7 +34,7 @@ export const WhereSection = ({ children }: { children: ReactNode }) => {
               </li>
             ))}
           </ul>
-        </Reveal>
+        </Settle>
       }
     >
       {children}

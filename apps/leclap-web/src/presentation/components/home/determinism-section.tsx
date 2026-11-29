@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { Code2 } from '@/presentation/components/icons';
-import { Reveal } from '@/presentation/components/ui';
 import { CodeBlock } from './code-block';
 import { PillarSection } from './pillar-section';
+import { Settle } from './settle';
 
 const ITEMS = ['manifest', 'verify', 'golden'] as const;
 
@@ -21,7 +21,7 @@ export const DeterminismSection = () => {
       title={t('determinism.title')}
       subtitle={t('determinism.subtitle')}
       intro={
-        <Reveal className="ease-[var(--ease-out-expo)]">
+        <Settle className="ease-[var(--ease-out-expo)]">
           <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16">
             <ul className="grid gap-8">
               {ITEMS.map((id) => (
@@ -55,7 +55,7 @@ export const DeterminismSection = () => {
               </p>
             </div>
           </div>
-        </Reveal>
+        </Settle>
       }
     />
   );

@@ -1,0 +1,27 @@
+/* One scroll reveal for the whole landing: the pillar headings, their blocks and the feature cards. A block
+   rises 1.5rem from 70% opacity over the first 14rem of scroll after its top edge enters the viewport, on the
+   ease-out cubic the concept moment and the template composite also scrub with, so every scroll-linked motion on
+   the page shares one curve. The range is a length, not a share of the block, so a tall block (the FAQ, a spec
+   list) settles as quickly as a heading. It scrubs both ways, moves only `translate` and opacity, and is left
+   alone, finished, wherever view timelines or motion are unavailable. */
+
+@keyframes settle {
+  from {
+    opacity: 0.7;
+    translate: 0 1.5rem;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .settle {
+      animation: settle cubic-bezier(0.33, 1, 0.68, 1) both;
+      animation-timeline: view();
+      animation-range: entry calc(var(--settle-step, 0) * 2.5rem) entry calc(14rem + var(--settle-step, 0) * 2.5rem);
+    }
+  }
+}

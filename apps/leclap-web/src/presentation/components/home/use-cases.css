@@ -26,7 +26,8 @@
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
     .use-case {
-      animation: use-case-settle linear both;
+      /* The landing's scroll curve (settle.css): ease-out cubic. */
+      animation: use-case-settle cubic-bezier(0.33, 1, 0.68, 1) both;
       animation-timeline: view();
       animation-range: entry calc(var(--column, 0) * 6%) entry calc(70% + var(--column, 0) * 6%);
     }

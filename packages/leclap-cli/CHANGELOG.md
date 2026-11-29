@@ -9,9 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `leclap render --pr-block github|gitlab` writes `<output>.pr.md`, a three to five line description block (ticket,
+  summary, viewports, video) with `{{VIDEO_URL}}` for the attach step: a bare line on GitHub, GitLab's inline video
+  Markdown on GitLab. `--json` carries `prBlock`.
 - `leclap render` advises (`output_over_attachment_limit`) when an evidence video is over 10 MB, the attachment limit of
   a pull request on a free plan, naming the size and the keys to lower. `--max-size <MB>` fails any render whose output
-  is larger (exit 1, the video kept, `bytes` in the `--json` result); `--formats` checks every output.
+  is larger (exit 1, the video kept, `bytes` in the `--json` result); `--formats` checks every output. It takes a plain
+  number of MB (`8`, `1.5`, `8MB`).
 - `leclap render` prints the validation advisories (evidence rules, geometry findings, `glyph_missing`) on stderr before
   compiling, each with its hint, and `render --json` carries them in a `warnings` array.
 - Packaged templates by id: `leclap render evidence`, and likewise `validate`, `snapshot`, `compare` and `resolve`,

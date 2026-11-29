@@ -9,23 +9,16 @@ import { CONTENT_ARG, bindChecked } from '../render-args.js';
 import { summaryLine, safeSize } from '../render-format.js';
 import { renderWatch } from '../render-watch.js';
 import { readRenderOptions, rereadEachPass, type RenderOptions } from '../render-options.js';
-import { ensureBuildDir, finalizeOutput, writeManifest } from '../render-manifest.js';
+import { ensureBuildDir, finalizeOutput } from '../render-manifest.js';
 import { fail, hint } from '../ui.js';
 import { compileFailure, errorMessage, printErrorHints } from '../render-errors.js';
-import { checkCopy, announceAdvisories, announceLate, renderAdvisories, validationAdvisories } from '../render-fit.js';
+import { checkCopy, announceAdvisories, renderAdvisories, validationAdvisories } from '../render-fit.js';
 import { TEMPLATE_ARG_DESCRIPTION, resolveTemplateRef, type TemplateRef } from '../template-ref.js';
 import { printHeader } from '../render-header.js';
 import { failedChecks, reportQc } from '../render-qc.js';
 import { FORMAT_ARGS, multiFormatRun, runFormats } from '../render-formats.js';
-import {
-  OutputTooLarge,
-  declaresViewports,
-  maxSizeFailure,
-  outputSizeAdvisory,
-  parseMaxSize,
-  sizeFailureJson,
-} from '../output-size.js';
-import { posterFailureJson, posterFlagOr, posterJson, printPoster, settlePoster, writePoster } from '../poster.js';
+import { posterFlagOr } from '../poster.js';
+import { failureJson, prBlockFor, printSidecars, settleOutput, sidecarJson } from '../render-sidecars.js';
 
 // Fail with a machine-readable `{ok:false,error}` on stdout in --json mode (so a consumer parsing
 // stdout still gets the documented shape), or a coloured human error on stderr otherwise. Exits 1.
@@ -52,6 +45,8 @@ async function compileOnce(opts: RenderOptions, reporter?: CompileReporter): Pro
   opts.advisories = renderAdvisories({ warnings: await validationAdvisories(template, projectConfig) }, copy);
   announceAdvisories(opts.advisories, opts.advisoryMemory);
 
+  // Refused before the compile: a block without its ticket would otherwise cost a whole render.
+  const prBlock = prBlockFor(opts, projectConfig);
   const captured: { error?: Error; manifest?: RenderManifest } = {};
   const result = await compile(projectConfig, template, {
     ...reporter,
@@ -66,33 +61,9 @@ async function compileOnce(opts: RenderOptions, reporter?: CompileReporter): Pro
 
   const output = await finalizeOutput(result, opts.outputAbs);
 
-  checkOutputSize(output, template, opts);
-
-  // The poster is written before the manifest so the manifest can carry its digest. A failed poster keeps the video.
-  opts.posterOutcome.current = await settlePoster(
-    () => writePoster(output, template, opts.poster, projectConfig),
-    captured.manifest,
-    (manifest) => writeManifest(output, manifest)
-  );
+  await settleOutput({ output, template, opts, projectConfig, manifest: captured.manifest, prBlock });
 
   return output;
-}
-
-// The size of the written output: past --max-size the run fails and the video stays; an evidence video over the
-// attachment limit is an advisory, printed with the others and carried by --json.
-function checkOutputSize(output: string, template: unknown, opts: RenderOptions): void {
-  const bytes = safeSize(output);
-  const shown = path.relative(process.cwd(), output) || output;
-  const failure = opts.maxBytes === undefined ? null : maxSizeFailure(bytes, shown, opts.maxBytes);
-
-  if (failure) throw new OutputTooLarge(failure, bytes);
-
-  const advisory = outputSizeAdvisory({ bytes, output: shown, evidence: declaresViewports(template) });
-
-  if (!advisory) return;
-
-  opts.advisories = [...(opts.advisories ?? []), advisory];
-  announceLate(advisory, opts.advisoryMemory);
 }
 
 export const render = defineCommand({
@@ -132,6 +103,7 @@ export const render = defineCommand({
       description: 'Bit-exact muxing + pinned encoder threads (--no-deterministic to disable)',
       default: true,
     },
+    'pr-block': { type: 'string', description: 'Write <output>.pr.md for the description: github or gitlab' },
     'max-size': { type: 'string', description: 'Fail when the output is larger than this many MB' },
     qc: { type: 'boolean', description: 'Check the output (format + content); exit 1 on a failure', default: false },
     cache: { type: 'string', description: 'Per-section render cache directory' },
@@ -154,14 +126,6 @@ export const render = defineCommand({
     // Checked first: `--poster 2.5 t.json` would otherwise fail as a missing template named 2.5.
     const poster = posterFlagOr(rawArgs, args.poster, (message) => emitError(message, json));
 
-    const maxBytes = (() => {
-      try {
-        return parseMaxSize(args['max-size']);
-      } catch (error) {
-        return emitError(errorMessage(error), json);
-      }
-    })();
-
     // A template that names nothing is a clean error + exit before the content is read.
     const found = await templateRef(args.template, json);
     const mode = {
@@ -172,7 +136,8 @@ export const render = defineCommand({
       output: args.output,
       manifest: args.manifest,
       poster,
-      maxBytes,
+      maxSize: args['max-size'],
+      prBlock: args['pr-block'],
     };
     // A missing or malformed --content file, a bad project file or a bad --field is a clean error + exit.
     const opts = await readRenderOptions({ args, rawArgs, mode, found }).catch((error: unknown) =>
@@ -222,7 +187,7 @@ async function renderJson(opts: RenderOptions): Promise<void> {
       bytes: safeSize(output),
       durationMs: Date.now() - startedAt,
       ...((opts.advisories?.length ?? 0) > 0 && { warnings: opts.advisories }),
-      ...posterJson(opts.posterOutcome.current),
+      ...sidecarJson(opts),
     };
     const qc = opts.qc && {
       qc: opts.qc,
@@ -232,7 +197,7 @@ async function renderJson(opts: RenderOptions): Promise<void> {
 
     if (failed.length > 0) process.exit(1);
   } catch (error) {
-    const failure = { ok: false, error: errorMessage(error), ...posterFailureJson(error), ...sizeFailureJson(error) };
+    const failure = { ok: false, error: errorMessage(error), ...failureJson(error) };
     process.stdout.write(`${JSON.stringify(failure)}\n`);
     process.exit(1);
   }
@@ -245,7 +210,7 @@ async function renderVerbose(opts: RenderOptions): Promise<void> {
   try {
     const output = await compileOnce(opts);
     console.log(summaryLine(output, startedAt, process.cwd(), Date.now()));
-    printPoster(opts.posterOutcome.current, opts.quiet);
+    printSidecars(opts);
   } catch (error) {
     printErrorHints(error);
     process.exit(1);
@@ -277,7 +242,7 @@ async function renderWithReporter(opts: RenderOptions): Promise<void> {
     const output = await compileOnce(opts, reporter);
     flushLog();
     finishSuccess(output, Date.now(), live, opts.quiet ? null : logRel);
-    printPoster(opts.posterOutcome.current, opts.quiet);
+    printSidecars(opts);
   } catch (error) {
     flushLog();
     finishRenderError(error, live, opts.quiet, logRel);

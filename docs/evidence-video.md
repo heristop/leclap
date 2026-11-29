@@ -63,6 +63,7 @@ The video is an intro card, one side-by-side comparison per viewport (both captu
    | `out/evidence.mp4`               | The video. `-o` names it; the project file never does                                          |
    | `out/evidence.webp`              | `--poster`: the first comparison hold with a player bar, to link to the video in a description |
    | `out/evidence.mp4.manifest.json` | `--manifest`: the digests of the inputs and the output, for `leclap verify`                    |
+   | `out/evidence.pr.md`             | `--pr-block github\|gitlab`: a paste-ready description block with `{{VIDEO_URL}}` to fill      |
 
 Use `evidence-dark` in place of `evidence` for the dark look, or `evidence-house` for LeClap's own. All three read the same files: they differ only in their theme and in the defaults of the `evidence` block.
 
@@ -83,6 +84,8 @@ With `EVIDENCE_HIGHLIGHT=<css selector>`, the spec reads `locator(selector).boun
 [`github-actions.yml`](../examples/evidence-ci/github-actions.yml) runs on `pull_request` when `pr/content.json` exists: it installs an FFmpeg with `drawtext`, runs `leclap validate`, then `leclap render evidence --content pr/content.json --poster --manifest --qc -o out/evidence.mp4`, uploads the mp4, the webp and the manifest with `actions/upload-artifact`, and leaves one sticky comment with the artifact link and the manifest digest. That job cannot embed the video: GitHub has no API for an attachment. [`gitlab-ci.yml`](../examples/evidence-ci/gitlab-ci.yml) does the same render in a `merge_request_event` job and can embed it (see below). The GitHub job uses the job token with `pull-requests: write` only; the GitLab job uses a masked `GITLAB_TOKEN`, a project access token with the `api` scope, because the job token cannot call the uploads endpoint. Neither is printed.
 
 ## Attach
+
+`--pr-block github` or `--pr-block gitlab` writes `out/evidence.pr.md`, three to five lines for the description: a heading with the ticket, the summary, the viewports and the video. It invents no URL: replace `{{VIDEO_URL}}` with the attachment URL below (`sed "s#{{VIDEO_URL}}#$URL#" out/evidence.pr.md`). On GitHub the video is that URL alone on its line; on GitLab it is `![Evidence video: <ticket>]({{VIDEO_URL}})`. The ticket and summary come from the content, escaped so copy never becomes Markdown.
 
 - **GitHub:** the inline player needs a `https://github.com/user-attachments/assets/<id>` URL, which only a logged-in browser can make. Run [`attach-github.js`](../examples/evidence-ci/attach-github.js) (the same file as the `pr-evidence` skill's `attach-video.js`) on the pull request page with the browser tool's JavaScript execution: `await attachVideo('<raw URL of the committed mp4, pinned to the full SHA>')`. On the new pull request page it pastes into the "Leave a comment" box; nothing is posted. Put the returned URL on its own line in the description. An optional animated WebP preview may sit above the player, never instead of it; there is no GIF.
 - **GitLab:** `node examples/evidence-ci/attach-gitlab.mjs out/evidence.mp4` uploads the file (`POST /projects/:id/uploads`) and prints the Markdown; a merge request note with that Markdown plays the video inline. `--url` prints the upload path alone.

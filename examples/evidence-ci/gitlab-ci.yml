@@ -13,8 +13,9 @@ evidence:
   script:
     - npx leclap diagnose
     - npx leclap validate evidence --content pr/content.json
-    - npx leclap render evidence --content pr/content.json --poster --manifest --qc -o out/evidence.mp4
-    - markdown=$(node examples/evidence-ci/attach-gitlab.mjs out/evidence.mp4)
+    - npx leclap render evidence --content pr/content.json --poster --manifest --qc --pr-block gitlab -o out/evidence.mp4
+    - url=$(node examples/evidence-ci/attach-gitlab.mjs --url out/evidence.mp4)
+    - markdown=$(sed "s#{{VIDEO_URL}}#$url#" out/evidence.pr.md)
     - >
       curl --fail --silent --show-error --output /dev/null
       --header "PRIVATE-TOKEN: $GITLAB_TOKEN"
@@ -24,4 +25,5 @@ evidence:
     paths:
       - out/evidence.mp4
       - out/evidence.webp
+      - out/evidence.pr.md
       - out/evidence.mp4.manifest.json

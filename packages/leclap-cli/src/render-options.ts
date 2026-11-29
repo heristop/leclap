@@ -7,6 +7,8 @@ import { renderFlags, type RenderArgs } from './render-flags.js';
 import { buildProjectConfig, type RenderFlags } from './render-args.js';
 import { assertOutputIsNotInput } from './render-manifest.js';
 import { parsePosterFlag, type PosterFlag, type PosterOutcome } from './poster.js';
+import { parsePrBlockFlag, type PrHost } from './pr-block.js';
+import { parseMaxSize } from './output-size.js';
 import type { TemplateRef } from './template-ref.js';
 import type { Advisory, AdvisoryMemory } from './render-fit.js';
 
@@ -43,6 +45,10 @@ export interface RenderOptions {
   poster: PosterFlag;
   /** `--max-size`: fail a render whose output is larger than this many bytes. */
   maxBytes?: number;
+  /** `--pr-block`: write `<output>.pr.md` for this host. */
+  prBlock?: PrHost;
+  /** The description block the last render wrote; shared by reference like the poster outcome. */
+  prBlockOutcome: { current?: string };
   /** The poster the last render wrote; shared by reference with the per-format copies of these options. */
   posterOutcome: { current?: PosterOutcome };
 }
@@ -55,7 +61,9 @@ export interface ModeFlags {
   output?: string;
   manifest: boolean;
   poster?: string | boolean;
-  maxBytes?: number;
+  /** `--max-size` and `--pr-block` as given; `optionsFor` checks them. */
+  maxSize?: unknown;
+  prBlock?: unknown;
 }
 
 type OptionsTemplate = { ref: string; file?: string; load: RenderOptions['loadTemplate'] };
@@ -63,6 +71,8 @@ type OptionsTemplate = { ref: string; file?: string; load: RenderOptions['loadTe
 /** RenderOptions from the flags; throws on a bad `--field`/`--video` value or an output that is an input. */
 export function optionsFor(template: OptionsTemplate, flags: RenderFlags, mode: ModeFlags): RenderOptions {
   const outputAbs = mode.output ? path.resolve(process.cwd(), mode.output) : undefined;
+  const maxBytes = parseMaxSize(mode.maxSize);
+  const prBlock = parsePrBlockFlag(mode.prBlock);
   const projectConfig = buildProjectConfig(process.cwd(), flags, template.file);
   const videos = Object.values(projectConfig.userVideoPaths ?? {});
 
@@ -80,8 +90,10 @@ export function optionsFor(template: OptionsTemplate, flags: RenderFlags, mode: 
     watch: mode.watch,
     manifest: mode.manifest,
     poster: parsePosterFlag(mode.poster),
-    ...(mode.maxBytes !== undefined && { maxBytes: mode.maxBytes }),
+    ...(maxBytes !== undefined && { maxBytes }),
+    ...(prBlock && { prBlock }),
     posterOutcome: {},
+    prBlockOutcome: {},
     advisoryMemory: { last: new Set(), late: new Set() },
   };
 }
@@ -117,7 +129,12 @@ type Compile = (opts: RenderOptions, reporter: CompileReporter) => Promise<strin
 export function rereadEachPass(opts: RenderOptions, compile: Compile): (reporter: CompileReporter) => Promise<string> {
   return async (reporter) => {
     const fresh = opts.reread
-      ? { ...(await opts.reread()), posterOutcome: opts.posterOutcome, advisoryMemory: opts.advisoryMemory }
+      ? {
+          ...(await opts.reread()),
+          posterOutcome: opts.posterOutcome,
+          prBlockOutcome: opts.prBlockOutcome,
+          advisoryMemory: opts.advisoryMemory,
+        }
       : opts;
 
     try {

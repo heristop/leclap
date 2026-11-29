@@ -47,7 +47,8 @@ npx leclap snapshot evidence --content pr/content.json --per-section   # look be
   request page the script pastes into the "Leave a comment" box, and takes back out only what GitHub inserted: nothing is
   posted. Only a `user-attachments` URL plays inline.
 - **GitLab** can do it in the job: `node attach-gitlab.mjs out/evidence.mp4` uploads to `POST /projects/:id/uploads` and
-  prints the Markdown; a merge request note with it plays the video inline.
+  prints the Markdown; a merge request note with it plays the video inline. The job renders with `--pr-block gitlab`,
+  uploads with `--url` and posts `out/evidence.pr.md` with `{{VIDEO_URL}}` replaced by that URL, as the note body.
 
 ## Tokens
 

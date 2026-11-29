@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Evidence: `labels.columnSide: right` puts each phone at the left of its half with its copy column at its right
+  (`geometry.columns: "right"`, `options.anchor.edge: "right"`); the default `outer` keeps today's layout.
 - Comparison layout: `layout: { type: "comparison", panes: [before, after], duration }` plays two captures side by
   side and in step, with an optional freeze (`hold`), a zoom on a rectangle (`focus`), slow motion (`slowmo`), a
   `spotlight`, pane labels and chips (`labels`) and `geometry` (portrait captures get narrow centred panes). The

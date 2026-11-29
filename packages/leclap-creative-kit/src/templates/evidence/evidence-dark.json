@@ -552,6 +552,7 @@
             "chipSize": "{{ evidence.labels.chipSize }}",
             "labelFont": "{{ evidence.theme.labelFont }}",
             "labelPosition": "{{ evidence.labelsBy.{{ item.orientation }}.position }}",
+            "columnSide": "{{ evidence.labels.columnSide }}",
             "text": "{{ evidence.text.show }}",
             "beforeTitle": "{{ item.sides.0.pane.title }}",
             "afterTitle": "{{ item.sides.1.pane.title }}",

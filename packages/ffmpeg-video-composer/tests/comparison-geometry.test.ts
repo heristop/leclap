@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  comparisonColumns,
   comparisonOrientation,
   comparisonRects,
   containFit,
@@ -30,6 +31,42 @@ describe('comparison geometry', () => {
       [336, 76, 288, 624],
       [656, 76, 288, 624],
     ]);
+  });
+
+  it('puts each portrait pane at the left of its half with columns right, and its column at its right', () => {
+    const l = layout({ geometry: { padding: 32, gap: 32, pane: [252, 546], columns: 'right' } });
+    const frame = { w: 1280, h: 720 };
+
+    expect(comparisonRects(l, frame, 'portrait').map((r) => [r.x, r.w])).toEqual([
+      [32, 252],
+      [656, 252],
+    ]);
+    expect(comparisonColumns(l, frame, 'portrait')).toEqual([
+      { x: 316, w: 308 },
+      { x: 940, w: 308 },
+    ]);
+  });
+
+  it('maps a highlight on the after capture into the pane at x 656 with columns right', () => {
+    const l = layout({ geometry: { padding: 32, gap: 32, pane: [252, 546], columns: 'right' } });
+    const pane = comparisonRects(l, { w: 1280, h: 720 }, 'portrait')[1];
+    const mapped = mapSourceRect({ x: 0, y: 0, w: 360, h: 780 }, containFit({ w: 360, h: 780 }, pane), pane);
+
+    expect(mapped.x).toBeGreaterThanOrEqual(656);
+    expect(mapped.x + mapped.w).toBeLessThanOrEqual(656 + 252);
+  });
+
+  it('keeps the centred pair and no column with columns outer, the default, or on landscape panes', () => {
+    const frame = { w: 1280, h: 720 };
+
+    expect(comparisonRects(layout({ geometry: { columns: 'outer' } }), frame, 'portrait')).toEqual(
+      comparisonRects(layout({}), frame, 'portrait')
+    );
+    expect(comparisonColumns(layout({}), frame, 'portrait')).toBeNull();
+    expect(comparisonColumns(layout({ geometry: { columns: 'right' } }), frame, 'landscape')).toBeNull();
+    expect(comparisonRects(layout({ geometry: { columns: 'right' } }), frame, 'landscape')).toEqual(
+      comparisonRects(layout({}), frame, 'landscape')
+    );
   });
 
   it('scales the geometry with the frame width', () => {

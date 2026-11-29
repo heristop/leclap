@@ -9,15 +9,13 @@ import { TemplateFontsSchema } from './template-fonts.schemas';
 import { timeValue } from './time.schemas';
 import { CornerMarkSchema, LogoBeatSchema, weight } from './evidence-brand.schemas';
 import { EvidencePosterSchema } from './evidence-poster.schemas';
+import { LABELS_SHAPE } from './evidence-labels.schemas';
 import {
   CARD_STYLES,
   CARD_STYLE_NOTE,
   HEADER_LINE_KEYS,
   HIGHLIGHT_FOLLOW_KEYS,
   LABEL_POSITIONS,
-  LABEL_POSITION_NOTE,
-  LANDSCAPE_LABEL_POSITIONS,
-  PORTRAIT_LABEL_POSITIONS,
   OUTRO_LENGTH_KEYS,
   SLATE_CARD_KEYS,
   SPOTLIGHT_PANE_KEYS,
@@ -180,27 +178,7 @@ export const EvidenceConfigSchema = group(
       },
       'The header of a comparison.'
     ),
-    labels: group(
-      {
-        badges: z.boolean().describe('The BEFORE / AFTER badges.'),
-        chips: z.boolean().describe('The chips next to the badges.'),
-        size: z.number().min(8).max(200).describe('Badge font size in px.'),
-        chipSize: z.number().min(8).max(200).describe('Chip font size in px.'),
-        weight: weight('labels.position row or column: badge (default 400)'),
-        badgeWidth: px(400).describe('labels.position row or column: width of the badge in px (default 96).'),
-        gap: px(200).describe('labels.position row: px between the row and the pane (default 16).'),
-        position: z
-          .union([
-            z.enum(LABEL_POSITIONS),
-            z
-              .object({ landscape: z.enum(LANDSCAPE_LABEL_POSITIONS), portrait: z.enum(PORTRAIT_LABEL_POSITIONS) })
-              .partial()
-              .strict(),
-          ])
-          .describe(LABEL_POSITION_NOTE),
-      },
-      'The badge and chip above each pane.'
-    ),
+    labels: group(LABELS_SHAPE, 'The badge and chip above each pane.'),
     text: group(
       {
         show: z.boolean().describe('The title and description under each pane.'),

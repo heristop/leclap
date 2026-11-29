@@ -1040,3 +1040,67 @@ describe('the label position per orientation', () => {
     expect(fit.errors).toEqual([]);
   });
 });
+
+// `labels.columnSide`: the copy column of a portrait pane sits on the outer side of its phone (default) or at the
+// right of it, each phone at the left of its half. The engine places the panes (geometry.columns) and the column
+// beside each pane (an anchor), so both follow the padding and the gap.
+describe('the copy column at the right of each phone', () => {
+  const PHONE: Bag = { labels: { position: { landscape: 'row', portrait: 'column' } } };
+  const right = (over: Bag = {}): Bag => ({ labels: { ...PHONE.labels, columnSide: 'right' }, ...over });
+  const columns = (descriptor: Bag): Bag[] =>
+    ['before_column', 'after_column'].map((name) => layer(section(descriptor, 'compare_mobile'), name));
+
+  it('keeps the outer columns and the centred phones by default, and says so when asked', () => {
+    for (const id of ['evidence', 'evidence-dark', 'evidence-house'] as const) {
+      const base = expanded(with_(PHONE), undefined, id);
+
+      expect(expanded(with_({ labels: { ...PHONE.labels, columnSide: 'outer' } }), undefined, id)).toEqual(base);
+      expect(section(base, 'compare_mobile').layout.geometry).not.toHaveProperty('columns');
+      expect(columns(base).map((column) => column.options.position)).toEqual(['24:100', '976:100']);
+    }
+  });
+
+  it('puts each phone at the left of its half and its column at its right, text left-aligned', () => {
+    for (const id of ['evidence', 'evidence-dark', 'evidence-house'] as const) {
+      const out = expanded(with_(right()), undefined, id);
+      const compare = section(out, 'compare_mobile');
+      const [before, after] = columns(out);
+
+      expect(compare.layout.geometry).toMatchObject({ columns: 'right', padding: 32, gap: 32 });
+      expect(before).toMatchObject({ width: 272, options: { position: '352:100' } });
+      expect(after).toMatchObject({ width: 272, options: { position: '976:100' } });
+      expect(before.options).not.toHaveProperty('anchor');
+
+      for (const column of [before, after]) {
+        expect(column.css).toContain('.c { align-items: flex-start; text-align: left }');
+        expect(column.css).not.toContain('align-items: flex-end');
+      }
+
+      expect(compare.layout.panes[0].label).toBeUndefined();
+    }
+  });
+
+  it('moves the column with the padding and the gap', () => {
+    const out = expanded(with_(right({ layout: { padding: 48, gap: 16 } })));
+    const [before, after] = columns(out);
+
+    // Phones at 48 and 48 + 616 = 664; 48 + 288 + 16 = 352 and 664 + 288 + 16 = 968.
+    expect(before).toMatchObject({ width: 264, options: { position: '352:100' } });
+    expect(after).toMatchObject({ width: 264, options: { position: '968:100' } });
+  });
+
+  it('leaves the landscape viewport and the pane-label phone alone', () => {
+    const out = expanded(with_(right()));
+
+    expect(section(out, 'compare_desktop').layout.geometry).not.toHaveProperty('columns');
+    const panes = expanded(with_({ labels: { columnSide: 'right' } }));
+
+    expect(section(panes, 'compare_mobile').layout.geometry).not.toHaveProperty('columns');
+  });
+
+  it('draws the ring of each pane where the phone now sits', () => {
+    const out = expanded(with_(right({ layout: { ring: 2 } })));
+
+    expect(layer(section(out, 'compare_mobile'), 'pane_ring').css).toContain('justify-content: flex-start; gap: 336px');
+  });
+});

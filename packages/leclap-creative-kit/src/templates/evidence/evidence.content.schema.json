@@ -1384,6 +1384,11 @@
             }
           ],
           "description": "pane: badge and chip above the pane, title and description under it, the callout as a pill; row: badge and pane title on one row above the pane with the callout as text at its end, the description alone under the pane (landscape captures; portrait captures keep pane); column: badge, title, description and the callout as text in the columns beside portrait panes, the before column aligned towards its pane (portrait captures; landscape captures keep pane); caption: the badge as plain text above the pane, the pane title and its description, when given, under it (a landscape layout; portrait panes keep pane). An object picks one per orientation: landscape pane, row or caption, portrait pane or column; an orientation it leaves out keeps pane."
+        },
+        "columnSide": {
+          "type": "string",
+          "enum": ["outer", "right"],
+          "description": "labels.position column: outer (default) puts each copy column on the outer side of its phone; right puts each phone at the left of its half, its column at its right, text left-aligned."
         }
       },
       "additionalProperties": false,

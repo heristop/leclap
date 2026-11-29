@@ -2066,7 +2066,7 @@
                           "exclusiveMinimum": 0
                         },
                         "anchor": {
-                          "description": "Comparison section: sits above or below a pane, as wide as it; sets position and width.",
+                          "description": "Comparison section: sits above or below a pane, as wide as it, or (right) in the column at its right under geometry.columns right; sets position and width.",
                           "type": "object",
                           "properties": {
                             "pane": {
@@ -2083,10 +2083,16 @@
                             },
                             "edge": {
                               "type": "string",
-                              "enum": ["above", "below"]
+                              "enum": ["above", "below", "right"]
                             },
                             "gap": {
                               "description": "Px from the pane (default 16).",
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 400
+                            },
+                            "offset": {
+                              "description": "right: px down from the top of the pane (default 0).",
                               "type": "number",
                               "minimum": 0,
                               "maximum": 400
@@ -5168,7 +5174,7 @@
                           "exclusiveMinimum": 0
                         },
                         "anchor": {
-                          "description": "Comparison section: sits above or below a pane, as wide as it; sets position and width.",
+                          "description": "Comparison section: sits above or below a pane, as wide as it, or (right) in the column at its right under geometry.columns right; sets position and width.",
                           "type": "object",
                           "properties": {
                             "pane": {
@@ -5185,10 +5191,16 @@
                             },
                             "edge": {
                               "type": "string",
-                              "enum": ["above", "below"]
+                              "enum": ["above", "below", "right"]
                             },
                             "gap": {
                               "description": "Px from the pane (default 16).",
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 400
+                            },
+                            "offset": {
+                              "description": "right: px down from the top of the pane (default 0).",
                               "type": "number",
                               "minimum": 0,
                               "maximum": 400
@@ -8312,7 +8324,7 @@
                           "exclusiveMinimum": 0
                         },
                         "anchor": {
-                          "description": "Comparison section: sits above or below a pane, as wide as it; sets position and width.",
+                          "description": "Comparison section: sits above or below a pane, as wide as it, or (right) in the column at its right under geometry.columns right; sets position and width.",
                           "type": "object",
                           "properties": {
                             "pane": {
@@ -8329,10 +8341,16 @@
                             },
                             "edge": {
                               "type": "string",
-                              "enum": ["above", "below"]
+                              "enum": ["above", "below", "right"]
                             },
                             "gap": {
                               "description": "Px from the pane (default 16).",
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 400
+                            },
+                            "offset": {
+                              "description": "right: px down from the top of the pane (default 0).",
                               "type": "number",
                               "minimum": 0,
                               "maximum": 400
@@ -11175,7 +11193,7 @@
                           "exclusiveMinimum": 0
                         },
                         "anchor": {
-                          "description": "Comparison section: sits above or below a pane, as wide as it; sets position and width.",
+                          "description": "Comparison section: sits above or below a pane, as wide as it, or (right) in the column at its right under geometry.columns right; sets position and width.",
                           "type": "object",
                           "properties": {
                             "pane": {
@@ -11192,10 +11210,16 @@
                             },
                             "edge": {
                               "type": "string",
-                              "enum": ["above", "below"]
+                              "enum": ["above", "below", "right"]
                             },
                             "gap": {
                               "description": "Px from the pane (default 16).",
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 400
+                            },
+                            "offset": {
+                              "description": "right: px down from the top of the pane (default 0).",
                               "type": "number",
                               "minimum": 0,
                               "maximum": 400
@@ -14018,7 +14042,7 @@
                           "exclusiveMinimum": 0
                         },
                         "anchor": {
-                          "description": "Comparison section: sits above or below a pane, as wide as it; sets position and width.",
+                          "description": "Comparison section: sits above or below a pane, as wide as it, or (right) in the column at its right under geometry.columns right; sets position and width.",
                           "type": "object",
                           "properties": {
                             "pane": {
@@ -14035,10 +14059,16 @@
                             },
                             "edge": {
                               "type": "string",
-                              "enum": ["above", "below"]
+                              "enum": ["above", "below", "right"]
                             },
                             "gap": {
                               "description": "Px from the pane (default 16).",
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 400
+                            },
+                            "offset": {
+                              "description": "right: px down from the top of the pane (default 0).",
                               "type": "number",
                               "minimum": 0,
                               "maximum": 400
@@ -17347,7 +17377,7 @@
                           "exclusiveMinimum": 0
                         },
                         "anchor": {
-                          "description": "Comparison section: sits above or below a pane, as wide as it; sets position and width.",
+                          "description": "Comparison section: sits above or below a pane, as wide as it, or (right) in the column at its right under geometry.columns right; sets position and width.",
                           "type": "object",
                           "properties": {
                             "pane": {
@@ -17364,10 +17394,16 @@
                             },
                             "edge": {
                               "type": "string",
-                              "enum": ["above", "below"]
+                              "enum": ["above", "below", "right"]
                             },
                             "gap": {
                               "description": "Px from the pane (default 16).",
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 400
+                            },
+                            "offset": {
+                              "description": "right: px down from the top of the pane (default 0).",
                               "type": "number",
                               "minimum": 0,
                               "maximum": 400
@@ -20190,7 +20226,7 @@
                           "exclusiveMinimum": 0
                         },
                         "anchor": {
-                          "description": "Comparison section: sits above or below a pane, as wide as it; sets position and width.",
+                          "description": "Comparison section: sits above or below a pane, as wide as it, or (right) in the column at its right under geometry.columns right; sets position and width.",
                           "type": "object",
                           "properties": {
                             "pane": {
@@ -20207,10 +20243,16 @@
                             },
                             "edge": {
                               "type": "string",
-                              "enum": ["above", "below"]
+                              "enum": ["above", "below", "right"]
                             },
                             "gap": {
                               "description": "Px from the pane (default 16).",
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 400
+                            },
+                            "offset": {
+                              "description": "right: px down from the top of the pane (default 0).",
                               "type": "number",
                               "minimum": 0,
                               "maximum": 400
@@ -23032,7 +23074,7 @@
                           "exclusiveMinimum": 0
                         },
                         "anchor": {
-                          "description": "Comparison section: sits above or below a pane, as wide as it; sets position and width.",
+                          "description": "Comparison section: sits above or below a pane, as wide as it, or (right) in the column at its right under geometry.columns right; sets position and width.",
                           "type": "object",
                           "properties": {
                             "pane": {
@@ -23049,10 +23091,16 @@
                             },
                             "edge": {
                               "type": "string",
-                              "enum": ["above", "below"]
+                              "enum": ["above", "below", "right"]
                             },
                             "gap": {
                               "description": "Px from the pane (default 16).",
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 400
+                            },
+                            "offset": {
+                              "description": "right: px down from the top of the pane (default 0).",
                               "type": "number",
                               "minimum": 0,
                               "maximum": 400
@@ -34016,6 +34064,11 @@
                   "minItems": 2,
                   "maxItems": 2
                 },
+                "columns": {
+                  "description": "Fixed (portrait) panes only: outer (default) centres the pair; right puts each pane at the left of its half (at padding and padding + half the rest) with room for a column at its right, and `gap` then spaces a pane from its column.",
+                  "type": "string",
+                  "enum": ["outer", "right"]
+                },
                 "letterbox": {
                   "description": "Colour behind a capture that does not fill its pane (default #000000).",
                   "type": "string",
@@ -34082,6 +34135,11 @@
                       "items": false,
                       "minItems": 2,
                       "maxItems": 2
+                    },
+                    "columns": {
+                      "description": "Fixed (portrait) panes only: outer (default) centres the pair; right puts each pane at the left of its half (at padding and padding + half the rest) with room for a column at its right, and `gap` then spaces a pane from its column.",
+                      "type": "string",
+                      "enum": ["outer", "right"]
                     },
                     "letterbox": {
                       "description": "Colour behind a capture that does not fill its pane (default #000000).",
@@ -34152,6 +34210,11 @@
                       "items": false,
                       "minItems": 2,
                       "maxItems": 2
+                    },
+                    "columns": {
+                      "description": "Fixed (portrait) panes only: outer (default) centres the pair; right puts each pane at the left of its half (at padding and padding + half the rest) with room for a column at its right, and `gap` then spaces a pane from its column.",
+                      "type": "string",
+                      "enum": ["outer", "right"]
                     },
                     "letterbox": {
                       "description": "Colour behind a capture that does not fill its pane (default #000000).",

@@ -80,6 +80,7 @@ const ComparisonGeometryBase = {
   bottom: z.number().min(0).max(1000).optional(),
   labelHeight: z.number().min(0).max(400).optional(),
   pane: z.tuple([z.number().positive(), z.number().positive()]).optional(),
+  columns: z.enum(['outer', 'right']).optional(),
   letterbox: ColorToken.optional(),
   border: z.number().min(0).max(8).optional(),
   borderColor: ColorToken.optional(),

@@ -39,6 +39,7 @@ interface Resolved {
   top: number;
   bottom: number;
   pane?: [number, number];
+  columns?: 'outer' | 'right';
 }
 
 const DEFAULTS: Record<Orientation, Resolved> = {
@@ -72,8 +73,10 @@ function resolveGeometry(layout: ComparisonLayout, orientation: Orientation): Re
 
 function pickGeometry(layer: Partial<Resolved> | undefined): Partial<Resolved> {
   if (!layer) return {};
-  const { padding, gap, top, bottom, pane } = layer;
-  const entries = Object.entries({ padding, gap, top, bottom, pane }).filter(([, value]) => value !== undefined);
+  const { padding, gap, top, bottom, pane, columns } = layer;
+  const entries = Object.entries({ padding, gap, top, bottom, pane, columns }).filter(
+    ([, value]) => value !== undefined
+  );
 
   return Object.fromEntries(entries);
 }
@@ -87,12 +90,51 @@ export function comparisonRects(layout: ComparisonLayout, frame: Size, orientati
   const fixed = resolved.pane;
   const w = fixed ? even(fixed[0] * k) : even((frame.w - 2 * padding - gap) / 2);
   const h = fixed ? even(fixed[1] * k) : even(frame.h - top - Math.round(resolved.bottom * k));
+  const beside = fixed !== undefined && resolved.columns === 'right';
+
+  if (beside) {
+    const pitch = Math.round((frame.w - padding) / 2);
+
+    return [
+      { x: padding, y: top, w, h },
+      { x: padding + pitch, y: top, w, h },
+    ];
+  }
+
   const x0 = fixed ? Math.round((frame.w - 2 * w - gap) / 2) : padding;
 
   return [
     { x: x0, y: top, w, h },
     { x: x0 + w + gap, y: top, w, h },
   ];
+}
+
+/**
+ * The room for a copy column at the right of each fixed pane (`geometry.columns: 'right'`): from the pane's
+ * right edge plus the gap to the next pane, or the frame, less the padding. Null when the panes are not laid
+ * out that way.
+ */
+export function comparisonColumns(
+  layout: ComparisonLayout,
+  frame: Size,
+  orientation: Orientation
+): [{ x: number; w: number }, { x: number; w: number }] | null {
+  const resolved = resolveGeometry(layout, orientation);
+
+  if (!resolved.pane || resolved.columns !== 'right') return null;
+
+  const k = Math.max(frame.w, frame.h) / REFERENCE_WIDTH;
+  const gap = Math.round(resolved.gap * k);
+  const padding = Math.round(resolved.padding * k);
+  const [before, after] = comparisonRects(layout, frame, orientation);
+
+  return [columnBeside(before, after.x - padding, gap), columnBeside(after, frame.w - padding, gap)];
+}
+
+function columnBeside(pane: Rect, end: number, gap: number): { x: number; w: number } {
+  const x = pane.x + pane.w + gap;
+
+  return { x, w: Math.max(0, end - x) };
 }
 
 export function containFit(source: Size, pane: Size): Fit {

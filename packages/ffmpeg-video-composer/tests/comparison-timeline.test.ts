@@ -201,6 +201,28 @@ describe('applyComparisonDurations', () => {
     expect(movedDesc).toMatchObject({ width: 552, options: { position: '64:631' } });
   });
 
+  it('anchors an html layer to the right of a pane: the column between the pane and the next one', () => {
+    const column = (pane: 0 | 1) => ({
+      name: `column${pane}`,
+      type: 'html',
+      html: '<p>x</p>',
+      width: 10,
+      height: 600,
+      options: { anchor: { pane, edge: 'right', gap: 32, offset: 24 } },
+    });
+    const source = descriptor(undefined, {
+      orientation: 'portrait',
+      geometry: { padding: 32, gap: 32, pane: [252, 546], columns: 'right' },
+    });
+    const section = { ...source.sections[0], inputs: [column(0), column(1)] };
+    const out = applyComparisonDurations({ sections: [section] }, 30).descriptor;
+    const inputs = (out.sections[0] as { inputs: Array<{ width: number; options: Record<string, unknown> }> }).inputs;
+
+    expect(inputs[0]).toMatchObject({ width: 308, options: { position: '316:100' } });
+    expect(inputs[1]).toMatchObject({ width: 308, options: { position: '940:100' } });
+    expect(inputs[0].options).not.toHaveProperty('anchor');
+  });
+
   it('anchors html layers only: another input keeps its own place and is reported', () => {
     const image = {
       name: 'logo',

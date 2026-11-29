@@ -137,6 +137,37 @@ describe('evidence rules: the copy column', () => {
   });
 });
 
+describe('evidence rules: labels.columnSide', () => {
+  const side = { labels: { columnSide: 'right' } };
+  const both = { labels: { position: { landscape: 'row', portrait: 'column' }, columnSide: 'right' } };
+
+  it('is read where a portrait viewport draws the column', () => {
+    expect(codes(both, side, [desktop, mobile])).toEqual([]);
+    expect(codes({ labels: { position: 'column', columnSide: 'right' } }, side, [mobile])).toEqual([]);
+  });
+
+  it('is refused when no viewport draws the column, advised while the viewports are unknown', () => {
+    expect(codes({ labels: { position: 'row', columnSide: 'right' } }, side, [desktop, mobile])).toEqual([
+      'error scope_ignored_key labels.columnSide',
+    ]);
+    expect(codes(both, side, [desktop])).toEqual([
+      'warn evidence_column_unused labels.position',
+      'error scope_ignored_key labels.columnSide',
+    ]);
+    expect(codes({ ...both, layout: { orientation: 'landscape' } }, side, [mobile])).toEqual([
+      'warn evidence_column_layout labels.position.portrait',
+      'error scope_ignored_key labels.columnSide',
+    ]);
+    expect(codes({ labels: { position: 'row', columnSide: 'right' } }, side)).toEqual([
+      'warn scope_ignored_key labels.columnSide',
+    ]);
+  });
+
+  it('says nothing about a columnSide the author left out', () => {
+    expect(codes({ labels: { position: 'row' } }, {}, [desktop])).toEqual([]);
+  });
+});
+
 describe('evidence rules: the player look with the plain bar', () => {
   it('advises that poster.player draws only with poster.style player', () => {
     const given = { poster: { player: { accent: '#0970e6', arrow: true } } };

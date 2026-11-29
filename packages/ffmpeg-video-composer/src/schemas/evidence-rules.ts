@@ -160,6 +160,29 @@ function columnFindings(merged: unknown, given: unknown, values: unknown): Scope
   }));
 }
 
+// labels.columnSide moves the copy column of a portrait pane: refused where no viewport draws it, advised while
+// the viewports are not known.
+function columnSideFindings(merged: unknown, given: unknown, values: unknown): ScopeRuleFinding[] {
+  if (at(given, 'labels.columnSide') === undefined) return [];
+
+  const drawn = columnDrawn(merged, values);
+
+  if (drawn === true) return [];
+
+  const viewports = at(values, 'viewports');
+  const known = Array.isArray(viewports) && viewports.length > 0;
+
+  return [
+    {
+      path: 'labels.columnSide',
+      code: 'scope_ignored_key',
+      message: 'labels.columnSide has no effect: no portrait viewport of this video draws the copy column',
+      hint: 'Remove the key, or set labels.position (portrait) to "column" with a portrait viewport.',
+      severity: known ? ('error' as const) : ('warn' as const),
+    },
+  ];
+}
+
 // A portrait viewport set to the column in a layout forced landscape: its panes are landscape, no column sits beside
 // them and it keeps the pane labels. Advised, naming the viewports, since the partial gate stays as it is.
 function columnLayoutFindings(merged: unknown, values: unknown): ScopeRuleFinding[] {
@@ -343,6 +366,7 @@ export function evidenceScopeRule(
     ...rowFindings(merged, given, values),
     ...columnFindings(merged, given, values),
     ...columnLayoutFindings(merged, values),
+    ...columnSideFindings(merged, given, values),
     ...rowOnlyFindings(merged, given, values),
     ...weightFindings(merged, given),
     ...logoBeatFindings(merged),

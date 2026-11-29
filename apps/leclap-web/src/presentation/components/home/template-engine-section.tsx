@@ -26,7 +26,12 @@ const TEMPLATE_EXCERPT = `{
             "x": 72,
             "y": 146
           },
-          "reveal": { "type": "slide-right", "delay": 0.04, "duration": 0.38, "easing": "ease-out-back" }
+          "reveal": {
+            "type": "slide-right",
+            "delay": 0.04,
+            "duration": 0.38,
+            "easing": "ease-out-back"
+          }
         }
       ]
     }

@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { compile } from '@/index';
 import { expandSectionsSafe } from '@/core/expand-sections';
 import { videoTimeline } from '@/core/timing/video-timeline';
+import { resolveCover } from '@/editor/utils/cover-time';
 import { TemplateValidator } from '@/services/TemplateValidator';
 import type { ProjectConfig, TemplateDescriptor } from '@/core/types';
 import { testBuildDir } from './fixtures/build-dir';
@@ -164,14 +165,37 @@ describe('evidence video: frame 0 is a drawn frame', () => {
   });
 
   it.each([
-    ['a moment past the end of the video', 8, 3],
-    ['a moment past ten seconds', 10.5, 30],
-  ])('%s is a cover_time_invalid', (_name, at, firstSection) => {
+    ['a moment past the end of the video', 8, 3, 6.97],
+    ['a moment past ten seconds', 10.5, 30, 10],
+  ])('%s is clamped with an advisory, never refused', (_name, at, firstSection, clamped) => {
     const section = (name: string, duration: number) => ({ type: 'color_background', name, options: { duration } });
-    const template = { global: { cover: { at } }, sections: [section('one', firstSection), section('two', 4)] };
-    const result = new TemplateValidator().validateTemplate(template);
+    const template = {
+      global: { cover: { at }, fps: 30 },
+      sections: [section('one', firstSection), section('two', 4)],
+    };
+    const validator = new TemplateValidator();
+    const warning = validator.getMotionWarnings(template).find((found) => found.code === 'cover_time_clamped');
 
-    expect(result.errors?.[0]).toMatchObject({ code: 'cover_time_invalid', path: 'global.cover.at' });
+    expect(validator.validateTemplate(template).errors ?? []).toEqual([]);
+    expect(warning).toMatchObject({ path: 'global.cover.at', severity: 'warn' });
+    expect(warning?.message).toContain(`${at} s`);
+    expect(resolveCover(at, template, 30).at).toBeCloseTo(clamped, 1);
+  });
+
+  it.each([
+    ['without', {}],
+    ['with', { logoBeat: { media: 'logo.mp4', duration: 1.5, until: 1 } }],
+  ])('a 30 s intro %s a logo beat clamps the cover to 10 s and still validates', (_name, extra) => {
+    const descriptor = expanded('evidence', { style: 'flat', introDuration: 30, ...extra });
+    const bindings = { before: 'before.mp4', after: 'after.mp4' };
+    const validator = new TemplateValidator({ layoutBindings: bindings });
+    const clamped = validator.getMotionWarnings(descriptor).filter((found) => found.code === 'cover_time_clamped');
+
+    expect(validator.validateTemplate(descriptor).errors?.map((error) => error.code) ?? []).not.toContain(
+      'cover_time_invalid'
+    );
+    expect(clamped).toHaveLength(1);
+    expect(resolveCover(descriptor.global.cover.at, descriptor, FPS)).toMatchObject({ at: 10, clamped: true });
   });
 
   it('a card intro behind a logo beat validates and renders with its settled card as frame 0', async () => {

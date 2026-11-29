@@ -6,6 +6,7 @@
 // read the timeline of the whole video.
 
 import type { MotionWarning } from './motion-lint';
+import { COVER_MAX_SECONDS, resolveCover } from '../editor/utils/cover-time';
 
 type BeatsView = { usable?: unknown; confidence?: unknown };
 
@@ -27,10 +28,42 @@ export function beatGridAdvisories(template: unknown): MotionWarning[] {
   ];
 }
 
-export function coverAdvisories(template: unknown): MotionWarning[] {
-  const view = template as { global?: { cover?: unknown }; sections?: unknown[] } | null;
+function seconds(value: number): number {
+  return Math.round(value * 1000) / 1000;
+}
 
-  if (!view?.global?.cover || (view.sections?.length ?? 0) > 1) return [];
+// cover_time_clamped: `global.cover.at` resolves past the end of the video or past COVER_MAX_SECONDS; the cover uses
+// the last frame inside that bound. A time that cannot be placed is the validator's cover_time_invalid instead.
+function coverClamped(view: { global?: { cover?: { at?: number | string } } }, fps: number): MotionWarning[] {
+  const at = view.global?.cover?.at;
+
+  if (at === undefined) return [];
+
+  try {
+    const moment = resolveCover(at, view, fps);
+
+    if (!moment.clamped) return [];
+
+    return [
+      {
+        path: 'global.cover.at',
+        code: 'cover_time_clamped',
+        severity: 'warn',
+        message: `global.cover.at "${at}" is ${seconds(moment.authored)} s: the cover uses the frame at ${seconds(moment.at)} s (the bound is the end of the video, or ${COVER_MAX_SECONDS} s)`,
+        hint: 'Name a moment inside the first 10 seconds, or accept the last frame inside the bound as the first frame.',
+      },
+    ];
+  } catch {
+    return [];
+  }
+}
+
+export function coverAdvisories(template: unknown): MotionWarning[] {
+  const view = template as { global?: { cover?: { at?: number | string }; fps?: number }; sections?: unknown[] } | null;
+
+  if (!view?.global?.cover) return [];
+
+  if ((view.sections?.length ?? 0) > 1) return coverClamped(view, view.global.fps ?? 30);
 
   return [
     {

@@ -15,8 +15,6 @@ import { resolveMotionDescriptor } from '@/core/motion/tokens';
 import { resolveTimeRefs } from '@/core/timing/resolve';
 import { isAnalysisRequest } from '@/core/timing/timeline';
 import { resolveSnapshotTime } from '@/core/timing/snapshot-times';
-import { videoTimeline } from '@/core/timing/video-timeline';
-import { COVER_MAX_SECONDS } from '../editor/utils/cover-time';
 
 // Structurally the validator's ValidationError, with the optional hint (declared here so the rules
 // module can import this one without a cycle).
@@ -61,14 +59,14 @@ function coverInvalid(at: number | string, message: string): ValidationError[] {
       path: 'global.cover.at',
       code: 'cover_time_invalid',
       message: `global.cover.at "${at}" ${message}`,
-      hint: 'Use seconds, or a time reference such as intro.end-0.6, inside the video and its first 10 seconds.',
+      hint: 'Use seconds, or a time reference such as intro.end-0.6 naming a section or an element of the template.',
     },
   ];
 }
 
 /**
- * cover_time_invalid: `global.cover.at` is a time the timeline cannot place, or one past the end of the video or the
- * first COVER_MAX_SECONDS (the video before it is held in memory). A moment before the start is the first frame.
+ * cover_time_invalid: `global.cover.at` is a time the timeline cannot place (an unknown reference). One past the end
+ * of the video or COVER_MAX_SECONDS is not refused: the render clamps it and `cover_time_clamped` says so.
  */
 export function validateCover(template: TemplateDescriptor): ValidationError[] {
   const at = template.global?.cover?.at;
@@ -76,18 +74,10 @@ export function validateCover(template: TemplateDescriptor): ValidationError[] {
   if (at === undefined) return [];
 
   try {
-    const timeline = videoTimeline(template);
-    const time = resolveSnapshotTime(at, template, timeline);
-    const limit = Math.min(timeline.duration, COVER_MAX_SECONDS);
+    resolveSnapshotTime(at, template);
 
-    return time > limit
-      ? coverInvalid(at, `is ${round(time)} s, past ${round(limit)} s: the end of the video, or the first 10 seconds`)
-      : [];
+    return [];
   } catch (error) {
     return coverInvalid(at, `cannot be placed: ${error instanceof Error ? error.message : 'unknown time'}`);
   }
-}
-
-function round(value: number): number {
-  return Math.round(value * 1000) / 1000;
 }

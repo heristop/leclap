@@ -353,6 +353,26 @@ describe('evidence comparison: every choice is a variable', () => {
     expect(layer(section, 'header_icon')).toMatchObject({ url: 'pictures/mark.png', options: { scale: '48:-1' } });
   });
 
+  it('writes text.wrap into the row description and the column title, balanced by default', () => {
+    const styles = (variables: Bag, orientation: string): string =>
+      expanded('evidence-comparison', {
+        variables: { ...SHOWN, ...variables },
+        orientation: orientation as Use['orientation'],
+        variant: orientation === 'portrait' ? 'portraitCaptures' : undefined,
+      })[0]
+        .inputs.map((input: Bag) => input.css ?? '')
+        .join(' ');
+    const row = { labelPosition: 'row' };
+    const column = { labelPosition: 'column' };
+
+    expect(styles(row, 'landscape')).toContain('line-clamp: 3; text-wrap: balance');
+    expect(styles(column, 'portrait')).toContain('line-clamp: 2; text-wrap: balance');
+    expect(styles({ ...row, textWrap: 'wrap' }, 'landscape')).toContain('line-clamp: 3; text-wrap: wrap');
+    expect(styles({ ...row, textWrap: 'wrap' }, 'landscape')).not.toContain('text-wrap: balance');
+    expect(styles({ ...column, textWrap: 'wrap' }, 'portrait')).toContain('line-clamp: 2; text-wrap: wrap');
+    expect(styles({ ...column, textWrap: 'wrap' }, 'portrait')).not.toContain('text-wrap: balance');
+  });
+
   it('shares one stylesheet between the two sides and takes its colours from the theme', () => {
     const section = comparison();
 

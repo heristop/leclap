@@ -252,6 +252,9 @@
         "project": "evidence",
         "defaults": {
           "fps": 30,
+          "text": {
+            "wrap": "balance"
+          },
           "transition": {
             "type": "fade",
             "duration": 0.5
@@ -565,6 +568,7 @@
             "descLeading": "{{ evidence.text.descLeading }}",
             "descLines": "{{ evidence.text.descLines }}",
             "descWeight": "{{ evidence.text.descWeight }}",
+            "textWrap": "{{ evidence.text.wrap }}",
             "highlight": "{{ evidence.highlight.show }}",
             "beforeRect": [
               "{{ item.sides.0.highlight.x }}",

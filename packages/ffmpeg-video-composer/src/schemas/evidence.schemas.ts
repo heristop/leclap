@@ -211,6 +211,9 @@ export const EvidenceConfigSchema = group(
         descLeading: z.number().min(8).max(300).describe('Description line height in px.'),
         descLines: z.number().int().min(1).max(12).describe('Lines a description may take.'),
         descWeight: z.number().int().min(100).max(900).describe('Description font weight (300 is Light).'),
+        wrap: z
+          .enum(['balance', 'wrap'])
+          .describe('Line breaks of the row description and the column title: balance (even lines, default) or wrap.'),
         titleWeight: weight('Pane title (default 500, 400 in the label row)'),
         descGap: px(200).describe('labels.position row: px between the pane and its description (default 11).'),
       },

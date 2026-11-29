@@ -191,6 +191,14 @@ describe('the evidence block of leclap.config.json', () => {
     );
   });
 
+  it('takes a line-break mode for titles and descriptions and refuses any other with its path', () => {
+    expect(issuesOf({ evidence: { text: { wrap: 'wrap' } } })).toEqual([]);
+    expect(issuesOf({ evidence: { text: { wrap: 'balance' } } })).toEqual([]);
+    expect(issuesOf({ evidence: { text: { wrap: 'balance } body { display: none' } } })[0]).toMatch(
+      /^evidence\.text\.wrap: /
+    );
+  });
+
   it('names an unknown key and an out-of-range value by path', () => {
     expect(issuesOf({ evidence: { highlight: { thicknes: 4 } } })[0]).toMatch(/^evidence\.highlight: .*thicknes/);
     expect(issuesOf({ evidence: { highlight: { thickness: 400 } } })[0]).toMatch(/^evidence\.highlight\.thickness: /);

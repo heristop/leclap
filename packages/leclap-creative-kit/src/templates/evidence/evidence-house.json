@@ -406,7 +406,8 @@
           "text": {
             "descWeight": 300,
             "descLeading": 28,
-            "descLines": 2
+            "descLines": 2,
+            "wrap": "balance"
           },
           "layout": {
             "paneRadius": 0,
@@ -599,6 +600,7 @@
             "descLeading": "{{ evidence.text.descLeading }}",
             "descLines": "{{ evidence.text.descLines }}",
             "descWeight": "{{ evidence.text.descWeight }}",
+            "textWrap": "{{ evidence.text.wrap }}",
             "highlight": "{{ evidence.highlight.show }}",
             "beforeRect": [
               "{{ item.sides.0.highlight.x }}",

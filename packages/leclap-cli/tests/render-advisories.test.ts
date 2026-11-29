@@ -203,6 +203,23 @@ describe('render advisories', () => {
     expect(stderr.join('').match(/could not be read/g)).toHaveLength(2);
   });
 
+  it('says once, in render and validate alike, that a 12 s intro from the project file clamps the cover', async () => {
+    const project = { evidence: { fps: 10, cards: { style: 'card', introDuration: 12 } } };
+    await fs.writeFile(path.join(tmp, 'leclap.config.json'), JSON.stringify(project));
+    const result = await renderJson({});
+    const rendered = JSON.parse(result.stdout).warnings ?? [];
+    stdout.length = 0;
+    await validate.run?.({ args: { template: 'evidence', json: true, content: 'content.json' }, rawArgs: [] } as never);
+    const validated = JSON.parse(stdout.join(''));
+    const listed = [...(validated.warnings ?? []), ...(validated.motionWarnings ?? [])];
+    const clamped = (list: { code: string; message: string }[]) => list.filter((w) => w.code === 'cover_time_clamped');
+
+    expect(clamped(rendered)).toHaveLength(1);
+    expect(clamped(listed)).toHaveLength(1);
+    expect(clamped(rendered)[0].message).toContain('frame at 10 s');
+    expect(result.stderr.match(/! global\.cover\.at:/g)).toHaveLength(1);
+  });
+
   it('omits warnings from the --json result when there are none', async () => {
     const result = await renderJson({});
 

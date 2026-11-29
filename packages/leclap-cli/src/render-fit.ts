@@ -80,21 +80,24 @@ export async function validationAdvisories(template: unknown, config: ProjectCon
     ...advised,
     ...captures.warnings.map(toAdvisory),
     ...geometry,
-    ...(success ? motionFindings(validator, template, fields, advised).map(toAdvisory) : []),
+    ...(success ? motionFindings(validator, template, { fields, project }, advised).map(toAdvisory) : []),
   ];
 }
 
-/** The motion findings the validator did not already report (it shows the comparison ones with the content's values). */
+/**
+ * The motion findings the validator did not already report (it shows the comparison ones with the content's values),
+ * read with the render's values: the content and the project file (the cover moment of a merged scope needs both).
+ */
 export function motionFindings(
   validator: TemplateValidator,
   data: unknown,
-  fields: Record<string, FieldInput> | undefined,
+  inputs: { fields?: Record<string, FieldInput>; project?: Record<string, unknown> },
   reported: readonly { code: string; path: string }[]
 ): MotionWarning[] {
   const shown = new Set(reported.map((found) => `${found.code} ${found.path}`));
 
   return validator
-    .getMotionWarnings(data, undefined, fields)
+    .getMotionWarnings(data, undefined, inputs.fields, inputs.project)
     .filter((found) => !shown.has(`${found.code} ${found.path}`));
 }
 

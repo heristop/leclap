@@ -198,6 +198,22 @@ describe('evidence video: frame 0 is a drawn frame', () => {
     expect(resolveCover(descriptor.global.cover.at, descriptor, FPS)).toMatchObject({ at: 10, clamped: true });
   });
 
+  it.each([
+    ['the content', { ...CONTENT, cards: { style: 'flat', introDuration: 12 } }, { name: 'Shop' }],
+    ['the project file', CONTENT, { name: 'Shop', evidence: { fps: 10, cards: { style: 'flat', introDuration: 12 } } }],
+  ])('a 12 s intro set in %s gives the clamp advisory on the raw shell, once', (_name, values, project) => {
+    const descriptor = JSON.parse(fs.readFileSync(path.join(kit, 'templates/evidence/evidence.json'), 'utf8'));
+    const partials = ['evidence-cards', 'evidence-comparison', 'logo-bumper'].map((id) => ({
+      id,
+      ...JSON.parse(fs.readFileSync(path.join(kit, 'partials', `${id}.json`), 'utf8')),
+    }));
+    const warnings = new TemplateValidator().getMotionWarnings({ ...descriptor, partials }, undefined, values, project);
+    const clamped = warnings.filter((found) => found.code === 'cover_time_clamped');
+
+    expect(clamped).toHaveLength(1);
+    expect(clamped[0].message).toContain('frame at 10 s');
+  });
+
   it('a card intro behind a logo beat validates and renders with its settled card as frame 0', async () => {
     const dir = path.join(buildDir, 'logo-beat-media');
     const logo = path.join(dir, 'logo.mp4');

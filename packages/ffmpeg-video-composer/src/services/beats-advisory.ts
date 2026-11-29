@@ -59,11 +59,16 @@ function coverClamped(view: { global?: { cover?: { at?: number | string } } }, f
 }
 
 export function coverAdvisories(template: unknown): MotionWarning[] {
-  const view = template as { global?: { cover?: { at?: number | string }; fps?: number }; sections?: unknown[] } | null;
+  const view = template as {
+    global?: { cover?: { at?: number | string }; fps?: unknown };
+    sections?: unknown[];
+  } | null;
 
   if (!view?.global?.cover) return [];
 
-  if ((view.sections?.length ?? 0) > 1) return coverClamped(view, view.global.fps ?? 30);
+  const fps = typeof view.global.fps === 'number' ? view.global.fps : 30;
+
+  if ((view.sections?.length ?? 0) > 1) return coverClamped(view, fps);
 
   return [
     {

@@ -219,5 +219,40 @@
         "a": "Lancez npx @leclap/cli init hello --no-remotion --no-mcp, puis npm install et npm run render dans le nouveau dossier. Cela écrit build/output.mp4 à partir du template.json voisin."
       }
     }
+  },
+  "mobile": {
+    "eyebrow": "Sur ton téléphone",
+    "title": "Filme et monte, directement sur le téléphone.",
+    "subtitle": "Les mêmes modèles tournent sur le téléphone : FFmpeg est compilé dans l’app, tes images ne quittent jamais tes mains.",
+    "chapters": {
+      "pick": {
+        "title": "Choisis un modèle",
+        "body": "Parcours des styles prêts à l’emploi et choisis celui qui colle à ton histoire."
+      },
+      "shoot": {
+        "title": "Filme ton plan",
+        "body": "Filme directement depuis l’app, avec compte à rebours et guide de cadrage."
+      },
+      "render": {
+        "title": "Le rendu, sur le téléphone",
+        "body": "FFmpeg compose la vidéo finale sur l’appareil. Pas de serveur, pas d’envoi."
+      },
+      "result": {
+        "title": "Ta vidéo, terminée",
+        "body": "Titres, étalonnage et bandeau intégrés : prête à publier, et toujours sur ton téléphone."
+      }
+    },
+    "badge": "Sur l’appareil · aucun envoi",
+    "phoneAria": "Un téléphone qui fait tourner l’app LeClap",
+    "cta": "Essaie les modèles dans ton navigateur",
+    "screen": {
+      "title": "Ta vidéo prend vie",
+      "preparing": "Préparation des scènes…",
+      "private": "Le rendu reste sur ton appareil",
+      "cancel": "Annuler le rendu",
+      "readyTitle": "Ta vidéo est prête",
+      "readyBody": "Garde une copie ou partage ton histoire.",
+      "share": "Partager"
+    }
   }
 }

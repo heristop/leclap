@@ -102,7 +102,7 @@ describe('home page pillars', () => {
       home.faq.title,
     ]);
     expect(headingTexts(pages.en['/'], 'h3')).toEqual(
-      expect.arrayContaining([home.film.title, home.useCases.items.promo.title])
+      expect.arrayContaining([home.film.title, home.mobile.title, home.useCases.items.promo.title])
     );
   });
 

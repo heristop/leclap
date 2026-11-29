@@ -219,5 +219,40 @@
         "a": "Run npx @leclap/cli init hello --no-remotion --no-mcp, then npm install and npm run render inside the new folder. It writes build/output.mp4 from the template.json next to it."
       }
     }
+  },
+  "mobile": {
+    "eyebrow": "On your phone",
+    "title": "Shoot and render, right on the phone.",
+    "subtitle": "The same templates run on the phone: FFmpeg is compiled into the app, so your footage never leaves your hands.",
+    "chapters": {
+      "pick": {
+        "title": "Pick a template",
+        "body": "Browse ready-made looks and choose the one that fits your story."
+      },
+      "shoot": {
+        "title": "Shoot your clip",
+        "body": "Film straight from the app, with a countdown and a framing guide."
+      },
+      "render": {
+        "title": "Render it on the phone",
+        "body": "FFmpeg composes the finished video on the device. No server, no upload."
+      },
+      "result": {
+        "title": "Your video, finished",
+        "body": "Titles, grade and lower third baked in, ready to post, and still on your phone."
+      }
+    },
+    "badge": "On-device · no upload",
+    "phoneAria": "A phone running the LeClap app",
+    "cta": "Try the templates in your browser",
+    "screen": {
+      "title": "Making your video",
+      "preparing": "Preparing your scenes…",
+      "private": "Rendering privately on your device",
+      "cancel": "Cancel render",
+      "readyTitle": "Your video is ready",
+      "readyBody": "Keep a copy or share your story.",
+      "share": "Share"
+    }
   }
 }

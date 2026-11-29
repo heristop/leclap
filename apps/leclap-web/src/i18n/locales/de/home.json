@@ -132,16 +132,16 @@
     "title": "Neue Eingaben, neues Video. Gleiche Eingaben, gleiches Video.",
     "subtitle": "Ein Template legt seine Eingaben fest: Ihren Clip, Ihre Worte, Ihre Farben. Jede Kombination ergibt ihr eigenes Video, und dieselbe Kombination ergibt wieder dieselbe Datei, Byte für Byte, pro Plattform. Beim Rendern improvisiert kein Modell: LeClap folgt dem Template Schritt für Schritt.",
     "proof": {
-      "templateLabel": "Das Template mit seinen drei Eingaben",
-      "templateNote": "Typisierte Eingaben: ein Clip, eine Textzeile, eine Farbe. Befüllt mit --set.",
+      "templateLabel": "Das Template mit seinen vier Eingaben",
+      "templateNote": "Typisierte Eingaben: ein Clip, ein Name, eine Rolle, eine Farbe. Befüllt mit --set.",
       "runsLabel": "Drei Renders desselben Templates",
       "run": "Render {{n}}",
       "again": "Render {{n}}, noch einmal",
       "fingerprint": "Fingerabdruck",
-      "alt": "Bild aus Render {{n}}: „{{title}}“ über dem Clip",
+      "alt": "Bild aus Render {{n}}: die Bauchbinde von {{name}} über dem Clip",
       "same": "Gleiche Eingabe, gleiches Video",
-      "matches": "Gleicher Fingerabdruck wie Render {{n}}",
-      "credit": "Clips: Sintel und Tears of Steel, © Blender Foundation (durian.blender.org, mango.blender.org), CC BY 3.0."
+      "matches": "Wie Render {{n}}",
+      "credit": "Clips: Mixkit, unter der Mixkit Stock Video Free License."
     },
     "items": {
       "review": {

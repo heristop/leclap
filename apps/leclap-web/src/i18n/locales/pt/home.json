@@ -132,16 +132,16 @@
     "title": "Novas entradas, novo vídeo. Mesmas entradas, mesmo vídeo.",
     "subtitle": "Um template declara suas entradas: seu clipe, suas palavras, suas cores. Cada conjunto de entradas gera seu próprio vídeo, e o mesmo conjunto gera de novo o mesmo arquivo, byte a byte, por plataforma. Nenhum modelo improvisa na renderização: o LeClap segue o template passo a passo.",
     "proof": {
-      "templateLabel": "O template e suas três entradas",
-      "templateNote": "Entradas tipadas: um clipe, uma linha de texto, uma cor. Preenchidas com --set.",
+      "templateLabel": "O template e suas quatro entradas",
+      "templateNote": "Entradas tipadas: um clipe, um nome, uma função, uma cor. Preenchidas com --set.",
       "runsLabel": "Três renders do mesmo template",
       "run": "Render {{n}}",
       "again": "Render {{n}}, de novo",
       "fingerprint": "Impressão digital",
-      "alt": "Quadro do render {{n}}: “{{title}}” sobre o clipe",
+      "alt": "Quadro do render {{n}}: a legenda de {{name}} sobre o clipe",
       "same": "Mesma entrada, mesmo vídeo",
-      "matches": "Mesma impressão digital do render {{n}}",
-      "credit": "Clipes: Sintel e Tears of Steel, © Blender Foundation (durian.blender.org, mango.blender.org), CC BY 3.0."
+      "matches": "Igual ao render {{n}}",
+      "credit": "Clipes: Mixkit, sob a Mixkit Stock Video Free License."
     },
     "items": {
       "review": {

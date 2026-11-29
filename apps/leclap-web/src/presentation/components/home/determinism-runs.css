@@ -1,27 +1,85 @@
-/* The determinism proof, scrubbed by the scroll both ways. Each run plays on its own view timeline, so the
-   timing holds whether the runs stack (a phone) or sit beside the held template (a wide screen): its inputs feed
-   in from the template's side, its frame develops from a blurred, washed-out still, then its fingerprint locks in
-   one character after another (each a little later, `--i`) once the caption has risen into the lower part of the
-   screen. The rerun's caption also shows the fingerprint of the run it repeats, standing still, so its own locks
-   in right under it. The rerun's frame names a timeline (`--det-again`) the whole list can see: on it, the badge
-   lands after the last character, and every copy of the shared fingerprint turns the success green together (the
-   reference line, the rerun's own, run 2's). The ranges are lengths, not shares, so a tall card times like a
-   short one. The frames clip with `overflow: clip`, not `hidden`: a hidden overflow would make each frame a
-   scroll container, and the view timelines inside it would never move. Only opacity, translate, scale, filter and
-   colour move. At rest (the prerender, reduced motion, browsers without view timelines) everything stands
-   finished: frames sharp, fingerprints full, the badge in place, the shared fingerprint green. */
+/* The determinism pipeline, scrubbed by the scroll both ways. Each run is a lane with its own view timeline
+   (`--lane`, named per run so the template and the rerun's neighbours can see it), and its pass through the
+   template plays on it as the lane rises, in one order on every screen: its values feed in from the left, a wire
+   draws from them into the template (wide screens), the slots those values fill light up in their hue, a wire
+   draws out, the frame develops from a blurred, washed-out still, and the fingerprint locks in one character after
+   another (`--i`). The lanes stack, so one run's pass ends as the next one's begins. On the rerun's timeline the
+   badge lands last and every copy of the shared fingerprint turns green together: run 2's, straight above the
+   rerun's. The ranges are lengths, not shares, so a tall phone card times like a short desktop lane. The slot
+   glow runs once per lane on the same lines, three animations on three timelines that apply only inside their
+   own range, so they never fight. The frames clip with `overflow: clip`, not `hidden`, which would make each one a
+   scroll container and freeze the timelines inside it. Only opacity, translate, scale, filter and colour move.
+   At rest (the prerender, reduced motion, browsers without view timelines) everything stands finished: wires
+   drawn, slots tinted, frames sharp, fingerprints full, the badge in place, the shared fingerprint green. */
+
+.det-in::after,
+.det-out::before {
+  content: none;
+}
+
+@media (min-width: 64rem) {
+  /* The wires: a hairline across the gutter between a lane's cell and the template, ending on a dot. */
+  .det-in::after,
+  .det-out::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    width: 2.5rem;
+    height: 2px;
+    border-radius: 9999px;
+    background: var(--color-brand-400);
+    transform-origin: left center;
+  }
+
+  .det-in::after {
+    left: 100%;
+    background:
+      radial-gradient(circle at calc(100% - 3px) 50%, var(--color-brand-400) 2.5px, transparent 3px),
+      linear-gradient(90deg, var(--color-brand-400), var(--color-brand-400)) 0 50% / calc(100% - 6px) 2px no-repeat;
+    height: 6px;
+    margin-top: -3px;
+  }
+
+  .det-out::before {
+    right: 100%;
+  }
+}
+
+.det-slot-media {
+  --slot: var(--color-brand-400);
+}
+
+.det-slot-text {
+  --slot: var(--color-secondary-400);
+}
+
+.det-slot-color {
+  --slot: var(--color-accent-400);
+}
 
 @keyframes det-feed {
   from {
-    opacity: 0.35;
-    translate: -1.25rem 0;
+    opacity: 0.4;
+    translate: -0.75rem 0;
+  }
+}
+
+@keyframes det-wire {
+  from {
+    scale: 0 1;
+  }
+}
+
+@keyframes det-slot {
+  50% {
+    background-color: color-mix(in oklch, var(--slot) 38%, transparent);
   }
 }
 
 @keyframes det-develop {
   from {
     opacity: 0.55;
-    filter: blur(10px) saturate(0.2) brightness(0.7);
+    filter: blur(8px) saturate(0.2) brightness(0.7);
     scale: 1.06;
   }
 }
@@ -43,59 +101,69 @@
 
 @keyframes det-agree {
   from {
-    color: var(--color-player-fg);
+    color: var(--color-foreground);
   }
-  to {
-    color: var(--color-success);
-  }
-}
-
-.det-shared,
-.det-reference {
-  color: var(--color-success);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .det-inputs {
+  @supports (animation-timeline: view()) and (timeline-scope: --det-lane-1) {
+    .det-pipeline {
+      timeline-scope: --det-lane-1, --det-lane-2, --det-lane-3;
+    }
+
+    .det-lane {
+      view-timeline-name: var(--lane);
+    }
+
+    .det-feed {
       animation: det-feed cubic-bezier(0.33, 1, 0.68, 1) both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 100%;
+      animation-timeline: var(--lane);
+      animation-range: entry 0% contain 2rem;
+    }
+
+    .det-in::after {
+      animation: det-wire cubic-bezier(0.33, 1, 0.68, 1) both;
+      animation-timeline: var(--lane);
+      animation-range: contain 3rem contain 5rem;
+    }
+
+    .det-slot {
+      animation:
+        det-slot linear none,
+        det-slot linear none,
+        det-slot linear none;
+      animation-timeline: --det-lane-1, --det-lane-2, --det-lane-3;
+      animation-range: contain 4rem contain 10rem;
+    }
+
+    .det-out::before {
+      animation: det-wire cubic-bezier(0.33, 1, 0.68, 1) both;
+      animation-timeline: var(--lane);
+      animation-range: contain 7rem contain 9rem;
     }
 
     .det-poster {
       animation: det-develop cubic-bezier(0.33, 1, 0.68, 1) both;
-      animation-timeline: view();
-      animation-range: entry 20% contain 7rem;
+      animation-timeline: var(--lane);
+      animation-range: contain 7.5rem contain 10.5rem;
     }
 
-    .det-print .det-char {
+    .det-char {
       animation: det-lock cubic-bezier(0.33, 1, 0.68, 1) both;
-      animation-timeline: view();
-      animation-range: contain calc(6rem + var(--i) * 0.6rem) contain calc(9rem + var(--i) * 0.6rem);
-    }
-  }
-
-  @supports (animation-timeline: view()) and (timeline-scope: --det-again) {
-    .det-runs {
-      timeline-scope: --det-again;
-    }
-
-    .det-again {
-      view-timeline-name: --det-again;
+      animation-timeline: var(--lane);
+      animation-range: contain calc(9rem + var(--i) * 0.35rem) contain calc(11rem + var(--i) * 0.35rem);
     }
 
     .det-badge {
       animation: det-land cubic-bezier(0.34, 1.56, 0.64, 1) both;
-      animation-timeline: --det-again;
-      animation-range: contain 16rem contain 18rem;
+      animation-timeline: --det-lane-3;
+      animation-range: contain 15rem contain 16.5rem;
     }
 
-    .det-shared,
-    .det-reference {
+    .det-shared {
       animation: det-agree cubic-bezier(0.33, 1, 0.68, 1) both;
-      animation-timeline: --det-again;
-      animation-range: contain 16rem contain 18rem;
+      animation-timeline: --det-lane-3;
+      animation-range: contain 15rem contain 16.5rem;
     }
   }
 }

@@ -156,21 +156,25 @@ describe('home page pillars', () => {
     }
   });
 
-  it("proves determinism with inputs: two clips, two videos, and the rerun with run 2's fingerprint", () => {
+  it("proves determinism with inputs: two face-cam clips, two videos, and the rerun with run 2's fingerprint", () => {
     const html = pages.en['/'];
     const section = html.slice(html.indexOf('id="deterministic"'));
-    const text = section.slice(0, section.indexOf('</section>')).replace(/<[^>]+>/g, ' ');
+    const own = section.slice(0, section.indexOf('</section>'));
+    const text = own.replace(/<[^>]+>/g, ' ');
 
-    expect(text.split('6ef504d3fdb8').length - 1).toBe(2);
-    expect(text.split('37c3d40bc030').length - 1).toBe(1);
+    expect(text.split('7809f6413d80').length - 1).toBe(2);
+    expect(text.split('0c27584e346e').length - 1).toBe(1);
     expect(text).toContain(home.determinism.proof.same);
     expect(text).toContain(home.determinism.proof.matches.replace('{{n}}', '2'));
     expect(text).toContain(home.determinism.proof.run.replace('{{n}}', '1'));
     expect(text).toContain(home.determinism.proof.again.replace('{{n}}', '2'));
     expect(text).toContain('{{ clip }}');
     expect(text).toContain('&quot;media&quot;');
-    for (const clip of ['sintel.mp4', 'tears-of-steel.mp4']) expect(text).toContain(clip);
-    expect(section).toContain('https://creativecommons.org/licenses/by/3.0/');
+    for (const clip of ['podcast-guest.mp4', 'studio-vlogger.mp4']) expect(text).toContain(clip);
+    for (const name of ['Claire Martin', 'Sam Okafor']) expect(text).toContain(name);
+    expect(text).toContain('{{ role }}');
+    expect(own).toContain('https://mixkit.co/license/#videoFree');
+    expect(own).not.toMatch(/Blender|Sintel/);
 
     for (const id of ['review', 'test', 'free'] as const) {
       expect(text).toContain(home.determinism.items[id].title);

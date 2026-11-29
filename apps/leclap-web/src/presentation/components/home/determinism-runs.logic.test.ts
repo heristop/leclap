@@ -28,14 +28,17 @@ describe('determinism runs', () => {
     const [one] = DETERMINISM_RUNS;
 
     expect(sameInputs(one.inputs, { ...one.inputs })).toBe(true);
-    expect(sameInputs(one.inputs, { ...one.inputs, title: 'Other' })).toBe(false);
+    expect(sameInputs(one.inputs, { ...one.inputs, name: 'Other' })).toBe(false);
+    expect(sameInputs(one.inputs, { ...one.inputs, role: 'Other' })).toBe(false);
     expect(sameInputs(one.inputs, { ...one.inputs, accent: '#000000' })).toBe(false);
   });
 
   it('marks the lines of the excerpt that declare or fill a field', () => {
     expect(slotOfLine('      "clip": { "type": "media" },')).toBe('clip');
     expect(slotOfLine('    "options": { "videoUrl": "{{ clip }}" },')).toBe('clip');
-    expect(slotOfLine('      "title": { "en": "{{ title }}" },')).toBe('title');
+    expect(slotOfLine('      "name": { "type": "text", "maxLength": 28 },')).toBe('name');
+    expect(slotOfLine('      "title": { "en": "{{ name }}" },')).toBe('name');
+    expect(slotOfLine('      "subtitle": { "en": "{{ role }}" },')).toBe('role');
     expect(slotOfLine('      "accent": "{{ accent }}"')).toBe('accent');
     expect(slotOfLine('    "lowerThird": {')).toBeUndefined();
     expect(slotOfLine('    "type": "video",')).toBeUndefined();

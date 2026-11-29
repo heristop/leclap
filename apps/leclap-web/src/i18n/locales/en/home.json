@@ -132,16 +132,16 @@
     "title": "New inputs, new video. Same inputs, same video.",
     "subtitle": "A template declares its inputs: your clip, your words, your colours. Every set of inputs gives its own video, and the same set gives the same file again, byte for byte, per platform. No model improvises at render time: LeClap follows the template step by step.",
     "proof": {
-      "templateLabel": "The template, with its three inputs",
-      "templateNote": "Typed inputs: a clip, a line of text, a colour. Fill them with --set.",
+      "templateLabel": "The template, with its four inputs",
+      "templateNote": "Typed inputs: a clip, a name, a role, a colour. Fill them with --set.",
       "runsLabel": "Three renders of the same template",
       "run": "Run {{n}}",
       "again": "Run {{n}} again",
       "fingerprint": "Fingerprint",
-      "alt": "Frame from run {{n}}: “{{title}}” over the clip",
+      "alt": "Frame from run {{n}}: {{name}}’s lower third over the clip",
       "same": "Same input, same video",
-      "matches": "Same fingerprint as run {{n}}",
-      "credit": "Clips: Sintel and Tears of Steel, © Blender Foundation (durian.blender.org, mango.blender.org), CC BY 3.0."
+      "matches": "Same as run {{n}}",
+      "credit": "Clips from Mixkit, under the Mixkit Stock Video Free License."
     },
     "items": {
       "review": {

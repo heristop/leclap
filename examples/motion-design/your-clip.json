@@ -1,8 +1,8 @@
 {
   "meta": {
     "name": "Your clip",
-    "description": "One template with three typed inputs: the clip to play, the line written over it and the accent colour of its title bar. Each set of inputs gives its own video, and the same inputs always give the same file (leclap render --set clip=… --set title=… --set accent=… --manifest).",
-    "creativeDirection": "Audience: people who will feed their own footage into a template. Direction: the clip is the star; a stacked-bar lower third names it, in the accent the inputs choose, with a gentle push-in so the frame breathes. Review: the clip fills the frame uncropped in its subject, the title reads at 640 px wide, and the bar's accent is the one passed in."
+    "description": "A speaker lower third over your own face-cam or interview clip, with four typed inputs: the clip, the speaker's name, their role and the accent of the name bar. Each set of inputs gives its own video, and the same inputs always give the same file (leclap render --set clip=… --set name=… --set role=… --set accent=… --manifest).",
+    "creativeDirection": "Audience: people who film someone talking and want it branded the same way every time. Direction: the speaker is the star; a stacked-bar lower third names them and says who they are, in the accent the inputs choose, with a gentle push-in so the frame breathes. Review: the face stays in frame, the name and role read at 640 px wide, and the bar's accent is the one passed in."
   },
   "global": {
     "orientation": "landscape",
@@ -17,18 +17,25 @@
         "label": { "en": "Your clip" },
         "description": "The video to play, a path under --assets or a URL."
       },
-      "title": {
+      "name": {
         "type": "text",
-        "default": "Your words here",
+        "default": "Your name",
         "maxLength": 28,
-        "label": { "en": "Title" },
-        "description": "The line over the clip."
+        "label": { "en": "Name" },
+        "description": "Who is speaking, on the lower third's first bar."
+      },
+      "role": {
+        "type": "text",
+        "default": "Your role",
+        "maxLength": 36,
+        "label": { "en": "Role" },
+        "description": "What they do, on the lower third's second bar."
       },
       "accent": {
         "type": "color",
         "default": "#7C83FD",
         "label": { "en": "Accent" },
-        "description": "The colour of the title bar."
+        "description": "The colour of the name bar."
       }
     }
   },
@@ -36,11 +43,12 @@
     {
       "name": "clip",
       "type": "video",
-      "purpose": "Play the clip passed in, named by the title passed in.",
+      "purpose": "Play the clip passed in, with the speaker's name and role over it.",
       "options": { "videoUrl": "{{ clip }}", "duration": 3, "muteSection": true },
       "camera": { "preset": "push-in", "amount": 0.04 },
       "lowerThird": {
-        "title": { "en": "{{ title }}" },
+        "title": { "en": "{{ name }}" },
+        "subtitle": { "en": "{{ role }}" },
         "accent": "{{ accent }}",
         "style": "stack-bars",
         "reveal": { "type": "slide-right", "delay": 0.2 }

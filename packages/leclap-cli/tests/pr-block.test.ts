@@ -80,6 +80,9 @@ describe('pr block', () => {
       ['> quoted', '&gt; quoted'],
       ['---', String.raw`\---`],
       ['===', String.raw`\===`],
+      ['/close', String.raw`\/close`],
+      ['/merge', String.raw`\/merge`],
+      ['/assign @x', String.raw`\/assign @${'\u200d'}x`],
       ['| a | b |', String.raw`\| a \| b \|`],
     ];
 
@@ -87,6 +90,15 @@ describe('pr block', () => {
       expect(markdownText(summary)).toBe(expected);
       expect(prBlock({ ...base, host: 'github', summary })).toContain(`\n\n${expected}\n\n`);
     }
+  });
+
+  it('neutralises GitLab references and math', () => {
+    for (const reference of ['!12', '~label', '%v1', '$12']) {
+      expect(markdownText(`see ${reference}`)).not.toContain(` ${reference}`);
+      expect(markdownText(`see ${reference}`).replace(/[\u200d\\]/g, '')).toBe(`see ${reference}`);
+    }
+
+    expect(markdownText('costs $5 and $6')).toBe(String.raw`costs \$5 and \$6`);
   });
 
   it('folds a multi-line summary into one line', () => {

@@ -20,7 +20,7 @@ export interface PrBlockInput {
 
 const HOSTS: readonly PrHost[] = ['github', 'gitlab'];
 const HOST_ERROR = '--pr-block takes the host: github or gitlab';
-const MARKDOWN_SPECIALS = /[\\|`[\]()*_{}]/g;
+const MARKDOWN_SPECIALS = /[\\|`[\]()*_{}$]/g;
 const JOINER = '\u200d';
 
 /**
@@ -37,7 +37,8 @@ export function markdownText(value: string): string {
     .replace(/>/g, '&gt;')
     .replace(/@/g, `@${JOINER}`)
     .replace(/#(?=\d)/g, `#${JOINER}`)
-    .replace(/^[#+\-=~]/, (start) => `\\${start}`)
+    .replace(/[!~%](?=\w)/g, (mark) => `${mark}${JOINER}`)
+    .replace(/^[#+\-=~/]/, (start) => `\\${start}`)
     .replace(/^(\d+)([.)])/, String.raw`$1\$2`);
 }
 

@@ -10,11 +10,24 @@ import { previewFlagFromArgs } from '../src/render-args';
 import { parsePreviewFlag, previewPathFor } from '../src/preview';
 
 const compiled = vi.hoisted(() => ({ file: '' }));
+const previews = vi.hoisted(() => ({ calls: [] as Array<Record<string, unknown>> }));
 
-vi.mock('ffmpeg-video-composer', async (importOriginal) => ({
-  ...(await importOriginal<typeof Engine>()),
-  compile: async () => compiled.file,
-}));
+vi.mock('ffmpeg-video-composer', async (importOriginal) => {
+  const engine = await importOriginal<typeof Engine>();
+
+  return {
+    ...engine,
+    compile: async () => compiled.file,
+    // The window the CLI computed, recorded; the encode itself is the real one.
+    renderPreview: (video: string, out: string, options: Record<string, unknown>, ffmpeg: string) => {
+      previews.calls.push(options);
+
+      return engine.renderPreview(video, out, options as never, ffmpeg);
+    },
+  };
+});
+
+vi.mock('../src/watch.js', () => ({ watchPaths: () => () => {} }));
 
 describe('parsePreviewFlag', () => {
   it('parses --preview and refuses a format value', () => {
@@ -42,6 +55,8 @@ const content = {
   viewports: [
     {
       name: 'desktop',
+      clipSeconds: 2,
+      freeze: { at: 1 },
       sides: [
         { capture: 'raw/before.webm', pane: { title: 'A link nobody sees' } },
         { capture: 'raw/after.webm', pane: { title: 'One obvious button' } },
@@ -64,11 +79,8 @@ withWebp('render --preview', () => {
     const webm = Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0x9f, 0x42, 0x86, 0x81]);
     await Promise.all(['before', 'after'].map((side) => fs.writeFile(path.join(tmp, 'raw', `${side}.webm`), webm)));
     compiled.file = path.join(tmp, 'compiled.mp4');
-    execFileSync(
-      selectedFfmpeg(),
-      ['-y', '-f', 'lavfi', '-i', 'testsrc2=size=640x360:rate=10:duration=30', '-pix_fmt', 'yuv420p', compiled.file],
-      { stdio: 'ignore' }
-    );
+    previews.calls = [];
+    makeVideo('testsrc2=size=640x360:rate=10:duration=30');
     await fs.writeFile(path.join(tmp, 'content.json'), JSON.stringify(content));
     previousCwd = process.cwd();
     process.chdir(tmp);
@@ -80,6 +92,12 @@ withWebp('render --preview', () => {
     });
     vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
   });
+
+  function makeVideo(source: string): void {
+    execFileSync(selectedFfmpeg(), ['-y', '-f', 'lavfi', '-i', source, '-pix_fmt', 'yuv420p', compiled.file], {
+      stdio: 'ignore',
+    });
+  }
 
   afterEach(async () => {
     vi.restoreAllMocks();
@@ -107,23 +125,58 @@ withWebp('render --preview', () => {
     return { code, json: JSON.parse(stdout.join('') || '{}'), output };
   }
 
-  it('writes the preview beside the video and reports it in --json', async () => {
+  it('shows one second before the first hold to its end, at 12 fps', async () => {
     const { code, json, output } = await renderJson({ preview: true }, ['--preview']);
     const file = previewPathFor(output);
 
     expect(code).toBe(0);
-    expect(json.preview).toMatchObject({ path: file, width: 640 });
-    expect(json.preview.frames).toBeGreaterThan(0);
+    // The first hold of this content runs 4.5 s to 6.9 s of the finished video (see the engine's previewWindow tests).
+    expect(previews.calls).toEqual([{ from: 3.5, to: 6.9, width: 640, fps: 12, budgetBytes: 2 * 1024 * 1024 }]);
+    expect(json.preview).toMatchObject({ path: file, width: 640, frames: 41 });
+    expect(json).not.toHaveProperty('previewWarnings');
     expect((await fs.readFile(file)).subarray(8, 12).toString()).toBe('WEBP');
   }, 60000);
 
-  it('puts the preview line in the description block when it wrote one', async () => {
-    const { output } = await renderJson({ preview: true, 'pr-block': 'github' }, ['--preview']);
+  it('scales down once, then reports preview_too_large in --json', async () => {
+    makeVideo('nullsrc=size=640x360:rate=10:duration=8,geq=random(1)*255:128:128');
+    const { code, json } = await renderJson({ preview: true, 'pr-block': 'github' }, ['--preview']);
 
-    expect(await fs.readFile(path.join(path.dirname(output), 'evidence.pr.md'), 'utf8')).toContain(
-      '![Before and after, looping]({{PREVIEW_URL}})'
+    expect(code).toBe(0);
+    expect(json.preview.width).toBe(480);
+    expect(json.preview.bytes).toBeGreaterThan(2 * 1024 * 1024);
+    expect(json.previewWarnings).toHaveLength(1);
+    expect(json.previewWarnings[0]).toMatch(/^preview_too_large: .* at 480 px, over the 2\.0 MB budget/);
+  }, 120000);
+
+  it('writes one preview per format with --formats', async () => {
+    const { code, output } = await renderJson({ preview: true, formats: 'landscape,portrait' }, ['--preview']);
+
+    expect(code).toBe(0);
+    expect(previews.calls).toHaveLength(2);
+    await Promise.all(
+      ['landscape', 'portrait'].map(async (format) => {
+        const file = path.join(path.dirname(output), `evidence-${format}.preview.webp`);
+
+        expect((await fs.readFile(file)).subarray(8, 12).toString()).toBe('WEBP');
+      })
     );
-  }, 60000);
+  }, 120000);
+
+  it.each([
+    ['github', '\n{{VIDEO_URL}}\n'],
+    ['gitlab', '![Evidence video: SHOP-482]({{VIDEO_URL}})'],
+  ])(
+    'puts the preview line above the video in the %s block',
+    async (host, video) => {
+      const { output } = await renderJson({ preview: true, 'pr-block': host }, ['--preview']);
+      const block = await fs.readFile(path.join(path.dirname(output), 'evidence.pr.md'), 'utf8');
+      const preview = block.indexOf('![Before and after, looping]({{PREVIEW_URL}})');
+
+      expect(preview).toBeGreaterThan(-1);
+      expect(block.indexOf(video)).toBeGreaterThan(preview);
+    },
+    60000
+  );
 
   it('leaves the preview line out without the flag', async () => {
     const { json, output } = await renderJson({ 'pr-block': 'github' });
@@ -151,4 +204,35 @@ withWebp('render --preview', () => {
     expect(json).toMatchObject({ ok: false, code: 'preview_webp_unavailable', output });
     await expect(fs.stat(compiled.file)).resolves.toBeTruthy();
   }, 60000);
+});
+
+describe('render --watch', () => {
+  it('prints the preview line after a pass and keeps it in the block', async () => {
+    const { renderWatch } = await import('../src/render-watch');
+    const lines: string[] = [];
+
+    vi.spyOn(console, 'log').mockImplementation((line: string) => {
+      lines.push(line);
+    });
+    const preview = {
+      path: path.join(process.cwd(), 'out', 'a.preview.webp'),
+      bytes: 1,
+      frames: 2,
+      width: 640,
+      warnings: [],
+    };
+    const opts = {
+      templatePath: 't.json',
+      projectConfig: { buildDir: os.tmpdir() },
+      quiet: false,
+      posterOutcome: {},
+      previewOutcome: { current: preview },
+      prBlockOutcome: {},
+    };
+
+    await renderWatch(opts, async () => path.join(os.tmpdir(), 'output.mp4'));
+    process.removeAllListeners('SIGINT');
+
+    expect(lines.some((line) => line.includes('Preview') && line.includes('a.preview.webp'))).toBe(true);
+  });
 });

@@ -100,9 +100,21 @@ async function encode(video: string, out: string, options: PreviewOptions, width
   }
 }
 
-// Each frame of an animated WebP is one ANMF chunk.
+// Each frame of an animated WebP is one ANMF chunk of the RIFF container: walked, not searched for, so the same
+// four bytes inside a compressed payload are never counted.
 async function framesOf(file: string): Promise<number> {
-  return (await fs.readFile(file)).toString('latin1').split('ANMF').length - 1;
+  const bytes = await fs.readFile(file);
+  let offset = 12;
+  let frames = 0;
+
+  while (offset + 8 <= bytes.length) {
+    if (bytes.toString('latin1', offset, offset + 4) === 'ANMF') frames += 1;
+
+    // Chunks are padded to an even size.
+    offset += 8 + bytes.readUInt32LE(offset + 4) + (bytes.readUInt32LE(offset + 4) % 2);
+  }
+
+  return frames;
 }
 
 function megabytes(bytes: number): string {
@@ -129,9 +141,18 @@ export async function renderPreview(
   let { size } = await fs.stat(out);
 
   if (size > options.budgetBytes) {
-    width = evenWidth(width * SCALE_DOWN);
-    await encode(video, out, options, width, ffmpeg);
-    size = (await fs.stat(out)).size;
+    // The retry goes beside the first file: a failed retry leaves the usable first preview in place.
+    const retry = `${out}.retry.webp`;
+    const smaller = evenWidth(width * SCALE_DOWN);
+
+    try {
+      await encode(video, retry, options, smaller, ffmpeg);
+      await fs.rename(retry, out);
+      width = smaller;
+      size = (await fs.stat(out)).size;
+    } finally {
+      await fs.rm(retry, { force: true });
+    }
   }
 
   const warnings =

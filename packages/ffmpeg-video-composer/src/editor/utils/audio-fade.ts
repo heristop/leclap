@@ -97,7 +97,7 @@ function processingParts(
  * Builds the `-af` argument string for a section's voice preset + audio effect + automation + fades,
  * or returns '' when none is configured or the section is muted (processing a silent track is
  * pointless). Chain order: the voice clean-up works on the raw recording, then the creative effect
- * (echo/telephone/muffled/megaphone/radio/chipmunk/deep), then the volume automation, and the fades last so they still ramp the
+ * (echo/telephone/muffled/megaphone/radio/chipmunk/deep/room/hall/cathedral/stadium/vinyl/bass-boost/treble-boost), then the volume automation, and the fades last so they still ramp the
  * final level in and out. `config` selects the engine: a voice stage its filter allowlist lacks is
  * skipped (core/audio/voice-presets.ts).
  *

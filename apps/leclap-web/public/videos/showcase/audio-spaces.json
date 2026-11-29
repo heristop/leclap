@@ -1,0 +1,244 @@
+{
+  "meta": {
+    "name": "Audio spaces",
+    "description": "One spoken line placed in a room, a hall, a cathedral and a stadium, then through vinyl, bass boost and treble boost, each named on screen after the plain take.",
+    "creativeDirection": "Audience: creators who want a voice to sit in a place or take a tonal colour without an audio editor. Direction: the same recorded line played eight times in 2.4-second beats, so only the effect changes; the plain take opens as the reference, then four reverb spaces of growing size (a close room, a concert hall, a long dark cathedral, a far stadium), a warm band-limited vinyl, a low-end bass boost and a bright treble boost. Every effect is named by a clean-bar label that appears with its first syllable, and every beat fades out over 0.4 seconds so the reverb tail is cut gracefully instead of at the clip edge. Review: each beat sounds different from its neighbours, the tails lengthen from room to stadium, the boosts never clip under the limiter, and the labels never cover the waveform."
+  },
+  "global": {
+    "orientation": "landscape",
+    "fps": 30,
+    "musicEnabled": false,
+    "seed": 43,
+    "transition": {
+      "type": "cut"
+    },
+    "audio": {
+      "sourceVolume": 1
+    }
+  },
+  "sections": [
+    {
+      "name": "plain",
+      "type": "project_video",
+      "options": {
+        "captureMode": "upload",
+        "duration": 2.4,
+        "audioFade": {
+          "out": {
+            "duration": 0.4
+          }
+        }
+      },
+      "lowerThird": {
+        "title": {
+          "en": "Plain"
+        },
+        "subtitle": {
+          "en": "no audioEffect"
+        },
+        "style": "clean-bar",
+        "accent": "#FF8AAE",
+        "reveal": {
+          "type": "slide-right",
+          "delay": 0.15
+        }
+      }
+    },
+    {
+      "name": "room",
+      "type": "project_video",
+      "options": {
+        "captureMode": "upload",
+        "duration": 2.4,
+        "audioEffect": "room",
+        "audioFade": {
+          "out": {
+            "duration": 0.4
+          }
+        }
+      },
+      "lowerThird": {
+        "title": {
+          "en": "Room"
+        },
+        "subtitle": {
+          "en": "audioEffect: \"room\" · a small, close space"
+        },
+        "style": "clean-bar",
+        "accent": "#FF8AAE",
+        "reveal": {
+          "type": "slide-right",
+          "delay": 0.15
+        }
+      }
+    },
+    {
+      "name": "hall",
+      "type": "project_video",
+      "options": {
+        "captureMode": "upload",
+        "duration": 2.4,
+        "audioEffect": "hall",
+        "audioFade": {
+          "out": {
+            "duration": 0.4
+          }
+        }
+      },
+      "lowerThird": {
+        "title": {
+          "en": "Hall"
+        },
+        "subtitle": {
+          "en": "audioEffect: \"hall\" · a concert hall tail"
+        },
+        "style": "clean-bar",
+        "accent": "#FF8AAE",
+        "reveal": {
+          "type": "slide-right",
+          "delay": 0.15
+        }
+      }
+    },
+    {
+      "name": "cathedral",
+      "type": "project_video",
+      "options": {
+        "captureMode": "upload",
+        "duration": 2.4,
+        "audioEffect": "cathedral",
+        "audioFade": {
+          "out": {
+            "duration": 0.4
+          }
+        }
+      },
+      "lowerThird": {
+        "title": {
+          "en": "Cathedral"
+        },
+        "subtitle": {
+          "en": "audioEffect: \"cathedral\" · long, dark reverb"
+        },
+        "style": "clean-bar",
+        "accent": "#FF8AAE",
+        "reveal": {
+          "type": "slide-right",
+          "delay": 0.15
+        }
+      }
+    },
+    {
+      "name": "stadium",
+      "type": "project_video",
+      "options": {
+        "captureMode": "upload",
+        "duration": 2.4,
+        "audioEffect": "stadium",
+        "audioFade": {
+          "out": {
+            "duration": 0.4
+          }
+        }
+      },
+      "lowerThird": {
+        "title": {
+          "en": "Stadium"
+        },
+        "subtitle": {
+          "en": "audioEffect: \"stadium\" · far, slow echoes"
+        },
+        "style": "clean-bar",
+        "accent": "#FF8AAE",
+        "reveal": {
+          "type": "slide-right",
+          "delay": 0.15
+        }
+      }
+    },
+    {
+      "name": "vinyl",
+      "type": "project_video",
+      "options": {
+        "captureMode": "upload",
+        "duration": 2.4,
+        "audioEffect": "vinyl",
+        "audioFade": {
+          "out": {
+            "duration": 0.4
+          }
+        }
+      },
+      "lowerThird": {
+        "title": {
+          "en": "Vinyl"
+        },
+        "subtitle": {
+          "en": "audioEffect: \"vinyl\" · warm, band-limited"
+        },
+        "style": "clean-bar",
+        "accent": "#FF8AAE",
+        "reveal": {
+          "type": "slide-right",
+          "delay": 0.15
+        }
+      }
+    },
+    {
+      "name": "bass_boost",
+      "type": "project_video",
+      "options": {
+        "captureMode": "upload",
+        "duration": 2.4,
+        "audioEffect": "bass-boost",
+        "audioFade": {
+          "out": {
+            "duration": 0.4
+          }
+        }
+      },
+      "lowerThird": {
+        "title": {
+          "en": "Bass boost"
+        },
+        "subtitle": {
+          "en": "audioEffect: \"bass-boost\" · +9 dB around 90 Hz"
+        },
+        "style": "clean-bar",
+        "accent": "#FF8AAE",
+        "reveal": {
+          "type": "slide-right",
+          "delay": 0.15
+        }
+      }
+    },
+    {
+      "name": "treble_boost",
+      "type": "project_video",
+      "options": {
+        "captureMode": "upload",
+        "duration": 2.4,
+        "audioEffect": "treble-boost",
+        "audioFade": {
+          "out": {
+            "duration": 0.4
+          }
+        }
+      },
+      "lowerThird": {
+        "title": {
+          "en": "Treble boost"
+        },
+        "subtitle": {
+          "en": "audioEffect: \"treble-boost\" · +9 dB around 7 kHz"
+        },
+        "style": "clean-bar",
+        "accent": "#FF8AAE",
+        "reveal": {
+          "type": "slide-right",
+          "delay": 0.15
+        }
+      }
+    }
+  ]
+}

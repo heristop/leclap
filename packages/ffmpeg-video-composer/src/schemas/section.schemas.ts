@@ -91,7 +91,7 @@ export const BaseSectionOptionsSchema = z
       .enum(AUDIO_EFFECTS)
       .optional()
       .describe(
-        'Voice effect applied to the section audio: echo (aecho), telephone band-pass, muffled low-pass, megaphone (narrow band, mid boost, compression drive), radio (AM band, light compression), chipmunk (pitch up) or deep (pitch down), both keeping the duration. The pitch effects need asetrate: a Node or static FFmpeg without it leaves the sound unchanged with a warning, while an on-device engine built before asetrate was added fails until it is rebuilt.'
+        'Voice effect applied to the section audio: echo (aecho), telephone band-pass, muffled low-pass, megaphone (narrow band, mid boost, compression drive), radio (AM band, light compression), chipmunk (pitch up) or deep (pitch down), both keeping the duration; room, hall, cathedral and stadium (multi-tap aecho reverbs with a darkened tail, growing in length); vinyl (warm, band-limited, no crackle); bass-boost and treble-boost (wide equalizer bands). The spaces, vinyl and boosts end in a limiter that holds the peak under -1 dBFS. The reverb tail of a space is cut at the end of the section (up to 0.95 s for stadium), so set audioFade.out to let it die away. The pitch effects need asetrate: a Node or static FFmpeg without it leaves the sound unchanged with a warning, while an on-device engine built before asetrate was added fails until it is rebuilt.'
       ),
     fields: z.array(FieldSchema).optional().describe('Form fields defined for this section (used in form sections).'),
     speed: z

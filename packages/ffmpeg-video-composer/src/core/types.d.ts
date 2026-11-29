@@ -336,7 +336,21 @@ export interface SectionOptions extends TakeOptions {
   duration?: number;
   musicVolume?: number;
   audioFade?: { in?: AudioFade; out?: AudioFade };
-  audioEffect?: 'echo' | 'telephone' | 'muffled' | 'megaphone' | 'radio' | 'chipmunk' | 'deep';
+  audioEffect?:
+    | 'echo'
+    | 'telephone'
+    | 'muffled'
+    | 'megaphone'
+    | 'radio'
+    | 'chipmunk'
+    | 'deep'
+    | 'room'
+    | 'hall'
+    | 'cathedral'
+    | 'stadium'
+    | 'vinyl'
+    | 'bass-boost'
+    | 'treble-boost';
   /** Voice clean-up preset for the clip's own sound (video / project_video). */
   voice?: VoicePreset;
   /** Volume automation of the clip's own sound (section time). */

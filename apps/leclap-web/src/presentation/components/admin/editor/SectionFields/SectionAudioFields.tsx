@@ -10,13 +10,12 @@ import { Checkbox, Select, SelectItem, SelectTrigger, SelectValue } from '@/pres
 import { NumberField } from '@/presentation/components/ui/NumberField';
 import { AFADE_CURVES } from 'ffmpeg-video-composer/src/schemas/effects.schemas.ts';
 import type { AudioEffect, EditorSection, SectionAudioFade } from '../../templateEditorModel';
-import { SegmentedControl, VolumeSlider, type SegmentOption } from '../controls';
+import { VolumeSlider } from '../controls';
 import { EditorSelectContent } from '../editor-select-content';
 
-// Section options.audioEffect enum (echo/telephone/muffled/megaphone/radio/chipmunk/deep), plus the sentinel "none" the
-// SegmentedControl needs to represent "no effect" as a real, selectable option.
+// Section options.audioEffect enum (echo/telephone/muffled/megaphone/radio/chipmunk/deep/room/hall/cathedral/stadium/vinyl/bass-boost/treble-boost), plus the sentinel "none" the
+// Select needs to represent "no effect" as a real, selectable option.
 const AUDIO_EFFECT_NONE = 'none' as const;
-type AudioEffectOption = AudioEffect | typeof AUDIO_EFFECT_NONE;
 const AUDIO_EFFECT_OPTIONS: readonly AudioEffect[] = [
   'echo',
   'telephone',
@@ -25,6 +24,13 @@ const AUDIO_EFFECT_OPTIONS: readonly AudioEffect[] = [
   'radio',
   'chipmunk',
   'deep',
+  'room',
+  'hall',
+  'cathedral',
+  'stadium',
+  'vinyl',
+  'bass-boost',
+  'treble-boost',
 ];
 
 type VisualSection = Extract<EditorSection, { kind: 'video' } | { kind: 'color' } | { kind: 'image' }>;
@@ -98,7 +104,7 @@ export const SectionAudioFields = ({ section, onChange }: SectionAudioFieldsProp
         </button>
       )}
 
-      {/* Voice effect (effects-pack): echo / telephone / muffled / megaphone / radio / chipmunk / deep, or none */}
+      {/* Voice effect (effects-pack): echo / telephone / muffled / megaphone / radio / chipmunk / deep / spaces / vinyl / boosts, or none */}
       <AudioEffectField
         value={section.audioEffect}
         onChange={(audioEffect) => {
@@ -173,7 +179,7 @@ export const SectionAudioFields = ({ section, onChange }: SectionAudioFieldsProp
   );
 };
 
-// Voice effect segmented control: echo/telephone/muffled/megaphone/radio/chipmunk/deep + a "None" option that clears the field.
+// Voice effect select (15 presets are too many for a pill row): echo/telephone/muffled/megaphone/radio/chipmunk/deep/... + a "None" option that clears the field.
 const AudioEffectField = ({
   value,
   onChange,
@@ -183,20 +189,32 @@ const AudioEffectField = ({
 }) => {
   const { t } = useTranslation('admin');
 
-  const options: ReadonlyArray<SegmentOption<AudioEffectOption>> = [
-    { value: AUDIO_EFFECT_NONE, label: t('sectionAudio.effectNone') },
-    ...AUDIO_EFFECT_OPTIONS.map((effect) => ({ value: effect, label: t(`sectionAudio.effect.${effect}`) })),
-  ];
+  const id = useId();
 
   return (
-    <SegmentedControl
-      label={t('sectionAudio.effect.label')}
-      value={value ?? AUDIO_EFFECT_NONE}
-      options={options}
-      onChange={(next) => {
-        onChange(next === AUDIO_EFFECT_NONE ? undefined : next);
-      }}
-    />
+    <div>
+      <label htmlFor={id} className="mb-1 block text-xs font-semibold uppercase tracking-widest text-gray-400">
+        {t('sectionAudio.effect.label')}
+      </label>
+      <Select
+        value={value ?? AUDIO_EFFECT_NONE}
+        onValueChange={(next) => {
+          onChange(next === AUDIO_EFFECT_NONE ? undefined : (next as AudioEffect));
+        }}
+      >
+        <SelectTrigger id={id}>
+          <SelectValue />
+        </SelectTrigger>
+        <EditorSelectContent>
+          <SelectItem value={AUDIO_EFFECT_NONE}>{t('sectionAudio.effectNone')}</SelectItem>
+          {AUDIO_EFFECT_OPTIONS.map((effect) => (
+            <SelectItem key={effect} value={effect}>
+              {t(`sectionAudio.effect.${effect}`)}
+            </SelectItem>
+          ))}
+        </EditorSelectContent>
+      </Select>
+    </div>
   );
 };
 

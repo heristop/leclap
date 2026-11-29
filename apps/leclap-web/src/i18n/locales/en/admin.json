@@ -469,7 +469,14 @@
       "megaphone": "Megaphone",
       "radio": "Radio",
       "chipmunk": "Chipmunk",
-      "deep": "Deep"
+      "deep": "Deep",
+      "room": "Room",
+      "hall": "Hall",
+      "cathedral": "Cathedral",
+      "stadium": "Stadium",
+      "vinyl": "Vinyl",
+      "bass-boost": "Bass boost",
+      "treble-boost": "Treble boost"
     },
     "curves": {
       "tri": "Linear (tri)",

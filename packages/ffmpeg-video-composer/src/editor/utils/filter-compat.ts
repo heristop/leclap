@@ -224,7 +224,7 @@ export const ENGINE_EMITTED_FILTERS = [
   'trim',
   'concat',
   // section audio effect presets (core/audio/voice-effects.ts: echo/telephone/muffled/megaphone/radio/
-  // chipmunk/deep) — chained into one -af value, so listed as individual filter names since the string
+  // chipmunk/deep, plus room/hall/cathedral/stadium/vinyl/bass-boost/treble-boost) — chained into one -af value, so listed as individual filter names since the string
   // isn't a FilterManager filter object and so isn't FILTER_COMPAT-routed. chipmunk/deep are the only
   // users of `asetrate` (gated on hasFilter via the Node capability probe; an on-device engine built before it was added has no runtime filter list, so it fails until rebuilt).
   'aecho',

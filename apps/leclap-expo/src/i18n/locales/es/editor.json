@@ -289,7 +289,14 @@
       "megaphone": "Megáfono",
       "radio": "Radio",
       "chipmunk": "Ardilla",
-      "deep": "Grave"
+      "deep": "Grave",
+      "room": "Sala",
+      "hall": "Auditorio",
+      "cathedral": "Catedral",
+      "stadium": "Estadio",
+      "vinyl": "Vinilo",
+      "bass-boost": "Realce de graves",
+      "treble-boost": "Realce de agudos"
     }
   },
   "layers": {

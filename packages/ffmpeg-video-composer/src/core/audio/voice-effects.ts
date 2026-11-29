@@ -3,7 +3,22 @@
 // without it (capability probe) gets no pitch change instead of a failed render; an on-device engine built
 // before the filter was added is not detected and fails until rebuilt. Pure.
 
-export const AUDIO_EFFECTS = ['echo', 'telephone', 'muffled', 'megaphone', 'radio', 'chipmunk', 'deep'] as const;
+export const AUDIO_EFFECTS = [
+  'echo',
+  'telephone',
+  'muffled',
+  'megaphone',
+  'radio',
+  'chipmunk',
+  'deep',
+  'room',
+  'hall',
+  'cathedral',
+  'stadium',
+  'vinyl',
+  'bass-boost',
+  'treble-boost',
+] as const;
 
 export type AudioEffect = (typeof AUDIO_EFFECTS)[number];
 
@@ -21,6 +36,33 @@ const PITCH_FACTORS: Partial<Record<AudioEffect, number>> = { chipmunk: 1.5, dee
 const ATEMPO_MIN = 0.5;
 const ATEMPO_MAX = 100;
 
+// Keeps the peak under -1 dBFS after any boost; the last entry of every effect that can raise the level.
+const LIMITER = 'alimiter=limit=0.891:level=0:latency=1';
+
+// Every effect that can raise the level works in 32-bit float planar: `aecho` and `equalizer` clamp to +-1 in
+// the integer formats (and in `aecho` in every format), which the limiter cannot undo afterwards.
+const FLOAT = 'aformat=sample_fmts=fltp';
+
+// The worst case `aecho` sums to (in + every decay) * out; kept at or under this so it never reaches +-1.
+const ECHO_HEADROOM = 0.95;
+
+// A space is a multi-tap aecho (delays in ms, each tap quieter) whose wet tail is darkened by a lowpass, then
+// limited. `aecho` and `lowpass` act on the whole signal, so the dry sound is softened a little too. The echo
+// runs with its output gain scaled so the worst case stays under full scale, and the lost level is made up in
+// float after the lowpass, before the limiter.
+function space(delays: string, decays: string, tailHz: number, inGain = 0.8, outGain = 0.88): string[] {
+  const worst = inGain + decays.split('|').reduce((sum, decay) => sum + Number(decay), 0);
+  const safeOut = Math.min(outGain, ECHO_HEADROOM / worst);
+
+  return [
+    FLOAT,
+    `aecho=${inGain}:${number(safeOut)}:${delays}:${decays}`,
+    `lowpass=f=${tailHz}`,
+    `volume=${number(outGain / safeOut)}`,
+    LIMITER,
+  ];
+}
+
 const BAND_EFFECTS: Partial<Record<AudioEffect, readonly string[]>> = {
   echo: ['aecho=0.8:0.7:60:0.4'],
   telephone: ['highpass=f=300', 'lowpass=f=3400'],
@@ -31,15 +73,25 @@ const BAND_EFFECTS: Partial<Record<AudioEffect, readonly string[]>> = {
     'lowpass=f=4000',
     'equalizer=f=1800:t=o:w=1:g=6',
     'acompressor=threshold=0.05:ratio=8:attack=5:release=80:makeup=4',
-    'alimiter=limit=0.891:level=0:latency=1',
+    LIMITER,
   ],
+  room: space('15|27|41', '0.5|0.35|0.25', 7000, 0.8, 0.85),
+  hall: space('40|75|120|180', '0.45|0.38|0.3|0.22', 6000),
+  cathedral: space('90|170|260|380|520', '0.5|0.45|0.4|0.3|0.2', 4500, 0.7, 0.9),
+  stadium: space('150|300|480|700|950', '0.5|0.45|0.4|0.3|0.2', 5000, 0.7, 0.9),
+  // Band-limited and warm. The seeded crackle is left out: anoisesrc is not on the device filter list and a
+  // second source cannot be mixed in a single -af chain.
+  vinyl: ['highpass=f=60', 'lowpass=f=9000', 'equalizer=f=250:t=o:w=2:g=2.5', LIMITER],
+  // Wide equalizer bands (bass/treble are not on device); the limiter absorbs the +9 dB.
+  'bass-boost': [FLOAT, 'equalizer=f=90:t=o:w=2:g=9', LIMITER],
+  'treble-boost': [FLOAT, 'equalizer=f=7000:t=o:w=2:g=9', LIMITER],
   // AM-radio band, wider than the telephone, a gentle mid lift and light levelling.
   radio: [
     'highpass=f=200',
     'lowpass=f=5000',
     'equalizer=f=1000:t=o:w=1.5:g=3',
     'acompressor=threshold=0.125:ratio=3:attack=10:release=150:makeup=2',
-    'alimiter=limit=0.891:level=0:latency=1',
+    LIMITER,
   ],
 };
 

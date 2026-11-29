@@ -613,6 +613,18 @@
       "bytes": 581044
     },
     {
+      "id": "audio-spaces",
+      "source": "examples/motion-design/audio-spaces.json",
+      "duration": 19.238005,
+      "hasAudio": true,
+      "orientation": "landscape",
+      "backend": "native",
+      "sha256": "a58dde5f694e78d5d63564d55b1dd75e68f8862d8bb270deac9d219064e8421f",
+      "templateSha256": "53e95f018eaf020caea3cf2a4659e3f0a21fd2f9d6de84ee95971e8463684e38",
+      "media": "Synthetic clips from bundled photos (FFmpeg) and lavfi audio",
+      "bytes": 1335633
+    },
+    {
       "id": "html-card",
       "source": "examples/motion-design/html-card.json",
       "duration": 10.449002,

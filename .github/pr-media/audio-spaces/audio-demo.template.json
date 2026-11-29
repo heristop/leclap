@@ -1,0 +1,235 @@
+{
+  "meta": {
+    "name": "Audio spaces, heard",
+    "description": "One spoken greeting, eight times: original, room, hall, cathedral, stadium, vinyl, bass boost, treble boost."
+  },
+  "global": {
+    "orientation": "landscape",
+    "musicEnabled": false
+  },
+  "sections": [
+    {
+      "name": "v1_none",
+      "type": "video",
+      "options": {
+        "duration": 5,
+        "muteSection": false,
+        "videoUrl": "speech.mp4",
+        "audioFade": {
+          "out": {
+            "duration": 0.4
+          }
+        }
+      },
+      "lowerThird": {
+        "title": {
+          "en": "ORIGINAL"
+        },
+        "subtitle": {
+          "en": "No effect"
+        },
+        "badge": {
+          "en": "1 / 8"
+        },
+        "accent": "#9298fb",
+        "style": "clean-bar"
+      }
+    },
+    {
+      "name": "v2_room",
+      "type": "video",
+      "options": {
+        "duration": 5,
+        "muteSection": false,
+        "videoUrl": "speech.mp4",
+        "audioEffect": "room",
+        "audioFade": {
+          "out": {
+            "duration": 0.4
+          }
+        }
+      },
+      "lowerThird": {
+        "title": {
+          "en": "ROOM"
+        },
+        "subtitle": {
+          "en": "audioEffect: room"
+        },
+        "badge": {
+          "en": "2 / 8"
+        },
+        "accent": "#9298fb",
+        "style": "clean-bar"
+      }
+    },
+    {
+      "name": "v3_hall",
+      "type": "video",
+      "options": {
+        "duration": 5,
+        "muteSection": false,
+        "videoUrl": "speech.mp4",
+        "audioEffect": "hall",
+        "audioFade": {
+          "out": {
+            "duration": 0.4
+          }
+        }
+      },
+      "lowerThird": {
+        "title": {
+          "en": "HALL"
+        },
+        "subtitle": {
+          "en": "audioEffect: hall"
+        },
+        "badge": {
+          "en": "3 / 8"
+        },
+        "accent": "#9298fb",
+        "style": "clean-bar"
+      }
+    },
+    {
+      "name": "v4_cathedral",
+      "type": "video",
+      "options": {
+        "duration": 5,
+        "muteSection": false,
+        "videoUrl": "speech.mp4",
+        "audioEffect": "cathedral",
+        "audioFade": {
+          "out": {
+            "duration": 0.4
+          }
+        }
+      },
+      "lowerThird": {
+        "title": {
+          "en": "CATHEDRAL"
+        },
+        "subtitle": {
+          "en": "audioEffect: cathedral"
+        },
+        "badge": {
+          "en": "4 / 8"
+        },
+        "accent": "#9298fb",
+        "style": "clean-bar"
+      }
+    },
+    {
+      "name": "v5_stadium",
+      "type": "video",
+      "options": {
+        "duration": 5,
+        "muteSection": false,
+        "videoUrl": "speech.mp4",
+        "audioEffect": "stadium",
+        "audioFade": {
+          "out": {
+            "duration": 0.4
+          }
+        }
+      },
+      "lowerThird": {
+        "title": {
+          "en": "STADIUM"
+        },
+        "subtitle": {
+          "en": "audioEffect: stadium"
+        },
+        "badge": {
+          "en": "5 / 8"
+        },
+        "accent": "#9298fb",
+        "style": "clean-bar"
+      }
+    },
+    {
+      "name": "v6_vinyl",
+      "type": "video",
+      "options": {
+        "duration": 5,
+        "muteSection": false,
+        "videoUrl": "speech.mp4",
+        "audioEffect": "vinyl",
+        "audioFade": {
+          "out": {
+            "duration": 0.4
+          }
+        }
+      },
+      "lowerThird": {
+        "title": {
+          "en": "VINYL"
+        },
+        "subtitle": {
+          "en": "audioEffect: vinyl"
+        },
+        "badge": {
+          "en": "6 / 8"
+        },
+        "accent": "#9298fb",
+        "style": "clean-bar"
+      }
+    },
+    {
+      "name": "v7_bass",
+      "type": "video",
+      "options": {
+        "duration": 5,
+        "muteSection": false,
+        "videoUrl": "speech.mp4",
+        "audioEffect": "bass-boost",
+        "audioFade": {
+          "out": {
+            "duration": 0.4
+          }
+        }
+      },
+      "lowerThird": {
+        "title": {
+          "en": "BASS BOOST"
+        },
+        "subtitle": {
+          "en": "audioEffect: bass-boost"
+        },
+        "badge": {
+          "en": "7 / 8"
+        },
+        "accent": "#9298fb",
+        "style": "clean-bar"
+      }
+    },
+    {
+      "name": "v8_treble",
+      "type": "video",
+      "options": {
+        "duration": 5,
+        "muteSection": false,
+        "videoUrl": "speech.mp4",
+        "audioEffect": "treble-boost",
+        "audioFade": {
+          "out": {
+            "duration": 0.4
+          }
+        }
+      },
+      "lowerThird": {
+        "title": {
+          "en": "TREBLE BOOST"
+        },
+        "subtitle": {
+          "en": "audioEffect: treble-boost"
+        },
+        "badge": {
+          "en": "8 / 8"
+        },
+        "accent": "#9298fb",
+        "style": "clean-bar"
+      }
+    }
+  ]
+}

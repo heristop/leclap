@@ -1,5 +1,6 @@
 import { type ChangeEvent, type FocusEvent, type KeyboardEvent, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
+import { HeroClappy } from './hero-clappy';
 import { SCRUB_RESOLUTION } from './use-hero-playhead';
 
 // NLE-style ruler ticks over the scrubber: a minor tick every 12px (bottom 45% tall) under a major
@@ -49,7 +50,7 @@ export function HeroTimeline({ scrubRef, onScrub, onKeyDown, handlers }: HeroTim
           V1
         </span>
         {/* Ruler + scrubber share one column so the ticks line up exactly with the track. */}
-        <div className="min-w-0 flex-1">
+        <div className="relative min-w-0 flex-1">
           <div aria-hidden="true" className="mb-1 h-2.5 w-full opacity-70" style={RULER_STYLE} />
           <input
             ref={scrubRef}
@@ -62,8 +63,10 @@ export function HeroTimeline({ scrubRef, onScrub, onKeyDown, handlers }: HeroTim
             onChange={onScrub}
             onKeyDown={onKeyDown}
             {...handlers}
-            className="studio-range hero-scrub w-full"
+            className="studio-range hero-scrub hero-scrub-runner w-full"
           />
+          {/* Clappy is the playhead: the input keeps the drag, the keys and the spoken value. */}
+          <HeroClappy scrubRef={scrubRef} />
         </div>
         <span
           aria-hidden="true"

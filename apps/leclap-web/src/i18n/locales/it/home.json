@@ -136,13 +136,19 @@
   },
   "determinism": {
     "eyebrow": "Deterministico",
-    "title": "Due render. Lo stesso video.",
-    "subtitle": "Al render nessun modello improvvisa: LeClap segue il template passo dopo passo. Rifai il render domani o in CI, con la stessa configurazione, e ottieni lo stesso file, byte per byte, per piattaforma.",
-    "twin": {
-      "first": "Primo render",
-      "second": "Secondo render",
+    "title": "Nuovi input, nuovo video. Stessi input, stesso video.",
+    "subtitle": "Un template dichiara i suoi input: il tuo clip, le tue parole, i tuoi colori. Ogni combinazione di input dà il suo video, e la stessa combinazione ridà lo stesso file, byte per byte, per piattaforma. Al render nessun modello improvvisa: LeClap segue il template passo dopo passo.",
+    "proof": {
+      "templateLabel": "Il template e i suoi tre input",
+      "templateNote": "Input tipizzati: un clip, una riga di testo, un colore. Si compilano con --set.",
+      "runsLabel": "Tre render dello stesso template",
+      "run": "Render {{n}}",
+      "again": "Render {{n}}, di nuovo",
       "fingerprint": "Impronta",
-      "same": "Identici, byte per byte"
+      "alt": "Fotogramma del render {{n}}: «{{title}}» sul clip",
+      "same": "Stesso input, stesso video",
+      "matches": "Stessa impronta del render {{n}}",
+      "credit": "Clip: Sintel e Tears of Steel, © Blender Foundation (durian.blender.org, mango.blender.org), CC BY 3.0."
     },
     "items": {
       "review": {

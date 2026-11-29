@@ -1,0 +1,50 @@
+{
+  "meta": {
+    "name": "Your clip",
+    "description": "One template with three typed inputs: the clip to play, the line written over it and the accent colour of its title bar. Each set of inputs gives its own video, and the same inputs always give the same file (leclap render --set clip=… --set title=… --set accent=… --manifest).",
+    "creativeDirection": "Audience: people who will feed their own footage into a template. Direction: the clip is the star; a stacked-bar lower third names it, in the accent the inputs choose, with a gentle push-in so the frame breathes. Review: the clip fills the frame uncropped in its subject, the title reads at 640 px wide, and the bar's accent is the one passed in."
+  },
+  "global": {
+    "orientation": "landscape",
+    "fps": 30,
+    "seed": 3,
+    "musicEnabled": false,
+    "transition": { "type": "cut" },
+    "fields": {
+      "clip": {
+        "type": "media",
+        "required": true,
+        "label": { "en": "Your clip" },
+        "description": "The video to play, a path under --assets or a URL."
+      },
+      "title": {
+        "type": "text",
+        "default": "Your words here",
+        "maxLength": 28,
+        "label": { "en": "Title" },
+        "description": "The line over the clip."
+      },
+      "accent": {
+        "type": "color",
+        "default": "#7C83FD",
+        "label": { "en": "Accent" },
+        "description": "The colour of the title bar."
+      }
+    }
+  },
+  "sections": [
+    {
+      "name": "clip",
+      "type": "video",
+      "purpose": "Play the clip passed in, named by the title passed in.",
+      "options": { "videoUrl": "{{ clip }}", "duration": 3, "muteSection": true },
+      "camera": { "preset": "push-in", "amount": 0.04 },
+      "lowerThird": {
+        "title": { "en": "{{ title }}" },
+        "accent": "{{ accent }}",
+        "style": "stack-bars",
+        "reveal": { "type": "slide-right", "delay": 0.2 }
+      }
+    }
+  ]
+}

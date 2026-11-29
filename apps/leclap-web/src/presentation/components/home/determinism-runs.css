@@ -1,0 +1,101 @@
+/* The determinism proof, scrubbed by the scroll both ways. Each run plays on its own view timeline, so the
+   timing holds whether the runs stack (a phone) or sit beside the held template (a wide screen): its inputs feed
+   in from the template's side, its frame develops from a blurred, washed-out still, then its fingerprint locks in
+   one character after another (each a little later, `--i`) once the caption has risen into the lower part of the
+   screen. The rerun's caption also shows the fingerprint of the run it repeats, standing still, so its own locks
+   in right under it. The rerun's frame names a timeline (`--det-again`) the whole list can see: on it, the badge
+   lands after the last character, and every copy of the shared fingerprint turns the success green together (the
+   reference line, the rerun's own, run 2's). The ranges are lengths, not shares, so a tall card times like a
+   short one. The frames clip with `overflow: clip`, not `hidden`: a hidden overflow would make each frame a
+   scroll container, and the view timelines inside it would never move. Only opacity, translate, scale, filter and
+   colour move. At rest (the prerender, reduced motion, browsers without view timelines) everything stands
+   finished: frames sharp, fingerprints full, the badge in place, the shared fingerprint green. */
+
+@keyframes det-feed {
+  from {
+    opacity: 0.35;
+    translate: -1.25rem 0;
+  }
+}
+
+@keyframes det-develop {
+  from {
+    opacity: 0.55;
+    filter: blur(10px) saturate(0.2) brightness(0.7);
+    scale: 1.06;
+  }
+}
+
+@keyframes det-lock {
+  from {
+    opacity: 0.15;
+    filter: blur(3px);
+    translate: 0 -0.35em;
+  }
+}
+
+@keyframes det-land {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+
+@keyframes det-agree {
+  from {
+    color: var(--color-player-fg);
+  }
+  to {
+    color: var(--color-success);
+  }
+}
+
+.det-shared,
+.det-reference {
+  color: var(--color-success);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .det-inputs {
+      animation: det-feed cubic-bezier(0.33, 1, 0.68, 1) both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+
+    .det-poster {
+      animation: det-develop cubic-bezier(0.33, 1, 0.68, 1) both;
+      animation-timeline: view();
+      animation-range: entry 20% contain 7rem;
+    }
+
+    .det-print .det-char {
+      animation: det-lock cubic-bezier(0.33, 1, 0.68, 1) both;
+      animation-timeline: view();
+      animation-range: contain calc(6rem + var(--i) * 0.6rem) contain calc(9rem + var(--i) * 0.6rem);
+    }
+  }
+
+  @supports (animation-timeline: view()) and (timeline-scope: --det-again) {
+    .det-runs {
+      timeline-scope: --det-again;
+    }
+
+    .det-again {
+      view-timeline-name: --det-again;
+    }
+
+    .det-badge {
+      animation: det-land cubic-bezier(0.34, 1.56, 0.64, 1) both;
+      animation-timeline: --det-again;
+      animation-range: contain 16rem contain 18rem;
+    }
+
+    .det-shared,
+    .det-reference {
+      animation: det-agree cubic-bezier(0.33, 1, 0.68, 1) both;
+      animation-timeline: --det-again;
+      animation-range: contain 16rem contain 18rem;
+    }
+  }
+}

@@ -136,13 +136,19 @@
   },
   "determinism": {
     "eyebrow": "Déterministe",
-    "title": "Deux rendus. La même vidéo.",
-    "subtitle": "Aucun modèle n'improvise au rendu : LeClap suit le template étape par étape. Relancez le rendu demain ou en CI, avec la même configuration, et vous obtenez le même fichier, à l'octet près, par plateforme.",
-    "twin": {
-      "first": "Premier rendu",
-      "second": "Deuxième rendu",
+    "title": "Nouvelles entrées, nouvelle vidéo. Mêmes entrées, même vidéo.",
+    "subtitle": "Un template déclare ses entrées : votre clip, vos mots, vos couleurs. Chaque jeu d'entrées donne sa propre vidéo, et le même jeu redonne le même fichier, à l'octet près, par plateforme. Aucun modèle n'improvise au rendu : LeClap suit le template étape par étape.",
+    "proof": {
+      "templateLabel": "Le template et ses trois entrées",
+      "templateNote": "Des entrées typées : un clip, une ligne de texte, une couleur. Remplissez-les avec --set.",
+      "runsLabel": "Trois rendus du même template",
+      "run": "Rendu {{n}}",
+      "again": "Rendu {{n}}, à nouveau",
       "fingerprint": "Empreinte",
-      "same": "Identiques, à l'octet près"
+      "alt": "Image du rendu {{n}} : « {{title}} » sur le clip",
+      "same": "Même entrée, même vidéo",
+      "matches": "Même empreinte que le rendu {{n}}",
+      "credit": "Extraits : Sintel et Tears of Steel, © Blender Foundation (durian.blender.org, mango.blender.org), CC BY 3.0."
     },
     "items": {
       "review": {

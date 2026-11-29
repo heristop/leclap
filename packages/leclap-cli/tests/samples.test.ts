@@ -28,10 +28,14 @@ async function run(args: string[]) {
   }
 }
 describe('packaged samples command outside the repository', () => {
-  it('lists all 62 samples as clean JSON and applies category/backend/query filters', async () => {
+  it('lists every sample as clean JSON and applies category/backend/query filters', async () => {
     const result = await run(['list', '--json']);
     expect(result.code, result.stderr).toBe(0);
     expect(JSON.parse(result.stdout)).toEqual(listSamples());
+    const catalog = JSON.parse(
+      await fs.readFile(new URL('../../../examples/showcase/catalog.json', import.meta.url), 'utf8')
+    );
+    expect(JSON.parse(result.stdout)).toHaveLength(catalog.samples.length);
     const filtered = await run([
       'list',
       '--category',

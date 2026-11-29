@@ -1948,7 +1948,7 @@ More in the [gallery](./gallery.md#light-and-effects).
 ]
 ```
 
-There are 16 primitives in five families:
+The primitives fall into five families:
 
 | Family   | Primitives                                   | Character                                                                                                   |
 | -------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |

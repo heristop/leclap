@@ -92,7 +92,7 @@ assets, effective preset font files (`source: "preset"`) and versioned effects. 
 supply clips by `userVideoPaths` and form values by `fields`, customize `global.variables`, then pass
 `template` to `validate_template` and `compose_video`. Referenced partials are embedded in the descriptor.
 
-The 25 native samples use FFmpeg; the 10 registered effect samples require `--allow-remotion`, Remotion
+The native samples use FFmpeg; the registered effect samples require `--allow-remotion`, Remotion
 peers and a trusted `--remotion-entry`. Effects with `customCatalog: true` also require the operator's
 `--effect-catalog` and the matching composition in that entry. Sample discovery does not enable execution,
 install a catalog or supply React source. Inspect `requirements.setup` and, after operator setup,

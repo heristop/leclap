@@ -21,10 +21,8 @@ const template = {
 
 describe('checkCopy', () => {
   it('measures the labels in the format the render selects', async () => {
-    const quiet = () => {};
-
-    await expect(checkCopy(template, {} as ProjectConfig, quiet)).resolves.toEqual([]);
-    await expect(checkCopy(template, { format: 'portrait' } as ProjectConfig, quiet)).rejects.toThrow(
+    await expect(checkCopy(template, {} as ProjectConfig)).resolves.toEqual([]);
+    await expect(checkCopy(template, { format: 'portrait' } as ProjectConfig)).rejects.toThrow(
       /sections\[0\]\.layout\.panes\[0\]\.label: the label is \d+px wide/
     );
   });

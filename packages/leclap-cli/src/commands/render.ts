@@ -12,7 +12,7 @@ import { readRenderOptions, rereadEachPass, type RenderOptions } from '../render
 import { ensureBuildDir, finalizeOutput, writeManifest } from '../render-manifest.js';
 import { fail, hint } from '../ui.js';
 import { compileFailure, errorMessage, printErrorHints } from '../render-errors.js';
-import { checkCopy } from '../render-fit.js';
+import { checkCopy, printAdvisories, renderAdvisories, validationAdvisories } from '../render-fit.js';
 import { TEMPLATE_ARG_DESCRIPTION, resolveTemplateRef, type TemplateRef } from '../template-ref.js';
 import { printHeader } from '../render-header.js';
 import { failedChecks, reportQc } from '../render-qc.js';
@@ -40,7 +40,9 @@ async function compileOnce(opts: RenderOptions, reporter?: CompileReporter): Pro
   const template = await opts.loadTemplate();
   const projectConfig = await bindChecked(opts.projectConfig, template, { ...opts.media, outputAbs: opts.outputAbs });
 
-  await checkCopy(template, projectConfig);
+  const copy = await checkCopy(template, projectConfig);
+  opts.advisories = renderAdvisories({ warnings: await validationAdvisories(template, projectConfig) }, copy);
+  printAdvisories(opts.advisories);
 
   const captured: { error?: Error; manifest?: RenderManifest } = {};
   const result = await compile(projectConfig, template, {
@@ -182,6 +184,7 @@ async function renderJson(opts: RenderOptions): Promise<void> {
       output,
       bytes: safeSize(output),
       durationMs: Date.now() - startedAt,
+      ...((opts.advisories?.length ?? 0) > 0 && { warnings: opts.advisories }),
       ...posterJson(opts.posterOutcome.current),
     };
     const qc = opts.qc && {

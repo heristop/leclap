@@ -8,6 +8,7 @@ import { buildProjectConfig, type RenderFlags } from './render-args.js';
 import { assertOutputIsNotInput } from './render-manifest.js';
 import { parsePosterFlag, type PosterFlag, type PosterOutcome } from './poster.js';
 import type { TemplateRef } from './template-ref.js';
+import type { Advisory } from './render-fit.js';
 
 // Everything a render pass needs, read from the CLI flags, the content file and the project file. A watch pass
 // reads all three again (`reread`), so it never mixes the new version of one with the old version of another.
@@ -34,6 +35,8 @@ export interface RenderOptions {
   manifest: boolean;
   /** The last render's QC report (`--qc`), read after the render settles. */
   qc?: QcReport;
+  /** The advisories of the last render pass (validation and copy), printed on stderr and carried by `--json`. */
+  advisories?: Advisory[];
   /** `--poster`: write `<output>.webp` next to the video. */
   poster: PosterFlag;
   /** The poster the last render wrote; shared by reference with the per-format copies of these options. */

@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `leclap render` prints the validation advisories (evidence rules, geometry findings, `glyph_missing`) on stderr before
+  compiling, each with its hint, and `render --json` carries them in a `warnings` array.
 - Packaged templates by id: `leclap render evidence`, and likewise `validate`, `snapshot`, `compare` and `resolve`,
   take a packaged template id where they took a file.
 - `--content <file>` on `render`, `validate`, `snapshot`, `compare` and `resolve`: the values of one render

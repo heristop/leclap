@@ -5,6 +5,7 @@ import { ArrowRight, ArrowUpRight, Github } from '@/presentation/components/icon
 import { Button } from '@/presentation/components/ui';
 import { VideoPlayer } from '@/presentation/components/player/video-player';
 import { EvidenceScroll } from '@/presentation/components/evidence/evidence-scroll';
+import { EvidenceTrust } from '@/presentation/components/evidence/evidence-trust';
 import { EVIDENCE_CLIPS, PULL_URL } from '@/presentation/components/evidence/evidence-clips';
 import { FilmPlayer } from '@/presentation/components/home/film-player';
 import { filmAsset, filmLang } from '@/presentation/components/home/films';
@@ -13,8 +14,6 @@ import { usePromoOrientation } from '@/presentation/components/home/use-promo-or
 import { Settle } from '@/presentation/components/home/settle';
 
 const EXAMPLE_URL = 'https://github.com/heristop/leclap/tree/main/examples/agentic-pr-video';
-
-const TRUST = ['real', 'validated', 'deterministic', 'tokens'] as const;
 
 const LINK =
   'group inline-flex min-h-11 items-center gap-1.5 rounded px-2 font-medium text-brand-700 underline decoration-brand-700/30 underline-offset-4 transition-colors hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary dark:text-brand-300 dark:decoration-brand-300/30 [&_svg]:size-4';
@@ -112,7 +111,7 @@ const Clips = () => {
   );
 };
 
-/** Why a reviewer can trust the clip, and where LeClap's job stops. */
+/** Why a reviewer can trust the clip, each claim beside its proof, and where LeClap's job stops. */
 const Trust = () => {
   const { t } = useTranslation('showcase', { keyPrefix: 'evidencePage' });
 
@@ -122,21 +121,7 @@ const Trust = () => {
       eyebrow={t('trust.eyebrow')}
       title={t('trust.title')}
       subtitle={t('trust.subtitle')}
-      intro={
-        <Settle>
-          <ul className="grid gap-x-12 gap-y-8 sm:grid-cols-2">
-            {TRUST.map((id) => (
-              <li key={id} className="border-t border-divider pt-6">
-                <h3 className="font-display text-xl font-bold uppercase leading-tight tracking-[0.02em]">
-                  {t(`trust.items.${id}.title`)}
-                </h3>
-                <p className="mt-2 max-w-md leading-relaxed text-gray-400 text-pretty">{t(`trust.items.${id}.body`)}</p>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-10 max-w-2xl text-sm leading-relaxed text-muted-foreground">{t('trust.boundary')}</p>
-        </Settle>
-      }
+      intro={<EvidenceTrust />}
     />
   );
 };
@@ -173,7 +158,8 @@ const Cta = () => {
 
 // /evidence: the homepage's "pull request evidence in CI" card, told in full. The hero states it, one pull request
 // fills in as the page scrolls (the landing's scroll system, pinned on desktop, panel by panel on a phone), two
-// renders of the demo shop's change from configuration follow, then why the clip can be trusted and how to start. Every block
+// renders of the demo shop's change from configuration follow, then why the clip can be trusted, each claim beside
+// its proof, and how to start. Every block
 // stands finished at rest, in the prerender and under reduced motion. overflow-x-clip, not overflow-hidden, so the
 // pinned stage still sticks.
 /**

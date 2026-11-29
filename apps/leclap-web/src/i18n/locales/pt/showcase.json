@@ -151,6 +151,30 @@
           "body": "O agente escreve o modelo uma vez. Renderizar de novo não chama nenhum modelo de IA: é o FFmpeg executando um arquivo JSON."
         }
       },
+      "proof": {
+        "real": {
+          "before": "Antes",
+          "after": "Depois",
+          "beforeAlt": "A loja de demonstração antes da mudança: Adicionar ao carrinho é um link cinza apagado sob a descrição",
+          "afterAlt": "A loja de demonstração depois da mudança: a gaveta do carrinho está aberta ao lado do produto"
+        },
+        "validated": {
+          "box": "Descrição do painel",
+          "shipped": "A descrição lançada, medida linha a linha",
+          "lines": "{{count}} de {{max}} linhas",
+          "draft": "Um rascunho mais longo, recusado"
+        },
+        "deterministic": {
+          "manifest": "Digest no manifesto",
+          "file": "sha256 de {{file}}",
+          "match": "Mesmo digest"
+        },
+        "tokens": {
+          "tokens": "Tokens de modelo",
+          "frames": "Quadros renderizados",
+          "note": "O FFmpeg executa o template JSON. Nenhum modelo é chamado."
+        }
+      },
       "boundary": "O LeClap renderiza o clipe e devolve o caminho dele. Anexá-lo ao pull request continua sendo um passo explícito do seu fluxo."
     },
     "cta": {

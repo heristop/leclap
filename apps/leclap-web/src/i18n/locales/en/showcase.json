@@ -151,6 +151,30 @@
           "body": "The agent writes the template once. Rendering it again calls no model: it is FFmpeg running a JSON file."
         }
       },
+      "proof": {
+        "real": {
+          "before": "Before",
+          "after": "After",
+          "beforeAlt": "The demo shop before the change: Add to cart is a faint grey link under the product copy",
+          "afterAlt": "The demo shop after the change: the cart drawer is open beside the product"
+        },
+        "validated": {
+          "box": "Pane description",
+          "shipped": "The shipped description, measured line by line",
+          "lines": "{{count}} of {{max}} lines",
+          "draft": "A longer draft, refused"
+        },
+        "deterministic": {
+          "manifest": "Digest in the manifest",
+          "file": "sha256 of {{file}}",
+          "match": "Same digest"
+        },
+        "tokens": {
+          "tokens": "Model tokens",
+          "frames": "Frames rendered",
+          "note": "FFmpeg runs the JSON template. No model is called."
+        }
+      },
       "boundary": "LeClap renders the clip and returns its path. Attaching it to the pull request stays an explicit step of your workflow."
     },
     "cta": {

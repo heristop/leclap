@@ -151,6 +151,30 @@
           "body": "L'agent écrit le modèle une fois. Le rendre à nouveau n'appelle aucun modèle : c'est FFmpeg qui exécute un fichier JSON."
         }
       },
+      "proof": {
+        "real": {
+          "before": "Avant",
+          "after": "Après",
+          "beforeAlt": "La boutique de démo avant le changement : Ajouter au panier est un lien gris discret sous la description",
+          "afterAlt": "La boutique de démo après le changement : le tiroir du panier est ouvert à côté du produit"
+        },
+        "validated": {
+          "box": "Description du panneau",
+          "shipped": "La description livrée, mesurée ligne par ligne",
+          "lines": "{{count}} lignes sur {{max}}",
+          "draft": "Un brouillon plus long, refusé"
+        },
+        "deterministic": {
+          "manifest": "Empreinte du manifeste",
+          "file": "sha256 de {{file}}",
+          "match": "Même empreinte"
+        },
+        "tokens": {
+          "tokens": "Tokens d'IA",
+          "frames": "Images rendues",
+          "note": "FFmpeg exécute le modèle JSON. Aucun modèle d'IA n'est appelé."
+        }
+      },
       "boundary": "LeClap rend le clip et renvoie son chemin. Le joindre à la pull request reste une étape explicite de votre workflow."
     },
     "cta": {

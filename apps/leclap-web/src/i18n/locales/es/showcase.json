@@ -151,6 +151,30 @@
           "body": "El agente escribe la plantilla una vez. Volver a renderizarla no llama a ningún modelo: es FFmpeg ejecutando un archivo JSON."
         }
       },
+      "proof": {
+        "real": {
+          "before": "Antes",
+          "after": "Después",
+          "beforeAlt": "La tienda de demostración antes del cambio: Añadir al carrito es un enlace gris apagado bajo la descripción",
+          "afterAlt": "La tienda de demostración después del cambio: el cajón del carrito está abierto junto al producto"
+        },
+        "validated": {
+          "box": "Descripción del panel",
+          "shipped": "La descripción publicada, medida línea a línea",
+          "lines": "{{count}} de {{max}} líneas",
+          "draft": "Un borrador más largo, rechazado"
+        },
+        "deterministic": {
+          "manifest": "Digest en el manifiesto",
+          "file": "sha256 de {{file}}",
+          "match": "Mismo digest"
+        },
+        "tokens": {
+          "tokens": "Tokens de modelo",
+          "frames": "Fotogramas renderizados",
+          "note": "FFmpeg ejecuta la plantilla JSON. No se llama a ningún modelo."
+        }
+      },
       "boundary": "LeClap renderiza el clip y devuelve su ruta. Adjuntarlo a la pull request sigue siendo un paso explícito de tu flujo de trabajo."
     },
     "cta": {

@@ -151,6 +151,30 @@
           "body": "Der Agent schreibt die Vorlage einmal. Erneutes Rendern ruft kein Modell auf: Es ist FFmpeg, das eine JSON-Datei ausführt."
         }
       },
+      "proof": {
+        "real": {
+          "before": "Vorher",
+          "after": "Nachher",
+          "beforeAlt": "Der Demo-Shop vor der Änderung: In den Warenkorb ist ein blasser grauer Link unter dem Produkttext",
+          "afterAlt": "Der Demo-Shop nach der Änderung: Die Warenkorb-Schublade ist neben dem Produkt geöffnet"
+        },
+        "validated": {
+          "box": "Beschreibung im Panel",
+          "shipped": "Die ausgelieferte Beschreibung, Zeile für Zeile gemessen",
+          "lines": "{{count}} von {{max}} Zeilen",
+          "draft": "Ein längerer Entwurf, abgelehnt"
+        },
+        "deterministic": {
+          "manifest": "Digest im Manifest",
+          "file": "sha256 von {{file}}",
+          "match": "Gleicher Digest"
+        },
+        "tokens": {
+          "tokens": "Modell-Tokens",
+          "frames": "Gerenderte Frames",
+          "note": "FFmpeg führt die JSON-Vorlage aus. Kein Modell wird aufgerufen."
+        }
+      },
       "boundary": "LeClap rendert den Clip und gibt seinen Pfad zurück. Ihn an den Pull Request zu hängen, bleibt ein expliziter Schritt deines Workflows."
     },
     "cta": {

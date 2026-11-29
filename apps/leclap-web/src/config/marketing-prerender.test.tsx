@@ -215,7 +215,7 @@ describe('evidence page', () => {
     expect(html).toContain(escapeHtml(evidence.clips.open.replace('{{number}}', '202')));
   });
 
-  it('stands finished in the static HTML: its review clip, the two renders from configuration', () => {
+  it('stands finished in the static HTML: its review clip, the two renders from configuration and the proofs', () => {
     const html = pages.en['/evidence'];
 
     expect(headingTexts(html, 'h1')).toEqual([escapeHtml(evidence.hero.title)]);
@@ -230,6 +230,17 @@ describe('evidence page', () => {
     // The shipped render links its pull request; the preview is labelled as one and links nothing.
     expect(html).toContain('https://github.com/heristop/leclap/pull/202');
     expect(html.match(/github\.com\/heristop\/leclap\/pull\//g)).toHaveLength(1);
+
+    // The trust proofs carry their real values in the HTML, not only in an animation.
+    for (const side of ['before', 'after']) {
+      expect(html).toContain(`/videos/home/evidence/shop-123-capture-${side}.webp`);
+    }
+
+    expect(html).toContain('e72009281ca3eb1244695f864c9f108ee8e5a9ee13ca841d137327308e5fe3f0');
+    expect(html).toContain('before desc: 3 lines &gt; 2 allowed');
+    expect(html).toContain(
+      escapeHtml(evidence.trust.proof.validated.lines.replace('{{count}}', '2').replace('{{max}}', '2'))
+    );
   });
 
   it('is linked from the home page use-case card in every language', () => {

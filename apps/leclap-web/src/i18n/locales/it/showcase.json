@@ -151,6 +151,30 @@
           "body": "L’agente scrive il modello una volta. Renderizzarlo di nuovo non chiama alcun modello AI: è FFmpeg che esegue un file JSON."
         }
       },
+      "proof": {
+        "real": {
+          "before": "Prima",
+          "after": "Dopo",
+          "beforeAlt": "Il negozio demo prima della modifica: Aggiungi al carrello è un link grigio sbiadito sotto la descrizione",
+          "afterAlt": "Il negozio demo dopo la modifica: il cassetto del carrello è aperto accanto al prodotto"
+        },
+        "validated": {
+          "box": "Descrizione del pannello",
+          "shipped": "La descrizione rilasciata, misurata riga per riga",
+          "lines": "{{count}} righe su {{max}}",
+          "draft": "Una bozza più lunga, rifiutata"
+        },
+        "deterministic": {
+          "manifest": "Digest nel manifest",
+          "file": "sha256 di {{file}}",
+          "match": "Stesso digest"
+        },
+        "tokens": {
+          "tokens": "Token del modello",
+          "frames": "Fotogrammi renderizzati",
+          "note": "FFmpeg esegue il template JSON. Nessun modello viene chiamato."
+        }
+      },
       "boundary": "LeClap renderizza la clip e ne restituisce il percorso. Allegarla alla pull request resta un passaggio esplicito del tuo flusso di lavoro."
     },
     "cta": {

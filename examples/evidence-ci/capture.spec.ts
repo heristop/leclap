@@ -1,17 +1,15 @@
 // Record one flow at the size of each viewport of leclap.config.json, for one side of the comparison.
 //
-//   EVIDENCE_SIDE=before BASE_URL=http://localhost:4173 npx playwright test capture.spec.ts
-//   EVIDENCE_SIDE=after  BASE_URL=http://localhost:4173 EVIDENCE_HIGHLIGHT='#add' npx playwright test capture.spec.ts
+//   bash capture.sh before ../base     builds and serves the merge base, then runs this spec against it
+//   EVIDENCE_HIGHLIGHT='#add' bash capture.sh after .
 //
 // Writes pr/raw/<viewport>-<side>.webm. With EVIDENCE_HIGHLIGHT=<css selector> it also writes that element's rect
 // into pr/content.json (the copy of the comparison, committed beside it) as the highlight of the side being recorded;
 // EVIDENCE_FOCUS=zoom|spotlight writes it as the viewport's zoom or spotlight too (from the after side).
 // Edit `walkThrough` to drive your own change. `leclap.config.json` lists the viewports: { name, width, height }.
-// @ts-expect-error resolved in the adopting repository, which installs Playwright
 import { test, type Browser, type Page } from '@playwright/test';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-// @ts-expect-error plain ES module without declarations
 import { captureRect, withCapturedRect } from './capture-rects.mjs';
 
 const SIDES = ['before', 'after'] as const;

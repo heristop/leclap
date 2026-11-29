@@ -1,13 +1,15 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFile } from 'node:child_process';
+import { createServer } from 'node:http';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-// @ts-expect-error plain ES modules shipped as an example, without declarations
 import { captureRect, withCapturedRect } from '../../../examples/evidence-ci/capture-rects.mjs';
-// @ts-expect-error plain ES modules shipped as an example, without declarations
 import { uploadToGitlab } from '../../../examples/evidence-ci/attach-gitlab.mjs';
 
+const run = promisify(execFile);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const read = (file: string) => readFileSync(path.join(root, file), 'utf8');
 
@@ -57,8 +59,8 @@ describe('evidence CI examples', () => {
 
   it('uploads to GitLab and returns the Markdown it answers', async () => {
     const calls: { url: string; init: RequestInit }[] = [];
-    const fetch = async (url: string, init: RequestInit) => {
-      calls.push({ url, init });
+    const fetch = async (url: string | URL | Request, init: RequestInit = {}) => {
+      calls.push({ url: new Request(url).url, init });
       return new Response(
         JSON.stringify({ url: '/uploads/abc/evidence.mp4', markdown: '![evidence](/uploads/abc/evidence.mp4)' }),
         { status: 201 }
@@ -91,7 +93,62 @@ describe('evidence CI examples', () => {
     await expect(refused).rejects.not.toThrow('t0k');
   });
 
+  it('keeps hashFiles out of the GitHub job condition, where Actions refuses it', () => {
+    const workflow = read('examples/evidence-ci/github-actions.yml');
+
+    expect(workflow).not.toMatch(/if:.*hashFiles/);
+    expect(workflow).not.toMatch(/^    if:/m);
+  });
+
   it('ships the GitHub attach helper byte for byte as the skill uses it', () => {
     expect(read('examples/evidence-ci/attach-github.js')).toBe(read('.agents/skills/pr-evidence/attach-video.js'));
+  });
+});
+
+describe('capture.sh', () => {
+  const script = path.join(root, 'examples/evidence-ci/capture.sh');
+  const server = `node -e "require('http').createServer((q,r)=>r.end('shop '+process.env.SHOP)).listen(Number(process.env.PORT))"`;
+
+  const capture = async (args: string[], env: Record<string, string>) => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'capture-sh-'));
+    const app = path.join(dir, 'app');
+    mkdirSync(app);
+
+    try {
+      return await run('bash', [script, ...args.map((arg) => arg.replace('APP', app))], {
+        cwd: dir,
+        env: { ...process.env, PORT: '47931', SERVE_CMD: server, BUILD_CMD: 'echo built > built.txt', ...env },
+      });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+
+  it('builds, serves the app, records against it, then stops the server', async () => {
+    const { stdout } = await capture(['after', 'APP'], {
+      SHOP: 'branch',
+      RECORD_CMD: 'echo "$EVIDENCE_SIDE $(curl -s $BASE_URL)"',
+    });
+
+    expect(stdout).toContain('after shop branch');
+    await expect(fetch('http://localhost:47931')).rejects.toThrow();
+  });
+
+  it('stops the server when the recording fails, and says so', async () => {
+    await expect(capture(['before', 'APP'], { SHOP: 'base', RECORD_CMD: 'exit 3' })).rejects.toThrow();
+    await expect(fetch('http://localhost:47931')).rejects.toThrow();
+  });
+
+  it('refuses a port that already answers, so a stale server never gets recorded', async () => {
+    const stale = createServer((_request, response) => response.end('stale'));
+    await new Promise<void>((resolve) => stale.listen(47932, resolve));
+
+    try {
+      await expect(capture(['after', 'APP'], { PORT: '47932', RECORD_CMD: 'echo recorded' })).rejects.toThrow(
+        'already answers'
+      );
+    } finally {
+      stale.close();
+    }
   });
 });

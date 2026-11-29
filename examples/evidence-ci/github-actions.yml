@@ -12,19 +12,29 @@ permissions:
 jobs:
   render:
     runs-on: ubuntu-latest
-    if: hashFiles('pr/content.json') != ''
     steps:
       - uses: actions/checkout@v4
+      # `hashFiles` is not allowed in a job-level `if`, so a first step decides and the others read its output.
+      - id: gate
+        run: |
+          if [ -f pr/content.json ]; then echo run=true >> "$GITHUB_OUTPUT"; else echo run=false >> "$GITHUB_OUTPUT"; fi
       - uses: actions/setup-node@v4
+        if: steps.gate.outputs.run == 'true'
         with:
           node-version: 24
       - run: npm ci
+        if: steps.gate.outputs.run == 'true'
       # An FFmpeg with drawtext and libwebp; `leclap diagnose` lists what a build can do.
       - uses: FedericoCarboni/setup-ffmpeg@v3
+        if: steps.gate.outputs.run == 'true'
       - run: npx leclap diagnose
+        if: steps.gate.outputs.run == 'true'
       - run: npx leclap validate evidence --content pr/content.json
+        if: steps.gate.outputs.run == 'true'
       - run: npx leclap render evidence --content pr/content.json --poster --manifest --qc -o out/evidence.mp4
+        if: steps.gate.outputs.run == 'true'
       - id: upload
+        if: steps.gate.outputs.run == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: evidence
@@ -33,12 +43,14 @@ jobs:
             out/evidence.webp
             out/evidence.mp4.manifest.json
       - name: Comment
+        if: steps.gate.outputs.run == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           digest=$(node -e "console.log(require('./out/evidence.mp4.manifest.json').output.sha256)")
           printf '%s\n' '<!-- leclap-evidence -->' \
             "Evidence video: [download the artifact]($ARTIFACT_URL)" \
             "" "Output sha256: \`$digest\`" > comment.md
-          gh pr comment ${{ github.event.pull_request.number }} --edit-last --create-if-none --body-file comment.md
+          gh pr comment "$PR_NUMBER" --edit-last --create-if-none --body-file comment.md

@@ -1,0 +1,21 @@
+export interface BoundingBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+export interface CaptureRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+export interface EvidenceContent {
+  viewports: { name: string; sides: Record<string, unknown>[]; [key: string]: unknown }[];
+  [key: string]: unknown;
+}
+export function captureRect(box: BoundingBox, scale: number): CaptureRect;
+export function withCapturedRect(
+  content: EvidenceContent,
+  options: { viewport: string; side: number; rect: CaptureRect; focus?: 'zoom' | 'spotlight' }
+): EvidenceContent;

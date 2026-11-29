@@ -81,6 +81,7 @@ The **Effects & editing** category (`effects`) demonstrates the native motion, c
 | `fx-flare`             | A reveal flare on night footage, a drifting flare with a chain of ghosts, and a flare that repeats on the beat                                    |
 | `footage-cleanup`      | A soft, noisy low-light clip as shot, with `grade.denoise`, with `grade.sharpen` and with both, each labelled                                     |
 | `fx-strobe`            | Flash, flicker and RGB pulses on real footage, each mode capped at 3 pulses a second                                                              |
+| `resolution-1080p`     | One 720p-authored template at `global.resolution: "1080p"`: hairline strokes, fine type and a bloom with halation on real footage                 |
 
 `footage-edit`, `footage-cleanup` and `sound-design` record their scenes with clips that [`synthetic-media.ts`](./synthetic-media.ts) generates on the fly: the bundled background photographs set in motion by FFmpeg (a slow drift, a push-in, a running clock that makes speed ramps and freezes readable, a waveform over a voice-like test tone, a soft clip under moving grain for `footage-cleanup`). The LUT and B-roll fixtures replace the descriptor's `{{ lut }}` and `{{ broll }}` variables for the preview only; the downloaded JSON keeps its defaults. Those previews illustrate the controls, not real footage.
 | `voice-effects` | One spoken line through the `audioEffect` presets `megaphone`, `radio`, `chipmunk` and `deep` |

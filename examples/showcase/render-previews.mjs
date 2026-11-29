@@ -71,6 +71,7 @@ const POSTER_AT = {
   'fx-flare': 1.2,
   'footage-cleanup': 1.0,
   'fx-strobe': 0.8,
+  'resolution-1080p': 2.2,
   'effects-tour': 2.2,
   'pr-evidence': 2.6,
   'before-after': 2.6,
@@ -282,7 +283,13 @@ async function renderOutput(sample, template, registered) {
       currentLocale: 'en',
       fields: input.sampleFields,
       userVideoPaths: input.clips,
-      videoConfig: { scale: '1280:720', orientation: input.template.global.orientation ?? 'landscape', fps: 30 },
+      // A host scale overrides `global.resolution`, so a template that names its resolution renders at it; the
+      // preview below is downscaled to 960x540 either way.
+      videoConfig: {
+        ...(input.template.global.resolution ? {} : { scale: '1280:720' }),
+        orientation: input.template.global.orientation ?? 'landscape',
+        fps: 30,
+      },
       audioConfig: { sampleRate: 44100, channelLayout: 'stereo' },
       hardwareConfig: { maxRenderConcurrency: 1 },
     },

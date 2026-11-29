@@ -10,6 +10,7 @@ import { planOf as ripplePlan, ringWindow } from 'ffmpeg-video-composer/src/edit
 import { planOf as glintPlan } from 'ffmpeg-video-composer/src/editor/presets/fx-glint.ts';
 import { bokehField } from 'ffmpeg-video-composer/src/editor/presets/fx-particles.ts';
 import { chromaticRuns } from 'ffmpeg-video-composer/src/editor/presets/fx-chromatic.ts';
+import { mosaicRuns } from 'ffmpeg-video-composer/src/editor/presets/fx-mosaic.ts';
 import { newSection, type EditorSection } from '../../templateEditorModel';
 import { previewFxContext, type PreviewEnv } from './fx-context';
 import { preparePainter } from './prepare';
@@ -17,6 +18,7 @@ import { sheenAlong } from './paint-light';
 import { passStarts, ringAt, starScale } from './paint-marks';
 import { particleAt } from './paint-texture';
 import { splitAt } from './paint-chromatic';
+import { blockAt } from './paint-mosaic';
 import { outlineBox, sampleAt, strokeRequest, type StrokeGraphic } from './paint-stroke';
 
 function section(): EditorSection {
@@ -222,5 +224,18 @@ describe('strokes', () => {
     painter?.paint?.(ctx, 3);
 
     expect(strokes).toEqual([]);
+  });
+
+  it("grids a mosaic at the render's block size, then nothing once it resolves", () => {
+    const fields = { effect: 'mosaic', target: 'layer:1', at: 1, block: 0.1, mode: 'resolve' };
+    const runs = mosaicRuns(context<'mosaic'>(fields));
+    const painter = preparePainter({ type: 'fx', ...fields } as Graphic, 0, env());
+
+    expect(painter?.paint).toBeTypeOf('function');
+    // 10 % of the 432 px short side of the card.
+    expect(blockAt(runs, 1.01)).toBe(43);
+    expect(blockAt(runs, 3)).toBeNull();
+    expect(mosaicRuns(context<'mosaic'>(fields, env({ reduced: true })))).toEqual([]);
+    expect(mosaicRuns(context<'mosaic'>({ ...fields, mode: 'hold' }, env({ reduced: true })))).toHaveLength(1);
   });
 });

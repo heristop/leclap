@@ -1950,13 +1950,13 @@ More in the [gallery](./gallery.md#light-and-effects).
 
 The primitives fall into five families:
 
-| Family   | Primitives                                   | Character                                                                                                   |
-| -------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Light    | `sheen`, `leak`, `edge-glow`, `bloom`        | Adds luminance and never greys: a highlight stays inside its target (an edge-glow blooms just outside it).  |
-| Marks    | `ripple`, `glint`, `confetti`, `burst`       | Start from a point of the target and may leave it: a tap, a sparkle, a confetti pop, impact lines.          |
-| Ambient  | `bokeh`, `dust`, `vignette-breathe`, `grain` | Faint textures (≤ 0.12) that last the section. They are absent at `global.motion.energy: 0`.                |
-| Surfaces | `glass`, `resolve`, `chromatic`              | Rework the pixels inside the target: a frosted plate under text, a title that lands in focus, an RGB split. |
-| Liquid   | `goo`                                        | A solid shape: blobs that stretch, split into droplets and merge back with gooey necks.                     |
+| Family   | Primitives                                   | Character                                                                                                                 |
+| -------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Light    | `sheen`, `leak`, `edge-glow`, `bloom`        | Adds luminance and never greys: a highlight stays inside its target (an edge-glow blooms just outside it).                |
+| Marks    | `ripple`, `glint`, `confetti`, `burst`       | Start from a point of the target and may leave it: a tap, a sparkle, a confetti pop, impact lines.                        |
+| Ambient  | `bokeh`, `dust`, `vignette-breathe`, `grain` | Faint textures (≤ 0.12) that last the section. They are absent at `global.motion.energy: 0`.                              |
+| Surfaces | `glass`, `resolve`, `chromatic`, `mosaic`    | Rework the pixels inside the target: a frosted plate under text, a title that lands in focus, an RGB split, pixel blocks. |
+| Liquid   | `goo`                                        | A solid shape: blobs that stretch, split into droplets and merge back with gooey necks.                                   |
 
 ### Targets
 
@@ -2273,6 +2273,25 @@ A chromatic aberration hit: the red and blue planes of the target split apart at
 ```
 
 Use when: a beat drop, a hard cut or a title slam needs a jolt; `repeat` + `every` rides the beat. Avoid: calm or elegant pieces; faces in close-up for long passes; stacking it with a glitch look on the same beat.
+
+#### `mosaic` (surfaces)
+
+A pixelation of the target region: it resolves from big blocks into the sharp picture (an 8-bit entrance), pixelates away, or holds as a static mosaic over a rectangle to hide a face, a plate or a screen. The blocks are a downscale (`scale`, averaged) and a nearest-neighbour upscale of a copy of the region, so each block is a flat square of exactly N px. `scale` sizes cannot be animated, so a pass steps through at most `steps` block sizes, each in its own `enable` window. Defaults: 0.7 s on `cubic-bezier(0.16, 1, 0.3, 1)`, ceiling 0.35, intensity 1 (scales the block size). Reduced motion: absent for `resolve`; `pixelate` and `hold` show their full blocks, still, so a redaction stays hidden.
+
+| Field   | Range        | What it does                                                                                                                                                                                                                                        |
+| ------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `block` | 0.005–0.5    | Block edge at the start of a pass as a share of the target's short side (default a seeded 0.06–0.1, e.g. 58 px on 720p). Never under 2 px.                                                                                                          |
+| `mode`  | enum         | `resolve` (default): big blocks sharpen into the picture. `pixelate`: the picture breaks into blocks over the first 60% of the pass, then holds the full blocks until the pass ends. `hold`: the blocks stay for the whole window, a redaction box. |
+| `steps` | 2–12 (whole) | How many block sizes a pass steps through (default 6). Fewer steps read as a chunkier, more 8-bit resolve.                                                                                                                                          |
+
+```jsonc
+"graphics": [
+  { "type": "fx", "effect": "mosaic", "target": "layer:1", "at": 0.4, "block": 0.12, "steps": 5 },
+  { "type": "fx", "effect": "mosaic", "target": { "x": 420, "y": 160, "w": 240, "h": 160 }, "at": 0, "duration": 4, "mode": "hold", "block": 0.08 }
+]
+```
+
+Use when: a retro entrance for a title, logo or clip; a censor box over something that must not be read (target a rectangle, `mode: "hold"`). Avoid: a calm, premium piece; stacking it with `resolve` or `glass` on the same element.
 
 #### `goo` (liquid)
 

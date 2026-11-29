@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { burst, confetti, glint, ripple } from './fx-celebrate.schemas';
 import { bokeh, dust } from './fx-particles.schemas';
-import { chromatic, glass, resolve } from './fx-surface.schemas';
+import { chromatic, glass, mosaic, resolve } from './fx-surface.schemas';
 import { BLOOM, GRAIN, VIGNETTE_BREATHE } from './fx-ambient.schemas';
 import { EDGE_GLOW, LEAK } from './fx-light.schemas';
 import { goo } from './fx-liquid.schemas';
@@ -96,6 +96,7 @@ export const FX_PRIMITIVES = {
   glass,
   resolve,
   chromatic,
+  mosaic,
   leak: LEAK,
   'edge-glow': EDGE_GLOW,
   bloom: BLOOM,

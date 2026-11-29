@@ -440,6 +440,13 @@
       "description": "An RGB split that pulses on the beat (repeat and every), a jittery glitch hit on a word, and the same hit turned through 0, 90 and 45 degrees. Asset-free.",
       "category": "effects",
       "source": "examples/motion-design/fx-chromatic.json"
+    },
+    {
+      "id": "fx-mosaic",
+      "title": "Mosaic and redaction",
+      "description": "A title that resolves from big blocks into the sharp word, a word that pixelates away, and a held mosaic box hiding the number on a payment card. Asset-free.",
+      "category": "effects",
+      "source": "examples/motion-design/fx-mosaic.json"
     }
   ]
 }

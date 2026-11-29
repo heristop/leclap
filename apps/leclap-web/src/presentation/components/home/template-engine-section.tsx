@@ -1,6 +1,7 @@
 import { useRef, type CSSProperties, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { FilmScreen } from '@/presentation/components/film-frame';
 import { ArrowDown, ArrowRight, Braces, Film, Pause, Play } from '@/presentation/components/icons';
 import { Button } from '@/presentation/components/ui';
@@ -19,7 +20,9 @@ import {
   type TypeImpactScene,
 } from './type-impact-scenes.logic';
 import { useCompositeJoin } from './use-composite-join';
+import { PINNED_QUERY, useScrollDriver } from './use-concept-scrub';
 import { useSamplePlayback } from './use-sample-playback';
+import { useSampleScrub, type ScrubMode } from './use-sample-scrub';
 import './composite-join.css';
 
 /** The lines lit while a section's title arrives, then while it holds. */
@@ -170,6 +173,96 @@ const SampleTrace = ({ scene, phase }: { scene: number; phase: ScenePhase }) => 
   </dl>
 );
 
+/** The clips the composite plays: the published render, and the same render encoded for seeking. */
+const CLIP = { play: '/videos/showcase/type-impact.mp4', scrub: '/videos/showcase/type-impact-scrub.mp4' };
+
+/**
+ * What drives the composite's render. The scroll plays it wherever scroll-linked motion runs: pinned on
+ * desktop, as its screen passes on phones. With no driver (the prerender, reduced motion) it plays on its own,
+ * behind the play button.
+ */
+const useCompositeRender = () => {
+  const driver = useScrollDriver();
+  const pinned = useMediaQuery(PINNED_QUERY);
+  const scrub: ScrubMode | null = driver && (pinned ? 'pinned' : 'pass');
+  const playback = useSamplePlayback(LENGTH, scrub === null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const screenRef = useRef<HTMLDivElement>(null);
+  const scrubbed = useSampleScrub({
+    mode: scrub,
+    track: trackRef,
+    figure: playback.viewRef,
+    screen: screenRef,
+    video: playback.videoRef,
+    playhead: playback.playheadRef,
+    length: LENGTH,
+  });
+  const { scene, phase } = scrub ? scrubbed : playback;
+
+  return { scrub, playback, scene, phase, trackRef, screenRef };
+};
+
+/**
+ * The render on its film screen. Scrubbed, the scroll is the control; playing on its own, the play button and
+ * a click on the frame are. Nothing streams until the frame is near (scrubbed) or on screen and playing; until
+ * then, the poster.
+ */
+const SampleVideo = ({
+  scrub,
+  playback: { videoRef, playing, toggle, videoEvents },
+}: {
+  scrub: ScrubMode | null;
+  playback: ReturnType<typeof useSamplePlayback>;
+}) => {
+  const { t } = useTranslation('home');
+
+  if (scrub) {
+    return (
+      <FilmScreen paused={false}>
+        <video
+          ref={videoRef}
+          muted
+          playsInline
+          preload="none"
+          poster="/videos/showcase/type-impact.webp"
+          aria-label={t('engine.videoAria')}
+          className="absolute inset-0 size-full object-cover"
+        >
+          <source src={CLIP.scrub} type="video/mp4" />
+        </video>
+      </FilmScreen>
+    );
+  }
+
+  return (
+    <FilmScreen paused={!playing}>
+      <video
+        ref={videoRef}
+        muted
+        loop
+        playsInline
+        preload="none"
+        poster="/videos/showcase/type-impact.webp"
+        aria-label={t('engine.videoAria')}
+        onClick={toggle}
+        className="absolute inset-0 size-full object-cover"
+        {...videoEvents}
+      >
+        <source src={CLIP.play} type="video/mp4" />
+      </video>
+      <button
+        type="button"
+        onClick={toggle}
+        aria-label={t('engine.play')}
+        aria-pressed={playing}
+        className="absolute right-3 bottom-4 z-10 grid size-11 place-items-center rounded-full bg-player-ink/70 text-player-fg ring-1 ring-player-fg/20 backdrop-blur-sm transition-[background-color,transform] duration-200 hover:bg-player-ink/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400 active:scale-95 [&_svg]:size-4"
+      >
+        {playing ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
+      </button>
+    </FilmScreen>
+  );
+};
+
 /**
  * One framed composite: the template on the left, the render it compiles to on the right, joined at the seam by
  * a "compiles to" pill (in the title bars on desktop, so it reads template.json → type-impact.mp4 and never
@@ -180,77 +273,67 @@ const SampleTrace = ({ scene, phase }: { scene: number; phase: ScenePhase }) => 
  */
 const TemplateToRender = () => {
   const { t } = useTranslation('home');
-  const { viewRef, videoRef, playheadRef, playing, scene, phase, toggle, videoEvents } = useSamplePlayback(LENGTH);
+  const { scrub, playback, scene, phase, trackRef, screenRef } = useCompositeRender();
+  const { viewRef, playheadRef } = playback;
   const paneRef = useRef<HTMLDivElement>(null);
   const join = useCompositeJoin(viewRef, paneRef);
 
   return (
-    <figure ref={viewRef} data-join={join ?? undefined} className="composite relative isolate">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -inset-6 -z-10 rounded-[2.5rem] bg-linear-to-tr from-brand-500/16 via-brand-400/6 to-secondary-400/14 blur-2xl"
-      />
-      <div className="grid lg:grid-cols-2 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-        <div className="composite-code min-w-0 overflow-hidden rounded-t-2xl bg-player-ink shadow-xl shadow-brand-900/15 ring-1 ring-foreground/10 lg:rounded-tr-none lg:rounded-l-2xl">
-          <PanelBar icon={<Braces />} label={t('engine.snippetLabel')} />
-          <ExcerptLines
-            excerpts={SCENES}
-            active={scene}
-            ariaLabel={t('engine.snippetAria')}
-            lit={LIT[phase]}
-            className="py-4 sm:py-5 lg:leading-[1.6]"
-          />
-        </div>
-
+    // Pinned, the track is the figure plus the scroll the render plays over; the figure sticks while it passes.
+    <div ref={trackRef}>
+      <figure
+        ref={viewRef}
+        data-join={join ?? undefined}
+        data-scrub={scrub ?? undefined}
+        className={cn(
+          'composite relative isolate',
+          scrub === 'pinned' && 'sticky top-20 origin-top [scale:var(--fit,1)]'
+        )}
+      >
         <div
-          ref={paneRef}
-          className="composite-render relative flex min-w-0 flex-col rounded-b-2xl border-t border-player-fg/10 bg-player-ink pt-5 shadow-xl shadow-brand-900/15 ring-1 ring-foreground/10 lg:rounded-bl-none lg:rounded-r-2xl lg:border-t-0 lg:border-l lg:pt-0"
-        >
-          <span className="composite-pill brand-gradient absolute left-1/2 top-0 z-10 inline-flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] whitespace-nowrap text-player-ink shadow-lg shadow-brand-900/30 ring-4 ring-player-ink lg:left-0 lg:top-5 [&_svg]:size-3.5">
-            {t('engine.compilesTo')}
-            <ArrowDown aria-hidden="true" className="composite-arrow-y lg:hidden" />
-            <ArrowRight aria-hidden="true" className="composite-arrow-x hidden lg:block" />
-          </span>
-          {/* On desktop the pill sits on this bar's left edge, so the file name starts clear of it. */}
-          <PanelBar icon={<Film />} label="type-impact.mp4" detail={`${LENGTH.toFixed(1)} s`} className="lg:pl-24" />
-          {/* The screen shares the code's first line, with its timeline and trace kept with it as one group: the
+          aria-hidden="true"
+          className="pointer-events-none absolute -inset-6 -z-10 rounded-[2.5rem] bg-linear-to-tr from-brand-500/16 via-brand-400/6 to-secondary-400/14 blur-2xl"
+        />
+        <div className="grid lg:grid-cols-2 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+          <div className="composite-code min-w-0 overflow-hidden rounded-t-2xl bg-player-ink shadow-xl shadow-brand-900/15 ring-1 ring-foreground/10 lg:rounded-tr-none lg:rounded-l-2xl">
+            <PanelBar icon={<Braces />} label={t('engine.snippetLabel')} />
+            <ExcerptLines
+              excerpts={SCENES}
+              active={scene}
+              ariaLabel={t('engine.snippetAria')}
+              lit={LIT[phase]}
+              className="py-4 sm:py-5 lg:leading-[1.6]"
+            />
+          </div>
+
+          <div
+            ref={paneRef}
+            className="composite-render relative flex min-w-0 flex-col rounded-b-2xl border-t border-player-fg/10 bg-player-ink pt-5 shadow-xl shadow-brand-900/15 ring-1 ring-foreground/10 lg:rounded-bl-none lg:rounded-r-2xl lg:border-t-0 lg:border-l lg:pt-0"
+          >
+            <span className="composite-pill brand-gradient absolute left-1/2 top-0 z-10 inline-flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] whitespace-nowrap text-player-ink shadow-lg shadow-brand-900/30 ring-4 ring-player-ink lg:left-0 lg:top-5 [&_svg]:size-3.5">
+              {t('engine.compilesTo')}
+              <ArrowDown aria-hidden="true" className="composite-arrow-y lg:hidden" />
+              <ArrowRight aria-hidden="true" className="composite-arrow-x hidden lg:block" />
+            </span>
+            {/* On desktop the pill sits on this bar's left edge, so the file name starts clear of it. */}
+            <PanelBar icon={<Film />} label="type-impact.mp4" detail={`${LENGTH.toFixed(1)} s`} className="lg:pl-24" />
+            {/* The screen shares the code's first line, with its timeline and trace kept with it as one group: the
               render reads level with the template that drives it instead of floating in the middle of the pane. */}
-          <div className="flex flex-1 flex-col p-4 sm:p-6 lg:pt-5">
-            <FilmScreen paused={!playing}>
-              {/* Nothing streams until the frame is on screen and starts playing; until then, the poster. */}
-              <video
-                ref={videoRef}
-                muted
-                loop
-                playsInline
-                preload="none"
-                poster="/videos/showcase/type-impact.webp"
-                aria-label={t('engine.videoAria')}
-                onClick={toggle}
-                className="absolute inset-0 size-full object-cover"
-                {...videoEvents}
-              >
-                <source src="/videos/showcase/type-impact.mp4" type="video/mp4" />
-              </video>
-              <button
-                type="button"
-                onClick={toggle}
-                aria-label={t('engine.play')}
-                aria-pressed={playing}
-                className="absolute right-3 bottom-4 z-10 grid size-11 place-items-center rounded-full bg-player-ink/70 text-player-fg ring-1 ring-player-fg/20 backdrop-blur-sm transition-[background-color,transform] duration-200 hover:bg-player-ink/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400 active:scale-95 [&_svg]:size-4"
-              >
-                {playing ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
-              </button>
-            </FilmScreen>
-            <SampleTimeline playheadRef={playheadRef} scene={scene} phase={phase} />
-            <SampleTrace scene={scene} phase={phase} />
+            <div className="flex flex-1 flex-col p-4 sm:p-6 lg:pt-5">
+              <div ref={screenRef}>
+                <SampleVideo scrub={scrub} playback={playback} />
+              </div>
+              <SampleTimeline playheadRef={playheadRef} scene={scene} phase={phase} />
+              <SampleTrace scene={scene} phase={phase} />
+            </div>
           </div>
         </div>
-      </div>
-      <figcaption className="mx-auto mt-5 max-w-xl text-center text-sm leading-relaxed text-muted-foreground text-balance">
-        {t('engine.caption')}
-      </figcaption>
-    </figure>
+        <figcaption className="mx-auto mt-5 max-w-xl text-center text-sm leading-relaxed text-muted-foreground text-balance">
+          {t('engine.caption')}
+        </figcaption>
+      </figure>
+      {scrub === 'pinned' && <div aria-hidden="true" className="h-[160vh]" />}
+    </div>
   );
 };
 

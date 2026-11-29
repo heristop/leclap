@@ -7,9 +7,10 @@ import { sceneAt, type ScenePhase } from './type-impact-scenes.logic';
  * The template section's render: muted, looping, playing while it is on screen and pausing when it leaves.
  * Under reduced motion it waits for the visitor's play. While it plays, one frame loop moves the timeline's
  * playhead (a CSS variable, no re-render) and reports which section the render is on and whether its title is
- * still arriving, re-rendering only when one of the two changes.
+ * still arriving, re-rendering only when one of the two changes. With `enabled` off (the scroll scrubs the
+ * render instead, use-sample-scrub.ts) it never plays.
  */
-export const useSamplePlayback = (length: number) => {
+export const useSamplePlayback = (length: number, enabled = true) => {
   const reduced = useReducedMotion();
   const videoRef = useRef<HTMLVideoElement>(null);
   const playheadRef = useRef<HTMLDivElement>(null);
@@ -26,7 +27,7 @@ export const useSamplePlayback = (length: number) => {
     if (!video) return;
     video.muted = true;
 
-    const wanted = inView && choice !== 'paused' && (!reduced || choice === 'playing');
+    const wanted = enabled && inView && choice !== 'paused' && (!reduced || choice === 'playing');
 
     if (wanted) {
       video.play().catch(() => {
@@ -36,7 +37,7 @@ export const useSamplePlayback = (length: number) => {
       return;
     }
     video.pause();
-  }, [inView, choice, reduced]);
+  }, [enabled, inView, choice, reduced]);
 
   useEffect(() => {
     if (!playing) return () => {};

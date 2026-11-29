@@ -148,7 +148,8 @@ describe('schema digest', () => {
   });
 
   it('clips descriptions harder to meet a budget, and flags a hard cut', () => {
-    const roomy = fitSchema(templateDescriptorJsonSchema, 200_000);
+    // The full schema (160-character descriptions) is about 203,000 characters since the retro look options.
+    const roomy = fitSchema(templateDescriptorJsonSchema, 220_000);
     const tight = fitSchema(templateDescriptorJsonSchema, 40_000);
     const tiny = fitSchema(templateDescriptorJsonSchema, 1_000);
 

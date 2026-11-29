@@ -199,6 +199,8 @@
     "snippetAria": "Extracto de una plantilla de LeClap: una sección con un título animado",
     "videoAria": "El render del ejemplo type-impact",
     "caption": "Un extracto del ejemplo type-impact y el vídeo en el que se compila.",
+    "compilesTo": "se compila en",
+    "play": "Reproducir el render",
     "schemaLink": "Leer el esquema de plantillas",
     "sampleLink": "Abrir el ejemplo completo"
   },

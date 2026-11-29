@@ -199,6 +199,8 @@
     "snippetAria": "An excerpt of a LeClap template: one section with an animated title",
     "videoAria": "The render of the type-impact sample",
     "caption": "An excerpt of the type-impact sample, and the video it compiles to.",
+    "compilesTo": "compiles to",
+    "play": "Play the render",
     "schemaLink": "Read the template schema",
     "sampleLink": "Open the full sample"
   },

@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { Code2 } from '@/presentation/components/icons';
 import { Reveal } from '@/presentation/components/ui';
 import { CodeBlock } from './code-block';
 import { PillarSection } from './pillar-section';
@@ -34,8 +35,15 @@ export const DeterminismSection = () => {
                 </li>
               ))}
             </ul>
-            <div className="min-w-0">
-              <CodeBlock label="bash" ariaLabel={t('determinism.commandsLabel')} code={COMMANDS} />
+            {/* Top-aligned with the first item's title, past its hairline and padding. */}
+            <div className="min-w-0 lg:pt-6">
+              <CodeBlock
+                label="bash"
+                language="shell"
+                icon={<Code2 />}
+                ariaLabel={t('determinism.commandsLabel')}
+                code={COMMANDS}
+              />
               <p className="mt-5 max-w-lg text-sm leading-relaxed text-muted-foreground">
                 {t('determinism.caveat')}{' '}
                 <a

@@ -199,6 +199,8 @@
     "snippetAria": "Ausschnitt einer LeClap-Vorlage: eine Sektion mit animiertem Titel",
     "videoAria": "Das Rendering des Beispiels type-impact",
     "caption": "Ein Ausschnitt des Beispiels type-impact und das Video, zu dem er kompiliert.",
+    "compilesTo": "wird zu",
+    "play": "Render abspielen",
     "schemaLink": "Vorlagen-Schema lesen",
     "sampleLink": "Ganzes Beispiel öffnen"
   },

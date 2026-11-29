@@ -284,3 +284,38 @@ describe('stageHtmlLayer with a motion map', () => {
     expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('a frame walk over 2001 ticks'));
   });
 });
+
+describe('an animated card at 4k density', () => {
+  // 120 distinct frames: 442 megapixels at the base density 2 (inside the 500 limit validation checks), 995 at 3.
+  const long = (width: number, height: number) => ({
+    name: 'big',
+    html: '<ul><li data-motion="item">One</li></ul>',
+    width,
+    height,
+    motion: {
+      item: {
+        x: [
+          { t: 0, v: 0 },
+          { t: 4, v: 400 },
+        ],
+      },
+    },
+  });
+
+  it('keeps the card animated, drawn at the base density, when the denser frames would pass the pixel limit', async () => {
+    const { ctx, requests } = context({ fps: 30, density: 3 });
+    const staged = await stageHtmlLayer(long(1280, 720), ctx);
+
+    expect(staged.url).toMatch(/^html-seq:/);
+    expect(requests.length).toBeGreaterThan(100);
+    expect(new Set(requests.map((request) => request.density))).toEqual(new Set([2]));
+  });
+
+  it('draws a card that fits the limit at the denser raster', async () => {
+    const { ctx, requests } = context({ fps: 30, density: 3 });
+    const staged = await stageHtmlLayer(long(300, 100), ctx);
+
+    expect(staged.url).toMatch(/^html-seq:/);
+    expect(new Set(requests.map((request) => request.density))).toEqual(new Set([3]));
+  });
+});

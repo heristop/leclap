@@ -7,6 +7,7 @@ import {
   buildPixFmtArg,
   usesLgplEngine,
   resolveSoftwareTier,
+  h264LevelArg,
 } from '@/core/encoding';
 import type { ProjectConfig } from '@/core/types';
 import { buildAudioFadeArg, buildAudioFadeChain } from '../utils/audio-fade';
@@ -39,7 +40,7 @@ function videoSegmentEncoding(config: ProjectConfig, ffmpegVersion: string | nul
   const { crf, bitrate, preset: tierPreset } = resolveSoftwareTier(config);
   const preset = config.hardwareConfig?.preset ?? tierPreset;
 
-  return `-c:v h264 -c:a aac -ac 2 -pix_fmt yuv420p -crf ${crf} -b:v ${bitrate} -profile:v high ${colorArgs} -movflags +faststart -preset ${preset}`;
+  return `-c:v h264 -c:a aac -ac 2 -pix_fmt yuv420p -crf ${crf} -b:v ${bitrate} -profile:v high${h264LevelArg(config)} ${colorArgs} -movflags +faststart -preset ${preset}`;
 }
 
 @injectable()

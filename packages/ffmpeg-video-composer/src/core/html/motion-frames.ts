@@ -210,11 +210,12 @@ export function finalElement(element: LayerElement, motion: ElementMotionMap | u
 export function motionBudget(
   plan: MotionFramePlan,
   width: number,
-  height: number
+  height: number,
+  density: number = HTML_LAYER_DENSITY
 ): { frames: number; pixels: number; problem: string | null } {
   const frames = plan.frames.length;
   const lead = plan.frames[0].ticks;
-  const pixels = frames * width * HTML_LAYER_DENSITY * height * HTML_LAYER_DENSITY;
+  const pixels = frames * width * density * height * density;
 
   if (frames > HTML_MOTION_MAX_FRAMES) {
     return { frames, pixels, problem: `${frames} distinct frames (limit ${HTML_MOTION_MAX_FRAMES})` };

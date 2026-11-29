@@ -43,6 +43,7 @@ import {
   isHardwareCodec,
   buildPixFmtArg,
   buildVideoEncoderArgs,
+  h264LevelArg,
   buildColorMetadataArgs,
   buildColorMetadataFilter,
 } from '@/core/encoding';
@@ -125,6 +126,11 @@ class SegmentBuilder {
   /** The video encoder name for this platform — `codecConfig.videoCodec` (h264_mediacodec on device) or `h264`. */
   protected videoCodec(): string {
     return resolveVideoCodec(this.project.config);
+  }
+
+  /** ` -level X` for 4K-sized frames on x264, so colour and image segments agree with the encoded ones. */
+  protected levelArg(): string {
+    return h264LevelArg(this.project.config);
   }
 
   /** True when the selected encoder is a hardware one (h264_mediacodec / h264_videotoolbox). */
@@ -855,6 +861,7 @@ class SegmentBuilder {
       scale: this.project.config.videoConfig?.scale ?? '',
       setsar: this.project.config.videoConfig?.setsar,
       fps: this.fps(),
+      pixelFactor: this.project.config.videoConfig?.pixelFactor,
     });
 
     this.section.filters ??= [];

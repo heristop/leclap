@@ -54,4 +54,13 @@ describe('samples', () => {
     expect(sample.data.template).toBeTypeOf('object');
     expect((await call('get_sample', { id: 'missing' })).data.code).toBe('not_found');
   });
+
+  it('does not offer a sample the browser refuses to render as openable', async () => {
+    const listed = await call('list_samples', { category: 'effects' });
+    const samples = listed.data.samples as Array<{ id: string; openable: boolean }>;
+    const open = (id: string) => samples.find((sample) => sample.id === id)?.openable;
+
+    expect(open('resolution-4k')).toBe(false);
+    expect(open('resolution-1080p')).toBe(true);
+  });
 });

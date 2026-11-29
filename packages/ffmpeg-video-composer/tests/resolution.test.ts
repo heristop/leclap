@@ -1,7 +1,9 @@
-import { describe, it, expect } from 'vitest';
-import { resolutionFactor, resolutionScale, resolveBuildScale } from '@/core/resolution';
+import { afterEach, describe, it, expect } from 'vitest';
+import { resolutionFactor, resolutionScale, resolveBuildScale, setResolutionPlatform } from '@/core/resolution';
 import { resolveBuildVideoConfig } from '@/director/prepare-build';
 import { TemplateValidator } from '@/services/TemplateValidator';
+
+afterEach(() => setResolutionPlatform('node'));
 
 const GRID: Array<[string, string | undefined, string]> = [
   ['landscape', undefined, '1280:720'],
@@ -62,7 +64,8 @@ describe('resolveBuildVideoConfig resolution', () => {
     expect(resolveBuildVideoConfig(base, { global: { resolution: '1080p' } }, '1600:900')?.scale).toBe('1280:720');
   });
 
-  it('refuses 4k with resolution_unsupported until a platform enables it', () => {
+  it('refuses 4k with resolution_unsupported where the platform cannot render it', () => {
+    setResolutionPlatform('browser');
     expect(() => resolveBuildVideoConfig(base, { global: { resolution: '4k' } })).toThrow(/resolution_unsupported/);
   });
 });
@@ -89,7 +92,8 @@ describe('global.resolution validation', () => {
     }
   });
 
-  it('rejects 4k with resolution_unsupported', () => {
+  it('rejects 4k with resolution_unsupported where the platform cannot render it', () => {
+    setResolutionPlatform('browser');
     const result = new TemplateValidator().validateTemplate(template('4k'));
 
     expect(result.success).toBe(false);

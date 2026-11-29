@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import { describe, expect, it } from 'vitest';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { listSamples, getSample, SAMPLE_CATEGORIES, SAMPLE_BACKENDS } from '../src/samples';
+import { listSamples, getSample, sampleSupported, SAMPLE_CATEGORIES, SAMPLE_BACKENDS } from '../src/samples';
 import { TemplateValidator } from '../src/services/TemplateValidator';
 import { sampleRequirements } from '../scripts/sample-metadata';
 import type { TemplateDescriptor } from '../src/schemas/template.schemas';
@@ -269,5 +269,23 @@ describe('packaged sample catalog', () => {
       encoding: 'utf8',
     });
     expect(result.status, result.stderr + result.stdout).toBe(0);
+  });
+});
+
+describe('sample resolution', () => {
+  it('names the resolution a sample asks for, only when it asks', () => {
+    expect(getSample('resolution-4k').resolution).toBe('4k');
+    expect(listSamples().find(({ id }) => id === 'resolution-1080p')?.resolution).toBe('1080p');
+    expect(getSample('drink-and-code')).not.toHaveProperty('resolution');
+  });
+
+  it('keeps a 4k sample off the browser and the device, where 4k is refused', () => {
+    const [fourK, hd, plain] = ['resolution-4k', 'resolution-1080p', 'drink-and-code'].map(getSample);
+
+    expect(sampleSupported(fourK, 'node')).toBe(true);
+    expect(sampleSupported(fourK, 'browser')).toBe(false);
+    expect(sampleSupported(fourK, 'device')).toBe(false);
+    expect(sampleSupported(hd, 'browser')).toBe(true);
+    expect(sampleSupported(plain, 'device')).toBe(true);
   });
 });

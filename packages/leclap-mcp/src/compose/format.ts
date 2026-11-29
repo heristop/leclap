@@ -22,9 +22,9 @@ export const formatArg = z
   );
 
 export const resolutionArg = ResolutionSchema.optional().describe(
-  'Output resolution (the short side): 720p | 1080p, overriding the template global.resolution. landscape 1080p ' +
+  'Output resolution (the short side): 720p | 1080p | 4k, overriding the template global.resolution. landscape 1080p ' +
     'is 1920x1080, portrait 1080x1920; the layout is the same, sharper. Default: the template resolution (720p; ' +
-    'square 1080p). 4k is not available yet and fails with resolution_unsupported.'
+    'square 1080p). 4k is 3840x2160 (about 3x the time and 5x the memory of 720p) and is refused with effect_output_incompatible when the template has Remotion effects, which render 1280x720.'
 );
 
 type FormatResult<A> = A | { isError: true; content: [{ type: 'text'; text: string }] };

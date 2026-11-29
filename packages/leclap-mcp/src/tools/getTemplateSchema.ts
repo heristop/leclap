@@ -104,7 +104,7 @@ const GUIDE = [
     'and validate_template then warns platform_ui_overlap (text under the app UI, per-edge safe zones such as ' +
     "TikTok's bottom 22%), platform_duration_exceeded and platform_fps_mismatch. get_motion_catalog lists " +
     'platforms[] with safe zones, max duration and loudness.',
-  'Resolution: global.resolution (720p | 1080p; 4k is refused with resolution_unsupported until it ships) sets the ' +
+  'Resolution: global.resolution (720p | 1080p | 4k; 4k renders 3840x2160 here, slower and heavier, and is refused with effect_output_incompatible when the template has Remotion effects) sets the ' +
     'short side of the frame for every orientation: landscape 1280x720 / 1920x1080, portrait 720x1280 / 1080x1920, ' +
     'square 720x720 / 1080x1080. Omitted: 720p, and square 1080p. Write pixel values (font sizes, strokes, offsets) ' +
     'for the default size: they grow with the frame, so a 1080p render has the same layout, only sharper. ' +

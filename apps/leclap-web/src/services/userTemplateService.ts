@@ -14,7 +14,7 @@ function safeLocalStorage(): Storage | null {
 }
 
 // Wire the pure store to real localStorage + the core descriptor validator.
-const validator = new TemplateValidator();
+const validator = new TemplateValidator({ resolutionPlatform: 'browser' });
 
 export const userTemplateService = new UserTemplateService(safeLocalStorage(), {
   validateTemplate: (descriptor) => {

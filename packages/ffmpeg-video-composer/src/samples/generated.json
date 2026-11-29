@@ -23901,6 +23901,7 @@
     "category": "effects",
     "source": "examples/motion-design/resolution-1080p.json",
     "orientation": "landscape",
+    "resolution": "1080p",
     "backend": "native",
     "creativeDirection": "Audience: authors deciding whether a template is worth rendering at 1080p. Direction: nothing in the template is rewritten for the bigger frame, so every pixel the author typed (a 2 px frame, a 2 px rule, 30 px type, a 560 px rule) grows by 1.5 and the layout stays exactly where it was. Beat one is a deep plum card with a hairline frame, a thin rule drawing under a headline and a line of fine type below it; beat two is real footage with the bloom fx and its red-orange halation, named by a small lowercase tag. Review: the frame and rule stay hairline-thin and crisp, the small type is sharp with no soft edges, the headline sits where it would at 720p, and the glow stays inside the highlights.",
     "showcasePath": "/showcase?sample=resolution-1080p",
@@ -24036,6 +24037,172 @@
               "effect": "bloom",
               "at": 0,
               "duration": 2,
+              "ramp": 0.3,
+              "threshold": 0.55,
+              "intensity": 1,
+              "halation": true
+            }
+          ],
+          "kinetic": [
+            {
+              "text": {
+                "en": "bloom · halation"
+              },
+              "preset": "fade",
+              "size": 30,
+              "align": "left",
+              "x": 64,
+              "y": 640,
+              "delay": 0.3
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "resolution-4k",
+    "title": "4K render",
+    "description": "The same 720p-authored template at global.resolution 4k: hairline strokes, fine type and a bloom with halation on real footage, rendered as a 3840x2160 frame. Node only: the browser and the device refuse 4k.",
+    "category": "effects",
+    "source": "examples/motion-design/resolution-4k.json",
+    "orientation": "landscape",
+    "resolution": "4k",
+    "backend": "native",
+    "creativeDirection": "Audience: authors who deliver on a big screen and render on a desktop. Direction: nothing in the template is rewritten for the bigger frame, so every pixel the author typed (a 2 px frame, a 2 px rule, 30 px type, a 560 px rule) grows by 3 and the layout stays exactly where it was. Beat one is a deep plum card with a hairline frame, a thin rule drawing under a headline and a line of fine type below it; beat two is real footage with the bloom fx and its red-orange halation, named by a small lowercase tag. 4k needs Node: the browser (WASM) and the device refuse it with resolution_unsupported. Review: the frame and rule stay hairline-thin and crisp at full size, the small type is sharp, the headline sits where it would at 720p, and the glow stays inside the highlights.",
+    "showcasePath": "/showcase?sample=resolution-4k",
+    "preview": {
+      "video": "/videos/showcase/resolution-4k.mp4",
+      "poster": "/videos/showcase/resolution-4k.webp",
+      "template": "/videos/showcase/resolution-4k.json"
+    },
+    "requirements": {
+      "projectVideos": [],
+      "formFields": [],
+      "variables": [
+        {
+          "name": "footage",
+          "default": "videos/video_1.mp4",
+          "placeholders": ["{{ footage }}"],
+          "source": "global"
+        }
+      ],
+      "assets": [
+        {
+          "kind": "asset",
+          "reference": "videos/video_1.mp4",
+          "path": "global.variables.footage"
+        },
+        {
+          "kind": "video",
+          "reference": "{{ footage }}",
+          "path": "sections[1].options.videoUrl",
+          "default": "videos/video_1.mp4"
+        }
+      ],
+      "effects": [],
+      "setup": [
+        "Supply project_video clips by section name (userVideoPaths), customize form fields (fields) and global.variables, then validate the descriptor before rendering.",
+        "Preview media is not included. Supply or replace the listed authored asset references; relative references remain unchanged and must resolve in your configured assets/media directory.",
+        "Render with an available FFmpeg backend: Node/system FFmpeg, browser/WASM, or the on-device engine. Provide the fonts and media used by the descriptor."
+      ]
+    },
+    "template": {
+      "meta": {
+        "name": "Resolution 4K",
+        "description": "global.resolution 4k: the same 720p-authored template rendered as a 3840x2160 frame. Hairline strokes, fine type and a glowing footage clip keep their layout and gain detail. Renders on Node (the CLI and the MCP server); the browser and the device refuse 4k.",
+        "creativeDirection": "Audience: authors who deliver on a big screen and render on a desktop. Direction: nothing in the template is rewritten for the bigger frame, so every pixel the author typed (a 2 px frame, a 2 px rule, 30 px type, a 560 px rule) grows by 3 and the layout stays exactly where it was. Beat one is a deep plum card with a hairline frame, a thin rule drawing under a headline and a line of fine type below it; beat two is real footage with the bloom fx and its red-orange halation, named by a small lowercase tag. 4k needs Node: the browser (WASM) and the device refuse it with resolution_unsupported. Review: the frame and rule stay hairline-thin and crisp at full size, the small type is sharp, the headline sits where it would at 720p, and the glow stays inside the highlights."
+      },
+      "global": {
+        "orientation": "landscape",
+        "resolution": "4k",
+        "fps": 30,
+        "musicEnabled": false,
+        "seed": 2160,
+        "transition": {
+          "type": "cut"
+        },
+        "theme": {
+          "extends": "leclap",
+          "colors": {
+            "bg": "#1B1830",
+            "fg": "#f5f3f7",
+            "accent": "#f96f99",
+            "accent2": "#9298fb"
+          }
+        },
+        "variables": {
+          "footage": "videos/video_1.mp4"
+        }
+      },
+      "sections": [
+        {
+          "name": "detail",
+          "type": "color_background",
+          "purpose": "Hairline strokes and fine type on a plain card.",
+          "options": {
+            "backgroundColor": "#1B1830",
+            "duration": 1.4
+          },
+          "graphics": [
+            {
+              "type": "frame",
+              "at": 0.1,
+              "inset": 36,
+              "thickness": 2,
+              "color": "#9298fb"
+            },
+            {
+              "type": "underline",
+              "at": 0.4,
+              "x": 360,
+              "y": 392,
+              "width": 560,
+              "origin": "center",
+              "thickness": 2,
+              "color": "#f96f99"
+            }
+          ],
+          "kinetic": [
+            {
+              "text": {
+                "en": "Sharper. Much sharper."
+              },
+              "preset": "rise",
+              "size": 84,
+              "y": 270,
+              "delay": 0.2
+            },
+            {
+              "text": {
+                "en": "3840 x 2160 · hairlines · fine type"
+              },
+              "preset": "fade",
+              "size": 30,
+              "y": 430,
+              "delay": 0.55,
+              "color": "#c9c6d6"
+            }
+          ]
+        },
+        {
+          "name": "footage",
+          "type": "video",
+          "purpose": "Real footage with one fx: bloom and its halation.",
+          "options": {
+            "videoUrl": "{{ footage }}",
+            "duration": 1.6,
+            "clip": {
+              "from": 0.5,
+              "to": 2.1
+            }
+          },
+          "graphics": [
+            {
+              "type": "fx",
+              "effect": "bloom",
+              "at": 0,
+              "duration": 1.6,
               "ramp": 0.3,
               "threshold": 0.55,
               "intensity": 1,

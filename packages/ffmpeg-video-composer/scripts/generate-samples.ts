@@ -31,6 +31,7 @@ async function buildSample(sample: CatalogSample): Promise<SampleDetail> {
   return {
     ...sample,
     orientation: template.global?.orientation ?? 'landscape',
+    ...(template.global?.resolution ? { resolution: template.global.resolution } : {}),
     backend: requirements.effects.length > 0 ? 'remotion' : 'native',
     creativeDirection: template.meta?.creativeDirection,
     showcasePath: `/showcase?sample=${sample.id}`,

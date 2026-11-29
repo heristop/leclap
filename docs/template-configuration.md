@@ -95,13 +95,13 @@ Project-wide defaults and the options a builder/editor exposes to end users. `gl
 
 `global.resolution` sets the SHORT side of the output frame, for every orientation: `720p` (720), `1080p` (1080) or `4k` (2160).
 
-| Orientation | `720p`     | `1080p`     |
-| ----------- | ---------- | ----------- |
-| `landscape` | `1280x720` | `1920x1080` |
-| `portrait`  | `720x1280` | `1080x1920` |
-| `square`    | `720x720`  | `1080x1080` |
+| Orientation | `720p`     | `1080p`     | `4k`        |
+| ----------- | ---------- | ----------- | ----------- |
+| `landscape` | `1280x720` | `1920x1080` | `3840x2160` |
+| `portrait`  | `720x1280` | `1080x1920` | `2160x3840` |
+| `square`    | `720x720`  | `1080x1080` | `2160x2160` |
 
-Omitted, a template renders the size it always had: `720p` for landscape and portrait, `1080p` for square (existing renders are unchanged). `4k` parses but fails validation with `resolution_unsupported` until it is enabled per platform.
+Omitted, a template renders the size it always had: `720p` for landscape and portrait, `1080p` for square (existing renders are unchanged). `4k` renders on Node (the CLI, the MCP server): the pixel factor is 3 (2 for square), x264 runs at level 5.1 and the render takes about 3 to 5 times as long and up to 6 times the memory of 720p (measured in [Engine configuration](./engine-configuration.md#resolution-cost-and-4k)). The browser (WASM) and the device refuse it with `resolution_unsupported` in validation, and their compile entries render 720p with `resolution_downgraded`.
 
 Write pixel values (font sizes, strokes, offsets, overlay boxes) for the default size, 720 on the short side (1080 for square). At another resolution they grow with the frame, so a 40 px title is 60 px at `1080p` and the layout is identical, only sharper. Fractions, `iw`/`ih` expressions and times are not scaled. A host `videoConfig.scale` overrides `global.resolution`. `leclap render --resolution 1080p` and MCP `compose_video { resolution: "1080p" }` override it for one render. See [Engine configuration](./engine-configuration.md#orientation--scale-and-fps-precedence) for the exact rules and what is not scaled.
 
@@ -1067,7 +1067,7 @@ An `inputs[]` entry of `type: "html"` lays out a card, a badge, a price tag or a
 }
 ```
 
-- **Box** — `width` and `height` are required and set the layer's box; the PNG is drawn at 2× and scaled back into the box unless you set `options.scale`. A side over 1920 fails validation with `html_too_large`. An html input takes no `url`.
+- **Box** — `width` and `height` are required and set the layer's box; the PNG is drawn at 2× (3× at `4k`) and scaled back into the box unless you set `options.scale`. A side over 1920 fails validation with `html_too_large`. An html input takes no `url`.
 - **Copy** — `{{ name }}` placeholders take typed [`global.fields`](#typed-fields-globalfields), variables and form values. Every value is HTML-escaped, so copy can never add markup. A placeholder with no value stays as written and is reported as `html_missing_field`.
 - **Theme** — `$color.*` (with `@alpha`, as `rgba()`) and `$font.*` tokens work in `css` and `html`, and the [theme](#themes) checks them like any other token.
 - **Fonts** — `font-family` takes the families the template declares in [`global.fonts`](#template-fonts-globalfonts), the [registry](#fonts) families and the generic families (`sans-serif` and `system-ui` use the theme body font, `serif` Playfair Display, `monospace` Roboto Mono, `cursive` Pacifico). A declared family wins over a registry family of the same name. Any other family falls back to the theme's body font and is reported as `html_font_unknown`. Variable fonts (Rubik, Oswald, Playfair, Roboto Mono, or a declared variable face) are pinned to the static weights the layer uses. CSS `@font-face` is not supported: declare the face in `global.fonts`.

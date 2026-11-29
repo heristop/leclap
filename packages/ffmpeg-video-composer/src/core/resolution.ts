@@ -6,8 +6,29 @@ export const RESOLUTIONS = ['720p', '1080p', '4k'] as const;
 
 export type Resolution = (typeof RESOLUTIONS)[number];
 
-/** Resolutions a build renders today; `4k` is accepted by the schema and refused by validation and the build. */
-export const SUPPORTED_RESOLUTIONS: readonly Resolution[] = ['720p', '1080p'];
+/**
+ * Where the build runs, for what it can render. Node (system FFmpeg or ffmpeg-static) renders every resolution;
+ * the browser (WASM, MEMFS-bound) and the device (encoder limits unprobed) refuse `4k`. The browser and React
+ * Native entries set theirs on import; the default is Node.
+ */
+export type ResolutionPlatform = 'node' | 'browser' | 'device';
+
+const PLATFORM_RESOLUTIONS: Record<ResolutionPlatform, readonly Resolution[]> = {
+  node: RESOLUTIONS,
+  browser: ['720p', '1080p'],
+  device: ['720p', '1080p'],
+};
+
+let platform: ResolutionPlatform = 'node';
+
+export function setResolutionPlatform(next: ResolutionPlatform): void {
+  platform = next;
+}
+
+/** The resolutions a platform's build renders (the current one by default); `4k` is accepted by the schema everywhere and refused elsewhere. */
+export function supportedResolutions(forPlatform: ResolutionPlatform = platform): readonly Resolution[] {
+  return PLATFORM_RESOLUTIONS[forPlatform];
+}
 
 const SHORT_SIDE: Record<Resolution, number> = { '720p': 720, '1080p': 1080, '4k': 2160 };
 
@@ -64,10 +85,10 @@ export function resolveBuildScale(
 
 /** The resolution, or a `resolution_unsupported` error for one the build cannot render yet. */
 export function assertResolutionSupported(resolution: string | undefined): string | undefined {
-  if (resolution === undefined || SUPPORTED_RESOLUTIONS.includes(resolution as Resolution)) return resolution;
+  if (resolution === undefined || supportedResolutions().includes(resolution as Resolution)) return resolution;
 
   throw new Error(
-    `resolution_unsupported: global.resolution "${resolution}" is not available yet; use "720p" or "1080p".`
+    `resolution_unsupported: global.resolution "${resolution}" is not available on this platform; use "720p" or "1080p".`
   );
 }
 

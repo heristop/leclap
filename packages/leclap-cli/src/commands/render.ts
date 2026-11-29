@@ -100,7 +100,10 @@ export const render = defineCommand({
     video: { type: 'string', description: 'Map a project_video section to a file: --video section=path (repeatable)' },
     locale: { type: 'string', description: 'Locale for translated text (e.g. en, fr)' },
     orientation: { type: 'string', description: 'Override orientation: landscape | portrait | square' },
-    resolution: { type: 'string', description: 'Override the frame short side: 720p | 1080p (4k not yet)' },
+    resolution: {
+      type: 'string',
+      description: 'Override the frame short side: 720p | 1080p | 4k (4k is heavy: see docs/engine-configuration.md)',
+    },
     ...FORMAT_ARGS,
     assets: { type: 'string', description: 'Assets directory (default ./assets)' },
     fonts: { type: 'string', description: 'A dir for global.fonts after the template dir (repeatable)' },

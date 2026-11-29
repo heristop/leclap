@@ -28,6 +28,7 @@ import { formFieldBudgetErrors } from './validation/form-field-budget';
 import { authoredFilterIssues } from '../editor/utils/filter-allow-list';
 import { engineOnlyFilterIssues } from '../editor/utils/engine-only-filters';
 import { resolutionIssues } from './validation/resolution-issues';
+import type { ResolutionPlatform } from '@/core/resolution';
 
 export type { ValidationError } from './template-validation-rules';
 
@@ -75,6 +76,12 @@ export interface ValidatorOptions {
    * and phone `Template` passes whether the host registered a rasteriser (else html_unavailable).
    */
   htmlLayers?: boolean;
+  /**
+   * The platform whose resolutions `global.resolution` is checked against. Default: the platform the loaded
+   * entry set (Node unless browser.ts or reactnative.ts was imported). A host that validates without loading
+   * its entry (the web builder) names it here, so the answer never depends on import order.
+   */
+  resolutionPlatform?: ResolutionPlatform;
 }
 
 export class BaseTemplateValidator {
@@ -164,7 +171,7 @@ export class BaseTemplateValidator {
     const budget = [
       ...formFieldBudgetErrors(expansion.data),
       ...engineOnlyFilterIssues(templateData),
-      ...resolutionIssues(templateData),
+      ...resolutionIssues(templateData, this.options.resolutionPlatform),
       ...(options.allowRawFilters ? [] : authoredFilterIssues(templateData)),
     ];
 

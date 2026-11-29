@@ -18,7 +18,7 @@ import { revisionOf } from './descriptor-view';
 import { capOutput, fail, ok } from './results';
 import { defineTool, type BuilderPort, type ToolResult } from './types';
 
-const validator = new TemplateValidator();
+const validator = new TemplateValidator({ resolutionPlatform: 'browser' });
 const templateArg = z
   .record(z.string(), z.unknown())
   .optional()

@@ -41,6 +41,8 @@ export interface RenderOptions {
   advisoryMemory: AdvisoryMemory;
   /** `--poster`: write `<output>.webp` next to the video. */
   poster: PosterFlag;
+  /** `--max-size`: fail a render whose output is larger than this many bytes. */
+  maxBytes?: number;
   /** The poster the last render wrote; shared by reference with the per-format copies of these options. */
   posterOutcome: { current?: PosterOutcome };
 }
@@ -53,6 +55,7 @@ export interface ModeFlags {
   output?: string;
   manifest: boolean;
   poster?: string | boolean;
+  maxBytes?: number;
 }
 
 type OptionsTemplate = { ref: string; file?: string; load: RenderOptions['loadTemplate'] };
@@ -77,6 +80,7 @@ export function optionsFor(template: OptionsTemplate, flags: RenderFlags, mode: 
     watch: mode.watch,
     manifest: mode.manifest,
     poster: parsePosterFlag(mode.poster),
+    ...(mode.maxBytes !== undefined && { maxBytes: mode.maxBytes }),
     posterOutcome: {},
     advisoryMemory: { last: new Set() },
   };

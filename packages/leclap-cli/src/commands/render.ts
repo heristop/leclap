@@ -17,6 +17,14 @@ import { TEMPLATE_ARG_DESCRIPTION, resolveTemplateRef, type TemplateRef } from '
 import { printHeader } from '../render-header.js';
 import { failedChecks, reportQc } from '../render-qc.js';
 import { FORMAT_ARGS, multiFormatRun, runFormats } from '../render-formats.js';
+import {
+  OutputTooLarge,
+  declaresViewports,
+  maxSizeFailure,
+  outputSizeAdvisory,
+  parseMaxSize,
+  sizeFailureJson,
+} from '../output-size.js';
 import { posterFailureJson, posterFlagOr, posterJson, printPoster, settlePoster, writePoster } from '../poster.js';
 
 // Fail with a machine-readable `{ok:false,error}` on stdout in --json mode (so a consumer parsing
@@ -58,6 +66,8 @@ async function compileOnce(opts: RenderOptions, reporter?: CompileReporter): Pro
 
   const output = await finalizeOutput(result, opts.outputAbs);
 
+  checkOutputSize(output, template, opts);
+
   // The poster is written before the manifest so the manifest can carry its digest. A failed poster keeps the video.
   opts.posterOutcome.current = await settlePoster(
     () => writePoster(output, template, opts.poster, projectConfig),
@@ -66,6 +76,23 @@ async function compileOnce(opts: RenderOptions, reporter?: CompileReporter): Pro
   );
 
   return output;
+}
+
+// The size of the written output: past --max-size the run fails and the video stays; an evidence video over the
+// attachment limit is an advisory, printed with the others and carried by --json.
+function checkOutputSize(output: string, template: unknown, opts: RenderOptions): void {
+  const bytes = safeSize(output);
+  const shown = path.relative(process.cwd(), output) || output;
+  const failure = opts.maxBytes === undefined ? null : maxSizeFailure(bytes, shown, opts.maxBytes);
+
+  if (failure) throw new OutputTooLarge(failure, bytes);
+
+  const advisory = outputSizeAdvisory({ bytes, output: shown, evidence: declaresViewports(template) });
+
+  if (!advisory) return;
+
+  opts.advisories = [...(opts.advisories ?? []), advisory];
+  announceAdvisories(opts.advisories, opts.advisoryMemory);
 }
 
 export const render = defineCommand({
@@ -105,6 +132,7 @@ export const render = defineCommand({
       description: 'Bit-exact muxing + pinned encoder threads (--no-deterministic to disable)',
       default: true,
     },
+    'max-size': { type: 'string', description: 'Fail when the output is larger than this many MB' },
     qc: { type: 'boolean', description: 'Check the output (format + content); exit 1 on a failure', default: false },
     cache: { type: 'string', description: 'Per-section render cache directory' },
     downloadModel: { type: 'boolean', description: 'Allow the one-time whisper model download', default: false },
@@ -126,6 +154,14 @@ export const render = defineCommand({
     // Checked first: `--poster 2.5 t.json` would otherwise fail as a missing template named 2.5.
     const poster = posterFlagOr(rawArgs, args.poster, (message) => emitError(message, json));
 
+    const maxBytes = (() => {
+      try {
+        return parseMaxSize(args['max-size']);
+      } catch (error) {
+        return emitError(errorMessage(error), json);
+      }
+    })();
+
     // A template that names nothing is a clean error + exit before the content is read.
     const found = await templateRef(args.template, json);
     const mode = {
@@ -136,6 +172,7 @@ export const render = defineCommand({
       output: args.output,
       manifest: args.manifest,
       poster,
+      maxBytes,
     };
     // A missing or malformed --content file, a bad project file or a bad --field is a clean error + exit.
     const opts = await readRenderOptions({ args, rawArgs, mode, found }).catch((error: unknown) =>
@@ -195,7 +232,8 @@ async function renderJson(opts: RenderOptions): Promise<void> {
 
     if (failed.length > 0) process.exit(1);
   } catch (error) {
-    process.stdout.write(`${JSON.stringify({ ok: false, error: errorMessage(error), ...posterFailureJson(error) })}\n`);
+    const failure = { ok: false, error: errorMessage(error), ...posterFailureJson(error), ...sizeFailureJson(error) };
+    process.stdout.write(`${JSON.stringify(failure)}\n`);
     process.exit(1);
   }
 }

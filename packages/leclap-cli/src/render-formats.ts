@@ -11,6 +11,7 @@ import {
 } from 'ffmpeg-video-composer';
 import { safeSize, summaryLine } from './render-format.js';
 import type { Advisory } from './render-fit.js';
+import { sizeFailureJson } from './output-size.js';
 import { errorMessage, printErrorHints } from './render-errors.js';
 
 // `leclap render --formats all|landscape,portrait`: one story, one render per format, each to
@@ -205,7 +206,10 @@ export async function runFormats(flag: string, run: MultiFormatRun): Promise<voi
 
     report(rendered, startedAt, run);
   } catch (error) {
-    if (run.json) process.stdout.write(`${JSON.stringify({ ok: false, error: errorMessage(error) })}\n`);
+    if (run.json) {
+      const failure = { ok: false, error: errorMessage(error), ...sizeFailureJson(error) };
+      process.stdout.write(`${JSON.stringify(failure)}\n`);
+    }
 
     if (!run.json) printErrorHints(error);
 

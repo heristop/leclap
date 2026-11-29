@@ -54,7 +54,8 @@ The video is an intro card, one side-by-side comparison per viewport (both captu
    ```
 
    `--qc` probes the output after the render (planned length, frame count, audio against picture, colour tags) and
-   fails the command when a check fails.
+   fails the command when a check fails. `--max-size <MB>` fails the run (exit 1, the video kept) when the output is
+   larger, for a CI gate under the attachment limit.
 
    | File                             | What it is                                                                                     |
    | -------------------------------- | ---------------------------------------------------------------------------------------------- |
@@ -640,7 +641,7 @@ duration = cards.introDuration                       (4, when cards.intro)
          − transition.duration × (number of sections − 1)        (0.5 each)
 ```
 
-Two viewports of 6 and 5 seconds with the defaults: 4 + 8.4 + 7.4 + 3.4 − 3 × 0.5 = 21.7 s. Aim for 15 to 40 seconds and under 10 MB, the attachment limit of a pull request on a free plan.
+Two viewports of 6 and 5 seconds with the defaults: 4 + 8.4 + 7.4 + 3.4 − 3 × 0.5 = 21.7 s. Aim for 15 to 40 seconds and under 10 MB, the attachment limit of a pull request on a free plan. A render over that limit prints the advisory `output_over_attachment_limit`, naming the size and the keys to lower (`viewports[].clipSeconds`, `fps`, the number of viewports); `--max-size <MB>` turns a size into a failure.
 
 ## Check and preview
 

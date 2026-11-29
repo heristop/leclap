@@ -52,10 +52,14 @@ describe('capture size', () => {
 
   it('checks nothing when no size is declared, or a capture cannot be probed', async () => {
     expect(await captureChecks([item('desktop', {})], [], sized(1280, 720))).toEqual({ errors: [], warnings: [] });
-    expect(await captureChecks([item('desktop', { width: 10, height: 10 })], [], async () => null)).toEqual({
-      errors: [],
-      warnings: [],
-    });
+    const unread = await captureChecks([item('desktop', { width: 10, height: 10 })], [], async () => null);
+
+    expect(unread.errors).toEqual([]);
+    expect(unread.warnings.map((w) => [w.code, w.severity, w.path])).toEqual([
+      ['capture_not_probed', 'info', 'viewports[0].sides[0].capture'],
+      ['capture_not_probed', 'info', 'viewports[0].sides[1].capture'],
+    ]);
+    expect(unread.warnings[0].message).toContain('raw/desktop-before.webm');
   });
 
   it('probes each capture file once', async () => {
@@ -102,6 +106,31 @@ describe('capture size', () => {
     const found = await captureChecks([viewport], [], sized(1280, 720));
 
     expect(found.warnings.map((warning) => warning.path)).toEqual(['viewports[0].zoom']);
+  });
+
+  it('gives a capture with a size error no rect warning', async () => {
+    const viewport = withHighlight(item('mobile', { width: 393, height: 851 }), { x: 0, y: 0, w: 2000, h: 80 });
+    const found = await captureChecks([viewport], [], sized(1280, 720));
+
+    expect(found.errors).toHaveLength(2);
+    expect(found.warnings).toEqual([]);
+  });
+
+  it('probes at most four captures at a time', async () => {
+    let running = 0;
+    let peak = 0;
+    const probe: CaptureProbe = async () => {
+      peak = Math.max(peak, ++running);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      running--;
+
+      return { width: 1, height: 1 };
+    };
+    const many = Array.from({ length: 6 }, (_, index) => item(`v${index}`, {}));
+
+    await captureChecks(many, [], probe);
+
+    expect(peak).toBe(4);
   });
 
   it('stays silent on the quick-start content', async () => {

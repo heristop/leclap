@@ -48,7 +48,7 @@ describe('render advisories', () => {
     await Promise.all(['before', 'after'].map((side) => fs.writeFile(path.join(tmp, 'raw', `${side}.webm`), webm)));
     compiled.file = path.join(tmp, 'compiled.mp4');
     await fs.writeFile(compiled.file, 'video');
-    probed.size = null;
+    probed.size = { width: 1280, height: 720 };
     previousCwd = process.cwd();
     process.chdir(tmp);
     stdout = [];
@@ -186,6 +186,21 @@ describe('render advisories', () => {
     expect(JSON.parse(result.stdout)).toMatchObject({ ok: false });
     expect(result.stdout).toContain('1280×720');
     expect(result.stdout).toContain('393×851');
+  });
+
+  it('says once, in render and validate alike, when a capture could not be probed', async () => {
+    probed.size = null;
+    const rendered = JSON.parse((await renderJson({})).stdout).warnings;
+    stdout.length = 0;
+    await validate.run?.({ args: { template: 'evidence', json: true, content: 'content.json' }, rawArgs: [] } as never);
+    const validated = JSON.parse(stdout.join('')).warnings;
+
+    expect(rendered.map((w: { code: string; severity: string }) => [w.code, w.severity])).toEqual([
+      ['capture_not_probed', 'info'],
+      ['capture_not_probed', 'info'],
+    ]);
+    expect(validated).toEqual(rendered);
+    expect(stderr.join('').match(/could not be read/g)).toHaveLength(2);
   });
 
   it('omits warnings from the --json result when there are none', async () => {

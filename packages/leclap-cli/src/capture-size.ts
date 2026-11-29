@@ -3,11 +3,11 @@ import { declaresViewports } from './evidence-template.js';
 // A capture is checked against the viewport it is filed under: the size its viewport declares (on the item, or by
 // name in `leclap.config.json`) times one factor, and the rects drawn on it, which are in capture pixels.
 
-export { declaresViewports };
-
 export interface CaptureFinding {
   path: string;
-  code: 'capture_size_mismatch' | 'evidence_rect_outside_capture';
+  code: 'capture_size_mismatch' | 'evidence_rect_outside_capture' | 'capture_not_probed';
+  /** Absent for a warning; `info` for a capture whose size could not be read. */
+  severity?: 'info';
   message: string;
   hint: string;
 }
@@ -95,6 +95,16 @@ function rectFinding(path: string, rect: Rect, capture: Size): CaptureFinding[] 
   ];
 }
 
+function notProbed(path: string, file: string): CaptureFinding {
+  return {
+    path,
+    code: 'capture_not_probed',
+    severity: 'info',
+    message: `${file} could not be read, so its size and its rects were not checked`,
+    hint: 'Install FFmpeg with ffprobe on PATH (leclap diagnose) to check the captures against their viewports.',
+  };
+}
+
 function sizeFinding(path: string, capture: Size, declared: Size): CaptureFinding[] {
   if (captureScale(capture, declared) !== null) return [];
 
@@ -110,12 +120,29 @@ function sizeFinding(path: string, capture: Size, declared: Size): CaptureFindin
   ];
 }
 
-// Each file once, however many sides name it.
+const PROBE_CONCURRENCY = 4;
+
+// Each file once, however many sides name it, and at most PROBE_CONCURRENCY probes at a time.
 function cachedProbe(probe: CaptureProbe): CaptureProbe {
   const answers = new Map<string, Promise<Size | null>>();
+  const waiting: Array<() => void> = [];
+  let running = 0;
+
+  async function limited(file: string): Promise<Size | null> {
+    if (running >= PROBE_CONCURRENCY) await new Promise<void>((resume) => waiting.push(resume));
+
+    running++;
+
+    try {
+      return await probe(file);
+    } finally {
+      running--;
+      waiting.shift()?.();
+    }
+  }
 
   return (file) => {
-    if (!answers.has(file)) answers.set(file, probe(file));
+    if (!answers.has(file)) answers.set(file, limited(file));
 
     return answers.get(file) as Promise<Size | null>;
   };
@@ -131,17 +158,26 @@ async function viewportFindings(
   const sizes = await Promise.all(
     sides.map((side) => (typeof side.capture === 'string' ? probe(side.capture) : Promise.resolve(null)))
   );
+  // A capture with a size error gets no rect finding: the size is the one to fix, and its rects are read against it.
+  const wrong = new Set<number>();
   const perSide = sides.flatMap((side, index) => {
     const size = sizes[index];
+    const capture = `${at}.sides[${index}].capture`;
 
-    if (!size) return [];
+    if (!size) return typeof side.capture === 'string' ? [notProbed(capture, side.capture)] : [];
+
+    const sizeFound = declared ? sizeFinding(capture, size, declared) : [];
+
+    if (sizeFound.length > 0) wrong.add(index);
 
     return [
-      ...(declared ? sizeFinding(`${at}.sides[${index}].capture`, size, declared) : []),
-      ...(isRect(side.highlight) ? rectFinding(`${at}.sides[${index}].highlight`, side.highlight, size) : []),
+      ...sizeFound,
+      ...(sizeFound.length === 0 && isRect(side.highlight)
+        ? rectFinding(`${at}.sides[${index}].highlight`, side.highlight, size)
+        : []),
     ];
   });
-  const probed = sizes.filter((size): size is Size => size !== null);
+  const probed = sizes.flatMap((size, index) => (size && !wrong.has(index) ? [size] : []));
   const perViewport = (['zoom', 'spotlight'] as const).flatMap((key) => {
     const rect = item[key];
     const outside = isRect(rect) ? probed.flatMap((size) => rectFinding(`${at}.${key}`, rect, size)) : [];
@@ -170,7 +206,7 @@ export async function captureChecks(
 
   return {
     errors: found.filter((finding) => finding.code === 'capture_size_mismatch'),
-    warnings: found.filter((finding) => finding.code === 'evidence_rect_outside_capture'),
+    warnings: found.filter((finding) => finding.code !== 'capture_size_mismatch'),
   };
 }
 

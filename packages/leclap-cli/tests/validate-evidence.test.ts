@@ -47,7 +47,7 @@ describe('validate evidence --content', () => {
     // A webm header: the CLI checks that a capture is a video by its first bytes before binding it.
     const webm = Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0x9f, 0x42, 0x86, 0x81]);
     await Promise.all(['before', 'after'].map((side) => fs.writeFile(path.join(tmp, 'raw', `${side}.webm`), webm)));
-    probed.size = null;
+    probed.size = { width: 1280, height: 720 };
     previousCwd = process.cwd();
     process.chdir(tmp);
     previousExitCode = process.exitCode;
@@ -222,6 +222,7 @@ describe('validate evidence --content', () => {
   });
 
   it('shows the comparison findings the expansion makes from the viewports, once', async () => {
+    probed.size = { width: 392, height: 850 };
     const mobile = {
       name: 'mobile',
       orientation: 'portrait',

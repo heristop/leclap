@@ -475,6 +475,13 @@
       "description": "The fisheye primitive over real footage: a gentle dome at 0.3, an action-cam bulge at 0.8 and an off-centre lens whose axis sits in the lower left. Uses the bundled footage.",
       "category": "effects",
       "source": "examples/motion-design/fx-fisheye.json"
+    },
+    {
+      "id": "fx-halation",
+      "title": "Bloom and halation",
+      "description": "Café footage three ways: the plain clip, a plain bloom on its windows, then bloom with halation: true, the red-orange film glow. Needs the library footage.",
+      "category": "effects",
+      "source": "examples/motion-design/fx-halation.json"
     }
   ]
 }

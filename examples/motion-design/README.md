@@ -93,6 +93,8 @@ Each phrase is fitted to at most two balanced lines, held for at least a second,
 
 [`fx-glitch-iris-sheen.json`](./fx-glitch-iris-sheen.json) shows three cheat-sheet moves: a title torn into displaced rows in three held bursts (`glitch` with `tear`, each band holding `hold` frames), an iris that opens out of a sun icon as the sun swells to 1.3× (`transition.origin`, `ease` and a `rim` in the sun's rose, the sun scaled by `options.animate`), and a premium pill swept by a bright gloss (`sheen` with `profile: "gloss"`) before a star twinkles once on its corner. Asset-free.
 
+[`fx-halation.json`](./fx-halation.json) shows the `halation` option of the `bloom` fx primitive on café footage: the plain clip, a plain `bloom` (a soft neutral glow inside the windows), then `bloom` with `halation: true` (the glow turns red-orange, spreads about 2.6x wider and is stronger), each beat labelled. Needs the library footage (`--assets`).
+
 ## Burst
 
 [`fx-burst.json`](./fx-burst.json) shows the `burst` fx primitive in three beats on an ink ground: a heart springs in (`options.animate` scale on a near-critical `spring(300, 24)`, 5 % overshoot) and fires a rose burst with a few dots one frame before the top of the pop, squashing 0.92 × 1.06 for 2 frames on the hit; a SALE badge drops on a keyframed `y`, stretching as it falls, squashes on the floor (`scaleX` / `scaleY`), rebounds into a short stretch and rests on a `spring(170, 18)`, throwing ten short impact lines on the frame it lands; a title settles over a lavender half burst (`spread: 180`, origin at its bottom edge). Each ray is a sprite turned at compile time; its length and fade are per-frame expressions, so nothing rotates per frame, and every burst is gone by 70 % of its duration. Asset-free.

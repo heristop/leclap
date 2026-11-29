@@ -28,8 +28,10 @@ export function deniedFlatProfile(graphic: { effect?: unknown; profile?: unknown
 export function fxCeiling(graphic: { effect: string; profile?: unknown; target?: unknown }): number {
   const defaults = (FX_PRIMITIVES as Record<string, { defaults: FxDefaults }>)[graphic.effect].defaults;
   const flat = defaults.flat;
+  const boost = defaults.boost;
 
-  if (flat && graphic.profile === flat.profile && isFlatFxTarget(graphic.target)) return flat.ceiling;
+  const boosted = boost && (graphic as Record<string, unknown>)[boost.param] === true ? boost.ceiling : 0;
+  const raised = flat && graphic.profile === flat.profile && isFlatFxTarget(graphic.target) ? flat.ceiling : 0;
 
-  return defaults.ceiling;
+  return Math.max(defaults.ceiling, boosted, raised);
 }

@@ -22597,5 +22597,212 @@
         }
       ]
     }
+  },
+  {
+    "id": "fx-halation",
+    "title": "Bloom and halation",
+    "description": "Café footage three ways: the plain clip, a plain bloom on its windows, then bloom with halation: true, the red-orange film glow. Needs the library footage.",
+    "category": "effects",
+    "source": "examples/motion-design/fx-halation.json",
+    "orientation": "landscape",
+    "backend": "native",
+    "creativeDirection": "Audience: colourists and motion designers deciding between a clean bloom and film halation. Direction: one shot, three looks, cut back to back so only the glow changes. The same café footage plays untouched first, then with a plain bloom (a neutral soft glow that stays inside the highlights), then with halation: true (the glow turns red-orange, spreads about 2.6x wider and is stronger, as light scattered back through film emulsion). A small uppercase label on a dark pill names each look and the option behind it. Both glows use the same threshold (0.55) so they grow from the same windows; the halation fringe must read on a 960 px preview. Review: the plain clip has no glow, the plain bloom stays white and tight around the windows, the halation beat is visibly redder and wider, the people and brickwork outside the highlights are untouched.",
+    "showcasePath": "/showcase?sample=fx-halation",
+    "preview": {
+      "video": "/videos/showcase/fx-halation.mp4",
+      "poster": "/videos/showcase/fx-halation.webp",
+      "template": "/videos/showcase/fx-halation.json"
+    },
+    "requirements": {
+      "projectVideos": [],
+      "formFields": [],
+      "variables": [
+        {
+          "name": "footage",
+          "default": "videos/video_1.mp4",
+          "placeholders": [
+            "{{ footage }}"
+          ],
+          "source": "global"
+        }
+      ],
+      "assets": [
+        {
+          "kind": "asset",
+          "reference": "videos/video_1.mp4",
+          "path": "global.variables.footage"
+        },
+        {
+          "kind": "video",
+          "reference": "{{ footage }}",
+          "path": "sections[0].options.videoUrl",
+          "default": "videos/video_1.mp4"
+        },
+        {
+          "kind": "video",
+          "reference": "{{ footage }}",
+          "path": "sections[1].options.videoUrl",
+          "default": "videos/video_1.mp4"
+        },
+        {
+          "kind": "video",
+          "reference": "{{ footage }}",
+          "path": "sections[2].options.videoUrl",
+          "default": "videos/video_1.mp4"
+        }
+      ],
+      "effects": [],
+      "setup": [
+        "Supply project_video clips by section name (userVideoPaths), customize form fields (fields) and global.variables, then validate the descriptor before rendering.",
+        "Preview media is not included. Supply or replace the listed authored asset references; relative references remain unchanged and must resolve in your configured assets/media directory.",
+        "Render with an available FFmpeg backend: Node/system FFmpeg, browser/WASM, or the on-device engine. Provide the fonts and media used by the descriptor."
+      ]
+    },
+    "template": {
+      "meta": {
+        "name": "Bloom and halation",
+        "description": "The bloom fx primitive on café footage in three beats: the plain clip, a plain bloom on its windows, then bloom with halation: true, the red-orange film glow. Needs the library footage (--assets).",
+        "creativeDirection": "Audience: colourists and motion designers deciding between a clean bloom and film halation. Direction: one shot, three looks, cut back to back so only the glow changes. The same café footage plays untouched first, then with a plain bloom (a neutral soft glow that stays inside the highlights), then with halation: true (the glow turns red-orange, spreads about 2.6x wider and is stronger, as light scattered back through film emulsion). A small uppercase label on a dark pill names each look and the option behind it. Both glows use the same threshold (0.55) so they grow from the same windows; the halation fringe must read on a 960 px preview. Review: the plain clip has no glow, the plain bloom stays white and tight around the windows, the halation beat is visibly redder and wider, the people and brickwork outside the highlights are untouched."
+      },
+      "global": {
+        "orientation": "landscape",
+        "fps": 30,
+        "musicEnabled": false,
+        "seed": 11,
+        "transition": {
+          "type": "cut"
+        },
+        "theme": {
+          "extends": "leclap",
+          "colors": {
+            "bg": "#141416",
+            "fg": "#f5f3f7",
+            "accent": "#f96f99",
+            "accent2": "#9298fb"
+          }
+        },
+        "variables": {
+          "footage": "videos/video_1.mp4"
+        }
+      },
+      "sections": [
+        {
+          "name": "plain",
+          "type": "video",
+          "purpose": "The footage untouched: windows and lights as shot.",
+          "options": {
+            "videoUrl": "{{ footage }}",
+            "duration": 3,
+            "clip": {
+              "from": 0.5,
+              "to": 3.5
+            }
+          },
+          "inputs": [
+            {
+              "name": "label_1",
+              "type": "html",
+              "html": "<div class=\"label\"><span>01 · Plain clip</span></div>",
+              "css": ".label { display: flex; align-items: center } span { color: #9298fb; background: rgba(20,20,22,0.82); padding: 8px 18px; border-radius: 10px; font: 600 26px Rubik; text-transform: uppercase; letter-spacing: 4px }",
+              "width": 900,
+              "height": 60,
+              "options": {
+                "position": "64:48",
+                "motion": {
+                  "type": "fade",
+                  "delay": 0,
+                  "duration": 0.3
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "bloom",
+          "type": "video",
+          "purpose": "A plain bloom: a soft neutral glow around the brightest windows.",
+          "options": {
+            "videoUrl": "{{ footage }}",
+            "duration": 3.5,
+            "clip": {
+              "from": 0.5,
+              "to": 4
+            }
+          },
+          "inputs": [
+            {
+              "name": "label_2",
+              "type": "html",
+              "html": "<div class=\"label\"><span>02 · bloom · threshold 0.55</span></div>",
+              "css": ".label { display: flex; align-items: center } span { color: #9298fb; background: rgba(20,20,22,0.82); padding: 8px 18px; border-radius: 10px; font: 600 26px Rubik; text-transform: uppercase; letter-spacing: 4px }",
+              "width": 900,
+              "height": 60,
+              "options": {
+                "position": "64:48",
+                "motion": {
+                  "type": "fade",
+                  "delay": 0,
+                  "duration": 0.3
+                }
+              }
+            }
+          ],
+          "graphics": [
+            {
+              "type": "fx",
+              "effect": "bloom",
+              "at": 0,
+              "duration": 3.5,
+              "ramp": 0.3,
+              "threshold": 0.55,
+              "intensity": 1
+            }
+          ]
+        },
+        {
+          "name": "halation",
+          "type": "video",
+          "purpose": "Bloom with halation: the glow turns red-orange, wider and stronger.",
+          "options": {
+            "videoUrl": "{{ footage }}",
+            "duration": 3.5,
+            "clip": {
+              "from": 0.5,
+              "to": 4
+            }
+          },
+          "inputs": [
+            {
+              "name": "label_3",
+              "type": "html",
+              "html": "<div class=\"label\"><span>03 · bloom · halation: true</span></div>",
+              "css": ".label { display: flex; align-items: center } span { color: #f96f99; background: rgba(20,20,22,0.82); padding: 8px 18px; border-radius: 10px; font: 600 26px Rubik; text-transform: uppercase; letter-spacing: 4px }",
+              "width": 900,
+              "height": 60,
+              "options": {
+                "position": "64:48",
+                "motion": {
+                  "type": "fade",
+                  "delay": 0,
+                  "duration": 0.3
+                }
+              }
+            }
+          ],
+          "graphics": [
+            {
+              "type": "fx",
+              "effect": "bloom",
+              "at": 0,
+              "duration": 3.5,
+              "ramp": 0.3,
+              "threshold": 0.55,
+              "intensity": 1,
+              "halation": true
+            }
+          ]
+        }
+      ]
+    }
   }
 ]

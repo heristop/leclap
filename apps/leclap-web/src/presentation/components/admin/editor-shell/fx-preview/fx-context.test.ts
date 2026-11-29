@@ -133,6 +133,16 @@ describe('previewFxContext', () => {
     expect(context?.frame).toEqual({ width: 1280, height: 720, fps: 30 });
   });
 
+  it('peaks at the engine ceiling: bloom halation and a gloss sheen on a flat target', () => {
+    expect(previewFxContext(fx({ effect: 'bloom', halation: true, intensity: 0.85 }), 0, env())?.peak).toBeCloseTo(
+      0.3 * 0.85
+    );
+    expect(previewFxContext(fx({ effect: 'bloom', intensity: 0.85 }), 0, env())?.peak).toBeCloseTo(0.12 * 0.85);
+    expect(
+      previewFxContext(fx({ effect: 'sheen', profile: 'gloss', target: 'layer:1', intensity: 0.5 }), 0, env())?.peak
+    ).toBeCloseTo(0.7 * 0.5);
+  });
+
   it('turns reduced motion into the engine energy 0', () => {
     expect(previewFxContext(fx({ effect: 'sheen' }), 0, env({ reduced: true }))).toMatchObject({
       energy: 0,

@@ -1,0 +1,36 @@
+{
+  "ticket": "188",
+  "summary": "A halation option on bloom, previewed at full strength in the builder",
+  "clipSeconds": 4,
+  "freeze": { "at": 2, "hold": 3 },
+  "intro": { "headline": "FILM HALATION ON BLOOM" },
+  "outro": { "headline": "REVIEW THE GLOW", "subtitle": "Colour, spread and strength of the halation" },
+  "sides": [
+    {
+      "side": "before",
+      "badge": "BEFORE",
+      "capture": "before.webm",
+      "trim": 7,
+      "highlight": { "x": 260, "y": 517, "w": 500, "h": 225 },
+      "callout": "The link is refused",
+      "chip": "Halation is unknown",
+      "pane": {
+        "title": "No such option",
+        "desc": "The builder refuses a template that sets halation on bloom: the key is not in its schema."
+      }
+    },
+    {
+      "side": "after",
+      "badge": "AFTER",
+      "capture": "after.webm",
+      "trim": 7,
+      "highlight": { "x": 437, "y": 176, "w": 559, "h": 314 },
+      "callout": "Red-orange glow",
+      "chip": "Halation at full strength",
+      "pane": {
+        "title": "A film halation glow",
+        "desc": "The live preview washes the frame in the red-orange halation, at the raised ceiling and no longer dimmed."
+      }
+    }
+  ]
+}

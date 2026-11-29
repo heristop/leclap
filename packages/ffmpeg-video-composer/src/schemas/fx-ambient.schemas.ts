@@ -12,9 +12,10 @@ export const BLOOM = {
     threshold: z.number().min(0.3).max(0.98).optional(),
     knee: z.number().min(0.02).max(0.4).optional(),
     radius: z.number().min(0.002).max(0.06).optional(),
+    halation: z.boolean().optional(),
     ramp: z.number().min(0.13).max(2).optional(),
   },
-  defaults: { duration: 6, ease: SMOOTH, ceiling: 0.12, intensity: 0.85 },
+  defaults: { duration: 6, ease: SMOOTH, ceiling: 0.12, intensity: 0.85, boost: { param: 'halation', ceiling: 0.3 } },
 };
 
 export const VIGNETTE_BREATHE = {

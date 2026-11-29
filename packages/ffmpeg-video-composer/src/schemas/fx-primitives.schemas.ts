@@ -44,6 +44,11 @@ export interface FxDefaults {
    * the target is flat (a layer, a text block or a rectangle: fx-flat-target.ts); elsewhere `ceiling` holds.
    */
   flat?: { profile: string; ceiling: number };
+  /**
+   * A raised ceiling for a look switched on by a boolean parameter (bloom's `halation`), on any target:
+   * the look is only worth its cost if it reads, so it may exceed the plain ceiling (still under 0.35).
+   */
+  boost?: { param: string; ceiling: number };
   /** The shortest time between two passes' starts, s: a repeated mark needs room to read as a new event. */
   period?: number;
 }

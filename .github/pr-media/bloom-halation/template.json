@@ -1,0 +1,45 @@
+{
+  "meta": {
+    "name": "Film halation",
+    "description": "Bright window lights on a dark room, with a film halation glow around them."
+  },
+  "global": {
+    "orientation": "landscape",
+    "musicEnabled": false
+  },
+  "sections": [
+    {
+      "name": "lights",
+      "type": "color_background",
+      "options": {
+        "backgroundColor": "#16100d",
+        "duration": 4
+      },
+      "graphics": [
+        {
+          "type": "fx",
+          "effect": "bloom",
+          "halation": true,
+          "threshold": 0.8,
+          "intensity": 1,
+          "duration": 4
+        }
+      ],
+      "filters": [
+        {
+          "type": "drawtext",
+          "values": {
+            "text": {
+              "en": "WINDOWS"
+            },
+            "fontfile": "Oswald.ttf",
+            "fontsize": 170,
+            "fontcolor": "#fff6e0",
+            "x": 300,
+            "y": 280
+          }
+        }
+      ]
+    }
+  ]
+}

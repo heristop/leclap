@@ -10,6 +10,7 @@ import { testBuildDir } from './fixtures/build-dir';
 
 const fx = (effect: string, graphic: Record<string, unknown> = {}, options = {}): Lowered =>
   lowerGraphic({ effect, duration: 3, ...graphic }, options);
+const sigmaOf = (text: string): number => Number(/gblur=sigma=([\d.]+)/.exec(text)?.[1]);
 const AMBIENT = ['bloom', 'vignette-breathe', 'grain'] as const;
 
 describe('fx ambient primitives: shared behaviour', () => {
@@ -72,6 +73,35 @@ describe('fx bloom', () => {
   });
 });
 
+describe('fx bloom halation', () => {
+  it('lights the glow red-orange and spreads it wider than the plain bloom', () => {
+    const plain = fx('bloom', {}, { seed: 5 }).text;
+    const halation = fx('bloom', { halation: true }, { seed: 5 }).text;
+
+    expect(halation).toContain('c=#ff4010');
+    expect(plain).not.toContain('c=#ff4010');
+    expect(sigmaOf(halation)).toBeGreaterThan(sigmaOf(plain) * 2);
+    expect(halation).toContain('lutyuv=a=val*0.255,');
+    expect(fx('bloom', { halation: true, intensity: 1 }).text).toContain('lutyuv=a=val*0.3,');
+    expect(plain).toContain('lutyuv=a=val*0.102,');
+  });
+
+  it('lets an explicit colour, radius and false flag win', () => {
+    expect(fx('bloom', { halation: true, color: '#FFC080' }).text).toContain('c=#FFC080');
+    expect(fx('bloom', { halation: true, radius: 0.011, intensity: 0.34 }, { seed: 5 }).text).toBe(
+      fx('bloom', { radius: 0.011, color: '#ff4010' }, { seed: 5 }).text
+    );
+    expect(fx('bloom', { halation: false }).text).toBe(fx('bloom').text);
+  });
+
+  it('is absent under reduced motion and skips without gblur', () => {
+    expect(fx('bloom', { halation: true }, { energy: 0 }).filters).toEqual([]);
+    expect(fx('bloom', { halation: true }, { has: (f: string) => f !== 'gblur' }).warnings.join()).toContain(
+      'fx_skipped'
+    );
+  });
+});
+
 describe('fx vignette-breathe', () => {
   it('breathes the vignette angle on a sine around the focus, capped at the peak', () => {
     const { text } = fx('vignette-breathe', { angle: 0.6, swing: 0.05, period: 6, focus: { x: 0.5, y: 0.4 } });
@@ -131,11 +161,26 @@ beforeAll(() => {
   frames.grainAgain = renderFrames({ ...SPEC, base: GREY, name: 'grain-again' }, fx('grain', max, OPTIONS));
   frames.grey = renderFrames({ ...SPEC, base: GREY, name: 'grey' }, null);
   frames.bloom = renderFrames({ ...SPEC, base: LIT, name: 'bloom' }, fx('bloom', { ...max, radius: 0.05 }, OPTIONS));
+  frames.halation = renderFrames(
+    { ...SPEC, base: LIT, name: 'halation' },
+    fx('bloom', { ...max, halation: true }, OPTIONS)
+  );
   frames.lit = renderFrames({ ...SPEC, base: LIT, name: 'lit' }, null);
 }, 120000);
 
 function extremes(values: number[]): { min: number; max: number } {
   return values.reduce((acc, v) => ({ min: Math.min(acc.min, v), max: Math.max(acc.max, v) }), { min: 0, max: 0 });
+}
+
+/** Limited-range BT.601 RGB of a raw yuv420p frame at (x, y). */
+function rgbAt(frame: Buffer, x: number, y: number): [number, number, number] {
+  const luma = frame[y * W + x];
+  const chroma = (y >> 1) * (W >> 1) + (x >> 1);
+  const u = frame[W * H + chroma] - 128;
+  const v = frame[W * H + (W * H) / 4 + chroma] - 128;
+  const c = 1.164 * (luma - 16);
+
+  return [c + 1.596 * v, c - 0.392 * u - 0.813 * v, c + 2.017 * u];
 }
 
 function deltas(fx: Buffer[], none: Buffer[], at: (x: number, y: number) => boolean = () => true): number[] {
@@ -184,5 +229,30 @@ describe.skipIf(!ready)('fx ambient primitives on real frames', () => {
     expect(extremes(halo).max).toBeGreaterThan(3);
     expect(extremes(all).max).toBeLessThanOrEqual(Math.ceil(0.12 * 219) + 1);
     expect(frames.bloom.at(-1)?.equals(frames.lit.at(-1) as Buffer)).toBe(true);
+  });
+
+  it('halation: the glow outside a bright edge is red-dominant and the far picture is untouched', () => {
+    const last = frames.halation.length - 1;
+    const mid = frames.halation[24];
+    const glow = [rgbAt(mid, 118, 90), rgbAt(mid, 201, 90), rgbAt(mid, 160, 58)];
+
+    for (const [r, g, b] of glow) {
+      expect(r - g, `${r} ${g} ${b}`).toBeGreaterThan(12);
+      expect(g - b, `${r} ${g} ${b}`).toBeGreaterThan(2);
+    }
+
+    for (const frame of [24, last]) {
+      for (const [x, y] of [
+        [8, 8],
+        [310, 170],
+        [10, 90],
+        [300, 20],
+      ]) {
+        expect(lumaAt(frames.halation[frame], W, x, y)).toBe(lumaAt(frames.lit[frame], W, x, y));
+        expect(rgbAt(frames.halation[frame], x, y)).toEqual(rgbAt(frames.lit[frame], x, y));
+      }
+    }
+
+    expect(frames.halation.at(-1)?.equals(frames.lit.at(-1) as Buffer)).toBe(true);
   });
 });

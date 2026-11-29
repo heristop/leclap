@@ -27,12 +27,24 @@ const STATUS_COLOR: Record<CheckRow['status'], string> = {
   FAIL: colors.error,
 };
 
+// The sample's expanded descriptor, or why it cannot expand.
+function expandedSample(descriptor: Parameters<typeof expandCatalogPartials>[0]) {
+  try {
+    return { descriptor: expandCatalogPartials(descriptor) };
+  } catch (error) {
+    return { refusal: error instanceof Error ? error.message : 'cannot expand' };
+  }
+}
+
 async function compileOne(id: string, clip: string): Promise<{ row: CheckRow; kept: string | null }> {
   const template = SAMPLE_TEMPLATES.find((t) => t.id === id);
 
   if (!template) return { row: { id, status: 'FAIL', info: 'not in the catalog' }, kept: null };
 
-  const descriptor = expandCatalogPartials(template.descriptor);
+  const { descriptor, refusal } = expandedSample(template.descriptor);
+
+  if (!descriptor) return { row: { id, status: 'FAIL', info: refusal }, kept: null };
+
   const started = Date.now();
   const result = await compileOnDevice(descriptor, clipSlots(descriptor, clip, template.orientation));
   const secs = (Date.now() - started) / 1000;

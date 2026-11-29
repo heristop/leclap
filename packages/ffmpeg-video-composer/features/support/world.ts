@@ -13,6 +13,9 @@ export class CompileWorld extends World {
   descriptor: unknown;
   invalidDescriptor: unknown;
   outputPath: string | null = null;
+  captures: Record<string, string> = {};
+  /** The last CLI run of the scenario: its exit code and whole output. */
+  cli: { code: number; output: string } | null = null;
 
   asDescriptor(): TemplateDescriptor {
     return this.descriptor as TemplateDescriptor;

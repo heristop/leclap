@@ -2,11 +2,11 @@ import { useEffect, useId } from 'react';
 import { Trash2, Plus as PlusIcon } from '@/presentation/components/icons';
 import { useIconHover } from '@/presentation/components/icons/useIconHover';
 import type { AvailablePartial } from '@/services/templatePartialService';
-import type { EditorSection } from '../../templateEditorModel';
+import { partialRefPatch, type EditorSection } from '../../templateEditorModel';
 import { Badge, Select, SelectItem, SelectTrigger, SelectValue } from '@/presentation/components/ui';
 import { VariableTextField } from '../VariableTextField';
 import { FieldGroupHeader } from '../FieldGroupHeader';
-import { partialVariableNames } from '@/lib/partialVariables';
+import { partialSeedRows } from '@/lib/partialVariables';
 import { EditorSelectContent } from '../editor-select-content';
 
 type PartialSection = Extract<EditorSection, { kind: 'partial' }>;
@@ -26,22 +26,22 @@ export const PartialFields = ({ section, partials, variables, onChange, inputCls
   const prefixId = `${id}-partial-prefix`;
   const { ref: plusRef, hoverProps: plusHoverProps } = useIconHover();
 
-  // When a partial is picked and the author hasn't entered any rows yet, seed the variable NAMES the
-  // partial actually exposes so only values remain to fill. Guarded to fire only while empty — once
-  // seeded, `section.variables.length > 0` so it never clobbers author edits or loops.
+  // When a partial is picked and the author hasn't entered any rows yet, seed the variable NAMES the partial
+  // exposes without a default so only values remain to fill. Once seeded the section has rows, so it never
+  // clobbers author edits or loops.
   useEffect(() => {
-    if (!selected || section.variables.length > 0) {
+    if (!selected) {
       return;
     }
 
-    const names = partialVariableNames(selected);
+    const rows = partialSeedRows(section, selected);
 
-    if (names.length === 0) {
+    if (rows.length === 0) {
       return;
     }
 
-    onChange({ variables: names.map((name) => ({ name, value: '' })) });
-  }, [section.ref, section.variables.length, selected, onChange]);
+    onChange({ variables: rows });
+  }, [section, selected, onChange]);
 
   const patchVariable = (index: number, patch: Partial<PartialSection['variables'][number]>): void => {
     onChange({
@@ -62,7 +62,7 @@ export const PartialFields = ({ section, partials, variables, onChange, inputCls
           <Select
             value={section.ref}
             onValueChange={(ref) => {
-              onChange({ ref });
+              onChange(partialRefPatch(ref));
             }}
             disabled={partials.length === 0}
           >

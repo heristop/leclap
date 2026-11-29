@@ -2,6 +2,7 @@ import { inject, injectable } from 'tsyringe';
 import type Template from '../../core/models/Template';
 import type Project from '../../core/models/Project';
 import type { Variables } from '@/core/types';
+import { textInputs } from '@/core/fields';
 
 /** Escape a free-text value so it matches literally inside a RegExp. */
 export function escapeRegExp(value: string): string {
@@ -46,7 +47,7 @@ class VariableManager {
 
   /** The render-time value of a placeholder name: a global variable, else a form field (lists joined). */
   valueOf = (name: string): string | undefined => {
-    const sources = [this.template.descriptor.global?.variables, this.project.config.fields];
+    const sources = [this.template.descriptor.global?.variables, textInputs(this.project.config.fields)];
     const source = sources.find((record) => record !== undefined && Object.hasOwn(record, name));
     const value = source?.[name];
 
@@ -57,7 +58,7 @@ class VariableManager {
    * Replace fields
    */
   mapFields = (value: string): string => {
-    const { fields } = this.project.config;
+    const fields = textInputs(this.project.config.fields);
 
     if (!fields) {
       return value;

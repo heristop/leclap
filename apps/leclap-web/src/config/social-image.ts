@@ -15,7 +15,7 @@ export function socialImage(route: string) {
       }
     : {
         url: `${SITE_URL}/og-image.jpg`,
-        alt: 'Clappy, the LeClap mascot, beside the LeClap wordmark',
+        alt: 'Clappy, the LeClap mascot, beside the LeClap wordmark: deterministic video engine for AI agents',
         type: 'image/jpeg',
         width: '1200',
         height: '630',

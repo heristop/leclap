@@ -5,3 +5,4 @@ import '../../services/register-template-validator';
 
 export { default } from './template-model';
 export { assertEffectsResolved } from '../partials';
+export { clampResolution, setResolutionPlatform } from '../resolution';

@@ -214,6 +214,20 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
+describe('TemplateDirector project placeholders', () => {
+  it('fills project placeholders from ProjectConfig.project', () => {
+    const { director, template } = makeDirector();
+    const withProject = {
+      sections: [{ name: 'title', type: 'color_background', options: { duration: 2 }, caption: '{{ project.name }}' }],
+    } as unknown as TemplateDescriptor;
+
+    director.config({ project: { name: 'acme-monitoring' } }, withProject);
+
+    expect(JSON.stringify(template.descriptor)).toContain('acme-monitoring');
+    expect(JSON.stringify(template.descriptor)).not.toContain('project.name');
+  });
+});
+
 describe('TemplateDirector.config', () => {
   it.each(['direct', 'registered partial', 'inline partial', 'nested partial', 'trimmed nested partial'])(
     'rejects an unresolved effect in %s before filesystem or engine operations',
@@ -432,6 +446,49 @@ describe('TemplateDirector.compileVideoSegments', () => {
     expect(project.buildInfos.totalLength).toBe(6);
     expect(videoEditor.concat).toHaveBeenCalled();
     expect(videoEditor.finalize).toHaveBeenCalledWith(sections, undefined);
+  });
+});
+
+describe('TemplateDirector repeated sections', () => {
+  it('names a refused repeat by path and code in a one-line message', () => {
+    const { director } = makeDirector();
+    const bad = { ...descriptor, sections: [{ name: 'c', type: 'color_background', repeat: { over: 'viewport' } }] };
+
+    expect(() => director.config({ fields: { viewports: [{ seconds: 1 }] } }, bad as TemplateDescriptor)).toThrow(
+      /^sections\[0\]\.repeat\.over: .* \(repeat_unknown_list\)$/
+    );
+  });
+
+  const descriptor = {
+    global: {
+      fields: { viewports: { type: 'list', items: { type: 'object', properties: { seconds: { type: 'number' } } } } },
+    },
+    sections: [
+      {
+        name: 'compare',
+        type: 'color_background',
+        repeat: { over: 'viewports' },
+        options: { duration: '{{ item.seconds }}' },
+      },
+    ],
+  } as unknown as TemplateDescriptor;
+
+  it('builds one segment per repeated item', async () => {
+    const { director, project } = makeDirector();
+
+    director.config({ fields: { viewports: [{ seconds: 2 }, { seconds: 3 }] } }, descriptor);
+
+    expect(await director.compileVideoSegments()).toBe('/build/output.mp4');
+    expect(project.buildInfos.totalSegments).toBe(2);
+    expect(project.buildInfos.totalLength).toBe(5);
+  });
+
+  it('refuses an empty list rather than building a video without the section', () => {
+    const { director } = makeDirector();
+
+    expect(() => director.config({ fields: { viewports: [] } }, descriptor)).toThrow(
+      /^sections\[0\]\.repeat\.over: .*no items.* \(repeat_empty\)$/
+    );
   });
 });
 

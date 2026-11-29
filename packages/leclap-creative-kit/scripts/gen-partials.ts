@@ -14,7 +14,7 @@ const partialsDir = path.resolve(here, '../src/partials');
 const outFile = path.resolve(here, '../src/partials.generated.ts');
 
 const toCamel = (id: string) => id.replace(/[-_](.)/g, (_, c: string) => c.toUpperCase());
-const META_KEYS = ['envelope', 'syncPoints', 'jobs', 'useWhen', 'avoidWhen'];
+const META_KEYS = ['escape', 'variants', 'envelope', 'syncPoints', 'jobs', 'useWhen', 'avoidWhen'];
 
 const entries = readdirSync(partialsDir)
   .filter((f) => f.endsWith('.json'))
@@ -45,7 +45,7 @@ const rows = entries
       .map(([key, value]) => `${key}: ${JSON.stringify(value)}, `)
       .join('');
 
-    return `  { id: ${JSON.stringify(e.id)}, description: ${JSON.stringify(e.description)}, ${vars}${meta}sections: (${e.varName} as RawPartial).sections },`;
+    return `  { id: ${JSON.stringify(e.id)}, description: ${JSON.stringify(e.description)}, ${vars}${meta}sections: (${e.varName} as unknown as RawPartial).sections },`;
   })
   .join('\n');
 

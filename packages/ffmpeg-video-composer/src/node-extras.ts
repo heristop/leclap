@@ -13,6 +13,16 @@ export * from './platform/ffmpeg/capability-exports-node';
 export { expandPartialsReport, PartialError, type PartialFinding } from './core/partials';
 // Frame snapshots, comparisons, the whole-video timeline and catalog search (services/snapshot-api-node.ts).
 export * from './services/snapshot-api-node';
+// The WebP poster `leclap render --poster` writes next to the video (global.poster).
+export {
+  renderPoster,
+  defaultPosterTime,
+  posterTime,
+  PosterError,
+  type PosterResult,
+  type PosterErrorCode,
+} from './services/poster-node';
+export { PosterSchema, type Poster } from './schemas/poster.schemas';
 // Agent-facing helpers shared with @leclap/mcp and the web builder: RFC 6902 patches over a template and
 // plain-text validation findings (template revisions come with core/determinism).
 export {
@@ -68,3 +78,21 @@ export {
   type WhisperBackend,
 } from './services/transcribe-node/whisper-detect';
 export type { TranscriptPin } from './director/transcription';
+// The project file (leclap.config.json), the evidence config and the content-file schemas.
+export { ProjectFileSchema, PROJECT_BLOCK_SCHEMAS, projectFileJsonSchema } from './schemas/project-file.schemas';
+export { EvidenceConfigSchema, evidenceConfigJsonSchema, type EvidenceConfig } from './schemas/evidence.schemas';
+export { contentJsonSchema, fieldJsonSchema } from './services/content-schema';
+export type { ProjectFile } from './schemas/project-file.schemas';
+// Registered JSON effects: the reference schema and the resolver a desktop host runs before compiling.
+export { EffectReferenceSchema, JsonValueSchema } from './schemas/effect-reference.schema';
+export type { EffectReference, JsonValue } from './schemas/effect-reference.schema';
+export { EffectSectionSchema } from './schemas/section.schemas';
+export type { EffectSection } from './schemas/section.schemas';
+export { resolveTemplateEffects } from './core/resolve-template-effects';
+export type {
+  EffectRenderResult,
+  EffectRenderer,
+  ResolveTemplateEffectsOptions,
+  ResolvedEffectProvenance,
+  ResolvedTemplateEffects,
+} from './core/resolve-template-effects';

@@ -126,15 +126,25 @@ function digestAssets(input: NodeManifestInput, roots: ManifestRoots): RenderMan
   return [...found].map((file) => ({ path: normalizeCommand(file, roots), sha256: digestFile(file).sha256 }));
 }
 
-// The render-relevant config: what changes pixels or samples, never machine paths.
-function relevantConfig(config: ProjectConfig): Record<string, unknown> {
+// The values a render fills the template with: its locale, fields and `{{ project.* }}` values.
+function contentConfig(config: ProjectConfig): Record<string, unknown> {
   return {
     currentLocale: config.currentLocale ?? null,
     fields: config.fields ?? {},
+    // The `{{ project.* }}` values fill the template like the fields; absent when the render had none.
+    ...(config.project && { project: config.project }),
+  };
+}
+
+// The render-relevant config: what changes pixels or samples, never machine paths.
+function relevantConfig(config: ProjectConfig): Record<string, unknown> {
+  return {
+    ...contentConfig(config),
     qualityTier: config.qualityTier ?? 'standard',
     videoCodec: config.codecConfig?.videoCodec ?? null,
     videoConfig: config.videoConfig ?? null,
     audioConfig: config.audioConfig ?? null,
+    format: config.format ?? null,
     userVideoSections: Object.keys(config.userVideoPaths ?? {}).sort(),
   };
 }

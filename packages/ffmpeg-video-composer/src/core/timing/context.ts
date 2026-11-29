@@ -4,7 +4,12 @@
 // locale, which is enough to find unknown ids, cycles and negative times.
 
 import DefaultConfig from '../default.config';
+import { isBaseFormat } from '../aspect';
+import { effectiveOrientation } from '../platforms';
+import { resolutionScale } from '../resolution';
 import type { TimingFrame } from './spans';
+import type { FieldInput } from '../types';
+import { textInputs } from '../fields';
 
 type Text = Record<string, string | undefined>;
 type Placeholders = Record<string, string | string[] | undefined>;
@@ -15,7 +20,7 @@ export interface TimingOptions {
   fps?: number;
   locale?: string;
   /** Form-field values substituted into `{{ field }}` placeholders. */
-  fields?: Record<string, string>;
+  fields?: Record<string, FieldInput>;
   /**
    * Validation: leave references that wait for `global.beats: { analyze: 'music' }` unresolved instead of
    * reporting the grid as unavailable (the Node compile measures it before resolving).
@@ -29,6 +34,8 @@ interface DescriptorView {
 
 interface GlobalView {
   orientation?: string;
+  aspect?: string;
+  platform?: string;
   fps?: number;
   variables?: Placeholders;
   motion?: { energy?: number };
@@ -39,6 +46,8 @@ interface SectionView {
 }
 
 function orientationScale(orientation: string | undefined): string {
+  if (orientation !== undefined && !isBaseFormat(orientation)) return resolutionScale(orientation);
+
   if (orientation === 'square') return DefaultConfig.SQUARE_SCALE;
 
   const [width, height] = DefaultConfig.SCALE.split(':');
@@ -49,7 +58,7 @@ function orientationScale(orientation: string | undefined): string {
 /** The frame the template renders at. */
 export function timingFrame(descriptor: DescriptorView, options: TimingOptions): TimingFrame {
   const global = (descriptor.global ?? {}) as GlobalView;
-  const [width, height] = (options.scale ?? orientationScale(global.orientation)).split(':').map(Number);
+  const [width, height] = (options.scale ?? orientationScale(effectiveOrientation(global))).split(':').map(Number);
 
   return { width, height, fps: options.fps ?? global.fps ?? DefaultConfig.FPS, energy: global.motion?.energy ?? 1 };
 }
@@ -76,7 +85,7 @@ export function timingText(
 
   return (text) => {
     const raw = text[options.locale ?? ''] ?? Object.values(text)[0] ?? '';
-    const resolved = substitute(substitute(raw, variables), options.fields);
+    const resolved = substitute(substitute(raw, variables), textInputs(options.fields));
 
     if (section.options?.upperCase) return resolved.toUpperCase();
 

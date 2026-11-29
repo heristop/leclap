@@ -10,6 +10,8 @@ import { classifyLayoutSource } from '@/core/layout/sources';
 import { engineCapabilities, hasFilter } from '@/editor/utils/filter-compat';
 import { compositingContext, createExtraInputs } from '@/editor/presets/registry';
 import { TemplateValidator } from '@/services/TemplateValidator';
+import { validateLayouts } from '@/services/layout-validation';
+import type { TemplateDescriptor } from '@/schemas/template.schemas';
 
 const FRAME = { width: 1280, height: 720, fps: 30, duration: 3, seed: 7, energy: 1 };
 
@@ -234,6 +236,26 @@ describe('section layouts', () => {
     for (const pane of panes) expect(pane).toMatch(/^\[\d+:v\]fps=30,scale=/);
   });
 
+  it.each<[string, SectionLayout]>([
+    ['split', { type: 'split', sources: ['take', 'photo'] }],
+    ['before-after', { type: 'before-after', before: 'take', after: 'photo', wipe: { at: 1 } }],
+  ])('draws a %s pane named by a --video binding from the bound capture, not black', (_type, layout) => {
+    const urls: string[] = [];
+    const bound: LayoutEnv = {
+      ...env(),
+      bindings: { take: '/w/raw/take.webm' },
+      input: (key, source) => {
+        urls.push('url' in source ? source.url : '');
+
+        return `input:${key}`;
+      },
+    };
+    const text = render(layoutToFilters(layout, bound)[0]);
+
+    expect(urls).toContain('/w/raw/take.webm');
+    expect(text).not.toContain('c=black');
+  });
+
   it('validates sources, section types and wipe timing', () => {
     const result = new TemplateValidator().validateTemplate({
       sections: [
@@ -252,5 +274,116 @@ describe('section layouts', () => {
     expect(codes).toContain('unknown_layout_source@sections[1].layout.after');
     expect(codes).toContain('layout_wipe_out_of_range@sections[1].layout.wipe.at');
     expect(codes).toContain('layout_unsupported_section@sections[2].layout');
+  });
+});
+
+describe('comparison layout schema', () => {
+  const design = {
+    type: 'comparison',
+    panes: [
+      {
+        source: 'before.webm',
+        trim: { from: 0.5 },
+        fit: 'contain',
+        radius: 12,
+        label: 'Avant',
+        chip: 'v1',
+        accent: '#FF0000',
+      },
+      { source: 'after.webm', size: [393, 851] },
+    ],
+    orientation: 'auto',
+    duration: 8,
+    hold: { at: 3, for: 2 },
+    focus: { rect: [40, 600, 420, 120], space: 'source', ramp: 0.4, scale: 2, mode: 'overview-then-focus' },
+    slowmo: { at: 1, span: 2, factor: 0.5 },
+    spotlight: { rect: [0, 0, 100, 100], dim: 0.6, color: '#000000' },
+    geometry: { padding: 24, pane: [592, 444], letterbox: '#111111', portrait: { top: 60 }, landscape: { gap: 20 } },
+  };
+
+  it('accepts the comparison layout of the design', () => {
+    expect(SectionLayoutSchema.safeParse(design).success).toBe(true);
+  });
+
+  it('rejects three panes', () => {
+    const panes = [...design.panes, { source: 'third.webm' }];
+    expect(SectionLayoutSchema.safeParse({ ...design, panes }).success).toBe(false);
+  });
+
+  it('rejects slowmo.factor 1', () => {
+    expect(SectionLayoutSchema.safeParse({ ...design, slowmo: { at: 1, span: 2, factor: 1 } }).success).toBe(false);
+  });
+
+  it('rejects unknown keys at every level', () => {
+    expect(SectionLayoutSchema.safeParse({ ...design, extra: 1 }).success).toBe(false);
+    expect(SectionLayoutSchema.safeParse({ ...design, geometry: { portrait: { nope: 1 } } }).success).toBe(false);
+  });
+});
+
+describe('comparison layout validation', () => {
+  function template(extra: Record<string, unknown>): TemplateDescriptor {
+    return {
+      sections: [
+        {
+          name: 'cmp',
+          type: 'color_background',
+          options: { backgroundColor: '#000000' },
+          layout: { type: 'comparison', panes: [{ source: '#111111' }, { source: '#222222' }], ...extra },
+        },
+      ],
+    } as unknown as TemplateDescriptor;
+  }
+
+  it.each([
+    ['comparison_hold_out_of_range', { duration: 3, hold: { at: 3, for: 1 } }],
+    [
+      'comparison_focus_window',
+      { duration: 3, hold: { at: 0.2, for: 1 }, focus: { rect: [0, 0, 10, 10], space: 'source' } },
+    ],
+    ['comparison_slowmo_out_of_range', { duration: 3, slowmo: { at: 2.8, span: 0.6, factor: 0.5 } }],
+    [
+      'comparison_spotlight_needs_hold',
+      { duration: 3, spotlight: { rect: [0, 0, 10, 10], space: 'source', follow: true } },
+    ],
+  ])('reports %s', (code, extra) => {
+    const errors = validateLayouts(template(extra));
+
+    expect(errors[0]).toMatchObject({ code, kind: 'judgement' });
+    expect(errors[0].hint).toBeTruthy();
+  });
+
+  it.each([
+    ['a landscape top and bottom that meet', {}, { top: 400, bottom: 400 }, undefined],
+    [
+      'landscape panes squeezed out of a portrait frame',
+      { orientation: 'portrait' },
+      { padding: 300, gap: 200 },
+      'landscape',
+    ],
+  ])('refuses geometry that leaves a pane no room: %s', (_label, global, geometry, orientation) => {
+    const descriptor = template({ duration: 3, geometry, ...(orientation && { orientation }) });
+    const errors = validateLayouts({ ...descriptor, global } as TemplateDescriptor);
+
+    expect(errors.map((error) => error.code)).toEqual(['comparison_pane_collapsed']);
+    expect(errors[0]).toMatchObject({ path: 'sections[0].layout.geometry', kind: 'judgement' });
+    expect(errors[0].message).toMatch(/\d+x-?\d+/);
+  });
+
+  it('accepts a zoom with no hold: it fills the pass, in after one ramp and out one ramp before the end', () => {
+    expect(validateLayouts(template({ duration: 3, focus: { rect: [0, 0, 10, 10], space: 'source' } }))).toEqual([]);
+  });
+
+  it('accepts a spotlight with no hold: it lights the whole focus pass, as documented', () => {
+    expect(validateLayouts(template({ duration: 3, spotlight: { rect: [0, 0, 10, 10], space: 'source' } }))).toEqual(
+      []
+    );
+  });
+
+  it('accepts the comparison layout of the design', () => {
+    expect(
+      validateLayouts(
+        template({ duration: 8, hold: { at: 3, for: 2 }, focus: { rect: [0, 0, 10, 10], space: 'source' } })
+      )
+    ).toEqual([]);
   });
 });

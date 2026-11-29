@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Video, Image, Music, File, Square, type IconComponent } from '@/presentation/components/icons';
 import { FONTS } from '@leclap/creative-kit/fonts';
+import type { PartialValue } from '@leclap/creative-kit/partials';
 import { listAvailablePartials, materializeTemplatePartials } from '@/services/templatePartialService';
 import { userPartialService } from '@/services/userPartialService';
 import type { TemplateDescriptor } from 'ffmpeg-video-composer/src/core/types.d.ts';
@@ -148,7 +149,7 @@ interface ComposedPartial {
 }
 
 // Compose the partial's sections through the creative-kit expansion path so `{{ tokens }}` resolve.
-const composeRef = (ref: string, overrides: Record<string, string>): ComposedSection[] => {
+const composeRef = (ref: string, overrides: Record<string, PartialValue>): ComposedSection[] => {
   const descriptor: TemplateDescriptor = {
     sections: [{ type: 'partial', ref, variables: overrides }],
   } as unknown as TemplateDescriptor;
@@ -162,13 +163,17 @@ const composeRef = (ref: string, overrides: Record<string, string>): ComposedSec
 
 // Resolve the referenced partial and compose its sections, picking the FIRST visual one. Returns
 // undefined when the ref is empty or unknown. Pure so it stays out of the hook's render path.
-const resolveComposed = (ref: string, variables: PartialSection['variables']): ComposedPartial | undefined => {
+const resolveComposed = (
+  ref: string,
+  variables: PartialSection['variables'],
+  typed: PartialSection['typedVariables']
+): ComposedPartial | undefined => {
   const available = listAvailablePartials(userPartialService.list());
   const partial = ref ? available.find((candidate) => candidate.id === ref) : undefined;
 
   if (!partial) return undefined;
 
-  const overrides = Object.fromEntries(variables.map((entry) => [entry.name, entry.value]));
+  const overrides = { ...typed, ...Object.fromEntries(variables.map((entry) => [entry.name, entry.value])) };
   const sections = composeRef(ref, overrides);
   const first = sections.find((candidate) => candidate.type !== 'form' && candidate.type !== 'music');
 
@@ -179,7 +184,10 @@ const resolveComposed = (ref: string, variables: PartialSection['variables']): C
 const useComposedPartial = (section: PartialSection): ComposedPartial | undefined => {
   const ref = section.ref.trim();
 
-  return useMemo(() => resolveComposed(ref, section.variables), [ref, section.variables]);
+  return useMemo(
+    () => resolveComposed(ref, section.variables, section.typedVariables),
+    [ref, section.variables, section.typedVariables]
+  );
 };
 
 // A clean labelled fallback (used when the partial can't be resolved or its first section is not

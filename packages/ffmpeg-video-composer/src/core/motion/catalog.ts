@@ -89,7 +89,7 @@ const ART_DIRECTION = [
     'invisible edge (above an underline), on footage too; layers take options.clip, a box.',
   'Kinetic trail ({ echoes, delta, fade }) smears fast travel (impact, drop, slide, whip-paced edits); skip it on ' +
     'calm presets and on long copy, where the echoes multiply the draw cost.',
-  'Set global.platform (tiktok, reels, shorts, youtube, x, linkedin, facebook, square-feed) when the video ' +
+  'Set global.platform (tiktok, reels, shorts, youtube, x, linkedin, facebook, square-feed, instagram-feed, pinterest) when the video ' +
     'has a destination: keep kinetic copy and graphics out of its safe zones (see platforms[].safe, fractions ' +
     'of the frame per edge) and the timeline under platforms[].maxDuration.',
   FORMATS_ART_DIRECTION,

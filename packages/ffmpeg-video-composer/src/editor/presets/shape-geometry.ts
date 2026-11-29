@@ -5,7 +5,7 @@
 // the box, so a portrait or square frame never stretches them; arrow and rect fill the box. Pure functions
 // of their input (a blob's seed included).
 
-import { seededRandom } from '@/core/determinism/hash';
+import { seededRandom } from '../../core/determinism/hash';
 import { mapCommands } from './graphics-path';
 import type { Frame, Of, Rect } from './graphics-spec';
 import { catmullRom, flattenWithin, type PathCommand, type Pt } from './path-geometry';

@@ -4,6 +4,7 @@
 // once per binary, up front, and says what to install instead of surfacing that render error.
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import { ffmpegBinary as ffmpegBinaryOverride } from '../../platform/ffmpeg/binary-override';
 import { FFmpegAvailability, type FFmpegDetectionResult } from '../../platform/ffmpeg/FFmpegDetector';
 
 const execFileAsync = promisify(execFile);
@@ -17,12 +18,12 @@ export function listsDrawtext(filtersOutput: string): boolean {
   return filtersOutput.split('\n').some((line) => line.trim().split(/\s+/)[1] === 'drawtext');
 }
 
-// The binary the engine's adapter runs for this detection: FFmpegNodeAdapter execs `ffmpeg` from PATH
-// (the detector reports that as `system`), FFmpegStaticAdapter the ffmpeg-static path. Nothing to
-// probe otherwise.
+// The binary the engine's adapter runs for this detection: FFmpegNodeAdapter execs `ffmpeg` from PATH, or
+// LECLAP_FFMPEG_PATH when set (the detector reports either as `system`), FFmpegStaticAdapter the
+// ffmpeg-static path. Nothing to probe otherwise.
 export function ffmpegBinary(detection: FFmpegDetectionResult): string | null {
   if (detection.availability === FFmpegAvailability.SYSTEM) {
-    return 'ffmpeg';
+    return ffmpegBinaryOverride();
   }
 
   if (detection.availability === FFmpegAvailability.STATIC && detection.path) {

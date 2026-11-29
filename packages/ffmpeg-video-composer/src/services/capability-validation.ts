@@ -4,7 +4,7 @@
 // without one. Features the probe could not settle ('unknown') are not reported.
 
 import { featureOfFilter, type CapabilityFeature, type CapabilityReport } from '@/core/capabilities';
-import { expandPartialsSafe } from '@/core/partials';
+import { expandSectionsSafe } from '@/core/expand-sections';
 import { gradeToFilters, lookToFilters } from '../editor/presets/looks';
 import type { ValidationError } from './validation/types';
 
@@ -97,7 +97,7 @@ function globalUses(global: Bag): FeatureUse[] {
 
 /** Every place the (partial-expanded) template relies on a probed feature. */
 export function templateFeatureUses(template: unknown): FeatureUse[] {
-  const expansion = expandPartialsSafe(template);
+  const expansion = expandSectionsSafe(template);
   const descriptor = bag(expansion.ok ? expansion.data : template);
 
   return [...globalUses(bag(descriptor.global)), ...list(descriptor.sections).flatMap(sectionUses)];

@@ -2,10 +2,13 @@ import { defineCommand } from 'citty';
 import { execFileSync } from 'node:child_process';
 import { existsSync, rmSync } from 'node:fs';
 import path from 'node:path';
-import { compareSnapshots, loadConfig, resolveStyleFfmpeg } from 'ffmpeg-video-composer';
+import { compareSnapshots, resolveStyleFfmpeg, type TemplateDescriptor } from 'ffmpeg-video-composer';
 import { setEngineLogLevel } from '../log.js';
 import { atValues } from '../snapshot-args.js';
-import { emit, emitFailure, renderOptions, snapshotArgs } from './snapshot.js';
+import { loadProjectTemplate, type ProjectTemplate } from '../project-template.js';
+import { contentBase } from '../content-file.js';
+import { bindChecked, type BindPlace } from '../render-args.js';
+import { emit, emitFailure, projectFlags, renderOptions, snapshotArgs } from './snapshot.js';
 
 // `leclap compare a.json b.json --at 3`: render every template and tile the same moment of each into one
 // labelled grid (`<out>/compare-grid.png`), each frame also saved on its own.
@@ -62,14 +65,42 @@ async function grabReference(clip: string, at: number, outDir: string, width: nu
   return { path: out, label: 'reference' };
 }
 
-/** Load every template to compare, labelled for the grid. */
-async function loadVariants(files: readonly string[]) {
-  if (files.length < 2) throw new Error('compare needs at least two templates');
+/** A grid needs two tiles: two templates, or one template and the reference clip. */
+export function assertTileCount(templates: number, hasReference: boolean): void {
+  if (templates + (hasReference ? 1 : 0) >= 2) return;
+
+  throw new Error('compare needs at least two templates, or one template and --reference');
+}
+
+/** Load every template to compare with the project as render reads it, labelled for the grid. */
+export async function loadVariants(files: readonly string[], config?: string, hasReference = false, flags = {}) {
+  assertTileCount(files.length, hasReference);
 
   const labels = variantLabels(files);
 
   return Promise.all(
-    files.map(async (file, i) => ({ label: labels[i], descriptor: await loadConfig(path.resolve(file)) }))
+    files.map(async (file, i) => {
+      const project = await loadProjectTemplate(file, flags, { cwd: process.cwd(), config });
+
+      return { label: labels[i], descriptor: project.template, project };
+    })
+  );
+}
+
+// One set of render options serves every variant: the font dirs of all of them, the first one's project values.
+function sharedProject(projects: ProjectTemplate[]): Pick<ProjectTemplate, 'flags' | 'fontDirs'> {
+  return { flags: projects[0].flags, fontDirs: [...new Set(projects.flatMap((project) => project.fontDirs))] };
+}
+
+/** The options with every capture the content names checked and bound, for each variant (as render does). */
+async function boundOptions<T extends { fields?: unknown }>(
+  options: T,
+  descriptors: TemplateDescriptor[],
+  place: BindPlace
+): Promise<T> {
+  return descriptors.reduce<Promise<T>>(
+    async (bound, descriptor) => bindChecked(await bound, descriptor, place),
+    Promise.resolve(options)
   );
 }
 
@@ -99,6 +130,8 @@ export const compare = defineCommand({
     zoom: snapshotArgs.zoom,
     out: snapshotArgs.out,
     field: snapshotArgs.field,
+    content: snapshotArgs.content,
+    config: snapshotArgs.config,
     locale: snapshotArgs.locale,
     assets: snapshotArgs.assets,
     cache: snapshotArgs.cache,
@@ -109,9 +142,20 @@ export const compare = defineCommand({
     setEngineLogLevel('silent');
 
     try {
-      const variants = await loadVariants([args.template, ...args._.filter((value) => value !== args.template)]);
+      const loaded = await loadVariants(
+        [args.template, ...args._.filter((value) => value !== args.template)],
+        args.config,
+        args.reference !== undefined,
+        projectFlags(args)
+      );
+      const projects = loaded.map((variant) => variant.project);
+      const variants = loaded.map(({ label, descriptor }) => ({ label, descriptor }));
       const cols = args.cols === undefined ? undefined : Number(args.cols);
-      const options = { ...renderOptions(args, rawArgs), at: atValues(rawArgs, args.at).at(0) ?? 0 };
+      const options = await boundOptions(
+        { ...(await renderOptions(args, rawArgs, sharedProject(projects))), at: atValues(rawArgs, args.at).at(0) ?? 0 },
+        variants.map((variant) => variant.descriptor),
+        { root: projects[0].root, base: contentBase(args.content, process.cwd()) }
+      );
       const lead = await referenceLead(args.reference, options.outDir);
 
       emit(await compareSnapshots(variants, { ...options, ...(cols && { cols }), ...(lead && { lead }) }), args.json);

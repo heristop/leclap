@@ -49,6 +49,8 @@ export interface HtmlStageContext {
   fps?: number;
   /** Milliseconds, for an animated card's drawing deadline (default Date.now). */
   now?: () => number;
+  /** Pixels drawn per output pixel (default HTML_LAYER_DENSITY; more on a 4K frame, see htmlLayerDensity). */
+  density?: number;
 }
 
 export type { StagedHtmlLayer };
@@ -140,6 +142,7 @@ function sequenceContext(ctx: HtmlStageContext, rasteriser: HtmlRasteriser): Seq
     section: ctx.section,
     fps: ctx.fps ?? DefaultConfig.FPS,
     now: ctx.now ?? Date.now,
+    density: ctx.density,
   };
 }
 
@@ -163,7 +166,8 @@ export async function stageHtmlLayer(input: HtmlLayerInput, ctx: HtmlStageContex
   const faces = prepared.faces.map(faceIdentity);
   const loadFonts = loadFaces.bind(null, prepared.faces, ctx);
   const still = finalElement(element, input.motion);
-  const key = htmlLayerKey({ element: still, fonts: faces, width, height, renderer: rasteriser.version });
+  const density = ctx.density ?? HTML_LAYER_DENSITY;
+  const key = htmlLayerKey({ element: still, fonts: faces, width, height, renderer: rasteriser.version, density });
   const animated = input.motion
     ? await stageHtmlSequence(
         { name: input.name, element, motion: input.motion, width, height, stillKey: key, fonts: loadFonts },
@@ -171,7 +175,10 @@ export async function stageHtmlLayer(input: HtmlLayerInput, ctx: HtmlStageContex
       )
     : null;
 
-  return animated ?? stageStill({ name: input.name, element: still, width, height, key, loadFonts }, rasteriser, ctx);
+  return (
+    animated ??
+    stageStill({ name: input.name, element: still, width, height, key, density, loadFonts }, rasteriser, ctx)
+  );
 }
 
 interface StillLayer {
@@ -180,6 +187,7 @@ interface StillLayer {
   width: number;
   height: number;
   key: string;
+  density: number;
   loadFonts: () => Promise<RasterFont[]>;
 }
 
@@ -188,7 +196,7 @@ async function stageStill(
   rasteriser: HtmlRasteriser,
   ctx: HtmlStageContext
 ): Promise<StagedHtmlLayer> {
-  const { key, element: still, width, height, loadFonts } = layer;
+  const { key, element: still, width, height, density, loadFonts } = layer;
   const path = `${ctx.dir}/html-${key}.png`;
   const staged = { url: `html:${key}`, path };
 
@@ -197,11 +205,7 @@ async function stageStill(
   const memory = ctx.memory ?? PROCESS_MEMORY;
   const png =
     memory.get(key) ??
-    (await draw(
-      { element: still, width, height, density: HTML_LAYER_DENSITY, fonts: await loadFonts() },
-      rasteriser,
-      ctx
-    ));
+    (await draw({ element: still, width, height, density, fonts: await loadFonts() }, rasteriser, ctx));
 
   remember(memory, key, png);
   await ctx.filesystem.writeFile(path, png);

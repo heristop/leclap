@@ -257,6 +257,32 @@ describe('validate_template with render: true', () => {
     expect(result.content[0].text).toContain('[dead_air]');
   });
 
+  it('reports a comparison finding under motionWarnings: an anchor on a section with no comparison', async () => {
+    const anchored: Record<string, unknown> = {
+      sections: [
+        {
+          name: 'card',
+          type: 'color_background',
+          options: { backgroundColor: '#000000', duration: 2 },
+          inputs: [
+            {
+              name: 'x',
+              type: 'html',
+              html: '<p>x</p>',
+              width: 10,
+              height: 10,
+              options: { anchor: { pane: 0, edge: 'above' } },
+            },
+          ],
+        },
+      ],
+    };
+    const result = await setup()({ template: anchored });
+    const warnings = result.structuredContent?.motionWarnings as Array<{ code: string }>;
+
+    expect(warnings.map((w) => w.code)).toContain('comparison_anchor_unused');
+  });
+
   it('omits motionWarnings for a well-paced template', async () => {
     const paced: Record<string, unknown> = {
       sections: [

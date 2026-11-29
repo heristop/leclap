@@ -4,15 +4,16 @@
 // Filters used: rgbashift, noise, gblur, drawbox, drawtext, and split/crop/overlay for the glitch's row
 // tearing (glitch-tear.ts), all in the on-device allowlist.
 
-import type { Filter } from '@/core/types';
-import { parseEasing } from '@/core/motion/easing';
-import { fmt } from '@/core/motion/hermite';
-import { seededRandom } from '@/core/determinism/hash';
-import { kineticFontFile } from '@/core/kinetic/resolve';
+import type { Filter } from '../../core/types';
+import { parseEasing } from '../../core/motion/easing';
+import { fmt } from '../../core/motion/hermite';
+import { seededRandom } from '../../core/determinism/hash';
+import { kineticFontFile } from '../../core/kinetic/resolve';
 import {
   BRAND,
   INK,
   boxes,
+  frameUnit,
   mergeRuns,
   sampleSteps,
   windowExpr,
@@ -50,8 +51,9 @@ function glitchFrame(
   g: { intensity: number; color: string; frame: Frame }
 ): Filter[] {
   const strength = g.intensity * glitchEnvelope(step.p);
-  const split = Math.round(signed(random) * GLITCH_SHIFT * strength);
-  const jitter = Math.round(signed(random) * GLITCH_JITTER * strength);
+  const unit = frameUnit(g.frame);
+  const split = Math.round(signed(random) * GLITCH_SHIFT * unit * strength);
+  const jitter = Math.round(signed(random) * GLITCH_JITTER * unit * strength);
   const slice = random() < 0.6 * strength;
   const [sy, sh, sx, sw] = [random(), random(), random(), random()];
   const enable = windowExpr(step.from, step.to);
@@ -117,8 +119,9 @@ function glitchSpec(g: Of<'glitch'>, frame: Frame, base: Base): Spec {
   };
 }
 
-function focusFilters(g: Of<'focus'>, spec: Spec, window: GraphicWindow, fps: number): Filter[] {
-  const amount = g.amount ?? 24;
+function focusFilters(g: Of<'focus'>, spec: Spec, window: GraphicWindow, frame: Frame): Filter[] {
+  const { fps } = frame;
+  const amount = g.amount ?? 24 * frameUnit(frame);
   const sharpening = (g.direction ?? 'in') === 'in';
   const curve = parseEasing(spec.ease).fn;
   const steps = sampleSteps(window.at, spec.duration, fps);
@@ -157,11 +160,11 @@ function focusSpec(g: Of<'focus'>, frame: Frame, base: Base): Spec {
     rects: () => fullFrame(frame),
   };
 
-  return { ...spec, render: (window) => focusFilters(g, spec, window, frame.fps) };
+  return { ...spec, render: (window) => focusFilters(g, spec, window, frame) };
 }
 
 function progressRect(g: Of<'progress'>, frame: Frame): Rect {
-  const thickness = g.thickness ?? 8;
+  const thickness = g.thickness ?? Math.round(8 * frameUnit(frame));
   const y = g.y ?? (g.position === 'top' ? 0 : frame.height - thickness);
 
   return { x: g.x ?? 0, y, w: g.width ?? frame.width - (g.x ?? 0), h: thickness };
@@ -194,9 +197,9 @@ function progressSpec(g: Of<'progress'>, frame: Frame, base: Base): Spec {
   };
 }
 
-function tickerText(g: Of<'ticker'>, band: Rect, window: GraphicWindow, duration: number): Filter {
+function tickerText(g: Of<'ticker'>, band: Rect, window: GraphicWindow, duration: number, frame: Frame): Filter {
   const size = g.size ?? Math.round(band.h * 0.6);
-  const speed = g.speed ?? 160;
+  const speed = g.speed ?? 160 * frameUnit(frame);
   const start = window.at + duration;
   const lineTop = band.y + (band.h - size) / 2;
 
@@ -204,7 +207,7 @@ function tickerText(g: Of<'ticker'>, band: Rect, window: GraphicWindow, duration
     type: 'drawtext',
     values: {
       text: { ...g.text },
-      fontfile: kineticFontFile(g.font),
+      fontfile: kineticFontFile(g.font, frame.fonts),
       fontsize: size,
       fontcolor: g.textColor ?? INK,
       // Enters from the right edge and loops once the whole line has left on the left.
@@ -226,7 +229,7 @@ function tickerSpec(g: Of<'ticker'>, frame: Frame, base: Base): Spec {
     duration,
     color: g.color ?? '#141416@0.9',
     rects: (p) => [{ ...band, w: band.w * p }],
-    extras: (window) => [tickerText(g, band, window, duration)],
+    extras: (window) => [tickerText(g, band, window, duration, frame)],
   };
 }
 

@@ -8,7 +8,7 @@
 // The plan is the lowering's own (core/captions/plan.ts), laid out at the descriptor's canvas, so what is
 // reported is what renders. Copy resolves in the first locale with the descriptor's variables.
 
-import { expandPartialsSafe } from '@/core/partials';
+import { expandSectionsSafe } from '@/core/expand-sections';
 import { effectiveOrientation } from '@/core/platforms';
 import { planSubtitles } from '@/core/captions/plan';
 import { timedCues } from '@/core/captions/cues';
@@ -16,6 +16,7 @@ import { resolveTimeRefs } from '@/core/timing/resolve';
 import type { Subtitles } from '../schemas/subtitles.schemas';
 import { canvasFor } from './geometry/canvas';
 import type { MotionWarning } from './motion-lint';
+import { sectionCase, textResolver } from './validation/drawn-text';
 
 interface LooseSection {
   name?: string;
@@ -29,24 +30,6 @@ interface LooseTemplate {
 }
 
 const PAST_END_TOLERANCE = 0.05;
-
-function textResolver(variables: Record<string, unknown> | undefined) {
-  return (text: Record<string, string | undefined>): string => {
-    const raw = Object.values(text).find((value) => typeof value === 'string') ?? '';
-
-    return raw.replace(/\{\{\s*(\w+)\s*\}\}/g, (placeholder: string, key: string) => {
-      const value = variables?.[key];
-
-      return typeof value === 'string' || typeof value === 'number' ? String(value) : placeholder;
-    });
-  };
-}
-
-function sectionCase(section: LooseSection, text: string): string {
-  if (section.options?.upperCase) return text.toUpperCase();
-
-  return section.options?.lowerCase ? text.toLowerCase() : text;
-}
 
 function pastEnd(section: LooseSection, subtitles: Subtitles, path: string, resolve: ReturnType<typeof textResolver>) {
   const duration = section.options?.duration;
@@ -109,7 +92,7 @@ function crownRepeats(sections: readonly LooseSection[]): MotionWarning[] {
 
 /** Subtitle advisories for an unvalidated descriptor. Never throws. */
 export function subtitleAdvisories(template: unknown): MotionWarning[] {
-  const expansion = expandPartialsSafe(template);
+  const expansion = expandSectionsSafe(template);
 
   if (!expansion.ok || expansion.data === null || typeof expansion.data !== 'object') return [];
 

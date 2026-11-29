@@ -6,7 +6,8 @@ import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-nativ
 import type { TFunction } from 'i18next';
 import { APP_PARTIALS } from '@leclap/creative-kit/partials';
 import { colors, spacing, typography } from '@/src/styles/theme';
-import type { EditorSection } from '../model/templateEditorModel';
+import { partialRefPatch, type EditorSection } from '../model/templateEditorModel';
+import { partialTextVariables } from './partial-text-variables';
 
 type Variable = { name: string; value: string };
 
@@ -27,7 +28,8 @@ const withVariable = (variables: Variable[], name: string, value: string): Varia
 
 export const PartialFields = ({ refId, variables, t, onChange }: PartialFieldsProps) => {
   const selected = APP_PARTIALS.find((p) => p.id === refId);
-  const defaults = selected?.variables ?? {};
+  // Only text defaults get a field: a typed variable (a number, a list, an object, null) is left as the partial has it.
+  const defaults = partialTextVariables(selected?.variables);
 
   return (
     <View>
@@ -42,7 +44,7 @@ export const PartialFields = ({ refId, variables, t, onChange }: PartialFieldsPr
             accessibilityState={{ selected: active }}
             onPress={() => {
               // Switching partials clears stale overrides — the new fragment has its own variables.
-              onChange({ ref: partial.id, variables: [] });
+              onChange({ ...partialRefPatch(partial.id), variables: [] });
             }}
             style={[styles.option, active && styles.optionActive]}
           >
@@ -54,10 +56,10 @@ export const PartialFields = ({ refId, variables, t, onChange }: PartialFieldsPr
         );
       })}
 
-      {selected && Object.keys(defaults).length > 0 ? (
+      {selected && defaults.length > 0 ? (
         <View style={styles.variables}>
           <Text style={styles.label}>{t('partial.variables')}</Text>
-          {Object.entries(defaults).map(([name, fallback]) => (
+          {defaults.map(([name, fallback]) => (
             <View key={name} style={styles.varRow}>
               <Text style={styles.varName} numberOfLines={1}>
                 {name}

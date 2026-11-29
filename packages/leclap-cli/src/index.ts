@@ -23,6 +23,7 @@ import { compare } from './commands/compare.js';
 import { timeline } from './commands/timeline.js';
 import { resolve } from './commands/resolve.js';
 import { transcribe } from './commands/transcribe.js';
+import { inNewRequestBudget } from 'ffmpeg-video-composer';
 
 const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as {
   version: string;
@@ -60,7 +61,8 @@ if (showsRootScreen) {
 }
 
 try {
-  await runMain(main, { rawArgs });
+  // A command is one request: its passes share one expansion budget (a render's watch passes each get their own).
+  await inNewRequestBudget(() => runMain(main, { rawArgs }));
 } catch (error) {
   console.error(error instanceof Error ? (error.stack ?? error.message) : String(error));
   process.exit(1);

@@ -79,6 +79,63 @@ async function stageClip(name = 'video_1'): Promise<Record<string, string>> {
 // running this file delete the contents of the machine's entire /tmp. It cost a CI runner's scratch
 // space and several local scratch dirs before anyone noticed, because the suite still passed.
 describe('compose_video handler', () => {
+  it('compose_video accepts a list field value', async () => {
+    runRenderMock.mockResolvedValue({
+      ok: true,
+      outputPath: '/tmp/leclap-compose-test/out.mp4',
+      durationSeconds: 5,
+      sizeBytes: 1,
+      videoCodec: 'h264',
+      audioCodec: 'aac',
+    });
+    const viewports = [{ name: 'desktop', trim: '0:02' }];
+    const template = {
+      ...clipTemplate,
+      global: {
+        ...(clipTemplate.global as object),
+        fields: {
+          viewports: {
+            type: 'list',
+            items: { type: 'object', properties: { name: { type: 'text' }, trim: { type: 'time' } } },
+          },
+        },
+      },
+    };
+
+    const result = (await setup()({ template, userVideoPaths: await stageClip(), fields: { viewports } })) as {
+      isError?: boolean;
+    };
+    const job = runRenderMock.mock.calls.at(-1)?.[0] as { projectConfig: { fields?: unknown } };
+
+    expect(result.isError).toBeUndefined();
+    expect(job.projectConfig.fields).toEqual({ viewports });
+  });
+
+  it('refuses a repeat over an empty list with its path and message, before rendering', async () => {
+    const template = {
+      global: {
+        ...(clipTemplate.global as object),
+        fields: { viewports: { type: 'list', items: { type: 'object', properties: { name: { type: 'text' } } } } },
+      },
+      sections: [
+        ...(clipTemplate.sections as object[]),
+        { name: 'compare', type: 'color_background', repeat: { over: 'viewports' }, options: { duration: 2 } },
+      ],
+    };
+
+    const result = (await setup()({ template, userVideoPaths: await stageClip(), fields: { viewports: [] } })) as {
+      isError?: boolean;
+      content?: Array<{ text?: string }>;
+    };
+    const text = result.content?.map((part) => part.text ?? '').join('\n') ?? '';
+
+    expect(result.isError).toBe(true);
+    expect(text).toContain('sections[1].repeat.over');
+    expect(text).toContain('has no items');
+    expect(text).not.toMatch(/\bat .*\(.*:\d+:\d+\)/);
+    expect(runRenderMock).not.toHaveBeenCalled();
+  });
+
   it('returns structuredContent on a successful render', async () => {
     runRenderMock.mockResolvedValue({
       ok: true,

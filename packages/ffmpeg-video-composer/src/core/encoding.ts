@@ -92,6 +92,14 @@ export function buildColorMetadataFilter(): string {
   return 'setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709';
 }
 
+/**
+ * A complex graph with `[out]` tagged like a segment's last node, as `[out.709]` (the pad to map). The passes over finished segments
+ * need it because the BT.709 colour pass (core/bt709-colours.ts) un-labels every input as it enters.
+ */
+export function withColorMetadataOut(graph: string, out = 'vout'): string {
+  return `${graph};[${out}]${buildColorMetadataFilter()}[${out}.709]`;
+}
+
 export type QualityTier = 'draft' | 'standard' | 'high';
 
 // 'standard' MUST reproduce the historical hardcoded arguments exactly — it is the default tier and
@@ -132,6 +140,46 @@ export function resolveSoftwareTier(config: ProjectConfig): { crf: number; prese
   return SOFTWARE_TIERS[resolveTier(config)];
 }
 
+// H.264 Table A-1 from level 5.0 up: [level, MaxMBPS (macroblocks per second), MaxFS (macroblocks per frame)].
+// A level has to satisfy both: 5.1 and 5.2 stop at 36864 macroblocks a frame, so a 21:9 4K frame needs 6.0.
+const HIGH_LEVELS: ReadonlyArray<[string, number, number]> = [
+  ['5.0', 589_824, 22_080],
+  ['5.1', 983_040, 36_864],
+  ['5.2', 2_073_600, 36_864],
+  ['6.0', 4_177_920, 139_264],
+  ['6.1', 8_355_840, 139_264],
+  ['6.2', 16_711_680, 139_264],
+];
+
+// Level 4.2, the top of what x264 picks for 720p and 1080p up to 60 fps: nothing is pinned within it.
+const LEVEL_4_2 = { macroblockRate: 522_240, frameSize: 8_704 };
+
+/**
+ * The `-level` a frame size and rate needs once it is past level 4.2 (4K): the lowest of 5.0 to 6.2 that fits
+ * both the frame size and the macroblock rate, as x264 would pick. Null within 4.2 or past 6.2: x264 chooses.
+ */
+export function h264LevelFor(scale: string | undefined, fps: number | undefined): string | null {
+  const [width, height] = (scale ?? '').split(':').map(Number);
+
+  if (!width || !height) return null;
+
+  const frameSize = Math.ceil(width / 16) * Math.ceil(height / 16);
+  const macroblockRate = frameSize * (fps ?? 30);
+
+  if (macroblockRate <= LEVEL_4_2.macroblockRate && frameSize <= LEVEL_4_2.frameSize) return null;
+
+  return HIGH_LEVELS.find(([, rate, size]) => macroblockRate <= rate && frameSize <= size)?.[0] ?? null;
+}
+
+/** ` -level X` for the x264 encoder (`h264`/`libx264`) at a frame past level 4.2, else empty. */
+export function h264LevelArg(config: ProjectConfig): string {
+  const codec = resolveVideoCodec(config);
+  const level =
+    codec === 'h264' || codec === 'libx264' ? h264LevelFor(config.videoConfig?.scale, config.videoConfig?.fps) : null;
+
+  return level ? ` -level ${level}` : '';
+}
+
 /**
  * Full `-c:v …` args for re-encoded clips. Defaults to the software (libx264-style) settings used
  * by the server/web. When a hardware encoder (h264_mediacodec / h264_videotoolbox on device) is
@@ -159,5 +207,5 @@ export function buildVideoEncoderArgs(config: ProjectConfig): string {
 
   const software = resolveSoftwareTier(config);
 
-  return `-c:v ${codec} -crf ${software.crf} -tune film -b:v ${software.bitrate} -profile:v high -preset ${config.hardwareConfig?.preset ?? software.preset}`;
+  return `-c:v ${codec} -crf ${software.crf} -tune film -b:v ${software.bitrate} -profile:v high${h264LevelArg(config)} -preset ${config.hardwareConfig?.preset ?? software.preset}`;
 }

@@ -6,7 +6,9 @@
 // A descriptor with neither `formats` nor a marker is returned untouched (same object), so templates that
 // do not use formats lower to byte-identical filtergraphs.
 
-import { effectiveOrientation } from '../platforms';
+import { FORMAT_FALLBACK, FORMAT_RATIOS, baseFormatOf, isBaseFormat } from '../aspect';
+import { rebaseBranches } from './reframe';
+import { authoredOrientation, effectiveOrientation } from '../platforms';
 import {
   FORMAT_NAMES,
   containsMarker,
@@ -16,6 +18,7 @@ import {
   markerFormats,
   resolveMarkers,
   type FormatName,
+  type MarkerMode,
 } from './marker';
 import { mergePatch, removes, unknownTarget, withoutRemove, type PatchContext } from './merge';
 import type { ValidationError } from '../../services/validation/types';
@@ -35,15 +38,34 @@ export function usesFormats(descriptor: unknown): boolean {
   return isPlainObject(descriptor) && (descriptor.formats !== undefined || containsMarker(descriptor));
 }
 
-/** The format a descriptor renders when none is requested: global.orientation, the platform's, else landscape. */
+function stringField(source: Loose | undefined, key: string): string | undefined {
+  const value = source?.[key];
+
+  return typeof value === 'string' ? value : undefined;
+}
+
+/** The format a descriptor renders when none is requested: its aspect, global.orientation, the platform's, else landscape. */
 export function baseFormat(descriptor: unknown): FormatName {
   const global = isPlainObject(descriptor) && isPlainObject(descriptor.global) ? descriptor.global : undefined;
   const orientation = effectiveOrientation({
-    orientation: typeof global?.orientation === 'string' ? global.orientation : undefined,
-    platform: typeof global?.platform === 'string' ? global.platform : undefined,
+    orientation: stringField(global, 'orientation'),
+    aspect: stringField(global, 'aspect'),
+    platform: stringField(global, 'platform'),
   });
 
-  return isFormatName(orientation) ? orientation : 'landscape';
+  if (isFormatName(orientation)) return orientation;
+
+  // A custom ratio is the nearest of the three base formats for markers and overrides.
+  return orientation === undefined ? 'landscape' : baseFormatOf(orientation);
+}
+
+/** The `formats` key an override is read from: the format's own, else its nearest base format's. */
+export function overrideKey(formats: unknown, format: FormatName, mode: MarkerMode = 'full'): FormatName | undefined {
+  if (!isPlainObject(formats) || mode === 'default') return undefined;
+
+  const names = mode === 'exact' ? [format] : [format, FORMAT_FALLBACK[format]];
+
+  return names.find((name) => Object.hasOwn(formats, name));
 }
 
 /** The formats a descriptor declares: its base format, every `formats` key and every format a marker names. */
@@ -61,7 +83,12 @@ function shapeIssue(path: string, message: string, hint: string): ValidationErro
 }
 
 /** The override for `format`, after checking the `formats` block's own shape. */
-function overrideFor(formats: unknown, format: FormatName, issues: ValidationError[]): Loose | undefined {
+function overrideFor(
+  formats: unknown,
+  format: FormatName,
+  issues: ValidationError[],
+  mode: MarkerMode = 'full'
+): Loose | undefined {
   if (formats === undefined) return undefined;
 
   if (!isPlainObject(formats)) {
@@ -74,20 +101,22 @@ function overrideFor(formats: unknown, format: FormatName, issues: ValidationErr
     issues.push(unknownTarget(joinPath('formats', key), 'format', key, [...FORMAT_NAMES]));
   }
 
-  const override = formats[format];
+  const source = overrideKey(formats, format, mode);
 
-  if (override === undefined) return undefined;
+  if (source === undefined) return undefined;
+
+  const override = formats[source];
 
   if (!isPlainObject(override)) {
     issues.push(
-      shapeIssue(`formats.${format}`, 'A format override must be an object', 'Use { "global": …, "sections": … }.')
+      shapeIssue(`formats.${source}`, 'A format override must be an object', 'Use { "global": …, "sections": … }.')
     );
 
     return undefined;
   }
 
   for (const key of Object.keys(override).filter((name) => !OVERRIDE_KEYS.includes(name) && !name.startsWith('_'))) {
-    issues.push(unknownTarget(`formats.${format}.${key}`, 'override key', key, OVERRIDE_KEYS));
+    issues.push(unknownTarget(`formats.${source}.${key}`, 'override key', key, OVERRIDE_KEYS));
   }
 
   return override;
@@ -146,11 +175,24 @@ export function applyOverride(
   return patched;
 }
 
-function withFormatOrientation<T>(descriptor: T, format: FormatName): T {
+// A requested format drops a custom `aspect` and sets the frame. landscape, portrait and square become
+// `global.orientation`. Every other format sets `global.aspect` to its ratio and leaves `global.orientation`
+// as authored: it names the frame the template's pixels are written for (core/resolution-pixels.ts). With no
+// format requested, a custom aspect stays and keeps the frame.
+function withFormatOrientation<T>(descriptor: T, format: FormatName, explicit: boolean, authored: FormatName): T {
   const loose = descriptor as Loose;
-  const global = isPlainObject(loose.global) ? loose.global : {};
+  const { aspect, ...global } = isPlainObject(loose.global) ? loose.global : ({} as Loose);
 
-  return { ...loose, global: { ...global, orientation: format } } as T;
+  if (aspect !== undefined && !explicit) return descriptor;
+
+  if (isBaseFormat(format)) return { ...loose, global: { ...global, orientation: format } } as T;
+
+  const [width, height] = FORMAT_RATIOS[format];
+
+  return {
+    ...loose,
+    global: { ...global, orientation: global.orientation ?? authored, aspect: `${width}:${height}` },
+  } as T;
 }
 
 /**
@@ -167,19 +209,58 @@ export function resolveFormat<T>(descriptor: T, requested?: string): FormatResol
 
   if (!usesFormats(descriptor)) {
     return {
-      descriptor: requested === undefined ? descriptor : withFormatOrientation(descriptor, format),
+      descriptor:
+        requested === undefined ? descriptor : withFormatOrientation(descriptor, format, true, baseFormat(descriptor)),
       format,
       issues,
     };
   }
 
-  const { formats, ...authored } = descriptor as Loose;
-  const base = resolveMarkers(authored, format, '', issues) as Loose;
-  const override = overrideFor(formats, format, issues);
-  const merged = override ? applyOverride(base, override, format, issues) : base;
-  const resolved = resolveMarkers(merged, format, `formats.${format}`, issues);
+  const resolved = resolveWith(descriptor as Loose, format, 'full', issues);
+  const authored = baseFormat(descriptor);
+  function orient(value: Loose): T {
+    return withFormatOrientation(value as T, format, requested !== undefined, authored);
+  }
 
-  return { descriptor: withFormatOrientation(resolved as T, format), format, issues };
+  const out = orient(resolved);
+
+  const rebased = rebase(out, descriptor as Loose, resolved, format);
+
+  return { descriptor: rebased ? orient(rebased) : out, format, issues };
+}
+
+// The descriptor for `format`, answering each marker and override from the branches `mode` allows.
+function resolveWith(descriptor: Loose, format: FormatName, mode: MarkerMode, issues: ValidationError[]): Loose {
+  const { formats, ...authored } = descriptor;
+  const base = resolveMarkers(authored, format, '', issues, mode) as Loose;
+  const override = overrideFor(formats, format, issues, mode);
+  const merged = override ? applyOverride(base, override, format, issues) : base;
+
+  return resolveMarkers(merged, format, `formats.${format}`, issues, mode) as Loose;
+}
+
+// Values that came from a format's own branch or its nearest base format's were written for that frame: when
+// the build maps the authored frame into another one (feed, an aspect…), they are rebased first (reframe.ts).
+// The rebased descriptor, or undefined when nothing maps (the frame is the authored base frame).
+function rebase(out: unknown, source: Loose, resolved: Loose, format: FormatName): Loose | undefined {
+  const global = (out as Loose).global as Loose | undefined;
+  const frame = effectiveOrientation(global);
+  const authored = authoredOrientation(global);
+
+  if (frame === undefined || (isBaseFormat(frame) && (authored === undefined || authored === frame))) return undefined;
+
+  return rebaseBranches(
+    resolved,
+    resolveWith(source, format, 'exact', []),
+    resolveWith(source, format, 'default', []),
+    {
+      frame,
+      resolution: typeof global?.resolution === 'string' ? global.resolution : undefined,
+      authored,
+      own: format,
+      fallback: FORMAT_FALLBACK[format],
+    }
+  );
 }
 
 /** resolveFormat for a build: a problem fails the build here, naming the field. */

@@ -177,3 +177,146 @@ describe('expandPartials nesting', () => {
     expect(() => expandPartials(descriptor)).toThrow(/Cyclic template partial/);
   });
 });
+
+describe('typed partial variables', () => {
+  const expand = (variables: Record<string, unknown>, section: unknown, refVariables?: Record<string, unknown>) =>
+    expandPartials(
+      withPartials(
+        [{ id: 'p', variables, sections: [section] }],
+        [{ type: 'partial', ref: 'p', ...(refVariables && { variables: refVariables }) }]
+      )
+    ).sections?.[0] as unknown as Record<string, unknown>;
+
+  it('puts a number, a boolean, a list or an object where a whole-string placeholder stands', () => {
+    const out = expand(
+      { seconds: 6, on: true, rect: [1, 2, 3, 4], hold: { at: 1.7, for: 2.4 } },
+      { name: 's', options: { duration: '{{ seconds }}', on: '{{ on }}' }, rect: '{{ rect }}', hold: '{{ hold }}' }
+    );
+
+    expect(out).toMatchObject({
+      options: { duration: 6, on: true },
+      rect: [1, 2, 3, 4],
+      hold: { at: 1.7, for: 2.4 },
+    });
+  });
+
+  it('lets a ref override a typed default with another type of value', () => {
+    const out = expand({ hold: { at: 1, for: 2 } }, { name: 's', hold: '{{ hold }}' }, { hold: { at: 3, for: 4 } });
+
+    expect(out.hold).toEqual({ at: 3, for: 4 });
+  });
+
+  it('drops the key or the list item whose whole value is a null variable', () => {
+    const out = expand(
+      { focus: null, frame: null, keep: 'x' },
+      { name: 's', focus: '{{ focus }}', keep: '{{ keep }}', list: ['{{ frame }}', 'a'] }
+    );
+
+    expect(out).toEqual({ name: 's', keep: 'x', list: ['a'] });
+  });
+
+  it('writes a scalar inside a longer string and leaves a list or an object as written', () => {
+    const out = expand(
+      { n: 2.4, nothing: null, hold: { at: 1 } },
+      { name: 's', a: 'cue:hold + {{ n }}', b: 'x{{ nothing }}y', c: 'z {{ hold }}' }
+    );
+
+    expect(out).toMatchObject({ a: 'cue:hold + 2.4', b: 'xy', c: 'z {{ hold }}' });
+  });
+
+  it('fills the placeholders a typed default holds from the other variables', () => {
+    const out = expand(
+      { thickness: 4, color: '#fff', frame: { type: 'frame', thickness: '{{ thickness }}', color: '{{ color }}' } },
+      { name: 's', graphics: ['{{ frame }}'] },
+      { thickness: 6 }
+    );
+
+    expect(out.graphics).toEqual([{ type: 'frame', thickness: 6, color: '#fff' }]);
+  });
+
+  it('never re-scans a string value, and survives a typed default that names itself', () => {
+    const out = expand(
+      { text: '{{ other }}', other: 'boom', self: { again: '{{ self }}' } },
+      { name: 's', t: '{{ text }}', s: '{{ self }}' }
+    );
+
+    expect(out).toMatchObject({ t: '{{ other }}', s: { again: '{{ self }}' } });
+  });
+});
+
+describe('typed partial variables: paths and markup', () => {
+  const expand = (variables: Record<string, unknown>, section: unknown) =>
+    expandPartials(withPartials([{ id: 'p', variables, sections: [section] }], [{ type: 'partial', ref: 'p' }]))
+      .sections?.[0] as unknown as Record<string, unknown>;
+
+  it('reads a value inside a list or an object variable by its path', () => {
+    const out = expand(
+      { hold: { at: 1.7, for: 2.4 }, size: [592, 444] },
+      { name: 's', at: '{{ hold.at }}', width: '{{ size.0 }}', until: 'cue:hold + {{ hold.for }}' }
+    );
+
+    expect(out).toMatchObject({ at: 1.7, width: 592, until: 'cue:hold + 2.4' });
+  });
+
+  it('leaves a path nothing answers, and drops the slot of a path into null', () => {
+    const out = expand(
+      { hold: null, size: [1] },
+      { name: 's', a: '{{ size.3 }}', b: '{{ hold.at }}', c: 'x {{ hold.at }}' }
+    );
+
+    expect(out).toEqual({ name: 's', a: '{{ size.3 }}', c: 'x ' });
+  });
+});
+
+describe('partial variants', () => {
+  const partial = {
+    id: 'p',
+    variables: { size: [960, 384], lines: 1, title: 'x' },
+    variants: { portrait: { size: [640, 560], lines: 2 } },
+    sections: [{ name: 's', size: '{{ size }}', lines: '{{ lines }}', title: '{{ title }}' }],
+  };
+  const expand = (ref: Record<string, unknown>) =>
+    expandPartialsSafe(withPartials([partial], [{ type: 'partial', ref: 'p', ...ref }]));
+
+  it('lays a named variant of the partial over its defaults, under the variables of the ref', () => {
+    const result = expand({ variant: 'portrait', variables: { lines: 3, title: 't' } });
+
+    expect(result.ok && (result.data as Descriptor).sections?.[0]).toMatchObject({
+      size: [640, 560],
+      lines: 3,
+      title: 't',
+    });
+  });
+
+  it('expands with the defaults when the ref names no variant', () => {
+    const result = expand({});
+
+    expect(result.ok && (result.data as Descriptor).sections?.[0]).toMatchObject({ size: [960, 384], lines: 1 });
+  });
+
+  it('refuses a variant the partial does not have, naming the ones it has', () => {
+    const result = expand({ variant: 'square' });
+
+    expect(result.ok).toBe(false);
+    expect(!result.ok && result.error).toMatchObject({ code: 'partial_unknown_variant', path: 'sections[0].variant' });
+    expect(!result.ok && result.error.hint).toContain('portrait');
+  });
+
+  it('accepts variants in the schema of a partial and variant on a ref', () => {
+    const validator = new TemplateValidator();
+    const result = validator.validateTemplate({
+      global: { orientation: 'landscape', musicEnabled: false },
+      partials: [
+        {
+          id: 'p',
+          variables: { seconds: 2 },
+          variants: { long: { seconds: 4 } },
+          sections: [{ name: 's', type: 'color_background', options: { duration: '{{ seconds }}' } }],
+        },
+      ],
+      sections: [{ type: 'partial', ref: 'p', variant: 'long' }],
+    } as never);
+
+    expect(result.success, validator.getValidationSummary(result)).toBe(true);
+  });
+});

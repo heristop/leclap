@@ -74,6 +74,17 @@ describe('validate_template include: ["resolved"]', () => {
 });
 
 describe('validate_template', () => {
+  it('judges the field advisories against the given fields', async () => {
+    type Warned = { structuredContent: { motionWarnings?: Array<{ code: string }> } };
+    const codes = async (fields?: { TITLE: string }) =>
+      (
+        (await handleValidate({ template, ...(fields && { fields }) }, {} as never)) as Warned
+      ).structuredContent.motionWarnings?.map((w) => w.code) ?? [];
+
+    expect(await codes()).toContain('field_missing_required');
+    expect(await codes({ TITLE: 'Hi' })).not.toContain('field_missing_required');
+  });
+
   it('reports the declared field contract', async () => {
     const result = (await handleValidate({ template }, {} as never)) as {
       structuredContent: { fields?: unknown[] };

@@ -21,7 +21,7 @@ video models, which sample rather than render.
 | `get_template_schema`  | The JSON Schema for a template descriptor + a short authoring guide                                                                                                                                                                                                                                                |
 | `get_motion_catalog`   | Motion presets, camera, graphics, transitions, easing/time grammar, themes, platforms, genre doctrine and scene blueprints; `{ query, kind? }` → ranked matches (a query matching nothing is logged to the catalog gap log)                                                                                        |
 | `validate_template`    | Dry-run an inline descriptor (no render) → `{ valid, sectionCount, orientation, requiredClips, formFields, fields?, geometry?, featureWarnings? }`; `include: ["resolved"]` adds `resolved` (the descriptor for `fields`/`format`), `include: ["timeline"]` adds `timeline` (sections, motion events, beats, cues) |
-| `compose_video`        | Validate an inline descriptor and render (one `format` of it, optionally) → `{ outputPath, durationSeconds, sizeBytes, videoCodec, audioCodec, renderId }`, plus a `resource_link` to the mp4                                                                                                                      |
+| `compose_video`        | Validate an inline descriptor and render (one `format` of it, optionally, at `resolution` 720p, 1080p or 4k; 4k is refused for templates with Remotion effects) → `{ outputPath, durationSeconds, sizeBytes, videoCodec, audioCodec, renderId }`, plus a `resource_link` to the mp4                                |
 | `render_frames`        | Render a native template and return still frames as PNG images + paths: `at`, `atTransitions`, `perSection`, `sheet`, `safe`, `zoom`, `variants`, `looks`                                                                                                                                                          |
 | `edit_template`        | JSON Patch `operations` and/or registered `effectProps` by section name over inline JSON, under `expectedRevision`, all-or-nothing → `{ template, revision, changedPaths, changedSections? }`                                                                                                                      |
 | `probe_media`          | Inspect a local media file → codecs, duration, sample rate, size, and HDR / colour / bit depth / VFR / rotation traits                                                                                                                                                                                             |
@@ -109,8 +109,8 @@ An agent working on a code change can use LeClap to package visual evidence for 
 
 1. Collect a short, real screen recording and state what the reviewer should inspect.
 2. Author or reuse a review template such as [`examples/agentic-pr-video`](../../examples/agentic-pr-video), or its
-   [evidence-video skill](../../examples/agentic-pr-video/evidence-skill), which composes before/after cards and panels
-   with measured captions first.
+   [evidence-video skill](../../examples/agentic-pr-video/evidence-skill), which renders the packaged before/after
+   evidence template from one content file.
 3. Call `validate_template` until the descriptor is valid.
 4. Call `compose_video` with the recording in `userVideoPaths` and the review context in `fields`.
 5. Attach the returned `outputPath` to the PR or MR beside the diff.

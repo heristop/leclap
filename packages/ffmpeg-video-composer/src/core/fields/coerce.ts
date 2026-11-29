@@ -1,17 +1,23 @@
-import type { FieldType, TemplateField } from '../../schemas/fields.schemas';
+import type { ScalarFieldType, TemplateField } from '../../schemas/fields.schemas';
 import { FFMPEG_COLOR_NAMES } from './ffmpeg-color-names';
 
 // One coercer per field type: raw input (a CLI string, an MCP number, a default) → the typed value that is
 // substituted, or the reason it does not fit. A host can pass its own coercers per type to
 // resolveFields (e.g. an HTML-escaping text coercer).
 
-export type FieldValue = string | number;
+export type FieldValue = string | number | FieldValue[] | { [key: string]: FieldValue };
 
-export type Coerced = { ok: true; value: FieldValue } | { ok: false; reason: string };
+export type FieldIssueKind = 'field_type_mismatch' | 'field_list_too_long' | 'field_unknown_key';
+
+// A failure may carry where inside a list / object value it is (`viewports[0].trim`), its issue code when it is
+// not a plain type mismatch, and a suggested replacement.
+export type Coerced =
+  | { ok: true; value: FieldValue }
+  | { ok: false; reason: string; path?: string; code?: FieldIssueKind; suggestion?: string };
 
 export type FieldCoercer = (raw: unknown, field: TemplateField) => Coerced;
 
-export type FieldCoercers = Partial<Record<FieldType, FieldCoercer>>;
+export type FieldCoercers = Partial<Record<ScalarFieldType, FieldCoercer>>;
 
 // A decimal number only: Number() would also take 0x10, 0b11, 0o7 and Infinity.
 const DECIMAL = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i;
@@ -180,7 +186,7 @@ function coerceEnum(raw: unknown, field: TemplateField): Coerced {
   return fail(`expected one of ${options.join(', ')}, got ${JSON.stringify(raw)}`);
 }
 
-export const DEFAULT_FIELD_COERCERS: Record<FieldType, FieldCoercer> = {
+export const DEFAULT_FIELD_COERCERS: Record<ScalarFieldType, FieldCoercer> = {
   text: coerceText,
   color: coerceColor,
   url: coerceUrl,
@@ -190,20 +196,47 @@ export const DEFAULT_FIELD_COERCERS: Record<FieldType, FieldCoercer> = {
   time: coerceTime,
 };
 
-export function coerceFieldValue(field: TemplateField, raw: unknown, coercers: FieldCoercers = {}): Coerced {
+/** One scalar field's value (`list` and `object` go through `coerceFieldValue` in structured.ts). */
+export function coerceScalar(
+  field: TemplateField & { type: ScalarFieldType },
+  raw: unknown,
+  coercers: FieldCoercers = {}
+): Coerced {
   const coerce = coercers[field.type] ?? DEFAULT_FIELD_COERCERS[field.type];
 
   return coerce(raw, field);
 }
 
 // A stand-in of the right type for a field with no value, used when validating without values (probe mode),
-// so the rest of the template can still be checked. Null when the field's own placeholder string will do.
+// so the rest of the template can still be checked. Null when the field's own placeholder string will do. A list
+// stands in as one item, an object as the stand-ins of its properties (a text one keeps its placeholder).
 export function probeValue(field: TemplateField): FieldValue | null {
-  if (field.type === 'number' || field.type === 'time') return field.min ?? field.max ?? 1;
-
-  if (field.type === 'color') return '#000000';
-
-  if (field.type === 'enum') return field.options?.[0] ?? null;
-
-  return null;
+  return STAND_INS[field.type]?.(field) ?? null;
 }
+
+function rangeStandIn(field: TemplateField): FieldValue {
+  return field.min ?? field.max ?? 1;
+}
+
+function listStandIn(field: TemplateField): FieldValue[] {
+  const item = field.items ? probeValue({ name: field.name, ...field.items }) : null;
+
+  return item === null ? [] : [item];
+}
+
+function objectStandIn(field: TemplateField): Record<string, FieldValue> {
+  const entries = Object.entries(field.properties ?? {}).map(
+    ([key, spec]) => [key, probeValue({ name: key, ...spec })] as const
+  );
+
+  return Object.fromEntries(entries.filter((entry): entry is [string, FieldValue] => entry[1] !== null));
+}
+
+const STAND_INS: Partial<Record<TemplateField['type'], (field: TemplateField) => FieldValue | null>> = {
+  list: listStandIn,
+  object: objectStandIn,
+  number: rangeStandIn,
+  time: rangeStandIn,
+  color: () => '#000000',
+  enum: (field) => field.options?.[0] ?? null,
+};

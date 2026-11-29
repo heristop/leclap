@@ -84,3 +84,12 @@ export interface TemplateMeta {
     >;
   };
 }
+
+export type VideoConfig = {
+  orientation?: string;
+  scale?: string;
+  setsar?: string;
+  fps?: number;
+  /** Set by the director, never by a host: how far authored pixels grew at this build's `global.resolution`. */
+  pixelFactor?: number;
+};

@@ -1,6 +1,10 @@
 import { z } from 'zod';
 import { ColorToken } from './color-token.schemas';
 import { EasingSpecSchema } from './motion.schemas';
+import { FontInputSchema } from './global.schemas';
+
+// The prose of these schemas lives in layout.docs.ts and layout-comparison.docs.ts, attached by describeSchemaDocs() (schema-docs.ts)
+// where a JSON schema is built: the browser validates with the schemas alone.
 
 // Section layouts: several media in one frame. A split screen tiles panes side by side or stacked; a
 // before/after shows one picture and wipes the other in. Both lower to crop/pad/overlay with per-frame
@@ -8,78 +12,170 @@ import { EasingSpecSchema } from './motion.schemas';
 
 export const LAYOUT_SECTION_TYPES = ['color_background', 'image_background', 'video', 'project_video'] as const;
 
-const LayoutSourceSchema = z
-  .string()
-  .min(1)
-  .describe(
-    'A pane source: the name of another section (its pictureUrl, videoUrl, recorded clip or backgroundColor), ' +
-      "this section's own name (its own background/clip), a media URL or path (.png/.jpg/.webp = still image, " +
-      'anything else = video), or a #RRGGBB colour.'
-  );
+const LayoutSourceSchema = z.string().min(1);
 
 const DividerSchema = z
   .object({
-    color: ColorToken.optional().describe('Divider colour (default #FFFFFF).'),
-    width: z.number().positive().max(100).optional().describe('Divider thickness in px (default 4).'),
+    color: ColorToken.optional(),
+    width: z.number().positive().max(100).optional(),
   })
-  .strict()
-  .describe('A solid line drawn along each pane boundary (or the wipe edge).');
+  .strict();
 
 export const SplitLayoutSchema = z
   .object({
     type: z.literal('split'),
-    sources: z.array(LayoutSourceSchema).min(2).max(4).describe('2–4 pane sources, left→right or top→bottom.'),
-    direction: z
-      .enum(['horizontal', 'vertical'])
-      .optional()
-      .describe('horizontal: panes side by side (default); vertical: panes stacked top to bottom.'),
-    ratio: z
-      .number()
-      .min(0.1)
-      .max(0.9)
-      .optional()
-      .describe('Share of the frame the first pane takes with two panes (default 0.5); more panes split evenly.'),
-    gap: z
-      .number()
-      .min(0)
-      .max(400)
-      .optional()
-      .describe("Px between panes, showing the section's own background (default 0)."),
+    sources: z.array(LayoutSourceSchema).min(2).max(4),
+    direction: z.enum(['horizontal', 'vertical']).optional(),
+    ratio: z.number().min(0.1).max(0.9).optional(),
+    gap: z.number().min(0).max(400).optional(),
     divider: DividerSchema.optional(),
   })
-  .strict()
-  .describe('Split screen: every source cover-fitted into its pane.');
+  .strict();
 
 export const BeforeAfterLayoutSchema = z
   .object({
     type: z.literal('before-after'),
-    before: LayoutSourceSchema.describe('Shown first, full frame.'),
-    after: LayoutSourceSchema.describe('Revealed by the wipe, full frame.'),
+    // clone(): a schema of its own, so the prose schema-docs.ts attaches stays off the shared one.
+    before: LayoutSourceSchema.clone(),
+    after: LayoutSourceSchema.clone(),
     wipe: z
       .object({
-        at: z.number().min(0).max(600).describe('Seconds from the section start when the wipe begins.'),
-        duration: z.number().positive().max(30).optional().describe('Seconds the wipe takes (default 1).'),
-        direction: z
-          .enum(['right', 'left', 'down', 'up'])
-          .optional()
-          .describe('Way the edge travels: right = from the left edge rightwards (default).'),
-        ease: EasingSpecSchema.optional().describe('Edge curve (default ease-in-out-cubic).'),
+        at: z.number().min(0).max(600),
+        duration: z.number().positive().max(30).optional(),
+        direction: z.enum(['right', 'left', 'down', 'up']).optional(),
+        ease: EasingSpecSchema.optional(),
       })
-      .strict()
-      .describe('The moving edge revealing `after` over `before`.'),
+      .strict(),
     divider: DividerSchema.optional(),
   })
-  .strict()
-  .describe('Before/after: `before` full frame, then a wipe uncovers `after`.');
+  .strict();
+
+const RectSchema = z.tuple([z.number().min(0), z.number().min(0), z.number().positive(), z.number().positive()]);
+
+const PaneRectsTuple = z.tuple([RectSchema, RectSchema]).meta({ id: 'ComparisonPaneRects' });
+const PaneRectsSchema = PaneRectsTuple.optional();
+
+const SpaceSchema = z.enum(['source', 'canvas']).optional();
+
+const ComparisonPaneSchema = z
+  .object({
+    source: LayoutSourceSchema,
+    trim: z
+      .object({ from: z.number().min(0) })
+      .strict()
+      .optional(),
+    fit: z.enum(['contain', 'cover']).optional(),
+    radius: z.number().min(0).max(64).optional(),
+    size: z.tuple([z.number().positive(), z.number().positive()]).optional(),
+    label: z.string().optional(),
+    chip: z.string().optional(),
+    accent: ColorToken.optional(),
+  })
+  .strict();
+
+const ComparisonGeometryBase = {
+  padding: z.number().min(0).max(400).optional(),
+  gap: z.number().min(0).max(400).optional(),
+  top: z.number().min(0).max(1000).optional(),
+  bottom: z.number().min(0).max(1000).optional(),
+  labelHeight: z.number().min(0).max(400).optional(),
+  pane: z.tuple([z.number().positive(), z.number().positive()]).optional(),
+  letterbox: ColorToken.optional(),
+  border: z.number().min(0).max(8).optional(),
+  borderColor: ColorToken.optional(),
+};
+
+const ComparisonGeometryOverrideSchema = z.object(ComparisonGeometryBase).strict();
+
+const ComparisonGeometrySchema = z
+  .object({
+    ...ComparisonGeometryBase,
+    portrait: ComparisonGeometryOverrideSchema.optional(),
+    landscape: ComparisonGeometryOverrideSchema.optional(),
+  })
+  .strict();
+
+// A slow-motion playback speed: above 0, at most 4, never 1 (normal speed). A union, not a refine, so the JSON
+// Schema says it too; shared by the evidence block of leclap.config.json.
+export const SlowmoFactorSchema = z.union([z.number().gt(0).lt(1), z.number().gt(1).max(4)], {
+  error: 'between 0 and 4, not 1 (normal speed)',
+});
+
+export const ComparisonLayoutSchema = z
+  .object({
+    type: z.literal('comparison'),
+    panes: z.array(ComparisonPaneSchema).length(2),
+    orientation: z.enum(['auto', 'landscape', 'portrait']).optional(),
+    duration: z.number().gt(0).max(60),
+    hold: z
+      .object({
+        at: z.number().min(0),
+        for: z.number().gt(0).max(10),
+      })
+      .strict()
+      .optional(),
+    focus: z
+      .object({
+        rect: RectSchema.optional(),
+        rects: PaneRectsSchema,
+        space: SpaceSchema,
+        at: z.number().min(0).optional(),
+        until: z.number().min(0).optional(),
+        ramp: z.number().min(0).optional(),
+        scale: z.number().min(1).max(4).optional(),
+        mode: z.enum(['focus', 'overview-then-focus']).optional(),
+        delay: z.number().min(0).max(10).optional(),
+        padding: z.number().min(0).max(400).optional(),
+        frame: z.enum(['capture', 'pane']).optional(),
+      })
+      .strict()
+      .optional(),
+    slowmo: z
+      .object({
+        at: z.number().min(0),
+        span: z.number().gt(0),
+        factor: SlowmoFactorSchema.clone(),
+      })
+      .strict()
+      .optional(),
+    spotlight: z
+      .object({
+        rect: RectSchema.optional(),
+        rects: PaneRectsSchema,
+        space: SpaceSchema,
+        dim: z.number().gt(0).lt(1).optional(),
+        color: ColorToken.optional(),
+        follow: z.boolean().optional(),
+      })
+      .strict()
+      .optional(),
+    outline: z
+      .object({
+        rects: PaneRectsTuple,
+        colors: z.tuple([ColorToken, ColorToken]).optional(),
+        thickness: z.number().min(1).max(32).optional(),
+      })
+      .strict()
+      .optional(),
+    geometry: ComparisonGeometrySchema.optional(),
+    labels: z
+      .object({
+        font: FontInputSchema.optional(),
+        size: z.number().min(8).max(200).optional(),
+        chipSize: z.number().min(8).max(200).optional(),
+        color: ColorToken.optional(),
+        chipColor: ColorToken.optional(),
+      })
+      .strict()
+      .optional(),
+  })
+  .strict();
 
 export const SectionLayoutSchema = z
-  .discriminatedUnion('type', [SplitLayoutSchema, BeforeAfterLayoutSchema])
-  .describe(
-    'Several media in one frame, composited over the section background: a split screen or a before/after ' +
-      'wipe. color_background, image_background, video and project_video sections only.'
-  )
+  .discriminatedUnion('type', [SplitLayoutSchema, BeforeAfterLayoutSchema, ComparisonLayoutSchema])
   .meta({ id: 'SectionLayout' });
 
 export type SectionLayout = z.infer<typeof SectionLayoutSchema>;
 export type SplitLayout = z.infer<typeof SplitLayoutSchema>;
 export type BeforeAfterLayout = z.infer<typeof BeforeAfterLayoutSchema>;
+export type ComparisonLayout = z.infer<typeof ComparisonLayoutSchema>;

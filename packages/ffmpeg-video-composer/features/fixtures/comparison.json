@@ -1,0 +1,31 @@
+{
+  "global": {
+    "orientation": "landscape",
+    "musicEnabled": false
+  },
+  "sections": [
+    {
+      "name": "compare",
+      "type": "color_background",
+      "options": {
+        "backgroundColor": "#101828",
+        "duration": 5
+      },
+      "layout": {
+        "type": "comparison",
+        "duration": 3,
+        "hold": { "at": 1, "for": 2 },
+        "panes": [{ "source": "before-desktop" }, { "source": "after-desktop" }]
+      },
+      "kinetic": [
+        {
+          "text": { "en": "After the fix" },
+          "preset": "typewriter",
+          "delay": 1.6,
+          "y": 40,
+          "size": 56
+        }
+      ]
+    }
+  ]
+}

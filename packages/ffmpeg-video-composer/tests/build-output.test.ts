@@ -334,14 +334,17 @@ describe('Build Output', () => {
     // The template validator is lazy: its rules lower every overlay sugar (text, lower thirds, kinetic,
     // subtitles, graphics) to find where text lands, so each new graphic or effect grew the eager load with it.
     // It loads with loadTemplateValidation(), resolveTemplateEffects() or the first compile.
-    it('browser entry eager load (browser.js + static chunks) should be under 340KB', async () => {
+    // 340 -> 360 KB: seven named formats and `global.aspect` (core/aspect, the pixel map and the rebasing of
+    // format branches, the schema descriptions of each) are eager, since the formats resolver and the platform
+    // catalog sit behind the entry's exports.
+    it('browser entry eager load (browser.js + static chunks) should be under 360KB', async () => {
       const files = await browserEagerFiles();
       const sizes = await Promise.all(
         [...files.keys()].map(async (file) => (await stat(path.join(DIST_DIR, file))).size)
       );
       const total = sizes.reduce((a, b) => a + b, 0);
 
-      expect(total).toBeLessThan(340 * 1024);
+      expect(total).toBeLessThan(360 * 1024);
       console.log(`  browser eager load: ${(total / 1024).toFixed(2)} KB across ${files.size} files`);
     });
 
@@ -376,6 +379,22 @@ describe('Build Output', () => {
 
       expect(code).not.toContain('toJSONSchema(');
       expect(code).not.toContain('Light profile across the band');
+    });
+
+    // The same for the authoring prose of the comparison layout and the other described modules
+    // (schemas/schema-docs.ts): attached by describeSchemaDocs() where the JSON schema is built.
+    it('browser entry eager load carries no comparison or authoring prose', async () => {
+      const code = [...(await browserEagerFiles()).values()].join('\n');
+
+      expect(code).not.toContain('in capture pixels');
+    });
+
+    // Headroom under the 340 KB cap above. The resolution and aspect-ratio work (core/resolution.ts, core/aspect.ts)
+    // brought the eager load to about 335 KB; 336 KB keeps 4 KB for the next keys.
+    it('browser entry eager load leaves room for new keys', async () => {
+      const total = [...(await browserEagerFiles()).values()].reduce((sum, file) => sum + Buffer.byteLength(file), 0);
+
+      expect(total).toBeLessThan(336 * 1024);
     });
 
     // HTML layers render with Satori + resvg (WebAssembly, megabytes): never part of the eager load.

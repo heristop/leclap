@@ -1,10 +1,26 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mkdtempSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { formatValidation, exitCodeFor, bracketPath } from '../src/commands/validate';
+
+// The commands look for a leclap.config.json from the working directory up. These tests mock the file reads, so a
+// real project file above the package (the repository's own) would be parsed from mocked text: run them from an
+// empty temporary directory instead.
+const isolatedCwd = mkdtempSync(path.join(os.tmpdir(), 'leclap-cli-cwd-'));
+
+beforeEach(() => {
+  vi.spyOn(process, 'cwd').mockReturnValue(isolatedCwd);
+});
 
 const validateTemplateMock = vi.fn();
 const getMotionWarningsMock = vi.fn((): unknown[] => []);
 const nodeGeometryWarningsMock = vi.fn();
 const renderedGeometryWarningsMock = vi.fn();
+const nodeLabelFitMock = vi.fn(async (..._args: unknown[]): Promise<{ errors: unknown[]; warnings: unknown[] }> => ({
+  errors: [],
+  warnings: [],
+}));
 const templateFontErrorsMock = vi.fn(async (..._args: unknown[]): Promise<unknown[]> => []);
 
 vi.mock('ffmpeg-video-composer', () => ({
@@ -18,6 +34,9 @@ vi.mock('ffmpeg-video-composer', () => ({
   nodeGeometryWarnings: (...args: unknown[]) => nodeGeometryWarningsMock(...args),
   renderedGeometryWarnings: (...args: unknown[]) => renderedGeometryWarningsMock(...args),
   templateFontErrors: (...args: unknown[]) => templateFontErrorsMock(...args),
+  nodeLabelFit: (...args: unknown[]) => nodeLabelFitMock(...args),
+  nodeGlyphWarnings: async () => [],
+  expandSectionsSafe: (data: unknown) => ({ ok: true, data }),
 }));
 
 vi.mock('node:fs/promises', () => ({
@@ -229,6 +248,47 @@ describe('validate command exit code with geometry warnings', () => {
   });
 });
 
+describe('validate --content', () => {
+  let writeSpy: ReturnType<typeof vi.spyOn>;
+  let previousExitCode: typeof process.exitCode;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    previousExitCode = process.exitCode;
+    process.exitCode = undefined;
+    writeSpy = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+  });
+
+  afterEach(() => {
+    process.exitCode = previousExitCode;
+    writeSpy.mockRestore();
+  });
+
+  it('validate --content reports field_unknown_key', async () => {
+    const fs = (await import('node:fs/promises')).default;
+    vi.mocked(fs.readFile).mockImplementation((async (file: string) =>
+      file.endsWith('content.json') ? '{"intro":{"headlin":"Hi"}}' : '{"sections":[]}') as never);
+    validateTemplateMock.mockImplementation((_data: unknown, options?: { fields?: Record<string, unknown> }) =>
+      options?.fields?.intro
+        ? {
+            success: false,
+            errors: [{ path: 'fields.intro.headlin', message: 'unknown key "headlin"', code: 'field_unknown_key' }],
+          }
+        : { success: true, data: { sections: [] } }
+    );
+
+    const { validate } = await import('../src/commands/validate');
+    await validate.run?.({
+      args: { template: 'template.json', json: true, content: 'content.json' },
+      rawArgs: [],
+    } as never);
+
+    expect(validateTemplateMock).toHaveBeenCalledWith(expect.anything(), { fields: { intro: { headlin: 'Hi' } } });
+    expect(process.exitCode).toBe(1);
+    expect(writeSpy.mock.calls.map((c: unknown[]) => String(c[0])).join('')).toContain('field_unknown_key');
+  });
+});
+
 describe('template fonts', () => {
   let writeSpy: ReturnType<typeof vi.spyOn>;
   let previousExitCode: typeof process.exitCode;
@@ -273,6 +333,97 @@ describe('template fonts', () => {
     expect(out.success).toBe(false);
     expect(out.errors).toEqual([finding]);
     expect(process.exitCode).toBe(1);
+  });
+});
+
+describe('copy fit and --strict', () => {
+  let writeSpy: ReturnType<typeof vi.spyOn>;
+  let previousExitCode: typeof process.exitCode;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    previousExitCode = process.exitCode;
+    process.exitCode = undefined;
+    writeSpy = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+  });
+
+  afterEach(() => {
+    process.exitCode = previousExitCode;
+    writeSpy.mockRestore();
+  });
+
+  const output = () => JSON.parse(writeSpy.mock.calls.map((c: unknown[]) => String(c[0])).join(''));
+  const htmlOverflow = {
+    path: 'sections[1].inputs[0].height',
+    code: 'html_overflow',
+    message: 'html layer content is 220 px tall in its 180 px box: the bottom is cut',
+    severity: 'warn',
+    approx: false,
+  };
+
+  it('exits 1 on label_overflow', async () => {
+    const finding = {
+      path: 'sections[2].layout.panes[0].label',
+      code: 'label_overflow',
+      message: 'the label is 132px wide, 64px available at size 20: shorten it or lower labels.size',
+      kind: 'judgement',
+    };
+    validateTemplateMock.mockReturnValue({ success: true, data: { sections: [] } });
+    nodeGeometryWarningsMock.mockResolvedValue([]);
+    nodeLabelFitMock.mockResolvedValueOnce({ errors: [finding], warnings: [] });
+
+    const { validate } = await import('../src/commands/validate');
+    await validate.run?.({ args: { template: 'template.json', json: true } } as never);
+
+    expect(output()).toMatchObject({ success: false, errors: [finding] });
+    expect(process.exitCode).toBe(1);
+  });
+
+  it('reports label_unmeasured as a warning that does not fail', async () => {
+    const warning = { path: 'sections[0].layout.panes[0].label', code: 'label_unmeasured', severity: 'warn' };
+    validateTemplateMock.mockReturnValue({ success: true, data: { sections: [] } });
+    nodeGeometryWarningsMock.mockResolvedValue([]);
+    nodeLabelFitMock.mockResolvedValueOnce({ errors: [], warnings: [warning] });
+
+    const { validate } = await import('../src/commands/validate');
+    await validate.run?.({ args: { template: 'template.json', json: true } } as never);
+
+    expect(output()).toMatchObject({ success: true, warnings: [warning] });
+    expect(process.exitCode).toBe(0);
+  });
+
+  it('promotes a warning with --strict', async () => {
+    validateTemplateMock.mockReturnValue({ success: true, data: { sections: [] } });
+    nodeGeometryWarningsMock.mockResolvedValue([htmlOverflow]);
+
+    const { validate } = await import('../src/commands/validate');
+    await validate.run?.({
+      args: { template: 'template.json', json: true },
+      rawArgs: ['template.json', '--strict', 'html_overflow'],
+    } as never);
+
+    const out = output();
+
+    expect(out.success).toBe(false);
+    expect(out.errors).toMatchObject([
+      { code: 'html_overflow', path: htmlOverflow.path, message: htmlOverflow.message },
+    ]);
+    expect(out.warnings).toBeUndefined();
+    expect(process.exitCode).toBe(1);
+  });
+
+  it('leaves a warning alone when --strict names another code', async () => {
+    validateTemplateMock.mockReturnValue({ success: true, data: { sections: [] } });
+    nodeGeometryWarningsMock.mockResolvedValue([htmlOverflow]);
+
+    const { validate } = await import('../src/commands/validate');
+    await validate.run?.({
+      args: { template: 'template.json', json: true },
+      rawArgs: ['template.json', '--strict=text_overflow'],
+    } as never);
+
+    expect(output()).toMatchObject({ success: true, warnings: [htmlOverflow] });
+    expect(process.exitCode).toBe(0);
   });
 });
 

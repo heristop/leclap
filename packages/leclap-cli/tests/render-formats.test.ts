@@ -62,6 +62,7 @@ describe('multi-format output naming', () => {
       json: true,
       quiet: true,
       projectConfig: { buildDir: '/build' } as ProjectConfig,
+      loadTemplate: async () => ({}),
     };
     const run = multiFormatRun(opts, async (single) => {
       calls.push({ format: single.projectConfig.format, output: single.outputAbs });
@@ -81,5 +82,53 @@ describe('multi-format output naming', () => {
     ]);
     expect(rendered.map((entry) => entry.output)).toEqual(calls.map((call) => call.output));
     expect(opts.projectConfig).toEqual({ buildDir: '/build' });
+  });
+});
+
+describe('--formats with a custom aspect', () => {
+  const custom = {
+    global: { aspect: '5:4' },
+    sections: [{ name: 'a', type: 'color_background', options: { duration: 1 } }],
+  };
+
+  it('includes the template own frame instead of its nearest base format', () => {
+    expect(parseFormatsFlag('all', custom)).toEqual(['5x4']);
+    expect(parseFormatsFlag('all', { ...custom, formats: { portrait: { global: { fps: 25 } } } })).toEqual([
+      'portrait',
+      '5x4',
+    ]);
+    // a ratio that is a named format is that format
+    expect(parseFormatsFlag('all', { global: { aspect: '4:5' }, sections: [] })).toEqual(['feed']);
+  });
+
+  it('renders the own frame without projectConfig.format', async () => {
+    const seen: Array<string | undefined> = [];
+    const run = multiFormatRun(
+      {
+        templatePath: 's.json',
+        outputAbs: '/o/f.mp4',
+        json: true,
+        quiet: true,
+        projectConfig: { buildDir: '/b' } as ProjectConfig,
+        loadTemplate: async () => ({}),
+      },
+      async (single) => {
+        seen.push(single.projectConfig.format);
+
+        return single.outputAbs as string;
+      }
+    );
+
+    await renderEachFormat(
+      ['5x4', 'portrait'],
+      (format) => formatOutputPath(run.outputAbs, run.templatePath, format, '/w'),
+      run.compile
+    );
+
+    expect(seen).toEqual([undefined, 'portrait']);
+  });
+
+  it('refuses --formats together with --aspect', () => {
+    expect(() => buildProjectConfig('/work', { formats: 'all', aspect: '5:4' })).toThrow(/--formats and --aspect/);
   });
 });

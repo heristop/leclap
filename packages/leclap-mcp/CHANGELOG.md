@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `get_template_schema` teaches the comparison layout, pane targets, `list` and `object` fields, repeated sections,
+  typed partial variables, variants, `$when` and `escape`, merged scopes, `global.poster`, and `global.fonts` for
+  drawn text (including WOFF2).
+- `get_template_schema` teaches per-pane comparison rects, the zoom delay, padding and pane frame, the follow
+  spotlight and the outline, `$first` in partial variables and `scope_reference_loop`.
+- `compose_video`, `validate_template` and `render_frames` take list and object values in `fields`. With `format`
+  (or a template with `formats`), repeated sections and merged scopes are expanded with the call's `fields`.
+
+### Changed
+
+- `compose_video` and `validate_template` fail on comparison labels that do not fit (`label_overflow`) and report
+  `label_unmeasured` as advisory.
+- `validate_template` judges field advisories against the call's `fields`.
+
+### Fixed
+
+- Each tool call (and each render-worker snapshot or geometry job) is one request with one expansion budget:
+  64 000 000 characters written and 2 000 000 nodes across all its passes (partials, `repeat`, ref-variable
+  pre-fill, merged scopes, declared fields, the advisories and the label check), the nodes of every section a
+  shared partial ref splices in counted per copy, refused before the schema walks them. Every tool that takes a template (`compose_video`, `validate_template`,
+  `render_frames`, `edit_template`, `render_preview`) refuses one past it (`partial_expansion_too_large`) instead
+  of building it. Nested partial refs that copy a text, a large literal next to a placeholder, a field written into
+  sections that shared refs multiply, or the plain nodes of those sections, could exhaust the server's memory, and
+  a label check per authored section could hold its event loop for minutes, from kilobytes of input.
+
 ## [0.7.0] - 2026-10-23
 
 ### Added

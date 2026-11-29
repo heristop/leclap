@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { MotionBlurSchema } from './layer-composite.schemas';
 import { ColorToken } from './color-token.schemas';
-import { TranslationSchema } from './global.schemas';
+import { FontInputSchema, TranslationSchema } from './global.schemas';
 import { TextEffectSchema } from './effects.schemas';
 import { EasingSpecSchema, MotionRoleSchema } from './motion.schemas';
 import { ElementIdSchema, timeValue } from './time.schemas';
@@ -182,10 +182,10 @@ export const KineticBlockSchema = z
       .enum(['up', 'down', 'left', 'right'])
       .optional()
       .describe('Travel direction for slide (default left: enters moving left).'),
-    font: z
-      .string()
-      .optional()
-      .describe('Bundled font id or .ttf file (default bebas). Word/glyph units need a bundled font.'),
+    font: FontInputSchema.optional().describe(
+      'Bundled font id or .ttf file, or a global.fonts family by name or { family, weight?, style? } (default bebas). ' +
+        'Word/glyph units need a bundled font.'
+    ),
     size: z.number().positive().max(600).optional().describe('Font size in px (default 11% of the frame height).'),
     color: ColorToken.optional().describe('Text colour (default #F5F3F7); the fallback when `fill` cannot render.'),
     fill: KineticFillSchema.optional(),
@@ -220,6 +220,13 @@ export const KineticBlockSchema = z
         'Line breaking (default greedy: fill each line). balanced keeps the line count but evens line widths and ' +
           'avoids ending a line on an article or preposition.'
       ),
+    maxLines: z
+      .number()
+      .int()
+      .min(1)
+      .max(20)
+      .optional()
+      .describe('Lines the copy may take at maxWidth; copy that wraps onto more is kinetic_too_many_lines.'),
     lineHeight: z.number().min(0.6).max(3).optional().describe('Line spacing as a multiple of size (default 1.05).'),
     effect: TextEffectSchema.optional().describe('Drop shadow / outline for legibility over footage.'),
     caret: z.boolean().optional().describe('typewriter: draw a blinking caret (default true).'),

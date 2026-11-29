@@ -6,6 +6,7 @@
 
 import type { Filter } from '@/core/types';
 import { parseEasing } from '@/core/motion/easing';
+import type { FxTarget } from '../../schemas/fx.schemas';
 import { resolveFxTarget } from './fx-target';
 import { STROKE_DEFAULTS } from './graphics-lines';
 import { INK, type Rect } from './graphics-spec';
@@ -36,33 +37,48 @@ function frameSize(request: StrokeRequest): { width: number; height: number } {
   return { width, height };
 }
 
+// `target: "pane:<i>"` with a sibling `frame` rect is sugar for `target: { pane, rect }`.
+function paneTarget(g: OutlineRequest['graphic']): FxTarget | undefined {
+  const named = typeof g.target === 'string' ? /^pane:(\d+)$/.exec(g.target) : null;
+  const pane = Number(named?.[1]);
+
+  if (!g.frame || !named || (pane !== 0 && pane !== 1)) return g.target;
+
+  return { pane, rect: g.frame };
+}
+
 // The rectangle the strokes run along: the target pushed out by `clearance`, or the frame minus `inset`.
 function boxOf(request: OutlineRequest): Rect | null {
   const g = request.graphic;
   const { width, height } = frameSize(request);
 
   if (g.target === undefined) {
-    const inset = even(g.inset ?? (g.type === 'frame' ? 48 : 56));
+    const inset = even(g.inset ?? (g.type === 'frame' ? 48 : 56) * (request.ctx.pixelFactor ?? 1));
 
     return { x: inset, y: inset, w: width - 2 * inset, h: height - 2 * inset };
   }
 
-  const target = resolveFxTarget(g.target, { section: request.section, ctx: request.ctx });
+  const target = resolveFxTarget(paneTarget(g), { section: request.section, ctx: request.ctx });
 
   if (!target) return null;
 
-  const grown = inflate(target, even(g.clearance ?? DEFAULT_CLEARANCE));
+  const grown = inflate(target, even(g.clearance ?? DEFAULT_CLEARANCE * (request.ctx.pixelFactor ?? 1)));
   const [x, y] = [Math.max(0, grown.x), Math.max(0, grown.y)];
   const [right, bottom] = [Math.min(width, grown.x + grown.w), Math.min(height, grown.y + grown.h)];
 
   return right - x >= 8 && bottom - y >= 8 ? { x, y, w: right - x, h: bottom - y } : null;
 }
 
+// 4 px by default, grown with the frame; strokes draw on even pixels.
+function strokeThickness(authored: number | undefined, pixelFactor = 1): number {
+  return Math.max(2, even(authored ?? 4 * pixelFactor));
+}
+
 export function outline(request: OutlineRequest, box: Rect): Outline {
   const g = request.graphic;
   const defaults = STROKE_DEFAULTS[g.type];
   const fps = request.ctx.fps;
-  const thickness = Math.max(2, even(g.thickness ?? 4));
+  const thickness = strokeThickness(g.thickness, request.ctx.pixelFactor);
   const radius = g.radius
     ? Math.min(Math.max(Math.round(g.radius), thickness), Math.floor(Math.min(box.w, box.h) / 2))
     : 0;

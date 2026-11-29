@@ -147,3 +147,16 @@ it('cancels queued preflight without starting a probe or leaking a waiter', asyn
   }
   (await acquireEffectJobPermit(100))();
 });
+
+it('refuses a registered effect in a 1080p render instead of upscaling its 1280x720 clip', async () => {
+  const at1080 = { ...template(['one.mp4']), global: { resolution: '1080p' } };
+
+  await expect(validateEffects(at1080, config)).rejects.toThrow(/effect_output_incompatible.*720p/);
+  await expect(validateEffects({ ...at1080, global: { resolution: '720p' } }, config)).resolves.toBeDefined();
+});
+
+it('refuses a registered effect in a 4k render with a message that names the 720p clip', async () => {
+  const at4k = { ...template(['one.mp4']), global: { resolution: '4k' } };
+
+  await expect(validateEffects(at4k, config)).rejects.toThrow(/effect_output_incompatible.*1280x720.*720p/);
+});

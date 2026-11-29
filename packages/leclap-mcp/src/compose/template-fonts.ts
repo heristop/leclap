@@ -1,10 +1,16 @@
-import { templateFontErrors, type TemplateDescriptor, type ValidationError } from 'ffmpeg-video-composer';
+import {
+  nodeLabelFit,
+  templateFontErrors,
+  type LabelFit,
+  type TemplateDescriptor,
+  type ValidationError,
+} from 'ffmpeg-video-composer';
 
 import type { McpConfig } from '../config.js';
 
 // The fonts a template brings (`global.fonts`) are read from the fonts dir (--fonts-dir) and the media dir
 // only, the way compose_video's render reads them: the engine confines each src there by realpath and never
-// fetches one. Checked up front so a missing or WOFF2 file fails the call with its path, before any section
+// fetches one. Checked up front so a missing or damaged file fails the call with its path, before any section
 // is encoded.
 
 type FontConfig = Pick<McpConfig, 'mediaDir' | 'fontsDir'>;
@@ -52,4 +58,29 @@ export async function withReadableFonts<T extends { ok: true; descriptor: Templa
 
 export function fontErrorsText(errors: ValidationError[]): string {
   return `Template fonts cannot be read:\n${errors.map((error) => `- ${error.message}${error.hint ? ` ${error.hint}` : ''}`).join('\n')}`;
+}
+
+/**
+ * The comparison pane labels and chips of the authored template, measured in the fonts a render draws them
+ * with: `errors` (label_overflow) fail the call, `warnings` (label_unmeasured) are advisory.
+ */
+export function labelFitFindings(
+  authored: unknown,
+  fields: Record<string, unknown> | undefined,
+  config: FontConfig
+): Promise<LabelFit> {
+  return nodeLabelFit(authored, { fields, ...mediaRoots(config) });
+}
+
+/** The tool error for copy that does not fit, with the findings as structured content. */
+export function labelFitError(errors: ValidationError[]): ToolError & {
+  structuredContent: { valid: false; errors: ValidationError[] };
+} {
+  const lines = errors.map((error) => `- ${error.path}: ${error.message}`).join('\n');
+
+  return {
+    isError: true,
+    content: [{ type: 'text', text: `Comparison labels do not fit:\n${lines}` }],
+    structuredContent: { valid: false, errors },
+  };
 }

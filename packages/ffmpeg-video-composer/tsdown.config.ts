@@ -144,6 +144,8 @@ export default defineConfig([
         'ffmpeg-static',
         'zlib',
         'yauzl',
+        // The Node entry's WOFF2 decoder (src/services/html-node/woff2-node.ts); this build registers none.
+        'wawoff2',
         'fd-slicer',
         'get-stream',
         // zod is a runtime dependency resolved by the host's bundler, like tslib: the app and the engine
@@ -220,6 +222,8 @@ export default defineConfig([
         'ffmpeg-static',
         '@ffmpeg/ffmpeg',
         '@ffmpeg/util',
+        // The Node entry's WOFF2 decoder; this build registers none.
+        'wawoff2',
       ],
       alwaysBundle: ['tsyringe', 'zod'],
       // Bundle zod's JS but keep it external in the .d.ts (the browser build keeps it external instead) so

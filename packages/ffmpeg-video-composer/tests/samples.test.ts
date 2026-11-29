@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import { describe, expect, it } from 'vitest';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { listSamples, getSample, SAMPLE_CATEGORIES, SAMPLE_BACKENDS } from '../src/samples';
+import { listSamples, getSample, sampleSupported, SAMPLE_CATEGORIES, SAMPLE_BACKENDS } from '../src/samples';
 import { TemplateValidator } from '../src/services/TemplateValidator';
 import { sampleRequirements } from '../scripts/sample-metadata';
 import type { TemplateDescriptor } from '../src/schemas/template.schemas';
@@ -13,8 +13,11 @@ const readJson = async (relative: string) => JSON.parse(await readFile(new URL(r
 describe('packaged sample catalog', () => {
   it('matches every canonical entry and preserves its authored descriptor', async () => {
     const catalog = await readJson('examples/showcase/catalog.json');
-    expect(listSamples().map(({ id }) => id)).toEqual(catalog.samples.map(({ id }: { id: string }) => id));
-    expect(listSamples()).toHaveLength(catalog.samples.length);
+    const packaged = await readJson('packages/ffmpeg-video-composer/scripts/packaged-templates.json');
+    const ids = (list: Array<{ id: string }>) => list.map(({ id }) => id);
+
+    expect(ids(listSamples())).toEqual([...ids(catalog.samples), ...ids(packaged.templates)]);
+    expect(listSamples()).toHaveLength(catalog.samples.length + packaged.templates.length);
     for (const sample of catalog.samples) {
       const detail = getSample(sample.id);
       const authored = await readJson(sample.source);
@@ -42,15 +45,59 @@ describe('packaged sample catalog', () => {
       }
       expect(new TemplateValidator().validateTemplate(detail.template).success, sample.id).toBe(true);
       expect(detail.showcasePath).toBe(`/showcase?sample=${sample.id}`);
-      expect(detail.preview.video).toBe(`/videos/showcase/${sample.id}.mp4`);
+      expect(detail.preview?.video).toBe(`/videos/showcase/${sample.id}.mp4`);
       expect(listSamples().find(({ id }) => id === sample.id)).not.toHaveProperty('template');
     }
+  });
+
+  it('packages the evidence templates whole, outside the showcase: no preview, no showcase page', async () => {
+    const catalog = await readJson('examples/showcase/catalog.json');
+
+    for (const id of ['evidence', 'evidence-dark', 'evidence-house']) {
+      const { template, backend, orientation, ...summary } = getSample(id);
+
+      expect(catalog.samples.map((sample: { id: string }) => sample.id)).not.toContain(id);
+      expect(summary).not.toHaveProperty('preview');
+      expect(summary).not.toHaveProperty('showcasePath');
+      expect(new TemplateValidator().validateTemplate(template).success, id).toBe(true);
+
+      expect([backend, orientation]).toEqual(['native', 'landscape']);
+      expect((template.partials ?? []).map((partial) => partial.id).sort()).toEqual([
+        'evidence-cards',
+        'evidence-comparison',
+        'logo-bumper',
+      ]);
+    }
+  });
+
+  it('describes what an evidence render needs: a content file of the declared fields, nothing the engine fills', () => {
+    for (const id of ['evidence', 'evidence-dark', 'evidence-house']) {
+      const { requirements } = getSample(id);
+
+      expect(
+        requirements.variables.map(({ name }) => name),
+        id
+      ).toEqual([]);
+      expect(
+        requirements.assets.filter(({ path }) => path.startsWith('global.scopes.')),
+        id
+      ).toEqual([]);
+      expect(requirements.setup[0], id).toMatch(/content file .*ticket, summary, viewports/);
+    }
+  });
+
+  it('tells a template with fields and a project_video clip to supply the clip too (house-evidence)', () => {
+    const { requirements } = getSample('house-evidence');
+
+    expect(requirements.projectVideos.map(({ name }) => name)).toContain('sidebyside');
+    expect(requirements.setup.join(' ')).toMatch(/project_video clips by section name \(userVideoPaths.*sidebyside/);
   });
 
   it('filters categories, backends and case-insensitive search together', async () => {
     expect(SAMPLE_CATEGORIES).toContain('evidence');
     expect(SAMPLE_BACKENDS).toEqual(['native', 'remotion']);
     const catalog = await readJson('examples/showcase/catalog.json');
+    const packaged = await readJson('packages/ffmpeg-video-composer/scripts/packaged-templates.json');
     // The Remotion samples are exactly the ones authored under examples/llm-remotion-title.
     const remotion = catalog.samples.filter(({ source }: { source: string }) =>
       source.startsWith('examples/llm-remotion-title/')
@@ -59,11 +106,17 @@ describe('packaged sample catalog', () => {
     expect(listSamples({ backend: 'remotion' }).map(({ id }) => id)).toEqual(
       remotion.map(({ id }: { id: string }) => id)
     );
-    expect(listSamples({ backend: 'native' })).toHaveLength(catalog.samples.length - remotion.length);
+    // The packaged evidence templates are native too.
+    expect(listSamples({ backend: 'native' })).toHaveLength(
+      catalog.samples.length - remotion.length + packaged.templates.length
+    );
     expect(listSamples({ category: 'evidence' }).map(({ id }) => id)).toEqual([
       'pr-evidence',
       'before-after',
       'house-evidence',
+      'evidence',
+      'evidence-dark',
+      'evidence-house',
     ]);
     expect(listSamples({ category: 'typography', backend: 'native' }).map(({ id }) => id)).toEqual([
       'type-impact',
@@ -82,6 +135,9 @@ describe('packaged sample catalog', () => {
     expect(listSamples({ category: 'evidence', query: 'BEFORE' }).map(({ id }) => id)).toEqual([
       'before-after',
       'house-evidence',
+      'evidence',
+      'evidence-dark',
+      'evidence-house',
     ]);
     expect(listSamples({ query: 'no matching phrase' })).toEqual([]);
   });
@@ -100,7 +156,7 @@ describe('packaged sample catalog', () => {
     const changed = getSample('web-app-promo');
     changed.template.sections = [];
     changed.requirements.formFields[0].label.en = 'changed';
-    changed.preview.video = 'changed';
+    changed.preview = { video: 'changed', poster: 'changed', template: 'changed' };
     const listing = listSamples();
     listing[0].requirements.setup.push('changed');
     expect(getSample('web-app-promo')).toEqual(before);
@@ -269,5 +325,23 @@ describe('packaged sample catalog', () => {
       encoding: 'utf8',
     });
     expect(result.status, result.stderr + result.stdout).toBe(0);
+  });
+});
+
+describe('sample resolution', () => {
+  it('names the resolution a sample asks for, only when it asks', () => {
+    expect(getSample('resolution-4k').resolution).toBe('4k');
+    expect(listSamples().find(({ id }) => id === 'resolution-1080p')?.resolution).toBe('1080p');
+    expect(getSample('drink-and-code')).not.toHaveProperty('resolution');
+  });
+
+  it('keeps a 4k sample off the browser and the device, where 4k is refused', () => {
+    const [fourK, hd, plain] = ['resolution-4k', 'resolution-1080p', 'drink-and-code'].map(getSample);
+
+    expect(sampleSupported(fourK, 'node')).toBe(true);
+    expect(sampleSupported(fourK, 'browser')).toBe(false);
+    expect(sampleSupported(fourK, 'device')).toBe(false);
+    expect(sampleSupported(hd, 'browser')).toBe(true);
+    expect(sampleSupported(plain, 'device')).toBe(true);
   });
 });

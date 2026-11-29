@@ -3,7 +3,7 @@
 // a render would fail on: font_not_found, font_unreadable, font_format, font_woff2_unsupported, font_too_large.
 // Exported from the Node entry for `leclap validate` and the MCP server's validate_template.
 
-import { declaredFontFormat, templateFontSpecs } from '@/core/html/template-fonts';
+import { declaredFontFormat, hasWoff2Decoder, templateFontSpecs } from '@/core/html/template-fonts';
 import { checkTemplateFonts } from '@/core/html/template-font-load';
 import FilesystemNodeAdapter from '../../platform/filesystem/FilesystemNodeAdapter';
 import type AbstractLogger from '../../platform/logging/AbstractLogger';
@@ -46,12 +46,12 @@ export async function templateFontErrors(
 
   const failures = await checkTemplateFonts(specs, (src) => filesystem.readTemplateFont(src));
 
-  // A src whose name alone is wrong (.woff2, not a font) is already reported by the descriptor rules.
+  // A src whose name alone is wrong (.woff2 without a decoder, not a font) is already reported by the descriptor rules.
   return failures
     .filter(({ index }) => {
       const format = declaredFontFormat(specs[index].src);
 
-      return format !== 'woff2' && format !== 'unknown';
+      return (format !== 'woff2' || hasWoff2Decoder()) && format !== 'unknown';
     })
     .map(({ index, error }) => ({
       path: `global.fonts[${index}].src`,

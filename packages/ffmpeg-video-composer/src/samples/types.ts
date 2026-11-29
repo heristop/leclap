@@ -1,5 +1,7 @@
 import type { TemplateDescriptor, Translation, FramingGuide } from '../schemas/template.schemas';
 import type { FontRef } from '../core/fonts';
+import type { FormatName } from '../core/formats';
+import type { Resolution } from '../core/resolution';
 
 export const SAMPLE_CATEGORIES = ['templates', 'typography', 'app-demos', 'overlays', 'evidence', 'effects'] as const;
 export const SAMPLE_BACKENDS = ['native', 'remotion'] as const;
@@ -81,12 +83,17 @@ export interface SampleSummary {
   /** Canonical descriptor source in the authoring repository; not a local installed file. */
   source: string;
   section?: string;
-  orientation: 'landscape' | 'portrait' | 'square';
+  orientation: FormatName;
+  /** `global.resolution` when the sample names one; absent for the default frame. */
+  resolution?: Resolution;
   backend: SampleBackend;
   creativeDirection?: string;
-  /** Relative website paths; previews/media are not included in the package. */
-  showcasePath: string;
-  preview: { video: string; poster: string; template: string };
+  /**
+   * Relative website paths; previews/media are not included in the package. Absent for a template packaged
+   * only to be rendered by id (`leclap render evidence`): it needs a content file, so it has no preview.
+   */
+  showcasePath?: string;
+  preview?: { video: string; poster: string; template: string };
   requirements: SampleRequirements;
 }
 

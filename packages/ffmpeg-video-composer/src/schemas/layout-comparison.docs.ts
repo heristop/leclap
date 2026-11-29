@@ -1,0 +1,116 @@
+// The prose of the comparison layout (layout.schemas.ts), keyed by the dotted path of each key inside it
+// ('panes.trim.from'). Attached by describeSchemaDocs() (schema-docs.ts) where a JSON schema is built, so it
+// stays out of the browser's eager load. `focus` and `spotlight` share their `rects` and `space` schemas: one
+// entry (under `focus`) describes both.
+
+export const COMPARISON_DOCS: Record<string, string> = {
+  '':
+    'Two captures side by side, before then after, with an optional hold (a freeze), a focus zoom, slow ' +
+    'motion, a spotlight and an outline. Both panes run the same chain, so they stay in step; the section ' +
+    'duration is derived from the layout.',
+  type: 'Selects the comparison layout: two captures side by side on the section frame.',
+  panes:
+    'Exactly two panes, before then after. Each takes a capture (`source`) and may trim its start, set its fit, ' +
+    'round its corners and carry a label and a chip.',
+  'panes.source':
+    'A pane source: the name of another section (its pictureUrl, videoUrl, recorded clip or ' +
+    "backgroundColor), this section's own name (its own background/clip), a media URL or path " +
+    '(.png/.jpg/.webp = still image, anything else = video), or a #RRGGBB colour.',
+  'panes.trim': 'Where the pane starts reading its capture: `from` seconds are skipped first.',
+  'panes.trim.from': 'Seconds skipped at the start of the capture before the pane plays it (default 0).',
+  'panes.fit':
+    'How the capture fills its pane: contain (default) keeps the whole capture and letterboxes it; cover ' +
+    'crops it to fill. A focus zoom needs contain.',
+  'panes.radius': 'Corner radius of the pane in px, 0 to 64 (default 0: square corners).',
+  'panes.size':
+    'Capture size [w, h] in pixels, used only when the host cannot probe the source; the focus and the ' +
+    'spotlight need a known size.',
+  'panes.label': 'Caption drawn in a pill centred above the pane, as written (no placeholders).',
+  'panes.chip': 'Short badge on one line, 16 px right of the label pill and on its baseline, drawn as written.',
+  'panes.accent': 'Colour of the label pill and the chip of this pane (default #f96f99 before, #9298fb after).',
+  orientation:
+    'auto (default) follows the captures: captures taller than wide make portrait panes, narrow and centred. ' +
+    'landscape or portrait forces one.',
+  duration: 'Seconds of each capture shown, above 0 and at most 60, before the slow motion and the hold are added.',
+  hold: 'Freezes both panes on one source frame for a while: `at` picks the frame, `for` sets how long it holds.',
+  'hold.at':
+    'Seconds from the start of the shown capture where the picture freezes, read after the slow-motion stretch.',
+  'hold.for': 'Seconds the freeze lasts, above 0 and at most 10 (rounded to whole frames).',
+  focus:
+    'A zoom that pushes into a rectangle of the capture while the hold shows it, then back out. Needs a ' +
+    'known capture size and the contain fit.',
+  'focus.rect':
+    'The rectangle [x, y, w, h] the focus zooms into, in capture pixels (or frame pixels with space ' +
+    '"canvas"). Required unless `rects` gives one per pane.',
+  'focus.rect#1': 'A rectangle [x, y, w, h]: its left and top edges, then its width and height, in pixels.',
+  'focus.rects':
+    'One rectangle per pane, [before, after], replacing `rect`: each pane zooms on (or spotlights) its own ' +
+    'region, with its own scale and centre.',
+  'focus.space':
+    'How the rect is read: source (default) in capture pixels, followed through the pane fit and the focus ' +
+    'zoom; canvas in output-frame pixels, against the first pane and repeated on the other.',
+  'focus.at': 'Seconds when the zoom is fully in (default: the hold start, or one ramp in without a hold).',
+  'focus.until':
+    'Seconds when the zoom starts to leave (default: the hold end, or one ramp before the end of the pass without ' +
+    'a hold).',
+  'focus.ramp': 'Seconds the smoothstep push takes on the way in and again on the way out (default 0.4).',
+  'focus.scale': 'Zoom factor from 1 to 4 (default: the factor that fits the rect in the pane).',
+  'focus.mode':
+    'focus (default) plays the focus pass only; overview-then-focus first plays the plain captures for ' +
+    '`duration` seconds, then the focus pass (slow motion, hold and zoom).',
+  'focus.delay':
+    'Seconds into the hold before the zoom ramps in; the zoom then stays inside the hold and leaves when it ' +
+    'ends (`at` and `until` are derived). Needs a hold.',
+  'focus.padding':
+    'Pane pixels kept around the rect: the zoom stops where the rect and this margin fill the pane, capping ' +
+    '`scale`.',
+  'focus.frame':
+    'What the zoom scales: capture (default) zooms the capture inside its fitted box; pane zooms the whole ' +
+    'pane, letterbox included.',
+  slowmo:
+    'Plays `span` seconds of both captures from `at` at `factor` speed; the stretch lengthens the section by ' +
+    'the extra time.',
+  'slowmo.at': 'Seconds from the start of the shown capture where the slow motion begins.',
+  'slowmo.span': 'Seconds of capture played slowly (or quickly); the section grows by the stretch.',
+  'slowmo.factor': 'Playback speed of the slow-motion span: 0.5 is half speed, 2 is double speed; 1 is rejected.',
+  spotlight:
+    'Veils each pane except a rectangle, so the eye goes to it: enabled for the hold and faded in and out ' +
+    'over 0.24 s.',
+  'spotlight.rect':
+    'The rectangle [x, y, w, h] left clear while the rest of each pane is veiled, in capture pixels (or ' +
+    'frame pixels with space "canvas"). Required unless `rects` gives one per pane.',
+  'spotlight.dim': 'Peak opacity of the veil around the rect, above 0 and below 1 (default 0.5).',
+  'spotlight.color': 'Colour of the veil around the rect (default #000000).',
+  'spotlight.follow':
+    'true draws the veils on each pane before the zoom: they show for the whole hold (no fade) and move with ' +
+    'the zoom (default false). Needs a hold.',
+  outline:
+    'A square frame around a rectangle of each pane, drawn before the zoom for the whole hold, so it moves ' +
+    'and grows with the zoom. Needs a hold.',
+  'outline.rects':
+    'One rectangle per pane, [before, after], each [x, y, w, h] in capture pixels: the region that pane ' +
+    'frames, zooms on or spotlights.',
+  'outline.colors': 'Stroke colour of each frame, [before, after] (default: the pane accents).',
+  'outline.thickness': 'Stroke width in px at 1280 wide and at zoom 1, from 1 to 32 (default 3).',
+  geometry:
+    'Where the panes sit, in px at a 1280-wide reference scaled with the frame. Unset keys keep the defaults ' +
+    'of the orientation.',
+  'geometry.padding': 'Side margin in px at 1280 wide, between the frame edge and the outer pane edges.',
+  'geometry.gap': 'Px between the two panes at 1280 wide (default 32).',
+  'geometry.top': 'Px above the panes at 1280 wide, the label band included.',
+  'geometry.bottom': 'Px below the panes at 1280 wide, kept free under the pair.',
+  'geometry.labelHeight':
+    'Height of the label pill band in px at 1280 wide (default 36); it sits 16 px above the pane.',
+  'geometry.pane': 'A fixed pane size [w, h] in px at 1280 wide, the pair centred (the portrait default).',
+  'geometry.letterbox': 'Colour behind a capture that does not fill its pane (default #000000).',
+  'geometry.border': 'Px of a square border just outside each pane, under the labels, 0 to 8 (default 0: none).',
+  'geometry.borderColor': 'Colour of the pane border drawn by `border` (default #323337).',
+  'geometry.portrait': 'Geometry keys used instead of the shared ones when the panes are portrait.',
+  'geometry.landscape': 'Geometry keys used instead of the shared ones when the panes are landscape.',
+  labels: 'Style of every label and chip: font, sizes and text colours, sizes in px at 1280 wide.',
+  'labels.font': 'Font of the labels and chips: a registry or declared family (default Rubik).',
+  'labels.size': 'Label font size in px at 1280 wide, 8 to 200 (default 20).',
+  'labels.chipSize': 'Chip font size in px at 1280 wide, 8 to 200 (default 20).',
+  'labels.color': 'Text colour of the labels, drawn on the accent pill (default #14141F).',
+  'labels.chipColor': 'Text colour of the chips (default #FFFFFF).',
+};

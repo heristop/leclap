@@ -108,7 +108,7 @@ export function setRawFiltersTrusted(trusted: boolean): void {
 
 // `fields`: a render's own values. Given (even empty), declared global.fields are checked strictly — a
 // missing required value or one that fails its type is an error — and the descriptor comes back filled in.
-export function validateTemplate(raw: unknown, fields?: Record<string, string>): ValidationResult {
+export function validateTemplate(raw: unknown, fields?: Record<string, unknown>): ValidationResult {
   const keyError = effectKeyError(raw);
 
   if (keyError) return { ok: false, message: keyError };

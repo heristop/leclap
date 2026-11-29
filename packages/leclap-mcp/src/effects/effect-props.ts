@@ -1,4 +1,4 @@
-import { expandPartialsSafe } from 'ffmpeg-video-composer';
+import { expandSectionsSafe } from 'ffmpeg-video-composer';
 import { z } from 'zod';
 import { unsafeEffectValue } from '../compose/validation.js';
 
@@ -40,23 +40,28 @@ function isObject(value: unknown): value is JsonObject {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-type SectionMatch = { section: JsonObject; partial?: JsonObject; index: number };
+// `section` is the expanded copy the name matched; `authored` the template section it came from.
+type SectionMatch = { section: JsonObject; authored: JsonObject; partial?: JsonObject; index: number };
 
-function expandedSections(section: JsonObject, partials: JsonObject[string]): unknown[] {
-  const expanded = expandPartialsSafe({ sections: [section], partials });
+// What the edit reads of the template besides its sections: the partials, and `global`, whose fields a `repeat`
+// lists over and whose scopes fill partial variables.
+type Context = { partials: JsonObject[string]; global: unknown };
+
+function expandedSections(section: JsonObject, { partials, global }: Context): unknown[] {
+  const expanded = expandSectionsSafe({ ...(isObject(global) ? { global } : {}), sections: [section], partials });
 
   if (!expanded.ok) throw new Error(`Invalid template: ${expanded.error.message}`);
 
   return isObject(expanded.data) && Array.isArray(expanded.data.sections) ? expanded.data.sections : [];
 }
 
-function matchingSections(sections: unknown[], partials: JsonObject[string], name: string): SectionMatch[] {
+function matchingSections(sections: unknown[], context: Context, name: string): SectionMatch[] {
   return sections.flatMap((section) => {
     if (!isObject(section)) return [];
 
-    return expandedSections(section, partials).flatMap((candidate, index) =>
+    return expandedSections(section, context).flatMap((candidate, index) =>
       isObject(candidate) && candidate.name === name
-        ? [{ section: candidate, partial: section.type === 'partial' ? section : undefined, index }]
+        ? [{ section: candidate, authored: section, partial: section.type === 'partial' ? section : undefined, index }]
         : []
     );
   });
@@ -81,25 +86,22 @@ function materializeRegisteredPartial(partial: JsonObject, partials: JsonObject[
 }
 
 function authoredSection(match: SectionMatch, partials: JsonObject[string]): JsonObject {
-  if (!match.partial) return match.section;
+  if (!match.partial) return match.authored;
 
   materializeRegisteredPartial(match.partial, partials);
   // Core partial expansion retains source order: effective names include variables and prefixes,
-  // but the edit belongs at the same index in this instance's authored source.
-  const source = Array.isArray(match.partial.sections) ? match.partial.sections[match.index] : undefined;
+  // but the edit belongs at the same index in this instance's authored source (a repeated ref lays its
+  // sections out once per item).
+  const authored = Array.isArray(match.partial.sections) ? match.partial.sections : [];
+  const source = authored.length > 0 ? authored[match.index % authored.length] : undefined;
 
   if (!isObject(source)) throw new Error('Invalid partial source for selected effect section.');
 
   return source;
 }
 
-function applyEdit(
-  sections: unknown[],
-  partials: JsonObject[string],
-  edit: z.infer<typeof editSchema>,
-  seen: Set<string>
-): void {
-  const matches = matchingSections(sections, partials, edit.section);
+function applyEdit(sections: unknown[], context: Context, edit: z.infer<typeof editSchema>, seen: Set<string>): void {
+  const matches = matchingSections(sections, context, edit.section);
 
   if (matches.length > 1) {
     throw new Error(`Ambiguous section name: ${edit.section}`);
@@ -109,7 +111,7 @@ function applyEdit(
   if (match?.section.type !== 'effect') {
     throw new Error(`Unknown effect section: ${edit.section}`);
   }
-  const section = authoredSection(match, partials);
+  const section = authoredSection(match, context.partials);
   const effect = section.effect;
 
   if (!isObject(effect)) {
@@ -137,9 +139,13 @@ export function applyEffectProps(template: Record<string, unknown>, edits: reado
   if (!Array.isArray(sections)) throw new Error('Template sections must be an array.');
 
   const seen = new Set<string>();
+  const context: Context = {
+    partials: template.partials as JsonObject[string],
+    global: template.global,
+  };
 
   for (const edit of edits) {
-    applyEdit(sections, template.partials as JsonObject[string], edit, seen);
+    applyEdit(sections, context, edit, seen);
   }
 
   return [...new Set(edits.map((edit) => edit.section))];

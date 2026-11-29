@@ -65,3 +65,13 @@ export function reportCompileFailure(error: unknown, reporter: CompileReporter |
 
   if (error instanceof Error && error.stack) console.error('Stack:', error.stack);
 }
+
+// The director re-emits whatever a failing step rejected with. A bare string is already the reason;
+// JSON-encoding it would hand the host a quoted message.
+export function asError(failure: unknown): Error {
+  if (failure instanceof Error) return failure;
+
+  if (typeof failure === 'string') return new Error(failure);
+
+  return new Error(JSON.stringify(failure));
+}

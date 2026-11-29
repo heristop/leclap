@@ -17,7 +17,7 @@ import { adviseEachFormat, adviseEachFormatSync, expandedForFormats } from './va
 import { formatAdvisories } from '@/core/formats/advisories';
 import { takeAdvisories } from './take-validation';
 import { elementAdvisories } from './element-advisories';
-import { expandPartialsSafe } from '@/core/partials';
+import { expandSectionsSafe } from '@/core/expand-sections';
 import { declaresFields, fieldAdvisories, withFieldDefaults } from './field-advisories';
 
 export type { ValidationError, ValidationResult } from './BaseTemplateValidator';
@@ -27,22 +27,23 @@ export type { GeometryWarning, FontLoader } from './geometry';
 
 // Footage advisories read the expanded sections, like the pacing lint, so paths index them.
 function takeWarnings(template: unknown): MotionWarning[] {
-  const expanded = expandPartialsSafe(template);
+  const expanded = expandSectionsSafe(template);
 
   return expanded.ok && expanded.data ? takeAdvisories(expanded.data) : [];
 }
 
-// Expansion advisories (partial_compressed: a ref squeezed under its partial's fixed intro/outro). Partials
+// Expansion advisories (partial_compressed: a ref squeezed under its partial's fixed intro/outro, the comparison
+// findings). Expanded without the render's values; validateTemplate reports the comparison findings with them. Partials
 // expand before formats resolve, so these are the same for every format: reported once, at authored paths.
 function partialWarnings(template: unknown): MotionWarning[] {
-  const expanded = expandPartialsSafe(template);
+  const expanded = expandSectionsSafe(template);
 
   return expanded.ok ? (expanded.warnings ?? []).map((w) => ({ ...w, severity: 'warn' as const })) : [];
 }
 
 // The field contract's advisories, once on the authored template (they name authored paths).
-function fieldWarnings(template: unknown): MotionWarning[] {
-  return fieldAdvisories(template).map((w) => ({ ...w, severity: 'warn' as const }));
+function fieldWarnings(template: unknown, values?: Readonly<Record<string, unknown>>): MotionWarning[] {
+  return fieldAdvisories(template, values).map((w) => ({ ...w, severity: 'warn' as const }));
 }
 
 function checkVariableString(
@@ -162,7 +163,12 @@ export class TemplateValidator extends BaseTemplateValidator {
   // capabilities to also hear what it can't draw (rtl_unshaped, mask_unavailable). Blend/motion-blur advisories ride
   // along through it (services/composite-lint.ts): motion_blur_static, motion_blur_ignored, and with capabilities
   // blend_unavailable, motion_blur_unavailable.
-  getMotionWarnings(authored: unknown, capabilities?: ScriptLintCapabilities): MotionWarning[] {
+  // `values`: the render's field values.
+  getMotionWarnings(
+    authored: unknown,
+    capabilities?: ScriptLintCapabilities,
+    values?: Readonly<Record<string, unknown>>
+  ): MotionWarning[] {
     const template = withFieldDefaults(authored);
     const perFormat = adviseEachFormatSync(template, (resolved) => [
       ...collectMotionWarnings(resolved),
@@ -179,7 +185,7 @@ export class TemplateValidator extends BaseTemplateValidator {
     ]);
 
     return [
-      ...fieldWarnings(authored),
+      ...fieldWarnings(authored, values),
       ...partialWarnings(template),
       ...perFormat,
       ...formatAdvisories(expandedForFormats(template)),

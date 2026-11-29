@@ -1,4 +1,5 @@
 import { watch as fsWatch } from 'node:fs';
+import { inNewRequestBudget } from 'ffmpeg-video-composer';
 
 // Watch a set of paths (a template file + its assets dir) and call `onChange` after a debounce window,
 // so a burst of writes (editors save in several syscalls) triggers a single re-render. A path that
@@ -12,7 +13,10 @@ export function watchPaths(paths: string[], onChange: () => void, debounceMs = 1
       clearTimeout(timer);
     }
 
-    timer = setTimeout(onChange, debounceMs);
+    // Each pass is a request of its own: its checks and compile get a fresh expansion budget.
+    timer = setTimeout(() => {
+      inNewRequestBudget(onChange);
+    }, debounceMs);
   }
 
   const watchers = paths.map((target) => {

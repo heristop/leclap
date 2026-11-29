@@ -114,11 +114,13 @@ function armLength(o: Outline): number {
 
   if (g.length !== undefined) return g.length;
 
-  if (g.target === undefined) return 72;
+  const unit = o.request.ctx.pixelFactor ?? 1;
+
+  if (g.target === undefined) return 72 * unit;
 
   const jitter = 0.9 + 0.2 * seededRandom(fnv1a32(`${o.request.seed}:corners`))();
 
-  return Math.min(160, Math.max(24, Math.round(0.18 * Math.min(o.box.w, o.box.h) * jitter)));
+  return Math.min(160 * unit, Math.max(24 * unit, Math.round(0.18 * Math.min(o.box.w, o.box.h) * jitter)));
 }
 
 // Brackets at entrance progress u: closing in by `travel` px, arms extending (staggered when clockwise).

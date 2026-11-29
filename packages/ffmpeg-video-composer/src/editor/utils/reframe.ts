@@ -23,6 +23,8 @@ export interface ReframeContext {
   scale: string;
   setsar: string | undefined;
   fps: number;
+  /** How far authored pixels grew at this build's resolution (videoConfig.pixelFactor; 1 when absent). */
+  pixelFactor?: number;
 }
 
 /** The effective fit: options.fit, else the legacy aspect flags (letterbox wins, then off, else cover). */
@@ -67,8 +69,15 @@ function even(value: number): number {
  * neither drops the last frame nor drifts. Built as chains of filters, not text, so each filter is
  * formatted and checked like any other.
  */
-export function blurFillGraph(scale: string, fill: FitFill | undefined, fps: number): FilterGraphChain[] {
-  const { blur, dim, zoom } = { ...DEFAULT_FILL, ...fill };
+export function blurFillGraph(
+  scale: string,
+  fill: FitFill | undefined,
+  fps: number,
+  pixelFactor = 1
+): FilterGraphChain[] {
+  const { blur: authoredBlur, dim, zoom } = { ...DEFAULT_FILL, ...fill };
+  // The blur radius is authored in output pixels of the 720p frame: it grows with the frame (global.resolution).
+  const blur = authoredBlur * pixelFactor;
   const [width, height] = scale.split(':').map(Number);
   const backdrop = zoom === 1 ? scale : `${even(width * zoom)}:${even(height * zoom)}`;
   const dimmed: Filter[] = dim > 0 ? [{ type: 'lutyuv', value: `y=val*${fmt(1 - dim)}` }] : [];
@@ -125,7 +134,7 @@ export function reframeFilters(options: SectionOptions | undefined, ctx: Reframe
     return [
       setsar,
       { type: 'fps', value: ctx.fps },
-      { type: 'split', graph: blurFillGraph(ctx.scale, options?.fill, ctx.fps) },
+      { type: 'split', graph: blurFillGraph(ctx.scale, options?.fill, ctx.fps, ctx.pixelFactor) },
     ];
   }
 

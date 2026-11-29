@@ -6,6 +6,21 @@ export const HTML_LAYER_MAX_SIZE = 1920;
 /** Pixels rendered per output pixel: the PNG is drawn at 2× and scaled into its box by the overlay. */
 export const HTML_LAYER_DENSITY = 2;
 
+/** The most pixels drawn per output pixel: past it a 9000 px card would be a 130 MP bitmap. */
+export const HTML_LAYER_MAX_DENSITY = 4;
+
+/**
+ * Pixels drawn per output pixel at a frame grown by `factor` (`videoConfig.pixelFactor`): the box keeps its
+ * authored CSS size and is scaled up by the factor, so past 2× the raster follows `ceil(factor)` (3 at 4K, one
+ * drawn pixel per output pixel) instead of being stretched. Up to a 2× frame it stays HTML_LAYER_DENSITY, so
+ * every 720p and 1080p render is byte-identical.
+ */
+export function htmlLayerDensity(factor: number | undefined): number {
+  if (factor === undefined || !(factor > HTML_LAYER_DENSITY)) return HTML_LAYER_DENSITY;
+
+  return Math.min(Math.ceil(factor), HTML_LAYER_MAX_DENSITY);
+}
+
 /** Bumped whenever the layout rules change what a layer draws, so cached renders are not reused. */
 export const HTML_LAYOUT_VERSION = 1;
 

@@ -16,14 +16,17 @@ export function listAvailablePartials(localPartials: StoredPartial[] = userParti
   ];
 }
 
+// `values` are the render's field inputs: a partial that escapes its values needs them before it expands.
 export function materializeTemplatePartials(
   descriptor: TemplateDescriptor,
-  localPartials: StoredPartial[] = userPartialService.list()
+  localPartials: StoredPartial[] = userPartialService.list(),
+  values?: Readonly<Record<string, unknown>>
 ): TemplateDescriptor {
   const registry = listAvailablePartials(localPartials);
 
   return expandPartialsWithRegistry(
     descriptor as unknown as CreativeKitTemplateDescriptor,
-    registry
+    registry,
+    values
   ) as unknown as TemplateDescriptor;
 }

@@ -12,22 +12,14 @@
 
 import type { Filter, FilterGraphChain } from '@/core/types';
 import type { BeforeAfterLayout, SectionLayout, SplitLayout } from '../../schemas/layout.schemas';
-import { classifyLayoutSource, type LayoutSectionRef, type LayoutSource } from '@/core/layout/sources';
+import { comparisonGraph } from './layout-comparison';
+import { classifyLayoutSource, type LayoutSource } from '@/core/layout/sources';
 import { trackExpr } from '@/core/motion/tracks';
 import { fmt } from '@/core/motion/hermite';
-import type { ExtraInputSource, SugarContext } from './sugar-context';
+import type { SugarContext } from './sugar-context';
+import { cover, type LayoutEnv } from './layout-env';
 
-export interface LayoutEnv {
-  width: number;
-  height: number;
-  fps: number;
-  duration: number;
-  /** This section's name (a pane naming it shows the section's own frame). */
-  self: string;
-  sections: readonly LayoutSectionRef[];
-  input: (key: string, source: ExtraInputSource) => string | null;
-  color: (color: string) => string;
-}
+export type { LayoutEnv } from './layout-env';
 
 interface Rect {
   x: number;
@@ -41,14 +33,6 @@ const DIVIDER = { color: '#FFFFFF', width: 4 };
 
 function even(value: number): number {
   return Math.max(2, 2 * Math.round(value / 2));
-}
-
-function cover(w: number, h: number): Filter[] {
-  return [
-    { type: 'scale', value: `${w}:${h}:force_original_aspect_ratio=increase` },
-    { type: 'crop', value: `${w}:${h}` },
-    { type: 'setsar', value: '1' },
-  ];
 }
 
 function timing(env: LayoutEnv): string {
@@ -65,7 +49,7 @@ function inputLabel(source: LayoutSource, key: string, env: LayoutEnv): string |
 /** One pane: its source fitted to `w`×`h` under the pad label `out`; `self` is the split-off base. */
 function paneChain(ref: string, index: number, size: Rect, env: LayoutEnv, self: string): FilterGraphChain {
   const out = `${P}p${index}`;
-  const source = classifyLayoutSource(ref, env.sections, env.self) ?? { kind: 'color', color: '#000000' };
+  const source = classifyLayoutSource(ref, env.sections, env.self, env.bindings) ?? { kind: 'color', color: '#000000' };
 
   if (source.kind === 'self') return { inputs: [self], filters: cover(size.w, size.h), outputs: [out] };
 
@@ -220,14 +204,21 @@ function beforeAfterGraph(layout: BeforeAfterLayout, env: LayoutEnv): FilterGrap
   ];
 }
 
+const LAYOUT_GRAPHS: Record<SectionLayout['type'], (layout: never, env: LayoutEnv) => FilterGraphChain[]> = {
+  split: splitGraph,
+  'before-after': beforeAfterGraph,
+  comparison: comparisonGraph,
+};
+
 /** The section layout as one sub-graph filter, or none. */
 export function layoutToFilters(layout: SectionLayout | undefined, env: LayoutEnv): Filter[] {
   if (!layout) return [];
 
-  const graph = layout.type === 'split' ? splitGraph(layout, env) : beforeAfterGraph(layout, env);
-
-  return [{ type: 'graph', graph }];
+  return [{ type: 'graph', graph: LAYOUT_GRAPHS[layout.type](layout as never, env) }];
 }
+
+// Every filter a layout degrades without (layout-comparison*.ts, layout-labels.ts read env.missing for each).
+const LAYOUT_DEGRADES = ['loop', 'alphamerge', 'zoompan', 'drawbox', 'drawtext', 'split', 'concat'];
 
 /** The sugar compiler: needs the segment's input registration (absent → the layout is skipped). */
 export function sectionLayoutFilters(section: { name: string; layout?: SectionLayout }, ctx: SugarContext): Filter[] {
@@ -244,7 +235,12 @@ export function sectionLayoutFilters(section: { name: string; layout?: SectionLa
     duration: ctx.duration,
     self: section.name,
     sections: ctx.sections ?? [],
+    sizes: ctx.layout?.sizes,
+    bindings: ctx.layout?.bindings,
+    fonts: ctx.fonts,
     input: masks.input,
     color: masks.color,
+    missing: new Set(LAYOUT_DEGRADES.filter((filter) => masks.has?.(filter) === false)),
+    warn: masks.warn,
   });
 }

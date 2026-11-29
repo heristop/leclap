@@ -1,0 +1,23 @@
+import { z } from 'zod';
+
+// `repeat` on a section: one copy of the section per item of a declared list field, expanded before
+// validation and build (core/repeat.ts), so the rest of the engine only sees the copies.
+export const RepeatSchema = z
+  .object({
+    over: z
+      .string()
+      .regex(/^[\w.]+$/)
+      .describe('The list to repeat over: a declared list field (`viewports`) or an enclosing scope (`item.tags`).'),
+    as: z
+      .string()
+      .regex(/^\w+$/)
+      .optional()
+      .describe('The name each item goes by in `{{ <as>.<path> }}` placeholders (default "item").'),
+  })
+  .strict()
+  .describe(
+    'Repeat this section once per item of a list field. `{{ item.<path> }}` takes the item value, `{{ item.index }}` ' +
+      'its zero-based position. A copy of section `n` is named `n_<index>` unless the name holds an item placeholder.'
+  );
+
+export type Repeat = z.infer<typeof RepeatSchema>;

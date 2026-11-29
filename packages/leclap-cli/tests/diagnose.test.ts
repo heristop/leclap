@@ -120,6 +120,13 @@ describe('diagnose command', () => {
     expect(probeCapabilitiesMock).toHaveBeenCalledWith({ binary: '/x/ffmpeg-static' });
   });
 
+  it('probes the configured FFmpeg (LECLAP_FFMPEG_PATH) that renders, not the one on PATH', async () => {
+    detectMock.mockResolvedValue({ availability: 'system', version: '8.0', path: '/opt/full/ffmpeg' });
+    await diagnose.run?.({ args: { json: true } } as never);
+
+    expect(probeCapabilitiesMock).toHaveBeenCalledWith({ binary: '/opt/full/ffmpeg' });
+  });
+
   it('prints the capability report as JSON with --json', async () => {
     await diagnose.run?.({ args: { json: true } } as never);
 

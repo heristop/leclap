@@ -1,23 +1,26 @@
-import type { ProjectConfig, TemplateDescriptor, VideoConfig } from '@/core/types';
+import type { ProjectConfig, TemplateDescriptor } from '@/core/types';
 import { resolveTimeRefs, type TimingOptions } from '@/core/timing/resolve';
 import type AbstractFFmpeg from '../platform/ffmpeg/AbstractFFmpeg';
 import type Project from '../core/models/Project';
 import type Template from '../core/models/Template';
 import { tapFFmpegCommands } from '@/core/determinism/command-tap';
 import { resolveDeterministic } from '@/core/determinism/contract';
-import { resolveFps, resolveOrientationScale } from './resolve-video-config';
+import { scaleAuthoredPixels, type PixelOffset } from '@/core/resolution-pixels';
 import { resolveMotionDescriptor } from '@/core/motion/tokens';
-import { effectiveOrientation } from '@/core/platforms';
 import { resolveThemeDescriptor } from '@/core/theme/resolve';
 import { expandAutoSfx } from '@/core/audio/auto-sfx';
-import { assertEffectsResolved, expandPartialsSafe } from '@/core/partials';
+import { assertEffectsResolved, PartialError } from '@/core/partials';
+import { expandSectionsSafe, retimeComparisons } from '@/core/expand-sections';
+import { RepeatError } from '@/core/repeat';
 import type AbstractLogger from '../platform/logging/AbstractLogger';
 import { analyzeTemplateMusic } from './beats-analysis';
 import { resolveBuildFormat } from '@/core/formats/resolve';
-import { assertFieldsResolved } from '@/core/fields';
+import { assertFieldsResolved, fillScope } from '@/core/fields';
 import { assertRawFiltersAllowed } from '../editor/utils/filter-allow-list';
+import { requestBudget } from '@/core/request-budget';
 
 export { discardOutput, publishOutput, resolveOutputPaths } from './output-staging';
+export { buildPixelFactor, buildPixelMap, resolveBuildFrame, resolveBuildVideoConfig } from './build-frame';
 export { qcExpectations } from './qc-expectations';
 export { awaitsBeatsAnalysis } from './beats-analysis';
 export { boundaryTransitions } from './boundary-transitions';
@@ -26,18 +29,18 @@ export type { TimingOptions } from '@/core/timing/resolve';
 // Per-build preparation the director runs once per compile, kept out of TemplateDirector for its line
 // and dependency budgets.
 
-/**
- * The build's video config: orientation swap/square preset (the authored orientation, else the
- * `global.platform` default), then the descriptor's fps.
- */
-export function resolveBuildVideoConfig(
-  videoConfig: VideoConfig | undefined,
-  descriptor: Pick<TemplateDescriptor, 'global'>
-): VideoConfig | undefined {
-  return resolveFps(
-    resolveOrientationScale(videoConfig, effectiveOrientation(descriptor.global)),
-    descriptor.global?.fps
-  );
+// A comparison slot the project or a field fills is read only after those fills: its duration, cues and anchors too.
+function retimed<T>(
+  filled: T,
+  expansion: ReturnType<typeof expandSectionsSafe>,
+  logger: AbstractLogger,
+  fps: number | undefined
+): T {
+  const again = retimeComparisons(filled, fps, expansion.ok ? expansion.warnings : []);
+
+  for (const finding of again.findings) logger.warn(`[Director] ${finding.path}: ${finding.message}`);
+
+  return again.descriptor;
 }
 
 /**
@@ -51,6 +54,35 @@ export function recordBuildCommands(adapter: AbstractFFmpeg, project: Project): 
     onCommand: (command) => project.ffmpegCommands.push(command),
     intercept: project.commandInterceptor,
   });
+}
+
+function logExpansionWarnings(expansion: ReturnType<typeof expandSectionsSafe>, logger: AbstractLogger): void {
+  for (const warning of expansion.ok ? (expansion.warnings ?? []) : []) {
+    logger.warn(`[Director] ${warning.path}: ${warning.message}`);
+  }
+}
+
+type ExpansionError = Extract<ReturnType<typeof expandSectionsSafe>, { ok: false }>['error'];
+
+// A repeat that cannot expand (empty or unknown list) would render a video without its sections, a ref
+// variable or a scope placeholder left without its value a section with the wrong copy, and an expansion past
+// its budget the raw template: refuse all three.
+function refuseUnexpandable(error: ExpansionError): void {
+  if (error.code.startsWith('repeat_')) throw new RepeatError(error.code, error.path, error.message);
+
+  if (/^(prefill_|scope_|partial_expansion_too_large$|partial_variables_too_)/.test(error.code)) {
+    throw new Error(`${error.path}: ${error.message} (${error.code})`);
+  }
+}
+
+function projectFilled<T>(descriptor: T, project: unknown, budget: ReturnType<typeof requestBudget>): T {
+  try {
+    return fillScope(descriptor, 'project', project, undefined, budget);
+  } catch (error) {
+    if (!(error instanceof PartialError)) throw error;
+
+    throw new Error(`project: ${error.message} (${error.code})`);
+  }
 }
 
 /**
@@ -68,25 +100,33 @@ export function expandForBuild(
   descriptor: TemplateDescriptor,
   logger: AbstractLogger,
   format?: string,
-  fields?: ProjectConfig['fields']
+  fields?: ProjectConfig['fields'],
+  scope?: { project?: ProjectConfig['project']; fps?: number }
 ): ReturnType<typeof assertEffectsResolved> {
   const cloned = structuredClone(descriptor);
-  const expansion = expandPartialsSafe(cloned);
+  // One text budget for the expansion, the project fill and the field pass (core/partial-budget.ts).
+  const budget = requestBudget();
+  const expansion = expandSectionsSafe(cloned, fields ?? {}, { fps: scope?.fps, project: scope?.project, budget });
 
   if (!expansion.ok) {
+    refuseUnexpandable(expansion.error);
+
     // Unknown ref: keep the clone (the stray partial is skipped by compileVideoSegments, as before).
     logger.warn(`[Director] partial expansion failed: ${expansion.error.message}`);
   }
 
-  for (const warning of expansion.ok ? (expansion.warnings ?? []) : []) {
-    logger.warn(`[Director] ${warning.path}: ${warning.message}`);
-  }
+  logExpansionWarnings(expansion, logger);
 
+  // `{{ project.* }}` placeholders take the project's values after repeats expand, so a repeated section can
+  // still name them. A no-op without `ProjectConfig.project`.
+  const expanded = expansion.ok ? expansion.data : cloned;
+  const project = scope?.project;
+  const scoped = project === undefined ? expanded : projectFilled(expanded, project, budget);
   // Declared fields (core/fields) take this build's values, strictly: a missing or ill-typed value fails the
   // build here, before any section is encoded. A no-op without `global.fields`.
-  const filled = assertFieldsResolved(expansion.ok ? expansion.data : cloned, fields);
+  const filled = assertFieldsResolved(scoped, fields, { budget });
 
-  return assertEffectsResolved(resolveBuildFormat(filled, format));
+  return assertEffectsResolved(resolveBuildFormat(retimed(filled, expansion, logger, scope?.fps), format));
 }
 
 /** What the time-reference pass needs from the build: output frame, fps, locale and form fields. */
@@ -114,7 +154,8 @@ export function timingOptions(config: ProjectConfig): TimingOptions & Pick<Proje
  */
 export function prepareMotion<T extends { meta?: unknown; global?: unknown; sections?: unknown }>(
   descriptor: T,
-  timing: TimingOptions & Pick<ProjectConfig, 'allowRawFilters'> = {}
+  timing: TimingOptions &
+    Pick<ProjectConfig, 'allowRawFilters'> & { pixelFactor?: number; pixelOffset?: PixelOffset } = {}
 ): T {
   const { descriptor: resolved, issues } = resolveTimeRefs(
     resolveMotionDescriptor(resolveThemeDescriptor(descriptor)),
@@ -129,7 +170,8 @@ export function prepareMotion<T extends { meta?: unknown; global?: unknown; sect
 
   assertRawFiltersAllowed(prepared, timing.allowRawFilters);
 
-  return prepared;
+  // Last: every pass above reads the authored pixels, then they grow with `global.resolution` (core/resolution-pixels.ts).
+  return scaleAuthoredPixels(prepared, timing.pixelFactor ?? 1, timing.pixelOffset);
 }
 
 /**
@@ -140,7 +182,7 @@ export function prepareMotion<T extends { meta?: unknown; global?: unknown; sect
 export async function prepareMeasuredMotion(
   template: Template,
   project: Project,
-  timing: TimingOptions
+  timing: TimingOptions & { pixelFactor?: number; pixelOffset?: PixelOffset }
 ): Promise<void> {
   const measured = await analyzeTemplateMusic(template.descriptor, project.buildInfos.musicPath);
 

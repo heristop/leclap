@@ -9,15 +9,11 @@ import type { TemplateDescriptor } from '../schemas/template.schemas';
 import { EasingError, easingError, validSpring, type EasingSpec } from '@/core/motion/easing';
 import { resolveEasingRef, resolveTimeRef, resolveTokens, type ResolvedTokens } from '@/core/motion/tokens';
 import { keyTimesError, type TrackKey } from '@/core/motion/tracks';
-import { FONT_ADVANCES } from '@/core/font-advances.generated';
-import { findFont } from '@/core/fonts';
-import { KINETIC_PRESET_DEFAULTS } from '@/core/kinetic/presets';
-import { measureBundled } from '@/core/kinetic/layout';
-import { splitEmoji } from '@/core/emoji-clusters';
 import { parseTimeRef } from '@/core/timing/grammar';
 import { resolveTimeRefs } from '@/core/timing/resolve';
 
 import { motionRoleErrors } from './motion-roles-validation';
+import { kineticErrors } from './kinetic-validation';
 import {
   LAYER_ANIMATE_PATH,
   MASK_ANIMATE_PATH,
@@ -239,82 +235,6 @@ function animateUseErrors(use: Use, tokens: ResolvedTokens, template: TemplateDe
 
     return message ? [{ path: `${use.path}.${axis}`, message, code: 'invalid_keyframes' }] : [];
   });
-}
-
-type KineticInput = NonNullable<
-  Extract<NonNullable<TemplateDescriptor['sections']>[number], { kinetic?: unknown }>['kinetic']
->[number];
-
-// The characters of the copy the font's advance table can't measure (spaces and emoji excepted): one of
-// them stops the word/glyph layout, and the block draws nothing.
-function unmeasurable(file: string, text: string): string[] {
-  const chars = splitEmoji(text)
-    .filter((segment) => !segment.emoji)
-    .flatMap((segment) => segment.text.match(/\S/gu) ?? [])
-    .filter((char) => /\S/.test(char) && measureBundled(file, char, 100) === null);
-
-  return [...new Set(chars)];
-}
-
-function glyphErrors(block: KineticInput, file: string, unit: string, path: string): ValidationError[] {
-  if (block.preset === 'counter' || unit === 'line' || !Object.hasOwn(FONT_ADVANCES, file)) return [];
-
-  return Object.entries(block.text).flatMap(([locale, text]) => {
-    const chars = unmeasurable(file, text);
-
-    if (chars.length === 0) return [];
-
-    return [
-      {
-        path: `${path}.text.${locale}`,
-        message: `${chars.map((char) => `"${char}"`).join(', ')} can't be measured in ${file}, so this block would draw nothing`,
-        code: 'kinetic_glyph_unmeasurable',
-        hint: 'Replace the character, pick a bundled font that draws it, or set unit to "line".',
-        suggestion: 'line',
-        kind: 'judgement' as const,
-      },
-    ];
-  });
-}
-
-// Word/glyph layout needs the advance table of a bundled font; counter needs its numbers.
-function kineticBlockErrors(block: KineticInput, path: string): ValidationError[] {
-  const errors: ValidationError[] = [];
-  const unit = block.unit ?? KINETIC_PRESET_DEFAULTS[block.preset].unit;
-  const file = block.font ? (findFont(block.font)?.file ?? block.font) : 'BebasNeue.ttf';
-
-  if (block.preset !== 'counter' && unit !== 'line' && !Object.hasOwn(FONT_ADVANCES, file)) {
-    errors.push({
-      path: `${path}.font`,
-      message: `"${block.font}" is not a bundled font, so ${unit}s can't be laid out; use a bundled font id or unit "line"`,
-      code: 'kinetic_font_unmeasurable',
-      hint: 'Use a bundled font id (e.g. "bebas", "oswald"), or set unit to "line".',
-      suggestion: 'line',
-      kind: 'judgement',
-    });
-  }
-
-  errors.push(...glyphErrors(block, file, unit, path));
-
-  if (block.preset === 'counter' && !block.counter) {
-    errors.push({
-      path: `${path}.counter`,
-      message: 'the counter preset needs counter.from and counter.to',
-      code: 'invalid_kinetic',
-      hint: 'Add counter: { "from": <number>, "to": <number> } to this block.',
-      kind: 'judgement',
-    });
-  }
-
-  return errors;
-}
-
-function kineticErrors(template: TemplateDescriptor): ValidationError[] {
-  return (template.sections ?? []).flatMap((section, index) =>
-    'kinetic' in section && section.kinetic
-      ? section.kinetic.flatMap((block, k) => kineticBlockErrors(block, `sections[${index}].kinetic[${k}]`))
-      : []
-  );
 }
 
 export function validateMotionSystem(template: TemplateDescriptor): ValidationError[] {

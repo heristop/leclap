@@ -170,7 +170,7 @@ const listSamplesTool = defineTool({
   title: 'List Samples',
   description:
     'Discover the packaged showcase samples: id, title, description, creative direction and required inputs. ' +
-    '`openable` marks the ones the builder can hold (native backend, no effect sections). Nothing is rendered.',
+    '`openable` marks the ones the builder can hold (native backend, no effect sections, no 4k). Nothing is rendered.',
   kind: 'read',
   input: z.object({
     category: z.enum(SAMPLE_CATEGORIES).optional(),

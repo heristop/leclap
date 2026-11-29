@@ -1,57 +1,29 @@
 import { defineCommand } from 'citty';
-import fs from 'node:fs/promises';
 import pc from 'picocolors';
 import {
   TemplateValidator,
+  expandSectionsSafe,
   geometryApproxNote,
   nodeGeometryWarnings,
+  nodeGlyphWarnings,
+  nodeLabelFit,
   renderedGeometryWarnings,
   templateFontErrors,
-  type GeometryWarning,
+  type FieldInput,
   type MotionWarning,
+  type TemplateDescriptor,
 } from 'ffmpeg-video-composer';
 import { setEngineLogLevel } from '../log.js';
 import { resolveAssetsDir } from '../resolve-assets-dir.js';
-import { collectRepeated, fontDirsFor } from '../render-args.js';
+import { contentBase, contentFromArg } from '../content-file.js';
+import { mediaRefusals } from '../bound-media.js';
+import { CONFIG_ARG, projectRoot } from '../project-file.js';
+import { loadProjectTemplate } from '../project-template.js';
+import { CONTENT_ARG, collectRepeated } from '../render-args.js';
+import { TEMPLATE_ARG_DESCRIPTION } from '../template-ref.js';
 import { success, fail, step, hint } from '../ui.js';
 import { wordmark } from '../theme.js';
-
-// The validator returns this shape; kept local so the formatter is testable without importing engine
-// internals. `path` points at the offending descriptor field.
-interface ValidationError {
-  path: string;
-  message: string;
-  code?: string;
-  // How to fix it, when the validator knows: one sentence, a replacement value for `path`, and whether
-  // that fix is mechanical (`format`) or a creative call (`judgement`). `--json` emits them unchanged.
-  hint?: string;
-  suggestion?: unknown;
-  kind?: 'format' | 'judgement';
-}
-
-// The engine's type itself, not a hand-written mirror. A mirror that made `code`/`severity`/`approx`
-// optional was strictly weaker than the original: renaming or dropping `approx` upstream would still
-// type-check here and just silently stop printing the approximation marker — a confident pixel
-// count for a number that was, in fact, guessed. `--json` emits the field unchanged.
-type ValidationWarning = GeometryWarning;
-
-// Present only with `--render`: what the rendered check measured, how long it took, and — when it
-// could not render — why, so a report with no rendered findings never reads as a clean render.
-interface RenderSummary {
-  measured: number;
-  seconds: number;
-  unavailable?: string;
-}
-
-interface ValidationResult {
-  success: boolean;
-  errors?: ValidationError[];
-  warnings?: ValidationWarning[];
-  // Advisory pacing findings from the motion timeline (and assertions it could not measure); like
-  // geometry they never decide `success`.
-  motionWarnings?: MotionWarning[];
-  render?: RenderSummary;
-}
+import type { RenderSummary, ValidationError, ValidationResult, ValidationWarning } from '../validate-result.js';
 
 // Schema errors arrive as `sections.1.caption`; geometry findings — and what an agent edits against —
 // use `sections[1].caption`. One notation in one report.
@@ -128,16 +100,10 @@ export function exitCodeFor(result: ValidationResult): number {
   return result.success ? 0 : 1;
 }
 
-async function loadJson(templatePath: string): Promise<unknown> {
-  const raw = await fs.readFile(templatePath, 'utf8');
-
-  return JSON.parse(raw);
-}
-
 export const validate = defineCommand({
   meta: { name: 'validate', description: 'Validate a template JSON without rendering' },
   args: {
-    template: { type: 'positional', description: 'Path to a template JSON file', required: true },
+    template: { type: 'positional', description: TEMPLATE_ARG_DESCRIPTION, required: true },
     json: { type: 'boolean', description: 'Emit a machine-readable JSON result', default: false },
     render: {
       type: 'boolean',
@@ -148,12 +114,17 @@ export const validate = defineCommand({
       type: 'string',
       description: "A directory global.fonts[].src may resolve in, after the template's own (repeatable)",
     },
+    strict: {
+      type: 'string',
+      description: 'Treat this warning code as an error, e.g. --strict html_overflow (repeatable)',
+    },
+    ...CONTENT_ARG,
+    ...CONFIG_ARG,
   },
   async run({ args, rawArgs }) {
     const json = args.json;
-    const fontDirs = fontDirsFor(process.cwd(), args.template, repeatedFonts(rawArgs));
-
-    const result = await runValidation(args.template, json, args.render, fontDirs);
+    const repeated = { fonts: repeatedFlag(rawArgs, 'fonts'), strict: repeatedFlag(rawArgs, 'strict') };
+    const result = await runValidation(args.template, json, args.render, args, repeated);
 
     const output = json ? `${JSON.stringify(result)}\n` : `${formatValidation(result).join('\n')}\n`;
     process.stdout.write(output);
@@ -166,9 +137,41 @@ export const validate = defineCommand({
   },
 });
 
-// Every --fonts value; a programmatic run may pass no rawArgs.
-function repeatedFonts(rawArgs: readonly string[] | undefined): string[] {
-  return rawArgs ? collectRepeated(rawArgs, 'fonts') : [];
+// Every value of a repeatable flag; a programmatic run may pass no rawArgs.
+function repeatedFlag(rawArgs: readonly string[] | undefined, name: string): string[] {
+  return rawArgs ? collectRepeated(rawArgs, name) : [];
+}
+
+// What validation reads: the template through the project file, the --content values, and where a render
+// would look for files.
+interface Loaded {
+  data: unknown;
+  fields?: Record<string, FieldInput>;
+  project?: Record<string, unknown>;
+  dirs: AssetDirs;
+}
+
+// The project file adds font directories, the brand theme, the `{{ project.* }}` values (they back the merged
+// scopes) and the assets directory a render reads (`assets`, resolved next to it, else ./assets); it supplies no
+// field values, so a repeat stays lenient.
+async function loadForValidation(
+  templatePath: string,
+  args: { content?: string; config?: string },
+  fonts: string[]
+): Promise<Loaded> {
+  const loaded = await loadProjectTemplate(
+    templatePath,
+    { fonts },
+    { cwd: process.cwd(), config: args.config, ffmpeg: false }
+  );
+  const fields = args.content === undefined ? undefined : await contentFromArg(args.content, process.cwd());
+
+  return {
+    data: loaded.template,
+    fields,
+    project: loaded.flags.project,
+    dirs: { assetsDir: loaded.flags.assets ?? resolveAssetsDir(process.cwd()), fontDirs: loaded.fontDirs },
+  };
 }
 
 // Load + validate, mapping a missing file or JSON syntax error into a structured result (so both the
@@ -177,14 +180,15 @@ async function runValidation(
   templatePath: string,
   json: boolean,
   render: boolean,
-  fontDirs: string[] = []
+  args: { content?: string; config?: string },
+  repeated: { fonts: string[]; strict: string[] }
 ): Promise<ValidationResult> {
   if (!json) process.stdout.write(wordmark());
 
-  let data: unknown;
+  let loaded: Loaded;
 
   try {
-    data = await loadJson(templatePath);
+    loaded = await loadForValidation(templatePath, args, repeated.fonts);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
 
@@ -193,32 +197,145 @@ async function runValidation(
     return { success: false, errors: [{ path: templatePath, message, code: 'load_error' }] };
   }
 
+  const { data, fields, project, dirs } = loaded;
   const validator = new TemplateValidator();
-  const result = await attachFontErrors(await attachGeometryWarnings(validator, data, render), data, fontDirs);
+  const inputs = { fields, project };
+  const measured = await attachGeometryWarnings(validator, data, render, inputs, dirs.assetsDir);
+  const fitted = await attachLabelFit(
+    await attachMediaErrors(await attachFontErrors(measured, asRendered(data, inputs), dirs), data, fields, args),
+    data,
+    inputs,
+    dirs
+  );
+  const checked = await attachGlyphWarnings(fitted, data, inputs, dirs);
 
-  return attachMotionWarnings(validator, data, result);
+  return promoteStrict(attachMotionWarnings(validator, data, checked, fields), repeated.strict);
+}
+
+// The files the --content values name in `media` fields, checked as render would before binding them (R19).
+async function attachMediaErrors(
+  result: ValidationResult,
+  data: unknown,
+  fields: Record<string, FieldInput> | undefined,
+  files: { config?: string; content?: string }
+): Promise<ValidationResult> {
+  if (fields === undefined) return result;
+
+  const refusals = await mediaRefusals(
+    data as TemplateDescriptor,
+    fields,
+    projectRoot(process.cwd(), files.config),
+    contentBase(files.content, process.cwd())
+  );
+
+  if (refusals.length === 0) return result;
+
+  return { ...result, success: false, errors: [...(result.errors ?? []), ...refusals] };
+}
+
+// Where a render looks for files: the assets dir, and the font dirs before it.
+interface AssetDirs {
+  assetsDir: string;
+  fontDirs: string[];
+}
+
+// What a render of the template would be given: the `--content` values and the project file's values.
+interface RenderInputs {
+  fields?: Record<string, FieldInput>;
+  project?: Record<string, unknown>;
+}
+
+// `--strict <code>`: a warning with that code becomes an error, so a CI gate can fail on a finding that is
+// advisory by default (html_overflow, a geometry or motion code).
+export function promoteStrict(result: ValidationResult, codes: readonly string[]): ValidationResult {
+  if (codes.length === 0) return result;
+
+  const strict = new Set(codes);
+  const promoted: ValidationError[] = [
+    ...(result.warnings ?? []).filter((w) => strict.has(w.code)),
+    ...(result.motionWarnings ?? []).filter((w) => strict.has(w.code)),
+  ].map((w) => ({ path: w.path, message: w.message, code: w.code, kind: 'judgement' as const }));
+
+  if (promoted.length === 0) return result;
+
+  const { warnings, motionWarnings, ...rest } = result;
+  const keptWarnings = (warnings ?? []).filter((w) => !strict.has(w.code));
+  const keptMotion = (motionWarnings ?? []).filter((w) => !strict.has(w.code));
+
+  return {
+    ...rest,
+    success: false,
+    errors: [...(result.errors ?? []), ...promoted],
+    ...(keptWarnings.length > 0 && { warnings: keptWarnings }),
+    ...(keptMotion.length > 0 && { motionWarnings: keptMotion }),
+  };
+}
+
+// The comparison pane labels and chips, measured in the font a render draws them with: one that does not fit
+// its pill or pane fails validation (label_overflow); a font that cannot be loaded is a warning (label_unmeasured).
+async function attachLabelFit(
+  result: ValidationResult,
+  data: unknown,
+  inputs: RenderInputs,
+  dirs: AssetDirs
+): Promise<ValidationResult> {
+  const fit = await nodeLabelFit(data, { ...inputs, ...dirs });
+  const warnings = [...(result.warnings ?? []), ...fit.warnings];
+
+  return {
+    ...result,
+    ...(fit.errors.length > 0 && { success: false, errors: [...(result.errors ?? []), ...fit.errors] }),
+    ...(warnings.length > 0 && { warnings }),
+  };
+}
+
+// The descriptor whose `global` a render reads: a merged scope (`"fonts": "{{ evidence.fonts }}"`) filled from the
+// project file and the content. The raw template when it does not expand (its errors are reported elsewhere).
+function asRendered(data: unknown, inputs: RenderInputs): unknown {
+  const expansion = expandSectionsSafe(data, inputs.fields, { project: inputs.project });
+
+  return expansion.ok ? expansion.data : data;
+}
+
+// A character the font chosen for an html layer has no glyph for draws as a box: glyph_missing, advisory (the
+// comparison labels report theirs through the label fit).
+async function attachGlyphWarnings(
+  result: ValidationResult,
+  data: unknown,
+  inputs: RenderInputs,
+  dirs: AssetDirs
+): Promise<ValidationResult> {
+  const gaps = await nodeGlyphWarnings(data, { ...inputs, ...dirs });
+
+  return gaps.length === 0 ? result : { ...result, warnings: [...(result.warnings ?? []), ...gaps] };
 }
 
 // The files global.fonts declares, opened where a `leclap render` of this template would read them (the
-// template's directory, --fonts, then <cwd>/assets): a missing, unreadable or non-font file fails validation.
-async function attachFontErrors(
-  result: ValidationResult,
-  data: unknown,
-  fontDirs: string[]
-): Promise<ValidationResult> {
-  const errors = await templateFontErrors(data, { assetsDir: resolveAssetsDir(process.cwd()), fontDirs });
+// template's directory, --fonts, then the assets dir): a missing, unreadable or non-font file fails validation.
+async function attachFontErrors(result: ValidationResult, data: unknown, dirs: AssetDirs): Promise<ValidationResult> {
+  const errors = await templateFontErrors(data, dirs);
 
   return errors.length === 0 ? result : { ...result, success: false, errors: [...(result.errors ?? []), ...errors] };
 }
 
 // Render-free and synchronous; only for a parsed descriptor (a schema failure has nothing to time).
 // Absent, not empty, when there is nothing to say — the same zero-token rule as geometry.
-function attachMotionWarnings(validator: TemplateValidator, data: unknown, result: ValidationResult): ValidationResult {
+// `fields`: the --content values, so a field the content fills is not reported missing.
+function attachMotionWarnings(
+  validator: TemplateValidator,
+  data: unknown,
+  result: ValidationResult,
+  fields?: Record<string, FieldInput>
+): ValidationResult {
   if (!result.success) {
     return result;
   }
 
-  const motionWarnings = validator.getMotionWarnings(data);
+  // validateTemplate already reported the comparison findings with the content's values: one line each.
+  const shown = new Set((result.warnings ?? []).map((found) => `${found.code} ${found.path}`));
+  const motionWarnings = validator
+    .getMotionWarnings(data, undefined, fields)
+    .filter((found) => !shown.has(`${found.code} ${found.path}`));
 
   return motionWarnings.length > 0 ? { ...result, motionWarnings } : result;
 }
@@ -236,17 +353,31 @@ type GeometryDescriptor = Parameters<typeof nodeGeometryWarnings>[0];
 async function attachGeometryWarnings(
   validator: TemplateValidator,
   data: unknown,
-  render: boolean
+  render: boolean,
+  inputs: RenderInputs,
+  assetsDir: string
 ): Promise<ValidationResult> {
-  const result = validator.validateTemplate(data);
-  const descriptor = result.data;
+  const { warnings: advised = [], ...validated } = validator.validateTemplate(data, {
+    ...(inputs.fields !== undefined && { fields: inputs.fields }),
+    ...(inputs.project !== undefined && { project: inputs.project }),
+  });
+  // The advisories of a typed project block (the evidence rules) ride with the geometry warnings.
+  const advisories = advised.map((found): ValidationWarning => ({
+    path: found.path,
+    message: found.message,
+    code: found.code,
+    severity: 'warn',
+    approx: false,
+  }));
+  const result: ValidationResult = advisories.length > 0 ? { ...validated, warnings: advisories } : validated;
+  const descriptor = validated.data;
 
   if (!descriptor || 'type' in descriptor) {
     return result;
   }
 
   if (render && result.success) {
-    return attachRenderedWarnings(result, data);
+    return attachRenderedWarnings(result, data, assetsDir);
   }
 
   // The RAW descriptor, not `result.data`: `validateTemplate` expands `{ type: "partial", ref }`
@@ -254,7 +385,7 @@ async function attachGeometryWarnings(
   // wrote at `sections[1]` behind a three-section partial came back reported at `sections[3]`, and
   // an agent editing that path would touch the wrong section. `getGeometryWarnings` expands for
   // itself and maps the findings back to authored indices, so it needs the descriptor as written.
-  const warnings = await nodeGeometryWarnings(data as GeometryDescriptor, { validator });
+  const warnings = [...advisories, ...(await nodeGeometryWarnings(data as GeometryDescriptor, { validator }))];
 
   // Absent, not empty: a clean template must not emit `"warnings":[]` — that is the zero-token
   // guarantee, and it only holds if the key itself disappears.
@@ -268,19 +399,23 @@ async function attachGeometryWarnings(
 }
 
 // `--render`: the static findings refined by a real render of the sections with text, against the same
-// `<cwd>/assets` a `leclap render` reads. The engine logs to stdout while it compiles, which would
+// assets dir a `leclap render` reads. The engine logs to stdout while it compiles, which would
 // break `--json`, so it is silenced first. Advisory like the rest: `success` is left as it was.
-async function attachRenderedWarnings(result: ValidationResult, data: unknown): Promise<ValidationResult> {
+async function attachRenderedWarnings(
+  result: ValidationResult,
+  data: unknown,
+  assetsDir: string
+): Promise<ValidationResult> {
   setEngineLogLevel('silent');
 
   const started = performance.now();
-  const rendered = await renderedGeometryWarnings(data as GeometryDescriptor, {
-    assetsDir: resolveAssetsDir(process.cwd()),
-  });
+  const rendered = await renderedGeometryWarnings(data as GeometryDescriptor, { assetsDir });
   const seconds = Math.round((performance.now() - started) / 100) / 10;
   const render: RenderSummary = rendered.unavailable
     ? { measured: rendered.measured, seconds, unavailable: rendered.unavailable }
     : { measured: rendered.measured, seconds };
 
-  return rendered.warnings.length > 0 ? { ...result, warnings: rendered.warnings, render } : { ...result, render };
+  const warnings = [...(result.warnings ?? []), ...rendered.warnings];
+
+  return warnings.length > 0 ? { ...result, warnings, render } : { ...result, render };
 }

@@ -3,10 +3,10 @@
 // frame's boxes with an `enable` window, then holds the final state until `until`. Pixel effects and
 // data / broadcast graphics (graphics-fx.ts, graphics-chart.ts) lower themselves through `render`/`extras`.
 
-import type { Filter, Section } from '@/core/types';
+import type { Filter, Section } from '../../core/types';
 import type { Graphic } from '../../schemas/graphics.schemas';
-import { parseEasing, type EasingSpec } from '@/core/motion/easing';
-import { resolvedTimes, seconds } from '@/core/timing/seconds';
+import { parseEasing, type EasingSpec } from '../../core/motion/easing';
+import { resolvedTimes, seconds } from '../../core/timing/seconds';
 import type { SugarContext } from './sugar-context';
 import {
   BRAND,
@@ -181,7 +181,7 @@ export function graphicToFilters(graphic: Graphic, frame: Frame, env: GraphicEnv
 function frameOf(ctx: SugarContext): Frame {
   const [width, height] = ctx.scale.split(':').map(Number);
 
-  return { width, height, fps: ctx.fps };
+  return { width, height, fps: ctx.fps, pixelFactor: ctx.pixelFactor, fonts: ctx.fonts };
 }
 
 /** The section's graphics drawn under (`above: false`) or over (`above: true`) its text. */

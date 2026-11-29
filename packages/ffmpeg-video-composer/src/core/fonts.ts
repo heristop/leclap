@@ -32,6 +32,11 @@ export function findFont(id: string): FontEntry | undefined {
   return FONTS.find((f) => f.id === id);
 }
 
+// Look up a catalog font by its CSS family name ("Roboto Mono"), as an html layer names it.
+export function findFontByFamily(family: string): FontEntry | undefined {
+  return FONTS.find((f) => f.cssFamily === family);
+}
+
 // Look up a catalog font by its .ttf file name (used when staging fonts referenced by file).
 export function findFontByFile(file: string): FontEntry | undefined {
   return FONTS.find((f) => f.file === file);

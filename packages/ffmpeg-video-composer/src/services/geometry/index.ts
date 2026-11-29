@@ -1,6 +1,8 @@
 import { parseFontMetrics, type FontMetrics } from '@/core/font-metrics';
-import { expandPartialsSafe } from '@/core/partials';
-import { effectiveOrientation, resolvePlatform } from '@/core/platforms';
+import { expandSectionsSafe } from '@/core/expand-sections';
+import { authoredOrientation, effectiveOrientation, resolvePlatform } from '@/core/platforms';
+import { pixelMap } from '@/core/resolution';
+import { scaleAuthoredPixels } from '@/core/resolution-pixels';
 import { resolveThemeDescriptor } from '@/core/theme/resolve';
 import type { TemplateDescriptor } from '../../schemas/template.schemas';
 import {
@@ -23,6 +25,7 @@ import {
   type GeometryWarning,
 } from './rules';
 import { platformWarnings } from './platform-rules';
+import { authoredPaths } from './authored-paths';
 // FontLoader lives in bundled-font-loader.ts, not here, so this barrel only ever imports *from* that
 // module — never the reverse — keeping the re-export of `createBundledFontLoader` below cycle-free.
 import type { FontLoader } from './bundled-font-loader';
@@ -106,70 +109,9 @@ async function parseOne(loadFont: FontLoader, file: string): Promise<FontMetrics
 // as-is: this channel is advisory, and `validateTemplate` is what reports the broken ref.
 // Theme tokens are resolved too, so `$color.fg` is measured as the colour it renders.
 function expanded(template: TemplateDescriptor): TemplateDescriptor {
-  const expansion = expandPartialsSafe(template);
+  const expansion = expandSectionsSafe(template);
 
   return expansion.ok ? resolveThemeDescriptor(expansion.data as TemplateDescriptor) : template;
-}
-
-interface LoosePartialRef {
-  type?: unknown;
-  ref?: unknown;
-}
-
-// Where the sections a `{ type: "partial" }` entry expands into are AUTHORED, mirroring
-// expandRefSection's choice of source: the registry partial its `ref` names — the last one with that
-// id, as `partialsById` keeps — when that partial has sections, otherwise the entry's own inline
-// `sections`. Only there does an edit take effect: expansion discards anything set on the ref itself,
-// so a finding addressed to `sections[i].caption` sent an agent to add a caption the renderer throws
-// away, and the same finding came back.
-function partialSourcePath(raw: TemplateDescriptor, entry: LoosePartialRef, index: number): string {
-  const ref = typeof entry.ref === 'string' ? entry.ref.trim() : '';
-  const registry: ({ id?: unknown; sections?: unknown } | null | undefined)[] = Array.isArray(raw.partials)
-    ? raw.partials
-    : [];
-  let found = -1;
-
-  for (const [position, partial] of registry.entries()) {
-    found = ref !== '' && partial?.id === ref ? position : found;
-  }
-
-  return found === -1 || !Array.isArray(registry[found]?.sections)
-    ? `sections[${index}].sections`
-    : `partials[${found}].sections`;
-}
-
-// Where the author edits each EXPANDED section.
-//
-// `path` is what an MCP agent edits against, so it has to address the descriptor the author holds,
-// not the one the model measured. Expansion splices a partial's sections inline, shifting every
-// later index — a caption authored at `sections[1]` behind a three-section partial was reported at
-// `sections[3]`, which is either the wrong section or none at all.
-//
-// Rebuilt through the public API rather than by threading provenance through `partials.ts`:
-// expansion maps each authored section to 0..n expanded ones *in order*, so expanding one authored
-// section at a time (against the same descriptor, so its `partials` registry still resolves) yields
-// the counts, and a partial's k-th expanded section is its source's k-th section.
-function authoredSectionPaths(raw: TemplateDescriptor, section: unknown, index: number): string[] {
-  const one = expandPartialsSafe({ ...raw, sections: [section] });
-  const produced = one.ok ? ((one.data as TemplateDescriptor).sections?.length ?? 0) : 1;
-  const entry = (section ?? {}) as LoosePartialRef;
-  const source = entry.type === 'partial' && one.ok ? partialSourcePath(raw, entry, index) : null;
-
-  return Array.from({ length: produced }, (_, k) => (source === null ? `sections[${index}]` : `${source}[${k}]`));
-}
-
-function authoredPaths(raw: TemplateDescriptor, expandedCount: number): string[] {
-  const authored: unknown[] = Array.isArray(raw.sections) ? raw.sections : [];
-  const paths = authored.flatMap((section, index) => authoredSectionPaths(raw, section, index));
-
-  // A disagreement means the per-section walk and the whole-descriptor one diverged, which would
-  // silently mis-address every finding. Identity is wrong in the same way the old code was, but it
-  // is at least the failure everyone already reasons about.
-  if (paths.length !== expandedCount) {
-    return Array.from({ length: expandedCount }, (_, i) => `sections[${i}]`);
-  }
-
-  return paths;
 }
 
 // Every section repeats a global overlay, so its findings would repeat once per section.
@@ -221,8 +163,12 @@ export interface MeasuredTemplate {
 }
 
 export async function measureTemplate(raw: TemplateDescriptor, loadFont?: FontLoader): Promise<MeasuredTemplate> {
-  const template = expanded(raw);
-  const canvas = canvasFor(effectiveOrientation(template.global));
+  const authored = expanded(raw);
+  const orientation = effectiveOrientation(authored.global);
+  // The pixels as they will render: an authored frame fitted inside another one (feed, cinema, an aspect).
+  const { factor, dx, dy } = pixelMap(orientation, undefined, authoredOrientation(authored.global));
+  const template = scaleAuthoredPixels(authored, factor, dx === 0 && dy === 0 ? undefined : { x: dx, y: dy });
+  const canvas = canvasFor(orientation);
   const origins = authoredPaths(raw, Array.isArray(template.sections) ? template.sections.length : 0);
   const lowered = lowerTemplate(template, canvas, origins);
   const metrics = await loadMetrics(lowered, loadFont);

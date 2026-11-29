@@ -17,7 +17,7 @@ export type GeneratedValidation =
   | { ok: true; descriptor: TemplateDescriptor }
   | { ok: false; issues: ValidationIssue[] };
 
-const validator = new TemplateValidator();
+const validator = new TemplateValidator({ resolutionPlatform: 'browser' });
 
 function optionalText(record: Record<string, unknown>, key: string): string | undefined {
   const value = record[key];

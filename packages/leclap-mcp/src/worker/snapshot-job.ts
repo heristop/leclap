@@ -1,5 +1,6 @@
 import {
   compareSnapshots,
+  inNewRequestBudget,
   lookSnapshots,
   renderSnapshots,
   type CompareOptions,
@@ -58,7 +59,8 @@ async function run(job: SnapshotJob, engine: SnapshotEngine): Promise<SnapshotOu
 // A bad time, an unknown platform or a failed render is reported as a failed job, not a bare exit.
 export async function runSnapshotJob(job: SnapshotJob, engine: SnapshotEngine = ENGINE): Promise<SnapshotJobResult> {
   try {
-    return { ok: true, snapshot: await run(job, engine) };
+    // One job is one request: its expansions share one budget (the engine's core/request-budget.ts).
+    return { ok: true, snapshot: await inNewRequestBudget(() => run(job, engine)) };
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : String(error) };
   }

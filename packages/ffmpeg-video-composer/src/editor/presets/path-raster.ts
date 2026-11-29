@@ -11,7 +11,7 @@
 // Each pixel takes the arc length of the nearest piece of the path, so a self-crossing path reveals the
 // crossing with whichever pass runs closest to it.
 
-import { fnv1a32 } from '@/core/determinism/hash';
+import { fnv1a32 } from '../../core/determinism/hash';
 import { encodePng, type PngImage } from './png-encode';
 import { flatten, flattenWithin, traceOf, type Pt } from './path-geometry';
 import { decodeCommands } from './path-svg';

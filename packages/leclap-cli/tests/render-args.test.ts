@@ -1,6 +1,43 @@
 import path from 'node:path';
 import { describe, it, expect } from 'vitest';
-import { parseKeyValues, buildProjectConfig, withOrientation, collectRepeated, fontDirsFor } from '../src/render-args';
+import type { TemplateDescriptor } from 'ffmpeg-video-composer';
+import {
+  parseKeyValues,
+  buildProjectConfig,
+  bindMedia,
+  withAspect,
+  withOrientation,
+  withResolution,
+  collectRepeated,
+  fontDirsFor,
+} from '../src/render-args';
+
+describe('withResolution', () => {
+  const template = {
+    global: { orientation: 'portrait', resolution: '720p' },
+    sections: [{ name: 'intro', type: 'video' }],
+  } as Parameters<typeof withResolution>[0];
+
+  it('accepts 4k', () => {
+    expect(withResolution(template, '4k').global?.resolution).toBe('4k');
+  });
+
+  it('returns the template untouched when no resolution flag was passed', () => {
+    expect(withResolution(template, undefined)).toBe(template);
+  });
+
+  it('overrides descriptor.global.resolution without mutating the loaded template', () => {
+    const out = withResolution(template, '1080p');
+
+    expect(out.global?.resolution).toBe('1080p');
+    expect(out.global?.orientation).toBe('portrait');
+    expect(template.global?.resolution).toBe('720p');
+  });
+
+  it('rejects a value the engine schema would refuse', () => {
+    expect(() => withResolution(template, '8k')).toThrow(/--resolution/);
+  });
+});
 
 describe('withOrientation', () => {
   const template = {
@@ -25,6 +62,48 @@ describe('withOrientation', () => {
 
   it('rejects a value the engine schema would refuse', () => {
     expect(() => withOrientation(template, 'diagonal')).toThrow(/--orientation/);
+  });
+});
+
+describe('withAspect and the new formats', () => {
+  const template = { global: { orientation: 'portrait' }, sections: [] } as unknown as Parameters<typeof withAspect>[0];
+
+  it('leaves the template alone without the flag', () => {
+    expect(withAspect(template, undefined)).toBe(template);
+  });
+
+  it('sets a reduced custom ratio on global.aspect', () => {
+    expect(withAspect(template, '10:8').global).toMatchObject({ aspect: '5:4', orientation: 'portrait' });
+  });
+
+  it.each([
+    ['five by four', /aspect_invalid/],
+    ['1:5', /aspect_out_of_range/],
+    ['0:4', /aspect_invalid/],
+  ])('refuses %s with the engine code', (value, message) => {
+    expect(() => withAspect(template, value)).toThrow(message);
+  });
+
+  it('accepts every new format through --orientation (as its ratio) and --format', () => {
+    const ratios = { feed: '4:5', classic: '4:3', cinema: '21:9', tall: '2:3' };
+
+    for (const [name, aspect] of Object.entries(ratios)) {
+      const out = withOrientation({ global: { orientation: 'landscape', aspect: '5:4' }, sections: [] } as never, name);
+
+      // The template's own orientation stays: it is the frame its pixels are written for.
+      expect(out.global).toEqual({ orientation: 'landscape', aspect });
+      expect(buildProjectConfig('/work', { format: name }).format).toBe(name);
+    }
+  });
+
+  it('sets a base orientation as the orientation, dropping a template aspect', () => {
+    expect(withOrientation({ global: { aspect: '5:4' }, sections: [] } as never, 'square').global).toEqual({
+      orientation: 'square',
+    });
+  });
+
+  it('refuses --format together with --aspect', () => {
+    expect(() => buildProjectConfig('/work', { format: 'feed', aspect: '5:4' })).toThrow(/use one of them/);
   });
 });
 
@@ -165,5 +244,81 @@ describe('--allow-raw-filters', () => {
 
   it('trusts the template raw filters when passed', () => {
     expect(buildProjectConfig(cwd, { allowRawFilters: true }).allowRawFilters).toBe(true);
+  });
+});
+
+describe('--content', () => {
+  it('lets --set and --field override content values', () => {
+    const config = buildProjectConfig('/w', {
+      content: { ticket: 'A', summary: 'S', keep: 'K' },
+      field: ['ticket=B'],
+      set: ['summary=T'],
+    });
+
+    expect(config.fields).toEqual({ ticket: 'B', summary: 'T', keep: 'K' });
+  });
+
+  it('passes structured content values through', () => {
+    const config = buildProjectConfig('/w', { content: { viewports: [{ name: 'desktop' }] } });
+
+    expect(config.fields).toEqual({ viewports: [{ name: 'desktop' }] });
+  });
+});
+
+describe('bindMedia', () => {
+  const template = {
+    global: {
+      fields: {
+        logo: { type: 'media' },
+        note: { type: 'text' },
+        viewports: {
+          type: 'list',
+          items: {
+            type: 'object',
+            properties: {
+              name: { type: 'text' },
+              sides: { type: 'list', items: { type: 'object', properties: { capture: { type: 'media' } } } },
+            },
+          },
+        },
+      },
+    },
+    sections: [],
+  } as unknown as TemplateDescriptor;
+  const fields = {
+    logo: '/work/brand/logo.png',
+    note: '/work/not-media.txt',
+    viewports: [
+      { name: 'desktop', sides: [{ capture: '/work/raw/before.webm' }, { capture: '/work/raw/after.webm' }] },
+      { name: 'mobile', sides: [{ capture: 'relative/never-resolved.webm' }] },
+    ],
+  };
+
+  it('binds every file a media field holds under its own path, so the engine probes it like a --video input', () => {
+    const config = bindMedia<{ fields: unknown; userVideoPaths?: Record<string, string> }>({ fields }, template);
+
+    expect(config.userVideoPaths).toEqual({
+      '/work/brand/logo.png': '/work/brand/logo.png',
+      '/work/raw/before.webm': '/work/raw/before.webm',
+      '/work/raw/after.webm': '/work/raw/after.webm',
+    });
+  });
+
+  it('hands the engine exactly those files as readable, wherever they sit, and nothing else', () => {
+    const config = bindMedia<{ fields: unknown; trustedFiles?: string[] }>({ fields }, template);
+
+    expect(config.trustedFiles).toEqual(['/work/brand/logo.png', '/work/raw/before.webm', '/work/raw/after.webm']);
+  });
+
+  it('keeps the --video bindings and returns the config as is when no media field holds a file', () => {
+    const bound = bindMedia({ fields, userVideoPaths: { intro: '/work/intro.mp4' } }, template);
+    const plain = { fields: { note: 'x' } };
+
+    expect(bound.userVideoPaths).toMatchObject({
+      intro: '/work/intro.mp4',
+      '/work/raw/before.webm': '/work/raw/before.webm',
+    });
+    expect(bindMedia(plain, template)).toBe(plain);
+    expect(bindMedia({ fields }, { sections: [] } as unknown as TemplateDescriptor)).toEqual({ fields });
   });
 });

@@ -1,7 +1,9 @@
 import { inject, injectable, registry, type DependencyContainer } from 'tsyringe';
 import type { GlobalAnimation } from '@/core/types';
 import DefaultConfig from '@/core/default.config';
-import { buildColorMetadataArgs, buildPixFmtArg, buildVideoEncoderArgs } from '@/core/encoding';
+import { isSvgUrl } from '@/core/svg-raster';
+import { stageSvgRaster } from './utils/svg-stage';
+import { buildColorMetadataArgs, buildPixFmtArg, buildVideoEncoderArgs, withColorMetadataOut } from '@/core/encoding';
 import {
   buildSingleFileAnimationSource,
   buildSingleFileImageSource,
@@ -32,6 +34,16 @@ type AnimationComposerDeps = {
   filesystemAdapter: AbstractFilesystem;
   variableManager: VariableManager;
 };
+
+// The width an overlay is drawn at when it is a pixel width (the "<px>:-1" a watermark lowers to); a scale
+// relative to the image (`iw*0.5`) or none leaves it unknown, and the SVG is drawn at its own size.
+function drawnWidth(scale: string | undefined): number | undefined {
+  if (!/^\d+(?::|$)/.test(scale?.trim() ?? '')) return undefined;
+
+  const px = Number.parseInt(scale ?? '', 10);
+
+  return px > 0 ? px : undefined;
+}
 
 /**
  * Composites the template's whole-video animation overlays (global.animations) over the FINAL joined
@@ -86,7 +98,7 @@ class AnimationComposer {
 
     const outputScale = this.project.config.videoConfig?.scale ?? DefaultConfig.SCALE;
 
-    return [watermarkToAnimation(global.watermark, outputScale), ...raw];
+    return [watermarkToAnimation(global.watermark, outputScale, this.project.config.videoConfig?.pixelFactor), ...raw];
   }
 
   /**
@@ -106,7 +118,14 @@ class AnimationComposer {
     return Promise.all(
       animations.map(async (anim) => {
         const url = this.variableManager.mapVariables(anim.url);
-        const path = await this.stageAnimation(url, buildAssetsDir);
+        const staged = await this.stageAnimation(url, buildAssetsDir);
+        const path = isSvgUrl(url)
+          ? await stageSvgRaster(
+              this.filesystemAdapter,
+              { path: staged, url, drawnWidth: drawnWidth(anim.scale) },
+              buildAssetsDir
+            )
+          : staged;
 
         return { path, anim };
       })
@@ -195,7 +214,7 @@ class AnimationComposer {
   ): string {
     const sources = this.buildOverlaySources(staged, baseDuration);
 
-    const filterComplex = this.buildFilterComplex(staged);
+    const filterComplex = withColorMetadataOut(this.buildFilterComplex(staged));
     const encoderArgs = buildVideoEncoderArgs(this.project.config);
     const pixFmtArg = buildPixFmtArg(this.project.config);
     const colorArgs = buildColorMetadataArgs(this.project.config, this.project.ffmpegVersion);
@@ -204,7 +223,7 @@ class AnimationComposer {
     return (
       ` -y -i ${temp} ${sources} ` +
       ` -filter_complex "${filterComplex}" ` +
-      ` -map "[vout]"${audioMap}${encoderArgs} ${pixFmtArg} ${colorArgs} -movflags +faststart ${finalVideo} `
+      ` -map "[vout.709]"${audioMap}${encoderArgs} ${pixFmtArg} ${colorArgs} -movflags +faststart ${finalVideo} `
     );
   }
 

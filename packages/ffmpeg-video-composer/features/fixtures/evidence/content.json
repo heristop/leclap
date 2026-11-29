@@ -1,0 +1,54 @@
+{
+  "_note": "Both sides of a viewport read the same generated capture; the after side starts one second later, so the two panes hold on different frames.",
+  "ticket": "SHOP-482",
+  "summary": "Add to cart is now a button that opens the cart",
+  "viewports": [
+    {
+      "name": "desktop",
+      "clipSeconds": 4,
+      "freeze": {
+        "at": 1.5
+      },
+      "sides": [
+        {
+          "capture": "raw/desktop.mp4",
+          "pane": {
+            "title": "A link nobody sees",
+            "desc": "Add to cart is small grey text under the product copy."
+          }
+        },
+        {
+          "capture": "raw/desktop.mp4",
+          "trim": 1,
+          "pane": {
+            "title": "One obvious button",
+            "desc": "A primary button where the eye already is."
+          }
+        }
+      ]
+    },
+    {
+      "name": "mobile",
+      "orientation": "portrait",
+      "clipSeconds": 4.8,
+      "freeze": {
+        "at": 2
+      },
+      "sides": [
+        {
+          "capture": "raw/mobile.mp4",
+          "pane": {
+            "title": "Hidden under the copy"
+          }
+        },
+        {
+          "capture": "raw/mobile.mp4",
+          "trim": 1,
+          "pane": {
+            "title": "Pinned to the bottom"
+          }
+        }
+      ]
+    }
+  ]
+}

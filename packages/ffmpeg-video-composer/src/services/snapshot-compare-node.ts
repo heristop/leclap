@@ -4,7 +4,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { TemplateDescriptor } from '@/core/types';
-import { expandPartialsSafe } from '../core/partials';
+import { expandSectionsSafe } from '../core/expand-sections';
 import { resolvePlatform } from '../core/platforms';
 import { resolveTimeRefs } from '../core/timing/resolve';
 import { resolveSnapshotTime, snapTime, type SnapshotTime } from '../core/timing/snapshot-times';
@@ -69,7 +69,7 @@ async function variantFrame(
   root: string,
   options: CompareOptions
 ): Promise<SnapshotFrame> {
-  const descriptor = asRendered(variant.descriptor, options.format);
+  const descriptor = asRendered(variant.descriptor, options.format, options);
   const timeline = timelineOf(descriptor);
   const time = snapTime(resolveSnapshotTime(options.at, descriptor, timeline), timeline);
   const video = await renderVideo(engine, descriptor, path.join(root, `variant-${index}`), options);
@@ -128,7 +128,7 @@ export function runCompare(
  * "beat:8" keeps its place), no transitions and no music.
  */
 export function isolateSection(descriptor: TemplateDescriptor, index: number): TemplateDescriptor {
-  const expanded = expandPartialsSafe(descriptor);
+  const expanded = expandSectionsSafe(descriptor);
   const whole = (expanded.ok ? expanded.data : descriptor) as { global?: Bag; sections?: Bag[] };
   const resolved = resolveTimeRefs(whole).descriptor;
   const { transition: _transition, ...section } = resolved.sections?.[index] ?? {};
@@ -153,7 +153,7 @@ export function runLooks(
   options: CompareOptions,
   engine: SnapshotEngine
 ): Promise<CompareResult> {
-  const rendered = asRendered(descriptor, options.format);
+  const rendered = asRendered(descriptor, options.format, options);
   const timeline = timelineOf(rendered);
   const time = snapTime(resolveSnapshotTime(options.at, rendered, timeline), timeline);
   const section = sectionAt(timeline, time);

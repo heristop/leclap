@@ -1,0 +1,203 @@
+// Reads the two captures of every `comparison` section layout before anything encodes: their size (contain
+// fit, orientation, the focus zoom) and their length. A capture that is too short, or that does not match its
+// partner, stops the render with a message naming the numbers, never a pane frozen on its last frame or a
+// distorted one. A host that cannot probe, or a capture that fails to, yields null: the pane falls back to
+// the authored `panes[i].size`.
+
+import type { FFMpegInfos, Section } from '@/core/types';
+import type { ComparisonLayout } from '../schemas/layout.schemas';
+import { BaseError } from '../core/errors/BaseError';
+import { classifyLayoutSource, type LayoutSectionRef } from '@/core/layout/sources';
+import type AbstractFFmpeg from '../platform/ffmpeg/AbstractFFmpeg';
+
+export interface ComparisonSource {
+  w: number;
+  h: number;
+  /** Seconds, or null when the container reports no length (the too-short check is then skipped). */
+  duration: number | null;
+}
+
+export type ComparisonSourceCode =
+  | 'comparison_source_too_short'
+  | 'comparison_source_mismatch'
+  | 'comparison_rect_outside_source';
+
+export class ComparisonSourceError extends BaseError {
+  constructor(
+    public readonly code: ComparisonSourceCode,
+    message: string
+  ) {
+    super(`[${code}] ${message}`);
+  }
+}
+
+export interface ComparisonProbeDeps {
+  ffmpeg: AbstractFFmpeg;
+  /** `--video` bindings: a name a pane `source` may use, and the capture it stands for. */
+  userVideoPaths?: Record<string, string>;
+  sourceInfos: (url: string) => Promise<FFMpegInfos>;
+  /** Whether a path is an existing plain file; a binding that is not one is not probed. */
+  isFile?: (path: string) => Promise<boolean>;
+}
+
+const LABELS = ['before', 'after'] as const;
+// Codec even-rounding (393x851 stored as 392x850) is not a different capture.
+const SIZE_TOLERANCE = 2;
+// A recorder's container length is rounded to a frame or two.
+const LENGTH_TOLERANCE = 0.1;
+
+function seconds(value: number): string {
+  return value.toFixed(2);
+}
+
+function displaySize(infos: FFMpegInfos): { w: number; h: number } | null {
+  if (!infos.width || !infos.height) return null;
+
+  const turned = (infos.traits?.rotation ?? 0) % 180 !== 0;
+
+  return turned ? { w: infos.height, h: infos.width } : { w: infos.width, h: infos.height };
+}
+
+// A URL scheme (http:, concat:, subfile:…) makes FFmpeg open something other than a file.
+const SCHEME = /^[A-Za-z][A-Za-z0-9+.-]*:/;
+const DRIVE = /^[A-Za-z]:[/\\]/;
+
+// Only a resolved local file is probed: a `--video` binding the host handed us. A pane source written in the
+// template (a path, a URL, `concat:…`) is untrusted text and is never handed to ffprobe; it keeps the
+// authored `panes[].size`.
+function isPlainPath(url: string): boolean {
+  return !url.startsWith('-') && !url.includes('\0') && (DRIVE.test(url) || !SCHEME.test(url));
+}
+
+async function probeSource(url: string, deps: ComparisonProbeDeps): Promise<ComparisonSource | null> {
+  if (!isPlainPath(url)) return null;
+
+  try {
+    if (deps.isFile && !(await deps.isFile(url))) return null;
+
+    const infos = await deps.sourceInfos(url);
+    const size = displaySize(infos);
+
+    if (!size) return null;
+
+    return { ...size, duration: infos.duration ?? infos.tagDuration ?? null };
+  } catch {
+    return null;
+  }
+}
+
+function captureOf(
+  pane: ComparisonLayout['panes'][number],
+  owner: string,
+  sections: readonly LayoutSectionRef[],
+  deps: ComparisonProbeDeps
+): Promise<ComparisonSource | null> {
+  const source = classifyLayoutSource(pane.source, sections, owner, deps.userVideoPaths);
+
+  if (source?.kind !== 'media' || source.still) return Promise.resolve(null);
+
+  if (deps.userVideoPaths?.[pane.source] !== source.url) return Promise.resolve(null);
+
+  return probeSource(source.url, deps);
+}
+
+function assertLongEnough(section: string, layout: ComparisonLayout, captures: (ComparisonSource | null)[]): void {
+  for (const [index, pane] of layout.panes.entries()) {
+    const length = captures[index]?.duration;
+
+    if (length === null || length === undefined) continue;
+
+    const from = pane.trim?.from ?? 0;
+    const needed = from + layout.duration;
+
+    if (length + LENGTH_TOLERANCE >= needed) continue;
+
+    throw new ComparisonSourceError(
+      'comparison_source_too_short',
+      `section "${section}" ${LABELS[index]} pane: the capture holds ${seconds(length)}s but trim ${from}s + duration ` +
+        `${layout.duration}s needs ${seconds(needed)}s (${seconds(needed - length)}s short)`
+    );
+  }
+}
+
+function assertMatching(section: string, captures: (ComparisonSource | null)[]): void {
+  const [before, after] = captures;
+
+  if (!before || !after) return;
+
+  if (Math.abs(before.w - after.w) <= SIZE_TOLERANCE && Math.abs(before.h - after.h) <= SIZE_TOLERANCE) return;
+
+  throw new ComparisonSourceError(
+    'comparison_source_mismatch',
+    `section "${section}": captures must have the same pixel size because focus/spotlight rects are in capture ` +
+      `pixels; got ${LABELS[0]} is ${before.w}x${before.h}, ${LABELS[1]} is ${after.w}x${after.h}`
+  );
+}
+
+type Tuple = readonly [number, number, number, number];
+type RectEntry = { rect?: Tuple; rects?: readonly [Tuple, Tuple]; space?: 'source' | 'canvas' } | undefined;
+
+// The capture rects of a layout, each with the panes it is read against: a shared rect against both, a per-pane
+// rect against its own pane.
+function captureRects(layout: ComparisonLayout): Array<{ name: string; rect: Tuple; panes: number[] }> {
+  const entries: Array<[string, RectEntry]> = [
+    ['focus', layout.focus],
+    ['spotlight', layout.spotlight],
+    ['outline', layout.outline],
+  ];
+
+  return entries.flatMap(([name, entry]) => {
+    if (!entry || entry.space === 'canvas') return [];
+
+    if (entry.rects) return entry.rects.map((rect, pane) => ({ name: `${name}.rects[${pane}]`, rect, panes: [pane] }));
+
+    return entry.rect ? [{ name: `${name}.rect`, rect: entry.rect, panes: [0, 1] }] : [];
+  });
+}
+
+function assertRectsInside(section: string, layout: ComparisonLayout, captures: (ComparisonSource | null)[]): void {
+  for (const { name, rect, panes } of captureRects(layout)) {
+    const [x, y, w, h] = rect;
+
+    for (const index of panes) {
+      const capture = captures[index];
+
+      if (!capture || (x + w <= capture.w + 1 && y + h <= capture.h + 1)) continue;
+
+      throw new ComparisonSourceError(
+        'comparison_rect_outside_source',
+        `section "${section}": ${name} [${x}, ${y}, ${w}, ${h}] leaves the ${LABELS[index]} capture ` +
+          `(${capture.w}x${capture.h})`
+      );
+    }
+  }
+}
+
+/** The probed `{ w, h, duration }` of each pane, by section name, for every section with a comparison layout. */
+export async function probeComparisonSources(
+  sections: readonly Section[],
+  deps: ComparisonProbeDeps
+): Promise<Record<string, Array<ComparisonSource | null>>> {
+  const refs = sections as unknown as readonly LayoutSectionRef[];
+  const cannotProbe = deps.ffmpeg.probeUnavailableReason !== null;
+  const owners = sections.filter((section) => (section as { layout?: { type: string } }).layout?.type === 'comparison');
+  const probed = await Promise.all(
+    owners.map(async (section) => {
+      const layout = (section as unknown as { layout: ComparisonLayout }).layout;
+      const captures = cannotProbe
+        ? layout.panes.map(() => null)
+        : await Promise.all(layout.panes.map((pane) => captureOf(pane, section.name, refs, deps)));
+
+      return { section, layout, captures };
+    })
+  );
+
+  // Checked in section order, so the first failing section is the one reported.
+  for (const { section, layout, captures } of probed) {
+    assertLongEnough(section.name, layout, captures);
+    assertMatching(section.name, captures);
+    assertRectsInside(section.name, layout, captures);
+  }
+
+  return Object.fromEntries(probed.map(({ section, captures }) => [section.name, captures]));
+}

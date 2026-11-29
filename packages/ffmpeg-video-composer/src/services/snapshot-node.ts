@@ -9,8 +9,9 @@ import path from 'node:path';
 import { container } from 'tsyringe';
 import type { CompileReporter, ProjectConfig, TemplateDescriptor } from '@/core/types';
 import { DEFAULT_FONT_ID, findFont } from '../core/fonts';
-import { expandPartialsSafe } from '../core/partials';
+import { expandSectionsSafe } from '../core/expand-sections';
 import { resolveFormat } from '../core/formats/resolve';
+import type { FormatName } from '../core/formats/marker';
 import { resolvePlatform } from '../core/platforms';
 import { snapshotMoments, type SnapshotMoment, type SnapshotPlan } from '../core/timing/snapshot-times';
 import { videoTimeline, type VideoTimeline } from '../core/timing/video-timeline';
@@ -42,11 +43,17 @@ export interface SnapshotRenderOptions {
   cacheDir?: string;
   /** Parent of the scratch build directory, removed afterwards. Defaults to the OS temp dir. */
   workDir?: string;
-  fields?: Record<string, string>;
+  fields?: ProjectConfig['fields'];
   currentLocale?: string;
+  /** Values for `{{ project.* }}` placeholders (ProjectConfig.project). */
+  project?: ProjectConfig['project'];
   userVideoPaths?: Record<string, string>;
+  /** Files readable by exact path outside the assets dir (ProjectConfig.trustedFiles). */
+  trustedFiles?: string[];
+  /** Where `global.fonts[].src` resolves before the assets dir (ProjectConfig.fontDirs). */
+  fontDirs?: string[];
   /** Format to look at (`formats[format]` + `$format` values); default: the template's own orientation. */
-  format?: 'landscape' | 'portrait' | 'square';
+  format?: FormatName;
   /** Trust the template's raw filters (ProjectConfig.allowRawFilters); default: the allow-list. */
   allowRawFilters?: boolean;
 }
@@ -117,11 +124,16 @@ function ffmpeg(): AbstractFFmpeg {
 }
 
 /**
- * The template as it renders: partials expanded, then resolved to `format` (or its base format when it
- * declares `formats` / `$format` values). Throws on an unknown format or a bad format patch.
+ * The template as it renders: repeats and partials expanded with the render's own values (`fields`, the
+ * `project` behind its merged scopes), then resolved to `format` (or its base format when it declares
+ * `formats` / `$format` values). Throws on an unknown format or a bad format patch.
  */
-export function asRendered(descriptor: TemplateDescriptor, format?: string): TemplateDescriptor {
-  const expansion = expandPartialsSafe(descriptor);
+export function asRendered(
+  descriptor: TemplateDescriptor,
+  format?: string,
+  inputs: Pick<SnapshotRenderOptions, 'fields' | 'project'> = {}
+): TemplateDescriptor {
+  const expansion = expandSectionsSafe(descriptor, inputs.fields, { project: inputs.project });
 
   if (!expansion.ok) throw new Error(expansion.error.message);
 
@@ -134,7 +146,7 @@ export function asRendered(descriptor: TemplateDescriptor, format?: string): Tem
 
 /** The template on video seconds, from its partial-expanded form. */
 export function timelineOf(descriptor: TemplateDescriptor): VideoTimeline {
-  const expansion = expandPartialsSafe(descriptor);
+  const expansion = expandSectionsSafe(descriptor);
 
   if (!expansion.ok) throw new Error(expansion.error.message);
 
@@ -148,7 +160,10 @@ function projectConfig(buildDir: string, options: SnapshotRenderOptions): Projec
     cacheDir: options.cacheDir,
     fields: options.fields,
     currentLocale: options.currentLocale,
+    project: options.project,
     userVideoPaths: options.userVideoPaths,
+    trustedFiles: options.trustedFiles,
+    fontDirs: options.fontDirs,
     allowRawFilters: options.allowRawFilters,
   };
 }
@@ -251,7 +266,7 @@ async function sheetsOf(frames: SnapshotFrame[], moments: SnapshotMoment[], opti
 }
 
 async function snapshot(engine: SnapshotEngine, authored: TemplateDescriptor, options: SnapshotOptions) {
-  const descriptor = asRendered(authored, options.format);
+  const descriptor = asRendered(authored, options.format, options);
   const timeline = timelineOf(descriptor);
   const moments = snapshotMoments(descriptor, options, timeline);
   const filters = frameFilters(options);

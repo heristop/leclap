@@ -6,6 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { bundledVideoFor, evidenceCopyFor, fieldsFor, videoFor } from './fixtures.ts';
 import { encodePreview } from './preview-export.ts';
+import { POSTER_AT } from './poster-times.ts';
 import { loadDescriptor } from './load-descriptor.ts';
 import { prepareSynthetic, prerenderedFor, previewMedia, withVariables } from './synthetic-media.ts';
 
@@ -41,40 +42,6 @@ function ffmpeg(args) {
 function probe(file) {
   return JSON.parse(run('ffprobe', ['-v', 'error', '-show_streams', '-show_format', '-of', 'json', file]));
 }
-// Poster frame per sample (seconds), when the default 1.4 s lands mid-motion.
-const POSTER_AT = {
-  'product-launch': 3.4,
-  'kinetic-type': 2.4,
-  'fx-pack': 0.4,
-  'word-captions': 1,
-  formats: 1.5,
-  'kinetic-fills': 1.6,
-  'split-layouts': 1.6,
-  'rtl-type': 1.8,
-  'emoji-type': 1.2,
-  'beat-grid': 1.8,
-  'theme-roles': 2,
-  'footage-edit': 1,
-  'sound-design': 3.3,
-  'html-card': 2.4,
-  'html-testimonial': 2.5,
-  'html-speaker': 2.4,
-  'html-stats': 2.4,
-  'html-motion': 2.4,
-  'fx-burst': 0.5,
-  'fx-liquid': 2,
-  'fx-glitch-iris-sheen': 1,
-  'fx-chromatic': 0.3,
-  'fx-mosaic': 0.5,
-  'fx-mirror': 1.5,
-  'fx-halation': 2,
-  'fx-flare': 1.2,
-  'footage-cleanup': 1.0,
-  'fx-strobe': 0.8,
-  'effects-tour': 2.2,
-  'pr-evidence': 2.6,
-  'before-after': 2.6,
-};
 const fields = {
   form_1_name: 'KILN',
   form_1_tagline: 'Made for everyday rituals',
@@ -161,7 +128,7 @@ async function evidence() {
   run('python3', [
     'examples/agentic-pr-video/evidence-skill/build.py',
     '--content',
-    'examples/agentic-pr-video/evidence-skill/content.example.json',
+    'examples/agentic-pr-video/evidence-skill/legacy-content.example.json',
     '--work',
     directory,
     '--fonts',
@@ -282,7 +249,13 @@ async function renderOutput(sample, template, registered) {
       currentLocale: 'en',
       fields: input.sampleFields,
       userVideoPaths: input.clips,
-      videoConfig: { scale: '1280:720', orientation: input.template.global.orientation ?? 'landscape', fps: 30 },
+      // A host scale overrides `global.resolution`, so a template that names its resolution renders at it; the
+      // preview below is downscaled to 960x540 either way.
+      videoConfig: {
+        ...(input.template.global.resolution ? {} : { scale: '1280:720' }),
+        orientation: input.template.global.orientation ?? 'landscape',
+        fps: 30,
+      },
       audioConfig: { sampleRate: 44100, channelLayout: 'stereo' },
       hardwareConfig: { maxRenderConcurrency: 1 },
     },

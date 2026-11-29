@@ -154,7 +154,7 @@ export function subtitlesToFilters(subtitles: Subtitles | undefined, ctx: SugarC
 
   const [width, height] = ctx.scale.split(':').map(Number);
   const plan = planSubtitles(subtitles, {
-    frame: { width, height },
+    frame: { width, height, fonts: ctx.fonts },
     platform: ctx.platform,
     resolveText: ctx.motion.resolveText,
     sectionCase: (text) => ctx.motion?.resolveText({ text }) ?? text,

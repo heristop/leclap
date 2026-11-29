@@ -34,6 +34,21 @@ describe('htmlPreviewEnv', () => {
     expect(env.values).toEqual({ price: '420 000 €' });
   });
 
+  it('shows a list or object default as readable text, never [object Object]', () => {
+    const env = htmlPreviewEnv(
+      state({
+        motion: {
+          fields: {
+            tags: { type: 'list', items: { type: 'text' }, default: ['fast', 'local'] },
+            trim: { type: 'object', properties: { from: { type: 'number' } }, default: { from: 2 } },
+          },
+        },
+      })
+    );
+
+    expect(env.values).toEqual({ tags: 'fast, local', trim: '{"from":2}' });
+  });
+
   it('has no theme without one', () => {
     expect(htmlPreviewEnv(state({})).global).toEqual({});
   });

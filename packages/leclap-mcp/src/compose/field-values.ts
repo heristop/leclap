@@ -1,20 +1,36 @@
-import { declaredFields, type TemplateDescriptor } from 'ffmpeg-video-composer';
+import { declaredFields, type FieldInput, type TemplateDescriptor } from 'ffmpeg-video-composer';
 import { z } from 'zod';
 
 // Values for a template's fields as an agent passes them: the declared `global.fields` take typed values
-// (a number for a number field), form fields take text. The engine coerces each one by its declared type.
+// (a number for a number field, an array for a list, an object for an object), form fields take text. The
+// engine coerces each one by its declared type.
+// Not recursive: a recursive schema reaches clients as `$ref` / `$defs`, which tool-schema readers handle
+// unevenly. The engine checks the nested values against the field's declaration.
+const fieldInput = z.union([
+  z.string(),
+  z.number(),
+  z.boolean(),
+  z.array(z.unknown()),
+  z.record(z.string(), z.unknown()),
+]);
+
 export const fieldsArg = z
-  .record(z.string(), z.union([z.string(), z.number(), z.boolean()]))
+  .record(z.string(), fieldInput)
   .optional()
-  .describe('Values for global.fields and form fields, by name (validate_template lists them).');
+  .describe('Values for global.fields and form fields, by name; a list or object field takes an array or object.');
 
 export type FieldArgs = z.infer<typeof fieldsArg>;
 
-/** The engine's ProjectConfig.fields: every value as the text the CLI would pass. */
-export function fieldValues(fields: FieldArgs): Record<string, string> | undefined {
+/** The engine's ProjectConfig.fields: a scalar as the text the CLI would pass, a list or object as given. */
+export function fieldValues(fields: FieldArgs): Record<string, FieldInput> | undefined {
   if (!fields) return undefined;
 
-  return Object.fromEntries(Object.entries(fields).map(([name, value]) => [name, String(value)]));
+  return Object.fromEntries(
+    Object.entries(fields).map(([name, value]) => [
+      name,
+      typeof value === 'object' ? (value as FieldInput) : String(value),
+    ])
+  );
 }
 
 export const fieldContractSchema = z
@@ -23,7 +39,7 @@ export const fieldContractSchema = z
       name: z.string(),
       type: z.string(),
       required: z.boolean(),
-      default: z.union([z.string(), z.number()]).optional(),
+      default: z.union([z.string(), z.number(), z.array(z.unknown()), z.record(z.string(), z.unknown())]).optional(),
     })
   )
   .optional()

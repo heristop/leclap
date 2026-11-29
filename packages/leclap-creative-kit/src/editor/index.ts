@@ -2,11 +2,13 @@
 // create-template). See ./templateEditorModel for the editor-friendly section model and its
 // bidirectional mapping to a core TemplateDescriptor. Pure — no React/DOM/RN dependency.
 export * from './templateEditorModel';
+export * from './partial-ref';
 
 // Pure, UI-free field-level helpers shared by both apps' editors.
 export * from './speed-rate';
 export * from './capture-modes';
 export * from './overlay-flip';
+export * from './field-input-value';
 
 // Generic JSON-schema walker primitives (web docs + control-metadata both build on these) and the
 // schema-derived control-metadata registry for the six parity features.

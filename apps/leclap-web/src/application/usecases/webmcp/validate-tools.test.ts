@@ -47,6 +47,21 @@ describe('validate_template', () => {
   });
 });
 
+describe('validate_template comparison findings', () => {
+  it('reports an anchor on a section with no comparison among the motion warnings', async () => {
+    const candidate = buildDescriptor(state) as unknown as { sections: Array<Record<string, unknown>> };
+    const anchored = { name: 'x', type: 'html', html: '<p>x</p>', width: 10, height: 10 };
+    candidate.sections[0] = {
+      ...candidate.sections[0],
+      inputs: [{ ...anchored, options: { anchor: { pane: 0, edge: 'above' } } }],
+    };
+    const result = await call('validate_template', { template: candidate });
+    const warnings = (result.data.motionWarnings ?? []) as Array<{ code: string }>;
+
+    expect(warnings.map((warning) => warning.code)).toContain('comparison_anchor_unused');
+  });
+});
+
 describe('get_timeline', () => {
   it('returns the whole-video timeline for the draft and per format', async () => {
     const result = await call('get_timeline');

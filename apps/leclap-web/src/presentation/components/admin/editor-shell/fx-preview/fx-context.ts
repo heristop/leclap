@@ -84,6 +84,9 @@ function rawBox(target: FxTarget | undefined, env: PreviewEnv, frame: Frame) {
 
   if (typeof target === 'string') return refBox(target, env, frame);
 
+  // A rectangle of a comparison pane: like `pane:n`, laid out at compile time, so shown on the frame.
+  if ('pane' in target) return { x: 0, y: 0, w: frame.width, h: frame.height };
+
   return resolveLayerGeometry(target, `${frame.width}:${frame.height}`);
 }
 
@@ -101,7 +104,7 @@ export function previewTarget(target: FxTarget | undefined, env: PreviewEnv): Fx
 
   if (w < 2 || h < 2) return null;
 
-  const authored = typeof target === 'object' ? (target.radius ?? 0) : 0;
+  const authored = typeof target === 'object' && 'radius' in target ? (target.radius ?? 0) : 0;
   const radius = Math.min(Math.round(authored), Math.floor(Math.min(w, h) / 2));
 
   return { x, y, w, h, radius, mask: radius > 0 ? 'rounded' : 'none' };

@@ -2,7 +2,8 @@ import 'reflect-metadata';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { Resvg } from '@resvg/resvg-wasm';
 import { prepareHtmlLayer, HTML_LAYER_DENSITY } from '@/core/html/html-layer';
 import { sha256Hex } from '@/core/determinism/sha256';
 import { isVariableFont } from '@/core/html/font-instances';
@@ -82,5 +83,55 @@ describe('Node HTML rasteriser', () => {
 
     expect(raster.contentHeight).toBeGreaterThan(100);
     expect(pngSize(raster.png)).toMatchObject({ width: 200, height: 100 });
+  }, 30_000);
+
+  it('frees the drawer and the image it renders', async () => {
+    const layer = prepareHtmlLayer(CARD, 'Rubik');
+    const request = { element: layer.element, width: 120, height: 80, density: 1, fonts: fontsFor(layer.faces) };
+    const rendered: Array<{ free: () => void }> = [];
+    const render = Resvg.prototype.render;
+    const drawers = vi.spyOn(Resvg.prototype, 'free');
+
+    vi.spyOn(Resvg.prototype, 'render').mockImplementation(function (this: InstanceType<typeof Resvg>) {
+      const image = render.call(this);
+
+      rendered.push(image);
+      vi.spyOn(image, 'free');
+
+      return image;
+    });
+
+    try {
+      await createNodeHtmlRasteriser().render(request);
+
+      expect(drawers).toHaveBeenCalledTimes(1);
+      expect(rendered[0].free).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.restoreAllMocks();
+    }
+  }, 30_000);
+
+  it('frees the drawer and the image when the PNG cannot be read', async () => {
+    const layer = prepareHtmlLayer(CARD, 'Rubik');
+    const request = { element: layer.element, width: 120, height: 80, density: 1, fonts: fontsFor(layer.faces) };
+    const image = {
+      asPng: () => {
+        throw new Error('out of memory');
+      },
+      free: vi.fn(),
+    };
+    const drawers = vi.spyOn(Resvg.prototype, 'free');
+
+    vi.spyOn(Resvg.prototype, 'render').mockReturnValue(
+      image as unknown as ReturnType<InstanceType<typeof Resvg>['render']>
+    );
+
+    try {
+      await expect(createNodeHtmlRasteriser().render(request)).rejects.toThrow('out of memory');
+      expect(image.free).toHaveBeenCalledTimes(1);
+      expect(drawers).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.restoreAllMocks();
+    }
   }, 30_000);
 });

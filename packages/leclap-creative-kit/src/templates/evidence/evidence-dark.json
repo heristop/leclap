@@ -1,0 +1,696 @@
+{
+  "meta": {
+    "name": "Evidence (dark)",
+    "description": "Before / after evidence of a UI change on a dark canvas: an intro card, one held and highlighted comparison per viewport, an outro card. Rendered with `leclap render evidence-dark --content content.json`; the house style comes from the evidence block of leclap.config.json.",
+    "creativeDirection": "Audience: a reviewer reading a pull request. Hierarchy: the headline, the one-line summary, then the before and after of each viewport, held on the change. Motion: fades only between sections, one hold per comparison with the changed region framed and a callout on each side; nothing moves under text that is being read. No look and no grade: a colour grade would shift the very UI colours the video is there to prove. Every choice is a key of the evidence block of leclap.config.json, overridable from the content file of one render."
+  },
+  "global": {
+    "orientation": "landscape",
+    "musicEnabled": "{{ evidence.jingle.enabled }}",
+    "music": "{{ evidence.jingle.track }}",
+    "audio": "{{ evidence.jingle.audio }}",
+    "fps": "{{ evidence.fps }}",
+    "transition": "{{ evidence.transition }}",
+    "watermark": "{{ evidence.watermark }}",
+    "fonts": "{{ evidence.fonts }}",
+    "poster": {
+      "at": "{{ evidence.poster.at }}",
+      "footer": "{{ evidence.poster.footer }}"
+    },
+    "theme": {
+      "colors": {
+        "bg": "#141416",
+        "fg": "#f7f7f8",
+        "muted": "#afb0b4",
+        "accent": "#f96f99",
+        "brand": "#9298fb",
+        "accent2": "#aeb2fb"
+      }
+    },
+    "fields": {
+      "ticket": {
+        "type": "text",
+        "maxLength": 32,
+        "required": true,
+        "description": "The ticket or pull request the video is evidence for."
+      },
+      "summary": {
+        "type": "text",
+        "maxLength": 90,
+        "description": "One line on what the change does for the user."
+      },
+      "viewports": {
+        "type": "list",
+        "required": true,
+        "minItems": 1,
+        "maxItems": 4,
+        "description": "One comparison per viewport, in order.",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "text",
+              "maxLength": 24,
+              "required": true,
+              "description": "The viewport name, shown in the header and used in the section name (letters, digits, - and _)."
+            },
+            "orientation": {
+              "type": "enum",
+              "options": ["landscape", "portrait"],
+              "default": "landscape",
+              "description": "The shape of its captures: portrait lays tall captures out in the landscape frame."
+            },
+            "title": {
+              "type": "text",
+              "maxLength": 40,
+              "description": "The headline of the title slate that opens this comparison (cards.slates)."
+            },
+            "width": {
+              "type": "number",
+              "min": 1,
+              "description": "Capture width in px, for a host that cannot probe the file."
+            },
+            "height": {
+              "type": "number",
+              "min": 1,
+              "description": "Capture height in px."
+            },
+            "clipSeconds": {
+              "type": "time",
+              "default": 6,
+              "min": 1,
+              "max": 60,
+              "description": "Seconds of each capture shown."
+            },
+            "freeze": {
+              "type": "object",
+              "description": "Where the comparison holds. How long it holds is motion.hold, for every viewport.",
+              "properties": {
+                "at": {
+                  "type": "time",
+                  "required": true,
+                  "min": 0.5,
+                  "description": "Seconds from the start of the clip where the picture freezes (0.5 at least: the zoom and the callouts ramp in before it)."
+                }
+              }
+            },
+            "hold": {
+              "type": "time",
+              "min": 0.1,
+              "max": 10,
+              "description": "Seconds this comparison holds on the change; default motion.hold."
+            },
+            "zoom": {
+              "type": "object",
+              "description": "A region to zoom on, in capture pixels: during the hold, or over the whole clip with motion.hold null.",
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "min": 0,
+                  "required": true
+                },
+                "y": {
+                  "type": "number",
+                  "min": 0,
+                  "required": true
+                },
+                "w": {
+                  "type": "number",
+                  "min": 1,
+                  "required": true
+                },
+                "h": {
+                  "type": "number",
+                  "min": 1,
+                  "required": true
+                }
+              }
+            },
+            "slowmo": {
+              "type": "object",
+              "description": "A passage played slowly.",
+              "properties": {
+                "at": {
+                  "type": "time",
+                  "required": true,
+                  "min": 0,
+                  "description": "Seconds from the start of the clip where it begins."
+                },
+                "span": {
+                  "type": "time",
+                  "required": true,
+                  "min": 0.1,
+                  "description": "Seconds of the capture it covers."
+                }
+              }
+            },
+            "spotlight": {
+              "type": "object",
+              "description": "A region kept bright while the rest dims, in capture pixels.",
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "min": 0,
+                  "required": true
+                },
+                "y": {
+                  "type": "number",
+                  "min": 0,
+                  "required": true
+                },
+                "w": {
+                  "type": "number",
+                  "min": 1,
+                  "required": true
+                },
+                "h": {
+                  "type": "number",
+                  "min": 1,
+                  "required": true
+                }
+              }
+            },
+            "sides": {
+              "type": "list",
+              "required": true,
+              "minItems": 2,
+              "maxItems": 2,
+              "description": "Before, then after.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "capture": {
+                    "type": "media",
+                    "required": true,
+                    "description": "The capture of this side: a video file, relative to the content file."
+                  },
+                  "trim": {
+                    "type": "time",
+                    "default": 0,
+                    "min": 0,
+                    "description": "Seconds skipped at the start of the capture."
+                  },
+                  "highlight": {
+                    "type": "object",
+                    "description": "The changed region, in capture pixels: framed during the hold.",
+                    "properties": {
+                      "x": {
+                        "type": "number",
+                        "min": 0,
+                        "required": true
+                      },
+                      "y": {
+                        "type": "number",
+                        "min": 0,
+                        "required": true
+                      },
+                      "w": {
+                        "type": "number",
+                        "min": 1,
+                        "required": true
+                      },
+                      "h": {
+                        "type": "number",
+                        "min": 1,
+                        "required": true
+                      }
+                    }
+                  },
+                  "callout": {
+                    "type": "text",
+                    "maxLength": 44,
+                    "description": "The callout shown during the hold."
+                  },
+                  "pane": {
+                    "type": "object",
+                    "required": true,
+                    "properties": {
+                      "title": {
+                        "type": "text",
+                        "maxLength": 60,
+                        "required": true,
+                        "description": "The title under the pane."
+                      },
+                      "desc": {
+                        "type": "text",
+                        "maxLength": 200,
+                        "description": "The description under the title; left out, none is drawn.",
+                        "default": ""
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "scopes": {
+      "evidence": {
+        "project": "evidence",
+        "defaults": {
+          "fps": 30,
+          "transition": {
+            "type": "fade",
+            "duration": 0.5
+          },
+          "watermark": {
+            "$when": "watermark.url",
+            "url": "{{ project.brand.logo }}",
+            "position": "bottom-right",
+            "scale": 0.08,
+            "opacity": 0.9,
+            "margin": 24
+          },
+          "bumper": false,
+          "cornerMark": {
+            "$when": "cornerMark.url",
+            "position": [32, 32],
+            "width": 56,
+            "opacity": 1
+          },
+          "poster": {
+            "bar": true,
+            "style": "bar",
+            "player": {
+              "background": "$color.bg",
+              "line": "{{ evidence.theme.hairline }}",
+              "ink": "$color.fg",
+              "meta": "$color.muted",
+              "accent": "$color.accent2",
+              "disc": ["$color.accent2", "$color.accent2"],
+              "glyph": "$color.bg",
+              "holes": "transparent",
+              "triangle": [20, 16.9, 39.2, 39.1],
+              "titleFont": "Rubik",
+              "titleWeight": 500,
+              "metaFont": "Roboto Mono",
+              "metaWeight": 400,
+              "metaGap": 8,
+              "labelFont": "Rubik",
+              "labelWeight": 500,
+              "arrow": false,
+              "titleLeading": 32,
+              "metaLeading": 22
+            },
+            "footer": {
+              "$first": [
+                {
+                  "$when": ["poster.bar", "!poster.style=player"],
+                  "html": "<div class=\"bar\"><span class=\"name\">{{ poster.name }}</span><span class=\"time\">{{ poster.duration }}</span></div>",
+                  "css": ".bar { display: flex; align-items: center; justify-content: space-between; width: 1280px; height: 88px; padding: 0 32px; background-color: $color.bg; border-top: 2px solid $color.muted } .name { font: 500 22px Rubik; color: $color.fg } .time { font: 400 20px Roboto Mono; color: $color.muted }",
+                  "height": 88
+                },
+                {
+                  "$when": ["poster.bar", "poster.style=player"],
+                  "html": "<div class=\"bar\"><div class=\"play\"><div class=\"tri\"></div></div><div class=\"what\"><span class=\"title\">Play the evidence video</span><div class=\"meta\"><span>{{ poster.name }}</span><span>·</span><span>{{ poster.duration }}</span><span>·</span><span>{{ poster.megabytes }} MB</span></div></div><div class=\"track\"><div class=\"holes\"></div><div class=\"rail\"><div class=\"fill\" style=\"transform: scaleX({{ poster.progress }})\"></div><div class=\"head\" style=\"transform: translateX({{ poster.progress }}%)\"><div class=\"cursor\"></div></div></div><div class=\"holes\"></div></div><div class=\"dl\">{{ posterArrow.html }}<span class=\"label\">DOWNLOAD MP4</span></div></div>",
+                  "css": ".bar { display: flex; align-items: center; width: 1280px; height: 88px; padding: 0 24px; background-color: {{ poster.player.background }}; border-top: 1px solid {{ poster.player.line }} } .play { display: flex; width: 56px; height: 56px; border-radius: 28px; background-image: linear-gradient(90deg, {{ poster.player.disc.0 }}, {{ poster.player.disc.1 }}) } .tri { width: 56px; height: 56px; background-color: {{ poster.player.glyph }}; clip-path: polygon({{ poster.player.triangle.0 }}px {{ poster.player.triangle.1 }}px, {{ poster.player.triangle.2 }}px 28px, {{ poster.player.triangle.0 }}px {{ poster.player.triangle.3 }}px) } .what { display: flex; flex-direction: column; width: 440px; margin-left: 18px } .title { font: {{ poster.player.titleWeight }} 23px {{ poster.player.titleFont }}; line-height: {{ poster.player.titleLeading }}px; color: {{ poster.player.ink }} } .meta { display: flex; gap: {{ poster.player.metaGap }}px; font: {{ poster.player.metaWeight }} 13px {{ poster.player.metaFont }}; line-height: {{ poster.player.metaLeading }}px; color: {{ poster.player.meta }} } .track { display: flex; flex-direction: column; justify-content: space-between; width: 490px; height: 28px; margin-left: 22px } .holes { width: 490px; height: 4px; background-image: repeating-linear-gradient(90deg, {{ poster.player.holes }} 0px, {{ poster.player.holes }} 5px, rgba(0, 0, 0, 0) 5px, rgba(0, 0, 0, 0) 15px) } .rail { display: flex; position: relative; width: 490px; height: 3px; background-color: {{ poster.player.line }} } .fill { width: 490px; height: 3px; background-color: {{ poster.player.accent }}; transform-origin: left } .head { position: absolute; left: 0; top: -7px; width: 49000px; height: 17px } .cursor { width: 3px; height: 17px; margin-left: -1px; background-color: {{ poster.player.ink }} } .dl { display: flex; align-items: center; justify-content: {{ posterArrow.justify }}; width: 160px; height: 44px; margin-left: 45px; border: 1.5px solid {{ poster.player.accent }} }{{ posterArrow.css }} .label { margin-left: {{ posterArrow.gap }}px; font: {{ poster.player.labelWeight }} 17px {{ poster.player.labelFont }}; color: {{ poster.player.accent }} }",
+                  "height": 88
+                }
+              ]
+            }
+          },
+          "posterArrow": {
+            "$first": [
+              {
+                "$when": "poster.player.arrow",
+                "html": "<div class=\"arrow\"><div class=\"shaft\"></div><div class=\"tip\"></div></div>",
+                "css": " .arrow { display: flex; flex-direction: column; align-items: center; width: 14px; margin-left: 13px } .shaft { width: 2px; height: 13px; background-color: {{ poster.player.accent }} } .tip { width: 14px; height: 11px; background-color: {{ poster.player.accent }}; clip-path: polygon(0px 0px, 14px 0px, 7px 11px) }",
+                "justify": "flex-start",
+                "gap": 11
+              },
+              {
+                "html": "",
+                "css": "",
+                "justify": "center",
+                "gap": 0
+              }
+            ]
+          },
+          "fonts": [],
+          "summary": null,
+          "header": {
+            "icon": "{{ project.brand.icon }}",
+            "product": "{{ project.name }}"
+          },
+          "theme": {
+            "letterbox": "#0c0d11",
+            "hairline": "#323337",
+            "neutral": "$color.accent2"
+          },
+          "cards": {
+            "slates": false,
+            "logoBeat": {
+              "$when": "cards.logoBeat.media",
+              "width": 960,
+              "duration": 4.2,
+              "until": null,
+              "audio": null,
+              "text": {
+                "$when": "cards.logoBeat.text.image",
+                "fade": 0.3
+              },
+              "mark": {
+                "$when": "cards.logoBeat.mark.image",
+                "scale": 1,
+                "move": 0.6,
+                "opacity": 1
+              }
+            }
+          },
+          "jingle": {
+            "$when": "cards.logoBeat.audio",
+            "enabled": true,
+            "track": {
+              "name": "logo-beat",
+              "url": "{{ cards.logoBeat.audio }}"
+            },
+            "audio": {
+              "musicVolume": 0,
+              "ducking": true
+            }
+          }
+        }
+      }
+    }
+  },
+  "sections": [
+    {
+      "type": "partial",
+      "ref": "evidence-cards",
+      "variables": {
+        "outro": false,
+        "intro": "{{ evidence.cards.intro }}",
+        "introDuration": "{{ evidence.cards.introDuration }}",
+        "kindLine": "{{ evidence.cards.kindLine }}",
+        "kind": "{{ evidence.intro.kind }}",
+        "ticket": "{{ evidence.ticket }}",
+        "headline": "{{ evidence.intro.headline }}",
+        "summary": "{{ evidence.summary }}",
+        "rows": "{{ evidence.cards.rows }}",
+        "badges": "{{ evidence.labels.badges }}",
+        "chips": "{{ evidence.labels.chips }}",
+        "beforeBadge": "{{ evidence.sides.before.badge }}",
+        "afterBadge": "{{ evidence.sides.after.badge }}",
+        "beforeChip": "{{ evidence.sides.before.chip }}",
+        "afterChip": "{{ evidence.sides.after.chip }}",
+        "card": "{{ evidence.theme.card }}",
+        "hairline": "{{ evidence.theme.hairline }}",
+        "cardRadius": "{{ evidence.cards.radius }}",
+        "cardBorder": "{{ evidence.cards.border }}",
+        "surface": "{{ evidence.theme.surface }}",
+        "ink": "{{ evidence.theme.ink }}",
+        "inkSubtle": "{{ evidence.theme.inkSubtle }}",
+        "before": "{{ evidence.theme.before }}",
+        "after": "{{ evidence.theme.after }}",
+        "neutral": "{{ evidence.theme.neutral }}",
+        "onAccent": "{{ evidence.theme.onAccent }}",
+        "displayFont": "{{ evidence.theme.displayFont }}",
+        "bodyFont": "{{ evidence.theme.bodyFont }}",
+        "monoFont": "{{ evidence.theme.monoFont }}",
+        "cardStyle": "{{ evidence.cards.style }}",
+        "mark": "{{ evidence.cards.mark }}",
+        "wordmark": "{{ evidence.cards.wordmark }}",
+        "headlineGradient": "{{ evidence.cards.headlineGradient }}",
+        "glow": "{{ evidence.cards.glow }}",
+        "sheen": "{{ evidence.cards.sheen }}",
+        "introGlow": "{{ evidence.theme.introGlow }}",
+        "clap": "{{ evidence.audio.clap }}",
+        "clapAt": "{{ evidence.audio.clap.at }}",
+        "clapVolume": "{{ evidence.audio.clap.volume }}",
+        "headlineWeight": "{{ evidence.cards.headlineWeight }}",
+        "summaryWeight": "{{ evidence.cards.summaryWeight }}",
+        "metaWeight": "{{ evidence.cards.ticketWeight }}",
+        "badgeWeight": "{{ evidence.cards.badgeWeight }}",
+        "cornerMark": "{{ evidence.cornerMark }}",
+        "logoBeat": "{{ evidence.cards.logoBeat }}",
+        "logoUntil": "{{ evidence.cards.logoBeat.until }}",
+        "logoText": "{{ evidence.cards.logoBeat.text }}",
+        "logoMark": "{{ evidence.cards.logoBeat.mark }}",
+        "icon": "{{ evidence.header.icon }}",
+        "product": "{{ evidence.header.product }}",
+        "marker": "{{ evidence.cards.marker }}",
+        "footer": "{{ evidence.cards.footer }}",
+        "tag": "{{ evidence.cards.tag }}",
+        "wordmarkAccent": "{{ evidence.cards.wordmarkAccent }}",
+        "accent": "{{ evidence.theme.accent }}"
+      }
+    },
+    {
+      "type": "partial",
+      "prefix": "compare_{{ item.name }}",
+      "repeat": {
+        "over": "viewports",
+        "as": "item"
+      },
+      "sections": [
+        {
+          "type": "partial",
+          "ref": "evidence-cards",
+          "prefix": "_",
+          "variables": {
+            "intro": false,
+            "outro": false,
+            "slate": "{{ evidence.cards.slates }}",
+            "slateDuration": "{{ evidence.cards.slateDuration }}",
+            "slateTitle": "{{ item.title }}",
+            "summary": "{{ evidence.summary }}",
+            "kindLine": "{{ evidence.cards.kindLine }}",
+            "kind": "{{ evidence.intro.kind }}",
+            "cardStyle": "{{ evidence.cards.style }}",
+            "mark": "{{ evidence.cards.mark }}",
+            "wordmark": "{{ evidence.cards.wordmark }}",
+            "marker": "{{ evidence.cards.marker }}",
+            "footer": "{{ evidence.cards.footer }}",
+            "tag": "{{ evidence.cards.tag }}",
+            "wordmarkAccent": "{{ evidence.cards.wordmarkAccent }}",
+            "accent": "{{ evidence.theme.accent }}",
+            "hairline": "{{ evidence.theme.hairline }}",
+            "surface": "{{ evidence.theme.surface }}",
+            "ink": "{{ evidence.theme.ink }}",
+            "inkSubtle": "{{ evidence.theme.inkSubtle }}",
+            "displayFont": "{{ evidence.theme.displayFont }}",
+            "bodyFont": "{{ evidence.theme.bodyFont }}",
+            "headlineWeight": "{{ evidence.cards.headlineWeight }}",
+            "summaryWeight": "{{ evidence.cards.summaryWeight }}",
+            "cornerMark": "{{ evidence.cornerMark }}"
+          }
+        },
+        {
+          "type": "partial",
+          "ref": "evidence-comparison",
+          "variant": "{{ item.orientation }}Captures",
+          "variables": {
+            "sectionName": "",
+            "beforeSource": "{{ item.sides.0.capture }}",
+            "afterSource": "{{ item.sides.1.capture }}",
+            "beforeTrim": {
+              "from": "{{ item.sides.0.trim }}"
+            },
+            "afterTrim": {
+              "from": "{{ item.sides.1.trim }}"
+            },
+            "beforeSize": ["{{ item.width }}", "{{ item.height }}"],
+            "afterSize": ["{{ item.width }}", "{{ item.height }}"],
+            "duration": "{{ item.clipSeconds }}",
+            "holdAt": "{{ item.freeze.at }}",
+            "holdFor": "{{ evidence.motion.hold }}",
+            "zoom": "{{ evidence.motion.zoom }}",
+            "focusRect": ["{{ item.zoom.x }}", "{{ item.zoom.y }}", "{{ item.zoom.w }}", "{{ item.zoom.h }}"],
+            "focusRamp": "{{ evidence.motion.zoom.ramp }}",
+            "focusScale": "{{ evidence.motion.zoom.scale }}",
+            "focusMode": "{{ evidence.motion.zoom.mode }}",
+            "slowmoAt": "{{ item.slowmo.at }}",
+            "slowmoSpan": "{{ item.slowmo.span }}",
+            "slowmoFactor": "{{ evidence.motion.slowmo.factor }}",
+            "dim": "{{ evidence.motion.spotlight }}",
+            "spotlightRect": [
+              "{{ item.spotlight.x }}",
+              "{{ item.spotlight.y }}",
+              "{{ item.spotlight.w }}",
+              "{{ item.spotlight.h }}"
+            ],
+            "spotlightDim": "{{ evidence.motion.spotlight.dim }}",
+            "spotlightColor": "{{ evidence.motion.spotlight.color }}",
+            "orientation": "{{ evidence.layout.orientation }}",
+            "fit": "{{ evidence.layout.fit }}",
+            "paneRadius": "{{ evidence.layout.paneRadius }}",
+            "paneBorder": "{{ evidence.layout.paneBorder }}",
+            "paneBorderColor": "{{ evidence.theme.hairline }}",
+            "padding": "{{ evidence.layout.padding }}",
+            "gap": "{{ evidence.layout.gap }}",
+            "top": "{{ evidence.layout.top }}",
+            "bottom": "{{ evidence.layout.bottom }}",
+            "labelHeight": "{{ evidence.layout.labelHeight }}",
+            "letterbox": "{{ evidence.theme.letterbox }}",
+            "badges": "{{ evidence.labels.badges }}",
+            "chips": "{{ evidence.labels.chips }}",
+            "beforeBadge": "{{ evidence.sides.before.badge }}",
+            "afterBadge": "{{ evidence.sides.after.badge }}",
+            "beforeChip": "{{ evidence.sides.before.chip }}",
+            "afterChip": "{{ evidence.sides.after.chip }}",
+            "labelSize": "{{ evidence.labels.size }}",
+            "chipSize": "{{ evidence.labels.chipSize }}",
+            "labelFont": "{{ evidence.theme.labelFont }}",
+            "labelPosition": "{{ evidence.labels.position }}",
+            "text": "{{ evidence.text.show }}",
+            "beforeTitle": "{{ item.sides.0.pane.title }}",
+            "afterTitle": "{{ item.sides.1.pane.title }}",
+            "beforeDescription": "{{ item.sides.0.pane.desc }}",
+            "afterDescription": "{{ item.sides.1.pane.desc }}",
+            "titleSize": "{{ evidence.text.titleSize }}",
+            "titleLeading": "{{ evidence.text.titleLeading }}",
+            "titleLines": "{{ evidence.text.titleLines }}",
+            "descSize": "{{ evidence.text.descSize }}",
+            "descLeading": "{{ evidence.text.descLeading }}",
+            "descLines": "{{ evidence.text.descLines }}",
+            "descWeight": "{{ evidence.text.descWeight }}",
+            "highlight": "{{ evidence.highlight.show }}",
+            "beforeRect": [
+              "{{ item.sides.0.highlight.x }}",
+              "{{ item.sides.0.highlight.y }}",
+              "{{ item.sides.0.highlight.w }}",
+              "{{ item.sides.0.highlight.h }}"
+            ],
+            "afterRect": [
+              "{{ item.sides.1.highlight.x }}",
+              "{{ item.sides.1.highlight.y }}",
+              "{{ item.sides.1.highlight.w }}",
+              "{{ item.sides.1.highlight.h }}"
+            ],
+            "highlightThickness": "{{ evidence.highlight.thickness }}",
+            "highlightRadius": "{{ evidence.highlight.radius }}",
+            "highlightClearance": "{{ evidence.highlight.clearance }}",
+            "highlightDelay": "{{ evidence.highlight.delay }}",
+            "highlightTrace": "{{ evidence.highlight.trace }}",
+            "highlightExit": "{{ evidence.highlight.exit }}",
+            "highlightContrast": "{{ evidence.highlight.contrast }}",
+            "beforeHighlightColor": "{{ evidence.highlight.beforeColor }}",
+            "afterHighlightColor": "{{ evidence.highlight.afterColor }}",
+            "callout": "{{ evidence.callout.show }}",
+            "beforeCalloutText": "{{ item.sides.0.callout }}",
+            "afterCalloutText": "{{ item.sides.1.callout }}",
+            "calloutFade": "{{ evidence.callout.fade }}",
+            "calloutLines": "{{ evidence.callout.lines }}",
+            "calloutFontSize": "{{ evidence.callout.fontSize }}",
+            "calloutRadius": "{{ evidence.callout.radius }}",
+            "calloutDelay": "{{ evidence.callout.delay }}",
+            "header": "{{ evidence.header.show }}",
+            "icon": "{{ evidence.header.icon }}",
+            "iconSize": "{{ evidence.header.iconSize }}",
+            "product": "{{ evidence.header.product }}",
+            "ticket": "{{ evidence.ticket }}",
+            "showTicket": "{{ evidence.header.ticket }}",
+            "viewportName": "{{ item.name }}",
+            "showViewport": "{{ evidence.header.viewport }}",
+            "signature": "{{ evidence.header.signature }}",
+            "surface": "{{ evidence.theme.surface }}",
+            "ink": "{{ evidence.theme.ink }}",
+            "inkSubtle": "{{ evidence.theme.inkSubtle }}",
+            "before": "{{ evidence.theme.before }}",
+            "after": "{{ evidence.theme.after }}",
+            "neutral": "{{ evidence.theme.neutral }}",
+            "onAccent": "{{ evidence.theme.onAccent }}",
+            "displayFont": "{{ evidence.theme.displayFont }}",
+            "bodyFont": "{{ evidence.theme.bodyFont }}",
+            "monoFont": "{{ evidence.theme.monoFont }}",
+            "titleWeight": "{{ evidence.text.titleWeight }}",
+            "rowTitleWeight": "{{ evidence.text.titleWeight }}",
+            "rowBadgeWeight": "{{ evidence.labels.weight }}",
+            "rowBadgeWidth": "{{ evidence.labels.badgeWidth }}",
+            "calloutWeight": "{{ evidence.callout.weight }}",
+            "rowCalloutWeight": "{{ evidence.callout.weight }}",
+            "rowMarkSize": "{{ evidence.callout.markSize }}",
+            "rowMarkStroke": "{{ evidence.callout.markStroke }}",
+            "cornerMark": "{{ evidence.cornerMark }}",
+            "rowCalloutTop": "{{ evidence.callout.top }}",
+            "rowTextGap": "{{ evidence.text.descGap }}",
+            "rowAnchorGap": "{{ evidence.labels.gap }}",
+            "ring": "{{ evidence.layout.ring }}",
+            "headerBand": "{{ evidence.header.band }}",
+            "headerMeta": "{{ evidence.header.meta }}",
+            "inkFaint": "{{ evidence.theme.inkFaint }}",
+            "viewportWidth": "{{ item.width }}",
+            "viewportHeight": "{{ item.height }}",
+            "holdLength": "{{ item.hold }}",
+            "zoomTarget": "{{ evidence.motion.zoom.target }}",
+            "focusDelay": "{{ evidence.motion.zoom.delay }}",
+            "focusPadding": "{{ evidence.motion.zoom.padding }}",
+            "focusFrame": "{{ evidence.motion.zoom.frame }}",
+            "spotlightTarget": "{{ evidence.motion.spotlight.target }}",
+            "spotlightFollow": "{{ evidence.motion.spotlight.follow }}",
+            "highlightFollow": "{{ evidence.highlight.follow }}",
+            "productSize": "{{ evidence.header.productSize }}",
+            "productWeight": "{{ evidence.header.productWeight }}",
+            "productColor": "{{ evidence.header.productColor }}",
+            "headerXY": "{{ evidence.header.position }}"
+          }
+        }
+      ]
+    },
+    {
+      "type": "partial",
+      "ref": "evidence-cards",
+      "variables": {
+        "intro": false,
+        "outro": "{{ evidence.cards.outro }}",
+        "outroDuration": "{{ evidence.cards.outroDuration }}",
+        "kindLine": "{{ evidence.cards.kindLine }}",
+        "kind": "{{ evidence.intro.kind }}",
+        "ticket": "{{ evidence.ticket }}",
+        "outroHeadline": "{{ evidence.outro.headline }}",
+        "outroSubtitle": "{{ evidence.outro.subtitle }}",
+        "summary": "{{ evidence.summary }}",
+        "outroSummary": "{{ evidence.outro.summary }}",
+        "signature": "{{ evidence.outro.signature }}",
+        "card": "{{ evidence.theme.card }}",
+        "hairline": "{{ evidence.theme.hairline }}",
+        "cardRadius": "{{ evidence.cards.radius }}",
+        "cardBorder": "{{ evidence.cards.border }}",
+        "surface": "{{ evidence.theme.surface }}",
+        "ink": "{{ evidence.theme.ink }}",
+        "inkSubtle": "{{ evidence.theme.inkSubtle }}",
+        "before": "{{ evidence.theme.before }}",
+        "after": "{{ evidence.theme.after }}",
+        "neutral": "{{ evidence.theme.neutral }}",
+        "onAccent": "{{ evidence.theme.onAccent }}",
+        "displayFont": "{{ evidence.theme.displayFont }}",
+        "bodyFont": "{{ evidence.theme.bodyFont }}",
+        "monoFont": "{{ evidence.theme.monoFont }}",
+        "cardStyle": "{{ evidence.cards.style }}",
+        "mark": "{{ evidence.cards.mark }}",
+        "wordmark": "{{ evidence.cards.wordmark }}",
+        "headlineGradient": "{{ evidence.cards.headlineGradient }}",
+        "glow": "{{ evidence.cards.glow }}",
+        "sheen": "{{ evidence.cards.sheen }}",
+        "outroGlow": "{{ evidence.theme.outroGlow }}",
+        "headlineWeight": "{{ evidence.cards.headlineWeight }}",
+        "summaryWeight": "{{ evidence.cards.summaryWeight }}",
+        "metaWeight": "{{ evidence.cards.ticketWeight }}",
+        "cornerMark": "{{ evidence.cornerMark }}",
+        "outroKind": "{{ evidence.outro.kind }}",
+        "icon": "{{ evidence.header.icon }}",
+        "product": "{{ evidence.header.product }}",
+        "marker": "{{ evidence.cards.marker }}",
+        "footer": "{{ evidence.cards.footer }}",
+        "tag": "{{ evidence.cards.tag }}",
+        "wordmarkAccent": "{{ evidence.cards.wordmarkAccent }}",
+        "accent": "{{ evidence.theme.accent }}"
+      }
+    },
+    {
+      "type": "partial",
+      "variables": {
+        "bumper": "{{ evidence.bumper }}"
+      },
+      "sections": [
+        {
+          "$when": "bumper",
+          "type": "partial",
+          "ref": "logo-bumper"
+        }
+      ]
+    }
+  ]
+}

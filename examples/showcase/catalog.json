@@ -524,6 +524,20 @@
       "description": "A light flash, an irregular projector flicker and red, green and blue tints on real footage (the strobe fx), each mode named on screen and capped at 3 pulses a second for photosensitive viewers.",
       "category": "effects",
       "source": "examples/motion-design/fx-strobe.json"
+    },
+    {
+      "id": "resolution-1080p",
+      "title": "1080p render",
+      "description": "The same 720p-authored template at global.resolution 1080p: hairline strokes, fine type and a bloom with halation on real footage, rendered as a 1920x1080 frame.",
+      "category": "effects",
+      "source": "examples/motion-design/resolution-1080p.json"
+    },
+    {
+      "id": "resolution-4k",
+      "title": "4K render",
+      "description": "The same 720p-authored template at global.resolution 4k: hairline strokes, fine type and a bloom with halation on real footage, rendered as a 3840x2160 frame. Node only: the browser and the device refuse 4k.",
+      "category": "effects",
+      "source": "examples/motion-design/resolution-4k.json"
     }
   ]
 }

@@ -1,0 +1,367 @@
+// The `comparison` section layout as one sub-graph: two captures trimmed to the same window, fitted to their
+// pane rectangles and overlaid onto the section's own frame. Every pane runs the same chain, so the panes stay
+// in step: trim, slow-motion stretch (a piecewise setpts), constant frame rate, fit, then the hold, which
+// freezes one frame with `loop` (`tpad` is not in the device build) and renumbers the stream. A focus zoom and
+// the spotlight veils live in layout-comparison-focus.ts.
+//
+// Capture paths never appear in a filter string: they are registered as extra inputs (`-i`), so punctuation
+// such as spaces, commas and brackets in a path is read as a path and nothing else.
+
+import type { Filter, FilterGraphChain } from '@/core/types';
+import type { ComparisonLayout } from '../../schemas/layout.schemas';
+import {
+  comparisonOrientation,
+  comparisonRects,
+  containFit,
+  mapSourceRect,
+  type Fit,
+  type Rect,
+  type Size,
+} from '@/core/layout/comparison-geometry';
+import { comparisonTimeline } from '@/core/layout/comparison-timeline';
+import { classifyLayoutSource } from '@/core/layout/sources';
+import { fmt } from '@/core/motion/hermite';
+import { cover, type LayoutEnv } from './layout-env';
+import { labelFilters, labelFontFile } from './layout-labels';
+import {
+  coverFit,
+  focusPlan,
+  spotlightFilters,
+  SUPERSAMPLE,
+  type FocusPlan,
+  type PanePlace,
+} from './layout-comparison-focus';
+import { followMarks } from './layout-comparison-marks';
+
+const P = 'cmp_';
+const LETTERBOX = '#000000';
+const BORDER = '#323337';
+
+type Pane = ComparisonLayout['panes'][number];
+
+/** What the pane geometry reads of the host: the frame, the probed capture sizes and the build's filters. */
+export type PlaceEnv = Pick<LayoutEnv, 'width' | 'height' | 'fps' | 'sizes' | 'missing'>;
+
+function knownSize(pane: Pane, index: number, env: PlaceEnv): Size | null {
+  const probed = env.sizes?.[index];
+
+  if (probed) return probed;
+
+  if (pane.size === undefined) return null;
+
+  return { w: pane.size[0], h: pane.size[1] };
+}
+
+function slowmoFilter(layout: ComparisonLayout): Filter[] {
+  const { slowmo } = layout;
+
+  if (!slowmo) return [];
+
+  const [at, span, factor] = [fmt(slowmo.at), fmt(slowmo.span), fmt(slowmo.factor)];
+  const expr = `if(lt(T,${at}),T,if(lt(T,${at}+${span}),${at}+(T-${at})/${factor},T+${span}*(1/${factor}-1)))/TB`;
+
+  return [{ type: 'setpts', value: `'${expr}'` }];
+}
+
+function fitFilters(pane: Pane, size: Size | null, rect: Rect, fit: Fit | null, letterbox: string): Filter[] {
+  if (pane.fit === 'cover') return cover(rect.w, rect.h);
+
+  if (!fit || !size) {
+    return [
+      { type: 'scale', value: `${rect.w}:${rect.h}:force_original_aspect_ratio=decrease:force_divisible_by=2` },
+      { type: 'setsar', value: '1' },
+      { type: 'pad', value: `${rect.w}:${rect.h}:(ow-iw)/2:(oh-ih)/2:${letterbox}` },
+    ];
+  }
+
+  return [
+    { type: 'scale', value: `${fit.w}:${fit.h}:flags=lanczos` },
+    { type: 'setsar', value: '1' },
+    { type: 'pad', value: `${rect.w}:${rect.h}:${fit.x}:${fit.y}:${letterbox}` },
+  ];
+}
+
+function holdFilters(layout: ComparisonLayout, env: LayoutEnv): Filter[] {
+  if (!layout.hold) return [];
+
+  const { holdFrames, holdStartFrame } = comparisonTimeline(layout, env.fps);
+
+  if (env.missing?.has('loop')) return [];
+
+  return [
+    // start+1: FFmpeg's loop freezes the frame just before `start` (same on 6.0 and 9.0), and hold.at is that frame.
+    { type: 'loop', value: `loop=${holdFrames}:size=1:start=${holdStartFrame + 1}` },
+    { type: 'setpts', value: `N/(${env.fps}*TB)` },
+  ];
+}
+
+interface PaneBuild {
+  chains: FilterGraphChain[];
+  /** Pad the overlay reads. */
+  pad: string;
+}
+
+interface PaneContext {
+  layout: ComparisonLayout;
+  index: number;
+  rect: Rect;
+  env: LayoutEnv;
+  place: PanePlace;
+  plan: FocusPlan | null;
+  note: (message: string) => void;
+}
+
+function trimFilters({ layout, index }: PaneContext): Filter[] {
+  return [
+    { type: 'trim', value: `start=${fmt(layout.panes[index].trim?.from ?? 0)}:duration=${fmt(layout.duration)}` },
+    { type: 'setpts', value: 'PTS-STARTPTS' },
+  ];
+}
+
+// The fit at the supersampled size of a pane that zooms whole: scale, then pad with the letterbox.
+function supersampledFit(fit: Fit, rect: Rect, letterbox: string): Filter[] {
+  const [k, w, h] = [SUPERSAMPLE, fit.w, fit.h];
+
+  return [
+    { type: 'scale', value: `${k * w}:${k * h}:flags=lanczos` },
+    { type: 'setsar', value: '1' },
+    { type: 'pad', value: `${k * rect.w}:${k * rect.h}:${k * fit.x}:${k * fit.y}:${letterbox}` },
+  ];
+}
+
+// `motion` is the pass with the slow-motion beat, the hold and the focus zoom; the overview pass is plain.
+function bodyFilters(ctx: PaneContext, motion: boolean, note: (message: string) => void): Filter[] {
+  const { layout, index, rect, env, place, plan } = ctx;
+  const letterbox = env.color(layout.geometry?.letterbox ?? LETTERBOX);
+  const fps: Filter = { type: 'fps', value: String(env.fps) };
+  const fitted = fitFilters(layout.panes[index], place.size, rect, place.cover ? null : place.fit, letterbox);
+
+  if (!motion) return [fps, ...fitted];
+
+  const marks = followMarks(layout, place, plan, env, note);
+
+  if (!plan) return [...slowmoFilter(layout), fps, ...fitted, ...holdFilters(layout, env), ...marks];
+
+  const held = [...slowmoFilter(layout), fps, ...holdFilters(layout, env)];
+
+  if (plan.frame === 'pane' && place.fit) {
+    return [...held, ...supersampledFit(place.fit, rect, letterbox), ...marks, ...plan.filters];
+  }
+
+  // The push reads the section clock, so the hold comes first; the pad puts the zoomed pane back in its box.
+  const pad = fitted.at(-1) as Filter;
+  const [supersample, ...push] = plan.filters;
+
+  return [...held, supersample, ...marks, ...push, pad];
+}
+
+// The rounded-corner mask of a pane: a black canvas with the generated white plate laid on it, as alpha.
+function roundedChains(
+  pane: { radius: number; rect: Rect; index: number },
+  inner: FilterGraphChain[],
+  env: LayoutEnv
+): PaneBuild {
+  const { radius, rect, index } = pane;
+  const mask = env.input(`cmp_mask_${index}`, {
+    url: `panel:w=${rect.w},h=${rect.h},r=${radius},c=ffffff,o=1`,
+    still: true,
+  });
+  const out = `${P}p${index}`;
+  const picture = `${P}q${index}`;
+
+  // Without the plate the picture stream is the pane itself.
+  if (!mask) return { chains: inner.map((chain) => relabel(chain, picture, out)), pad: out };
+
+  return {
+    chains: [
+      ...inner,
+      {
+        filters: [{ type: 'color', value: `c=black:s=${rect.w}x${rect.h}:r=${env.fps}` }],
+        outputs: [`${P}z${index}`],
+      },
+      {
+        inputs: [`${P}z${index}`, mask],
+        filters: [
+          { type: 'overlay', value: '0:0:format=rgb' },
+          { type: 'format', value: 'gray' },
+        ],
+        outputs: [`${P}m${index}`],
+      },
+      { inputs: [picture, `${P}m${index}`], filters: [{ type: 'alphamerge' }], outputs: [out] },
+    ],
+    pad: out,
+  };
+}
+
+function relabel(chain: FilterGraphChain, from: string, to: string): FilterGraphChain {
+  return { ...chain, outputs: chain.outputs?.map((output) => (output === from ? to : output)) };
+}
+
+function overviewWanted(ctx: PaneContext): boolean {
+  const { layout, env } = ctx;
+
+  if (layout.focus?.mode !== 'overview-then-focus') return false;
+
+  return env.missing?.has('split') !== true && env.missing?.has('concat') !== true;
+}
+
+function paneLegs(ctx: PaneContext, label: string, out: string): FilterGraphChain[] {
+  if (!overviewWanted(ctx)) {
+    return [{ inputs: [label], filters: [...trimFilters(ctx), ...bodyFilters(ctx, true, ctx.note)], outputs: [out] }];
+  }
+
+  // The trimmed capture plays twice: once plain, then once with the slow motion, the hold and the zoom.
+  const [one, two, plain, focused] = ['a', 'b', 'o', 'f'].map((tag) => `${P}s${ctx.index}${tag}`);
+
+  return [
+    { inputs: [label], filters: [...trimFilters(ctx), { type: 'split', value: '2' }], outputs: [one, two] },
+    { inputs: [one], filters: bodyFilters(ctx, false, ctx.note), outputs: [plain] },
+    { inputs: [two], filters: bodyFilters(ctx, true, ctx.note), outputs: [focused] },
+    { inputs: [plain, focused], filters: [{ type: 'concat', value: 'n=2:v=1:a=0' }], outputs: [out] },
+  ];
+}
+
+function paneChains(ctx: PaneContext): PaneBuild | null {
+  const { layout, index, rect, env } = ctx;
+  const pane = layout.panes[index];
+  const source = classifyLayoutSource(pane.source, env.sections, env.self, env.bindings);
+  const label = source?.kind === 'media' ? env.input(`cmp_${index}`, { url: source.url, still: source.still }) : null;
+
+  if (!label) return null;
+
+  const radius = pane.radius ?? 0;
+
+  if (radius > 0 && env.missing?.has('alphamerge') !== true) {
+    return roundedChains({ radius, rect, index }, paneLegs(ctx, label, `${P}q${index}`), env);
+  }
+
+  return { chains: paneLegs(ctx, label, `${P}p${index}`), pad: `${P}p${index}` };
+}
+
+function placeOf(layout: ComparisonLayout, index: number, rects: Rect[], env: PlaceEnv): PanePlace {
+  const pane = layout.panes[index];
+  const size = knownSize(pane, index, env);
+  const cover = pane.fit === 'cover';
+  const rect = rects[index];
+  const fitter = cover ? coverFit : containFit;
+
+  return { index, rect, origin: rects[0], size, fit: size ? fitter(size, rect) : null, cover, accent: pane.accent };
+}
+
+function paneContexts(layout: ComparisonLayout, rects: Rect[], env: LayoutEnv, notes: Set<string>): PaneContext[] {
+  function note(message: string) {
+    notes.add(message);
+  }
+
+  return rects.map((rect, index) => {
+    const place = placeOf(layout, index, rects, env);
+
+    return { layout, index, rect, env, place, plan: focusPlan(layout, place, env, note), note };
+  });
+}
+
+/** Where each pane sits on the frame and how its capture is fitted into it. */
+export function comparisonPlaces(layout: ComparisonLayout, env: PlaceEnv): PanePlace[] {
+  const frame = { w: env.width, h: env.height };
+  const sizes = layout.panes.map((pane, index) => knownSize(pane, index, env));
+  const rects = comparisonRects(layout, frame, comparisonOrientation(layout, sizes, frame));
+
+  return rects.map((_, index) => placeOf(layout, index, rects, env));
+}
+
+// A square border just outside each pane, under the labels: `geometry.border` px at 1280 wide, at least 1.
+function borderFilters(layout: ComparisonLayout, rects: Rect[], env: LayoutEnv): Filter[] {
+  const border = layout.geometry?.border ?? 0;
+
+  if (border <= 0 || env.missing?.has('drawbox')) return [];
+
+  const t = Math.max(1, Math.round((border * Math.max(env.width, env.height)) / 1280));
+  const color = env.color(layout.geometry?.borderColor ?? BORDER);
+
+  return rects.map((rect) => ({
+    type: 'drawbox',
+    value: `x=${rect.x - t}:y=${rect.y - t}:w=${rect.w + 2 * t}:h=${rect.h + 2 * t}:color=${color}:t=${t}`,
+  }));
+}
+
+function ignore(note: string): string {
+  return note;
+}
+
+/** Px a mapped capture rect keeps clear of its pane edge, so a stroke around it is not cut off. */
+const GRAPHIC_CLEARANCE = 8;
+
+/**
+ * A rectangle of a capture on the output frame: through the pane fit and, when the layout zooms, the zoomed
+ * view (a graphic is drawn for the held, zoomed picture). Null when the capture size is unknown.
+ */
+export function mapCaptureRect(
+  layout: ComparisonLayout,
+  target: { pane: 0 | 1; rect: readonly [number, number, number, number] },
+  env: PlaceEnv
+): Rect | null {
+  const place = comparisonPlaces(layout, env)[target.pane];
+
+  if (!place.fit) return null;
+
+  const view = focusPlan(layout, place, env, ignore)?.view ?? null;
+  const [x, y, w, h] = target.rect;
+
+  return mapSourceRect({ x, y, w, h }, place.fit, place.rect, view, GRAPHIC_CLEARANCE);
+}
+
+/** The comparison layout as a sub-graph: the section frame in, the composed frame out. */
+export function comparisonGraph(layout: ComparisonLayout, env: LayoutEnv): FilterGraphChain[] {
+  const frame = { w: env.width, h: env.height };
+  const notes = new Set<string>();
+
+  if (layout.hold && env.missing?.has('loop')) {
+    env.warn?.('[comparison_hold_unavailable] loop is absent from this FFmpeg build; the last frame holds instead');
+  }
+
+  const sizes = layout.panes.map((pane, index) => knownSize(pane, index, env));
+  const orientation = comparisonOrientation(layout, sizes, frame);
+  const rects = comparisonRects(layout, frame, orientation);
+  const contexts = paneContexts(layout, rects, env, notes);
+  const builds = contexts.map((ctx) => paneChains(ctx));
+  const missingPanes = builds.flatMap((build, index) => (build ? [] : [index]));
+
+  if (missingPanes.length === builds.length) {
+    throw new Error('[comparison] neither pane resolves to a capture: name two media paths or --video bindings');
+  }
+
+  if (missingPanes.length > 0) {
+    env.warn?.(`[comparison_pane_skipped] pane ${missingPanes.join(', ')} has no usable capture input; left empty`);
+  }
+
+  const placed = builds.flatMap((build, index) => (build ? [{ build, ctx: contexts[index] }] : []));
+  const veils = spotlightFilters(
+    layout,
+    placed.map(({ ctx }) => ctx.place),
+    placed.map(({ ctx }) => ctx.plan?.view ?? null),
+    env,
+    (message) => notes.add(message)
+  );
+  const labels = labelFilters(layout, rects, { ...env, font: (font) => labelFontFile(font, env.fonts) }, orientation);
+  const overlays = placed.map(({ build, ctx }, order): FilterGraphChain => {
+    const last = order === placed.length - 1;
+
+    return {
+      inputs: [order === 0 ? `${P}c` : `${P}o${order - 1}`, build.pad],
+      // The veils and the labels are drawn on the composed frame, after both panes.
+      filters: [
+        { type: 'overlay', value: `${ctx.rect.x}:${ctx.rect.y}:eof_action=repeat` },
+        ...(last ? [...veils, ...borderFilters(layout, rects, env), ...labels] : []),
+      ],
+      ...(last ? {} : { outputs: [`${P}o${order}`] }),
+    };
+  });
+
+  for (const message of notes) env.warn?.(message);
+
+  return [
+    { filters: [{ type: 'null' }], outputs: [`${P}c`] },
+    ...placed.flatMap(({ build }) => build.chains),
+    ...overlays,
+  ];
+}

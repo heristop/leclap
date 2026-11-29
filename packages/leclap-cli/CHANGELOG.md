@@ -7,6 +7,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Packaged templates by id: `leclap render evidence`, and likewise `validate`, `snapshot`, `compare` and `resolve`,
+  take a packaged template id where they took a file.
+- `--content <file>` on `render`, `validate`, `snapshot`, `compare` and `resolve`: the values of one render
+  (fields, and any key of the project's `evidence` block) from a JSON file. Every capture it names is checked first
+  (a regular image or video file inside the project root, by its magic bytes) and then read by its real path. An
+  `-o` that names one of these captures (compared by real path) is refused instead of overwriting it. The logo-beat
+  and corner-mark files it names are checked the same way (an image or video, a sound for `cards.logoBeat.audio`), so
+  `validate` reports a wrong one with its key instead of the render failing on it, and then read by their real path,
+  so one outside the assets directory renders too.
+- `leclap.config.json`, found by walking up from the working directory or passed with `--config <file>` (same five
+  commands): the repository's `evidence` block (brand, fonts, colours, wording, motion), `project.*` values, a brand
+  theme and `ffmpeg`. Only `--config` (or your own `LECLAP_FFMPEG_PATH`) chooses the FFmpeg binary.
+- `leclap render --poster`: a WebP still next to the video (`global.poster`), with an optional HTML footer.
+- The package ships the evidence JSON Schemas for editor autocompletion:
+  `@leclap/cli/schemas/evidence.config.schema.json` and `@leclap/cli/schemas/evidence.content.schema.json`.
+- `leclap render evidence-house`: LeClap's own evidence look (kinetic cards, clap, label row, player bar), every
+  piece a key of the same `evidence` block.
+- `leclap render evidence` reaches hand-written card lineages from `leclap.config.json`: slate cards with a title
+  slate before each comparison, plain captions above and under the panes, a heading line, and a zoom, a spotlight
+  and a frame on each pane's own highlight that wait inside the hold. A viewport may hold longer than the others.
+- The evidence templates take flat cards, a logo beat with its jingle, a corner mark, a weight per text role and the
+  label row's badge, gap and callout mark from the `evidence` block; `validate` shows the comparison findings.
+- The evidence templates take document cards, the copy column beside portrait panes, a ring around the panes and a
+  header band with the viewport line from the `evidence` block.
+- `--poster` sets the bar in the faces the project brings (`fonts`), and the evidence templates draw a player bar with
+  `poster.style: player`.
+- `validate` and `render` (on stderr) report the advisory `glyph_missing` for a character none of an html layer's
+  fonts can draw, naming the character and the fonts; a comparison label or chip gets it for its label font.
+
+### Changed
+
+- `render` refuses copy that does not fit a comparison pane label (`label_overflow`) before it renders.
+- Packaging: the package gains an `exports` map (`./schemas/*.json`, `./package.json`) and a `schemas/` directory.
+  Deep imports of other files of the package are no longer resolvable.
+
 ## [0.6.0] - 2026-10-23
 
 ### Added

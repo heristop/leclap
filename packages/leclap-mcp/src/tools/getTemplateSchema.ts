@@ -28,7 +28,7 @@ const GUIDE = [
     'allow-listed: only file-free filters (drawtext, drawbox, fade, scale, crop, pad, overlay, vignette, eq, ' +
     'hue, blur…) with their listed options pass; anything else is filter_not_allowed (get_capabilities ' +
     'rawFilters). Only the operator can lift it, for trusted local templates (--allow-raw-filters).',
-  'Motion system: section `kinetic` blocks animate copy natively per word or ' +
+  'Motion system: section `kinetic` blocks (maxLines refuses copy that wraps further: kinetic_too_many_lines) animate copy natively per word or ' +
     'glyph (cascade, rise, drop, slide, pop, impact, tracking-in, typewriter, scramble, wave, highlight, counter, ' +
     'split, fade) with accents and exits; easings add springs (spring(k,c)), cubic-bezier, named curves and ' +
     '$tokens ($snappy, $bouncy, $expo…); `animate` keyframe tracks drive x/y/opacity/scale on drawtext filters ' +
@@ -63,7 +63,17 @@ const GUIDE = [
     'shimmer `sweep`; Arabic/Hebrew/Indic copy animates per line (bundled fonts noto-arabic, noto-hebrew). A ' +
     'section `layout` composes several media in one frame: { type: "split", sources: [...] } panes or ' +
     '{ type: "before-after", before, after, wipe }; a source is a section name (its colour, picture, video or ' +
-    'clip), a media URL or a #colour. Layers (image, animation, html) take options.blend (normal, multiply, ' +
+    'clip), a media URL or a #colour. { type: "comparison", panes: [before, after], duration } lays two captures side by side; the section ' +
+    'duration is derived (duration + slowmo stretch + hold, plus duration again for focus.mode ' +
+    '"overview-then-focus"). hold { at, for } freezes the source frame at "at"; focus { rect: [x, y, w, h], at?, ' +
+    'until?, ramp?, scale?, mode? } zooms into the rect while the hold shows (defaults: the hold window, ramp 0.4 s, ' +
+    'a scale that fits the rect, up to 4); slowmo { at, span, factor } plays a span at "factor" speed (0.5 is half ' +
+    'speed); spotlight { rect, dim?, color?, follow? } veils everything but the rect during the hold. focus and spotlight take rects: [before, after] for one rect per pane; focus.delay waits that long into the hold and keeps the zoom inside it, focus.padding keeps a margin (scale becomes a cap), focus.frame "pane" zooms the letterbox too; spotlight.follow and outline { rects, colors?, thickness? } draw on each pane before the zoom, for the whole hold. A section with a hold gets the cue "hold" (hold.at, after the overview pass), unless it names one. Rects are capture ' +
+    'pixels (space "source") or output-frame pixels (space "canvas"); geometry sets padding, gap, top, bottom, pane ' +
+    'and letterbox, and portrait captures get narrow centred panes. panes[].label draws a pill above the pane and panes[].chip a badge beside it (accent sets the pill colour; labels { font, size, chipSize, color, chipColor } styles them; labelHeight sets the pill height; geometry.border draws a square border of that many px around each pane, geometry.borderColor its colour). A hold names the cues hold and hold-end; the options.anchor of an input { pane, edge: above|below, gap } places it beside a pane, as wide as it. The captures are probed before the render: a capture shorter than ' +
+    'trim.from + duration is refused (comparison_source_too_short), as are captures of different size (comparison_source_mismatch) or a ' +
+    'source rect outside the capture (comparison_rect_outside_source). A graphic target { pane: 0|1, rect: [x, y, w, h] } frames a rect ' +
+    'of a capture on its pane. Layers (image, animation, html) take options.blend (normal, multiply, ' +
     'screen, overlay, add, darken, lighten, difference) and options.motionBlur (true or { shutter 0..360, ' +
     'samples 2..16 }) on layers moved by animate tracks; kinetic blocks take motionBlur on travelling presets. ' +
     'options.clip cannot combine with a non-normal blend or motionBlur (schema error); clipped or filled kinetic ' +
@@ -98,21 +108,31 @@ const GUIDE = [
     'options.speedRamp takes a preset (hero, montage, bullet, flash-in, flash-out) or [{at,speed,ease}] keys, ' +
     'options.freeze [{at,hold,flash}] holds frames. Ramps and freezes change the section length. ' +
     'get_motion_catalog lists footage presets and rules.',
+  'Poster: global.poster { at?, footer? { html, css?, height 0..400 } } shapes the WebP still `leclap render --poster` ' +
+    'writes next to the video (default: the middle of the first comparison hold). Footer placeholders: ' +
+    '{{ poster.name }}, {{ poster.duration }}, {{ poster.megabytes }}, {{ poster.progress }}.',
   'Delivery platforms: set global.platform (tiktok, reels/ig, shorts/yt-shorts, youtube, x/twitter, linkedin, ' +
-    'facebook, square-feed) when the video has a destination. It defaults the orientation (portrait for ' +
-    'tiktok/reels/shorts), lifts the default caption above the app UI, aims loudnorm at the platform loudness, ' +
+    'facebook, square-feed, instagram-feed/ig-feed, pinterest) when the video has a destination. It defaults the orientation (portrait for ' +
+    'tiktok/reels/shorts, feed 4:5 for instagram-feed, tall 2:3 for pinterest), lifts the default caption above the app UI, aims loudnorm at the platform loudness, ' +
     'and validate_template then warns platform_ui_overlap (text under the app UI, per-edge safe zones such as ' +
     "TikTok's bottom 22%), platform_duration_exceeded and platform_fps_mismatch. get_motion_catalog lists " +
     'platforms[] with safe zones, max duration and loudness.',
+  'Resolution: global.resolution (720p | 1080p | 4k; 4k renders 3840x2160 here, slower and heavier, and is refused with effect_output_incompatible when the template has Remotion effects) sets the ' +
+    'short side of the frame for every orientation: landscape 1280x720 / 1920x1080, portrait 720x1280 / 1080x1920, ' +
+    'square 720x720 / 1080x1080, feed (4:5) 720x900 / 1080x1350, classic (4:3) 960x720, cinema (21:9) 1680x720, ' +
+    'tall (2:3) 720x1080; global.aspect "W:H" (integers, 1:4 to 4:1, else aspect_invalid / aspect_out_of_range) renders any other ' +
+    'ratio the same way. Omitted: 720p, and square 1080p. Write pixel values (font sizes, strokes, offsets) ' +
+    'for the default size: they grow with the frame, so a 1080p render has the same layout, only sharper. ' +
+    'compose_video { resolution } overrides it for one render.',
   'Emoji in any drawn text (captions, title cards, lower thirds, kinetic blocks, drawtext filters) render as ' +
     'bundled colour images composited into a measured gap, sharing the text timing, motion and fades ' +
     '(global.emoji "image", the default). About 250 common emoji ship (faces, hands, hearts, symbols, arrows, ' +
     'flags, keycaps, skin tones); validate_template warns emoji_missing_asset for one without an image (it is ' +
     'stripped) and emoji_overlay_cap past 24 per section. global.emoji "strip" drops them, "error" rejects them.',
-  'One story, several formats: top-level `formats` ({ landscape?, portrait?, square? }) holds per-orientation ' +
+  'One story, several formats: top-level `formats` ({ landscape?, portrait?, square?, feed?, classic?, cinema?, tall? }) holds per-orientation ' +
     'compositions, each a deep-merge patch ({ global, sections: { "<name>": patch | { remove: true } } }; arrays ' +
     'replace, or patch by element id with { byId: { "<id>": patch | { remove: true } } }). Any value may be ' +
-    '{ "$format": { landscape, portrait, square, default } }. Recompose, do not crop: vertical = fewer elements, ' +
+    '{ "$format": { landscape, portrait, square, feed, classic, cinema, tall, default } } (feed and tall fall back to portrait, classic and cinema to landscape, a custom aspect to the nearest of the three, then default). Recompose, do not crop: vertical = fewer elements, ' +
     'larger type, its own camera path; square = tighter type, shorter holds. compose_video { format } renders one; ' +
     'validate_template checks every declared format. get_motion_catalog lists formats.merge.',
   'Text reveal easing accepts linear, ease-out, ease-in-out and ease-out-back. Back easing overshoots travel by ' +
@@ -152,8 +172,9 @@ const GUIDE = [
     'badge, price tag or stat row with HTML + CSS (flexbox subset: tag/.class/descendant selectors, Satori) and ' +
     'composites it like an image: options.position/scale/motion/start/duration as usual. {{ field }} values are ' +
     'HTML-escaped; $color.*/$font.* tokens work inside css; fonts come from the registry or from global.fonts ' +
-    '[{ family, src, weight?, style? }] (a brand .ttf/.otf/.woff in the fonts or media dir, or a data: URI; WOFF2 is ' +
-    'refused, CSS @font-face is not supported) selected by font-family; images from template ' +
+    '[{ family, src, weight?, style? }] (a brand .ttf/.otf/.woff/.woff2 in the fonts or media dir, or a data: URI; ' +
+    'CSS @font-face is not supported) selected by font-family, and by the font of kinetic text, ' +
+    'subtitles, captions, title cards and comparison labels ("font": "Brand" or { family, weight? }); images from template ' +
     'assets (no remote URLs, no scripts). Node, the browser and the phone render them, byte for byte alike; a ' +
     'host with no rasteriser registered reports html_unavailable. ' +
     'validate_template warns html_unsupported_css/markup, html_font_unknown, font_unused, html_missing_field and (measured) ' +
@@ -167,7 +188,30 @@ const GUIDE = [
   'Note: any non-"cut" transition triggers a full-timeline re-encode (costly on WASM/on-device); ' +
     'cut-only templates use a fast stream-copy concat.',
   'Strings may contain `{{ variables }}` (from global.variables), `{{ colorN }}` (1-indexed from ' +
-    'colorsList), and `{{ form_field }}` placeholders, all resolved at compose time.',
+    'colorsList), and `{{ form_field }}` placeholders, all resolved at compose time. global.fields declares typed ' +
+    'inputs filled into `{{ name }}`; a `list` field (items, minItems, maxItems 24 by default, 64 at most) takes an ' +
+    'array and an `object` field (properties) an object in `fields`, read as `{{ name.key }}` or ' +
+    '`{{ name.0.key }}`; a list or object alone in a whole-string placeholder keeps its type, inside text it is ' +
+    'field_structured_in_text, and a key the object does not declare is field_unknown_key. A section (or partial ref) with ' +
+    '`repeat: { over: "<list field>", as?: "item" }` renders once per list item, `{{ item.<path> }}` and ' +
+    '`{{ item.index }}` filled per copy; an empty or unknown list is repeat_empty / repeat_unknown_list. Partial ref ' +
+    '`variables` may be typed: a number, boolean, list or object alone in a whole-string placeholder keeps its type, null leaves the slot out. ' +
+    'In a partial definition an object with "$when":"name" (or a list of names) is dropped while a named variable is null, false or an empty text ' +
+    '("name=value" also needs that value, a leading ! negates: "!style=kinetic"), a variable { "$first": [cases] } takes the first case whose $when holds (a given value or content carrying $first is content_structure), and ' +
+    '"escape":true treats every variable as untrusted copy: escaped in an html layer `html`, refused (partial_variable_unsafe) in `css`, ' +
+    'a style element, a style attribute or an unquoted attribute when it holds { } ; < > url( image-set( expression( @import, a backslash or ' +
+    'a comment (unquoted attribute: also a space, a quote or =), and in a raw filter value (filters[].values.<key> but text, filters[].value, filters[].type) when it holds a filtergraph separator. A partial may hold `variants` (named variable sets); a ref picks one with "variant":"portrait". ' +
+    'Typed variables, $when checks and the sections refs bring in share one budget per template expansion (partial_variables_too_large / _too_deep); the expansions and fills of one tool call (partials, repeat, scopes, fields) write at most 64 000 000 characters and reach at most 2 000 000 nodes, each copy a shared ref splices in counted (partial_expansion_too_large). ' +
+    "A ref's `variables` are pre-filled before the partials expand: from a merged scope or `{{ project.* }}` (any value in an escaping partial, elsewhere only a value holding no text: a text keeps its placeholder and is guarded where it lands), from a declared " +
+    'field in an escaping partial, from the repeat item; a whole-string placeholder takes the typed value, with no value its key is dropped ' +
+    '(the partial default applies, null switches the feature off), inside text it is prefill_unresolved, and a value carrying a placeholder is ' +
+    'prefill_placeholder_in_value. `global.scopes: { "<name>": { project?: "<block>", defaults?: {…} } }` declares a merged scope read as ' +
+    '`{{ <name>.<path> }}`: defaults, then the project block, then `fields` (objects merge, lists replace, null switches a key off; in defaults a ' +
+    '"$when" test may compare "path=value" or negate with "!", { "$first": [cases] } keeps the first open case, and a template string may write a ' +
+    'scalar of the scope, guarded where it lands when content set it, also through a non-escaping partial ref (into an escaping one: ' +
+    'prefill_scope_text_in_escaping_ref); content carrying $first or $when is content_structure; self-references fill in dependency order, a loop is scope_reference_loop); outside ' +
+    'refs a whole-string placeholder that is null or missing drops its key (scope_unresolved inside text); a scope value is escaped in a layer `html`, ' +
+    'refused in a raw filter value when it carries filtergraph separators (scope_unsafe_value) and when it carries a placeholder (scope_placeholder_in_value).',
   'project_video sections need user-supplied clips passed at compose time; the JSON Schema below is ' +
     'the authoritative shape.',
   'Registered effect sections use {name,type:"effect",options:{duration:10},effect:{id:"leclap.title-reveal",version:"1.0.0",props:{},assets:{background,logo,font}}}. Get get_effect_schema for strict defaults/bounds. Configure the trusted Remotion backend, validate_template, edit_template effectProps with its revision, inspect render_preview, then compose_video resolves effects automatically. FFmpeg geometry does not measure Remotion text fit or contrast.',

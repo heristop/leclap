@@ -12,13 +12,17 @@ import {
 } from 'ffmpeg-video-composer';
 import { statusRow, ok, dot } from './theme.js';
 
-/** The binary the engine renders with: `ffmpeg` on PATH, else the ffmpeg-static path. */
+const RENDERING = new Set<string>([FFmpegAvailability.SYSTEM, FFmpegAvailability.STATIC]);
+
+/**
+ * The binary the engine renders with: the configured one (LECLAP_FFMPEG_PATH, which the detector reports as the
+ * system FFmpeg's path), else `ffmpeg` on PATH (`system`), else the ffmpeg-static path.
+ */
 export async function renderBinary(): Promise<string> {
   const detection = await FFmpegDetector.detect();
+  const { availability, path } = detection;
 
-  if (detection.availability === FFmpegAvailability.STATIC && detection.path) return detection.path;
-
-  return 'ffmpeg';
+  return RENDERING.has(availability) && path && path !== 'system' ? path : 'ffmpeg';
 }
 
 export async function capabilityReport(): Promise<CapabilityReport> {

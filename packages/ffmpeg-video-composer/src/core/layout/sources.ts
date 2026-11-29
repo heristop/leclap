@@ -7,7 +7,7 @@
 //   pictureUrl, a video's videoUrl, or a recorded clip (project_video, or a video reusing one through
 //   useVideoSection) — the same conventions the sections themselves use;
 // - a #RRGGBB[@alpha] colour;
-// - a media URL or path: still images by extension (png/jpg/webp/bmp), everything else as video.
+// - a media URL or path: still images by extension (png/jpg/webp/bmp/svg), everything else as video.
 
 export type LayoutSource =
   | { kind: 'self' }
@@ -27,7 +27,7 @@ export interface LayoutSectionRef {
   };
 }
 
-const STILL = /\.(png|jpe?g|webp|bmp)(\?.*)?$/i;
+const STILL = /\.(png|jpe?g|webp|bmp|svg)(\?.*)?$/i;
 const COLOR = /^#[0-9a-f]{3,8}(@[0-9.]+)?$/i;
 
 function sectionSource(section: LayoutSectionRef): LayoutSource | null {
@@ -48,13 +48,18 @@ function sectionSource(section: LayoutSectionRef): LayoutSource | null {
 export function classifyLayoutSource(
   ref: string,
   sections: readonly LayoutSectionRef[],
-  self: string
+  self: string,
+  bindings?: Readonly<Record<string, string>>
 ): LayoutSource | null {
   if (ref === self) return { kind: 'self' };
 
   const section = sections.find((candidate) => candidate.name === ref);
 
   if (section) return sectionSource(section);
+
+  const bound = bindings?.[ref];
+
+  if (bound) return { kind: 'media', url: bound, still: STILL.test(bound) };
 
   if (COLOR.test(ref)) return { kind: 'color', color: ref };
 

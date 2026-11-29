@@ -35,7 +35,10 @@ describe('packaged samples command outside the repository', () => {
     const catalog = JSON.parse(
       await fs.readFile(new URL('../../../examples/showcase/catalog.json', import.meta.url), 'utf8')
     );
-    expect(JSON.parse(result.stdout)).toHaveLength(catalog.samples.length);
+    const packaged = JSON.parse(
+      await fs.readFile(new URL('../../ffmpeg-video-composer/scripts/packaged-templates.json', import.meta.url), 'utf8')
+    );
+    expect(JSON.parse(result.stdout)).toHaveLength(catalog.samples.length + packaged.templates.length);
     const filtered = await run([
       'list',
       '--category',

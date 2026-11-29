@@ -19,6 +19,7 @@ import { registerInspectTools } from './tools/inspectTools.js';
 import { registerExtractBrand } from './tools/extract-brand.js';
 import { registerOpenInBuilder } from './tools/open-in-builder.js';
 import { setRawFiltersTrusted } from './compose/validation.js';
+import { budgetToolCalls } from './compose/request-budget.js';
 
 // Each tool group is registered by a small `registerXxx(server, config)` function, called from
 // `createServer`. The surface is authoring-only: samples, schema, validate, edit, compose, inspect and
@@ -68,16 +69,18 @@ export function createServer(input: McpConfig): McpServer {
   const config = snapshotEffectConfig(input);
   // Raw filters: the engine's allow-list unless the operator trusts local templates (fixed for the process).
   setRawFiltersTrusted(Boolean(config.allowRawFilters));
-  const server = new McpServer(
-    { name: 'leclap', version: SERVER_VERSION },
-    {
-      capabilities: { tools: {}, prompts: {} },
-      cacheHints: {
-        'tools/list': LIST_CACHE_HINT,
-        'prompts/list': LIST_CACHE_HINT,
-        'server/discover': LIST_CACHE_HINT,
-      },
-    }
+  const server = budgetToolCalls(
+    new McpServer(
+      { name: 'leclap', version: SERVER_VERSION },
+      {
+        capabilities: { tools: {}, prompts: {} },
+        cacheHints: {
+          'tools/list': LIST_CACHE_HINT,
+          'prompts/list': LIST_CACHE_HINT,
+          'server/discover': LIST_CACHE_HINT,
+        },
+      }
+    )
   );
 
   registerSamples(server);

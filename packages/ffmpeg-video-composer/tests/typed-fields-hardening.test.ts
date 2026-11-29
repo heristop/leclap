@@ -71,7 +71,7 @@ describe('colour coercion follows the FFmpeg colour grammar', () => {
     for (const input of ['#fff', '#f008', 'rgb(1,2,3)', 'rgba(255,0,0,0.5)', '#ff0000@0.5', 'LightGrey', 'red@0.25']) {
       const coerced = color(input);
 
-      expect(coerced.ok && ffmpegAccepts(String(coerced.value)), input).toBe(true);
+      expect(coerced.ok && typeof coerced.value === 'string' && ffmpegAccepts(coerced.value), input).toBe(true);
     }
 
     for (const rejected of ['foo', 'LightGray', 'red@1.5']) expect(ffmpegAccepts(rejected), rejected).toBe(false);

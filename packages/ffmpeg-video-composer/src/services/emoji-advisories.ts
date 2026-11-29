@@ -4,7 +4,7 @@
 //   emoji_overlay_cap    a section composites more than MAX_EMOJI_OVERLAYS images: the rest are stripped;
 //   emoji_stripped       `strip` mode removes every emoji.
 // `error` mode reports through validation instead (emoji_unsupported, glyph-coverage.ts).
-import { expandPartialsSafe } from '@/core/partials';
+import { expandSectionsSafe } from '@/core/expand-sections';
 import { emojiClusters } from '@/core/emoji-clusters';
 import { coverageFor } from '@/core/font-coverage';
 import { MAX_EMOJI_OVERLAYS, emojiAssetKey, emojiMode } from '@/core/emoji-assets';
@@ -88,7 +88,7 @@ function clusterUses(template: TemplateDescriptor): ClusterUse[] {
 
 /** Render-free emoji advisories for `template` (partials expanded first). */
 export function emojiAdvisories(template: unknown): MotionWarning[] {
-  const expansion = expandPartialsSafe(template);
+  const expansion = expandSectionsSafe(template);
 
   if (!expansion.ok || expansion.data === null || typeof expansion.data !== 'object') return [];
 

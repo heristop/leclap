@@ -18,12 +18,12 @@ import { templateRevision } from '../effects/template-revision.js';
 import type { McpConfig } from '../config.js';
 import { assertWithinMediaDir } from '../compose/pathGuard.js';
 import { assertDescriptorSafe } from '../compose/descriptorGuard.js';
-import { mediaRoots, withReadableFonts } from '../compose/template-fonts.js';
+import { labelFitError, labelFitFindings, mediaRoots, withReadableFonts } from '../compose/template-fonts.js';
 import { fieldsArg, fieldValues, type FieldArgs } from '../compose/field-values.js';
 import { validateTemplate } from '../compose/validation.js';
 import { runRender, type RenderResult } from '../compose/renderRunner.js';
 import { applyOutputName, pruneRenderDir, removeDir } from '../compose/renderDir.js';
-import { formatArg, prepareComposeTemplate } from '../compose/format.js';
+import { formatArg, prepareComposeTemplate, resolutionArg } from '../compose/format.js';
 
 // Standard Schema objects, not the raw `{ field: z.type() }` shapes: the SDK's raw-shape overload is
 // deprecated since v2 and the object form is what `tools/list` converts to JSON Schema.
@@ -34,6 +34,7 @@ const inputSchema = z.object({
   userVideoPaths: z.record(z.string(), z.string()).optional(),
   locale: z.string().optional(),
   format: formatArg,
+  resolution: resolutionArg,
   outputBaseName: z
     .string()
     .regex(/^[\w-]+$/)
@@ -75,7 +76,8 @@ export type ComposeArgs = {
   fields?: FieldArgs;
   userVideoPaths?: Record<string, string>;
   locale?: string;
-  format?: 'landscape' | 'portrait' | 'square';
+  format?: 'landscape' | 'portrait' | 'square' | 'feed' | 'classic' | 'cinema' | 'tall';
+  resolution?: '720p' | '1080p' | '4k';
   outputBaseName?: string;
 };
 
@@ -298,6 +300,10 @@ export async function prepareCompose(
 
   if ('isError' in descriptor) return descriptor;
 
+  const fit = await labelFitFindings(args.template, fieldValues(args.fields), config);
+
+  if (fit.errors.length > 0) return labelFitError(fit.errors);
+
   // Contain the descriptor's raw filter chain (source filters, file/URL-bearing values, fontfile
   // paths) before it reaches ffmpeg — the schema alone does not stop it escaping the media-dir sandbox.
   const safety = await assertDescriptorSafe(descriptor.descriptor, config.mediaDir);
@@ -393,7 +399,8 @@ export function registerCompose(server: McpServer, config: McpConfig): void {
         'Render a video from an inline template descriptor (`template`). Supply user clips via ' +
         'userVideoPaths (absolute paths under the configured media dir) for each project_video ' +
         'section, optional form `fields`, an optional `locale` and an optional `format` (the template ' +
-        'composition for landscape | portrait | square). Renders in a forked worker and ' +
+        'composition for landscape | portrait | square | feed | classic | cinema | tall) and an optional `resolution` (720p | 1080p, the frame short side; ' +
+        'overrides global.resolution). Renders in a forked worker and ' +
         'returns the output mp4 path plus duration/codec metadata.',
       inputSchema,
       outputSchema,

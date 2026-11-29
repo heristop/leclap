@@ -17,7 +17,6 @@ export type {
 import type { Reveal, RevealEasing, TextEffect, TitleCard, LowerThird, ChromaKey, Caption } from './descriptor-text';
 import type { FontInput } from './fonts';
 import type { PlatformName } from './platforms';
-import type { QcOption } from './qc/types';
 import type { MotionTokens } from '../schemas/motion.schemas';
 import type { Theme } from '../schemas/theme.schemas';
 import type { KineticBlock } from '../schemas/kinetic.schemas';
@@ -26,7 +25,7 @@ import type { Camera } from '../schemas/camera.schemas';
 import type { SectionMask } from '../schemas/mask.schemas';
 import type { Graphic } from '../schemas/graphics.schemas';
 // What an fx graphic lives on (frame, rect, pane, layer, kinetic text).
-export type { FxTarget, FxRectTarget } from '../schemas/fx.schemas';
+export type { FxTarget, FxRectTarget, FxPaneRectTarget } from '../schemas/fx.schemas';
 import type { Subtitles } from '../schemas/subtitles.schemas';
 import type { AutomationKeyInput, SfxCue, VoicePreset } from '../schemas/audio.schemas';
 export type { AutomationKeyInput, SfxCue } from '../schemas/audio.schemas';
@@ -67,68 +66,16 @@ export type {
 } from './filter-types';
 import type { Filter, Input, Map, Translation } from './filter-types';
 // Whole-video overlays (global.overlays / animations / watermark) live in a sibling for the budget too.
-export type { GlobalTextOverlay, GlobalAnimation, WatermarkPosition, Watermark } from './descriptor-global';
-import type { GlobalTextOverlay, GlobalAnimation, TemplateMeta, Watermark } from './descriptor-global';
+export type * from './descriptor-global';
+import type { GlobalTextOverlay, GlobalAnimation, TemplateMeta, Watermark, VideoConfig } from './descriptor-global';
 
 export type LogParams = Record<string, unknown>;
 
 // The compile() progress/log/manifest sink lives in a sibling for the max-lines budget.
 export type { CompileReporter } from './compile-reporter';
-export type ProjectConfig = {
-  buildDir?: string;
-  assetsDir?: string;
-  /**
-   * Node only. Read-only directories a `global.fonts[].src` path may resolve in, before the assets dir: a
-   * relative src is looked up in each in order, an absolute one must lie inside one of them (or the assets
-   * dir). The CLI passes the template's own directory and `--fonts`; the MCP server its `--fonts-dir`.
-   */
-  fontDirs?: string[];
-  music?: MusicConfig;
-  /** Values for form fields and declared `global.fields` (coerced to each field's type). */
-  fields?: Record<string, string>;
-  currentLocale?: string;
-  codecConfig?: CodecConfig;
-  hardwareConfig?: HardwareConfig;
-  audioConfig?: AudioConfig;
-  videoConfig?: VideoConfig;
-  userVideoPaths?: { [sectionName: string]: string };
-  // Skip descriptor validation before compiling (trusted callers only; validation is on by default).
-  // Applies to the Node `compile()` path only — the browser and React Native paths always validate.
-  skipValidation?: boolean;
-  // Trust the template's raw `filters` (trusted local authors only). Off by default: authored filters are
-  // checked against an allow-list of file-free types and options (editor/utils/filter-allow-list.ts) on
-  // every path, validated or not. The render-time deny-list stays on either way.
-  allowRawFilters?: boolean;
-  // Named render-quality tier resolved by core/encoding.ts (default 'standard'). Encoder numbers
-  // (crf/preset/bitrate) stay an app concern — templates never carry them.
-  qualityTier?: 'draft' | 'standard' | 'high';
-  // Deterministic encoder profile (bit-exact muxing, fixed libx264 threads), applied to every FFmpeg
-  // command of the build. Default: on; false opts out (faster local drafts).
-  deterministic?: boolean;
-  // Node only. Probe the finished output and report findings (duration, frames, A/V drift, pixel format,
-  // colour tags, audio); `{ content: true }` also decodes it once for black/frozen/silent stretches and
-  // loudness. Delivered through `CompileReporter.onQc` and the manifest. Default: off.
-  qc?: QcOption;
-  // Node only. Directory of the per-section render cache: a section whose FFmpeg command, input files,
-  // FFmpeg build and engine version all match a previous render is copied instead of re-encoded.
-  cacheDir?: string;
-  // Format to render (core/formats: `formats[format]` + `$format` values); default: the own orientation.
-  format?: 'landscape' | 'portrait' | 'square';
-};
-
-export type MusicConfig = {
-  name: string;
-  url?: string;
-};
-type CodecConfig = { videoCodec?: string; audioCodec?: string };
-
-// `maxRenderConcurrency`: max segments rendered in parallel on adapters that support it (Node/static
-// child processes). Defaults to 3 (capped by segment count); set to 1 to force the serial path.
-type HardwareConfig = { hwaccel?: string | null; preset?: string; maxRenderConcurrency?: number };
-
-type AudioConfig = { sampleRate?: number; channelLayout?: string };
-
-export type VideoConfig = { orientation?: string; scale?: string; setsar?: string; fps?: number };
+// The engine configuration types live in a sibling for the max-lines budget.
+export type { ProjectConfig, MusicConfig, FieldInput } from './project-config';
+import type { MusicConfig, FieldInput } from './project-config';
 
 export type ProjectBuildInfos = TakeBuildInfos & {
   totalSegments: number;
@@ -143,6 +90,9 @@ export type ProjectBuildInfos = TakeBuildInfos & {
   // Per probed clip: its full source length, before footage edits (clip range / ramp / freeze), which
   // `durations` already account for. Optional so hand-built build infos (tests) stay valid.
   sourceDurations?: Record<string, number>;
+  // Per comparison-layout section: the probed size and length of each pane's capture (null: not probed),
+  // filled before any segment builds (director/comparison-probe.ts).
+  layoutSources?: Record<string, Array<{ w: number; h: number; duration: number | null } | null>>;
   videoInputs: string[];
   musicInputs: string[];
   musicFilters: string[];
@@ -176,6 +126,10 @@ export interface TemplateDescriptorGlobal {
    */
   fields?: Record<string, TypedFieldSpec> | Array<TypedFieldSpec & { name: string }>;
   orientation?: string;
+  /** A custom frame ratio "W:H" (integers, 1:4 to 4:1); wins over `orientation` (core/aspect.ts). */
+  aspect?: string;
+  /** Output short side: 720p (default, except 1080p for square) or 4k (refused for now). */
+  resolution?: '720p' | '1080p' | '4k';
   /** Delivery platform id or alias (core/platforms.ts): orientation default, safe zones, loudness. */
   platform?: PlatformName;
   /** Colour emoji in drawn text: composited bundled images (default), stripped, or a validation error. */
@@ -243,8 +197,8 @@ interface GlobalAudio {
 }
 
 interface TypedFieldSpec {
-  type: 'text' | 'color' | 'url' | 'media' | 'number' | 'enum' | 'time';
-  default?: string | number;
+  type: 'text' | 'color' | 'url' | 'media' | 'number' | 'enum' | 'time' | 'list' | 'object';
+  default?: string | number | unknown[] | Record<string, unknown>;
   required?: boolean;
   maxLength?: number;
   min?: number;
@@ -252,7 +206,13 @@ interface TypedFieldSpec {
   options?: string[];
   label?: Record<string, string>;
   description?: string;
+  items?: TypedFieldSpec;
+  properties?: Record<string, TypedFieldSpec>;
+  minItems?: number;
+  maxItems?: number;
 }
+
+/** A value a host gives a field: text, a number, a flag, or a list / object of them (list and object fields). */
 
 export interface Variables {
   [key: string]: string | string[];
@@ -296,6 +256,9 @@ export interface Section extends SectionTakeFields {
   role?: SectionRole;
 }
 
+/** A partial variable, as `PartialValue` of partial-variables.ts (spelled here: this file is at its import limit). */
+type PartialVariable = string | number | boolean | null | PartialVariable[] | { [key: string]: PartialVariable };
+
 export interface PartialSection {
   type: 'partial';
   name?: string;
@@ -313,7 +276,9 @@ export interface PartialSection {
   ref?: string;
   prefix?: string;
   sections?: unknown[];
-  variables?: Record<string, string>;
+  variables?: Record<string, PartialVariable>;
+  /** One of the partial's `variants`, laid over its defaults under `variables`. */
+  variant?: string;
   /** Total seconds for this use; only the hold between the partial envelope IN and OUT stretches. */
   duration?: number;
   /** Snap a partial sync point onto a beat/cue by resizing the section before the ref. */

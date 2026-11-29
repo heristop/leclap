@@ -1,0 +1,611 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the lineage-C knobs: slate cards, title slates, caption labels, a heading line, zoom and marks per pane > expands the slate-lineage config to the same sections 1`] = `
+[
+  {
+    "inputs": [
+      {
+        "css": ".sl { display: flex; flex-direction: column; width: 1280px; height: 720px; padding: 56px 76px; background-color: #fef9f3; color: #583e38 } .hd { display: flex; align-items: center; height: 88px } .i { width: 80px; height: 80px; margin-right: 20px } .b { display: flex; font: 700 38px Oswald } .wa { color: #904233 } .kd { margin-left: auto; font: 400 20px Rubik; color: #665f59 } .rl { display: flex; width: 1128px; margin-top: 24px; border-top: 2px dashed #bca59b } .h { margin: 42px 0 18px; max-width: 1080px; font: 700 58px Oswald; line-height: 1.14; letter-spacing: -1px } .s { margin: 0; max-width: 1050px; font: 400 27px Rubik; line-height: 1.45; color: #665f59 } .ft { display: flex; align-items: center; margin-top: auto; padding-top: 24px; font: 400 19px Rubik; color: #665f59 } .tg { margin-left: auto; color: #904233 } .mk { display: flex; width: 144px; height: 10px; margin-bottom: 22px; border-radius: 60% 35% 45% 25%; background-color: #f7bfad; transform: rotate(-1deg) }",
+        "height": 720,
+        "html": "<div class="sl"><div class="hd"><span class="i"></span><div class="b"><span>Task</span><span class="wa">Nest</span></div><span class="kd">UI walkthrough</span></div><div class="rl"></div><p class="h">ADD TO CART, VISIBLE</p><div class="mk"></div><p class="s">Add to cart is now a button that confirms and opens the cart</p><div class="ft"><span>Recorded interface · local preview</span><span class="tg">tasknest.example</span></div></div>",
+        "name": "slate",
+        "options": {
+          "position": "0:0",
+        },
+        "type": "html",
+        "width": 1280,
+      },
+      {
+        "name": "slate_mark",
+        "options": {
+          "position": "76:60",
+          "scale": "80:80",
+        },
+        "type": "image",
+        "url": "/c/logo.png",
+      },
+    ],
+    "name": "evidence_intro",
+    "options": {
+      "backgroundColor": "#fef9f3",
+      "duration": 4,
+      "muteSection": true,
+    },
+    "sfx": [],
+    "type": "color_background",
+  },
+  {
+    "inputs": [
+      {
+        "css": ".sl { display: flex; flex-direction: column; width: 1280px; height: 720px; padding: 56px 76px; background-color: #fef9f3; color: #583e38 } .hd { display: flex; align-items: center; height: 88px } .i { width: 80px; height: 80px; margin-right: 20px } .b { display: flex; font: 700 38px Oswald } .wa { color: #904233 } .kd { margin-left: auto; font: 400 20px Rubik; color: #665f59 } .rl { display: flex; width: 1128px; margin-top: 24px; border-top: 2px dashed #bca59b } .h { margin: 42px 0 18px; max-width: 1080px; font: 700 58px Oswald; line-height: 1.14; letter-spacing: -1px } .s { margin: 0; max-width: 1050px; font: 400 27px Rubik; line-height: 1.45; color: #665f59 } .ft { display: flex; align-items: center; margin-top: auto; padding-top: 24px; font: 400 19px Rubik; color: #665f59 } .tg { margin-left: auto; color: #904233 } .mk { display: flex; width: 144px; height: 10px; margin-bottom: 22px; border-radius: 60% 35% 45% 25%; background-color: #f7bfad; transform: rotate(-1deg) }",
+        "height": 720,
+        "html": "<div class="sl"><div class="hd"><span class="i"></span><div class="b"><span>Task</span><span class="wa">Nest</span></div><span class="kd">UI walkthrough</span></div><div class="rl"></div><p class="h">From advice to a practical next step</p><div class="mk"></div><p class="s">Add to cart is now a button that confirms and opens the cart</p><div class="ft"><span>Recorded interface · local preview</span><span class="tg">tasknest.example</span></div></div>",
+        "name": "slate",
+        "options": {
+          "position": "0:0",
+        },
+        "type": "html",
+        "width": 1280,
+      },
+      {
+        "name": "slate_mark",
+        "options": {
+          "position": "76:60",
+          "scale": "80:80",
+        },
+        "type": "image",
+        "url": "/c/logo.png",
+      },
+    ],
+    "name": "compare_desktop_evidence_slate",
+    "options": {
+      "backgroundColor": "#fef9f3",
+      "duration": 3,
+      "muteSection": true,
+    },
+    "type": "color_background",
+  },
+  {
+    "cues": {
+      "hold": 2.4,
+      "hold-end": 9.7,
+    },
+    "graphics": [],
+    "inputs": [
+      {
+        "css": ".h { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 0px; width: 1172px; height: 40px } .p { font: 700 28px Oswald; letter-spacing: 0px; color: #583e38 } .k { font: 400 16px Roboto Mono; letter-spacing: 0px; color: $color.accent2 } .v { font: 400 16px Roboto Mono; letter-spacing: 0px; color: #665f59 } .p { color: #904233 }",
+        "height": 40,
+        "html": "<div class="h"><span class="p">TaskNest · Before / after</span></div>",
+        "name": "header",
+        "options": {
+          "position": "24:20",
+        },
+        "type": "html",
+        "width": 1172,
+      },
+      {
+        "css": ".c { display: flex; align-items: center; justify-content: center; width: 220px; height: 32px; border-radius: 6px; color: $color.bg; font: 500 16px Rubik; line-clamp: 1 } .before { background-color: $color.accent } .after { background-color: $color.brand }",
+        "height": 32,
+        "html": "<div class="c before">Only the count moves</div>",
+        "name": "before_callout",
+        "options": {
+          "animate": {
+            "opacity": [
+              {
+                "t": "cue:hold - 0.2",
+                "v": 0,
+              },
+              {
+                "t": "cue:hold",
+                "v": 1,
+              },
+              {
+                "t": "cue:hold + 7.3",
+                "v": 1,
+              },
+              {
+                "t": "+0.2",
+                "v": 0,
+              },
+            ],
+          },
+          "position": "48:548",
+        },
+        "type": "html",
+        "width": 220,
+      },
+      {
+        "css": ".c { display: flex; align-items: center; justify-content: center; width: 220px; height: 32px; border-radius: 6px; color: $color.bg; font: 500 16px Rubik; line-clamp: 1 } .before { background-color: $color.accent } .after { background-color: $color.brand }",
+        "height": 32,
+        "html": "<div class="c after">The cart opens</div>",
+        "name": "after_callout",
+        "options": {
+          "animate": {
+            "opacity": [
+              {
+                "t": "cue:hold - 0.2",
+                "v": 0,
+              },
+              {
+                "t": "cue:hold",
+                "v": 1,
+              },
+              {
+                "t": "cue:hold + 7.3",
+                "v": 1,
+              },
+              {
+                "t": "+0.2",
+                "v": 0,
+              },
+            ],
+          },
+          "position": "672:548",
+        },
+        "type": "html",
+        "width": 220,
+      },
+      {
+        "css": ".cb { margin: 0; font: 700 30px rubik; line-height: 36px; color: #583e38 }",
+        "height": 36,
+        "html": "<p class="cb">BEFORE</p>",
+        "name": "before_label",
+        "options": {
+          "position": "24:84",
+        },
+        "type": "html",
+        "width": 600,
+      },
+      {
+        "css": ".cb { margin: 0; font: 700 30px rubik; line-height: 36px; color: #583e38 }",
+        "height": 36,
+        "html": "<p class="cb">AFTER</p>",
+        "name": "after_label",
+        "options": {
+          "position": "656:84",
+        },
+        "type": "html",
+        "width": 600,
+      },
+      {
+        "css": ".t { display: flex; flex-direction: column; width: 100%; height: 100px } .title { margin: 0; font: 500 24px Oswald; line-height: 28px; color: #583e38; line-clamp: 1 } .desc { margin: 4px 0 0; font: 400 20px Rubik; line-height: 26px; color: #665f59; line-clamp: 3 }",
+        "height": 100,
+        "html": "<div class="t"><p class="title">A link nobody sees</p><p class="desc">Add to cart is small grey text under the product copy.</p></div>",
+        "name": "before_text",
+        "options": {
+          "position": "24:597",
+        },
+        "type": "html",
+        "width": 600,
+      },
+      {
+        "css": ".t { display: flex; flex-direction: column; width: 100%; height: 100px } .title { margin: 0; font: 500 24px Oswald; line-height: 28px; color: #583e38; line-clamp: 1 } .desc { margin: 4px 0 0; font: 400 20px Rubik; line-height: 26px; color: #665f59; line-clamp: 3 }",
+        "height": 100,
+        "html": "<div class="t"><p class="title">One obvious button</p><p class="desc">A primary button where the eye already is. It confirms in place.</p></div>",
+        "name": "after_text",
+        "options": {
+          "position": "656:597",
+        },
+        "type": "html",
+        "width": 600,
+      },
+    ],
+    "layout": {
+      "duration": 6,
+      "focus": {
+        "delay": 2,
+        "frame": "pane",
+        "padding": 20,
+        "ramp": 0.65,
+        "rects": [
+          [
+            820,
+            420,
+            300,
+            90,
+          ],
+          [
+            820,
+            400,
+            320,
+            120,
+          ],
+        ],
+        "scale": 1.9,
+      },
+      "geometry": {
+        "border": 0,
+        "borderColor": "#bca59b",
+        "bottom": 134,
+        "gap": 32,
+        "labelHeight": 36,
+        "letterbox": "#f7f7f7",
+        "padding": 24,
+        "top": 136,
+      },
+      "hold": {
+        "at": 2.4,
+        "for": 7.3,
+      },
+      "labels": {
+        "chipColor": "$color.fg",
+        "chipSize": 20,
+        "color": "$color.bg",
+        "font": "rubik",
+        "size": 30,
+      },
+      "orientation": "landscape",
+      "outline": {
+        "colors": [
+          "$color.accent",
+          "$color.brand",
+        ],
+        "rects": [
+          [
+            820,
+            420,
+            300,
+            90,
+          ],
+          [
+            820,
+            400,
+            320,
+            120,
+          ],
+        ],
+        "thickness": 3,
+      },
+      "panes": [
+        {
+          "accent": "$color.accent",
+          "fit": "contain",
+          "radius": 0,
+          "source": "raw/desktop-before.webm",
+          "trim": {
+            "from": 0,
+          },
+        },
+        {
+          "accent": "$color.brand",
+          "fit": "contain",
+          "radius": 0,
+          "source": "raw/desktop-after.webm",
+          "trim": {
+            "from": 0,
+          },
+        },
+      ],
+      "spotlight": {
+        "color": "#fef9f3",
+        "dim": 0.65,
+        "follow": true,
+        "rects": [
+          [
+            820,
+            420,
+            300,
+            90,
+          ],
+          [
+            820,
+            400,
+            320,
+            120,
+          ],
+        ],
+      },
+      "type": "comparison",
+    },
+    "name": "compare_desktop",
+    "options": {
+      "backgroundColor": "#fef9f3",
+      "duration": 13.3,
+      "muteSection": true,
+    },
+    "type": "color_background",
+  },
+  {
+    "inputs": [
+      {
+        "css": ".sl { display: flex; flex-direction: column; width: 1280px; height: 720px; padding: 56px 76px; background-color: #fef9f3; color: #583e38 } .hd { display: flex; align-items: center; height: 88px } .i { width: 80px; height: 80px; margin-right: 20px } .b { display: flex; font: 700 38px Oswald } .wa { color: #904233 } .kd { margin-left: auto; font: 400 20px Rubik; color: #665f59 } .rl { display: flex; width: 1128px; margin-top: 24px; border-top: 2px dashed #bca59b } .h { margin: 42px 0 18px; max-width: 1080px; font: 700 58px Oswald; line-height: 1.14; letter-spacing: -1px } .s { margin: 0; max-width: 1050px; font: 400 27px Rubik; line-height: 1.45; color: #665f59 } .ft { display: flex; align-items: center; margin-top: auto; padding-top: 24px; font: 400 19px Rubik; color: #665f59 } .tg { margin-left: auto; color: #904233 } .mk { display: flex; width: 144px; height: 10px; margin-bottom: 22px; border-radius: 60% 35% 45% 25%; background-color: #f7bfad; transform: rotate(-1deg) }",
+        "height": 720,
+        "html": "<div class="sl"><div class="hd"><span class="i"></span><div class="b"><span>Task</span><span class="wa">Nest</span></div><span class="kd">UI walkthrough</span></div><div class="rl"></div><p class="h">Mobile · 375px</p><div class="mk"></div><p class="s">Add to cart is now a button that confirms and opens the cart</p><div class="ft"><span>Recorded interface · local preview</span><span class="tg">tasknest.example</span></div></div>",
+        "name": "slate",
+        "options": {
+          "position": "0:0",
+        },
+        "type": "html",
+        "width": 1280,
+      },
+      {
+        "name": "slate_mark",
+        "options": {
+          "position": "76:60",
+          "scale": "80:80",
+        },
+        "type": "image",
+        "url": "/c/logo.png",
+      },
+    ],
+    "name": "compare_mobile_evidence_slate",
+    "options": {
+      "backgroundColor": "#fef9f3",
+      "duration": 3,
+      "muteSection": true,
+    },
+    "type": "color_background",
+  },
+  {
+    "cues": {
+      "hold": 2,
+      "hold-end": 11.3,
+    },
+    "graphics": [],
+    "inputs": [
+      {
+        "css": ".h { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 0px; width: 1172px; height: 40px } .p { font: 700 28px Oswald; letter-spacing: 0px; color: #583e38 } .k { font: 400 16px Roboto Mono; letter-spacing: 0px; color: $color.accent2 } .v { font: 400 16px Roboto Mono; letter-spacing: 0px; color: #665f59 } .p { color: #904233 }",
+        "height": 40,
+        "html": "<div class="h"><span class="p">TaskNest · Before / after</span></div>",
+        "name": "header",
+        "options": {
+          "position": "24:20",
+        },
+        "type": "html",
+        "width": 1172,
+      },
+      {
+        "css": ".c { display: flex; align-items: center; justify-content: center; width: 220px; height: 32px; border-radius: 6px; color: $color.bg; font: 500 16px Rubik; line-clamp: 1 } .before { background-color: $color.accent } .after { background-color: $color.brand }",
+        "height": 32,
+        "html": "<div class="c before">Below the fold</div>",
+        "name": "before_callout",
+        "options": {
+          "animate": {
+            "opacity": [
+              {
+                "t": "cue:hold - 0.2",
+                "v": 0,
+              },
+              {
+                "t": "cue:hold",
+                "v": 1,
+              },
+              {
+                "t": "cue:hold + 9.3",
+                "v": 1,
+              },
+              {
+                "t": "+0.2",
+                "v": 0,
+              },
+            ],
+          },
+          "position": "48:548",
+        },
+        "type": "html",
+        "width": 220,
+      },
+      {
+        "css": ".c { display: flex; align-items: center; justify-content: center; width: 220px; height: 32px; border-radius: 6px; color: $color.bg; font: 500 16px Rubik; line-clamp: 1 } .before { background-color: $color.accent } .after { background-color: $color.brand }",
+        "height": 32,
+        "html": "<div class="c after">Pinned in reach</div>",
+        "name": "after_callout",
+        "options": {
+          "animate": {
+            "opacity": [
+              {
+                "t": "cue:hold - 0.2",
+                "v": 0,
+              },
+              {
+                "t": "cue:hold",
+                "v": 1,
+              },
+              {
+                "t": "cue:hold + 9.3",
+                "v": 1,
+              },
+              {
+                "t": "+0.2",
+                "v": 0,
+              },
+            ],
+          },
+          "position": "672:548",
+        },
+        "type": "html",
+        "width": 220,
+      },
+      {
+        "css": ".cb { margin: 0; font: 700 30px rubik; line-height: 36px; color: #583e38 }",
+        "height": 36,
+        "html": "<p class="cb">BEFORE</p>",
+        "name": "before_label",
+        "options": {
+          "position": "24:84",
+        },
+        "type": "html",
+        "width": 600,
+      },
+      {
+        "css": ".cb { margin: 0; font: 700 30px rubik; line-height: 36px; color: #583e38 }",
+        "height": 36,
+        "html": "<p class="cb">AFTER</p>",
+        "name": "after_label",
+        "options": {
+          "position": "656:84",
+        },
+        "type": "html",
+        "width": 600,
+      },
+      {
+        "css": ".t { display: flex; flex-direction: column; width: 100%; height: 100px } .title { margin: 0; font: 500 24px Oswald; line-height: 28px; color: #583e38; line-clamp: 1 } .desc { margin: 4px 0 0; font: 400 20px Rubik; line-height: 26px; color: #665f59; line-clamp: 3 }",
+        "height": 100,
+        "html": "<div class="t"><p class="title">Hidden under the copy</p><p class="desc">The link sits below the fold on a phone.</p></div>",
+        "name": "before_text",
+        "options": {
+          "position": "24:597",
+        },
+        "type": "html",
+        "width": 600,
+      },
+      {
+        "css": ".t { display: flex; flex-direction: column; width: 100%; height: 100px } .title { margin: 0; font: 500 24px Oswald; line-height: 28px; color: #583e38; line-clamp: 1 } .desc { margin: 4px 0 0; font: 400 20px Rubik; line-height: 26px; color: #665f59; line-clamp: 3 }",
+        "height": 100,
+        "html": "<div class="t"><p class="title">Pinned to the bottom</p><p class="desc">The button stays in reach of the thumb.</p></div>",
+        "name": "after_text",
+        "options": {
+          "position": "656:597",
+        },
+        "type": "html",
+        "width": 600,
+      },
+    ],
+    "layout": {
+      "duration": 5,
+      "focus": {
+        "delay": 2,
+        "frame": "pane",
+        "padding": 20,
+        "ramp": 0.65,
+        "rects": [
+          [
+            24,
+            560,
+            340,
+            60,
+          ],
+          [
+            24,
+            520,
+            340,
+            80,
+          ],
+        ],
+        "scale": 1.9,
+      },
+      "geometry": {
+        "border": 0,
+        "borderColor": "#bca59b",
+        "bottom": 134,
+        "gap": 32,
+        "labelHeight": 36,
+        "letterbox": "#f7f7f7",
+        "padding": 24,
+        "top": 136,
+      },
+      "hold": {
+        "at": 2,
+        "for": 9.3,
+      },
+      "labels": {
+        "chipColor": "$color.fg",
+        "chipSize": 20,
+        "color": "$color.bg",
+        "font": "rubik",
+        "size": 30,
+      },
+      "orientation": "landscape",
+      "outline": {
+        "colors": [
+          "$color.accent",
+          "$color.brand",
+        ],
+        "rects": [
+          [
+            24,
+            560,
+            340,
+            60,
+          ],
+          [
+            24,
+            520,
+            340,
+            80,
+          ],
+        ],
+        "thickness": 3,
+      },
+      "panes": [
+        {
+          "accent": "$color.accent",
+          "fit": "contain",
+          "radius": 0,
+          "source": "raw/mobile-before.webm",
+          "trim": {
+            "from": 0,
+          },
+        },
+        {
+          "accent": "$color.brand",
+          "fit": "contain",
+          "radius": 0,
+          "source": "raw/mobile-after.webm",
+          "trim": {
+            "from": 0,
+          },
+        },
+      ],
+      "spotlight": {
+        "color": "#fef9f3",
+        "dim": 0.65,
+        "follow": true,
+        "rects": [
+          [
+            24,
+            560,
+            340,
+            60,
+          ],
+          [
+            24,
+            520,
+            340,
+            80,
+          ],
+        ],
+      },
+      "type": "comparison",
+    },
+    "name": "compare_mobile",
+    "options": {
+      "backgroundColor": "#fef9f3",
+      "duration": 14.3,
+      "muteSection": true,
+    },
+    "type": "color_background",
+  },
+  {
+    "inputs": [
+      {
+        "css": ".sl { display: flex; flex-direction: column; width: 1280px; height: 720px; padding: 56px 76px; background-color: #fef9f3; color: #583e38 } .hd { display: flex; align-items: center; height: 88px } .i { width: 80px; height: 80px; margin-right: 20px } .b { display: flex; font: 700 38px Oswald } .wa { color: #904233 } .kd { margin-left: auto; font: 400 20px Rubik; color: #665f59 } .rl { display: flex; width: 1128px; margin-top: 24px; border-top: 2px dashed #bca59b } .h { margin: 42px 0 18px; max-width: 1080px; font: 700 58px Oswald; line-height: 1.14; letter-spacing: -1px } .s { margin: 0; max-width: 1050px; font: 400 27px Rubik; line-height: 1.45; color: #665f59 } .ft { display: flex; align-items: center; margin-top: auto; padding-top: 24px; font: 400 19px Rubik; color: #665f59 } .tg { margin-left: auto; color: #904233 } .mk { display: flex; width: 144px; height: 10px; margin-bottom: 22px; border-radius: 60% 35% 45% 25%; background-color: #f7bfad; transform: rotate(-1deg) }",
+        "height": 720,
+        "html": "<div class="sl"><div class="hd"><span class="i"></span><div class="b"><span>Task</span><span class="wa">Nest</span></div><span class="kd">UI walkthrough</span></div><div class="rl"></div><p class="h">Checks &amp; scope</p><div class="mk"></div><p class="s">AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA</p><div class="ft"><span>Recorded interface · local preview</span><span class="tg">tasknest.example</span></div></div>",
+        "name": "slate",
+        "options": {
+          "position": "0:0",
+        },
+        "type": "html",
+        "width": 1280,
+      },
+      {
+        "name": "slate_mark",
+        "options": {
+          "position": "76:60",
+          "scale": "80:80",
+        },
+        "type": "image",
+        "url": "/c/logo.png",
+      },
+    ],
+    "name": "evidence_outro",
+    "options": {
+      "backgroundColor": "#fef9f3",
+      "duration": 3.4,
+      "muteSection": true,
+    },
+    "type": "color_background",
+  },
+]
+`;

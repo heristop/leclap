@@ -115,7 +115,7 @@ describe('global.fonts advisories', () => {
     );
 
     expect(found.map((warning) => [warning.code, warning.path])).toEqual([['font_unused', 'global.fonts[0]']]);
-    expect(found[0].message).toBe('global.fonts: "Ubuntu" is declared but no HTML layer selects it');
+    expect(found[0].message).toBe('global.fonts: "Ubuntu" is declared but no HTML layer or drawn text selects it');
   });
 
   it('still names an undeclared family, pointing at global.fonts', () => {
@@ -180,5 +180,98 @@ describe('FilesystemNodeAdapter.readTemplateFont', () => {
     expect(await adapter.readTemplateFont('Brand.ttf')).toEqual(new Uint8Array(fs.readFileSync(pacifico)));
     expect(await adapter.readTemplateFont(path.join(outside, 'Secret.ttf'))).toBeNull();
     expect(await adapter.readTemplateFont(path.join(os.tmpdir(), 'anything.ttf'))).toBeNull();
+  });
+});
+
+describe('global.fonts for drawn text', () => {
+  function drawn(font: unknown, fonts: unknown[] = [{ family: 'Brand', src: 'Brand.ttf' }]): TemplateDescriptor {
+    return {
+      global: { orientation: 'landscape', musicEnabled: false, fonts },
+      sections: [
+        {
+          name: 'card',
+          type: 'color_background',
+          options: { backgroundColor: '#000000', duration: 2 },
+          caption: { text: { en: 'Hi' }, font },
+          kinetic: [{ text: { en: 'Hi' }, preset: 'fade', font }],
+        },
+      ],
+    } as unknown as TemplateDescriptor;
+  }
+
+  it('accepts a declared family as a drawn text font, by name or by object', () => {
+    expect(errors(drawn('brand')).map((error) => error.code)).not.toContain('unknown_font');
+    expect(errors(drawn({ family: 'Brand', weight: 700 })).map((error) => error.code)).not.toContain('unknown_font');
+  });
+
+  it('still flags a string that is neither declared nor in the registry', () => {
+    expect(errors(drawn('Nope')).map((error) => error.code)).toContain('unknown_font');
+  });
+
+  it('does not call a family unused when drawn text selects it', () => {
+    expect(warnings(drawn('Brand'))).toEqual([]);
+    expect(warnings(drawn({ family: 'brand', weight: 700 }))).toEqual([]);
+  });
+});
+
+describe('global.fonts on a site that does not draw it', () => {
+  function sited(section: Record<string, unknown>, global: Record<string, unknown> = {}): TemplateDescriptor {
+    return {
+      global: {
+        orientation: 'landscape',
+        musicEnabled: false,
+        fonts: [{ family: 'Brand', src: 'Brand.ttf' }],
+        ...global,
+      },
+      sections: [
+        { name: 'card', type: 'color_background', options: { backgroundColor: '#000000', duration: 2 }, ...section },
+      ],
+    } as unknown as TemplateDescriptor;
+  }
+
+  it('counts a chart or ticker graphic as a use', () => {
+    const graphics = [{ type: 'ticker', text: { en: 'Hi' }, font: 'Brand' }];
+
+    expect(warnings(sited({ graphics }))).toEqual([]);
+  });
+
+  it('does not count a text matte (zoom-through) font, and reports it', () => {
+    const next = { name: 'b', type: 'color_background', options: { backgroundColor: '#111111', duration: 2 } };
+    const through = { type: 'zoom-through', duration: 0.6, through: { text: 'GO', font: 'Brand' } };
+    const template = {
+      ...sited({ transition: through }),
+      sections: [
+        {
+          name: 'a',
+          type: 'color_background',
+          options: { backgroundColor: '#000000', duration: 2 },
+          transition: through,
+        },
+        next,
+      ],
+    } as unknown as TemplateDescriptor;
+
+    expect(warnings(template).map((warning) => warning.code)).toContain('font_unused');
+  });
+
+  it('warns that a text matte cannot draw a declared family, even when other text uses it', () => {
+    const through = { type: 'zoom-through', duration: 0.6, through: { text: 'GO', font: 'Brand' } };
+    const template = sited({
+      caption: { text: { en: 'Hi' }, font: 'Brand' },
+      transition: through,
+    });
+    const found = warnings(template).filter((warning) => warning.code === 'font_matte_unsupported');
+
+    expect(found).toHaveLength(1);
+    expect(found[0].path).toBe('sections[0].transition.through.font');
+  });
+
+  it('does not count a theme font token as a use', () => {
+    const template = sited(
+      { caption: { text: { en: 'Hi' }, font: '$font.display' } },
+      { theme: { fonts: { display: 'Brand' } } }
+    );
+
+    expect(warnings(template).map((warning) => warning.code)).toContain('font_unused');
   });
 });

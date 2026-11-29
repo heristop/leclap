@@ -6,7 +6,7 @@ import BrowserFilesystemAdapter from 'ffmpeg-video-composer/src/platform/filesys
 import type AbstractEventManager from 'ffmpeg-video-composer/src/platform/AbstractEventManager.ts';
 import type { ProjectConfig, TemplateDescriptor } from 'ffmpeg-video-composer/src/core/types.d.ts';
 import type { QualityTier } from 'ffmpeg-video-composer/src/core/encoding.ts';
-import { buildConfigOverrides, type VideoConfigOverride } from './compile-config-overrides';
+import { buildConfigOverrides, renderFields, type VideoConfigOverride } from './compile-config-overrides';
 import { type Template } from '@/services/templateService';
 import { compilationLogger } from '@/lib/logger';
 import { applyVideoEdits, type VideoEdit } from '@/domain/valueObjects/videoEdits';
@@ -155,7 +155,12 @@ class CoreCompilationService {
 
     await this.filesystemAdapter.clear();
 
-    const materializedTemplate = { ...template, descriptor: materializeTemplatePartials(template.descriptor) };
+    // The answers as the engine takes them: a list or object field's JSON parsed.
+    const fields = renderFields(template.descriptor, formData);
+    const materializedTemplate = {
+      ...template,
+      descriptor: materializeTemplatePartials(template.descriptor, undefined, fields),
+    };
     const clipSectionNames = this.projectVideoSectionNames(materializedTemplate);
 
     const editedFiles = await this.applyEdits(files, videoEdits, clipSectionNames, onProgress);
@@ -164,7 +169,7 @@ class CoreCompilationService {
     const userVideoPaths = await this.storeUploadedFiles(editedFiles, clipSectionNames, onProgress);
     checkpoint();
 
-    const projectConfig = await this.setupProjectConfig(userVideoPaths, formData, onProgress, {
+    const projectConfig = await this.setupProjectConfig(userVideoPaths, fields, onProgress, {
       videoConfig,
       preset,
       qualityTier,
@@ -328,7 +333,7 @@ class CoreCompilationService {
 
   private async setupProjectConfig(
     userVideoPaths: Record<string, string>,
-    formData: Record<string, string>,
+    fields: ProjectConfig['fields'],
     onProgress: (progress: CompilationProgress) => void,
     overrides: { videoConfig?: VideoConfigOverride; preset?: string; qualityTier?: QualityTier } = {}
   ): Promise<ProjectConfig> {
@@ -349,7 +354,7 @@ class CoreCompilationService {
     return {
       buildDir,
       userVideoPaths,
-      fields: formData,
+      fields,
       ...buildConfigOverrides(overrides.videoConfig, overrides.preset, overrides.qualityTier),
     };
   }

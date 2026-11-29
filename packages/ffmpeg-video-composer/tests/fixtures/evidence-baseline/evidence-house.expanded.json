@@ -1,0 +1,639 @@
+{
+  "meta": {
+    "name": "Evidence (LeClap house)",
+    "description": "LeClap's own before / after evidence video: the dark canvas with kinetic cards in the brand gradient, a clap, a label row over each pane and a player bar under the poster. Rendered with `leclap render evidence-house --content content.json`; every piece is a key of the evidence block of leclap.config.json, so a repository can switch any of it off.",
+    "creativeDirection": "Audience: a reviewer reading a pull request. Hierarchy: the headline, the one-line summary, then the before and after of each viewport, held on the change. Motion: fades only between sections, one hold per comparison with the changed region framed and a callout on each side; nothing moves under text that is being read. No look and no grade: a colour grade would shift the very UI colours the video is there to prove. Every choice is a key of the evidence block of leclap.config.json, overridable from the content file of one render."
+  },
+  "sections": [
+    {
+      "name": "evidence_intro",
+      "type": "color_background",
+      "options": {
+        "duration": 1,
+        "backgroundColor": "$color.bg",
+        "muteSection": true
+      },
+      "inputs": [
+        {
+          "name": "glow",
+          "type": "html",
+          "width": 1280,
+          "height": 720,
+          "html": "<div class=\"stage\"></div>",
+          "css": ".stage { width: 1280px; height: 720px; background-color: #7c83fd29; mask-image: radial-gradient(70% 60% at 50% 42%, #000000, transparent) }",
+          "options": {
+            "position": "0:0"
+          }
+        },
+        {
+          "name": "card",
+          "type": "html",
+          "width": 960,
+          "height": 384,
+          "html": "<div class=\"plate\"></div>",
+          "css": ".plate { width: 960px; height: 384px; background-color: #1d1e21; border: 2px solid #323337; border-radius: 20px }",
+          "options": {
+            "position": "160:192",
+            "motion": {
+              "type": "fade",
+              "delay": 0,
+              "duration": 0.3
+            }
+          }
+        },
+        {
+          "name": "card_mark",
+          "type": "image",
+          "url": "pictures/logo.png",
+          "options": {
+            "position": "206:230",
+            "scale": "40:-1",
+            "start": 0.4,
+            "motion": {
+              "type": "rise",
+              "delay": 0.4,
+              "duration": 0.5,
+              "distance": 10,
+              "easing": "$expo"
+            }
+          }
+        },
+        {
+          "name": "head",
+          "type": "html",
+          "width": 400,
+          "height": 40,
+          "html": "<div class=\"head\"><span class=\"m\"></span><span class=\"brand\">Shop</span><span class=\"kind\">EVIDENCE</span></div>",
+          "css": ".head { display: flex; align-items: center; width: 400px; height: 40px; gap: 12px } .m { width: 40px; height: 40px } .brand { font: 500 28px Oswald; line-height: 40px; color: $color.fg } .kind { margin-left: 18px; font: 400 14px Roboto Mono; letter-spacing: 3px; line-height: 42px; color: $color.muted }",
+          "options": {
+            "position": "206:230",
+            "start": 0.4,
+            "motion": {
+              "type": "rise",
+              "delay": 0.4,
+              "duration": 0.5,
+              "distance": 10,
+              "easing": "$expo"
+            }
+          }
+        },
+        {
+          "name": "summary",
+          "type": "html",
+          "width": 864,
+          "height": 40,
+          "html": "<div class=\"line\"><p class=\"summary\">Add to cart becomes a primary button that opens the cart</p></div>",
+          "css": ".line { display: flex; align-items: center; width: 864px; height: 40px } .summary { margin: 0; font: 400 24px Rubik; line-height: 40px; color: $color.fg; line-clamp: 1 } .subtitle { margin: 0; font: 400 20px Rubik; color: $color.muted; line-clamp: 1 }",
+          "options": {
+            "position": "208:408",
+            "start": 1.15,
+            "motion": {
+              "type": "rise",
+              "delay": 1.15,
+              "duration": 0.55,
+              "distance": 14,
+              "easing": "$expo"
+            }
+          }
+        },
+        {
+          "name": "before_field",
+          "type": "html",
+          "width": 416,
+          "height": 40,
+          "html": "<div class=\"field\"><span class=\"badge before\">BEFORE</span><span class=\"copy\">Merge base</span></div>",
+          "css": ".field { display: flex; align-items: center; width: 416px; height: 40px; gap: 16px } .badge { display: flex; justify-content: center; align-items: center; width: 96px; height: 36px; border-radius: 6px; font: 400 20px Oswald; letter-spacing: 1px; color: $color.bg } .before { background-color: $color.accent } .after { background-color: $color.brand } .copy { font: 400 20px Rubik; line-clamp: 1; color: $color.muted }",
+          "options": {
+            "position": "208:496",
+            "start": 1.55,
+            "motion": {
+              "type": "rise",
+              "delay": 1.55,
+              "duration": 0.5,
+              "distance": 14,
+              "easing": "$expo"
+            }
+          }
+        },
+        {
+          "name": "after_field",
+          "type": "html",
+          "width": 416,
+          "height": 40,
+          "html": "<div class=\"field\"><span class=\"badge after\">AFTER</span><span class=\"copy\">This branch</span></div>",
+          "css": ".field { display: flex; align-items: center; width: 416px; height: 40px; gap: 16px } .badge { display: flex; justify-content: center; align-items: center; width: 96px; height: 36px; border-radius: 6px; font: 400 20px Oswald; letter-spacing: 1px; color: $color.bg } .before { background-color: $color.accent } .after { background-color: $color.brand } .copy { font: 400 20px Rubik; line-clamp: 1; color: $color.muted }",
+          "options": {
+            "position": "656:496",
+            "start": 1.75,
+            "motion": {
+              "type": "rise",
+              "delay": 1.75,
+              "duration": 0.5,
+              "distance": 14,
+              "easing": "$expo"
+            }
+          }
+        }
+      ],
+      "kinetic": [
+        {
+          "text": {
+            "en": "MAKE ADD TO CART OBVIOUS"
+          },
+          "preset": "cascade",
+          "font": "oswald",
+          "size": 64,
+          "color": "$color.fg",
+          "align": "left",
+          "x": 208,
+          "y": 328,
+          "delay": 0.5,
+          "fill": {
+            "gradient": {
+              "stops": ["#aeb2fb", "#ffa8bf", "#fff685"],
+              "angle": 90
+            }
+          },
+          "maxWidth": 864,
+          "maxLines": 1,
+          "role": "headline"
+        },
+        {
+          "text": {
+            "en": "SHOP-123"
+          },
+          "preset": "scramble",
+          "font": "mono",
+          "size": 18,
+          "color": "$color.accent2",
+          "align": "right",
+          "x": 1074,
+          "y": 238,
+          "delay": 0.7
+        }
+      ],
+      "sfx": [
+        {
+          "id": "clap",
+          "at": "end - 1",
+          "volume": 0.5
+        }
+      ],
+      "graphics": [
+        {
+          "type": "panel",
+          "at": 0.45,
+          "duration": 0.5,
+          "x": 206,
+          "y": 294,
+          "width": 864,
+          "height": 2,
+          "color": "#323337",
+          "from": "left",
+          "ease": "linear"
+        },
+        {
+          "type": "panel",
+          "at": 1.35,
+          "duration": 0.5,
+          "x": 206,
+          "y": 470,
+          "width": 864,
+          "height": 2,
+          "color": "#323337",
+          "from": "left",
+          "ease": "linear"
+        },
+        {
+          "type": "fx",
+          "effect": "sheen",
+          "target": {
+            "x": 160,
+            "y": 192,
+            "w": 960,
+            "h": 384,
+            "radius": 20
+          },
+          "at": 3.2,
+          "duration": 0.7,
+          "width": 0.16,
+          "tilt": 18,
+          "color": "#aeb2fb",
+          "intensity": 0.9
+        }
+      ]
+    },
+    {
+      "name": "compare_desktop",
+      "type": "color_background",
+      "options": {
+        "backgroundColor": "$color.bg",
+        "muteSection": true,
+        "duration": 1.8
+      },
+      "cues": {
+        "hold": 0.6,
+        "hold-end": 1.2
+      },
+      "layout": {
+        "type": "comparison",
+        "orientation": "landscape",
+        "duration": 1.2,
+        "hold": {
+          "at": 0.6,
+          "for": 0.6
+        },
+        "panes": [
+          {
+            "source": "before",
+            "trim": {
+              "from": 0
+            },
+            "fit": "contain",
+            "radius": 0,
+            "size": [640, 480],
+            "accent": "$color.accent"
+          },
+          {
+            "source": "after",
+            "trim": {
+              "from": 0
+            },
+            "fit": "contain",
+            "radius": 0,
+            "size": [640, 480],
+            "accent": "$color.brand"
+          }
+        ],
+        "geometry": {
+          "padding": 32,
+          "gap": 32,
+          "top": 152,
+          "bottom": 124,
+          "labelHeight": 36,
+          "letterbox": "#0c0d11",
+          "border": 1,
+          "borderColor": "#323337"
+        },
+        "labels": {
+          "font": "Oswald",
+          "size": 20,
+          "chipSize": 20,
+          "color": "$color.bg",
+          "chipColor": "$color.fg"
+        }
+      },
+      "graphics": [
+        {
+          "type": "frame",
+          "target": "pane:0",
+          "frame": [40, 40, 200, 100],
+          "at": "cue:hold + 0.15",
+          "until": "cue:hold + 0.6",
+          "thickness": 4,
+          "radius": 8,
+          "clearance": 8,
+          "trace": "fade",
+          "exit": "fade",
+          "contrast": "shadow",
+          "color": "$color.accent"
+        },
+        {
+          "type": "frame",
+          "target": "pane:1",
+          "frame": [300, 200, 220, 160],
+          "at": "cue:hold + 0.15",
+          "until": "cue:hold + 0.6",
+          "thickness": 4,
+          "radius": 8,
+          "clearance": 8,
+          "trace": "fade",
+          "exit": "fade",
+          "contrast": "shadow",
+          "color": "$color.brand"
+        }
+      ],
+      "inputs": [
+        {
+          "name": "header_icon",
+          "type": "image",
+          "url": "pictures/logo.png",
+          "options": {
+            "position": "32:32",
+            "scale": "32:-1"
+          }
+        },
+        {
+          "name": "header",
+          "type": "html",
+          "width": 1172,
+          "height": 40,
+          "html": "<div class=\"h\"><span class=\"k\">SHOP-123</span><span class=\"s\">Made with LeClap</span></div>",
+          "css": ".h { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 0px; width: 1172px; height: 40px } .p { font: 500 22px Oswald; letter-spacing: 0px; color: $color.fg } .k { font: 400 16px Roboto Mono; letter-spacing: 0px; color: $color.accent2 } .v { font: 400 16px Roboto Mono; letter-spacing: 0px; color: $color.muted } .s { font: 400 14px Roboto Mono; letter-spacing: 0px; color: $color.muted }",
+          "options": {
+            "position": "76:28"
+          }
+        },
+        {
+          "name": "before_row",
+          "type": "html",
+          "width": 592,
+          "height": 36,
+          "html": "<div class=\"r\"><span class=\"b before\">BEFORE</span><span class=\"t\">A link nobody sees</span><span class=\"g\"></span><span class=\"co cb\" data-motion=\"callout\"><span>Only the count moves</span><span class=\"sq cb\"></span></span></div>",
+          "css": ".r { display: flex; align-items: flex-start; width: 100%; height: 36px } .b { display: flex; justify-content: center; align-items: center; width: 96px; height: 36px; padding-bottom: 2px; border-radius: 0px; font: 400 20px Oswald; color: $color.bg } .before { background-color: $color.accent } .after { background-color: $color.brand } .t { margin-left: 16px; font: 400 24px Oswald; line-height: 30px; color: $color.fg; line-clamp: 1 } .g { flex-grow: 1 } .co { display: flex; flex-direction: row-reverse; align-items: center; height: 36px; margin-top: 2px; gap: 8px; font: 400 16px Roboto Mono } .sq { width: 12px; height: 12px; border-width: 2px; border-style: solid } .cb { color: $color.accent; border-color: $color.accent } .ca { color: $color.brand; border-color: $color.brand }",
+          "options": {
+            "position": "32:100"
+          },
+          "motion": {
+            "callout": {
+              "opacity": [
+                {
+                  "t": "cue:hold + 0.15",
+                  "v": 0
+                },
+                {
+                  "t": "+0.2",
+                  "v": 1
+                },
+                {
+                  "t": "cue:hold-end - 0.2",
+                  "v": 1
+                },
+                {
+                  "t": "cue:hold-end",
+                  "v": 0
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "after_row",
+          "type": "html",
+          "width": 592,
+          "height": 36,
+          "html": "<div class=\"r\"><span class=\"b after\">AFTER</span><span class=\"t\">One obvious button</span><span class=\"g\"></span><span class=\"co ca\" data-motion=\"callout\"><span>The cart opens</span><span class=\"sq ca\"></span></span></div>",
+          "css": ".r { display: flex; align-items: flex-start; width: 100%; height: 36px } .b { display: flex; justify-content: center; align-items: center; width: 96px; height: 36px; padding-bottom: 2px; border-radius: 0px; font: 400 20px Oswald; color: $color.bg } .before { background-color: $color.accent } .after { background-color: $color.brand } .t { margin-left: 16px; font: 400 24px Oswald; line-height: 30px; color: $color.fg; line-clamp: 1 } .g { flex-grow: 1 } .co { display: flex; flex-direction: row-reverse; align-items: center; height: 36px; margin-top: 2px; gap: 8px; font: 400 16px Roboto Mono } .sq { width: 12px; height: 12px; border-width: 2px; border-style: solid } .cb { color: $color.accent; border-color: $color.accent } .ca { color: $color.brand; border-color: $color.brand }",
+          "options": {
+            "position": "656:100"
+          },
+          "motion": {
+            "callout": {
+              "opacity": [
+                {
+                  "t": "cue:hold + 0.15",
+                  "v": 0
+                },
+                {
+                  "t": "+0.2",
+                  "v": 1
+                },
+                {
+                  "t": "cue:hold-end - 0.2",
+                  "v": 1
+                },
+                {
+                  "t": "cue:hold-end",
+                  "v": 0
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "before_text",
+          "type": "html",
+          "width": 592,
+          "height": 100,
+          "html": "<div class=\"t\"><p class=\"desc\">Add to cart is small grey text under the product copy.</p></div>",
+          "css": ".t { display: flex; flex-direction: column; width: 100%; height: 100px } .desc { margin: 0; font: 300 20px Rubik; line-height: 28px; color: $color.muted; line-clamp: 2; text-wrap: balance }",
+          "options": {
+            "position": "32:607"
+          }
+        },
+        {
+          "name": "after_text",
+          "type": "html",
+          "width": 592,
+          "height": 100,
+          "html": "<div class=\"t\"><p class=\"desc\">A primary button where the eye already is.</p></div>",
+          "css": ".t { display: flex; flex-direction: column; width: 100%; height: 100px } .desc { margin: 0; font: 300 20px Rubik; line-height: 28px; color: $color.muted; line-clamp: 2; text-wrap: balance }",
+          "options": {
+            "position": "656:607"
+          }
+        }
+      ]
+    },
+    {
+      "name": "evidence_outro",
+      "type": "color_background",
+      "options": {
+        "duration": 1,
+        "backgroundColor": "$color.bg",
+        "muteSection": true
+      },
+      "inputs": [
+        {
+          "name": "glow",
+          "type": "html",
+          "width": 1280,
+          "height": 720,
+          "html": "<div class=\"stage\"></div>",
+          "css": ".stage { width: 1280px; height: 720px; background-color: #ff8aae1f; mask-image: radial-gradient(70% 60% at 50% 42%, #000000, transparent) }",
+          "options": {
+            "position": "0:0"
+          }
+        },
+        {
+          "name": "card",
+          "type": "html",
+          "width": 960,
+          "height": 384,
+          "html": "<div class=\"plate\"></div>",
+          "css": ".plate { width: 960px; height: 384px; background-color: #1d1e21; border: 2px solid #323337; border-radius: 20px }",
+          "options": {
+            "position": "160:192"
+          }
+        },
+        {
+          "name": "card_mark",
+          "type": "image",
+          "url": "pictures/logo.png",
+          "options": {
+            "position": "206:230",
+            "scale": "40:-1"
+          }
+        },
+        {
+          "name": "head",
+          "type": "html",
+          "width": 400,
+          "height": 40,
+          "html": "<div class=\"head\"><span class=\"m\"></span><span class=\"brand\">Shop</span><span class=\"kind\">EVIDENCE</span></div>",
+          "css": ".head { display: flex; align-items: center; width: 400px; height: 40px; gap: 12px } .m { width: 40px; height: 40px } .brand { font: 500 28px Oswald; line-height: 40px; color: $color.fg } .kind { margin-left: 18px; font: 400 14px Roboto Mono; letter-spacing: 3px; line-height: 42px; color: $color.muted }",
+          "options": {
+            "position": "206:230"
+          }
+        },
+        {
+          "name": "summary",
+          "type": "html",
+          "width": 864,
+          "height": 40,
+          "html": "<div class=\"line\"><p class=\"summary\">Add to cart becomes a primary button that opens the cart</p></div>",
+          "css": ".line { display: flex; align-items: center; width: 864px; height: 40px } .summary { margin: 0; font: 400 24px Rubik; line-height: 40px; color: $color.fg; line-clamp: 1 } .subtitle { margin: 0; font: 400 20px Rubik; color: $color.muted; line-clamp: 1 }",
+          "options": {
+            "position": "208:408",
+            "start": 0.6,
+            "motion": {
+              "type": "rise",
+              "delay": 0.6,
+              "duration": 0.5,
+              "distance": 12,
+              "easing": "$expo"
+            }
+          }
+        },
+        {
+          "name": "subtitle",
+          "type": "html",
+          "width": 864,
+          "height": 40,
+          "html": "<div class=\"line\"><p class=\"subtitle\">Button contrast first, then focus in the drawer</p></div>",
+          "css": ".line { display: flex; align-items: center; width: 864px; height: 40px } .summary { margin: 0; font: 400 24px Rubik; line-height: 40px; color: $color.fg; line-clamp: 1 } .subtitle { margin: 0; font: 400 20px Rubik; color: $color.muted; line-clamp: 1 }",
+          "options": {
+            "position": "208:496",
+            "start": 0.9,
+            "motion": {
+              "type": "rise",
+              "delay": 0.9,
+              "duration": 0.5,
+              "distance": 12,
+              "easing": "$expo"
+            }
+          }
+        }
+      ],
+      "kinetic": [
+        {
+          "text": {
+            "en": "REVIEW THE CART DRAWER"
+          },
+          "preset": "rise",
+          "font": "oswald",
+          "size": 64,
+          "color": "$color.fg",
+          "align": "left",
+          "x": 208,
+          "y": 328,
+          "delay": 0.2,
+          "fill": {
+            "gradient": {
+              "stops": ["#aeb2fb", "#ffa8bf", "#fff685"],
+              "angle": 90
+            }
+          },
+          "maxWidth": 864,
+          "maxLines": 1,
+          "role": "headline"
+        },
+        {
+          "text": {
+            "en": "SHOP-123"
+          },
+          "preset": "fade",
+          "font": "mono",
+          "size": 18,
+          "color": "$color.accent2",
+          "align": "right",
+          "x": 1074,
+          "y": 238,
+          "delay": 0.15
+        },
+        {
+          "text": {
+            "en": "Made with LeClap"
+          },
+          "preset": "typewriter",
+          "font": "mono",
+          "size": 14,
+          "color": "$color.accent2",
+          "align": "right",
+          "x": 1074,
+          "y": 508,
+          "delay": 1.2
+        }
+      ],
+      "graphics": [
+        {
+          "type": "panel",
+          "at": 0,
+          "duration": 0.5,
+          "x": 206,
+          "y": 294,
+          "width": 864,
+          "height": 2,
+          "color": "#323337",
+          "from": "left",
+          "ease": "linear"
+        },
+        {
+          "type": "panel",
+          "at": 0,
+          "duration": 0.5,
+          "x": 206,
+          "y": 470,
+          "width": 864,
+          "height": 2,
+          "color": "#323337",
+          "from": "left",
+          "ease": "linear"
+        },
+        {
+          "type": "fx",
+          "effect": "sheen",
+          "target": {
+            "x": 160,
+            "y": 192,
+            "w": 960,
+            "h": 384,
+            "radius": 20
+          },
+          "at": 1.9,
+          "duration": 0.8,
+          "width": 0.14,
+          "tilt": 18,
+          "color": "#ffa8bf",
+          "intensity": 0.7
+        }
+      ]
+    }
+  ],
+  "global": {
+    "orientation": "landscape",
+    "musicEnabled": false,
+    "fps": 5,
+    "transition": {
+      "type": "fade",
+      "duration": 0.5
+    },
+    "fonts": [],
+    "poster": {
+      "footer": {
+        "html": "<div class=\"bar\"><div class=\"play\"><div class=\"tri\"></div></div><div class=\"what\"><span class=\"title\">Play the evidence video</span><div class=\"meta\"><span>{{ poster.name }}</span><span>·</span><span>{{ poster.duration }}</span><span>·</span><span>{{ poster.megabytes }} MB</span></div></div><div class=\"track\"><div class=\"holes\"></div><div class=\"rail\"><div class=\"fill\" style=\"transform: scaleX({{ poster.progress }})\"></div><div class=\"head\" style=\"transform: translateX({{ poster.progress }}%)\"><div class=\"cursor\"></div></div></div><div class=\"holes\"></div></div><div class=\"dl\"><div class=\"arrow\"><div class=\"shaft\"></div><div class=\"tip\"></div></div><span class=\"label\">DOWNLOAD MP4</span></div></div>",
+        "css": ".bar { display: flex; align-items: center; width: 1280px; height: 88px; padding: 0 24px; background-color: #0c0d11; border-top: 1px solid #323337 } .play { display: flex; width: 56px; height: 56px; border-radius: 28px; background-image: linear-gradient(90deg, #9298fb, #ffa8bf) } .tri { width: 56px; height: 56px; background-color: #141416; clip-path: polygon(12px 12px, 40px 28px, 12px 44px) } .what { display: flex; flex-direction: column; width: 440px; margin-left: 18px } .title { font: 400 23px Oswald; line-height: 32px; color: #f7f7f8 } .meta { display: flex; gap: 15.6px; font: 400 13px Roboto Mono; line-height: 22px; color: #afb0b4 } .track { display: flex; flex-direction: column; justify-content: space-between; width: 490px; height: 28px; margin-left: 22px } .holes { width: 490px; height: 4px; background-image: repeating-linear-gradient(90deg, #323337 0px, #323337 5px, rgba(0, 0, 0, 0) 5px, rgba(0, 0, 0, 0) 15px) } .rail { display: flex; position: relative; width: 490px; height: 3px; background-color: #323337 } .fill { width: 490px; height: 3px; background-color: #9298fb; transform-origin: left } .head { position: absolute; left: 0; top: -7px; width: 49000px; height: 17px } .cursor { width: 3px; height: 17px; margin-left: -1px; background-color: #f7f7f8 } .dl { display: flex; align-items: center; width: 160px; height: 44px; margin-left: 45px; border: 1.5px solid #9298fb } .arrow { display: flex; flex-direction: column; align-items: center; width: 14px; margin-left: 13px } .shaft { width: 2px; height: 13px; background-color: #9298fb } .tip { width: 14px; height: 11px; background-color: #9298fb; clip-path: polygon(0px 0px, 14px 0px, 7px 11px) } .label { margin-left: 11px; font: 400 17px Oswald; color: #9298fb }",
+        "height": 88
+      }
+    },
+    "theme": {
+      "colors": {
+        "bg": "#141416",
+        "fg": "#f7f7f8",
+        "muted": "#afb0b4",
+        "accent": "#f96f99",
+        "brand": "#9298fb",
+        "accent2": "#aeb2fb"
+      }
+    }
+  }
+}

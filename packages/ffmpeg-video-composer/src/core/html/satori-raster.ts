@@ -26,10 +26,35 @@ interface Engines {
 
 let engines: Promise<Engines> | undefined;
 
-async function loadEngines(loadWasm: HtmlWasmLoader): Promise<Engines> {
-  const [satori, resvg, wasm] = await Promise.all([import('satori'), import('@resvg/resvg-wasm'), loadWasm()]);
+let resvgReady: Promise<ResvgModule> | undefined;
 
-  await resvg.initWasm(wasm.resvg);
+/**
+ * The resvg module, its WebAssembly initialised once for the process (initWasm may only run once, so the
+ * HTML layers and the SVG images share this). A failed load is retried on the next call.
+ */
+export function sharedResvg(loadResvgWasm: () => Promise<BufferSource>): Promise<ResvgModule> {
+  resvgReady ??= (async () => {
+    const [resvg, wasm] = await Promise.all([import('@resvg/resvg-wasm'), loadResvgWasm()]);
+
+    await resvg.initWasm(wasm);
+
+    return resvg;
+  })().catch((error: unknown) => {
+    resvgReady = undefined;
+
+    throw error;
+  });
+
+  return resvgReady;
+}
+
+async function loadEngines(loadWasm: HtmlWasmLoader): Promise<Engines> {
+  const wasmLoaded = loadWasm();
+  const [satori, resvg, wasm] = await Promise.all([
+    import('satori'),
+    sharedResvg(async () => (await wasmLoaded).resvg),
+    wasmLoaded,
+  ]);
   const hb = await WebAssembly.instantiate(wasm.harfbuzz);
 
   return { satori: satori.default, resvg, hb: hb.instance.exports as unknown as HbSubset };
@@ -116,12 +141,20 @@ async function render(
   });
   // Laid out again without the box height: the content's natural height, for the overflow advisory.
   const natural = await naturalHeight(satori, request, fonts);
-  const image = new resvg.Resvg(svg, { fitTo: { mode: 'zoom', value: request.density } }).render();
-  const png = image.asPng();
+  const drawer = new resvg.Resvg(svg, { fitTo: { mode: 'zoom', value: request.density } });
 
-  image.free();
+  // Both hold WebAssembly memory the garbage collector never returns: freed whatever happens.
+  try {
+    const image = drawer.render();
 
-  return { png, contentHeight: natural };
+    try {
+      return { png: image.asPng(), contentHeight: natural };
+    } finally {
+      image.free();
+    }
+  } finally {
+    drawer.free();
+  }
 }
 
 /** Loads the engines ahead of the first layer (the WebView page announces itself ready once they are). */

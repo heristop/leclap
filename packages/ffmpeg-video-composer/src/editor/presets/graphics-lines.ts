@@ -7,6 +7,7 @@
 import {
   BRAND,
   INK,
+  frameUnit,
   withAlpha,
   type Base,
   type Frame,
@@ -96,7 +97,7 @@ export function underlineSpec(g: Of<'underline'>, frame: Frame, base: Base): Spe
   const x = g.x ?? frame.width * 0.08;
   const width = g.width ?? frame.width * 0.3;
   const y = g.y ?? frame.height * 0.62;
-  const thickness = g.thickness ?? 6;
+  const thickness = g.thickness ?? Math.round(6 * frameUnit(frame));
 
   // An underline draws above text by default: a CTA card or plate drawn with the text never hides it.
   return strokeSpec(g, { ...base, above: g.above ?? true }, g.color ?? BRAND, (p) => [
@@ -106,12 +107,18 @@ export function underlineSpec(g: Of<'underline'>, frame: Frame, base: Base): Spe
 
 export function frameSpec(g: Of<'frame'>, frame: Frame, base: Base): Spec {
   return strokeSpec(g, base, g.color ?? withAlpha(INK, 0.9), (p) =>
-    frameRects(g.inset ?? 48, g.thickness ?? 4, frame, p)
+    frameRects(g.inset ?? Math.round(48 * frameUnit(frame)), g.thickness ?? Math.round(4 * frameUnit(frame)), frame, p)
   );
 }
 
 export function cornersSpec(g: Of<'corners'>, frame: Frame, base: Base): Spec {
   return strokeSpec(g, base, g.color ?? INK, (p) =>
-    cornerRects(g.inset ?? 56, g.length ?? 72, g.thickness ?? 4, frame, p)
+    cornerRects(
+      g.inset ?? Math.round(56 * frameUnit(frame)),
+      g.length ?? Math.round(72 * frameUnit(frame)),
+      g.thickness ?? Math.round(4 * frameUnit(frame)),
+      frame,
+      p
+    )
   );
 }

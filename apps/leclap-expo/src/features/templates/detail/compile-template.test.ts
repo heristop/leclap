@@ -38,4 +38,57 @@ describe('compileTemplate', () => {
     const out = compileTemplate(content({ a: '{{ name }}' }), formData({ name: value }));
     expect(out).toEqual({ a: value });
   });
+
+  it('expands the authored template with the answers, so a partial that escapes its values draws the answer', () => {
+    const authored = content({
+      global: { orientation: 'landscape', fields: { headline: { type: 'text' } } },
+      partials: [
+        {
+          id: 'card',
+          description: 'A card',
+          escape: true,
+          sections: [
+            {
+              name: 'card',
+              type: 'color_background',
+              options: { duration: 1, backgroundColor: '#000000' },
+              html: [{ html: '<p>{{ title }}</p>' }],
+            },
+          ],
+        },
+      ],
+      sections: [{ type: 'partial', ref: 'card', variables: { title: '{{ headline }}' } }],
+    });
+    const out = compileTemplate(content({}), formData({ headline: 'Launch day' }), authored) as {
+      sections: Array<{ html: Array<{ html: string }> }>;
+    };
+
+    expect(out.sections[0].html[0].html).toBe('<p>Launch day</p>');
+  });
+
+  it('hands the expansion a list answer parsed, so a repeat over it expands', () => {
+    const authored = content({
+      global: { orientation: 'landscape', fields: { rows: { type: 'list', items: { type: 'text' } } } },
+      sections: [
+        {
+          name: 'row',
+          type: 'color_background',
+          repeat: { over: 'rows' },
+          caption: { text: { en: '{{ item }}' } },
+          options: { duration: 1, backgroundColor: '#000000' },
+        },
+      ],
+    });
+    const out = compileTemplate(content({}), formData({ rows: '["x","y"]' }), authored) as {
+      sections: Array<{ caption: { text: { en: string } } }>;
+    };
+
+    expect(out.sections.map((section) => section.caption.text.en)).toEqual(['x', 'y']);
+  });
+
+  it('refuses to compile when the authored template cannot expand, naming the cause', () => {
+    const authored = content({ global: { orientation: 'landscape' }, sections: [{ type: 'partial', ref: 'gone' }] });
+
+    expect(() => compileTemplate(content({ sections: [] }), formData({}), authored)).toThrow(/gone/);
+  });
 });

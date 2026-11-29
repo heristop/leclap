@@ -141,6 +141,20 @@ describe('browser.ts compileBrowser', () => {
     expect(construct).not.toHaveBeenCalled();
   });
 
+  // WASM keeps its inputs and intermediates in memory: until it is capability-gated, 1080p renders at 720p.
+  it('renders a 1080p template at 720p and says so', async () => {
+    const { compile } = await loadBrowser();
+    const descriptor = { global: { orientation: 'landscape' as const, resolution: '1080p' as const }, sections: [] };
+
+    await compile({ buildDir: '/build' }, descriptor);
+
+    const [, sent] = directorConfig.mock.calls[0] as unknown as [unknown, { global: { resolution: string } }];
+
+    expect(sent.global.resolution).toBe('720p');
+    expect(descriptor.global.resolution).toBe('1080p');
+    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('resolution_downgraded'));
+  });
+
   it('initializes the platform only once across compiles', async () => {
     const { compile } = await loadBrowser();
     await compile({ buildDir: '/build' }, validDescriptor);
@@ -354,5 +368,14 @@ describe('browser.ts compileBrowser', () => {
     expect(mod.Segment).toBeDefined();
     expect(mod.container).toBeDefined();
     expect(typeof mod.compile).toBe('function');
+  });
+});
+
+describe('browser entry and the Node WOFF2 decoder', () => {
+  it('does not reference wawoff2 from the built browser entry', async () => {
+    const { readFileSync } = await import('node:fs');
+    const built = readFileSync(new URL('../dist/browser.js', import.meta.url), 'utf8');
+
+    expect(built).not.toContain('wawoff2');
   });
 });

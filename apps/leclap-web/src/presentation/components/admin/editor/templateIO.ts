@@ -91,7 +91,7 @@ export function importDescriptorJson(text: string, current: EditorState): Import
 
   if (!materialized.ok) return { ok: false, errors: [materialized.error] };
 
-  const result = new BaseTemplateValidator().validateTemplate(materialized.value);
+  const result = new BaseTemplateValidator({ resolutionPlatform: 'browser' }).validateTemplate(materialized.value);
 
   if (!result.success) {
     return { ok: false, errors: readableErrors(result.errors ?? []) };

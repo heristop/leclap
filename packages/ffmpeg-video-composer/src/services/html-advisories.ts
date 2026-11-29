@@ -7,6 +7,7 @@
 //   html_motion_unmatched    a motion name no element carries (its tracks move nothing);
 //   font_unused              a global.fonts family no layer selects (template-fonts-validation.ts).
 
+import { isFontRef } from '@/core/fonts';
 import { motionTargets } from '@/core/html/element-motion';
 import type { LayerElement } from '@/core/html/html-element';
 import { defaultHtmlFamily } from '@/core/html/html-fonts';
@@ -121,12 +122,70 @@ export function htmlAdvisories(template: unknown): MotionWarning[] {
 
   return [
     ...htmlInputs(themed).flatMap((use) => layerWarnings(use, family, fillable, custom)),
-    ...templateFontAdvisories(themed, family),
+    ...templateFontAdvisories(themed, family, template),
+    ...matteFontAdvisories(template, declared),
   ];
 }
 
+// font_matte_unsupported: a text matte (`through`) cuts its window from a bundled font's glyph outlines, so a
+// declared family is not drawn there.
+function matteFontAdvisories(value: unknown, specs: readonly { family: string }[], path = ''): MotionWarning[] {
+  if (value === null || typeof value !== 'object') return [];
+
+  const names = new Set(specs.map((spec) => spec.family.toLowerCase()));
+
+  return Object.entries(value).flatMap(([key, child]): MotionWarning[] => {
+    const at = Array.isArray(value) ? `${path}[${key}]` : [path, key].filter(Boolean).join('.');
+    const family = key === 'through' ? fontFamily(bag(child).font) : undefined;
+
+    if (family && names.has(family)) {
+      return [
+        {
+          path: `${at}.font`,
+          code: 'font_matte_unsupported',
+          severity: 'warn',
+          message: `a text matte cannot draw the declared family "${family}": it cuts its window from a bundled font`,
+          hint: 'Use a bundled font id for the matte text, or a line of drawn text (kinetic, caption) in the declared family.',
+        },
+      ];
+    }
+
+    return matteFontAdvisories(child, specs, at);
+  });
+}
+
+function fontFamily(font: unknown): string | undefined {
+  if (typeof font === 'string') return font.trim().toLowerCase();
+
+  return isFontRef(font) ? font.family.trim().toLowerCase() : undefined;
+}
+
+// The families (lower-cased) drawn text asks for: every `font` of the descriptor that is a name or a `{ family }`.
+function drawnTextFamilies(value: unknown, found = new Set<string>()): Set<string> {
+  if (Array.isArray(value)) {
+    for (const item of value) drawnTextFamilies(item, found);
+
+    return found;
+  }
+
+  if (value === null || typeof value !== 'object') return found;
+
+  for (const [key, child] of Object.entries(value)) {
+    // A text matte's font (`through`) is a bundled glyph source, and a theme token resolves through the registry.
+    if (key === 'through') continue;
+
+    const family = key === 'font' ? fontFamily(child) : undefined;
+
+    if (family) found.add(family);
+
+    drawnTextFamilies(child, found);
+  }
+
+  return found;
+}
+
 /** font_unused: each declared family no HTML layer of the (theme-resolved) descriptor selects. */
-function templateFontAdvisories(template: unknown, defaultFamily: string): MotionWarning[] {
+function templateFontAdvisories(template: unknown, defaultFamily: string, authored: unknown): MotionWarning[] {
   const specs = templateFontSpecs(bag(template).global);
 
   if (specs.length === 0) return [];
@@ -148,10 +207,11 @@ function templateFontAdvisories(template: unknown, defaultFamily: string): Motio
       return layer.faces.map((face) => face.family);
     })
   );
+  const drawn = drawnTextFamilies(authored);
   const reported = new Set<string>();
 
   return specs.flatMap((spec, index): MotionWarning[] => {
-    if (used.has(spec.family) || reported.has(spec.family)) return [];
+    if (used.has(spec.family) || drawn.has(spec.family.toLowerCase()) || reported.has(spec.family)) return [];
 
     reported.add(spec.family);
 
@@ -160,10 +220,10 @@ function templateFontAdvisories(template: unknown, defaultFamily: string): Motio
         path: `global.fonts[${index}]`,
         code: 'font_unused',
         severity: 'warn',
-        message: `global.fonts: "${spec.family}" is declared but no HTML layer selects it`,
+        message: `global.fonts: "${spec.family}" is declared but no HTML layer or drawn text selects it`,
         hint:
-          `Name it in an HTML layer's css (font-family: "${spec.family}"), or remove the entry. global.fonts reaches ` +
-          'HTML layers only: drawn text (drawtext, kinetic, captions) keeps the font registry.',
+          `Name it in an HTML layer's css (font-family: "${spec.family}"), select it as the font of drawn text ` +
+          '(kinetic, captions, comparison labels), or remove the entry.',
       },
     ];
   });

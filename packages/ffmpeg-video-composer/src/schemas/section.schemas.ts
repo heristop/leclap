@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { AUDIO_EFFECTS } from '../core/audio/voice-effects';
 import { ColorToken } from './color-token.schemas';
 import { EffectReferenceSchema } from './effect-reference.schema';
-import { PARTIAL_REF_TIMING_FIELDS, TemplatePartialSchema } from './partial.schemas';
+import { PARTIAL_REF_TIMING_FIELDS, PARTIAL_REF_VARIABLE_FIELDS, TemplatePartialSchema } from './partial.schemas';
 import { FormatsSchema } from './formats.schemas';
 import {
   AudioFadeSchema,
@@ -28,6 +28,7 @@ import { SECTION_MASK_FIELDS } from './mask.schemas';
 import { CutawaysSchema, FIT_OPTION_FIELDS, FOOTAGE_OPTION_FIELDS } from './footage.schemas';
 import { BeatDurationSchema } from './time.schemas';
 import { SECTION_NAME } from './section-name.schemas';
+import { RepeatSchema } from './repeat.schemas';
 
 export {
   CAPTION_STYLES,
@@ -184,6 +185,7 @@ export const BaseSectionSchema = z
       'Background removal: key out a solid screen colour and composite over a solid background.'
     ),
     layout: SectionLayoutSchema.optional(),
+    repeat: RepeatSchema.optional(),
   })
   .describe('Base fields shared by all section variants.');
 
@@ -296,10 +298,7 @@ export const PartialSectionSchema = BaseSectionSchema.extend({
     .array(z.unknown())
     .optional()
     .describe('Inline partial sections, expanded in place — an alternative to `ref` for self-contained partials.'),
-  variables: z
-    .record(z.string(), z.string())
-    .optional()
-    .describe('Values substituted into the partial’s `{{ key }}` placeholders, so one partial serves many slots.'),
+  ...PARTIAL_REF_VARIABLE_FIELDS,
   ...PARTIAL_REF_TIMING_FIELDS,
 }).describe('A reference to a reusable partial (by `ref`) or an inline one (`sections`), expanded before compilation.');
 

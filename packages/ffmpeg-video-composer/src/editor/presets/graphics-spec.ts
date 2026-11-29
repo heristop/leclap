@@ -1,11 +1,12 @@
 // Shared vocabulary of the animated graphics (editor/presets/graphics.ts): the spec a graphic type
 // builds, its frame, and the drawbox / enable-window helpers every type lowers through.
 
-import type { Filter, Section } from '@/core/types';
+import type { Filter, Section } from '../../core/types';
 import type { SugarContext } from './sugar-context';
 import type { Graphic } from '../../schemas/graphics.schemas';
-import type { EasingSpec } from '@/core/motion/easing';
-import { fmt } from '@/core/motion/hermite';
+import type { EasingSpec } from '../../core/motion/easing';
+import { fmt } from '../../core/motion/hermite';
+import type { StagedFace } from '../../core/template-font-pick';
 
 export interface Rect {
   x: number;
@@ -18,6 +19,14 @@ export interface Frame {
   width: number;
   height: number;
   fps: number;
+  pixelFactor?: number;
+  /** The template's own faces (`global.fonts`), staged: chart and ticker text may select one. */
+  fonts?: readonly StagedFace[];
+}
+
+/** How much the engine's px defaults grow in this build (`global.resolution`; 1 when it is not set). */
+export function frameUnit(frame: Pick<Frame, 'pixelFactor'>): number {
+  return frame.pixelFactor ?? 1;
 }
 
 /** Per-render inputs a procedural graphic needs: its seed, derived from global.seed and its path. */

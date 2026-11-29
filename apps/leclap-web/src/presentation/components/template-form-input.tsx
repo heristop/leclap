@@ -12,6 +12,7 @@ import {
   SelectValue,
 } from '@/presentation/components/ui';
 import { NO_MIN, NumberField } from '@/presentation/components/ui/NumberField';
+import { fieldValueText } from '@/core/fields';
 import { fieldControl, type FormFieldModel } from './template-form-fields.logic';
 
 export interface FieldInputProps {
@@ -29,7 +30,7 @@ const ERROR_CLASS =
 
 // What an empty typed input shows: the template's default, so the viewer sees what they would get.
 const shownValue = (field: FormFieldModel, value: string): string =>
-  value === '' && field.contract?.default !== undefined ? String(field.contract.default) : value;
+  value === '' && field.contract?.default !== undefined ? fieldValueText(field.contract.default) : value;
 
 const TextArea = ({ field, value, hasError, placeholder, fieldId, errorId, onChange }: FieldInputProps) => (
   <textarea
@@ -96,11 +97,29 @@ const NumberInput = ({ field, value, hasError, fieldId, errorId, onChange }: Fie
   );
 };
 
+const PlainInput = ({ field, value, hasError, placeholder, fieldId, errorId, onChange }: FieldInputProps) => (
+  <Input
+    id={fieldId}
+    type={fieldControl(field) === 'url' ? 'url' : 'text'}
+    value={value}
+    onChange={(e) => {
+      onChange(e.target.value);
+    }}
+    placeholder={field.contract?.default === undefined ? placeholder : fieldValueText(field.contract.default)}
+    maxLength={field.maxLength}
+    aria-required
+    aria-invalid={hasError}
+    aria-describedby={hasError ? errorId : undefined}
+    className={hasError ? ERROR_CLASS : ''}
+  />
+);
+
 export const FieldInput = (props: FieldInputProps) => {
-  const { field, value, hasError, placeholder, fieldId, errorId, onChange } = props;
+  const { field, value, fieldId, onChange } = props;
   const control = fieldControl(field);
 
-  if (control === 'textarea') return <TextArea {...props} />;
+  // A list or object field is written as text too (template-form-fields.logic.ts reads it).
+  if (control === 'textarea' || control === 'json') return <TextArea {...props} />;
 
   if (control === 'select') return <EnumSelect {...props} />;
 
@@ -110,20 +129,5 @@ export const FieldInput = (props: FieldInputProps) => {
     return <ColorPicker id={fieldId} value={shownValue(field, value)} onChange={onChange} hideVariables />;
   }
 
-  return (
-    <Input
-      id={fieldId}
-      type={control === 'url' ? 'url' : 'text'}
-      value={value}
-      onChange={(e) => {
-        onChange(e.target.value);
-      }}
-      placeholder={field.contract?.default === undefined ? placeholder : String(field.contract.default)}
-      maxLength={field.maxLength}
-      aria-required
-      aria-invalid={hasError}
-      aria-describedby={hasError ? errorId : undefined}
-      className={hasError ? ERROR_CLASS : ''}
-    />
-  );
+  return <PlainInput {...props} />;
 };

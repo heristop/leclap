@@ -7,6 +7,7 @@ import type AbstractLogger from '../../platform/logging/AbstractLogger';
 import type Segment from '../../core/models/Segment';
 import type { FontRequest } from '../../core/models/Segment';
 import type { MapAnimationInput } from '@/core/types';
+import { htmlLayerDensity } from '@/core/html/limits';
 import { defaultHtmlFamily } from '@/core/html/html-fonts';
 import { templateFontSpecs, type TemplateFontFace } from '@/core/html/template-fonts';
 import { loadTemplateFonts } from '@/core/html/template-font-load';
@@ -38,7 +39,7 @@ export type HtmlInputItem = MapAnimationInput & HtmlLayerInput;
 // failed read fails every layer the same way.
 const TEMPLATE_FONTS = new WeakMap<object, Promise<TemplateFontFace[]>>();
 
-function templateFonts(deps: HtmlAssetDeps): Promise<TemplateFontFace[]> {
+export function templateFonts(deps: Pick<HtmlAssetDeps, 'global' | 'filesystem'>): Promise<TemplateFontFace[]> {
   const specs = templateFontSpecs(deps.global);
 
   if (specs.length === 0 || deps.global === null || typeof deps.global !== 'object') return Promise.resolve([]);
@@ -84,8 +85,17 @@ async function stageContext(deps: HtmlAssetDeps): Promise<HtmlStageContext> {
   };
 }
 
+// How many times larger than its authored box the layer is shown: the width of `options.scale` over `width`
+// (the director grows the scale with the frame, 3x at 4k), or undefined for an expression we cannot read.
+function shownFactor(item: HtmlLayerInput & { options?: Partial<MapAnimationInput['options']> }): number | undefined {
+  const shown = Number.parseFloat((item.options?.scale ?? '').split(':')[0]);
+
+  return shown > 0 && item.width ? shown / item.width : undefined;
+}
+
 export async function stageHtmlInput(item: HtmlInputItem, deps: HtmlAssetDeps): Promise<void> {
-  const staged = await stageHtmlLayer(item, await stageContext(deps));
+  const context = { ...(await stageContext(deps)), density: htmlLayerDensity(shownFactor(item)) };
+  const staged = await stageHtmlLayer(item, context);
 
   item.url = staged.url;
   item.options = withBoxScale(item.options, item);

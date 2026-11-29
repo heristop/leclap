@@ -1,52 +1,23 @@
 import { defineCommand } from 'citty';
-import fs from 'node:fs/promises';
-import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import pc from 'picocolors';
-import {
-  compile,
-  loadConfig,
-  type CompileReporter,
-  type ProjectConfig,
-  type QcReport,
-  type RenderManifest,
-} from 'ffmpeg-video-composer';
+import { compile, type CompileReporter, type RenderManifest } from 'ffmpeg-video-composer';
 import { setEngineLogLevel } from '../log.js';
-import { LiveRenderer } from '../render-progress.js';
-import { buildProjectConfig, collectRepeated, withOrientation, type RenderFlags } from '../render-args.js';
+import { LiveRenderer, finishSuccess, makeReporter } from '../render-progress.js';
+import { CONFIG_ARG } from '../project-template.js';
+import { CONTENT_ARG, bindChecked } from '../render-args.js';
 import { summaryLine, safeSize } from '../render-format.js';
-import { watchPaths } from '../watch.js';
-import { assertOutputIsNotInput, finalizeOutput, writeManifest } from '../render-manifest.js';
+import { renderWatch } from '../render-watch.js';
+import { readRenderOptions, rereadEachPass, type RenderOptions } from '../render-options.js';
+import { ensureBuildDir, finalizeOutput, writeManifest } from '../render-manifest.js';
 import { fail, hint } from '../ui.js';
 import { compileFailure, errorMessage, printErrorHints } from '../render-errors.js';
+import { checkCopy } from '../render-fit.js';
+import { TEMPLATE_ARG_DESCRIPTION, resolveTemplateRef, type TemplateRef } from '../template-ref.js';
 import { printHeader } from '../render-header.js';
 import { failedChecks, reportQc } from '../render-qc.js';
 import { FORMAT_ARGS, multiFormatRun, runFormats } from '../render-formats.js';
-
-// Everything a render pass needs, assembled once from the CLI flags.
-interface RenderOptions {
-  templatePath: string;
-  projectConfig: ProjectConfig & { buildDir: string };
-  /** `--orientation` override, applied to the loaded descriptor each compile (watch re-loads). */
-  orientation?: string;
-  outputAbs?: string;
-  quiet: boolean;
-  json: boolean;
-  verbose: boolean;
-  watch: boolean;
-  /** `--manifest`: write `<output>.manifest.json` next to the video. */
-  manifest: boolean;
-  /** The last render's QC report (`--qc`), read after the render settles. */
-  qc?: QcReport;
-}
-
-// Every value of a repeatable flag. They come from raw argv, because citty keeps only the last value
-// of a repeated flag; programmatic callers that invoke run() without rawArgs fall back to the parsed one.
-function repeatedFlag(rawArgs: readonly string[] | undefined, parsed: unknown, name: string): string[] {
-  if (rawArgs) return collectRepeated(rawArgs, name);
-
-  return [parsed].flat().filter((value): value is string => typeof value === 'string');
-}
+import { posterFailureJson, posterFlagOr, posterJson, printPoster, settlePoster, writePoster } from '../poster.js';
 
 // Fail with a machine-readable `{ok:false,error}` on stdout in --json mode (so a consumer parsing
 // stdout still gets the documented shape), or a coloured human error on stderr otherwise. Exits 1.
@@ -58,20 +29,21 @@ function emitError(message: string, json: boolean): never {
   return process.exit(1);
 }
 
-async function ensureTemplateExists(templatePath: string, json: boolean): Promise<void> {
-  try {
-    await fs.access(templatePath);
-  } catch {
-    emitError(`Template not found: ${json ? templatePath : pc.bold(templatePath)}`, json);
-  }
+// The template the positional names; a miss is a clean error + exit.
+function templateRef(ref: string, json: boolean): Promise<TemplateRef> {
+  return resolveTemplateRef(ref, process.cwd()).catch((error: unknown) => emitError(errorMessage(error), json));
 }
 
-// Re-load the template (so watch picks up edits), compile, and place the output. Throws on failure,
+// Load the template, compile, and place the output. Throws on failure,
 // with the engine's own cause (e.g. which section failed) when it reported one.
 async function compileOnce(opts: RenderOptions, reporter?: CompileReporter): Promise<string> {
-  const template = withOrientation(await loadConfig(opts.templatePath), opts.orientation);
+  const template = await opts.loadTemplate();
+  const projectConfig = await bindChecked(opts.projectConfig, template, { ...opts.media, outputAbs: opts.outputAbs });
+
+  await checkCopy(template, projectConfig);
+
   const captured: { error?: Error; manifest?: RenderManifest } = {};
-  const result = await compile(opts.projectConfig, template, {
+  const result = await compile(projectConfig, template, {
     ...reporter,
     onError: (error) => {
       captured.error = error;
@@ -84,7 +56,12 @@ async function compileOnce(opts: RenderOptions, reporter?: CompileReporter): Pro
 
   const output = await finalizeOutput(result, opts.outputAbs);
 
-  if (captured.manifest) writeManifest(output, captured.manifest);
+  // The poster is written before the manifest so the manifest can carry its digest. A failed poster keeps the video.
+  opts.posterOutcome.current = await settlePoster(
+    () => writePoster(output, template, opts.poster, projectConfig),
+    captured.manifest,
+    (manifest) => writeManifest(output, manifest)
+  );
 
   return output;
 }
@@ -92,22 +69,35 @@ async function compileOnce(opts: RenderOptions, reporter?: CompileReporter): Pro
 export const render = defineCommand({
   meta: { name: 'render', description: 'Compile a video from a template JSON' },
   args: {
-    template: { type: 'positional', description: 'Path to a template JSON file', required: true },
+    template: { type: 'positional', description: TEMPLATE_ARG_DESCRIPTION, required: true },
     output: { type: 'string', alias: 'o', description: 'Copy the rendered video to this path' },
     field: { type: 'string', description: 'Set a template variable: --field key=value (repeatable)' },
     set: { type: 'string', description: 'Set a declared field (global.fields): --set name=value (repeatable)' },
+    ...CONTENT_ARG,
+    ...CONFIG_ARG,
     video: { type: 'string', description: 'Map a project_video section to a file: --video section=path (repeatable)' },
     locale: { type: 'string', description: 'Locale for translated text (e.g. en, fr)' },
-    orientation: { type: 'string', description: 'Override orientation: landscape | portrait | square' },
+    orientation: { type: 'string', description: 'Override the format: landscape, portrait, square, feed, classic…' },
+    aspect: { type: 'string', description: 'Render a custom frame ratio W:H (integers, 1:4 to 4:1), e.g. 5:4' },
+    resolution: { type: 'string', description: 'Override the short side: 720p | 1080p | 4k (4k is heavy)' },
     ...FORMAT_ARGS,
     assets: { type: 'string', description: 'Assets directory (default ./assets)' },
     fonts: { type: 'string', description: 'A dir for global.fonts after the template dir (repeatable)' },
     build: { type: 'string', description: 'Build/output directory (default ./build)' },
-    watch: { type: 'boolean', description: 'Re-render when the template or its assets change', default: false },
+    watch: {
+      type: 'boolean',
+      description: 'Re-render when the template, its assets, --content or leclap.config.json change',
+      default: false,
+    },
     quiet: { type: 'boolean', alias: 'q', description: 'Print only the final result', default: false },
     json: { type: 'boolean', description: 'Emit a machine-readable JSON result', default: false },
     verbose: { type: 'boolean', description: 'Stream the underlying engine logs', default: false },
     manifest: { type: 'boolean', description: 'Write <output>.manifest.json (digests for verify)', default: false },
+    poster: {
+      type: 'boolean',
+      description: 'Write <output>.webp (the first comparison hold); --poster=<seconds | m:ss> sets the time',
+      default: false,
+    },
     deterministic: {
       type: 'boolean',
       description: 'Bit-exact muxing + pinned encoder threads (--no-deterministic to disable)',
@@ -131,28 +121,26 @@ export const render = defineCommand({
     // subtitles.transcribe resolves during the render (whisper.cpp); the model download is opt-in.
     if (args.downloadModel) process.env.LECLAP_WHISPER_DOWNLOAD = '1';
 
-    await ensureTemplateExists(args.template, json);
+    // Checked first: `--poster 2.5 t.json` would otherwise fail as a missing template named 2.5.
+    const poster = posterFlagOr(rawArgs, args.poster, (message) => emitError(message, json));
 
-    const flags: RenderFlags = {
-      field: repeatedFlag(rawArgs, args.field, 'field'),
-      set: repeatedFlag(rawArgs, args.set, 'set'),
-      video: repeatedFlag(rawArgs, args.video, 'video'),
-      locale: args.locale,
-      orientation: args.orientation,
-      format: args.format,
-      assets: args.assets,
-      build: args.build,
-      deterministic: args.deterministic,
-      qc: args.qc,
-      cache: args.cache,
-      fonts: repeatedFlag(rawArgs, args.fonts, 'fonts'),
-      allowRawFilters: args.allowRawFilters,
+    // A template that names nothing is a clean error + exit before the content is read.
+    const found = await templateRef(args.template, json);
+    const mode = {
+      quiet,
+      json,
+      verbose,
+      watch: args.watch,
+      output: args.output,
+      manifest: args.manifest,
+      poster,
     };
+    // A missing or malformed --content file, a bad project file or a bad --field is a clean error + exit.
+    const opts = await readRenderOptions({ args, rawArgs, mode, found }).catch((error: unknown) =>
+      emitError(errorMessage(error), json)
+    );
 
-    const mode = { quiet, json, verbose, watch: args.watch, output: args.output, manifest: args.manifest };
-    const opts = buildOptions(args.template, flags, mode);
-
-    await fs.mkdir(opts.projectConfig.buildDir, { recursive: true });
+    await ensureBuildDir(opts.projectConfig.buildDir);
 
     // --formats: one render per format, each to <output>-<format>.mp4 (render-formats.ts).
     if (args.formats) return runFormats(args.formats, multiFormatRun(opts, compileOnce));
@@ -160,38 +148,6 @@ export const render = defineCommand({
     await dispatch(opts);
   },
 });
-
-interface ModeFlags {
-  quiet: boolean;
-  json: boolean;
-  verbose: boolean;
-  watch: boolean;
-  output?: string;
-  manifest: boolean;
-}
-
-// Assemble RenderOptions; surfaces a bad `--field`/`--video` value as a clean error + exit.
-function buildOptions(templatePath: string, flags: RenderFlags, mode: ModeFlags): RenderOptions {
-  try {
-    const outputAbs = mode.output ? path.resolve(process.cwd(), mode.output) : undefined;
-    const projectConfig = buildProjectConfig(process.cwd(), flags, templatePath);
-    assertOutputIsNotInput(outputAbs, [templatePath, ...Object.values(projectConfig.userVideoPaths ?? {})]);
-
-    return {
-      templatePath,
-      projectConfig,
-      orientation: flags.orientation,
-      outputAbs,
-      quiet: mode.quiet,
-      json: mode.json,
-      verbose: mode.verbose,
-      watch: mode.watch,
-      manifest: mode.manifest,
-    };
-  } catch (error) {
-    return emitError(errorMessage(error), mode.json);
-  }
-}
 
 async function dispatch(opts: RenderOptions): Promise<void> {
   if (opts.json) {
@@ -206,7 +162,7 @@ async function dispatch(opts: RenderOptions): Promise<void> {
 
   // --watch ignores non-interactive sessions (nothing to repaint); fall through to a single render.
   if (opts.watch && process.stdout.isTTY) {
-    await renderWatch(opts);
+    await renderWatch(opts, rereadEachPass(opts, compileOnce));
 
     return;
   }
@@ -221,7 +177,13 @@ async function renderJson(opts: RenderOptions): Promise<void> {
   try {
     const output = await compileOnce(opts);
     const failed = failedChecks(opts.qc);
-    const result = { ok: failed.length === 0, output, bytes: safeSize(output), durationMs: Date.now() - startedAt };
+    const result = {
+      ok: failed.length === 0,
+      output,
+      bytes: safeSize(output),
+      durationMs: Date.now() - startedAt,
+      ...posterJson(opts.posterOutcome.current),
+    };
     const qc = opts.qc && {
       qc: opts.qc,
       ...(failed.length > 0 && { error: `output QC failed: ${failed.join(', ')}` }),
@@ -230,7 +192,7 @@ async function renderJson(opts: RenderOptions): Promise<void> {
 
     if (failed.length > 0) process.exit(1);
   } catch (error) {
-    process.stdout.write(`${JSON.stringify({ ok: false, error: errorMessage(error) })}\n`);
+    process.stdout.write(`${JSON.stringify({ ok: false, error: errorMessage(error), ...posterFailureJson(error) })}\n`);
     process.exit(1);
   }
 }
@@ -242,43 +204,13 @@ async function renderVerbose(opts: RenderOptions): Promise<void> {
   try {
     const output = await compileOnce(opts);
     console.log(summaryLine(output, startedAt, process.cwd(), Date.now()));
+    printPoster(opts.posterOutcome.current, opts.quiet);
   } catch (error) {
     printErrorHints(error);
     process.exit(1);
   }
 
   if (reportQc(opts.qc, false)) process.exit(1);
-}
-
-interface ReporterBundle {
-  reporter: CompileReporter;
-  flushLog: () => void;
-  logRel: string;
-}
-
-// Build the log-teeing reporter + live region for a non-verbose render.
-function makeReporter(opts: RenderOptions, live: LiveRenderer | null): ReporterBundle {
-  const logPath = path.join(opts.projectConfig.buildDir, 'render.log');
-  const logLines: string[] = [];
-
-  const reporter: CompileReporter = {
-    onProgress: (fraction) => live?.update(fraction),
-    onLog: ({ level, message }) => {
-      logLines.push(`${level.padEnd(5)} ${message}`);
-
-      if (level !== 'debug') live?.pushLog(message);
-    },
-  };
-
-  function flushLog(): void {
-    try {
-      writeFileSync(logPath, `${logLines.join('\n')}\n`);
-    } catch {
-      // A log-file write failure must never mask the render result.
-    }
-  }
-
-  return { reporter, flushLog, logRel: path.relative(process.cwd(), logPath) };
 }
 
 function finishRenderError(error: unknown, live: LiveRenderer | null, quiet: boolean, logRel: string): never {
@@ -294,7 +226,7 @@ async function renderWithReporter(opts: RenderOptions): Promise<void> {
     process.stdout.isTTY && !opts.quiet
       ? new LiveRenderer(`Rendering ${pc.bold(path.basename(opts.templatePath))}…`)
       : null;
-  const { reporter, flushLog, logRel } = makeReporter(opts, live);
+  const { reporter, flushLog, logRel } = makeReporter(opts.projectConfig.buildDir, live);
 
   if (live) live.start();
 
@@ -304,88 +236,11 @@ async function renderWithReporter(opts: RenderOptions): Promise<void> {
     const output = await compileOnce(opts, reporter);
     flushLog();
     finishSuccess(output, Date.now(), live, opts.quiet ? null : logRel);
+    printPoster(opts.posterOutcome.current, opts.quiet);
   } catch (error) {
     flushLog();
     finishRenderError(error, live, opts.quiet, logRel);
   }
 
   if (reportQc(opts.qc, opts.quiet)) process.exit(1);
-}
-
-// Print the success summary, optionally with the log-path hint, via the live region when present.
-function finishSuccess(output: string, startedAt: number, live: LiveRenderer | null, logRel: string | null): void {
-  const summary = summaryLine(output, startedAt, process.cwd(), Date.now());
-  const block = logRel ? `${summary}\n${hint(`  full log → ${logRel}`)}` : summary;
-
-  if (live) {
-    live.finishSuccess(block);
-
-    return;
-  }
-
-  console.log(block);
-}
-
-// --watch: render once, then re-render on template/asset changes until Ctrl-C. A failed pass is
-// reported but never exits, so the loop survives typos while you edit.
-async function renderWatch(opts: RenderOptions): Promise<void> {
-  let busy = false;
-  let queued = false;
-
-  async function pass(): Promise<void> {
-    if (busy) {
-      queued = true;
-
-      return;
-    }
-
-    busy = true;
-
-    try {
-      await watchPass(opts);
-    } finally {
-      busy = false;
-
-      if (queued) {
-        queued = false;
-        pass().catch(() => {});
-      }
-    }
-  }
-
-  await pass();
-
-  const targets = [opts.templatePath, opts.projectConfig.assetsDir].filter((p): p is string => Boolean(p));
-  const stopWatching = watchPaths(targets, () => {
-    pass().catch(() => {});
-  });
-
-  // Tear the watchers down on Ctrl-C so the process can exit cleanly instead of leaking them.
-  process.once('SIGINT', () => {
-    stopWatching();
-    process.exit(130);
-  });
-
-  console.log(hint(`  watching ${pc.bold(path.basename(opts.templatePath))} + assets — ctrl-c to stop`));
-}
-
-// A single watch render: live region, but errors are printed and swallowed (the watcher keeps running).
-async function watchPass(opts: RenderOptions): Promise<void> {
-  const label = `Rendering ${pc.bold(path.basename(opts.templatePath))}…`;
-  const live = process.stdout.isTTY ? new LiveRenderer(label) : null;
-  const { reporter, flushLog } = makeReporter(opts, live);
-  const startedAt = Date.now();
-
-  if (live) live.start();
-
-  try {
-    const output = await compileOnce(opts, reporter);
-    flushLog();
-    finishSuccess(output, startedAt, live, null);
-    reportQc(opts.qc, false);
-  } catch (error) {
-    flushLog();
-    live?.finishError();
-    console.error(fail(errorMessage(error)));
-  }
 }

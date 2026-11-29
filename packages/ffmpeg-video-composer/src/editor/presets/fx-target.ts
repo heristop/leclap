@@ -4,10 +4,11 @@
 // overlay and mask on exact pixels. Pure: a function of the descriptor and the frame, no seed.
 
 import type { Filter, Section } from '@/core/types';
-import { FX_TARGET_REF, type FxRectTarget, type FxTarget } from '../../schemas/fx.schemas';
-import type { SplitLayout } from '../../schemas/layout.schemas';
+import { FX_TARGET_REF, type FxPaneRectTarget, type FxRectTarget, type FxTarget } from '../../schemas/fx.schemas';
+import type { ComparisonLayout, SplitLayout } from '../../schemas/layout.schemas';
 import { resolveLayerGeometry } from '../utils/input-sources';
 import { splitRects } from './layout';
+import { comparisonPlaces, mapCaptureRect, type PlaceEnv } from './layout-comparison';
 import { kineticBlockMask } from './kinetic';
 import type { SugarContext } from './sugar-context';
 
@@ -68,10 +69,38 @@ function rectBox(target: FxRectTarget, scale: string): Box {
   return resolveLayerGeometry(target, scale);
 }
 
-function paneBox(section: Section, index: number, frame: { width: number; height: number }): Box | null {
+// What a comparison pane's geometry reads of the build: the frame, the probed captures, the filters it lacks.
+function placeEnv(ctx: SugarContext): PlaceEnv {
+  const { width, height } = frameSize(ctx);
+
+  return {
+    width,
+    height,
+    fps: ctx.fps,
+    sizes: ctx.layout?.sizes,
+    missing: new Set(ctx.masks?.has?.('zoompan') === false ? ['zoompan'] : []),
+  };
+}
+
+function comparisonOf(section: Section): ComparisonLayout | null {
+  const layout = (section as { layout?: { type: string } }).layout;
+
+  return layout?.type === 'comparison' ? (layout as ComparisonLayout) : null;
+}
+
+function paneBox(
+  section: Section,
+  index: number,
+  frame: { width: number; height: number },
+  ctx: SugarContext
+): Box | null {
   const layout = (section as { layout?: { type: string } }).layout;
 
   if (!layout) return null;
+
+  if (layout.type === 'comparison') {
+    return comparisonPlaces(layout as ComparisonLayout, placeEnv(ctx))[index]?.rect ?? null;
+  }
 
   if (layout.type !== 'split') return index <= 1 ? { x: 0, y: 0, w: frame.width, h: frame.height } : null;
 
@@ -94,7 +123,8 @@ function refTarget(kind: string, index: number, env: FxTargetEnv): FxTargetRect 
     return parts && box ? { ...box, radius: 0, mask: 'text', textMask: parts.mask } : null;
   }
 
-  const raw = kind === 'pane' ? paneBox(env.section, index, frame) : layerBox(env.section, index, env.ctx.scale);
+  const raw =
+    kind === 'pane' ? paneBox(env.section, index, frame, env.ctx) : layerBox(env.section, index, env.ctx.scale);
   const box = raw && snapToFrame(raw, frame.width, frame.height);
 
   return box ? { ...box, radius: 0, mask: 'none' } : null;
@@ -115,6 +145,8 @@ export function resolveFxTarget(target: FxTarget | undefined, env: FxTargetEnv):
     return ref ? refTarget(ref[1], Number(ref[2]), env) : null;
   }
 
+  if ('pane' in target) return paneRectTarget(target, env, frame);
+
   const box = snapToFrame(rectBox(target, env.ctx.scale), frame.width, frame.height);
 
   if (!box) return null;
@@ -122,6 +154,21 @@ export function resolveFxTarget(target: FxTarget | undefined, env: FxTargetEnv):
   const radius = Math.min(Math.round(target.radius ?? 0), Math.floor(Math.min(box.w, box.h) / 2));
 
   return { ...box, radius, mask: radius > 0 ? 'rounded' : 'none' };
+}
+
+// A rectangle of a comparison pane: capture pixels followed through the fit and the zoom (editor/presets/layout-comparison.ts),
+// or frame pixels. Null when the section has no comparison layout or the capture size is unknown.
+function paneRectTarget(
+  target: FxPaneRectTarget,
+  env: FxTargetEnv,
+  frame: { width: number; height: number }
+): FxTargetRect | null {
+  const [x, y, w, h] = target.rect;
+  const layout = comparisonOf(env.section);
+  const raw = target.space === 'canvas' ? { x, y, w, h } : layout && mapCaptureRect(layout, target, placeEnv(env.ctx));
+  const box = raw && snapToFrame(raw, frame.width, frame.height);
+
+  return box ? { ...box, radius: 0, mask: 'none' } : null;
 }
 
 function wh(frame: { width: number; height: number }): { w: number; h: number } {

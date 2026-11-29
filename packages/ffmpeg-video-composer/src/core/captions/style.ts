@@ -4,12 +4,15 @@
 
 import type { Subtitles } from '../../schemas/subtitles.schemas';
 import { findFont } from '../fonts';
+import { pickTemplateFont, type StagedFace } from '../template-font-pick';
 import { resolvePlatform } from '../platforms';
 import { captionDna, type CaptionCase, type CaptionDna, type CaptionKaraoke, type CaptionPosition } from './dna';
 
 export interface CaptionFrame {
   width: number;
   height: number;
+  /** The template's own faces (`global.fonts`), staged. */
+  fonts?: readonly StagedFace[];
 }
 
 export interface SubtitleStyle {
@@ -43,8 +46,8 @@ function activeScale(dna: CaptionDna, karaoke: CaptionKaraoke): number {
 }
 
 /** The font file a subtitle track draws with: a bundled id, else the value as given. */
-export function subtitleFontFile(font: string): string {
-  return findFont(font)?.file ?? font;
+export function subtitleFontFile(font: string, faces?: readonly StagedFace[]): string {
+  return (faces && pickTemplateFont(font, faces)) ?? findFont(font)?.file ?? font;
 }
 
 export function subtitleStyle(subtitles: Subtitles, frame: CaptionFrame): SubtitleStyle {
@@ -54,7 +57,7 @@ export function subtitleStyle(subtitles: Subtitles, frame: CaptionFrame): Subtit
 
   return {
     dna,
-    font: subtitleFontFile(subtitles.font ?? dna.font),
+    font: subtitleFontFile(subtitles.font ?? dna.font, frame.fonts),
     size,
     minSize: Math.min(size, subtitles.minSize ?? Math.round(size * MIN_SIZE_RATIO)),
     maxLines: subtitles.maxLines ?? DEFAULT_MAX_LINES,

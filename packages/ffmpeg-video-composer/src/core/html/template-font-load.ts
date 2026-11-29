@@ -1,6 +1,6 @@
 // Loading a template's fonts (`global.fonts`, template-fonts.ts): the bytes of each declared face, read by the
 // host or decoded from a data URI, size-checked, WOFF unpacked to its sfnt with the engine's own pure-JS inflate
-// (template-link/inflate-js.ts), WOFF2 refused, and the face named by the hash of its sfnt. Apart from the
+// (template-link/inflate-js.ts), WOFF2 decoded by the host's registered decoder (Node) or refused, and the face named by the hash of its sfnt. Apart from the
 // declarations so validation and the browser's eager bundle carry none of it.
 
 import { inflateRawJs } from '../template-link/inflate-js';
@@ -11,6 +11,9 @@ import {
   TEMPLATE_FONT_MAX_BYTES,
   TemplateFontError,
   WOFF2_CONVERT_HINT,
+  setWoff2Decoder,
+  woff2Decoder,
+  type Woff2Decoder,
   fontFormatOf,
   fontTag,
   isFontDataUri,
@@ -167,6 +170,35 @@ export function toSfnt(bytes: Uint8Array): Uint8Array {
   throw new TemplateFontError('font_format', 'is not a TrueType, OpenType or WOFF font (.ttf, .otf, .woff)');
 }
 
+/** Lets this host read WOFF2 faces (the Node entry registers one); without one WOFF2 stays refused. */
+export function registerWoff2Decoder(decode: Woff2Decoder): void {
+  setWoff2Decoder(decode);
+}
+
+/**
+ * toSfnt for callers that can await: WOFF2 is decoded when a decoder is registered, then checked like any
+ * sfnt; a file the decoder cannot read is font_unreadable, and without a decoder WOFF2 is refused as in toSfnt.
+ */
+export async function toSfntAsync(bytes: Uint8Array): Promise<Uint8Array> {
+  if (bytes.byteLength > TEMPLATE_FONT_MAX_BYTES) throw tooLarge();
+
+  const decode = woff2Decoder();
+
+  if (decode === null || fontFormatOf(bytes) !== 'woff2') return toSfnt(bytes);
+
+  const sfnt = await decode(bytes).catch(() => {
+    throw new TemplateFontError('font_unreadable', 'is a damaged WOFF2 file');
+  });
+
+  if (sfnt.byteLength > TEMPLATE_FONT_MAX_BYTES * 4) throw tooLarge();
+
+  const format = fontFormatOf(sfnt);
+
+  if (format !== 'ttf' && format !== 'otf') throw new TemplateFontError('font_unreadable', 'is a damaged WOFF2 file');
+
+  return sfnt;
+}
+
 /** The name a loaded face goes by: the hash of its sfnt, so the same bytes always name the same layers. */
 export function templateFontFile(sfnt: Uint8Array): string {
   return `template-${sha256Hex(sfnt).slice(0, 16)}.ttf`;
@@ -195,7 +227,7 @@ async function loadOne(spec: TemplateFontSpec, index: number, read: TemplateFont
       );
     }
 
-    const data = toSfnt(bytes);
+    const data = await toSfntAsync(bytes);
 
     return {
       family: spec.family,

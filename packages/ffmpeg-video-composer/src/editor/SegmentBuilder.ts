@@ -11,7 +11,7 @@ import type VariableManager from '../editor/managers/VariableManager';
 import type MapManager from '../editor/managers/MapManager';
 import type FilterManager from '../editor/managers/FilterManager';
 import type FormattersManager from '../editor/managers/FormatterManager';
-import { assertSafeArgToken, assertSafeColorToken, assertSafeSegmentName } from '@/core/arg-guard';
+import { assertSafeArgToken, assertSafeColorToken, assertSafeSegmentName, safeInputPath } from '@/core/arg-guard';
 import { SectionError } from '@/core/errors/section-error';
 import {
   compileSugarLayers,
@@ -43,6 +43,7 @@ import {
   isHardwareCodec,
   buildPixFmtArg,
   buildVideoEncoderArgs,
+  h264LevelArg,
   buildColorMetadataArgs,
   buildColorMetadataFilter,
 } from '@/core/encoding';
@@ -125,6 +126,11 @@ class SegmentBuilder {
   /** The video encoder name for this platform — `codecConfig.videoCodec` (h264_mediacodec on device) or `h264`. */
   protected videoCodec(): string {
     return resolveVideoCodec(this.project.config);
+  }
+
+  /** ` -level X` for 4K-sized frames on x264, so colour and image segments agree with the encoded ones. */
+  protected levelArg(): string {
+    return h264LevelArg(this.project.config);
   }
 
   /** True when the selected encoder is a hardware one (h264_mediacodec / h264_videotoolbox). */
@@ -489,16 +495,20 @@ class SegmentBuilder {
 
     if ('clip' in source) {
       const clip = this.project.config.userVideoPaths?.[source.clip] ?? this.filesystemAdapter.getSource(source.clip);
+      const staged = await this.safeInput(`${key}_clip`, clip);
 
-      return `-i ${assertSafeArgToken(clip, 'layout clip')}`;
+      return `-i ${assertSafeArgToken(staged, 'layout clip')}`;
     }
 
     const media = { name: key, url: source.url };
     await this.assetManager.fetchMedia(media);
-    const path = this.assetManager.fetchCachedMedia(media);
+    const path = await this.safeInput(key, this.assetManager.fetchCachedMedia(media));
 
     return source.still ? buildSingleFileImageSource(path) : `-i ${assertSafeArgToken(path, 'layout media')}`;
   };
+
+  private readonly safeInput = (key: string, path: string): Promise<string> =>
+    safeInputPath(this.filesystemAdapter, this.segment.assetsDir, key, path);
 
   // A section reading extra inputs needs `-filter_complex` (a `-vf` chain has one input): with no
   // overlay graph, the linear chain becomes the graph's single map from the clip stream.
@@ -689,7 +699,12 @@ class SegmentBuilder {
     this.segment.mapsList.push(outPad);
   };
 
-  private readonly sugarTiming = (): { scale: string; isVideo: boolean; duration: number; fps: number } => {
+  private readonly sugarTiming = (): {
+    scale: string;
+    isVideo: boolean;
+    duration: number;
+    fps: number;
+  } => {
     const scale = this.project.config.videoConfig?.scale ?? DefaultConfig.SCALE;
     const isVideo = this.section.type === 'project_video' || this.section.type === 'video';
     const probedDuration = isVideo ? this.project.buildInfos.durations[this.section.name] : undefined;
@@ -709,6 +724,7 @@ class SegmentBuilder {
   // TemplateDirector.calculateTotalLength before segments build, so read it here.
   private readonly sugarContext = (): SugarContext => {
     const { scale, isVideo, duration, fps } = this.sugarTiming();
+    const pixelFactor = this.project.config.videoConfig?.pixelFactor;
     const motion = motionSugarContext(this.template.descriptor, this.section.name);
 
     const platform = this.template.descriptor.global?.platform;
@@ -724,17 +740,22 @@ class SegmentBuilder {
     });
     const sections = this.template.descriptor.sections as SugarContext['sections'];
     const theme = this.template.descriptor.global?.theme;
+    const sizes = this.project.buildInfos.layoutSources?.[this.section.name];
+    const bindings = this.project.config.userVideoPaths;
 
     return {
       duration,
       scale,
       fps,
+      pixelFactor,
       isVideo,
       platform,
       theme,
+      ...(this.segment.templateFaces.length > 0 && { fonts: this.segment.templateFaces }),
       motion: { ...motion, resolveText: this.resolveSugarText },
       masks,
       sections,
+      ...((sizes ?? bindings) && { layout: { sizes, bindings } }),
     };
   };
 
@@ -848,6 +869,7 @@ class SegmentBuilder {
       scale: this.project.config.videoConfig?.scale ?? '',
       setsar: this.project.config.videoConfig?.setsar,
       fps: this.fps(),
+      pixelFactor: this.project.config.videoConfig?.pixelFactor,
     });
 
     this.section.filters ??= [];

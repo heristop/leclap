@@ -37,6 +37,7 @@ import { optionalTemplateFields } from './optional-template-fields';
 import { videoSectionOptions } from './video-section-fields';
 import { bindFieldSpecs } from './form-field-specs';
 import { lookTuneFrom, type LookTune } from './look-tune';
+import type { Repeat } from 'ffmpeg-video-composer/src/schemas/repeat.schemas.ts';
 
 function formSectionFrom(s: Section): EditorSection {
   const fields = (s.options?.fields ?? []) as Array<{
@@ -57,12 +58,26 @@ function isPartialSection(s: StoredDescriptorSection): s is PartialSection {
   return s.type === 'partial';
 }
 
+function isTextRow(value: unknown): value is string {
+  return typeof value === 'string' && value !== '';
+}
+
+// Text variables become editor rows; typed ones (number, boolean, list, object, null) and blank text, which a row
+// would read as unset, ride through untouched.
 function partialSectionFrom(s: PartialSection): EditorSection {
+  const entries = Object.entries(s.variables ?? {});
+  const typed = entries.filter(([, value]) => !isTextRow(value));
+  // `repeat` is not in the hand-written descriptor types (core/types.d.ts is at its import limit).
+  const { repeat } = s as PartialSection & { repeat?: Repeat };
+
   return {
     kind: 'partial',
     ref: s.ref ?? '',
-    variables: Object.entries(s.variables ?? {}).map(([name, value]) => ({ name, value })),
+    variables: entries.flatMap(([name, value]) => (isTextRow(value) ? [{ name, value }] : [])),
+    ...(typed.length > 0 ? { typedVariables: Object.fromEntries(typed) } : {}),
     ...(s.prefix ? { prefix: s.prefix } : {}),
+    ...(s.variant ? { variant: s.variant } : {}),
+    ...(repeat ? { repeat } : {}),
   };
 }
 

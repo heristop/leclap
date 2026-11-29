@@ -1,6 +1,6 @@
 // The fx vocabulary as the motion catalog presents it: primitives with open parameters and design intent,
 // not a menu of finished looks. Derived from schemas/fx-primitives.schemas.ts (fields, defaults) and
-// schemas/fx-docs.ts (their prose), so a new primitive shows up here with its fields and notes as soon as
+// schemas/fx-docs.ts and schemas/fx-target.docs.ts (their prose), so a new primitive shows up here with its fields and notes as soon as
 // its rows exist.
 
 import type { z } from 'zod';
@@ -12,6 +12,7 @@ import {
   type FxIntent,
 } from '../../schemas/fx.schemas';
 import { FX_DOCS, describeFxPrimitives } from '../../schemas/fx-docs';
+import { describeSchemaDocs } from '../../schemas/schema-docs';
 import { LIBRARY_ANIMATION_SAMPLES, LIBRARY_SAMPLE_NOTE, type LibrarySample } from './library-samples';
 
 export interface FxPrimitiveEntry extends FxIntent {
@@ -74,6 +75,7 @@ export function samplesCatalog(): SamplesCatalog {
 
 export function fxCatalog(): FxCatalog {
   describeFxPrimitives();
+  describeSchemaDocs();
 
   return {
     description:

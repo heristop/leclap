@@ -5,8 +5,9 @@
 //     its override removes explicitly (one story, several formats).
 
 import { FORMAT_MARKER, isPlainObject, markerFormats, type FormatName } from './marker';
+import { FORMAT_FALLBACK, FORMAT_RATIOS } from '../aspect';
 import { removes } from './merge';
-import { baseFormat, declaredFormats, resolveFormat, usesFormats } from './resolve';
+import { baseFormat, declaredFormats, overrideKey, resolveFormat, usesFormats } from './resolve';
 
 export interface FormatAdvisory {
   path: string;
@@ -16,13 +17,16 @@ export interface FormatAdvisory {
   hint?: string;
 }
 
-const ASPECT: Record<FormatName, number> = { landscape: 16 / 9, portrait: 9 / 16, square: 1 };
+function ASPECT(format: FormatName): number {
+  return FORMAT_RATIOS[format][0] / FORMAT_RATIOS[format][1];
+}
 
 type Loose = Record<string, unknown>;
 
 function overrideOf(template: Loose, format: FormatName): Loose {
   const formats = isPlainObject(template.formats) ? template.formats : {};
-  const override = formats[format];
+  const key = overrideKey(formats, format);
+  const override = key === undefined ? undefined : formats[key];
 
   return isPlainObject(override) ? override : {};
 }
@@ -31,10 +35,17 @@ function hasEntries(value: unknown): boolean {
   return isPlainObject(value) && Object.keys(value).length > 0;
 }
 
+// A marker names the format, or the base format it falls back to.
+function markerNames(template: Loose, format: FormatName): boolean {
+  const named = markerFormats(template);
+
+  return named.has(format) || named.has(FORMAT_FALLBACK[format]);
+}
+
 function hasOverride(template: Loose, format: FormatName): boolean {
   const override = overrideOf(template, format);
 
-  return hasEntries(override.global) || hasEntries(override.sections) || markerFormats(template).has(format);
+  return hasEntries(override.global) || hasEntries(override.sections) || markerNames(template, format);
 }
 
 function cropOnly(format: FormatName, base: FormatName): FormatAdvisory {
@@ -85,7 +96,7 @@ export function formatAdvisories(template: unknown): FormatAdvisory[] {
   const base = baseFormat(template);
   const declared = declaredFormats(template);
   const crops = declared
-    .filter((format) => format !== base && ASPECT[format] !== ASPECT[base] && !hasOverride(template, format))
+    .filter((format) => format !== base && ASPECT(format) !== ASPECT(base) && !hasOverride(template, format))
     .map((format) => cropOnly(format, base));
   const stories = declared.map((format) => storyDivergence(template, format));
 

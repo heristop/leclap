@@ -23,7 +23,8 @@ const OPEN_DESCRIPTIONS = [/^Alternate colour parameter/, /^noise/i];
 
 // Fields whose description mentions colour without being one (enums, free text, CSS), plus the raw
 // filter colour values and colorsList (which takes rgb() the formatter converts).
-const NOT_COLOUR_TOKENS = new Set(['c', 'colorsList', 'contrast', 'crown', 'css', 'emoji', 'type']);
+// `source` is a layout pane reference (a section, a path or a colour), checked by classifyLayoutSource.
+const NOT_COLOUR_TOKENS = new Set(['c', 'colorsList', 'contrast', 'crown', 'css', 'emoji', 'source', 'type']);
 
 // Every string (or string-list) property whose DESCRIPTION speaks of a colour, whatever its key: a
 // gradient's `from`/`to` or a progress `track` reach filtergraphs as much as a `color` does.

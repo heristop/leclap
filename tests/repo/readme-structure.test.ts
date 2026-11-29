@@ -10,17 +10,17 @@ describe('README structure', () => {
   // A reader decides in the first screenful. The demo has to beat the prose to it.
   it('shows the demo before the comparison', () => {
     const demo = readme.indexOf('## 🎥 Demo');
-    const why = readme.indexOf('## 🤔 Why LeClap?');
+    const why = readme.indexOf('## 🆚 How it compares');
     expect(demo, 'demo section missing').toBeGreaterThan(-1);
-    expect(why, 'Why LeClap? section missing').toBeGreaterThan(-1);
+    expect(why, 'How it compares section missing').toBeGreaterThan(-1);
     expect(demo).toBeLessThan(why);
   });
 
   // Asserting on the prose is vacuous: the intro already name-drops the alternatives. Assert on the table
   // itself, so deleting it turns this red. leclap.dev/compare/remotion links to this section's anchor.
   it('carries a comparison table naming the alternatives people already know', () => {
-    const why = readme.indexOf('## 🤔 Why LeClap?');
-    expect(why, 'Why LeClap? section missing').toBeGreaterThan(-1);
+    const why = readme.indexOf('## 🆚 How it compares');
+    expect(why, 'How it compares section missing').toBeGreaterThan(-1);
 
     const lines = readme.slice(why).split('\n');
     const headerIndex = lines.findIndex(
@@ -53,6 +53,28 @@ describe('README structure', () => {
     const demo = readme.slice(readme.indexOf('## 🎥 Demo'));
     expect(demo).toMatch(/<a href="https:\/\/leclap\.dev\/[^"]*"><img src="[^"]+\.webp"/);
     expect(readme).not.toMatch(/\.gif\b/i);
+  });
+
+  // The opening is the definition, and the three pillars follow in order before the comparison.
+  it('opens with the definition and states the three pillars before the comparison', () => {
+    const firstText = readme
+      .replace(/<[^>]+>/g, '')
+      .split('\n')
+      .find((line) => /\w/.test(line));
+    expect(firstText).toMatch(/^\*\*LeClap is a JSON template engine for video\.\*\*/);
+
+    const why = readme.indexOf('## 🧭 Why LeClap');
+    const comparison = readme.indexOf('## 🆚 How it compares');
+    const pillars = ['**1. A template engine.**', '**2. Deterministic.**', '**3. AI-driven.**'].map((pillar) =>
+      readme.indexOf(pillar)
+    );
+
+    expect(why).toBeGreaterThan(-1);
+    expect([why, ...pillars, comparison].every((index) => index > -1)).toBe(true);
+    expect([why, ...pillars, comparison]).toEqual([why, ...pillars, comparison].sort((a, b) => a - b));
+    expect(readme).toContain('per\nplatform, not across platforms');
+    expect(readme).toContain('leclap verify out.mp4.manifest.json --rerender');
+    expect(readme).toContain('"--media-dir"');
   });
 
   it('spells the brand LeClap everywhere', () => {

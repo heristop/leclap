@@ -1,6 +1,6 @@
 # AI motion graphics with MCP and JSON
 
-LeClap is an open-source video engine for AI agents and developers building programmatic motion graphics. An agent authors editable JSON for typography, layers, transitions and timing; LeClap validates the template and renders it with FFmpeg. Connect through the Model Context Protocol (MCP), use the CLI, or integrate the TypeScript library.
+LeClap is an open-source JSON template engine for video. An agent authors editable JSON for typography, layers, transitions and timing; LeClap validates the template and renders it with FFmpeg. No generative model sits in the render path, so the same template, assets, configuration and runtime give the same video, per platform. Connect through the Model Context Protocol (MCP), use the CLI, or integrate the TypeScript library.
 
 Use it for animated titles, product demos, branded clips and review videos made from your own assets. The template remains editable after every render.
 

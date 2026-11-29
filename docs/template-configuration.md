@@ -257,7 +257,7 @@ The validator rejects:
 
 ### Designed transitions
 
-`transition.type` also accepts the designed transitions `push-left`, `push-right`, `push-up`, `push-down`, `swipe-left`, `swipe-right`, `zoom-through`, `iris`, the `whip-*` family, `drip`, `bands`, `spin` and `spin-ccw`, plus an `ease` (default `cubic-bezier(0.65, 0, 0.35, 1)`; springs overshoot a push). A designed boundary cuts the outgoing tail and the incoming head, and composes them with filters whose geometry is evaluated once per frame (pad/overlay/crop, zoompan, a built-in crossfade). It then concatenates the result back on the same timeline as `xfade`. It costs about the same as a built-in transition and runs on device. A plain `iris` uses the built-in circle reveal: from the centre, linearly. Give it an `origin` (`{ "x": 0.12, "y": 0.18 }`, frame fractions, 0 = left / top) to open the circle from a point of the frame, such as the icon the next scene grows out of, and an `ease` to shape the opening (default `linear` for an iris). The circle then reaches the frame corner farthest from the origin at the end. A `rim` (`"#F6C445"`, a #RRGGBB colour, off by default) outlines the circle's edge, about 8 px wide at 720p: give it the colour of the element the iris opens from, so the circle visibly grows out of it instead of a hole appearing inside it. The shaped iris draws its mask per pixel (an `xfade` custom expression) at a quarter of the frame size, scales it up as the incoming scene's alpha (`alphamerge`) and overlays it on the outgoing scene. That costs about 1/16 of a full-size per-pixel transition and stays on the on-device allowlist; a `rim` adds a second quarter-size ring mask over a plain colour.
+`transition.type` also accepts the designed transitions `push-left`, `push-right`, `push-up`, `push-down`, `swipe-left`, `swipe-right`, `zoom-through`, `iris`, the `whip-*` family, `drip`, `bands`, `spin`, `spin-ccw` and `zoom-blur`, plus an `ease` (default `cubic-bezier(0.65, 0, 0.35, 1)`; springs overshoot a push). A designed boundary cuts the outgoing tail and the incoming head, and composes them with filters whose geometry is evaluated once per frame (pad/overlay/crop, zoompan, a built-in crossfade). It then concatenates the result back on the same timeline as `xfade`. It costs about the same as a built-in transition and runs on device. A plain `iris` uses the built-in circle reveal: from the centre, linearly. Give it an `origin` (`{ "x": 0.12, "y": 0.18 }`, frame fractions, 0 = left / top) to open the circle from a point of the frame, such as the icon the next scene grows out of, and an `ease` to shape the opening (default `linear` for an iris). The circle then reaches the frame corner farthest from the origin at the end. A `rim` (`"#F6C445"`, a #RRGGBB colour, off by default) outlines the circle's edge, about 8 px wide at 720p: give it the colour of the element the iris opens from, so the circle visibly grows out of it instead of a hole appearing inside it. The shaped iris draws its mask per pixel (an `xfade` custom expression) at a quarter of the frame size, scales it up as the incoming scene's alpha (`alphamerge`) and overlays it on the outgoing scene. That costs about 1/16 of a full-size per-pixel transition and stays on the on-device allowlist; a `rim` adds a second quarter-size ring mask over a plain colour.
 
 ![Every designed transition, mid-way](./media/gallery/transitions.webp)
 
@@ -288,6 +288,12 @@ The drip shape is drawn once per half, as a still silhouette: the wall, each dri
 An `iris` takes a `shape`: `circle` (the default, the paths above, unchanged), `star`, `heart` or `rounded-square`. A `rim` only outlines the circle: a shaped iris ignores it. A shape opens from `origin` on the `ease`, like the shaped circle. Its geometry is drawn once at compile time as a reveal field: for each pixel of a half-size 16-bit image, the scale the shape must grow to before it covers that pixel. The field is added to the assembly as an input, and each frame compares it with the eased level on an `xfade` mask like the circle's, at half size rather than a quarter, because straight edges and points show the upscale's staircase where a round edge hides it. To make an iris feel like it comes out of an icon, put the `origin` on the icon and pick a curve that leaves fast (`ease-out-cubic`).
 
 `zoom-through` takes `through`: a window the camera flies into, showing the next scene, until the window covers the frame. The window is either a letter's counter, `{ "text": "ZOOM", "glyph"?, "font"?, "size"?, "x"?, "y"? }`, or a shape, `{ "shape": "circle" | "star" | "heart" | "rounded-square", "size", "x"?, "y"? }` (size is the window's width in px, x and y its centre). A text window is laid out exactly as a [kinetic block](#kinetic-typography) with the same `text`, `font`, `size`, `x` and `y` draws it, so copy those from the block the outgoing scene shows. The counter of `glyph` (0-based among the characters, default the first one that has a counter: the O of ZOOM) is the window. The glyph outline is read from the font file (TrueType `glyf` outlines; every bundled font has them). The window is drawn once as a matte image at full frame size. The outgoing tail and that matte run through the same zoom chain about the window's centre, so the hole and the letter around it stay locked together on every frame. The zoom is log-linear on the `ease`: exact sub-pixel up to ×2, then whole-pixel `zoompan` stages (×10 each, up to ×200) where the move is fast. The incoming scene takes the zoomed matte as its alpha and settles from a 15% push. A window that cannot be drawn (unreadable font, no counter in the text, a window too small to reach the frame corners by ×200) logs why and falls back to the plain `zoom-through`.
+
+`zoom-blur` is `zoom-through` with a radial zoom blur on top, for a cut on a beat or a drop (0.4 to 0.8 s). It runs the same fly-through (the outgoing scene scales up, the incoming one settles from a push) and streaks the crossfade away from the centre of the frame: three copies of each frame, zoomed by up to 16 % and blended into it as a weighted mean (the sharp frame weighs about 38 %, the copies fade with their zoom), so the edges streak while the centre stays sharp. The blur follows `sin(π × eased progress)` raised to 0.6, which flattens the peak so the streak holds a few frames around the cut: nothing on the first and last frames of the transition (they are the plain frames the neighbouring sections show), full strength where the scenes cross. It takes no field of its own beyond `duration` and `ease`; `through` is not read. It costs the fly-through plus three exact zooms of the mixed frame per transition frame (about 7 ms of CPU each at 720p), on the on-device allowlist (`zoompan`, `scale`, `blend`).
+
+```jsonc
+"transition": { "type": "zoom-blur", "duration": 0.5 }
+```
 
 ```jsonc
 "transition": { "type": "zoom-through", "duration": 0.9, "ease": "ease-in-cubic", "through": { "text": "ZOOM", "font": "archivo-black", "size": 220 } }
@@ -1950,13 +1956,13 @@ More in the [gallery](./gallery.md#light-and-effects).
 
 The primitives fall into five families:
 
-| Family   | Primitives                                   | Character                                                                                                                 |
-| -------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Light    | `sheen`, `leak`, `edge-glow`, `bloom`        | Adds luminance and never greys: a highlight stays inside its target (an edge-glow blooms just outside it).                |
-| Marks    | `ripple`, `glint`, `confetti`, `burst`       | Start from a point of the target and may leave it: a tap, a sparkle, a confetti pop, impact lines.                        |
-| Ambient  | `bokeh`, `dust`, `vignette-breathe`, `grain` | Faint textures (≤ 0.12) that last the section. They are absent at `global.motion.energy: 0`.                              |
-| Surfaces | `glass`, `resolve`, `chromatic`, `mosaic`    | Rework the pixels inside the target: a frosted plate under text, a title that lands in focus, an RGB split, pixel blocks. |
-| Liquid   | `goo`                                        | A solid shape: blobs that stretch, split into droplets and merge back with gooey necks.                                   |
+| Family   | Primitives                                             | Character                                                                                                                                |
+| -------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Light    | `sheen`, `leak`, `edge-glow`, `bloom`                  | Adds luminance and never greys: a highlight stays inside its target (an edge-glow blooms just outside it).                               |
+| Marks    | `ripple`, `glint`, `confetti`, `burst`                 | Start from a point of the target and may leave it: a tap, a sparkle, a confetti pop, impact lines.                                       |
+| Ambient  | `bokeh`, `dust`, `vignette-breathe`, `grain`           | Faint textures (≤ 0.12) that last the section. They are absent at `global.motion.energy: 0`.                                             |
+| Surfaces | `glass`, `resolve`, `chromatic`, `mosaic`, `zoom-blur` | Rework the pixels inside the target: a frosted plate under text, a title that lands in focus, an RGB split, pixel blocks, a radial blur. |
+| Liquid   | `goo`                                                  | A solid shape: blobs that stretch, split into droplets and merge back with gooey necks.                                                  |
 
 ### Targets
 
@@ -2292,6 +2298,28 @@ A pixelation of the target region: it resolves from big blocks into the sharp pi
 ```
 
 Use when: a retro entrance for a title, logo or clip; a censor box over something that must not be read (target a rectangle, `mode: "hold"`). Avoid: a calm, premium piece; stacking it with `resolve` or `glass` on the same element.
+
+#### `zoom-blur` (surfaces)
+
+A radial zoom blur hit: the target region streaks away from a centre at the start of each pass and snaps back to the clean picture, the hit on a drop or a cut. `samples` copies of the region are upscaled about `center` (an exact sub-pixel zoom, `zoompan`), centre-cropped back to the region's size and blended into the picture as a weighted mean: the sharp picture weighs the most and the copies fade with their zoom (with 4 copies, about 31 %, 25 %, 20 %, 15 % and 9 %), so the centre stays sharp while the edges streak and the ghosts trail off. The zoom of copy k is `1 + strength × k / samples × hit(t)`, where the hit holds at 1 for the first fifth of a pass (a streak long enough to read) and eases to 0 by its end, so a settled frame is the untouched picture. `smear` adds a `tmix` over the pass. Defaults: 0.45 s on `cubic-bezier(0.16, 1, 0.3, 1)`, strength a seeded 0.09 to 0.13, ceiling 0.35 (intensity scales the strength), intensity 1, at least 0.3 s between passes. Reduced motion: absent.
+
+| Field      | Range    | What it does                                                                                                                                                                                                                |
+| ---------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `strength` | 0.01–0.4 | How far the outermost copy is upscaled at the hit (default a seeded 0.09–0.13: edges streak by 9–13 % of their distance from `center`). Held at the peak for the first fifth of the pass, then it settles to 0 on the ease. |
+| `center`   | 0–1, 0–1 | The point the streaks radiate from, `{ x, y }` as fractions of the target (default the middle).                                                                                                                             |
+| `samples`  | 3–5      | Copies blended (default 4). More is smoother and costs one more exact zoom of the region per frame each, so it is capped for devices.                                                                                       |
+| `smear`    | 0–3      | Extra frames averaged over time during the pass (default 0, off): the last `smear` + 1 frames are averaged, so the streak trails the hit by that many frames. It ghosts moving subjects.                                    |
+
+Cost, measured on 1280 × 720 frames (CPU time, FFmpeg 8.1 `-benchmark`, one hit window of 30 frames): about 26 ms per frame at 3 samples, 34 ms at 4 and 41 ms at 5 (single-threaded, mise's FFmpeg 8.1), against about 6 ms for an untouched frame, so roughly 7 ms per copy. Only the frames of a pass pay it, and the graph is the same size for any `repeat`.
+
+```jsonc
+"graphics": [
+  { "type": "fx", "effect": "zoom-blur", "at": "beat:1", "repeat": 8, "every": 0.5, "strength": 0.12 },
+  { "type": "fx", "effect": "zoom-blur", "target": "layer:0", "at": 1.2, "center": { "x": 0.7, "y": 0.4 }, "samples": 5, "smear": 2 }
+]
+```
+
+Use when: a beat drop, a hard cut or a title slam needs a jolt; `repeat` + `every` rides the beat; aim `center` at the subject. Avoid: calm or elegant pieces; long passes over faces; stacking it with a camera shake on the same beat.
 
 #### `goo` (liquid)
 

@@ -1,0 +1,36 @@
+{
+  "ticket": "163",
+  "summary": "A zoom-blur fx and transition, with its streaks drawn in the builder",
+  "clipSeconds": 4,
+  "freeze": { "at": 0.5, "hold": 3 },
+  "intro": { "headline": "THE ZOOM BLUR" },
+  "outro": { "headline": "REVIEW THE STREAKS", "subtitle": "Strength, repeat and rhythm of each hit" },
+  "sides": [
+    {
+      "side": "before",
+      "badge": "BEFORE",
+      "capture": "before.webm",
+      "trim": 5.5,
+      "highlight": { "x": 260, "y": 447, "w": 504, "h": 295 },
+      "callout": "The link is refused",
+      "chip": "Zoom blur is unknown",
+      "pane": {
+        "title": "No such effect",
+        "desc": "The builder refuses a template that uses zoom-blur: the effect is not in its list."
+      }
+    },
+    {
+      "side": "after",
+      "badge": "AFTER",
+      "capture": "after.webm",
+      "trim": 5.5,
+      "highlight": { "x": 437, "y": 175, "w": 560, "h": 315 },
+      "callout": "Rays from the centre",
+      "chip": "Streaks drawn on canvas",
+      "pane": {
+        "title": "Streaks on each hit",
+        "desc": "The canvas draws rays out from the blur's centre, as long as the hit, then lets them settle."
+      }
+    }
+  ]
+}

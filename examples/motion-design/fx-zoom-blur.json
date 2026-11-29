@@ -1,0 +1,165 @@
+{
+  "meta": {
+    "name": "fx zoom-blur",
+    "description": "The zoom-blur primitive over real footage: a single impact punch-in, a pulse that repeats on the beat, and the zoom-blur transition flying from one clip into the next.",
+    "creativeDirection": "Audience: editors who cut on beats and want the radial blur hit without keyframing it. Direction: real footage, one move per beat, a dark chip at top left naming the move in the house uppercase label. The punch fires once at full strength (0.3) after a calm second so the streak reads against a clean frame, then settles to the untouched picture. The pulse repeats every half second at a lower strength (0.14) as if riding a kick drum, the streak always gone before the next hit. The last pair of clips is joined by the zoom-blur transition at 0.6 s: the outgoing clip flies through, streaks at the midpoint and the incoming one settles. Review: the centre stays sharp while the edges streak, no pass lingers past its ease, labels stay legible on both clips, the transition shows no flash or black frame."
+  },
+  "global": {
+    "orientation": "landscape",
+    "fps": 30,
+    "musicEnabled": false,
+    "seed": 31,
+    "transition": {
+      "type": "cut"
+    },
+    "audio": {
+      "sourceVolume": 0.6
+    }
+  },
+  "sections": [
+    {
+      "name": "punch",
+      "type": "project_video",
+      "purpose": "One impact: a calm second of footage, then a single zoom-blur hit at strength 0.3.",
+      "options": {
+        "captureMode": "upload",
+        "duration": 3.4
+      },
+      "grade": {
+        "saturation": 1.1
+      },
+      "inputs": [
+        {
+          "name": "label_1",
+          "type": "html",
+          "html": "<div class=\"chip\"><span>01</span><span>·</span><span>IMPACT</span><span>PUNCH-IN</span></div>",
+          "css": ".chip { display: flex; gap: 16px; align-items: center; height: 56px; padding: 0 26px; border-radius: 28px; background: rgba(20,20,22,0.78) } span { color: #f5f3f7; font: 600 26px Rubik; letter-spacing: 4px }",
+          "width": 470,
+          "height": 56,
+          "options": {
+            "position": "56:48",
+            "motion": {
+              "type": "fade",
+              "delay": 0.05,
+              "duration": 0.25
+            }
+          }
+        }
+      ],
+      "graphics": [
+        {
+          "type": "fx",
+          "effect": "zoom-blur",
+          "at": 1.2,
+          "duration": 0.6,
+          "strength": 0.3
+        }
+      ]
+    },
+    {
+      "name": "pulse",
+      "type": "project_video",
+      "purpose": "A pulse every half second, strength 0.14, centred on the middle of the frame.",
+      "options": {
+        "captureMode": "upload",
+        "duration": 3.6
+      },
+      "grade": {
+        "saturation": 1.1
+      },
+      "inputs": [
+        {
+          "name": "label_2",
+          "type": "html",
+          "html": "<div class=\"chip\"><span>02</span><span>·</span><span>PULSE</span><span>ON</span><span>THE</span><span>BEAT</span></div>",
+          "css": ".chip { display: flex; gap: 16px; align-items: center; height: 56px; padding: 0 26px; border-radius: 28px; background: rgba(20,20,22,0.78) } span { color: #f5f3f7; font: 600 26px Rubik; letter-spacing: 4px }",
+          "width": 490,
+          "height": 56,
+          "options": {
+            "position": "56:48",
+            "motion": {
+              "type": "fade",
+              "delay": 0.05,
+              "duration": 0.25
+            }
+          }
+        }
+      ],
+      "graphics": [
+        {
+          "type": "fx",
+          "effect": "zoom-blur",
+          "at": 0.5,
+          "repeat": 6,
+          "every": 0.5,
+          "duration": 0.4,
+          "strength": 0.14
+        }
+      ]
+    },
+    {
+      "name": "cut_out",
+      "type": "project_video",
+      "purpose": "The outgoing clip: a calm hold, then the zoom-blur transition carries it into the next.",
+      "options": {
+        "captureMode": "upload",
+        "duration": 2.2
+      },
+      "grade": {
+        "saturation": 1.1
+      },
+      "inputs": [
+        {
+          "name": "label_3",
+          "type": "html",
+          "html": "<div class=\"chip\"><span>03</span><span>·</span><span>ZOOM-BLUR</span><span>TRANSITION</span></div>",
+          "css": ".chip { display: flex; gap: 16px; align-items: center; height: 56px; padding: 0 26px; border-radius: 28px; background: rgba(20,20,22,0.78) } span { color: #f5f3f7; font: 600 26px Rubik; letter-spacing: 4px }",
+          "width": 560,
+          "height": 56,
+          "options": {
+            "position": "56:48",
+            "motion": {
+              "type": "fade",
+              "delay": 0.05,
+              "duration": 0.25
+            }
+          }
+        }
+      ],
+      "transition": {
+        "type": "zoom-blur",
+        "duration": 0.6
+      }
+    },
+    {
+      "name": "cut_in",
+      "type": "project_video",
+      "purpose": "The incoming clip settles from the push.",
+      "options": {
+        "captureMode": "upload",
+        "duration": 2.4
+      },
+      "grade": {
+        "saturation": 1.1
+      },
+      "inputs": [
+        {
+          "name": "label_4",
+          "type": "html",
+          "html": "<div class=\"chip\"><span>AND</span><span>IT</span><span>LANDS</span></div>",
+          "css": ".chip { display: flex; gap: 16px; align-items: center; height: 56px; padding: 0 26px; border-radius: 28px; background: rgba(20,20,22,0.78) } span { color: #f5f3f7; font: 600 26px Rubik; letter-spacing: 4px }",
+          "width": 330,
+          "height": 56,
+          "options": {
+            "position": "56:48",
+            "motion": {
+              "type": "fade",
+              "delay": 0.05,
+              "duration": 0.25
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

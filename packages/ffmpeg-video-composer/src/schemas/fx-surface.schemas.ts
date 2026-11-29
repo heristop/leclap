@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
-// ── fx primitives "glass", "resolve", "chromatic" and "mosaic": they reshape the target's own pixels (rows of FX_PRIMITIVES) ──
+// ── fx primitives "glass", "resolve", "chromatic", "mosaic" and "zoom-blur": they reshape the target's own pixels (rows of FX_PRIMITIVES) ──
 //
-// Lowered by editor/presets/fx-glass.ts, fx-resolve.ts, fx-chromatic.ts and fx-mosaic.ts, from a copy of the target region the fx kit
+// Lowered by editor/presets/fx-glass.ts, fx-resolve.ts, fx-chromatic.ts, fx-mosaic.ts and fx-zoom-blur.ts, from a copy of the target region the fx kit
 // hands them.
 
 export const glass = {
@@ -46,4 +46,18 @@ export const mosaic = {
   },
   // Not a light: intensity scales the block size (the ceiling only bounds the row).
   defaults: { duration: 0.7, ease: 'cubic-bezier(0.16, 1, 0.3, 1)', ceiling: 0.35, intensity: 1 },
+};
+
+/** The most copies a zoom blur blends: each is a full-region exact zoom per frame (measured: docs/template-configuration.md). */
+export const ZOOM_BLUR_MAX_SAMPLES = 5;
+
+export const zoomBlur = {
+  params: {
+    strength: z.number().min(0.01).max(0.4).optional(),
+    center: z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) }).optional(),
+    samples: z.number().int().min(3).max(ZOOM_BLUR_MAX_SAMPLES).optional(),
+    smear: z.number().int().min(0).max(3).optional(),
+  },
+  // Not a light: intensity scales the zoom (the ceiling only bounds the row). A hit, then a fast settle.
+  defaults: { duration: 0.45, ease: 'cubic-bezier(0.16, 1, 0.3, 1)', ceiling: 0.35, intensity: 1, period: 0.3 },
 };

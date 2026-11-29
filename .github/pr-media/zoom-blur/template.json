@@ -1,0 +1,62 @@
+{
+  "meta": {
+    "name": "Zoom blur",
+    "description": "A block and a title off-centre, hit by a radial zoom blur four times."
+  },
+  "global": {
+    "orientation": "landscape",
+    "musicEnabled": false
+  },
+  "sections": [
+    {
+      "name": "zoom-blur",
+      "type": "color_background",
+      "options": {
+        "backgroundColor": "#141416",
+        "duration": 5,
+        "layers": [
+          {
+            "color": "#2a2d6b",
+            "x": 240,
+            "y": 150,
+            "w": 300,
+            "h": 140
+          },
+          {
+            "color": "#f96f99",
+            "x": 260,
+            "y": 250,
+            "w": 110,
+            "h": 24
+          }
+        ]
+      },
+      "filters": [
+        {
+          "type": "drawtext",
+          "values": {
+            "text": {
+              "en": "DROP"
+            },
+            "fontfile": "Oswald.ttf",
+            "fontsize": 80,
+            "fontcolor": "#f7f7f8",
+            "x": 260,
+            "y": 158
+          }
+        }
+      ],
+      "graphics": [
+        {
+          "type": "fx",
+          "effect": "zoom-blur",
+          "strength": 0.15,
+          "repeat": 4,
+          "every": 1,
+          "at": 0.5,
+          "duration": 0.5
+        }
+      ]
+    }
+  ]
+}

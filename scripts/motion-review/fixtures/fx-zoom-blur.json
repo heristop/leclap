@@ -1,0 +1,12 @@
+{
+  "label": "Zoom blur (fx, a radial hit that settles)",
+  "kind": "fx",
+  "window": { "at": 0.6, "duration": 0.45 },
+  "moments": [0.55, "6%", "20%", "40%", "70%", 1.2],
+  "section": {
+    "kinetic": [
+      { "text": { "en": "DROP" }, "preset": "fade", "duration": 0.12, "y": "center", "size": 150, "color": "#141A26" }
+    ],
+    "graphics": [{ "type": "fx", "effect": "zoom-blur", "at": "{{at}}", "duration": "{{duration}}", "strength": 0.2 }]
+  }
+}

@@ -13,6 +13,7 @@ import { GLASS } from './fx-glass';
 import { RESOLVE } from './fx-resolve';
 import { CHROMATIC } from './fx-chromatic';
 import { MOSAIC } from './fx-mosaic';
+import { ZOOM_BLUR } from './fx-zoom-blur';
 import { LEAK } from './fx-leak';
 import { EDGE_GLOW } from './fx-edge-glow';
 import { BLOOM } from './fx-bloom';
@@ -33,6 +34,7 @@ export const FX_EFFECTS: { readonly [N in FxEffectName]?: FxEffect<N> } = {
   resolve: RESOLVE,
   chromatic: CHROMATIC,
   mosaic: MOSAIC,
+  'zoom-blur': ZOOM_BLUR,
   leak: LEAK,
   'edge-glow': EDGE_GLOW,
   bloom: BLOOM,

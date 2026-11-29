@@ -1,6 +1,6 @@
-// The prose of the glass, resolve, chromatic and mosaic rows (fx-surface.schemas.ts): a row of FX_DOCS each (fx-docs.ts).
+// The prose of the glass, resolve, chromatic, mosaic and zoom-blur rows (fx-surface.schemas.ts): a row of FX_DOCS each (fx-docs.ts).
 import type { FxDoc } from './fx-primitives.schemas';
-import type { chromatic, glass, mosaic, resolve } from './fx-surface.schemas';
+import type { chromatic, glass, mosaic, resolve, zoomBlur } from './fx-surface.schemas';
 
 export const glassDoc = {
   params: {
@@ -78,3 +78,24 @@ export const mosaicDoc = {
       "absent for the default 'resolve' (pure motion); 'pixelate' and 'hold' show their full blocks, still (a redaction must stay hidden)",
   },
 } satisfies FxDoc<(typeof mosaic)['params']>;
+
+export const zoomBlurDoc = {
+  params: {
+    strength:
+      'How far the outermost copy is upscaled at the hit, as a share of the frame (0.01–0.4; default a seeded 0.09–0.13, so edges streak by about 9–13 % of their distance from `center`). It holds at that peak for the first fifth of the pass, then settles to 0 on the ease. Intensity scales it.',
+    center:
+      'The point the streaks radiate from, as `{ x, y }` fractions of the target (0 = left / top, 1 = right / bottom; default the middle).',
+    samples:
+      'How many upscaled copies are blended (3–5, default 4). More copies make a smoother streak and cost one more exact zoom of the region per frame each, so the count is capped for devices.',
+    smear:
+      'Extra frames averaged over time during the pass (0–3, default 0 = off): `tmix` averages the last smear + 1 frames, so the streak trails the hit by that many frames and fast motion smears into it. Costs almost nothing, but ghosts moving subjects.',
+  },
+  intent: {
+    summary:
+      'A radial zoom blur: progressively upscaled copies of the target, cropped back to size and blended, so everything streaks away from a centre at the start of each pass, holds the streak for a few frames and snaps back to the clean picture. The hit on a drop or a cut.',
+    useWhen: 'a beat drop, a hard cut or a title slam needs a jolt; repeat + every rides the beat',
+    avoidWhen: 'calm or elegant pieces; long passes on faces; stacking it with a camera shake on the same beat',
+    vary: 'strength sets how violent the hit is (0.05 subtle, 0.2+ violent); center aims it at a subject; samples trades smoothness for cost; duration and ease set how fast it settles; repeat + every pulse it on beats; target a layer or a rectangle to blur only part of the frame.',
+    reduced: 'absent (a fast radial distortion; reduced motion drops it)',
+  },
+} satisfies FxDoc<(typeof zoomBlur)['params']>;

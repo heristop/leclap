@@ -18,6 +18,7 @@ export const DESIGNED_TRANSITIONS = [
   'bands',
   'spin',
   'spin-ccw',
+  'zoom-blur',
 ] as const;
 
 export type DesignedTransition = (typeof DESIGNED_TRANSITIONS)[number];

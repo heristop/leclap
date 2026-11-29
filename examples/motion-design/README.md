@@ -107,6 +107,8 @@ Each phrase is fitted to at most two balanced lines, held for at least a second,
 
 [`fx-mosaic.json`](./fx-mosaic.json) shows the `mosaic` fx primitive in three beats: a title that resolves from five coarse block sizes (`mode: "resolve"`, `steps` 5), a word that pixelates away and stays blocky (`mode: "pixelate"`), and a payment card whose number is hidden by a held mosaic box over a rectangle target (`mode: "hold"`). Asset-free.
 
+[`fx-zoom-blur.json`](./fx-zoom-blur.json) shows the `zoom-blur` fx and transition over library footage: an impact punch-in (strength 0.3), a pulse that repeats every half second (`repeat` + `every`), and the `zoom-blur` transition from one clip into the next. Needs the library footage (`--assets`).
+
 [`fx-masks.json`](./fx-masks.json) shows four mask and transition moves: a greeting that rises out of an invisible slot above an underline over café footage (kinetic `clip: "line"`, opaque while the slot edge reveals it), diagonal colour bands that sweep across the cut (`bands`), an iris that opens out of a sun icon as a circle and out of a star icon as a star (`shape: "star"`), and a fly-through the O of ZOOM into the next scene (`zoom-through` with `through`). Needs the library footage (`--assets`).
 
 [`masks.json`](./masks.json) shows three mask moves: a product card opening out of a feathered circle while its price tag wipes in behind a hard edge (`options.mask` shapes with `animate`), the footage playing inside the letters of LECLAP (a section `mask` whose `layer` is an html word, `mode: "luma"`), and the clip inside a star that grows and turns (a section path mask). Needs the library footage (`--assets`).

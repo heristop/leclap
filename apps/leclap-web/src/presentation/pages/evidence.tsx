@@ -193,16 +193,15 @@ const Film = () => {
 };
 
 export const Evidence = () => {
+  // Its own translator: the page copy's is scoped to `evidencePage`, which would turn these keys into
+  // `evidencePage.evidence.title`.
   const { t } = useTranslation('showcase', { keyPrefix: 'evidencePage' });
+  const { t: seo } = useTranslation('seo');
 
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-[calc(100vh-4rem)] overflow-x-clip bg-background text-foreground">
-        <Seo
-          title={t('evidence.title', { ns: 'seo' })}
-          description={t('evidence.description', { ns: 'seo' })}
-          path="/evidence"
-        />
+        <Seo title={seo('evidence.title')} description={seo('evidence.description')} path="/evidence" />
         <Hero />
         <Film />
         <PillarSection

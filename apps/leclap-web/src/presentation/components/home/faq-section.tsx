@@ -11,7 +11,7 @@ export const FaqSection = () => {
   const { t } = useTranslation('home');
 
   return (
-    <section id="faq" className="scroll-mt-20 bg-background py-24 text-foreground sm:py-32">
+    <section id="faq" className="scroll-mt-20 bg-background pt-28 pb-24 text-foreground sm:pt-40 sm:pb-32">
       <SectionHeading eyebrow={t('faq.eyebrow')} title={t('faq.title')} subtitle={t('faq.subtitle')} />
       <Reveal className="mx-auto mt-12 w-full max-w-3xl px-4 ease-[var(--ease-out-expo)] sm:mt-16 sm:px-6">
         <div className="border-b border-divider">

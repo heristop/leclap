@@ -49,15 +49,18 @@ describe('packaged samples command outside the repository', () => {
     expect(JSON.parse(filtered.stdout).map((s: { id: string }) => s.id)).toEqual(['editorial-blur-rise']);
   });
   it('shows and exports every descriptor unchanged, including embedded partials', async () => {
-    for (const summary of listSamples()) {
-      const shown = await run(['show', summary.id, '--json']);
-      expect(shown.code, shown.stderr).toBe(0);
-      expect(JSON.parse(shown.stdout)).toEqual(getSample(summary.id));
-      const exported = await run(['export', summary.id]);
-      expect(exported.code, exported.stderr).toBe(0);
-      expect(JSON.parse(exported.stdout)).toEqual(getSample(summary.id).template);
-    }
-  }, 60_000);
+    // One CLI process pair per sample: run them side by side, the serial loop outgrew its budget with the catalog.
+    await Promise.all(
+      listSamples().map(async (summary) => {
+        const shown = await run(['show', summary.id, '--json']);
+        expect(shown.code, shown.stderr).toBe(0);
+        expect(JSON.parse(shown.stdout)).toEqual(getSample(summary.id));
+        const exported = await run(['export', summary.id]);
+        expect(exported.code, exported.stderr).toBe(0);
+        expect(JSON.parse(exported.stdout)).toEqual(getSample(summary.id).template);
+      })
+    );
+  }, 120_000);
   it('makes human output useful for direction, fields, clips, assets and operator setup', async () => {
     const native = await run(['show', 'web-app-promo']);
     expect(native.stdout).toContain(getSample('web-app-promo').creativeDirection);

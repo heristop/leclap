@@ -28,6 +28,9 @@ vi.mock('ffmpeg-video-composer', () => ({
     validateTemplate() {
       return { success: true };
     }
+    getMotionWarnings() {
+      return [];
+    }
   },
   Terminal: {
     showError: vi.fn(),

@@ -12,7 +12,7 @@ import { readRenderOptions, rereadEachPass, type RenderOptions } from '../render
 import { ensureBuildDir, finalizeOutput, writeManifest } from '../render-manifest.js';
 import { fail, hint } from '../ui.js';
 import { compileFailure, errorMessage, printErrorHints } from '../render-errors.js';
-import { checkCopy, printAdvisories, renderAdvisories, validationAdvisories } from '../render-fit.js';
+import { checkCopy, announceAdvisories, renderAdvisories, validationAdvisories } from '../render-fit.js';
 import { TEMPLATE_ARG_DESCRIPTION, resolveTemplateRef, type TemplateRef } from '../template-ref.js';
 import { printHeader } from '../render-header.js';
 import { failedChecks, reportQc } from '../render-qc.js';
@@ -42,7 +42,7 @@ async function compileOnce(opts: RenderOptions, reporter?: CompileReporter): Pro
 
   const copy = await checkCopy(template, projectConfig);
   opts.advisories = renderAdvisories({ warnings: await validationAdvisories(template, projectConfig) }, copy);
-  printAdvisories(opts.advisories);
+  announceAdvisories(opts.advisories, opts.advisoryMemory);
 
   const captured: { error?: Error; manifest?: RenderManifest } = {};
   const result = await compile(projectConfig, template, {

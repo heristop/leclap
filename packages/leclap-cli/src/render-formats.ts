@@ -10,6 +10,7 @@ import {
   type ProjectConfig,
 } from 'ffmpeg-video-composer';
 import { safeSize, summaryLine } from './render-format.js';
+import type { Advisory } from './render-fit.js';
 import { errorMessage, printErrorHints } from './render-errors.js';
 
 // `leclap render --formats all|landscape,portrait`: one story, one render per format, each to
@@ -123,9 +124,12 @@ export interface MultiFormatRun {
   template: () => Promise<unknown>;
   /** Compile one format and place it at `output`; resolves to the path written. */
   compile: (format: FormatTarget, output: string) => Promise<string>;
+  /** The advisories of the format's last compile, for the JSON report. */
+  advisories?: (format: FormatTarget) => Advisory[];
 }
 
 interface SingleRenderOptions {
+  advisories?: Advisory[];
   templatePath: string;
   outputAbs?: string;
   json: boolean;
@@ -139,6 +143,8 @@ export function multiFormatRun<O extends SingleRenderOptions>(
   opts: O,
   compileOnce: (opts: O) => Promise<string>
 ): MultiFormatRun {
+  const advised = new Map<FormatTarget, Advisory[]>();
+
   return {
     templatePath: opts.templatePath,
     outputAbs: opts.outputAbs,
@@ -146,19 +152,33 @@ export function multiFormatRun<O extends SingleRenderOptions>(
     quiet: opts.quiet,
     template: opts.loadTemplate,
     // A custom aspect label renders the template's own frame: no format to request.
-    compile: (format, outputAbs) =>
-      compileOnce({
+    compile: async (format, outputAbs) => {
+      const pass = {
         ...opts,
         outputAbs,
         projectConfig: { ...opts.projectConfig, ...(isFormatName(format) && { format }) },
-      }),
+      };
+      const output = await compileOnce(pass);
+
+      advised.set(format, pass.advisories ?? []);
+
+      return output;
+    },
+    advisories: (format) => advised.get(format) ?? [],
   };
 }
 
 function report(rendered: FormatRender[], startedAt: number, run: MultiFormatRun): void {
   if (run.json) {
-    const outputs = rendered.map((entry) => ({ ...entry, bytes: safeSize(entry.output) }));
-    process.stdout.write(`${JSON.stringify({ ok: true, outputs, durationMs: Date.now() - startedAt })}\n`);
+    const lists = rendered.map((entry) => run.advisories?.(entry.format) ?? []);
+    const same = lists.every((list) => JSON.stringify(list) === JSON.stringify(lists[0]));
+    const outputs = rendered.map((entry, index) => ({
+      ...entry,
+      bytes: safeSize(entry.output),
+      ...(!same && lists[index].length > 0 && { warnings: lists[index] }),
+    }));
+    const warnings = same && lists[0]?.length > 0 ? { warnings: lists[0] } : {};
+    process.stdout.write(`${JSON.stringify({ ok: true, outputs, ...warnings, durationMs: Date.now() - startedAt })}\n`);
 
     return;
   }

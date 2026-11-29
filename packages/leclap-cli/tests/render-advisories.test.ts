@@ -4,7 +4,8 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import type * as Engine from 'ffmpeg-video-composer';
-import { printAdvisories, renderAdvisories } from '../src/render-fit';
+import { announceAdvisories, printAdvisories, renderAdvisories } from '../src/render-fit';
+import { validate } from '../src/commands/validate';
 
 // The real engine validates; only the FFmpeg compile is replaced by a file that stands for its output.
 const compiled = vi.hoisted(() => ({ file: '' }));
@@ -64,12 +65,12 @@ describe('render advisories', () => {
     await fs.rm(tmp, { recursive: true, force: true });
   });
 
-  async function renderJson(evidence: object, extraArgs: string[] = []) {
+  async function renderJson(evidence: object, extra: Record<string, unknown> = {}) {
     await fs.writeFile(path.join(tmp, 'content.json'), JSON.stringify({ ...minimal, ...evidence }));
     const { render } = await import('../src/commands/render');
     await render.run?.({
-      args: { template: 'evidence', json: true, content: 'content.json', output: 'out.mp4' },
-      rawArgs: extraArgs,
+      args: { template: 'evidence', json: true, content: 'content.json', output: 'out.mp4', ...extra },
+      rawArgs: [],
     } as never);
 
     return { stdout: stdout.join(''), stderr: stderr.join('') };
@@ -96,6 +97,47 @@ describe('render advisories', () => {
 
     expect(JSON.parse(result.stdout).warnings.map((w: { code: string }) => w.code)).toContain('evidence_kinetic_font');
     expect(result.stderr).toContain('! evidence.theme.displayFont: kinetic cards');
+  });
+
+  it('prints an advisory once per run, and again only when the set changed', () => {
+    const lines: string[] = [];
+    const memory = { last: new Set<string>() };
+    const found = (code: string) => ({ code, path: 'p', message: code, severity: 'warn' as const, approx: false });
+    const write = (line: string) => lines.push(line);
+
+    announceAdvisories([found('a')], memory, write);
+    announceAdvisories([found('a')], memory, write);
+    announceAdvisories([found('a'), found('b')], memory, write);
+    announceAdvisories([], memory, write);
+    announceAdvisories([found('a')], memory, write);
+
+    expect(lines).toEqual(['! p: a\n', '! p: b\n', '! p: a\n']);
+  });
+
+  it('carries the advisories of a --formats run in its JSON, once when the formats agree', async () => {
+    const result = await renderJson(
+      { cards: { style: 'kinetic' }, theme: { displayFont: 'Rubik' } },
+      { formats: 'landscape,portrait' }
+    );
+    const json = JSON.parse(result.stdout);
+
+    expect(json.warnings.map((w: { code: string }) => w.code)).toContain('evidence_kinetic_font');
+    expect(json.outputs.every((o: object) => !('warnings' in o))).toBe(true);
+    expect(result.stderr.match(/evidence_kinetic_font|kinetic cards draw/g)).toHaveLength(1);
+  });
+
+  it('reports the same advisories as validate, with the same shape', async () => {
+    const evidence = { cards: { style: 'kinetic' }, theme: { displayFont: 'Rubik' } };
+    const rendered = JSON.parse((await renderJson(evidence)).stdout).warnings;
+    stdout.length = 0;
+    await validate.run?.({ args: { template: 'evidence', json: true, content: 'content.json' }, rawArgs: [] } as never);
+    const validated = JSON.parse(stdout.join(''));
+    const listed = [...(validated.warnings ?? []), ...(validated.motionWarnings ?? [])];
+    const order = (a: { code: string; path: string }, b: { code: string; path: string }) =>
+      `${a.code} ${a.path}`.localeCompare(`${b.code} ${b.path}`);
+
+    expect(rendered.length).toBeGreaterThan(0);
+    expect([...rendered].sort(order)).toEqual(listed.sort(order));
   });
 
   it('omits warnings from the --json result when there are none', async () => {

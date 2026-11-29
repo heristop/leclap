@@ -16,6 +16,7 @@ import {
 import { setEngineLogLevel } from '../log.js';
 import { resolveAssetsDir } from '../resolve-assets-dir.js';
 import { contentBase, contentFromArg } from '../content-file.js';
+import { motionFindings, toAdvisory } from '../render-fit.js';
 import { mediaRefusals } from '../bound-media.js';
 import { CONFIG_ARG, projectRoot } from '../project-file.js';
 import { loadProjectTemplate } from '../project-template.js';
@@ -332,10 +333,7 @@ function attachMotionWarnings(
   }
 
   // validateTemplate already reported the comparison findings with the content's values: one line each.
-  const shown = new Set((result.warnings ?? []).map((found) => `${found.code} ${found.path}`));
-  const motionWarnings = validator
-    .getMotionWarnings(data, undefined, fields)
-    .filter((found) => !shown.has(`${found.code} ${found.path}`));
+  const motionWarnings = motionFindings(validator, data, fields, result.warnings ?? []);
 
   return motionWarnings.length > 0 ? { ...result, motionWarnings } : result;
 }
@@ -362,13 +360,7 @@ async function attachGeometryWarnings(
     ...(inputs.project !== undefined && { project: inputs.project }),
   });
   // The advisories of a typed project block (the evidence rules) ride with the geometry warnings.
-  const advisories = advised.map((found): ValidationWarning => ({
-    path: found.path,
-    message: found.message,
-    code: found.code,
-    severity: 'warn',
-    approx: false,
-  }));
+  const advisories: ValidationWarning[] = advised.map(toAdvisory);
   const result: ValidationResult = advisories.length > 0 ? { ...validated, warnings: advisories } : validated;
   const descriptor = validated.data;
 

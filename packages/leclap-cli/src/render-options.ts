@@ -8,7 +8,7 @@ import { buildProjectConfig, type RenderFlags } from './render-args.js';
 import { assertOutputIsNotInput } from './render-manifest.js';
 import { parsePosterFlag, type PosterFlag, type PosterOutcome } from './poster.js';
 import type { TemplateRef } from './template-ref.js';
-import type { Advisory } from './render-fit.js';
+import type { Advisory, AdvisoryMemory } from './render-fit.js';
 
 // Everything a render pass needs, read from the CLI flags, the content file and the project file. A watch pass
 // reads all three again (`reread`), so it never mixes the new version of one with the old version of another.
@@ -37,6 +37,8 @@ export interface RenderOptions {
   qc?: QcReport;
   /** The advisories of the last render pass (validation and copy), printed on stderr and carried by `--json`. */
   advisories?: Advisory[];
+  /** What the run has printed; shared by reference with the per-format and per-pass copies of these options. */
+  advisoryMemory: AdvisoryMemory;
   /** `--poster`: write `<output>.webp` next to the video. */
   poster: PosterFlag;
   /** The poster the last render wrote; shared by reference with the per-format copies of these options. */
@@ -76,6 +78,7 @@ export function optionsFor(template: OptionsTemplate, flags: RenderFlags, mode: 
     manifest: mode.manifest,
     poster: parsePosterFlag(mode.poster),
     posterOutcome: {},
+    advisoryMemory: { last: new Set() },
   };
 }
 
@@ -109,7 +112,9 @@ type Compile = (opts: RenderOptions, reporter: CompileReporter) => Promise<strin
 /** A watch pass: the options read again, compiled; its QC report and poster land on the watch's options. */
 export function rereadEachPass(opts: RenderOptions, compile: Compile): (reporter: CompileReporter) => Promise<string> {
   return async (reporter) => {
-    const fresh = opts.reread ? { ...(await opts.reread()), posterOutcome: opts.posterOutcome } : opts;
+    const fresh = opts.reread
+      ? { ...(await opts.reread()), posterOutcome: opts.posterOutcome, advisoryMemory: opts.advisoryMemory }
+      : opts;
 
     try {
       return await compile(fresh, reporter);

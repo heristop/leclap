@@ -13,6 +13,7 @@ leclap render evidence --content content.json --poster --manifest -o out/evidenc
 The video is an intro card, one side-by-side comparison per viewport (both captures in step, an optional freeze on the change with highlights, callouts, zoom, slow motion and spotlight), and an outro card.
 
 - [Quick start](#quick-start)
+- [Record the captures](#record-the-captures), [Highlight from the page](#highlight-from-the-page), [In CI](#in-ci), [Attach](#attach)
 - [The three layers](#the-three-layers)
 - [The content file](#the-content-file)
 - [Customization reference](#customization-reference)
@@ -65,7 +66,26 @@ The video is an intro card, one side-by-side comparison per viewport (both captu
 
 Use `evidence-dark` in place of `evidence` for the dark look, or `evidence-house` for LeClap's own. All three read the same files: they differ only in their theme and in the defaults of the `evidence` block.
 
+Recording the captures, placing the highlight, rendering in CI and attaching the video are covered in [Record the captures](#record-the-captures), [Highlight from the page](#highlight-from-the-page), [In CI](#in-ci) and [Attach](#attach).
+
 No `leclap.config.json` is needed for a first render: every key has a default. Add one when the video should carry the product's name, logo, fonts or colours.
+
+## Record the captures
+
+The captures are recorded in your repository, not by the CLI. [`examples/evidence-ci/capture.spec.ts`](../examples/evidence-ci/capture.spec.ts) is a Playwright test that records one flow at the size of each `viewports[]` entry of `leclap.config.json`, with `recordVideo: { size }` equal to the viewport, and writes `pr/raw/<viewport>-<side>.webm`; the side comes from `EVIDENCE_SIDE=before|after`. Check out the merge base into a worktree, serve it and run the spec with `before`; serve the branch and run it with `after`. Both runs read the same viewport list, so the size check passes by construction. The full recipe is [`examples/evidence-ci/README.md`](../examples/evidence-ci/README.md).
+
+## Highlight from the page
+
+With `EVIDENCE_HIGHLIGHT=<css selector>`, the spec reads `locator(selector).boundingBox()` once the flow reaches the change, converts it with `captureRect(box, scale)` (`scale = recordVideo.size.width / viewport.width`, 1 in this recipe: Playwright records at `recordVideo.size`, not at the device pixel ratio) and writes it with `withCapturedRect` into `pr/content.json` as `viewports[].sides[].highlight` for the viewport and side being recorded. `EVIDENCE_FOCUS=zoom|spotlight` also writes it as the viewport's `zoom` or `spotlight`, from the after side. The rect is exact, with no heuristic, and it is in capture pixels, so it avoids the CSS-pixel mistake that `evidence_rect_outside_capture` reports.
+
+## In CI
+
+[`github-actions.yml`](../examples/evidence-ci/github-actions.yml) runs on `pull_request` when `pr/content.json` exists: it installs an FFmpeg with `drawtext`, runs `leclap validate`, then `leclap render evidence --content pr/content.json --poster --manifest --qc -o out/evidence.mp4`, uploads the mp4, the webp and the manifest with `actions/upload-artifact`, and leaves one sticky comment with the artifact link and the manifest digest. That job cannot embed the video: GitHub has no API for an attachment. [`gitlab-ci.yml`](../examples/evidence-ci/gitlab-ci.yml) does the same render in a `merge_request_event` job and can embed it (see below). The GitHub job uses the job token with `pull-requests: write` only; the GitLab job uses a masked `GITLAB_TOKEN`, a project access token with the `api` scope, because the job token cannot call the uploads endpoint. Neither is printed.
+
+## Attach
+
+- **GitHub:** the inline player needs a `https://github.com/user-attachments/assets/<id>` URL, which only a logged-in browser can make. Run [`attach-github.js`](../examples/evidence-ci/attach-github.js) (the same file as the `pr-evidence` skill's `attach-video.js`) on the pull request page with the browser tool's JavaScript execution: `await attachVideo('<raw URL of the committed mp4, pinned to the full SHA>')`. On the new pull request page it pastes into the "Leave a comment" box; nothing is posted. Put the returned URL on its own line in the description. An optional animated WebP preview may sit above the player, never instead of it; there is no GIF.
+- **GitLab:** `node examples/evidence-ci/attach-gitlab.mjs out/evidence.mp4` uploads the file (`POST /projects/:id/uploads`) and prints the Markdown; a merge request note with that Markdown plays the video inline. `--url` prints the upload path alone.
 
 ## The three layers
 

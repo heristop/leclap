@@ -1,0 +1,44 @@
+# Render the evidence video of a pull request and leave a sticky comment with the artifact link.
+# GitHub has no API for an attachment, so this job cannot embed the video: the inline player comes from
+# attach-github.js, run in a logged-in browser on the pull request page (see README.md).
+name: evidence
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    if: hashFiles('pr/content.json') != ''
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      # An FFmpeg with drawtext and libwebp; `leclap diagnose` lists what a build can do.
+      - uses: FedericoCarboni/setup-ffmpeg@v3
+      - run: npx leclap diagnose
+      - run: npx leclap validate evidence --content pr/content.json
+      - run: npx leclap render evidence --content pr/content.json --poster --manifest --qc -o out/evidence.mp4
+      - id: upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidence
+          path: |
+            out/evidence.mp4
+            out/evidence.webp
+            out/evidence.mp4.manifest.json
+      - name: Comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
+        run: |
+          digest=$(node -e "console.log(require('./out/evidence.mp4.manifest.json').output.sha256)")
+          printf '%s\n' '<!-- leclap-evidence -->' \
+            "Evidence video: [download the artifact]($ARTIFACT_URL)" \
+            "" "Output sha256: \`$digest\`" > comment.md
+          gh pr comment ${{ github.event.pull_request.number }} --edit-last --create-if-none --body-file comment.md

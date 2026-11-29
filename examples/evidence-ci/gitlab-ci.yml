@@ -1,0 +1,27 @@
+# Render the evidence video of a merge request and post it inline. GitLab plays an uploaded video in a note.
+# GITLAB_TOKEN: a masked CI/CD variable holding a project access token with the `api` scope (the job token cannot
+# call the uploads endpoint).
+evidence:
+  image: node:24
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      exists:
+        - pr/content.json
+  before_script:
+    - apt-get update && apt-get install -y --no-install-recommends ffmpeg
+    - npm ci
+  script:
+    - npx leclap diagnose
+    - npx leclap validate evidence --content pr/content.json
+    - npx leclap render evidence --content pr/content.json --poster --manifest --qc -o out/evidence.mp4
+    - markdown=$(node examples/evidence-ci/attach-gitlab.mjs out/evidence.mp4)
+    - >
+      curl --fail --silent --show-error --output /dev/null
+      --header "PRIVATE-TOKEN: $GITLAB_TOKEN"
+      --data-urlencode "body=$markdown"
+      "$CI_API_V4_URL/projects/$CI_PROJECT_ID/merge_requests/$CI_MERGE_REQUEST_IID/notes"
+  artifacts:
+    paths:
+      - out/evidence.mp4
+      - out/evidence.webp
+      - out/evidence.mp4.manifest.json

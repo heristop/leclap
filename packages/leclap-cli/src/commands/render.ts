@@ -30,6 +30,7 @@ interface RenderOptions {
   /** `--orientation` override, applied to the loaded descriptor each compile (watch re-loads). */
   orientation?: string;
   resolution?: string;
+  aspect?: string;
   outputAbs?: string;
   quiet: boolean;
   json: boolean;
@@ -99,11 +100,9 @@ export const render = defineCommand({
     set: { type: 'string', description: 'Set a declared field (global.fields): --set name=value (repeatable)' },
     video: { type: 'string', description: 'Map a project_video section to a file: --video section=path (repeatable)' },
     locale: { type: 'string', description: 'Locale for translated text (e.g. en, fr)' },
-    orientation: { type: 'string', description: 'Override orientation: landscape | portrait | square' },
-    resolution: {
-      type: 'string',
-      description: 'Override the frame short side: 720p | 1080p | 4k (4k is heavy: see docs/engine-configuration.md)',
-    },
+    orientation: { type: 'string', description: 'Override the format: landscape, portrait, square, feed, classic…' },
+    aspect: { type: 'string', description: 'Render a custom frame ratio W:H (integers, 1:4 to 4:1), e.g. 5:4' },
+    resolution: { type: 'string', description: 'Override the short side: 720p | 1080p | 4k (4k is heavy)' },
     ...FORMAT_ARGS,
     assets: { type: 'string', description: 'Assets directory (default ./assets)' },
     fonts: { type: 'string', description: 'A dir for global.fonts after the template dir (repeatable)' },
@@ -145,7 +144,9 @@ export const render = defineCommand({
       locale: args.locale,
       orientation: args.orientation,
       resolution: args.resolution,
+      aspect: args.aspect,
       format: args.format,
+      formats: args.formats,
       assets: args.assets,
       build: args.build,
       deterministic: args.deterministic,
@@ -188,6 +189,7 @@ function buildOptions(templatePath: string, flags: RenderFlags, mode: ModeFlags)
       projectConfig,
       orientation: flags.orientation,
       resolution: flags.resolution,
+      aspect: flags.aspect,
       outputAbs,
       quiet: mode.quiet,
       json: mode.json,

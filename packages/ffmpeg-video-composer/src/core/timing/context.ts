@@ -4,6 +4,9 @@
 // locale, which is enough to find unknown ids, cycles and negative times.
 
 import DefaultConfig from '../default.config';
+import { isBaseFormat } from '../aspect';
+import { effectiveOrientation } from '../platforms';
+import { resolutionScale } from '../resolution';
 import type { TimingFrame } from './spans';
 
 type Text = Record<string, string | undefined>;
@@ -29,6 +32,8 @@ interface DescriptorView {
 
 interface GlobalView {
   orientation?: string;
+  aspect?: string;
+  platform?: string;
   fps?: number;
   variables?: Placeholders;
   motion?: { energy?: number };
@@ -39,6 +44,8 @@ interface SectionView {
 }
 
 function orientationScale(orientation: string | undefined): string {
+  if (orientation !== undefined && !isBaseFormat(orientation)) return resolutionScale(orientation);
+
   if (orientation === 'square') return DefaultConfig.SQUARE_SCALE;
 
   const [width, height] = DefaultConfig.SCALE.split(':');
@@ -49,7 +56,7 @@ function orientationScale(orientation: string | undefined): string {
 /** The frame the template renders at. */
 export function timingFrame(descriptor: DescriptorView, options: TimingOptions): TimingFrame {
   const global = (descriptor.global ?? {}) as GlobalView;
-  const [width, height] = (options.scale ?? orientationScale(global.orientation)).split(':').map(Number);
+  const [width, height] = (options.scale ?? orientationScale(effectiveOrientation(global))).split(':').map(Number);
 
   return { width, height, fps: options.fps ?? global.fps ?? DefaultConfig.FPS, energy: global.motion?.energy ?? 1 };
 }

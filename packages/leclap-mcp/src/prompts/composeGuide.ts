@@ -1,4 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
+import { NAMED_FORMATS } from 'ffmpeg-video-composer';
 import { z } from 'zod';
 
 // Surfaces in clients (e.g. Claude Desktop) as a `/compose-video` affordance. It primes the agent
@@ -10,9 +11,12 @@ const argsSchema = z.object({
     .optional()
     .describe('What to make, e.g. "a 15s premium title card for Emily Parker, Frontend Developer".'),
   orientation: z
-    .enum(['landscape', 'portrait', 'square'])
+    .enum(NAMED_FORMATS)
     .optional()
-    .describe('landscape (16:9), portrait (9:16) or square (1:1).'),
+    .describe(
+      'landscape (16:9), portrait (9:16), square (1:1), feed (4:5), classic (4:3), cinema (21:9) or tall (2:3). ' +
+        'For another ratio, leave this out and set global.aspect "W:H".'
+    ),
   creativeDirection: z
     .string()
     .trim()
@@ -59,7 +63,8 @@ const MOTION_RULES = [
 function buildText(args: GuideArgs): string {
   const goal = args.goal?.trim() ? args.goal.trim() : 'the video the user describes';
   const orientation =
-    args.orientation ?? 'the orientation the user wants (landscape 16:9, portrait 9:16 or square 1:1)';
+    args.orientation ??
+    'the orientation the user wants (landscape 16:9, portrait 9:16, square 1:1, feed 4:5, classic 4:3, cinema 21:9, tall 2:3, or global.aspect "W:H")';
 
   return [
     'Compose video with explicit LeClap JSON settings. Native scenes run on phone, browser and Node;',
@@ -131,7 +136,7 @@ function buildText(args: GuideArgs): string {
     '    `boxblur` (use `gblur`) and `geq`. Prefer the allowlist above; perspective has a flat mobile fallback.',
     `  bundled fonts (bare names, no path): ${BUNDLED_FONTS}.`,
     '',
-    'Portrait is 720x1280 (9:16); landscape is 1280x720 (16:9); square is 1080x1080 (1:1). project_video sections need a user clip',
+    'Portrait is 720x1280 (9:16); landscape is 1280x720 (16:9); square is 1080x1080 (1:1); feed 4:5, classic 4:3, cinema 21:9 and tall 2:3 are 720 on the short side (720x900, 960x720, 1680x720, 720x1080). project_video sections need a user clip',
     'supplied at compose time; color/text-only templates need no upload at all.',
   ].join('\n');
 }

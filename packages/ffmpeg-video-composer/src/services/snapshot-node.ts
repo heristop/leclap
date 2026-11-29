@@ -11,6 +11,7 @@ import type { CompileReporter, ProjectConfig, TemplateDescriptor } from '@/core/
 import { DEFAULT_FONT_ID, findFont } from '../core/fonts';
 import { expandPartialsSafe } from '../core/partials';
 import { resolveFormat } from '../core/formats/resolve';
+import type { FormatName } from '../core/formats/marker';
 import { resolvePlatform } from '../core/platforms';
 import { snapshotMoments, type SnapshotMoment, type SnapshotPlan } from '../core/timing/snapshot-times';
 import { videoTimeline, type VideoTimeline } from '../core/timing/video-timeline';
@@ -46,7 +47,7 @@ export interface SnapshotRenderOptions {
   currentLocale?: string;
   userVideoPaths?: Record<string, string>;
   /** Format to look at (`formats[format]` + `$format` values); default: the template's own orientation. */
-  format?: 'landscape' | 'portrait' | 'square';
+  format?: FormatName;
   /** Trust the template's raw filters (ProjectConfig.allowRawFilters); default: the allow-list. */
   allowRawFilters?: boolean;
 }

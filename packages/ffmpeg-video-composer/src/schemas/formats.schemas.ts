@@ -31,6 +31,10 @@ export const FormatsSchema = z
     landscape: FormatOverrideSchema.optional().describe('Applied when rendering 16:9.'),
     portrait: FormatOverrideSchema.optional().describe('Applied when rendering 9:16.'),
     square: FormatOverrideSchema.optional().describe('Applied when rendering 1:1.'),
+    feed: FormatOverrideSchema.optional().describe('Applied when rendering 4:5 (else the portrait override).'),
+    classic: FormatOverrideSchema.optional().describe('Applied when rendering 4:3 (else the landscape override).'),
+    cinema: FormatOverrideSchema.optional().describe('Applied when rendering 21:9 (else the landscape override).'),
+    tall: FormatOverrideSchema.optional().describe('Applied when rendering 2:3 (else the portrait override).'),
   })
   .strict()
   .describe(
@@ -38,8 +42,10 @@ export const FormatsSchema = z
       'simultaneous elements, larger type, stronger vertical hierarchy; square: tighter type, shorter holds). ' +
       'The output orientation is the format: ProjectConfig.format / `leclap render --format` picks one, ' +
       'else global.orientation (or the global.platform default). Any value in the descriptor may also be ' +
-      'written { "$format": { "landscape": v, "portrait": v, "square": v, "default": v } } and resolves to ' +
-      'the rendering format (else default). Each declared format is validated separately.'
+      'written { "$format": { "landscape": v, "portrait": v, "square": v, "feed": v, "classic": v, "cinema": v, ' +
+      '"tall": v, "default": v } } and resolves to the rendering format, else its nearest base format (feed and ' +
+      'tall: portrait; classic and cinema: landscape; a custom global.aspect: the nearest of the three), else default. ' +
+      'Each declared format is validated separately.'
   );
 
 export type FormatOverride = z.infer<typeof FormatOverrideSchema>;

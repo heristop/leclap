@@ -192,6 +192,20 @@ describe.skipIf(!hasFfmpeg())('spin: on real frames', () => {
 
   const flat = ([W, H]: [number, number], color: string, fps = FPS) => `color=c=${color}:s=${W}x${H}:r=${fps}:d=2`;
 
+  it.each([[[2880, 720] as [number, number]], [[720, 2880] as [number, number]]])(
+    'crossfades %j on real frames: the right frame count, the first scene to the second',
+    (size) => {
+      const frames = render(size, [flat(size, 'red'), flat(size, 'blue')], 'spin');
+      const mid = (frame: Buffer) => [frame[0], frame[2]];
+
+      const turned = render([1280, 720], [flat([1280, 720], 'red'), flat([1280, 720], 'blue')], 'spin');
+
+      expect(frames).toHaveLength(turned.length);
+      expect(mid(frames[0])[0]).toBeGreaterThan(200);
+      expect(mid(frames.at(-1) as Buffer)[1]).toBeGreaterThan(200);
+    }
+  );
+
   // A scene's first frame after the same yuv420p → rgb24 round trip as `render`: the exact pixels a frame that shows
   // that scene untouched has, whatever this FFmpeg's colour conversion rounds to.
   function plain([W, H]: [number, number], source: string): Buffer {
@@ -396,6 +410,40 @@ describe.skipIf(!hasFfmpeg())('spin: on real frames', () => {
 
       expect(effective, type).toEqual([0.2, 0.2]);
       expect(raw.length / (W * H * 3), type).toBe(Math.round((1.2 - 0.4) * FPS));
+    }
+  });
+});
+
+describe('spin at extreme ratios', () => {
+  // The turn needs a zoom of up to sqrt(1 + k²) (k the long side over the short one): at 4:1 that is about 4.1,
+  // so the zoomed frame outgrows what FFmpeg scales safely, and the transition crossfades instead.
+  const zoomedSide = (graph: string) =>
+    Math.max(0, ...[...graph.matchAll(/scale=w='trunc\((\d+)\*\(/g)].map((m) => Number(m[1])));
+
+  it.each([
+    ['4:1', 2880, 720],
+    ['1:4', 720, 2880],
+    ['4:1 at 1080p', 4320, 1080],
+  ])('crossfades %s instead of zooming past the image-size limit', (_name, width, height) => {
+    const graph = designedTransitionGraph({ ...BOUNDARY, width, height, type: 'spin' });
+
+    expect(graph).not.toContain('rotate=');
+    expect(graph).toContain('blend=all_expr=');
+    expect(graph).toContain('[dt0mix]');
+  });
+
+  it('keeps the turn wherever the zoomed frame stays inside the limit', () => {
+    for (const [width, height] of [
+      [1280, 720],
+      [720, 1280],
+      [1680, 720],
+      [2160, 720],
+      [2520, 1080],
+    ]) {
+      const graph = designedTransitionGraph({ ...BOUNDARY, width, height, type: 'spin' });
+
+      expect(graph, `${width}x${height}`).toContain('rotate=');
+      expect(zoomedSide(graph)).toBeGreaterThan(0);
     }
   });
 });

@@ -3,6 +3,7 @@
 // resolves here, once, into a plain descriptor in that format, so the recorder, the preview and the
 // compile all read the same frame.
 import { baseFormat, declaredFormats, resolveFormat } from 'ffmpeg-video-composer/src/core/formats/resolve.ts';
+import { isBaseFormat } from 'ffmpeg-video-composer/src/core/aspect.ts';
 import { expandPartialsWithRegistry } from './partials';
 import type { TemplateDescriptor, TemplateOrientation } from './types';
 
@@ -31,7 +32,8 @@ export function resolveTemplateRef(ref: string): TemplateRef {
 
 /** Every format the descriptor renders (landscape, portrait, square order): its own and each one it composes. */
 export function formatsOf(descriptor: TemplateDescriptor): TemplateOrientation[] {
-  return declaredFormats(descriptor);
+  // The builders work in the three base formats; a descriptor that also declares feed, cinema… renders them through the CLI.
+  return declaredFormats(descriptor).filter(isBaseFormat);
 }
 
 /**

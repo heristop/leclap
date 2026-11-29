@@ -67,7 +67,7 @@ describe('verify --rerender format', () => {
 
   it('refuses a recorded format the engine does not know', () => {
     expect(() =>
-      rerenderConfig({ manifest: withFormat('cinema'), buildDir: '/tmp/b', assetsDir: '/tmp/a', inputs: {} })
+      rerenderConfig({ manifest: withFormat('imax-70mm'), buildDir: '/tmp/b', assetsDir: '/tmp/a', inputs: {} })
     ).toThrow(/format/);
   });
 });

@@ -3,6 +3,7 @@ import { ColorToken } from './color-token.schemas';
 import { MAX_SEED } from '../core/determinism/contract';
 import { EMOJI_MODES } from '../core/emoji-assets';
 import { RESOLUTIONS } from '../core/resolution';
+import { NAMED_FORMATS } from '../core/aspect';
 import { MotionTokensSchema } from './motion.schemas';
 import { ThemeSchema } from './theme.schemas';
 import { BeatsSchema } from './time.schemas';
@@ -187,6 +188,8 @@ export const WatermarkSchema = z
 
 // ── global config ──────────────────────────────────────────────────────────────
 
+// The three base formats an editor or recorder works in (its preview frame, camera crop and placeholder clips).
+// `global.orientation` itself takes every named format: FormatOrientationSchema.
 export const OrientationSchema = z
   .enum(['landscape', 'portrait', 'square'])
   .describe(
@@ -195,12 +198,32 @@ export const OrientationSchema = z
 
 export type Orientation = z.infer<typeof OrientationSchema>;
 
+export const FormatOrientationSchema = z
+  .enum(NAMED_FORMATS)
+  .describe(
+    'Output format; controls the frame size at 720p — landscape 16:9 1280x720, portrait 9:16 720x1280, square 1:1 ' +
+      '1080x1080, feed 4:5 720x900, classic 4:3 960x720, cinema 21:9 1680x720, tall 2:3 720x1080 (default: ' +
+      'landscape). The frame follows global.resolution (its short side); a $format marker falls back from feed ' +
+      'and tall to portrait, from classic and cinema to landscape.'
+  );
+
+export const AspectSchema = z
+  .string()
+  .describe(
+    'A custom frame ratio "W:H", integers within 1:4 to 4:1 (e.g. "5:4", "1:5" is refused). Wins over ' +
+      'global.orientation; a ratio equal to a named format is that format. The short side is global.resolution ' +
+      '(720p default) and the long side is rounded to an even number: "5:4" at 720p is 900x720. Pixel values ' +
+      'in the template are written for the nearest base format (landscape, portrait or square) and grow with ' +
+      'the short side. Errors: aspect_invalid, aspect_out_of_range.'
+  );
+
 export const ResolutionSchema = z
   .enum(RESOLUTIONS)
   .describe(
     'Output resolution: the short side of the frame, 720p, 1080p or 4k (2160). landscape is 16:9 (1280x720, ' +
-      '1920x1080), portrait 9:16 (720x1280, 1080x1920), square N:N (720x720, 1080x1080). Omitted: 720p for ' +
-      'landscape and portrait, 1080p for square, so a template renders the size it always had. Pixel values in ' +
+      '1920x1080), portrait 9:16 (720x1280, 1080x1920), square N:N (720x720, 1080x1080), feed 4:5 (720x900, ' +
+      '1080x1350), classic 4:3, cinema 21:9 (1680x720), tall 2:3, or a custom global.aspect. Omitted: 720p, ' +
+      '1080p for square, so a template renders the size it always had. Pixel values in ' +
       'the template are written for that default size and grow with the frame (a 40 px title is 60 px at 1080p), ' +
       'so the layout is the same, only sharper. 4k is not available yet and fails validation with ' +
       'resolution_unsupported. A host-supplied videoConfig.scale still overrides it.'
@@ -212,9 +235,9 @@ export const PlatformSchema = z
   .enum(PLATFORM_NAMES)
   .describe(
     'Delivery platform the video is made for: tiktok, reels (aliases ig, instagram), shorts (aliases ' +
-      'yt-shorts, youtube-shorts), youtube, x (alias twitter), linkedin, facebook or square-feed. Sets the ' +
+      'yt-shorts, youtube-shorts), youtube, x (alias twitter), linkedin, facebook, square-feed, instagram-feed (alias ig-feed) or pinterest. Sets the ' +
       'default orientation when global.orientation is omitted (portrait for tiktok/reels/shorts, square for ' +
-      'square-feed, landscape otherwise); validation then warns about text under the app UI (per-edge safe ' +
+      'square-feed, feed for instagram-feed, tall for pinterest, landscape otherwise); validation then warns about text under the app UI (per-edge safe ' +
       'zones, e.g. the bottom 22% under TikTok captions), a timeline longer than the platform accepts and an ' +
       'unusual fps; the default caption position is lifted clear of the bottom UI; and loudnorm targets the ' +
       'platform loudness (-14 LUFS, -1 dBTP). Rendering is otherwise unchanged.'
@@ -226,7 +249,8 @@ export const GlobalConfigSchema = z
       'Template-wide variable definitions referenced via {{ varName }} syntax.'
     ),
     fields: FieldsSchema.optional(),
-    orientation: OrientationSchema.optional(),
+    orientation: FormatOrientationSchema.optional(),
+    aspect: AspectSchema.optional(),
     resolution: ResolutionSchema.optional(),
     platform: PlatformSchema.optional(),
     emoji: z

@@ -1,3 +1,4 @@
+import { aspectOrientation } from '@/core/aspect';
 import type { ResolvedPlatform } from '@/core/platforms';
 import type { GeometryWarning } from './rules';
 import type { LoweredSection } from './text-boxes';
@@ -12,6 +13,7 @@ const MAX_PLATFORM_FPS = 60;
 
 interface PlatformGlobal {
   orientation?: string;
+  aspect?: string;
   fps?: number;
 }
 
@@ -54,6 +56,13 @@ function fpsWarning(fps: number | undefined, platform: ResolvedPlatform): Geomet
   );
 }
 
+// A custom `aspect` is the frame the platform sees, else the authored orientation.
+function authored(global: PlatformGlobal | undefined): string | undefined {
+  const aspect = global?.aspect === undefined ? undefined : aspectOrientation(global.aspect);
+
+  return aspect ?? global?.orientation;
+}
+
 function orientationWarning(orientation: string | undefined, platform: ResolvedPlatform): GeometryWarning | null {
   if (orientation === undefined || orientation === platform.orientation) {
     return null;
@@ -78,7 +87,7 @@ export function platformWarnings(
 
   return [
     durationWarning(lowered, platform),
-    orientationWarning(global?.orientation, platform),
+    orientationWarning(authored(global), platform),
     fpsWarning(global?.fps, platform),
   ].filter((warning): warning is GeometryWarning => warning !== null);
 }

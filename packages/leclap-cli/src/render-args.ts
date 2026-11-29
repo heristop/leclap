@@ -1,6 +1,9 @@
 import path from 'node:path';
 import {
-  OrientationSchema,
+  FormatOrientationSchema,
+  FORMAT_RATIOS,
+  isBaseFormat,
+  parseAspect,
   ResolutionSchema,
   type ProjectConfig,
   type TemplateDescriptor,
@@ -21,8 +24,12 @@ export interface RenderFlags {
   locale?: string;
   /** `--orientation` → overrides `descriptor.global.orientation` (see withOrientation). */
   orientation?: string;
+  /** `--aspect W:H` → sets `descriptor.global.aspect`, a custom frame ratio (see withAspect). */
+  aspect?: string;
   /** `--resolution` → overrides `descriptor.global.resolution` (see withResolution). */
   resolution?: string;
+  /** `--formats` (several renders, see render-formats.ts): not with `--aspect`. */
+  formats?: string;
   /** `--format` → `ProjectConfig.format`: the template's composition for that format (its `formats` override). */
   format?: string;
   /** `--assets` dir override (resolved vs cwd; defaults to `<cwd>/assets`). */
@@ -154,6 +161,14 @@ function applyOutputFlags(config: ProjectConfig, cwd: string, flags: RenderFlags
     config.cacheDir = path.resolve(cwd, flags.cache);
   }
 
+  if (flags.formats && flags.aspect) {
+    throw new Error('--formats and --aspect both pick the frame: use one of them');
+  }
+
+  if (flags.format && flags.aspect) {
+    throw new Error('--format and --aspect both pick the frame: use one of them');
+  }
+
   if (flags.format) {
     config.format = parseFormatFlag(flags.format);
   }
@@ -170,13 +185,40 @@ export function withOrientation(template: TemplateDescriptor, orientation: strin
     return template;
   }
 
-  const parsed = OrientationSchema.safeParse(orientation);
+  const parsed = FormatOrientationSchema.safeParse(orientation);
 
   if (!parsed.success) {
-    throw new Error(`--orientation expects ${OrientationSchema.options.join(' | ')}, got "${orientation}"`);
+    throw new Error(`--orientation expects ${FormatOrientationSchema.options.join(' | ')}, got "${orientation}"`);
   }
 
-  return { ...template, global: { ...template.global, orientation: parsed.data } };
+  // A named orientation is the frame: a custom aspect in the template would win over it.
+  const { aspect: _aspect, ...global } = template.global ?? {};
+
+  if (isBaseFormat(parsed.data)) return { ...template, global: { ...global, orientation: parsed.data } };
+
+  // Feed, classic, cinema and tall set the frame through its ratio and leave `orientation` as the template's
+  // own: it names the frame the template's pixels are written for.
+  const [width, height] = FORMAT_RATIOS[parsed.data];
+
+  return { ...template, global: { ...global, aspect: `${width}:${height}` } };
+}
+
+/**
+ * Apply the `--aspect W:H` override: a custom frame ratio (integers, 1:4 to 4:1). A malformed or out-of-range
+ * ratio fails here with the engine's own code (aspect_invalid / aspect_out_of_range), before the compile.
+ */
+export function withAspect(template: TemplateDescriptor, aspect: string | undefined): TemplateDescriptor {
+  if (!aspect) {
+    return template;
+  }
+
+  const parsed = parseAspect(aspect);
+
+  if ('code' in parsed) {
+    throw new Error(`--aspect: ${parsed.code}: ${parsed.message}`);
+  }
+
+  return { ...template, global: { ...template.global, aspect: `${parsed.ratio.width}:${parsed.ratio.height}` } };
 }
 
 /**
@@ -197,10 +239,10 @@ export function withResolution(template: TemplateDescriptor, resolution: string 
   return { ...template, global: { ...template.global, resolution: parsed.data } };
 }
 
-/** The loaded template with every descriptor override flag applied (`--orientation`, `--resolution`). */
+/** The loaded template with every descriptor override flag applied (`--orientation`, `--aspect`, `--resolution`). */
 export function withDescriptorOverrides(
   template: TemplateDescriptor,
-  flags: { orientation?: string; resolution?: string }
+  flags: { orientation?: string; aspect?: string; resolution?: string }
 ): TemplateDescriptor {
-  return withResolution(withOrientation(template, flags.orientation), flags.resolution);
+  return withResolution(withAspect(withOrientation(template, flags.orientation), flags.aspect), flags.resolution);
 }

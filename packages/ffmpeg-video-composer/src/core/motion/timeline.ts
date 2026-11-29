@@ -6,6 +6,9 @@ import type { Camera } from '../../schemas/camera.schemas';
 import type { KineticBlock } from '../../schemas/kinetic.schemas';
 import type { Graphic } from '../../schemas/graphics.schemas';
 import DefaultConfig from '../default.config';
+import { isBaseFormat } from '../aspect';
+import { effectiveOrientation } from '../platforms';
+import { resolutionScale } from '../resolution';
 import { DEFAULT_TRANSITION_DURATION } from '../../schemas/effects.schemas';
 import { resolveMotionDescriptor } from './tokens';
 import { resolveTimeRefs } from '../timing/resolve';
@@ -62,6 +65,8 @@ interface LooseSection {
 interface LooseDescriptor {
   global?: {
     orientation?: string;
+    aspect?: string;
+    platform?: string;
     fps?: number;
     motion?: { energy?: number };
     transition?: Transition;
@@ -70,6 +75,12 @@ interface LooseDescriptor {
 }
 
 function frameSize(orientation: string | undefined): { width: number; height: number } {
+  if (orientation !== undefined && !isBaseFormat(orientation)) {
+    const [wide, high] = resolutionScale(orientation).split(':').map(Number);
+
+    return { width: wide, height: high };
+  }
+
   const scale = orientation === 'square' ? DefaultConfig.SQUARE_SCALE : DefaultConfig.SCALE;
   const [width, height] = scale.split(':').map(Number);
 
@@ -234,7 +245,7 @@ export function motionTimeline(descriptor: unknown): MotionTimeline {
     deferBeatsAnalysis: true,
   }).descriptor;
   const global = resolved.global;
-  const size = frameSize(global?.orientation);
+  const size = frameSize(effectiveOrientation(global));
   const base = { ...size, fps: global?.fps ?? DefaultConfig.FPS, energy: global?.motion?.energy ?? 1 };
   const rendering = (resolved.sections ?? [])
     .map((section, index) => ({ section, index }))

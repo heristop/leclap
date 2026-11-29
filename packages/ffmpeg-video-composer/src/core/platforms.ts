@@ -6,7 +6,9 @@
 // the platform's playback target. The safe-zone fractions are deliberately generous: an app redesign
 // moves its buttons by a few percent, and text that clears the generous zone clears the next layout too.
 
-export type PlatformOrientation = 'portrait' | 'landscape' | 'square';
+import { aspectOrientation, type NamedFormat } from './aspect';
+
+export type PlatformOrientation = NamedFormat;
 
 export interface SafeZone {
   /** Fraction of the frame height covered by the app UI along the top edge. */
@@ -40,6 +42,10 @@ export interface DeliveryPlatform {
 const PORTRAIT_FRAME = { width: 1080, height: 1920 };
 const LANDSCAPE_FRAME = { width: 1920, height: 1080 };
 const SQUARE_FRAME = { width: 1080, height: 1080 };
+const FEED_FRAME = { width: 1080, height: 1350 };
+const CLASSIC_FRAME = { width: 1440, height: 1080 };
+const CINEMA_FRAME = { width: 2520, height: 1080 };
+const TALL_FRAME = { width: 1000, height: 1500 };
 const STREAMING_LOUDNESS = { lufs: -14, tolerance: 2, truePeak: -1 };
 const TITLE_SAFE: SafeZone = { top: 0.05, bottom: 0.05, left: 0.05, right: 0.05 };
 const TITLE_SAFE_UI: Record<SafeEdge, string> = {
@@ -50,7 +56,15 @@ const TITLE_SAFE_UI: Record<SafeEdge, string> = {
 };
 
 function feed(title: string, orientation: PlatformOrientation, maxDuration: number): DeliveryPlatform {
-  const frames = { portrait: PORTRAIT_FRAME, landscape: LANDSCAPE_FRAME, square: SQUARE_FRAME };
+  const frames = {
+    portrait: PORTRAIT_FRAME,
+    landscape: LANDSCAPE_FRAME,
+    square: SQUARE_FRAME,
+    feed: FEED_FRAME,
+    classic: CLASSIC_FRAME,
+    cinema: CINEMA_FRAME,
+    tall: TALL_FRAME,
+  };
 
   return {
     title,
@@ -100,6 +114,16 @@ export const PLATFORMS = {
   linkedin: feed('LinkedIn', 'landscape', 600),
   facebook: feed('Facebook feed', 'landscape', 240),
   'square-feed': feed('Square feed post', 'square', 240),
+  'instagram-feed': {
+    ...feed('Instagram feed', 'feed', 60),
+    safe: { top: 0.05, bottom: 0.1, left: 0.05, right: 0.05 },
+    ui: { top: 'header', bottom: 'caption and action row', left: 'edge padding', right: 'edge padding' },
+  },
+  pinterest: {
+    ...feed('Pinterest', 'tall', 900),
+    safe: { top: 0.06, bottom: 0.1, left: 0.05, right: 0.05 },
+    ui: { top: 'header', bottom: 'pin title and save row', left: 'edge padding', right: 'edge padding' },
+  },
 } as const satisfies Record<string, DeliveryPlatform>;
 
 export type PlatformId = keyof typeof PLATFORMS;
@@ -110,6 +134,7 @@ export const PLATFORM_ALIASES = {
   'yt-shorts': 'shorts',
   'youtube-shorts': 'shorts',
   twitter: 'x',
+  'ig-feed': 'instagram-feed',
 } as const satisfies Record<string, PlatformId>;
 
 export type PlatformName = PlatformId | keyof typeof PLATFORM_ALIASES;
@@ -132,11 +157,32 @@ export function resolvePlatform(name: string | undefined): ResolvedPlatform | un
   return Object.hasOwn(PLATFORMS, id) ? { id: id as PlatformId, ...PLATFORMS[id as PlatformId] } : undefined;
 }
 
-/** The orientation a descriptor renders at: the authored one, else the platform's, else undefined. */
+/**
+ * The orientation a descriptor renders at: a custom `aspect` ("W:H", or its format name when the ratio is
+ * one), else the authored orientation, else the platform's, else undefined.
+ */
 export function effectiveOrientation(
-  global: { orientation?: string; platform?: string } | undefined
+  global: { orientation?: string; aspect?: string; platform?: string } | undefined
 ): string | undefined {
-  return global?.orientation ?? resolvePlatform(global?.platform)?.orientation;
+  return (
+    (global?.aspect === undefined ? undefined : aspectOrientation(global.aspect)) ??
+    global?.orientation ??
+    resolvePlatform(global?.platform)?.orientation
+  );
+}
+
+/**
+ * The orientation a descriptor's pixels are written for: `global.orientation` (which stays the authored one
+ * when `aspect` or a requested format set the frame), else the platform's, else the custom aspect's own base.
+ */
+export function authoredOrientation(
+  global: { orientation?: string; aspect?: string; platform?: string } | undefined
+): string | undefined {
+  return (
+    global?.orientation ??
+    resolvePlatform(global?.platform)?.orientation ??
+    (global?.aspect === undefined ? undefined : aspectOrientation(global.aspect))
+  );
 }
 
 /** The single-pass loudnorm filter aimed at the platform's playback target. */

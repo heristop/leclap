@@ -3,6 +3,7 @@ import path from 'node:path';
 import {
   loadConfig,
   lookSnapshots,
+  NAMED_FORMATS,
   parseSheet,
   renderSnapshots,
   type CompareResult,
@@ -37,7 +38,10 @@ export const snapshotArgs = {
   locale: { type: 'string', description: 'Locale for translated text (e.g. en, fr)' },
   assets: { type: 'string', description: 'Assets directory (default ./assets)' },
   cache: { type: 'string', description: 'Per-section render cache (default: a shared temp directory)' },
-  format: { type: 'string', description: 'Look at one format of the template: landscape | portrait | square' },
+  format: {
+    type: 'string',
+    description: 'Look at one format of the template: landscape | portrait | square | feed | classic | cinema | tall',
+  },
   json: { type: 'boolean', description: 'Emit a machine-readable JSON result', default: false },
 } as const;
 
@@ -70,7 +74,7 @@ export function renderOptions(args: SnapshotFlags, rawArgs: readonly string[] | 
   };
 }
 
-const FORMATS = ['landscape', 'portrait', 'square'] as const;
+const FORMATS = NAMED_FORMATS;
 
 /** `--format` checked against the engine's format names. */
 export function formatName(text: string): (typeof FORMATS)[number] {

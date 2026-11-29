@@ -17,13 +17,13 @@ export const formatArg = z
   .enum(FORMAT_NAMES as [FormatName, ...FormatName[]])
   .optional()
   .describe(
-    'Output format to render (landscape | portrait | square): the template composition for that format ' +
+    'Output format to render (landscape | portrait | square | feed | classic | cinema | tall): the template composition for that format ' +
       '(its `formats` override and `$format` values). Default: the template orientation.'
   );
 
 export const resolutionArg = ResolutionSchema.optional().describe(
   'Output resolution (the short side): 720p | 1080p | 4k, overriding the template global.resolution. landscape 1080p ' +
-    'is 1920x1080, portrait 1080x1920; the layout is the same, sharper. Default: the template resolution (720p; ' +
+    'is 1920x1080, portrait 1080x1920, feed (4:5) 1080x1350; the layout is the same, sharper. Default: the template resolution (720p; ' +
     'square 1080p). 4k is 3840x2160 (about 3x the time and 5x the memory of 720p) and is refused with effect_output_incompatible when the template has Remotion effects, which render 1280x720.'
 );
 

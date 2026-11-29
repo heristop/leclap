@@ -1,0 +1,19 @@
+{
+  "label": "Lens flare (fx)",
+  "kind": "fx",
+  "window": {
+    "at": 0.3,
+    "duration": 1.2
+  },
+  "section": {
+    "graphics": [
+      {
+        "type": "fx",
+        "effect": "flare",
+        "target": "frame",
+        "at": "{{at}}",
+        "duration": "{{duration}}"
+      }
+    ]
+  }
+}

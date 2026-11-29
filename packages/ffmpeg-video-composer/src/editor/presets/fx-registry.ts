@@ -9,14 +9,9 @@ import { GLINT } from './fx-glint';
 import { CONFETTI } from './fx-confetti';
 import { BURST } from './fx-burst';
 import { BOKEH, DUST } from './fx-particles';
-import { GLASS } from './fx-glass';
-import { RESOLVE } from './fx-resolve';
-import { CHROMATIC } from './fx-chromatic';
-import { MOSAIC } from './fx-mosaic';
-import { ZOOM_BLUR } from './fx-zoom-blur';
-import { MIRROR } from './fx-mirror';
-import { FISHEYE } from './fx-fisheye';
+import { SURFACE_EFFECTS } from './fx-registry-surfaces';
 import { LEAK } from './fx-leak';
+import { FLARE } from './fx-flare';
 import { EDGE_GLOW } from './fx-edge-glow';
 import { BLOOM } from './fx-bloom';
 import { VIGNETTE_BREATHE } from './fx-vignette';
@@ -32,14 +27,9 @@ export const FX_EFFECTS: { readonly [N in FxEffectName]?: FxEffect<N> } = {
   burst: BURST,
   bokeh: BOKEH,
   dust: DUST,
-  glass: GLASS,
-  resolve: RESOLVE,
-  chromatic: CHROMATIC,
-  mosaic: MOSAIC,
-  'zoom-blur': ZOOM_BLUR,
-  mirror: MIRROR,
-  fisheye: FISHEYE,
+  ...SURFACE_EFFECTS,
   leak: LEAK,
+  flare: FLARE,
   'edge-glow': EDGE_GLOW,
   bloom: BLOOM,
   'vignette-breathe': VIGNETTE_BREATHE,

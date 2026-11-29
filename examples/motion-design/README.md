@@ -115,6 +115,8 @@ Each phrase is fitted to at most two balanced lines, held for at least a second,
 
 [`fx-fisheye.json`](./fx-fisheye.json) shows the `fisheye` fx over library footage: a gentle dome (strength 0.3), an action-cam bulge (0.8, `curve` 0.6) and an off-centre lens (`center` in the lower left). Needs the library footage (`--assets`).
 
+[`fx-flare.json`](./fx-flare.json) shows the `flare` fx primitive over the bundled night view of the Earth in three beats: one catch of light as the scene opens (`origin`, a short `drift`), a source that slides across the frame with five ghosts travelling the other way (`ghosts`, `streak`, `angle`), and a flare that repeats on a 0.75 s grid (`repeat` 4, `every` 0.75, tinted with `$color.accent`). Needs the library footage (`--assets`).
+
 [`fx-masks.json`](./fx-masks.json) shows four mask and transition moves: a greeting that rises out of an invisible slot above an underline over café footage (kinetic `clip: "line"`, opaque while the slot edge reveals it), diagonal colour bands that sweep across the cut (`bands`), an iris that opens out of a sun icon as a circle and out of a star icon as a star (`shape: "star"`), and a fly-through the O of ZOOM into the next scene (`zoom-through` with `through`). Needs the library footage (`--assets`).
 
 [`masks.json`](./masks.json) shows three mask moves: a product card opening out of a feathered circle while its price tag wipes in behind a hard edge (`options.mask` shapes with `animate`), the footage playing inside the letters of LECLAP (a section `mask` whose `layer` is an html word, `mode: "luma"`), and the clip inside a star that grows and turns (a section path mask). Needs the library footage (`--assets`).

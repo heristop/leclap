@@ -144,6 +144,29 @@
       "kinetic": []
     },
     {
+      "name": "flare",
+      "type": "video",
+      "options": {
+        "videoUrl": "videos/gallery/sunset.mp4",
+        "duration": 2.4,
+        "fit": "cover"
+      },
+      "graphics": [
+        {
+          "type": "fx",
+          "effect": "flare",
+          "at": 0.3,
+          "duration": 1.6,
+          "origin": { "x": 0.22, "y": 0.2 },
+          "drift": { "x": 0.2, "y": 0.06 },
+          "ghosts": 4,
+          "intensity": 1,
+          "seed": 7
+        }
+      ],
+      "kinetic": []
+    },
+    {
       "name": "bloom",
       "type": "video",
       "options": {

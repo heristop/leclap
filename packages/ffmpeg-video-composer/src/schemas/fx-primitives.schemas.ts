@@ -3,7 +3,7 @@ import { burst, confetti, glint, ripple } from './fx-celebrate.schemas';
 import { bokeh, dust } from './fx-particles.schemas';
 import { chromatic, fisheye, glass, mirror, mosaic, resolve, zoomBlur } from './fx-surface.schemas';
 import { BLOOM, GRAIN, VIGNETTE_BREATHE } from './fx-ambient.schemas';
-import { EDGE_GLOW, LEAK } from './fx-light.schemas';
+import { EDGE_GLOW, FLARE, LEAK } from './fx-light.schemas';
 import { goo } from './fx-liquid.schemas';
 
 // ── fx primitives: the parameter surface of every procedural effect ─────────────
@@ -106,6 +106,7 @@ export const FX_PRIMITIVES = {
   mirror,
   fisheye,
   leak: LEAK,
+  flare: FLARE,
   'edge-glow': EDGE_GLOW,
   bloom: BLOOM,
   'vignette-breathe': VIGNETTE_BREATHE,

@@ -9,6 +9,7 @@ import { STROKE_DEFAULTS } from 'ffmpeg-video-composer/src/editor/presets/graphi
 import { frameOf, previewFxContext, seconds, type PreviewEnv } from './fx-context';
 import { loopSpan } from './fx-time';
 import { paintEdgeGlow, paintLeak, paintSheen, paintVignette } from './paint-light';
+import { paintFlare } from './paint-flare';
 import { paintConfetti, paintGlint, paintRipple } from './paint-marks';
 import { paintBurst } from './paint-burst';
 import { paintFisheye } from './paint-fisheye';
@@ -27,6 +28,7 @@ type Parts = Pick<FxPainter, 'paint' | 'surface'>;
 const FX_PARTS: Record<FxEffectName, (fx: never) => Parts | null> = {
   sheen: (fx) => ({ paint: paintSheen(fx) }),
   leak: (fx) => ({ paint: paintLeak(fx) }),
+  flare: (fx) => ({ paint: paintFlare(fx) }),
   'edge-glow': (fx) => ({ paint: paintEdgeGlow(fx) }),
   'vignette-breathe': (fx) => ({ paint: paintVignette(fx) }),
   ripple: (fx) => nullable(paintRipple(fx)),

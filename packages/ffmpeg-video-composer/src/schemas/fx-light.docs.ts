@@ -1,6 +1,6 @@
-// The prose of the leak and edge-glow rows (fx-light.schemas.ts): a row of FX_DOCS each (fx-docs.ts).
+// The prose of the leak, edge-glow and flare rows (fx-light.schemas.ts): a row of FX_DOCS each (fx-docs.ts).
 import type { FxDoc } from './fx-primitives.schemas';
-import type { LEAK, EDGE_GLOW } from './fx-light.schemas';
+import type { LEAK, EDGE_GLOW, FLARE } from './fx-light.schemas';
 
 export const leakDoc = {
   params: {
@@ -46,3 +46,26 @@ export const edgeGlowDoc = {
     reduced: 'the same glow, still (no breathing)',
   },
 } satisfies FxDoc<(typeof EDGE_GLOW)['params']>;
+
+export const flareDoc = {
+  params: {
+    origin:
+      'Where the light source sits, as a share of the target (x across, y down; default a seeded spot in the upper third). The ghosts sit on the line from it through the target centre.',
+    drift:
+      "Travel of the source over one pass, as a share of the target's width (x) and height (y); the ghosts move the opposite way (default a slow seeded drift; 0/0 = a still flare).",
+    streak:
+      "Length of the anamorphic streak through the source, as a share of the target's width (default 0.5–0.75; 0 = no streak).",
+    angle:
+      'Streak direction in degrees (0 = horizontal, 90 = vertical; default a seeded tilt within ±8° of horizontal).',
+    ghosts: 'Number of ghost discs along the line through the centre (3–5; default seeded).',
+  },
+  intent: {
+    summary:
+      'A lens flare: a hot core with a soft halo and an anamorphic streak at the source, and 3–5 ghost discs (none when the source sits near the centre) spread along the line through the target centre that slide the opposite way as the source drifts. It rises fast and decays, like the sun catching the lens.',
+    useWhen: 'a reveal, a drop or a hero shot that needs a catch of light; repeat + every rides a beat',
+    avoidWhen:
+      'text-heavy or UI frames (the ghosts cross the copy); calm editorial pieces; stacked with sheen or leak on the same beat',
+    vary: 'origin and drift set where the light sits and how it travels; streak and angle set the anamorphic look (0 for a round flare); ghosts sets the chain; color (e.g. "$color.accent") tints it; duration and ease set the speed; repeat + every pulse it on beats.',
+    reduced: 'a still, faint core that fades in and out (no streak, ghosts or drift)',
+  },
+} satisfies FxDoc<(typeof FLARE)['params']>;

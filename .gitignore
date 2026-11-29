@@ -86,3 +86,6 @@ __pycache__/
 
 # Local Cloudflare Pages runtime state.
 /apps/leclap-web/.wrangler/
+
+# Watchman (Metro) writes short-lived cookie files in the root it watches.
+.watchman-cookie-*

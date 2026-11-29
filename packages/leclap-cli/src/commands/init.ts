@@ -286,7 +286,8 @@ export const init = defineCommand({
   args: {
     name: {
       type: 'positional',
-      description: 'Project directory to create',
+      description:
+        'Project directory to create (default: my-leclap-video); with --evidence, the repository (default: .)',
       required: false,
     },
     mcp: { type: 'boolean', description: 'Add @leclap/mcp wiring (.mcp.json) — prompts by default' },

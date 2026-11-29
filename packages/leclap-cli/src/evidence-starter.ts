@@ -50,6 +50,33 @@ export async function repositoryTraits(dir: string): Promise<RepositoryTraits> {
   return { runner, host: 'both' };
 }
 
+const CAPTURE_FILES = [
+  'capture.spec.ts',
+  'capture.sh',
+  'capture-rects.mjs',
+  'capture-rects.d.mts',
+  'playwright.config.ts',
+];
+const GITLAB_FILES = ['attach-gitlab.mjs', 'attach-gitlab.d.mts'];
+
+/** The recipe files the skill runs later, per host (attach-github.js is pasted into a page, not copied). */
+function recipeFiles(host: EvidenceHost): string[] {
+  return host === 'github' ? CAPTURE_FILES : [...CAPTURE_FILES, ...GITLAB_FILES];
+}
+
+/** Installs `@leclap/cli` as a dev dependency so the runner resolves it (`npx leclap` alone means another package). */
+function installCommand(runner: string): string {
+  const tools = '@leclap/cli @playwright/test';
+
+  if (runner.startsWith('pnpm')) return `pnpm add -D ${tools} && pnpm exec playwright install chromium`;
+
+  if (runner.startsWith('yarn')) return `yarn add -D ${tools} && yarn playwright install chromium`;
+
+  if (runner.startsWith('bunx')) return `bun add -D ${tools} && bunx playwright install chromium`;
+
+  return `npm i -D ${tools} && npx playwright install chromium`;
+}
+
 function attachSection(host: EvidenceHost): string[] {
   const github = [
     `- GitHub: open the pull request page in a logged-in browser and run \`await attachVideo('<raw URL of the mp4>')\``,
@@ -112,8 +139,12 @@ export function evidenceSkill(traits: RepositoryTraits): string {
     '',
     '## Record',
     '',
-    `Copy [the recipes](${RECIPES}) into \`evidence/\`: \`capture.spec.ts\`, \`capture.sh\`, \`capture-rects.mjs\`,`,
-    '`playwright.config.ts`. List the `viewports` (`{ name, width, height }`) in `leclap.config.json`, point the spec at the',
+    `Install the tools once: \`${installCommand(runner)}\` (an FFmpeg with \`drawtext\` and \`libwebp\` must be on PATH).`,
+    '',
+    `Copy these files of [the recipes](${RECIPES}) into \`evidence/\`: ${recipeFiles(host)
+      .map((file) => `\`${file}\``)
+      .join(', ')}.`,
+    'List the `viewports` (`{ name, width, height }`) in `leclap.config.json`, point the spec at the',
     'change, then record both sides, the same flow, state and data on each:',
     '',
     '```bash',
@@ -126,7 +157,7 @@ export function evidenceSkill(traits: RepositoryTraits): string {
     '',
     '## Write the content',
     '',
-    'Write `pr/content.json`: `ticket`, `summary` (the change in one line) and one `viewports[]` item per recorded',
+    'Write `pr/content.json` (merge into it: recording already wrote the rects): `ticket`, `summary` (the change in one line) and one `viewports[]` item per recorded',
     'viewport, with a `capture` and a `pane.title` per side. Start it with the schema for autocompletion:',
     '`"$schema": "../node_modules/@leclap/cli/schemas/evidence.content.schema.json"`.',
     '',

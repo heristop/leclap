@@ -49,6 +49,42 @@ describe('evidence starter', () => {
     expect(skill).toContain('`gitlab`');
   });
 
+  it('copies every recipe file the skill later runs, per host', () => {
+    const files = (host: 'github' | 'gitlab' | 'both') => evidenceSkill({ runner: 'npx leclap', host });
+    const gitlabOnly = ['attach-gitlab.mjs', 'attach-gitlab.d.mts'];
+
+    for (const file of [
+      'capture.spec.ts',
+      'capture.sh',
+      'capture-rects.mjs',
+      'capture-rects.d.mts',
+      'playwright.config.ts',
+    ]) {
+      expect(files('github')).toContain(`\`${file}\``);
+    }
+    for (const file of gitlabOnly) {
+      expect(files('github')).not.toContain(file);
+      expect(files('gitlab')).toContain(`\`${file}\``);
+      expect(files('both')).toContain(`\`${file}\``);
+    }
+  });
+
+  it('installs @leclap/cli with the runner of the repository before running it', () => {
+    const installs: [string, string][] = [
+      ['pnpm exec leclap', 'pnpm add -D @leclap/cli @playwright/test && pnpm exec playwright install chromium'],
+      ['yarn leclap', 'yarn add -D @leclap/cli @playwright/test && yarn playwright install chromium'],
+      ['bunx leclap', 'bun add -D @leclap/cli @playwright/test && bunx playwright install chromium'],
+      ['npx leclap', 'npm i -D @leclap/cli @playwright/test && npx playwright install chromium'],
+    ];
+
+    for (const [runner, install] of installs) {
+      const skill = evidenceSkill({ runner, host: 'github' });
+
+      expect(skill).toContain(install);
+      expect(skill.indexOf(install)).toBeLessThan(skill.indexOf(`${runner} render`));
+    }
+  });
+
   it('keeps the inline video mandatory and never suggests a gif', () => {
     const skill = evidenceSkill({ runner: 'npx leclap', host: 'github' });
 

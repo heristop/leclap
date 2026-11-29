@@ -13,6 +13,7 @@ import {
   BRAND,
   INK,
   boxes,
+  frameUnit,
   mergeRuns,
   sampleSteps,
   windowExpr,
@@ -117,8 +118,9 @@ function glitchSpec(g: Of<'glitch'>, frame: Frame, base: Base): Spec {
   };
 }
 
-function focusFilters(g: Of<'focus'>, spec: Spec, window: GraphicWindow, fps: number): Filter[] {
-  const amount = g.amount ?? 24;
+function focusFilters(g: Of<'focus'>, spec: Spec, window: GraphicWindow, frame: Frame): Filter[] {
+  const { fps } = frame;
+  const amount = g.amount ?? 24 * frameUnit(frame);
   const sharpening = (g.direction ?? 'in') === 'in';
   const curve = parseEasing(spec.ease).fn;
   const steps = sampleSteps(window.at, spec.duration, fps);
@@ -157,11 +159,11 @@ function focusSpec(g: Of<'focus'>, frame: Frame, base: Base): Spec {
     rects: () => fullFrame(frame),
   };
 
-  return { ...spec, render: (window) => focusFilters(g, spec, window, frame.fps) };
+  return { ...spec, render: (window) => focusFilters(g, spec, window, frame) };
 }
 
 function progressRect(g: Of<'progress'>, frame: Frame): Rect {
-  const thickness = g.thickness ?? 8;
+  const thickness = g.thickness ?? Math.round(8 * frameUnit(frame));
   const y = g.y ?? (g.position === 'top' ? 0 : frame.height - thickness);
 
   return { x: g.x ?? 0, y, w: g.width ?? frame.width - (g.x ?? 0), h: thickness };
@@ -194,9 +196,9 @@ function progressSpec(g: Of<'progress'>, frame: Frame, base: Base): Spec {
   };
 }
 
-function tickerText(g: Of<'ticker'>, band: Rect, window: GraphicWindow, duration: number): Filter {
+function tickerText(g: Of<'ticker'>, band: Rect, window: GraphicWindow, duration: number, frame: Frame): Filter {
   const size = g.size ?? Math.round(band.h * 0.6);
-  const speed = g.speed ?? 160;
+  const speed = g.speed ?? 160 * frameUnit(frame);
   const start = window.at + duration;
   const lineTop = band.y + (band.h - size) / 2;
 
@@ -226,7 +228,7 @@ function tickerSpec(g: Of<'ticker'>, frame: Frame, base: Base): Spec {
     duration,
     color: g.color ?? '#141416@0.9',
     rects: (p) => [{ ...band, w: band.w * p }],
-    extras: (window) => [tickerText(g, band, window, duration)],
+    extras: (window) => [tickerText(g, band, window, duration, frame)],
   };
 }
 

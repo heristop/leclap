@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { ColorToken } from './color-token.schemas';
 import { MAX_SEED } from '../core/determinism/contract';
 import { EMOJI_MODES } from '../core/emoji-assets';
+import { RESOLUTIONS } from '../core/resolution';
 import { MotionTokensSchema } from './motion.schemas';
 import { ThemeSchema } from './theme.schemas';
 import { BeatsSchema } from './time.schemas';
@@ -194,6 +195,19 @@ export const OrientationSchema = z
 
 export type Orientation = z.infer<typeof OrientationSchema>;
 
+export const ResolutionSchema = z
+  .enum(RESOLUTIONS)
+  .describe(
+    'Output resolution: the short side of the frame, 720p, 1080p or 4k (2160). landscape is 16:9 (1280x720, ' +
+      '1920x1080), portrait 9:16 (720x1280, 1080x1920), square N:N (720x720, 1080x1080). Omitted: 720p for ' +
+      'landscape and portrait, 1080p for square, so a template renders the size it always had. Pixel values in ' +
+      'the template are written for that default size and grow with the frame (a 40 px title is 60 px at 1080p), ' +
+      'so the layout is the same, only sharper. 4k is not available yet and fails validation with ' +
+      'resolution_unsupported. A host-supplied videoConfig.scale still overrides it.'
+  );
+
+export type ResolutionName = z.infer<typeof ResolutionSchema>;
+
 export const PlatformSchema = z
   .enum(PLATFORM_NAMES)
   .describe(
@@ -213,6 +227,7 @@ export const GlobalConfigSchema = z
     ),
     fields: FieldsSchema.optional(),
     orientation: OrientationSchema.optional(),
+    resolution: ResolutionSchema.optional(),
     platform: PlatformSchema.optional(),
     emoji: z
       .enum(EMOJI_MODES)

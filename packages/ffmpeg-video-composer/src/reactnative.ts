@@ -21,7 +21,7 @@ import VideoEditor from './editor/VideoEditor';
 import MusicComposer from './editor/MusicComposer';
 import AnimationComposer from './editor/AnimationComposer';
 import Project from './core/models/Project';
-import Template, { assertEffectsResolved } from './core/models/Template';
+import Template, { assertEffectsResolved, clampResolution } from './core/models/Template';
 import { HTML_RASTERISER, type HtmlRasteriser } from './core/html/html-rasteriser';
 import type { ProjectConfig, TemplateDescriptor } from './core/types';
 
@@ -211,12 +211,17 @@ export async function compileReactNative(
   container.registerInstance('template', ctx.template);
   container.registerInstance('segment', new Segment());
 
-  validateTemplate(ctx.template, templateDescriptor);
+  // The device encoders are not capability-checked for larger frames yet.
+  const { descriptor, warning } = clampResolution(templateDescriptor, 'on device');
+
+  if (warning) ctx.logger.warn(warning);
+
+  validateTemplate(ctx.template, descriptor);
 
   const { getError, detach } = wireCompilationEvents(ctx.eventManager, onProgress);
 
   const director = resolveDirector(ctx);
-  director.config(projectConfig, templateDescriptor);
+  director.config(projectConfig, descriptor);
 
   try {
     const outputPath = await director.construct();

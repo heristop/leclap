@@ -17,7 +17,7 @@ import VideoEditor from './editor/VideoEditor';
 import MusicComposer from './editor/MusicComposer';
 import AnimationComposer from './editor/AnimationComposer';
 import Project from './core/models/Project';
-import Template, { assertEffectsResolved } from './core/models/Template';
+import Template, { assertEffectsResolved, clampResolution } from './core/models/Template';
 import { attachCompilationListeners } from './platform/compilation-listeners';
 import { registerBrowserHtmlRasteriser } from './platform/html/html-rasteriser-browser';
 import type { HtmlWasmLoader } from './core/html/html-engine';
@@ -279,8 +279,13 @@ export async function runBrowserCompilation(
     template: new Template(),
   };
 
-  validateTemplate(ctx.template, templateDescriptor);
-  assertFontsResolvable(templateDescriptor, ctx.filesystemAdapter);
+  // WASM holds inputs and intermediates in memory: no larger frame until the browser is capability-gated.
+  const { descriptor, warning } = clampResolution(templateDescriptor, 'in the browser');
 
-  return await runCompilation(projectConfig, templateDescriptor, ctx, onProgress);
+  if (warning) ctx.logger.warn(warning);
+
+  validateTemplate(ctx.template, descriptor);
+  assertFontsResolvable(descriptor, ctx.filesystemAdapter);
+
+  return await runCompilation(projectConfig, descriptor, ctx, onProgress);
 }

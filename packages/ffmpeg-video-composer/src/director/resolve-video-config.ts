@@ -7,9 +7,13 @@ import DefaultConfig from '@/core/default.config';
 // Pure so TemplateDirector.applyOrientationToScale stays a one-line assignment (line-budget friendly).
 export function resolveOrientationScale(
   videoConfig: VideoConfig | undefined,
-  orientation: string | undefined
+  orientation: string | undefined,
+  scale?: string
 ): VideoConfig | undefined {
   if (!videoConfig) return videoConfig;
+
+  // `global.resolution` already named the frame (core/resolution.ts); a host scale never reaches here.
+  if (scale !== undefined) return { ...videoConfig, scale };
 
   if (orientation === 'square') {
     return { ...videoConfig, scale: DefaultConfig.SQUARE_SCALE };

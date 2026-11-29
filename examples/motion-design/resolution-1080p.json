@@ -1,0 +1,118 @@
+{
+  "meta": {
+    "name": "Resolution 1080p",
+    "description": "global.resolution 1080p: the same 720p-authored template rendered as a 1920x1080 frame. Hairline strokes, fine type and a glowing footage clip keep their layout and gain detail.",
+    "creativeDirection": "Audience: authors deciding whether a template is worth rendering at 1080p. Direction: nothing in the template is rewritten for the bigger frame, so every pixel the author typed (a 2 px frame, a 2 px rule, 30 px type, a 560 px rule) grows by 1.5 and the layout stays exactly where it was. Beat one is a deep plum card with a hairline frame, a thin rule drawing under a headline and a line of fine type below it; beat two is real footage with the bloom fx and its red-orange halation, named by a small lowercase tag. Review: the frame and rule stay hairline-thin and crisp, the small type is sharp with no soft edges, the headline sits where it would at 720p, and the glow stays inside the highlights."
+  },
+  "global": {
+    "orientation": "landscape",
+    "resolution": "1080p",
+    "fps": 30,
+    "musicEnabled": false,
+    "seed": 1080,
+    "transition": {
+      "type": "cut"
+    },
+    "theme": {
+      "extends": "leclap",
+      "colors": {
+        "bg": "#1B1830",
+        "fg": "#f5f3f7",
+        "accent": "#f96f99",
+        "accent2": "#9298fb"
+      }
+    },
+    "variables": {
+      "footage": "videos/video_1.mp4"
+    }
+  },
+  "sections": [
+    {
+      "name": "detail",
+      "type": "color_background",
+      "purpose": "Hairline strokes and fine type on a plain card.",
+      "options": {
+        "backgroundColor": "#1B1830",
+        "duration": 1.8
+      },
+      "graphics": [
+        {
+          "type": "frame",
+          "at": 0.1,
+          "inset": 36,
+          "thickness": 2,
+          "color": "#9298fb"
+        },
+        {
+          "type": "underline",
+          "at": 0.5,
+          "x": 360,
+          "y": 392,
+          "width": 560,
+          "origin": "center",
+          "thickness": 2,
+          "color": "#f96f99"
+        }
+      ],
+      "kinetic": [
+        {
+          "text": {
+            "en": "Sharper, not bigger."
+          },
+          "preset": "rise",
+          "size": 84,
+          "y": 270,
+          "delay": 0.2
+        },
+        {
+          "text": {
+            "en": "1920 x 1080 · hairlines · fine type"
+          },
+          "preset": "fade",
+          "size": 30,
+          "y": 430,
+          "delay": 0.7,
+          "color": "#c9c6d6"
+        }
+      ]
+    },
+    {
+      "name": "footage",
+      "type": "video",
+      "purpose": "Real footage with one fx: bloom and its halation.",
+      "options": {
+        "videoUrl": "{{ footage }}",
+        "duration": 2,
+        "clip": {
+          "from": 0.5,
+          "to": 2.5
+        }
+      },
+      "graphics": [
+        {
+          "type": "fx",
+          "effect": "bloom",
+          "at": 0,
+          "duration": 2,
+          "ramp": 0.3,
+          "threshold": 0.55,
+          "intensity": 1,
+          "halation": true
+        }
+      ],
+      "kinetic": [
+        {
+          "text": {
+            "en": "bloom · halation"
+          },
+          "preset": "fade",
+          "size": 30,
+          "align": "left",
+          "x": 64,
+          "y": 640,
+          "delay": 0.3
+        }
+      ]
+    }
+  ]
+}

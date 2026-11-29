@@ -899,6 +899,18 @@
       "templateSha256": "d79cff0ae303b234c0d72ec203fbc815a14f463b0e03e9c1543bcdeae86a4130",
       "media": "Bundled catalog / demo app fixtures",
       "bytes": 862836
+    },
+    {
+      "id": "resolution-1080p",
+      "source": "examples/motion-design/resolution-1080p.json",
+      "duration": 3.842993,
+      "hasAudio": true,
+      "orientation": "landscape",
+      "backend": "native",
+      "sha256": "6bd0f181004b52b52d3b7d8bdb954725f938ab7a931b5c2caf02b44f6b170e46",
+      "templateSha256": "2e2664d8215959fe9e05007bf19a1d8ba2181df368d61a6b89723d05b137b576",
+      "media": "Bundled catalog / demo app fixtures",
+      "bytes": 141042
     }
   ]
 }

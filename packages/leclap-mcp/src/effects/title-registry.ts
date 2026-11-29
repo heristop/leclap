@@ -172,7 +172,9 @@ export async function validateEffects(
   const global = parsed.descriptor.global;
 
   if (!isCompatibleOutput(global)) {
-    throw new Error('effect_output_incompatible: Registered effects require landscape 1280x720 at 30 fps.');
+    throw new Error(
+      'effect_output_incompatible: Registered effects require landscape 1280x720 (global.resolution 720p) at 30 fps.'
+    );
   }
   const names = new Set<string>();
 
@@ -187,6 +189,11 @@ export async function validateEffects(
   return prepareSections(sections, config, signal);
 }
 
-function isCompatibleOutput(global: { fps?: number; orientation?: string } | undefined) {
-  return (global?.fps ?? 30) === 30 && (global?.orientation ?? 'landscape') === 'landscape';
+function isCompatibleOutput(global: { fps?: number; orientation?: string; resolution?: string } | undefined) {
+  // The clip is rendered 1280x720: another resolution would upscale it (or leave it a window in the frame).
+  return (
+    (global?.fps ?? 30) === 30 &&
+    (global?.orientation ?? 'landscape') === 'landscape' &&
+    (global?.resolution ?? '720p') === '720p'
+  );
 }

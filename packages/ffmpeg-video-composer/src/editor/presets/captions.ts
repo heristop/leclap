@@ -24,19 +24,25 @@ import type { SugarContext } from './sugar-context';
 // Vertical placement expressions, built from the shared anchors in caption-layout.ts so the geometry
 // validator resolves the same numbers this stringifies. `center` centres the drawn box, which is why
 // it subtracts `text_h` rather than sitting at `h/2`.
-const POSITION_Y: Record<string, string> = {
-  top: String(CAPTION_ANCHOR_Y.top.offset),
-  center: '(h-text_h)/2',
-  bottom: `(h-text_h)-${CAPTION_ANCHOR_Y.bottom.offset}`,
-  'lower-third': `(h-text_h)-${CAPTION_ANCHOR_Y['lower-third'].offset}`,
-};
+function positionY(unit: number): Record<string, string> {
+  function off(anchor: { offset: number }): number {
+    return Math.round(anchor.offset * unit);
+  }
+
+  return {
+    top: String(off(CAPTION_ANCHOR_Y.top)),
+    center: '(h-text_h)/2',
+    bottom: `(h-text_h)-${off(CAPTION_ANCHOR_Y.bottom)}`,
+    'lower-third': `(h-text_h)-${off(CAPTION_ANCHOR_Y['lower-third'])}`,
+  };
+}
 
 // Horizontal alignment expressions; `center` is the classic centred drawtext expression.
-const ALIGN_X: Record<string, string> = {
-  left: String(CAPTION_ALIGN_MARGIN),
-  center: '(w-text_w)/2',
-  right: `w-text_w-${CAPTION_ALIGN_MARGIN}`,
-};
+function alignX(unit: number): Record<string, string> {
+  const margin = Math.round(CAPTION_ALIGN_MARGIN * unit);
+
+  return { left: String(margin), center: '(w-text_w)/2', right: `w-text_w-${margin}` };
+}
 
 // `Object.hasOwn`, not `TABLE[key] ?? fallback` — the same guard `captionStyleValues` and
 // `captionAnchorY` already carry in caption-layout.ts. These two tables are plain objects, so they
@@ -54,7 +60,7 @@ function expressionFor(table: Record<string, string>, key: string | undefined, f
 // object when the box is off (preset default unless the caption explicitly toggles it). An explicit
 // boxColor/boxOpacity override (or a preset with no box) builds a fresh `#rrggbb@opacity` token;
 // otherwise the preset token is reused.
-function resolveBox(caption: Caption, preset: CaptionStyleValues): Record<string, unknown> {
+function resolveBox(caption: Caption, preset: CaptionStyleValues, unit: number): Record<string, unknown> {
   const boxOn = caption.box ?? Boolean(preset.box);
 
   if (!boxOn) return {};
@@ -65,19 +71,19 @@ function resolveBox(caption: Caption, preset: CaptionStyleValues): Record<string
       ? `${caption.boxColor ?? CAPTION_DEFAULT_BOX_COLOR}@${caption.boxOpacity ?? CAPTION_DEFAULT_BOX_OPACITY}`
       : preset.boxcolor;
 
-  return { box: 1, boxcolor, boxborderw: preset.boxborderw ?? CAPTION_DEFAULT_BOX_BORDER };
+  return { box: 1, boxcolor, boxborderw: Math.round((preset.boxborderw ?? CAPTION_DEFAULT_BOX_BORDER) * unit) };
 }
 
 // The default caption sits `lower-third`, 110px off the bottom — inside TikTok's caption block on a
 // portrait frame. With a delivery platform and no authored `position`, it is lifted clear of the
 // platform's bottom UI instead. An authored position is left exactly where the author put it, and so
 // is every caption of a template without `global.platform` (its filtergraph is unchanged).
-function captionY(caption: Caption, ctx: Pick<SugarContext, 'scale' | 'platform'> | undefined): string {
+function captionY(caption: Caption, ctx: Pick<SugarContext, 'scale' | 'platform' | 'pixelFactor'> | undefined): string {
   const bottom = caption.position === undefined ? resolvePlatform(ctx?.platform)?.safe.bottom : undefined;
   const height = Number(ctx?.scale.split(':').at(1));
 
   if (bottom === undefined || !Number.isFinite(height)) {
-    return expressionFor(POSITION_Y, caption.position, CAPTION_DEFAULT_POSITION);
+    return expressionFor(positionY(ctx?.pixelFactor ?? 1), caption.position, CAPTION_DEFAULT_POSITION);
   }
 
   return `(h-text_h)-${platformCaptionOffset(height, bottom)}`;
@@ -102,14 +108,15 @@ function captionY(caption: Caption, ctx: Pick<SugarContext, 'scale' | 'platform'
  */
 export function captionToFilters(
   caption?: Caption,
-  ctx?: Pick<SugarContext, 'scale' | 'platform'> & Partial<Pick<SugarContext, 'motion'>>
+  ctx?: Pick<SugarContext, 'scale' | 'platform'> & Partial<Pick<SugarContext, 'motion' | 'pixelFactor'>>
 ): Filter[] {
   if (!caption || !hasText(caption.text)) {
     return [];
   }
 
   const y = captionY(caption, ctx);
-  const x = expressionFor(ALIGN_X, caption.align, CAPTION_DEFAULT_ALIGN);
+  const unit = ctx?.pixelFactor ?? 1;
+  const x = expressionFor(alignX(unit), caption.align, CAPTION_DEFAULT_ALIGN);
   const preset = captionStyleValues(caption.style);
 
   const values: Record<string, unknown> = {
@@ -117,9 +124,9 @@ export function captionToFilters(
     x,
     y,
     fontfile: resolveFontFile(caption.font, preset.fontfile),
-    fontsize: caption.fontsize ?? preset.fontsize,
+    fontsize: caption.fontsize ?? Math.round(preset.fontsize * unit),
     fontcolor: caption.color ?? preset.fontcolor,
-    ...resolveBox(caption, preset),
+    ...resolveBox(caption, preset, unit),
   };
 
   if (caption.wrap !== undefined || caption.fit !== undefined) {

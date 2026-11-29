@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyComposeFormat, formatArg } from '../src/compose/format.js';
+import { applyComposeFormat, formatArg, prepareComposeTemplate, resolutionArg } from '../src/compose/format.js';
 
 const template = {
   global: { orientation: 'landscape' },
@@ -48,5 +48,40 @@ describe('compose_video format', () => {
   it('accepts only the three formats', () => {
     expect(formatArg.safeParse('square').success).toBe(true);
     expect(formatArg.safeParse('vertical').success).toBe(false);
+  });
+});
+
+describe('compose_video resolution', () => {
+  const revisionOf = () => 'rev';
+
+  it('sets global.resolution on the template that renders, over the authored one', () => {
+    const authored = { ...template, global: { ...template.global, resolution: '720p' } };
+    const result = prepareComposeTemplate({ template: authored, resolution: '1080p' as const }, revisionOf) as {
+      template: Record<string, any>;
+    };
+
+    expect(result.template.global).toMatchObject({ orientation: 'landscape', resolution: '1080p' });
+    expect(authored.global.resolution).toBe('720p');
+  });
+
+  it('applies on top of the resolved format', () => {
+    const result = prepareComposeTemplate(
+      { template, format: 'portrait' as const, resolution: '1080p' as const },
+      revisionOf
+    ) as { template: Record<string, any> };
+
+    expect(result.template.global).toMatchObject({ orientation: 'portrait', resolution: '1080p' });
+  });
+
+  it('leaves the template alone without a resolution', () => {
+    const plain = { template: { sections: [] } };
+
+    expect(prepareComposeTemplate(plain, revisionOf)).toBe(plain);
+  });
+
+  it('accepts 720p, 1080p and 4k at the schema (4k fails validation, not the argument)', () => {
+    expect(resolutionArg.safeParse('1080p').success).toBe(true);
+    expect(resolutionArg.safeParse('4k').success).toBe(true);
+    expect(resolutionArg.safeParse('8k').success).toBe(false);
   });
 });

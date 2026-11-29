@@ -1,4 +1,4 @@
-import { type ElementType } from 'react';
+import { Fragment, type ElementType } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { cn } from '@/lib/utils';
 import { kineticMotion } from './motion';
@@ -29,6 +29,12 @@ function headingTransition(reduced: boolean, index: number, stagger: number, del
   };
 }
 
+// `plainText` keeps the words as the heading's real text: no aria-label over hidden spans, and a space
+// between words so plain-text extraction reads them apart.
+const labelProps = (plainText: boolean | undefined, text: string) => (plainText ? {} : { 'aria-label': text });
+const wordProps = (plainText: boolean | undefined) => (plainText ? {} : ({ 'aria-hidden': true } as const));
+const wordGap = (plainText: boolean | undefined, index: number) => (plainText && index > 0 ? ' ' : null);
+
 export interface KineticHeadingProps {
   text: string;
   level?: DisplayLevel;
@@ -43,6 +49,9 @@ export interface KineticHeadingProps {
   /** Play the word-by-word reveal when the heading scrolls into view (once) instead of on mount.
       Use for below-the-fold section titles so the staggered entrance is actually seen. */
   revealOnView?: boolean;
+  /** Keep the words as the heading's own readable text, spaced, instead of an aria-label over hidden
+      spans: the page's one H1 then reads once to a screen reader, a crawler or reader mode. */
+  plainText?: boolean;
   className?: string;
 }
 
@@ -59,6 +68,7 @@ export function KineticHeading({
   stagger = kineticMotion.stagger,
   delay = 0,
   revealOnView = false,
+  plainText,
   className,
 }: KineticHeadingProps) {
   const words = splitWords(text);
@@ -71,7 +81,7 @@ export function KineticHeading({
 
   return (
     <Tag
-      aria-label={text}
+      {...labelProps(plainText, text)}
       className={cn(
         'flex flex-wrap font-display font-bold tracking-tight text-foreground',
         alignJustify(align),
@@ -81,17 +91,20 @@ export function KineticHeading({
       style={{ fontSize: LEVEL_SIZE[level], lineHeight: 0.98, columnGap: '0.24em' }}
     >
       {words.map((word, index) => (
-        <motion.span
-          key={`${word}-${index}`}
-          aria-hidden="true"
-          className="inline-block"
-          initial={reduced ? false : { opacity: 0, y: '0.5em' }}
-          {...revealProps}
-          viewport={revealOnView ? { once: true, amount: 0.5 } : undefined}
-          transition={headingTransition(reduced, index, stagger, delay)}
-        >
-          {word}
-        </motion.span>
+        <Fragment key={`${word}-${index}`}>
+          {/* Between flex items a bare space is not rendered; it only lets plain-text extraction read words apart. */}
+          {wordGap(plainText, index)}
+          <motion.span
+            {...wordProps(plainText)}
+            className="inline-block"
+            initial={reduced ? false : { opacity: 0, y: '0.5em' }}
+            {...revealProps}
+            viewport={revealOnView ? { once: true, amount: 0.5 } : undefined}
+            transition={headingTransition(reduced, index, stagger, delay)}
+          >
+            {word}
+          </motion.span>
+        </Fragment>
       ))}
     </Tag>
   );

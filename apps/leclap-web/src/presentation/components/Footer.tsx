@@ -8,6 +8,13 @@ import { perforationMaskStyle, perforationTileStyle } from '@/lib/film-strip';
 
 const REPO_URL = 'https://github.com/heristop/leclap';
 
+const DOC_LINKS = [
+  { id: 'schema', href: '/doc/schema' },
+  { id: 'engine', href: '/doc/engine' },
+  { id: 'mcp', href: '/doc/mcp' },
+  { id: 'cli', href: '/doc/cli' },
+] as const;
+
 // Site footer. Leads with the brand mark and LeClap's core promise — everything runs locally — which
 // is the product's differentiator, so it gets the green "on-device" status dot used elsewhere (the
 // compile overlay's "Rendering privately on your device" badge) rather than reading as plain gray text.
@@ -100,6 +107,19 @@ export const Footer = () => {
             </a>
           </nav>
         </div>
+
+        {/* The reference, by descriptive anchor. The /doc pages are English-only and canonical at the site root,
+            so plain links to those URLs rather than router links that would prefix the visitor's language. */}
+        <nav aria-label={t('footerDocs.label')} className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-0">
+          {DOC_LINKS.map(({ id, href }) => (
+            <a key={id} href={href} className={linkClass}>
+              {t(`footerDocs.${id}`)}
+            </a>
+          ))}
+          <Link to="/compare/remotion" viewTransition className={linkClass}>
+            {t('footerDocs.compare')}
+          </Link>
+        </nav>
 
         {/* The privacy promise gets its own row so it reads as one statement (one line on desktop)
             rather than wrapping inside a narrow brand column. The green dot mirrors the compile

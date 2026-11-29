@@ -1,8 +1,8 @@
 {
   "hero": {
-    "eyebrow": "O motor de vídeo para agentes de IA",
-    "headlineA": "Seu agente de IA sabe fazer vídeos.",
-    "subtagline": "Crie motion graphics e vídeos com agentes de IA. Componha, pré-visualize e refine modelos JSON editáveis com suas gravações, sua tipografia e sua música.",
+    "eyebrow": "Renderização de vídeo determinística",
+    "headlineA": "Mesmo modelo. Mesmo vídeo. Sempre.",
+    "subtagline": "Um motor de modelos JSON sem modelo generativo no caminho de renderização. O mesmo modelo, entradas e ambiente geram o mesmo vídeo em uma dada plataforma, e um digest prova isso. Compare, teste contra referências, publique.",
     "privacy": "Renderize localmente. Mantenha seu modelo editável.",
     "tally": "LeClap · No dispositivo",
     "scrubAria": "Navegar pelo filme de fundo",
@@ -12,7 +12,15 @@
     "pause": "Pausar o filme de abertura",
     "scrubValue": "{{seconds}} de {{total}} segundos",
     "demoHint": "Renderize um modelo de exemplo. Sem envio nem câmera.",
-    "agentHint": "MCP ou CLI. Mantenha cada composição editável."
+    "agentHint": "MCP ou CLI. Mantenha cada composição editável.",
+    "links": {
+      "label": "Ir para a referência",
+      "schema": "Esquema do modelo",
+      "engine": "Configuração do motor",
+      "mcp": "Servidor MCP",
+      "cli": "CLI",
+      "compare": "LeClap vs Remotion"
+    }
   },
   "showcase": {
     "eyebrow": "Veja em ação",
@@ -182,5 +190,98 @@
     },
     "guide": "Seguir o guia do agente",
     "studio": "Experimentar o Studio"
+  },
+  "engine": {
+    "eyebrow": "Motor de modelos",
+    "title": "Um motor de modelos para vídeo",
+    "subtitle": "Seções, efeitos, música e transições vivem em um único arquivo JSON. O LeClap o compila para FFmpeg, então um modelo faz tantos vídeos quantas entradas você tiver.",
+    "snippetLabel": "template.json",
+    "snippetAria": "Trecho de um modelo do LeClap: uma seção com título animado",
+    "videoAria": "A renderização do exemplo type-impact",
+    "caption": "Um trecho do exemplo type-impact e o vídeo em que ele compila.",
+    "schemaLink": "Ler o esquema do modelo",
+    "sampleLink": "Abrir o exemplo completo"
+  },
+  "determinism": {
+    "eyebrow": "Determinístico",
+    "title": "Determinístico por construção",
+    "subtitle": "Não há modelo generativo no caminho de renderização, então não há nada ali para ficar criativo. O mesmo modelo, recursos, configuração e ambiente geram o mesmo vídeo, por plataforma.",
+    "items": {
+      "manifest": {
+        "title": "Um manifesto de renderização",
+        "body": "leclap render --manifest grava ao lado do vídeo os digests do modelo, dos recursos, do filtergraph e da saída."
+      },
+      "verify": {
+        "title": "Verificar, não confiar",
+        "body": "leclap verify --rerender renderiza de novo o modelo registrado e compara cada digest."
+      },
+      "golden": {
+        "title": "Testes de referência",
+        "body": "Guarde o modelo e o manifesto no git. Um efeito alterado aparece como um diff que falha, não como surpresa em produção."
+      }
+    },
+    "commandsLabel": "Dois comandos, uma resposta",
+    "caveat": "A garantia vale por plataforma, não entre elas: Node e o navegador codificam com libx264, Android com libopenh264, iOS com h264_videotoolbox. Mesma composição, pixels diferentes.",
+    "caveatLink": "Onde os codificadores são explicados"
+  },
+  "agents": {
+    "eyebrow": "Guiado por IA",
+    "title": "Agentes escrevem modelos; o LeClap os renderiza",
+    "subtitle": "Um agente escreve o JSON via MCP e o LeClap renderiza localmente. A IA escreve o arquivo JSON, nunca o vídeo.",
+    "chainLabel": "O ciclo de um agente"
+  },
+  "where": {
+    "eyebrow": "Sem servidor",
+    "title": "Roda onde você estiver",
+    "subtitle": "Node, o navegador via WebAssembly e o celular, sem servidor de renderização no meio. Uma CLI cobre o terminal.",
+    "items": {
+      "node": {
+        "title": "Node.js",
+        "body": "Renderize a partir de um script ou da CI com a biblioteca do motor, no FFmpeg do sistema ou no ffmpeg-static."
+      },
+      "browser": {
+        "title": "Navegador",
+        "body": "FFmpeg compilado para WebAssembly renderiza na aba. Nada é enviado."
+      },
+      "device": {
+        "title": "No dispositivo",
+        "body": "Uma build LGPL do FFmpeg está ligada ao app de iOS e Android. As gravações ficam no celular."
+      },
+      "cli": {
+        "title": "CLI",
+        "body": "leclap init, validate, render e verify no seu terminal."
+      }
+    }
+  },
+  "faq": {
+    "eyebrow": "FAQ",
+    "title": "Perguntas, respondidas",
+    "subtitle": "Respostas curtas, conferidas com a documentação.",
+    "items": {
+      "what": {
+        "q": "O que é o LeClap?",
+        "a": "O LeClap é um motor de modelos JSON de código aberto. Um arquivo descreve as seções, efeitos, música e transições de um vídeo, e o LeClap o compila em um vídeo pronto com FFmpeg."
+      },
+      "deterministic": {
+        "q": "A renderização é determinística?",
+        "a": "Sim, por plataforma. O mesmo modelo, recursos, configuração e ambiente geram o mesmo vídeo, e leclap verify --rerender confere isso com o manifesto de renderização. As plataformas usam codificadores diferentes (libx264 no Node e no navegador, libopenh264 no Android, h264_videotoolbox no iOS), então os pixels podem diferir entre elas."
+      },
+      "ai": {
+        "q": "A IA gera o vídeo?",
+        "a": "Não. Não há modelo generativo no caminho de renderização. Um agente pode escrever o modelo via MCP; o LeClap o renderiza localmente com FFmpeg."
+      },
+      "agent": {
+        "q": "Como conecto um agente?",
+        "a": "Adicione @leclap/mcp ao seu cliente MCP e peça ao agente que chame get_capabilities e get_template_schema antes de validar e compor um modelo."
+      },
+      "server": {
+        "q": "Precisa de servidor?",
+        "a": "Não. O LeClap renderiza no Node, no navegador com WebAssembly e no dispositivo com uma build LGPL do FFmpeg. Nada é enviado para renderizar."
+      },
+      "try": {
+        "q": "Como experimento?",
+        "a": "Rode npx @leclap/cli init hello --no-remotion --no-mcp, depois npm install e npm run render na nova pasta. Ele grava build/output.mp4 a partir do template.json ao lado."
+      }
+    }
   }
 }

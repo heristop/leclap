@@ -109,5 +109,13 @@
     "reload": "Ricarica",
     "stopped": "Il render è stato interrotto.",
     "unknown": "Il motore di render ha segnalato un errore."
+  },
+  "footerDocs": {
+    "label": "Documentazione",
+    "schema": "Schema dei modelli",
+    "engine": "Configurazione del motore",
+    "mcp": "Server MCP",
+    "cli": "CLI",
+    "compare": "LeClap vs Remotion"
   }
 }

@@ -23,7 +23,7 @@ export const FilmSection = () => {
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 hidden h-2/3 bg-[radial-gradient(55%_60%_at_50%_0%,rgba(124,131,253,0.16),transparent_70%)] [mask-image:linear-gradient(to_bottom,transparent,black_14rem)] dark:block"
       />
-      <SectionHeading eyebrow={t('film.eyebrow')} title={t('film.title')} subtitle={t('film.subtitle')} />
+      <SectionHeading as="h3" eyebrow={t('film.eyebrow')} title={t('film.title')} subtitle={t('film.subtitle')} />
       <div className="relative mx-auto w-full max-w-6xl px-4 sm:px-6">
         {/* Keyed by the cut, so a language switch or a turned phone starts the new one fresh (muted, from the top). */}
         <FilmPlayer

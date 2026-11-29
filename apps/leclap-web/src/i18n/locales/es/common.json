@@ -109,5 +109,13 @@
     "reload": "Recargar",
     "stopped": "Se ha detenido el render.",
     "unknown": "El motor de render ha devuelto un error."
+  },
+  "footerDocs": {
+    "label": "Documentación",
+    "schema": "Esquema de plantillas",
+    "engine": "Configuración del motor",
+    "mcp": "Servidor MCP",
+    "cli": "CLI",
+    "compare": "LeClap vs Remotion"
   }
 }

@@ -7,7 +7,12 @@ import { AgenticDeepDive } from '@/presentation/components/home/agentic-deep-div
 import { CinematicHero } from '@/presentation/components/home/cinematic-hero';
 import { FilmSection } from '@/presentation/components/home/film-section';
 import { MobileDeepDive } from '@/presentation/components/home/mobile-deep-dive';
+import { AgentsSection } from '@/presentation/components/home/agents-section';
+import { DeterminismSection } from '@/presentation/components/home/determinism-section';
+import { FaqSection } from '@/presentation/components/home/faq-section';
 import { RenderTrack } from '@/presentation/components/home/render-track';
+import { TemplateEngineSection } from '@/presentation/components/home/template-engine-section';
+import { WhereSection } from '@/presentation/components/home/where-section';
 
 // The landing follows the visitor's theme like the rest of the site: a lavender-grey page in light, near-black
 // in dark. What stays dark in both is what is a screen: the hero's monitor over its film, the video frames and
@@ -24,20 +29,31 @@ export const Home = () => (
       {/* Hero — the "living program monitor": the product previewing itself, with a scrubbable film. */}
       <CinematicHero />
 
-      <AgentWorkflow />
-      <FeaturesSection />
+      {/* The pillars lead, in this order: a template engine, deterministic, agents that write templates, and
+          where it runs. The existing deep dives live under the last two, with their headings demoted to H3. */}
+      <TemplateEngineSection />
+      <DeterminismSection />
 
-      {/* Deep dive: agentic development, chapters beside a pinned pull request, then its film. */}
-      <AgenticDeepDive />
+      <AgentsSection>
+        <AgentWorkflow />
+        <FeaturesSection />
 
-      {/* The render track — scrolling is the render: Clappy runs the loader's lane into the finished render. */}
-      <RenderTrack />
+        {/* Deep dive: agentic development, chapters beside a pinned pull request, then its film. */}
+        <AgenticDeepDive />
 
-      {/* Showcase — an actual in-browser render */}
-      <HomeShowcase />
+        {/* Showcase — an actual in-browser render */}
+        <HomeShowcase />
+      </AgentsSection>
 
-      <FilmSection />
-      <MobileDeepDive />
+      <WhereSection>
+        {/* The render track — scrolling is the render: Clappy runs the loader's lane into the finished render. */}
+        <RenderTrack />
+
+        <FilmSection />
+        <MobileDeepDive />
+      </WhereSection>
+
+      <FaqSection />
     </div>
   </MotionConfig>
 );

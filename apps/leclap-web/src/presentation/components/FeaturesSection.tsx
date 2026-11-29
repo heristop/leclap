@@ -43,9 +43,9 @@ const FeatureItem = ({ id, Icon }: FeatureItemProps) => {
   return (
     <div className="h-full border-t border-divider pt-7 pb-9" {...hoverProps}>
       <Icon className="size-6 text-brand-600 dark:text-brand-300" ref={ref} />
-      <h3 className="mt-5 font-display text-xl font-bold uppercase leading-tight tracking-[0.02em] text-foreground">
+      <h4 className="mt-5 font-display text-xl font-bold uppercase leading-tight tracking-[0.02em] text-foreground">
         {t(`features.items.${id}.title`)}
-      </h3>
+      </h4>
       <p className="mt-2 max-w-sm leading-relaxed text-gray-400 text-pretty">{t(`features.items.${id}.description`)}</p>
     </div>
   );
@@ -68,7 +68,12 @@ export const FeaturesSection = () => {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(45%_40%_at_18%_72%,rgba(255,138,174,0.07),transparent_70%)]"
       />
-      <SectionHeading eyebrow={t('features.badge')} title={t('features.title')} subtitle={t('features.subtitle')} />
+      <SectionHeading
+        as="h3"
+        eyebrow={t('features.badge')}
+        title={t('features.title')}
+        subtitle={t('features.subtitle')}
+      />
 
       <ul className="relative mx-auto mt-14 grid w-full max-w-6xl grid-cols-1 gap-x-10 px-4 sm:mt-20 sm:grid-cols-2 sm:px-6 lg:grid-cols-3 lg:gap-x-14">
         {features.map(({ id, Icon }, index) => (

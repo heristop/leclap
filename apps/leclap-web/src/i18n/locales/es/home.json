@@ -1,8 +1,8 @@
 {
   "hero": {
-    "eyebrow": "El motor de vídeo para agentes de IA",
-    "headlineA": "Tu agente de IA crea vídeos.",
-    "subtagline": "Crea gráficos en movimiento y vídeos con agentes de IA. Compón, previsualiza y ajusta plantillas JSON editables con tus vídeos, textos y música.",
+    "eyebrow": "Renderizado de vídeo determinista",
+    "headlineA": "Misma plantilla. Mismo vídeo. Siempre.",
+    "subtagline": "Un motor de plantillas JSON sin modelo generativo en el renderizado. La misma plantilla, entradas y entorno dan el mismo vídeo en una plataforma dada, y una huella lo demuestra. Compáralo, pruébalo contra referencias, publícalo.",
     "privacy": "Renderizado local. Plantillas editables.",
     "tally": "LeClap · En tu dispositivo",
     "scrubAria": "Desplazar la película de fondo",
@@ -12,7 +12,15 @@
     "pause": "Pausar la película del hero",
     "scrubValue": "{{seconds}} de {{total}} segundos",
     "demoHint": "Renderiza una plantilla de ejemplo. Sin subir archivos ni usar cámara.",
-    "agentHint": "MCP o CLI. Cada composición sigue siendo editable."
+    "agentHint": "MCP o CLI. Cada composición sigue siendo editable.",
+    "links": {
+      "label": "Ir a la referencia",
+      "schema": "Esquema de plantillas",
+      "engine": "Configuración del motor",
+      "mcp": "Servidor MCP",
+      "cli": "CLI",
+      "compare": "LeClap vs Remotion"
+    }
   },
   "showcase": {
     "eyebrow": "Míralo en acción",
@@ -182,5 +190,98 @@
     },
     "guide": "Leer la guía para agentes",
     "studio": "Probar el estudio"
+  },
+  "engine": {
+    "eyebrow": "Motor de plantillas",
+    "title": "Un motor de plantillas para vídeo",
+    "subtitle": "Secciones, efectos, música y transiciones viven en un único archivo JSON. LeClap lo compila a FFmpeg, así que una plantilla produce tantos vídeos como entradas tengas.",
+    "snippetLabel": "template.json",
+    "snippetAria": "Extracto de una plantilla de LeClap: una sección con un título animado",
+    "videoAria": "El render del ejemplo type-impact",
+    "caption": "Un extracto del ejemplo type-impact y el vídeo en el que se compila.",
+    "schemaLink": "Leer el esquema de plantillas",
+    "sampleLink": "Abrir el ejemplo completo"
+  },
+  "determinism": {
+    "eyebrow": "Determinista",
+    "title": "Determinista por construcción",
+    "subtitle": "No hay ningún modelo generativo en el renderizado, así que no hay nada que se ponga creativo. La misma plantilla, recursos, configuración y entorno dan el mismo vídeo, por plataforma.",
+    "items": {
+      "manifest": {
+        "title": "Un manifiesto de render",
+        "body": "leclap render --manifest escribe junto al vídeo las huellas de la plantilla, los recursos, el filtergraph y la salida."
+      },
+      "verify": {
+        "title": "Verificar, no confiar",
+        "body": "leclap verify --rerender vuelve a renderizar la plantilla registrada y compara cada huella."
+      },
+      "golden": {
+        "title": "Tests de referencia",
+        "body": "Guarda la plantilla y su manifiesto en git. Un efecto modificado aparece como un diff que falla, no como una sorpresa en producción."
+      }
+    },
+    "commandsLabel": "Dos comandos, una respuesta",
+    "caveat": "La garantía vale por plataforma, no entre ellas: Node y el navegador codifican con libx264, Android con libopenh264, iOS con h264_videotoolbox. Misma composición, píxeles distintos.",
+    "caveatLink": "Dónde se explican los codificadores"
+  },
+  "agents": {
+    "eyebrow": "Con IA",
+    "title": "Los agentes escriben plantillas; LeClap las renderiza",
+    "subtitle": "Un agente escribe el JSON vía MCP y LeClap lo renderiza en local. El modelo escribe la plantilla, nunca el vídeo.",
+    "chainLabel": "El bucle de un agente"
+  },
+  "where": {
+    "eyebrow": "Sin servidor",
+    "title": "Funciona donde tú estés",
+    "subtitle": "Node, el navegador con WebAssembly y el móvil, sin servidor de render por medio. Una CLI cubre el terminal.",
+    "items": {
+      "node": {
+        "title": "Node.js",
+        "body": "Renderiza desde un script o la CI con la biblioteca del motor, sobre el FFmpeg del sistema o ffmpeg-static."
+      },
+      "browser": {
+        "title": "Navegador",
+        "body": "FFmpeg compilado a WebAssembly renderiza en la pestaña. No se sube nada."
+      },
+      "device": {
+        "title": "En el dispositivo",
+        "body": "Una build LGPL de FFmpeg va enlazada en la app de iOS y Android. Las imágenes se quedan en el móvil."
+      },
+      "cli": {
+        "title": "CLI",
+        "body": "leclap init, validate, render y verify desde tu terminal."
+      }
+    }
+  },
+  "faq": {
+    "eyebrow": "FAQ",
+    "title": "Preguntas, respondidas",
+    "subtitle": "Respuestas cortas, comprobadas con la documentación.",
+    "items": {
+      "what": {
+        "q": "¿Qué es LeClap?",
+        "a": "LeClap es un motor de plantillas JSON de código abierto. Un archivo describe las secciones, efectos, música y transiciones de un vídeo, y LeClap lo compila a un vídeo terminado con FFmpeg."
+      },
+      "deterministic": {
+        "q": "¿El render es determinista?",
+        "a": "Sí, por plataforma. La misma plantilla, recursos, configuración y entorno dan el mismo vídeo, y leclap verify --rerender lo comprueba contra el manifiesto de render. Cada plataforma usa un codificador distinto (libx264 en Node y en el navegador, libopenh264 en Android, h264_videotoolbox en iOS), así que los píxeles pueden diferir entre ellas."
+      },
+      "ai": {
+        "q": "¿La IA genera el vídeo?",
+        "a": "No. No hay ningún modelo generativo en el renderizado. Un agente puede escribir la plantilla vía MCP; LeClap la renderiza en local con FFmpeg."
+      },
+      "agent": {
+        "q": "¿Cómo conecto un agente?",
+        "a": "Añade @leclap/mcp a tu cliente MCP y pide al agente que llame a get_capabilities y get_template_schema antes de validar y componer una plantilla."
+      },
+      "server": {
+        "q": "¿Necesita un servidor?",
+        "a": "No. LeClap renderiza en Node, en el navegador con WebAssembly y en el dispositivo con una build LGPL de FFmpeg. No se sube nada para renderizar."
+      },
+      "try": {
+        "q": "¿Cómo lo pruebo?",
+        "a": "Ejecuta npx @leclap/cli init hello --no-remotion --no-mcp, y luego npm install y npm run render dentro de la carpeta nueva. Escribe build/output.mp4 a partir del template.json que hay al lado."
+      }
+    }
   }
 }

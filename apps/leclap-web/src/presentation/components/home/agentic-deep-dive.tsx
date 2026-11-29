@@ -53,7 +53,12 @@ export const AgenticDeepDive = () => {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(45%_35%_at_22%_40%,rgba(124,131,253,0.14),transparent_70%)]"
       />
-      <SectionHeading eyebrow={t('agentic.eyebrow')} title={t('agentic.title')} subtitle={t('agentic.subtitle')} />
+      <SectionHeading
+        as="h3"
+        eyebrow={t('agentic.eyebrow')}
+        title={t('agentic.title')}
+        subtitle={t('agentic.subtitle')}
+      />
 
       {/* grid-cols-1 below lg: the card's single-line captions would otherwise widen an implicit `auto`
           column past the viewport. The pinned card follows the chapters in the DOM too, so the reading
@@ -77,9 +82,9 @@ export const AgenticDeepDive = () => {
 
       <div className="relative mx-auto mt-16 w-full max-w-6xl px-4 sm:mt-24 sm:px-6">
         <Reveal className="text-center ease-[var(--ease-out-expo)]">
-          <h3 className="font-display text-3xl font-bold uppercase tracking-[-0.01em] text-balance sm:text-4xl">
+          <h4 className="font-display text-3xl font-bold uppercase tracking-[-0.01em] text-balance sm:text-4xl">
             {t('agentic.filmTitle')}
-          </h3>
+          </h4>
         </Reveal>
         <FilmPlayer
           key={film.mp4}

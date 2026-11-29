@@ -22,7 +22,12 @@ export const HomeShowcase = () => {
 
   return (
     <section id="showcase" className="relative bg-background py-24 text-foreground sm:py-32">
-      <SectionHeading eyebrow={t('showcase.eyebrow')} title={t('showcase.title')} subtitle={t('showcase.subtitle')} />
+      <SectionHeading
+        as="h3"
+        eyebrow={t('showcase.eyebrow')}
+        title={t('showcase.title')}
+        subtitle={t('showcase.subtitle')}
+      />
       <div className="relative mx-auto w-full max-w-6xl px-4 sm:px-6">
         {/* The page's one frame (film-frame.tsx), on its stage: same size and scroll entrance as the films. No corner
             badge: the reel's own top-left labels name each effect, and a pill there would cover them. Keyed by the

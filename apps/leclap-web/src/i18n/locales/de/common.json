@@ -109,5 +109,13 @@
     "reload": "Neu laden",
     "stopped": "Das Rendern wurde gestoppt.",
     "unknown": "Die Render-Engine hat einen Fehler gemeldet."
+  },
+  "footerDocs": {
+    "label": "Dokumentation",
+    "schema": "Vorlagen-Schema",
+    "engine": "Engine-Konfiguration",
+    "mcp": "MCP-Server",
+    "cli": "CLI",
+    "compare": "LeClap vs Remotion"
   }
 }

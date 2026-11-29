@@ -72,7 +72,7 @@ export const MobileDeepDive = () => {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(45%_35%_at_78%_45%,rgba(255,138,174,0.12),transparent_70%)]"
       />
-      <SectionHeading eyebrow={t('mobile.eyebrow')} title={t('mobile.title')} subtitle={t('mobile.subtitle')} />
+      <SectionHeading as="h3" eyebrow={t('mobile.eyebrow')} title={t('mobile.title')} subtitle={t('mobile.subtitle')} />
 
       {/* grid-cols-1 below lg: an implicit `auto` column would grow to its widest unbreakable line. */}
       <div className="relative mx-auto mt-10 grid w-full max-w-6xl grid-cols-1 gap-x-20 px-4 sm:px-6 lg:mt-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)]">

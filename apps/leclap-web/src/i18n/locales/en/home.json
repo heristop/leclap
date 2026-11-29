@@ -1,8 +1,8 @@
 {
   "hero": {
-    "eyebrow": "The video engine for AI agents",
-    "headlineA": "Your AI agent can make videos.",
-    "subtagline": "Create motion graphics and videos with AI agents. Compose, preview and refine editable JSON templates with your footage, typography and music.",
+    "eyebrow": "Deterministic video rendering",
+    "headlineA": "Same template. Same video. Every time.",
+    "subtagline": "A JSON template engine with no generative model in the render path. The same template, inputs and runtime give the same video on a given platform, and a digest proves it. Diff it, golden-test it, ship it.",
     "privacy": "Render locally. Keep your template editable.",
     "tally": "LeClap · On-device",
     "scrubAria": "Scrub the background film",
@@ -12,7 +12,15 @@
     "pause": "Pause the hero film",
     "scrubValue": "{{seconds}} of {{total}} seconds",
     "demoHint": "Render a sample template. No upload or camera needed.",
-    "agentHint": "MCP or CLI. Keep every composition editable."
+    "agentHint": "MCP or CLI. Keep every composition editable.",
+    "links": {
+      "label": "Read the reference",
+      "schema": "Template schema",
+      "engine": "Engine configuration",
+      "mcp": "MCP server",
+      "cli": "CLI",
+      "compare": "LeClap vs Remotion"
+    }
   },
   "showcase": {
     "eyebrow": "See it in action",
@@ -182,5 +190,98 @@
     },
     "guide": "Follow the agent guide",
     "studio": "Try the studio"
+  },
+  "engine": {
+    "eyebrow": "Template engine",
+    "title": "A template engine for video",
+    "subtitle": "Sections, effects, music and transitions live in one JSON file. LeClap compiles it to FFmpeg, so one template makes as many videos as you have inputs.",
+    "snippetLabel": "template.json",
+    "snippetAria": "An excerpt of a LeClap template: one section with an animated title",
+    "videoAria": "The render of the type-impact sample",
+    "caption": "An excerpt of the type-impact sample, and the video it compiles to.",
+    "schemaLink": "Read the template schema",
+    "sampleLink": "Open the full sample"
+  },
+  "determinism": {
+    "eyebrow": "Deterministic",
+    "title": "Deterministic by construction",
+    "subtitle": "There is no generative model in the render path, so there is nothing to be creative about. The same template, assets, configuration and runtime give the same video, per platform.",
+    "items": {
+      "manifest": {
+        "title": "A render manifest",
+        "body": "leclap render --manifest writes the digests of the template, assets, filtergraph and output next to the video."
+      },
+      "verify": {
+        "title": "Verify, don’t trust",
+        "body": "leclap verify --rerender renders the recorded template again and compares every digest."
+      },
+      "golden": {
+        "title": "Golden tests",
+        "body": "Keep the template and its manifest in git. A changed effect shows up as a failing diff, not as a surprise in production."
+      }
+    },
+    "commandsLabel": "Two commands, one answer",
+    "caveat": "The guarantee holds per platform, not across them: Node and the browser encode with libx264, Android with libopenh264, iOS with h264_videotoolbox. Same composition, different pixels.",
+    "caveatLink": "Where the encoders are explained"
+  },
+  "agents": {
+    "eyebrow": "AI-driven",
+    "title": "Agents write templates; LeClap renders them",
+    "subtitle": "An agent authors the JSON over MCP and LeClap renders it locally. The model writes the template, never the video.",
+    "chainLabel": "The loop an agent runs"
+  },
+  "where": {
+    "eyebrow": "No server",
+    "title": "Runs where you do",
+    "subtitle": "Node, the browser through WebAssembly and the phone, with no render server in between. A CLI covers the terminal.",
+    "items": {
+      "node": {
+        "title": "Node.js",
+        "body": "Render from a script or CI with the engine library, on system FFmpeg or ffmpeg-static."
+      },
+      "browser": {
+        "title": "Browser",
+        "body": "FFmpeg compiled to WebAssembly renders in the tab. Nothing is uploaded."
+      },
+      "device": {
+        "title": "On-device",
+        "body": "An LGPL build of FFmpeg is linked into the iOS and Android app. Footage stays on the phone."
+      },
+      "cli": {
+        "title": "CLI",
+        "body": "leclap init, validate, render and verify from your terminal."
+      }
+    }
+  },
+  "faq": {
+    "eyebrow": "FAQ",
+    "title": "Questions, answered",
+    "subtitle": "Short answers, checked against the docs.",
+    "items": {
+      "what": {
+        "q": "What is LeClap?",
+        "a": "LeClap is an open-source JSON template engine. One file describes a video’s sections, effects, music and transitions, and LeClap compiles it into a finished video with FFmpeg."
+      },
+      "deterministic": {
+        "q": "Is the render deterministic?",
+        "a": "Yes, per platform. The same template, assets, configuration and runtime give the same video, and leclap verify --rerender checks it against the render manifest. Platforms use different encoders (libx264 on Node and in the browser, libopenh264 on Android, h264_videotoolbox on iOS), so pixels can differ between them."
+      },
+      "ai": {
+        "q": "Does AI generate the video?",
+        "a": "No. There is no generative model in the render path. An agent can write the template over MCP; LeClap renders it locally with FFmpeg."
+      },
+      "agent": {
+        "q": "How do I connect an agent?",
+        "a": "Add @leclap/mcp to your MCP client, then have the agent call get_capabilities and get_template_schema before it validates and composes a template."
+      },
+      "server": {
+        "q": "Does it need a server?",
+        "a": "No. LeClap renders on Node, in the browser with WebAssembly and on-device with an LGPL build of FFmpeg. Nothing is uploaded to render."
+      },
+      "try": {
+        "q": "How do I try it?",
+        "a": "Run npx @leclap/cli init hello --no-remotion --no-mcp, then npm install and npm run render inside the new folder. It writes build/output.mp4 from the template.json next to it."
+      }
+    }
   }
 }

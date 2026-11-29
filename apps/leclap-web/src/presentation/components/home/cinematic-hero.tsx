@@ -16,6 +16,16 @@ import { HeroViewfinder } from './hero-viewfinder';
 import { HeroTimeline } from './hero-timeline';
 import { useHeroPlayhead } from './use-hero-playhead';
 
+// The reference pages the hero points at, by the translation key of their anchor.
+const HERO_DOC_LINKS = [
+  { id: 'schema', href: '/doc/schema' },
+  { id: 'engine', href: '/doc/engine' },
+  { id: 'mcp', href: '/doc/mcp' },
+  { id: 'cli', href: '/doc/cli' },
+] as const;
+const HERO_LINK_CLASS =
+  'inline-flex min-h-10 items-center rounded px-1 text-gray-300 underline decoration-brand-300/40 underline-offset-4 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40';
+
 // Each word lands on a beat; the gradient rule follows the final word.
 const BEAT_STAGGER = 0.065;
 const wordCount = (text: string): number => text.trim().split(/\s+/).length;
@@ -130,22 +140,21 @@ export const CinematicHero = () => {
             <span className="text-gradient-animated">{t('hero.eyebrow')}</span>
           </p>
           {/* Each word lands on the stagger. The claim
-              is real text (sr-only) rather than an aria-label, so translation, reader mode and braille keep it.
+              is real text (one copy, spaced) rather than an aria-label, so translation, reader mode, braille and
+              plain-text extraction keep it, and read it once.
               Where the call wraps, the other languages get a row gap on top of the heading's 0.98 leading, so a
               cedilla (ÇA) or an accent (CÁMARA) clears the line beside it (see SectionHeading). */}
           <h1>
-            <span className="sr-only">{headline}</span>
-            <span aria-hidden="true" className="block">
-              <KineticHeading
-                as="span"
-                text={headline}
-                level="mega"
-                align="center"
-                uppercase
-                stagger={BEAT_STAGGER}
-                className="[&:not(:lang(en))]:gap-y-[0.18em]"
-              />
-            </span>
+            <KineticHeading
+              as="span"
+              plainText
+              text={headline}
+              level="mega"
+              align="center"
+              uppercase
+              stagger={BEAT_STAGGER}
+              className="[&:not(:lang(en))]:gap-y-[0.18em]"
+            />
           </h1>
 
           {/* The gradient rule — the one brand-gradient stroke of the composition, growing from the
@@ -207,8 +216,26 @@ export const CinematicHero = () => {
           </div>
         </div>
 
+        {/* Straight to the reference: descriptive anchors for readers and crawlers alike. The /doc pages are
+            English-only and canonical at the site root, so they are plain links to those URLs rather than
+            router links that would prefix the visitor's language. */}
+        <nav
+          aria-label={t('hero.links.label')}
+          className="fade-in mx-auto mt-7 flex max-w-3xl flex-wrap items-center justify-center gap-x-5 gap-y-1 text-sm"
+          style={{ animationDelay: '0.4s' }}
+        >
+          {HERO_DOC_LINKS.map(({ id, href }) => (
+            <a key={id} href={href} className={HERO_LINK_CLASS}>
+              {t(`hero.links.${id}`)}
+            </a>
+          ))}
+          <Link to="/compare/remotion" className={HERO_LINK_CLASS}>
+            {t('hero.links.compare')}
+          </Link>
+        </nav>
+
         <p
-          className="fade-in mt-7 flex items-center justify-center gap-2 text-sm text-gray-400"
+          className="fade-in mt-5 flex items-center justify-center gap-2 text-sm text-gray-400"
           style={{ animationDelay: '0.45s' }}
         >
           <Shield className="size-4 shrink-0 text-brand-300" aria-hidden="true" />

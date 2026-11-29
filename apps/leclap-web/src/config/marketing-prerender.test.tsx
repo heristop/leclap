@@ -1,6 +1,29 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { renderMarketing } from '../../scripts/render-marketing';
+import { FAQ_IDS } from './faq';
 import { LOCALE_CODES, LOCALIZED_ROUTES, type Language } from './site';
+import common from '@/i18n/locales/en/common.json';
+import home from '@/i18n/locales/en/home.json';
+
+// renderToStaticMarkup escapes these five characters in text and attributes.
+const escapeHtml = (value: string) =>
+  value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#x27;');
+
+const leaves = (value: unknown): string[] =>
+  typeof value === 'string' ? [value] : Object.values(value as object).flatMap(leaves);
+
+const headingTexts = (html: string, tag: string) =>
+  [...html.matchAll(new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)</${tag}>`, 'g'))].map(([, inner]) =>
+    inner
+      .replace(/<[^>]+>/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+  );
 
 let pages: Record<Language, Record<string, string>>;
 beforeAll(async () => {
@@ -36,5 +59,98 @@ describe('marketing static HTML', () => {
     expect(pages.en['/about'].match(/<h1\b[\s\S]*?<\/h1>/)?.[0]).not.toContain('opacity:0');
     expect(pages.en['/']).toContain('AI');
     expect(pages.en['/']).toContain('browser-demo');
+  });
+});
+
+describe('home page pillars', () => {
+  // t() keys are not type-checked, so a mistyped or missing key renders the key itself. Every string the
+  // new sections read from the en bundle has to reach the page.
+  it('renders every string of the new English sections', () => {
+    const html = pages.en['/'];
+    const strings = [
+      home.hero.eyebrow,
+      home.hero.subtagline,
+      ...leaves(home.hero.links),
+      ...leaves(home.engine),
+      ...leaves(home.determinism),
+      ...leaves(home.agents),
+      ...leaves(home.where),
+      ...leaves(home.faq),
+      ...leaves(common.footerDocs),
+    ];
+
+    for (const text of strings) {
+      expect(html, text).toContain(escapeHtml(text));
+    }
+  });
+
+  it('leads with the pillars as H2s, in order, with the old sections demoted beneath them', () => {
+    const h2 = headingTexts(pages.en['/'], 'h2');
+
+    expect(h2).toEqual([
+      home.engine.title,
+      home.determinism.title,
+      home.agents.title,
+      home.where.title,
+      home.faq.title,
+    ]);
+    expect(headingTexts(pages.en['/'], 'h3')).toEqual(
+      expect.arrayContaining([home.workflow.title, home.agentic.title, home.showcase.title, home.film.title])
+    );
+  });
+
+  it('reads the H1 once, as plain text, in every language', () => {
+    for (const language of LOCALE_CODES) {
+      const h1 = headingTexts(pages[language]['/'], 'h1');
+
+      expect(h1, language).toHaveLength(1);
+      expect(h1[0], language).toMatch(/^\S+( \S+)+$/);
+      expect(pages[language]['/'].match(/<h1\b[\s\S]*?<\/h1>/)?.[0], language).not.toContain('aria-hidden');
+      expect(pages[language]['/'].match(/<h1\b[\s\S]*?<\/h1>/)?.[0], language).not.toContain('sr-only');
+    }
+    expect(headingTexts(pages.en['/'], 'h1')).toEqual([home.hero.headlineA]);
+  });
+
+  it('publishes the FAQ as visible text, in every language, in the order the JSON-LD lists it', () => {
+    for (const language of LOCALE_CODES) {
+      const html = pages[language]['/'];
+      let from = 0;
+
+      for (const id of FAQ_IDS) {
+        const q = html.indexOf('<h3', from);
+
+        expect(q, `${language} ${id}`).toBeGreaterThan(-1);
+        from = q + 1;
+      }
+    }
+
+    const html = pages.en['/'];
+    const positions = FAQ_IDS.map((id) => html.indexOf(escapeHtml(home.faq.items[id].q)));
+
+    expect(positions.every((position) => position > -1)).toBe(true);
+    expect([...positions].sort((a, b) => a - b)).toEqual(positions);
+  });
+
+  it('links the hero and the footer to the reference pages with descriptive anchors', () => {
+    for (const [language, prefix] of [
+      ['en', ''],
+      ['fr', '/fr'],
+    ] as const) {
+      const html = pages[language]['/'];
+
+      for (const path of ['/doc/schema', '/doc/engine', '/doc/mcp', '/doc/cli']) {
+        // the /doc pages are English-only and canonical at the root, so no language prefix
+        expect(html.split(`href="${path}"`).length - 1, `${language} ${path}`).toBeGreaterThanOrEqual(2);
+      }
+
+      expect(html.split(`href="${prefix}/compare/remotion"`).length - 1, language).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it('says "per platform" wherever the page claims the same video', () => {
+    expect(home.hero.subtagline).toMatch(/given platform/);
+    expect(home.determinism.subtitle).toMatch(/per platform/);
+    expect(home.faq.items.deterministic.a).toMatch(/per platform/);
+    expect(home.hero.subtagline).toContain('JSON template engine');
   });
 });

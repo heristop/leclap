@@ -109,5 +109,13 @@
     "reload": "Recarregar",
     "stopped": "A renderização foi interrompida.",
     "unknown": "O motor de renderização relatou um erro."
+  },
+  "footerDocs": {
+    "label": "Documentação",
+    "schema": "Esquema do modelo",
+    "engine": "Configuração do motor",
+    "mcp": "Servidor MCP",
+    "cli": "CLI",
+    "compare": "LeClap vs Remotion"
   }
 }

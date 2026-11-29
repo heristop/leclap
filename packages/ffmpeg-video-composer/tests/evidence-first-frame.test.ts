@@ -9,7 +9,7 @@ import { videoTimeline } from '@/core/timing/video-timeline';
 import { TemplateValidator } from '@/services/TemplateValidator';
 import type { ProjectConfig, TemplateDescriptor } from '@/core/types';
 import { testBuildDir } from './fixtures/build-dir';
-import { compareFrames } from './fixtures/pixel-compare';
+import { compareFrames, frameCount } from './fixtures/pixel-compare';
 
 // GitHub and GitLab show frame 0 of an attached mp4 until someone presses play, so it must be a drawn frame:
 // the cards that fade or cascade in (card, kinetic, flat, document) open on the frame at the end of their
@@ -61,6 +61,12 @@ function expanded(shell: Shell, cards: Bag): Bag {
   return { ...rest, global: kept };
 }
 
+function duration(file: string): number {
+  const out = execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file]);
+
+  return Number.parseFloat(out.toString());
+}
+
 describe('evidence video: frame 0 is a drawn frame', () => {
   const buildDir = testBuildDir('evidence-first-frame');
 
@@ -69,8 +75,15 @@ describe('evidence video: frame 0 is a drawn frame', () => {
   afterAll(() => fs.promises.rm(buildDir, { recursive: true, force: true }));
 
   async function renderEvidence(shell: Shell, cards: Bag): Promise<{ video: string; settledFrame: number }> {
-    const descriptor = expanded(shell, cards);
-    const dir = path.join(buildDir, `${shell}-${JSON.stringify(cards).replace(/\W+/g, '')}`);
+    return renderBeat(expanded(shell, cards), `${shell}-${JSON.stringify(cards).replace(/\W+/g, '')}`);
+  }
+
+  async function renderBeat(
+    descriptor: Bag,
+    name: string,
+    shared?: string
+  ): Promise<{ video: string; settledFrame: number }> {
+    const dir = shared ?? path.join(buildDir, name);
     const captures = { before: path.join(dir, 'before.mp4'), after: path.join(dir, 'after.mp4') };
     const source = (name: string, file: string) =>
       execFileSync('ffmpeg', [
@@ -99,11 +112,16 @@ describe('evidence video: frame 0 is a drawn frame', () => {
       userVideoPaths: captures,
     };
     const video = await compile(config as unknown as ProjectConfig, descriptor as unknown as TemplateDescriptor);
-    const intro = videoTimeline(descriptor).sections[0];
+    const intro = videoTimeline(descriptor).sections.find((section) => section.name === 'evidence_intro');
 
     expect(video).not.toBeNull();
 
-    return { video: video as string, settledFrame: Math.round((intro.end - 0.6) * FPS) };
+    // A shared directory (the logo beat's media must sit in the build directory): keep each render's own file.
+    const kept = shared ? path.join(dir, `${name}.mp4`) : (video as string);
+
+    if (shared) await fs.promises.copyFile(video as string, kept);
+
+    return { video: kept, settledFrame: Math.round(((intro?.end ?? 0) - 0.6) * FPS) };
   }
 
   it.each(FAILING_STYLES.flatMap((style) => SHELLS.map((shell) => [shell, style] as const)))(
@@ -146,15 +164,54 @@ describe('evidence video: frame 0 is a drawn frame', () => {
   });
 
   it.each([
-    ['a moment past the first section', 'two.end'],
-    ['a moment past ten seconds', 12],
-  ])('%s is a cover_time_invalid', (_name, at) => {
+    ['a moment past the end of the video', 8, 3],
+    ['a moment past ten seconds', 10.5, 30],
+  ])('%s is a cover_time_invalid', (_name, at, firstSection) => {
     const section = (name: string, duration: number) => ({ type: 'color_background', name, options: { duration } });
-    const template = { global: { cover: { at } }, sections: [section('one', 30), section('two', 4)] };
-    const result = new TemplateValidator().validateTemplate(
-      at === 'two.end' ? { ...template, sections: [section('one', 3), section('two', 4)] } : template
-    );
+    const template = { global: { cover: { at } }, sections: [section('one', firstSection), section('two', 4)] };
+    const result = new TemplateValidator().validateTemplate(template);
 
     expect(result.errors?.[0]).toMatchObject({ code: 'cover_time_invalid', path: 'global.cover.at' });
   });
+
+  it('a card intro behind a logo beat validates and renders with its settled card as frame 0', async () => {
+    const dir = path.join(buildDir, 'logo-beat-media');
+    const logo = path.join(dir, 'logo.mp4');
+
+    await fs.promises.mkdir(dir, { recursive: true });
+    execFileSync('ffmpeg', [
+      '-v',
+      'error',
+      '-y',
+      '-f',
+      'lavfi',
+      '-i',
+      'testsrc2=size=640x360:rate=30',
+      '-t',
+      '2',
+      '-pix_fmt',
+      'yuv420p',
+      logo,
+    ]);
+
+    const cards = { style: 'card', logoBeat: { media: logo, duration: 1.5, until: 1 } };
+    const covered = expanded('evidence', cards);
+    const plain = { ...covered, global: { ...covered.global, cover: undefined } };
+
+    const bindings = { before: 'before.mp4', after: 'after.mp4' };
+
+    expect(new TemplateValidator({ layoutBindings: bindings }).validateTemplate(covered).errors ?? []).toEqual([]);
+
+    const [withCover, without] = [
+      await renderBeat(covered, 'beat-covered', dir),
+      await renderBeat(plain, 'beat-plain', dir),
+    ];
+
+    expect(frameCount(withCover.video)).toBe(frameCount(without.video));
+    expect(Math.abs(duration(withCover.video) - duration(without.video))).toBeLessThan(0.01);
+    expect(
+      compareFrames(withCover.video, withCover.video, { frames: [0], framesB: [withCover.settledFrame], minPsnr: 35 })
+        .failing
+    ).toEqual([]);
+  }, 600_000);
 });

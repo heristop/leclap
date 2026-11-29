@@ -61,13 +61,13 @@ function coverInvalid(at: number | string, message: string): ValidationError[] {
       path: 'global.cover.at',
       code: 'cover_time_invalid',
       message: `global.cover.at "${at}" ${message}`,
-      hint: 'Use seconds, or a time reference such as intro.end-0.6, inside the first section and its first 10 seconds.',
+      hint: 'Use seconds, or a time reference such as intro.end-0.6, inside the video and its first 10 seconds.',
     },
   ];
 }
 
 /**
- * cover_time_invalid: `global.cover.at` is a time the timeline cannot place, or one past the first section or the
+ * cover_time_invalid: `global.cover.at` is a time the timeline cannot place, or one past the end of the video or the
  * first COVER_MAX_SECONDS (the video before it is held in memory). A moment before the start is the first frame.
  */
 export function validateCover(template: TemplateDescriptor): ValidationError[] {
@@ -78,10 +78,10 @@ export function validateCover(template: TemplateDescriptor): ValidationError[] {
   try {
     const timeline = videoTimeline(template);
     const time = resolveSnapshotTime(at, template, timeline);
-    const limit = Math.min(timeline.sections[0]?.end ?? COVER_MAX_SECONDS, COVER_MAX_SECONDS);
+    const limit = Math.min(timeline.duration, COVER_MAX_SECONDS);
 
     return time > limit
-      ? coverInvalid(at, `is ${round(time)} s, past ${round(limit)} s: the first section, or its first 10 seconds`)
+      ? coverInvalid(at, `is ${round(time)} s, past ${round(limit)} s: the end of the video, or the first 10 seconds`)
       : [];
   } catch (error) {
     return coverInvalid(at, `cannot be placed: ${error instanceof Error ? error.message : 'unknown time'}`);

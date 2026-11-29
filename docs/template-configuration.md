@@ -3052,7 +3052,7 @@ Art direction: vertical means fewer simultaneous elements, larger type, a strong
 "global": { "cover": { "at": "intro.end-0.6" } }
 ```
 
-- `at`: seconds, or the time-reference grammar `leclap snapshot --at` takes (`intro.end-0.6`). The moment is snapped to a frame; one before the start (`intro.end-0.6` on a very short intro) is the first frame. A reference the timeline cannot place, or a moment past the first section or past 10 seconds, is the validation error `cover_time_invalid`, at `global.cover.at` (the video before the moment is held in memory while it plays).
+- `at`: seconds, or the time-reference grammar `leclap snapshot --at` takes (`intro.end-0.6`). The moment is snapped to a frame; one before the start (`intro.end-0.6` on a very short intro) is the first frame. A reference the timeline cannot place, or a moment past the end of the video or past 10 seconds, is the validation error `cover_time_invalid`, at `global.cover.at` (the video before the moment is held in memory while it plays).
 - The frame count, the timing and the audio do not change: only frame 0 differs, every other frame is the frame it was.
 - It runs in the filter assembly, which a cover also selects when every boundary is a cut (the stream-copy join is kept for templates without a cover). A one-section template has no assembly: it ignores the key with the advisory `cover_needs_assembly`.
 - It lowers to `split`, `trim`, `setpts` and `concat`, all in the on-device filter set.

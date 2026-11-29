@@ -1442,7 +1442,7 @@
                   "maxLength": 80
                 }
               ],
-              "description": "Moment of the video shown as its first frame, so an inline player shows a drawn frame before play: seconds, or a time reference such as intro.end-0.6, inside the first section and its first 10 seconds. The frame count and the audio do not change."
+              "description": "Moment of the video shown as its first frame, so an inline player shows a drawn frame before play: seconds, or a time reference such as intro.end-0.6, inside the video and its first 10 seconds. The frame count and the audio do not change."
             }
           },
           "required": ["at"],

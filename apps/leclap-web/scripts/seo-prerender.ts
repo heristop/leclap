@@ -42,6 +42,8 @@ import { writeHostingFiles } from './seo-hosting.ts';
 import { socialImage } from '../src/config/social-image.ts';
 import { SAMPLE_PAGES } from '../src/config/sample-pages.ts';
 import { DOC_ROUTES } from '../src/config/doc-routes.ts';
+import { FAQ_IDS } from '../src/config/faq.ts';
+import { buildHomeStructuredData, serializeJsonLd, type FaqEntry } from '../src/config/structured-data.ts';
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const appDir = path.resolve(scriptDir, '..');
@@ -70,6 +72,38 @@ const seoByLocale = Object.fromEntries(
 >;
 
 type SeoEntry = { title: string; description: string };
+
+// The home page's FAQ is the visible section and the FAQPage JSON-LD at once: both read the same
+// locale strings, so the markup a crawler parses can never differ from the text a visitor reads.
+const faqByLocale = Object.fromEntries(
+  await Promise.all(
+    LOCALES.map(async (l) => {
+      const home = JSON.parse(await readFile(path.join(localesDir, l, 'home.json'), 'utf8'));
+      const entries: FaqEntry[] = FAQ_IDS.map((id) => ({
+        question: home.faq.items[id].q,
+        answer: home.faq.items[id].a,
+      }));
+
+      return [l, entries] as const;
+    })
+  )
+) as Record<Locale, FaqEntry[]>;
+
+const repoMetadata = JSON.parse(await readFile(path.resolve(appDir, '../../.github/repo-metadata.json'), 'utf8')) as {
+  description: string;
+};
+
+// One <script type="application/ld+json"> per entity, in this locale's language, for the home route only.
+const homeStructuredData = (lng: Locale) =>
+  buildHomeStructuredData({
+    lang: lng,
+    url: localeUrl(lng, '/'),
+    description: seoByLocale[lng].default.description,
+    sourceDescription: repoMetadata.description,
+    faq: faqByLocale[lng],
+  })
+    .map((block) => `    <script type="application/ld+json">${serializeJsonLd(block)}</script>`)
+    .join('\n');
 
 const MARKETING_ROUTES = LOCALIZED_ROUTES;
 type MarketingRoute = LocalizedRoute;
@@ -180,6 +214,10 @@ function patchHead(html: string, spec: HeadSpec) {
   );
 
   const extras = headExtras(spec);
+
+  if (spec.routePath === '/') {
+    extras.push(homeStructuredData(spec.lang));
+  }
 
   if (extras.length === 0) {
     return out;

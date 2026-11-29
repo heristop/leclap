@@ -11,11 +11,15 @@
 //   literal instead of a $color token once global.theme is set, else a hex used nowhere else.
 // - decor_overload: more than DECOR_MAX_PER_SECTION decorative effects (fx, light hits, frames, animation
 //   overlays) layered in one section.
+// - fx_strobe_rate (safety, not sameness): a strobe that asks for more pulses a second than the photosensitivity
+//   cap; the engine renders it at the cap.
+// - fx_strobe_stacked (safety): more than one strobe in a section; the engine merges them into one capped pulse train.
 // - fx_gloss_target (restraint, not sameness; it rides along with the fx rules): a flat-graphic profile
 //   (the sheen's "gloss") aimed at the frame or a pane, where it keeps the light doctrine's lower ceiling.
 
 import { FX_PRIMITIVES } from '../schemas/fx-primitives.schemas';
 import { deniedFlatProfile } from '../schemas/fx-flat-target';
+import { STROBE_MAX_RATE } from '../schemas/fx-pulse.schemas';
 import { librarySampleOf, type LibrarySample } from '@/core/motion/library-samples';
 import { RENDERING_SECTION_TYPES } from '@/core/motion/timeline';
 import { parseHexColor } from '@/core/theme/palette';
@@ -109,6 +113,40 @@ function glossTarget(section: Section): SamenessWarning[] {
       ),
     ];
   });
+}
+
+// Photosensitivity: a strobe asked above the cap still renders (at the cap), but its author should know.
+function strobeRate(section: Section): SamenessWarning[] {
+  return graphicsOf(section).flatMap(({ graphic, path }) => {
+    const rate = graphic.type === 'fx' && graphic.effect === 'strobe' ? graphic.rate : undefined;
+
+    if (typeof rate !== 'number' || rate <= STROBE_MAX_RATE) return [];
+
+    return [
+      warn(
+        path,
+        'fx_strobe_rate',
+        `Section "${section.name}": fx "strobe" asks for ${rate} pulses a second, above the photosensitivity cap of ${STROBE_MAX_RATE}`,
+        `The engine renders it at ${STROBE_MAX_RATE} a second. Set rate to ${STROBE_MAX_RATE} or less, and keep strobe passes short: flashing can trigger seizures.`
+      ),
+    ];
+  });
+}
+
+// Photosensitivity: strobes of one section share one train, so a second adds no pulses a second, only a different mix.
+function strobeStacked(section: Section): SamenessWarning[] {
+  const strobes = graphicsOf(section).filter(({ graphic }) => graphic.type === 'fx' && graphic.effect === 'strobe');
+
+  if (strobes.length < 2) return [];
+
+  return [
+    warn(
+      strobes[1].path,
+      'fx_strobe_stacked',
+      `Section "${section.name}": ${strobes.length} fx "strobe" graphics are layered; they are merged into one pulse train capped at ${STROBE_MAX_RATE} a second`,
+      'Keep one strobe per section: the stacked ones only trade pulses with each other, and some of their pulses are dropped.'
+    ),
+  ];
 }
 
 // The effect keys a section uses, once each: fx:<effect>, graphic:<type>, kinetic:<preset>, camera:<preset>.
@@ -295,7 +333,13 @@ export function samenessWarnings(data: unknown): SamenessWarning[] {
   const sections = renderingSections(template);
 
   return [
-    ...sections.flatMap((section) => [...fxUntuned(section), ...decorOverload(section), ...glossTarget(section)]),
+    ...sections.flatMap((section) => [
+      ...fxUntuned(section),
+      ...decorOverload(section),
+      ...glossTarget(section),
+      ...strobeRate(section),
+      ...strobeStacked(section),
+    ]),
     ...effectRepeated(sections),
     ...librarySamples(template, sections),
     ...offTheme(template, sections),

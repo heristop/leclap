@@ -20,8 +20,7 @@ const selectedIds = requested < 0 ? null : new Set((process.argv[requested + 1] 
 const samples = catalog.samples.filter((sample) => !selectedIds || selectedIds.has(sample.id));
 
 if (samples.length === 0) throw new Error('No matching sample. Use --id with catalog ids, or omit it to render all.');
-await fs.mkdir(publicDir, { recursive: true });
-await fs.mkdir(work, { recursive: true });
+await Promise.all([fs.mkdir(publicDir, { recursive: true }), fs.mkdir(work, { recursive: true })]);
 process.env.LECLAP_LOG_LEVEL = 'silent';
 const { compile, expandPartials, TemplateValidator } =
   await import('../../packages/ffmpeg-video-composer/dist/index.js');
@@ -71,6 +70,7 @@ const POSTER_AT = {
   'fx-halation': 2,
   'fx-flare': 1.2,
   'footage-cleanup': 1.0,
+  'fx-strobe': 0.8,
   'effects-tour': 2.2,
   'pr-evidence': 2.6,
   'before-after': 2.6,

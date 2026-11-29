@@ -5,6 +5,7 @@ import { chromatic, fisheye, glass, mirror, mosaic, resolve, zoomBlur } from './
 import { BLOOM, GRAIN, VIGNETTE_BREATHE } from './fx-ambient.schemas';
 import { EDGE_GLOW, FLARE, LEAK } from './fx-light.schemas';
 import { goo } from './fx-liquid.schemas';
+import { strobe } from './fx-pulse.schemas';
 
 // ── fx primitives: the parameter surface of every procedural effect ─────────────
 //
@@ -112,6 +113,7 @@ export const FX_PRIMITIVES = {
   'vignette-breathe': VIGNETTE_BREATHE,
   grain: GRAIN,
   goo,
+  strobe,
 } as const satisfies Record<string, FxPrimitive>;
 
 export type FxEffectName = keyof typeof FX_PRIMITIVES;

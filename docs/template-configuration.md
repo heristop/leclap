@@ -1968,7 +1968,7 @@ More in the [gallery](./gallery.md#light-and-effects).
 ]
 ```
 
-The primitives fall into five families:
+The primitives fall into six families:
 
 | Family   | Primitives                                                                  | Character                                                                                                                                                          |
 | -------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -1977,6 +1977,7 @@ The primitives fall into five families:
 | Ambient  | `bokeh`, `dust`, `vignette-breathe`, `grain`                                | Faint textures (≤ 0.12) that last the section. They are absent at `global.motion.energy: 0`.                                                                       |
 | Surfaces | `glass`, `resolve`, `chromatic`, `mosaic`, `zoom-blur`, `mirror`, `fisheye` | Rework the pixels inside the target: a frosted plate under text, a title that lands in focus, an RGB split, pixel blocks, a radial blur, a mirror, a barrel bulge. |
 | Liquid   | `goo`                                                                       | A solid shape: blobs that stretch, split into droplets and merge back with gooey necks.                                                                            |
+| Pulse    | `strobe`                                                                    | Switches the target's own pixels on and off in pulses: capped at 3 a second, with a bounded luminance step.                                                        |
 
 ### Targets
 
@@ -2419,6 +2420,32 @@ Liquid blobs that move, stretch, split into droplets and merge back. Each blob i
 ```
 
 The canvas covers only the blobs' bounding box, so the cost follows their size. Each frame scales and lays one sprite per blob (drawn at a quarter of its size, a gaussian upscales cleanly), then runs one `lutyuv`, one `alphamerge` and one overlay of that box. The default choreography with three droplets at 1280×720 (a 794×254 box) costs about 3.4 ms per frame on one laptop thread. Use when: a playful brand beat, a loading or "thinking" moment, an object that breaks apart and regroups. Avoid: behind body copy; next to another fx in the same beat; a corporate tone.
+
+#### `strobe` (pulse)
+
+A pulse train on the target: brightness spikes (`flash`), irregular seeded dips like an old projector (`flicker`) or tints cycling red, green and blue (`rgb`). Each pulse moves the target's pixels a share of the way toward the pulse colour (white-ish by default, black for a dip) for a few frames, with one `lutyuv` per pulse look enabled in all its windows; the frames between pulses are the source, byte for byte. `repeat` and `every` gate whole passes: pulses start on each pass start and stop when it ends. Defaults: 2 s, ceiling 0.3, intensity 0.8. Reduced motion: absent.
+
+**Photosensitivity.** Flashing can trigger seizures, so two caps are not negotiable and hold whatever the fields ask for:
+
+- At most 3 pulses start in any second. A `rate` above 3 renders at 3, and the cap spans passes, so passes that run back to back never add up to more. `validate_template` warns (`fx_strobe_rate`) when `rate` is above 3.
+- A pulse moves a pixel at most 0.3 of the way to its colour (`intensity` and a colour `@alpha` scale it down). For `rgb` the chroma goes twice as far as the luma, so it reads as a tint, not a flash.
+
+| Field    | Range   | What it does                                                                                                                       |
+| -------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `mode`   | enum    | `flash` (default), `flicker` (dips toward black) or `rgb` (red, green, blue in turn; `color` is ignored).                          |
+| `rate`   | 0.5–12  | Pulses per second (default 2). The engine never fires more than 3 in any second.                                                   |
+| `width`  | 0.1–0.8 | How long a pulse stays on, as a share of the gap between pulses (default 0.3; a flicker dip lasts between 1 frame and twice this). |
+| `jitter` | 0–1     | Seeded irregularity of the gaps: each gap grows by up to this share of itself, never shrinks (default 0; 0.8 in `flicker`).        |
+
+```jsonc
+"graphics": [
+  { "type": "fx", "effect": "strobe", "at": "beat:1", "duration": 1.5, "rate": 3, "color": "$color.accent" },
+  { "type": "fx", "effect": "strobe", "mode": "flicker", "target": "layer:0", "duration": 4, "jitter": 0.9 },
+  { "type": "fx", "effect": "strobe", "mode": "rgb", "at": 2, "duration": 1, "repeat": 2, "every": 4 }
+]
+```
+
+Use when: a drop, a hype section or a countdown needs a pulse; an old-film or broken-light mood (`flicker`); a club or glitch accent (`rgb`). Avoid: calm or elegant pieces; long passes over faces; audiences sensitive to flashing; stacking it with other hits on the same beat.
 
 ### Examples
 

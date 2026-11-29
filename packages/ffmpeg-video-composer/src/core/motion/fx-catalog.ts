@@ -47,6 +47,9 @@ const RULES = [
     'kinetic entrance or a resolve, not both.',
   'Liquid (goo) is a solid shape in one colour, not light: blobs that stretch, split and merge inside the target. ' +
     'Give it the beat to itself and keep text off it; tune droplets, spread, angle and goo, or keyframe blobs.',
+  "Pulse (strobe) flashes the target's own pixels: brightness spikes, projector dips or colour tints. It is capped at " +
+    '3 pulses a second with a bounded luminance change (photosensitivity), validate_template warns above it, and it is ' +
+    'absent in reduced motion. Keep its passes short and leave it out of calm pieces.',
   'One hero effect per beat, at most two layered (ambient textures count); land it on the beat its target ' +
     'resolves (`at: "card.end"`).',
   'Tie colour to the palette ("$color.accent", "$color.fg") and speed to the motion energy and tokens ($smooth, ' +

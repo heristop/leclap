@@ -81,6 +81,28 @@ export function lowerGraphic(graphic: Record<string, unknown>, options: LowerOpt
   return { text: graphText(filters), urls, warnings, filters };
 }
 
+/** Several fx graphics of one section, each lowered as the compile path does (its own index, its seed the section's, as the fake motion hands out 1). */
+export function lowerGraphics(graphics: Record<string, unknown>[], options: LowerOptions = {}): Lowered[] {
+  const g = graphics.map((graphic) => ({ type: 'fx', ...graphic }) as FxGraphic);
+  const section = { name: 's', type: 'color_background', graphics: g } as unknown as Section;
+
+  return g.map((graphic, index) => {
+    const urls: string[] = [];
+    const warnings: string[] = [];
+    const filters = lowerFx({
+      graphic,
+      at: (graphic as { at?: number }).at ?? options.at ?? 0,
+      until: undefined,
+      seed: 1,
+      index,
+      section,
+      ctx: sugar(options, urls, warnings),
+    });
+
+    return { text: graphText(filters), urls, warnings, filters };
+  });
+}
+
 export function hasFfmpeg(): boolean {
   try {
     execFileSync('ffmpeg', ['-hide_banner', '-filters'], { stdio: 'pipe' });

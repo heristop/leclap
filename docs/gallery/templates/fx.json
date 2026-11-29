@@ -1,7 +1,7 @@
 {
   "meta": {
     "name": "Gallery: fx primitives",
-    "description": "One section per graphics[] fx primitive (light, marks, ambient, surfaces), for the docs gallery."
+    "description": "One section per graphics[] fx primitive (light, marks, ambient, surfaces, pulse), for the docs gallery."
   },
   "global": {
     "orientation": "landscape",
@@ -571,6 +571,56 @@
           "y": "center",
           "delay": 0.05,
           "duration": 0.15
+        }
+      ]
+    },
+    {
+      "name": "strobe",
+      "type": "color_background",
+      "options": {
+        "backgroundColor": "#141416",
+        "duration": 2.4,
+        "layers": [
+          {
+            "color": "#2A2238",
+            "x": 340,
+            "y": 200,
+            "w": 600,
+            "h": 320
+          }
+        ]
+      },
+      "graphics": [
+        {
+          "type": "fx",
+          "effect": "strobe",
+          "target": "layer:0",
+          "mode": "rgb",
+          "at": 0.2,
+          "duration": 2,
+          "rate": 3,
+          "width": 0.35,
+          "intensity": 1,
+          "seed": 23
+        }
+      ],
+      "kinetic": [
+        {
+          "text": {
+            "en": "Three a second, no more"
+          },
+          "preset": "fade",
+          "size": 64,
+          "y": "center",
+          "delay": 0.1,
+          "duration": 0.3,
+          "effect": {
+            "shadow": {
+              "color": "#000000@0.7",
+              "dx": 2,
+              "dy": 3
+            }
+          }
         }
       ]
     }

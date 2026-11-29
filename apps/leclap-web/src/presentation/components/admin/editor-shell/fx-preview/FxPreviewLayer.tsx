@@ -36,7 +36,7 @@ function prepare(graphics: readonly Graphic[], only: number | undefined, env: Pr
     if (only !== undefined && key !== only) return [];
 
     try {
-      const painter = preparePainter(graphic, key, env);
+      const painter = preparePainter(graphic, key, env, graphics);
 
       return painter ? [{ painter, key }] : [];
     } catch (error) {

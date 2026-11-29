@@ -48,6 +48,11 @@ export interface FxContext<N extends FxEffectName> {
   has: (filter: string) => boolean;
   /** Registers a compile-time sprite as a looped still input; its sub-graph label, or null when unavailable. */
   sprite: (key: string, spec: SpriteSpec) => string | null;
+  /**
+   * The section's other elements of the same primitive, in section order, for a `pooled` primitive that shares
+   * one budget across them (strobe's photosensitivity train). Absent for the rest.
+   */
+  siblings?: AnyFxContext[];
 }
 
 /** The context of any primitive (the kit's helpers take every one). */
@@ -57,6 +62,8 @@ export type AnyFxContext = FxContext<FxEffectName>;
 export interface FxEffect<N extends FxEffectName> {
   // Method syntax on purpose: the registry holds each primitive's FxEffect<N> as FxEffect<FxEffectName>.
   lower(fx: FxContext<N>): FxLayer[] | null;
+  /** True when every element of this primitive in a section plans against its siblings (FxContext.siblings). */
+  pooled?: boolean;
 }
 
 /** One light layer: chains producing `label` (target-sized coordinates), laid over the region at x/y. */

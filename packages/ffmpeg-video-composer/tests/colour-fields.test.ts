@@ -44,8 +44,9 @@ function describedColourFields(): string[] {
     for (const [key, schema] of Object.entries(properties ?? {})) {
       const description = typeof schema.description === 'string' ? schema.description : '';
       const items = (schema.items ?? {}) as Record<string, unknown>;
+      // An enum (a mode such as flash | flicker | rgb) can't carry a free colour, whatever its prose says.
       const bare =
-        (schema.type === 'string' && !schema.pattern) ||
+        (schema.type === 'string' && !schema.pattern && !schema.enum) ||
         (schema.type === 'array' && items.type === 'string' && !items.pattern);
       const open = OPEN.has(key) || NOT_COLOUR_TOKENS.has(key) || OPEN_DESCRIPTIONS.some((re) => re.test(description));
 

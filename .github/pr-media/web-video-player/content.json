@@ -1,0 +1,34 @@
+{
+  "ticket": "PR #215",
+  "summary": "The player answers shortcuts, scrubs 1:1 and offers a replay",
+  "clipSeconds": 9,
+  "intro": { "headline": "A CALMER, SHARPER PLAYER" },
+  "outro": {
+    "headline": "REVIEW THE SCRUB AND THE END",
+    "subtitle": "Drag the seek bar, then press arrow keys"
+  },
+  "sides": [
+    {
+      "side": "before",
+      "badge": "BEFORE",
+      "capture": "raw/before.mp4",
+      "trim": 3.0,
+      "chip": "Silent keys, plain play",
+      "pane": {
+        "title": "Keys act unseen",
+        "desc": "Arrow and speed keys change the film with no word back. The end shows a play button."
+      }
+    },
+    {
+      "side": "after",
+      "badge": "AFTER",
+      "capture": "raw/after.mp4",
+      "trim": 3.0,
+      "chip": "Feedback, scrub, replay",
+      "pane": {
+        "title": "Every key answers",
+        "desc": "A chip says +5 s or 1.25x. The film holds under a drag. The end offers a replay."
+      }
+    }
+  ]
+}

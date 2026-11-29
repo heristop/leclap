@@ -2,7 +2,9 @@ import { describe, it, expect } from 'vitest';
 import {
   buildAnimationLegFilters,
   buildGradientSource,
+  buildImageInputSource,
   buildSingleFileAnimationSource,
+  isLoopedImage,
   isStillAnimation,
   isStillAnimationUrl,
   overlayMotionExpr,
@@ -518,5 +520,23 @@ describe('buildSingleFileAnimationSource', () => {
 
   it('omits -itsoffset for start 0 or undefined', () => {
     expect(src({ start: 0, duration: 8 })).toBe('-stream_loop -1 -t 8 -i /tmp/a.apng');
+  });
+});
+
+// An `image` input is held with `-loop 1`, which only the image2 demuxer has: a gif goes through the gif
+// demuxer, so it is stream-looped like an animation instead.
+describe('isLoopedImage / buildImageInputSource', () => {
+  it('stream-loops a gif given as an image input', () => {
+    expect(isLoopedImage('/assets/brand/mark.gif')).toBe(true);
+    expect(isLoopedImage('/assets/brand/MARK.GIF')).toBe(true);
+    expect(buildImageInputSource('/assets/mark.gif')).toBe('-stream_loop -1 -i /assets/mark.gif');
+  });
+
+  it('still holds a png, a jpeg and a webp with -loop 1', () => {
+    expect(isLoopedImage('/assets/brand/mark.webp')).toBe(false);
+    expect(isLoopedImage('/assets/brand/mark.gif.png')).toBe(false);
+    expect(buildImageInputSource('/assets/mark.png')).toBe('-loop 1 -i /assets/mark.png');
+    expect(buildImageInputSource('/assets/mark.jpg')).toBe('-loop 1 -i /assets/mark.jpg');
+    expect(buildImageInputSource('/assets/mark.webp')).toBe('-loop 1 -i /assets/mark.webp');
   });
 });

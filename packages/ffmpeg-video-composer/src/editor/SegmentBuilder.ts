@@ -31,6 +31,7 @@ import {
 } from './presets/registry';
 import {
   buildSingleFileAnimationSource,
+  buildImageInputSource,
   buildSingleFileImageSource,
   buildHtmlLayerSource,
   buildGradientSource,
@@ -543,7 +544,7 @@ class SegmentBuilder {
     }
 
     if (input.type === 'image') {
-      return buildSingleFileImageSource(this.assetManager.fetchCachedMedia(input));
+      return buildImageInputSource(this.assetManager.fetchCachedMedia(input));
     }
 
     if (input.type !== 'animation') {

@@ -136,6 +136,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- An `image` input that is a `.gif` (the evidence corner mark, for one) is stream-looped instead of given `-loop 1`,
+  which the GIF demuxer rejects ("Option loop not found"); every other image is still held with `-loop 1`.
 - The audio of a video assembled with transitions ends with its picture. Each segment's AAC audio decodes up to
   one frame past its last picture and the joins added the excess up section after section, so a four-section
   evidence video ended its audio 0.044 s late and a five-section one failed QC (`av_drift`). Every audio leg is now

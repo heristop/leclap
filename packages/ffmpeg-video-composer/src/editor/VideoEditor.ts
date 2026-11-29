@@ -26,12 +26,14 @@ import {
   buildNormalizeGraph,
   buildVideoGraph,
   computeOffsets,
+  coverStage,
   effectiveDurations as computeEffectiveDurations,
   round,
   type SegmentProbe,
   type Transition,
 } from './utils/transition-graph';
 import { isDesignedTransition } from '@/core/motion/transitions';
+import { resolveSnapshotTime } from '@/core/timing/snapshot-times';
 import { matteInputs, stageTransitionMattes, type StagedMatte } from './utils/matte-staging';
 
 @injectable()
@@ -303,8 +305,11 @@ class VideoEditor {
       fps,
       mattes: matte.labels,
     });
+    // `global.cover`: the frame at that moment replaces frame 0, after the last join and the overlays.
+    const covered = coverStage(this.coverAt(), fps);
     const filterComplex = withColorMetadataOut(
-      [normalizeGraph, videoGraph, overlay.graph, audioGraph].filter(Boolean).join(';')
+      [normalizeGraph, videoGraph, overlay.graph, covered.graph, audioGraph].filter(Boolean).join(';'),
+      covered.out
     );
     const outputArgs = `${buildVideoEncoderArgs(this.project.config)} ${buildPixFmtArg(this.project.config)} ${buildColorMetadataArgs(this.project.config, this.project.ffmpegVersion)}`;
 
@@ -315,8 +320,15 @@ class VideoEditor {
       matte.args +
       (overlay.sources ? ` ${overlay.sources} ` : '') +
       ` -filter_complex "${filterComplex}" ` +
-      ` -map "[vout.709]" -map "[aout]" -r ${fps} ${outputArgs} -c:a aac -ac 2 -movflags +faststart ${finalOutputPath} `
+      ` -map "[${covered.out}.709]" -map "[aout]" -r ${fps} ${outputArgs} -c:a aac -ac 2 -movflags +faststart ${finalOutputPath} `
     );
+  }
+
+  // The moment `global.cover.at` names, in seconds (a time reference is read on the descriptor's timeline).
+  private coverAt(): number | null {
+    const at = this.template.descriptor.global?.cover?.at;
+
+    return at === undefined ? null : resolveSnapshotTime(at, this.template.descriptor);
   }
 
   private sum(values: number[]): number {

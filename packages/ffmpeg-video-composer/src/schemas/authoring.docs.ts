@@ -27,6 +27,7 @@ import {
   SyncPointSchema,
   TemplatePartialSchema,
 } from './partial.schemas';
+import { CoverSchema } from './global.schemas';
 import { PosterFooterSchema, PosterSchema } from './poster.schemas';
 import type { DocRoot } from './schema-doc-paths';
 import { ScopeSchema, ScopesSchema } from './scopes.schemas';
@@ -41,6 +42,7 @@ import {
 } from './text.schemas';
 
 export const AUTHORING_ROOTS = {
+  CoverSchema,
   PosterFooterSchema,
   PosterSchema,
   ScopeSchema,

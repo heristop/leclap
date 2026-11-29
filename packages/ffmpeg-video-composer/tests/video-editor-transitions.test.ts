@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import { vi, beforeEach, describe, it, expect } from 'vitest';
 import VideoEditor from '@/editor/VideoEditor';
-import { buildAudioGraph, type Transition } from '@/editor/utils/transition-graph';
+import { buildAudioGraph, coverGraph, type Transition } from '@/editor/utils/transition-graph';
 import { DEVICE_FILTERS } from '@/editor/utils/device-filters.generated';
 import type { FFMpegInfos, ProjectConfig, TemplateDescriptor } from '@/core/types';
 
@@ -319,5 +319,50 @@ describe('buildAudioGraph', () => {
 
     expect(graph).toBe('[0:a]atrim=end=4[al0];[1:a]atrim=end=3.4[al1];[al0][al1]acrossfade=d=0.5:c1=tri:c2=tri[aout]');
     for (const type of filters) expect(DEVICE_FILTERS.has(type), `emits "${type}"`).toBe(true);
+  });
+});
+
+describe('coverGraph', () => {
+  it('replaces frame 0 with the frame at the cover time and keeps every other frame', () => {
+    expect(coverGraph('vout', 'vcover', 3.4, 30)).toBe(
+      '[vout]split=2[cv0][cv1];[cv0]trim=start=3.4:duration=0.033,setpts=PTS-STARTPTS[cvc];' +
+        '[cv1]trim=start_frame=1,setpts=PTS-STARTPTS+1/(30*TB)[cvr];[cvc][cvr]concat=n=2:v=1:a=0[vcover]'
+    );
+  });
+});
+
+describe('coverGraph on the device', () => {
+  it('lowers to filters the on-device LGPL engine builds (see tests/lgpl-filter-audit.test.ts)', () => {
+    const graph = coverGraph('vout', 'vcover', 3.4, 30);
+    const filters = [...graph.matchAll(/(?:^|[\];,])([a-z]+)(?=[=[,;]|$)/g)].map((m) => m[1]);
+
+    expect(new Set(filters)).toEqual(new Set(['split', 'trim', 'setpts', 'concat']));
+    for (const type of filters) expect(DEVICE_FILTERS.has(type), `emits "${type}"`).toBe(true);
+  });
+});
+
+describe('VideoEditor.assembleWithTransitions with global.cover', () => {
+  it('shows the frame at the cover time first, after the last join, and maps the covered stream', async () => {
+    const template = makeTemplate({ global: { cover: { at: 4 } } } as unknown as TemplateDescriptor);
+    const { editor, ffmpeg } = makeEditor({ template });
+
+    await editor.assembleWithTransitions(['/build/s0.mp4', '/build/s1.mp4'], [{ type: 'fade', duration: 0.5 }]);
+
+    const command = ffmpeg.execute.mock.calls[0][0] as string;
+    const graph = command.slice(command.indexOf('-filter_complex'));
+
+    expect(graph).toContain('xfade=transition=fade:duration=0.5:offset=4.5[vout]');
+    expect(graph).toContain('[vout]split=2[cv0][cv1];[cv0]trim=start=4:duration=0.033');
+    expect(graph).toContain('concat=n=2:v=1:a=0[vcover]');
+    expect(graph).toContain('[vcover]');
+    expect(command).toContain('-map "[vcover.709]"');
+  });
+
+  it('leaves the graph untouched without the key', async () => {
+    const { editor, ffmpeg } = makeEditor();
+
+    await editor.assembleWithTransitions(['/build/s0.mp4', '/build/s1.mp4'], [{ type: 'fade', duration: 0.5 }]);
+
+    expect(ffmpeg.execute.mock.calls[0][0] as string).not.toContain('split=2[cv0]');
   });
 });

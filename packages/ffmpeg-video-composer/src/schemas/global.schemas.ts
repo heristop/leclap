@@ -25,6 +25,9 @@ import { FilterExpressionPair } from './filter-expression.schemas';
 import { PosterSchema } from './poster.schemas';
 import { ScopesSchema } from './scopes.schemas';
 
+// The moment of the video shown as its first frame (prose: config.docs.ts).
+export const CoverSchema = z.object({ at: z.union([z.number().min(0), z.string().min(1).max(80)]) }).strict();
+
 export const TranslationSchema = z
   .record(z.string(), z.string())
   .describe('Locale-keyed map of translated strings, e.g. { en: "Hello", fr: "Bonjour" }.');
@@ -311,6 +314,7 @@ export const GlobalConfigSchema = z
       .optional()
       .describe('Whole-video text overlays (e.g. a brand watermark) composited onto every section.'),
     poster: PosterSchema.optional(),
+    cover: CoverSchema.optional(),
     watermark: WatermarkSchema.optional().describe(
       'A still-image watermark (e.g. a logo) composited over the whole video, authored once per template.'
     ),

@@ -18,7 +18,7 @@ import { validateDescriptorRules, type ValidationError } from './template-valida
 import { requestBudget } from '@/core/request-budget';
 import { resolveThemeDescriptor } from '@/core/theme/resolve';
 import { resolveSectionDurations } from '@/core/timing/durations';
-import { validateBeatsAnalysis } from './time-ref-validation';
+import { validateBeatsAnalysis, validateCover } from './time-ref-validation';
 import { validateTranscription } from './transcribe-validation';
 import { validateHtmlAvailability } from './html-validation';
 import { usesFormats } from '@/core/formats/resolve';
@@ -313,6 +313,7 @@ export class BaseTemplateValidator {
     return [
       ...this.validateSectionReferences(template),
       ...validateBeatsAnalysis(template, this.options.beatsAnalysis ?? true),
+      ...validateCover(template),
       ...validateTranscription(template, this.options.transcription ?? true),
       ...validateHtmlAvailability(template, this.options.htmlLayers ?? true),
       ...validateDescriptorRules(lowered, this.options.layoutBindings),

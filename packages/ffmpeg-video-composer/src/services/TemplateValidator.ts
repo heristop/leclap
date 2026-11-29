@@ -10,7 +10,7 @@ import type { CapabilityReport } from '@/core/capabilities';
 import { collectScriptWarnings, type ScriptLintCapabilities } from './script-lint';
 import { emojiAdvisories } from './emoji-advisories';
 import { footageAdvisories } from './footage-advisories';
-import { beatGridAdvisories } from './beats-advisory';
+import { beatGridAdvisories, coverAdvisories } from './beats-advisory';
 import { captionAdvisories } from './transcript-advisories';
 import { nondeterminismAdvisories } from './determinism-advisories';
 import { adviseEachFormat, adviseEachFormatSync, expandedForFormats } from './validation/format-validation';
@@ -178,6 +178,7 @@ export class TemplateValidator extends BaseTemplateValidator {
       ...captionAdvisories(resolved),
       ...footageAdvisories(resolved),
       ...beatGridAdvisories(resolved),
+      ...coverAdvisories(resolved),
       ...nondeterminismAdvisories(resolved),
       ...takeWarnings(resolved),
       ...elementAdvisories(resolved),

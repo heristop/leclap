@@ -24482,6 +24482,7 @@
         "transition": "{{ evidence.transition }}",
         "watermark": "{{ evidence.watermark }}",
         "fonts": "{{ evidence.fonts }}",
+        "cover": "{{ evidence.cover }}",
         "poster": {
           "at": "{{ evidence.poster.at }}",
           "footer": "{{ evidence.poster.footer }}"
@@ -24746,6 +24747,17 @@
                 "width": 56,
                 "opacity": 1
               },
+              "cover": {
+                "$first": [
+                  {
+                    "$when": [
+                      "cards.intro",
+                      "!cards.style=slate"
+                    ],
+                    "at": "evidence_intro.end-0.6"
+                  }
+                ]
+              },
               "poster": {
                 "bar": true,
                 "style": "bar",
@@ -24870,6 +24882,7 @@
                 "neutral": "$color.accent2"
               },
               "cards": {
+                "intro": true,
                 "slates": false,
                 "logoBeat": {
                   "$when": "cards.logoBeat.media",
@@ -28962,6 +28975,7 @@
         "transition": "{{ evidence.transition }}",
         "watermark": "{{ evidence.watermark }}",
         "fonts": "{{ evidence.fonts }}",
+        "cover": "{{ evidence.cover }}",
         "poster": {
           "at": "{{ evidence.poster.at }}",
           "footer": "{{ evidence.poster.footer }}"
@@ -29225,6 +29239,17 @@
                 "width": 56,
                 "opacity": 1
               },
+              "cover": {
+                "$first": [
+                  {
+                    "$when": [
+                      "cards.intro",
+                      "!cards.style=slate"
+                    ],
+                    "at": "evidence_intro.end-0.6"
+                  }
+                ]
+              },
               "poster": {
                 "bar": true,
                 "style": "bar",
@@ -29349,6 +29374,7 @@
                 "neutral": "$color.accent2"
               },
               "cards": {
+                "intro": true,
                 "slates": false,
                 "logoBeat": {
                   "$when": "cards.logoBeat.media",
@@ -33448,6 +33474,7 @@
         "transition": "{{ evidence.transition }}",
         "watermark": "{{ evidence.watermark }}",
         "fonts": "{{ evidence.fonts }}",
+        "cover": "{{ evidence.cover }}",
         "poster": {
           "at": "{{ evidence.poster.at }}",
           "footer": "{{ evidence.poster.footer }}"
@@ -33711,6 +33738,17 @@
                 "width": 56,
                 "opacity": 1
               },
+              "cover": {
+                "$first": [
+                  {
+                    "$when": [
+                      "cards.intro",
+                      "!cards.style=slate"
+                    ],
+                    "at": "evidence_intro.end-0.6"
+                  }
+                ]
+              },
               "poster": {
                 "bar": true,
                 "style": "player",
@@ -33839,6 +33877,7 @@
                 "labelFont": "Oswald"
               },
               "cards": {
+                "intro": true,
                 "slates": false,
                 "style": "kinetic",
                 "introDuration": 4.4,

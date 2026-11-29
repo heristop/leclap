@@ -168,6 +168,22 @@ export function buildVideoGraph(
   return links.join(';');
 }
 
+/**
+ * Frame 0 replaced by the frame at `at` seconds, every other frame kept: an inline player that shows the first
+ * frame before play shows a drawn picture. The frame count and the timestamps do not change.
+ */
+export function coverGraph(input: string, output: string, at: number, fps: number): string {
+  const trim = `[cv0]trim=start=${round(at)}:duration=${round(1 / fps)},setpts=PTS-STARTPTS[cvc]`;
+  const rest = `[cv1]trim=start_frame=1,setpts=PTS-STARTPTS+1/(${fps}*TB)[cvr]`;
+
+  return `[${input}]split=2[cv0][cv1];${trim};${rest};[cvc][cvr]concat=n=2:v=1:a=0[${output}]`;
+}
+
+/** The cover step of the assembly: the graph and the label the colour pass reads (`vout` when there is no cover). */
+export function coverStage(at: number | null, fps: number): { graph: string; out: string } {
+  return at === null ? { graph: '', out: 'vout' } : { graph: coverGraph('vout', 'vcover', at, fps), out: 'vcover' };
+}
+
 // One audio leg cut (and padded, when the engine has `apad`) to its segment length.
 function normalisedLeg(input: number, k: number, length: number, pad: boolean): string {
   const padding = pad ? `,apad=whole_dur=${length}` : '';

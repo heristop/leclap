@@ -7,6 +7,7 @@ import type { ProjectConfig, TemplateDescriptor } from '@/core/types';
 import type { RenderManifest } from '@/core/determinism/manifest';
 import type { QcFinding, QcReport } from '@/core/qc/types';
 import { testBuildDir } from './fixtures/build-dir';
+import { compareFrames, frameCount } from './fixtures/pixel-compare';
 
 // Output QC and the audio fixes on renders with real sound, from media synthesized on the fly (the kit's
 // clips and music are LFS objects that a checkout may not have): a phone-style clip whose audio stops
@@ -136,5 +137,38 @@ describe('render QC with sound', () => {
 
     expect(drift?.status).toBe('pass');
     expect(Math.abs(Number(drift?.value))).toBeLessThan(0.03);
+  }, 240000);
+
+  it('the cover changes frame 0 only: same frame count, audio still ends with the picture', async () => {
+    const section = (name: string, backgroundColor: string, duration: number) => ({
+      type: 'color_background',
+      name,
+      options: { backgroundColor, duration },
+    });
+    const sections = [section('one', '#204060', 4), section('two', '#406020', 8.4), section('three', '#602040', 3.4)];
+    const extra = { videoConfig: { orientation: 'landscape', scale: '640:360', fps: 30 }, qc: true } as const;
+    const build = async (name: string, global: Record<string, unknown>) => {
+      const dir = path.join(buildDir, name);
+      const descriptor = {
+        meta: { name },
+        global: { musicEnabled: false, transition: { type: 'fade', duration: 0.5 }, ...global },
+        sections,
+      };
+      const captured: { qc?: QcReport } = {};
+      const video = await compile({ ...config, ...extra, buildDir: dir }, descriptor as unknown as TemplateDescriptor, {
+        onQc: (report) => (captured.qc = report),
+      });
+
+      return { video: video as string, qc: captured.qc as QcReport };
+    };
+    const plain = await build('cover-plain', {});
+    const covered = await build('cover-on', { cover: { at: 5 } });
+
+    expect(frameCount(covered.video)).toBe(frameCount(plain.video));
+    expect(compareFrames(covered.video, covered.video, { frames: [0], framesB: [150], minPsnr: 35 }).failing).toEqual(
+      []
+    );
+    expect(compareFrames(plain.video, covered.video, { frames: [1, 300], minPsnr: 35 }).failing).toEqual([]);
+    expect(check(covered.qc, 'av_drift')?.status).toBe('pass');
   }, 240000);
 });

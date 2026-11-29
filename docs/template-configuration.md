@@ -3044,6 +3044,19 @@ Art direction: vertical means fewer simultaneous elements, larger type, a strong
 - `footer`: an HTML strip (the HTML layer subset) rasterised at the video width and stacked under the frame, so a 1280x720 render with `height: 88` gives a 1280x808 poster. `height` is 0..400; `0` means no footer. Placeholders: `{{ poster.name }}` (the video file name), `{{ poster.duration }}` (`m:ss`), `{{ poster.megabytes }}` (megabytes of 1 000 000 bytes, one decimal) and `{{ poster.progress }}` (0..1, the poster time over the duration). Values are escaped and read as text, never markup. `$color.*` and `$font.*` tokens in its `css` follow `global.theme`, as in an HTML layer. A family declared in `global.fonts` is drawn in its own face, read from the font directories and the assets directory as a render reads it.
 - The poster needs an FFmpeg with libwebp. Without one the render fails with `poster_webp_unavailable`, the video is kept and the exit code is 1; set `ffmpeg` in `leclap.config.json` to a build with libwebp (a discovered project file cannot set `ffmpeg`: pass it with `--config`, or set `LECLAP_FFMPEG_PATH`).
 
+## Cover
+
+`global.cover` replaces frame 0 of the video with the frame at a later moment, so an inline player (a pull request page shows frame 0 until someone presses play) shows a drawn frame before play:
+
+```jsonc
+"global": { "cover": { "at": "intro.end-0.6" } }
+```
+
+- `at`: seconds, or the time-reference grammar `leclap snapshot --at` takes (`intro.end-0.6`). A reference the timeline cannot place is the validation error `cover_time_invalid`, at `global.cover.at`.
+- The frame count, the timing and the audio do not change: only frame 0 differs, every other frame is the frame it was.
+- It runs in the transition assembly, so it needs two sections or more; a one-section template ignores it with the advisory `cover_needs_assembly`.
+- It lowers to `split`, `trim`, `setpts` and `concat`, all in the on-device filter set.
+
 ## Opening a template in the web builder
 
 A template can travel to a person as a link: `leclap studio <template>` and the MCP `open_in_builder` tool

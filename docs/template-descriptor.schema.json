@@ -1427,6 +1427,28 @@
           "additionalProperties": false,
           "description": "The still written next to the render: where it is taken and an optional HTML footer strip."
         },
+        "cover": {
+          "type": "object",
+          "properties": {
+            "at": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                }
+              ],
+              "description": "Moment of the video shown as its first frame, so an inline player shows a drawn frame before play: seconds, or a time reference such as intro.end-0.6. The frame count and the audio do not change."
+            }
+          },
+          "required": ["at"],
+          "additionalProperties": false,
+          "description": "Frame 0 of the video replaced by the frame at a moment, so an inline player shows a drawn frame before play."
+        },
         "watermark": {
           "description": "A still-image watermark (e.g. a logo) composited over the whole video, authored once per template.",
           "type": "object",

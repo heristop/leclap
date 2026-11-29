@@ -1,0 +1,75 @@
+/* The engineers' footnote, scrubbed by the scroll both ways on the card's own view timeline: the first command
+   types itself out one character per step (`--chars`, monospace, so one step is one character), its leader draws
+   across to the caption and the caption arrives; then the second command does the same, and the platform caveat
+   settles in last. The ranges are lengths from the moment the card's top enters (`cover`), so the sequence
+   completes while the card is in the lower half of the screen. Only clip-path, scale, translate and opacity move;
+   at rest (the prerender, reduced motion, browsers without view timelines) both commands stand typed, the leaders
+   drawn, every caption and the caveat in place. */
+
+@keyframes dfn-type {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes dfn-lead {
+  from {
+    scale: 0 1;
+  }
+}
+
+@keyframes dfn-say {
+  from {
+    opacity: 0;
+    translate: -0.5rem 0;
+  }
+}
+
+@keyframes dfn-rise {
+  from {
+    opacity: 0.4;
+    translate: 0 0.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .dfn {
+      view-timeline-name: --dfn;
+    }
+
+    .dfn-type,
+    .dfn-lead,
+    .dfn-say,
+    .dfn-rise {
+      animation-timeline: --dfn;
+      animation-fill-mode: both;
+      animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
+    }
+
+    .dfn-type {
+      animation-name: dfn-type;
+      animation-timing-function: steps(var(--chars), end);
+      animation-range: cover calc(6rem + var(--row) * 8rem) cover calc(11rem + var(--row) * 8rem);
+    }
+
+    .dfn-lead {
+      transform-origin: left center;
+      animation-name: dfn-lead;
+      animation-range: cover calc(11rem + var(--row) * 8rem) cover calc(13rem + var(--row) * 8rem);
+    }
+
+    .dfn-say {
+      animation-name: dfn-say;
+      animation-range: cover calc(12rem + var(--row) * 8rem) cover calc(14rem + var(--row) * 8rem);
+    }
+
+    .dfn-rise {
+      animation-name: dfn-rise;
+      animation-range: cover 21rem cover 24rem;
+    }
+  }
+}

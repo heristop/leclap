@@ -1,4 +1,4 @@
-import type { HTMLAttributes, ReactNode } from 'react';
+import type { CSSProperties, HTMLAttributes, ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import {
   splitIndent,
@@ -112,6 +112,18 @@ export const CodeLines = ({
     </pre>
   );
 };
+
+/** One shell command, coloured like the excerpts, inline and unwrapped: for a command that sits in a sentence's row. */
+export const ShellLine = ({ line, className, style }: { line: string; className?: string; style?: CSSProperties }) => (
+  <code className={cn('font-mono whitespace-nowrap text-player-fg', className)} style={style}>
+    {tokenizeShellLine(line).map((token, position) => (
+      // A fixed command never reorders.
+      <span key={position} className={TOKEN_CLASS[token.type]}>
+        {token.text}
+      </span>
+    ))}
+  </code>
+);
 
 /** A screen's title bar: an icon and a file name on the left, a detail on the right. */
 export const PanelBar = ({

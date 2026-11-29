@@ -10,6 +10,7 @@ import {
   type DeterminismRun,
   type FieldName,
 } from './determinism-runs.logic';
+import { DeterminismFootnote } from './determinism-footnote';
 import { PillarSection } from './pillar-section';
 import { Settle } from './settle';
 import './determinism-runs.css';
@@ -268,7 +269,8 @@ const Credit = () => {
  * fingerprints stand in one column. As each lane rises its values feed in, a wire draws into the template, the
  * slots they fill light up, a wire draws out, the frame develops and the fingerprint locks in; the rerun's badge
  * lands last and the shared fingerprint turns green (determinism-runs.css). Then three reasons it matters, in
- * words, and the two CLI commands as a footnote for the engineers.
+ * words, and the two CLI commands as a footnote for the engineers: a small terminal that types them out
+ * (determinism-footnote.tsx).
  */
 export const DeterminismSection = () => {
   const { t } = useTranslation('home');
@@ -307,30 +309,7 @@ export const DeterminismSection = () => {
             ))}
           </ul>
 
-          <dl
-            aria-label={t('determinism.commandsLabel')}
-            className="mx-auto grid max-w-3xl gap-1.5 text-center text-sm leading-relaxed text-muted-foreground"
-          >
-            <div>
-              <dt className="inline font-mono text-foreground">leclap render --set … --manifest</dt>{' '}
-              <dd className="inline">{t('determinism.footnote.record')}</dd>
-            </div>
-            <div>
-              <dt className="inline font-mono text-foreground">leclap verify --rerender</dt>{' '}
-              <dd className="inline">{t('determinism.footnote.check')}</dd>
-            </div>
-            <div>
-              <dd className="inline">
-                {t('determinism.footnote.platform')}{' '}
-                <a
-                  href="/doc/engine"
-                  className="text-brand-700 underline underline-offset-4 hover:text-foreground dark:text-brand-300"
-                >
-                  {t('determinism.footnote.link')}
-                </a>
-              </dd>
-            </div>
-          </dl>
+          <DeterminismFootnote />
         </div>
       }
     />

@@ -8,7 +8,7 @@ import path from 'node:path';
 import { defineCommand } from 'citty';
 import {
   analyzeStructureFile,
-  expandPartialsSafe,
+  expandSectionsSafe,
   resolveFormat,
   structureDrift,
   structurePromptRules,
@@ -34,7 +34,7 @@ export function formatStructureSummary(structure: ReferenceStructure): string[] 
 }
 
 export function templateSections(templateJson: unknown): { name: string; duration: number; durationKnown: boolean }[] {
-  const expansion = expandPartialsSafe(templateJson);
+  const expansion = expandSectionsSafe(templateJson);
 
   if (!expansion.ok) throw new Error(expansion.error.message);
 

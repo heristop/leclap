@@ -7,8 +7,8 @@
 // Filters used: split, crop, overlay (all in the on-device allowlist). Deterministic: its own seeded
 // stream, so the RGB split and slices of an untorn glitch keep their exact values.
 
-import type { Filter, FilterGraphChain } from '@/core/types';
-import { fnv1a32, seededRandom } from '@/core/determinism/hash';
+import type { Filter, FilterGraphChain } from '../../core/types';
+import { fnv1a32, seededRandom } from '../../core/determinism/hash';
 import { mergeRuns, windowExpr, type Frame } from './graphics-spec';
 
 /**

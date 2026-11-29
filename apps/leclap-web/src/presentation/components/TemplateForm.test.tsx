@@ -65,6 +65,20 @@ describe('TemplateForm with declared fields', () => {
     expect(html).toContain('type="url"');
   });
 
+  it('shows a list default as readable text, never [object Object]', () => {
+    const html = render(
+      template({
+        fields: {
+          TITLE: { type: 'text', required: true },
+          TAGS: { type: 'list', items: { type: 'text' }, default: ['fast', 'local'], label: { en: 'Tags' } },
+        },
+      })
+    );
+
+    expect(html).toContain('placeholder="fast, local"');
+    expect(html).not.toContain('[object Object]');
+  });
+
   it('keeps a scene step to its own section', () => {
     const html = render(typed, {}, 'f');
 

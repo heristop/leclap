@@ -1,12 +1,28 @@
 import 'reflect-metadata';
+import { mkdtempSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+// The commands look for a leclap.config.json from the working directory up. These tests mock the file reads, so a
+// real project file above the package (the repository's own) would be parsed from mocked text: run them from an
+// empty temporary directory instead.
+const isolatedCwd = mkdtempSync(path.join(os.tmpdir(), 'leclap-cli-cwd-'));
+
+beforeEach(() => {
+  vi.spyOn(process, 'cwd').mockReturnValue(isolatedCwd);
+});
+
 const compileMock = vi.fn();
-const loadConfigMock = vi.fn();
+const nodeLabelFitMock = vi.fn(async (..._args: unknown[]): Promise<{ errors: unknown[]; warnings: unknown[] }> => ({
+  errors: [],
+  warnings: [],
+}));
 
 vi.mock('ffmpeg-video-composer', () => ({
   compile: (...args: unknown[]) => compileMock(...args),
-  loadConfig: (...args: unknown[]) => loadConfigMock(...args),
+  nodeLabelFit: (...args: unknown[]) => nodeLabelFitMock(...args),
+  nodeGlyphWarnings: async () => [],
   Terminal: {
     showError: vi.fn(),
     showSuccess: vi.fn(),
@@ -17,7 +33,7 @@ vi.mock('ffmpeg-video-composer', () => ({
 
 vi.mock('node:fs/promises', () => ({
   default: {
-    access: vi.fn(async () => undefined),
+    readFile: vi.fn(async () => '{"sections":[]}'),
     mkdir: vi.fn(async () => undefined),
   },
 }));
@@ -54,7 +70,6 @@ describe('render command', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    loadConfigMock.mockResolvedValue({ sections: [] });
     compileMock.mockResolvedValue('/build/final.mp4');
     exitSpy = vi.spyOn(process, 'exit').mockImplementation(((): never => undefined as never) as never);
     logSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined);
@@ -106,6 +121,27 @@ describe('render command', () => {
     expect(errorSpy).not.toHaveBeenCalledWith(expect.stringContaining('npm i ffmpeg-static'));
   });
 
+  it('refuses to render copy that does not fit, naming the authored field', async () => {
+    nodeLabelFitMock.mockResolvedValueOnce({
+      errors: [
+        {
+          path: 'sections[2].layout.panes[0].label',
+          message: 'the label is 132px wide, 64px available at size 20: shorten it or lower labels.size',
+        },
+      ],
+      warnings: [],
+    });
+
+    const { render } = await import('../src/commands/render');
+    await render.run?.({ args: { template: 'x.json' } } as never);
+
+    expect(compileMock).not.toHaveBeenCalled();
+    expect(exitSpy).toHaveBeenCalledWith(1);
+    expect(errorSpy).toHaveBeenCalledWith(
+      expect.stringContaining('sections[2].layout.panes[0].label: the label is 132px wide')
+    );
+  });
+
   it('keeps the FFmpeg install hints for an engine that fails to start', async () => {
     compileMock.mockRejectedValue(new Error('FFmpeg not found'));
 
@@ -134,7 +170,7 @@ describe('render command', () => {
 
   it('emits a machine-readable JSON error (not human stderr) in --json mode when the template is missing', async () => {
     const fsMod = (await import('node:fs/promises')).default;
-    vi.mocked(fsMod.access).mockRejectedValueOnce(new Error('ENOENT'));
+    vi.mocked(fsMod.readFile).mockRejectedValueOnce(Object.assign(new Error('ENOENT'), { code: 'ENOENT' }));
     // Halt at the first exit(1) so the assertion sees only the error output, not a later render.
     exitSpy.mockImplementation(((code?: number): never => {
       throw new Error(`exit:${code}`);

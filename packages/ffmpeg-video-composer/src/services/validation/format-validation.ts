@@ -6,7 +6,7 @@
 import { declaredFormats, resolveFormat, usesFormats } from '@/core/formats/resolve';
 import { mergeFormatFindings } from '@/core/formats/findings';
 import type { FormatName } from '@/core/formats/marker';
-import { expandPartialsSafe } from '@/core/partials';
+import { expandSectionsSafe } from '@/core/expand-sections';
 import type { ValidationError } from './types';
 
 interface Validated {
@@ -44,7 +44,7 @@ export function validateEachFormat(
 
 // Formats patch sections by name after partial expansion, as the render does.
 export function expandedForFormats(descriptor: unknown): unknown {
-  const expansion = expandPartialsSafe(descriptor);
+  const expansion = expandSectionsSafe(descriptor);
 
   return expansion.ok ? expansion.data : descriptor;
 }

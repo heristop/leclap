@@ -46,6 +46,7 @@ function makeFilesystem() {
     unlink: vi.fn(async () => undefined),
     // Default to "not bundled" so the URL-download path is still exercised by existing tests.
     resolveBundledMusic: vi.fn(async (): Promise<string | null> => null),
+    resolveLocalAsset: vi.fn(async (): Promise<string | null> => null),
   };
 }
 
@@ -198,6 +199,19 @@ describe('MusicComposer.loadMusic', () => {
       'https://github.com/heristop/leclap/raw/main/packages/leclap-creative-kit/src/library/musics/point-being.mp3'
     );
     expect(filesystem.fetch).not.toHaveBeenCalledWith('musics/point-being.mp3');
+  });
+
+  it('plays a local sound file the url names (a logo jingle beside the project), any audio format', async () => {
+    const project = makeProject({ music: { name: 'logo-beat', url: 'brand/jingle.m4a' } });
+    const filesystem = makeFilesystem();
+    filesystem.resolveLocalAsset.mockResolvedValue('/project/assets/brand/jingle.m4a');
+    const { composer } = makeComposer({ project, filesystem });
+
+    await composer.loadMusic();
+
+    expect(filesystem.resolveLocalAsset).toHaveBeenCalledWith('brand/jingle.m4a');
+    expect(project.buildInfos.musicPath).toBe('/project/assets/brand/jingle.m4a');
+    expect(filesystem.fetch).not.toHaveBeenCalled();
   });
 
   it('uses a bundled track by name (no URL, no download) when one ships with the package', async () => {

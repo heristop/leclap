@@ -1,3 +1,4 @@
+import { PosterFailure } from './poster.js';
 import { fail, hint, step } from './ui.js';
 
 // Why a render failed, as the engine reported it through onError. It prints as-is, without the FFmpeg
@@ -24,6 +25,12 @@ export function errorMessage(error: unknown): string {
 export function printErrorHints(error: unknown): void {
   const message = errorMessage(error);
   console.error(`\n${fail(message)}`);
+
+  if (error instanceof PosterFailure) {
+    if (error.hint) console.error(hint(`  ${error.hint}`));
+
+    return;
+  }
 
   if (error instanceof EngineFailure) return;
 

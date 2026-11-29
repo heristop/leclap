@@ -19,8 +19,7 @@ const buildDir = testBuildDir('layer-keyframes-render');
 const WIDTH = 1280;
 const HEIGHT = 720;
 
-function solidCard(file: string): void {
-  const [w, h] = [200, 100];
+function solidCard(file: string, [w, h] = [200, 100]): void {
   const data = new Uint8Array(w * h * 4);
 
   for (let i = 0; i < w * h; i++) data.set([255, 255, 255, 255], i * 4);
@@ -69,7 +68,7 @@ interface Blob {
 }
 
 // The lit pixels (luma > 40) of the frame at `seconds`: bounding box, centroid and mean level.
-async function blobAt(file: string, seconds: number): Promise<Blob> {
+async function blobAt(file: string, seconds: number): Promise<Blob & { x0: number; y0: number }> {
   const { stdout } = await execFileAsync(
     'ffmpeg',
     [
@@ -109,9 +108,11 @@ async function blobAt(file: string, seconds: number): Promise<Blob> {
     }
   }
 
-  if (box.n === 0) return { w: 0, h: 0, cx: 0, cy: 0, level: 0 };
+  if (box.n === 0) return { w: 0, h: 0, cx: 0, cy: 0, level: 0, x0: -1, y0: -1 };
 
   return {
+    x0: box.x0,
+    y0: box.y0,
     w: box.x1 - box.x0 + 1,
     h: box.y1 - box.y0 + 1,
     cx: box.sx / box.n,
@@ -180,5 +181,49 @@ describe('layer keyframes real render', () => {
     expect(Math.abs(faded.cx - 840)).toBeLessThan(2);
     expect(faded.level).toBeGreaterThan(110);
     expect(faded.level).toBeLessThan(145);
+  }, 240000);
+
+  // A move from a fractional start (where a logo animation leaves its mark) lands on the whole pixel asked for:
+  // the position is rounded once, not its start plus a rounded move.
+  it('lands an x / y move from a fractional start exactly on its last key', async () => {
+    const square = path.join(buildDir, 'fractional/fixtures/square.png');
+    solidCard(square, [40, 40]);
+    const descriptor = {
+      global: { orientation: 'landscape', fps: 30, musicEnabled: false },
+      sections: [
+        {
+          name: 'move',
+          type: 'color_background',
+          options: { backgroundColor: '#000000', duration: 1 },
+          inputs: [
+            {
+              name: 'square',
+              type: 'image',
+              url: square,
+              options: {
+                position: '226.74:300.71',
+                scale: '40:40',
+                animate: {
+                  x: [{ v: 226.74 }, { t: 0.5, v: 332, ease: 'ease-in-out-cubic' }],
+                  y: [{ v: 300.71 }, { t: 0.5, v: 32, ease: 'ease-in-out-cubic' }],
+                },
+              },
+            },
+          ],
+        },
+      ],
+    } as unknown as TemplateDescriptor;
+    const config = {
+      buildDir: path.join(buildDir, 'fractional'),
+      currentLocale: 'en',
+      fields: {},
+      userVideoPaths: {},
+      audioConfig: { sampleRate: 44100, channelLayout: 'stereo' },
+      videoConfig: { orientation: 'landscape', scale: '1280:720' },
+    } as unknown as ProjectConfig;
+    const output = (await compile(config, descriptor)) as string;
+    const landed = await blobAt(output, 0.8);
+
+    expect([landed.x0, landed.y0, landed.w, landed.h]).toEqual([332, 32, 40, 40]);
   }, 240000);
 });

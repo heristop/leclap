@@ -1,0 +1,276 @@
+import { describe, expect, it } from 'vitest';
+import type { FFMpegInfos, Section } from '@/core/types';
+import type AbstractFFmpeg from '@/platform/ffmpeg/AbstractFFmpeg';
+import { probeComparisonSources } from '@/director/comparison-probe';
+
+type Probe = { w: number; h: number; duration: number | null };
+
+function infos({ w, h, duration }: Probe, extra: Partial<FFMpegInfos> = {}): FFMpegInfos {
+  return {
+    duration,
+    videoCodec: 'vp9',
+    audioCodec: null,
+    sampleRate: null,
+    width: w,
+    height: h,
+    ...extra,
+  } as FFMpegInfos;
+}
+
+function section(layout: Record<string, unknown> = {}, name = 'cmp'): Section {
+  return {
+    name,
+    type: 'color_background',
+    options: { duration: 4 },
+    layout: {
+      type: 'comparison',
+      duration: 4,
+      panes: [{ source: 'before-desktop', trim: { from: 1.7 } }, { source: 'after-desktop' }],
+      ...layout,
+    },
+  } as unknown as Section;
+}
+
+function deps(table: Record<string, Probe | Error>, overrides: Record<string, unknown> = {}) {
+  return {
+    ffmpeg: { probeUnavailableReason: null } as unknown as AbstractFFmpeg,
+    userVideoPaths: { 'before-desktop': '/w/before.webm', 'after-desktop': '/w/after.webm' },
+    sourceInfos: async (url: string): Promise<FFMpegInfos> => {
+      const entry = table[url] as Probe | Error | undefined;
+
+      if (!entry) throw new Error(`no probe for ${url}`);
+
+      if (entry instanceof Error) throw entry;
+
+      return infos(entry);
+    },
+    ...overrides,
+  };
+}
+
+const DESKTOP = { w: 1280, h: 800, duration: 8 };
+
+async function failure(promise: Promise<unknown>): Promise<Error & { code?: string }> {
+  try {
+    await promise;
+  } catch (error) {
+    return error as Error & { code?: string };
+  }
+
+  throw new Error('expected the probe to reject');
+}
+
+describe('probeComparisonSources', () => {
+  it('records size and duration for both panes', async () => {
+    const result = await probeComparisonSources(
+      [section()],
+      deps({ '/w/before.webm': DESKTOP, '/w/after.webm': { w: 1280, h: 800, duration: 6 } })
+    );
+
+    expect(result.cmp).toEqual([
+      { w: 1280, h: 800, duration: 8 },
+      { w: 1280, h: 800, duration: 6 },
+    ]);
+  });
+
+  it('refuses a capture shorter than trim + duration with the missing seconds', async () => {
+    const error = await failure(
+      probeComparisonSources(
+        [section()],
+        deps({ '/w/before.webm': { w: 1280, h: 800, duration: 3.2 }, '/w/after.webm': DESKTOP })
+      )
+    );
+
+    expect(error.code).toBe('comparison_source_too_short');
+    expect(error.message).toMatch(/2\.50s short/);
+    expect(error.message).toContain('the capture holds 3.20s but trim 1.7s + duration 4s needs 5.70s');
+  });
+
+  it('refuses captures of different orientation, naming both sizes', async () => {
+    const error = await failure(
+      probeComparisonSources(
+        [section()],
+        deps({ '/w/before.webm': DESKTOP, '/w/after.webm': { w: 393, h: 851, duration: 8 } })
+      )
+    );
+
+    expect(error.code).toBe('comparison_source_mismatch');
+    expect(error.message).toContain('before is 1280x800, after is 393x851');
+  });
+
+  it('refuses a same-aspect capture at another scale, saying why', async () => {
+    const error = await failure(
+      probeComparisonSources(
+        [section()],
+        deps({ '/w/before.webm': DESKTOP, '/w/after.webm': { w: 2560, h: 1600, duration: 8 } })
+      )
+    );
+
+    expect(error.code).toBe('comparison_source_mismatch');
+    expect(error.message).toContain('same pixel size because focus/spotlight rects are in capture pixels');
+    expect(error.message).toContain('1280x800');
+    expect(error.message).toContain('2560x1600');
+  });
+
+  it('refuses captures of the same orientation but another size', async () => {
+    const error = await failure(
+      probeComparisonSources(
+        [section()],
+        deps({ '/w/before.webm': DESKTOP, '/w/after.webm': { w: 1024, h: 768, duration: 8 } })
+      )
+    );
+
+    expect(error.code).toBe('comparison_source_mismatch');
+  });
+
+  it('accepts sizes that differ by codec even-rounding', async () => {
+    const result = await probeComparisonSources(
+      [section()],
+      deps({
+        '/w/before.webm': { w: 393, h: 851, duration: 8 },
+        '/w/after.webm': { w: 392, h: 850, duration: 8 },
+      })
+    );
+
+    expect(result.cmp.map((entry) => entry?.w)).toEqual([393, 392]);
+  });
+
+  it('swaps the size of a capture the display rotates', async () => {
+    const error = await failure(
+      probeComparisonSources([section()], {
+        ...deps({}),
+        sourceInfos: async (url: string) =>
+          infos(
+            { w: 1920, h: 1080, duration: 8 },
+            url.includes('before') ? { traits: { rotation: 90 } as FFMpegInfos['traits'] } : {}
+          ),
+      })
+    );
+
+    expect(error.message).toContain('before is 1080x1920, after is 1920x1080');
+  });
+
+  it('refuses a focus rect outside the capture', async () => {
+    const error = await failure(
+      probeComparisonSources(
+        [section({ focus: { rect: [1200, 700, 200, 200] } })],
+        deps({ '/w/before.webm': DESKTOP, '/w/after.webm': DESKTOP })
+      )
+    );
+
+    expect(error.code).toBe('comparison_rect_outside_source');
+    expect(error.message).toContain('1280x800');
+  });
+
+  it('does not check a canvas-space rect against the capture', async () => {
+    const result = await probeComparisonSources(
+      [section({ spotlight: { rect: [1200, 700, 200, 200], space: 'canvas' } })],
+      deps({ '/w/before.webm': DESKTOP, '/w/after.webm': DESKTOP })
+    );
+
+    expect(result.cmp).toHaveLength(2);
+  });
+
+  it('resolves a pane source named by a --video binding', async () => {
+    const result = await probeComparisonSources(
+      [section({ panes: [{ source: 'before-desktop', trim: { from: 1 } }, { source: 'after-desktop' }] })],
+      deps(
+        { '/w/raw/before.webm': DESKTOP, '/w/raw/after.webm': DESKTOP },
+        { userVideoPaths: { 'before-desktop': '/w/raw/before.webm', 'after-desktop': '/w/raw/after.webm' } }
+      )
+    );
+
+    expect(result.cmp[0]).toEqual(DESKTOP);
+  });
+
+  it('returns null sizes when the adapter cannot probe', async () => {
+    const result = await probeComparisonSources(
+      [section()],
+      deps({}, { ffmpeg: { probeUnavailableReason: 'no ffprobe' } as unknown as AbstractFFmpeg })
+    );
+
+    expect(result.cmp).toEqual([null, null]);
+  });
+
+  it('returns null for a capture that fails to probe, and skips the duration check', async () => {
+    const result = await probeComparisonSources(
+      [section()],
+      deps({ '/w/before.webm': new Error('boom'), '/w/after.webm': { w: 1280, h: 800, duration: null } })
+    );
+
+    expect(result.cmp[0]).toBeNull();
+    expect(result.cmp[1]).toEqual({ w: 1280, h: 800, duration: null });
+  });
+
+  it('ignores sections without a comparison layout', async () => {
+    const result = await probeComparisonSources([{ name: 'x', type: 'color_background' } as Section], deps({}));
+
+    expect(result).toEqual({});
+  });
+
+  it.each([
+    'concat:/etc/passwd|x',
+    'http://127.0.0.1/x.mp4',
+    'subfile,,start,0,,end,1,,:/etc/passwd',
+    '-i',
+    '/w/ok.webm',
+  ])('never hands a pane source written in the template (%s) to ffprobe', async (source) => {
+    const probed: string[] = [];
+    const result = await probeComparisonSources([section({ panes: [{ source }, { source }] })], {
+      ...deps({}),
+      userVideoPaths: {},
+      sourceInfos: async (url: string) => {
+        probed.push(url);
+
+        return infos(DESKTOP);
+      },
+    });
+
+    expect(probed).toEqual([]);
+    expect(result.cmp).toEqual([null, null]);
+  });
+
+  it.each(['concat:/etc/passwd|x', 'http://127.0.0.1/x.mp4', '-evil.webm'])(
+    'does not probe a binding that points at %s',
+    async (target) => {
+      const probed: string[] = [];
+      const result = await probeComparisonSources([section()], {
+        ...deps({}),
+        userVideoPaths: { 'before-desktop': target, 'after-desktop': target },
+        sourceInfos: async (url: string) => {
+          probed.push(url);
+
+          return infos(DESKTOP);
+        },
+      });
+
+      expect(probed).toEqual([]);
+      expect(result.cmp).toEqual([null, null]);
+    }
+  );
+
+  it('does not probe a binding that is not an existing file', async () => {
+    const probed: string[] = [];
+    const result = await probeComparisonSources([section()], {
+      ...deps({}),
+      isFile: async () => false,
+      sourceInfos: async (url: string) => {
+        probed.push(url);
+
+        return infos(DESKTOP);
+      },
+    });
+
+    expect(probed).toEqual([]);
+    expect(result.cmp).toEqual([null, null]);
+  });
+
+  it('accepts a Windows drive path as a binding', async () => {
+    const result = await probeComparisonSources([section()], {
+      ...deps({ [String.raw`C:\v\a.webm`]: DESKTOP }),
+      userVideoPaths: { 'before-desktop': String.raw`C:\v\a.webm`, 'after-desktop': String.raw`C:\v\a.webm` },
+    });
+
+    expect(result.cmp[0]).toEqual(DESKTOP);
+  });
+});

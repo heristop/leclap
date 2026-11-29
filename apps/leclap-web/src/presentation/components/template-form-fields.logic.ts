@@ -4,6 +4,7 @@
 import { coerceFieldValue, declaredFields } from '@/core/fields';
 import type { TemplateField } from 'ffmpeg-video-composer/src/schemas/fields.schemas.ts';
 import type { TemplateDescriptor } from '@/core/types';
+import { fieldInputValue, fieldInputValues as answersAsInputs, isStructuredField } from '@leclap/creative-kit/editor';
 
 export interface FormFieldModel {
   name: string;
@@ -14,7 +15,7 @@ export interface FormFieldModel {
   contract?: TemplateField;
 }
 
-export type FieldControl = 'text' | 'textarea' | 'color' | 'number' | 'select' | 'url';
+export type FieldControl = 'text' | 'textarea' | 'color' | 'number' | 'select' | 'url' | 'json';
 
 export type FieldProblem =
   | { kind: 'required' }
@@ -58,7 +59,18 @@ const CONTROL_BY_TYPE: Partial<Record<TemplateField['type'], FieldControl>> = {
   enum: 'select',
   url: 'url',
   media: 'url',
+  // A list or an object has no text form: the viewer writes it as JSON (a list of scalars also comma-separated).
+  list: 'json',
+  object: 'json',
 };
+
+/** The answers as the render takes them (ProjectConfig.fields): a list or object field's answer parsed. */
+export function fieldInputValues(
+  descriptor: TemplateDescriptor,
+  formData: Record<string, string>
+): Record<string, unknown> {
+  return answersAsInputs(descriptor.global, formData);
+}
 
 export function fieldControl(field: FormFieldModel): FieldControl {
   const typed = field.contract ? CONTROL_BY_TYPE[field.contract.type] : undefined;
@@ -79,6 +91,17 @@ function mayStayEmpty(contract: TemplateField | undefined): boolean {
   return contract.type === 'text' && contract.required !== true;
 }
 
+// A filled answer against its contract.
+function contractProblem(contract: TemplateField, value: string): FieldProblem | null {
+  const input = fieldInputValue(contract, value);
+
+  if (isStructuredField(contract) && typeof input === 'string') return { kind: 'invalid', reason: 'expected JSON' };
+
+  const coerced = coerceFieldValue(contract, input);
+
+  return coerced.ok ? null : { kind: 'invalid', reason: coerced.reason };
+}
+
 export function fieldProblem(field: FormFieldModel, value: string): FieldProblem | null {
   const budget = field.maxLength ?? field.contract?.maxLength;
 
@@ -86,11 +109,7 @@ export function fieldProblem(field: FormFieldModel, value: string): FieldProblem
 
   if (value.trim() === '') return mayStayEmpty(field.contract) ? null : { kind: 'required' };
 
-  if (!field.contract) return null;
-
-  const coerced = coerceFieldValue(field.contract, value);
-
-  return coerced.ok ? null : { kind: 'invalid', reason: coerced.reason };
+  return field.contract ? contractProblem(field.contract, value) : null;
 }
 
 export function fieldSatisfied(field: FormFieldModel, value: string): boolean {

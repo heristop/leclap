@@ -34,4 +34,30 @@ describe('templatePartialService', () => {
       options: { backgroundColor: '#ffffff' },
     });
   });
+
+  it('hands the render values to a local partial that escapes its values, so it draws the value, not its braces', () => {
+    const escaping: StoredPartial = {
+      ...localPartial,
+      id: 'local:card',
+      escape: true,
+      sections: [
+        {
+          name: 'card',
+          type: 'color_background',
+          options: { duration: 1, backgroundColor: '#000000' },
+          html: [{ html: '<p>{{ title }}</p>' }],
+        },
+      ],
+    } as StoredPartial;
+    const descriptor = materializeTemplatePartials(
+      {
+        global: { orientation: 'landscape', fields: { headline: { type: 'text' } } },
+        sections: [{ type: 'partial', ref: 'local:card', variables: { title: '{{ headline }}' } }],
+      } as never,
+      [escaping],
+      { headline: 'Launch day' }
+    );
+
+    expect(descriptor.sections?.[0]).toMatchObject({ html: [{ html: '<p>Launch day</p>' }] });
+  });
 });

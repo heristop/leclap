@@ -21,6 +21,14 @@ import { descriptorAssetFiles, renderRoots } from './render-manifest-node';
 import { registerBeatsAnalyzer } from './beats-analysis-node';
 import { registerTranscription } from './transcribe-node/register-transcription';
 import { registerHtmlRasteriser } from './html-node/html-rasteriser-node';
+import { registerWoff2Decoder } from '@/core/html/template-font-load';
+import { registerSvgRasteriser } from './svg-raster-node';
+import { decodeWoff2 } from './html-node/woff2-node';
+
+// Node reads WOFF2 template fonts (global.fonts); the browser and React Native entries register no decoder.
+registerWoff2Decoder(decodeWoff2);
+// …and draws SVG images (logos, watermarks) with resvg; the browser and React Native entries register none.
+registerSvgRasteriser();
 
 export interface NodeRenderContext {
   /** First line of `ffmpeg -version`, or null when the adapter runs no binary (or it could not run). */
@@ -132,9 +140,18 @@ function warnUnavailable(descriptor: unknown, context: NodeRenderContext): void 
   }
 }
 
+/** The files this render's host bound by exact path (ProjectConfig.trustedFiles), for the Node adapter only. */
+export function trustBoundFiles(filesystem: AbstractFilesystem, config: ProjectConfig): void {
+  const node = filesystem as AbstractFilesystem & { setTrustedFiles?: (files: readonly string[]) => void };
+
+  node.setTrustedFiles?.(config.trustedFiles ?? []);
+}
+
 /** prepareNodeRender against the registered project, FFmpeg and filesystem adapters. */
 export async function prepareRegisteredRender(config: ProjectConfig, descriptor: unknown): Promise<NodeRenderContext> {
   const filesystem = container.resolve<AbstractFilesystem>('filesystemAdapter');
+
+  trustBoundFiles(filesystem, config);
   const context = await prepareNodeRender({
     project: container.resolve<Project>('project'),
     adapter: container.resolve<AbstractFFmpeg>('ffmpegAdapter'),

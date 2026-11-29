@@ -1,0 +1,244 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { fileURLToPath } from 'node:url';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { compile } from '@/index';
+import { prepareHtmlLayer } from '@/core/html/html-layer';
+import { renderPoster } from '@/services/poster-node';
+import { expandSectionsSafe } from '@/core/expand-sections';
+import type { ProjectConfig, TemplateDescriptor } from '@/core/types';
+import { testBuildDir } from './fixtures/build-dir';
+
+// The two pieces of the LeClap house look that lean on less travelled engine paths, checked on real pixels:
+// the callout of the label row, faded by a data-motion track keyed on the hold cues inside a partial, and the
+// player bar under the poster, drawn by Satori from clip-path, gradients and percent transforms.
+
+const execFileAsync = promisify(execFile);
+const here = path.dirname(fileURLToPath(import.meta.url));
+const kit = path.resolve(here, '../../leclap-creative-kit/src');
+const read = (file: string) => JSON.parse(fs.readFileSync(path.join(kit, file), 'utf8'));
+const buildDir = testBuildDir('evidence-house-render');
+
+/** rgb24 bytes of a w x h region of one decoded frame (or a still). */
+async function region(file: string, crop: string, at?: number): Promise<Buffer> {
+  const seek = at === undefined ? [] : ['-ss', String(at)];
+  const args = ['-v', 'error', ...seek, '-i', file, '-vf', `format=rgb24,crop=${crop}`, '-frames:v', '1'];
+  const { stdout } = await execFileAsync('ffmpeg', [...args, '-f', 'rawvideo', '-pix_fmt', 'rgb24', 'pipe:1'], {
+    encoding: 'buffer',
+  });
+
+  return stdout as unknown as Buffer;
+}
+
+// The strongest red-over-blue excess of a region: the before accent (rose) reads high, the grey capture and the
+// dark canvas read near zero.
+function rose(bytes: Buffer): number {
+  let best = 0;
+
+  for (let at = 0; at + 2 < bytes.length; at += 3) best = Math.max(best, bytes[at] - bytes[at + 2]);
+
+  return best;
+}
+
+beforeAll(() => fs.promises.mkdir(buildDir, { recursive: true }));
+afterAll(() => fs.promises.rm(buildDir, { recursive: true, force: true }));
+
+describe('evidence house: the label-row callout', () => {
+  it('fades in after the hold starts and is gone when the hold lets go', async () => {
+    const captures = { before: path.join(buildDir, 'before.mp4'), after: path.join(buildDir, 'after.mp4') };
+    const grey = ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=0x808080:size=1024x768:rate=30', '-t', '3'];
+
+    await Promise.all(
+      Object.values(captures).map((file) => execFileAsync('ffmpeg', [...grey, '-pix_fmt', 'yuv420p', file]))
+    );
+
+    const template = {
+      partials: [{ id: 'evidence-comparison', ...read('partials/evidence-comparison.json') }],
+      global: { orientation: 'landscape', musicEnabled: false, fps: 30, theme: { colors: { accent: '#f96f99' } } },
+      sections: [
+        {
+          type: 'partial',
+          ref: 'evidence-comparison',
+          variables: {
+            beforeSource: 'before',
+            afterSource: 'after',
+            duration: 2.5,
+            holdAt: 1,
+            holdFor: 1.5,
+            labelPosition: 'row',
+            beforeCalloutText: 'Only the count moves',
+            afterCalloutText: null,
+            header: false,
+          },
+        },
+      ],
+    };
+    const config = { buildDir, assetsDir: path.join(kit, 'library'), currentLocale: 'en', userVideoPaths: captures };
+    const output = (await compile(
+      config as unknown as ProjectConfig,
+      template as unknown as TemplateDescriptor
+    )) as string;
+
+    expect(output).not.toBeNull();
+
+    // The callout sits at the right end of the before row (32:100, 592x36).
+    const callout = '200:30:420:103';
+    // The hold is 1 s to 2.5 s: in after 0.15 s over 0.2 s, out over the last 0.2 s.
+    const [before, early, held, late, after] = await Promise.all(
+      [0.9, 1.1, 1.8, 2.47, 2.7].map((at) => region(output, callout, at).then(rose))
+    );
+
+    expect(before).toBeLessThan(20);
+    expect(early).toBeLessThan(held / 2);
+    expect(held).toBeGreaterThan(80);
+    expect(late).toBeLessThan(held);
+    expect(after).toBeLessThan(20);
+  }, 300_000);
+});
+
+describe('evidence house: the label row follows the panes', () => {
+  it('sits on the panes the geometry moves, badge and description alike', async () => {
+    const dir = path.join(buildDir, 'moved');
+    const captures = { before: path.join(dir, 'before.mp4'), after: path.join(dir, 'after.mp4') };
+    const grey = ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=0x808080:size=1024x768:rate=30', '-t', '2'];
+
+    await fs.promises.mkdir(dir, { recursive: true });
+    await Promise.all(
+      Object.values(captures).map((file) => execFileAsync('ffmpeg', [...grey, '-pix_fmt', 'yuv420p', file]))
+    );
+
+    const template = {
+      partials: [{ id: 'evidence-comparison', ...read('partials/evidence-comparison.json') }],
+      global: { orientation: 'landscape', musicEnabled: false, fps: 10, theme: { colors: { accent: '#f96f99' } } },
+      sections: [
+        {
+          type: 'partial',
+          ref: 'evidence-comparison',
+          variables: {
+            beforeSource: 'before',
+            afterSource: 'after',
+            duration: 1,
+            holdFor: null,
+            labelPosition: 'row',
+            header: false,
+            padding: 64,
+            gap: 48,
+            top: 200,
+            bottom: 160,
+            beforeDescription: 'Moved with the pane',
+          },
+        },
+      ],
+    };
+    const config = {
+      buildDir: dir,
+      assetsDir: path.join(kit, 'library'),
+      currentLocale: 'en',
+      userVideoPaths: captures,
+    };
+    const output = (await compile(
+      config as unknown as ProjectConfig,
+      template as unknown as TemplateDescriptor
+    )) as string;
+
+    expect(output).not.toBeNull();
+
+    // Panes 552 x 360 at x 64, y 200: the badge row is 148 to 184, the description starts 11 px under 560.
+    const [movedBadge, oldBadge, movedDesc] = await Promise.all([
+      region(output, '80:30:70:152', 0.5),
+      region(output, '80:30:36:102', 0.5),
+      region(output, '200:24:64:572', 0.5),
+    ]);
+    const bright = (bytes: Buffer) => Math.max(...bytes.filter((_, at) => at % 3 === 1));
+
+    expect(rose(movedBadge)).toBeGreaterThan(80);
+    expect(rose(oldBadge)).toBeLessThan(20);
+    expect(bright(movedDesc)).toBeGreaterThan(90);
+  }, 300_000);
+});
+
+// The poster bar a shell's scope gives for these values, its scopes filled as a render fills them (the player rule
+// names theme.hairline): the player is one implementation in every shell.
+function posterFooter(shell: string, values: Record<string, unknown> = {}) {
+  const { global } = read(`templates/evidence/${shell}.json`) as { global: Record<string, unknown> };
+  const expansion = expandSectionsSafe({ global, sections: [] }, values);
+
+  if (!expansion.ok) throw new Error(`${expansion.error.code}: ${expansion.error.message}`);
+
+  return (expansion.data as { global: { poster: { footer: Record<string, unknown> } } }).global.poster.footer;
+}
+
+async function greyClip(): Promise<string> {
+  const video = path.join(buildDir, 'clip.mp4');
+  const lavfi = ['-f', 'lavfi', '-i', 'color=c=0x202020:size=1280x720:rate=30', '-t', '4'];
+
+  await execFileAsync('ffmpeg', ['-v', 'error', '-y', ...lavfi, '-pix_fmt', 'yuv420p', video]);
+
+  return video;
+}
+
+describe('evidence: the player bar of the plain shells, drawn from the theme tokens', () => {
+  it('draws a solid disc, the played track and DOWNLOAD MP4 in the accent token, with no sprocket', async () => {
+    const footer = posterFooter('evidence', { poster: { style: 'player' } });
+    const theme = read('templates/evidence/evidence.json').global.theme;
+    const descriptor = { global: { orientation: 'landscape', theme, poster: { footer } }, sections: [] };
+    const out = path.join(buildDir, 'plain.webp');
+
+    expect(String(footer.html)).toContain('DOWNLOAD MP4');
+    expect(String(footer.css)).not.toContain('{{');
+
+    await renderPoster(await greyClip(), descriptor as unknown as TemplateDescriptor, { at: 2, out });
+
+    const disc = await region(out, '56:1:24:764');
+    const track = await region(out, '490:1:560:764');
+    const holes = await region(out, '15:1:560:752');
+    // accent2 #0970e6 on both disc edges (solid), the white triangle in the middle.
+    expect(disc[3 * 4 + 2]).toBeGreaterThan(200);
+    expect(disc[3 * 4]).toBeLessThan(40);
+    expect(disc[3 * 50 + 2]).toBeGreaterThan(200);
+    expect(disc[3 * 30]).toBeGreaterThan(220);
+    // Played (blue) up to the playhead at 2 s of 4 s, the hairline after it; no sprocket above the track.
+    expect(track[3 * 100 + 2] - track[3 * 100]).toBeGreaterThan(150);
+    expect(track[3 * 400]).toBeGreaterThan(200);
+    expect(Math.abs(holes[3] - holes[3 * 10])).toBeLessThan(6);
+  }, 120_000);
+});
+
+describe('evidence house: the poster player bar', () => {
+  const footer = posterFooter('evidence-house') as { html: string; css: string };
+
+  it('uses only what the html layer supports', () => {
+    const prepared = prepareHtmlLayer({ html: footer.html, css: footer.css, width: 1280, height: 88 }, 'Rubik');
+
+    expect(prepared.findings).toEqual([]);
+    expect(prepared.unknownFonts).toEqual([]);
+  });
+
+  it('draws the play button, the sprockets and the playhead where the poster stands', async () => {
+    const video = await greyClip();
+    const descriptor = {
+      global: { orientation: 'landscape', poster: { footer } },
+      sections: [],
+    };
+    const out = path.join(buildDir, 'clip.webp');
+
+    await renderPoster(video, descriptor as unknown as TemplateDescriptor, { at: 2, out });
+
+    // The bar is the 88 px under the frame; the track runs from x 560 to 1050, the playhead at 2 s of 4 s.
+    const track = await region(out, '490:1:560:765');
+    const bright = [...Array(490).keys()].filter((x) => track[x * 3] > 200 && track[x * 3 + 1] > 200);
+    const disc = await region(out, '56:1:24:764');
+    const holes = await region(out, '15:1:560:752');
+
+    expect(bright.length).toBeGreaterThan(0);
+    expect(Math.abs(bright[0] - 245)).toBeLessThanOrEqual(4);
+    // The disc: lavender at its left edge, the dark triangle inside, pink towards its right edge.
+    expect(disc[3 * 4 + 2]).toBeGreaterThan(180);
+    expect(disc[3 * 20]).toBeLessThan(60);
+    expect(disc[3 * 50]).toBeGreaterThan(200);
+    // A sprocket (5 px of divider grey), then the gap.
+    expect(holes[3]).toBeGreaterThan(holes[3 * 10] + 20);
+  }, 120_000);
+});

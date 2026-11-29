@@ -1,6 +1,7 @@
 import { injectable } from 'tsyringe';
 import type { Section } from '../types';
 import type { FontRef } from '../fonts';
+import type { StagedFace } from '../template-font-pick';
 
 // One font the segment needs staged before it renders. `file` is the name it is staged under (and
 // the dedupe key); `ref` is present only for a font named by family, and carries the exact family /
@@ -18,6 +19,8 @@ class Segment {
   public assetsDir = '';
   public fontsDir = '';
   public tempFonts: FontRequest[] = [];
+  /** The template's own faces (`global.fonts`), loaded: drawn text may select a declared family. */
+  public templateFaces: StagedFace[] = [];
   public lutsDir = '';
   public tempLuts: string[] = [];
   public panelsDir = '';

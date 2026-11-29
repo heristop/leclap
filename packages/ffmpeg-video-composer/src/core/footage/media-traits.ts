@@ -3,10 +3,12 @@
 // HDR transfer (PQ / HLG / Dolby Vision), primaries, bit depth, variable frame rate and the display
 // rotation FFmpeg's autorotation applies on `-i`.
 
-import type { MediaTraits } from '../types';
+import type { MediaTraits, ProbedTraits } from '../types';
 
 /** The subset of an ffprobe stream these traits read. */
 export interface ProbeVideoStream {
+  width?: number;
+  height?: number;
   codec_tag_string?: string;
   pix_fmt?: string;
   bits_per_raw_sample?: string;
@@ -74,14 +76,39 @@ export function displayRotation(stream: ProbeVideoStream): number {
 
 const TRAIT_KEYS = ['pix_fmt', 'color_transfer', 'color_primaries', 'r_frame_rate', 'side_data_list', 'tags'] as const;
 
+/** The coded size and the DURATION tag (seconds) of a probed video stream, when it reports them. */
+function reportedGeometry(video: ProbeVideoStream): Pick<ProbedTraits, 'width' | 'height' | 'tagDuration'> {
+  const tag = parseTagDuration(video.tags?.DURATION ?? video.tags?.duration);
+
+  return {
+    ...(typeof video.width === 'number' && video.width > 0 ? { width: video.width } : {}),
+    ...(typeof video.height === 'number' && video.height > 0 ? { height: video.height } : {}),
+    ...(tag === null ? {} : { tagDuration: tag }),
+  };
+}
+
+// "00:00:03.200000000" (the Matroska/WebM stream tag a recorder writes) as seconds.
+function parseTagDuration(value: string | undefined): number | null {
+  const parts = (value ?? '').split(':').map(Number);
+
+  if (parts.length !== 3 || parts.some((part) => !Number.isFinite(part))) return null;
+
+  return parts[0] * 3600 + parts[1] * 60 + parts[2];
+}
+
 /**
- * `{ traits }` to spread into an adapter's FFMpegInfos when the probe reported any trait field, else `{}`
- * (a probe that printed only codec/duration — a minimal mock, a stripped engine — claims nothing).
+ * `{ traits, width, height, tagDuration }` to spread into an adapter's FFMpegInfos: the traits when the probe
+ * reported any trait field (a probe that printed only codec/duration — a minimal mock, a stripped engine —
+ * claims nothing), the size and the DURATION tag when present.
  */
-export function reportedTraits(stream: unknown): { traits?: MediaTraits } {
+export function reportedTraits(stream: unknown): ProbedTraits {
   const video = stream as ProbeVideoStream | undefined;
 
-  return video && TRAIT_KEYS.some((key) => video[key] !== undefined) ? { traits: mediaTraits(video) } : {};
+  if (!video) return {};
+
+  const traits = TRAIT_KEYS.some((key) => video[key] !== undefined) ? { traits: mediaTraits(video) } : {};
+
+  return { ...traits, ...reportedGeometry(video) };
 }
 
 export function mediaTraits(stream: ProbeVideoStream | undefined): MediaTraits {

@@ -37,11 +37,11 @@ type PartialDescriptor = Extract<DescriptorSection, { type: 'partial' }>;
 
 function partialDescriptorFrom(section: PartialEditorSection, index: number): PartialDescriptor {
   const prefix = section.prefix?.trim();
-  const variables = Object.fromEntries(
-    section.variables
-      .filter((variable) => variable.name.trim() !== '')
-      .map((variable) => [variable.name, variable.value])
-  );
+  const rows = section.variables
+    // A blank row sets nothing: the partial default (or a typed variable of that name) stays in charge.
+    .filter((variable) => variable.name.trim() !== '' && variable.value !== '')
+    .map((variable) => [variable.name, variable.value] as const);
+  const variables = { ...section.typedVariables, ...Object.fromEntries(rows) };
 
   return {
     name: `partial_${index}`,
@@ -49,6 +49,8 @@ function partialDescriptorFrom(section: PartialEditorSection, index: number): Pa
     ref: section.ref,
     ...(prefix ? { prefix } : {}),
     ...(Object.keys(variables).length > 0 ? { variables } : {}),
+    ...(section.variant ? { variant: section.variant } : {}),
+    ...(section.repeat ? { repeat: section.repeat } : {}),
   };
 }
 

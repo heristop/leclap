@@ -119,6 +119,8 @@ export function trackExpr(keys: readonly TrackKey[], base: string | number = 0, 
   return trackTerms(keys, base, time).join('+');
 }
 
+const FRACTION = /^-?\d+\.\d+$/;
+
 /**
  * A position track: its steps rounded together to the nearest whole pixel. Overlay and drawtext truncate
  * x / y, so a spring ringing within half a pixel of its last key, or an ease-out approaching it from the
@@ -128,6 +130,19 @@ export function positionTrackExpr(keys: readonly TrackKey[], base: string | numb
   const [first, ...steps] = trackTerms(keys, base, time);
 
   return steps.length === 0 ? first : `${first}+round(${steps.join('+')})`;
+}
+
+/**
+ * A layer's absolute position track (overlay x / y): as positionTrackExpr, but a fractional first key is rounded
+ * with the steps, so the layer lands on its last key, not on that key plus the first one's fraction (which overlay
+ * then truncates, on yuv420 to an even pixel). Drawtext and kinetic offsets keep positionTrackExpr.
+ */
+export function layerPositionTrackExpr(keys: readonly TrackKey[], base: string | number = 0, time = 't'): string {
+  const [first, ...steps] = trackTerms(keys, base, time);
+
+  if (steps.length === 0 || !FRACTION.test(first)) return positionTrackExpr(keys, base, time);
+
+  return `round(${first}+${steps.join('+')})`;
 }
 
 export interface AnimateTracks {

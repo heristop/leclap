@@ -9,6 +9,7 @@ import { TemplateValidator } from '../TemplateValidator';
 import { createBundledFontLoader, type FontLoader } from './bundled-font-loader';
 import type { GeometryWarning } from './rules';
 import { htmlOverflowWarnings } from '../html-node/html-overflow-node';
+import { labelFit, type LabelFit, type LabelFitOptions } from './label-fit';
 
 // Node-only: the one place the geometry check is allowed to reach disk and network. Exported from
 // the Node entry alone, so the geometry module itself stays reachable from the browser and
@@ -154,4 +155,17 @@ export async function nodeGeometryWarnings(
 
     return [];
   }
+}
+
+/**
+ * label_overflow (errors) and label_unmeasured (warnings) of every comparison pane label and chip, measured
+ * with the fonts the renderer will use. Defaults to the Node font loader.
+ */
+export function nodeLabelFit(
+  template: unknown,
+  options: Omit<LabelFitOptions, 'loadFont'> & { loadFont?: FontLoader; format?: string } = {}
+): Promise<LabelFit> {
+  // Measured in the format the render selects (`ProjectConfig.format`: its canvas and its `formats` entry), resolved
+  // after the expansion as in the build.
+  return labelFit(template, { ...options, loadFont: options.loadFont ?? nodeFontLoader() });
 }

@@ -45,6 +45,40 @@ describe('compose_video format', () => {
     expect(JSON.stringify(result)).toContain('formats.square.sections.missing');
   });
 
+  it('expands repeated sections and scopes with the call values before resolving the format', () => {
+    const repeated = {
+      global: {
+        orientation: 'landscape',
+        fields: { rows: { type: 'list', items: { type: 'object', properties: { t: { type: 'text' } } } } },
+        scopes: { copy: { defaults: { title: 'DEFAULT' } } },
+      },
+      sections: [
+        {
+          name: 'row',
+          type: 'color_background',
+          repeat: { over: 'rows' },
+          options: { backgroundColor: '#000000', duration: 1, note: '{{ item.t }}' },
+        },
+        {
+          name: 'end',
+          type: 'color_background',
+          options: { backgroundColor: '#000000', duration: 1, note: '{{ copy.title }}' },
+        },
+      ],
+    };
+    const result = applyComposeFormat({
+      template: repeated,
+      format: 'portrait' as const,
+      fields: { rows: [{ t: 'A' }, { t: 'B' }], title: 'MINE' },
+    });
+
+    expect(result).not.toHaveProperty('isError');
+
+    const sections = (result as { template: { sections: { options: { note: string } }[] } }).template.sections;
+
+    expect(sections.map((section) => section.options.note)).toEqual(['A', 'B', 'MINE']);
+  });
+
   it('accepts only the three formats', () => {
     expect(formatArg.safeParse('square').success).toBe(true);
     expect(formatArg.safeParse('vertical').success).toBe(false);

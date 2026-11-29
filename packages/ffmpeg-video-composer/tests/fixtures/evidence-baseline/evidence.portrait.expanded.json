@@ -1,0 +1,298 @@
+{
+  "meta": {
+    "name": "Evidence",
+    "description": "Before / after evidence of a UI change on a light canvas: an intro card, one held and highlighted comparison per viewport, an outro card. Rendered with `leclap render evidence --content content.json`; the house style comes from the evidence block of leclap.config.json.",
+    "creativeDirection": "Audience: a reviewer reading a pull request. Hierarchy: the headline, the one-line summary, then the before and after of each viewport, held on the change. Motion: fades only between sections, one hold per comparison with the changed region framed and a callout on each side; nothing moves under text that is being read. No look and no grade: a colour grade would shift the very UI colours the video is there to prove. Every choice is a key of the evidence block of leclap.config.json, overridable from the content file of one render."
+  },
+  "sections": [
+    {
+      "name": "evidence_intro",
+      "type": "color_background",
+      "options": {
+        "duration": 1,
+        "backgroundColor": "$color.bg",
+        "muteSection": true
+      },
+      "inputs": [
+        {
+          "name": "card",
+          "type": "html",
+          "width": 960,
+          "height": 384,
+          "html": "<div class=\"card\"><div class=\"top\"><span class=\"kind\">EVIDENCE</span><span class=\"ticket\">SHOP-123</span></div><div class=\"rule\"></div><p class=\"headline\">MAKE ADD TO CART OBVIOUS</p><p class=\"summary\">Add to cart becomes a primary button that opens the cart</p><div class=\"rule\"></div><div class=\"rows\"><div class=\"row\"><span class=\"badge before\">BEFORE</span><span class=\"copy\">Merge base</span></div><div class=\"row\"><span class=\"badge after\">AFTER</span><span class=\"copy\">This branch</span></div></div></div>",
+          "css": ".card { display: flex; flex-direction: column; justify-content: space-between; width: 960px; height: 384px; padding: 40px 48px; background-color: $color.surface; border: 2px solid #ebebeb; border-radius: 20px } .top { display: flex; justify-content: space-between; align-items: center } .kind { font: 400 14px Roboto Mono; letter-spacing: 3px; color: $color.muted } .ticket { font: 400 18px Roboto Mono; color: $color.accent2 } .rule { height: 2px; background-color: #ebebeb } .headline { margin: 0; font: 500 64px Oswald; line-height: 72px; letter-spacing: 0px; color: $color.fg; line-clamp: 1 } .summary { margin: 0; font: 400 24px Rubik; line-height: 32px; color: $color.fg; line-clamp: 1 } .subtitle { margin: 0; font: 400 24px Rubik; line-height: 32px; color: $color.muted; line-clamp: 1 } .rows { display: flex; flex-direction: row; gap: 16px } .row { display: flex; align-items: center; gap: 16px; width: 416px } .badge { display: flex; justify-content: center; align-items: center; width: 96px; height: 36px; border-radius: 6px; font: 400 20px Oswald; letter-spacing: 1px; color: $color.bg } .before { background-color: $color.accent } .after { background-color: $color.brand } .copy { font: 400 20px Rubik; line-clamp: 1; color: $color.muted } .signature { margin: 0; font: 400 14px Roboto Mono; color: $color.accent2; align-self: flex-end }",
+          "options": {
+            "position": "160:192",
+            "motion": {
+              "type": "fade",
+              "delay": 0,
+              "duration": 0.3
+            }
+          }
+        }
+      ],
+      "camera": {
+        "preset": "push-in",
+        "amount": 0.04
+      }
+    },
+    {
+      "name": "compare_mobile",
+      "type": "color_background",
+      "options": {
+        "backgroundColor": "$color.bg",
+        "muteSection": true,
+        "duration": 1.8
+      },
+      "cues": {
+        "hold": 0.6,
+        "hold-end": 1.2
+      },
+      "layout": {
+        "type": "comparison",
+        "orientation": "portrait",
+        "duration": 1.2,
+        "hold": {
+          "at": 0.6,
+          "for": 0.6
+        },
+        "panes": [
+          {
+            "source": "mobileBefore",
+            "trim": {
+              "from": 0
+            },
+            "fit": "contain",
+            "radius": 8,
+            "size": [392, 850],
+            "label": "BEFORE",
+            "chip": "Merge base",
+            "accent": "$color.accent"
+          },
+          {
+            "source": "mobileAfter",
+            "trim": {
+              "from": 0
+            },
+            "fit": "contain",
+            "radius": 8,
+            "size": [392, 850],
+            "label": "AFTER",
+            "chip": "This branch",
+            "accent": "$color.brand"
+          }
+        ],
+        "geometry": {
+          "padding": 32,
+          "gap": 32,
+          "top": 76,
+          "bottom": 20,
+          "labelHeight": 36,
+          "letterbox": "#f7f7f7"
+        },
+        "labels": {
+          "font": "rubik",
+          "size": 20,
+          "chipSize": 20,
+          "color": "$color.bg",
+          "chipColor": "$color.fg"
+        }
+      },
+      "graphics": [
+        {
+          "type": "frame",
+          "target": "pane:0",
+          "frame": [20, 300, 200, 80],
+          "at": "cue:hold + 0.15",
+          "until": "cue:hold + 0.6",
+          "thickness": 4,
+          "radius": 8,
+          "clearance": 8,
+          "trace": "fade",
+          "exit": "fade",
+          "contrast": "shadow",
+          "color": "$color.accent"
+        },
+        {
+          "type": "frame",
+          "target": "pane:1",
+          "frame": [20, 120, 300, 90],
+          "at": "cue:hold + 0.15",
+          "until": "cue:hold + 0.6",
+          "thickness": 4,
+          "radius": 8,
+          "clearance": 8,
+          "trace": "fade",
+          "exit": "fade",
+          "contrast": "shadow",
+          "color": "$color.brand"
+        }
+      ],
+      "inputs": [
+        {
+          "name": "header_icon",
+          "type": "image",
+          "url": "pictures/logo.png",
+          "options": {
+            "position": "32:12",
+            "scale": "32:-1"
+          }
+        },
+        {
+          "name": "header",
+          "type": "html",
+          "width": 236,
+          "height": 72,
+          "html": "<div class=\"h\"><span class=\"p\">Shop</span><span class=\"k\">SHOP-123</span><span class=\"v\">mobile</span></div>",
+          "css": ".h { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 0px; width: 236px; height: 72px } .p { font: 500 22px Oswald; letter-spacing: 0px; color: $color.fg } .k { font: 400 16px Roboto Mono; letter-spacing: 0px; color: $color.accent2 } .v { font: 400 16px Roboto Mono; letter-spacing: 0px; color: $color.muted }",
+          "options": {
+            "position": "76:8"
+          }
+        },
+        {
+          "name": "before_text",
+          "type": "html",
+          "width": 280,
+          "height": 400,
+          "html": "<div class=\"t\"><p class=\"title\">Below the fold</p><p class=\"desc\">The button sits under the description.</p></div>",
+          "css": ".t { display: flex; flex-direction: column; width: 280px; height: 400px } .title { margin: 0; font: 500 24px Oswald; line-height: 28px; letter-spacing: 0px; color: $color.fg; line-clamp: 2 } .desc { margin: 4px 0 0; font: 400 20px Rubik; line-height: 26px; color: $color.muted; line-clamp: 6 }",
+          "options": {
+            "position": "32:96"
+          }
+        },
+        {
+          "name": "after_text",
+          "type": "html",
+          "width": 280,
+          "height": 400,
+          "html": "<div class=\"t\"><p class=\"title\">Above the fold</p><p class=\"desc\">The button is the first thing.</p></div>",
+          "css": ".t { display: flex; flex-direction: column; width: 280px; height: 400px } .title { margin: 0; font: 500 24px Oswald; line-height: 28px; letter-spacing: 0px; color: $color.fg; line-clamp: 2 } .desc { margin: 4px 0 0; font: 400 20px Rubik; line-height: 26px; color: $color.muted; line-clamp: 6 }",
+          "options": {
+            "position": "968:96"
+          }
+        },
+        {
+          "name": "before_callout",
+          "type": "html",
+          "width": 200,
+          "height": 32,
+          "html": "<div class=\"c before\">Hidden</div>",
+          "css": ".c { display: flex; align-items: center; justify-content: center; width: 200px; height: 32px; border-radius: 6px; color: $color.bg; font: 500 16px Rubik; line-clamp: 1 } .before { background-color: $color.accent } .after { background-color: $color.brand }",
+          "options": {
+            "position": "344:560",
+            "animate": {
+              "opacity": [
+                {
+                  "t": "cue:hold - 0.2",
+                  "v": 0
+                },
+                {
+                  "t": "cue:hold",
+                  "v": 1
+                },
+                {
+                  "t": "cue:hold + 0.6",
+                  "v": 1
+                },
+                {
+                  "t": "+0.2",
+                  "v": 0
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "after_callout",
+          "type": "html",
+          "width": 200,
+          "height": 32,
+          "html": "<div class=\"c after\">In view</div>",
+          "css": ".c { display: flex; align-items: center; justify-content: center; width: 200px; height: 32px; border-radius: 6px; color: $color.bg; font: 500 16px Rubik; line-clamp: 1 } .before { background-color: $color.accent } .after { background-color: $color.brand }",
+          "options": {
+            "position": "664:560",
+            "animate": {
+              "opacity": [
+                {
+                  "t": "cue:hold - 0.2",
+                  "v": 0
+                },
+                {
+                  "t": "cue:hold",
+                  "v": 1
+                },
+                {
+                  "t": "cue:hold + 0.6",
+                  "v": 1
+                },
+                {
+                  "t": "+0.2",
+                  "v": 0
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "evidence_outro",
+      "type": "color_background",
+      "options": {
+        "duration": 1,
+        "backgroundColor": "$color.bg",
+        "muteSection": true
+      },
+      "inputs": [
+        {
+          "name": "card",
+          "type": "html",
+          "width": 960,
+          "height": 384,
+          "html": "<div class=\"card\"><div class=\"top\"><span class=\"kind\">EVIDENCE</span><span class=\"ticket\">SHOP-123</span></div><div class=\"rule\"></div><p class=\"headline\">REVIEW THE CART DRAWER</p><p class=\"subtitle\">Button contrast first, then focus in the drawer</p><div class=\"rule\"></div><p class=\"signature\">Made with LeClap</p></div>",
+          "css": ".card { display: flex; flex-direction: column; justify-content: space-between; width: 960px; height: 384px; padding: 40px 48px; background-color: $color.surface; border: 2px solid #ebebeb; border-radius: 20px } .top { display: flex; justify-content: space-between; align-items: center } .kind { font: 400 14px Roboto Mono; letter-spacing: 3px; color: $color.muted } .ticket { font: 400 18px Roboto Mono; color: $color.accent2 } .rule { height: 2px; background-color: #ebebeb } .headline { margin: 0; font: 500 64px Oswald; line-height: 72px; letter-spacing: 0px; color: $color.fg; line-clamp: 1 } .summary { margin: 0; font: 400 24px Rubik; line-height: 32px; color: $color.fg; line-clamp: 1 } .subtitle { margin: 0; font: 400 24px Rubik; line-height: 32px; color: $color.muted; line-clamp: 1 } .rows { display: flex; flex-direction: row; gap: 16px } .row { display: flex; align-items: center; gap: 16px; width: 416px } .badge { display: flex; justify-content: center; align-items: center; width: 96px; height: 36px; border-radius: 6px; font: 400 20px Oswald; letter-spacing: 1px; color: $color.bg } .before { background-color: $color.accent } .after { background-color: $color.brand } .copy { font: 400 20px Rubik; line-clamp: 1; color: $color.muted } .signature { margin: 0; font: 400 14px Roboto Mono; color: $color.accent2; align-self: flex-end }",
+          "options": {
+            "position": "160:192",
+            "motion": {
+              "type": "fade",
+              "delay": 0,
+              "duration": 0.3
+            }
+          }
+        }
+      ],
+      "camera": {
+        "preset": "push-in",
+        "amount": 0.04
+      }
+    }
+  ],
+  "global": {
+    "orientation": "landscape",
+    "musicEnabled": false,
+    "fps": 5,
+    "transition": {
+      "type": "fade",
+      "duration": 0.5
+    },
+    "fonts": [],
+    "poster": {
+      "footer": {
+        "html": "<div class=\"bar\"><span class=\"name\">{{ poster.name }}</span><span class=\"time\">{{ poster.duration }}</span></div>",
+        "css": ".bar { display: flex; align-items: center; justify-content: space-between; width: 1280px; height: 88px; padding: 0 32px; background-color: $color.bg; border-top: 2px solid $color.muted } .name { font: 500 22px Rubik; color: $color.fg } .time { font: 400 20px Roboto Mono; color: $color.muted }",
+        "height": 88
+      }
+    },
+    "theme": {
+      "colors": {
+        "bg": "#ffffff",
+        "fg": "#121212",
+        "muted": "#454545",
+        "surface": "#f7f7f7",
+        "accent": "#8f0004",
+        "brand": "#155138",
+        "accent2": "#0970e6"
+      }
+    }
+  }
+}

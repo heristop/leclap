@@ -92,6 +92,13 @@ describe('get_capabilities', () => {
     expect((await captured?.())?.structuredContent.rawFilters).toMatchObject({ mode: 'trusted' });
   });
 
+  it('probes the configured FFmpeg (LECLAP_FFMPEG_PATH) that renders, not the one on PATH', async () => {
+    detectMock.mockResolvedValue({ availability: 'system', version: '8.0', path: '/opt/full/ffmpeg' });
+    await handler().run();
+
+    expect(probeMock).toHaveBeenCalledWith({ binary: '/opt/full/ffmpeg' });
+  });
+
   it('probes ffmpeg-static when that is what renders', async () => {
     detectMock.mockResolvedValue({ availability: 'static', version: '6.0', path: '/opt/ffmpeg-static' });
     await handler().run();

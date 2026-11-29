@@ -1,0 +1,216 @@
+import { describe, expect, it } from 'vitest';
+import { evidenceScopeRule } from '@/schemas/evidence-rules';
+
+// The label row draws only on landscape captures in a landscape layout: a portrait viewport, or
+// layout.orientation other than landscape, keeps the pane labels, the title lines and the callout pill. A key
+// the row does not use is refused only when no viewport of the video renders in pane mode.
+
+const desktop = { name: 'desktop' };
+const mobile = { name: 'mobile', orientation: 'portrait' };
+const template = { global: { orientation: 'landscape' } };
+
+function codes(merged: object, given: object, viewports?: object[]): string[] {
+  const values = viewports === undefined ? {} : { viewports };
+
+  return evidenceScopeRule(merged, given, template, values).map(
+    (found) => `${found.severity} ${found.code} ${found.path}`
+  );
+}
+
+describe('evidence rules: keys the label row ignores', () => {
+  const row = { labels: { position: 'row' } };
+
+  it('accepts them when a portrait viewport renders in pane mode', () => {
+    expect(codes(row, { text: { titleLines: 3 } }, [mobile])).toEqual([]);
+    expect(codes(row, { text: { titleLines: 2 } }, [desktop, mobile])).toEqual([]);
+  });
+
+  it('accepts them when the layout is not landscape, so no viewport draws the row', () => {
+    const portraitLayout = { ...row, layout: { orientation: 'portrait' } };
+
+    expect(codes(portraitLayout, { callout: { radius: 10 } }, [desktop])).toEqual([]);
+  });
+
+  it('refuses them when every viewport draws the row', () => {
+    expect(codes(row, { callout: { radius: 10 } }, [desktop, { name: 'wide', orientation: 'landscape' }])).toEqual([
+      'error scope_ignored_key callout.radius',
+    ]);
+  });
+
+  it('only advises when the viewports are not known yet', () => {
+    expect(codes(row, { text: { titleLeading: 30 } })).toEqual(['warn scope_ignored_key text.titleLeading']);
+  });
+});
+
+describe('evidence rules: the label row and its own keys', () => {
+  it('advises that layout.orientation auto keeps the pane labels, so the row never draws', () => {
+    expect(codes({ labels: { position: 'row' }, layout: { orientation: 'auto' } }, {}, [desktop])).toEqual([
+      'warn evidence_row_layout layout.orientation',
+    ]);
+  });
+
+  it('advises on a row-only key when no viewport draws the row', () => {
+    const given = { labels: { badgeWidth: 114, weight: 700 }, callout: { markSize: 14, markStroke: 3 } };
+
+    expect(codes({}, given, [desktop])).toEqual([
+      'warn scope_ignored_key labels.badgeWidth',
+      'warn scope_ignored_key labels.weight',
+      'warn scope_ignored_key callout.markSize',
+      'warn scope_ignored_key callout.markStroke',
+    ]);
+    expect(codes({ labels: { position: 'row' } }, given, [desktop])).toEqual([]);
+    expect(codes({ labels: { position: 'row' } }, given, [mobile])).toEqual([
+      'warn scope_ignored_key labels.badgeWidth',
+      'warn scope_ignored_key labels.weight',
+      'warn scope_ignored_key callout.markSize',
+      'warn scope_ignored_key callout.markStroke',
+    ]);
+  });
+});
+
+describe('evidence rules: a weight the family has no face for', () => {
+  const ubuntu = {
+    fonts: [
+      { family: 'Ubuntu', src: 'Ubuntu-Regular.ttf', weight: 400 },
+      { family: 'Ubuntu', src: 'Ubuntu-Bold.ttf', weight: 700 },
+    ],
+    theme: { displayFont: 'Ubuntu', bodyFont: 'Ubuntu' },
+  };
+
+  it('advises which face draws a weight the declared family lacks (CSS fallback)', () => {
+    const given = { cards: { headlineWeight: 500, summaryWeight: 600 }, text: { titleWeight: 700 } };
+
+    expect(evidenceScopeRule({ ...ubuntu, ...given }, given, template, {}).map((f) => f.message)).toEqual([
+      'cards.headlineWeight 500: Ubuntu has no 500 face; its 400 face draws it',
+      'cards.summaryWeight 600: Ubuntu has no 600 face; its 700 face draws it',
+    ]);
+  });
+
+  it('leaves a family the project does not declare to the bundled faces', () => {
+    const given = { cards: { headlineWeight: 500 } };
+
+    expect(evidenceScopeRule(given, given, template, {})).toEqual([]);
+  });
+});
+
+describe('evidence rules: a logo beat with no intro', () => {
+  it('advises that the beat and its sound go with the intro card', () => {
+    const merged = { cards: { intro: false, logoBeat: { media: 'brand/logo.gif', audio: 'brand/jingle.m4a' } } };
+
+    expect(codes(merged, merged, [desktop])).toEqual(['warn evidence_logo_beat_unused cards.logoBeat']);
+    expect(codes({ cards: { logoBeat: { media: 'brand/logo.gif' } } }, {}, [desktop])).toEqual([]);
+  });
+});
+
+// The copy column (`labels.position: column`) draws beside portrait panes only: a landscape viewport, or a
+// landscape layout, keeps the pane labels there.
+describe('evidence rules: the copy column', () => {
+  const column = { labels: { position: 'column' } };
+
+  it('refuses a key the column ignores when every viewport draws the column, advises when none is known', () => {
+    expect(codes(column, { callout: { radius: 10 }, labels: { chipSize: 18 } }, [mobile])).toEqual([
+      'error scope_ignored_key labels.chipSize',
+      'error scope_ignored_key callout.radius',
+    ]);
+    expect(codes(column, { callout: { lines: 2 } })).toEqual(['warn scope_ignored_key callout.lines']);
+  });
+
+  it('accepts it when a landscape viewport or a landscape layout keeps the pane labels', () => {
+    expect(codes(column, { callout: { radius: 10 } }, [desktop, mobile])).toEqual([]);
+    expect(codes({ ...column, layout: { orientation: 'landscape' } }, { callout: { radius: 10 } }, [mobile])).toEqual(
+      []
+    );
+  });
+
+  it('reads the badge width and weight and the callout square, which the label row reads too', () => {
+    const given = { labels: { badgeWidth: 96, weight: 700 }, callout: { markSize: 12, markStroke: 6 } };
+
+    expect(codes(column, given, [mobile])).toEqual([]);
+    expect(codes(column, given, [desktop])).toEqual([
+      'warn evidence_column_unused labels.position',
+      'warn scope_ignored_key labels.badgeWidth',
+      'warn scope_ignored_key labels.weight',
+      'warn scope_ignored_key callout.markSize',
+      'warn scope_ignored_key callout.markStroke',
+    ]);
+  });
+});
+
+describe('evidence rules: the player look with the plain bar', () => {
+  it('advises that poster.player draws only with poster.style player', () => {
+    const given = { poster: { player: { accent: '#0970e6', arrow: true } } };
+
+    expect(codes({ poster: { style: 'bar', ...given.poster } }, given, [desktop])).toEqual([
+      'warn scope_ignored_key poster.player',
+    ]);
+    expect(codes({ poster: { style: 'player', ...given.poster } }, given, [desktop])).toEqual([]);
+  });
+});
+
+describe('evidence rules: lineage C', () => {
+  it('refuses an outro subtitle longer than outro.subtitleLength, 90 by default', () => {
+    expect(codes({ outro: { subtitle: 'A'.repeat(91) } }, {})).toEqual(['error evidence_copy_too_long outro.subtitle']);
+    expect(codes({ cards: { style: 'slate' }, outro: { subtitle: 'A'.repeat(155), subtitleLength: 200 } }, {})).toEqual(
+      []
+    );
+    expect(codes({ outro: { subtitle: 'A'.repeat(90) } }, {})).toEqual([]);
+  });
+
+  it('advises that the slate keys draw with slate cards only', () => {
+    const given = {
+      cards: { slates: true, marker: '#f7bfad', footer: 'Recorded', tag: 'site', wordmarkAccent: 'Todo' },
+    };
+
+    expect(codes({ cards: { style: 'card' } }, given)).toEqual([
+      'warn scope_ignored_key cards.slates',
+      'warn scope_ignored_key cards.marker',
+      'warn scope_ignored_key cards.footer',
+      'warn scope_ignored_key cards.tag',
+      'warn scope_ignored_key cards.wordmarkAccent',
+    ]);
+    expect(codes({ cards: { style: 'slate' } }, given)).toEqual([]);
+  });
+
+  it('advises when a title slate has no viewport title to show', () => {
+    const merged = { cards: { style: 'slate', slates: true } };
+
+    expect(codes(merged, {}, [desktop, { name: 'mobile', title: 'Mobile' }])).toEqual([
+      'warn evidence_slate_untitled viewports[0].title',
+    ]);
+  });
+
+  it('advises when a zoom or spotlight on the highlights meets a side with no highlight', () => {
+    const merged = { motion: { zoom: { target: 'highlight' }, spotlight: { target: 'highlight' } } };
+    const lit = {
+      name: 'lit',
+      sides: [{ highlight: { x: 0, y: 0, w: 1, h: 1 } }, { highlight: { x: 0, y: 0, w: 1, h: 1 } }],
+    };
+    const half = { name: 'half', sides: [{ highlight: { x: 0, y: 0, w: 1, h: 1 } }, {}] };
+
+    expect(codes(merged, {}, [lit])).toEqual([]);
+    expect(codes(merged, {}, [half])).toEqual(['warn evidence_highlight_missing viewports[0].sides']);
+  });
+});
+
+describe('evidence rules: keys the caption labels read', () => {
+  it('gives no advisory for the badge weight, the row gap and the description gap of the captions', () => {
+    const caption = { labels: { position: 'caption' }, layout: { orientation: 'landscape' } };
+    const given = { labels: { weight: 700, gap: 18, badgeWidth: 90 }, text: { descGap: 21 } };
+
+    expect(codes(caption, given, [desktop])).toEqual(['warn scope_ignored_key labels.badgeWidth']);
+  });
+});
+
+describe('evidence rules: a long outro subtitle outside slate cards', () => {
+  it('advises that only slate cards wrap a subtitle past one line', () => {
+    expect(
+      codes({ cards: { style: 'card' }, outro: { subtitleLength: 200 } }, { outro: { subtitleLength: 200 } })
+    ).toEqual(['warn evidence_subtitle_one_line outro.subtitleLength']);
+    expect(
+      codes({ cards: { style: 'slate' }, outro: { subtitleLength: 200 } }, { outro: { subtitleLength: 200 } })
+    ).toEqual([]);
+    expect(
+      codes({ cards: { style: 'card' }, outro: { subtitleLength: 90 } }, { outro: { subtitleLength: 90 } })
+    ).toEqual([]);
+  });
+});

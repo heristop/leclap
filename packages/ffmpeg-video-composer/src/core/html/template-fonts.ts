@@ -49,6 +49,24 @@ export class TemplateFontError extends Error {
   }
 }
 
+export type Woff2Decoder = (woff2: Uint8Array) => Promise<Uint8Array>;
+
+// Set once by the Node entry; the browser and React Native never register one and keep refusing WOFF2.
+let registered: Woff2Decoder | null = null;
+
+export function setWoff2Decoder(decode: Woff2Decoder): void {
+  registered = decode;
+}
+
+export function woff2Decoder(): Woff2Decoder | null {
+  return registered;
+}
+
+/** Whether this host can read WOFF2, so validation knows a .woff2 src is usable here. */
+export function hasWoff2Decoder(): boolean {
+  return registered !== null;
+}
+
 /** The command that turns a WOFF2 file into a TrueType one Satori can read. */
 export const WOFF2_CONVERT_HINT =
   'convert it to TrueType first, e.g. `fonttools ttLib.woff2 decompress Brand.woff2` (pip install fonttools ' +

@@ -81,16 +81,22 @@ function primitiveLike(sheen: Node, own: string[], index: number): Node {
   return clone;
 }
 
+// Absolute character budgets for the digest, not a ratio to the raw schema: a documented key adds about as many
+// characters to the digest as to the raw schema, so a ratio drifts towards 1 with every new key and ends up
+// asking for shorter engine descriptions. Each budget is the digest measured on 2026-11-28 (192 581 characters,
+// 207 369 with the 12 extra fx primitives) plus 15% headroom; raise it with a measurement when the schema grows.
+const DIGEST_BUDGET = 221_500;
+const GROWN_DIGEST_BUDGET = 238_500;
+
 describe('schema digest', () => {
-  it('shrinks the engine schema by an order of magnitude and stays valid JSON', () => {
-    const raw = JSON.stringify(templateDescriptorJsonSchema).length;
+  it('stays within its character budget and valid JSON', () => {
     const digest = compactSchema(templateDescriptorJsonSchema, 120);
 
-    expect(digest.length).toBeLessThan(raw / 4);
+    expect(digest.length).toBeLessThan(DIGEST_BUDGET);
     expect(() => JSON.parse(digest) as unknown).not.toThrow();
   });
 
-  it('stays under a quarter of the schema as the fx union grows (12 more primitives)', () => {
+  it('stays within its character budget as the fx union grows (12 more primitives)', () => {
     const schema = structuredClone(templateDescriptorJsonSchema) as unknown;
     const union = fxUnion(schema);
     const [sheen] = union;
@@ -100,10 +106,9 @@ describe('schema digest', () => {
       union.push(primitiveLike(sheen, own, index));
     }
 
-    const raw = JSON.stringify(schema).length;
     const digest = compactSchema(schema, 120);
 
-    expect(digest.length).toBeLessThan(raw / 4);
+    expect(digest.length).toBeLessThan(GROWN_DIGEST_BUDGET);
     // Each extra primitive costs its own fields only: the shared fx fields are stated once.
     expect(digest.length - compactSchema(templateDescriptorJsonSchema, 120).length).toBeLessThan(12 * 1_600);
   });
@@ -148,8 +153,8 @@ describe('schema digest', () => {
   });
 
   it('clips descriptions harder to meet a budget, and flags a hard cut', () => {
-    // The full schema (160-character descriptions) is about 203,000 characters since the retro look options.
-    const roomy = fitSchema(templateDescriptorJsonSchema, 220_000);
+    // Roomy = exactly the unclipped digest, so the fixture does not age as the schema grows.
+    const roomy = fitSchema(templateDescriptorJsonSchema, compactSchema(templateDescriptorJsonSchema, 160).length);
     const tight = fitSchema(templateDescriptorJsonSchema, 40_000);
     const tiny = fitSchema(templateDescriptorJsonSchema, 1_000);
 

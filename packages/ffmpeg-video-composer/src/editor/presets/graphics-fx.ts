@@ -4,11 +4,11 @@
 // Filters used: rgbashift, noise, gblur, drawbox, drawtext, and split/crop/overlay for the glitch's row
 // tearing (glitch-tear.ts), all in the on-device allowlist.
 
-import type { Filter } from '@/core/types';
-import { parseEasing } from '@/core/motion/easing';
-import { fmt } from '@/core/motion/hermite';
-import { seededRandom } from '@/core/determinism/hash';
-import { kineticFontFile } from '@/core/kinetic/resolve';
+import type { Filter } from '../../core/types';
+import { parseEasing } from '../../core/motion/easing';
+import { fmt } from '../../core/motion/hermite';
+import { seededRandom } from '../../core/determinism/hash';
+import { kineticFontFile } from '../../core/kinetic/resolve';
 import {
   BRAND,
   INK,
@@ -207,7 +207,7 @@ function tickerText(g: Of<'ticker'>, band: Rect, window: GraphicWindow, duration
     type: 'drawtext',
     values: {
       text: { ...g.text },
-      fontfile: kineticFontFile(g.font),
+      fontfile: kineticFontFile(g.font, frame.fonts),
       fontsize: size,
       fontcolor: g.textColor ?? INK,
       // Enters from the right edge and loops once the whole line has left on the left.

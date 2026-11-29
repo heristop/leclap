@@ -2,6 +2,8 @@ import type { ProjectBuildInfos, Section, TemplateDescriptorGlobal } from '@/cor
 import { FFmpegError } from '../core/errors/FFmpegError';
 import type AbstractFFmpeg from '../platform/ffmpeg/AbstractFFmpeg';
 import { hasWholeVideoOverlays } from '../editor/presets/watermark';
+import { probeComparisonSources } from './comparison-probe';
+import { comparisonFrame, placeProbedAnchors } from '@/core/layout/comparison-anchors';
 
 // The finalize steps one compile runs, read once music has loaded and the transitions are built.
 // Shared by the finalize path selection and the probe pre-flight so the two can't disagree.
@@ -39,4 +41,47 @@ export function assertCanProbe(ffmpegAdapter: AbstractFFmpeg, needs: RenderNeeds
   }
 
   throw new FFmpegError(reason);
+}
+
+/**
+ * Probes the captures of every comparison layout into `buildInfos.layoutSources` before any segment builds; a
+ * capture that is too short or does not match its partner rejects here (director/comparison-probe.ts).
+ */
+export async function recordComparisonSources(
+  descriptorSections: unknown,
+  buildInfos: ProjectBuildInfos,
+  deps: {
+    ffmpeg: AbstractFFmpeg;
+    /** The build's descriptor: the frame the anchors are laid out on. */
+    descriptor: unknown;
+    userVideoPaths?: Record<string, string>;
+    isFile?: (path: string) => Promise<boolean>;
+  }
+): Promise<void> {
+  const sections = (Array.isArray(descriptorSections) ? descriptorSections : []) as Section[];
+
+  buildInfos.layoutSources = await probeComparisonSources(sections, {
+    ...deps,
+    sourceInfos: (url) => deps.ffmpeg.getInfos(url),
+  });
+  // An `auto` comparison follows the probed captures: its anchored layers move to the panes they now give.
+  placeProbedAnchors(sections, buildInfos.layoutSources, comparisonFrame(deps.descriptor));
+}
+
+/** recordComparisonSources fed from the director's own adapters (the build's descriptor, config and filesystem). */
+export function recordBuildComparisonSources(
+  descriptor: { sections?: unknown },
+  buildInfos: ProjectBuildInfos,
+  deps: {
+    config: { userVideoPaths?: Record<string, string> };
+    ffmpegAdapter: AbstractFFmpeg;
+    filesystemAdapter: { stat: (path: string) => Promise<boolean> };
+  }
+): Promise<void> {
+  return recordComparisonSources(descriptor.sections, buildInfos, {
+    ffmpeg: deps.ffmpegAdapter,
+    descriptor,
+    userVideoPaths: deps.config.userVideoPaths,
+    isFile: (path) => deps.filesystemAdapter.stat(path),
+  });
 }

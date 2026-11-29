@@ -1,0 +1,174 @@
+import { ComparisonLayoutSchema, type ComparisonLayout } from '../../schemas/layout.schemas';
+import type { PartialFinding } from '../partial-timing';
+import type { Size } from './comparison-geometry';
+import { comparisonFrame, paneRects, unusedAnchors, withAnchors } from './comparison-anchors';
+
+export { comparisonFrame, paneRects, placeProbedAnchors } from './comparison-anchors';
+
+// Timeline of the `comparison` section layout: the captures play for `duration` seconds, a slow-motion beat
+// stretches part of them, a hold freezes the picture, and `overview-then-focus` plays a whole first pass
+// before the zoomed one. `hold.at`, `focus.at` and `focus.until` are read on the focus pass AFTER the
+// slow-motion stretch (lineage A behaviour). Graphics on the section use section time: the section gets the
+// cue `hold` at `overview + hold.at`, so "cue:hold" lands on the zoomed hold of the focus pass, never on the
+// overview. Pure: shared by the lowering and validation.
+
+export interface ComparisonTimeline {
+  /** Seconds of the unzoomed first pass (0 unless focus.mode is overview-then-focus). */
+  overview: number;
+  /** Duration + slow-motion stretch + hold. */
+  focus: number;
+  /** overview + focus: the section duration. */
+  total: number;
+  /** span * (1 / factor - 1). */
+  slowmoExtra: number;
+  /** round(hold.at * fps), on the stretched timeline of the focus pass. */
+  holdStartFrame: number;
+  /** round(hold.for * fps). */
+  holdFrames: number;
+  /** Focus-pass time. */
+  zoom: { at: number; until: number; ramp: number } | null;
+}
+
+const DEFAULT_RAMP = 0.4;
+
+function round(value: number): number {
+  return Number(value.toFixed(6));
+}
+
+// A zoom with a delay stays inside the hold: it ramps in `delay` seconds after the hold starts and is back out
+// when the hold ends. Otherwise it is full from `at` (default the hold start) to `until` (default the hold end);
+// without a hold it fills the pass: full one ramp in, leaving one ramp before the end.
+function zoomWindow(layout: ComparisonLayout, hold: { start: number; end: number } | undefined, focusSeconds: number) {
+  const { focus } = layout;
+
+  if (!focus) return null;
+
+  const ramp = focus.ramp ?? DEFAULT_RAMP;
+
+  if (focus.delay !== undefined && hold) return delayedZoom(hold, focus.delay, ramp);
+
+  const fallback = hold
+    ? { at: layout.hold?.at ?? 0, until: hold.end }
+    : { at: ramp, until: round(focusSeconds - ramp) };
+
+  return heldZoom(focus, fallback, ramp);
+}
+
+function heldZoom(focus: { at?: number; until?: number }, fallback: { at: number; until: number }, ramp: number) {
+  return { at: focus.at ?? fallback.at, until: focus.until ?? fallback.until, ramp };
+}
+
+function delayedZoom(hold: { start: number; end: number }, delay: number, ramp: number) {
+  return { at: round(hold.start + delay + ramp), until: round(hold.end - ramp), ramp };
+}
+
+export function comparisonTimeline(layout: ComparisonLayout, fps: number): ComparisonTimeline {
+  const { duration, hold, focus, slowmo } = layout;
+  const slowmoExtra = slowmo ? round(slowmo.span * (1 / slowmo.factor - 1)) : 0;
+  const holdStartFrame = hold ? Math.round(hold.at * fps) : 0;
+  const holdFrames = hold ? Math.round(hold.for * fps) : 0;
+  const focusSeconds = round(duration + slowmoExtra + holdFrames / fps);
+  const overview = focus?.mode === 'overview-then-focus' ? duration : 0;
+  const holdEnd = hold ? round((holdStartFrame + holdFrames) / fps) : undefined;
+
+  return {
+    overview,
+    focus: focusSeconds,
+    total: round(overview + focusSeconds),
+    slowmoExtra,
+    holdStartFrame,
+    holdFrames,
+    zoom: zoomWindow(
+      layout,
+      holdEnd === undefined ? undefined : { start: round(holdStartFrame / fps), end: holdEnd },
+      focusSeconds
+    ),
+  };
+}
+
+function isBag(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+// The cues `hold` and `hold-end`: where the hold starts and ends in section time, after the overview pass, on the
+// frames the freeze starts and stops on (hold.at rounds to a whole frame). Each one the section names wins.
+function holdCue(
+  section: Record<string, unknown>,
+  layout: ComparisonLayout,
+  timeline: ComparisonTimeline,
+  fps: number
+): Record<string, unknown> {
+  const cues = isBag(section.cues) ? section.cues : {};
+
+  if (!layout.hold) return section;
+
+  const hold = round(timeline.overview + timeline.holdStartFrame / fps);
+  const end = round(timeline.overview + (timeline.holdStartFrame + timeline.holdFrames) / fps);
+
+  return { ...section, cues: { hold, 'hold-end': end, ...cues } };
+}
+
+// Geometry that puts a pane past the frame edge (a large top for the fixed portrait panes): the overflow is cut off.
+function offFrame(layout: ComparisonLayout, frame: Size, index: number): PartialFinding[] {
+  const past = paneRects(layout, frame).some(
+    (rect) => rect.x < 0 || rect.y < 0 || rect.x + rect.w > frame.w || rect.y + rect.h > frame.h
+  );
+
+  if (!past) return [];
+
+  return [
+    {
+      path: `sections[${index}].layout.geometry`,
+      code: 'comparison_pane_off_frame',
+      message: 'the geometry puts a pane past the edge of the frame; what runs past it is cut off',
+      hint: 'Lower geometry.top or geometry.bottom (portrait panes are a fixed size), or shrink the panes.',
+    },
+  ];
+}
+
+/**
+ * Writes the derived duration on every comparison section, and the cue `hold` when it holds. An authored
+ * `options.duration` that differs from it is overwritten and reported as `comparison_duration_conflict`; an
+ * unset or equal one is just set.
+ */
+export function applyComparisonDurations<T extends { sections?: unknown }>(
+  descriptor: T,
+  fps: number
+): { descriptor: T; findings: PartialFinding[] } {
+  if (!Array.isArray(descriptor.sections)) return { descriptor, findings: [] };
+
+  const findings: PartialFinding[] = [];
+  const frame = comparisonFrame(descriptor);
+  const sections = descriptor.sections.map((section: unknown, index: number) => {
+    if (!isBag(section) || !isBag(section.layout) || section.layout.type !== 'comparison') {
+      findings.push(...unusedAnchors(section, index));
+
+      return section;
+    }
+
+    // A layout the schema refuses (a partial's own file, its placeholders unfilled) is the schema's to report.
+    if (!ComparisonLayoutSchema.safeParse(section.layout).success) return section;
+
+    const layout = section.layout as unknown as ComparisonLayout;
+    const timeline = comparisonTimeline(layout, fps);
+    const { total } = timeline;
+    const options = isBag(section.options) ? section.options : {};
+    const authored = options.duration;
+
+    if (typeof authored === 'number' && Math.abs(authored - total) > 1e-6) {
+      findings.push({
+        path: `sections[${index}].options.duration`,
+        code: 'comparison_duration_conflict',
+        message: `options.duration ${authored}s differs from the comparison timeline (${total}s); the timeline wins`,
+        hint: 'Remove options.duration: a comparison section lasts its captures plus slow motion and hold.',
+      });
+    }
+
+    findings.push(...offFrame(layout, frame, index));
+    const placed = withAnchors(section, layout, { frame, index, findings });
+
+    return { ...holdCue(placed, layout, timeline, fps), options: { ...options, duration: total } };
+  });
+
+  return { descriptor: { ...descriptor, sections }, findings };
+}

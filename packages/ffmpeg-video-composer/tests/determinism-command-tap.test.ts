@@ -105,3 +105,24 @@ describe('graph digest', () => {
     expect(a.sha256).toBe(b.sha256);
   });
 });
+
+describe('tapFFmpegCommands and the BT.709 colour pass', () => {
+  it('encodes the colours of a command once, even through nested taps', async () => {
+    const executed: string[] = [];
+    const adapter = {
+      execute: (command: string) => {
+        executed.push(command);
+
+        return Promise.resolve({ rc: 0 });
+      },
+    } as unknown as AbstractFFmpeg;
+    const restoreInner = tapFFmpegCommands(adapter, { deterministic: false, onCommand: () => {} });
+    const restoreOuter = tapFFmpegCommands(adapter, { deterministic: false, onCommand: () => {} });
+
+    await adapter.execute('-y -f lavfi -i color=c=#f96f99:s=8x8 -frames:v 1 o.png');
+    restoreOuter();
+    restoreInner();
+
+    expect(executed).toEqual(['-y -f lavfi -i color=c=#ed5e99:s=8x8 -frames:v 1 o.png']);
+  });
+});

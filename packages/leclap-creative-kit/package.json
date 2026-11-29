@@ -64,6 +64,7 @@
     "test": "vp test run",
     "gen:templates": "node scripts/gen-templates.ts",
     "gen:partials": "node scripts/gen-partials.ts",
+    "gen:evidence-schemas": "node scripts/gen-evidence-schemas.ts",
     "gen:sfx": "node scripts/gen-sfx.ts",
     "gen:animation-thumbs": "node scripts/gen-animation-thumbs.ts",
     "gen:music-covers": "node scripts/gen-music-covers.ts",

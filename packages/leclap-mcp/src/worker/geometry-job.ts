@@ -1,4 +1,5 @@
 import {
+  inNewRequestBudget,
   renderedGeometryWarnings,
   type RenderCheckOptions,
   type RenderedGeometry,
@@ -31,7 +32,8 @@ export async function runGeometryJob(
   check: Check = renderedGeometryWarnings
 ): Promise<GeometryJobResult> {
   try {
-    return { ok: true, geometry: await check(job.descriptor, job.options) };
+    // One job is one request: its expansions share one budget (the engine's core/request-budget.ts).
+    return { ok: true, geometry: await inNewRequestBudget(() => check(job.descriptor, job.options)) };
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : String(error) };
   }

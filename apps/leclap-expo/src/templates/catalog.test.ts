@@ -1,5 +1,6 @@
 import { buildCatalog, findInCatalog } from './catalog';
 import { SAMPLE_TEMPLATES } from './sampleTemplates';
+import type { UserTemplate } from '@/src/stores/useUserTemplateStore';
 
 type Bag = Record<string, unknown>;
 
@@ -32,5 +33,21 @@ describe('local template catalog', () => {
 
     expect(template?.name).toBe('Present Yourself');
     expect(template?.content.global?.orientation).toBe('portrait');
+  });
+
+  it('keeps a template whose partials cannot expand out of the list, and marks it unavailable when opened', () => {
+    const stale = {
+      id: 'stale',
+      name: 'Stale',
+      description: '',
+      orientation: 'landscape' as const,
+      descriptor: { global: { orientation: 'landscape' }, sections: [{ type: 'partial', ref: 'gone' }] },
+      source: 'user' as const,
+      createdAt: 1,
+      updatedAt: 1,
+    } as unknown as UserTemplate;
+
+    expect(buildCatalog([stale]).some((template) => template.id === 'stale')).toBe(false);
+    expect(findInCatalog([stale], 'Stale')?.unavailable).toMatch(/gone/);
   });
 });

@@ -37,7 +37,7 @@ export interface RenderCheckOptions {
   // Parent of the scratch build directory, removed afterwards. Defaults to the OS temp dir.
   workDir?: string;
   currentLocale?: string;
-  fields?: Record<string, string>;
+  fields?: ProjectConfig['fields'];
   loadFont?: FontLoader;
   // Trust the template's raw filters (ProjectConfig.allowRawFilters); default: the allow-list.
   allowRawFilters?: boolean;

@@ -6,6 +6,7 @@
 // does not edit (min, max, maxLength, label) and every field no form asks for.
 import type { TemplateDescriptor } from 'ffmpeg-video-composer/src/core/types.d.ts';
 import { declaredFields } from 'ffmpeg-video-composer/src/core/fields/declared.ts';
+import { fieldValueText } from 'ffmpeg-video-composer/src/core/fields/value-text.ts';
 import type { FieldsDeclaration, TemplateField } from 'ffmpeg-video-composer/src/schemas/fields.schemas.ts';
 import type { EditorSection, EditorState, FormField, FormFieldType } from './model';
 
@@ -21,7 +22,7 @@ function contractOnto(field: FormField, contract: TemplateField | undefined): Fo
     ...field,
     type: contract.type as FormFieldType,
     ...(contract.required === undefined ? {} : { required: contract.required }),
-    ...(contract.default === undefined ? {} : { default: String(contract.default) }),
+    ...(contract.default === undefined ? {} : { default: fieldValueText(contract.default) }),
     ...(contract.description ? { help: contract.description } : {}),
     ...(contract.options ? { options: contract.options } : {}),
   };

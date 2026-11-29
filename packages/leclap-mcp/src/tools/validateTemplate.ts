@@ -22,9 +22,9 @@ import { validateTemplate } from '../compose/validation.js';
 import { motionNote, motionWarnings, motionWarningsSchema } from './motionWarnings.js';
 import { capabilityWarnings } from '../compose/capabilities.js';
 import { featureNote, featureWarningsSchema } from './featureWarnings.js';
-import { fieldContract, fieldContractSchema, formFields } from '../compose/field-values.js';
+import { fieldContract, fieldContractSchema, fieldValues, formFields } from '../compose/field-values.js';
 import { extrasInput, extrasOutput, validateExtras, withExtras, type ExtrasArgs } from './validate-extras.js';
-import { withReadableFonts } from '../compose/template-fonts.js';
+import { labelFitError, labelFitFindings, withReadableFonts } from '../compose/template-fonts.js';
 import { requirementSummary } from './validation-summary.js';
 
 const inputSchema = z.object({
@@ -213,6 +213,13 @@ async function renderedGeometry(
   };
 }
 
+// The label_unmeasured lines first, then the geometry findings; absent when there are none of either.
+function withFitLines(fitWarnings: GeometryWarning[], geometry: string[] | undefined): string[] | undefined {
+  const lines = [...(formatGeometry(fitWarnings) ?? []), ...(geometry ?? [])];
+
+  return lines.length > 0 ? lines : undefined;
+}
+
 function renderNote(render: RenderSummary | undefined): string {
   if (!render) {
     return '';
@@ -296,8 +303,10 @@ async function summary(
   descriptor: TemplateDescriptor,
   authored: TemplateDescriptor,
   request: RenderRequest | null,
-  config: RenderConfig
+  config: RenderConfig,
+  checked: { fitWarnings?: GeometryWarning[]; values?: Readonly<Record<string, unknown>> } = {}
 ) {
+  const { fitWarnings = [], values } = checked;
   const sectionCount = descriptor.sections?.length ?? 0;
   // The authored orientation, else the one global.platform implies.
   const orientation = effectiveOrientation(descriptor.global) ?? null;
@@ -305,10 +314,11 @@ async function summary(
   const fields = formFields(descriptor);
   const contract = fieldContract(descriptor);
   const hasEffects = (descriptor.sections ?? []).some((section) => section.type === 'effect');
-  const { geometry, render } = hasEffects
+  const { geometry: found, render } = hasEffects
     ? await effectFindings(descriptor, authored, request)
     : await findings(descriptor, authored, request);
-  const motion = motionWarnings(authored);
+  const geometry = withFitLines(fitWarnings, found);
+  const motion = motionWarnings(authored, values);
   const features = await capabilityWarnings(authored);
   const needs = requirementSummary(clips, fields, contract);
 
@@ -352,9 +362,17 @@ export async function handleValidate(args: ValidateArgs, config: RenderConfig, c
 
   if ('isError' in extras) return extras;
 
+  const values = fieldValues(args.fields);
+  const fit = await labelFitFindings(args.template, values, config);
+
+  if (fit.errors.length > 0) return labelFitError(fit.errors);
+
   const request = args.render === true ? { config, signal: ctx?.mcpReq.signal } : null;
 
-  return withExtras(await summary(resolved.descriptor, args.template, request, config), extras);
+  return withExtras(
+    await summary(resolved.descriptor, args.template, request, config, { fitWarnings: fit.warnings, values }),
+    extras
+  );
 }
 
 export function registerValidateTemplate(server: McpServer, config: RenderConfig): void {
@@ -373,7 +391,7 @@ export function registerValidateTemplate(server: McpServer, config: RenderConfig
         'flags motion pacing (monotonous eases, front-loaded beats, dead air, flat tempo) and stock motion ' +
         '(untuned or repeated effects, library sample animations) in `motionWarnings`; ' +
         'section `assert` entries that fail are errors, and so is a global.fonts file that is missing, outside the ' +
-        'fonts/media dirs, not a TTF/OTF/WOFF font, WOFF2 or over 8 MB; `featureWarnings` lists what the local FFmpeg cannot ' +
+        'fonts/media dirs, not a TTF/OTF/WOFF/WOFF2 font, damaged or over 8 MB; `featureWarnings` lists what the local FFmpeg cannot ' +
         'render (feature_unavailable, see get_capabilities). ' +
         'Pass `render: true` to also render the text-bearing sections and measure contrast from real pixels ' +
         '(seconds; settles text over images, grades and looks). `include` adds the descriptor a render starts ' +

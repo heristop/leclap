@@ -12,6 +12,8 @@ assets/
 coverage
 node_modules
 dist
+# the evidence JSON Schemas the CLI build copies from the creative kit (packages/leclap-cli/tsdown.config.ts)
+packages/leclap-cli/schemas/
 .env
 .playwright-mcp
 test-results

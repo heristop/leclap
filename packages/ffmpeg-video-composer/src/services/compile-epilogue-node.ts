@@ -15,8 +15,13 @@ import type AbstractFFmpeg from '../platform/ffmpeg/AbstractFFmpeg';
 import type { QcReport } from '@/core/qc/types';
 import { runOutputQc, wantsQc } from './qc-node';
 import type { NodeRenderContext } from './render-setup-node';
+import TeeLogAdapter from '../platform/logging/TeeLogAdapter';
+
+// The Node request scope (AsyncLocalStorage), installed with the entry that compiles.
+export { inNewRequestBudget, inRequestBudget } from '../platform/budget-scope-node';
 
 export { prepareRegisteredRender } from './render-setup-node';
+export { applyConfiguredFfmpeg, detectedFfmpeg } from '../platform/ffmpeg/configured-ffmpeg-node';
 
 export interface CompileEpilogueInput {
   logger: AbstractLogger;
@@ -124,4 +129,21 @@ export async function runCompileEpilogue(input: CompileEpilogueInput): Promise<v
 
   const qc = await runQc(input, input.output);
   await emitRenderManifest(input, input.output, qc);
+}
+
+// When a reporter wants log lines, swap the registered logger for a tee that forwards every line to
+// `onLog` while still delegating to the base logger, and return a restore() so the original singleton
+// is reinstated afterwards (the container is shared across compilations in the same process). No-op
+// when there's nothing to forward, so the default path keeps the plain logger.
+export function installReporterLogger(reporter?: CompileReporter): { logger: AbstractLogger; restore: () => void } {
+  const base = container.resolve<AbstractLogger>('logger');
+
+  if (!reporter?.onLog) {
+    return { logger: base, restore: () => {} };
+  }
+
+  const tee = new TeeLogAdapter(base, reporter.onLog);
+  container.registerInstance('logger', tee);
+
+  return { logger: tee, restore: () => container.registerInstance('logger', base) };
 }

@@ -13,3 +13,22 @@ Feature: Compile a template descriptor
     Given a template missing required fields
     When I compile the invalid template
     Then compilation fails without throwing
+
+  Scenario: A comparison section renders two panes in sync
+    Given the comparison template with two --video captures
+    When I compile it with the captures bound
+    Then an mp4 file is produced
+    And its probed duration matches the comparison timeline
+    And the first pane holds still while the section text keeps moving
+
+  Scenario: Captures under a path with spaces, commas and brackets render
+    Given the comparison template with captures under a path full of punctuation
+    When I compile it with the captures bound
+    Then an mp4 file is produced
+    And its probed duration matches the comparison timeline
+    And the first pane holds still while the section text keeps moving
+
+  Scenario: A capture shorter than the comparison window is refused
+    Given the comparison template with a 2 second "before" capture
+    When I compile it with the captures bound
+    Then compilation fails without throwing

@@ -3,6 +3,7 @@ import type { TemplateDescriptor } from '@/core/types';
 import {
   bindFieldContracts,
   fieldControl,
+  fieldInputValues,
   fieldProblem,
   fieldSatisfied,
   unboundDeclaredFields,
@@ -90,5 +91,59 @@ describe('fieldProblem and fieldSatisfied', () => {
 
   it('keeps the character budget', () => {
     expect(fieldProblem(city, 'x'.repeat(31))).toEqual({ kind: 'maxChars', max: 30 });
+  });
+});
+
+describe('list and object fields', () => {
+  const rows = {
+    name: 'ROWS',
+    label: { en: 'Rows' },
+    contract: {
+      name: 'ROWS',
+      type: 'list',
+      required: true,
+      items: { type: 'object', properties: { name: { type: 'text' } } },
+    },
+  } as unknown as Parameters<typeof fieldProblem>[0];
+  const listDescriptor = {
+    global: { fields: { ROWS: rows.contract, TITLE: { type: 'text' } } },
+    sections: [],
+  } as unknown as TemplateDescriptor;
+
+  it('takes its value as JSON', () => {
+    expect(fieldControl(rows)).toBe('json');
+    expect(fieldProblem(rows, '[{"name":"alpha"}]')).toBeNull();
+  });
+
+  it('says what is wrong with a value that is no JSON or does not fit', () => {
+    expect(fieldProblem(rows, 'alpha')).toMatchObject({ kind: 'invalid' });
+    expect(fieldProblem(rows, '{"name":"alpha"}')).toMatchObject({ kind: 'invalid' });
+  });
+
+  it('hands the render the parsed value, the other answers as written', () => {
+    expect(fieldInputValues(listDescriptor, { ROWS: '[{"name":"alpha"}]', TITLE: 'Hi', other: '[1]' })).toEqual({
+      ROWS: [{ name: 'alpha' }],
+      TITLE: 'Hi',
+      other: '[1]',
+    });
+  });
+
+  it('takes a list of scalars comma-separated too, as its default shows', () => {
+    const tags = {
+      name: 'TAGS',
+      label: { en: 'Tags' },
+      contract: { name: 'TAGS', type: 'list', items: { type: 'text' } },
+    } as unknown as Parameters<typeof fieldProblem>[0];
+
+    expect(fieldProblem(tags, 'fast, local')).toBeNull();
+    expect(
+      fieldInputValues({ global: { fields: { TAGS: tags.contract } } } as unknown as TemplateDescriptor, {
+        TAGS: 'fast, local',
+      })
+    ).toEqual({ TAGS: ['fast', 'local'] });
+  });
+
+  it('leaves an answer that is no JSON as written, for the render to report', () => {
+    expect(fieldInputValues(listDescriptor, { ROWS: 'alpha' })).toEqual({ ROWS: 'alpha' });
   });
 });

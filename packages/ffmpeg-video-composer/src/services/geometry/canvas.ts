@@ -1,5 +1,6 @@
 import DefaultConfig from '@/core/default.config';
 import { isBaseFormat } from '@/core/aspect';
+import { effectiveOrientation } from '@/core/platforms';
 import { resolutionScale } from '@/core/resolution';
 import type { Canvas } from './geometry-types';
 
@@ -24,4 +25,9 @@ export function canvasFor(orientation: string | undefined): Canvas {
   if (!isBaseFormat(key)) return canvasFromScale(resolutionScale(key));
 
   return Object.hasOwn(CANVASES, key) ? CANVASES[key] : CANVASES.landscape;
+}
+
+/** The canvas a descriptor's `global` renders on: its orientation, else its platform's. */
+export function canvasOfGlobal(global: { orientation?: string; platform?: string } | undefined): Canvas {
+  return canvasFor(effectiveOrientation(global));
 }

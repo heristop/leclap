@@ -14,7 +14,14 @@ export default defineConfig({
     trailingComma: 'es5',
     bracketSpacing: true,
     sortPackageJson: false,
-    ignorePatterns: ['pnpm-lock.yaml', 'dist/**', '**/dist/**', 'coverage/**'],
+    // The packaged samples registry is generator output (`generate:samples`, guarded by `check:samples`).
+    ignorePatterns: [
+      'pnpm-lock.yaml',
+      'dist/**',
+      '**/dist/**',
+      'coverage/**',
+      'packages/ffmpeg-video-composer/src/samples/generated.json',
+    ],
   },
   // Staged-file checks for the pre-commit hook (replaces lint-staged).
   // Run via `vp staged`.

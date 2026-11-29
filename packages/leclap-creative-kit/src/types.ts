@@ -1,5 +1,8 @@
 export type { Orientation as TemplateOrientation } from 'ffmpeg-video-composer/src/schemas/global.schemas.ts';
 
+export type { PartialValue } from 'ffmpeg-video-composer/src/core/partial-variables.ts';
+import type { PartialValue } from 'ffmpeg-video-composer/src/core/partial-variables.ts';
+
 export type TemplateVariables = Record<string, string | string[]>;
 
 export interface TemplateGlobal {
@@ -28,7 +31,7 @@ export interface TemplatePartialRefSection {
   name?: string;
   ref?: string;
   prefix?: string;
-  variables?: Record<string, string>;
+  variables?: Record<string, PartialValue>;
   sections?: TemplateSection[];
   /** Total seconds for this use; only the hold of the partial envelope stretches. */
   duration?: number;
@@ -60,7 +63,11 @@ export interface TemplatePartial {
    * `variables` override these per use; keys left unset fall back to the default, so the partial
    * keeps its built-in look without every template having to restate it.
    */
-  variables?: Record<string, string>;
+  variables?: Record<string, PartialValue>;
+  /** Every variable is untrusted copy: escaped in an html layer's markup, refused where it could rewrite its css. */
+  escape?: boolean;
+  /** Named variable sets for another frame (`portrait`): pass one as the ref's `variables`. */
+  variants?: Record<string, Record<string, PartialValue>>;
   /** Fixed intro/outro seconds of the partial motion: only the hold between them stretches on a ref `duration`. */
   envelope?: { in: number; out: number };
   /** Named moments (seconds from the partial start, inside the IN envelope), exported as `cue:<id>`. */

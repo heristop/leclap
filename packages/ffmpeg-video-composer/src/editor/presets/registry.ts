@@ -144,7 +144,7 @@ export function compileGlobalDecorations(
 
   const overlay = (global.overlays ?? [])
     .filter((overlay) => overlay.sections === undefined || overlay.sections.includes(section.name))
-    .flatMap((overlay) => globalTextOverlayToFilters(overlay, { scale: ctx.scale }));
+    .flatMap((overlay) => globalTextOverlayToFilters(overlay, { scale: ctx.scale, fonts: ctx.fonts }));
 
   return { background, overlay };
 }

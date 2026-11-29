@@ -144,7 +144,7 @@ describe('resolveFields', () => {
       template(FIELDS, [card({}, 'say {{ TITLE }}')]),
       {},
       {
-        encode: (value) => `<${String(value)}>`,
+        encode: (value) => `<${typeof value === 'object' ? JSON.stringify(value) : String(value)}>`,
       }
     );
 

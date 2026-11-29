@@ -1,0 +1,359 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { fileURLToPath } from 'node:url';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { compile } from '@/index';
+import { contrastRatio, parseColor, type Rgb } from '@/core/color-contrast';
+import { expandSectionsSafe } from '@/core/expand-sections';
+import { resolveThemeDescriptor } from '@/core/theme/resolve';
+import type { ProjectConfig, TemplateDescriptor } from '@/core/types';
+import { sectionLayoutFilters } from '@/editor/presets/layout';
+import { lowerStroke } from '@/editor/presets/stroke-graphics';
+import { DEVICE_FILTERS } from '@/editor/utils/device-filters.generated';
+import { labelFitErrors } from '@/services/geometry/label-fit';
+import { htmlOverflowWarnings } from '@/services/html-node/html-overflow-node';
+import { testBuildDir } from './fixtures/build-dir';
+import { mapCaptureRect } from '@/editor/presets/layout-comparison';
+import { defaultPosterTime } from '@/services/poster-node';
+import type { ComparisonLayout } from '@/schemas/layout.schemas';
+
+// The evidence partials of @leclap/creative-kit, checked against the engine's own internals here so the kit's
+// tests only need the public entry: device filters, text fit in each frame, contrast, and a real portrait render.
+
+const execFileAsync = promisify(execFile);
+const here = path.dirname(fileURLToPath(import.meta.url));
+const kit = path.resolve(here, '../../leclap-creative-kit/src');
+const library = path.join(kit, 'library');
+
+type Bag = Record<string, any>;
+
+const partials = ['evidence-comparison', 'evidence-cards'].map((id) => ({
+  id,
+  ...(JSON.parse(fs.readFileSync(path.join(kit, 'partials', `${id}.json`), 'utf8')) as Bag),
+}));
+
+const loadFont = (file: string): Promise<Uint8Array | null> =>
+  fs.promises.readFile(path.join(library, 'fonts', file)).catch(() => null);
+
+const COPY: Bag = {
+  beforeTitle: 'A link nobody sees',
+  afterTitle: 'One obvious button',
+  beforeDescription: 'Add to cart is small grey text under the product copy. A click only bumps a quiet counter.',
+  afterDescription: 'A primary button where the eye already is. It confirms in place and opens the cart.',
+  beforeCalloutText: 'Only the count moves',
+  afterCalloutText: 'The cart opens',
+  beforeRect: [40, 40, 320, 160],
+  afterRect: [40, 40, 320, 160],
+  beforeChip: 'A faint link, no feedback',
+  afterChip: 'One button, then the cart',
+};
+const SHORT_CHIPS: Bag = { beforeChip: 'No feedback', afterChip: 'Opens the cart' };
+const CARD_COPY: Bag = {
+  headline: 'MAKE ADD TO CART OBVIOUS',
+  summary: 'Add to cart becomes a primary button that opens the cart',
+  beforeChip: 'A faint link, no feedback',
+  afterChip: 'One button, then the cart',
+  outroHeadline: 'REVIEW THE CART DRAWER',
+  outroSubtitle: 'Button contrast first, then focus in the drawer',
+};
+
+interface Shell {
+  orientation?: 'landscape' | 'portrait';
+  variant?: string;
+  comparison?: Bag;
+  cards?: Bag;
+}
+
+function shell({ orientation = 'landscape', variant, comparison = {}, cards = {} }: Shell = {}): Bag {
+  const ref = (id: string, prefix: string, variables: Bag): Bag => ({
+    type: 'partial',
+    ref: id,
+    prefix,
+    ...(variant && { variant }),
+    variables,
+  });
+
+  return {
+    partials,
+    global: { orientation, musicEnabled: false, fps: 30, transition: { type: 'cut' } },
+    sections: [
+      ref('evidence-cards', 'a_', { ...cards, outro: false }),
+      ref('evidence-comparison', 'c_', comparison),
+      ref('evidence-cards', 'z_', { ...cards, intro: false }),
+    ],
+  };
+}
+
+function expanded(template: Bag): Bag {
+  const result = expandSectionsSafe(template);
+
+  if (!result.ok) throw new Error(`${result.error.code}: ${result.error.message}`);
+
+  return result.data as Bag;
+}
+
+describe('evidence partials on the engine', () => {
+  it('lowers to device filters only', () => {
+    const section = expanded(shell({ comparison: COPY })).sections[1] as Bag;
+    const ctx = {
+      duration: 8,
+      scale: '1280:720',
+      fps: 30,
+      isVideo: false,
+      layout: {
+        sizes: [
+          { w: 1280, h: 800 },
+          { w: 1280, h: 800 },
+        ],
+      },
+      masks: {
+        available: true,
+        input: (key: string) => `input:${key}`,
+        color: (c: string) => c,
+        warn: () => undefined,
+        has: (filter: string) => DEVICE_FILTERS.has(filter),
+      },
+    };
+    const types = (filters: Bag[]): string[] =>
+      filters.flatMap((f) => (f.graph ? f.graph.flatMap((c: Bag) => types(c.filters)) : [f.type]));
+    const layout = sectionLayoutFilters(section as never, ctx as never);
+    const frames = (section.graphics as Bag[]).flatMap(
+      (graphic, index) => lowerStroke({ graphic, at: 1.85, seed: 1, index, section, ctx } as never) ?? []
+    );
+    const used = types([...layout, ...frames]);
+
+    expect(section.graphics).toHaveLength(2);
+    expect(used.length).toBeGreaterThan(0);
+
+    for (const type of used) expect(DEVICE_FILTERS.has(type), type).toBe(true);
+  });
+
+  it.each<[string, Shell]>([
+    ['a landscape video', { comparison: COPY, cards: CARD_COPY }],
+    ['tall captures in a landscape video', { variant: 'portraitCaptures', comparison: { ...COPY, ...SHORT_CHIPS } }],
+    [
+      'a portrait video',
+      {
+        orientation: 'portrait',
+        variant: 'portrait',
+        comparison: { ...COPY, ...SHORT_CHIPS },
+        cards: { ...CARD_COPY, ...SHORT_CHIPS },
+      },
+    ],
+  ])(
+    'fits its labels and its html copy in %s',
+    async (name, options) => {
+      // The cards have no captures variant: only the comparison takes portraitCaptures.
+      const template = shell(options);
+
+      if (name.startsWith('tall')) {
+        template.sections = [template.sections[1]];
+      }
+
+      const sections = expanded(template);
+
+      expect(await labelFitErrors(sections as never, { loadFont })).toEqual([]);
+      expect(await htmlOverflowWarnings(sections as never, loadFont)).toEqual([]);
+    },
+    90_000
+  );
+
+  it('draws the callout as on-accent text on an opaque accent, at 4.5:1 or better', () => {
+    const resolved = resolveThemeDescriptor(expanded(shell({ comparison: COPY }))) as Bag;
+    const layers = (resolved.sections[1].inputs as Bag[]).filter((input) => String(input.name).endsWith('_callout'));
+    // The value of `property` in the rule of a class, e.g. the `color` of `.c`.
+    const rule = (css: string, name: string, property: string): string =>
+      new RegExp(`[.]${name} [{](?:[^}]*?[; ])?${property}: ([^;}]+)`).exec(css)?.[1].trim() ?? '';
+
+    expect(layers).toHaveLength(2);
+
+    for (const [index, side] of ['before', 'after'].entries()) {
+      const css = layers[index].css as string;
+      const ink = parseColor(rule(css, 'c', 'color'));
+      const fill = parseColor(rule(css, side, 'background-color'));
+
+      expect(ink?.alpha, css).toBe(1);
+      expect(fill?.alpha, css).toBe(1);
+      expect(contrastRatio(ink?.rgb as Rgb, fill?.rgb as Rgb)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});
+
+describe('evidence partials: overview then focus, a real render', () => {
+  const buildDir = testBuildDir('evidence-partials-overview');
+  const captures = { before: path.join(buildDir, 'before.mp4'), after: path.join(buildDir, 'after.mp4') };
+  const SIZE = { w: 1024, h: 768 };
+  const RECT = [412, 334, 200, 100] as const;
+  // Plain grey captures: the only pure green on the frame is the before highlight and its callout.
+  const comparison = {
+    ...COPY,
+    beforeSource: 'before',
+    afterSource: 'after',
+    duration: 2,
+    hold: { at: 1, for: 1.5 },
+    focusRect: [312, 234, 400, 300],
+    focusMode: 'overview-then-focus',
+    beforeRect: [...RECT],
+    afterRect: [...RECT],
+    beforeHighlightColor: '#00FF00',
+    beforeCalloutColor: '#00FF00',
+    highlightContrast: 'none',
+  };
+  let output: string;
+  let section: Bag;
+  let descriptor: Bag;
+
+  // The pure-green pixels of a region of one frame.
+  async function greenPixels(at: number, crop: { x: number; y: number; w: number; h: number }): Promise<number> {
+    const args = [
+      '-v',
+      'error',
+      '-ss',
+      String(at),
+      '-i',
+      output,
+      '-vf',
+      `crop=${crop.w}:${crop.h}:${crop.x}:${crop.y}`,
+    ];
+    const { stdout } = await execFileAsync(
+      'ffmpeg',
+      [...args, '-vframes', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', 'pipe:1'],
+      { encoding: 'buffer', maxBuffer: 64 * 1024 * 1024 }
+    );
+    const bytes = stdout as unknown as Buffer;
+    let count = 0;
+
+    for (let at = 0; at + 2 < bytes.length; at += 3) {
+      if (bytes[at + 1] > 200 && bytes[at] < 90 && bytes[at + 2] < 90) count += 1;
+    }
+
+    return count;
+  }
+
+  // The band just outside the mapped rect's top edge, where the highlight stroke runs.
+  function strokeBand(): { x: number; y: number; w: number; h: number } {
+    const layout = section.layout as ComparisonLayout;
+    const mapped = mapCaptureRect(
+      layout,
+      { pane: 0, rect: RECT },
+      { width: 1280, height: 720, fps: 30, sizes: [SIZE, SIZE] }
+    );
+
+    if (!mapped) throw new Error('the highlight rect should map onto the pane');
+
+    return { x: mapped.x, y: mapped.y - 16, w: mapped.w, h: 14 };
+  }
+
+  const CALLOUT = { x: 56, y: 556, w: 120, h: 16 };
+
+  beforeAll(async () => {
+    await fs.promises.mkdir(buildDir, { recursive: true });
+    const args = ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=0x808080:size=1024x768:rate=30', '-t', '3'];
+
+    await Promise.all(
+      Object.values(captures).map((file) => execFileAsync('ffmpeg', [...args, '-pix_fmt', 'yuv420p', file]))
+    );
+
+    const template = shell({ comparison });
+
+    template.sections = [template.sections[1]];
+    descriptor = expanded(template);
+    section = descriptor.sections[0] as Bag;
+
+    const config = { buildDir, assetsDir: library, currentLocale: 'en', userVideoPaths: captures };
+    const compiled = await compile(config as unknown as ProjectConfig, template as unknown as TemplateDescriptor);
+
+    if (!compiled) throw new Error('the comparison should compile');
+
+    output = compiled;
+  }, 300_000);
+
+  afterAll(() => fs.promises.rm(buildDir, { recursive: true, force: true }));
+
+  it('draws neither the highlight nor the callout over the unzoomed overview pass', async () => {
+    // 1.75 s: the overview pass, where the focus pass will hold.
+    expect(await greenPixels(1.75, strokeBand())).toBe(0);
+    expect(await greenPixels(1.75, CALLOUT)).toBe(0);
+  }, 60_000);
+
+  it('draws them in the zoomed hold, around the zoomed rect, which is the poster moment', async () => {
+    const poster = defaultPosterTime(descriptor as TemplateDescriptor);
+    const band = strokeBand();
+
+    // The overview pass (2 s), then hold.at (1 s) and half the hold.
+    expect(poster).toBe(3.75);
+    expect(await greenPixels(poster, band)).toBeGreaterThan(band.w);
+    expect(await greenPixels(poster, CALLOUT)).toBeGreaterThan((CALLOUT.w * CALLOUT.h) / 2);
+  }, 60_000);
+});
+
+describe('evidence partials: a real 720x1280 render', () => {
+  const buildDir = testBuildDir('evidence-partials-portrait');
+  const captures = { before: path.join(buildDir, 'before.mp4'), after: path.join(buildDir, 'after.mp4') };
+
+  async function capture(file: string, source: string): Promise<void> {
+    const args = ['-v', 'error', '-y', '-f', 'lavfi', '-i', `${source}=size=392x850:rate=30`, '-t', '3'];
+
+    await execFileAsync('ffmpeg', [...args, '-pix_fmt', 'yuv420p', file]);
+  }
+
+  async function probe(file: string): Promise<{ width: number; height: number; duration: number }> {
+    const args = ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height:format=duration'];
+    const { stdout } = await execFileAsync('ffprobe', [...args, '-of', 'json', file]);
+    const parsed = JSON.parse(stdout) as { streams: Array<{ width: number; height: number }>; format: Bag };
+
+    return { ...parsed.streams[0], duration: Number(parsed.format.duration) };
+  }
+
+  // The mean colour of a region of one frame, as [r, g, b].
+  async function colourAt(file: string, at: number, crop: string): Promise<number[]> {
+    const args = ['-v', 'error', '-ss', String(at), '-i', file, '-vf', `crop=${crop},scale=1:1`, '-vframes', '1'];
+    const { stdout } = await execFileAsync('ffmpeg', [...args, '-f', 'rawvideo', '-pix_fmt', 'rgb24', 'pipe:1'], {
+      encoding: 'buffer',
+    });
+
+    return [...(stdout as unknown as Buffer)];
+  }
+
+  beforeAll(async () => {
+    await fs.promises.mkdir(buildDir, { recursive: true });
+    await Promise.all([capture(captures.before, 'testsrc2'), capture(captures.after, 'smptebars')]);
+  }, 60_000);
+
+  afterAll(() => fs.promises.rm(buildDir, { recursive: true, force: true }));
+
+  it('renders the cards and the comparison in a portrait frame with the portrait variant', async () => {
+    const comparison = {
+      ...COPY,
+      ...SHORT_CHIPS,
+      beforeSource: 'before',
+      afterSource: 'after',
+      duration: 2,
+      hold: { at: 1, for: 1.5 },
+      beforeRect: [40, 80, 300, 200],
+      afterRect: [40, 80, 300, 200],
+    };
+    const template = shell({ orientation: 'portrait', variant: 'portrait', comparison, cards: CARD_COPY });
+    const config = { buildDir, assetsDir: library, currentLocale: 'en', userVideoPaths: captures };
+    const output = await compile(config as unknown as ProjectConfig, template as unknown as TemplateDescriptor);
+
+    expect(output, 'the evidence template should compile').not.toBeNull();
+
+    const { width, height, duration } = await probe(output as string);
+
+    expect([width, height]).toEqual([720, 1280]);
+    // 4 s intro + (2 s capture + 1.5 s hold) + 3.4 s outro.
+    expect(duration).toBeGreaterThan(10.7);
+    expect(duration).toBeLessThan(11.1);
+
+    // Mid-hold (4 s intro + 1 s + 0.75 s): the before callout is an opaque pill of the accent, #FF8AAE.
+    const [red, green, blue] = await colourAt(output as string, 5.75, '200:6:88:799');
+
+    expect(red).toBeGreaterThan(215);
+    expect(green).toBeGreaterThan(105);
+    expect(green).toBeLessThan(170);
+    expect(blue).toBeGreaterThan(140);
+  }, 300_000);
+});

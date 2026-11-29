@@ -3,6 +3,13 @@
 
 import type { TemplateDescriptor } from '../schemas/template.schemas';
 import { LAYOUT_SECTION_TYPES, type SectionLayout } from '../schemas/layout.schemas';
+import {
+  comparisonFrame,
+  comparisonTimeline,
+  paneRects,
+  type ComparisonTimeline,
+} from '@/core/layout/comparison-timeline';
+import type { Size } from '@/core/layout/comparison-geometry';
 import { classifyLayoutSource, type LayoutSectionRef } from '@/core/layout/sources';
 import { nearest } from './validation/suggest';
 import type { ValidationError } from './validation/types';
@@ -17,17 +24,26 @@ interface LayoutOwner {
 function refsOf(layout: SectionLayout): Array<{ ref: string; path: string }> {
   if (layout.type === 'split') return layout.sources.map((ref, index) => ({ ref, path: `sources[${index}]` }));
 
+  if (layout.type === 'comparison') {
+    return layout.panes.map((pane, index) => ({ ref: pane.source, path: `panes[${index}].source` }));
+  }
+
   return [
     { ref: layout.before, path: 'before' },
     { ref: layout.after, path: 'after' },
   ];
 }
 
-function sourceErrors(owner: LayoutOwner, sections: readonly LayoutSectionRef[], path: string): ValidationError[] {
+function sourceErrors(
+  owner: LayoutOwner,
+  sections: readonly LayoutSectionRef[],
+  path: string,
+  bindings?: Readonly<Record<string, string>>
+): ValidationError[] {
   const names = sections.flatMap((section) => (section.name ? [section.name] : []));
 
   return refsOf(owner.layout as SectionLayout).flatMap(({ ref, path: field }) => {
-    if (classifyLayoutSource(ref, sections, owner.name ?? '')) return [];
+    if (classifyLayoutSource(ref, sections, owner.name ?? '', bindings)) return [];
 
     const suggestion = nearest(ref, names);
     const named = names.includes(ref);
@@ -63,8 +79,124 @@ function wipeErrors(owner: LayoutOwner, path: string): ValidationError[] {
   ];
 }
 
-export function validateLayouts(template: TemplateDescriptor): ValidationError[] {
+type Comparison = Extract<SectionLayout, { type: 'comparison' }>;
+type Check = (layout: Comparison, timeline: ComparisonTimeline) => { message: string; hint: string } | undefined;
+
+const comparisonChecks: Array<[string, Check]> = [
+  [
+    'comparison_hold_out_of_range',
+    ({ duration, hold }, { slowmoExtra }) =>
+      hold && hold.at >= duration + slowmoExtra
+        ? {
+            message: `hold.at ${hold.at}s is at or after the end of the captures (${duration + slowmoExtra}s): the freeze never shows`,
+            hint: 'Start the hold inside the captures; it is read after the slow-motion stretch.',
+          }
+        : undefined,
+  ],
+  [
+    'comparison_focus_window',
+    ({ focus }, { zoom, focus: pass }) =>
+      focus &&
+      zoom &&
+      !(zoom.ramp > 0 && zoom.ramp <= zoom.at && zoom.at < zoom.until && zoom.until + zoom.ramp <= pass)
+        ? {
+            message: `the zoom window (at ${zoom.at}s, until ${zoom.until}s, ramp ${zoom.ramp}s) does not fit the focus pass (${pass}s)`,
+            hint: 'Keep 0 < ramp <= at < until and until + ramp within the section; the zoom ramps in before at and out after until.',
+          }
+        : undefined,
+  ],
+  [
+    'comparison_rect_missing',
+    ({ focus, spotlight }) =>
+      [focus, spotlight].some((entry) => entry && !entry.rect && !entry.rects)
+        ? {
+            message: 'a focus or spotlight names no rect: give rect, or rects for one per pane',
+            hint: 'Add rect: [x, y, w, h], or rects: [before, after].',
+          }
+        : undefined,
+  ],
+  [
+    'comparison_focus_delay',
+    ({ focus, hold }) =>
+      focus?.delay !== undefined && !hold
+        ? {
+            message: 'a zoom delay waits inside the hold, and this comparison has no hold',
+            hint: 'Add a hold long enough for the delay and both ramps, or drop focus.delay.',
+          }
+        : undefined,
+  ],
+  [
+    'comparison_slowmo_out_of_range',
+    ({ duration, slowmo }) =>
+      slowmo && slowmo.at + slowmo.span > duration
+        ? {
+            message: `slowmo ends at ${slowmo.at + slowmo.span}s, after the captures (${duration}s)`,
+            hint: 'Keep slowmo.at + slowmo.span within duration.',
+          }
+        : undefined,
+  ],
+  [
+    'comparison_outline_needs_hold',
+    ({ outline, hold }) =>
+      outline && !hold
+        ? {
+            message: 'an outline is drawn for the hold, and this comparison has no hold',
+            hint: 'Add a hold, or drop the outline.',
+          }
+        : undefined,
+  ],
+  [
+    'comparison_spotlight_needs_hold',
+    // A plain spotlight lights the whole focus pass without a hold; one that follows the zoom is drawn for the hold.
+    ({ spotlight, hold }) =>
+      spotlight?.follow && !hold
+        ? {
+            message: 'a follow spotlight is drawn for the hold, and this comparison has no hold',
+            hint: 'Add a hold, or drop spotlight.follow: a plain spotlight lights the whole pass without one.',
+          }
+        : undefined,
+  ],
+];
+
+// Padding, gap, top and bottom that leave a pane no width or height: FFmpeg cannot pad or scale to it.
+function collapsedPane(layout: Comparison, frame: Size, path: string): ValidationError[] {
+  const rect = paneRects(layout, frame).find((pane) => pane.w <= 0 || pane.h <= 0);
+
+  if (!rect) return [];
+
+  return [
+    {
+      path: `${path}.layout.geometry`,
+      message: `the geometry leaves each pane ${rect.w}x${rect.h} on the ${frame.w}x${frame.h} frame: there is nothing to draw`,
+      code: 'comparison_pane_collapsed',
+      hint: 'Lower geometry.padding, gap, top or bottom (px at 1280 wide) until both panes keep some room.',
+      kind: 'judgement',
+    },
+  ];
+}
+
+function comparisonErrors(owner: LayoutOwner, path: string, fps: number, frame: Size): ValidationError[] {
+  const layout = owner.layout;
+
+  if (layout?.type !== 'comparison') return [];
+
+  const timeline = comparisonTimeline(layout, fps);
+  const checked = comparisonChecks.flatMap(([code, check]) => {
+    const found = check(layout, timeline);
+
+    return found ? [{ ...found, path: `${path}.layout`, code, kind: 'judgement' as const }] : [];
+  });
+
+  return [...checked, ...collapsedPane(layout, frame, path)];
+}
+
+export function validateLayouts(
+  template: TemplateDescriptor,
+  bindings?: Readonly<Record<string, string>>
+): ValidationError[] {
   const sections = (template.sections ?? []) as unknown as LayoutOwner[];
+  const fps = template.global?.fps ?? 30;
+  const frame = comparisonFrame(template);
 
   return sections.flatMap((section, index) => {
     const path = `sections[${index}]`;
@@ -83,6 +215,10 @@ export function validateLayouts(template: TemplateDescriptor): ValidationError[]
       ];
     }
 
-    return [...sourceErrors(section, sections as LayoutSectionRef[], path), ...wipeErrors(section, path)];
+    return [
+      ...sourceErrors(section, sections as LayoutSectionRef[], path, bindings),
+      ...wipeErrors(section, path),
+      ...comparisonErrors(section, path, fps, frame),
+    ];
   });
 }

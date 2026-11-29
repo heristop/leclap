@@ -62,6 +62,7 @@ describe('multi-format output naming', () => {
       json: true,
       quiet: true,
       projectConfig: { buildDir: '/build' } as ProjectConfig,
+      loadTemplate: async () => ({}),
     };
     const run = multiFormatRun(opts, async (single) => {
       calls.push({ format: single.projectConfig.format, output: single.outputAbs });
@@ -109,6 +110,7 @@ describe('--formats with a custom aspect', () => {
         json: true,
         quiet: true,
         projectConfig: { buildDir: '/b' } as ProjectConfig,
+        loadTemplate: async () => ({}),
       },
       async (single) => {
         seen.push(single.projectConfig.format);

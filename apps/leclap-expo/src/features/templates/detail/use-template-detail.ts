@@ -158,15 +158,33 @@ function useCompileHandler(ctx: CompileCtx) {
   const { project, template, mediaChoices, qualityTier, setProject, saveProjectMutation, onDeviceCompilation, router } =
     ctx;
 
+  const alertCompileError = (error: unknown): void => {
+    console.error('Error during compilation:', error);
+    Alert.alert(
+      t('alerts.compilationError.title'),
+      t('alerts.compilationError.message', {
+        error: error instanceof Error ? error.message : t('alerts.compilationError.unknownError'),
+      })
+    );
+  };
+
   return () => {
     if (!project || !template) return;
 
+    // A template whose partials refuse the answers is reported, never compiled from a substitute.
+    let compiled: Record<string, unknown>;
+
+    try {
+      compiled = compileTemplate(template.content, project.formData, template.authored);
+    } catch (error) {
+      alertCompileError(error);
+
+      return;
+    }
+
     // The device engine never transcribes: pin the reviewed on-device captions, and stop on a step whose
     // template still asks for a transcription nobody has run yet, or whose clip was retaken since.
-    const { descriptor: templateDescriptor, pending } = applyCaptionPins(
-      compileTemplate(template.content, project.formData),
-      project
-    );
+    const { descriptor: templateDescriptor, pending } = applyCaptionPins(compiled, project);
 
     if (pending.length > 0) {
       Alert.alert(
@@ -217,15 +235,7 @@ function useCompileHandler(ctx: CompileCtx) {
             result.result.error ?? t('alerts.compilationFailed.fallback')
           );
         },
-        onError: (error: unknown) => {
-          console.error('Error during compilation:', error);
-          Alert.alert(
-            t('alerts.compilationError.title'),
-            t('alerts.compilationError.message', {
-              error: error instanceof Error ? error.message : t('alerts.compilationError.unknownError'),
-            })
-          );
-        },
+        onError: alertCompileError,
       }
     );
   };

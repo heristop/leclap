@@ -1,8 +1,10 @@
 import { defineCommand } from 'citty';
-import fs from 'node:fs/promises';
-import { findingLine, resolveTemplate } from 'ffmpeg-video-composer';
-import { collectRepeated, parseKeyValues } from '../render-args.js';
+import { findingLine, resolveTemplate, type FieldInput } from 'ffmpeg-video-composer';
+import { contentFromArg } from '../content-file.js';
+import { CONFIG_ARG, loadProjectTemplate } from '../project-template.js';
+import { CONTENT_ARG, collectRepeated, parseKeyValues } from '../render-args.js';
 import { parseFormatFlag } from '../render-formats.js';
+import { TEMPLATE_ARG_DESCRIPTION } from '../template-ref.js';
 import { emitFailure } from './snapshot.js';
 import { fail, step } from '../ui.js';
 
@@ -17,8 +19,15 @@ export interface ResolveReport {
   stderr: string[];
 }
 
-export function resolveReport(template: unknown, sets: string[], format?: string): ResolveReport {
-  const result = resolveTemplate(template, parseKeyValues(sets, 'set'), { format });
+export function resolveReport(
+  template: unknown,
+  sets: string[],
+  format?: string,
+  content: Record<string, FieldInput> = {},
+  project?: Record<string, unknown>
+): ResolveReport {
+  const values = { ...content, ...parseKeyValues(sets, 'set') };
+  const result = resolveTemplate(template, values, { format, ...(project && { project }) });
   const stderr = result.errors.map((error) => findingLine(error));
 
   return { ok: stderr.length === 0, stdout: `${JSON.stringify(result.descriptor, null, 2)}\n`, stderr };
@@ -27,15 +36,27 @@ export function resolveReport(template: unknown, sets: string[], format?: string
 export const resolve = defineCommand({
   meta: { name: 'resolve', description: 'Print a template with its fields filled in, as a render would see it' },
   args: {
-    template: { type: 'positional', description: 'Path to a template JSON file', required: true },
+    template: { type: 'positional', description: TEMPLATE_ARG_DESCRIPTION, required: true },
     set: { type: 'string', description: 'Value for a declared field: --set name=value (repeatable)' },
+    ...CONTENT_ARG,
+    ...CONFIG_ARG,
     format: { type: 'string', description: 'Check one format of the template: landscape | portrait | square' },
   },
   async run({ args, rawArgs }) {
     try {
-      const template: unknown = JSON.parse(await fs.readFile(args.template, 'utf8'));
+      const { template, flags } = await loadProjectTemplate(
+        args.template,
+        {},
+        { cwd: process.cwd(), config: args.config, ffmpeg: false }
+      );
       const format = args.format === undefined ? undefined : parseFormatFlag(args.format);
-      const report = resolveReport(template, collectRepeated(rawArgs, 'set'), format);
+      const report = resolveReport(
+        template,
+        collectRepeated(rawArgs, 'set'),
+        format,
+        await contentFromArg(args.content, process.cwd()),
+        flags.project
+      );
 
       process.stdout.write(report.stdout);
 

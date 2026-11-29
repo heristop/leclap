@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { TemplateDescriptorSchema, type SectionSchema, type InputSchema } from './section.schemas';
 import type { TemplatePartialSchema } from './partial.schemas';
 import { describeFxPrimitives } from './fx-docs';
+import { describeSchemaDocs } from './schema-docs';
 import type { FilterSchema, MapSchema } from './filter.schemas';
 import type {
   GlobalConfigSchema,
@@ -35,9 +36,11 @@ export * from './formats.schemas';
 
 // ── JSON Schema export ─────────────────────────────────────────────────────────
 
-// The fx primitives' prose (fx-docs.ts) is attached before the schema is generated, so the JSON schema (and
-// any later z.toJSONSchema of these schemas) describes every fx field.
+// The fx primitives' prose (fx-docs.ts) and the other described modules' (schema-docs.ts) are attached before
+// the schema is generated, so the JSON schema (and any later z.toJSONSchema of these schemas) describes every
+// field.
 describeFxPrimitives();
+describeSchemaDocs();
 
 export const templateDescriptorJsonSchema = z.toJSONSchema(TemplateDescriptorSchema);
 

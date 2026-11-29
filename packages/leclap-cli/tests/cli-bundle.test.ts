@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const CLI = path.resolve(here, '../dist/index.js');
+// Run from an empty temporary folder: a leclap.config.json above the package (the repository's own) must not apply.
+const isolatedCwd = fs.mkdtempSync(path.join(os.tmpdir(), 'leclap-cli-bundle-'));
 
 interface CliResult {
   code: number;
@@ -22,7 +24,7 @@ function runCli(args: string[]): Promise<CliResult> {
     execFile(
       process.execPath,
       [CLI, ...args],
-      { cwd: here, timeout: 90_000, maxBuffer: 10 * 1024 * 1024 },
+      { cwd: isolatedCwd, timeout: 90_000, maxBuffer: 10 * 1024 * 1024 },
       (error, stdout, stderr) => {
         const output = `${stdout}${stderr}`;
 

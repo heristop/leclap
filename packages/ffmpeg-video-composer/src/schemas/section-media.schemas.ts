@@ -16,6 +16,14 @@ import { FilterExpressionPair } from './filter-expression.schemas';
 
 // ── input ──────────────────────────────────────────────────────────────────────
 
+/** `options.anchor` of an input in a comparison section (core/layout/comparison-timeline.ts places it). */
+export const ComparisonAnchorSchema = z
+  .object({
+    pane: z.union([z.literal(0), z.literal(1)]),
+    edge: z.enum(['above', 'below']),
+    gap: z.number().min(0).max(400).optional().describe('Px from the pane (default 16).'),
+  })
+  .strict();
 export const InputOptionsSchema = z
   .object({
     fps: z.number().positive().optional().describe('Frames per second the animation plays at (default 25).'),
@@ -44,6 +52,9 @@ export const InputOptionsSchema = z
       .describe(
         'Seconds the overlay stays visible before it ends (animations loop the source to fill; still images hide). Precedence over loops/loop.'
       ),
+    anchor: ComparisonAnchorSchema.optional().describe(
+      'Comparison section: sits above or below a pane, as wide as it; sets position and width.'
+    ),
     start: z.number().positive().optional().describe('Seconds to delay the overlay before it appears (default 0).'),
     opacity: z.number().min(0).max(1).optional().describe('Overlay alpha 0–1; 1 (or omitted) keeps it fully opaque.'),
     rotation: z.number().optional().describe('Clockwise rotation in degrees applied before compositing.'),

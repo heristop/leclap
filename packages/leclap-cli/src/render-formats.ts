@@ -5,7 +5,6 @@ import {
   baseFormat,
   declaredFormats,
   isFormatName,
-  loadConfig,
   markerFormats,
   type FormatName,
   type ProjectConfig,
@@ -120,6 +119,8 @@ export interface MultiFormatRun {
   outputAbs?: string;
   json: boolean;
   quiet: boolean;
+  /** The template as render compiles it (render reads it once, through the shared project path). */
+  template: () => Promise<unknown>;
   /** Compile one format and place it at `output`; resolves to the path written. */
   compile: (format: FormatTarget, output: string) => Promise<string>;
 }
@@ -130,6 +131,7 @@ interface SingleRenderOptions {
   json: boolean;
   quiet: boolean;
   projectConfig: ProjectConfig;
+  loadTemplate: () => Promise<unknown>;
 }
 
 /** The multi-format run of a single-format render: each format compiles with `projectConfig.format` set. */
@@ -142,6 +144,7 @@ export function multiFormatRun<O extends SingleRenderOptions>(
     outputAbs: opts.outputAbs,
     json: opts.json,
     quiet: opts.quiet,
+    template: opts.loadTemplate,
     // A custom aspect label renders the template's own frame: no format to request.
     compile: (format, outputAbs) =>
       compileOnce({
@@ -170,7 +173,7 @@ export async function runFormats(flag: string, run: MultiFormatRun): Promise<voi
   const startedAt = Date.now();
 
   try {
-    const formats = parseFormatsFlag(flag, await loadConfig(run.templatePath));
+    const formats = parseFormatsFlag(flag, await run.template());
 
     if (!run.quiet) console.log(`Rendering ${formats.join(', ')} of ${path.basename(run.templatePath)}…`);
 

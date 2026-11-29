@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { promisify } from 'node:util';
 import { totalmem } from 'node:os';
+import { ffmpegBinary } from './binary-override';
 import { Terminal } from '../../utils/terminal';
 import { resolveStaticFfprobe } from './resolve-ffprobe';
 import { staticOnlyRecommendations } from './static-only-recommendations';
@@ -53,7 +54,10 @@ export class FFmpegDetector {
    * Detect available FFmpeg options in order of preference
    * @returns Detection result with best available option
    */
-  static async detect(): Promise<FFmpegDetectionResult> {
+  static async detect(options: { ffmpegPath?: string } = {}): Promise<FFmpegDetectionResult> {
+    // An explicit ProjectConfig.ffmpegPath never falls back: if it does not run, the error names it.
+    if (options.ffmpegPath !== undefined) return this.detectSystemFFmpeg(options.ffmpegPath);
+
     const systemResult = await this.detectSystemFFmpeg();
 
     if (systemResult.availability === FFmpegAvailability.SYSTEM) {
@@ -105,7 +109,7 @@ export class FFmpegDetector {
    */
   static async listEncoders(): Promise<string[]> {
     try {
-      const { stdout } = await execFileAsync('ffmpeg', ['-hide_banner', '-encoders']);
+      const { stdout } = await execFileAsync(ffmpegBinary(), ['-hide_banner', '-encoders']);
 
       return this.parseEncoders(stdout);
     } catch {
@@ -116,13 +120,13 @@ export class FFmpegDetector {
   /**
    * Check if system FFmpeg is available
    */
-  static async detectSystemFFmpeg(): Promise<FFmpegDetectionResult> {
+  static async detectSystemFFmpeg(binary = ffmpegBinary()): Promise<FFmpegDetectionResult> {
     try {
-      const { stdout } = await execFileAsync('ffmpeg', ['-version']);
+      const { stdout } = await execFileAsync(binary, ['-version']);
       const versionMatch = stdout.match(/ffmpeg version ([^\s]+)/);
       const version = versionMatch ? versionMatch[1] : 'unknown';
 
-      return { availability: FFmpegAvailability.SYSTEM, version, path: 'system' };
+      return { availability: FFmpegAvailability.SYSTEM, version, path: binary === 'ffmpeg' ? 'system' : binary };
     } catch (error) {
       return {
         availability: FFmpegAvailability.NONE,

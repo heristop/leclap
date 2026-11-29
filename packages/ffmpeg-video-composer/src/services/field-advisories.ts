@@ -1,10 +1,14 @@
-import { declaredFields, declaresFields, placeholderNames, resolveFields } from '@/core/fields';
+import { declaredFields, declaresFields, resolveFields } from '../core/fields';
+import { specAtPath } from '../core/fields/structured';
+import { unknownPathIssue } from '../core/fields/field-issues';
+import type { TemplateField } from '../schemas/fields.schemas';
 import { referenceFinding } from './validation/reference-finding';
 import type { ValidationError } from './validation/types';
 
 // Advisories of the typed field contract (core/fields), on the template as authored. Opt-in: only a template
 // that declares `global.fields` is checked, so one without keeps the plain undefined_variable advisory.
-//   field_undefined         a {{ x }} that names no field, variable, form field nor partial variable
+//   field_undefined         a {{ x }} that names no field, variable, form field, partial variable nor repeat item
+//   field_unknown_key       a {{ x.key }} into a declared field that declares no such key
 //   field_unused            a declared field nothing references (a form field of that name counts)
 //   field_type_mismatch     a default (or a provided value) that does not fit the field's type
 //   field_missing_required  a required field, or a non-text one, with neither a value nor a default
@@ -12,12 +16,14 @@ import type { ValidationError } from './validation/types';
 type Bag = Record<string, unknown>;
 
 interface Scan {
-  /** Every placeholder: its name and where it sits (`sections[0].filters[0].values.text.en`). */
-  references: Array<{ name: string; path: string }>;
+  /** Every placeholder: its name, its dotted reference and where it sits (`sections[0].filters[0].values.text.en`). */
+  references: Array<{ name: string; ref: string; path: string }>;
   /** Names a placeholder may legitimately use besides the declared fields. */
   known: Set<string>;
   /** Form field names (each one binds the declared field of the same name). */
   formFields: Set<string>;
+  /** `repeat.over` lists: they use the field, but a placeholder naming one still needs it declared. */
+  repeated: Set<string>;
 }
 
 function isBag(value: unknown): value is Bag {
@@ -38,6 +44,16 @@ function collectNames(node: Bag, scan: Scan): void {
   }
 }
 
+function collectRepeat(node: Bag, scan: Scan): void {
+  if (!isBag(node.repeat)) return;
+
+  if (typeof node.repeat.over === 'string') scan.repeated.add(node.repeat.over);
+
+  scan.known.add(typeof node.repeat.as === 'string' ? node.repeat.as : 'item');
+}
+
+const REFERENCE = /\{\{\s*(\w+(?:\.\w+)*)\s*\}\}/g;
+
 function childPath(path: string, key: string | number): string {
   if (typeof key === 'number') return `${path}[${key}]`;
 
@@ -46,7 +62,7 @@ function childPath(path: string, key: string | number): string {
 
 function walk(node: unknown, path: string, scan: Scan): void {
   if (typeof node === 'string') {
-    for (const name of placeholderNames(node)) scan.references.push({ name, path });
+    for (const [, ref] of node.matchAll(REFERENCE)) scan.references.push({ name: ref.split('.')[0], ref, path });
 
     return;
   }
@@ -60,6 +76,7 @@ function walk(node: unknown, path: string, scan: Scan): void {
   if (!isBag(node)) return;
 
   collectNames(node, scan);
+  collectRepeat(node, scan);
 
   for (const [key, value] of Object.entries(node)) {
     if (path === 'global' && key === 'fields') continue;
@@ -69,7 +86,7 @@ function walk(node: unknown, path: string, scan: Scan): void {
 }
 
 function scanTemplate(template: unknown): Scan {
-  const scan: Scan = { references: [], known: new Set(), formFields: new Set() };
+  const scan: Scan = { references: [], known: new Set(), formFields: new Set(), repeated: new Set() };
 
   walk(template, '', scan);
 
@@ -79,8 +96,9 @@ function scanTemplate(template: unknown): Scan {
 function undefinedFindings(scan: Scan, declared: Set<string>): ValidationError[] {
   const known = new Set([...declared, ...scan.known, ...scan.formFields]);
 
+  // A dotted reference whose head nothing declares belongs to another pass (a scope, the project, the poster).
   return scan.references
-    .filter((reference) => !known.has(reference.name))
+    .filter((reference) => !reference.ref.includes('.') && !known.has(reference.name))
     .map((reference) =>
       referenceFinding(reference.path, `{{ ${reference.name} }} names no declared field`, 'field_undefined', {
         name: reference.name,
@@ -90,8 +108,41 @@ function undefinedFindings(scan: Scan, declared: Set<string>): ValidationError[]
     );
 }
 
-function unusedFindings(scan: Scan, declared: string[]): ValidationError[] {
-  const used = new Set([...scan.references.map((reference) => reference.name), ...scan.formFields]);
+// A dotted reference into a declared field that declares nothing at that path (`{{ intro.headlin }}`).
+function unknownKeyFindings(scan: Scan, declared: ReadonlyMap<string, TemplateField>): ValidationError[] {
+  return scan.references.flatMap((reference): ValidationError[] => {
+    const field = declared.get(reference.name);
+    const [, ...rest] = reference.ref.split('.');
+
+    if (field === undefined || rest.length === 0 || specAtPath(field, rest) !== undefined) return [];
+
+    const { message, hint, suggestion } = unknownPathIssue(reference.ref, field);
+
+    return [
+      {
+        path: reference.path,
+        code: 'field_unknown_key',
+        message,
+        hint,
+        ...(suggestion && { suggestion }),
+        kind: 'judgement',
+      },
+    ];
+  });
+}
+
+// Every render value merges into every scope, so `{{ <scope>.<field> }}` uses the field too.
+function scopeUses(scan: Scan, scopes: ReadonlySet<string>): string[] {
+  return scan.references.flatMap(({ name, ref }) => (scopes.has(name) && ref.includes('.') ? [ref.split('.')[1]] : []));
+}
+
+function unusedFindings(scan: Scan, declared: string[], scopes: ReadonlySet<string>): ValidationError[] {
+  const used = new Set([
+    ...scan.references.map((reference) => reference.name),
+    ...scopeUses(scan, scopes),
+    ...scan.formFields,
+    ...scan.repeated,
+  ]);
 
   return declared
     .filter((name) => !used.has(name))
@@ -117,14 +168,22 @@ function valueFindings(template: unknown, values: Readonly<Record<string, unknow
 export function fieldAdvisories(template: unknown, values?: Readonly<Record<string, unknown>>): ValidationError[] {
   if (!declaresFields(template)) return [];
 
-  const declared = declaredFields((template as { global?: unknown }).global).map((field) => field.name);
+  const fields = declaredFields((template as { global?: unknown }).global);
+  const declared = fields.map((field) => field.name);
   const scan = scanTemplate(template);
 
   return [
     ...undefinedFindings(scan, new Set(declared)),
-    ...unusedFindings(scan, declared),
+    ...unknownKeyFindings(scan, new Map(fields.map((field) => [field.name, field]))),
+    ...unusedFindings(scan, declared, new Set(Object.keys(scopeBlocksOf(template)))),
     ...valueFindings(template, values),
   ];
+}
+
+function scopeBlocksOf(template: unknown): Bag {
+  const global = isBag(template) ? template.global : undefined;
+
+  return isBag(global) && isBag(global.scopes) ? global.scopes : {};
 }
 
 export { declaresFields };

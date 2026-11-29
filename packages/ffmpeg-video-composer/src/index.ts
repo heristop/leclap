@@ -8,8 +8,7 @@ import Template, { assertEffectsResolved } from './core/models/Template';
 import Segment from './core/models/Segment';
 import type AbstractFilesystem from './platform/filesystem/AbstractFilesystem';
 import type AbstractLogger from './platform/logging/AbstractLogger';
-import TeeLogAdapter from './platform/logging/TeeLogAdapter';
-import { attachCompilationListeners, reportCompileFailure } from './platform/compilation-listeners';
+import { asError, attachCompilationListeners, reportCompileFailure } from './platform/compilation-listeners';
 import type { CompileReporter, ProjectConfig, TemplateDescriptor } from './core/types';
 import { resetPerfTimer } from './utils/perf-timer';
 import { FFmpegDetector } from './platform/ffmpeg/FFmpegDetector';
@@ -19,15 +18,24 @@ import type { TemplateDescriptor as SchemaTemplateDescriptor } from './schemas/t
 import { hasDrawtext } from './services/geometry/drawtext-probe';
 import { nodeFontLoader } from './services/geometry/node-geometry';
 import { runRenderCheck, type RenderCheckOptions, type RenderedGeometry } from './services/geometry/render-check';
-import { prepareRegisteredRender, runCompileEpilogue } from './services/compile-epilogue-node';
+import {
+  applyConfiguredFfmpeg,
+  detectedFfmpeg,
+  inNewRequestBudget,
+  installReporterLogger,
+  prepareRegisteredRender,
+  runCompileEpilogue,
+} from './services/compile-epilogue-node';
 
 let isInitialized = false;
 let initializationPromise: Promise<void> | null = null;
 
-async function registerAdapters(bridge: PlatformBridge): Promise<void> {
+async function registerAdapters(bridge: PlatformBridge, configured: boolean): Promise<void> {
   const fileSystem = await bridge.create('filesystem');
   container.registerInstance('logger', await bridge.create('logger'));
-  container.registerInstance('ffmpegAdapter', await bridge.create('ffmpeg'));
+  const ffmpeg = await detectedFfmpeg(() => bridge.create('ffmpeg'), configured);
+
+  if (ffmpeg) container.registerInstance('ffmpegAdapter', ffmpeg);
   container.registerInstance('filesystemAdapter', fileSystem);
   container.registerInstance('musicAdapter', await bridge.create('music'));
 }
@@ -61,7 +69,7 @@ async function registerEditorClasses(): Promise<void> {
   container.register('TemplateDirector', { useClass: TemplateDirector });
 }
 
-async function initializePlatform(): Promise<void> {
+async function initializePlatform(configured = false): Promise<void> {
   if (isInitialized) return;
 
   if (initializationPromise) return initializationPromise;
@@ -69,7 +77,7 @@ async function initializePlatform(): Promise<void> {
   initializationPromise = (async () => {
     const bridge = new PlatformBridge();
 
-    await registerAdapters(bridge);
+    await registerAdapters(bridge, configured);
 
     container.registerInstance('project', new Project());
     container.registerInstance('template', new Template());
@@ -79,7 +87,12 @@ async function initializePlatform(): Promise<void> {
     await registerEditorClasses();
 
     isInitialized = true;
-  })();
+  })().catch((error: unknown) => {
+    // A failed attempt (no FFmpeg found, say) mustn't stick for the process: the next call detects again.
+    initializationPromise = null;
+
+    throw error;
+  });
 
   return initializationPromise;
 }
@@ -110,7 +123,7 @@ function assertValidDescriptor(projectConfig: ProjectConfig, templateDescriptor:
     return;
   }
 
-  const validator = new TemplateValidator();
+  const validator = new TemplateValidator({ layoutBindings: projectConfig.userVideoPaths });
   const validation = validator.validateForRender(templateDescriptor, projectConfig);
 
   if (!validation.success) {
@@ -133,42 +146,13 @@ async function autoSelectHardwareEncoder(projectConfig: ProjectConfig, logger: A
   try {
     const selected = selectVideoCodec(await FFmpegDetector.listEncoders(), process.platform);
 
-    if (!selected) {
-      return;
-    }
+    if (!selected) return;
 
     projectConfig.codecConfig = { ...projectConfig.codecConfig, videoCodec: selected };
     logger.info(`[Encoder] auto-selected hardware encoder ${selected}`);
   } catch (error) {
     logger.info(`[Encoder] hardware encoder probe skipped: ${error instanceof Error ? error.message : String(error)}`);
   }
-}
-
-// When a reporter wants log lines, swap the registered logger for a tee that forwards every line to
-// `onLog` while still delegating to the base logger, and return a restore() so the original singleton
-// is reinstated afterwards (the container is shared across compilations in the same process). No-op
-// when there's nothing to forward, so the default path keeps the plain logger.
-function installReporterLogger(reporter?: CompileReporter): { logger: AbstractLogger; restore: () => void } {
-  const base = container.resolve<AbstractLogger>('logger');
-
-  if (!reporter?.onLog) {
-    return { logger: base, restore: () => {} };
-  }
-
-  const tee = new TeeLogAdapter(base, reporter.onLog);
-  container.registerInstance('logger', tee);
-
-  return { logger: tee, restore: () => container.registerInstance('logger', base) };
-}
-
-// The director re-emits whatever a failing step rejected with. A bare string is already the reason;
-// JSON-encoding it would hand the host a quoted message.
-function asError(failure: unknown): Error {
-  if (failure instanceof Error) return failure;
-
-  if (typeof failure === 'string') return new Error(failure);
-
-  return new Error(JSON.stringify(failure));
 }
 
 // Resolve the director, run the construction span, and emit the perf report, detaching the progress
@@ -211,36 +195,40 @@ export async function compile(
   templateDescriptor: TemplateDescriptor,
   reporter?: CompileReporter
 ): Promise<string | null> {
-  let restoreLogger: (() => void) | undefined;
+  // A compile is a request of its own: its passes share one expansion budget (core/request-budget.ts).
+  return inNewRequestBudget(async () => {
+    let restoreLogger: (() => void) | undefined;
 
-  try {
-    assertEffectsResolved(templateDescriptor);
-    await initializePlatform();
-    const timer = resetPerfTimer();
-    const { logger, restore } = installReporterLogger(reporter);
-    restoreLogger = restore;
+    try {
+      assertEffectsResolved(templateDescriptor);
+      await initializePlatform(projectConfig.ffmpegPath !== undefined);
+      await applyConfiguredFfmpeg(projectConfig.ffmpegPath);
+      const timer = resetPerfTimer();
+      const { logger, restore } = installReporterLogger(reporter);
+      restoreLogger = restore;
 
-    if (!projectConfig.buildDir) {
-      throw new Error('buildDir is required in projectConfig');
+      if (!projectConfig.buildDir) {
+        throw new Error('buildDir is required in projectConfig');
+      }
+
+      logger.info('Starting compilation', {
+        hasUserVideoPaths: Boolean(projectConfig.userVideoPaths),
+        videoPaths: projectConfig.userVideoPaths ? Object.keys(projectConfig.userVideoPaths) : 'none',
+      });
+
+      assertValidDescriptor(projectConfig, templateDescriptor);
+
+      await autoSelectHardwareEncoder(projectConfig, logger);
+
+      return await runConstruction(projectConfig, templateDescriptor, logger, timer, reporter);
+    } catch (error) {
+      reportCompileFailure(error, reporter);
+
+      return null;
+    } finally {
+      restoreLogger?.();
     }
-
-    logger.info('Starting compilation', {
-      hasUserVideoPaths: Boolean(projectConfig.userVideoPaths),
-      videoPaths: projectConfig.userVideoPaths ? Object.keys(projectConfig.userVideoPaths) : 'none',
-    });
-
-    assertValidDescriptor(projectConfig, templateDescriptor);
-
-    await autoSelectHardwareEncoder(projectConfig, logger);
-
-    return await runConstruction(projectConfig, templateDescriptor, logger, timer, reporter);
-  } catch (error) {
-    reportCompileFailure(error, reporter);
-
-    return null;
-  } finally {
-    restoreLogger?.();
-  }
+  });
 }
 
 // Node entry only, like nodeGeometryWarnings: render the sections holding text through this engine and
@@ -294,7 +282,10 @@ export {
   partialsById,
   type PartialExpansion,
 } from './core/partials';
-export type { ProjectConfig, TemplateDescriptor, CompileReporter, MediaTraits } from './core/types';
+export { expandSectionsSafe, repeatValues } from './core/expand-sections';
+export { inNewRequestBudget, inRequestBudget } from './services/compile-epilogue-node';
+export { expandRepeats, RepeatError } from './core/repeat';
+export type { ProjectConfig, FieldInput, TemplateDescriptor, CompileReporter, MediaTraits } from './core/types';
 export { AUTHORED_FILTERS, authoredFilterIssues, type FilterRule } from './editor/utils/filter-allow-list';
 export {
   TemplateValidator,
@@ -313,7 +304,9 @@ export { createBundledFontLoader } from './services/geometry/bundled-font-loader
 // Node entry only: the bundled-then-catalog font loader and the degrade-on-throw wrapper the CLI and
 // the MCP server share. The browser and React-Native entries never see it — it reaches disk and
 // network. Its geometry imports are type-only, so the lazy `import('./geometry')` still holds.
-export { geometryApproxNote, nodeGeometryWarnings } from './services/geometry/node-geometry';
+export { geometryApproxNote, nodeGeometryWarnings, nodeLabelFit } from './services/geometry/node-geometry';
+export { nodeGlyphWarnings, type GlyphCheckOptions } from './services/html-node/html-glyphs-node';
+export type { LabelFit, LabelFitOptions } from './services/geometry/label-fit';
 export { templateFontErrors, type TemplateFontCheckOptions } from './services/html-node/template-fonts-node';
 export type { RenderCheckOptions, RenderedGeometry } from './services/geometry/render-check';
 export { default as TeeLogAdapter } from './platform/logging/TeeLogAdapter';
@@ -350,19 +343,6 @@ export {
 export type { Orientation } from './schemas/global.schemas';
 export { CaptureModeSchema } from './schemas/section.schemas';
 export type { CaptureMode } from './schemas/section.schemas';
-
-export { EffectReferenceSchema, JsonValueSchema } from './schemas/effect-reference.schema';
-export type { EffectReference, JsonValue } from './schemas/effect-reference.schema';
-export { EffectSectionSchema } from './schemas/section.schemas';
-export type { EffectSection } from './schemas/section.schemas';
-export { resolveTemplateEffects } from './core/resolve-template-effects';
-export type {
-  EffectRenderResult,
-  EffectRenderer,
-  ResolveTemplateEffectsOptions,
-  ResolvedEffectProvenance,
-  ResolvedTemplateEffects,
-} from './core/resolve-template-effects';
 export * from './core/determinism';
 export { ENGINE_VERSION } from './core/version';
 // Node entry only: digest a rendered file for `leclap verify`.

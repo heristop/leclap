@@ -100,7 +100,7 @@ describe('VideoEditor.assembleWithTransitions', () => {
     expect(command).toContain('xfade=transition=dissolve:duration=0.4:offset=8.1');
     expect(command).toContain('acrossfade=d=0.5:c1=tri:c2=tri');
     expect(command).toContain('acrossfade=d=0.4:c1=tri:c2=tri');
-    expect(command).toContain('-map "[vout]"');
+    expect(command).toContain('-map "[vout.709]"');
     expect(command).toContain('-map "[aout]"');
     expect(command).toContain('-r 30');
     expect(command).toContain('-movflags +faststart');

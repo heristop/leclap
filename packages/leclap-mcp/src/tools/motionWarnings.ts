@@ -31,8 +31,12 @@ export const motionWarningsSchema = z
 
 // Undefined — not [] — when the template is clean, so the key disappears from the payload. Partials are
 // expanded by the engine, so paths index the expanded sections.
-export function motionWarnings(template: unknown): MotionWarning[] | undefined {
-  const warnings = new TemplateValidator().getMotionWarnings(template);
+export function motionWarnings(
+  template: unknown,
+  values?: Readonly<Record<string, unknown>>
+): MotionWarning[] | undefined {
+  // `values`: the render's field values, so a field the call fills is not reported missing.
+  const warnings = new TemplateValidator().getMotionWarnings(template, undefined, values);
 
   return warnings.length > 0 ? warnings : undefined;
 }

@@ -50,7 +50,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vp test run",
     "test:coverage": "vp test run --coverage",
-    "test:integration": "pnpm build && NODE_OPTIONS=\"--import tsx/esm\" cucumber-js"
+    "test:integration": "pnpm build && pnpm --filter @leclap/cli build && NODE_OPTIONS=\"--import tsx/esm\" cucumber-js"
   },
   "dependencies": {
     "@resvg/resvg-wasm": "2.6.2",
@@ -62,6 +62,7 @@
     "satori": "0.33.5",
     "tslib": "^2.9.1",
     "tsyringe": "^4.10.0",
+    "wawoff2": "2.0.1",
     "zod": "^4.6.7"
   },
   "optionalDependencies": {

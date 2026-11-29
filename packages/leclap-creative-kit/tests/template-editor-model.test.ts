@@ -19,6 +19,7 @@ import {
   type TextOverlay,
   type BackgroundLayer,
 } from '../src/editor/templateEditorModel';
+import { partialRefPatch } from '../src/editor/partial-ref';
 import { TemplateDescriptorSchema } from 'ffmpeg-video-composer/src/schemas/template.schemas.ts';
 
 // Id-agnostic literals — the model never resolves them, so we avoid app media catalogs.
@@ -1157,6 +1158,96 @@ describe('templateEditorModel — partial section', () => {
       variables: [{ name: 'title', value: 'Launch' }],
     });
     expect(state.sections[1].kind).toBe('video');
+  });
+
+  it('keeps the typed variables of a ref out of the text rows and writes them back untouched', () => {
+    const typed = { hold: null, duration: 6, rect: [1, 2, 3, 4], focus: { rect: [1, 2, 3, 4] }, on: false };
+    const state = toEditorState({
+      id: 'user-1',
+      name: 'T',
+      description: '',
+      orientation: 'landscape',
+      descriptor: {
+        global: { orientation: 'landscape' },
+        sections: [{ type: 'partial', ref: 'evidence-comparison', variables: { title: 'Launch', ...typed } }],
+      },
+    });
+
+    expect(state.sections[0]).toEqual({
+      kind: 'partial',
+      ref: 'evidence-comparison',
+      variables: [{ name: 'title', value: 'Launch' }],
+      typedVariables: typed,
+    });
+
+    const [section] = buildDescriptor(state).sections ?? [];
+
+    expect(section).toMatchObject({ type: 'partial', variables: { title: 'Launch', ...typed } });
+  });
+
+  it('drops the typed variables of the old partial when the ref changes', () => {
+    const section = {
+      kind: 'partial' as const,
+      ref: 'evidence-comparison',
+      variables: [{ name: 'title', value: 'Launch' }],
+      typedVariables: { hold: null, duration: 6 },
+    };
+    const descriptor = buildDescriptor(baseState([{ ...section, ...partialRefPatch('flash-card') }]));
+
+    expect(descriptor.sections?.[0]).toEqual({
+      name: 'partial_1',
+      type: 'partial',
+      ref: 'flash-card',
+      variables: { title: 'Launch' },
+    });
+  });
+
+  it('lets a text row replace a typed variable of the same name', () => {
+    const descriptor = buildDescriptor(
+      baseState([
+        { kind: 'partial', ref: 'p', variables: [{ name: 'hold', value: 'x' }], typedVariables: { hold: null, n: 1 } },
+      ])
+    );
+
+    expect(descriptor.sections?.[0]).toMatchObject({ variables: { hold: 'x', n: 1 } });
+  });
+
+  it('leaves a blank text row out so the partial default and the typed variables stay in charge', () => {
+    const descriptor = buildDescriptor(
+      baseState([
+        {
+          kind: 'partial',
+          ref: 'evidence-comparison',
+          variables: [
+            { name: 'title', value: '' },
+            { name: 'beforeLabel', value: 'Old' },
+          ],
+          typedVariables: { duration: 6 },
+        },
+      ])
+    );
+
+    expect(descriptor.sections?.[0]).toEqual({
+      name: 'partial_1',
+      type: 'partial',
+      ref: 'evidence-comparison',
+      variables: { duration: 6, beforeLabel: 'Old' },
+    });
+  });
+
+  it('keeps a blank value the template wrote through a round trip', () => {
+    const state = toEditorState({
+      id: 'user-1',
+      name: 'T',
+      description: '',
+      orientation: 'landscape',
+      descriptor: {
+        global: { orientation: 'landscape' },
+        sections: [{ type: 'partial', ref: 'p', variables: { badge: '', title: 'Launch' } }],
+      },
+    });
+
+    expect(buildDescriptor(state).sections?.[0]).toMatchObject({ variables: { badge: '', title: 'Launch' } });
   });
 });
 

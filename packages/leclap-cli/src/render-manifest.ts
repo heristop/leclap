@@ -6,11 +6,23 @@ import type { RenderManifest } from 'ffmpeg-video-composer';
 // `leclap render --manifest`: the render manifest (template, graph, asset and output digests) is written
 // next to the video, so `leclap verify` can later prove the file is still that render.
 
+/** The build directory, created when it is not there yet. */
+export async function ensureBuildDir(dir: string): Promise<void> {
+  await fs.mkdir(dir, { recursive: true });
+}
+
 export function manifestPathFor(video: string): string {
   return `${video}.manifest.json`;
 }
 
-export function writeManifest(video: string, manifest: RenderManifest): string {
+/** The poster a render wrote next to the video (`--poster`): its path, moment and digest. */
+export interface ManifestPoster {
+  path: string;
+  at: number;
+  sha256: string;
+}
+
+export function writeManifest(video: string, manifest: RenderManifest & { poster?: ManifestPoster }): string {
   const target = manifestPathFor(video);
   writeFileSync(target, `${JSON.stringify(manifest, null, 2)}\n`);
 
@@ -19,20 +31,28 @@ export function writeManifest(video: string, manifest: RenderManifest): string {
 
 /**
  * Refuses an `--output` that is one of the render's inputs (the template, a `--video` clip): copying the
- * result there would destroy the source. Compared after resolving symlinks.
+ * result there would destroy the source. Compared after resolving symlinks and the disk's letter case.
  */
 export function assertOutputIsNotInput(outputAbs: string | undefined, inputs: readonly string[]): void {
   if (!outputAbs) return;
 
-  const target = canonical(outputAbs);
-  const clash = inputs.find((input) => canonical(input) === target);
+  const clash = inputClash(outputAbs, inputs);
 
   if (clash) throw new Error(`--output ${outputAbs} is also an input of this render (${clash}); choose another path`);
 }
 
+/** The input that is the same file as `file` (after symlinks and letter case), if any. */
+export function inputClash(file: string, inputs: readonly string[]): string | undefined {
+  const target = canonical(file);
+
+  return inputs.find((input) => canonical(input) === target);
+}
+
+// The native realpath returns each component as the disk spells it: on a case-insensitive volume (macOS APFS
+// default) `SHOT.png` and `shot.png` are one file, and the JS realpath keeps the case it was given.
 function canonical(file: string): string {
   try {
-    return realpathSync(file);
+    return realpathSync.native(file);
   } catch {
     return path.resolve(file);
   }

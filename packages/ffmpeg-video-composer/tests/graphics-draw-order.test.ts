@@ -17,7 +17,8 @@ const repoRoot = path.resolve(here, '../../..');
 const libDir = path.resolve(repoRoot, 'packages/leclap-creative-kit/src/library');
 const buildDir = testBuildDir('graphics-draw-order');
 const MASK = "drawbox=x=0:y=345:w=iw:h=ih-345:color='#10141e'";
-const UNDERLINE = "color='#FF8AAE@1'";
+// #FF8AAE, as the BT.709 colour pass hands it to drawbox (core/bt709-colours.ts).
+const UNDERLINE = "color='#f57bae@1'";
 
 function outro(above: boolean | undefined): TemplateDescriptor {
   return {

@@ -1,5 +1,10 @@
+import { writeFileSync } from 'node:fs';
+import path from 'node:path';
 import pc from 'picocolors';
+import type { CompileReporter } from 'ffmpeg-video-composer';
+import { summaryLine } from './render-format.js';
 import { accent, meter } from './theme.js';
+import { hint } from './ui.js';
 
 // A live, in-place render region for an interactive TTY: a header line (spinner + label + progress bar
 // + percent + elapsed) above a scrolling tail of the most recent engine/ffmpeg log lines. Each repaint
@@ -125,4 +130,56 @@ const ANSI_SGR = new RegExp(`${String.fromCodePoint(27)}\\[[0-9;]*m`, 'g');
 
 function visibleWidth(text: string): number {
   return text.replace(ANSI_SGR, '').length;
+}
+
+// The reporter of a non-verbose `leclap render`: engine logs teed to build/render.log and the live region,
+// then the success summary.
+export interface ReporterBundle {
+  reporter: CompileReporter;
+  flushLog: () => void;
+  logRel: string;
+}
+
+// Build the log-teeing reporter + live region for a non-verbose render.
+export function makeReporter(buildDir: string, live: LiveRenderer | null): ReporterBundle {
+  const logPath = path.join(buildDir, 'render.log');
+  const logLines: string[] = [];
+
+  const reporter: CompileReporter = {
+    onProgress: (fraction) => live?.update(fraction),
+    onLog: ({ level, message }) => {
+      logLines.push(`${level.padEnd(5)} ${message}`);
+
+      if (level !== 'debug') live?.pushLog(message);
+    },
+  };
+
+  function flushLog(): void {
+    try {
+      writeFileSync(logPath, `${logLines.join('\n')}\n`);
+    } catch {
+      // A log-file write failure must never mask the render result.
+    }
+  }
+
+  return { reporter, flushLog, logRel: path.relative(process.cwd(), logPath) };
+}
+
+// Print the success summary, optionally with the log-path hint, via the live region when present.
+export function finishSuccess(
+  output: string,
+  startedAt: number,
+  live: LiveRenderer | null,
+  logRel: string | null
+): void {
+  const summary = summaryLine(output, startedAt, process.cwd(), Date.now());
+  const block = logRel ? `${summary}\n${hint(`  full log → ${logRel}`)}` : summary;
+
+  if (live) {
+    live.finishSuccess(block);
+
+    return;
+  }
+
+  console.log(block);
 }

@@ -1,5 +1,6 @@
 import { expressionPattern } from '../schemas/filter-expression.schemas';
 import { SECTION_NAME } from '../schemas/section-name.schemas';
+import { fnv1a32 } from './determinism/hash';
 
 // Guard for template-derived values that are interpolated UNQUOTED into the FFmpeg command string.
 // The command is built as a string and then space-split by `parseCommand` into an argv array for
@@ -78,4 +79,29 @@ export function assertFiniteNumber(value: unknown, field: string): number {
   if (!Number.isFinite(number)) throw new Error(`Unsafe ${field}: ${JSON.stringify(value)} is not a number`);
 
   return number;
+}
+
+// A capture whose path holds whitespace cannot ride in a `-i <path>` command string (assertSafeArgToken refuses
+// it: it would split into extra FFmpeg arguments). Rather than weaken the guard, such a file is copied to a
+// plain name in the build's assets dir and that copy is read instead. Commas, brackets and quotes need no
+// staging: a path never enters a filter string, only the `-i` fragment.
+const EXTENSION = /\.([A-Za-z0-9]{1,8})$/;
+
+/** `path` itself when it is safe to pass as one argument, else the staged copy under `assetsDir`. */
+export async function safeInputPath(
+  filesystem: { copy: (source: string, target: string) => Promise<void> },
+  assetsDir: string,
+  key: string,
+  path: string
+): Promise<string> {
+  // A NUL byte is left for the guard to refuse.
+  if (!WHITESPACE.test(path) || path.includes(String.fromCodePoint(0))) return path;
+
+  const extension = EXTENSION.exec(path)?.[1] ?? 'mp4';
+  const name = key.replaceAll(/[^A-Za-z0-9_-]/g, '_');
+  const target = `${assetsDir}/${name}-${fnv1a32(path).toString(36)}.${extension}`;
+
+  await filesystem.copy(path, target);
+
+  return target;
 }

@@ -310,6 +310,7 @@ export function kineticBlocksToFilters(blocks: KineticBlock[] | undefined, ctx: 
       duration: ctx.duration,
       energy: motion.energy,
       seed: motion.seedFor(`kinetic[${index}]`),
+      fonts: ctx.fonts,
       text,
       fill: fillEnv(block, index, ctx),
       index,

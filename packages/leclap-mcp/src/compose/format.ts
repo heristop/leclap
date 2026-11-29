@@ -1,12 +1,13 @@
 import {
   FORMAT_NAMES,
   ResolutionSchema,
-  expandPartialsSafe,
+  expandSectionsSafe,
   resolveFormat,
   usesFormats,
   type FormatName,
 } from 'ffmpeg-video-composer';
 import { z } from 'zod';
+import { fieldValues, type FieldArgs } from './field-values.js';
 
 // compose_video `format`: one story, several formats. The template is resolved to the requested
 // format's composition (its `formats` override and `$format` values, after partial expansion) BEFORE
@@ -34,7 +35,13 @@ type FormatResult<A> = A | { isError: true; content: [{ type: 'text'; text: stri
  * else with the template resolved to the requested format.
  */
 export function prepareComposeTemplate<
-  A extends { template: Record<string, unknown>; format?: string; expectedRevision?: string; resolution?: string },
+  A extends {
+    template: Record<string, unknown>;
+    format?: string;
+    fields?: FieldArgs;
+    expectedRevision?: string;
+    resolution?: string;
+  },
 >(args: A, revisionOf: (template: Record<string, unknown>) => string): FormatResult<A> {
   if (args.expectedRevision && revisionOf(args.template) !== args.expectedRevision) {
     const text = 'revision_conflict: template changed; validate the current JSON first.';
@@ -52,13 +59,16 @@ export function prepareComposeTemplate<
   return { ...formatted, template: { ...template, global: { ...global, resolution: args.resolution } } };
 }
 
-/** `args` with its template resolved to the requested format; unchanged when neither applies. */
-export function applyComposeFormat<A extends { template: Record<string, unknown>; format?: string }>(
-  args: A
-): FormatResult<A> {
+/**
+ * `args` with its template resolved to the requested format; unchanged when neither applies. The sections are
+ * expanded with the call's values first, so repeated sections and scopes hold what the render would draw.
+ */
+export function applyComposeFormat<
+  A extends { template: Record<string, unknown>; format?: string; fields?: FieldArgs },
+>(args: A): FormatResult<A> {
   if (args.format === undefined && !usesFormats(args.template)) return args;
 
-  const expansion = expandPartialsSafe(args.template);
+  const expansion = expandSectionsSafe(args.template, fieldValues(args.fields));
   const expanded = expansion.ok ? expansion.data : args.template;
   const { descriptor, issues } = resolveFormat(expanded as Record<string, unknown>, args.format);
 

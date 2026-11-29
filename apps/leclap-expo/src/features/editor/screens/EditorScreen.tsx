@@ -319,7 +319,7 @@ export const EditorScreen: React.FC<Props> = ({ route, navigation }) => {
     setIsCompiling(true);
     const doCompile = async () => {
       const result = await compileOnDevice(
-        compileTemplate(template.content, currentProject.formData),
+        compileTemplate(template.content, currentProject.formData, template.authored),
         currentProject.recordedVideos
       );
 
@@ -339,7 +339,11 @@ export const EditorScreen: React.FC<Props> = ({ route, navigation }) => {
     doCompile()
       .catch((error: unknown) => {
         console.error('Error during compilation:', error);
-        Alert.alert('Compilation Error', 'An unexpected error occurred. Please try again.');
+        // A template whose partials refuse the answers throws its refusal from compileTemplate: say why.
+        Alert.alert(
+          'Compilation Error',
+          error instanceof Error ? error.message : 'An unexpected error occurred. Please try again.'
+        );
       })
       .finally(() => {
         setIsCompiling(false);

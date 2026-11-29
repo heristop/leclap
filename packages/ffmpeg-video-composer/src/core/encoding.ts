@@ -92,6 +92,14 @@ export function buildColorMetadataFilter(): string {
   return 'setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709';
 }
 
+/**
+ * A complex graph with `[out]` tagged like a segment's last node, as `[out.709]` (the pad to map). The passes over finished segments
+ * need it because the BT.709 colour pass (core/bt709-colours.ts) un-labels every input as it enters.
+ */
+export function withColorMetadataOut(graph: string, out = 'vout'): string {
+  return `${graph};[${out}]${buildColorMetadataFilter()}[${out}.709]`;
+}
+
 export type QualityTier = 'draft' | 'standard' | 'high';
 
 // 'standard' MUST reproduce the historical hardcoded arguments exactly — it is the default tier and

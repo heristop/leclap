@@ -23,6 +23,64 @@ const template = {
 };
 
 describe('JSON effect revisions', () => {
+  it('edits the authored effect of a repeated partial ref by an item copy name', () => {
+    const repeated = {
+      global: { fields: { rows: { type: 'list', items: { type: 'text' }, default: ['a', 'b'] } } },
+      partials: [{ id: 'card', description: 'A card', sections: [template.sections[0], template.sections[1]] }],
+      sections: [{ type: 'partial', ref: 'card', prefix: 'x_', repeat: { over: 'rows' } }],
+    };
+    const result = editTemplate({
+      template: repeated,
+      expectedRevision: templateRevision(repeated),
+      effectProps: [{ section: 'x__1intro', props: { headlineY: 260 } }],
+    });
+    const [ref] = result.template.sections as Array<{ sections: unknown[]; repeat: unknown }>;
+
+    expect(ref.repeat).toEqual({ over: 'rows' });
+    expect(ref.sections[0]).toMatchObject({ effect: { props: { headlineY: 260 } } });
+    expect(ref.sections[1]).toEqual(template.sections[1]);
+  });
+  it('edits an effect in a template that repeats a section and fills a partial from its scopes', () => {
+    const withRepeatAndScopes = {
+      global: {
+        fields: {
+          rows: {
+            type: 'list',
+            items: { type: 'object', properties: { name: { type: 'text' } } },
+            default: [{ name: 'alpha' }, { name: 'beta' }],
+          },
+        },
+        scopes: { brand: { defaults: { hold: 2 } } },
+      },
+      partials: [
+        {
+          id: 'hold',
+          description: 'A hold',
+          variables: { seconds: 1 },
+          sections: [{ name: 'held', type: 'color_background', options: { duration: '{{ seconds }}' } }],
+        },
+      ],
+      sections: [
+        template.sections[0],
+        {
+          name: 'row',
+          type: 'color_background',
+          repeat: { over: 'rows' },
+          caption: { text: { en: '{{ item.name }}' } },
+          options: { duration: 1 },
+        },
+        { type: 'partial', ref: 'hold', variables: { seconds: '{{ brand.hold }}' } },
+      ],
+    };
+    const result = editTemplate({
+      template: withRepeatAndScopes,
+      expectedRevision: templateRevision(withRepeatAndScopes),
+      effectProps: [{ section: 'intro', props: { headlineY: 260 } }],
+    });
+
+    expect((result.template.sections as unknown[])[0]).toMatchObject({ effect: { props: { headlineY: 260 } } });
+    expect((result.template.sections as unknown[]).slice(1)).toEqual(withRepeatAndScopes.sections.slice(1));
+  });
   it('hashes equivalent JSON independently of object key ordering', () => {
     expect(templateRevision({ a: 1, b: { x: 2, y: 3 } })).toBe(templateRevision({ b: { y: 3, x: 2 }, a: 1 }));
     expect(templateRevision({ a: 1 })).not.toBe(templateRevision({ a: 2 }));

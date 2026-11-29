@@ -1,5 +1,5 @@
-import { resolveFields, type FieldValue } from '@/core/fields';
-import { expandPartialsSafe } from '@/core/partials';
+import { fillScope, resolveFields, type FieldValue } from '@/core/fields';
+import { expandSectionsSafe } from '@/core/expand-sections';
 import { resolveFormat } from '@/core/formats/resolve';
 import { BaseTemplateValidator } from './BaseTemplateValidator';
 import type { ValidationError } from './validation/types';
@@ -22,15 +22,20 @@ type Values = Readonly<Record<string, unknown>>;
 export function resolveTemplate(
   template: unknown,
   values: Values = {},
-  options: { format?: string } = {}
+  options: { format?: string; project?: Record<string, unknown> } = {}
 ): ResolvedTemplate {
-  const expansion = expandPartialsSafe(template);
+  const expansion = expandSectionsSafe(template, values, { project: options.project });
 
   if (!expansion.ok) return { descriptor: template, values: {}, errors: [expansion.error] };
 
-  const typed = resolveFields(expansion.data, values);
+  const scoped = options.project === undefined ? expansion.data : fillScope(expansion.data, 'project', options.project);
+  const typed = resolveFields(scoped, values);
   const formatted = resolveFormat(typed.descriptor, options.format).descriptor;
-  const validation = new BaseTemplateValidator().validateTemplate(template, { fields: values, format: options.format });
+  const validation = new BaseTemplateValidator().validateTemplate(template, {
+    fields: values,
+    format: options.format,
+    project: options.project,
+  });
 
   return { descriptor: formatted, values: typed.values, errors: validation.errors ?? [] };
 }

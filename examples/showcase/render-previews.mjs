@@ -128,7 +128,7 @@ async function evidence() {
   run('python3', [
     'examples/agentic-pr-video/evidence-skill/build.py',
     '--content',
-    'examples/agentic-pr-video/evidence-skill/content.example.json',
+    'examples/agentic-pr-video/evidence-skill/legacy-content.example.json',
     '--work',
     directory,
     '--fonts',

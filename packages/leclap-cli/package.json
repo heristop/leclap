@@ -12,8 +12,13 @@
   "bin": {
     "leclap": "./dist/index.js"
   },
+  "exports": {
+    "./schemas/*.json": "./schemas/*.json",
+    "./package.json": "./package.json"
+  },
   "files": [
     "dist",
+    "schemas",
     "README.md",
     "CHANGELOG.md"
   ],

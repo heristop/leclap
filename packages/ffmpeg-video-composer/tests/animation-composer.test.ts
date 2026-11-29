@@ -141,7 +141,7 @@ describe('AnimationComposer.appendAnimations', () => {
     expect(cmd).toContain('-stream_loop -1 -i /build/assets/glow_border.apng');
     // one overlay over the base video, bounded to the video via shortest, eof pass (not persistent)
     expect(cmd).toContain('[0:v][1:v]overlay=0:0:eof_action=pass:shortest=1[vout]');
-    expect(cmd).toContain('-map "[vout]"');
+    expect(cmd).toContain('-map "[vout.709]"');
     expect(cmd).toContain('-map 0:a -c:a copy');
     expect(cmd).toContain('-movflags +faststart');
     expect(cmd).toContain('/build/output.mp4');

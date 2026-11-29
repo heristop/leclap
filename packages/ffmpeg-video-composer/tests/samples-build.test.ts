@@ -7,12 +7,14 @@ import { fileURLToPath } from 'node:url';
 
 const pkg = fileURLToPath(new URL('../', import.meta.url));
 const catalogUrl = new URL('../../../examples/showcase/catalog.json', import.meta.url);
+const packagedUrl = new URL('../scripts/packaged-templates.json', import.meta.url);
 
 describe('isolated installed samples entry', () => {
   it('imports ESM and CJS from an unrelated cwd with only published package files', async () => {
     const directory = await mkdtemp(path.join(tmpdir(), 'leclap-samples-'));
     try {
       const catalog = JSON.parse(await readFile(catalogUrl, 'utf8'));
+      const packaged = JSON.parse(await readFile(packagedUrl, 'utf8'));
       const installed = path.join(directory, 'node_modules/ffmpeg-video-composer');
       await mkdir(installed, { recursive: true });
       await cp(path.join(pkg, 'dist'), path.join(installed, 'dist'), { recursive: true });
@@ -28,7 +30,7 @@ describe('isolated installed samples entry', () => {
         });
         expect(result.status, result.stderr).toBe(0);
         expect(JSON.parse(result.stdout)).toEqual([
-          catalog.samples.length,
+          catalog.samples.length + packaged.templates.length,
           'studio.product-reveal',
           ['Anton.ttf', 'Oswald.ttf'],
         ]);

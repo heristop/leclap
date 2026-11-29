@@ -9,7 +9,7 @@
 // - footage_shortens_section: a video section whose clip range ends before options.duration; the section
 //   renders for the shorter, edited length.
 
-import { expandPartialsSafe } from '@/core/partials';
+import { expandSectionsSafe } from '@/core/expand-sections';
 import { footageLength } from '@/core/footage/plan';
 import DefaultConfig from '@/core/default.config';
 import type { MotionWarning } from './motion-lint';
@@ -120,7 +120,7 @@ function sectionAdvisories(section: Bag, index: number): MotionWarning[] {
 
 /** Every footage advisory of the template (partials expanded). Never throws. */
 export function footageAdvisories(template: unknown): MotionWarning[] {
-  const expansion = expandPartialsSafe(template);
+  const expansion = expandSectionsSafe(template);
   const sections = (expansion.ok ? (expansion.data as { sections?: unknown } | null)?.sections : undefined) ?? [];
 
   if (!Array.isArray(sections)) return [];

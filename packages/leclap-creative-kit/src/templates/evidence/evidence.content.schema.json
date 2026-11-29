@@ -1,0 +1,2007 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "fps": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 60,
+      "description": "Frame rate of the video."
+    },
+    "transition": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "fade",
+                "fadeblack",
+                "fadewhite",
+                "fadegrays",
+                "fadefast",
+                "fadeslow",
+                "distance",
+                "dissolve",
+                "pixelize",
+                "radial",
+                "hblur",
+                "wipeleft",
+                "wiperight",
+                "wipeup",
+                "wipedown",
+                "wipetl",
+                "wipetr",
+                "wipebl",
+                "wipebr",
+                "slideleft",
+                "slideright",
+                "slideup",
+                "slidedown",
+                "smoothleft",
+                "smoothright",
+                "smoothup",
+                "smoothdown",
+                "circlecrop",
+                "rectcrop",
+                "circleclose",
+                "circleopen",
+                "horzclose",
+                "horzopen",
+                "vertclose",
+                "vertopen",
+                "diagbl",
+                "diagbr",
+                "diagtl",
+                "diagtr",
+                "hlslice",
+                "hrslice",
+                "vuslice",
+                "vdslice",
+                "hlwind",
+                "hrwind",
+                "vuwind",
+                "vdwind",
+                "coverleft",
+                "coverright",
+                "coverup",
+                "coverdown",
+                "revealleft",
+                "revealright",
+                "revealup",
+                "revealdown",
+                "squeezeh",
+                "squeezev",
+                "zoomin"
+              ]
+            },
+            {
+              "type": "string",
+              "enum": [
+                "push-left",
+                "push-right",
+                "push-up",
+                "push-down",
+                "swipe-left",
+                "swipe-right",
+                "zoom-through",
+                "iris",
+                "whip-left",
+                "whip-right",
+                "whip-up",
+                "whip-down",
+                "drip",
+                "bands",
+                "spin",
+                "spin-ccw",
+                "zoom-blur",
+                "glitch",
+                "rgb-split",
+                "flash"
+              ]
+            },
+            {
+              "type": "string",
+              "const": "cut"
+            }
+          ],
+          "description": "xfade transition name between this section and the next, \"cut\" for a hard cut, or a designed transition: push-left/right/up/down, swipe-left/right, zoom-through, iris, whip-left/right/up/down (a push motion-blurred at peak speed), drip (paint drips down over the frame, then the next scene drips down over the paint), bands (colour bands sweep across at an angle, then on out), spin / spin-ccw (the scene turns and zooms in, the next one keeps turning and settles upright, clockwise or counter-clockwise), zoom-blur (zoom-through with a radial zoom blur streaking the cut), glitch (the scene tears and splits its channels across the cut), rgb-split (a wipe whose red, green and blue planes lead and trail the edge), flash (a 2-4 frame flash on the cut, colour optional)."
+        },
+        "ease": {
+          "description": "Curve of a designed transition (default cubic-bezier(0.65, 0, 0.35, 1)); springs overshoot.",
+          "$ref": "#/$defs/EasingSpec"
+        },
+        "origin": {
+          "description": "iris: circle origin in frame fractions (default 0.5, 0.5; ease default linear).",
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "y": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "required": ["x", "y"],
+          "additionalProperties": false
+        },
+        "rim": {
+          "description": "iris: a #RRGGBB outline on the opening circle's edge (default none); the colour of the element it opens from.",
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "color": {
+          "description": "drip: the paint colour (\"#rrggbb\" or \"$color.accent\"; default the theme accent). flash: the flash colour (default white).",
+          "type": "string",
+          "pattern": "^(#[0-9a-fA-F]{6}|\\$color\\.[a-zA-Z][a-zA-Z0-9]*)(@(0(\\.\\d+)?|1(\\.0+)?))?$"
+        },
+        "shape": {
+          "description": "iris: the shape that opens (default circle); star, heart and rounded-square open from origin and ignore rim.",
+          "type": "string",
+          "enum": ["circle", "star", "heart", "rounded-square"]
+        },
+        "through": {
+          "description": "zoom-through: fly into a window that shows the next scene, a letter counter ({ text, glyph, font, size, x, y }) or a shape ({ shape, size, x, y }); the window grows until it covers the frame.",
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40,
+                  "description": "The word the window is cut from, e.g. \"ZOOM\"."
+                },
+                "glyph": {
+                  "description": "0-based index of the character whose counter is the window (default the first with one).",
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "font": {
+                  "description": "Bundled font id or .ttf file, as the kinetic block draws it (default bebas).",
+                  "type": "string"
+                },
+                "size": {
+                  "description": "Font size in px (default 11% of the frame height).",
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 600
+                },
+                "x": {
+                  "description": "Anchor x in px, centre of the line, as a kinetic block (default frame centre).",
+                  "type": "number"
+                },
+                "y": {
+                  "description": "Top of the line in px, or top / center / bottom, as a kinetic block (default center).",
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string",
+                      "enum": ["top", "center", "bottom"]
+                    }
+                  ]
+                }
+              },
+              "required": ["text"],
+              "additionalProperties": false,
+              "description": "A letter's counter (the hole of an O, the bowl of a P) laid out exactly as a kinetic block with the same text, font, size, x and y: give the transition the values of the block the outgoing scene shows."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "shape": {
+                  "type": "string",
+                  "enum": ["circle", "star", "heart", "rounded-square"],
+                  "description": "The window: circle, star, heart or rounded-square."
+                },
+                "size": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 4000,
+                  "description": "Width of the window in px."
+                },
+                "x": {
+                  "description": "Centre x in px (default frame centre).",
+                  "type": "number"
+                },
+                "y": {
+                  "description": "Centre y in px (default frame centre).",
+                  "type": "number"
+                }
+              },
+              "required": ["shape", "size"],
+              "additionalProperties": false,
+              "description": "A shaped window at a size and place."
+            }
+          ]
+        },
+        "count": {
+          "description": "bands: how many bands (default 4).",
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 8
+        },
+        "angle": {
+          "description": "bands: the bands’ angle in degrees, counter-clockwise from horizontal (default 30).",
+          "type": "number",
+          "minimum": -80,
+          "maximum": 80
+        },
+        "colors": {
+          "description": "bands: band colours, cycled (\"#rrggbb\" or \"$color.*\"; default brand, accent, accent2, fg).",
+          "minItems": 1,
+          "maxItems": 8,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(#[0-9a-fA-F]{6}|\\$color\\.[a-zA-Z][a-zA-Z0-9]*)(@(0(\\.\\d+)?|1(\\.0+)?))?$"
+          }
+        },
+        "stagger": {
+          "description": "bands: seconds between two bands (default 0.06, capped to fit the transition).",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.5
+        },
+        "duration": {
+          "description": "Transition length in seconds (default: the global transition duration, then 0.3).",
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 5
+        }
+      },
+      "required": ["type"],
+      "description": "The transition between the cards and the comparisons."
+    },
+    "watermark": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "url": {
+              "type": "string",
+              "description": "URL or path of the watermark image (png/jpg/svg); may use {{ varName }}."
+            },
+            "position": {
+              "description": "Corner the watermark is anchored to (default bottom-right).",
+              "type": "string",
+              "enum": ["top-left", "top-right", "bottom-left", "bottom-right"]
+            },
+            "scale": {
+              "description": "Watermark width as a fraction of the output width, 0.02..0.5 (default 0.12).",
+              "type": "number",
+              "minimum": 0.02,
+              "maximum": 0.5
+            },
+            "opacity": {
+              "description": "Watermark alpha, 0..1 (default 0.8).",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "margin": {
+              "description": "Inset from the frame edges in output pixels, 0..200 (default 24).",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 200
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The watermark over the whole video; its url defaults to brand.logo. null, or no url: no watermark."
+    },
+    "bumper": {
+      "type": "boolean",
+      "description": "Close the video on the logo bumper."
+    },
+    "cornerMark": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "url": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The image."
+            },
+            "position": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "number",
+                  "minimum": -2000,
+                  "maximum": 4000
+                },
+                {
+                  "type": "number",
+                  "minimum": -2000,
+                  "maximum": 4000
+                }
+              ],
+              "items": false,
+              "minItems": 2,
+              "maxItems": 2,
+              "description": "Its top-left in px (default 32, 32)."
+            },
+            "width": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1280,
+              "description": "Its width in px (default 56)."
+            },
+            "opacity": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "Its opacity (default 1)."
+            }
+          },
+          "required": ["url"],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "A mark drawn in every section but the logo beat (where cards.logoBeat lands its own); null: none. Use it with a logo beat in place of the watermark, which covers the whole video."
+    },
+    "poster": {
+      "type": "object",
+      "properties": {
+        "at": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "$ref": "#/$defs/TimeRef"
+            }
+          ],
+          "description": "The moment of the poster; default: the first hold."
+        },
+        "bar": {
+          "type": "boolean",
+          "description": "Draw the bar under the poster."
+        },
+        "style": {
+          "type": "string",
+          "enum": ["bar", "player"],
+          "description": "bar: the file name and the duration; player: a video player mock, a play disc, the name, duration and size, a track at the poster moment and a DOWNLOAD MP4 label, drawn in poster.player."
+        },
+        "player": {
+          "type": "object",
+          "properties": {
+            "background": {
+              "type": "string",
+              "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$",
+              "description": "Background of the bar."
+            },
+            "line": {
+              "type": "string",
+              "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$",
+              "description": "The rule above it, the track and the sprockets."
+            },
+            "ink": {
+              "type": "string",
+              "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$",
+              "description": "The title and the playhead."
+            },
+            "meta": {
+              "type": "string",
+              "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$",
+              "description": "The name, duration and size line."
+            },
+            "accent": {
+              "type": "string",
+              "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$",
+              "description": "The played part of the track and the DOWNLOAD MP4 label."
+            },
+            "disc": {
+              "minItems": 2,
+              "maxItems": 2,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$"
+              },
+              "description": "The play disc, left to right (twice the same: solid)."
+            },
+            "glyph": {
+              "type": "string",
+              "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$",
+              "description": "The play triangle."
+            },
+            "triangle": {
+              "minItems": 4,
+              "maxItems": 4,
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 56
+              },
+              "description": "The triangle in the 56 px disc: left x, top y, tip x, bottom y (the tip at y 28)."
+            },
+            "holes": {
+              "type": "string",
+              "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$",
+              "description": "The sprocket holes around the track (transparent: none)."
+            },
+            "titleFont": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[^,;{}\"'<>]+$",
+              "description": "Face of the title."
+            },
+            "titleWeight": {
+              "type": "integer",
+              "minimum": 100,
+              "maximum": 900,
+              "description": "Title (default 500) font weight; a family without that face draws the nearest one (CSS fallback)."
+            },
+            "titleLeading": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 88,
+              "description": "Line height of the title in px (default 32)."
+            },
+            "metaFont": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[^,;{}\"'<>]+$",
+              "description": "Face of the name, duration and size."
+            },
+            "metaWeight": {
+              "type": "integer",
+              "minimum": 100,
+              "maximum": 900,
+              "description": "Name, duration and size (default 400) font weight; a family without that face draws the nearest one (CSS fallback)."
+            },
+            "metaLeading": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 88,
+              "description": "Line height of the name, duration and size in px (default 22)."
+            },
+            "metaGap": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 40,
+              "description": "Px around the dots between name, duration and size."
+            },
+            "labelFont": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[^,;{}\"'<>]+$",
+              "description": "Face of DOWNLOAD MP4."
+            },
+            "labelWeight": {
+              "type": "integer",
+              "minimum": 100,
+              "maximum": 900,
+              "description": "DOWNLOAD MP4 (default 500) font weight; a family without that face draws the nearest one (CSS fallback)."
+            },
+            "arrow": {
+              "type": "boolean",
+              "description": "A download arrow before the label (the label is centred without it)."
+            }
+          },
+          "additionalProperties": false,
+          "description": "poster.style player: its colours and faces."
+        }
+      },
+      "additionalProperties": false,
+      "description": "The poster written with --poster."
+    },
+    "fonts": {
+      "maxItems": 16,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "family": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[^,;{}\"'<>]+$",
+            "description": "The family name HTML layers select it by (font-family: \"Ubuntu\") and drawn text selects it by (font: \"Ubuntu\" or { family, weight?, style? }); it wins over a bundled family of the same name."
+          },
+          "src": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The font file: a path relative to the template's font roots (the CLI: the template's directory, then --fonts; the MCP server: --fonts-dir) or the assets dir, an absolute path inside one of them, or a base64 data: URI. TrueType (.ttf), OpenType (.otf), WOFF (.woff) or WOFF2 (.woff2), at most 8 MB. WOFF2 is read by the Node engine only; convert it to .ttf for the browser or a phone."
+          },
+          "weight": {
+            "description": "The weight this face is used for, 100..900 (default: the weight the file itself declares).",
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 900,
+            "multipleOf": 100
+          },
+          "style": {
+            "description": "The style this face is used for (default normal).",
+            "type": "string",
+            "enum": ["normal", "italic"]
+          }
+        },
+        "required": ["family", "src"],
+        "additionalProperties": false,
+        "description": "A font face an HTML layer or drawn text can select by family."
+      },
+      "description": "Font files the video brings (family, src); found in the font directories."
+    },
+    "intro": {
+      "type": "object",
+      "properties": {
+        "headline": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 40
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The headline of the intro card."
+        },
+        "kind": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 24
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The small line above the headline (EVIDENCE)."
+        }
+      },
+      "additionalProperties": false,
+      "description": "The copy of the intro card."
+    },
+    "outro": {
+      "type": "object",
+      "properties": {
+        "headline": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 40
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The headline of the outro card."
+        },
+        "subtitle": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 240
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The line under it: outro.subtitleLength characters at most."
+        },
+        "subtitleLength": {
+          "type": "integer",
+          "minimum": 20,
+          "maximum": 240,
+          "description": "The most characters the outro subtitle may take (default 90): longer copy is refused."
+        },
+        "signature": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 60
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The signature at the bottom of the outro; null hides it."
+        },
+        "summary": {
+          "type": "boolean",
+          "description": "Repeat the summary under the outro headline."
+        },
+        "kind": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 24
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The small line of the outro (REVIEW FOCUS); default: intro.kind."
+        }
+      },
+      "additionalProperties": false,
+      "description": "The copy of the outro card."
+    },
+    "sides": {
+      "type": "object",
+      "properties": {
+        "before": {
+          "type": "object",
+          "properties": {
+            "badge": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 8
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The badge of the side (BEFORE / AFTER); null hides it."
+            },
+            "chip": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 48
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "What the side is (Merge base / This branch); null hides it."
+            }
+          },
+          "additionalProperties": false,
+          "description": "The copy of one side."
+        },
+        "after": {
+          "type": "object",
+          "properties": {
+            "badge": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 8
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The badge of the side (BEFORE / AFTER); null hides it."
+            },
+            "chip": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 48
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "What the side is (Merge base / This branch); null hides it."
+            }
+          },
+          "additionalProperties": false,
+          "description": "The copy of one side."
+        }
+      },
+      "additionalProperties": false,
+      "description": "The badge and chip of each side."
+    },
+    "layout": {
+      "type": "object",
+      "properties": {
+        "orientation": {
+          "type": "string",
+          "enum": ["auto", "landscape", "portrait"],
+          "description": "The shape of the panes; auto follows the captures."
+        },
+        "fit": {
+          "type": "string",
+          "enum": ["contain", "cover"],
+          "description": "contain keeps the whole capture; cover crops it."
+        },
+        "padding": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 400,
+          "description": "Side margin in px at 1280 wide."
+        },
+        "gap": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 400,
+          "description": "Px between the two panes."
+        },
+        "top": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000,
+          "description": "Px above the panes (header and labels)."
+        },
+        "bottom": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000,
+          "description": "Px below the panes (titles and descriptions)."
+        },
+        "labelHeight": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 400,
+          "description": "Height of the badge and chip band."
+        },
+        "paneRadius": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 64,
+          "description": "Corner radius of a pane."
+        },
+        "paneBorder": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 8,
+          "description": "A square border of this many px around each pane, in the hairline colour; 0: none."
+        },
+        "ring": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 8,
+          "description": "A ring of the side colour, this many px wide, around each pane and its radius; 0: none."
+        }
+      },
+      "additionalProperties": false,
+      "description": "The geometry of a comparison."
+    },
+    "theme": {
+      "type": "object",
+      "properties": {
+        "surface": {
+          "type": "string",
+          "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$",
+          "description": "Background of the video."
+        },
+        "letterbox": {
+          "type": "string",
+          "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$",
+          "description": "Behind a capture that does not fill its pane."
+        },
+        "ink": {
+          "type": "string",
+          "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$",
+          "description": "Main text."
+        },
+        "inkSubtle": {
+          "type": "string",
+          "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$",
+          "description": "Secondary text."
+        },
+        "inkFaint": {
+          "type": "string",
+          "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$",
+          "description": "The meta line of the header (header.meta); default: the muted colour."
+        },
+        "hairline": {
+          "type": "string",
+          "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$",
+          "description": "Rules and the card border."
+        },
+        "card": {
+          "type": "string",
+          "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$",
+          "description": "Background of the intro and outro cards."
+        },
+        "before": {
+          "type": "string",
+          "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$",
+          "description": "Accent of the before side."
+        },
+        "after": {
+          "type": "string",
+          "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$",
+          "description": "Accent of the after side."
+        },
+        "neutral": {
+          "type": "string",
+          "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$",
+          "description": "The ticket."
+        },
+        "onAccent": {
+          "type": "string",
+          "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$",
+          "description": "Text drawn on an accent."
+        },
+        "accent": {
+          "type": "string",
+          "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$",
+          "description": "slate cards and the heading line: the accent of the wordmark end and the tag."
+        },
+        "displayFont": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[^,;{}\"'<>]+$",
+          "description": "Headlines and titles."
+        },
+        "bodyFont": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[^,;{}\"'<>]+$",
+          "description": "Descriptions, summaries and callouts."
+        },
+        "monoFont": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[^,;{}\"'<>]+$",
+          "description": "The ticket and the small meta lines."
+        },
+        "labelFont": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[^,;{}\"'<>]+$",
+          "description": "The badges and chips of the panes."
+        },
+        "introGlow": {
+          "type": "string",
+          "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$",
+          "description": "The glow behind the intro card (cards.glow), with its alpha: #7c83fd29."
+        },
+        "outroGlow": {
+          "type": "string",
+          "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$",
+          "description": "The glow behind the outro card (cards.glow)."
+        }
+      },
+      "additionalProperties": false,
+      "description": "Colours and font families; a colour left out follows the theme of the template (light or dark)."
+    },
+    "cards": {
+      "type": "object",
+      "properties": {
+        "intro": {
+          "type": "boolean",
+          "description": "Open on the intro card."
+        },
+        "introDuration": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 30,
+          "description": "Seconds of the intro card."
+        },
+        "outro": {
+          "type": "boolean",
+          "description": "Close on the outro card."
+        },
+        "outroDuration": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 30,
+          "description": "Seconds of the outro card."
+        },
+        "kindLine": {
+          "type": "boolean",
+          "description": "The top line of the intro: kind and ticket."
+        },
+        "rows": {
+          "type": "boolean",
+          "description": "The BEFORE and AFTER rows of the intro."
+        },
+        "radius": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 64,
+          "description": "Corner radius of the card."
+        },
+        "border": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 16,
+          "description": "Border of the card in px."
+        },
+        "style": {
+          "type": "string",
+          "enum": ["card", "kinetic", "flat", "document", "slate"],
+          "description": "card: one card that fades in; kinetic: the header rises, the ticket decodes, the rules draw, the headline cascades word by word, the rows rise, then a sheen crosses the card; flat: no card, the lines centred on the surface rise in one after the other, a short rule grows from the centre and the BEFORE and AFTER rows stack; document: no card, a header band (icon, product, kind) over a hairline, then the lines left-aligned, a short rule drawn from the left, the outro subtitle after a square mark; slate: a still page: the mark, the wordmark and the kind over a dashed rule, the headline, a brush mark, the summary, then a footer line and a tag."
+        },
+        "headlineWeight": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 900,
+          "description": "Headline (default 500) font weight; a family without that face draws the nearest one (CSS fallback)."
+        },
+        "summaryWeight": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 900,
+          "description": "Summary and subtitle (default 400) font weight; a family without that face draws the nearest one (CSS fallback)."
+        },
+        "ticketWeight": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 900,
+          "description": "Ticket and kind line (default 400) font weight; a family without that face draws the nearest one (CSS fallback)."
+        },
+        "badgeWeight": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 900,
+          "description": "Intro badge (default 400) font weight; a family without that face draws the nearest one (CSS fallback)."
+        },
+        "logoBeat": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "media": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "The logo animation (gif, webm, apng) or still, centred on the surface."
+                },
+                "width": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1280,
+                  "description": "Its width in px (default 960)."
+                },
+                "duration": {
+                  "type": "number",
+                  "minimum": 0.5,
+                  "maximum": 10,
+                  "description": "Seconds of the beat (default 4.2)."
+                },
+                "until": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 10
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Seconds the media plays before the lockup layers take over; null: the whole beat."
+                },
+                "audio": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "A sound file played from the start of the beat; null: silent."
+                },
+                "text": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "image": {
+                          "type": "string",
+                          "minLength": 1,
+                          "description": "The lockup without its mark, drawn like the media."
+                        },
+                        "fade": {
+                          "description": "Seconds it fades out over, from `until` (default 0.3).",
+                          "type": "number",
+                          "exclusiveMinimum": 0,
+                          "maximum": 5
+                        }
+                      },
+                      "required": ["image"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "The wordmark layer that fades out at `until`; null: none."
+                },
+                "mark": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "image": {
+                          "type": "string",
+                          "minLength": 1,
+                          "description": "The mark alone, square."
+                        },
+                        "from": {
+                          "type": "array",
+                          "prefixItems": [
+                            {
+                              "type": "number",
+                              "minimum": -2000,
+                              "maximum": 4000
+                            },
+                            {
+                              "type": "number",
+                              "minimum": -2000,
+                              "maximum": 4000
+                            }
+                          ],
+                          "items": false,
+                          "minItems": 2,
+                          "maxItems": 2,
+                          "description": "Its top-left in px where the media leaves it."
+                        },
+                        "size": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 1280,
+                          "description": "Its width in whole px there."
+                        },
+                        "to": {
+                          "type": "array",
+                          "prefixItems": [
+                            {
+                              "type": "number",
+                              "minimum": -2000,
+                              "maximum": 4000
+                            },
+                            {
+                              "type": "number",
+                              "minimum": -2000,
+                              "maximum": 4000
+                            }
+                          ],
+                          "items": false,
+                          "minItems": 2,
+                          "maxItems": 2,
+                          "description": "Its top-left in px where it lands (the corner mark)."
+                        },
+                        "scale": {
+                          "description": "Its scale once landed, against `size` (56 / 119 ≈ 0.47).",
+                          "type": "number",
+                          "exclusiveMinimum": 0,
+                          "maximum": 10
+                        },
+                        "move": {
+                          "description": "Seconds of the move, from `until` (default 0.6).",
+                          "type": "number",
+                          "exclusiveMinimum": 0,
+                          "maximum": 5
+                        },
+                        "opacity": {
+                          "description": "Its opacity once landed (default 1).",
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1
+                        }
+                      },
+                      "required": ["image", "from", "size", "to"],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "The mark layer that moves into the corner from `until`; null: none."
+                }
+              },
+              "required": ["media"],
+              "additionalProperties": false,
+              "description": "A logo beat before the intro card; null: none."
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "mark": {
+          "description": "kinetic and slate cards: the image before the wordmark; null: none.",
+          "type": ["string", "null"]
+        },
+        "wordmark": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 24
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "kinetic and slate cards: the name beside the mark; null: none."
+        },
+        "slates": {
+          "type": "boolean",
+          "description": "slate cards: a title slate before each comparison: its viewport title over the summary."
+        },
+        "slateDuration": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 30,
+          "description": "Seconds of a title slate (default 3)."
+        },
+        "marker": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "slate cards: the brush mark under the headline; null: none."
+        },
+        "footer": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 60
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "slate cards: the line at the bottom left; null: none."
+        },
+        "tag": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 40
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "slate cards: the line at the bottom right, in theme.accent; null: none."
+        },
+        "wordmarkAccent": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 24
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "slate cards: the end of the wordmark, in theme.accent; null: none."
+        },
+        "headlineGradient": {
+          "anyOf": [
+            {
+              "minItems": 2,
+              "maxItems": 4,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "kinetic cards: the headline filled with these colours, left to right; null: the ink colour."
+        },
+        "glow": {
+          "type": "boolean",
+          "description": "A soft glow behind the cards (theme.introGlow, theme.outroGlow)."
+        },
+        "sheen": {
+          "type": "boolean",
+          "description": "kinetic cards: a light sweeps across each card once it is in place."
+        }
+      },
+      "additionalProperties": false,
+      "description": "The intro and outro cards."
+    },
+    "header": {
+      "type": "object",
+      "properties": {
+        "show": {
+          "type": "boolean",
+          "description": "The header above each comparison."
+        },
+        "icon": {
+          "description": "The icon file; default brand.icon. null: no icon.",
+          "type": ["string", "null"]
+        },
+        "iconSize": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 200,
+          "description": "Width of the icon in px."
+        },
+        "product": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 40
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The product name; null hides it."
+        },
+        "ticket": {
+          "type": "boolean",
+          "description": "Show the ticket."
+        },
+        "viewport": {
+          "type": "boolean",
+          "description": "Show the name of the viewport."
+        },
+        "signature": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 60
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A line at the right of the header (Made with LeClap); null: none."
+        },
+        "band": {
+          "type": "boolean",
+          "description": "One row across the top: icon, product and ticket at the left, a hairline under it."
+        },
+        "meta": {
+          "type": "boolean",
+          "description": "The viewport line at the right of the header: its name in capitals, its width x height when the viewport gives them, and the two badges (MOBILE 393x851 · BEFORE / AFTER)."
+        },
+        "productSize": {
+          "type": "number",
+          "minimum": 8,
+          "maximum": 200,
+          "description": "Font size of the product name in px (default 22)."
+        },
+        "productWeight": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 900,
+          "description": "Product name (default 500) font weight; a family without that face draws the nearest one (CSS fallback)."
+        },
+        "productColor": {
+          "type": "string",
+          "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$",
+          "description": "Colour of the product name; default: the ink colour."
+        },
+        "position": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1280
+            },
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1280
+            }
+          ],
+          "items": false,
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "[x, y] of the header line in px; default: beside the icon."
+        }
+      },
+      "additionalProperties": false,
+      "description": "The header of a comparison."
+    },
+    "labels": {
+      "type": "object",
+      "properties": {
+        "badges": {
+          "type": "boolean",
+          "description": "The BEFORE / AFTER badges."
+        },
+        "chips": {
+          "type": "boolean",
+          "description": "The chips next to the badges."
+        },
+        "size": {
+          "type": "number",
+          "minimum": 8,
+          "maximum": 200,
+          "description": "Badge font size in px."
+        },
+        "chipSize": {
+          "type": "number",
+          "minimum": 8,
+          "maximum": 200,
+          "description": "Chip font size in px."
+        },
+        "weight": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 900,
+          "description": "labels.position row or column: badge (default 400) font weight; a family without that face draws the nearest one (CSS fallback)."
+        },
+        "badgeWidth": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 400,
+          "description": "labels.position row or column: width of the badge in px (default 96)."
+        },
+        "gap": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 200,
+          "description": "labels.position row: px between the row and the pane (default 16)."
+        },
+        "position": {
+          "type": "string",
+          "enum": ["pane", "row", "column", "caption"],
+          "description": "pane: badge and chip above the pane, title and description under it, the callout as a pill; row: badge and pane title on one row above the pane with the callout as text at its end, the description alone under the pane (landscape captures; portrait captures keep pane); column: badge, title, description and the callout as text in the columns beside portrait panes, the before column aligned towards its pane (portrait captures; landscape captures keep pane); caption: the badge as plain text above the pane, the pane title and its description, when given, under it (a landscape layout; portrait panes keep pane)."
+        }
+      },
+      "additionalProperties": false,
+      "description": "The badge and chip above each pane."
+    },
+    "text": {
+      "type": "object",
+      "properties": {
+        "show": {
+          "type": "boolean",
+          "description": "The title and description under each pane."
+        },
+        "titleSize": {
+          "type": "number",
+          "minimum": 8,
+          "maximum": 200,
+          "description": "Title font size in px."
+        },
+        "titleLeading": {
+          "type": "number",
+          "minimum": 8,
+          "maximum": 300,
+          "description": "Title line height in px."
+        },
+        "titleLines": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6,
+          "description": "Lines a title may take."
+        },
+        "descSize": {
+          "type": "number",
+          "minimum": 8,
+          "maximum": 200,
+          "description": "Description font size in px."
+        },
+        "descLeading": {
+          "type": "number",
+          "minimum": 8,
+          "maximum": 300,
+          "description": "Description line height in px."
+        },
+        "descLines": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12,
+          "description": "Lines a description may take."
+        },
+        "descWeight": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 900,
+          "description": "Description font weight (300 is Light)."
+        },
+        "titleWeight": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 900,
+          "description": "Pane title (default 500, 400 in the label row) font weight; a family without that face draws the nearest one (CSS fallback)."
+        },
+        "descGap": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 200,
+          "description": "labels.position row: px between the pane and its description (default 11)."
+        }
+      },
+      "additionalProperties": false,
+      "description": "The title and description of each pane."
+    },
+    "highlight": {
+      "type": "object",
+      "properties": {
+        "show": {
+          "type": "boolean",
+          "description": "Frame the changed region during the hold."
+        },
+        "thickness": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 32,
+          "description": "Stroke of the frame in px."
+        },
+        "radius": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 64,
+          "description": "Corner radius of the frame."
+        },
+        "clearance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 64,
+          "description": "Px between the region and the frame."
+        },
+        "delay": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 5,
+          "description": "Seconds after the hold starts before the frame draws."
+        },
+        "trace": {
+          "type": "string",
+          "enum": ["sides", "path", "split", "fade"],
+          "description": "How the frame appears."
+        },
+        "exit": {
+          "type": "string",
+          "enum": ["none", "fade", "retract", "expand"],
+          "description": "How the frame leaves."
+        },
+        "contrast": {
+          "type": "string",
+          "enum": ["none", "auto", "shadow"],
+          "description": "shadow keeps the frame readable on any capture; none draws it bare."
+        },
+        "beforeColor": {
+          "type": "string",
+          "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$",
+          "description": "Frame colour on the before side."
+        },
+        "afterColor": {
+          "type": "string",
+          "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$",
+          "description": "Frame colour on the after side."
+        },
+        "follow": {
+          "type": "boolean",
+          "description": "Draw the frame on the capture for the whole hold, square, moving with the zoom (no trace, no delay)."
+        }
+      },
+      "additionalProperties": false,
+      "description": "The frame around the changed region."
+    },
+    "callout": {
+      "type": "object",
+      "properties": {
+        "show": {
+          "type": "boolean",
+          "description": "The callout pill shown during the hold."
+        },
+        "fade": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2,
+          "description": "Seconds of its fade in and out."
+        },
+        "lines": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4,
+          "description": "Lines it may take."
+        },
+        "fontSize": {
+          "type": "number",
+          "minimum": 8,
+          "maximum": 200,
+          "description": "Font size in px."
+        },
+        "radius": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 64,
+          "description": "Corner radius of the pill."
+        },
+        "delay": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 5,
+          "description": "labels.position row: seconds after the hold starts before the callout fades in."
+        },
+        "weight": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 900,
+          "description": "Callout (default 500, 400 in the label row) font weight; a family without that face draws the nearest one (CSS fallback)."
+        },
+        "markSize": {
+          "type": "number",
+          "minimum": 4,
+          "maximum": 64,
+          "description": "labels.position row or column: side of the square of the callout."
+        },
+        "markStroke": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 16,
+          "description": "labels.position row or column: its stroke in px (default 2)."
+        },
+        "top": {
+          "type": "number",
+          "minimum": -40,
+          "maximum": 40,
+          "description": "labels.position row: px from the top of the row to the callout (default 2)."
+        }
+      },
+      "additionalProperties": false,
+      "description": "The callout of each pane."
+    },
+    "audio": {
+      "type": "object",
+      "properties": {
+        "clap": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    {
+                      "$ref": "#/$defs/TimeRef"
+                    }
+                  ],
+                  "description": "When in the intro card: seconds or a reference (\"end - 1\")."
+                },
+                "volume": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 2,
+                  "description": "Its volume, 1 as recorded."
+                }
+              },
+              "additionalProperties": false,
+              "description": "A clap on the intro card; null: none."
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "description": "Sound effects: the video has no music."
+    },
+    "motion": {
+      "type": "object",
+      "properties": {
+        "hold": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 10
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Seconds a comparison freezes on the change; null: no hold."
+        },
+        "zoom": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "ramp": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 5,
+                  "description": "Seconds of the zoom in and out."
+                },
+                "scale": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 1,
+                      "maximum": 4
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Zoom factor; null fits the region."
+                },
+                "mode": {
+                  "type": "string",
+                  "enum": ["focus", "overview-then-focus"],
+                  "description": "Zoom straight in, or show the whole capture first."
+                },
+                "target": {
+                  "type": "string",
+                  "enum": ["region", "highlight"],
+                  "description": "region: the zoom region of the viewport, for both panes; highlight: each pane on its own highlight."
+                },
+                "delay": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 10,
+                  "description": "Seconds the hold shows the whole capture before the zoom, which then ramps in and out inside the hold."
+                },
+                "padding": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 400,
+                  "description": "Px of the pane kept around the region; scale then caps the zoom."
+                },
+                "frame": {
+                  "type": "string",
+                  "enum": ["capture", "pane"],
+                  "description": "capture: zoom inside the capture; pane: zoom the whole pane, letterbox included."
+                }
+              },
+              "additionalProperties": false,
+              "description": "The zoom on a viewport that gives a zoom region."
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "slowmo": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "factor": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "exclusiveMaximum": 1
+                    },
+                    {
+                      "type": "number",
+                      "exclusiveMinimum": 1,
+                      "maximum": 4
+                    }
+                  ],
+                  "description": "Playback speed of the slow passage: 0.5 is half speed; not 1."
+                }
+              },
+              "additionalProperties": false,
+              "description": "The slow motion of a viewport that gives a slowmo window."
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "spotlight": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "dim": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "exclusiveMaximum": 1,
+                  "description": "Darkness around the region."
+                },
+                "color": {
+                  "type": "string",
+                  "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$",
+                  "description": "Colour of the dimming."
+                },
+                "target": {
+                  "type": "string",
+                  "enum": ["region", "highlight"],
+                  "description": "region: the spotlight region of the viewport, for both panes; highlight: each pane around its highlight."
+                },
+                "follow": {
+                  "type": "boolean",
+                  "description": "Dim on the capture for the whole hold, moving with the zoom (no fade)."
+                }
+              },
+              "additionalProperties": false,
+              "description": "The spotlight of a viewport that gives a spotlight region."
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "description": "Timing defaults: a viewport says where, the house says how. null switches one off everywhere."
+    },
+    "ticket": {
+      "type": "string",
+      "maxLength": 32,
+      "description": "The ticket or pull request the video is evidence for."
+    },
+    "summary": {
+      "type": "string",
+      "maxLength": 90,
+      "description": "One line on what the change does for the user."
+    },
+    "viewports": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 24,
+            "description": "The viewport name, shown in the header and used in the section name (letters, digits, - and _)."
+          },
+          "orientation": {
+            "enum": ["landscape", "portrait"],
+            "description": "The shape of its captures: portrait lays tall captures out in the landscape frame.",
+            "default": "landscape"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "The headline of the title slate that opens this comparison (cards.slates)."
+          },
+          "width": {
+            "type": "number",
+            "minimum": 1,
+            "description": "Capture width in px, for a host that cannot probe the file."
+          },
+          "height": {
+            "type": "number",
+            "minimum": 1,
+            "description": "Capture height in px."
+          },
+          "clipSeconds": {
+            "type": ["number", "string"],
+            "description": "Seconds of each capture shown.",
+            "default": 6
+          },
+          "freeze": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": ["number", "string"],
+                "description": "Seconds from the start of the clip where the picture freezes (0.5 at least: the zoom and the callouts ramp in before it)."
+              }
+            },
+            "required": ["at"],
+            "additionalProperties": false,
+            "description": "Where the comparison holds. How long it holds is motion.hold, for every viewport."
+          },
+          "hold": {
+            "type": ["number", "string"],
+            "description": "Seconds this comparison holds on the change; default motion.hold."
+          },
+          "zoom": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number",
+                "minimum": 0
+              },
+              "y": {
+                "type": "number",
+                "minimum": 0
+              },
+              "w": {
+                "type": "number",
+                "minimum": 1
+              },
+              "h": {
+                "type": "number",
+                "minimum": 1
+              }
+            },
+            "required": ["x", "y", "w", "h"],
+            "additionalProperties": false,
+            "description": "A region to zoom on, in capture pixels: during the hold, or over the whole clip with motion.hold null."
+          },
+          "slowmo": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": ["number", "string"],
+                "description": "Seconds from the start of the clip where it begins."
+              },
+              "span": {
+                "type": ["number", "string"],
+                "description": "Seconds of the capture it covers."
+              }
+            },
+            "required": ["at", "span"],
+            "additionalProperties": false,
+            "description": "A passage played slowly."
+          },
+          "spotlight": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number",
+                "minimum": 0
+              },
+              "y": {
+                "type": "number",
+                "minimum": 0
+              },
+              "w": {
+                "type": "number",
+                "minimum": 1
+              },
+              "h": {
+                "type": "number",
+                "minimum": 1
+              }
+            },
+            "required": ["x", "y", "w", "h"],
+            "additionalProperties": false,
+            "description": "A region kept bright while the rest dims, in capture pixels."
+          },
+          "sides": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "capture": {
+                  "type": "string",
+                  "description": "The capture of this side: a video file, relative to the content file."
+                },
+                "trim": {
+                  "type": ["number", "string"],
+                  "description": "Seconds skipped at the start of the capture.",
+                  "default": 0
+                },
+                "highlight": {
+                  "type": "object",
+                  "properties": {
+                    "x": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "y": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "w": {
+                      "type": "number",
+                      "minimum": 1
+                    },
+                    "h": {
+                      "type": "number",
+                      "minimum": 1
+                    }
+                  },
+                  "required": ["x", "y", "w", "h"],
+                  "additionalProperties": false,
+                  "description": "The changed region, in capture pixels: framed during the hold."
+                },
+                "callout": {
+                  "type": "string",
+                  "maxLength": 44,
+                  "description": "The callout shown during the hold."
+                },
+                "pane": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string",
+                      "maxLength": 60,
+                      "description": "The title under the pane."
+                    },
+                    "desc": {
+                      "type": "string",
+                      "maxLength": 200,
+                      "description": "The description under the title; left out, none is drawn.",
+                      "default": ""
+                    }
+                  },
+                  "required": ["title"],
+                  "additionalProperties": false
+                }
+              },
+              "required": ["capture", "pane"],
+              "additionalProperties": false
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "description": "Before, then after."
+          }
+        },
+        "required": ["name", "sides"],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 4,
+      "description": "One comparison per viewport, in order."
+    }
+  },
+  "patternProperties": {
+    "^_": {}
+  },
+  "required": ["ticket", "viewports"],
+  "additionalProperties": false,
+  "$defs": {
+    "EasingSpec": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        {
+          "type": "object",
+          "properties": {
+            "points": {
+              "minItems": 2,
+              "maxItems": 64,
+              "type": "array",
+              "items": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  {
+                    "type": "number",
+                    "minimum": -2,
+                    "maximum": 3
+                  }
+                ],
+                "items": false,
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "description": "Curve control points [progress, value] from [0,0] to [1,1], non-decreasing in progress."
+            }
+          },
+          "required": ["points"],
+          "additionalProperties": false
+        }
+      ],
+      "description": "Easing: linear | ease-out | ease-in-out | ease-out-back, ease | ease-in | ease-out-expo | ease-in-out-sine | ease-out-elastic | ease-out-bounce | … , cubic-bezier(x1,y1,x2,y2), spring(stiffness,damping[,mass[,velocity]]), steps(n[,start|end]), a $token from global.motion or the built-ins ($snappy, $gentle, $bouncy, $wobbly, $smooth, $juicy, $expo, $anticipate), a motion role $role.<micro|panel|camera|headline|accent|mascot>, or { points: [[p,value],…] }."
+    },
+    "TimeRef": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "description": "A moment in this section, resolved to seconds at compile time. \"<id>.start\" / \"<id>.end\": an element with that id in the same section (kinetic block, graphic or drawtext filter); end = when its entrance has landed. \"50%\": a fraction of the section duration. \"end\": the section end. \"beat:12\" / \"bar:3\": the 12th beat / downbeat of bar 3 of global.beats (1-based, counted on the whole video). \"cue:drop\": a named point in sections[].cues. Every form takes an offset in seconds: \"title.end + 0.2\", \"end - 0.5\", \"beat:8 - 0.1\". Hits and flashes land exactly on a beat; lead entrances by 0.04–0.19 s (\"beat:8 - 0.1\") so they read as on the beat."
+    }
+  }
+}

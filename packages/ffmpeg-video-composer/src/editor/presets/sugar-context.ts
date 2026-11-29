@@ -1,10 +1,12 @@
-import type { LayoutSectionRef } from '@/core/layout/sources';
-import type { Filter, Section } from '@/core/types';
+import type { Size } from '../../core/layout/comparison-geometry';
+import type { LayoutSectionRef } from '../../core/layout/sources';
+import type { Filter, Section } from '../../core/types';
 import type { FxGraphic } from '../../schemas/fx.schemas';
 import type { Graphic } from '../../schemas/graphics.schemas';
-import type { CaptionPalette, CaptionTrack } from '@/core/captions/caption-html';
-import type { CaptionDnaEffect } from '@/core/captions/dna';
-import type { SubtitlePlan } from '@/core/captions/plan';
+import type { CaptionPalette, CaptionTrack } from '../../core/captions/caption-html';
+import type { CaptionDnaEffect } from '../../core/captions/dna';
+import type { SubtitlePlan } from '../../core/captions/plan';
+import type { StagedFace } from '../../core/template-font-pick';
 
 /** One fx graphic to lower (editor/presets/fx.ts): the element, its window and where it sits. */
 export type FxRequest = {
@@ -44,12 +46,21 @@ export type SugarContext = {
   platform?: string;
   /** `global.theme` (resolved per use): subtitle DNA colours may be `$color.*` tokens. */
   theme?: unknown;
+  /** The template's own faces (`global.fonts`), loaded and staged: drawn text may select a declared family. */
+  fonts?: readonly StagedFace[];
   /** Motion inputs for kinetic typography (energy, seeds, text resolution). */
   motion?: KineticSugarContext;
   /** Mask/compositing services (kinetic fills, section layouts); absent = no mask features. */
   masks?: MaskSugarContext;
   /** The template's sections, for layout panes that name another section. */
   sections?: readonly LayoutSectionRef[];
+  /** What the director probed for this section's layout (director/comparison-probe.ts). */
+  layout?: {
+    /** Capture size by pane index (null: unknown, the pane's authored `size` applies). */
+    sizes?: readonly (Size | null)[];
+    /** `--video` bindings a pane `source` may name. */
+    bindings?: Readonly<Record<string, string>>;
+  };
 };
 
 export interface HtmlCaptionRequest {

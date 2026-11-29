@@ -84,7 +84,10 @@ describe('emoji lowering', () => {
     // …and comes back as a still input, scaled to 1.1× the 44px caption and overlaid in the gap, after
     // the text (so a caption box can't cover it) and before the colour tag.
     expect(graph).toMatch(/-loop 1 -i \S+\/emoji\/1f525\.png/);
-    expect(graph).toContain('[2:v]scale=48:48,format=rgba[card_emoji_0_src]');
+    // The PNG enters through the BT.709 conversion of image inputs (core/bt709-colours.ts).
+    expect(graph).toMatch(
+      /\[2:v\]format=rgba,scale=out_color_matrix=bt709[^;]*\[(bt709\.\d+)\];.*\[\1\]scale=48:48,format=rgba\[card_emoji_0_src\]/
+    );
     expect(graph).toContain('[card_emoji_base][card_emoji_0_src]overlay=610:557[card_emoji_0]');
     expect(graph).toContain('[card_emoji_0]setparams=');
     expect(graph).toContain('-map [ctag]');

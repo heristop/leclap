@@ -12,11 +12,13 @@ import { isBackgroundInput, markBackgroundInput } from '../utils/background-inpu
 import { fnv1a32 } from '@/core/determinism/hash';
 import { generatedImage } from '../presets/generated-images';
 import { stageCaptionInput, stageHtmlInput, type HtmlAssetDeps } from '../html/html-input-stage';
+import { loadTemplateFaces, writeTemplateFace, type TemplateFaces } from './template-font-stage';
 import type { CaptionTrack } from '@/core/captions/caption-html';
 import { extensionFromUrl, frameInName, frameInUrl, mediaName } from '../utils/media-naming';
 import { findFontByFile, DEFAULT_FONT_WEIGHT, type FontRef } from '@/core/fonts';
 import { googleCssUrl, extractTtfUrl, GOOGLE_FONTS_USER_AGENT } from '@/core/google-fonts';
 import { fontAssetUrl } from '@/core/asset-source';
+import { rasteriseIfSvg } from '../utils/svg-stage';
 import type { FontRequest } from '../../core/models/Segment';
 
 // Back-compat for a raw `.ttf` filename that is neither bundled nor in the catalog: the family is
@@ -47,6 +49,7 @@ type ResolvedMedia = {
 @injectable()
 class AssetManager {
   private readonly fontsInFlight = new Map<string, Promise<void>>();
+  private templateFontFaces: TemplateFaces = [];
 
   constructor(
     @inject('template') private readonly template: Template,
@@ -105,6 +108,7 @@ class AssetManager {
     }
 
     try {
+      this.templateFontFaces = await loadTemplateFaces(this.template, this.filesystemAdapter, this.segment);
       await Promise.all(
         (currentSection.inputs ?? []).map(async (item) => {
           const animationItem = item as MapAnimationInput;
@@ -209,6 +213,10 @@ class AssetManager {
   // The rungs that need no Google lookup, cheapest first. Returns true once the font is in place.
   private async stageFontLocally(file: string, targetPath: string): Promise<boolean> {
     const section = this.segment.currentSection?.name;
+
+    if (await writeTemplateFace(this.filesystemAdapter, this.templateFontFaces, file, targetPath)) {
+      return true;
+    }
 
     // Reuse an already-downloaded font instead of re-fetching it. This keeps the same font family
     // from being requested once per section, which is what gets Google Fonts to rate-limit.
@@ -408,7 +416,7 @@ class AssetManager {
 
     if (local) {
       this.logger.info(`[${this.segment.currentSection?.name}][Media] local asset ${name}`);
-      cache[url] = local;
+      cache[url] = await rasteriseIfSvg(this.filesystemAdapter, url, local);
 
       return;
     }
@@ -425,7 +433,7 @@ class AssetManager {
 
     await this.filesystemAdapter.move(path, targetPath);
 
-    this.inputsCache[url] = targetPath;
+    this.inputsCache[url] = await rasteriseIfSvg(this.filesystemAdapter, url, targetPath);
     this.logger.info(`[${this.segment.currentSection?.name}][Media] fetched asset ${name}`);
   };
 

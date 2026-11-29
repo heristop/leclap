@@ -1,0 +1,356 @@
+import { describe, it, expect } from 'vitest';
+import { ProjectFileSchema, projectFileJsonSchema } from '@/schemas/project-file.schemas';
+import { EvidenceConfigSchema, evidenceConfigJsonSchema } from '@/schemas/evidence.schemas';
+import { BaseTemplateValidator } from '@/services/BaseTemplateValidator';
+import { ComparisonLayoutSchema } from '@/schemas/layout.schemas';
+import { contentJsonSchema } from '@/services/content-schema';
+
+type Bag = Record<string, unknown>;
+
+const issuesOf = (value: unknown) => {
+  const parsed = ProjectFileSchema.safeParse(value);
+
+  return parsed.success ? [] : parsed.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`);
+};
+
+describe('the evidence block of leclap.config.json', () => {
+  it('accepts a house style, every key optional', () => {
+    const evidence = {
+      fps: 25,
+      transition: { type: 'fade', duration: 0.4 },
+      watermark: { url: 'brand/logo.png', scale: 0.1 },
+      sides: { before: { badge: 'AVANT' }, after: { badge: 'APRÈS', chip: null } },
+      theme: { before: '#8f0004', after: '#155138', displayFont: 'Oswald' },
+      highlight: { thickness: 6, trace: 'path' },
+      motion: { hold: null, zoom: { ramp: 0.4 } },
+      header: { product: 'Shop', ticket: false },
+    };
+
+    expect(issuesOf({ evidence })).toEqual([]);
+    expect(issuesOf({ evidence: {} })).toEqual([]);
+  });
+
+  it('takes the parity knobs: card style, card brand, glow, sheen, clap, signature, label row, pane border', () => {
+    const evidence = {
+      cards: {
+        style: 'kinetic',
+        mark: 'brand/icon.svg',
+        wordmark: 'LeClap',
+        headlineGradient: ['#aeb2fb', '#ffa8bf', '#fff685'],
+        glow: true,
+        sheen: true,
+      },
+      theme: { introGlow: '#7c83fd@0.16', outroGlow: '#ff8aae@0.12' },
+      audio: { clap: { at: 'end - 1', volume: 0.5 } },
+      outro: { summary: true },
+      header: { signature: 'Made with LeClap' },
+      labels: { position: 'row' },
+      callout: { delay: 0.15 },
+      text: { descWeight: 300 },
+      layout: { paneBorder: 1 },
+    };
+
+    expect(issuesOf({ evidence })).toEqual([]);
+    expect(issuesOf({ evidence: { cards: { style: 'flashy' } } })[0]).toMatch(/^evidence\.cards\.style: /);
+    expect(issuesOf({ evidence: { cards: { headlineGradient: ['#ffffff'] } } })[0]).toMatch(
+      /^evidence\.cards\.headlineGradient: /
+    );
+    expect(issuesOf({ evidence: { labels: { position: 'left' } } })[0]).toMatch(/^evidence\.labels\.position: /);
+    expect(issuesOf({ evidence: { layout: { paneBorder: 9 } } })[0]).toMatch(/^evidence\.layout\.paneBorder: /);
+    expect(issuesOf({ evidence: { text: { descWeight: 950 } } })[0]).toMatch(/^evidence\.text\.descWeight: /);
+    expect(issuesOf({ evidence: { audio: { clap: { volume: 3 } } } })[0]).toMatch(/^evidence\.audio\.clap\.volume: /);
+    expect(issuesOf({ evidence: { audio: { clap: null }, cards: { mark: null, headlineGradient: null } } })).toEqual(
+      []
+    );
+  });
+
+  it('takes the lineage knobs: flat cards, a logo beat, a corner mark, a weight per role, the row badge and mark', () => {
+    const evidence = {
+      cards: {
+        style: 'flat',
+        headlineWeight: 700,
+        summaryWeight: 500,
+        ticketWeight: 500,
+        badgeWeight: 700,
+        logoBeat: {
+          media: 'brand/logo-intro.gif',
+          width: 960,
+          duration: 4.2,
+          until: 3.1,
+          audio: 'brand/jingle.m4a',
+          text: { image: 'brand/logo-text.png', fade: 0.3 },
+          mark: {
+            image: 'brand/logo-mark.png',
+            from: [226.7, 300.7],
+            size: 119,
+            move: 0.6,
+            to: [32, 32],
+            scale: 0.4692,
+          },
+        },
+      },
+      cornerMark: { url: 'brand/mark.png', position: [32, 32], width: 56, opacity: 0.9 },
+      text: { titleWeight: 700, descGap: 12 },
+      labels: { weight: 700, badgeWidth: 114, gap: 15 },
+      callout: { weight: 500, markSize: 14, markStroke: 3, top: -1 },
+    };
+
+    expect(issuesOf({ evidence })).toEqual([]);
+    expect(issuesOf({ evidence: { cards: { logoBeat: null }, cornerMark: null } })).toEqual([]);
+    expect(issuesOf({ evidence: { cards: { headlineWeight: 950 } } })[0]).toMatch(/^evidence\.cards\.headlineWeight: /);
+    expect(issuesOf({ evidence: { cards: { logoBeat: { width: 960 } } } })[0]).toMatch(
+      /^evidence\.cards\.logoBeat\.media: /
+    );
+    expect(issuesOf({ evidence: { callout: { markStroke: 0 } } })[0]).toMatch(/^evidence\.callout\.markStroke: /);
+  });
+
+  it('takes the lineage-B knobs: document cards, the outro kind, the copy column, the ring, the header band', () => {
+    const evidence = {
+      cards: { style: 'document' },
+      outro: { kind: 'REVIEW FOCUS', summary: true },
+      labels: { position: 'column' },
+      layout: { ring: 2, paneRadius: 24 },
+      header: { band: true, meta: true },
+      theme: { inkFaint: '#696969' },
+    };
+
+    expect(issuesOf({ evidence })).toEqual([]);
+    expect(issuesOf({ evidence: { outro: { kind: null } } })).toEqual([]);
+    expect(issuesOf({ evidence: { layout: { ring: 9 } } })[0]).toMatch(/^evidence\.layout\.ring: /);
+    expect(issuesOf({ evidence: { header: { meta: 'MOBILE' } } })[0]).toMatch(/^evidence\.header\.meta: /);
+    expect(issuesOf({ evidence: { outro: { kind: 'A'.repeat(25) } } })[0]).toMatch(/^evidence\.outro\.kind: /);
+  });
+
+  it('takes the lineage-C knobs: slate cards and title slates, the heading line, captions, zoom and marks per pane', () => {
+    const evidence = {
+      cards: {
+        style: 'slate',
+        slates: true,
+        slateDuration: 3,
+        marker: '#f7bfad',
+        footer: 'Recorded interface · local preview',
+        tag: 'tasknest.example',
+        wordmark: 'Task',
+        wordmarkAccent: 'Nest',
+      },
+      theme: { accent: '#904233' },
+      outro: { subtitle: 'A'.repeat(155), subtitleLength: 200 },
+      header: { productSize: 28, productWeight: 700, productColor: '#904233', position: [24, 22] },
+      labels: { position: 'caption' },
+      highlight: { follow: true },
+      motion: {
+        zoom: { target: 'highlight', delay: 2, padding: 20, frame: 'pane', scale: 1.9, ramp: 0.65 },
+        spotlight: { target: 'highlight', follow: true, dim: 0.65, color: '#fef9f3' },
+      },
+    };
+
+    expect(issuesOf({ evidence })).toEqual([]);
+    expect(issuesOf({ evidence: { cards: { marker: null, footer: null, tag: null, wordmarkAccent: null } } })).toEqual(
+      []
+    );
+    expect(issuesOf({ evidence: { outro: { subtitle: 'A'.repeat(241) } } })[0]).toMatch(/^evidence\.outro\.subtitle: /);
+    expect(issuesOf({ evidence: { motion: { zoom: { target: 'pane' } } } })[0]).toMatch(
+      /^evidence\.motion\.zoom\.target: /
+    );
+    expect(issuesOf({ evidence: { header: { position: [24] } } })[0]).toMatch(/^evidence\.header\.position: /);
+  });
+
+  it('takes the poster style and the typed look of the player bar, never its markup', () => {
+    const player = {
+      background: '$color.bg',
+      line: '#ebebeb',
+      ink: '$color.fg',
+      meta: '$color.muted',
+      accent: '$color.accent2',
+      disc: ['#9298fb', '#ffa8bf'],
+      glyph: '$color.bg',
+      triangle: [20, 16.9, 39.2, 39.1],
+      holes: 'transparent',
+      titleFont: 'Ubuntu',
+      titleWeight: 700,
+      titleLeading: 20,
+      metaLeading: 44,
+      metaFont: 'Ubuntu',
+      metaWeight: 500,
+      metaGap: 6,
+      labelFont: 'Ubuntu',
+      labelWeight: 700,
+      arrow: false,
+    };
+
+    expect(issuesOf({ evidence: { poster: { style: 'player', player } } })).toEqual([]);
+    expect(issuesOf({ evidence: { poster: { style: 'movie' } } })[0]).toMatch(/^evidence\.poster\.style: /);
+    expect(issuesOf({ evidence: { poster: { player: { ink: 'red;}' } } } })[0]).toMatch(
+      /^evidence\.poster\.player\.ink: /
+    );
+    expect(issuesOf({ evidence: { poster: { player: { titleFont: 'a{b' } } } })[0]).toMatch(
+      /^evidence\.poster\.player\.titleFont: /
+    );
+    expect(issuesOf({ evidence: { poster: { footer: { html: '<b>x</b>', height: 88 } } } })[0]).toMatch(
+      /^evidence\.poster: /
+    );
+  });
+
+  it('names an unknown key and an out-of-range value by path', () => {
+    expect(issuesOf({ evidence: { highlight: { thicknes: 4 } } })[0]).toMatch(/^evidence\.highlight: .*thicknes/);
+    expect(issuesOf({ evidence: { highlight: { thickness: 400 } } })[0]).toMatch(/^evidence\.highlight\.thickness: /);
+    expect(issuesOf({ evidence: { layout: { fit: 'stretch' } } })[0]).toMatch(/^evidence\.layout\.fit: /);
+    expect(issuesOf({ evidence: { colour: 1 } })[0]).toMatch(/^evidence: .*colour/);
+  });
+
+  it('describes itself as a JSON Schema generated from the same source', () => {
+    const schema = evidenceConfigJsonSchema() as { properties: Record<string, Bag>; additionalProperties?: boolean };
+
+    expect(Object.keys(schema.properties).sort()).toEqual(Object.keys(EvidenceConfigSchema.shape).sort());
+    expect(schema.additionalProperties).toBe(false);
+    expect((schema.properties.highlight.properties as Record<string, Bag>).thickness).toMatchObject({
+      type: 'number',
+      maximum: 32,
+    });
+  });
+
+  it('refuses a slow-motion factor of 1 (normal speed), like the render, in zod and in the JSON Schema', () => {
+    const slowmo = (factor: number) => ({ evidence: { motion: { slowmo: { factor } } } });
+
+    expect(issuesOf(slowmo(1))[0]).toMatch(/^evidence\.motion\.slowmo\.factor: .*not 1 \(normal speed\)/);
+    expect(issuesOf(slowmo(5))[0]).toMatch(/^evidence\.motion\.slowmo\.factor: /);
+    expect(issuesOf(slowmo(0.5))).toEqual([]);
+    expect(issuesOf(slowmo(2))).toEqual([]);
+
+    const motion = (evidenceConfigJsonSchema() as { properties: Record<string, Bag> }).properties.motion;
+    const factor = JSON.stringify(motion);
+
+    expect(factor).toContain('"exclusiveMaximum":1');
+    expect(factor).toContain('"exclusiveMinimum":1');
+  });
+
+  it('takes the factor rule from the comparison layout: one schema, the same message', () => {
+    const layout = ComparisonLayoutSchema.safeParse({
+      type: 'comparison',
+      panes: [{ source: 'a.mp4' }, { source: 'b.mp4' }],
+      duration: 2,
+      slowmo: { at: 0, span: 1, factor: 1 },
+    });
+    const issue = layout.success ? undefined : layout.error.issues.find((i) => i.path.includes('factor'));
+
+    expect(issue?.message).toContain('not 1 (normal speed');
+    expect(issuesOf({ evidence: { motion: { slowmo: { factor: 1 } } } })[0]).toContain(issue?.message);
+  });
+});
+
+describe('render values a merged scope takes', () => {
+  const template: Bag = {
+    global: {
+      orientation: 'landscape',
+      fps: '{{ evidence.fps }}',
+      fields: { ticket: { type: 'text' } },
+      scopes: { evidence: { project: 'evidence', defaults: { fps: 30 } } },
+    },
+    sections: [{ name: 'a', type: 'color_background', options: { duration: 1, backgroundColor: '#000000' } }],
+  };
+  const validate = (fields: Bag) => new BaseTemplateValidator().validateTemplate(template, { fields });
+
+  it('accepts a declared field and a key of the block', () => {
+    expect(validate({ ticket: 'T-1', fps: 25, highlight: { thickness: 6 } }).errors ?? []).toEqual([]);
+  });
+
+  it('refuses a key the block does not have, by path, with the nearest key', () => {
+    const [error] = validate({ ticket: 'T-1', highlight: { thicknes: 6 } }).errors ?? [];
+
+    expect(error).toMatchObject({ code: 'scope_unknown_key', path: 'evidence.highlight.thicknes' });
+    expect(error.hint).toContain('thickness');
+  });
+
+  it('refuses a value out of range, by path', () => {
+    const [error] = validate({ fps: 500 }).errors ?? [];
+
+    expect(error).toMatchObject({ code: 'scope_invalid_value', path: 'evidence.fps' });
+  });
+
+  it('refuses a key the label row does not use, wherever each half is set', () => {
+    const validator = new BaseTemplateValidator();
+    const row = { evidence: { labels: { position: 'row' } } };
+    const viewport = { type: 'object', properties: { name: { type: 'text' }, orientation: { type: 'text' } } };
+    const withViewports = {
+      ...template,
+      global: {
+        ...(template.global as Bag),
+        fields: { ticket: { type: 'text' }, viewports: { type: 'list', items: viewport } },
+      },
+    };
+    const viewports = [{ name: 'desktop' }];
+    const errors = (fields: Bag, project: Bag = row) =>
+      (
+        validator.validateTemplate(withViewports, { fields: { ticket: 'T-1', viewports, ...fields }, project })
+          .errors ?? []
+      ).map((error) => `${error.code} ${error.path}`);
+
+    expect(errors({ text: { titleLines: 2 }, callout: { radius: 4, lines: 2 }, labels: { chipSize: 18 } })).toEqual([
+      'scope_ignored_key evidence.labels.chipSize',
+      'scope_ignored_key evidence.text.titleLines',
+      'scope_ignored_key evidence.callout.lines',
+      'scope_ignored_key evidence.callout.radius',
+    ]);
+    expect(errors({ text: { titleLeading: 30 }, labels: { position: 'pane' } })).toEqual([]);
+    expect(errors({ text: { titleSize: 26 }, callout: { fontSize: 18 } })).toEqual([]);
+    expect(errors({ labels: { position: 'row' }, text: { titleLeading: 30 } }, {})).toEqual([
+      'scope_ignored_key evidence.text.titleLeading',
+    ]);
+    // A portrait viewport keeps the pane labels: there the key is used.
+    expect(
+      errors({ text: { titleLines: 2 }, viewports: [...viewports, { name: 'mobile', orientation: 'portrait' }] })
+    ).toEqual([]);
+  });
+
+  it('advises when kinetic cards meet a face they do not draw', () => {
+    const validator = new BaseTemplateValidator();
+    const result = validator.validateTemplate(template, {
+      fields: { ticket: 'T-1', theme: { displayFont: 'Ubuntu' } },
+      project: { evidence: { cards: { style: 'kinetic' } } },
+    });
+
+    expect(result.success).toBe(true);
+    expect(result.warnings?.map((warning) => `${warning.code} ${warning.path}`)).toEqual([
+      'evidence_kinetic_font evidence.theme.displayFont',
+    ]);
+  });
+
+  it('leaves a template without a backed scope alone', () => {
+    const plain = { ...template, global: { orientation: 'landscape' } };
+
+    expect(new BaseTemplateValidator().validateTemplate(plain, { fields: { anything: 1 } }).errors ?? []).toEqual([]);
+  });
+});
+
+// Every `#/$defs/<name>` a schema points at, and the names it defines: an editor cannot resolve a dangling one.
+function danglingRefs(schema: unknown): string[] {
+  const text = JSON.stringify(schema);
+  const defined = Object.keys(((schema as Bag).$defs as Bag | undefined) ?? {});
+  const referenced = [...text.matchAll(/"\$ref":"#\/\$defs\/([^"]+)"/g)].map((match) => match[1]);
+
+  return [...new Set(referenced)].filter((name) => !defined.includes(name));
+}
+
+describe('the content file JSON Schema', () => {
+  const template = {
+    global: {
+      scopes: { evidence: { project: 'evidence', defaults: {} } },
+      fields: [
+        { name: 'ticket', type: 'text' },
+        { name: 'views', type: 'list', items: { type: 'object', properties: { name: { type: 'text' } } } },
+      ],
+    },
+    sections: [],
+  };
+
+  it('carries the definitions the keys of a typed block point at', () => {
+    const schema = contentJsonSchema(template);
+
+    expect(JSON.stringify(schema)).toContain('"$ref":"#/$defs/');
+    expect(danglingRefs(schema)).toEqual([]);
+  });
+
+  it('leaves the leclap.config.json schema with no dangling reference either', () => {
+    expect(danglingRefs(projectFileJsonSchema())).toEqual([]);
+  });
+});

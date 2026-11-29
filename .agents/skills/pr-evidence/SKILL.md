@@ -55,20 +55,21 @@ Work from two worktrees, one on the merge base and one on the branch, so both si
 
 ## 4. The video, made by LeClap
 
-Render it with the house before/after workflow in `examples/agentic-pr-video/evidence-skill/`. This repository owns the evidence template: use its `build.py` and adjacent `template.json` together. Do not substitute a personal skill template, a ChaTodo wrapper, or a separately recreated LeClap design. A personal evidence skill must delegate here, not override this workflow. Read that skill's `SKILL.md` before the first render. The video is a LeClap slate, the two runs side by side and in step (with an optional freeze and highlights), and a closing card.
+Render it with LeClap's own packaged evidence template: `leclap render evidence-house --content content.json`. The template ships with the engine and is rendered by id; the only file you write is the content file. Do not substitute a personal skill template, a TaskNest wrapper, a per-project build script or a separately recreated LeClap design. A personal evidence skill must delegate here, not override this workflow. Read [`docs/evidence-video.md`](../../../docs/evidence-video.md) before the first render: it lists every key and its default. The video is an intro card, the two runs side by side and in step per viewport (with a freeze, highlights and callouts), and a closing card.
 
 ```bash
 pnpm --filter ffmpeg-video-composer build && pnpm --filter @leclap/cli build   # render with the working copy
-python3 examples/agentic-pr-video/evidence-skill/build.py \
-  --content <work>/content.json --work <work> \
-  --leclap "node packages/leclap-cli/dist/index.js"
+node packages/leclap-cli/dist/index.js validate evidence-house --content <work>/content.json
+node packages/leclap-cli/dist/index.js render evidence-house --content <work>/content.json \
+  --assets apps/leclap-web/public --poster --manifest --qc -o <work>/leclap-pr-<n>-evidence.mp4
 ```
 
-`build.py` finds the LeClap mark (`apps/leclap-web/public/favicon.svg`) and the fonts in the repo, and renders with `--manifest --qc`.
+Run it from the repository root: the house style is the root [`leclap.config.json`](../../../leclap.config.json), found from the working directory up. It names LeClap (`project.name`, the wordmark on the cards) and its mark (`brand.icon`, on the cards and in the header); `evidence-house` brings the rest of the look (kinetic cards in the brand gradient, the clap, the label row, the player bar under the poster). The fonts (Oswald, Rubik, Roboto Mono) ship with LeClap. `--assets apps/leclap-web/public` is required: the mark (`favicon.svg`) is read from the assets directory only, and without it the render stops with `Refusing to read a file outside the staged media directories`. Don't restyle one video from its content file unless the change needs it.
 
-- **Run `build.py`**: don't hand-compose a comparison around `template.json`. `--content` is the only file you write; copy `content.example.json`. It holds `ticket`, `summary` (the change in one line), `intro.headline`, `outro{headline, subtitle}`, an optional `clipSeconds` and `freeze{at, hold}`, and `sides[]` (`before`, then `after`), each with `badge`, `capture`, `trim`, `chip`, `pane{title, desc}`, and with a freeze its `highlight{x, y, w, h}` (capture pixels) and an optional `callout`.
-  - `trim` is a **start offset** into the capture, not a duration. Set each side's trim so both runs reach the change at the same second, and `freeze.at` to that second.
-  - An `Overflow` error, or `leclap validate` refusing the resolved template, means the copy is too long: shorten it, never widen the box.
+- **`--content` is the only file you write.** It holds `ticket`, `summary` (the change in one line), optionally `intro.headline` and `outro{headline, subtitle}`, and `viewports[]`: one item per viewport with a `name`, an optional `orientation: "portrait"` for phone captures, `clipSeconds`, `freeze{at}`, and `sides[]` (`before`, then `after`), each with `capture`, `trim`, `pane{title, desc}`, and for the freeze its `highlight{x, y, w, h}` (capture pixels) and an optional `callout`. The badge and chip wording is `sides{before, after}{badge, chip}` at the top level. Keep each chip to about 15 characters: a 390 px phone capture is laid out in portrait panes, where the chip labels the pane and gets about 170 px at size 20 (`label_overflow` refuses a longer one).
+  - Capture paths are relative to the content file. Captures must sit inside the project root (the folder of `leclap.config.json`, else the working directory) and be real images or videos: run the CLI from the repository root and keep `<work>` in its git-ignored `build/`, not the session scratchpad. The CLI refuses anything else before rendering. The content file is trusted like a command-line argument, so never point it at files outside the evidence. The house style's images (`brand.logo`, `brand.icon`) must sit under the assets directory.
+  - `trim` is a **start offset** into the capture, not a duration. Set each side's trim so both runs reach the change at the same second, and `freeze.at` to that second. How long the freeze lasts is `motion.hold`, for every viewport.
+  - A validation error names the key by its path (`viewports[0].sides[1].pane.title`). A copy that is too long is refused: shorten it, never widen the box.
 - **FFmpeg**: the cards need an FFmpeg with `drawtext`. Use mise's or `ffmpeg-static` on PATH; Homebrew's has none.
 - **Output**: one `.mp4`, H.264 `yuv420p`, tagged bt709 (a bt470bg/yuvj420p tag freezes the video in Chrome), with faststart. Aim for 15–40 s and **under 10 MB**, GitHub's attachment cap on free plans.
 - **Watch it** at full speed and on a frame sheet: `ffmpeg -i evidence.mp4 -vf fps=1,scale=480:-2,tile=6x4 sheet.png`.
@@ -78,7 +79,7 @@ python3 examples/agentic-pr-video/evidence-skill/build.py \
 
 ## 5. Store and embed
 
-- **Storage**: put everything under `.github/pr-media/<pr-slug>/`. That means the curated WebP snapshots, the `.mp4`, and the script that produced them (`record.mjs`, `make-media.sh`, `content.json`), so the evidence can be regenerated. Name the video `<project>-<ticket>-evidence.mp4` (e.g. `leclap-pr-112-evidence.mp4`; `build.py` does it, with the project from the `origin` remote and the ticket from `content.json`), so a downloaded file still says what it proves. Commit them with the PR. This overrides the example skill's "evidence is not committed": that rule is for its scratch renders, while this repo keeps the PR's curated evidence in git. Keep raw captures and scratch renders out of git, in the session scratchpad or a git-ignored `build/`.
+- **Storage**: put everything under `.github/pr-media/<pr-slug>/`. That means the curated WebP snapshots, the `.mp4`, and the script that produced them (`record.mjs`, `make-media.sh`, `content.json`), so the evidence can be regenerated. Name the video `<project>-<ticket>-evidence.mp4` with `-o` (e.g. `leclap-pr-112-evidence.mp4`), so a downloaded file still says what it proves. Commit them with the PR. This overrides the example skill's "evidence is not committed": that rule is for its scratch renders, while this repo keeps the PR's curated evidence in git. Keep raw captures and scratch renders out of git, in a git-ignored `build/` inside the repository (the render refuses captures outside the project).
 - **Images**: use `raw.githubusercontent.com` URLs **pinned to the full commit SHA** that contains them. Pushing new media, or rewriting the branch with a force-push, means updating the pins: a rewritten SHA stops resolving once it's garbage-collected.
 
   ```markdown
@@ -93,7 +94,7 @@ python3 examples/agentic-pr-video/evidence-skill/build.py \
     3. With the browser tool's JavaScript execution, paste `attach-video.js` and run `await attachVideo('<raw-url>')`. The page fetches the file itself (no local file access needed), hands it to the comment box (the classic page's file input, or a paste on the new PR page, whose composer renders only once scrolled into view), waits for GitHub's `https://github.com/user-attachments/assets/<id>` link, and restores the box: no comment is posted. If the browser tool cuts a single call off before the upload ends (around 45 s), run `startAttachVideo('<raw-url>')` instead (it returns `busy` while a run is pending) and poll `attachVideoResult()` until it returns the URL, or stop on `error: …`. Only the "Leave a comment" box is used, and only the text the upload inserted is taken back out.
     4. Write that URL into the description with `gh pr edit <n> --body-file …`, on its own line right after the opening reason.
     5. Verify: `gh pr view <n> --json body` contains the URL, and the PR page shows a `<video>` element in the description.
-  - **Fallback, when the script can't run** (no browser tool connected, or the user isn't logged in): embed the capture `build.py` writes beside the video (`<project>-<ticket>-evidence.webp`, the frozen comparison with a play button and "Download the evidence video"), linked to the committed `.mp4`, so one click downloads it:
+  - **Fallback, when the script can't run** (no browser tool connected, or the user isn't logged in): embed the poster `--poster` writes beside the video (`<project>-<ticket>-evidence.webp`, the frozen comparison with a player bar), linked to the committed `.mp4`, so one click downloads it:
 
     ```markdown
     [![Evidence video, made with LeClap: click to download](https://raw.githubusercontent.com/heristop/leclap/<full-sha>/.github/pr-media/<pr-slug>/leclap-pr-<n>-evidence.webp)](https://raw.githubusercontent.com/heristop/leclap/<full-sha>/.github/pr-media/<pr-slug>/leclap-pr-<n>-evidence.mp4)
@@ -119,7 +120,7 @@ python3 examples/agentic-pr-video/evidence-skill/build.py \
 - [ ] Before from `git merge-base origin/main HEAD`, after from the branch, same state and data.
 - [ ] Web: 1440 and 390 px, light and dark where both exist. Expo: iOS simulator and Android emulator, Release builds.
 - [ ] Every snapshot is a still WebP, looked at, about 15 at most, and pinned to the full commit SHA.
-- [ ] The video is rendered by LeClap (`build.py` + the CLI or MCP), H.264 bt709 with faststart, under 10 MB, and watched end to end.
+- [ ] The video is rendered by LeClap (`leclap render evidence-house --content …`), H.264 bt709 with faststart, under 10 MB, and watched end to end.
 - [ ] The video plays inline in the saved description: a `user-attachments` URL on its own line, checked on the page or in `gh pr view --json body`. Without a connected browser, the click-to-download capture is in place and the user knows the player is waiting. No GIF.
 - [ ] The video is named `<project>-<ticket>-evidence.mp4`.
 - [ ] The media and the scripts that made them are in `.github/pr-media/<pr-slug>/`.

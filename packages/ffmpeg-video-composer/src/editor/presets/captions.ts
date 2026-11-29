@@ -89,6 +89,31 @@ function captionY(caption: Caption, ctx: Pick<SugarContext, 'scale' | 'platform'
   return `(h-text_h)-${platformCaptionOffset(height, bottom)}`;
 }
 
+type CaptionContext = Pick<SugarContext, 'scale' | 'platform'> &
+  Partial<Pick<SugarContext, 'motion' | 'pixelFactor' | 'fonts'>>;
+
+// The single-line drawtext values of a caption, with the x/y expressions a reveal or a wrap reuses.
+function captionValues(
+  caption: Caption,
+  ctx: CaptionContext | undefined
+): { values: Record<string, unknown>; x: string; y: string } {
+  const y = captionY(caption, ctx);
+  const unit = ctx?.pixelFactor ?? 1;
+  const x = expressionFor(alignX(unit), caption.align, CAPTION_DEFAULT_ALIGN);
+  const preset = captionStyleValues(caption.style);
+  const values: Record<string, unknown> = {
+    text: { ...caption.text },
+    x,
+    y,
+    fontfile: resolveFontFile(caption.font, preset.fontfile, ctx?.fonts),
+    fontsize: caption.fontsize ?? Math.round(preset.fontsize * unit),
+    fontcolor: caption.color ?? preset.fontcolor,
+    ...resolveBox(caption, preset, unit),
+  };
+
+  return { values, x, y };
+}
+
 /**
  * Translates a Caption descriptor into a single styled drawtext Filter.
  * Returns [] when undefined or when the text has no non-blank translation.
@@ -106,28 +131,12 @@ function captionY(caption: Caption, ctx: Pick<SugarContext, 'scale' | 'platform'
  * which needs the motion context's text resolution; it falls back to the single line when it can't
  * measure the font.
  */
-export function captionToFilters(
-  caption?: Caption,
-  ctx?: Pick<SugarContext, 'scale' | 'platform'> & Partial<Pick<SugarContext, 'motion' | 'pixelFactor'>>
-): Filter[] {
+export function captionToFilters(caption?: Caption, ctx?: CaptionContext): Filter[] {
   if (!caption || !hasText(caption.text)) {
     return [];
   }
 
-  const y = captionY(caption, ctx);
-  const unit = ctx?.pixelFactor ?? 1;
-  const x = expressionFor(alignX(unit), caption.align, CAPTION_DEFAULT_ALIGN);
-  const preset = captionStyleValues(caption.style);
-
-  const values: Record<string, unknown> = {
-    text: { ...caption.text },
-    x,
-    y,
-    fontfile: resolveFontFile(caption.font, preset.fontfile),
-    fontsize: caption.fontsize ?? Math.round(preset.fontsize * unit),
-    fontcolor: caption.color ?? preset.fontcolor,
-    ...resolveBox(caption, preset, unit),
-  };
+  const { values, x, y } = captionValues(caption, ctx);
 
   if (caption.wrap !== undefined || caption.fit !== undefined) {
     const { text: _text, y: _y, ...shared } = values;

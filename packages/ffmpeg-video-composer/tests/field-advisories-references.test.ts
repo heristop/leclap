@@ -1,0 +1,67 @@
+import { describe, it, expect } from 'vitest';
+import { fieldAdvisories } from '@/services/field-advisories';
+
+// The field advisories read every reference as the fills do: a dotted one (`{{ intro.headline }}`) uses its field
+// and is checked against the keys the field declares, and a repeat's item (`{{ item }}`) is no undeclared field.
+
+type Bag = Record<string, unknown>;
+
+const section = (extra: Bag): Bag => ({
+  type: 'color_background',
+  name: 's',
+  options: { backgroundColor: '#000000', duration: 1 },
+  ...extra,
+});
+const intro = { type: 'object', properties: { headline: { type: 'text', default: 'x' } }, default: { headline: 'x' } };
+const rows = { type: 'list', items: { type: 'text' }, default: ['r1'] };
+
+const codes = (template: Bag) => fieldAdvisories(template).map((finding) => finding.code);
+
+describe('field advisories', () => {
+  it('count a field used only through a dotted reference as used', () => {
+    expect(codes({ global: { fields: { intro } }, sections: [section({ title: '{{ intro.headline }}' })] })).toEqual(
+      []
+    );
+  });
+
+  it('count a field read through a merged scope as used', () => {
+    const template = {
+      global: { fields: { ticket: { type: 'text', default: 'PR 1' } }, scopes: { evidence: { defaults: {} } } },
+      sections: [section({ title: '{{ evidence.ticket }}' })],
+    };
+
+    expect(codes(template)).toEqual([]);
+  });
+
+  it('know the item of a repeat (default scope name)', () => {
+    expect(
+      codes({ global: { fields: { rows } }, sections: [section({ repeat: { over: 'rows' }, title: '{{ item }}' })] })
+    ).toEqual([]);
+  });
+
+  it('know the item of a repeat (its own scope name)', () => {
+    expect(
+      codes({
+        global: { fields: { rows } },
+        sections: [section({ repeat: { over: 'rows', as: 'row' }, title: '{{ row }}' })],
+      })
+    ).toEqual([]);
+  });
+
+  it('report a misspelt dotted key with the nearest declared one', () => {
+    const findings = fieldAdvisories({
+      global: { fields: { intro } },
+      sections: [section({ title: '{{ intro.headline }} {{ intro.headlin }}' })],
+    });
+
+    expect(findings).toEqual([
+      expect.objectContaining({ code: 'field_unknown_key', path: 'sections[0].title', suggestion: 'headline' }),
+    ]);
+  });
+
+  it('still report a plain name nothing declares', () => {
+    expect(
+      codes({ global: { fields: { intro } }, sections: [section({ title: '{{ intro.headline }} {{ zz }}' })] })
+    ).toEqual(['field_undefined']);
+  });
+});

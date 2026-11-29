@@ -91,6 +91,13 @@ async function requestWithGuardedRedirects<T>(
 class FilesystemNodeAdapter extends AbstractFilesystem {
   protected override root: string = globalThis.process.cwd();
   protected override tempDir: string = os.tmpdir();
+  // Files the host bound by exact path (ProjectConfig.trustedFiles, set per render by prepareRegisteredRender):
+  // readable outside the staged roots, and nothing else besides. Node only, so the browser bundle stays as is.
+  private trustedFiles: string[] = [];
+
+  setTrustedFiles = (files: readonly string[]) => {
+    this.trustedFiles = [...files];
+  };
 
   // Optional because the Node entry builds this adapter through PlatformBridge (`new AdapterClass()`),
   // outside DI: there is no logger in production, so logging must never be what throws.
@@ -124,9 +131,9 @@ class FilesystemNodeAdapter extends AbstractFilesystem {
 
   override getDestination = (): string => path.join(this.buildDir ?? '', `${this.segmentName}_output.mp4`);
 
-  // Allow copying a local file only when it resolves under a known staging dir (assetsDir/tempDir/
-  // buildDir). Symlinks are resolved first so a template descriptor can't traverse out of tree
-  // (e.g. point pictureUrl/music at /etc/passwd or an ssh key).
+  // Allow copying a local file only when it resolves under a known staging dir (assetsDir/tempDir/buildDir), or
+  // is one of the files the host bound by exact path (setTrustedFiles). Symlinks are resolved first so a template
+  // descriptor can't traverse out of tree (e.g. point pictureUrl/music at /etc/passwd or an ssh key).
   private readonly resolveStagedPath = async (url: string): Promise<string> => {
     const roots = [this.assetsDir, this.tempDir, this.buildDir].filter((r): r is string => Boolean(r));
     // Resolve the source and every staging root in parallel; roots that don't exist yet resolve to ''.
@@ -135,7 +142,11 @@ class FilesystemNodeAdapter extends AbstractFilesystem {
       ...roots.map((root) => fs.realpath(root).catch(() => '')),
     ]);
 
-    if (realRoots.some((root) => root !== '' && (real === root || real.startsWith(root + path.sep)))) {
+    // A file the host bound by exact path counts too: same real file, never a directory prefix.
+    const realTrusted = await Promise.all(this.trustedFiles.map((file) => fs.realpath(file).catch(() => '')));
+    const underRoot = realRoots.some((root) => root !== '' && (real === root || real.startsWith(root + path.sep)));
+
+    if (underRoot || realTrusted.includes(real)) {
       return real;
     }
 
@@ -261,7 +272,10 @@ class FilesystemNodeAdapter extends AbstractFilesystem {
   // asset path (what the web builder emits) and maps under assetsDir; a `/...` path WITHOUT the
   // `/assets/` marker is a real absolute device path, used as-is; a relative path is assets-relative.
   // Mirrors the Expo and Browser adapters.
+  // A file the host bound is used verbatim: never remapped, so the pane reads the file the probe judged.
   private readonly localCandidate = (url: string): string => {
+    if (this.trustedFiles.some((file) => path.resolve(file) === path.resolve(url))) return url;
+
     const isDevicePath = url.startsWith('/') && !url.includes('/assets/');
 
     return isDevicePath ? url : path.join(this.assetsDir ?? '', this.assetsRelativeFromUrl(url));

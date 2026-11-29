@@ -89,6 +89,7 @@ class Project {
     bi.sourceHasAudio = {};
     bi.footage = {};
     bi.sourceDurations = {};
+    bi.layoutSources = {};
     // loadMusic leaves musicPath untouched when no track resolves, and it may still hold the last build's loop copy.
     bi.musicPath = '';
     this.errors.length = 0;

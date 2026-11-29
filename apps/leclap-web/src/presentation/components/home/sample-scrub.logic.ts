@@ -20,20 +20,3 @@ export const passProgress = ({ top, height }: { top: number; height: number }, v
 
   return clamp01((viewport * PASS_FROM - centre) / (viewport * (PASS_FROM - PASS_TO)));
 };
-
-/**
- * Pinned (desktop), the render follows the scroll while its figure sticks: 0 when the track reaches the sticky
- * line, 1 when the figure lets go, which is once the track's extra height (its height less the figure's) has
- * scrolled past. A track no taller than its figure has nothing to pin and reads as complete.
- */
-export const stickyProgress = (
-  { top, height }: { top: number; height: number },
-  stage: number,
-  stickyTop: number
-): number => {
-  const travel = height - stage;
-
-  if (travel <= 0) return 1;
-
-  return clamp01((stickyTop - top) / travel);
-};

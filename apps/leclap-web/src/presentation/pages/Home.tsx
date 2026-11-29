@@ -7,7 +7,7 @@ import { AgentsSection } from '@/presentation/components/home/agents-section';
 import { DeterminismSection } from '@/presentation/components/home/determinism-section';
 import { FaqSection } from '@/presentation/components/home/faq-section';
 import { RenderTrack } from '@/presentation/components/home/render-track';
-import { TemplateComposite, TemplateEngineSection } from '@/presentation/components/home/template-engine-section';
+import { TemplateEngineSection } from '@/presentation/components/home/template-engine-section';
 import { UseCasesSection } from '@/presentation/components/home/use-cases-section';
 import { WhereSection } from '@/presentation/components/home/where-section';
 
@@ -27,16 +27,14 @@ export const Home = () => (
       <CinematicHero />
 
       {/* Straight to the point: what it is (the hero), the whole idea in one scrubbed gesture (the template engine's
-          concept moment), then what people build with it. The other pillars follow, each kept to its one proof:
-          determinism with its digests, agents with the template-to-render composite, and where it runs with the
-          film. The longer tours they used to carry live on /showcase and in the docs. */}
+          concept moment: a real template, its real render, its formats and digests), then what people build with
+          it. The other pillars follow, each kept to its one proof: determinism with its digests, agents with the
+          loop they run, and where it runs with the film. The longer tours live on /showcase and in the docs. */}
       <TemplateEngineSection />
       <UseCasesSection />
       <DeterminismSection />
 
-      <AgentsSection>
-        <TemplateComposite />
-      </AgentsSection>
+      <AgentsSection />
 
       <WhereSection>
         {/* The render track: scrolling is the render, Clappy runs the loader's lane into the finished render. */}

@@ -40,24 +40,16 @@
   "engine": {
     "eyebrow": "Motor de plantillas",
     "title": "Un motor de plantillas para vídeo",
-    "subtitle": "Secciones, efectos, música y transiciones viven en un único archivo JSON. LeClap lo compila a FFmpeg, así que una plantilla produce tantos vídeos como entradas tengas.",
-    "snippetLabel": "template.json",
-    "snippetAria": "Extracto de una plantilla de LeClap: una sección con un título animado",
-    "videoAria": "El render del ejemplo type-impact",
-    "caption": "Un extracto del ejemplo type-impact y el vídeo en el que se compila.",
-    "compilesTo": "se compila en",
-    "play": "Reproducir el render",
-    "schemaLink": "Leer el esquema de plantillas",
-    "sampleLink": "Abrir el ejemplo completo"
+    "subtitle": "Secciones, efectos, música y transiciones viven en un único archivo JSON. LeClap lo compila a FFmpeg, así que una plantilla produce tantos vídeos como entradas tengas."
   },
   "concept": {
     "aria": "Cómo funciona LeClap: escribir, compilar, renderizar, multiplicar, verificar",
     "excerpt": "extracto",
-    "codeAria": "Un extracto del ejemplo formats: una sección cuyo título tiene un tamaño para cada formato",
+    "codeAria": "El ejemplo formats, reducido a lo que llega a la pantalla: sus cuatro secciones, cada texto que muestran y el tamaño del título para cada formato",
     "timelineLabel": "Timeline compilada",
     "framesLabel": "Renders",
     "frames": {
-      "landscape": "Render horizontal, 1280 por 720: «One story. Three compositions, not three crops.»",
+      "landscape": "Render horizontal, 1280 por 720, del ejemplo formats, que termina en «Same story. Every screen.»",
       "portrait": "Render vertical, 720 por 1280, del mismo fotograma",
       "square": "Render cuadrado, 1080 por 1080, del mismo fotograma"
     },
@@ -69,6 +61,7 @@
     },
     "caption": "Huellas reales: examples/motion-design/formats.json renderizado y vuelto a renderizar con FFmpeg 8.1 en Node. Otra plataforma codifica otros bytes y luego repite los suyos.",
     "sampleLink": "Abrir el ejemplo formats",
+    "play": "Reproducir el render",
     "steps": {
       "write": {
         "title": "Escribir",
@@ -170,7 +163,8 @@
     "eyebrow": "Con IA",
     "title": "Los agentes escriben plantillas; LeClap las renderiza",
     "subtitle": "Un agente escribe el JSON vía MCP y LeClap lo renderiza en local. El modelo escribe la plantilla, nunca el vídeo.",
-    "chainLabel": "El bucle de un agente"
+    "chainLabel": "El bucle de un agente",
+    "schemaLink": "Leer el esquema de plantillas"
   },
   "where": {
     "eyebrow": "Sin servidor",

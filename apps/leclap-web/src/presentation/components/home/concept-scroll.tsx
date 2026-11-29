@@ -1,110 +1,54 @@
-import { useRef, type CSSProperties, type ReactNode } from 'react';
+import { useRef, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { cn } from '@/lib/utils';
-import { ArrowRight, Braces, Check } from '@/presentation/components/icons';
+import { ArrowRight, Braces, Check, Pause, Play } from '@/presentation/components/icons';
 import { CodeLines, PanelBar, type LineProps } from './code-block';
+import {
+  CONCEPT_CLIP as CLIP,
+  CONCEPT_CUTS as CUTS,
+  CONCEPT_EXCERPT as EXCERPT,
+  CONCEPT_FORMATS as FORMATS,
+  CONCEPT_LANES as LANES,
+  CONCEPT_LENGTH as LENGTH,
+  CONCEPT_SECTIONS as SECTIONS,
+  type FormatId,
+} from './concept-sample';
 import {
   CONCEPT_STAGES,
   blockWindow,
+  lineSections,
   lineWindow,
+  sectionWindows,
   stageWindow,
   type ConceptBlockId,
   type ConceptStageId,
   type StageWindow,
 } from './concept-scroll.logic';
-import { useConceptScrub } from './use-concept-scrub';
+import { PINNED_QUERY, STICKY_TOP, useConceptScrub } from './use-concept-scrub';
+import { useSamplePlayback } from './use-sample-playback';
+import { useSampleScrub, type ScrubMode } from './use-sample-scrub';
 import './concept-scroll.css';
 
-// The concept in one gesture: examples/motion-design/formats.json is written, compiled into a timeline,
-// rendered, fanned out into its three formats and verified, scrubbed by the scroll both ways. At rest (the
-// prerendered HTML, no JavaScript, reduced motion) every piece stands in its final place, so the page reads
-// as one finished diagram: template → timeline → three renders → the same digests twice.
-//
-// The excerpt is that sample's real JSON, trimmed to the keys the timeline shows: its first section in full
-// and the names of the other three. The renders and digests come from rendering it with the CLI
-// (`leclap render formats.json --formats all --manifest`), then rendering each format again: the second pass
-// gave the same bytes. Frames at 1.6 s, from public/images/concept/.
-const EXCERPT = `{
-  "global": { "transition": { "type": "cut" } },
-  "sections": [
-    {
-      "name": "hook",
-      "camera": { "preset": "push-in" },
-      "graphics": [{ "type": "flash", "at": 0.6 }],
-      "kinetic": [{
-        "text": { "en": "One story." },
-        "preset": "cascade",
-        "size": { "$format": {
-          "landscape": 120,
-          "portrait": 150,
-          "square": 130
-        } }
-      }]
-    },
-    { "name": "proof" },
-    { "name": "stat" },
-    { "name": "outro" }
-  ]
-}`;
+// The concept in one gesture: examples/motion-design/formats.json is written, compiled into a timeline, rendered
+// (the real video, scrubbed by the scroll, the template's lines and the timeline's bar lighting up for the section
+// on screen), fanned out into its three formats and verified, scrubbed by the scroll both ways. At rest (the
+// prerendered HTML, no JavaScript, reduced motion) every piece stands in its final place, so the page reads as one
+// finished diagram: template → timeline → three renders → the same digests twice. The sample's data and how the
+// renders, the clip and the digests were made live in concept-sample.ts.
 
 const LINES = EXCERPT.split('\n');
-
-type FormatId = 'landscape' | 'portrait' | 'square';
-
-const FORMATS: readonly {
-  id: FormatId;
-  ratio: string;
-  size: string;
-  digest: string;
-  /** The poster's pixels, so the frame never shifts as it loads. */
-  poster: { width: number; height: number };
-}[] = [
-  { id: 'landscape', ratio: '16:9', size: '1280×720', digest: '20063d6c07d1', poster: { width: 960, height: 540 } },
-  { id: 'portrait', ratio: '9:16', size: '720×1280', digest: 'dec028d452af', poster: { width: 540, height: 960 } },
-  { id: 'square', ratio: '1:1', size: '1080×1080', digest: '8e4de2f31bd9', poster: { width: 720, height: 720 } },
-];
+const LINE_SECTIONS = lineSections(
+  LINES,
+  SECTIONS.map(({ name }) => name)
+);
+/** Each section's place on the video, as the `--clip` cursor reads it. */
+const SECTION_WINDOWS = sectionWindows(SECTIONS, LENGTH);
 
 /** The excerpt line that sizes the title for each format. */
 const formatOfLine = (line: string): FormatId | undefined =>
   FORMATS.find(({ id }) => line.trimStart().startsWith(`"${id}":`))?.id;
-
-// The sample's landscape timeline, from its section durations (2.4 + 4 + 2.4 + 3.6 = 12.4 s, the length of
-// the render). Preset and section names are identifiers, never translated.
-const LENGTH = 12.4;
-const SECTIONS = [
-  { name: 'hook', at: 0, duration: 2.4 },
-  { name: 'proof', at: 2.4, duration: 4 },
-  { name: 'stat', at: 6.4, duration: 2.4 },
-  { name: 'outro', at: 8.8, duration: 3.6 },
-] as const;
-const LANES: readonly { key: string; chips: readonly { at: number; label: string }[] }[] = [
-  {
-    key: 'kinetic',
-    chips: [
-      { at: 0, label: 'cascade' },
-      { at: 2.4, label: 'rise' },
-      { at: 6.4, label: 'counter' },
-      { at: 8.8, label: 'split' },
-    ],
-  },
-  {
-    key: 'camera',
-    chips: [
-      { at: 0, label: 'push-in' },
-      { at: 2.4, label: 'drift-left' },
-      { at: 8.8, label: 'push-in' },
-    ],
-  },
-  {
-    key: 'graphics',
-    chips: [
-      { at: 0.6, label: 'flash' },
-      { at: 2.9, label: 'underline' },
-    ],
-  },
-];
-const CUTS = [2.4, 6.4, 8.8];
 
 const pct = (seconds: number) => `${(seconds / LENGTH) * 100}%`;
 
@@ -115,6 +59,10 @@ const win = (first: StageWindow, second?: StageWindow): CSSProperties =>
     '--b': first.to,
     ...(second && { '--a2': second.from, '--b2': second.to }),
   }) as CSSProperties;
+
+/** The custom properties that light an element while its section of the video plays. */
+const sectionLight = (section: number): CSSProperties =>
+  ({ '--s0': SECTION_WINDOWS[section].from, '--s1': SECTION_WINDOWS[section].to }) as CSSProperties;
 
 /** A sub-window: the `start..end` share of a stage. */
 const part = (id: ConceptStageId, start: number, end: number): StageWindow => {
@@ -165,9 +113,33 @@ const Panel = ({ block, className, children }: { block: ConceptBlockId; classNam
   </div>
 );
 
+/** One line of the excerpt: it lands while the template is written, lights with its section, a format line with its frame. */
+const excerptLine = (index: number): LineProps => {
+  const fan = stageWindow('fan');
+  const write = lineWindow(index, LINES.length);
+  const section = LINE_SECTIONS[index];
+  const format = formatOfLine(LINES[index]);
+  const lit = section === null ? {} : sectionLight(section);
+
+  if (!format) {
+    return {
+      className: cn('cx cx-line', section !== null && 'concept-lit'),
+      style: { ...win(write), ...lit },
+    };
+  }
+
+  const at = FORMATS.findIndex(({ id }) => id === format);
+  const lights = { from: fan.from + at * 0.04, to: fan.from + at * 0.04 + 0.06 };
+
+  return {
+    className: 'cx cx-line cx-format concept-format-line concept-lit',
+    style: { ...win(write, lights), ...lit },
+    'data-format': format,
+  };
+};
+
 const Excerpt = () => {
   const { t } = useTranslation('home');
-  const fan = stageWindow('fan');
 
   return (
     <div className="mt-3 flex-1 overflow-hidden rounded-xl bg-player-fg/[0.03] ring-1 ring-player-fg/10">
@@ -177,24 +149,8 @@ const Excerpt = () => {
         language="json"
         ariaLabel={t('concept.codeAria')}
         numbered
-        className="py-3 text-[0.75rem] leading-[1.6] sm:text-[0.75rem] lg:leading-[1.75]"
-        lineProps={(index) => {
-          const format = formatOfLine(LINES[index]);
-          const write = lineWindow(index, LINES.length);
-
-          if (!format) return { className: 'cx cx-line', style: win(write) };
-
-          const at = FORMATS.findIndex(({ id }) => id === format);
-          const lights = { from: fan.from + at * 0.05, to: fan.from + at * 0.05 + 0.08 };
-
-          const props: LineProps = {
-            className: 'cx cx-line cx-format concept-format-line',
-            style: win(write, lights),
-            'data-format': format,
-          };
-
-          return props;
-        }}
+        className="py-3 text-[0.75rem] leading-[1.6] sm:text-[0.75rem] lg:leading-[1.5]"
+        lineProps={excerptLine}
       />
     </div>
   );
@@ -217,6 +173,19 @@ const flight = (order: number): StageWindow => {
 
 const timelineSummary = SECTIONS.map(({ name, at, duration }) => `${name} ${at}–${at + duration} s`).join(', ');
 
+/** The video's position on a lane: a box the width of the lane, its line on the right edge, slid by `--clip`. */
+const Playhead = () => <span aria-hidden="true" className="concept-playhead" />;
+
+const Lane = ({ label, children }: { label: string; children: ReactNode }) => (
+  <>
+    <span>{label}</span>
+    <div className="relative h-5 overflow-hidden rounded-md bg-player-fg/[0.04]">
+      {children}
+      <Playhead />
+    </div>
+  </>
+);
+
 const Timeline = () => {
   const { t } = useTranslation('home');
 
@@ -233,15 +202,16 @@ const Timeline = () => {
             <span
               key={name}
               className={cn(
-                'cx cx-fly flex min-w-0 items-center px-1.5 text-brand-200',
+                'cx cx-fly concept-lit concept-bar relative flex min-w-0 items-center px-1.5 text-brand-200',
                 index > 0 && 'border-l-2 border-player-ink',
-                index === 0 ? 'bg-brand-400/34' : 'bg-brand-400/16'
+                'bg-brand-400/16'
               )}
-              style={{ flexGrow: duration, flexBasis: 0, ...win(flight(index)) }}
+              style={{ flexGrow: duration, flexBasis: 0, ...win(flight(index)), ...sectionLight(index) }}
             >
-              <span className="truncate">{name}</span>
+              <span className="relative truncate">{name}</span>
             </span>
           ))}
+          <Playhead />
         </div>
         {LANES.map(({ key, chips }, lane) => (
           <Lane key={key} label={key}>
@@ -268,39 +238,83 @@ const Timeline = () => {
           ))}
         </Lane>
         <span />
-        <div className="relative overflow-hidden">
-          <div className="flex justify-between tabular-nums">
-            <span>0 s</span>
-            <span>{LENGTH.toFixed(1)} s</span>
-          </div>
+        <div className="flex justify-between tabular-nums">
+          <span>0 s</span>
+          <span>{LENGTH.toFixed(1)} s</span>
         </div>
       </div>
     </div>
   );
 };
 
-const Lane = ({ label, children }: { label: string; children: ReactNode }) => (
-  <>
-    <span>{label}</span>
-    <div className="relative h-5 overflow-hidden rounded-md bg-player-fg/[0.04]">
-      {children}
-      {/* Rendering sweeps a playhead across every lane while the landscape frame resolves. */}
-      <span className="cx cx-playhead concept-playhead" style={win(part('render', 0, 0.8), part('render', 0.8, 1))} />
-    </div>
-  </>
-);
+type Playback = ReturnType<typeof useSamplePlayback>;
 
-const Frames = () => {
+/**
+ * The landscape render. Scrubbed, the scroll is the control and the clip loads once the stage is near; with no
+ * scroll driver (reduced motion, the prerendered page) it rests on its last frame behind a play button.
+ */
+const RenderVideo = ({ scrub, playback }: { scrub: ScrubMode | null; playback: Playback }) => {
   const { t } = useTranslation('home');
-  const render = part('render', 0.1, 0.8);
+  const { videoRef, playing, toggle, videoEvents } = playback;
+  const video = (
+    <video
+      ref={videoRef}
+      muted
+      playsInline
+      preload="none"
+      poster={CLIP.still('landscape')}
+      aria-label={t('concept.frames.landscape')}
+      className="absolute inset-0 size-full object-cover"
+      {...(!scrub && { onClick: toggle, ...videoEvents })}
+    >
+      <source src={CLIP.scrub} type="video/mp4" />
+    </video>
+  );
+
+  if (scrub) return video;
+
+  return (
+    <>
+      {video}
+      <button
+        type="button"
+        onClick={toggle}
+        aria-label={t('concept.play')}
+        aria-pressed={playing}
+        className="absolute right-1.5 bottom-1.5 z-10 grid size-11 place-items-center rounded-full bg-player-ink/70 text-player-fg ring-1 ring-player-fg/20 backdrop-blur-sm transition-[background-color,scale] duration-200 hover:bg-player-ink/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400 active:scale-95 [&_svg]:size-4"
+      >
+        {playing ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
+      </button>
+    </>
+  );
+};
+
+const frameStyle = (id: FormatId, index: number): CSSProperties => {
   const fan = stageWindow('fan');
+
+  if (id === 'landscape') return win(part('render', 0, 0.06), part('fan', 0, 0.5));
+
+  return win({ from: fan.from + 0.02 + (index - 1) * 0.04, to: fan.from + 0.1 + (index - 1) * 0.04 });
+};
+
+const Frames = ({
+  scrub,
+  playback,
+  screenRef,
+}: {
+  scrub: ScrubMode | null;
+  playback: Playback;
+  screenRef: RefObject<HTMLElement | null>;
+}) => {
+  const { t } = useTranslation('home');
 
   return (
     <div role="group" aria-label={t('concept.framesLabel')} className="concept-frames-box mt-4 lg:px-1 lg:py-3">
       <div className="concept-frames">
-        {FORMATS.map(({ id, ratio, poster }, index) => (
+        {FORMATS.map(({ id, ratio, still }, index) => (
           <figure
             key={id}
+            ref={id === 'landscape' ? screenRef : undefined}
             data-format={id}
             className={cn(
               'cx relative m-0 overflow-hidden rounded-lg bg-player-ink shadow-lg shadow-black/40 ring-2 ring-[var(--format-hue)]',
@@ -309,28 +323,74 @@ const Frames = () => {
               id === 'portrait' && 'aspect-[9/16]',
               id === 'square' && 'aspect-square'
             )}
-            style={
-              id === 'landscape'
-                ? win(render, part('fan', 0, 0.55))
-                : win({ from: fan.from + 0.03 + (index - 1) * 0.05, to: fan.from + 0.13 + (index - 1) * 0.05 })
-            }
+            style={frameStyle(id, index)}
           >
-            <img
-              src={`/images/concept/formats-${id}.webp`}
-              alt={t(`concept.frames.${id}`)}
-              width={poster.width}
-              height={poster.height}
-              loading="lazy"
-              decoding="async"
-              className="absolute inset-0 size-full object-cover"
-            />
-            <figcaption className="absolute top-1.5 left-1.5 rounded-sm bg-player-ink/75 px-1.5 py-0.5 font-mono text-[0.625rem] leading-4 text-[var(--format-hue)] backdrop-blur-sm">
+            {id === 'landscape' ? (
+              <RenderVideo scrub={scrub} playback={playback} />
+            ) : (
+              <img
+                src={CLIP.still(id)}
+                alt={t(`concept.frames.${id}`)}
+                width={still.width}
+                height={still.height}
+                loading="lazy"
+                decoding="async"
+                className="absolute inset-0 size-full object-cover"
+              />
+            )}
+            <figcaption className="pointer-events-none absolute top-1.5 left-1.5 rounded-sm bg-player-ink/75 px-1.5 py-0.5 font-mono text-[0.625rem] leading-4 text-[var(--format-hue)] backdrop-blur-sm">
               {ratio}
             </figcaption>
           </figure>
         ))}
       </div>
     </div>
+  );
+};
+
+/** When a format's digest is first known (its render lands in the fan-out) and when the re-render confirms it. */
+const digestWindows = (index: number) => {
+  const fan = stageWindow('fan').from;
+
+  return {
+    render: { from: fan + 0.02 + index * 0.04, to: fan + 0.08 + index * 0.04 },
+    rerender: part('verify', 0.15 + index * 0.2, 0.5 + index * 0.2),
+  };
+};
+
+const CELL = 'border-t border-player-fg/10 py-1 pr-2';
+
+const DigestRow = ({ id, size, digest, index }: { id: FormatId; size: string; digest: string; index: number }) => {
+  const { t } = useTranslation('home');
+  const { render, rerender } = digestWindows(index);
+
+  return (
+    <tr data-format={id} className="tabular-nums">
+      <td className={CELL}>
+        <span className="mr-1.5 inline-block size-1.5 rounded-full bg-[var(--format-hue)] align-middle" />
+        <span className="text-player-fg/85">{id}</span>{' '}
+        <span className="hidden text-player-fg/40 sm:inline">{size}</span>
+      </td>
+      <td className={cn(CELL, 'text-player-fg/70')}>
+        <span className="cx cx-digest inline-block" style={win(render)}>
+          {digest}
+        </span>
+      </td>
+      <td className={cn(CELL, 'text-player-fg/70')}>
+        <span className="cx cx-digest inline-block" style={win(rerender)}>
+          {digest}
+        </span>
+      </td>
+      <td className="border-t border-player-fg/10 py-1">
+        <span
+          className="cx cx-check grid size-5 place-items-center rounded-full bg-success/20 text-success"
+          style={win({ from: rerender.to - 0.02, to: Math.min(1, rerender.to + 0.04) })}
+        >
+          <Check aria-hidden="true" className="size-3" />
+          <span className="sr-only">{t('concept.verify.match')}</span>
+        </span>
+      </td>
+    </tr>
   );
 };
 
@@ -346,7 +406,7 @@ const Digests = () => {
         <span className="text-secondary-300">leclap</span> render formats.json{' '}
         <span className="text-brand-300">--formats</span> all <span className="text-brand-300">--manifest</span>
       </p>
-      <table className="mt-2 w-full border-collapse text-left">
+      <table className="mt-2 w-full border-separate border-spacing-0 text-left">
         <thead className="text-[0.625rem] uppercase tracking-[0.12em] text-player-fg/45">
           <tr>
             <th className="py-1 pr-2 font-medium">{t('concept.verify.format')}</th>
@@ -358,45 +418,46 @@ const Digests = () => {
           </tr>
         </thead>
         <tbody>
-          {FORMATS.map(({ id, size, digest }, index) => {
-            const row = part('verify', 0.15 + index * 0.2, 0.55 + index * 0.2);
-
-            return (
-              <tr
-                key={id}
-                data-format={id}
-                className="cx cx-rise border-t border-player-fg/10 tabular-nums"
-                style={win(row)}
-              >
-                <td className="py-1 pr-2">
-                  <span className="mr-1.5 inline-block size-1.5 rounded-full bg-[var(--format-hue)] align-middle" />
-                  <span className="text-player-fg/85">{id}</span>{' '}
-                  <span className="hidden text-player-fg/40 sm:inline">{size}</span>
-                </td>
-                <td className="py-1 pr-2 text-player-fg/70">{digest}</td>
-                <td className="py-1 pr-2 text-player-fg/70">{digest}</td>
-                <td className="py-1">
-                  <span
-                    className="cx cx-check grid size-5 place-items-center rounded-full bg-success/20 text-success"
-                    style={win({ from: row.to - 0.02, to: Math.min(1, row.to + 0.06) })}
-                  >
-                    <Check aria-hidden="true" className="size-3" />
-                    <span className="sr-only">{t('concept.verify.match')}</span>
-                  </span>
-                </td>
-              </tr>
-            );
-          })}
+          {FORMATS.map(({ id, size, digest }, index) => (
+            <DigestRow key={id} id={id} size={size} digest={digest} index={index} />
+          ))}
         </tbody>
       </table>
     </div>
   );
 };
 
+/**
+ * What drives the render: the scroll wherever scroll-linked motion runs (with the pinned stage on desktop, as its
+ * screen passes on phones), the visitor's play button otherwise.
+ */
+const useConceptRender = (rootRef: RefObject<HTMLDivElement | null>, driver: ReturnType<typeof useConceptScrub>) => {
+  const pinned = useMediaQuery(PINNED_QUERY);
+  const scrub: ScrubMode | null = driver && (pinned ? 'pinned' : 'pass');
+  const playback = useSamplePlayback({ length: LENGTH, enabled: scrub === null, root: rootRef });
+  const screenRef = useRef<HTMLElement>(null);
+
+  useSampleScrub({
+    mode: scrub,
+    root: rootRef,
+    screen: screenRef,
+    video: playback.videoRef,
+    length: LENGTH,
+    fps: CLIP.fps,
+    stickyTop: STICKY_TOP,
+  });
+
+  return { scrub, playback, screenRef };
+};
+
+const LINK =
+  'inline-flex items-center gap-1 text-brand-700 underline underline-offset-4 hover:text-foreground dark:text-brand-300 [&_svg]:size-3.5';
+
 export const ConceptScroll = () => {
   const { t } = useTranslation('home');
   const rootRef = useRef<HTMLDivElement>(null);
   const driver = useConceptScrub(rootRef);
+  const { scrub, playback, screenRef } = useConceptRender(rootRef, driver);
 
   return (
     <div
@@ -428,7 +489,7 @@ export const ConceptScroll = () => {
                     <Step stage="render" />
                     <Step stage="fan" />
                   </div>
-                  <Frames />
+                  <Frames scrub={scrub} playback={playback} screenRef={screenRef} />
                 </Panel>
                 <Panel block="verify" className="border-t border-player-fg/10">
                   <Step stage="verify" />
@@ -439,16 +500,13 @@ export const ConceptScroll = () => {
           </div>
         </div>
       </div>
-      <p className="mx-auto mt-5 max-w-2xl text-center text-sm leading-relaxed text-muted-foreground text-balance">
-        {t('concept.caption')}{' '}
-        <Link
-          to="/showcase?sample=formats"
-          className="inline-flex items-center gap-1 text-brand-700 underline underline-offset-4 hover:text-foreground dark:text-brand-300 [&_svg]:size-3.5"
-        >
+      <div className="mx-auto mt-5 max-w-2xl text-center text-sm leading-relaxed text-muted-foreground">
+        <p className="text-balance">{t('concept.caption')}</p>
+        <Link to="/showcase?sample=formats" className={cn(LINK, 'mt-2')}>
           {t('concept.sampleLink')}
           <ArrowRight aria-hidden="true" />
         </Link>
-      </p>
+      </div>
     </div>
   );
 };

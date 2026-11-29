@@ -40,24 +40,16 @@
   "engine": {
     "eyebrow": "Template engine",
     "title": "A template engine for video",
-    "subtitle": "Sections, effects, music and transitions live in one JSON file. LeClap compiles it to FFmpeg, so one template makes as many videos as you have inputs.",
-    "snippetLabel": "template.json",
-    "snippetAria": "An excerpt of a LeClap template: one section with an animated title",
-    "videoAria": "The render of the type-impact sample",
-    "caption": "An excerpt of the type-impact sample, and the video it compiles to.",
-    "compilesTo": "compiles to",
-    "play": "Play the render",
-    "schemaLink": "Read the template schema",
-    "sampleLink": "Open the full sample"
+    "subtitle": "Sections, effects, music and transitions live in one JSON file. LeClap compiles it to FFmpeg, so one template makes as many videos as you have inputs."
   },
   "concept": {
     "aria": "How LeClap works: write, compile, render, fan out, verify",
     "excerpt": "excerpt",
-    "codeAria": "An excerpt of the formats sample: one section whose title is sized for each format",
+    "codeAria": "The formats sample, trimmed to what reaches the screen: its four sections, every text they show and the title’s size per format",
     "timelineLabel": "Compiled timeline",
     "framesLabel": "Renders",
     "frames": {
-      "landscape": "Landscape render, 1280 by 720: “One story. Three compositions, not three crops.”",
+      "landscape": "Landscape render, 1280 by 720, of the formats sample. It ends on “Same story. Every screen.”",
       "portrait": "Portrait render, 720 by 1280, of the same frame",
       "square": "Square render, 1080 by 1080, of the same frame"
     },
@@ -69,6 +61,7 @@
     },
     "caption": "Real digests: examples/motion-design/formats.json rendered, then rendered again, with FFmpeg 8.1 on Node. Another platform encodes other bytes, then repeats its own.",
     "sampleLink": "Open the formats sample",
+    "play": "Play the render",
     "steps": {
       "write": {
         "title": "Write",
@@ -170,7 +163,8 @@
     "eyebrow": "AI-driven",
     "title": "Agents write templates; LeClap renders them",
     "subtitle": "An agent authors the JSON over MCP and LeClap renders it locally. The model writes the template, never the video.",
-    "chainLabel": "The loop an agent runs"
+    "chainLabel": "The loop an agent runs",
+    "schemaLink": "Read the template schema"
   },
   "where": {
     "eyebrow": "No server",

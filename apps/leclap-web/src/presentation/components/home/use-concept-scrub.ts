@@ -7,7 +7,7 @@ import { blockProgress, blockWindow, pinnedProgress, type ConceptBlockId } from 
 /** Wide and tall enough to hold the whole stage under the header; concept-scroll.css uses the same query. */
 export const PINNED_QUERY = '(min-width: 64rem) and (min-height: 44rem)';
 /** The header's height: the pinned stage sticks under it. */
-const STICKY_TOP = 64;
+export const STICKY_TOP = 64;
 /** Breathing room kept around the pinned stage, in px. */
 const FIT_MARGIN = 32;
 

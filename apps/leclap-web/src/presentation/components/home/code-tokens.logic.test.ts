@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { markExcerptLines, splitIndent, tokenizeJsonLine, tokenizeShellLine } from './code-tokens.logic';
+import { splitIndent, tokenizeJsonLine, tokenizeShellLine } from './code-tokens.logic';
 
 const joined = (tokens: { text: string }[]) => tokens.map(({ text }) => text).join('');
 
@@ -69,72 +69,5 @@ describe('splitIndent', () => {
   it('separates the leading spaces from the content', () => {
     expect(splitIndent('      "type": "x"')).toEqual({ indent: '      ', content: '"type": "x"' });
     expect(splitIndent('}')).toEqual({ indent: '', content: '}' });
-  });
-});
-
-describe('markExcerptLines', () => {
-  const lines = [
-    '{',
-    '  "options": {',
-    '    "backgroundColor": "#141416",',
-    '    "duration": 3.2',
-    '  },',
-    '  "values": {',
-    '    "text": { "en": "MOVE" },',
-    '    "fontsize": 250',
-    '  },',
-    '  "reveal": {',
-    '    "type": "slide-right",',
-    '    "duration": 0.38',
-    '  }',
-    '}',
-  ];
-
-  it('marks the section length, the title text and the whole reveal block, whose own duration is not the section', () => {
-    expect(markExcerptLines(lines)).toEqual([
-      null,
-      null,
-      null,
-      'section',
-      null,
-      null,
-      'text',
-      null,
-      null,
-      'reveal',
-      'reveal',
-      'reveal',
-      'reveal',
-      null,
-    ]);
-  });
-
-  it("marks a title card's headline as the title, not its style", () => {
-    expect(markExcerptLines(['"headline": { "en": "GO" },', '"headlineStyle": { "font": "bebas" },'])).toEqual([
-      'text',
-      null,
-    ]);
-  });
-
-  it("marks a title card's subtitle as text too, not its style", () => {
-    expect(markExcerptLines(['"subtitle": { "en": "Soon" },', '"subtitleStyle": { "font": "oswald" },'])).toEqual([
-      'text',
-      null,
-    ]);
-  });
-
-  it('marks a whole title block when the title spans lines', () => {
-    expect(markExcerptLines(['"text": {', '  "en": "MOVE"', '},', '"fontsize": 250'])).toEqual([
-      'text',
-      'text',
-      'text',
-      null,
-    ]);
-  });
-
-  it('closes the reveal block on its own brace, not the first one', () => {
-    const nested = ['"reveal": {', '  "a": { "b": 1 },', '  "c": 2', '},', '"after": 1'];
-
-    expect(markExcerptLines(nested)).toEqual(['reveal', 'reveal', 'reveal', 'reveal', null]);
   });
 });

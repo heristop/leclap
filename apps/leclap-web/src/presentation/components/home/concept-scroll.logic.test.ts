@@ -3,9 +3,13 @@ import {
   CONCEPT_STAGES,
   blockProgress,
   blockWindow,
+  clipCursor,
+  lineSections,
   lineWindow,
   pinnedProgress,
+  sectionWindows,
   stageAt,
+  stageShare,
   stageWindow,
 } from './concept-scroll.logic';
 
@@ -24,9 +28,9 @@ describe('concept stages', () => {
 
   it('names the stage a progress falls in, the last one holding at the end', () => {
     expect(stageAt(0)).toBe('write');
-    expect(stageAt(0.3)).toBe('compile');
+    expect(stageAt(0.2)).toBe('compile');
     expect(stageAt(0.5)).toBe('render');
-    expect(stageAt(0.7)).toBe('fan');
+    expect(stageAt(0.75)).toBe('fan');
     expect(stageAt(0.9)).toBe('verify');
     expect(stageAt(1)).toBe('verify');
     expect(stageAt(-1)).toBe('write');
@@ -34,7 +38,78 @@ describe('concept stages', () => {
   });
 
   it('reads a stage window by id', () => {
-    expect(stageWindow('render')).toEqual({ from: 0.44, to: 0.62 });
+    expect(stageWindow('render')).toEqual({ from: 0.28, to: 0.7 });
+  });
+
+  it('gives the render, which plays the whole video, the longest stretch of the scroll', () => {
+    const span = ({ from, to }: { from: number; to: number }) => to - from;
+    const render = span(stageWindow('render'));
+
+    for (const stage of CONCEPT_STAGES.filter(({ id }) => id !== 'render')) expect(render).toBeGreaterThan(span(stage));
+  });
+});
+
+describe('stageShare', () => {
+  it('reads how far through a stage the progress is, unclamped either side', () => {
+    expect(stageShare(0.28, 'render')).toBeCloseTo(0);
+    expect(stageShare(0.49, 'render')).toBeCloseTo(0.5);
+    expect(stageShare(0.7, 'render')).toBeCloseTo(1);
+    expect(stageShare(0.07, 'render')).toBeCloseTo(-0.5);
+    expect(stageShare(1, 'render')).toBeGreaterThan(1);
+  });
+});
+
+describe('clipCursor', () => {
+  it('passes a share of the video through while it plays', () => {
+    expect(clipCursor(0)).toBe(0);
+    expect(clipCursor(0.42)).toBe(0.42);
+    expect(clipCursor(1)).toBe(1);
+  });
+
+  it('is -1 before and after, so nothing reads as playing on a still diagram', () => {
+    expect(clipCursor(-0.01)).toBe(-1);
+    expect(clipCursor(1.2)).toBe(-1);
+  });
+});
+
+describe('sectionWindows', () => {
+  it('places each section on the video as a share of its length', () => {
+    const windows = sectionWindows(
+      [
+        { at: 0, duration: 2 },
+        { at: 2, duration: 6 },
+      ],
+      8
+    );
+
+    expect(windows).toEqual([
+      { from: 0, to: 0.25 },
+      { from: 0.25, to: 1 },
+    ]);
+  });
+});
+
+describe('lineSections', () => {
+  const lines = [
+    '{',
+    '  "sections": [',
+    '    { "name": "hook", "kinetic": [',
+    '      { "text": { "en": "One" } }',
+    '    ] },',
+    '    {',
+    '      "name": "proof",',
+    '      "kinetic": []',
+    '    }',
+    '  ]',
+    '}',
+  ];
+
+  it('gives every line of a section the index of that section, from its opening line to its closing one', () => {
+    expect(lineSections(lines, ['hook', 'proof'])).toEqual([null, null, 0, 0, 0, 1, 1, 1, 1, null, null]);
+  });
+
+  it('leaves out a section the excerpt does not show', () => {
+    expect(lineSections(lines, ['proof'])).toEqual([null, null, null, null, null, 0, 0, 0, 0, null, null]);
   });
 });
 

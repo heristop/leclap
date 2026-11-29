@@ -35,6 +35,9 @@
 
 .concept {
   --p: 1;
+  /* The video's cursor, a share of its length, written by the render's driver (use-sample-scrub.ts, or
+     use-sample-playback.ts when the visitor plays it). -1 while nothing plays: nothing is lit, no playhead. */
+  --clip: -1;
 }
 
 .concept .cx {
@@ -45,10 +48,11 @@
   --f: calc(1 - (1 - var(--t2)) * (1 - var(--t2)) * (1 - var(--t2)));
 }
 
-/* The canvas measures the flights: a chip flies in from the template's side by a share of its width. */
+/* The canvas measures the flights: a chip steps in from the template's side by a share of its width, short
+   enough that its ghost waits inside its own lane. */
 .concept-canvas {
   container-type: inline-size;
-  --fly-x: -26cqw;
+  --fly-x: -3cqw;
   --fly-y: 0rem;
 }
 
@@ -115,13 +119,35 @@
   pointer-events: none;
 }
 
-/* The playhead box spans the lanes with its line on the right edge; sliding the box sweeps the line. */
+/* While the video plays, the section on screen lights its lines in the template and its bar on the timeline:
+   each carries its section's window on the video (--s0..--s1) and compares it with --clip. A colour change that
+   follows the video, not motion, so it holds under reduced motion too. */
+.concept-lit {
+  --lit: calc(clamp(0, (var(--clip) - var(--s0, 2)) * 1000, 1) * clamp(0, (var(--s1, 2) - var(--clip)) * 1000, 1));
+  position: relative;
+}
+.concept-lit::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: color-mix(in oklab, var(--color-brand-400) 20%, transparent);
+  opacity: var(--lit);
+  transition: opacity 180ms var(--ease-out-expo);
+  pointer-events: none;
+}
+.concept-bar::after {
+  background: color-mix(in oklab, var(--color-brand-300) 34%, transparent);
+  box-shadow: inset 0 -2px 0 var(--color-brand-300);
+}
+
+/* The playhead box spans its lane with its line on the right edge; sliding the box by --clip sweeps the line.
+   No line while nothing plays: the finished diagram shows none. */
 .concept-playhead {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  /* Only a render in progress has a playhead: the finished composition shows none. */
-  opacity: 0;
+  opacity: clamp(0, (var(--clip) + 0.001) * 1000, 1);
+  translate: calc((var(--clip) - 1) * 100%) 0;
 }
 .concept-playhead::after {
   content: '';
@@ -138,12 +164,12 @@
 @media (prefers-reduced-motion: no-preference) {
   .concept[data-scrub] .concept-canvas {
     --fly-x: 0cqw;
-    --fly-y: -2.5rem;
+    --fly-y: -0.5rem;
   }
 
   @media (min-width: 64rem) {
     .concept[data-scrub] .concept-canvas {
-      --fly-x: -26cqw;
+      --fly-x: -3cqw;
       --fly-y: 0rem;
     }
   }
@@ -151,7 +177,7 @@
   /* Pinned: a tall track, the stage held under the header while it scrolls past. */
   @media (min-width: 64rem) and (min-height: 44rem) {
     .concept[data-scrub] .concept-track {
-      height: 340vh;
+      height: 400vh;
       view-timeline: --concept-track block;
       view-timeline-inset: 4rem 0;
     }
@@ -187,26 +213,26 @@
     }
   }
 
+  /* Nothing waits as an empty box: what a stage has not reached yet stands dimmed (never under 0.18) and
+     comes up to full as its stage plays, so mid-scroll the upcoming stages read as the rest of the diagram. */
+
   /* 01 Write: the excerpt assembles line by line, each one sliding in from the gutter. */
   .concept[data-scrub] .cx-line {
-    opacity: calc(0.1 + 0.9 * var(--e));
+    opacity: calc(0.18 + 0.82 * var(--e));
     translate: calc((1 - var(--e)) * -0.75rem) 0;
   }
 
-  /* 02 Compile: section bars and chips fly out of the template into their lanes. */
+  /* 02 Compile: the timeline stands ghosted in its lanes, then each bar and chip steps in from the template's
+     side and lights up, top lane first. */
   .concept[data-scrub] .cx-fly {
-    opacity: var(--e);
+    opacity: calc(0.2 + 0.8 * var(--e));
     translate: calc((1 - var(--e)) * var(--fly-x)) calc((1 - var(--e)) * var(--fly-y));
-    scale: calc(0.86 + 0.14 * var(--e));
+    scale: calc(0.92 + 0.08 * var(--e));
   }
 
-  .concept[data-scrub] .cx-playhead {
-    opacity: calc(min(1, var(--t) * 12) * (1 - var(--t2)));
-    translate: calc((var(--e) - 1) * 100%) 0;
-  }
-
-  /* 03 Render, 04 Fan out: the landscape frame resolves alone, centred and large, then steps aside as the
-     portrait and square cuts slide out from behind it to their places. */
+  /* 03 Render, 04 Fan out: the landscape frame resolves alone, centred and large, and plays the video while the
+     render stage lasts; then it steps aside as the portrait and square cuts slide out from behind it, opaque
+     from their first frame of travel, to their places. */
   .concept[data-scrub] .cx-frame-landscape {
     opacity: var(--e);
     translate: calc((1 - var(--f)) * var(--render-x)) 0;
@@ -214,13 +240,13 @@
   }
 
   .concept[data-scrub] .cx-frame-portrait {
-    opacity: var(--e);
+    opacity: min(1, var(--t) * 8);
     translate: calc((1 - var(--e)) * var(--portrait-x)) calc((1 - var(--e)) * var(--portrait-y));
     scale: calc(0.6 + 0.4 * var(--e));
   }
 
   .concept[data-scrub] .cx-frame-square {
-    opacity: var(--e);
+    opacity: min(1, var(--t) * 8);
     translate: calc((1 - var(--e)) * var(--square-x)) calc((1 - var(--e)) * var(--square-y));
     scale: calc(0.6 + 0.4 * var(--e));
   }
@@ -230,14 +256,20 @@
     opacity: var(--f);
   }
 
-  /* 05 Verify: the digests settle row by row, each check landing last. */
+  /* 05 Verify: each format's digest comes into focus as its render lands, its re-render's as the command runs
+     again, the check landing last. Before then the values wait dimmed and out of focus, never as empty rows. */
   .concept[data-scrub] .cx-rise {
-    opacity: var(--e);
-    translate: 0 calc((1 - var(--e)) * 0.5rem);
+    opacity: calc(0.35 + 0.65 * var(--e));
+    translate: 0 calc((1 - var(--e)) * 0.375rem);
+  }
+
+  .concept[data-scrub] .cx-digest {
+    opacity: calc(0.22 + 0.78 * var(--e));
+    filter: blur(calc((1 - var(--e)) * 2.5px));
   }
 
   .concept[data-scrub] .cx-check {
-    opacity: var(--e);
+    opacity: calc(0.15 + 0.85 * var(--e));
     scale: calc(0.5 + 0.5 * var(--e));
   }
 

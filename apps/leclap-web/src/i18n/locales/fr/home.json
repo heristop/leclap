@@ -40,24 +40,16 @@
   "engine": {
     "eyebrow": "Moteur de modèles",
     "title": "Un moteur de modèles pour la vidéo",
-    "subtitle": "Sections, effets, musique et transitions tiennent dans un seul fichier JSON. LeClap le compile vers FFmpeg : un modèle produit autant de vidéos que vous avez d’entrées.",
-    "snippetLabel": "template.json",
-    "snippetAria": "Extrait d’un modèle LeClap : une section avec un titre animé",
-    "videoAria": "Le rendu de l’exemple type-impact",
-    "caption": "Un extrait de l’exemple type-impact, et la vidéo qu’il produit.",
-    "compilesTo": "se compile en",
-    "play": "Lire le rendu",
-    "schemaLink": "Lire le schéma des modèles",
-    "sampleLink": "Ouvrir l’exemple complet"
+    "subtitle": "Sections, effets, musique et transitions tiennent dans un seul fichier JSON. LeClap le compile vers FFmpeg : un modèle produit autant de vidéos que vous avez d’entrées."
   },
   "concept": {
     "aria": "Comment fonctionne LeClap : écrire, compiler, rendre, décliner, vérifier",
     "excerpt": "extrait",
-    "codeAria": "Un extrait de l’exemple formats : une section dont le titre est dimensionné pour chaque format",
+    "codeAria": "L’exemple formats, réduit à ce qui apparaît à l’écran : ses quatre sections, chaque texte affiché et la taille du titre pour chaque format",
     "timelineLabel": "Timeline compilée",
     "framesLabel": "Rendus",
     "frames": {
-      "landscape": "Rendu paysage, 1280 sur 720 : « One story. Three compositions, not three crops. »",
+      "landscape": "Rendu paysage, 1280 sur 720, de l’exemple formats, qui se termine sur « Same story. Every screen. »",
       "portrait": "Rendu portrait, 720 sur 1280, de la même image",
       "square": "Rendu carré, 1080 sur 1080, de la même image"
     },
@@ -69,6 +61,7 @@
     },
     "caption": "De vraies empreintes : examples/motion-design/formats.json rendu, puis rendu à nouveau, avec FFmpeg 8.1 sur Node. Une autre plateforme encode d’autres octets, puis répète les siens.",
     "sampleLink": "Ouvrir l’exemple formats",
+    "play": "Lire le rendu",
     "steps": {
       "write": {
         "title": "Écrire",
@@ -170,7 +163,8 @@
     "eyebrow": "Piloté par l’IA",
     "title": "Les agents écrivent les modèles ; LeClap les rend",
     "subtitle": "Un agent écrit le JSON via MCP et LeClap le rend en local. L’IA écrit le fichier JSON, jamais la vidéo.",
-    "chainLabel": "La boucle d’un agent"
+    "chainLabel": "La boucle d’un agent",
+    "schemaLink": "Lire le schéma des modèles"
   },
   "where": {
     "eyebrow": "Sans serveur",

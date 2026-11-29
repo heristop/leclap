@@ -40,24 +40,16 @@
   "engine": {
     "eyebrow": "Vorlagen-Engine",
     "title": "Eine Vorlagen-Engine für Video",
-    "subtitle": "Sektionen, Effekte, Musik und Übergänge stehen in einer JSON-Datei. LeClap kompiliert sie zu FFmpeg, also macht eine Vorlage so viele Videos, wie du Eingaben hast.",
-    "snippetLabel": "template.json",
-    "snippetAria": "Ausschnitt einer LeClap-Vorlage: eine Sektion mit animiertem Titel",
-    "videoAria": "Das Rendering des Beispiels type-impact",
-    "caption": "Ein Ausschnitt des Beispiels type-impact und das Video, zu dem er kompiliert.",
-    "compilesTo": "wird zu",
-    "play": "Render abspielen",
-    "schemaLink": "Vorlagen-Schema lesen",
-    "sampleLink": "Ganzes Beispiel öffnen"
+    "subtitle": "Sektionen, Effekte, Musik und Übergänge stehen in einer JSON-Datei. LeClap kompiliert sie zu FFmpeg, also macht eine Vorlage so viele Videos, wie du Eingaben hast."
   },
   "concept": {
     "aria": "So funktioniert LeClap: schreiben, kompilieren, rendern, auffächern, prüfen",
     "excerpt": "Auszug",
-    "codeAria": "Ein Auszug aus dem Beispiel formats: eine Sektion, deren Titel für jedes Format eigens bemessen ist",
+    "codeAria": "Das Beispiel formats, gekürzt auf das, was im Bild erscheint: seine vier Sektionen, jeder angezeigte Text und die Titelgröße je Format",
     "timelineLabel": "Kompilierte Timeline",
     "framesLabel": "Renders",
     "frames": {
-      "landscape": "Querformat-Render, 1280 × 720: „One story. Three compositions, not three crops.“",
+      "landscape": "Querformat-Render, 1280 × 720, des Beispiels formats; er endet auf „Same story. Every screen.“",
       "portrait": "Hochformat-Render, 720 × 1280, desselben Frames",
       "square": "Quadratischer Render, 1080 × 1080, desselben Frames"
     },
@@ -69,6 +61,7 @@
     },
     "caption": "Echte Digests: examples/motion-design/formats.json gerendert und erneut gerendert, mit FFmpeg 8.1 auf Node. Eine andere Plattform kodiert andere Bytes und wiederholt dann ihre eigenen.",
     "sampleLink": "Beispiel formats öffnen",
+    "play": "Render abspielen",
     "steps": {
       "write": {
         "title": "Schreiben",
@@ -170,7 +163,8 @@
     "eyebrow": "KI-gesteuert",
     "title": "Agenten schreiben Vorlagen; LeClap rendert sie",
     "subtitle": "Ein Agent schreibt das JSON per MCP, LeClap rendert es lokal. Das Modell schreibt die Vorlage, nie das Video.",
-    "chainLabel": "Die Schleife eines Agenten"
+    "chainLabel": "Die Schleife eines Agenten",
+    "schemaLink": "Vorlagen-Schema lesen"
   },
   "where": {
     "eyebrow": "Ohne Server",

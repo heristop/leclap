@@ -13,17 +13,61 @@ export interface StageWindow {
 }
 
 export const CONCEPT_STAGES: readonly ({ id: ConceptStageId } & StageWindow)[] = [
-  { id: 'write', from: 0, to: 0.24 },
-  { id: 'compile', from: 0.24, to: 0.44 },
-  { id: 'render', from: 0.44, to: 0.62 },
-  { id: 'fan', from: 0.62, to: 0.82 },
-  { id: 'verify', from: 0.82, to: 1 },
+  { id: 'write', from: 0, to: 0.16 },
+  { id: 'compile', from: 0.16, to: 0.28 },
+  // The render plays the whole video, so it takes the longest stretch of the scroll.
+  { id: 'render', from: 0.28, to: 0.7 },
+  { id: 'fan', from: 0.7, to: 0.85 },
+  { id: 'verify', from: 0.85, to: 1 },
 ];
 
 export const stageWindow = (id: ConceptStageId): StageWindow => {
   const stage = CONCEPT_STAGES.find((candidate) => candidate.id === id) ?? CONCEPT_STAGES[0];
 
   return { from: stage.from, to: stage.to };
+};
+
+/** How far through a stage `progress` is: 0 as it begins, 1 as it ends, below 0 before it and above 1 after it. */
+export const stageShare = (progress: number, id: ConceptStageId): number => {
+  const { from, to } = stageWindow(id);
+
+  return (progress - from) / (to - from);
+};
+
+/**
+ * The video's cursor as the page reads it (`--clip`): the share played while it plays, -1 before and after, so a
+ * still diagram never shows a section as playing.
+ */
+export const clipCursor = (share: number): number => (share >= 0 && share <= 1 ? share : -1);
+
+/** Each section's place on the video, as a share of its length. */
+export const sectionWindows = (sections: readonly { at: number; duration: number }[], length: number): StageWindow[] =>
+  sections.map(({ at, duration }) => ({ from: at / length, to: (at + duration) / length }));
+
+const indentOf = (line: string) => line.length - line.trimStart().length;
+
+/** The lines one section of the excerpt spans: from the brace that opens it to the line that closes it. */
+const sectionSpan = (lines: readonly string[], name: string): StageWindow | null => {
+  const named = lines.findIndex((line) => line.includes(`"name": "${name}"`));
+
+  if (named < 0) return null;
+
+  const from = lines.findLastIndex((line, index) => index <= named && line.trimStart().startsWith('{'));
+  const indent = indentOf(lines[from]);
+  const close = lines.findIndex((line, index) => index > from && indentOf(line) === indent);
+
+  return { from, to: close < 0 ? lines.length - 1 : close };
+};
+
+/** For every line of the excerpt, the index (in `names`) of the section it belongs to, or null. */
+export const lineSections = (lines: readonly string[], names: readonly string[]): (number | null)[] => {
+  const spans = names.map((name) => sectionSpan(lines, name));
+
+  return lines.map((_, index) => {
+    const found = spans.findIndex((span) => span !== null && index >= span.from && index <= span.to);
+
+    return found < 0 ? null : found;
+  });
 };
 
 /** The stage a progress falls in; past either end, the nearest one. */

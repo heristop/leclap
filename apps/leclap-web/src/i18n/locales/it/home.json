@@ -40,24 +40,16 @@
   "engine": {
     "eyebrow": "Motore di modelli",
     "title": "Un motore di modelli per il video",
-    "subtitle": "Sezioni, effetti, musica e transizioni stanno in un unico file JSON. LeClap lo compila in FFmpeg, così un modello produce tanti video quanti input hai.",
-    "snippetLabel": "template.json",
-    "snippetAria": "Estratto di un modello LeClap: una sezione con un titolo animato",
-    "videoAria": "Il rendering dell’esempio type-impact",
-    "caption": "Un estratto dell’esempio type-impact e il video in cui si compila.",
-    "compilesTo": "si compila in",
-    "play": "Riproduci il render",
-    "schemaLink": "Leggi lo schema dei modelli",
-    "sampleLink": "Apri l’esempio completo"
+    "subtitle": "Sezioni, effetti, musica e transizioni stanno in un unico file JSON. LeClap lo compila in FFmpeg, così un modello produce tanti video quanti input hai."
   },
   "concept": {
     "aria": "Come funziona LeClap: scrivere, compilare, renderizzare, moltiplicare, verificare",
     "excerpt": "estratto",
-    "codeAria": "Un estratto dell’esempio formats: una sezione il cui titolo ha una dimensione per ogni formato",
+    "codeAria": "L’esempio formats, ridotto a ciò che arriva sullo schermo: le sue quattro sezioni, ogni testo che mostrano e la dimensione del titolo per ogni formato",
     "timelineLabel": "Timeline compilata",
     "framesLabel": "Rendering",
     "frames": {
-      "landscape": "Rendering orizzontale, 1280 per 720: «One story. Three compositions, not three crops.»",
+      "landscape": "Rendering orizzontale, 1280 per 720, dell’esempio formats, che si chiude su «Same story. Every screen.»",
       "portrait": "Rendering verticale, 720 per 1280, dello stesso fotogramma",
       "square": "Rendering quadrato, 1080 per 1080, dello stesso fotogramma"
     },
@@ -69,6 +61,7 @@
     },
     "caption": "Impronte vere: examples/motion-design/formats.json renderizzato e poi renderizzato di nuovo, con FFmpeg 8.1 su Node. Un’altra piattaforma codifica altri byte, poi ripete i suoi.",
     "sampleLink": "Apri l’esempio formats",
+    "play": "Riproduci il render",
     "steps": {
       "write": {
         "title": "Scrivere",
@@ -170,7 +163,8 @@
     "eyebrow": "Guidato dall’IA",
     "title": "Gli agenti scrivono i modelli; LeClap li renderizza",
     "subtitle": "Un agente scrive il JSON via MCP e LeClap lo renderizza in locale. L’IA scrive il file JSON, mai il video.",
-    "chainLabel": "Il ciclo di un agente"
+    "chainLabel": "Il ciclo di un agente",
+    "schemaLink": "Leggi lo schema dei modelli"
   },
   "where": {
     "eyebrow": "Senza server",

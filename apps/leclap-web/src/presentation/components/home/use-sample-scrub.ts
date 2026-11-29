@@ -1,76 +1,63 @@
-import { useEffect, useState, type RefObject } from 'react';
+import { useEffect, type RefObject } from 'react';
 import { subscribe } from '@/lib/ticker';
-import { passProgress, scrubTime, stickyProgress } from './sample-scrub.logic';
-import { sceneAt, type SceneMoment } from './type-impact-scenes.logic';
+import { clamp01 } from '@/presentation/components/kinetic/gradient-meter.logic';
+import { clipCursor, pinnedProgress, stageShare } from './concept-scroll.logic';
+import { passProgress, scrubTime } from './sample-scrub.logic';
 
-/** How the scroll drives the render: pinned under the header on desktop, as the screen passes on phones. */
+/** How the scroll drives the render: with the pinned stage on desktop, as its screen passes on phones. */
 export type ScrubMode = 'pinned' | 'pass';
 
-/** Where the pinned figure sticks: under the 64 px header, with a little air. */
-export const SCRUB_STICKY_TOP = 80;
-/** Room kept under the pinned figure, in px. */
-const FIT_MARGIN = 16;
-/** The pinned figure scales down to fit a short window, never below this. */
-const MIN_FIT = 0.7;
 /** Start loading the clip this many viewports before it arrives. */
 const LOAD_AHEAD = 2;
 
-const sameMoment = (a: SceneMoment, b: SceneMoment) => a.scene === b.scene && a.phase === b.phase;
+/**
+ * How far through the video the scroll is. Pinned, the render stage of the concept's one progress plays it (the
+ * same progress the CSS reads, from the same track); stacked, it plays as its screen crosses the viewport.
+ */
+const readShare = (mode: ScrubMode, root: HTMLElement, screen: HTMLElement | null, stickyTop: number) => {
+  const viewport = globalThis.innerHeight;
+
+  if (mode === 'pinned') {
+    const track = root.querySelector<HTMLElement>('.concept-track')?.getBoundingClientRect();
+
+    return track ? stageShare(pinnedProgress(track, viewport, stickyTop), 'render') : null;
+  }
+
+  const box = screen?.getBoundingClientRect();
+
+  return box ? passProgress(box, viewport) : null;
+};
 
 /**
- * Scroll scrubs the template composite's render: each frame of scroll sets the clip's time, moves the
- * timeline's playhead (a CSS variable, no re-render) and reports the section and phase, re-rendering only when
- * one changes, so the excerpt, the timeline and the trace follow the scroll both ways. The clip is a short-GOP
- * encode (a keyframe every half second, no B-frames), so a seek decodes a few frames at most; a seek asked for
- * while one is running waits for it and only the latest is kept. Nothing loads until the composite is near.
+ * Scroll scrubs the concept moment's render: each frame of scroll sets the clip's time and hands the page the
+ * video's cursor as `--clip` (concept-scroll.logic.ts `clipCursor`), from which the CSS lights the excerpt's
+ * section and the timeline's bar and moves its playhead, so the template, the timeline and the video follow the
+ * scroll together, both ways, without a re-render. The clip is a short-GOP encode (a keyframe every half second,
+ * no B-frames), so a seek decodes a few frames at most; a seek asked for while one runs waits for it and only
+ * the latest is kept. Nothing loads until the stage is near.
  */
 export const useSampleScrub = ({
   mode,
-  track,
-  figure,
+  root,
   screen,
   video,
-  playhead,
   length,
+  fps,
+  stickyTop,
 }: {
   mode: ScrubMode | null;
-  track: RefObject<HTMLElement | null>;
-  figure: RefObject<HTMLElement | null>;
+  root: RefObject<HTMLElement | null>;
   screen: RefObject<HTMLElement | null>;
   video: RefObject<HTMLVideoElement | null>;
-  playhead: RefObject<HTMLElement | null>;
   length: number;
-}): SceneMoment => {
-  const [moment, setMoment] = useState<SceneMoment>({ scene: 0, phase: 'reveal' });
-
-  // Pinned, the figure has to fit under the header: past that height it scales down (a transform, nothing
-  // reflows).
+  fps: number;
+  stickyTop: number;
+}) => {
   useEffect(() => {
-    const element = figure.current;
-
-    if (!element || mode !== 'pinned') return () => {};
-
-    const fit = () => {
-      const room = globalThis.innerHeight - SCRUB_STICKY_TOP - FIT_MARGIN;
-
-      element.style.setProperty('--fit', Math.max(MIN_FIT, Math.min(1, room / element.offsetHeight)).toFixed(3));
-    };
-    const observer = new ResizeObserver(fit);
-
-    observer.observe(element);
-    globalThis.addEventListener('resize', fit, { passive: true });
-
-    return () => {
-      observer.disconnect();
-      globalThis.removeEventListener('resize', fit);
-      element.style.removeProperty('--fit');
-    };
-  }, [figure, mode]);
-
-  useEffect(() => {
+    const element = root.current;
     const clip = video.current;
 
-    if (!clip || !mode) return () => {};
+    if (!element || !clip || !mode) return () => {};
 
     clip.pause();
     let loaded = false;
@@ -92,21 +79,6 @@ export const useSampleScrub = ({
       if (pending !== null) seek(pending);
     };
 
-    const progress = (): number | null => {
-      const viewport = globalThis.innerHeight;
-
-      if (mode === 'pinned') {
-        const box = track.current?.getBoundingClientRect();
-        const stage = figure.current?.offsetHeight;
-
-        return box && stage ? stickyProgress(box, stage, SCRUB_STICKY_TOP) : null;
-      }
-
-      const box = screen.current?.getBoundingClientRect();
-
-      return box ? passProgress(box, viewport) : null;
-    };
-
     const tick = () => {
       if (!stale) {
         unsubscribe?.();
@@ -116,24 +88,19 @@ export const useSampleScrub = ({
       }
 
       stale = false;
-      const near = (track.current?.getBoundingClientRect().top ?? Infinity) < globalThis.innerHeight * LOAD_AHEAD;
 
-      if (near && !loaded) {
+      if (!loaded && element.getBoundingClientRect().top < globalThis.innerHeight * LOAD_AHEAD) {
         loaded = true;
         clip.preload = 'auto';
         clip.load();
       }
 
-      const share = progress();
+      const share = readShare(mode, element, screen.current, stickyTop);
 
       if (share === null) return;
 
-      const time = scrubTime(share, length);
-      const next = sceneAt(time);
-
-      playhead.current?.style.setProperty('--playhead', String(time / length));
-      seek(time);
-      setMoment((current) => (sameMoment(current, next) ? current : next));
+      element.style.setProperty('--clip', clipCursor(share).toFixed(4));
+      seek(scrubTime(clamp01(share), length, fps));
     };
 
     const onScroll = () => {
@@ -153,8 +120,7 @@ export const useSampleScrub = ({
       clip.removeEventListener('loadedmetadata', flush);
       globalThis.removeEventListener('scroll', onScroll);
       globalThis.removeEventListener('resize', onScroll);
+      element.style.removeProperty('--clip');
     };
-  }, [mode, track, figure, screen, video, playhead, length]);
-
-  return moment;
+  }, [mode, root, screen, video, length, fps, stickyTop]);
 };

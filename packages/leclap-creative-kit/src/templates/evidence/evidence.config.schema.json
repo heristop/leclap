@@ -1005,28 +1005,28 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 64,
-              "pattern": "^[^,;{}\"'<>]+$",
+              "pattern": "^[\\p{L}\\p{N} -]+$",
               "description": "Headlines and titles."
             },
             "bodyFont": {
               "type": "string",
               "minLength": 1,
               "maxLength": 64,
-              "pattern": "^[^,;{}\"'<>]+$",
+              "pattern": "^[\\p{L}\\p{N} -]+$",
               "description": "Descriptions, summaries and callouts."
             },
             "monoFont": {
               "type": "string",
               "minLength": 1,
               "maxLength": 64,
-              "pattern": "^[^,;{}\"'<>]+$",
+              "pattern": "^[\\p{L}\\p{N} -]+$",
               "description": "The ticket and the small meta lines."
             },
             "labelFont": {
               "type": "string",
               "minLength": 1,
               "maxLength": 64,
-              "pattern": "^[^,;{}\"'<>]+$",
+              "pattern": "^[\\p{L}\\p{N} -]+$",
               "description": "The badges and chips of the panes."
             },
             "fallbackFont": {
@@ -1035,13 +1035,13 @@
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 64,
-                  "pattern": "^[^,;{}\"'<>]+$"
+                  "pattern": "^[\\p{L}\\p{N} -]+$"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "Last face of the card and comparison text; null: none."
+              "description": "A family appended to the font stacks of the cards and the comparison text, for glyphs the theme fonts lack; null: none. Badges and chips are not covered."
             },
             "introGlow": {
               "type": "string",

@@ -8,6 +8,7 @@ import { FRAME_TRACES, STROKE_CONTRASTS, STROKE_EXITS } from './graphics-stroke.
 import { TemplateFontsSchema } from './template-fonts.schemas';
 import { timeValue } from './time.schemas';
 import { CornerMarkSchema, LogoBeatSchema, weight } from './evidence-brand.schemas';
+import { FALLBACK_FONT_NOTE, FontFamily } from './evidence-font.schemas';
 import { EvidencePosterSchema } from './evidence-poster.schemas';
 import { LABELS_SHAPE } from './evidence-labels.schemas';
 import { LAYOUT_SHAPE } from './evidence-layout.schemas';
@@ -37,12 +38,6 @@ function copy(max: number) {
 function px(max: number, min = 0) {
   return z.number().min(min).max(max);
 }
-
-const FontFamily = z
-  .string()
-  .min(1)
-  .max(64)
-  .regex(/^[^,;{}"'<>]+$/, 'a font family name');
 
 function group<T extends z.ZodRawShape>(shape: T, description: string) {
   return z.object(shape).partial().strict().describe(description);
@@ -104,7 +99,7 @@ export const EvidenceConfigSchema = group(
         bodyFont: FontFamily.describe('Descriptions, summaries and callouts.'),
         monoFont: FontFamily.describe('The ticket and the small meta lines.'),
         labelFont: FontFamily.describe('The badges and chips of the panes.'),
-        fallbackFont: FontFamily.nullable().describe('Last face of the card and comparison text; null: none.'),
+        fallbackFont: FontFamily.nullable().describe(FALLBACK_FONT_NOTE),
         introGlow: ColorToken.describe('The glow behind the intro card (cards.glow), with its alpha: #7c83fd29.'),
         outroGlow: ColorToken.describe('The glow behind the outro card (cards.glow).'),
       },

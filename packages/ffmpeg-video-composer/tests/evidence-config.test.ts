@@ -414,14 +414,52 @@ describe('the content file JSON Schema', () => {
 });
 
 describe('theme.fallbackFont', () => {
-  it('takes a family, or null for none', () => {
+  it('takes a family name, or null for none', () => {
     expect(issuesOf({ evidence: { theme: { fallbackFont: 'Noto Sans' } } })).toEqual([]);
+    expect(issuesOf({ evidence: { theme: { fallbackFont: 'Noto-Sans 2' } } })).toEqual([]);
     expect(issuesOf({ evidence: { theme: { fallbackFont: null } } })).toEqual([]);
   });
 
-  it('refuses a value that is not a family, with its path', () => {
-    const issues = issuesOf({ evidence: { theme: { fallbackFont: 'Rubik; color: red' } } });
+  it.each([
+    'Rubik; color: red',
+    'Rubik /*',
+    'Foo(',
+    'url(x)',
+    'Rubik\\',
+    'Rubik !important',
+    'Rubik\nbody',
+    'Rubik, Arial',
+    "Ru'bik",
+    'a'.repeat(65),
+    '',
+  ])('refuses %j as a family, with its path', (value) => {
+    const issues = issuesOf({ evidence: { theme: { fallbackFont: value } } });
 
     expect(issues[0]).toContain('evidence.theme.fallbackFont');
+    expect(issues[0]).toMatch(/a font family name|Too (big|small)/);
+  });
+
+  it('reports a family nothing bundles or declares as unknown_font, with the message of the other fonts', () => {
+    const template: Bag = {
+      global: {
+        orientation: 'landscape',
+        fields: { ticket: { type: 'text' } },
+        scopes: { evidence: { project: 'evidence', defaults: { fps: 30 } } },
+      },
+      sections: [{ name: 'a', type: 'color_background', options: { duration: 1, backgroundColor: '#000000' } }],
+    };
+    const run = (theme: Bag, fonts: Bag[] = []) =>
+      new BaseTemplateValidator().validateTemplate(template, {
+        fields: { ticket: 'T-1', theme },
+        project: { evidence: { fonts } },
+      });
+    const [error] = run({ fallbackFont: 'Noto Sanss' }).errors ?? [];
+
+    expect(error).toMatchObject({ code: 'unknown_font', path: 'evidence.theme.fallbackFont' });
+    expect(error.message).toBe(
+      'Evidence theme: unknown fallback font "Noto Sanss" (known ids: rubik, oswald, bebas, … — or a .ttf filename)'
+    );
+    expect(run({ fallbackFont: 'Playfair Display' }).errors ?? []).toEqual([]);
+    expect(run({ fallbackFont: 'Noto Sans' }, [{ family: 'Noto Sans', src: 'NotoSans.ttf' }]).errors ?? []).toEqual([]);
   });
 });

@@ -1,5 +1,6 @@
 import type { ScopeRuleFinding } from '../core/scopes';
 import { columnSideFindings, portraitFitFindings } from './evidence-column-rules';
+import { fallbackFontFindings } from './evidence-font-rules';
 import { slateScopeFindings } from './evidence-slate-rules';
 import { labelPositionFor } from './evidence-slate.schemas';
 
@@ -374,5 +375,6 @@ export function evidenceScopeRule(
     ...posterFindings(merged, given),
     ...kineticFindings(merged, given, template),
     ...slateScopeFindings(merged, given, values),
+    ...fallbackFontFindings(merged),
   ];
 }

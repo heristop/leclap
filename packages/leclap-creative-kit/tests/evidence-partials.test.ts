@@ -592,7 +592,7 @@ describe('fallbackFont', () => {
     ];
 
     expect(found.length).toBeGreaterThan(0);
-    expect(found.every((stack) => stack.trimEnd().endsWith(', Noto Sans'))).toBe(true);
+    expect(found.every((stack) => stack.trimEnd().endsWith(', "Noto Sans"'))).toBe(true);
   });
 
   it('adds nothing without a fallback', () => {
@@ -603,6 +603,8 @@ describe('fallbackFont', () => {
   });
 
   it('refuses a family that would inject css', () => {
-    expect(refusal('evidence-cards', { fallbackFont: 'Rubik; color: red' })).toBeDefined();
+    for (const value of ['Rubik; color: red', 'Rubik /*', 'url(x)', 'Rubik"} body{', 'Rubik\\']) {
+      expect(refusal('evidence-cards', { fallbackFont: value }), value).toBeDefined();
+    }
   });
 });

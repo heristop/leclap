@@ -75,7 +75,6 @@
     "neutral": "$color.brand",
     "onAccent": "$color.bg",
     "fallbackFont": null,
-    "fallbackFont": null,
     "displayFont": "Oswald",
     "bodyFont": "Rubik",
     "monoFont": "Roboto Mono",
@@ -176,7 +175,7 @@
     },
     "fallbackStack": {
       "$when": "fallbackFont",
-      "css": ", {{ fallbackFont }}"
+      "css": ", \"{{ fallbackFont }}\""
     },
     "kindItem": {
       "$when": "kind",

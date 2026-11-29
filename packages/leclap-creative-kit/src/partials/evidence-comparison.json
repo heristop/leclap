@@ -400,7 +400,6 @@
     },
     "frameSize": [1280, 720],
     "fallbackFont": null,
-    "fallbackFont": null,
     "ringPane": null,
     "headerBand": false,
     "headerMeta": false,
@@ -931,7 +930,7 @@
     },
     "fallbackStack": {
       "$when": "fallbackFont",
-      "css": ", {{ fallbackFont }}"
+      "css": ", \"{{ fallbackFont }}\""
     },
     "ringFixedStyle": {
       "$when": "ringPane",

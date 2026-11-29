@@ -159,5 +159,9 @@
       "example": "Open the example on GitHub",
       "agents": "Read the agent workflow"
     }
+  },
+  "evidenceLinks": {
+    "home": "See pull request evidence",
+    "card": "See how it works"
   }
 }

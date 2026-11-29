@@ -159,5 +159,9 @@
       "example": "Beispiel auf GitHub öffnen",
       "agents": "Den Agenten-Workflow lesen"
     }
+  },
+  "evidenceLinks": {
+    "home": "Pull-Request-Belege ansehen",
+    "card": "So funktioniert es"
   }
 }

@@ -115,8 +115,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`evidence.labels.position.portrait`).
   `evidence_column_layout` advises when a phone set to the column is laid out in landscape panes by
   `layout.orientation: landscape`, and an unknown key under the object names the nearest one.
-- `text.wrap` in the `evidence` block (`balance`, the default, or `wrap`) chooses how the description in the label row
-  and the title in the portrait column break their lines: lines of even length, or each line filled before the next.
+- `text.wrap` in the `evidence` block (`balance` or `wrap`) sets how every title and description breaks its lines in
+  every label position: lines of even length, or each line filled before the next. Left out, each layout keeps its
+  own breaks.
 
 ### Changed
 

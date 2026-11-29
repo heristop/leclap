@@ -213,7 +213,7 @@ export const EvidenceConfigSchema = group(
         descWeight: z.number().int().min(100).max(900).describe('Description font weight (300 is Light).'),
         wrap: z
           .enum(['balance', 'wrap'])
-          .describe('Line breaks of the row description and the column title: balance (even lines, default) or wrap.'),
+          .describe('Line breaks of titles and descriptions: even lines, or filled first.'),
         titleWeight: weight('Pane title (default 500, 400 in the label row)'),
         descGap: px(200).describe('labels.position row: px between the pane and its description (default 11).'),
       },

@@ -406,8 +406,7 @@
           "text": {
             "descWeight": 300,
             "descLeading": 28,
-            "descLines": 2,
-            "wrap": "balance"
+            "descLines": 2
           },
           "layout": {
             "paneRadius": 0,

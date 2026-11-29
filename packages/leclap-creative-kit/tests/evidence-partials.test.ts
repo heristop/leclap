@@ -353,24 +353,46 @@ describe('evidence comparison: every choice is a variable', () => {
     expect(layer(section, 'header_icon')).toMatchObject({ url: 'pictures/mark.png', options: { scale: '48:-1' } });
   });
 
-  it('writes text.wrap into the row description and the column title, balanced by default', () => {
-    const styles = (variables: Bag, orientation: string): string =>
-      expanded('evidence-comparison', {
-        variables: { ...SHOWN, ...variables },
-        orientation: orientation as Use['orientation'],
-        variant: orientation === 'portrait' ? 'portraitCaptures' : undefined,
-      })[0]
-        .inputs.map((input: Bag) => input.css ?? '')
-        .join(' ');
-    const row = { labelPosition: 'row' };
-    const column = { labelPosition: 'column' };
+  const wrapStyles = (variables: Bag, orientation: 'landscape' | 'portrait', variant?: string): string =>
+    expanded('evidence-comparison', { variables: { ...SHOWN, ...variables }, orientation, variant })[0]
+      .inputs.filter((input: Bag) => input.name.startsWith('before_'))
+      .map((input: Bag) => input.css ?? '')
+      .join(' ');
+  const LAYOUTS: Array<[string, Bag, 'landscape' | 'portrait', string | undefined]> = [
+    ['default', {}, 'landscape', undefined],
+    ['row', { labelPosition: 'row' }, 'landscape', undefined],
+    ['caption', { labelPosition: 'caption' }, 'landscape', undefined],
+    ['column', { labelPosition: 'column' }, 'portrait', 'portraitCaptures'],
+  ];
+  const count = (text: string, part: string): number => text.split(part).length - 1;
 
-    expect(styles(row, 'landscape')).toContain('line-clamp: 3; text-wrap: balance');
-    expect(styles(column, 'portrait')).toContain('line-clamp: 2; text-wrap: balance');
-    expect(styles({ ...row, textWrap: 'wrap' }, 'landscape')).toContain('line-clamp: 3; text-wrap: wrap');
-    expect(styles({ ...row, textWrap: 'wrap' }, 'landscape')).not.toContain('text-wrap: balance');
-    expect(styles({ ...column, textWrap: 'wrap' }, 'portrait')).toContain('line-clamp: 2; text-wrap: wrap');
-    expect(styles({ ...column, textWrap: 'wrap' }, 'portrait')).not.toContain('text-wrap: balance');
+  it('keeps each place as it is today when text.wrap is left out', () => {
+    const row = wrapStyles({ labelPosition: 'row' }, 'landscape');
+    const column = wrapStyles({ labelPosition: 'column' }, 'portrait', 'portraitCaptures');
+
+    expect(count(row, 'text-wrap: balance')).toBe(1);
+    expect(count(column, 'text-wrap: balance')).toBe(1);
+    expect(wrapStyles({}, 'landscape')).not.toContain('text-wrap');
+    expect(wrapStyles({ labelPosition: 'caption' }, 'landscape')).not.toContain('text-wrap');
+  });
+
+  it.each(['balance', 'wrap'])('text.wrap %s reaches every title and description of each layout', (mode) => {
+    const other = mode === 'wrap' ? 'balance' : 'wrap';
+    const expected: Record<string, number> = { default: 2, row: 2, caption: 2, column: 2 };
+
+    for (const [name, variables, orientation, variant] of LAYOUTS) {
+      const css = wrapStyles({ ...variables, textWrap: mode }, orientation, variant);
+
+      expect(count(css, `text-wrap: ${mode}`), name).toBe(expected[name]);
+      expect(css, name).not.toContain(`text-wrap: ${other}`);
+    }
+  });
+
+  it('never lets a value outside the two modes reach a stylesheet', () => {
+    const css = wrapStyles({ labelPosition: 'row', textWrap: 'balance } body { display: none' }, 'landscape');
+
+    expect(css).not.toContain('display: none');
+    expect(css).toContain('text-wrap: balance');
   });
 
   it('shares one stylesheet between the two sides and takes its colours from the theme', () => {

@@ -251,9 +251,6 @@
         "project": "evidence",
         "defaults": {
           "fps": 30,
-          "text": {
-            "wrap": "balance"
-          },
           "transition": {
             "type": "fade",
             "duration": 0.5

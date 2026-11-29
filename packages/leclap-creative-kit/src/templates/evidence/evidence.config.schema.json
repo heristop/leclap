@@ -1527,7 +1527,7 @@
             "wrap": {
               "type": "string",
               "enum": ["balance", "wrap"],
-              "description": "Line breaks of the row description and the column title: balance (even lines, default) or wrap."
+              "description": "Line breaks of titles and descriptions: even lines, or filled first."
             },
             "titleWeight": {
               "type": "integer",

@@ -60,8 +60,9 @@ export interface BuiltPrompt {
 // truncates). The shape graphic's schema and catalog text then bring it to 171,981 (171,980 drops the second
 // sample). The blend and motion blur schema and catalog text lift it to 172,988 (172,987 drops the second
 // sample). The mask schema (shape and track-matte masks on layers and video sections) and its catalog entries
-// lift it to 175,508 (175,507 drops the second sample); 176,500 leaves about 1,000 for longer shot lines.
-export const DEFAULT_PROMPT_BUDGET = 176_500;
+// lift it to 175,508 (175,507 drops the second sample). The mosaic, zoom-blur, mirror and fisheye fx schemas
+// and catalog text then take the margin; 178,500 restores it.
+export const DEFAULT_PROMPT_BUDGET = 178_500;
 // The schema never takes more than this, even with room to spare: past it the model reads noise.
 const SCHEMA_CAP = 96_000;
 const MIN_SCHEMA = 12_000;

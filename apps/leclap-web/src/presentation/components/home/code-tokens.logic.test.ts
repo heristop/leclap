@@ -116,6 +116,13 @@ describe('markExcerptLines', () => {
     ]);
   });
 
+  it("marks a title card's subtitle as text too, not its style", () => {
+    expect(markExcerptLines(['"subtitle": { "en": "Soon" },', '"subtitleStyle": { "font": "oswald" },'])).toEqual([
+      'text',
+      null,
+    ]);
+  });
+
   it('marks a whole title block when the title spans lines', () => {
     expect(markExcerptLines(['"text": {', '  "en": "MOVE"', '},', '"fontsize": 250'])).toEqual([
       'text',

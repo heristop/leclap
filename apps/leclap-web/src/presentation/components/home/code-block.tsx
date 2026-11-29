@@ -185,7 +185,7 @@ export const ExcerptLines = ({
                 data-gutter=""
                 className="w-6 shrink-0 pr-4 text-right tabular-nums text-player-fg/30 transition-colors duration-300 select-none sm:w-7"
               >
-                {index + 1}
+                {index < (versions[active]?.length ?? length) ? index + 1 : null}
               </span>
               {shared ? (
                 <LineBody line={lines[0]} tokenize={tokenizeJsonLine} />

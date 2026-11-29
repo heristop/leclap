@@ -13,6 +13,8 @@ import {
   TYPE_IMPACT_SCENES as SCENES,
   formatSeconds,
   revealSpan,
+  revealTypes,
+  revealWindow,
   type ScenePhase,
   type TypeImpactScene,
 } from './type-impact-scenes.logic';
@@ -28,11 +30,12 @@ const LIT: Record<ScenePhase, readonly ExcerptMark[]> = {
 
 const share = (seconds: number, of: number) => `${(seconds / of) * 100}%`;
 
-/** A reveal's window inside its own section, as the timeline draws it. */
-const revealWindow = ({ duration, reveal }: TypeImpactScene) => ({
-  left: share(reveal.delay, duration),
-  width: share(reveal.duration, duration),
-});
+/** The section's reveals inside it, as the timeline draws them: one bar from the first text to the last. */
+const revealBar = (section: TypeImpactScene) => {
+  const { from, to } = revealWindow(section);
+
+  return { left: share(from, section.duration), width: share(to - from, section.duration) };
+};
 
 /** Colours of a timeline segment: lavender while its section plays, its reveal bar rose while the title arrives. */
 const SEGMENT: Record<'off' | ScenePhase, { fill: string; bar: string }> = {
@@ -65,7 +68,7 @@ const TimelineSegment = ({
     >
       <span
         className={cn('absolute bottom-0 h-1 rounded-full transition-colors duration-300', bar)}
-        style={revealWindow(section)}
+        style={revealBar(section)}
       />
       <span className="relative truncate pl-1">{section.name}</span>
     </div>
@@ -112,11 +115,11 @@ const traceRows = (section: TypeImpactScene) => {
   const { from, to } = revealSpan(section);
 
   return [
-    { mark: 'text' as const, key: section.titleKey, value: `"${section.title}"` },
+    { mark: 'text' as const, key: section.titleKey, value: section.lines.map(({ text }) => `"${text}"`).join(' · ') },
     {
       mark: 'reveal' as const,
       key: 'reveal',
-      value: `${section.reveal.type} · ${formatSeconds(from)} s → ${formatSeconds(to)} s`,
+      value: `${revealTypes(section).join(' / ')} · ${formatSeconds(from)} s → ${formatSeconds(to)} s`,
     },
     {
       mark: 'section' as const,
@@ -187,7 +190,7 @@ const TemplateToRender = () => {
         aria-hidden="true"
         className="pointer-events-none absolute -inset-6 -z-10 rounded-[2.5rem] bg-linear-to-tr from-brand-500/16 via-brand-400/6 to-secondary-400/14 blur-2xl"
       />
-      <div className="grid lg:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+      <div className="grid lg:grid-cols-2 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <div className="composite-code min-w-0 overflow-hidden rounded-t-2xl bg-player-ink shadow-xl shadow-brand-900/15 ring-1 ring-foreground/10 lg:rounded-tr-none lg:rounded-l-2xl">
           <PanelBar icon={<Braces />} label={t('engine.snippetLabel')} />
           <ExcerptLines

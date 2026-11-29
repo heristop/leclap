@@ -27,6 +27,35 @@ const expectTrimmedFrom = (excerpt: unknown, source: unknown, path: string) => {
   }
 };
 
+type Reveal = { type: string; delay: number; duration: number };
+
+/** What a section puts on screen, in order: each drawtext, or a title card's headline then its staggered subtitle. */
+const onScreen = (section: Json): { text: string; reveal: Reveal }[] => {
+  const pick = (reveal: Json, delay: number): Reveal => ({
+    type: reveal.type as string,
+    delay,
+    duration: reveal.duration as number,
+  });
+
+  if (section.titleCard) {
+    const card = section.titleCard as Json & { reveal: Json };
+    const delay = card.reveal.delay as number;
+    const stagger = card.stagger as number;
+
+    return [
+      { text: (card.headline as Json).en as string, reveal: pick(card.reveal, delay) },
+      { text: (card.subtitle as Json).en as string, reveal: pick(card.reveal, Number((delay + stagger).toFixed(2))) },
+    ];
+  }
+
+  return (section.filters as (Json & { values: Json; reveal: Json })[])
+    .filter(({ type }) => type === 'drawtext')
+    .map((filter) => ({
+      text: (filter.values.text as Json).en as string,
+      reveal: pick(filter.reveal, filter.reveal.delay as number),
+    }));
+};
+
 describe('the type-impact excerpts', () => {
   it('follow the sample section by section, in order', () => {
     expect(TYPE_IMPACT_SCENES.map(({ name }) => name)).toEqual(template.sections.map(({ name }) => name));
@@ -43,19 +72,15 @@ describe('the type-impact excerpts', () => {
     }
   });
 
-  it('show the first title and its reveal, so the timeline and the trace read the same values', () => {
+  it('show every text the section puts on screen, each with its reveal, as the trace reads them', () => {
     for (const scene of TYPE_IMPACT_SCENES) {
       const section = template.sections.find(({ name }) => name === scene.name) as Json;
       const options = section.options as Json;
-      const first = section.titleCard
-        ? (section.titleCard as Json)
-        : ((section.filters as Json[])[0] as Json & { values: Json });
-      const title = (scene.titleKey === 'headline' ? first.headline : (first.values as Json).text) as Json;
-      const reveal = first.reveal as Json;
 
       expect(scene.duration).toBe(options.duration);
-      expect(scene.title).toBe(title.en);
-      expect(scene.reveal).toEqual({ type: reveal.type, delay: reveal.delay, duration: reveal.duration });
+      expect(scene.lines).toEqual(onScreen(section));
+
+      for (const { text } of scene.lines) expect(scene.code).toContain(`"${text}"`);
     }
   });
 
@@ -70,17 +95,31 @@ describe('the type-impact excerpts', () => {
     expect(TYPE_IMPACT_LENGTH).toBeCloseTo(9.8, 6);
   });
 
-  it('share one shape line for line, so a cut only changes the values that differ', () => {
-    const counts = TYPE_IMPACT_SCENES.map(({ code }) => code.split('\n').length);
+  it('share one shape line for line between the drawtext sections, so a cut only changes the values', () => {
+    const [impact, counterpoint] = TYPE_IMPACT_SCENES.map(({ code }) => code.split('\n'));
 
-    expect(new Set(counts).size).toBe(1);
+    expect(counterpoint).toHaveLength(impact.length);
+    const shape = (line: string) => line.replace(/"[^"]*"|[\d.]+/g, '_');
+
+    expect(counterpoint.map(shape)).toEqual(impact.map(shape));
   });
 
-  it('light the title, the reveal and the section length in every excerpt', () => {
-    for (const { marks } of TYPE_IMPACT_SCENES) {
-      expect(marks.filter((mark) => mark === 'text')).toHaveLength(3);
+  it('keep every line short enough to fit the desktop pane unwrapped', () => {
+    for (const { code } of TYPE_IMPACT_SCENES) {
+      for (const line of code.split('\n')) expect(line.length, line).toBeLessThanOrEqual(60);
+    }
+  });
+
+  it('light every text, its reveal and the section length in every excerpt', () => {
+    for (const { code, marks } of TYPE_IMPACT_SCENES) {
+      const lines = code.split('\n');
+      const lit = (text: string) => marks[lines.findIndex((line) => line.includes(`"${text}"`))];
+
+      for (const { text } of TYPE_IMPACT_SCENES.find((scene) => scene.code === code)?.lines ?? []) {
+        expect(lit(text), text).toBe('text');
+      }
       expect(marks.filter((mark) => mark === 'section')).toHaveLength(1);
-      expect(marks.filter((mark) => mark === 'reveal').length).toBeGreaterThan(2);
+      expect(marks.filter((mark) => mark === 'reveal').length).toBeGreaterThan(0);
     }
   });
 });
@@ -106,9 +145,9 @@ describe('sceneAt', () => {
 describe('revealSpan and formatSeconds', () => {
   it('place each reveal on the render clock', () => {
     expect(TYPE_IMPACT_SCENES.map(revealSpan).map(({ from, to }) => [formatSeconds(from), formatSeconds(to)])).toEqual([
-      ['0.04', '0.42'],
-      ['3.22', '3.6'],
-      ['6.46', '6.76'],
+      ['0.04', '0.73'],
+      ['3.22', '3.88'],
+      ['6.46', '6.87'],
     ]);
   });
 

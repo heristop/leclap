@@ -65,8 +65,8 @@ export const splitIndent = (line: string): { indent: string; content: string } =
   return { indent, content: line.slice(indent.length) };
 };
 
-/** What a line of the template excerpt drives on screen: the section's length, the title (a drawtext's `text`, a
- * title card's `headline`), or its reveal. */
+/** What a line of the template excerpt drives on screen: the section's length, a title (a drawtext's `text`, a
+ * title card's `headline` or `subtitle`), or its reveal. */
 export type ExcerptMark = 'section' | 'text' | 'reveal' | null;
 
 const depthChange = (line: string) => (line.match(/[{[]/g)?.length ?? 0) - (line.match(/[}\]]/g)?.length ?? 0);
@@ -75,7 +75,7 @@ const depthChange = (line: string) => (line.match(/[{[]/g)?.length ?? 0) - (line
 const lineMark = (line: string): ExcerptMark => {
   if (line.includes('"reveal"')) return 'reveal';
 
-  if (line.includes('"text"') || line.includes('"headline"')) return 'text';
+  if (['"text"', '"headline"', '"subtitle"'].some((key) => line.includes(key))) return 'text';
 
   if (line.includes('"duration"')) return 'section';
 

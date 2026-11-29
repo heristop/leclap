@@ -1,12 +1,13 @@
 // Evidence for the four retro looks: the same template (template.json, a real clip) opened in the web
-// builder on the merge base ("before") and on the branch ("after", with a new look picked), plus the Looks
+// builder on the merge base ("before") and on the branch ("after", with a new look picked and tuned through its
+// options panel), plus the Looks
 // doc page. Writes the WebP stills next to this file; the WebM captures and PNG frames go to build/pr/retro-looks.
 //
 //   BEFORE=http://localhost:6201 AFTER=http://localhost:6202 MEDIA=http://127.0.0.1:6203 \
 //     node .github/pr-media/retro-looks/record.mjs [stills|builder|video]
 //
-// `builder` records only the builder stills (not the doc pages); ONLY=after (or before) limits them to one side,
-// so a refresh of the AFTER side needs no server on the merge base.
+// `builder` records only the builder stills (not the doc pages); ONLY=after (or before) limits every mode to one
+// side, so a refresh of the AFTER side needs no server on the merge base.
 //
 // BEFORE runs a dev server on the merge-base worktree, AFTER on the branch. MEDIA serves video_2.webm (serve-media.mjs) (the cafe
 // clip, transcoded to VP9 because Playwright's Chromium has no H.264) with Range and
@@ -99,6 +100,9 @@ async function stills(browser) {
       if (side === 'after') {
         await page.getByRole('radio', { name: NEW_LOOK, exact: true }).first().click();
         await page.waitForTimeout(400);
+        // Tune it: the options panel under the strip, generated from the engine schema.
+        await page.getByRole('radio', { name: 'Cyan', exact: true }).first().click();
+        await page.waitForTimeout(400);
       }
       await showStrip(page);
       await holdFrame(page, 2);
@@ -114,7 +118,7 @@ async function stills(browser) {
 async function docs(browser) {
   for (const [name, viewport] of Object.entries(VIEWPORTS)) {
     for (const scheme of ['light', 'dark']) {
-      for (const side of ['before', 'after']) {
+      for (const side of SIDE_LIST) {
         const context = await browser.newContext({ viewport, deviceScaleFactor: 2, colorScheme: scheme });
         const page = await context.newPage();
         await page.goto(`${SIDES[side]}/doc/looks`, { waitUntil: 'domcontentloaded' });
@@ -135,7 +139,7 @@ async function docs(browser) {
 }
 
 async function videos(browser) {
-  for (const side of ['before', 'after']) {
+  for (const side of SIDE_LIST) {
     const dir = path.join(SCRATCH, `raw-${side}`);
     fs.rmSync(dir, { recursive: true, force: true });
     const { context, page } = await openBuilder(
@@ -150,6 +154,11 @@ async function videos(browser) {
       // Walk the new looks one by one, the canvas regrading the same clip each time.
       for (const look of ['VHS', 'VHS tracking', 'Super 8', 'Old film']) {
         await page.getByRole('radio', { name: look, exact: true }).first().click();
+        await page.waitForTimeout(1500);
+      }
+      // Then tune the old film through its options panel: a cyanotype, then a silver print.
+      for (const tone of ['Cyan', 'Mono']) {
+        await page.getByRole('radio', { name: tone, exact: true }).first().click();
         await page.waitForTimeout(1500);
       }
     } else {

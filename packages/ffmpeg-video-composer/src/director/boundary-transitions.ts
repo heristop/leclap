@@ -10,6 +10,23 @@ type BoundaryTransition = ProjectBuildInfos['transitions'][number];
 /** The `transition` a section or the descriptor's `global` declares. */
 type DeclaredTransition = Section['transition'];
 
+// A flash is white unless it is given a colour: its own, else the global flash's.
+function flashColor(
+  declared: NonNullable<DeclaredTransition>,
+  globalTransition: DeclaredTransition
+): Pick<BoundaryTransition, 'color'> {
+  if (declared.type !== 'flash') return {};
+
+  const color = declared.color ?? inheritedColor(declared, globalTransition);
+
+  return color ? { color } : {};
+}
+
+// The global colour only paints transitions of the same type: a global white flash is not a drip's paint.
+function inheritedColor(declared: NonNullable<DeclaredTransition>, globalTransition: DeclaredTransition) {
+  return globalTransition?.type === declared.type ? globalTransition.color : undefined;
+}
+
 function transitionOptions(
   declared: NonNullable<DeclaredTransition>,
   globalTransition: DeclaredTransition,
@@ -18,6 +35,7 @@ function transitionOptions(
   const options = {
     ...(declared.origin ? { origin: declared.origin } : {}),
     ...(declared.rim ? { rim: declared.rim } : {}),
+    ...flashColor(declared, globalTransition),
   };
 
   if (declared.type !== 'drip') return options;
@@ -26,7 +44,10 @@ function transitionOptions(
   // else the theme accent.
   const accent = resolveTheme(theme as ThemeSpec | undefined)?.colors.accent;
 
-  return { ...options, color: declared.color ?? globalTransition?.color ?? accent ?? DRIP_FALLBACK_COLOR };
+  return {
+    ...options,
+    color: declared.color ?? inheritedColor(declared, globalTransition) ?? accent ?? DRIP_FALLBACK_COLOR,
+  };
 }
 
 /**

@@ -32,6 +32,9 @@ import { fnv1a32 } from '../determinism/hash';
 import { bandsGraph } from './transition-bands';
 import { spinGraph } from './transition-spin';
 import { zoomBlurPass } from './transition-zoom-blur';
+import { glitchGraph } from './transition-glitch';
+import { rgbSplitGraph } from './transition-rgb-split';
+import { flashGraph } from './transition-flash';
 import { throughGraph, type ThroughMatte } from './transition-through';
 import { FIELD_LEVELS, SHAPE_FIELD_DIVISOR, type MatteShape } from './radial-matte';
 
@@ -65,6 +68,13 @@ export const DESIGNED_TRANSITION_DESCRIPTIONS: Record<DesignedTransition, string
   'zoom-blur':
     'zoom-through with a radial zoom blur on top: the scenes streak away from the centre as they cross, and ' +
     'settle sharp on both sides of the cut.',
+  glitch:
+    'A digital hit on the cut: the scene tears into shifted bands and splits its red and blue channels for a ' +
+    'few frames across the switch, then settles on the next scene.',
+  'rgb-split':
+    'A left-to-right wipe whose red, green and blue planes travel on their own edges: red leads, blue trails, ' +
+    'a colour fringe along the edge.',
+  flash: 'A 2-4 frame flash of white (or color) peaking on the cut, easing out: a beat hit, not a slow crossfade.',
 };
 
 /** A point of the frame in fractions: 0 = left / top edge, 1 = right / bottom edge. */
@@ -80,7 +90,7 @@ export interface DesignedBoundary {
   origin?: FramePoint;
   /** Iris only: a #RRGGBB outline on the circle's edge (default none). */
   rim?: string;
-  /** Drip only: the paint colour (hex; default the brand lavender, the director passes the theme accent). */
+  /** Drip: the paint colour (hex; default the brand lavender, the director passes the theme accent). Flash: the flash colour (default white). */
   color?: string;
   /** Iris only: the opening's shape (default circle: the circle paths, unchanged). */
   shape?: MatteShape;
@@ -304,6 +314,9 @@ const OWN_GRAPHS: Partial<Record<DesignedTransition, (b: DesignedBoundary, p: Pa
   spin: (b, p) => spinGraph({ ...b, ...p, direction: 1 }),
   'spin-ccw': (b, p) => spinGraph({ ...b, ...p, direction: -1 }),
   'zoom-blur': zoomBlur,
+  glitch: (b, p) => glitchGraph({ ...b, ...p }),
+  'rgb-split': (b, p) => rgbSplitGraph({ ...b, ...p }),
+  flash: (b, p) => flashGraph({ ...b, ...p }),
 };
 
 function compose(b: DesignedBoundary, p: Pads): string {

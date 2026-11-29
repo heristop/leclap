@@ -267,6 +267,13 @@
       "source": "examples/motion-design/transitions-spin.json"
     },
     {
+      "id": "transitions-glitch",
+      "title": "Glitch, split and flash cuts",
+      "description": "Beat-cut transitions between colour cards, photographs and footage: a glitch tear, an RGB-split wipe, a white flash and a pink flash, each named on screen as it plays.",
+      "category": "effects",
+      "source": "examples/motion-design/transitions-glitch.json"
+    },
+    {
       "id": "word-captions",
       "title": "Word captions",
       "description": "Speech-to-text word timings turned into designed captions: a calm karaoke highlight, then loud popping capitals with a crowned payoff line.",

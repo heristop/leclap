@@ -47,7 +47,8 @@ const GUIDE = [
     "tuning each one's parameters (shape, colour, intensity, timing, repeat, seed) for the template instead " +
     'of using one stock look (get_motion_catalog → fx lists every field and when to use it); ' +
     'designed transitions include whip-left/right/up/down, drip (paint drips over the cut, color), bands ' +
-    '(colour bands sweep across), spin / spin-ccw (the scene turns and zooms, the next one settles upright), zoom-blur (zoom-through with a radial blur on a beat), iris shape (star, heart, rounded-square) and zoom-through `through` a letter ' +
+    '(colour bands sweep across), spin / spin-ccw (the scene turns and zooms, the next one settles upright), zoom-blur (zoom-through with a radial blur on a beat), glitch / rgb-split / flash (beat cuts: a tear, a colour-plane wipe, a white ' +
+    'flash; flash takes color), iris shape (star, heart, rounded-square) and zoom-through `through` a letter ' +
     'counter or shape; kinetic `clip` and layer options.clip reveal out of an invisible slot; ' +
     '`lowerThird.style` picks clean-bar, side-rule, kicker, stack-bars or pill. ' +
     'Call get_motion_catalog for presets, defaults, art-direction rules and a starter.',

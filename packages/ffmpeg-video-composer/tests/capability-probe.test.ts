@@ -16,6 +16,7 @@ const FILTERS = ` ------
  ... alphamerge        VV->V      Copy the luma value of the second input into the alpha channel.
  TSC drawtext          V->V       Draw text on top of video frames using libfreetype library.
  T.. gblur             V->V       Apply Gaussian Blur filter.
+ ... lenscorrection    V->V       Rectify the image by correcting for lens distortion.
  ... loudnorm          A->A       EBU R128 loudness normalization
  ... ebur128           A->N       EBU R128 scanner.
  ... lut3d             V->V       Adjust colors using a 3D LUT.

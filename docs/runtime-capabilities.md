@@ -47,6 +47,7 @@
 | `hflip`             | yes               | yes                       | yes                        |
 | `highpass`          | yes               | yes                       | yes                        |
 | `hue`               | yes               | yes                       | yes                        |
+| `lenscorrection`    | yes               | yes                       | yes                        |
 | `loop`              | yes               | yes                       | yes                        |
 | `loudnorm`          | yes               | yes                       | yes                        |
 | `lowpass`           | yes               | yes                       | yes                        |
@@ -74,4 +75,4 @@
 | `xfade`             | yes               | yes                       | yes                        |
 | `zoompan`           | yes               | yes                       | yes                        |
 
-Device allowlist size: 70 filters. The on-device engine binary must be rebuilt (`scripts/ffmpeg/build-engine.sh`) whenever the allowlist changes; until then, older installed engines lack newly added filters and affected renders can fail. Expo compilation stays local; there is no server fallback.
+Device allowlist size: 71 filters. The on-device engine binary must be rebuilt (`scripts/ffmpeg/build-engine.sh`) whenever the allowlist changes; until then, older installed engines lack newly added filters and affected renders can fail. Expo compilation stays local; there is no server fallback.

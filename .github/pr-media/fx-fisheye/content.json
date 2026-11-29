@@ -1,0 +1,54 @@
+{
+  "ticket": "166",
+  "summary": "A fisheye fx primitive: a wide-angle lens bend, lens grid shown in the builder",
+  "clipSeconds": 4,
+  "freeze": {
+    "at": 2,
+    "hold": 3
+  },
+  "intro": {
+    "headline": "THE FISHEYE FX"
+  },
+  "outro": {
+    "headline": "REVIEW THE LENS",
+    "subtitle": "Strength, centre and curve of each fisheye"
+  },
+  "sides": [
+    {
+      "side": "before",
+      "badge": "BEFORE",
+      "capture": "before.webm",
+      "trim": 5.2,
+      "highlight": {
+        "x": 260,
+        "y": 440,
+        "w": 520,
+        "h": 300
+      },
+      "callout": "The link is refused",
+      "chip": "Fisheye is unknown",
+      "pane": {
+        "title": "No such effect",
+        "desc": "The builder refuses a template that uses fisheye: the effect is not in its list."
+      }
+    },
+    {
+      "side": "after",
+      "badge": "AFTER",
+      "capture": "after.webm",
+      "trim": 5.2,
+      "highlight": {
+        "x": 520,
+        "y": 225,
+        "w": 390,
+        "h": 210
+      },
+      "callout": "Bowed lens grid on canvas",
+      "chip": "Lens grid drawn on canvas",
+      "pane": {
+        "title": "A lens bends the grid",
+        "desc": "The canvas draws the grid bowed away from the lens axis while the effect is active."
+      }
+    }
+  ]
+}

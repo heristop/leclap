@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
-// ── fx primitives "glass", "resolve", "chromatic", "mosaic", "zoom-blur" and "mirror": they reshape the target's own pixels (rows of FX_PRIMITIVES) ──
+// ── fx primitives "glass", "resolve", "chromatic", "mosaic", "zoom-blur", "mirror" and "fisheye": they reshape the target's own pixels (rows of FX_PRIMITIVES) ──
 //
-// Lowered by editor/presets/fx-glass.ts, fx-resolve.ts, fx-chromatic.ts, fx-mosaic.ts, fx-zoom-blur.ts and fx-mirror.ts, from a copy of the target region the fx kit
+// Lowered by editor/presets/fx-glass.ts, fx-resolve.ts, fx-chromatic.ts, fx-mosaic.ts, fx-zoom-blur.ts, fx-mirror.ts and fx-fisheye.ts, from a copy of the target region the fx kit
 // hands them.
 
 export const glass = {
@@ -69,5 +69,15 @@ export const mirror = {
     seam: z.number().min(0.2).max(0.8).optional(),
   },
   // Not a light: it holds for `duration` (the ceiling only bounds the row; intensity is unused).
+  defaults: { duration: 2, ease: 'linear', ceiling: 0.35, intensity: 1 },
+};
+
+export const fisheye = {
+  params: {
+    strength: z.number().min(0.05).max(1).optional(),
+    center: z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) }).optional(),
+    curve: z.number().min(0).max(1).optional(),
+  },
+  // Not a light: it holds for `duration` (the ceiling only bounds the row). Intensity scales the strength.
   defaults: { duration: 2, ease: 'linear', ceiling: 0.35, intensity: 1 },
 };

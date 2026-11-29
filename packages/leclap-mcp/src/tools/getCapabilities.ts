@@ -57,7 +57,7 @@ export function registerGetCapabilities(server: McpServer, options: { allowRawFi
       title: 'Get Capabilities',
       description:
         'Report what the local FFmpeg that compose_video renders with can actually do: drawtext (with a ' +
-        'bundled font), text shaping, libass, zscale/tonemap, lut3d, xfade, gblur, alphamerge, loudnorm, ' +
+        'bundled font), text shaping, libass, zscale/tonemap, lut3d, xfade, gblur, alphamerge, lenscorrection, loudnorm, ' +
         'ebur128, libx264 and its colour params, GPL filters — each usable yes/no/unknown with what the probe ' +
         'saw and a fix — plus font support and encoders. Listings are verified with one-frame renders. ' +
         'validate_template uses the same probe to flag feature_unavailable. Call it when a render fails on a ' +

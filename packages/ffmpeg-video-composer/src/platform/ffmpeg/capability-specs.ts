@@ -141,6 +141,12 @@ export const FEATURE_SPECS: Record<CapabilityFeature, FeatureSpec> = {
     precheck: listed('alphamerge'),
     probe: () => [...VIDEO, ...VIDEO_B, '-filter_complex', '[1]format=gray[m];[0][m]alphamerge', ...NULL_FRAME],
   },
+  lenscorrection: {
+    ok: 'lenscorrection renders',
+    fix: `the fisheye effect is skipped; ${FULL_BUILD}`,
+    precheck: listed('lenscorrection'),
+    probe: videoProbe('lenscorrection=cx=0.5:cy=0.5:k1=0.1:k2=0'),
+  },
   loudnorm: {
     ok: 'loudnorm runs',
     fix: `global.audio.normalize "loudnorm" will fail; use "dynaudnorm" or ${FULL_BUILD}`,

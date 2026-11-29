@@ -44,6 +44,15 @@ describe('evidence CI examples', () => {
     expect(content.viewports[0].sides[1]).not.toHaveProperty('highlight');
   });
 
+  it('clears a side highlight left by an earlier run when no rect is given', () => {
+    const marked = withCapturedRect(content, { viewport: 'mobile', side: 1, rect: RECT, focus: 'zoom' });
+    const cleared = withCapturedRect(marked, { viewport: 'mobile', side: 1, rect: null });
+
+    expect(cleared.viewports[0].sides[1]).not.toHaveProperty('highlight');
+    expect(cleared.viewports[0].zoom).toEqual(RECT);
+    expect(marked.viewports[0].sides[1].highlight).toEqual(RECT);
+  });
+
   it('writes the rect as the spotlight on request', () => {
     const after = withCapturedRect(content, { viewport: 'mobile', side: 1, rect: RECT, focus: 'spotlight' });
 
@@ -137,6 +146,19 @@ describe('capture.sh', () => {
   it('stops the server when the recording fails, and says so', async () => {
     await expect(capture(['before', 'APP'], { SHOP: 'base', RECORD_CMD: 'exit 3' })).rejects.toThrow();
     await expect(fetch('http://localhost:47931')).rejects.toThrow();
+  });
+
+  it('records with the spec and config next to the script by default, wherever the folder is copied', async () => {
+    const bin = mkdtempSync(path.join(tmpdir(), 'capture-bin-'));
+    writeFileSync(path.join(bin, 'npx'), '#!/bin/sh\necho "npx $@"\n', { mode: 0o755 });
+
+    try {
+      const { stdout } = await capture(['after', 'APP'], { SHOP: 'x', PATH: `${bin}:${process.env.PATH}` });
+
+      expect(stdout).toContain(`npx playwright test --config ${path.dirname(script)}/playwright.config.ts`);
+    } finally {
+      rmSync(bin, { recursive: true, force: true });
+    }
   });
 
   it('refuses a port that already answers, so a stale server never gets recorded', async () => {

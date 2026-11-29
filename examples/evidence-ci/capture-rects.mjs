@@ -8,7 +8,8 @@ export function captureRect(box, scale) {
   return { x, y, w: Math.ceil((box.x + box.width) * scale) - x, h: Math.ceil((box.y + box.height) * scale) - y };
 }
 
-/** A copy of the content with the rect as viewports[name].sides[side].highlight, and as the viewport's zoom or spotlight when focus is given. */
+/** A copy of the content with the rect as viewports[name].sides[side].highlight, and as the viewport's zoom or spotlight when focus is given.
+ * A null rect clears that side's highlight, so a run without a highlight leaves no rect from an earlier run. */
 export function withCapturedRect(content, { viewport, side, rect, focus }) {
   const index = content.viewports.findIndex((item) => item.name === viewport);
 
@@ -16,6 +17,12 @@ export function withCapturedRect(content, { viewport, side, rect, focus }) {
 
   const copy = structuredClone(content);
   const target = copy.viewports[index];
+
+  if (rect === null) {
+    delete target.sides[side].highlight;
+
+    return copy;
+  }
 
   target.sides[side].highlight = rect;
 

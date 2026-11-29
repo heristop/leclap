@@ -1,6 +1,7 @@
 # Render the evidence video of a merge request and post it inline. GitLab plays an uploaded video in a note.
 # GITLAB_TOKEN: a masked CI/CD variable holding a project access token with the `api` scope (the job token cannot
 # call the uploads endpoint).
+# Assumes examples/evidence-ci/ was copied to evidence/ (see its README).
 evidence:
   image: node:24
   rules:
@@ -14,7 +15,7 @@ evidence:
     - npx leclap diagnose
     - npx leclap validate evidence --content pr/content.json
     - npx leclap render evidence --content pr/content.json --poster --manifest --qc --pr-block gitlab -o out/evidence.mp4
-    - url=$(node examples/evidence-ci/attach-gitlab.mjs --url out/evidence.mp4)
+    - url=$(node evidence/attach-gitlab.mjs --url out/evidence.mp4)
     - markdown=$(sed "s#{{VIDEO_URL}}#$url#" out/evidence.pr.md)
     - >
       curl --fail --silent --show-error --output /dev/null

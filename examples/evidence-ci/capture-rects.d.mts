@@ -17,5 +17,5 @@ export interface EvidenceContent {
 export function captureRect(box: BoundingBox, scale: number): CaptureRect;
 export function withCapturedRect(
   content: EvidenceContent,
-  options: { viewport: string; side: number; rect: CaptureRect; focus?: 'zoom' | 'spotlight' }
+  options: { viewport: string; side: number; rect: CaptureRect | null; focus?: 'zoom' | 'spotlight' }
 ): EvidenceContent;

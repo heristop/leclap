@@ -4,15 +4,16 @@ Recipes for a repository that records its own before/after captures, places the 
 evidence video in CI and attaches it to the pull request. The guide is [`docs/evidence-video.md`](../../docs/evidence-video.md);
 these are the files it points to. Capturing stays out of the `leclap` CLI: the spec runs in your repository.
 
-| File                 | What it is                                                                                 | Where it goes in your repository          |
-| -------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------- |
-| `capture.spec.ts`    | Playwright test: one flow per `viewports[]` entry, `pr/raw/<viewport>-<side>.webm`         | `evidence/capture.spec.ts`                |
-| `capture-rects.mjs`  | `captureRect`, `withCapturedRect`: a bounding box as the rect `pr/content.json` takes      | beside the spec (+ `capture-rects.d.mts`) |
-| `capture.sh`         | Builds, serves and records one side, then stops the server                                 | beside the spec                           |
-| `github-actions.yml` | Render on `pull_request`, upload the artifact, one sticky comment with the link and digest | `.github/workflows/evidence.yml`          |
-| `gitlab-ci.yml`      | Render on `merge_request_event`, upload the video, post the Markdown that plays it inline  | merge into `.gitlab-ci.yml`               |
-| `attach-github.js`   | The inline player on GitHub: run in a logged-in browser on the pull request page           | anywhere (it is pasted into a page)       |
-| `attach-gitlab.mjs`  | `uploadToGitlab` and a command line that prints the Markdown (+ `attach-gitlab.d.mts`)     | `evidence/attach-gitlab.mjs`              |
+| File                   | What it is                                                                                 | Where it goes in your repository          |
+| ---------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------- |
+| `capture.spec.ts`      | Playwright test: one flow per `viewports[]` entry, `pr/raw/<viewport>-<side>.webm`         | `evidence/capture.spec.ts`                |
+| `capture-rects.mjs`    | `captureRect`, `withCapturedRect`: a bounding box as the rect `pr/content.json` takes      | beside the spec (+ `capture-rects.d.mts`) |
+| `capture.sh`           | Builds, serves and records one side, then stops the server                                 | beside the spec                           |
+| `playwright.config.ts` | Used by `capture.sh`: `testDir` is this folder                                             | beside the spec                           |
+| `github-actions.yml`   | Render on `pull_request`, upload the artifact, one sticky comment with the link and digest | `.github/workflows/evidence.yml`          |
+| `gitlab-ci.yml`        | Render on `merge_request_event`, upload the video, post the Markdown that plays it inline  | merge into `.gitlab-ci.yml`               |
+| `attach-github.js`     | The inline player on GitHub: run in a logged-in browser on the pull request page           | anywhere (it is pasted into a page)       |
+| `attach-gitlab.mjs`    | `uploadToGitlab` and a command line that prints the Markdown (+ `attach-gitlab.d.mts`)     | `evidence/attach-gitlab.mjs`              |
 
 ## Adopt it
 
@@ -41,14 +42,14 @@ git worktree remove ../base
 ```
 
 Defaults: `PORT=4173`, `BUILD_CMD='npm run build'`, `SERVE_CMD='npx vite preview --port $PORT --strictPort'`,
-`RECORD_CMD='npx playwright test examples/evidence-ci/capture.spec.ts'` (change it to the spec's path). Both runs read the same
+`RECORD_CMD='npx playwright test --config <this folder>/playwright.config.ts'`. The default records with the spec and config next to the script, so it works wherever the folder is copied, and your own Playwright config and `testDir` do not matter. Both runs read the same
 viewport list, and `recordVideo.size` is the viewport, so the capture is the size `leclap validate` expects.
 
 ### The highlight, per side
 
 `EVIDENCE_HIGHLIGHT=<css selector>` writes that element's bounding box into `pr/content.json` as the highlight of the side
 being recorded, for each viewport. Each run names its own selector, so the before side may frame a different element than
-the after side, and a side with no `EVIDENCE_HIGHLIGHT` keeps no frame:
+the after side, and a side recorded without `EVIDENCE_HIGHLIGHT` has its rect cleared, so an earlier run leaves no frame behind:
 
 ```bash
 EVIDENCE_HIGHLIGHT='#tinyAdd' bash evidence/capture.sh before ../base                      # the old link

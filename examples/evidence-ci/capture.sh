@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Build an app, serve it, record one side of the comparison against it, then stop the server.
 #
-#   bash examples/evidence-ci/capture.sh before ../base       # the merge base, checked out in a worktree
-#   bash examples/evidence-ci/capture.sh after . 
+#   bash evidence/capture.sh before ../base       # the merge base, checked out in a worktree
+#   bash evidence/capture.sh after .
 #
 # Run it from the repository that holds leclap.config.json and pr/ (the second argument is the app to serve, default
 # the current directory). EVIDENCE_HIGHLIGHT and EVIDENCE_FOCUS pass through to capture.spec.ts.
@@ -10,7 +10,8 @@
 #   PORT          4173
 #   BUILD_CMD     npm run build                              (run in the app directory)
 #   SERVE_CMD     npx vite preview --port $PORT --strictPort (run in the app directory; must stay in the foreground)
-#   RECORD_CMD    npx playwright test examples/evidence-ci/capture.spec.ts   (run where you called the script)
+#   RECORD_CMD    npx playwright test --config <this folder>/playwright.config.ts   (run where you called the script;
+#                 the config's testDir is this folder, so your own Playwright config and testDir do not matter)
 set -euo pipefail
 
 side=${1:?usage: capture.sh <before|after> [app-dir]}
@@ -18,7 +19,8 @@ app=${2:-.}
 PORT=${PORT:-4173}
 BUILD_CMD=${BUILD_CMD:-npm run build}
 SERVE_CMD=${SERVE_CMD:-npx vite preview --port $PORT --strictPort}
-RECORD_CMD=${RECORD_CMD:-npx playwright test examples/evidence-ci/capture.spec.ts}
+here=$(cd "$(dirname "$0")" && pwd)
+RECORD_CMD=${RECORD_CMD:-npx playwright test --config $here/playwright.config.ts}
 url="http://localhost:$PORT"
 
 if curl -s -o /dev/null "$url"; then

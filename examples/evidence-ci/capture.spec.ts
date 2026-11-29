@@ -41,24 +41,21 @@ for (const viewport of viewports) {
 
     await walkThrough(page);
 
-    if (highlight) {
-      const box = await page.locator(highlight).first().boundingBox();
+    // Playwright records at recordVideo.size, not at the device pixel ratio: the scale is 1 here.
+    const box = highlight ? await page.locator(highlight).first().boundingBox() : null;
 
-      if (!box) throw new Error(`${highlight} is not on screen at ${viewport.name}`);
+    if (highlight && !box) throw new Error(`${highlight} is not on screen at ${viewport.name}`);
 
-      // Playwright records at recordVideo.size, not at the device pixel ratio: the scale is 1 here.
-      const rect = captureRect(box, size.width / viewport.width);
-      const content = JSON.parse(readFileSync(contentFile, 'utf8'));
-      const index = SIDES.indexOf(side);
-      const withRect = withCapturedRect(content, {
-        viewport: viewport.name,
-        side: index,
-        rect,
-        focus: side === 'after' ? focus : undefined,
-      });
+    // Without EVIDENCE_HIGHLIGHT the side's rect is cleared, so an earlier run leaves no frame behind.
+    const content = JSON.parse(readFileSync(contentFile, 'utf8'));
+    const withRect = withCapturedRect(content, {
+      viewport: viewport.name,
+      side: SIDES.indexOf(side),
+      rect: box ? captureRect(box, size.width / viewport.width) : null,
+      focus: side === 'after' ? focus : undefined,
+    });
 
-      writeFileSync(contentFile, `${JSON.stringify(withRect, null, 2)}\n`);
-    }
+    writeFileSync(contentFile, `${JSON.stringify(withRect, null, 2)}\n`);
 
     await page.waitForTimeout(1500);
     await context.close();

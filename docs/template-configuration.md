@@ -1977,7 +1977,7 @@ The primitives fall into six families:
 | Ambient  | `bokeh`, `dust`, `vignette-breathe`, `grain`                                | Faint textures (≤ 0.12) that last the section. They are absent at `global.motion.energy: 0`.                                                                       |
 | Surfaces | `glass`, `resolve`, `chromatic`, `mosaic`, `zoom-blur`, `mirror`, `fisheye` | Rework the pixels inside the target: a frosted plate under text, a title that lands in focus, an RGB split, pixel blocks, a radial blur, a mirror, a barrel bulge. |
 | Liquid   | `goo`                                                                       | A solid shape: blobs that stretch, split into droplets and merge back with gooey necks.                                                                            |
-| Pulse    | `strobe`                                     | Switches the target's own pixels on and off in pulses: capped at 3 a second, with a bounded luminance step. |
+| Pulse    | `strobe`                                                                    | Switches the target's own pixels on and off in pulses: capped at 3 a second, with a bounded luminance step.                                                        |
 
 ### Targets
 

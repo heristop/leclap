@@ -1,5 +1,6 @@
 import type { TemplateDescriptor, Translation, FramingGuide } from '../schemas/template.schemas';
 import type { FontRef } from '../core/fonts';
+import type { Resolution } from '../core/resolution';
 
 export const SAMPLE_CATEGORIES = ['templates', 'typography', 'app-demos', 'overlays', 'evidence', 'effects'] as const;
 export const SAMPLE_BACKENDS = ['native', 'remotion'] as const;
@@ -82,6 +83,8 @@ export interface SampleSummary {
   source: string;
   section?: string;
   orientation: 'landscape' | 'portrait' | 'square';
+  /** `global.resolution` when the sample names one; absent for the default frame. */
+  resolution?: Resolution;
   backend: SampleBackend;
   creativeDirection?: string;
   /** Relative website paths; previews/media are not included in the package. */

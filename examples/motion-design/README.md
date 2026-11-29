@@ -103,6 +103,8 @@ Each phrase is fitted to at most two balanced lines, held for at least a second,
 
 [`resolution-1080p.json`](./resolution-1080p.json) renders a template authored at 720p as a 1920x1080 frame with `global.resolution: "1080p"`. Nothing in it is rewritten for the bigger frame: the 2 px frame and rule, the 30 px type and the 560 px rule grow by 1.5 and the layout stays put, only sharper. Beat one is a hairline frame, a drawn rule and fine type on a plain card; beat two is the bundled `video_1` footage with the `bloom` fx and its halation. See [Resolution](../../docs/template-configuration.md#resolution-globalresolution).
 
+[`resolution-4k.json`](./resolution-4k.json) is the same template at `global.resolution: "4k"`: a 3840x2160 frame, authored pixels grown by 3. It renders on Node only (the CLI, the MCP server); the browser and the device refuse `4k` with `resolution_unsupported`, so the web builder lists it but does not open it, and the preview on the showcase is the 960x540 downscale of the full render.
+
 ## Line draw
 
 [`line-draw.json`](./line-draw.json) shows the `path` graphic in three beats: a smoothed chart line draws on with a lavender dot locked to its end, a rose ring closes around the point the line passed, then everything retracts in drawing order; a hand-drawn swash (an SVG `d`) lands under a title; a progress ring fills to 75 % while its value counts up. Asset-free; see [Paths](../../docs/template-configuration.md#paths-path).

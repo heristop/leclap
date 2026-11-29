@@ -1,4 +1,5 @@
 import registry from './samples/generated.json';
+import { supportedResolutions, type ResolutionPlatform } from './core/resolution';
 import {
   SAMPLE_BACKENDS,
   SAMPLE_CATEGORIES,
@@ -47,4 +48,9 @@ export function getSample(id: string): SampleDetail {
   if (!sample) throw new Error(`Unknown sample: ${id}. Use listSamples() to discover available IDs.`);
 
   return structuredClone(sample);
+}
+
+/** Whether a platform can render the sample's resolution: `4k` is Node-only (the browser and the device refuse it). */
+export function sampleSupported(sample: Pick<SampleSummary, 'resolution'>, platform: ResolutionPlatform): boolean {
+  return supportedResolutions(platform).includes(sample.resolution ?? '720p');
 }

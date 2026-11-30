@@ -34,7 +34,7 @@ export function SampleDialog({ sample, onClose }: { sample: ShowcaseSample | und
         ref={panelRef}
         overlayClassName="showcase-dialog-overlay bg-black/70"
         containerClassName="showcase-dialog-viewport"
-        className="showcase-dialog my-auto w-auto max-w-none gap-0 self-start overflow-hidden p-0 grid-cols-[min-content] lg:grid-cols-[min-content_20rem] lg:grid-rows-[auto_minmax(0,1fr)]"
+        className="showcase-dialog my-auto w-auto max-w-none gap-0 self-start overflow-hidden p-0 grid-cols-[min-content] lg:grid-cols-[min-content_22rem] xl:grid-cols-[min-content_26rem] lg:grid-rows-[auto_minmax(0,1fr)]"
         style={style}
         onOpenAutoFocus={(event) => {
           event.preventDefault();

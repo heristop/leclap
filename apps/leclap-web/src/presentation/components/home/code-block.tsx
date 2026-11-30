@@ -59,6 +59,7 @@ export const CodeLines = ({
   ariaLabel,
   numbered = false,
   lineProps,
+  gutterClassName,
   className,
 }: {
   code: string;
@@ -67,6 +68,8 @@ export const CodeLines = ({
   numbered?: boolean;
   /** Extra attributes for one line, such as the concept moment's per-line scroll window. */
   lineProps?: (index: number) => LineProps | undefined;
+  /** Widens the line-number gutter for a long file, whose numbers run to three or four digits. */
+  gutterClassName?: string;
   className?: string;
 }) => {
   const tokenize = language === 'json' ? tokenizeJsonLine : tokenizeShellLine;
@@ -94,7 +97,10 @@ export const CodeLines = ({
                 <span
                   aria-hidden="true"
                   data-gutter=""
-                  className="w-6 shrink-0 pr-4 text-right tabular-nums text-player-fg/30 transition-colors duration-300 select-none sm:w-7"
+                  className={cn(
+                    'w-6 shrink-0 pr-4 text-right tabular-nums text-player-fg/30 transition-colors duration-300 select-none sm:w-7',
+                    gutterClassName
+                  )}
                 >
                   {index + 1}
                 </span>

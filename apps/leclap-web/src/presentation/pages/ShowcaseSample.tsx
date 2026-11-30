@@ -3,6 +3,7 @@ import { SAMPLE_PAGES, samplePage } from '@/config/sample-pages';
 import { SITE_URL } from '@/config/site';
 import { Seo } from '@/presentation/components/Seo';
 import { ShowcasePlayer } from '@/presentation/components/showcase/ShowcasePlayer';
+import { SampleSource } from '@/presentation/components/showcase/SampleSource';
 import { SHOWCASE_SAMPLES, mediaPath } from '@/presentation/components/showcase/catalog';
 import { Button } from '@/presentation/components/ui/button';
 import { ArrowRight, ChevronRight, Download, FileCode } from '@/presentation/components/icons';
@@ -101,6 +102,9 @@ export function ShowcaseSample({ sampleId }: { sampleId: string }) {
         <a className="sample-text-link inline-flex min-h-11 items-center" href="#customize">
           Make it yours
         </a>
+        <a className="sample-text-link inline-flex min-h-11 items-center" href="#template">
+          The template
+        </a>
         <a className="sample-text-link inline-flex min-h-11 items-center" href="#render">
           MCP & CLI
         </a>
@@ -119,6 +123,24 @@ export function ShowcaseSample({ sampleId }: { sampleId: string }) {
             <p>{page.customize}</p>
           </section>
         </div>
+      </Prose>
+      <section
+        id="template"
+        aria-labelledby="template-heading"
+        className="mt-12 grid scroll-mt-28 gap-6 border-t border-divider pt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-12"
+      >
+        <div className="max-w-[33rem] lg:sticky lg:top-28 lg:self-start">
+          <h2 id="template-heading" className="mb-3 font-display text-2xl">
+            Read the template
+          </h2>
+          <p className="text-base leading-relaxed text-muted-foreground">
+            Every scene, layer and timing of this video lives in this one JSON file. Copy it into your agent or edit it
+            by hand, then validate it before you render.
+          </p>
+        </div>
+        <SampleSource sample={sample} roomy download={false} />
+      </section>
+      <Prose className="mt-12 !max-w-none space-y-12">
         <section id="render" className="scroll-mt-28 border-t border-divider pt-10">
           <h2 className="mb-3 font-display text-2xl">Render with MCP or the CLI</h2>
           <p className="max-w-[33rem]">{page.requirement}</p>

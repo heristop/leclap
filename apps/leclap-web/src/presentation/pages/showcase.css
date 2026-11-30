@@ -69,9 +69,16 @@
 
 @media (min-width: 64rem) {
   .showcase-dialog {
-    --frame-x: calc(2 * var(--dialog-gap) + 2 * var(--screen-gap) + 20rem);
+    --frame-x: calc(2 * var(--dialog-gap) + 2 * var(--screen-gap) + 22rem);
     --frame-y: calc(2 * var(--dialog-gap) + 2 * var(--screen-gap) + var(--film-bar));
     max-height: calc(100dvh - 2 * var(--dialog-gap));
+  }
+}
+
+/* A wide screen gives the side column room for the template's lines (sample-dialog.tsx). */
+@media (min-width: 80rem) {
+  .showcase-dialog {
+    --frame-x: calc(2 * var(--dialog-gap) + 2 * var(--screen-gap) + 26rem);
   }
 }
 

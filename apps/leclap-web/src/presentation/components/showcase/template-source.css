@@ -1,0 +1,83 @@
+/* The template screen (template-source-screen.tsx). It is a dark object in both themes, so the browser draws
+   its scrollbars, caret and selection for a dark surface instead of the light page's. */
+.template-source {
+  color-scheme: dark;
+}
+
+.template-source ::selection {
+  background: color-mix(in oklch, var(--color-brand-500) 45%, transparent);
+  color: var(--color-player-fg);
+}
+
+.template-source-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklch, var(--color-player-fg) 26%, transparent) transparent;
+  scroll-padding-block: 1rem;
+}
+
+/* A token the colouring keeps whole (home/code-block.tsx) still breaks when it alone is wider than the screen,
+   such as a long URL: it moves to its own line first, and only then wraps inside. */
+.template-source-scroll .whitespace-nowrap {
+  display: inline-block;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+
+/* A long template's lines off screen skip layout and paint until they scroll into view. */
+.template-source-scroll code > span {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 1.7em;
+}
+
+/* A folded template trails off into the ink rather than stopping on a cut line. */
+.template-source-fade {
+  background: linear-gradient(to bottom, transparent, var(--color-player-ink) 85%);
+}
+
+.template-source-alert {
+  border-bottom: 1px solid color-mix(in oklch, var(--color-player-fg) 10%, transparent);
+  padding: 0.625rem 1.25rem;
+  font-size: 0.8125rem;
+  color: var(--color-secondary-300);
+}
+
+/* Unfolding: the lines that were hidden settle in under the fold, a beat after the button is pressed. */
+.template-source-line-in {
+  animation: template-source-line-in 320ms var(--ease-out-expo) both;
+}
+
+@keyframes template-source-line-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* Copied: the tick pops in where the copy glyph was. */
+.template-source-tick {
+  animation: template-source-tick 260ms var(--ease-out-expo) both;
+}
+
+@keyframes template-source-tick {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+.template-source-copy:active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .template-source-line-in,
+  .template-source-tick {
+    animation: none;
+  }
+
+  .template-source-copy:active {
+    transform: none;
+  }
+}

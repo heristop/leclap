@@ -26,6 +26,9 @@ vi.mock('../src/template-ref', async (importOriginal) => {
   return { ...actual, resolveTemplateRef: spies.resolveRef };
 });
 
+// These tests replace the compile, so there is no FFmpeg whose capabilities the render gate should probe.
+vi.stubEnv('FVC_CAPABILITY_PROBE', '0');
+
 vi.mock('ffmpeg-video-composer', async (importOriginal) => ({
   ...(await importOriginal<typeof Engine>()),
   compile: spies.compile,

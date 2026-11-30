@@ -12,8 +12,6 @@ import {
 } from 'ffmpeg-video-composer';
 import { statusRow, ok, dot } from './theme.js';
 
-const RENDERING = new Set<string>([FFmpegAvailability.SYSTEM, FFmpegAvailability.STATIC]);
-
 /**
  * The binary the engine renders with: the configured one (LECLAP_FFMPEG_PATH, which the detector reports as the
  * system FFmpeg's path), else `ffmpeg` on PATH (`system`), else the ffmpeg-static path.
@@ -21,12 +19,22 @@ const RENDERING = new Set<string>([FFmpegAvailability.SYSTEM, FFmpegAvailability
 export async function renderBinary(): Promise<string> {
   const detection = await FFmpegDetector.detect();
   const { availability, path } = detection;
+  const rendering = availability === FFmpegAvailability.SYSTEM || availability === FFmpegAvailability.STATIC;
 
-  return RENDERING.has(availability) && path && path !== 'system' ? path : 'ffmpeg';
+  return rendering && path && path !== 'system' ? path : 'ffmpeg';
 }
 
 export async function capabilityReport(): Promise<CapabilityReport> {
   return probeCapabilities({ binary: await renderBinary() });
+}
+
+let probed: Promise<CapabilityReport> | undefined;
+
+/** The probe of the render's FFmpeg, run once per process: the header and the render gate share it. */
+export function sharedCapabilityReport(): Promise<CapabilityReport> {
+  probed ??= capabilityReport();
+
+  return probed;
 }
 
 function unusable(report: CapabilityReport): Array<[string, FeatureStatus]> {

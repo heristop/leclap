@@ -11,7 +11,7 @@ import {
 import { EngineFailure } from './render-errors.js';
 import { templateCaptureChecks } from './capture-size.js';
 import { engineCaptureProbe } from './capture-probe.js';
-import { degradedFailure, degradedSummary, missingFeatures, renderCapabilities } from './render-capability.js';
+import { degradedFailure, degradedSummary, missingFeatures } from './render-capability.js';
 
 export { degradedSummary };
 
@@ -170,7 +170,7 @@ export async function degradedGate(
   template: unknown,
   allowDegraded: boolean
 ): Promise<{ features: string[]; advisories: Advisory[] }> {
-  const missing = missingFeatures(template, await renderCapabilities());
+  const missing = await missingFeatures(template);
 
   if (missing.length > 0 && !allowDegraded) throw degradedFailure(missing);
 

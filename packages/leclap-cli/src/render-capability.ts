@@ -4,7 +4,7 @@
 import { accessSync, constants } from 'node:fs';
 import path from 'node:path';
 import { TemplateValidator, type CapabilityReport, type ValidationError } from 'ffmpeg-video-composer';
-import { capabilityReport } from './diagnose-capabilities.js';
+import { sharedCapabilityReport } from './diagnose-capabilities.js';
 import { EngineFailure } from './render-errors.js';
 
 /** The advisory a render prints for a missing feature (the shape of render-fit's `Advisory`). */
@@ -43,40 +43,49 @@ export function resolveBinary(binary: string): string {
   return binary;
 }
 
-/** The capability report of the render's FFmpeg, or null when the probe is off or cannot run (never blocks a render). */
-export async function renderCapabilities(): Promise<CapabilityReport | null> {
-  if (process.env.FVC_CAPABILITY_PROBE === '0') return null;
-
-  try {
-    return await capabilityReport();
-  } catch {
-    return null;
-  }
-}
-
 const NEEDS = /\bneeds (\w+), which\b/;
 
-/** Every feature the template uses that `report` says this FFmpeg cannot run (the engine's `feature_unavailable`). */
-export function missingFeatures(template: unknown, report: CapabilityReport | null): MissingFeature[] {
-  const findings = new TemplateValidator().getCapabilityWarnings(template, report);
-  const binary = report ? resolveBinary(report.ffmpeg.path) : '';
+// A report on which every feature is unusable: the findings it yields are the features the template uses at all.
+const NOTHING_USABLE = {
+  ffmpeg: { path: '', version: '' },
+  features: new Proxy({}, { get: () => ({ usable: 'no', detail: '' }) }),
+} as unknown as CapabilityReport;
 
-  return findings.map((finding) => {
-    const message = finding.message.replace(/the FFmpeg at \S+/, `the FFmpeg at ${binary}`);
+/**
+ * Every feature the template uses that this FFmpeg cannot run (the engine's `feature_unavailable`). The FFmpeg is
+ * probed only when the template uses a probed feature at all. Unknown capabilities (probe off, probe failing, no
+ * engine to ask) are no gate: an empty list, never a crash.
+ */
+export async function missingFeatures(template: unknown): Promise<MissingFeature[]> {
+  try {
+    if (process.env.FVC_CAPABILITY_PROBE === '0') return [];
 
-    return {
-      feature: NEEDS.exec(finding.message)?.[1] ?? 'a filter',
-      finding,
-      advisory: {
-        path: finding.path,
-        code: finding.code,
-        message,
-        severity: 'warn',
-        approx: false,
-        ...(finding.hint && { hint: finding.hint }),
-      },
-    };
-  });
+    const validator = new TemplateValidator();
+
+    if (validator.getCapabilityWarnings(template, NOTHING_USABLE).length === 0) return [];
+
+    const report = await sharedCapabilityReport();
+    const binary = resolveBinary(report.ffmpeg.path);
+
+    return validator.getCapabilityWarnings(template, report).map((finding) => {
+      const message = finding.message.replace(/the FFmpeg at \S+/, `the FFmpeg at ${binary}`);
+
+      return {
+        feature: NEEDS.exec(finding.message)?.[1] ?? 'a filter',
+        finding,
+        advisory: {
+          path: finding.path,
+          code: finding.code,
+          message,
+          severity: 'warn',
+          approx: false,
+          ...(finding.hint && { hint: finding.hint }),
+        },
+      };
+    });
+  } catch {
+    return [];
+  }
 }
 
 /** The error that stops a render before it starts: each missing feature, where it is used, the FFmpeg and the fix. */

@@ -1,7 +1,7 @@
 import path from 'node:path';
 import pc from 'picocolors';
 import { FFmpegDetector, FFmpegAvailability, type ProjectConfig } from 'ffmpeg-video-composer';
-import { capabilityReport } from './diagnose-capabilities.js';
+import { sharedCapabilityReport } from './diagnose-capabilities.js';
 import { wordmark, statusRow, ok, bad, dot } from './theme.js';
 
 // The branded header: the LeClap wordmark over an aligned status block (which ffmpeg backs the render,
@@ -36,7 +36,7 @@ async function engineStatus(det: Awaited<ReturnType<typeof FFmpegDetector.detect
 
 async function lacksDrawtext(): Promise<boolean> {
   try {
-    return (await capabilityReport()).features.drawtext.usable === 'no';
+    return (await sharedCapabilityReport()).features.drawtext.usable === 'no';
   } catch {
     return false;
   }

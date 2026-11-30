@@ -40,7 +40,7 @@ export const DocMcp = () => (
   <>
     <Seo
       title="MCP server — agent-callable video tools"
-      description="Configure LeClap MCP for sample discovery, deterministic JSON effects and video rendering: tools, startup flags, environment variables, deadlines, cache and trusted Remotion setup."
+      description="Configure LeClap MCP for sample discovery, samples, template validation and video rendering: tools, startup flags, environment variables and deadlines."
       path="/doc/mcp"
     />
 
@@ -60,9 +60,9 @@ export const DocMcp = () => (
       <Prose>
         <p>
           The server includes <strong>48 packaged showcase samples</strong> with creative direction and input
-          requirements. Discovery reads data only; rendering uses your media and the configured backend. Keep the
-          descriptor, assets, fonts, configuration and runtime versions together for reproducibility. Different encoders
-          and platforms can produce different bytes.
+          requirements. Discovery reads data only; rendering uses your media. Keep the descriptor, assets, fonts,
+          configuration and runtime versions together for reproducibility. Different encoders and platforms can produce
+          different bytes.
         </p>
         <p>
           It is the second front-end to the engine behind <Link to="/doc/cli">the CLI</Link>, over the same{' '}
@@ -75,9 +75,9 @@ export const DocMcp = () => (
     <DocSection id="tools" title="Tools" kicker={`${mcpDoc.tools.length} tools`}>
       <Prose>
         <p>
-          Fifteen tools are always registered. Remotion opt-in adds <Code>get_effect_schema</Code>,{' '}
-          <Code>render_preview</Code> and <Code>render_remotion_clip</Code>. Every argument below is the literal key the
-          agent passes. Effect-prop edits do not bypass effect-backend validation.
+          Fifteen tools are always registered, and <Code>--allow-network</Code> adds <Code>extract_brand</Code>. Every
+          argument below is the literal key the agent passes. An <Code>effect</Code> section is rejected with{' '}
+          <Code>effect_backend_unavailable</Code>: the server ships no effect renderer.
         </p>
         <p>
           The web builder&apos;s <Link to="/doc/webmcp">browser-agent tools</Link> reuse five of these names (
@@ -89,7 +89,7 @@ export const DocMcp = () => (
       <Callout label="Typical flow">
         <Code>get_samples</Code> → <Code>get_samples</Code> with an <Code>id</Code> → inspect requirements and customize
         → <Code>validate_template</Code> → <Code>render_frames</Code> to look at the result and check safe zones →
-        preview and edit registered effect props when needed → <Code>compose_video</Code> → open the returned{' '}
+        <Code>edit_template</Code> when something needs fixing → <Code>compose_video</Code> → open the returned{' '}
         <Code>outputPath</Code>.
       </Callout>
     </DocSection>
@@ -213,43 +213,35 @@ export const DocMcp = () => (
         <p>
           For a per-project server — the shape Claude Code and Cursor read — let the CLI write it:{' '}
           <Code>leclap init my-video --mcp</Code> drops a <Code>.mcp.json</Code> beside the template, with the media dir
-          scoped to the project instead of your home directory. Adding <Code>--remotion</Code> also scaffolds a{' '}
-          <Code>remotion/</Code> starter and sets the entry and the opt-in:
+          scoped to the project instead of your home directory. The file looks like this:
         </p>
       </Prose>
-      <Sample title=".mcp.json written by leclap init --mcp --remotion" code={mcpDoc.projectConfig} />
+      <Sample title=".mcp.json written by leclap init --mcp" code={mcpDoc.projectConfig} />
       <Callout label="Absolute paths">
         The generated env paths are absolute and belong to the machine that ran <Code>init</Code>. Move the project and
         you will need to regenerate or edit them.
       </Callout>
     </DocSection>
 
-    <DocSection id="remotion" title="Remotion intros" kicker="Optional, bring your own">
+    <DocSection id="motion" title="Motion beyond filters" kicker="HTML layers">
       <Prose>
         <p>
-          <Code>render_remotion_clip</Code> renders a composition from <em>your</em> Remotion project — spring physics
-          and kinetic typography an FFmpeg filtergraph cannot express — to an mp4. Point it at an <Code>entry</Code>{' '}
-          (the module that calls <Code>registerRoot</Code>) or a prebuilt <Code>serveUrl</Code>, plus a{' '}
-          <Code>compositionId</Code> and optional <Code>inputProps</Code>. Feed the returned clip back to{' '}
-          <Code>compose_video</Code> as a <Code>project_video</Code> and the engine composites it in front of your
-          scenes.
+          For choreography an FFmpeg filtergraph cannot express, author an HTML layer (<Code>inputs[].type</Code>{' '}
+          <Code>"html"</Code>) with a <Code>motion</Code> map. Each element can carry <Code>x</Code>, <Code>y</Code>,{' '}
+          <Code>scale</Code>, <Code>scaleX</Code>, <Code>scaleY</Code>, <Code>rotate</Code>, <Code>opacity</Code>,{' '}
+          <Code>blur</Code> and <Code>stagger</Code> tracks. The layer renders through the same{' '}
+          <Code>compose_video</Code> on Node, in the browser and on-device, with nothing to install or opt into.
         </p>
         <p>
-          It needs the optional peer deps <Code>@remotion/renderer</Code> and <Code>@remotion/bundler</Code>, and is
-          rendered on Node through headless Chromium. Native/browser hosts can compose the resulting clip but do not run
-          React scenes locally. The <Link to="/doc/cli">CLI</Link> never needs it.
+          The six editorial samples (<Code>editorial-masked-rise</Code>, <Code>editorial-word-stagger</Code>,{' '}
+          <Code>editorial-highlight</Code>, <Code>editorial-blur-rise</Code>, <Code>editorial-split-slide</Code> and{' '}
+          <Code>editorial-elastic-stagger</Code>) show the pattern; fetch one with <Code>get_samples</Code>.
         </p>
       </Prose>
-      <Tip>
-        Because it bundles and executes JavaScript from your project, the tool is an arbitrary-code surface and is off
-        by default. Register it with <Code>--allow-remotion</Code> or <Code>LECLAP_MCP_ALLOW_REMOTION=1</Code>, and only
-        for a client you trust.
-      </Tip>
-      <Callout label="Registered JSON effects">
-        Configure a trusted <Code>--remotion-entry</Code> and optional <Code>--effect-catalog</Code>, then discover
-        strict versioned contracts through <Code>get_effect_schema</Code>. JSON controls props/assets, never source
-        modules. The registered output contract is opaque H.264, landscape 1280×720, 30 fps and 300 frames; other
-        orientations and frame rates are rejected. <Code>render_remotion_clip</Code> is a separate composition route.
+      <Callout label="effect sections">
+        <Code>type: &quot;effect&quot;</Code> sections are for hosts that bring their own renderer through the library
+        API (see <Link to="/doc/effects">effect sections</Link>). The MCP server fails them with{' '}
+        <Code>effect_backend_unavailable</Code> and points to HTML layers instead.
       </Callout>
     </DocSection>
 

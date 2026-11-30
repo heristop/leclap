@@ -187,10 +187,7 @@ export const DocCli = () => (
 
     <DocSection id="samples" title="Discover samples" kicker="Packaged JSON">
       <CommandList>
-        <CommandPill
-          command="leclap samples list --backend native --category app-demos"
-          label="find a native app demo"
-        />
+        <CommandPill command="leclap samples list --category app-demos" label="find an app demo" />
         <CommandPill
           command="leclap samples show web-app-promo"
           label="inspect direction, clip names, copy and assets"
@@ -202,11 +199,10 @@ export const DocCli = () => (
       </CommandList>
       <Prose>
         <p>
-          The bundled samples are discoverable without FFmpeg or Remotion. Supply or replace their listed media and
-          fonts; preview videos are not packaged. Partials are embedded in exports. Use repeatable <Code>--video</Code>{' '}
-          and <Code>--field</Code> flags for the sample&apos;s required bindings. Registered-effect samples render
-          through the configured <Link to="/doc/mcp">MCP backend</Link>, not directly through <Code>leclap render</Code>
-          .
+          The bundled samples are discoverable without FFmpeg. Supply or replace their listed media and fonts; preview
+          videos are not packaged. Partials are embedded in exports. Use repeatable <Code>--video</Code> and{' '}
+          <Code>--field</Code> flags for the sample&apos;s required bindings. Every bundled sample renders with{' '}
+          <Code>leclap render</Code>; the animated ones are HTML layers with motion tracks. .
         </p>
       </Prose>
     </DocSection>
@@ -276,25 +272,16 @@ export const DocCli = () => (
           user&apos;s machine. With the MCP option on, it also points the agent at <Code>validate_template</Code> and{' '}
           <Code>compose_video</Code>.
         </p>
-        <p>It asks nothing. The defaults give a light project, with two optional pieces:</p>
-        <ul>
-          <li>
-            <strong>the MCP server</strong> (on by default; <Code>--no-mcp</Code> skips it) — a project-scoped{' '}
-            <Code>.mcp.json</Code> pointing at <Code>@leclap/mcp</Code>, so an agent can author and render inside this
-            project;
-          </li>
-          <li>
-            <strong>a Remotion starter</strong> (opt-in with <Code>--remotion</Code>) — a self-contained{' '}
-            <Code>remotion/</Code> project with an <Code>Intro</Code> composition, for animated intros. It implies the
-            MCP wiring and also switches the starter template to a two-section one, with a <Code>project_video</Code>{' '}
-            intro slot in front of the title card.
-          </li>
-        </ul>
+        <p>
+          It asks nothing. The defaults give a light project with <strong>the MCP server</strong> wired in (on by
+          default; <Code>--no-mcp</Code> skips it): a project-scoped <Code>.mcp.json</Code> pointing at{' '}
+          <Code>@leclap/mcp</Code>, so an agent can author and render inside this project. For animated intros, the
+          generated skill points at HTML layers with motion tracks.
+        </p>
       </Prose>
       <CommandList>
-        <CommandPill command="leclap init my-video" label="light default: MCP wiring, no Remotion" />
+        <CommandPill command="leclap init my-video" label="light default: MCP wiring" />
         <CommandPill command="leclap init my-video --no-mcp" label="bare CLI-render starter" />
-        <CommandPill command="leclap init my-video --remotion" label="add the Remotion intro (and the MCP wiring)" />
         <CommandPill
           command={'leclap init my-video --creative-direction "Screen first, short type entrances, readable CTA."'}
           label="store an authoring brief in template metadata; edit JSON settings to implement it"
@@ -318,8 +305,8 @@ export const DocCli = () => (
         <p>
           pnpm skips dependency build scripts unless they are approved, and since pnpm 11 it reads approvals only from{' '}
           <Code>pnpm-workspace.yaml</Code> — which is why the scaffold ships one with an <Code>allowBuilds</Code> entry
-          for <Code>ffmpeg-static</Code> (and <Code>esbuild</Code>, for the Remotion bundler). Without it the binary
-          never downloads and renders fail. npm, yarn and bun ignore the file.
+          for <Code>ffmpeg-static</Code> (and <Code>esbuild</Code>). Without it the binary never downloads and renders
+          fail. npm, yarn and bun ignore the file.
         </p>
       </Prose>
     </DocSection>

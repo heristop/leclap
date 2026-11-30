@@ -9,8 +9,7 @@ For the mobile gallery, Clappy states, accessibility and poster maintenance, see
 The host stages assets and binds clips/form values into `ProjectConfig`, then injects the native
 engine into `compileReactNative`. Descriptor `global.orientation` / `global.fps` determine output;
 the app can forward `qualityTier`. Android selects `libopenh264`, iOS selects `h264_videotoolbox`,
-both with AAC and serial segment rendering. Registered Remotion effects render on a separate
-configured Node backend and must arrive as compatible clips. See [on-device host configuration](../../docs/on-device-compilation.md#host-configuration)
+both with AAC and serial segment rendering. An `effect` section is resolved by a host `EffectRenderer`; it must arrive as a compatible clip. See [on-device host configuration](../../docs/on-device-compilation.md#host-configuration)
 and the complete [engine configuration reference](../../docs/engine-configuration.md).
 
 ## Prerequisites

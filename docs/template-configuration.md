@@ -3114,47 +3114,23 @@ Other breaking changes:
 - Transitions are now structured: a bare `transitionDuration` becomes a `transition` object (`{ type, duration }`) on `global` and/or per section. A template that relied on an implicit cross-fade should set `global.transition` explicitly, or `{ "type": "cut" }` for hard cuts.
 - The structured-sugar layer (`look`, `grade`, `motion`, `audio`, `layers`, `framingGuide`) is new — older templates remain valid without it.
 
-## Registered JSON effects (desktop authoring)
+## Effect sections (host-rendered)
 
-See the [complete effect configuration reference](./effects-configuration.md) for every built-in/example prop, default, bound, asset slot, timing rule and registration workflow.
-
-An `effect` section references a versioned, registered graphics implementation while its editable controls remain ordinary JSON. The execution caller resolves effects into `project_video` clips before invoking the existing FFmpeg engine. The core exports `resolveTemplateEffects(template, renderer, { preflight })` for library consumers; it does not import Remotion or launch Chromium.
+An `effect` section names a versioned effect with JSON props and assets. The engine does not render it: a host passes an `EffectRenderer` to `resolveTemplateEffects(template, renderer, { preflight })`, which lowers each effect to a `project_video` clip before the existing FFmpeg engine runs. See the [effects configuration reference](./effects-configuration.md) for the section contract, the hook and an example renderer.
 
 ```json
 {
   "name": "intro",
   "type": "effect",
   "effect": {
-    "id": "leclap.title-reveal",
+    "id": "acme.title-reveal",
     "version": "1.0.0",
-    "props": {
-      "headline": "LECLAP",
-      "headlineY": 320,
-      "logoDelayFrames": 15,
-      "entranceDurationFrames": 24,
-      "springDamping": 18
-    },
-    "assets": {
-      "background": "/absolute/path/to/media/background.mp4",
-      "logo": "/absolute/path/to/media/logo.png",
-      "font": "/absolute/path/to/media/font.ttf"
-    }
+    "props": { "headline": "LECLAP" },
+    "assets": { "logo": "/absolute/path/to/logo.png" }
   },
-  "options": { "duration": 10 }
+  "options": { "duration": 4 }
 }
 ```
 
-Effect IDs and exact semantic versions are required; props contain JSON values only. The core validates the reference contract, while the registered backend validates its specific props, asset slots and runtime support. Every effect is preflighted before effect rendering begins. Resolution preserves section filters, transitions and compositing options.
-
-The Node MCP backend includes `leclap.title-reveal@1.0.0` (`LeclapTitle`) and `leclap.web-app-promo@1.0.0` (`LeclapWebAppPromo`), plus operator-registered effects from a configured catalog. Discover the available effects with `get_effect_schema` and `{ "list": true }`, then request an exact id/version to inspect prop defaults/bounds, asset slots and runtime requirements. The current output contract is 1280×720, 30 fps, 300 frames (10 seconds). Enable the Remotion opt-in and configure a trusted entry; see the runnable example. The example paths above are placeholders: replace them with absolute regular local files contained under the configured media directory, including a background video at least 10 seconds long for the title effect. Inspect selected frames or a short range with `render_preview` before `compose_video`. This is desktop rendering; native/browser callers may consume the resulting compatible clip but do not execute React code locally.
-
-Calling the core compile API with an unresolved effect reports `effect_backend_unavailable` before platform initialization. Ordinary templates are unchanged. Library consumers can provide another trusted renderer/preflight callback to the generic resolution API; MCP operators can register bounded JSON prop and asset contracts in their configured catalog.
-
-Configure the MCP entry, browser, catalog, media root, timeout and cache through its startup flags,
-not effect props or `ProjectConfig`. See [registered-effect configuration](./engine-configuration.md#registered-effects-and-mcp-runtime).
-Use expanded effect section names, including partial prefixes, for preview and patch requests.
-MCP `edit_template` `effectProps` preserve inline partial authoring and materializes only a selected registry instance;
-other references and the shared definition remain unchanged. JSON revisions guard edits, while
-render provenance records observed inputs; neither guarantees identical bytes across hosts.
-
+Effect IDs and exact semantic versions are required; props contain JSON values only. Resolution preserves section filters, transitions and compositing options. Calling a core compile entry with an unresolved effect reports `effect_backend_unavailable`, and `@leclap/mcp` ships no renderer, so it reports the same code. To animate a look without a host renderer, use an HTML layer with per-element motion tracks (`x`, `y`, `scale`, `scaleX`, `scaleY`, `rotate`, `opacity`, `blur`, `stagger`).
 For reproducibility, retain the JSON, exact implementation/dependencies, resolved assets/fonts and render settings. JSON syntax alone does not guarantee identical pixels across rendering backends or identical encoded bytes.

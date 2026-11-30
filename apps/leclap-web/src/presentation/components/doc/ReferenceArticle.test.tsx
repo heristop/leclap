@@ -6,8 +6,8 @@ import { ReferenceArticle, referenceHref, referenceHeadingId } from './Reference
 describe('canonical documentation rendering', () => {
   it('routes canonical doc links locally and source links to their repository paths', () => {
     expect(referenceHref('./engine-configuration.md#qualitytier')).toBe('/doc/engine#qualitytier');
-    expect(referenceHref('../examples/llm-remotion-title/README.md')).toBe(
-      'https://github.com/heristop/leclap/blob/main/examples/llm-remotion-title/README.md'
+    expect(referenceHref('../examples/agentic-pr-video/README.md')).toBe(
+      'https://github.com/heristop/leclap/blob/main/examples/agentic-pr-video/README.md'
     );
     expect(referenceHref('#reveal')).toBe('#reveal');
     expect(referenceHref('https://example.com')).toBe('https://example.com');

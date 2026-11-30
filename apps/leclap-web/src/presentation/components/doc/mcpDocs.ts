@@ -8,7 +8,7 @@ export interface McpToolDoc {
   args: string;
   purpose: string;
   when: string;
-  /** Registered only behind an opt-in flag (`--allow-remotion`, `--allow-network`); rendered with an opt-in marker. */
+  /** Registered only behind an opt-in flag (`--allow-network`); rendered with an opt-in marker. */
   optIn?: boolean;
 }
 
@@ -41,7 +41,7 @@ export const mcpDoc: McpDoc = {
   id: 'mcp',
   title: 'MCP for agents',
   intro:
-    'The LeClap MCP server exposes this same descriptor engine to local AI agents. The agent authors a JSON descriptor from the schema, the server validates it, and compose_video renders a deterministic MP4 through the FFmpeg pipeline. The packaged catalog includes every showcase sample with creative direction and input requirements. Registered JSON effects use a configured trusted Node/Remotion backend; render_remotion_clip also accepts your own Remotion composition.',
+    'The LeClap MCP server exposes this same descriptor engine to local AI agents. The agent authors a JSON descriptor from the schema, the server validates it, and compose_video renders a deterministic MP4 through the FFmpeg pipeline. The packaged catalog includes every showcase sample with creative direction and input requirements. Motion that FFmpeg filters cannot express is authored as an HTML layer with per-element motion tracks; the server ships no effect renderer.',
   flow: ['get_samples', 'get_template_schema', 'get_motion_catalog', 'validate_template', 'compose_video'],
   agenticReview: {
     intro:
@@ -59,10 +59,10 @@ export const mcpDoc: McpDoc = {
   tools: [
     {
       name: 'get_samples',
-      args: 'id?, category?, backend?, query?',
+      args: 'id?, category?, query?',
       purpose:
-        'Without id, lists packaged samples with creative direction, required inputs and backend setup (filtered by category, backend or query). With id, returns that sample with its descriptor, embedded partials and input requirements.',
-      when: 'Available without FFmpeg or Remotion; media and preview videos are not downloaded. Customize copy, supply required clips/assets and inspect setup before validating.',
+        'Without id, lists packaged samples with creative direction, required inputs and setup (filtered by category or query). With id, returns that sample with its descriptor, embedded partials and input requirements.',
+      when: 'Available without FFmpeg; media and preview videos are not downloaded. Customize copy, supply required clips/assets and inspect setup before validating.',
     },
     {
       name: 'get_template_schema',
@@ -85,32 +85,17 @@ export const mcpDoc: McpDoc = {
       when: 'Use repeatedly to iterate on the descriptor before a slower render. The geometry findings are advisory — valid stays true — and the field is absent when there is nothing to fix. Ask for the timeline to pick render_frames moments and align hits with beats; ask for resolved to check where a field lands (a refused value is an error naming the field).',
     },
     {
-      name: 'get_effect_schema',
-      args: 'id?, version?, list?',
-      purpose:
-        'Lists registered effect identities or describes strict props, local asset slots, output and contract digest.',
-      when: 'Use list: true for discovery, or exact id/version for a contract. The zero-argument call describes the builtin title.',
-      optIn: true,
-    },
-    {
-      name: 'render_preview',
-      args: 'template, section, frames? or frameRange?, expectedRevision?, userVideoPaths?',
-      purpose: 'Renders selected effect-local frames or a short inclusive range through the configured trusted entry.',
-      when: 'Use expanded section names, including partial prefixes. Provide 1..10 distinct frames in 0..299, or an inclusive range of 1..90 frames.',
-      optIn: true,
-    },
-    {
       name: 'edit_template',
-      args: 'template, expectedRevision, operations?, effectProps?',
+      args: 'template, expectedRevision, operations',
       purpose:
-        'Applies a JSON Patch (RFC 6902) and registered effect-prop edits by expanded section name atomically; the result must validate. Returns updated JSON, revision, changedPaths and, for effect props, changedSections.',
-      when: "Use for any descriptor change with the revision validate_template returned. effectProps reach effects inside partials; a registry partial edit materializes only that instance. The builder's browser tools (WebMCP) expose the same name and JSON Patch contract.",
+        'Applies a JSON Patch (RFC 6902) atomically; the result must validate. Returns updated JSON, revision and changedPaths.',
+      when: "Use for any descriptor change with the revision validate_template returned. The builder's browser tools (WebMCP) expose the same name and JSON Patch contract.",
     },
     {
       name: 'compose_video',
       args: 'template, fields?, userVideoPaths?, locale?, outputBaseName?, expectedRevision?',
       purpose:
-        'Validates then renders an inline descriptor. Returns outputPath, durationSeconds, sizeBytes, videoCodec, audioCodec and renderId, plus a resource_link to the mp4. Effect templates also report effectProvenance and effectCache.',
+        'Validates then renders an inline descriptor. Returns outputPath, durationSeconds, sizeBytes, videoCodec, audioCodec and renderId, plus a resource_link to the mp4.',
       when: 'Use after validation succeeds and every project_video section has a clip in userVideoPaths.',
     },
     {
@@ -183,14 +168,6 @@ export const mcpDoc: McpDoc = {
       when: 'Use when the video is for a brand with a website: set the returned theme, write the name exactly, show the logo unaltered. It fetches over HTTPS from public hosts only, with size and time caps, so the operator must start the server with --allow-network.',
       optIn: true,
     },
-    {
-      name: 'render_remotion_clip',
-      args: 'compositionId, entry?, serveUrl?, inputProps?, outputName?',
-      purpose:
-        'Renders a composition from your own Remotion project to an MP4 clip — motion graphics FFmpeg cannot express.',
-      when: 'For an animated intro: render the clip, then feed it to compose_video as a project_video via userVideoPaths.',
-      optIn: true,
-    },
   ],
   config: [
     {
@@ -225,51 +202,11 @@ export const mcpDoc: McpDoc = {
         'Registers extract_brand, which fetches a website over HTTPS from public hosts only (private, loopback and link-local addresses are refused on every redirect), with size and time caps.',
     },
     {
-      label: 'Remotion opt-in',
-      flag: '--allow-remotion',
-      env: 'LECLAP_MCP_ALLOW_REMOTION',
-      fallback: 'off',
-      detail:
-        'Registers get_effect_schema, render_preview and render_remotion_clip. Trusted local JavaScript runs in Chromium; JSON cannot select executable source for registered effects.',
-    },
-    {
-      label: 'Remotion entry',
-      flag: '--remotion-entry',
-      env: 'LECLAP_MCP_REMOTION_ENTRY',
-      fallback: 'none',
-      detail:
-        'Trusted module calling registerRoot. Required for registered JSON effects; also the default entry for render_remotion_clip.',
-    },
-    {
       label: 'Render timeout',
       flag: '--render-timeout-ms',
       env: 'LECLAP_MCP_RENDER_TIMEOUT_MS',
       fallback: '600000 (10 minutes)',
-      detail:
-        'Separate deadline for queue wait, asset preflight and worker setup/render; final FFmpeg rendering also has its own deadline. This is not a whole-request time budget.',
-    },
-    {
-      label: 'Chrome executable',
-      flag: '--remotion-browser',
-      env: 'LECLAP_MCP_REMOTION_BROWSER',
-      fallback: 'none; Remotion manages its browser',
-      detail: 'Absolute path to a compatible installed Chrome executable for registered effects.',
-    },
-    {
-      label: 'Operator effect catalog',
-      flag: '--effect-catalog',
-      env: 'LECLAP_MCP_EFFECT_CATALOG',
-      fallback: 'none; builtin contracts only',
-      detail:
-        'Strict JSON contracts loaded once at startup. Register their compositions in the trusted entry and restart after catalog edits.',
-    },
-    {
-      label: 'Effect cache bytes',
-      flag: '--effect-cache-max-bytes',
-      env: 'LECLAP_MCP_EFFECT_CACHE_MAX_BYTES',
-      fallback: '536870912 (512 MiB)',
-      detail:
-        'Artifact cache under <media-dir>/.leclap-effects/cache-v1, with at most 256 entries. Zero disables lookup/publication; invalid values use the default.',
+      detail: 'Deadline for a render worker, including render_frames. This is not a whole-request time budget.',
     },
     {
       label: 'Catalog gap log',
@@ -306,8 +243,8 @@ export const mcpDoc: McpDoc = {
     null,
     2
   ),
-  // What `leclap init --mcp --remotion` writes as the project's .mcp.json: the media dir is scoped to
-  // the project, and the Remotion opt-in is set because the scaffold ships a remotion/ entry.
+  // What `leclap init --mcp` writes as the project's .mcp.json: the media and output dirs are scoped to
+  // the project.
   projectConfig: JSON.stringify(
     {
       mcpServers: {
@@ -317,8 +254,6 @@ export const mcpDoc: McpDoc = {
           env: {
             LECLAP_MCP_MEDIA_DIR: '/abs/path/to/my-video',
             LECLAP_MCP_OUTPUT_DIR: '/abs/path/to/my-video/build',
-            LECLAP_MCP_REMOTION_ENTRY: '/abs/path/to/my-video/remotion/index.ts',
-            LECLAP_MCP_ALLOW_REMOTION: '1',
           },
         },
       },

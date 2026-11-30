@@ -1,4 +1,4 @@
-// Record real screen-capture VIDEO clips of the web template builder (/templates/new) for the Remotion
+// Record real screen-capture VIDEO clips of the web template builder (/templates/new) for the brand
 // promos (Marketing, the showcase's desktop beat). Each beat is screencast in its own 2x context
 // (scripts/screencast.ts — crisp, high-bitrate) into the brand-motion repo's public/captures dir, where
 // the compositions embed them via <OffthreadVideo>/staticFile().

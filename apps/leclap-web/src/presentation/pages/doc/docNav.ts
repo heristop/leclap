@@ -27,7 +27,7 @@ export const docNavGroups: readonly DocNavGroup[] = [
       { to: '/doc/captions', label: 'Captions' },
       { to: '/doc/animations', label: 'Animations & images' },
       { to: '/doc/filters', label: 'Filters & maps' },
-      { to: '/doc/effects', label: 'Registered effects' },
+      { to: '/doc/effects', label: 'Effect sections' },
       { to: '/doc/reference', label: 'Complete field reference' },
     ],
   },

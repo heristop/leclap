@@ -10,7 +10,7 @@ A template-based, cross-platform FFmpeg video composer. A JSON template describe
 - Design system (brand, colors, typography): [`DESIGN.md`](./DESIGN.md)
 - Architecture & design patterns: [`docs/architecture.md`](./docs/architecture.md)
 - Template JSON reference: [`docs/template-configuration.md`](./docs/template-configuration.md); what each option looks like: [`docs/gallery.md`](./docs/gallery.md) (snapshot sheets, regenerate with `bash docs/gallery/make-gallery.sh`)
-- Registered effect contracts, custom catalogs and authoring workflow: [`docs/effects-configuration.md`](./docs/effects-configuration.md) (regenerate tables with `pnpm docs:effects`).
+- The `effect` section and the host `EffectRenderer` hook: [`docs/effects-configuration.md`](./docs/effects-configuration.md).
 - Engine configuration (ProjectConfig, env vars, encoder tiers): [`docs/engine-configuration.md`](./docs/engine-configuration.md)
 - Evidence videos from configuration (`leclap render evidence --content content.json`, the `evidence` block of `leclap.config.json`, every knob and its default): [`docs/evidence-video.md`](./docs/evidence-video.md)
 - Browser agents in the web builder (WebMCP tools, confirmations, security): [`docs/webmcp.md`](./docs/webmcp.md)

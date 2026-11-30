@@ -1,5 +1,5 @@
 // Record real screen-capture VIDEO clips of the web app's video-creation flow (/studio → editor →
-// render) for the Remotion promos (WebCreate, the showcase's desktop beat). Each beat is screencast in its
+// render) for the brand promos (WebCreate, the showcase's desktop beat). Each beat is screencast in its
 // own 2x context (scripts/screencast.ts — crisp, high-bitrate) into the brand-motion repo's public/captures
 // dir, where the compositions embed them via <OffthreadVideo>/staticFile().
 // They land in the private leclap-brand-motion repo (github.com/heristop/leclap-brand-motion):

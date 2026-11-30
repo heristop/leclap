@@ -44,9 +44,9 @@ export const DocReference = () => (
 );
 export const DocEffects = () => (
   <ReferencePage
-    title="Registered effects"
+    title="Effect sections"
     path="/doc/effects"
-    description="Every built-in and example catalog effect: props, defaults, bounds, asset slots, timing, registration, preview and reproducibility."
+    description="The effect section contract and the host EffectRenderer hook that resolves it into a clip before compilation."
     source={effectsSource}
   />
 );

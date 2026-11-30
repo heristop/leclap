@@ -285,8 +285,8 @@ export const CliGetStarted = () => {
       <CommandPill command={`cd my-video && ${PM_INSTALL[pm]}`} />
       <CommandPill command={PM_RUN[pm]} />
       <p className="text-sm leading-6 text-gray-400">
-        <Code>init</Code> also offers to wire the <Code>@leclap/mcp</Code> server and a Remotion intro. Then{' '}
-        <Code>leclap diagnose</Code> to check your FFmpeg, or <Code>leclap --help</Code> for every command.
+        <Code>init</Code> also offers to wire the <Code>@leclap/mcp</Code> server. Then <Code>leclap diagnose</Code> to
+        check your FFmpeg, or <Code>leclap --help</Code> for every command.
       </p>
     </div>
   );

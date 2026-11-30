@@ -40,7 +40,7 @@ Restart or reconnect the client. Ask the agent to call `get_capabilities` and `g
 
 Start with a title card so there are no external footage or music dependencies. The native renderer includes bundled fonts. Copy this prompt into your connected agent:
 
-> Make a three-second landscape title card that says “Your next release”, with a dark background and readable light text. Use native LeClap sections and bundled fonts, with no external media or Remotion. Read the template schema and motion catalog first. Validate the template, inspect a frame, and fix any layout issues before composing the MP4. Return the rendered file and save the editable JSON template in my workspace using your file tools.
+> Make a three-second landscape title card that says “Your next release”, with a dark background and readable light text. Use native LeClap sections and bundled fonts, with no external media. Read the template schema and motion catalog first. Validate the template, inspect a frame, and fix any layout issues before composing the MP4. Return the rendered file and save the editable JSON template in my workspace using your file tools.
 
 The agent should follow this loop:
 

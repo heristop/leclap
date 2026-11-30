@@ -208,7 +208,7 @@ export function PlayerVolumeSlider({
       <SliderPrimitive.Thumb
         aria-label={t('volume')}
         aria-valuetext={`${Math.round(level * 100)}%`}
-        className="block size-3 rounded-full border-2 border-secondary-400 bg-player-fg transition-transform duration-150 group-hover/vol:scale-110 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-400/60"
+        className="player-cap block size-3 group-hover/vol:scale-[1.12] active:scale-[1.12] focus-visible:scale-[1.12]"
       />
     </SliderPrimitive.Root>
   );

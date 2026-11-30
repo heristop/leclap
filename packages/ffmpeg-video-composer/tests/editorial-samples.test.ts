@@ -131,6 +131,26 @@ describe('editorial type samples', () => {
     });
   }
 
+  it('split-slide: every word lands on its own, in index order, from alternating sides', () => {
+    type Track = Array<{ t: number; v: number }>;
+    const input = readSample('split-slide').sections?.[0]?.inputs?.[0] as unknown as {
+      html: string;
+      motion: Record<string, { x: Track; opacity: Track }>;
+    };
+    const names = [...input.html.matchAll(/data-motion="(w\d)"/g)].map((found) => found[1]);
+
+    expect(names).toEqual(['w0', 'w1', 'w2', 'w3', 'w4']);
+    for (const [index, name] of names.entries()) {
+      const track = input.motion[name];
+      const start = Math.round(index * 0.133 * 1000) / 1000;
+
+      expect(track.x[0]).toEqual({ t: start, v: index % 2 === 0 ? -48 : 48 });
+      expect(track.x[1].t).toBeCloseTo(start + 0.733, 3);
+      expect(track.x[1].v).toBe(0);
+      expect(track.opacity[0].t).toBe(start);
+    }
+  });
+
   // The mark eases out (cubic) from 0.6 s to 1.2 s: half its width is drawn at about 0.72 s.
   it('highlight: the mark is half drawn at 0.72 s, from the word left edge', async () => {
     const out = await render('highlight');

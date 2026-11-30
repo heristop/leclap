@@ -65,10 +65,10 @@ export const HTML_MOTION_MAX_LEAD_TICKS = 0xffff;
 export const HTML_MOTION_MAX_OFFSET = 20_000;
 
 /** The furthest an element may be turned, in degrees, either way. */
+export const HTML_MOTION_MAX_TURN = 36_000;
+
 /** The largest blur radius a track may reach, in output pixels (the unit of `x` and `y`). */
 export const HTML_MOTION_MAX_BLUR = 64;
-
-export const HTML_MOTION_MAX_TURN = 36_000;
 
 /** Milliseconds one card's frames may take to draw before it is staged as a still. */
 export const HTML_MOTION_DEADLINE_MS = 120_000;

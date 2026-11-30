@@ -26941,7 +26941,7 @@
           "$ref": "#/$defs/KeyframeTrack"
         },
         "scale": {
-          "description": "Scale track (0..10) about the element centre.",
+          "description": "Scale track (0..10) about the transform-origin (the element centre by default).",
           "$ref": "#/$defs/KeyframeTrack"
         },
         "scaleX": {
@@ -26953,7 +26953,7 @@
           "$ref": "#/$defs/KeyframeTrack"
         },
         "rotate": {
-          "description": "Rotation track in degrees, clockwise, about the element centre.",
+          "description": "Rotation track in degrees, clockwise, about the transform-origin (the element centre by default).",
           "$ref": "#/$defs/KeyframeTrack"
         },
         "opacity": {

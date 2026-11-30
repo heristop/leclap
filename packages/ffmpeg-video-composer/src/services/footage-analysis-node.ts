@@ -6,8 +6,10 @@ import type { FootageAnalyzer } from '@/core/footage/analyzer';
 import { parseSilencedetect, silencedetectFilter, type SilenceSpan } from '@/core/footage/keep-ranges';
 import { runMeasurement } from '../platform/ffmpeg/analyze-node';
 import { fileDigest } from './command-inputs-node';
+import { rememberBounded } from '../utils/bounded-cache';
 
 const silenceCache = new Map<string, Promise<SilenceSpan[]>>();
+const SILENCE_SLOTS = 64;
 const filterLists = new Map<string, Promise<Set<string>>>();
 
 /** Filter names from `ffmpeg -filters` output (` T.C name  A->A  …` to FFmpeg 7, ` TS name  A->A  …` from 8). */
@@ -63,8 +65,7 @@ export function createFootageAnalyzer(ffmpeg: string): FootageAnalyzer {
 
       if (cached) return cached;
 
-      const pending = detectSilences(ffmpeg, file, filter);
-      silenceCache.set(key, pending);
+      const pending = rememberBounded(silenceCache, key, detectSilences(ffmpeg, file, filter), SILENCE_SLOTS);
       pending.catch(() => silenceCache.delete(key));
 
       return pending;

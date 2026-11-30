@@ -6,6 +6,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseCommand } from '../platform/ffmpeg/parse-command';
+import { rememberBounded } from '../utils/bounded-cache';
 
 // Engine paths never hold whitespace, quotes, colons or commas (core/arg-guard.ts), so a value ends at the
 // first of them whether it is quoted or not.
@@ -38,8 +39,11 @@ export function commandInputFiles(command: string): string[] {
   return [...found].sort();
 }
 
-// Digests keyed by path + size + mtime: a render digests the same fonts and clips many times.
+// Digests keyed by path + size + mtime: a render digests the same fonts and clips many times. Bounded: every render
+// rewrites its staged inputs (new mtime, new key), so a long-lived host would otherwise keep one entry per input of
+// every render it ever ran.
 const digests = new Map<string, Promise<string>>();
+const DIGEST_SLOTS = 256;
 
 function streamDigest(file: string): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -63,8 +67,7 @@ export function fileDigest(file: string): Promise<string> {
 
   if (cached) return cached;
 
-  const pending = streamDigest(file);
-  digests.set(key, pending);
+  const pending = rememberBounded(digests, key, streamDigest(file), DIGEST_SLOTS);
   pending.catch(() => digests.delete(key));
 
   return pending;

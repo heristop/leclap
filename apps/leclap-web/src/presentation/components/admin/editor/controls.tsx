@@ -28,6 +28,8 @@ interface RangeSliderProps {
   resetTo?: number;
   /** Small captions under the track's two ends (e.g. cool / warm). */
   endCaptions?: [string, string];
+  /** Spoken value for assistive tech (e.g. "0.4, warmer"): the visual end captions are decorative. */
+  valueText?: (value: number) => string;
   onChange: (value: number) => void;
 }
 
@@ -41,6 +43,7 @@ export const RangeSlider = ({
   format,
   resetTo,
   endCaptions,
+  valueText,
   onChange,
 }: RangeSliderProps) => {
   const { t } = useTranslation('admin');
@@ -80,6 +83,7 @@ export const RangeSlider = ({
           onChange(Number(e.target.value));
         }}
         style={rangeFill(value, min, max)}
+        aria-valuetext={valueText?.(value)}
         className="studio-range"
       />
       {endCaptions && (

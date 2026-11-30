@@ -7,12 +7,12 @@ import { compile } from '@/index';
 import type { ProjectConfig, TemplateDescriptor } from '@/core/types';
 import { testBuildDir } from './fixtures/build-dir';
 import { GradeSchema } from '@/schemas/effects.schemas';
-import { gradeToFilters } from '@/editor/presets/looks';
+import { gradeToFilters, whiteBalanceGains } from '@/editor/presets/looks';
 import { templateFeatureUses } from '@/services/capability-validation';
 import { hasFfmpeg } from './fixtures/fx-test-kit';
 
 // grade.temperature (-1 cool .. +1 warm) and grade.tint (-1 green .. +1 magenta): one luma-preserving
-// `colorbalance` over shadows, midtones and highlights, with the offsets that keep a neutral's luma.
+// `colorchannelmixer` of channel gains (black stays black), with the gains that keep a neutral's luma.
 
 // Every real-render case spawns FFmpeg several times: give them room under a loaded host.
 vi.setConfig({ testTimeout: 30000 });
@@ -44,6 +44,15 @@ describe('grade.temperature / grade.tint lowering', () => {
 
   const gain = (text: string, key: string): number => Number(new RegExp(`(?:^|:)${key}=(-?[\\d.]+)`).exec(text)?.[1]);
   const gainsOf = (grade: Record<string, unknown>): string => String(gradeToFilters(grade as never)[0].value);
+
+  // The numbers docs/template-configuration.md states: a change to a strength constant must change both.
+  it('pins the gains at +-1 to the documented values', () => {
+    expect(whiteBalanceGains(1, 0)).toEqual([1.15, 0.9527, 0.85]);
+    expect(whiteBalanceGains(-1, 0)).toEqual([0.85, 1.0473, 1.15]);
+    expect(whiteBalanceGains(0, 1)).toEqual([1.1421, 0.9, 1.1421]);
+    expect(whiteBalanceGains(0, -1)).toEqual([0.8579, 1.1, 0.8579]);
+    expect(gainsOf({ temperature: 1 })).toBe('rr=1.15:gg=0.9527:bb=0.85');
+  });
 
   it('treats values that round to unity gains at the emitted precision as absent', () => {
     expect(gradeToFilters({ temperature: 0.0001 } as never)).toEqual([]);

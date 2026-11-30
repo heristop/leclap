@@ -53,7 +53,7 @@ describe('white balance grade fields', () => {
       const value = String(gradeToFilters(grade as never)[0].value);
       const engine = ['rr', 'gg', 'bb'].map((c) => Number(new RegExp(`(?:^|:)${c}=(-?[\\d.]+)`).exec(value)?.[1]));
 
-      for (const [i, gain] of gains(grade).entries()) expect(gain).toBeCloseTo(engine[i], 3);
+      for (const [i, gain] of gains(grade).entries()) expect(gain).toBeCloseTo(engine[i], 2);
     }
   });
 

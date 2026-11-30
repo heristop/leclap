@@ -38,4 +38,26 @@ describe('GradePanel white balance sliders', () => {
     expect(html).not.toContain('grade.temperature');
     expect(html).not.toContain('grade.tint');
   });
+
+  it('speaks the direction of each white balance value, since the captions are decorative', () => {
+    const html = (grade: Record<string, number>) =>
+      renderToStaticMarkup(
+        <I18nextProvider i18n={i18n}>
+          <GradeBody
+            grade={grade}
+            t={i18n.getFixedT('en', 'admin')}
+            setField={noop}
+            setBalance={noop}
+            setCurves={noop}
+          />
+        </I18nextProvider>
+      );
+
+    expect(html({ temperature: 0.4 })).toContain('aria-valuetext="0.4, warmer"');
+    expect(html({ temperature: -0.4 })).toContain('aria-valuetext="-0.4, cooler"');
+    expect(html({ tint: 0.2 })).toContain('aria-valuetext="0.2, more magenta"');
+    expect(html({ tint: -0.2 })).toContain('aria-valuetext="-0.2, greener"');
+    expect(html({})).toContain('aria-valuetext="0, neutral"');
+    expect(html({})).not.toContain('grade.');
+  });
 });

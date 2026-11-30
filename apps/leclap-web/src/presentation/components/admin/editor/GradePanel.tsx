@@ -59,6 +59,8 @@ interface SliderSpec {
   format?: (value: number) => string;
   /** Locale keys of the captions under the track's two ends (bipolar sliders). */
   captions?: [string, string];
+  /** Locale keys of the spoken value below / above zero ({{value}} is interpolated). */
+  spoken?: [string, string];
 }
 
 const SLIDERS: SliderSpec[] = [
@@ -71,9 +73,30 @@ const SLIDERS: SliderSpec[] = [
   // Film-grain strength (effects-pack) — lowered to the FFmpeg `noise` filter.
   { key: 'grain', min: 0, max: 1, step: 0.02, format: (v) => `${Math.round(v * 100)}%` },
   // White balance: temperature (cool..warm) and tint (green..magenta), lowered to one colorchannelmixer of channel gains.
-  { key: 'temperature', min: -1, max: 1, step: 0.05, captions: ['grade.temperatureMin', 'grade.temperatureMax'] },
-  { key: 'tint', min: -1, max: 1, step: 0.05, captions: ['grade.tintMin', 'grade.tintMax'] },
+  {
+    key: 'temperature',
+    min: -1,
+    max: 1,
+    step: 0.05,
+    captions: ['grade.temperatureMin', 'grade.temperatureMax'],
+    spoken: ['grade.temperatureCooler', 'grade.temperatureWarmer'],
+  },
+  {
+    key: 'tint',
+    min: -1,
+    max: 1,
+    step: 0.05,
+    captions: ['grade.tintMin', 'grade.tintMax'],
+    spoken: ['grade.tintGreener', 'grade.tintMagenta'],
+  },
 ];
+
+// "0.4, warmer" / "-0.4, cooler" / "0, neutral": the end captions are aria-hidden, so the value says its direction.
+const spokenValue = (t: TFunction<'admin'>, keys: [string, string] | undefined, value: number): string => {
+  if (!keys || value === 0) return t('grade.neutralValue', { value });
+
+  return t(value < 0 ? keys[0] : keys[1], { value });
+};
 
 const GradeIndicators = ({
   active,
@@ -125,6 +148,7 @@ export const GradeBody = ({
               step={spec.step}
               format={spec.format}
               endCaptions={spec.captions && [t(spec.captions[0]), t(spec.captions[1])]}
+              valueText={spec.spoken && ((v) => spokenValue(t, spec.spoken, v))}
               resetTo={GRADE_DEFAULTS[spec.key]}
               onChange={(v) => {
                 setField(spec.key, v);

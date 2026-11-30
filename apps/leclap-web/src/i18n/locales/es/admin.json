@@ -646,6 +646,11 @@
     "temperatureMin": "Frío",
     "temperatureMax": "Cálido",
     "tintMin": "Verde",
+    "temperatureCooler": "{{value}}, más frío",
+    "temperatureWarmer": "{{value}}, más cálido",
+    "tintGreener": "{{value}}, más verde",
+    "tintMagenta": "{{value}}, más magenta",
+    "neutralValue": "{{value}}, neutro",
     "tintMax": "Magenta"
   },
   "letterbox": {

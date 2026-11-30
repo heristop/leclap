@@ -30,11 +30,13 @@ export function safeSize(file: string): number {
 
 // The one-line render result: a cwd-relative output path (the absolute path is long and noisy) with the
 // file size and elapsed time as a dim trailing aside.
-export function summaryLine(outputPath: string, startedAt: number, cwd: string, now: number): string {
+export function summaryLine(outputPath: string, startedAt: number, cwd: string, now: number, degraded = ''): string {
   const seconds = ((now - startedAt) / 1000).toFixed(1);
   const rel = path.relative(cwd, outputPath) || outputPath;
   const bytes = safeSize(outputPath);
   const size = bytes > 0 ? `${prettySize(bytes)}  ${dot}  ` : '';
 
-  return success(`Rendered ${pc.dim('→')} ${pc.bold(rel)}  ${pc.dim(`${size}${seconds}s`)}`);
+  const note = degraded ? ` (degraded: ${degraded})` : '';
+
+  return success(`Rendered${note} ${pc.dim('→')} ${pc.bold(rel)}  ${pc.dim(`${size}${seconds}s`)}`);
 }

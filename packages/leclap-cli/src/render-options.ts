@@ -36,6 +36,10 @@ export interface RenderOptions {
   watch: boolean;
   /** `--manifest`: write `<output>.manifest.json` next to the video. */
   manifest: boolean;
+  /** `--allow-degraded`: render even when the FFmpeg cannot run a filter the template needs (the filter is dropped). */
+  allowDegraded: boolean;
+  /** The features the last pass rendered without (only with `--allow-degraded`). */
+  degraded?: string[];
   /** The last render's QC report (`--qc`), read after the render settles. */
   qc?: QcReport;
   /** The advisories of the last render pass (validation and copy), printed on stderr and carried by `--json`. */
@@ -65,6 +69,7 @@ export interface ModeFlags {
   watch: boolean;
   output?: string;
   manifest: boolean;
+  allowDegraded?: boolean;
   poster?: string | boolean;
   preview?: string | boolean;
   /** `--max-size` and `--pr-block` as given; `optionsFor` checks them. */
@@ -95,6 +100,7 @@ export function optionsFor(template: OptionsTemplate, flags: RenderFlags, mode: 
     verbose: mode.verbose,
     watch: mode.watch,
     manifest: mode.manifest,
+    allowDegraded: mode.allowDegraded ?? false,
     poster: parsePosterFlag(mode.poster),
     preview: parsePreviewFlag(mode.preview),
     ...(maxBytes !== undefined && { maxBytes }),
@@ -150,6 +156,7 @@ export function rereadEachPass(opts: RenderOptions, compile: Compile): (reporter
       return await compile(fresh, reporter);
     } finally {
       opts.qc = fresh.qc;
+      opts.degraded = fresh.degraded;
     }
   };
 }

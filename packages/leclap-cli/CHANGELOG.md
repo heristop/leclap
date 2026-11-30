@@ -70,6 +70,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Packaging: the package gains an `exports` map (`./schemas/*.json`, `./package.json`) and a `schemas/` directory.
   Deep imports of other files of the package are no longer resolvable.
 
+### Fixed
+
+- `leclap render` stops before rendering, exit 1, when the template needs a filter the selected FFmpeg cannot run
+  (a title with an FFmpeg built without `libfreetype`, no `drawtext`): it names the filter, the section, the FFmpeg
+  binary and the fix, and writes no output. It used to drop the text and print `Rendered`. `--allow-degraded` renders
+  anyway, prints each dropped filter as a warning, and ends with `Rendered (degraded: drawtext dropped)`. The engine
+  row of the header reads `⚠ ffmpeg … · no drawtext` on such an FFmpeg.
+
 ## [0.6.0] - 2026-10-23
 
 ### Added

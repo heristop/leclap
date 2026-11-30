@@ -59,6 +59,7 @@ describe('starter creative direction', () => {
       const files = starterFiles('demo', { remotion });
       expect(JSON.parse(files['template.json']).meta.creativeDirection.length).toBeGreaterThan(0);
       expect(files['README.md']).toContain('meta.creativeDirection');
+      expect(files['README.md']).toContain('Run `npx leclap diagnose` if the title is missing.');
     }
   });
 

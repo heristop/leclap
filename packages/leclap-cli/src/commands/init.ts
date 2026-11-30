@@ -207,6 +207,8 @@ ${install}
 ${run}
 \`\`\`
 
+Needs an FFmpeg with drawtext (libfreetype). Run \`npx leclap diagnose\` if the title is missing.
+
 ## Creative direction
 
 Edit \`meta.creativeDirection\` in \`template.json\` before changing the composition. Record the audience,

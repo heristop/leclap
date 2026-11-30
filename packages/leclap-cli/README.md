@@ -93,6 +93,11 @@ leclap render story.json --formats all -o story.mp4    # story-landscape.mp4, st
 `<output>-<format>.mp4` (`<template>-<format>.mp4` without `-o`). With `--json` it prints
 `{ ok, outputs: [{ format, output, bytes }], durationMs }`. `--formats` ignores `--watch`.
 
+A template that needs a filter the FFmpeg cannot run (`drawtext` without `libfreetype`, for the titles) stops before
+rendering with exit 1, naming the filter, the section, the FFmpeg and the fix; run `leclap diagnose` to see what
+yours can do. `--allow-degraded` renders anyway without that filter, prints each dropped filter as a warning, and ends
+with `Rendered (degraded: drawtext dropped)`.
+
 `--qc` checks the finished file (duration, frame count, A/V drift, pixel format, colour tags, audio,
 black and frozen frames, silence, loudness and true peak), prints a findings table and exits non-zero
 when a check fails. `--cache <dir>` reuses sections whose command, inputs and FFmpeg build are

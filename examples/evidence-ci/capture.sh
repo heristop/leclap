@@ -20,7 +20,7 @@ PORT=${PORT:-4173}
 BUILD_CMD=${BUILD_CMD:-npm run build}
 SERVE_CMD=${SERVE_CMD:-npx vite preview --port $PORT --strictPort}
 here=$(cd "$(dirname "$0")" && pwd)
-RECORD_CMD=${RECORD_CMD:-npx playwright test --config $here/playwright.config.ts}
+RECORD_CMD=${RECORD_CMD:-npx playwright test --config $(printf %q "$here/playwright.config.ts")}
 url="http://localhost:$PORT"
 
 if curl -s -o /dev/null "$url"; then

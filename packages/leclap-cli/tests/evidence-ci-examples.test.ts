@@ -161,6 +161,32 @@ describe('capture.sh', () => {
     }
   });
 
+  it('records from a copy in a folder whose path has a space', async () => {
+    const bin = mkdtempSync(path.join(tmpdir(), 'capture-bin-'));
+    const copy = path.join(mkdtempSync(path.join(tmpdir(), 'capture-copy-')), 'my evidence');
+    mkdirSync(copy);
+    writeFileSync(path.join(copy, 'capture.sh'), readFileSync(script));
+    writeFileSync(path.join(bin, 'npx'), '#!/bin/sh\nfor arg; do echo "[$arg]"; done\n', { mode: 0o755 });
+    const app = mkdtempSync(path.join(tmpdir(), 'capture-app-'));
+
+    try {
+      const { stdout } = await run('bash', [path.join(copy, 'capture.sh'), 'after', app], {
+        cwd: app,
+        env: {
+          ...process.env,
+          PORT: '47933',
+          SERVE_CMD: server,
+          BUILD_CMD: 'true',
+          PATH: `${bin}:${process.env.PATH}`,
+        },
+      });
+
+      expect(stdout).toContain(`[${copy}/playwright.config.ts]`);
+    } finally {
+      for (const dir of [bin, path.dirname(copy), app]) rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('refuses a port that already answers, so a stale server never gets recorded', async () => {
     const stale = createServer((_request, response) => response.end('stale'));
     await new Promise<void>((resolve) => stale.listen(47932, resolve));

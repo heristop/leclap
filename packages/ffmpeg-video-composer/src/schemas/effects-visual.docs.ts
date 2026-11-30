@@ -64,10 +64,10 @@ export const VISUAL_DOCS: Record<string, Record<string, string>> = {
     grain: 'Film-grain strength, 0..1 (default 0; lowered to the FFmpeg noise filter).',
     temperature:
       'White balance, -1 (cool) to 1 (warm), default 0: warm lifts red and lowers blue, cool does the opposite ' +
-      '(lowered to colorbalance over shadows, midtones and highlights, luma of neutrals kept; 0 emits nothing).',
+      '(lowered to one colorchannelmixer of channel gains: black stays black, luma of neutrals kept; 0 emits nothing).',
     tint:
       'White balance tint, -1 (green) to 1 (magenta), default 0: magenta lowers green and lifts red and blue ' +
-      '(lowered to the same colorbalance as temperature, luma of neutrals kept; 0 emits nothing).',
+      '(lowered to the same colorchannelmixer as temperature: black stays black, luma of neutrals kept; 0 emits nothing).',
     denoise:
       'Noise reduction for grainy low-light footage, 0..1 (default 0; lowered to atadenoise, a temporal ' +
       'denoiser, then edge-preserving bilateral passes on luma and chroma, before every other grade ' +

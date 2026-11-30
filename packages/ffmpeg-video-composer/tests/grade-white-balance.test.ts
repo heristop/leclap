@@ -42,50 +42,49 @@ describe('grade.temperature / grade.tint lowering', () => {
     expect(gradeToFilters({ contrast: 1.1 } as never).map((f) => f.type)).toEqual(['eq']);
   });
 
-  it('treats values that round to zero at the emitted precision as absent', () => {
+  const gain = (text: string, key: string): number => Number(new RegExp(`(?:^|:)${key}=(-?[\\d.]+)`).exec(text)?.[1]);
+  const gainsOf = (grade: Record<string, unknown>): string => String(gradeToFilters(grade as never)[0].value);
+
+  it('treats values that round to unity gains at the emitted precision as absent', () => {
     expect(gradeToFilters({ temperature: 0.0001 } as never)).toEqual([]);
     expect(gradeToFilters({ temperature: 0.0002, tint: -0.0001 } as never)).toEqual([]);
-    expect(gradeToFilters({ temperature: 0.01 } as never).map((f) => f.type)).toEqual(['colorbalance']);
+    expect(gradeToFilters({ temperature: 0.01 } as never).map((f) => f.type)).toEqual(['colorchannelmixer']);
   });
 
-  it('lowers to one colorbalance over the three ranges', () => {
+  it('lowers to one colorchannelmixer of channel gains, never an additive offset that would lift black', () => {
     const filters = gradeToFilters({ temperature: 0.5, tint: 0.5 } as never);
 
-    expect(filters.map((f) => f.type)).toEqual(['colorbalance']);
-    expect(String(filters[0].value).split(':')).toHaveLength(9);
+    expect(filters.map((f) => f.type)).toEqual(['colorchannelmixer']);
+    expect(
+      String(filters[0].value)
+        .split(':')
+        .map((part) => part.split('=')[0])
+    ).toEqual(['rr', 'gg', 'bb']);
   });
 
-  it('warm lifts red and lowers blue, cool does the opposite, in every range', () => {
-    const num = (text: string, key: string): number => Number(new RegExp(`(?:^|:)${key}=(-?[\\d.]+)`).exec(text)?.[1]);
-    const warm = String(gradeToFilters({ temperature: 1 } as never)[0].value);
-    const cool = String(gradeToFilters({ temperature: -1 } as never)[0].value);
-
-    for (const range of ['s', 'm', 'h']) {
-      expect(num(warm, `r${range}`)).toBeGreaterThan(0);
-      expect(num(warm, `b${range}`)).toBeLessThan(0);
-      expect(num(cool, `r${range}`)).toBeLessThan(0);
-      expect(num(cool, `b${range}`)).toBeGreaterThan(0);
-    }
+  it('warm raises the red gain and lowers the blue one, cool does the opposite', () => {
+    expect(gain(gainsOf({ temperature: 1 }), 'rr')).toBeGreaterThan(1);
+    expect(gain(gainsOf({ temperature: 1 }), 'bb')).toBeLessThan(1);
+    expect(gain(gainsOf({ temperature: -1 }), 'rr')).toBeLessThan(1);
+    expect(gain(gainsOf({ temperature: -1 }), 'bb')).toBeGreaterThan(1);
   });
 
-  it('magenta lowers green and lifts red and blue, green does the opposite', () => {
-    const num = (text: string, key: string): number => Number(new RegExp(`(?:^|:)${key}=(-?[\\d.]+)`).exec(text)?.[1]);
-    const magenta = String(gradeToFilters({ tint: 1 } as never)[0].value);
-    const green = String(gradeToFilters({ tint: -1 } as never)[0].value);
+  it('magenta lowers the green gain and raises red and blue, green does the opposite', () => {
+    const magenta = gainsOf({ tint: 1 });
+    const green = gainsOf({ tint: -1 });
 
-    expect(num(magenta, 'gm')).toBeLessThan(0);
-    expect(num(magenta, 'rm')).toBeGreaterThan(0);
-    expect(num(magenta, 'bm')).toBeGreaterThan(0);
-    expect(num(green, 'gm')).toBeGreaterThan(0);
-    expect(num(green, 'rm')).toBeLessThan(0);
+    expect(gain(magenta, 'gg')).toBeLessThan(1);
+    expect(gain(magenta, 'rr')).toBeGreaterThan(1);
+    expect(gain(magenta, 'bb')).toBeGreaterThan(1);
+    expect(gain(green, 'gg')).toBeGreaterThan(1);
+    expect(gain(green, 'rr')).toBeLessThan(1);
   });
 
   it('scales with the amount', () => {
-    const num = (text: string, key: string): number => Number(new RegExp(`(?:^|:)${key}=(-?[\\d.]+)`).exec(text)?.[1]);
-    const half = String(gradeToFilters({ temperature: 0.5 } as never)[0].value);
-    const full = String(gradeToFilters({ temperature: 1 } as never)[0].value);
-
-    expect(num(half, 'rm')).toBeCloseTo(num(full, 'rm') / 2, 2);
+    expect(gain(gainsOf({ temperature: 0.5 }), 'rr') - 1).toBeCloseTo(
+      (gain(gainsOf({ temperature: 1 }), 'rr') - 1) / 2,
+      3
+    );
   });
 
   it('runs after the user colorBalance and before sharpen', () => {
@@ -95,10 +94,10 @@ describe('grade.temperature / grade.tint lowering', () => {
       colorBalance: { shadows: { r: 0.1 } },
     } as never).map((f) => f.type);
 
-    expect(types).toEqual(['colorbalance', 'colorbalance', 'unsharp']);
+    expect(types).toEqual(['colorbalance', 'colorchannelmixer', 'unsharp']);
   });
 
-  it('is a feature use of nothing new: colorbalance is on every engine build', () => {
+  it('is a feature use of nothing new: colorchannelmixer is on every engine build', () => {
     const uses = templateFeatureUses({
       sections: [{ name: 'a', type: 'color_background', grade: { temperature: 0.5, tint: 0.2 } }],
     });
@@ -178,12 +177,28 @@ describe.runIf(hasFfmpeg())('real renders on a grey card', () => {
     }
   });
 
-  // Near black and white the shifted channels clip, so the luma guarantee is for the mid-tones only.
-  it.each(['101010', 'f0f0f0'])('stays within 4 levels at the clipped end 0x%s', (level) => {
+  // A white balance scales the channels, so black stays black (a lifted black reads as a navy or maroon cast).
+  it.each(['000000', '101010'])('keeps black 0x%s black under every temperature and tint', (level) => {
+    const base = card({}, level);
+
+    for (const grade of [{ temperature: 1 }, { temperature: -1 }, { tint: 1 }, { tint: -1 }, { temperature: -0.8 }]) {
+      const graded = card(grade, level);
+
+      for (const channel of ['r', 'g', 'b'] as const) {
+        expect(Math.abs(graded[channel] - base[channel]), `${JSON.stringify(grade)} ${channel}`).toBeLessThanOrEqual(2);
+      }
+    }
+  });
+
+  // Near white the boosted channel clips, so the luma guarantee is for the mid-tones and the darks only.
+  it.each([
+    ['101010', 1],
+    ['f0f0f0', 7],
+  ])('stays within the measured luma bound at the clipped end 0x%s (%i levels)', (level, bound) => {
     const base = card({}, level);
 
     for (const grade of [{ temperature: 1 }, { temperature: -1 }, { tint: 1 }, { tint: -1 }]) {
-      expect(Math.abs(card(grade, level).y - base.y), JSON.stringify(grade)).toBeLessThanOrEqual(4);
+      expect(Math.abs(card(grade, level).y - base.y), JSON.stringify(grade)).toBeLessThanOrEqual(bound);
     }
   });
 

@@ -118,11 +118,11 @@ describe('LGPL device filter audit', () => {
     ]);
   });
 
-  it('temperature and tint lower to colorbalance, which the device build has, never colortemperature', () => {
-    expect(enabled.has('colorbalance')).toBe(true);
+  it('temperature and tint lower to colorchannelmixer, which the device build has, never colortemperature', () => {
+    expect(enabled.has('colorchannelmixer')).toBe(true);
     expect(enabled.has('colortemperature')).toBe(false);
     expect(ENGINE_EMITTED_FILTERS).not.toContain('colortemperature');
-    expect(gradeToFilters({ temperature: 1, tint: 1 } as never).map((f) => f.type)).toEqual(['colorbalance']);
+    expect(gradeToFilters({ temperature: 1, tint: 1 } as never).map((f) => f.type)).toEqual(['colorchannelmixer']);
   });
 
   it('every filter the engine declares it can emit is device-safe', () => {

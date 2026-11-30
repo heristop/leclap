@@ -20,9 +20,9 @@ export interface GradeConfig {
     midtones?: ChannelAdjust;
     highlights?: ChannelAdjust;
   };
-  /** White balance, -1 cool to +1 warm (0 = off). Lowered to one `colorbalance`. */
+  /** White balance, -1 cool to +1 warm (0 = off). Lowered to one `colorchannelmixer` of gains. */
   temperature?: number;
-  /** White balance tint, -1 green to +1 magenta (0 = off). Lowered to the same `colorbalance`. */
+  /** White balance tint, -1 green to +1 magenta (0 = off). Lowered to the same `colorchannelmixer`. */
   tint?: number;
   blur?: number;
   grain?: number;

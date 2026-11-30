@@ -1877,13 +1877,13 @@
               "maximum": 1
             },
             "temperature": {
-              "description": "White balance, -1 (cool) to 1 (warm), default 0: warm lifts red and lowers blue, cool does the opposite (lowered to colorbalance over shadows, midtones and highlights, luma of neutrals kept; 0 emits nothing).",
+              "description": "White balance, -1 (cool) to 1 (warm), default 0: warm lifts red and lowers blue, cool does the opposite (lowered to one colorchannelmixer of channel gains: black stays black, luma of neutrals kept; 0 emits nothing).",
               "type": "number",
               "minimum": -1,
               "maximum": 1
             },
             "tint": {
-              "description": "White balance tint, -1 (green) to 1 (magenta), default 0: magenta lowers green and lifts red and blue (lowered to the same colorbalance as temperature, luma of neutrals kept; 0 emits nothing).",
+              "description": "White balance tint, -1 (green) to 1 (magenta), default 0: magenta lowers green and lifts red and blue (lowered to the same colorchannelmixer as temperature: black stays black, luma of neutrals kept; 0 emits nothing).",
               "type": "number",
               "minimum": -1,
               "maximum": 1
@@ -4199,13 +4199,13 @@
                     "maximum": 1
                   },
                   "temperature": {
-                    "description": "White balance, -1 (cool) to 1 (warm), default 0: warm lifts red and lowers blue, cool does the opposite (lowered to colorbalance over shadows, midtones and highlights, luma of neutrals kept; 0 emits nothing).",
+                    "description": "White balance, -1 (cool) to 1 (warm), default 0: warm lifts red and lowers blue, cool does the opposite (lowered to one colorchannelmixer of channel gains: black stays black, luma of neutrals kept; 0 emits nothing).",
                     "type": "number",
                     "minimum": -1,
                     "maximum": 1
                   },
                   "tint": {
-                    "description": "White balance tint, -1 (green) to 1 (magenta), default 0: magenta lowers green and lifts red and blue (lowered to the same colorbalance as temperature, luma of neutrals kept; 0 emits nothing).",
+                    "description": "White balance tint, -1 (green) to 1 (magenta), default 0: magenta lowers green and lifts red and blue (lowered to the same colorchannelmixer as temperature: black stays black, luma of neutrals kept; 0 emits nothing).",
                     "type": "number",
                     "minimum": -1,
                     "maximum": 1
@@ -7319,13 +7319,13 @@
                     "maximum": 1
                   },
                   "temperature": {
-                    "description": "White balance, -1 (cool) to 1 (warm), default 0: warm lifts red and lowers blue, cool does the opposite (lowered to colorbalance over shadows, midtones and highlights, luma of neutrals kept; 0 emits nothing).",
+                    "description": "White balance, -1 (cool) to 1 (warm), default 0: warm lifts red and lowers blue, cool does the opposite (lowered to one colorchannelmixer of channel gains: black stays black, luma of neutrals kept; 0 emits nothing).",
                     "type": "number",
                     "minimum": -1,
                     "maximum": 1
                   },
                   "tint": {
-                    "description": "White balance tint, -1 (green) to 1 (magenta), default 0: magenta lowers green and lifts red and blue (lowered to the same colorbalance as temperature, luma of neutrals kept; 0 emits nothing).",
+                    "description": "White balance tint, -1 (green) to 1 (magenta), default 0: magenta lowers green and lifts red and blue (lowered to the same colorchannelmixer as temperature: black stays black, luma of neutrals kept; 0 emits nothing).",
                     "type": "number",
                     "minimum": -1,
                     "maximum": 1
@@ -10481,13 +10481,13 @@
                     "maximum": 1
                   },
                   "temperature": {
-                    "description": "White balance, -1 (cool) to 1 (warm), default 0: warm lifts red and lowers blue, cool does the opposite (lowered to colorbalance over shadows, midtones and highlights, luma of neutrals kept; 0 emits nothing).",
+                    "description": "White balance, -1 (cool) to 1 (warm), default 0: warm lifts red and lowers blue, cool does the opposite (lowered to one colorchannelmixer of channel gains: black stays black, luma of neutrals kept; 0 emits nothing).",
                     "type": "number",
                     "minimum": -1,
                     "maximum": 1
                   },
                   "tint": {
-                    "description": "White balance tint, -1 (green) to 1 (magenta), default 0: magenta lowers green and lifts red and blue (lowered to the same colorbalance as temperature, luma of neutrals kept; 0 emits nothing).",
+                    "description": "White balance tint, -1 (green) to 1 (magenta), default 0: magenta lowers green and lifts red and blue (lowered to the same colorchannelmixer as temperature: black stays black, luma of neutrals kept; 0 emits nothing).",
                     "type": "number",
                     "minimum": -1,
                     "maximum": 1
@@ -13362,13 +13362,13 @@
                     "maximum": 1
                   },
                   "temperature": {
-                    "description": "White balance, -1 (cool) to 1 (warm), default 0: warm lifts red and lowers blue, cool does the opposite (lowered to colorbalance over shadows, midtones and highlights, luma of neutrals kept; 0 emits nothing).",
+                    "description": "White balance, -1 (cool) to 1 (warm), default 0: warm lifts red and lowers blue, cool does the opposite (lowered to one colorchannelmixer of channel gains: black stays black, luma of neutrals kept; 0 emits nothing).",
                     "type": "number",
                     "minimum": -1,
                     "maximum": 1
                   },
                   "tint": {
-                    "description": "White balance tint, -1 (green) to 1 (magenta), default 0: magenta lowers green and lifts red and blue (lowered to the same colorbalance as temperature, luma of neutrals kept; 0 emits nothing).",
+                    "description": "White balance tint, -1 (green) to 1 (magenta), default 0: magenta lowers green and lifts red and blue (lowered to the same colorchannelmixer as temperature: black stays black, luma of neutrals kept; 0 emits nothing).",
                     "type": "number",
                     "minimum": -1,
                     "maximum": 1
@@ -16223,13 +16223,13 @@
                     "maximum": 1
                   },
                   "temperature": {
-                    "description": "White balance, -1 (cool) to 1 (warm), default 0: warm lifts red and lowers blue, cool does the opposite (lowered to colorbalance over shadows, midtones and highlights, luma of neutrals kept; 0 emits nothing).",
+                    "description": "White balance, -1 (cool) to 1 (warm), default 0: warm lifts red and lowers blue, cool does the opposite (lowered to one colorchannelmixer of channel gains: black stays black, luma of neutrals kept; 0 emits nothing).",
                     "type": "number",
                     "minimum": -1,
                     "maximum": 1
                   },
                   "tint": {
-                    "description": "White balance tint, -1 (green) to 1 (magenta), default 0: magenta lowers green and lifts red and blue (lowered to the same colorbalance as temperature, luma of neutrals kept; 0 emits nothing).",
+                    "description": "White balance tint, -1 (green) to 1 (magenta), default 0: magenta lowers green and lifts red and blue (lowered to the same colorchannelmixer as temperature: black stays black, luma of neutrals kept; 0 emits nothing).",
                     "type": "number",
                     "minimum": -1,
                     "maximum": 1
@@ -19570,13 +19570,13 @@
                     "maximum": 1
                   },
                   "temperature": {
-                    "description": "White balance, -1 (cool) to 1 (warm), default 0: warm lifts red and lowers blue, cool does the opposite (lowered to colorbalance over shadows, midtones and highlights, luma of neutrals kept; 0 emits nothing).",
+                    "description": "White balance, -1 (cool) to 1 (warm), default 0: warm lifts red and lowers blue, cool does the opposite (lowered to one colorchannelmixer of channel gains: black stays black, luma of neutrals kept; 0 emits nothing).",
                     "type": "number",
                     "minimum": -1,
                     "maximum": 1
                   },
                   "tint": {
-                    "description": "White balance tint, -1 (green) to 1 (magenta), default 0: magenta lowers green and lifts red and blue (lowered to the same colorbalance as temperature, luma of neutrals kept; 0 emits nothing).",
+                    "description": "White balance tint, -1 (green) to 1 (magenta), default 0: magenta lowers green and lifts red and blue (lowered to the same colorchannelmixer as temperature: black stays black, luma of neutrals kept; 0 emits nothing).",
                     "type": "number",
                     "minimum": -1,
                     "maximum": 1
@@ -22431,13 +22431,13 @@
                     "maximum": 1
                   },
                   "temperature": {
-                    "description": "White balance, -1 (cool) to 1 (warm), default 0: warm lifts red and lowers blue, cool does the opposite (lowered to colorbalance over shadows, midtones and highlights, luma of neutrals kept; 0 emits nothing).",
+                    "description": "White balance, -1 (cool) to 1 (warm), default 0: warm lifts red and lowers blue, cool does the opposite (lowered to one colorchannelmixer of channel gains: black stays black, luma of neutrals kept; 0 emits nothing).",
                     "type": "number",
                     "minimum": -1,
                     "maximum": 1
                   },
                   "tint": {
-                    "description": "White balance tint, -1 (green) to 1 (magenta), default 0: magenta lowers green and lifts red and blue (lowered to the same colorbalance as temperature, luma of neutrals kept; 0 emits nothing).",
+                    "description": "White balance tint, -1 (green) to 1 (magenta), default 0: magenta lowers green and lifts red and blue (lowered to the same colorchannelmixer as temperature: black stays black, luma of neutrals kept; 0 emits nothing).",
                     "type": "number",
                     "minimum": -1,
                     "maximum": 1
@@ -25291,13 +25291,13 @@
                     "maximum": 1
                   },
                   "temperature": {
-                    "description": "White balance, -1 (cool) to 1 (warm), default 0: warm lifts red and lowers blue, cool does the opposite (lowered to colorbalance over shadows, midtones and highlights, luma of neutrals kept; 0 emits nothing).",
+                    "description": "White balance, -1 (cool) to 1 (warm), default 0: warm lifts red and lowers blue, cool does the opposite (lowered to one colorchannelmixer of channel gains: black stays black, luma of neutrals kept; 0 emits nothing).",
                     "type": "number",
                     "minimum": -1,
                     "maximum": 1
                   },
                   "tint": {
-                    "description": "White balance tint, -1 (green) to 1 (magenta), default 0: magenta lowers green and lifts red and blue (lowered to the same colorbalance as temperature, luma of neutrals kept; 0 emits nothing).",
+                    "description": "White balance tint, -1 (green) to 1 (magenta), default 0: magenta lowers green and lifts red and blue (lowered to the same colorchannelmixer as temperature: black stays black, luma of neutrals kept; 0 emits nothing).",
                     "type": "number",
                     "minimum": -1,
                     "maximum": 1

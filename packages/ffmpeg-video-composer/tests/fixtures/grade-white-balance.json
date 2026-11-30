@@ -1,0 +1,16 @@
+{
+  "global": {
+    "variables": { "videoSample": "videos/earth.mp4" },
+    "orientation": "landscape",
+    "musicEnabled": false,
+    "transition": { "type": "fade", "duration": 0.5 }
+  },
+  "sections": [
+    {
+      "name": "warm",
+      "type": "video",
+      "options": { "videoUrl": "{{ videoSample }}", "duration": 2 },
+      "grade": { "temperature": 0.6, "tint": -0.2 }
+    }
+  ]
+}

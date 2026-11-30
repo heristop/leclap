@@ -20,6 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `grade.temperature` (-1 cool to +1 warm) and `grade.tint` (-1 green to +1 magenta): white balance for footage
+  shot under warm indoor light, lowered to one `colorbalance` over shadows, midtones and highlights with offsets that
+  keep a neutral's luma. Zero emits no filter; no new filter is needed on any backend.
 - `scaleX`, `scaleY` and `blur` element tracks for HTML layers (`inputs[].motion`): scale about the element's
   `transform-origin` and a 0 to 64 px blur, for wipes, reveals and focus pulls. Layers that use none of them draw as
   before.

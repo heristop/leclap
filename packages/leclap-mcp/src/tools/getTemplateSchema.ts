@@ -20,7 +20,7 @@ const GUIDE = [
     'options.duration may also count beats of global.beats as { beats: n } or { bars: n }.',
   'A structured-sugar layer sits above raw filters (prefer it over raw filters): `transition` ({type: an xfade name ' +
     'or "cut", duration?}) on global and/or per section; `look` (cinematic/warm/cool/vintage/noir/' +
-    'vivid/dreamy) and `grade` (brightness/contrast/saturation/gamma/hue/colorBalance/blur/denoise/sharpen); `motion` ' +
+    'vivid/dreamy) and `grade` (brightness/contrast/saturation/gamma/hue/temperature/tint/colorBalance/blur/denoise/sharpen); `motion` ' +
     '(kenburns [image_background only], rotate, crop, flip); audio polish via global.audio ' +
     '(sourceVolume, musicVolume, normalize, ducking) and options.audioFade; color_background `layers`; ' +
     'and project_video `framingGuide` (a recording-UI overlay, never rendered). They compile to ' +

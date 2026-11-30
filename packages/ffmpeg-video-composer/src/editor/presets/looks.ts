@@ -191,6 +191,46 @@ function buildCbParts(grade: Grade): string[] {
   return parts;
 }
 
+// colorbalance offset at temperature +-1 (red up, blue down) and at tint +-1 (green down, red and blue up), the same in
+// the shadows, midtones and highlights.
+const TEMPERATURE_STRENGTH = 0.12;
+const TINT_STRENGTH = 0.1;
+// BT.601 luma weights, the matrix swscale assumes for untagged footage: the green offset that cancels a red/blue
+// shift, and the red/blue offset that cancels a green shift, so a neutral keeps its luma.
+const LUMA_R = 0.299;
+const LUMA_G = 0.587;
+const LUMA_B = 0.114;
+
+/**
+ * grade.temperature (-1 cool .. +1 warm) and grade.tint (-1 green .. +1 magenta) as one `colorbalance`. Warm
+ * lifts red and lowers blue, magenta lowers green and lifts red and blue; each shift carries the offset on the
+ * remaining channel(s) that cancels its luma change (RGB offsets are not luma-neutral by themselves), so a grey
+ * card keeps its luma within a level or two. Zero emits nothing. Kept apart from `colorBalance` so the user's
+ * per-range numbers stay theirs.
+ */
+function buildWhiteBalanceParts(grade: Grade): string[] {
+  const temperature = (grade.temperature ?? 0) * TEMPERATURE_STRENGTH;
+  const tint = (grade.tint ?? 0) * TINT_STRENGTH;
+
+  if (temperature === 0 && tint === 0) {
+    return [];
+  }
+
+  // temperature: red +t, blue -t, green -(LUMA_R - LUMA_B) t / LUMA_G; tint: green -n, red and blue +n LUMA_G / (LUMA_R + LUMA_B)
+  const red = temperature + (tint * LUMA_G) / (LUMA_R + LUMA_B);
+  const green = (-temperature * (LUMA_R - LUMA_B)) / LUMA_G - tint;
+  const blue = -temperature + (tint * LUMA_G) / (LUMA_R + LUMA_B);
+  const channels: [string, number][] = [
+    ['r', red],
+    ['g', green],
+    ['b', blue],
+  ];
+
+  return channels.flatMap(([channel, offset]) =>
+    CB_RANGES.map(([, rangeSuffix]) => `${channel}${rangeSuffix}=${Number(offset.toFixed(4))}`)
+  );
+}
+
 // The preset lands unquoted in `curves=preset=<name>`: one of FFmpeg's names, checked again here so a
 // descriptor that skipped validation cannot chain a filter through it.
 function curvesPreset(name: string): string {
@@ -203,7 +243,7 @@ function curvesPreset(name: string): string {
 
 /**
  * Translates a Grade descriptor object into an ordered array of Filter objects.
- * Emission order: atadenoise, bilateral (luma), bilateral (chroma), lut3d, eq, hue, colorbalance, unsharp, gblur, noise,
+ * Emission order: atadenoise, bilateral (luma), bilateral (chroma), lut3d, eq, hue, colorbalance, colorbalance (temperature/tint), unsharp, gblur, noise,
  * curves.
  * Returns [] for undefined or empty grade.
  */
@@ -222,6 +262,7 @@ export function gradeToFilters(grade?: Grade): Filter[] {
   addParts(filters, buildEqParts(grade), 'eq');
   addMapped(filters, grade.hue, (hue) => ({ type: 'hue', value: `h=${hue}` }));
   addParts(filters, buildCbParts(grade), 'colorbalance');
+  addParts(filters, buildWhiteBalanceParts(grade), 'colorbalance');
   addPositive(filters, grade.sharpen, sharpenFilter);
   addPositive(filters, grade.blur, (blur) => ({ type: 'gblur', value: `sigma=${blur}` }));
   // A grain that rounds to strength 0 is a no-op: no noise filter.

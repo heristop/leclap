@@ -125,8 +125,8 @@ platform constraints and environment-variable scope.
 ## `samples` — discover and adapt a showcase
 
 The installed CLI includes the same samples as the [web showcase](https://leclap.dev/showcase/):
-native templates plus registered Remotion examples. Discovery and export work without a repository checkout,
-FFmpeg or Remotion, and do not download media or render effects.
+native templates plus registered effect examples. Discovery and export work without a repository checkout
+or FFmpeg, and do not download media or render effects.
 
 ```bash
 leclap samples list --category typography --query blur
@@ -154,10 +154,9 @@ Effective font files from text presets are marked `source: "preset"`, with font 
 For native samples needing project clips or form inputs, pass repeatable `--video section=path` and
 `--field key=value` flags, or use the library's `userVideoPaths`/`fields` or MCP `compose_video` bindings.
 
-Registered effect samples require MCP's opted-in Node/Chromium backend, Remotion peers and a trusted
-configured entry that registers the named composition. Effects marked `customCatalog: true` additionally
-need the operator's `--effect-catalog`; exporting JSON does not install that catalog or executable source.
-The CLI does not render registered effect sections directly. See the [MCP setup](../leclap-mcp#operator-custom-effect-catalogs).
+Registered effect samples need a host that supplies an effect renderer. Effects marked `customCatalog: true`
+additionally need the operator's catalog registration; exporting JSON does not install that catalog or
+executable source. The CLI does not render registered effect sections directly.
 
 ## `validate` — check before you render
 
@@ -347,20 +346,18 @@ so it cannot drift out of date on a user's machine. When the MCP option below is
 tells the agent to iterate through `validate_template` and render with `compose_video`.
 
 `init` never asks a question. The default is a light project: the MCP wiring is on (a project-scoped
-`.mcp.json` for [`@leclap/mcp`](../leclap-mcp), fetched by `npx -y`, nothing installed) and Remotion is off.
+`.mcp.json` for [`@leclap/mcp`](../leclap-mcp), fetched by `npx -y`, nothing installed) and nothing else is asked.
 
 - **the MCP server** (default on) — lets an AI agent author + render in this project (see below);
-  `--no-mcp` skips it;
-- **a Remotion starter** (opt-in, `--remotion`) — adds a self-contained `remotion/` project (an `Intro`
-  composition) for animated intros, plus the heavier deps the MCP needs to render it. It implies the MCP wiring.
+  `--no-mcp` skips it.
 
 ```bash
-leclap init my-video                       # light default: MCP wiring, no Remotion
+leclap init my-video                       # light default: MCP wiring on
 leclap init my-video --no-mcp              # bare CLI-render starter only
-leclap init my-video --remotion            # add the Remotion intro (and the MCP wiring)
 ```
 
-`--yes` / `-y` is still accepted and means the defaults; `--no-remotion` and `--mcp` are still valid.
+`--yes` / `-y` is still accepted and means the defaults; `--mcp` is still valid. The former Remotion
+starter is gone: `--remotion` exits 1 with a pointer to HTML layers, and `--no-remotion` is ignored.
 
 ## Creative direction
 
@@ -374,11 +371,9 @@ leclap init demo --no-mcp \
 
 The brief is plain text (1–4000 characters), validated with the descriptor and preserved by the editor.
 It guides a human or agent; the flag does not redesign the starter or change rendering automatically.
-Translate it into explicit sections, filters or registered effect props, then validate and inspect the
+Translate it into explicit sections, filters or HTML layers, then validate and inspect the
 render. For a stronger native headline beat, set `reveal.easing` to `"ease-out-back"`; it allows a small
-travel overshoot while keeping opacity bounded. For per-word blur, opposing slides or elastic
-staggering, use the registered Remotion variants
-with the configured Node worker.
+travel overshoot while keeping opacity bounded.
 
 See the [creative-direction workflow](../../docs/creative-direction.md).
 
@@ -391,10 +386,7 @@ The CLI and the MCP are two front-ends to the **same** engine:
   same descriptors over MCP, inside your own project. A `template.json` from `leclap init` is equally
   usable by the MCP's `compose_video`.
 
-Animated intros are **bring-your-own Remotion**: the MCP's `render_remotion_clip` renders a composition
-from _your_ Remotion project (the `remotion/` starter, when you opt in) to a clip, which `compose_video`
-composites in front of your scenes. Remotion is optional and design-time only (headless Chromium); the
-CLI itself never needs it.
+Animated intros are HTML layers in the descriptor itself, so no extra renderer or project is needed.
 
 > The generated `.mcp.json` uses absolute env paths (this machine). Regenerate or edit them if you move
 > the project.

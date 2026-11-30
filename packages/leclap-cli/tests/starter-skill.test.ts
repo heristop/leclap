@@ -72,9 +72,8 @@ describe('starterSkill', () => {
     expect(skill).toContain('build/');
   });
 
-  it('shows how to pass variables in, and clips only where a clip slot exists', () => {
+  it('shows how to pass variables in', () => {
     expect(skill).toContain('--field');
-    expect(starterSkill('demo', { remotion: true })).toContain('--video intro=');
   });
 
   // pnpm forwards a literal `--` to the script, and the CLI then stops parsing flags there: the flag is
@@ -139,33 +138,22 @@ describe('starterSkill — conditional sections', () => {
     expect(starterSkill('demo')).not.toContain('get_template_schema');
   });
 
-  it('documents the Remotion intro hand-off only when Remotion is scaffolded', () => {
-    const withRemotion = starterSkill('demo', { mcp: true, remotion: true });
-    expect(withRemotion).toContain('render_remotion_clip');
-    expect(withRemotion).toContain('userVideoPaths');
-    expect(withRemotion).toContain('Intro');
-
-    expect(starterSkill('demo', { mcp: true })).not.toContain('render_remotion_clip');
+  it('has no remotion section', () => {
+    for (const opts of [{}, { mcp: true }]) {
+      const skill = starterSkill('demo', opts);
+      expect(skill.toLowerCase()).not.toContain('remotion');
+      expect(skill).not.toContain('--video intro=');
+    }
   });
 
   it('carries the project name so the guidance reads as this project', () => {
     expect(starterSkill('summer-reel')).toContain('summer-reel');
   });
 
-  // starterFiles is exported API: {mcp:false, remotion:true} is reachable by a caller even though
-  // init.run currently implies mcp from remotion. The Remotion guidance must follow the Remotion
-  // scaffold, not the MCP flag.
-  it('gates the Remotion hand-off on remotion, not on mcp', () => {
-    const remotionOnly = starterSkill('demo', { remotion: true });
-    expect(remotionOnly).toContain('remotion/Intro.tsx');
-    expect(remotionOnly).not.toBe(starterSkill('demo'));
-  });
-
-  // The bare starter has one color_background section and no remotion/ directory, so guidance
-  // referring to either has no referent and invites an agent to invent one.
-  it('omits remotion and project_video guidance from the bare starter', () => {
+  // The bare starter has one color_background section, so guidance referring to a clip slot has no
+  // referent and invites an agent to invent one.
+  it('omits project_video guidance from the bare starter', () => {
     const bare = starterSkill('demo');
-    expect(bare).not.toContain('remotion/');
     expect(bare).not.toContain('--video intro=');
     expect(bare).not.toContain('project_video');
   });

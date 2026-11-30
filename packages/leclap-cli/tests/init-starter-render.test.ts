@@ -16,7 +16,7 @@ it('has a drawtext-capable FFmpeg to render the starter with (required in CI)', 
 describe.skipIf(real === null)('the init starter render', () => {
   it('draws its title in the centre of the frame at 1.5 s', async () => {
     const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'leclap-init-render-'));
-    const init = await runCli(['init', 'demo', '--yes', '--no-remotion', '--no-mcp'], { cwd });
+    const init = await runCli(['init', 'demo', '--yes', '--no-mcp'], { cwd });
     expect(init.code, init.stderr).toBe(0);
 
     const project = path.join(cwd, 'demo');

@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- **Breaking:** the Remotion starter of `leclap init`. `--remotion` now exits 1 with a pointer to HTML layers
+  before writing anything; `--no-remotion` is still accepted and ignored. The generated README, skill,
+  `.mcp.json` and `package.json` no longer mention Remotion.
 - `leclap samples list --backend` and the backend column of `samples list` and `samples show`: every packaged sample
   renders natively.
 

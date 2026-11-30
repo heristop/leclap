@@ -1,5 +1,8 @@
 import type { ScopeRuleFinding } from '../core/scopes';
+import { columnSideFindings, portraitFitFindings } from './evidence-column-rules';
+import { fallbackFontFindings } from './evidence-font-rules';
 import { slateScopeFindings } from './evidence-slate-rules';
+import { labelPositionFor } from './evidence-slate.schemas';
 
 // The cross-key rules of the `evidence` block (registered by schemas/project-file.schemas.ts, Node only): what a
 // key set in one layer means once another layer chose the label row or kinetic cards.
@@ -52,7 +55,18 @@ function at(holder: unknown, dotted: string): unknown {
     );
 }
 
-// Whether a viewport of the video keeps the pane labels: true, false, or undefined when none is known.
+// The position a viewport of this orientation draws (labels.position, a scalar or one per orientation).
+function positionFor(merged: unknown, orientation: 'landscape' | 'portrait'): string {
+  // A position switched off (null) draws the pane labels.
+  return labelPositionFor(at(merged, 'labels.position') ?? undefined, orientation);
+}
+
+function orientationOf(viewport: unknown): 'landscape' | 'portrait' {
+  return at(viewport, 'orientation') === 'portrait' ? 'portrait' : 'landscape';
+}
+
+// Whether a viewport of the video keeps the pane labels: true, false, or undefined when none is known. A portrait
+// viewport keeps them unless the copy column draws beside it.
 function paneModeUsed(merged: unknown, values: unknown): boolean | undefined {
   const layout = at(merged, 'layout.orientation');
 
@@ -62,11 +76,20 @@ function paneModeUsed(merged: unknown, values: unknown): boolean | undefined {
 
   if (!Array.isArray(viewports) || viewports.length === 0) return undefined;
 
-  return viewports.some((viewport) => at(viewport, 'orientation') === 'portrait');
+  return viewports.some((viewport) => orientationOf(viewport) === 'portrait' && !columnBeside(merged, viewport));
+}
+
+// The copy column draws beside this viewport: portrait, its position column, the layout not landscape.
+function columnBeside(merged: unknown, viewport: unknown): boolean {
+  return (
+    orientationOf(viewport) === 'portrait' &&
+    positionFor(merged, 'portrait') === 'column' &&
+    at(merged, 'layout.orientation') !== 'landscape'
+  );
 }
 
 function rowFindings(merged: unknown, given: unknown, values: unknown): ScopeRuleFinding[] {
-  if (at(merged, 'labels.position') !== 'row') return [];
+  if (positionFor(merged, 'landscape') !== 'row') return [];
 
   const paneMode = paneModeUsed(merged, values);
 
@@ -81,9 +104,9 @@ function rowFindings(merged: unknown, given: unknown, values: unknown): ScopeRul
   }));
 }
 
-// The row draws where labels.position is row, the layout landscape and the viewport landscape.
+// The row draws where the landscape position is row, the layout landscape and the viewport landscape.
 function rowDrawn(merged: unknown, values: unknown): boolean {
-  if (at(merged, 'labels.position') !== 'row') return false;
+  if (positionFor(merged, 'landscape') !== 'row') return false;
 
   const layout = at(merged, 'layout.orientation');
 
@@ -91,23 +114,23 @@ function rowDrawn(merged: unknown, values: unknown): boolean {
 
   const viewports = at(values, 'viewports');
 
-  return !Array.isArray(viewports) || viewports.some((viewport) => at(viewport, 'orientation') !== 'portrait');
+  return !Array.isArray(viewports) || viewports.some((viewport) => orientationOf(viewport) === 'landscape');
 }
 
-// The column draws where labels.position is column, the layout is not landscape and a viewport is portrait:
+// The column draws where the portrait position is column, the layout is not landscape and a viewport is portrait:
 // true, false, or undefined when the viewports are not known.
 function columnDrawn(merged: unknown, values: unknown): boolean | undefined {
-  if (at(merged, 'labels.position') !== 'column' || at(merged, 'layout.orientation') === 'landscape') return false;
+  if (positionFor(merged, 'portrait') !== 'column' || at(merged, 'layout.orientation') === 'landscape') return false;
 
   const viewports = at(values, 'viewports');
 
   if (!Array.isArray(viewports) || viewports.length === 0) return undefined;
 
-  return viewports.some((viewport) => at(viewport, 'orientation') === 'portrait');
+  return viewports.some((viewport) => orientationOf(viewport) === 'portrait');
 }
 
 function columnFindings(merged: unknown, given: unknown, values: unknown): ScopeRuleFinding[] {
-  if (at(merged, 'labels.position') !== 'column' || at(merged, 'layout.orientation') === 'landscape') return [];
+  if (positionFor(merged, 'portrait') !== 'column' || at(merged, 'layout.orientation') === 'landscape') return [];
 
   const viewports = at(values, 'viewports');
   const known = Array.isArray(viewports) && viewports.length > 0;
@@ -125,7 +148,10 @@ function columnFindings(merged: unknown, given: unknown, values: unknown): Scope
     ];
   }
 
-  if (known && viewports.some((viewport) => at(viewport, 'orientation') !== 'portrait')) return [];
+  if (known && viewports.some((viewport) => orientationOf(viewport) === 'landscape' && !rowBeside(merged))) return [];
+
+  // The keys the column ignores, the row ignores too: where the row draws, its refusal names them.
+  if (rowDrawn(merged, values)) return [];
 
   return COLUMN_UNUSED.filter((key) => at(given, key) !== undefined).map((key) => ({
     path: key,
@@ -136,9 +162,64 @@ function columnFindings(merged: unknown, given: unknown, values: unknown): Scope
   }));
 }
 
+function sizeOf(viewport: unknown): { w: number; h: number } | undefined {
+  const [w, h] = [at(viewport, 'width'), at(viewport, 'height')];
+
+  return typeof w === 'number' && typeof h === 'number' && w > 0 && h > 0 ? { w, h } : undefined;
+}
+
+function columnSide(merged: unknown, given: unknown, values: unknown): ScopeRuleFinding[] {
+  const viewports = at(values, 'viewports');
+  const known = Array.isArray(viewports) && viewports.length > 0;
+  const portrait = (known ? viewports : []).filter((viewport: unknown) => orientationOf(viewport) === 'portrait');
+  const phones = portrait.map((viewport: unknown) => JSON.stringify(at(viewport, 'name') ?? ''));
+  const sizes = portrait.map((viewport: unknown) => sizeOf(viewport));
+
+  return columnSideFindings(merged, given, {
+    drawn: columnDrawn(merged, values),
+    known,
+    landscapeLayout: positionFor(merged, 'portrait') === 'column' && at(merged, 'layout.orientation') === 'landscape',
+    phones,
+    sizes,
+  });
+}
+
+// A portrait viewport set to the column in a layout forced landscape: its panes are landscape, no column sits beside
+// them and it keeps the pane labels. Advised, naming the viewports, since the partial gate stays as it is.
+function columnLayoutFindings(merged: unknown, values: unknown): ScopeRuleFinding[] {
+  if (positionFor(merged, 'portrait') !== 'column' || at(merged, 'layout.orientation') !== 'landscape') return [];
+
+  const viewports = at(values, 'viewports');
+  const phones = (Array.isArray(viewports) ? viewports : []).filter(
+    (viewport) => orientationOf(viewport) === 'portrait'
+  );
+
+  if (phones.length === 0) return [];
+
+  const path = at(merged, 'labels.position.portrait') === undefined ? 'labels.position' : 'labels.position.portrait';
+  const names = phones.map((viewport) => JSON.stringify(at(viewport, 'name') ?? '')).join(', ');
+
+  return [
+    {
+      path,
+      code: 'evidence_column_layout',
+      message: `${path} "column" draws beside portrait panes, and layout.orientation "landscape" lays viewport ${names} out in landscape panes: it keeps the pane labels`,
+      hint: 'Remove layout.orientation, or set labels.position for landscape.',
+      severity: 'warn' as const,
+    },
+  ];
+}
+
+// A landscape viewport draws the row: its position row and the layout landscape (or not set).
+function rowBeside(merged: unknown): boolean {
+  const layout = at(merged, 'layout.orientation');
+
+  return positionFor(merged, 'landscape') === 'row' && (layout === undefined || layout === 'landscape');
+}
+
 function rowOnlyFindings(merged: unknown, given: unknown, values: unknown): ScopeRuleFinding[] {
   const layout =
-    at(merged, 'labels.position') === 'row' && at(merged, 'layout.orientation') === 'auto'
+    positionFor(merged, 'landscape') === 'row' && at(merged, 'layout.orientation') === 'auto'
       ? [
           {
             path: 'layout.orientation',
@@ -154,7 +235,8 @@ function rowOnlyFindings(merged: unknown, given: unknown, values: unknown): Scop
   if (rowDrawn(merged, values)) return layout;
 
   const column = columnDrawn(merged, values) !== false;
-  const read = [...(column ? COLUMN_READS : []), ...(at(merged, 'labels.position') === 'caption' ? CAPTION_READS : [])];
+  const caption = positionFor(merged, 'landscape') === 'caption';
+  const read = [...(column ? COLUMN_READS : []), ...(caption ? CAPTION_READS : [])];
 
   return [
     ...layout,
@@ -284,11 +366,15 @@ export function evidenceScopeRule(
   return [
     ...rowFindings(merged, given, values),
     ...columnFindings(merged, given, values),
+    ...columnLayoutFindings(merged, values),
+    ...columnSide(merged, given, values),
+    ...portraitFitFindings(merged),
     ...rowOnlyFindings(merged, given, values),
     ...weightFindings(merged, given),
     ...logoBeatFindings(merged),
     ...posterFindings(merged, given),
     ...kineticFindings(merged, given, template),
     ...slateScopeFindings(merged, given, values),
+    ...fallbackFontFindings(merged),
   ];
 }

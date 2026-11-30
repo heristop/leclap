@@ -45,3 +45,30 @@ describe('layerFonts', () => {
     ]);
   });
 });
+
+describe('layerFonts with a fallback family', () => {
+  const root = (fontFamily: string): LayerElement => ({
+    type: 'div',
+    props: { style: { fontFamily }, children: ['A'] },
+  });
+
+  it('keeps every resolvable family of a stack, in order, and loads their faces', () => {
+    const fonts = layerFonts(root('Rubik, Playfair Display'), 'Rubik');
+
+    expect(fonts.element.props.style.fontFamily).toBe('Rubik, Playfair Display');
+    expect(fonts.faces.map((face) => face.family)).toEqual(['Playfair Display', 'Rubik']);
+  });
+
+  it('ignores generic families after the first, as before', () => {
+    const fonts = layerFonts(root('Oswald, sans-serif'), 'Rubik');
+
+    expect(fonts.element.props.style.fontFamily).toBe('Oswald');
+  });
+
+  it('keeps a family the template declares ahead of a registry one', () => {
+    const custom = [{ family: 'Brand', file: 'Brand.ttf' }];
+    const fonts = layerFonts(root('Brand, Playfair Display'), 'Rubik', custom);
+
+    expect(fonts.element.props.style.fontFamily).toBe('Brand, Playfair Display');
+  });
+});

@@ -358,3 +358,15 @@ export async function bindChecked<
 
   return bound;
 }
+
+/** The `--preview` value from raw argv, so `--preview=gif` is seen as a value (citty would read a boolean). */
+export function previewFlagFromArgs(
+  rawArgs: readonly string[] | undefined,
+  parsed: unknown
+): string | boolean | undefined {
+  const token = (rawArgs ?? []).find((item) => item.startsWith('--preview='));
+
+  if (token) return token.slice('--preview='.length);
+
+  return parsed === true ? true : undefined;
+}

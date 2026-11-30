@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { ColorToken } from './color-token.schemas';
 import { timeValue } from './time.schemas';
 import { weight } from './evidence-brand.schemas';
+import { FontFamily } from './evidence-font.schemas';
 
 // The poster of the `evidence` block: the plain bar or the player mock, its look typed key by key. The bar is
 // always the template's own markup; the project and the content only choose it and set these values.
@@ -11,12 +12,6 @@ export const POSTER_STYLES = ['bar', 'player'] as const;
 function px(max: number) {
   return z.number().min(0).max(max);
 }
-
-const FontFamily = z
-  .string()
-  .min(1)
-  .max(64)
-  .regex(/^[^,;{}"'<>]+$/, 'a font family name');
 
 function group<T extends z.ZodRawShape>(shape: T, description: string) {
   return z.object(shape).partial().strict().describe(description);

@@ -1,0 +1,492 @@
+{
+  "meta": {
+    "name": "Evidence",
+    "description": "Before / after evidence of a UI change on a light canvas: an intro card, one held and highlighted comparison per viewport, an outro card. Rendered with `leclap render evidence --content content.json`; the house style comes from the evidence block of leclap.config.json.",
+    "creativeDirection": "Audience: a reviewer reading a pull request. Hierarchy: the headline, the one-line summary, then the before and after of each viewport, held on the change. Motion: fades only between sections, one hold per comparison with the changed region framed and a callout on each side; nothing moves under text that is being read. No look and no grade: a colour grade would shift the very UI colours the video is there to prove. Every choice is a key of the evidence block of leclap.config.json, overridable from the content file of one render."
+  },
+  "sections": [
+    {
+      "name": "evidence_intro",
+      "type": "color_background",
+      "options": {
+        "duration": 2,
+        "backgroundColor": "$color.bg",
+        "muteSection": true
+      },
+      "inputs": [
+        {
+          "name": "card",
+          "type": "html",
+          "width": 960,
+          "height": 384,
+          "html": "<div class=\"card\"><div class=\"top\"><span class=\"kind\">EVIDENCE</span><span class=\"ticket\">SHOP-482</span></div><div class=\"rule\"></div><p class=\"headline\">ADD TO CART, VISIBLE</p><p class=\"summary\">Add to cart is now a button that confirms and opens the cart</p><div class=\"rule\"></div><div class=\"rows\"><div class=\"row\"><span class=\"badge before\">BEFORE</span><span class=\"copy\">Merge base</span></div><div class=\"row\"><span class=\"badge after\">AFTER</span><span class=\"copy\">This branch</span></div></div></div>",
+          "css": ".card { display: flex; flex-direction: column; justify-content: space-between; width: 960px; height: 384px; padding: 40px 48px; background-color: $color.surface; border: 2px solid #ebebeb; border-radius: 20px } .top { display: flex; justify-content: space-between; align-items: center } .kind { font: 400 14px Roboto Mono; letter-spacing: 3px; color: $color.muted } .ticket { font: 400 18px Roboto Mono; color: $color.accent2 } .rule { height: 2px; background-color: #ebebeb } .headline { margin: 0; font: 500 64px Oswald; line-height: 72px; letter-spacing: 0px; color: $color.fg; line-clamp: 1 } .summary { margin: 0; font: 400 24px Rubik; line-height: 32px; color: $color.fg; line-clamp: 1 } .subtitle { margin: 0; font: 400 24px Rubik; line-height: 32px; color: $color.muted; line-clamp: 1 } .rows { display: flex; flex-direction: row; gap: 16px } .row { display: flex; align-items: center; gap: 16px; width: 416px } .badge { display: flex; justify-content: center; align-items: center; width: 96px; height: 36px; border-radius: 6px; font: 400 20px Oswald; letter-spacing: 1px; color: $color.bg } .before { background-color: $color.accent } .after { background-color: $color.brand } .copy { font: 400 20px Rubik; line-clamp: 1; color: $color.muted } .signature { margin: 0; font: 400 14px Roboto Mono; color: $color.accent2; align-self: flex-end }",
+          "options": {
+            "position": "160:192",
+            "motion": {
+              "type": "fade",
+              "delay": 0,
+              "duration": 0.3
+            }
+          }
+        }
+      ],
+      "camera": {
+        "preset": "push-in",
+        "amount": 0.04
+      },
+      "sfx": []
+    },
+    {
+      "name": "compare_desktop",
+      "type": "color_background",
+      "options": {
+        "backgroundColor": "$color.bg",
+        "muteSection": true,
+        "duration": 9.6
+      },
+      "cues": {
+        "hold": 4.8,
+        "hold-end": 7.2
+      },
+      "layout": {
+        "type": "comparison",
+        "orientation": "landscape",
+        "duration": 7.2,
+        "hold": {
+          "at": 4.8,
+          "for": 2.4
+        },
+        "panes": [
+          {
+            "source": "raw/desktop-before.mp4",
+            "trim": {
+              "from": 0
+            },
+            "fit": "contain",
+            "radius": 8,
+            "size": [1024, 768],
+            "accent": "$color.accent"
+          },
+          {
+            "source": "raw/desktop-after.mp4",
+            "trim": {
+              "from": 0
+            },
+            "fit": "contain",
+            "radius": 8,
+            "size": [1024, 768],
+            "accent": "$color.brand"
+          }
+        ],
+        "geometry": {
+          "padding": 32,
+          "gap": 32,
+          "top": 152,
+          "bottom": 124,
+          "labelHeight": 36,
+          "letterbox": "#f7f7f7",
+          "border": 0,
+          "borderColor": "#ebebeb"
+        },
+        "labels": {
+          "font": "rubik",
+          "size": 20,
+          "chipSize": 20,
+          "color": "$color.bg",
+          "chipColor": "$color.fg"
+        }
+      },
+      "graphics": [
+        {
+          "type": "frame",
+          "target": "pane:0",
+          "frame": [640, 420, 280, 90],
+          "at": "cue:hold + 0.15",
+          "until": "cue:hold + 2.4",
+          "thickness": 4,
+          "radius": 8,
+          "clearance": 8,
+          "paneInset": 0,
+          "trace": "fade",
+          "exit": "fade",
+          "contrast": "shadow",
+          "color": "$color.accent"
+        },
+        {
+          "type": "frame",
+          "target": "pane:1",
+          "frame": [640, 400, 300, 120],
+          "at": "cue:hold + 0.15",
+          "until": "cue:hold + 2.4",
+          "thickness": 4,
+          "radius": 8,
+          "clearance": 8,
+          "paneInset": 0,
+          "trace": "fade",
+          "exit": "fade",
+          "contrast": "shadow",
+          "color": "$color.brand"
+        }
+      ],
+      "inputs": [
+        {
+          "name": "header",
+          "type": "html",
+          "width": 1172,
+          "height": 40,
+          "html": "<div class=\"h\"><span class=\"k\">SHOP-482</span><span class=\"v\">desktop</span></div>",
+          "css": ".h { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 0px; width: 1172px; height: 40px } .p { font: 500 22px Oswald; letter-spacing: 0px; color: $color.fg } .k { font: 400 16px Roboto Mono; letter-spacing: 0px; color: $color.accent2 } .v { font: 400 16px Roboto Mono; letter-spacing: 0px; color: $color.muted }",
+          "options": {
+            "position": "76:22"
+          }
+        },
+        {
+          "name": "before_row",
+          "type": "html",
+          "width": 592,
+          "height": 36,
+          "html": "<div class=\"r\"><span class=\"b before\">BEFORE</span><span class=\"t\">A link nobody sees</span><span class=\"g\"></span><span class=\"co cb\" data-motion=\"callout\"><span>Only the count moves</span><span class=\"sq cb\"></span></span></div>",
+          "css": ".r { display: flex; align-items: flex-start; width: 100%; height: 36px } .b { display: flex; justify-content: center; align-items: center; width: 96px; height: 36px; padding-bottom: 2px; border-radius: 0px; font: 400 20px rubik; color: $color.bg } .before { background-color: $color.accent } .after { background-color: $color.brand } .t { margin-left: 16px; font: 400 24px Oswald; line-height: 30px; color: $color.fg; line-clamp: 1 } .g { flex-grow: 1 } .co { display: flex; flex-direction: row-reverse; align-items: center; height: 36px; margin-top: 2px; gap: 8px; font: 400 16px Roboto Mono } .sq { width: 12px; height: 12px; border-width: 2px; border-style: solid } .cb { color: $color.accent; border-color: $color.accent } .ca { color: $color.brand; border-color: $color.brand }",
+          "options": {
+            "position": "32:100"
+          },
+          "motion": {
+            "callout": {
+              "opacity": [
+                {
+                  "t": "cue:hold + 0.15",
+                  "v": 0
+                },
+                {
+                  "t": "+0.2",
+                  "v": 1
+                },
+                {
+                  "t": "cue:hold-end - 0.2",
+                  "v": 1
+                },
+                {
+                  "t": "cue:hold-end",
+                  "v": 0
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "after_row",
+          "type": "html",
+          "width": 592,
+          "height": 36,
+          "html": "<div class=\"r\"><span class=\"b after\">AFTER</span><span class=\"t\">One obvious button</span><span class=\"g\"></span><span class=\"co ca\" data-motion=\"callout\"><span>The cart opens</span><span class=\"sq ca\"></span></span></div>",
+          "css": ".r { display: flex; align-items: flex-start; width: 100%; height: 36px } .b { display: flex; justify-content: center; align-items: center; width: 96px; height: 36px; padding-bottom: 2px; border-radius: 0px; font: 400 20px rubik; color: $color.bg } .before { background-color: $color.accent } .after { background-color: $color.brand } .t { margin-left: 16px; font: 400 24px Oswald; line-height: 30px; color: $color.fg; line-clamp: 1 } .g { flex-grow: 1 } .co { display: flex; flex-direction: row-reverse; align-items: center; height: 36px; margin-top: 2px; gap: 8px; font: 400 16px Roboto Mono } .sq { width: 12px; height: 12px; border-width: 2px; border-style: solid } .cb { color: $color.accent; border-color: $color.accent } .ca { color: $color.brand; border-color: $color.brand }",
+          "options": {
+            "position": "656:100"
+          },
+          "motion": {
+            "callout": {
+              "opacity": [
+                {
+                  "t": "cue:hold + 0.15",
+                  "v": 0
+                },
+                {
+                  "t": "+0.2",
+                  "v": 1
+                },
+                {
+                  "t": "cue:hold-end - 0.2",
+                  "v": 1
+                },
+                {
+                  "t": "cue:hold-end",
+                  "v": 0
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "before_text",
+          "type": "html",
+          "width": 592,
+          "height": 100,
+          "html": "<div class=\"t\"><p class=\"desc\">Add to cart is small grey text under the product copy.</p></div>",
+          "css": ".t { display: flex; flex-direction: column; width: 100%; height: 100px } .desc { margin: 0; font: 400 20px Rubik; line-height: 29px; color: $color.muted; line-clamp: 3; text-wrap: balance }",
+          "options": {
+            "position": "32:607"
+          }
+        },
+        {
+          "name": "after_text",
+          "type": "html",
+          "width": 592,
+          "height": 100,
+          "html": "<div class=\"t\"><p class=\"desc\">A primary button where the eye already is.</p></div>",
+          "css": ".t { display: flex; flex-direction: column; width: 100%; height: 100px } .desc { margin: 0; font: 400 20px Rubik; line-height: 29px; color: $color.muted; line-clamp: 3; text-wrap: balance }",
+          "options": {
+            "position": "656:607"
+          }
+        }
+      ]
+    },
+    {
+      "name": "compare_mobile",
+      "type": "color_background",
+      "options": {
+        "backgroundColor": "$color.bg",
+        "muteSection": true,
+        "duration": 9.52
+      },
+      "cues": {
+        "hold": 4.7,
+        "hold-end": 7.1
+      },
+      "layout": {
+        "type": "comparison",
+        "orientation": "portrait",
+        "duration": 7.12,
+        "hold": {
+          "at": 4.7,
+          "for": 2.4
+        },
+        "panes": [
+          {
+            "source": "raw/mobile-before.mp4",
+            "trim": {
+              "from": 0
+            },
+            "fit": "contain",
+            "radius": 24,
+            "size": [360, 780],
+            "accent": "$color.accent"
+          },
+          {
+            "source": "raw/mobile-after.mp4",
+            "trim": {
+              "from": 0
+            },
+            "fit": "contain",
+            "radius": 24,
+            "size": [360, 780],
+            "accent": "$color.brand"
+          }
+        ],
+        "geometry": {
+          "padding": 32,
+          "gap": 32,
+          "top": 120,
+          "bottom": 54,
+          "pane": "fit",
+          "columns": "right",
+          "labelHeight": 36,
+          "letterbox": "#f7f7f7",
+          "border": 0,
+          "borderColor": "#ebebeb"
+        },
+        "labels": {
+          "font": "rubik",
+          "size": 20,
+          "chipSize": 20,
+          "color": "$color.bg",
+          "chipColor": "$color.fg"
+        }
+      },
+      "graphics": [
+        {
+          "type": "frame",
+          "target": "pane:0",
+          "frame": [20, 560, 300, 60],
+          "at": "cue:hold + 0.15",
+          "until": "cue:hold + 2.4",
+          "thickness": 4,
+          "radius": 8,
+          "clearance": 8,
+          "paneInset": 0,
+          "trace": "fade",
+          "exit": "fade",
+          "contrast": "shadow",
+          "color": "$color.accent"
+        },
+        {
+          "type": "frame",
+          "target": "pane:1",
+          "frame": [20, 520, 300, 80],
+          "at": "cue:hold + 0.15",
+          "until": "cue:hold + 2.4",
+          "thickness": 4,
+          "radius": 8,
+          "clearance": 8,
+          "paneInset": 0,
+          "trace": "fade",
+          "exit": "fade",
+          "contrast": "shadow",
+          "color": "$color.brand"
+        }
+      ],
+      "inputs": [
+        {
+          "name": "ring_before",
+          "type": "html",
+          "width": 264,
+          "height": 558,
+          "html": "<div class=\"f\"><div class=\"p rb\"></div></div>",
+          "css": ".f { display: flex; width: 100%; height: 100%; padding: 6px } .p { flex-grow: 1; border-radius: 24px } .rb, .ra { box-shadow: 0 0 0 6px $color.fg }",
+          "options": {
+            "position": "26:114"
+          }
+        },
+        {
+          "name": "ring_after",
+          "type": "html",
+          "width": 264,
+          "height": 558,
+          "html": "<div class=\"f\"><div class=\"p ra\"></div></div>",
+          "css": ".f { display: flex; width: 100%; height: 100%; padding: 6px } .p { flex-grow: 1; border-radius: 24px } .rb, .ra { box-shadow: 0 0 0 6px $color.fg }",
+          "options": {
+            "position": "650:114"
+          }
+        },
+        {
+          "name": "header",
+          "type": "html",
+          "width": 236,
+          "height": 72,
+          "html": "<div class=\"h\"><span class=\"k\">SHOP-482</span><span class=\"v\">mobile</span></div>",
+          "css": ".h { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 0px; width: 236px; height: 72px } .p { font: 500 22px Oswald; letter-spacing: 0px; color: $color.fg } .k { font: 400 16px Roboto Mono; letter-spacing: 0px; color: $color.accent2 } .v { font: 400 16px Roboto Mono; letter-spacing: 0px; color: $color.muted }",
+          "options": {
+            "position": "76:8"
+          }
+        },
+        {
+          "name": "before_column",
+          "type": "html",
+          "width": 308,
+          "height": 522,
+          "html": "<div class=\"c\"><span class=\"b before\">BEFORE</span><p class=\"title\">Hidden under the copy</p><p class=\"desc\">The link sits below the fold on a phone.</p><span class=\"co cb\" data-motion=\"callout\"><span>Below the fold</span><span class=\"sq cb\"></span></span></div>",
+          "css": ".c { display: flex; flex-direction: column; width: 280px; height: 600px } .b { display: flex; justify-content: center; align-items: center; width: 96px; height: 36px; border-radius: 4px; font: 400 20px rubik; color: $color.bg } .before { background-color: $color.accent } .after { background-color: $color.brand } .title { margin: 16px 0 0; font: 500 24px Oswald; line-height: 28px; color: $color.fg; line-clamp: 2; text-wrap: balance } .desc { margin: 11px 0 0; font: 400 20px Rubik; line-height: 29px; color: $color.muted; line-clamp: 6 } .co { display: flex; align-items: center; margin-top: 22px; gap: 8px; font: 400 16px Roboto Mono; color: $color.fg } .sq { width: 12px; height: 12px; border-width: 2px; border-style: solid } .cb { border-color: $color.accent } .ca { border-color: $color.brand } .c { align-items: flex-start; text-align: left } .co { flex-direction: row-reverse } .c { width: 100%; height: 100% }",
+          "options": {
+            "position": "316:144"
+          },
+          "motion": {
+            "callout": {
+              "opacity": [
+                {
+                  "t": "cue:hold + 0.15",
+                  "v": 0
+                },
+                {
+                  "t": "+0.2",
+                  "v": 1
+                },
+                {
+                  "t": "cue:hold-end - 0.2",
+                  "v": 1
+                },
+                {
+                  "t": "cue:hold-end",
+                  "v": 0
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "after_column",
+          "type": "html",
+          "width": 308,
+          "height": 522,
+          "html": "<div class=\"c\"><span class=\"b after\">AFTER</span><p class=\"title\">A button in reach</p><p class=\"desc\">The button is the first thing under the photo.</p><span class=\"co ca\" data-motion=\"callout\"><span>In view</span><span class=\"sq ca\"></span></span></div>",
+          "css": ".c { display: flex; flex-direction: column; width: 280px; height: 600px } .b { display: flex; justify-content: center; align-items: center; width: 96px; height: 36px; border-radius: 4px; font: 400 20px rubik; color: $color.bg } .before { background-color: $color.accent } .after { background-color: $color.brand } .title { margin: 16px 0 0; font: 500 24px Oswald; line-height: 28px; color: $color.fg; line-clamp: 2; text-wrap: balance } .desc { margin: 11px 0 0; font: 400 20px Rubik; line-height: 29px; color: $color.muted; line-clamp: 6 } .co { display: flex; align-items: center; margin-top: 22px; gap: 8px; font: 400 16px Roboto Mono; color: $color.fg } .sq { width: 12px; height: 12px; border-width: 2px; border-style: solid } .cb { border-color: $color.accent } .ca { border-color: $color.brand } .c { align-items: flex-start; text-align: left } .co { flex-direction: row-reverse } .c { width: 100%; height: 100% }",
+          "options": {
+            "position": "940:144"
+          },
+          "motion": {
+            "callout": {
+              "opacity": [
+                {
+                  "t": "cue:hold + 0.15",
+                  "v": 0
+                },
+                {
+                  "t": "+0.2",
+                  "v": 1
+                },
+                {
+                  "t": "cue:hold-end - 0.2",
+                  "v": 1
+                },
+                {
+                  "t": "cue:hold-end",
+                  "v": 0
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "evidence_outro",
+      "type": "color_background",
+      "options": {
+        "duration": 1.5,
+        "backgroundColor": "$color.bg",
+        "muteSection": true
+      },
+      "inputs": [
+        {
+          "name": "card",
+          "type": "html",
+          "width": 960,
+          "height": 384,
+          "html": "<div class=\"card\"><div class=\"top\"><span class=\"kind\">EVIDENCE</span><span class=\"ticket\">SHOP-482</span></div><div class=\"rule\"></div><p class=\"headline\">REVIEW THE CHANGE</p><p class=\"subtitle\">The product page, then the cart drawer</p><div class=\"rule\"></div><p class=\"signature\">Made with LeClap</p></div>",
+          "css": ".card { display: flex; flex-direction: column; justify-content: space-between; width: 960px; height: 384px; padding: 40px 48px; background-color: $color.surface; border: 2px solid #ebebeb; border-radius: 20px } .top { display: flex; justify-content: space-between; align-items: center } .kind { font: 400 14px Roboto Mono; letter-spacing: 3px; color: $color.muted } .ticket { font: 400 18px Roboto Mono; color: $color.accent2 } .rule { height: 2px; background-color: #ebebeb } .headline { margin: 0; font: 500 64px Oswald; line-height: 72px; letter-spacing: 0px; color: $color.fg; line-clamp: 1 } .summary { margin: 0; font: 400 24px Rubik; line-height: 32px; color: $color.fg; line-clamp: 1 } .subtitle { margin: 0; font: 400 24px Rubik; line-height: 32px; color: $color.muted; line-clamp: 1 } .rows { display: flex; flex-direction: row; gap: 16px } .row { display: flex; align-items: center; gap: 16px; width: 416px } .badge { display: flex; justify-content: center; align-items: center; width: 96px; height: 36px; border-radius: 6px; font: 400 20px Oswald; letter-spacing: 1px; color: $color.bg } .before { background-color: $color.accent } .after { background-color: $color.brand } .copy { font: 400 20px Rubik; line-clamp: 1; color: $color.muted } .signature { margin: 0; font: 400 14px Roboto Mono; color: $color.accent2; align-self: flex-end }",
+          "options": {
+            "position": "160:192",
+            "motion": {
+              "type": "fade",
+              "delay": 0,
+              "duration": 0.3
+            }
+          }
+        }
+      ],
+      "camera": {
+        "preset": "push-in",
+        "amount": 0.04
+      }
+    }
+  ],
+  "global": {
+    "orientation": "landscape",
+    "fps": 30,
+    "transition": {
+      "type": "fade",
+      "duration": 0.5
+    },
+    "fonts": [],
+    "cover": {
+      "at": "evidence_intro.end-0.6"
+    },
+    "poster": {
+      "footer": {
+        "html": "<div class=\"bar\"><span class=\"name\">{{ poster.name }}</span><span class=\"time\">{{ poster.duration }}</span></div>",
+        "css": ".bar { display: flex; align-items: center; justify-content: space-between; width: 1280px; height: 88px; padding: 0 32px; background-color: $color.bg; border-top: 2px solid $color.muted } .name { font: 500 22px Rubik; color: $color.fg } .time { font: 400 20px Roboto Mono; color: $color.muted }",
+        "height": 88
+      }
+    },
+    "theme": {
+      "colors": {
+        "bg": "#ffffff",
+        "fg": "#121212",
+        "muted": "#454545",
+        "surface": "#f7f7f7",
+        "accent": "#8f0004",
+        "brand": "#155138",
+        "accent2": "#0970e6"
+      }
+    }
+  }
+}

@@ -7,8 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- The `house-evidence` showcase sample and its preview media: the packaged `evidence-house` template replaces it, and
+  the Python build script it rendered from is gone.
+
 ### Added
 
+- `global.cover { at }` replaces frame 0 of the video with the frame at `at` (seconds or a time reference such as
+  `intro.end-0.6`), so an inline player shows a drawn frame before play; the frame count and the audio do not change.
+  A cover selects the filter assembly even when every boundary is a cut. `cover_time_invalid` (error: not placeable), `cover_time_clamped` (advisory: past the end of the video or 10 s, the cover uses the last frame inside it) and `cover_needs_assembly` (advisory) report a bad time and a one-section template. The
+  evidence shells set it for the `card`, `kinetic`, `flat` and `document` intro cards.
+- Evidence: `labels.columnSide: right` puts each phone at the left of its half with its copy column at its right
+  (`geometry.columns: "right"`, `options.anchor.edge: "right"`); the default `outer` keeps today's layout.
+- `evidence.theme.fallbackFont`: a family appended to the font stacks of the evidence cards and comparison text, for
+  glyphs the theme fonts lack (`null`: none, the default). Badges and chips keep `glyph_missing`. An HTML layer's font stack now loads every family
+  it names (generic families after the first excepted), so the renderer falls back per glyph; a family is letters,
+  digits, spaces and hyphens.
+- `snapshotMoments` with `perSection` settles a comparison with a hold in the middle of that hold, using the new
+  `comparisonHoldSpan`, the one place the poster, the preview and the snapshot read a hold from.
+- Node only: `renderPreview` and `previewWindow` write the looping animated WebP of the first comparison hold that
+  `leclap render --preview` uses (`PREVIEW_DEFAULTS`, `PreviewError`), and `selectedFfmpeg` exports the binary of the
+  selected FFmpeg adapter.
 - Comparison layout: `layout: { type: "comparison", panes: [before, after], duration }` plays two captures side by
   side and in step, with an optional freeze (`hold`), a zoom on a rectangle (`focus`), slow motion (`slowmo`), a
   `spotlight`, pane labels and chips (`labels`) and `geometry` (portrait captures get narrow centred panes). The
@@ -107,9 +127,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `highlight.follow`; `motion.zoom.target`, `delay`, `padding`, `frame`; `motion.spotlight.target` and `follow`. The
   content gives a viewport its own `hold` and a slate `title`, and a pane without `desc` draws no generic line.
   Left unset, the three shells render as before.
+- `labels.position` in the `evidence` block takes one layout per orientation, `{ landscape, portrait }`
+  (`landscape`: `pane`, `row` or `caption`; `portrait`: `pane` or `column`; left out: `pane`), so a video with a
+  desktop and a phone viewport draws the row on the desktop and the column beside the phones, and its long chips
+  stay on the intro card instead of failing `label_overflow`. The rules read the row-only and column keys per
+  viewport. A scalar keeps its meaning. A render value a union refuses is reported at the leaf it missed
+  (`evidence.labels.position.portrait`).
+  `evidence_column_layout` advises when a phone set to the column is laid out in landscape panes by
+  `layout.orientation: landscape`, and an unknown key under the object names the nearest one.
+- `text.wrap` in the `evidence` block (`balance` or `wrap`) sets how every title and description breaks its lines in
+  every label position: lines of even length, or each line filled before the next. Left out, each layout keeps its
+  own breaks.
+- `paneInset` on a `frame` or `corners` graphic aimed at a pane rectangle (and `highlight.paneInset` in the `evidence`
+  block, default 0): px between the drawn frame's outer edge and the pane edge. 0 sits on the edge (today's look with
+  the default clearance), positive keeps the frame inside, negative runs past it (`-6` overshoots by 6 px), never off
+  the video nor beyond the middle of the gap between the panes. It is refused without a pane rectangle.
+- Evidence: `layout.portrait` (`top`, `bottom`, `padding`, `gap`, `paneRadius`, `paneBorder`, `ring`, `ringColor`)
+  holds the layout keys a phone viewport reads instead of the top-level ones, and `layout.ringColor` (default: each
+  ring takes the accent of its side) colours the rings. A portrait `top` or `bottom` sizes each phone pane to the room
+  they leave, at the aspect of the viewport (`geometry.pane: "fit"`, held inside the frame width, `comparison_pane_collapsed`
+  when no room is left); it needs `labels.columnSide: right` (`evidence_portrait_needs_right_column`). A landscape
+  viewport keeps the top-level values.
 
 ### Changed
 
+- Stricter evidence font names: every font family of the `evidence` block (`theme.displayFont`, `bodyFont`,
+  `monoFont`, `labelFont`, `fallbackFont` and the poster's `player.titleFont` and `metaFont`) is letters, digits, spaces
+  and hyphens, 64 at most. A family with `_`, `.`, `/`, `\`, `(` or a quote that passed 3.2.0 now fails validation at
+  its path.
 - A `$when` gate, in a partial and in scope defaults, reads an empty text as absent, like `null` and `false`.
 
 - Stricter content guard: in a partial with `escape: true`, and for every declared field, scope or repeat value, a
@@ -127,6 +172,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `dist/reactnative.js`).
 
 ### Fixed
+
+- A non-default `highlight.clearance` no longer shifts the frame relative to the pane edge: `paneInset` measures from
+  the pane edge to the frame's outer edge whatever the clearance (a frame running past its pane is held at the middle
+  of the gap by `paneInset` alone, not by the inset plus the clearance).
+- An `edge: "over"` anchor grows the layer by its `gap` in output px, not scaled with the frame, so an html ring (its
+  padding and shadow) stays one width with it at any frame size.
+- `evidence_column_too_small` measures the column beside the phone the portrait layout gives (`layout.portrait.padding`,
+  `gap`, `top`, `bottom` and the viewport size), not the default pane.
+
+- An `image` input that is a `.gif` (the evidence corner mark, for one) is stream-looped instead of given `-loop 1`,
+  which the GIF demuxer rejects ("Option loop not found"); every other image is still held with `-loop 1`.
+- The audio of a video assembled with transitions ends with its picture. Each segment's AAC audio decodes up to
+  one frame past its last picture and the joins added the excess up section after section, so a four-section
+  evidence video ended its audio 0.044 s late and a five-section one failed QC (`av_drift`). Every audio leg is now
+  cut to its probed video length (and padded to it, except on the on-device engine, which has no `apad`) before
+  the crossfade or concat. Picture frames are unchanged.
 
 - Colours the engine draws decode as authored: the output is tagged BT.709, but drawbox, drawtext, pad, rotate,
   the color source, gradient backgrounds and fx lights, and the conversion of PNG/HTML layers encoded with BT.601,

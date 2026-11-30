@@ -8,14 +8,16 @@ import { FRAME_TRACES, STROKE_CONTRASTS, STROKE_EXITS } from './graphics-stroke.
 import { TemplateFontsSchema } from './template-fonts.schemas';
 import { timeValue } from './time.schemas';
 import { CornerMarkSchema, LogoBeatSchema, weight } from './evidence-brand.schemas';
+import { FALLBACK_FONT_NOTE, FontFamily } from './evidence-font.schemas';
 import { EvidencePosterSchema } from './evidence-poster.schemas';
+import { LABELS_SHAPE } from './evidence-labels.schemas';
+import { LAYOUT_SHAPE } from './evidence-layout.schemas';
 import {
   CARD_STYLES,
   CARD_STYLE_NOTE,
   HEADER_LINE_KEYS,
   HIGHLIGHT_FOLLOW_KEYS,
   LABEL_POSITIONS,
-  LABEL_POSITION_NOTE,
   OUTRO_LENGTH_KEYS,
   SLATE_CARD_KEYS,
   SPOTLIGHT_PANE_KEYS,
@@ -33,15 +35,9 @@ function copy(max: number) {
   return z.string().max(max).nullable();
 }
 
-function px(max: number) {
-  return z.number().min(0).max(max);
+function px(max: number, min = 0) {
+  return z.number().min(min).max(max);
 }
-
-const FontFamily = z
-  .string()
-  .min(1)
-  .max(64)
-  .regex(/^[^,;{}"'<>]+$/, 'a font family name');
 
 function group<T extends z.ZodRawShape>(shape: T, description: string) {
   return z.object(shape).partial().strict().describe(description);
@@ -84,25 +80,7 @@ export const EvidenceConfigSchema = group(
       'The copy of the outro card.'
     ),
     sides: group({ before: SideSchema, after: SideSchema }, 'The badge and chip of each side.'),
-    layout: group(
-      {
-        orientation: z
-          .enum(['auto', 'landscape', 'portrait'])
-          .describe('The shape of the panes; auto follows the captures.'),
-        fit: z.enum(['contain', 'cover']).describe('contain keeps the whole capture; cover crops it.'),
-        padding: px(400).describe('Side margin in px at 1280 wide.'),
-        gap: px(400).describe('Px between the two panes.'),
-        top: px(1000).describe('Px above the panes (header and labels).'),
-        bottom: px(1000).describe('Px below the panes (titles and descriptions).'),
-        labelHeight: px(400).describe('Height of the badge and chip band.'),
-        paneRadius: px(64).describe('Corner radius of a pane.'),
-        paneBorder: px(8).describe(
-          'A square border of this many px around each pane, in the hairline colour; 0: none.'
-        ),
-        ring: px(8).describe('A ring of the side colour, this many px wide, around each pane and its radius; 0: none.'),
-      },
-      'The geometry of a comparison.'
-    ),
+    layout: group(LAYOUT_SHAPE, 'The geometry of a comparison.'),
     theme: group(
       {
         surface: ColorToken.describe('Background of the video.'),
@@ -121,6 +99,7 @@ export const EvidenceConfigSchema = group(
         bodyFont: FontFamily.describe('Descriptions, summaries and callouts.'),
         monoFont: FontFamily.describe('The ticket and the small meta lines.'),
         labelFont: FontFamily.describe('The badges and chips of the panes.'),
+        fallbackFont: FontFamily.nullable().describe(FALLBACK_FONT_NOTE),
         introGlow: ColorToken.describe('The glow behind the intro card (cards.glow), with its alpha: #7c83fd29.'),
         outroGlow: ColorToken.describe('The glow behind the outro card (cards.glow).'),
       },
@@ -178,19 +157,7 @@ export const EvidenceConfigSchema = group(
       },
       'The header of a comparison.'
     ),
-    labels: group(
-      {
-        badges: z.boolean().describe('The BEFORE / AFTER badges.'),
-        chips: z.boolean().describe('The chips next to the badges.'),
-        size: z.number().min(8).max(200).describe('Badge font size in px.'),
-        chipSize: z.number().min(8).max(200).describe('Chip font size in px.'),
-        weight: weight('labels.position row or column: badge (default 400)'),
-        badgeWidth: px(400).describe('labels.position row or column: width of the badge in px (default 96).'),
-        gap: px(200).describe('labels.position row: px between the row and the pane (default 16).'),
-        position: z.enum(LABEL_POSITIONS).describe(LABEL_POSITION_NOTE),
-      },
-      'The badge and chip above each pane.'
-    ),
+    labels: group(LABELS_SHAPE, 'The badge and chip above each pane.'),
     text: group(
       {
         show: z.boolean().describe('The title and description under each pane.'),
@@ -201,6 +168,7 @@ export const EvidenceConfigSchema = group(
         descLeading: z.number().min(8).max(300).describe('Description line height in px.'),
         descLines: z.number().int().min(1).max(12).describe('Lines a description may take.'),
         descWeight: z.number().int().min(100).max(900).describe('Description font weight (300 is Light).'),
+        wrap: z.enum(['balance', 'wrap']).describe('Line breaks of titles and descriptions: even, or filled first.'),
         titleWeight: weight('Pane title (default 500, 400 in the label row)'),
         descGap: px(200).describe('labels.position row: px between the pane and its description (default 11).'),
       },
@@ -212,6 +180,9 @@ export const EvidenceConfigSchema = group(
         thickness: z.number().min(1).max(32).describe('Stroke of the frame in px.'),
         radius: px(64).describe('Corner radius of the frame.'),
         clearance: px(64).describe('Px between the region and the frame.'),
+        paneInset: px(64, -64).describe(
+          'Px of the frame outer edge from the pane edge (default 0); negative runs past.'
+        ),
         delay: z.number().min(0).max(5).describe('Seconds after the hold starts before the frame draws.'),
         trace: z.enum(FRAME_TRACES).describe('How the frame appears.'),
         exit: z.enum(STROKE_EXITS).describe('How the frame leaves.'),

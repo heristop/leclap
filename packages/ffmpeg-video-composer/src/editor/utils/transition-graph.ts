@@ -168,23 +168,89 @@ export function buildVideoGraph(
   return links.join(';');
 }
 
+/**
+ * Frame 0 replaced by the frame at `at` seconds, every other frame kept: an inline player that shows the first
+ * frame before play shows a drawn picture. The frame count and the timestamps do not change.
+ */
+export function coverGraph(input: string, output: string, at: number, fps: number): string {
+  const trim = `[cv0]trim=start=${round(at)},trim=end_frame=1,setpts=PTS-STARTPTS[cvc]`;
+  const rest = `[cv1]trim=start_frame=1,setpts=PTS-STARTPTS+1/(${fps}*TB)[cvr]`;
+
+  return `[${input}]split=2[cv0][cv1];${trim};${rest};[cvc][cvr]concat=n=2:v=1:a=0[${output}]`;
+}
+
+/**
+ * Whether the join goes through the filter assembly: a non-cut boundary needs xfade, and `global.cover` replaces
+ * frame 0 inside that graph, so a cover sends cut-only boundaries there too (the stream-copy concat has no graph).
+ */
+export function needsAssembly(transitions: Transition[], global?: object): boolean {
+  const cover: unknown = Reflect.get(global ?? {}, 'cover');
+
+  return transitions.length > 0 && (cover !== undefined || transitions.some((t) => t.type !== 'cut'));
+}
+
+/** The cover step of the assembly: the graph and the label the colour pass reads (`vout` when there is no cover). */
+export function coverStage(at: number | null, fps: number): { graph: string; out: string } {
+  return at === null ? { graph: '', out: 'vout' } : { graph: coverGraph('vout', 'vcover', at, fps), out: 'vcover' };
+}
+
+// One audio leg cut (and padded, when the engine has `apad`) to its segment length.
+function normalisedLeg(input: number, k: number, length: number, pad: boolean): string {
+  const padding = pad ? `,apad=whole_dur=${length}` : '';
+
+  return `[${input}:a]atrim=end=${length}${padding}[al${k}]`;
+}
+
+/**
+ * The acrossfade/concat joins of the segment audio legs. Each segment's AAC audio decodes up to one frame
+ * past its last picture, and the joins place every leg where the previous audio ends, so the excess adds up
+ * while xfade places the picture by the probed video lengths. With `legDurations` (one per segment, the
+ * probed video durations) every leg is first cut and padded to its segment length; without it the graph
+ * joins the raw legs. `padLegs` false only cuts them: the on-device LGPL engine has no `apad`, and the cut
+ * alone removes the AAC excess.
+ */
 export function buildAudioGraph(
   transitions: Transition[],
   audioInputIndex: number[],
-  effectiveDurationsList: number[]
+  effectiveDurationsList: number[],
+  legDurations?: readonly number[],
+  padLegs = true
 ): string {
-  const links: string[] = [];
+  const legs = audioInputIndex.map((input, k) => (legDurations ? `[al${k}]` : `[${input}:a]`));
+  const links = legDurations
+    ? audioInputIndex.map((input, k) => normalisedLeg(input, k, round(legDurations[k]), padLegs))
+    : [];
 
   for (let k = 0; k < transitions.length; k++) {
-    const left = k === 0 ? `[${audioInputIndex[0]}:a]` : `[a${k - 1}]`;
+    const left = k === 0 ? legs[0] : `[a${k - 1}]`;
     const out = k === transitions.length - 1 ? '[aout]' : `[a${k}]`;
-
-    const right = `[${audioInputIndex[k + 1]}:a]`;
     const join =
       transitions[k].type === 'cut' ? 'concat=n=2:v=0:a=1' : `acrossfade=d=${effectiveDurationsList[k]}:c1=tri:c2=tri`;
 
-    links.push(`${left}${right}${join}${out}`);
+    links.push(`${left}${legs[k + 1]}${join}${out}`);
   }
 
   return links.join(';');
+}
+
+/**
+ * The input carrying each segment's audio leg: its own `[k:a]`, or a silent `aevalsrc` input appended after the
+ * segment inputs for a video-only segment (so acrossfade always has two audio inputs).
+ */
+export function audioInputIndexes(
+  segmentFiles: string[],
+  probes: SegmentProbe[],
+  sampleRate: number
+): { silentInputs: string[]; indexes: number[] } {
+  const silentInputs: string[] = [];
+  const indexes = probes.map((probe, index) => {
+    if (probe.hasAudio) return index;
+
+    const inputIndex = segmentFiles.length + silentInputs.length;
+    silentInputs.push(` -f lavfi -i aevalsrc=0:d=${probe.duration}:s=${sampleRate} `);
+
+    return inputIndex;
+  });
+
+  return { silentInputs, indexes };
 }

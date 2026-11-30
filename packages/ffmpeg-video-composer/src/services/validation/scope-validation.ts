@@ -13,6 +13,7 @@ import {
 import { PartialError } from '@/core/partial-error';
 import type { ValidationError } from './types';
 import { fieldDeclarationErrors, structuredFieldErrors } from './field-validation';
+import { leafIssues, type SchemaIssue } from './zod-findings';
 
 // The render values a merged scope takes (core/scopes.ts). A scope backed by a typed project block
 // (`project: "evidence"`) reads its house style from `leclap.config.json`, and the content of one render may
@@ -23,12 +24,16 @@ import { fieldDeclarationErrors, structuredFieldErrors } from './field-validatio
 
 type Values = Readonly<Record<string, unknown>>;
 
+// The schema under optional and nullable wrappers; for a union, its object branch (labels.position: a scalar or
+// one per orientation), whose keys an unknown key is checked against.
 function unwrapped(schema: unknown): unknown {
   let current = schema;
 
   while (current instanceof z.ZodOptional || current instanceof z.ZodNullable) current = current.unwrap();
 
-  return current;
+  if (!(current instanceof z.ZodUnion)) return current;
+
+  return (current.options as unknown[]).map(unwrapped).find((option) => option instanceof z.ZodObject) ?? current;
 }
 
 // The keys of the object the path reaches inside the schema, for the "did you mean" of an unknown key.
@@ -120,7 +125,9 @@ export function scopeValueErrors(template: unknown, values: Values | undefined):
     const given = Object.fromEntries(
       Object.entries(values).filter(([key]) => !declared.has(key) && !(bindings.has(key) && !keys.has(key)))
     );
-    const issues = schema.safeParse(given).error?.issues ?? [];
+    const raw = (schema.safeParse(given).error?.issues ?? []) as SchemaIssue[];
+    // A union (labels.position: a scalar or one per orientation) names the leaf the value missed, not the union.
+    const issues = leafIssues(raw, given) as unknown as ScopeBlockIssue[];
 
     return issues.flatMap((issue) => issueErrors(scope, schema, issue));
   });

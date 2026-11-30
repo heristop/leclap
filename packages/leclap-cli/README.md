@@ -18,6 +18,7 @@ pnpm render                          # runs the scaffolded `leclap render templa
 ```bash
 leclap init [name]        # scaffold a starter project (template.json + assets/ + README + scripts)
 leclap init --studio <dir> # scaffold a production folder (brief, style guide, shot list, gates)
+leclap init --evidence [dir] # write an evidence-video agent skill into an existing repository
 leclap studio <template>  # a link that opens the template in the web builder (--open, --base <url>, --json)
 leclap studio status [dir] # passed production gates and what the next one needs (also `studio pass <gate>`)
 leclap render <template>  # compile a video from a template JSON, or from a packaged template id

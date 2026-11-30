@@ -5,6 +5,8 @@ import { LiveRenderer, finishSuccess, makeReporter } from './render-progress.js'
 import { errorMessage } from './render-errors.js';
 import { reportQc } from './render-qc.js';
 import { printPoster, type PosterOutcome } from './poster.js';
+import { printPreview, type PreviewOutcome } from './preview.js';
+import { printPrBlock } from './pr-block.js';
 import { fail, hint } from './ui.js';
 import { watchPaths } from './watch.js';
 
@@ -18,6 +20,8 @@ export interface WatchOptions {
   quiet: boolean;
   qc?: QcReport;
   posterOutcome: { current?: PosterOutcome };
+  previewOutcome: { current?: PreviewOutcome };
+  prBlockOutcome: { current?: string };
 }
 
 type CompilePass = (reporter: CompileReporter) => Promise<string>;
@@ -81,6 +85,8 @@ async function watchPass(opts: WatchOptions, compile: CompilePass): Promise<void
     flushLog();
     finishSuccess(output, startedAt, live, null);
     printPoster(opts.posterOutcome.current, opts.quiet);
+    printPreview(opts.previewOutcome.current, opts.quiet);
+    printPrBlock(opts.prBlockOutcome.current, opts.quiet);
     reportQc(opts.qc, false);
   } catch (error) {
     flushLog();

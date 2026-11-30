@@ -1,0 +1,149 @@
+import { describe, expect, it } from 'vitest';
+import { captureChecks, captureScale, type CaptureProbe } from '../src/capture-size';
+
+type Rect = { x: number; y: number; w: number; h: number };
+
+function item(name: string, size: { width?: number; height?: number }, extra: Record<string, unknown> = {}) {
+  return {
+    name,
+    ...size,
+    ...extra,
+    sides: [{ capture: `raw/${name}-before.webm` }, { capture: `raw/${name}-after.webm` }],
+  };
+}
+
+function withHighlight(viewport: ReturnType<typeof item>, rect: Rect) {
+  return { ...viewport, sides: [{ ...viewport.sides[0], highlight: rect }, viewport.sides[1]] };
+}
+
+function sized(width: number, height: number): CaptureProbe {
+  return async () => ({ width, height });
+}
+
+describe('capture size', () => {
+  it('refuses a capture that is not the size of its viewport', async () => {
+    const found = await captureChecks([item('mobile', { width: 393, height: 851 })], [], sized(1280, 720));
+
+    expect(found.errors[0]).toMatchObject({ path: 'viewports[0].sides[0].capture', code: 'capture_size_mismatch' });
+    expect(found.errors[0].message).toContain('1280×720');
+    expect(found.errors[0].message).toContain('393×851');
+    expect(found.errors[0].hint).toBe('Record at 393×851 (or a multiple of it up to 4×, for a HiDPI capture).');
+  });
+
+  it('accepts a HiDPI capture with no key, rounded to even', async () => {
+    expect((await captureChecks([item('mobile', { width: 393, height: 851 })], [], sized(1180, 2554))).errors).toEqual(
+      []
+    );
+    expect(captureScale({ width: 1180, height: 2554 }, { width: 393, height: 851 })).toBeCloseTo(3, 2);
+    expect(captureScale({ width: 1280, height: 720 }, { width: 1440, height: 900 })).toBeNull();
+    expect(captureScale({ width: 392, height: 850 }, { width: 393, height: 851 })).not.toBeNull();
+    expect(captureScale({ width: 2000, height: 4000 }, { width: 393, height: 851 })).toBeNull();
+  });
+
+  it('reads the size from the project viewport of the same name, the item winning', async () => {
+    const project = [{ name: 'desktop', width: 1440, height: 900 }];
+    const found = await captureChecks([item('desktop', {})], project, sized(1280, 720));
+
+    expect(found.errors).toHaveLength(2);
+    expect(
+      (await captureChecks([item('desktop', { width: 1280, height: 720 })], project, sized(1280, 720))).errors
+    ).toEqual([]);
+  });
+
+  it('checks nothing when no size is declared, or a capture cannot be probed', async () => {
+    expect(await captureChecks([item('desktop', {})], [], sized(1280, 720))).toEqual({ errors: [], warnings: [] });
+    const unread = await captureChecks([item('desktop', { width: 10, height: 10 })], [], async () => null);
+
+    expect(unread.errors).toEqual([]);
+    expect(unread.warnings.map((w) => [w.code, w.severity, w.path])).toEqual([
+      ['capture_not_probed', 'info', 'viewports[0].sides[0].capture'],
+      ['capture_not_probed', 'info', 'viewports[0].sides[1].capture'],
+    ]);
+    expect(unread.warnings[0].message).toContain('raw/desktop-before.webm');
+  });
+
+  it('probes each capture file once', async () => {
+    const seen: string[] = [];
+    const probe: CaptureProbe = async (file) => {
+      seen.push(file);
+
+      return { width: 1280, height: 720 };
+    };
+
+    await captureChecks([item('desktop', {}), item('desktop', {})], [], probe);
+
+    expect(seen).toHaveLength(2);
+    seen.length = 0;
+    const twin = { name: 'a', sides: [{ capture: 'x.webm' }, { capture: 'x.webm' }] };
+
+    await captureChecks([twin], [], probe);
+
+    expect(seen).toEqual(['x.webm']);
+  });
+
+  it('says when a rect runs past the capture, in capture pixels', async () => {
+    const found = await captureChecks(
+      [withHighlight(item('desktop', {}), { x: 1200, y: 0, w: 200, h: 80 })],
+      [],
+      sized(1280, 720)
+    );
+
+    expect(found.warnings).toContainEqual(
+      expect.objectContaining({ code: 'evidence_rect_outside_capture', path: 'viewports[0].sides[0].highlight' })
+    );
+    expect(found.warnings[0].hint).toBe(
+      'The capture is 1280×720: rects are in capture pixels, not CSS pixels (multiply by the device pixel ratio).'
+    );
+    expect(found.errors).toEqual([]);
+  });
+
+  it('checks the zoom and the spotlight of a viewport too', async () => {
+    const viewport = item(
+      'desktop',
+      {},
+      { zoom: { x: 0, y: 700, w: 100, h: 50 }, spotlight: { x: 0, y: 0, w: 10, h: 10 } }
+    );
+    const found = await captureChecks([viewport], [], sized(1280, 720));
+
+    expect(found.warnings.map((warning) => warning.path)).toEqual(['viewports[0].zoom']);
+  });
+
+  it('gives a capture with a size error no rect warning', async () => {
+    const viewport = withHighlight(item('mobile', { width: 393, height: 851 }), { x: 0, y: 0, w: 2000, h: 80 });
+    const found = await captureChecks([viewport], [], sized(1280, 720));
+
+    expect(found.errors).toHaveLength(2);
+    expect(found.warnings).toEqual([]);
+  });
+
+  it('probes at most four captures at a time', async () => {
+    let running = 0;
+    let peak = 0;
+    const probe: CaptureProbe = async () => {
+      peak = Math.max(peak, ++running);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      running--;
+
+      return { width: 1, height: 1 };
+    };
+    const many = Array.from({ length: 6 }, (_, index) => item(`v${index}`, {}));
+
+    await captureChecks(many, [], probe);
+
+    expect(peak).toBe(4);
+  });
+
+  it('stays silent on the quick-start content', async () => {
+    const minimal = [
+      {
+        name: 'desktop',
+        sides: [
+          { capture: 'raw/before.webm', pane: { title: 'A link nobody sees' } },
+          { capture: 'raw/after.webm', pane: { title: 'One obvious button' } },
+        ],
+      },
+    ];
+
+    expect(await captureChecks(minimal, [], sized(1280, 720))).toEqual({ errors: [], warnings: [] });
+  });
+});

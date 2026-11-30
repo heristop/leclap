@@ -985,3 +985,259 @@ describe('the lineage-C knobs: slate cards, title slates, caption labels, a head
     );
   });
 });
+
+// `labels.position` per orientation: a video with a desktop and a phone viewport draws the label row above the
+// desktop panes and the copy column beside the phone panes. The layout follows the captures (no
+// layout.orientation): a landscape layout lays the phone out in landscape panes, where no column can sit.
+describe('the label position per orientation', () => {
+  const BOTH: Bag = { labels: { position: { landscape: 'row', portrait: 'column' } } };
+  const inputNames = (holder: Bag): string[] => holder.inputs.map((input: Bag) => input.name);
+  const labelLayoutOf = (descriptor: Bag, name: string): string => {
+    const names = inputNames(section(descriptor, name));
+
+    if (names.includes('before_row')) return 'row';
+
+    if (names.includes('before_column')) return 'column';
+
+    return 'pane';
+  };
+
+  it('draws the row on the desktop viewport and the column on the phone viewport of one video', () => {
+    for (const id of ['evidence', 'evidence-dark', 'evidence-house'] as const) {
+      const out = expanded(with_(BOTH), undefined, id);
+
+      expect(labelLayoutOf(out, 'compare_desktop')).toBe('row');
+      expect(labelLayoutOf(out, 'compare_mobile')).toBe('column');
+    }
+  });
+
+  it('takes the per-orientation position from the house style as from the content', () => {
+    const out = expanded(CONTENT, { evidence: BOTH });
+
+    expect(labelLayoutOf(out, 'compare_desktop')).toBe('row');
+    expect(labelLayoutOf(out, 'compare_mobile')).toBe('column');
+  });
+
+  it('keeps the pane labels for the orientation the object leaves out, and the scalar where it draws', () => {
+    const landscapeOnly = expanded(with_({ labels: { position: { landscape: 'caption' } } }));
+    const scalar = expanded(with_({ labels: { position: 'column' } }));
+
+    expect(labelLayoutOf(landscapeOnly, 'compare_mobile')).toBe('pane');
+    expect(labelLayoutOf(scalar, 'compare_desktop')).toBe('pane');
+    expect(labelLayoutOf(scalar, 'compare_mobile')).toBe('column');
+  });
+
+  it('a phone under the column draws no chip, so a long chip no longer overflows', async () => {
+    const chips: Bag = {
+      sides: { before: { chip: 'Merge base (develop)' }, after: { chip: 'This branch (feature)' } },
+    };
+    const row = await nodeLabelFit(template(), {
+      fields: with_({ ...chips, labels: { position: 'row' } }),
+    });
+    const fit = await nodeLabelFit(template(), { fields: with_({ ...chips, ...BOTH }) });
+
+    expect(row.errors.map((error) => error.code)).toContain('label_overflow');
+    expect(fit.errors).toEqual([]);
+  });
+});
+
+// `labels.columnSide`: the copy column of a portrait pane sits on the outer side of its phone (default) or at the
+// right of it, each phone at the left of its half. The engine places the panes (geometry.columns) and the column
+// beside each pane (an anchor), so both follow the padding and the gap.
+describe('the copy column at the right of each phone', () => {
+  const PHONE: Bag = { labels: { position: { landscape: 'row', portrait: 'column' } } };
+  const right = (over: Bag = {}): Bag => ({ labels: { ...PHONE.labels, columnSide: 'right' }, ...over });
+  const columns = (descriptor: Bag): Bag[] =>
+    ['before_column', 'after_column'].map((name) => layer(section(descriptor, 'compare_mobile'), name));
+
+  it('keeps the outer columns and the centred phones by default, and says so when asked', () => {
+    for (const id of ['evidence', 'evidence-dark', 'evidence-house'] as const) {
+      const base = expanded(with_(PHONE), undefined, id);
+
+      expect(expanded(with_({ labels: { ...PHONE.labels, columnSide: 'outer' } }), undefined, id)).toEqual(base);
+      expect(section(base, 'compare_mobile').layout.geometry).not.toHaveProperty('columns');
+      expect(columns(base).map((column) => column.options.position)).toEqual(['24:100', '976:100']);
+    }
+  });
+
+  it('puts each phone at the left of its half and its column at its right, text left-aligned', () => {
+    for (const id of ['evidence', 'evidence-dark', 'evidence-house'] as const) {
+      const out = expanded(with_(right()), undefined, id);
+      const compare = section(out, 'compare_mobile');
+      const [before, after] = columns(out);
+
+      expect(compare.layout.geometry).toMatchObject({ columns: 'right', padding: 32, gap: 32 });
+      expect(before).toMatchObject({ width: 272, options: { position: '352:100' } });
+      expect(after).toMatchObject({ width: 272, options: { position: '976:100' } });
+      expect(before.options).not.toHaveProperty('anchor');
+
+      for (const column of [before, after]) {
+        expect(column.css).toContain('.c { align-items: flex-start; text-align: left }');
+        expect(column.css).not.toContain('align-items: flex-end');
+      }
+
+      expect(compare.layout.panes[0].label).toBeUndefined();
+    }
+  });
+
+  it('moves the column with the padding and the gap', () => {
+    const out = expanded(with_(right({ layout: { padding: 48, gap: 16 } })));
+    const [before, after] = columns(out);
+
+    // Phones at 48 and 48 + 616 = 664; 48 + 288 + 16 = 352 and 664 + 288 + 16 = 968.
+    expect(before).toMatchObject({ width: 264, options: { position: '352:100' } });
+    expect(after).toMatchObject({ width: 264, options: { position: '968:100' } });
+  });
+
+  it('leaves the landscape viewport and the pane-label phone alone', () => {
+    const out = expanded(with_(right()));
+
+    expect(section(out, 'compare_desktop').layout.geometry).not.toHaveProperty('columns');
+    const panes = expanded(with_({ labels: { columnSide: 'right' } }));
+
+    expect(section(panes, 'compare_mobile').layout.geometry).not.toHaveProperty('columns');
+  });
+
+  it.each([0, 32, 48, 64])('draws the ring around both phones at padding %i, where the engine puts them', (padding) => {
+    const out = expanded(with_(right({ layout: { padding, ring: 2 } })));
+    const compare = section(out, 'compare_mobile');
+    const [before, after] = ['ring_before', 'ring_after'].map((name) => layer(compare, name));
+    const second = padding + Math.round((1280 - padding) / 2);
+
+    expect(compare.inputs.map((input: Bag) => input.name)).not.toContain('pane_ring');
+    expect(before).toMatchObject({ width: 292, height: 628, options: { position: `${padding - 2}:74` } });
+    expect(after).toMatchObject({ width: 292, height: 628, options: { position: `${second - 2}:74` } });
+    expect(before.options).not.toHaveProperty('anchor');
+  });
+
+  it('keeps the one full-frame ring layer with the outer columns', () => {
+    const compare = section(expanded(with_({ ...PHONE, layout: { ring: 2 } })), 'compare_mobile');
+
+    expect(layer(compare, 'pane_ring').options.position).toBe('0:0');
+    expect(compare.inputs.map((input: Bag) => input.name)).not.toContain('ring_before');
+  });
+
+  it('gives the column the engine height, down to the bottom of its pane', () => {
+    const [before] = columns(expanded(with_(right())));
+
+    expect(before).toMatchObject({ width: 272, height: 600, options: { position: '352:100' } });
+  });
+});
+
+// `layout.portrait`: the layout keys a phone viewport reads instead of the top-level ones, and `layout.ringColor`.
+// A top or bottom there sizes the phone pane to the room it leaves (the engine's `pane: "fit"`): 360 x 780 into a
+// 546 px height is 252 px wide. A landscape viewport of the same video keeps the top-level values.
+describe('the phone layout: layout.portrait and layout.ringColor', () => {
+  const LABELS: Bag = { position: { landscape: 'row', portrait: 'column' }, columnSide: 'right' };
+  const [desktop, phone] = CONTENT.viewports;
+  const SIZED_PHONE = { ...phone, width: 360, height: 780 };
+  const phoneLook = (layout: Bag, over: Bag = {}): Bag =>
+    with_({ labels: LABELS, layout, viewports: [desktop, SIZED_PHONE], ...over });
+  const geometry = (descriptor: Bag, name: string): Bag => section(descriptor, name).layout.geometry;
+  // The one full-frame ring layer, or the ring of the first pane when the engine places the phones.
+  const ringCss = (descriptor: Bag, name: string): string =>
+    section(descriptor, name).inputs.find((input: Bag) => ['pane_ring', 'ring_before'].includes(input.name)).css;
+  const rings = (descriptor: Bag, name: string): Bag[] =>
+    ['ring_before', 'ring_after'].map((ring) => layer(section(descriptor, name), ring));
+
+  it('lays the phone panes out with the portrait values and the desktop panes with the top-level ones', () => {
+    const out = expanded(phoneLook({ top: 150, bottom: 110, portrait: { top: 120, bottom: 54 } }));
+    const [before, after] = ['before_column', 'after_column'].map((name) =>
+      layer(section(out, 'compare_mobile'), name)
+    );
+
+    expect(geometry(out, 'compare_mobile')).toMatchObject({ top: 120, bottom: 54, pane: 'fit', columns: 'right' });
+    // Phones 252 x 546 at y 120, x 32 and 656; the columns at x 316 and 940, 308 wide, 24 px under the top of the pane
+    // and down to its bottom.
+    expect(before).toMatchObject({ width: 308, height: 522, options: { position: '316:144' } });
+    expect(after).toMatchObject({ width: 308, options: { position: '940:144' } });
+    expect(geometry(out, 'compare_desktop')).toMatchObject({ top: 150, bottom: 110 });
+    expect(geometry(out, 'compare_desktop')).not.toHaveProperty('pane');
+  });
+
+  it('draws the ring around the 252 px phones where the engine puts them, in the portrait width', () => {
+    const out = expanded(phoneLook({ ring: 2, portrait: { top: 120, bottom: 54, ring: 6 } }));
+    const compare = section(out, 'compare_mobile');
+    const [before, after] = rings(out, 'compare_mobile');
+
+    expect(compare.inputs.map((input: Bag) => input.name)).not.toContain('pane_ring');
+    expect(before).toMatchObject({ width: 264, height: 558, options: { position: '26:114' } });
+    expect(after).toMatchObject({ width: 264, height: 558, options: { position: '650:114' } });
+    expect(before.css).toContain('padding: 6px');
+    expect(before.css).toContain('.rb { box-shadow: 0 0 0 6px $color.accent }');
+    expect(ringCss(out, 'compare_desktop')).toContain('.rb { box-shadow: 0 0 0 2px $color.accent }');
+  });
+
+  it('colours the phone rings with the portrait ringColor and leaves the desktop rings on their side accents', () => {
+    const out = expanded(phoneLook({ ring: 2, portrait: { ring: 6, ringColor: '$color.accent2' } }));
+
+    expect(ringCss(out, 'compare_mobile')).toContain('.rb, .ra { box-shadow: 0 0 0 6px $color.accent2 }');
+    expect(ringCss(out, 'compare_mobile')).not.toContain('.rb { box-shadow');
+    expect(ringCss(out, 'compare_desktop')).toContain('.rb { box-shadow: 0 0 0 2px $color.accent }');
+    expect(ringCss(out, 'compare_desktop')).toContain('.ra { box-shadow: 0 0 0 2px $color.brand }');
+  });
+
+  it('colours every ring with the top-level ringColor, and the portrait one wins on a phone', () => {
+    const all = expanded(phoneLook({ ring: 2, ringColor: '#112233' }));
+    const phoneOnly = expanded(phoneLook({ ring: 2, ringColor: '#112233', portrait: { ringColor: '#445566' } }));
+
+    expect(ringCss(all, 'compare_mobile')).toContain('.rb, .ra { box-shadow: 0 0 0 2px #112233 }');
+    expect(ringCss(all, 'compare_desktop')).toContain('.rb, .ra { box-shadow: 0 0 0 2px #112233 }');
+    expect(ringCss(phoneOnly, 'compare_mobile')).toContain('0 0 0 2px #445566');
+    expect(ringCss(phoneOnly, 'compare_desktop')).toContain('0 0 0 2px #112233');
+  });
+
+  it('colours the rings around phones the engine places (a top or a column right) the same way', () => {
+    const out = expanded(phoneLook({ ring: 2, ringColor: '#112233', portrait: { top: 120, bottom: 54 } }));
+
+    expect(rings(out, 'compare_mobile').map((ring: Bag) => ring.css)).toEqual([
+      expect.stringContaining('.rb, .ra { box-shadow: 0 0 0 2px #112233 }'),
+      expect.stringContaining('.rb, .ra { box-shadow: 0 0 0 2px #112233 }'),
+    ]);
+  });
+
+  it('reads the portrait radius, border, padding and gap for the phone only', () => {
+    const out = expanded(
+      phoneLook({ paneRadius: 8, paneBorder: 0, portrait: { paneRadius: 24, paneBorder: 1, padding: 48, gap: 16 } })
+    );
+    const mobile = section(out, 'compare_mobile');
+    const desktopLayout = section(out, 'compare_desktop').layout;
+
+    expect(mobile.layout.panes.map((pane: Bag) => pane.radius)).toEqual([24, 24]);
+    expect(mobile.layout.geometry).toMatchObject({ border: 1, padding: 48, gap: 16 });
+    expect(desktopLayout.panes.map((pane: Bag) => pane.radius)).toEqual([8, 8]);
+    expect(desktopLayout.geometry.border).toBe(0);
+    expect(desktopLayout.geometry).toMatchObject({ padding: 32, gap: 32 });
+  });
+
+  it('lets a portrait ring of 0 switch the phone rings off and keeps the desktop ones', () => {
+    const out = expanded(phoneLook({ ring: 4, portrait: { ring: 0 } }));
+
+    expect(section(out, 'compare_mobile').inputs.map((input: Bag) => input.name)).not.toContain('pane_ring');
+    expect(ringCss(out, 'compare_desktop')).toContain('0 0 0 4px');
+  });
+
+  it('keeps the fixed phone pane for the outer columns when only the ring is set for the phone', () => {
+    const out = expanded(with_({ labels: { ...LABELS, columnSide: 'outer' }, layout: { portrait: { ring: 6 } } }));
+
+    expect(geometry(out, 'compare_mobile')).not.toHaveProperty('pane');
+    expect(ringCss(out, 'compare_mobile')).toContain('.p { width: 288px; height: 624px }');
+    expect(ringCss(out, 'compare_mobile')).toContain('0 0 0 6px');
+  });
+
+  it('changes nothing without the new keys, an empty portrait group included', () => {
+    for (const id of ['evidence', 'evidence-dark', 'evidence-house'] as const) {
+      const base = expanded(with_({ labels: LABELS, layout: { ring: 2 } }), undefined, id);
+
+      expect(expanded(with_({ labels: LABELS, layout: { ring: 2, portrait: {} } }), undefined, id)).toEqual(base);
+    }
+  });
+
+  it('takes the portrait layout from the house style as from the content', () => {
+    const out = expanded(with_({ labels: LABELS, viewports: [desktop, SIZED_PHONE] }), {
+      evidence: { layout: { portrait: { top: 120, bottom: 54 } } },
+    });
+
+    expect(geometry(out, 'compare_mobile')).toMatchObject({ top: 120, bottom: 54, pane: 'fit' });
+  });
+});

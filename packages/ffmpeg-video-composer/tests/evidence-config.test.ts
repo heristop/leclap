@@ -186,9 +186,29 @@ describe('the evidence block of leclap.config.json', () => {
     expect(issuesOf({ evidence: { poster: { player: { titleFont: 'a{b' } } } })[0]).toMatch(
       /^evidence\.poster\.player\.titleFont: /
     );
+    // The theme fonts' allow-list: a comment, a function or an escape is not a family on the poster either.
+    for (const family of ['Rubik /*', 'Foo(', 'Rubik\\']) {
+      expect(issuesOf({ evidence: { poster: { player: { metaFont: family } } } })[0]).toMatch(
+        /^evidence\.poster\.player\.metaFont: /
+      );
+    }
     expect(issuesOf({ evidence: { poster: { footer: { html: '<b>x</b>', height: 88 } } } })[0]).toMatch(
       /^evidence\.poster: /
     );
+  });
+
+  it('takes a line-break mode for titles and descriptions and refuses any other with its path', () => {
+    expect(issuesOf({ evidence: { text: { wrap: 'wrap' } } })).toEqual([]);
+    expect(issuesOf({ evidence: { text: { wrap: 'balance' } } })).toEqual([]);
+    expect(issuesOf({ evidence: { text: { wrap: 'balance } body { display: none' } } })[0]).toMatch(
+      /^evidence\.text\.wrap: /
+    );
+  });
+
+  it('takes highlight.paneInset from -64 to 64 and refuses any other with its path', () => {
+    expect(issuesOf({ evidence: { highlight: { paneInset: -6 } } })).toEqual([]);
+    expect(issuesOf({ evidence: { highlight: { paneInset: 64 } } })).toEqual([]);
+    expect(issuesOf({ evidence: { highlight: { paneInset: -65 } } })[0]).toMatch(/^evidence\.highlight\.paneInset: /);
   });
 
   it('names an unknown key and an out-of-range value by path', () => {
@@ -254,6 +274,32 @@ describe('render values a merged scope takes', () => {
     expect(validate({ ticket: 'T-1', fps: 25, highlight: { thickness: 6 } }).errors ?? []).toEqual([]);
   });
 
+  it('takes the phone layout and a ring colour, and refuses a portrait key it does not take or a colour that is not one', () => {
+    const portrait = { top: 120, bottom: 54, padding: 32, gap: 32, paneRadius: 24, paneBorder: 1, ring: 6 };
+
+    expect(
+      validate({
+        labels: { columnSide: 'right' },
+        layout: { ringColor: '$color.ink', portrait: { ...portrait, ringColor: '#112233' } },
+      }).errors ?? []
+    ).toEqual([]);
+    expect(validate({ layout: { ringColor: null } }).errors ?? []).toEqual([]);
+    expect(validate({ layout: { portrait: { fit: 'cover' } } }).errors?.[0]).toMatchObject({
+      code: 'scope_unknown_key',
+      path: 'evidence.layout.portrait.fit',
+    });
+    expect(validate({ layout: { ringColor: 'red;negate' } }).errors?.[0]).toMatchObject({
+      path: 'evidence.layout.ringColor',
+    });
+    expect(validate({ layout: { portrait: { ring: 9 } } }).errors?.[0]).toMatchObject({
+      code: 'scope_invalid_value',
+      path: 'evidence.layout.portrait.ring',
+    });
+    expect(issuesOf({ evidence: { layout: { portrait: { orientation: 'portrait' } } } })[0]).toMatch(
+      /^evidence\.layout\.portrait: /
+    );
+  });
+
   it('refuses a key the block does not have, by path, with the nearest key', () => {
     const [error] = validate({ ticket: 'T-1', highlight: { thicknes: 6 } }).errors ?? [];
 
@@ -265,6 +311,24 @@ describe('render values a merged scope takes', () => {
     const [error] = validate({ fps: 500 }).errors ?? [];
 
     expect(error).toMatchObject({ code: 'scope_invalid_value', path: 'evidence.fps' });
+  });
+
+  it('takes a label position per orientation, and refuses one its orientation cannot draw, with its path', () => {
+    expect(validate({ labels: { position: { landscape: 'row', portrait: 'column' } } }).errors ?? []).toEqual([]);
+    expect(validate({ labels: { position: { portrait: 'row' } } }).errors?.[0]?.path).toBe(
+      'evidence.labels.position.portrait'
+    );
+    const [unknown] = validate({ labels: { position: { landscap: 'row' } } }).errors ?? [];
+
+    expect(unknown).toMatchObject({
+      code: 'scope_unknown_key',
+      path: 'evidence.labels.position.landscap',
+      suggestion: 'landscape',
+    });
+    expect(unknown.hint).toBe('Did you mean "landscape"?');
+    expect(issuesOf({ evidence: { labels: { position: { landscape: 'column' } } } })[0]).toMatch(
+      /^evidence\.labels\.position/
+    );
   });
 
   it('refuses a key the label row does not use, wherever each half is set', () => {
@@ -352,5 +416,56 @@ describe('the content file JSON Schema', () => {
 
   it('leaves the leclap.config.json schema with no dangling reference either', () => {
     expect(danglingRefs(projectFileJsonSchema())).toEqual([]);
+  });
+});
+
+describe('theme.fallbackFont', () => {
+  it('takes a family name, or null for none', () => {
+    expect(issuesOf({ evidence: { theme: { fallbackFont: 'Noto Sans' } } })).toEqual([]);
+    expect(issuesOf({ evidence: { theme: { fallbackFont: 'Noto-Sans 2' } } })).toEqual([]);
+    expect(issuesOf({ evidence: { theme: { fallbackFont: null } } })).toEqual([]);
+  });
+
+  it.each([
+    'Rubik; color: red',
+    'Rubik /*',
+    'Foo(',
+    'url(x)',
+    'Rubik\\',
+    'Rubik !important',
+    'Rubik\nbody',
+    'Rubik, Arial',
+    "Ru'bik",
+    'a'.repeat(65),
+    '',
+  ])('refuses %j as a family, with its path', (value) => {
+    const issues = issuesOf({ evidence: { theme: { fallbackFont: value } } });
+
+    expect(issues[0]).toContain('evidence.theme.fallbackFont');
+    expect(issues[0]).toMatch(/a font family name|Too (big|small)/);
+  });
+
+  it('reports a family nothing bundles or declares as unknown_font, with the message of the other fonts', () => {
+    const template: Bag = {
+      global: {
+        orientation: 'landscape',
+        fields: { ticket: { type: 'text' } },
+        scopes: { evidence: { project: 'evidence', defaults: { fps: 30 } } },
+      },
+      sections: [{ name: 'a', type: 'color_background', options: { duration: 1, backgroundColor: '#000000' } }],
+    };
+    const run = (theme: Bag, fonts: Bag[] = []) =>
+      new BaseTemplateValidator().validateTemplate(template, {
+        fields: { ticket: 'T-1', theme },
+        project: { evidence: { fonts } },
+      });
+    const [error] = run({ fallbackFont: 'Noto Sanss' }).errors ?? [];
+
+    expect(error).toMatchObject({ code: 'unknown_font', path: 'evidence.theme.fallbackFont' });
+    expect(error.message).toBe(
+      'Evidence theme: unknown fallback font "Noto Sanss" (known ids: rubik, oswald, bebas, … — or a .ttf filename)'
+    );
+    expect(run({ fallbackFont: 'Playfair Display' }).errors ?? []).toEqual([]);
+    expect(run({ fallbackFont: 'Noto Sans' }, [{ family: 'Noto Sans', src: 'NotoSans.ttf' }]).errors ?? []).toEqual([]);
   });
 });

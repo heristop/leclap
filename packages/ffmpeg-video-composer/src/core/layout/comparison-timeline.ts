@@ -86,6 +86,18 @@ export function comparisonTimeline(layout: ComparisonLayout, fps: number): Compa
   };
 }
 
+/**
+ * The hold in section time, overview pass included: `from = overview + hold.at`, `to = from + hold.for`. The
+ * poster, the preview and the per-section snapshot all place a hold with it. Null without a hold.
+ */
+export function comparisonHoldSpan(layout: ComparisonLayout, fps: number): { from: number; to: number } | null {
+  if (!layout.hold) return null;
+
+  const from = round(comparisonTimeline(layout, fps).overview + layout.hold.at);
+
+  return { from, to: round(from + layout.hold.for) };
+}
+
 function isBag(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

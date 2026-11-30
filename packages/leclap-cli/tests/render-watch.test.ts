@@ -49,7 +49,14 @@ describe('renderWatch', () => {
     vi.spyOn(console, 'log').mockImplementation(() => {});
     const seen: Array<number | undefined> = [];
     const gates = [deferred(), deferred(), deferred()];
-    const opts = { templatePath: 't.json', projectConfig: { buildDir }, quiet: true, posterOutcome: {} };
+    const opts = {
+      templatePath: 't.json',
+      projectConfig: { buildDir },
+      quiet: true,
+      posterOutcome: {},
+      previewOutcome: {},
+      prBlockOutcome: {},
+    };
     const compile = async () => {
       const gate = gates[seen.length];
       seen.push(budgets.getStore());

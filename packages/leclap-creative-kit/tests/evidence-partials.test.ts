@@ -316,6 +316,11 @@ describe('evidence comparison: every choice is a variable', () => {
     });
   });
 
+  it('carries highlight.paneInset to the frame of each side, 0 by default', () => {
+    expect(comparison({}).graphics.map((g: Bag) => g.paneInset)).toEqual([0, 0]);
+    expect(comparison({ highlightPaneInset: -6 }).graphics.map((g: Bag) => g.paneInset)).toEqual([-6, -6]);
+  });
+
   it('takes the type, the callout and the header look from variables', () => {
     const section = comparison({
       displayFont: 'Anton',
@@ -351,6 +356,48 @@ describe('evidence comparison: every choice is a variable', () => {
     expect(header).toContain('.p { font: 600 22px Anton; letter-spacing: 2px');
     expect(header).toContain('.k { font: 500 16px Roboto Mono; letter-spacing: 1px');
     expect(layer(section, 'header_icon')).toMatchObject({ url: 'pictures/mark.png', options: { scale: '48:-1' } });
+  });
+
+  const wrapStyles = (variables: Bag, orientation: 'landscape' | 'portrait', variant?: string): string =>
+    expanded('evidence-comparison', { variables: { ...SHOWN, ...variables }, orientation, variant })[0]
+      .inputs.filter((input: Bag) => input.name.startsWith('before_'))
+      .map((input: Bag) => input.css ?? '')
+      .join(' ');
+  const LAYOUTS: Array<[string, Bag, 'landscape' | 'portrait', string | undefined]> = [
+    ['default', {}, 'landscape', undefined],
+    ['row', { labelPosition: 'row' }, 'landscape', undefined],
+    ['caption', { labelPosition: 'caption' }, 'landscape', undefined],
+    ['column', { labelPosition: 'column' }, 'portrait', 'portraitCaptures'],
+  ];
+  const count = (text: string, part: string): number => text.split(part).length - 1;
+
+  it('keeps each place as it is today when text.wrap is left out', () => {
+    const row = wrapStyles({ labelPosition: 'row' }, 'landscape');
+    const column = wrapStyles({ labelPosition: 'column' }, 'portrait', 'portraitCaptures');
+
+    expect(count(row, 'text-wrap: balance')).toBe(1);
+    expect(count(column, 'text-wrap: balance')).toBe(1);
+    expect(wrapStyles({}, 'landscape')).not.toContain('text-wrap');
+    expect(wrapStyles({ labelPosition: 'caption' }, 'landscape')).not.toContain('text-wrap');
+  });
+
+  it.each(['balance', 'wrap'])('text.wrap %s reaches every title and description of each layout', (mode) => {
+    const other = mode === 'wrap' ? 'balance' : 'wrap';
+    const expected: Record<string, number> = { default: 2, row: 2, caption: 2, column: 2 };
+
+    for (const [name, variables, orientation, variant] of LAYOUTS) {
+      const css = wrapStyles({ ...variables, textWrap: mode }, orientation, variant);
+
+      expect(count(css, `text-wrap: ${mode}`), name).toBe(expected[name]);
+      expect(css, name).not.toContain(`text-wrap: ${other}`);
+    }
+  });
+
+  it('never lets a value outside the two modes reach a stylesheet', () => {
+    const css = wrapStyles({ labelPosition: 'row', textWrap: 'balance } body { display: none' }, 'landscape');
+
+    expect(css).not.toContain('display: none');
+    expect(css).toContain('text-wrap: balance');
   });
 
   it('shares one stylesheet between the two sides and takes its colours from the theme', () => {
@@ -527,5 +574,37 @@ describe('evidence cards', () => {
 
     expect(intro.inputs[0]).toMatchObject({ width: 640, height: 560, options: { position: '40:360' } });
     expect(intro.inputs[0].css).toContain('.rows { display: flex; flex-direction: column');
+  });
+});
+
+describe('fallbackFont', () => {
+  const stacks = (sections: Bag[]): string[] =>
+    sections
+      .flatMap((section) => section.inputs as Bag[])
+      .filter((input) => input.type === 'html')
+      .flatMap((input) => [...`${input.html}${input.css}`.matchAll(/font(?:-family)?:[^;}]*/g)].map((m) => m[0]))
+      .filter((declaration) => /Oswald|Rubik|Roboto Mono|Noto/.test(declaration));
+
+  it('appends the fallback family to every font stack of the comparison and card layers', () => {
+    const found = [
+      ...stacks([comparison({ fallbackFont: 'Noto Sans', beforeTitle: 'A', afterTitle: 'B', ticket: 'T-1' })]),
+      ...stacks(cards({ fallbackFont: 'Noto Sans', ticket: 'T-1', headline: 'H', summary: 'S' })),
+    ];
+
+    expect(found.length).toBeGreaterThan(0);
+    expect(found.every((stack) => stack.trimEnd().endsWith(', "Noto Sans"'))).toBe(true);
+  });
+
+  it('adds nothing without a fallback', () => {
+    const joined = JSON.stringify([comparison(), ...cards()]);
+
+    expect(joined).not.toContain('Noto');
+    expect(joined).not.toMatch(/(Oswald|Rubik|Roboto Mono), \}/);
+  });
+
+  it('refuses a family that would inject css', () => {
+    for (const value of ['Rubik; color: red', 'Rubik /*', 'url(x)', 'Rubik"} body{', 'Rubik\\']) {
+      expect(refusal('evidence-cards', { fallbackFont: value }), value).toBeDefined();
+    }
   });
 });

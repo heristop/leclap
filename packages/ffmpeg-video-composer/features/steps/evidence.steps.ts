@@ -136,3 +136,16 @@ Then(
     assert.ok(meanDifference(centre[0], centre[1]) > 1, 'the two panes must hold different frames');
   }
 );
+
+// `--json` prints the result as one JSON line on stdout, its `qc` report included.
+Then('no quality check fails', function (this: CompileWorld) {
+  const line = this.cli?.output.split('\n').find((text) => text.startsWith('{'));
+
+  assert.ok(line, `expected a JSON result, got: ${this.cli?.output}`);
+
+  const findings: { check: string; status: string }[] = JSON.parse(line).qc?.findings ?? [];
+  const failed = findings.filter((finding) => finding.status === 'fail').map((finding) => finding.check);
+
+  assert.ok(findings.length > 0, 'the render must report its quality checks');
+  assert.deepEqual(failed, [], `failing checks: ${failed.join(', ')}`);
+});

@@ -14,6 +14,7 @@ import type { TemplateDescriptor } from '../schemas/template.schemas';
 import { resolveMotionDescriptor } from '@/core/motion/tokens';
 import { resolveTimeRefs } from '@/core/timing/resolve';
 import { isAnalysisRequest } from '@/core/timing/timeline';
+import { resolveSnapshotTime } from '@/core/timing/snapshot-times';
 
 // Structurally the validator's ValidationError, with the optional hint (declared here so the rules
 // module can import this one without a cycle).
@@ -50,4 +51,33 @@ export function validateBeatsAnalysis(template: TemplateDescriptor, canAnalyze: 
         'global.beats to its { bpm, offset, beatsPerBar }',
     },
   ];
+}
+
+function coverInvalid(at: number | string, message: string): ValidationError[] {
+  return [
+    {
+      path: 'global.cover.at',
+      code: 'cover_time_invalid',
+      message: `global.cover.at "${at}" ${message}`,
+      hint: 'Use seconds, or a time reference such as intro.end-0.6 naming a section or an element of the template.',
+    },
+  ];
+}
+
+/**
+ * cover_time_invalid: `global.cover.at` is a time the timeline cannot place (an unknown reference). One past the end
+ * of the video or COVER_MAX_SECONDS is not refused: the render clamps it and `cover_time_clamped` says so.
+ */
+export function validateCover(template: TemplateDescriptor): ValidationError[] {
+  const at = template.global?.cover?.at;
+
+  if (at === undefined) return [];
+
+  try {
+    resolveSnapshotTime(at, template);
+
+    return [];
+  } catch (error) {
+    return coverInvalid(at, `cannot be placed: ${error instanceof Error ? error.message : 'unknown time'}`);
+  }
 }

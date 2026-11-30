@@ -1,0 +1,15 @@
+{
+  "evidence": {
+    "fps": 30,
+    "transition": { "type": "fade", "duration": 0.5 },
+    "cards": { "introDuration": 2, "outroDuration": 1.5 },
+    "labels": { "position": { "landscape": "row", "portrait": "column" }, "columnSide": "right" },
+    "layout": {
+      "padding": 32,
+      "gap": 32,
+      "portrait": { "top": 120, "bottom": 54, "paneRadius": 24, "ring": 6, "ringColor": "$color.fg" }
+    },
+    "text": { "descLeading": 29 },
+    "motion": { "hold": 2.4 }
+  }
+}

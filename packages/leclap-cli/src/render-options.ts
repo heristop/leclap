@@ -7,7 +7,11 @@ import { renderFlags, type RenderArgs } from './render-flags.js';
 import { buildProjectConfig, type RenderFlags } from './render-args.js';
 import { assertOutputIsNotInput } from './render-manifest.js';
 import { parsePosterFlag, type PosterFlag, type PosterOutcome } from './poster.js';
+import { parsePreviewFlag, type PreviewFlag, type PreviewOutcome } from './preview.js';
+import { parsePrBlockFlag, type PrHost } from './pr-block.js';
+import { parseMaxSize } from './output-size.js';
 import type { TemplateRef } from './template-ref.js';
+import type { Advisory, AdvisoryMemory } from './render-fit.js';
 
 // Everything a render pass needs, read from the CLI flags, the content file and the project file. A watch pass
 // reads all three again (`reread`), so it never mixes the new version of one with the old version of another.
@@ -34,10 +38,24 @@ export interface RenderOptions {
   manifest: boolean;
   /** The last render's QC report (`--qc`), read after the render settles. */
   qc?: QcReport;
+  /** The advisories of the last render pass (validation and copy), printed on stderr and carried by `--json`. */
+  advisories?: Advisory[];
+  /** What the run has printed; shared by reference with the per-format and per-pass copies of these options. */
+  advisoryMemory: AdvisoryMemory;
   /** `--poster`: write `<output>.webp` next to the video. */
   poster: PosterFlag;
+  /** `--preview`: write `<output>.preview.webp`, a looping WebP of the first hold. */
+  preview: PreviewFlag;
+  /** `--max-size`: fail a render whose output is larger than this many bytes. */
+  maxBytes?: number;
+  /** `--pr-block`: write `<output>.pr.md` for this host. */
+  prBlock?: PrHost;
+  /** The description block the last render wrote; shared by reference like the poster outcome. */
+  prBlockOutcome: { current?: string };
   /** The poster the last render wrote; shared by reference with the per-format copies of these options. */
   posterOutcome: { current?: PosterOutcome };
+  /** The preview the last render wrote; shared by reference like the poster outcome. */
+  previewOutcome: { current?: PreviewOutcome };
 }
 
 export interface ModeFlags {
@@ -48,6 +66,10 @@ export interface ModeFlags {
   output?: string;
   manifest: boolean;
   poster?: string | boolean;
+  preview?: string | boolean;
+  /** `--max-size` and `--pr-block` as given; `optionsFor` checks them. */
+  maxSize?: unknown;
+  prBlock?: unknown;
 }
 
 type OptionsTemplate = { ref: string; file?: string; load: RenderOptions['loadTemplate'] };
@@ -55,6 +77,8 @@ type OptionsTemplate = { ref: string; file?: string; load: RenderOptions['loadTe
 /** RenderOptions from the flags; throws on a bad `--field`/`--video` value or an output that is an input. */
 export function optionsFor(template: OptionsTemplate, flags: RenderFlags, mode: ModeFlags): RenderOptions {
   const outputAbs = mode.output ? path.resolve(process.cwd(), mode.output) : undefined;
+  const maxBytes = parseMaxSize(mode.maxSize);
+  const prBlock = parsePrBlockFlag(mode.prBlock);
   const projectConfig = buildProjectConfig(process.cwd(), flags, template.file);
   const videos = Object.values(projectConfig.userVideoPaths ?? {});
 
@@ -72,7 +96,13 @@ export function optionsFor(template: OptionsTemplate, flags: RenderFlags, mode: 
     watch: mode.watch,
     manifest: mode.manifest,
     poster: parsePosterFlag(mode.poster),
+    preview: parsePreviewFlag(mode.preview),
+    ...(maxBytes !== undefined && { maxBytes }),
+    ...(prBlock && { prBlock }),
     posterOutcome: {},
+    previewOutcome: {},
+    prBlockOutcome: {},
+    advisoryMemory: { last: new Set(), late: new Set() },
   };
 }
 
@@ -106,7 +136,15 @@ type Compile = (opts: RenderOptions, reporter: CompileReporter) => Promise<strin
 /** A watch pass: the options read again, compiled; its QC report and poster land on the watch's options. */
 export function rereadEachPass(opts: RenderOptions, compile: Compile): (reporter: CompileReporter) => Promise<string> {
   return async (reporter) => {
-    const fresh = opts.reread ? { ...(await opts.reread()), posterOutcome: opts.posterOutcome } : opts;
+    const fresh = opts.reread
+      ? {
+          ...(await opts.reread()),
+          posterOutcome: opts.posterOutcome,
+          previewOutcome: opts.previewOutcome,
+          prBlockOutcome: opts.prBlockOutcome,
+          advisoryMemory: opts.advisoryMemory,
+        }
+      : opts;
 
     try {
       return await compile(fresh, reporter);

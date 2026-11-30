@@ -8,7 +8,7 @@ import type { Filter, Section } from '@/core/types';
 import { ComparisonLayoutSchema, type ComparisonLayout } from '@/schemas/layout.schemas';
 import { comparisonTimeline } from '@/core/layout/comparison-timeline';
 import { comparisonOrientation, comparisonRects, type Size } from '@/core/layout/comparison-geometry';
-import { comparisonGraph } from '@/editor/presets/layout-comparison';
+import { comparisonGraph, mapCaptureRect } from '@/editor/presets/layout-comparison';
 import { layoutToFilters, sectionLayoutFilters, type LayoutEnv } from '@/editor/presets/layout';
 import { resolveFxTarget } from '@/editor/presets/fx-target';
 import { lowerStroke } from '@/editor/presets/stroke-graphics';
@@ -530,11 +530,12 @@ describe('graphics on a comparison pane (space: source)', () => {
   });
 
   // The region the stroke occupies: the union of its drawbox segments (outer edge of the outline).
-  function drawnRegion(rect: number[], clearance = 8) {
+  function drawnRegion(rect: number[], clearance = 8, extra: Record<string, unknown> = {}, pane = 1) {
     const graphic = GraphicSchema.parse({
       type: 'frame',
-      target: { pane: 1, rect },
+      target: { pane, rect },
       clearance,
+      ...extra,
       thickness: 4,
       contrast: 'none',
     });
@@ -574,6 +575,84 @@ describe('graphics on a comparison pane (space: source)', () => {
     const region = drawnRegion([0, 0, 100, 50]);
 
     expect(region).toEqual({ x: 656, y: 152, r: 722, b: 188 });
+  });
+
+  it('puts the frame outer edge paneInset px from the pane edge, for a rect at the capture origin', () => {
+    const edge = (extra: Record<string, unknown>, clearance = 8) => drawnRegion([0, 0, 100, 50], clearance, extra);
+
+    // pane 1 starts at x 656, y 152; unset keeps the frame on the edge (rect 8px inside, minus the clearance).
+    expect(edge({})).toMatchObject({ x: 656, y: 152 });
+    expect(edge({ paneInset: 8 })).toMatchObject({ x: 664, y: 160 });
+    expect(edge({ paneInset: 0 })).toMatchObject({ x: 656, y: 152 });
+    expect(edge({ paneInset: -6 })).toMatchObject({ x: 650, y: 146 });
+    // A clearance larger than the inset keeps the rect inside the pane, but the frame still runs past it by paneInset.
+    expect(edge({ paneInset: -4 })).toMatchObject({ x: 652, y: 148 });
+    expect(edge({ paneInset: 4 }, -8)).toMatchObject({ x: 660, y: 156 });
+    expect(edge({ paneInset: -6 }, 16)).toMatchObject({ x: 650, y: 146 });
+    expect(edge({ paneInset: -12 }, 4)).toMatchObject({ x: 644, y: 140 });
+  });
+
+  it('never lets a frame cross the middle of the gap between the panes', () => {
+    // pane 0 ends at 624, pane 1 starts at 656: the gap middle is 640.
+    expect(drawnRegion([0, 0, 100, 50], 8, { paneInset: -64 }).x).toBeGreaterThanOrEqual(640);
+    expect(drawnRegion([900, 0, 124, 50], 8, { paneInset: -64 }, 0).r).toBeLessThanOrEqual(640);
+  });
+
+  it('holds a frame that runs past its pane at the middle of the gap, whatever the clearance (paneInset -4, clearance 8)', () => {
+    // A 4 px gap: the middle is 2 px from the pane edge, so a frame 4 px past it must stop there. The inset the
+    // mapper gets (paneInset + clearance) is +4: the clamp follows paneInset, not that sum.
+    const narrow = layout({
+      geometry: { gap: 4, padding: 32 },
+      panes: [
+        { source: 'a.webm', size: [606, 444] },
+        { source: 'b.webm', size: [606, 444] },
+      ],
+    });
+    const target = { pane: 1 as const, rect: [0, 0, 100, 50] as const, inset: 4, clearance: 8 };
+    const mapped = mapCaptureRect(narrow, target, {
+      width: 1280,
+      height: 720,
+      fps: 30,
+      sizes: [
+        { w: 606, h: 444 },
+        { w: 606, h: 444 },
+      ],
+    } as never);
+    const pane = comparisonRects(narrow, { w: 1280, h: 720 }, 'landscape')[1];
+
+    // The frame's outer edge is the mapped edge less the clearance: at the gap middle (pane edge - 2, rounded up),
+    // not the 4 px past the pane that paneInset alone would give.
+    expect(mapped?.x).toBeDefined();
+    expect((mapped?.x ?? 0) - 8).toBeGreaterThan(pane.x - 4);
+    expect(mapped?.x).toBeDefined();
+    expect((mapped?.x ?? 0) - 8).toBeLessThanOrEqual(pane.x - 1);
+  });
+
+  it('refuses paneInset without a pane rectangle to apply it to', () => {
+    const bare = { type: 'frame', paneInset: -6 };
+
+    expect(GraphicSchema.safeParse({ ...bare, target: 'pane:1' }).success).toBe(false);
+    expect(GraphicSchema.safeParse({ ...bare, target: 'text:0' }).success).toBe(false);
+    expect(GraphicSchema.safeParse(bare).success).toBe(false);
+    expect(GraphicSchema.safeParse({ ...bare, target: 'pane:1', frame: [0, 0, 10, 10] }).success).toBe(true);
+    expect(GraphicSchema.safeParse({ ...bare, target: { pane: 1, rect: [0, 0, 10, 10] } }).success).toBe(true);
+  });
+
+  it('accepts paneInset on the sugar form and refuses one out of range', () => {
+    const sugar = { type: 'frame', target: 'pane:1', frame: [0, 0, 100, 50], clearance: 0 };
+
+    expect(GraphicSchema.safeParse({ ...sugar, paneInset: -6 }).success).toBe(true);
+    expect(GraphicSchema.safeParse({ ...sugar, paneInset: -65 }).success).toBe(false);
+    expect(GraphicSchema.safeParse({ ...sugar, paneInset: 65 }).success).toBe(false);
+  });
+
+  it('never draws a frame outside the video, however far the inset reaches', () => {
+    const region = drawnRegion([0, 0, 1024, 768], 0, { paneInset: -64 }, 0);
+
+    expect(region.x).toBeGreaterThanOrEqual(0);
+    expect(region.y).toBeGreaterThanOrEqual(0);
+    expect(region.r).toBeLessThanOrEqual(1280);
+    expect(region.b).toBeLessThanOrEqual(720);
   });
 
   it('keeps the stroke inside the pane at the capture bottom-right corner', () => {

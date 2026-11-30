@@ -11,9 +11,8 @@ import { defaultHtmlFamily } from '@/core/html/html-fonts';
 import { escapeHtml } from '@/core/html/html-entities';
 import { HTML_LAYER_DENSITY, inlineImages, prepareHtmlLayer } from '@/core/html/html-layer';
 import type { HtmlRasteriser, RasterFont } from '@/core/html/html-rasteriser';
-import type { ComparisonLayout } from '@/schemas/layout.schemas';
 import type { Poster } from '@/schemas/poster.schemas';
-import { comparisonTimeline } from '@/core/layout/comparison-timeline';
+import { fpsOf, sectionHolds } from '@/core/timing/section-holds';
 import { snapshotMoments } from '@/core/timing/snapshot-times';
 import { resolveThemeDescriptor } from '@/core/theme/resolve';
 import { videoTimeline } from '@/core/timing/video-timeline';
@@ -26,8 +25,7 @@ import { createNodeHtmlRasteriser } from './html-node/html-rasteriser-node';
 
 const run = promisify(execFile);
 const WEBP_QUALITY = '88';
-const DEFAULT_FPS = 30;
-const WEBP_MISSING = /Unknown encoder 'libwebp'|Encoder \(codec webp\) not found|Unrecognized option 'quality'/i;
+export const WEBP_MISSING = /Unknown encoder 'libwebp'|Encoder \(codec webp\) not found|Unrecognized option 'quality'/i;
 
 export const WEBP_UNAVAILABLE_HINT =
   'set `ffmpeg` in leclap.config.json to a build with libwebp (a discovered leclap.config.json cannot set `ffmpeg`: ' +
@@ -48,44 +46,22 @@ export class PosterError extends Error {
 
 type Bag = Record<string, unknown>;
 
-interface Sectioned {
-  index: number;
-  layout?: unknown;
-}
-
 function isBag(value: unknown): value is Bag {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function fpsOf(descriptor: unknown): number {
-  const fps = isBag(descriptor) && isBag(descriptor.global) ? descriptor.global.fps : undefined;
-
-  return typeof fps === 'number' && fps > 0 ? fps : DEFAULT_FPS;
+/** The first comparison hold in output time (`comparisonHoldSpan` placed in its section); undefined without one. */
+export function firstHold(descriptor: TemplateDescriptor): { from: number; to: number } | undefined {
+  return sectionHolds(descriptor).at(0);
 }
 
-/**
- * The middle of the first comparison hold, in output time: its section start + the overview pass +
- * `hold.at` + half of `hold.for`. Read the descriptor AFTER repeat expansion and comparison durations, so
- * a repeated comparison counts as real sections. Without a hold, the middle of the video.
- */
+/** The middle of the first comparison hold, in output time; without a hold, the middle of the video. */
 export function defaultPosterTime(descriptor: TemplateDescriptor): number {
-  const timeline = videoTimeline(descriptor);
-  const sections: unknown[] = isBag(descriptor) && Array.isArray(descriptor.sections) ? descriptor.sections : [];
-  const fps = fpsOf(descriptor);
+  const hold = firstHold(descriptor);
 
-  for (const placed of timeline.sections) {
-    const raw = sections[placed.index] as Sectioned | undefined;
-    const layout = isBag(raw) && isBag(raw.layout) ? raw.layout : undefined;
+  if (hold) return Number(((hold.from + hold.to) / 2).toFixed(6));
 
-    if (layout?.type !== 'comparison' || !layout.hold) continue;
-
-    const { overview } = comparisonTimeline(layout as unknown as ComparisonLayout, fps);
-    const hold = layout.hold as { at: number; for: number };
-
-    return Number((placed.start + overview + hold.at + hold.for / 2).toFixed(6));
-  }
-
-  return Number((timeline.duration / 2).toFixed(6));
+  return Number((videoTimeline(descriptor).duration / 2).toFixed(6));
 }
 
 function posterOf(descriptor: unknown): Poster | undefined {

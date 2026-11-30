@@ -2,7 +2,10 @@ import { readFileSync } from 'node:fs';
 import { TemplateValidator } from '@/services/TemplateValidator';
 import { describe, expect, it } from 'vitest';
 import { applyComparisonDurations, comparisonTimeline } from '@/core/layout/comparison-timeline';
+import { comparisonRects } from '@/core/layout/comparison-geometry';
 import { expandSectionsSafe } from '@/core/expand-sections';
+import { validateLayouts } from '@/services/layout-validation';
+import type { TemplateDescriptor } from '@/schemas/template.schemas';
 import type { ComparisonLayout } from '@/schemas/layout.schemas';
 
 function layout(extra: Partial<ComparisonLayout> = {}): ComparisonLayout {
@@ -201,6 +204,92 @@ describe('applyComparisonDurations', () => {
     expect(movedDesc).toMatchObject({ width: 552, options: { position: '64:631' } });
   });
 
+  it('anchors an html layer to the right of a pane: the column between the pane and the next one', () => {
+    const column = (pane: 0 | 1) => ({
+      name: `column${pane}`,
+      type: 'html',
+      html: '<p>x</p>',
+      width: 10,
+      height: 600,
+      options: { anchor: { pane, edge: 'right', gap: 32, offset: 24 } },
+    });
+    const source = descriptor(undefined, {
+      orientation: 'portrait',
+      geometry: { padding: 32, gap: 32, pane: [252, 546], columns: 'right' },
+    });
+    const section = { ...source.sections[0], inputs: [column(0), column(1)] };
+    const out = applyComparisonDurations({ sections: [section] }, 30).descriptor;
+    const inputs = (out.sections[0] as { inputs: Array<{ width: number; options: Record<string, unknown> }> }).inputs;
+
+    expect(inputs[0]).toMatchObject({ width: 308, height: 522, options: { position: '316:100' } });
+    expect(inputs[1]).toMatchObject({ width: 308, options: { position: '940:100' } });
+    expect(inputs[0].options).not.toHaveProperty('anchor');
+  });
+
+  it('grows an html layer over a pane by the gap on every side', () => {
+    const ring = {
+      name: 'ring',
+      type: 'html',
+      html: '<p>x</p>',
+      width: 10,
+      height: 10,
+      options: { anchor: { pane: 1, edge: 'over', gap: 2 } },
+    };
+    const source = descriptor(undefined, { orientation: 'portrait' });
+    const out = applyComparisonDurations({ sections: [{ ...source.sections[0], inputs: [ring] }] }, 30).descriptor;
+    const [placed] = (out.sections[0] as { inputs: Array<Record<string, unknown>> }).inputs;
+
+    expect(placed).toMatchObject({ width: 292, height: 628, options: { position: '654:74' } });
+  });
+
+  it('grows the ring layer by the gap in output px at any frame size, as its own css draws the ring', () => {
+    const ring = {
+      name: 'ring',
+      type: 'html',
+      html: '<p>x</p>',
+      width: 10,
+      height: 10,
+      options: { anchor: { pane: 0, edge: 'over', gap: 8 } },
+    };
+    const source = descriptor(undefined, { orientation: 'portrait' });
+    const placed = (global?: Record<string, unknown>) => {
+      const section = { ...source.sections[0], inputs: [ring] };
+      const out = applyComparisonDurations({ ...(global && { global }), sections: [section] }, 30).descriptor;
+
+      return (out.sections[0] as { inputs: Array<Record<string, unknown>> }).inputs[0];
+    };
+    const square = placed({ orientation: 'square' });
+    const [pane] = comparisonRects(source.sections[0].layout, { w: 1080, h: 1080 }, 'portrait');
+
+    // A 1080 square scales the geometry by 0.84375; the ring stays 8 px on every side, as its css padding says.
+    expect(square).toMatchObject({
+      width: pane.w + 16,
+      height: pane.h + 16,
+      options: { position: `${pane.x - 8}:${pane.y - 8}` },
+    });
+    expect(placed()).toMatchObject({ width: 288 + 16, height: 624 + 16 });
+  });
+
+  it('reports a column with no room, or too little, and keeps drawing it', () => {
+    const column = {
+      name: 'column',
+      type: 'html',
+      html: '<p>x</p>',
+      width: 10,
+      height: 600,
+      options: { anchor: { pane: 0, edge: 'right', gap: 32 } },
+    };
+    const source = descriptor(undefined, {
+      orientation: 'portrait',
+      geometry: { padding: 64, gap: 150, columns: 'right' },
+    });
+    const result = applyComparisonDurations({ sections: [{ ...source.sections[0], inputs: [column] }] }, 30);
+
+    expect(result.findings).toContainEqual(
+      expect.objectContaining({ code: 'comparison_column_too_small', path: 'sections[0].inputs[0].options.anchor' })
+    );
+  });
+
   it('anchors html layers only: another input keeps its own place and is reported', () => {
     const image = {
       name: 'logo',
@@ -219,6 +308,20 @@ describe('applyComparisonDurations', () => {
     expect(findings).toMatchObject([
       { code: 'comparison_anchor_not_html', path: 'sections[0].inputs[0].options.anchor' },
     ]);
+  });
+
+  it('refuses a fit pane that top and bottom leave no room for (floored at 2 px)', () => {
+    const source = descriptor(undefined, {
+      orientation: 'portrait',
+      panes: [
+        { source: 'before.webm', size: [360, 780] },
+        { source: 'after.webm', size: [360, 780] },
+      ],
+      geometry: { pane: 'fit', top: 400, bottom: 400 },
+    });
+    const errors = validateLayouts(source as unknown as TemplateDescriptor);
+
+    expect(errors.map((found) => found.code)).toContain('comparison_pane_collapsed');
   });
 
   it('warns when the geometry pushes a pane past the frame', () => {

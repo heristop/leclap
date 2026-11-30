@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest';
+import { gradeToFilters } from 'ffmpeg-video-composer/src/editor/presets/looks.ts';
+import type { Grade } from '../templateEditorModel';
 import { pruneGrade, gradeFilter, lookFilter, combinedLookGradeFilter } from './lookFilters';
 
 describe('white balance grade fields', () => {
@@ -8,9 +10,47 @@ describe('white balance grade fields', () => {
     expect(pruneGrade({ tint: -0.2 })).toEqual({ tint: -0.2 });
   });
 
-  it('previews warm as sepia and leaves a neutral grade untouched', () => {
-    expect(gradeFilter({ temperature: 0.5 })).toContain('sepia(0.175)');
-    expect(gradeFilter({ temperature: 0, tint: 0 })).not.toContain('sepia');
+  // The preview's matrix rows: [r, g, b] offsets read back out of the data-URI SVG filter.
+  const offsets = (grade: Grade): number[] => {
+    const filter = gradeFilter(grade);
+    const svg = decodeURIComponent(/url\("data:image\/svg\+xml,([^"#]*)#wb"\)/.exec(filter)?.[1] ?? '');
+    const values = (/values="([^"]*)"/.exec(svg)?.[1] ?? '').split(' ').map(Number);
+
+    return [values[4], values[9], values[14]];
+  };
+
+  it('previews warm, cool, magenta and green as the engine offsets, grey included', () => {
+    const [wr, wg, wb] = offsets({ temperature: 1 });
+    const [cr, , cb] = offsets({ temperature: -1 });
+    const [mr, mg, mb] = offsets({ tint: 1 });
+    const [gr, gg, gb] = offsets({ tint: -1 });
+
+    expect(wr).toBeGreaterThan(0);
+    expect(wb).toBeLessThan(0);
+    expect(wg).toBeLessThan(0);
+    expect(cr).toBeLessThan(0);
+    expect(cb).toBeGreaterThan(0);
+    expect(mg).toBeLessThan(0);
+    expect(mr).toBeGreaterThan(0);
+    expect(mb).toBeGreaterThan(0);
+    expect(gg).toBeGreaterThan(0);
+    expect(gr).toBeLessThan(0);
+    expect(gb).toBeLessThan(0);
+    expect(gradeFilter({ temperature: 1 })).not.toContain('sepia');
+    expect(gradeFilter({ tint: 1 })).not.toContain('hue-rotate(-');
+  });
+
+  it('matches the offsets the engine lowers to', () => {
+    for (const grade of [{ temperature: 1 }, { temperature: -0.5 }, { tint: 1 }, { temperature: 0.6, tint: -0.4 }]) {
+      const value = String(gradeToFilters(grade as never)[0].value);
+      const engine = ['r', 'g', 'b'].map((c) => Number(new RegExp(`(?:^|:)${c}m=(-?[\\d.]+)`).exec(value)?.[1]));
+
+      for (const [i, offset] of offsets(grade).entries()) expect(offset).toBeCloseTo(engine[i], 3);
+    }
+  });
+
+  it('adds no filter at 0', () => {
+    expect(gradeFilter({ temperature: 0, tint: 0 })).not.toContain('svg');
   });
 });
 

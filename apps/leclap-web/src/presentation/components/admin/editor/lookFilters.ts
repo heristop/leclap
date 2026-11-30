@@ -102,18 +102,34 @@ export const GRADE_DEFAULTS = {
 
 export type GradeKey = keyof typeof GRADE_DEFAULTS;
 
-// Rough CSS stand-in for grade.temperature / grade.tint: warm leans sepia, cool and tint swing the hue (CSS has no
-// channel offsets, so greys only warm through sepia).
+// The engine's white balance (looks.ts buildWhiteBalanceParts): temperature and tint move the RGB channels by
+// the same offsets over every tonal range, with the green/red-blue offset that keeps a neutral's luma.
+// Duplicated here (the web bundle does not import the engine's lowering); lookFilters.test.ts checks the parity.
+const TEMPERATURE_STRENGTH = 0.12;
+const TINT_STRENGTH = 0.1;
+
+export function whiteBalanceOffsets(temperature: number, tint: number): [number, number, number] {
+  const t = temperature * TEMPERATURE_STRENGTH;
+  const n = tint * TINT_STRENGTH;
+  const cancel = (n * 0.587) / (0.299 + 0.114);
+
+  return [t + cancel, (-t * (0.299 - 0.114)) / 0.587 - n, -t + cancel];
+}
+
+// A CSS stand-in for grade.temperature / grade.tint: an SVG feColorMatrix (in a data URI, so the filter string
+// stays self-contained) that adds the engine's per-channel offsets. Unlike hue-rotate or sepia it moves greys and
+// leaves other hues in place, as the engine does.
 function whiteBalancePreview(temperature: number, tint: number): string[] {
-  const parts: string[] = [];
+  if (temperature === 0 && tint === 0) return [];
 
-  if (temperature > 0) parts.push(`sepia(${fixed(0.35 * temperature)})`);
+  const [r, g, b] = whiteBalanceOffsets(temperature, tint);
+  const row = (i: number, offset: number): string =>
+    [0, 1, 2, 3].map((col) => (col === i ? 1 : 0)).join(' ') + ` ${fixed(offset)}`;
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg"><filter id="wb" color-interpolation-filters="sRGB">` +
+    `<feColorMatrix type="matrix" values="${row(0, r)} ${row(1, g)} ${row(2, b)} 0 0 0 1 0"/></filter></svg>`;
 
-  if (temperature < 0) parts.push(`hue-rotate(${fixed(18 * -temperature)}deg)`);
-
-  if (tint !== 0) parts.push(`hue-rotate(${fixed(-14 * tint)}deg)`);
-
-  return parts;
+  return [`url("data:image/svg+xml,${encodeURIComponent(svg)}#wb")`];
 }
 
 // A CSS `filter` string approximating a grade. gamma has no direct CSS analogue, so

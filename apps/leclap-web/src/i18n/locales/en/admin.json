@@ -641,8 +641,8 @@
     "adjustedCount_one": "{{count}} adjustment",
     "adjustedCount_other": "{{count}} adjustments",
     "grain": "Film grain",
-    "temperature": "Temperature",
-    "tint": "Tint"
+    "temperature": "Temperature (cool ↔ warm)",
+    "tint": "Tint (green ↔ magenta)"
   },
   "letterbox": {
     "enable": "Cinemascope letterbox",

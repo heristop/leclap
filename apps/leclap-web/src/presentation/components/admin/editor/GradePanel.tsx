@@ -96,7 +96,7 @@ const GradeIndicators = ({
   </>
 );
 
-const GradeBody = ({
+export const GradeBody = ({
   grade,
   t,
   setField,

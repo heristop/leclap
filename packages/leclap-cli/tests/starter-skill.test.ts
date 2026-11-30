@@ -138,6 +138,14 @@ describe('starterSkill — conditional sections', () => {
     expect(starterSkill('demo')).not.toContain('get_template_schema');
   });
 
+  it('starter skill has a Motion section naming html layers and the motion map', () => {
+    const skill = starterSkill('demo');
+    expect(skill).toContain('## Motion');
+    expect(skill).toContain('type: "html"');
+    expect(skill).toContain('data-motion');
+    expect(skill).toContain('editorial-word-stagger');
+  });
+
   it('has no remotion section', () => {
     for (const opts of [{}, { mcp: true }]) {
       const skill = starterSkill('demo', opts);

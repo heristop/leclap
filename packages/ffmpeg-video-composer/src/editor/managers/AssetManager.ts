@@ -340,7 +340,7 @@ class AssetManager {
     targetPath: string,
     name: string,
     label: string,
-    produce: () => Uint8Array | null
+    produce: () => Uint8Array | null | Promise<Uint8Array | null>
   ): Promise<boolean> => {
     const section = this.segment.currentSection?.name;
 
@@ -350,7 +350,7 @@ class AssetManager {
       return true;
     }
 
-    const bytes = produce();
+    const bytes = await produce();
 
     if (!bytes) {
       return false;
@@ -363,15 +363,17 @@ class AssetManager {
   };
 
   // Stage every LUT referenced by a lut3d look/grade (collected into tempLuts by the FormatterManager):
-  // generated presets (optionally strength-blended) and user `.cube` files (presets/lut-staging.ts).
+  // generated presets (optionally strength-blended) and user `.cube` files (presets/lut-staging.ts). The cube is
+  // only generated (or the user file read) when no earlier section or render staged it already.
   fetchLuts = async (): Promise<void> => {
     await Promise.all(
       this.segment.tempLuts.map(async (spec) => {
         const file = `${lutFileStem(spec)}.cube`;
-        const cube = await lutCubeText(spec, this.readLutSource);
-        const staged = await this.stageGenerated(`${this.segment.lutsDir}/${file}`, file, 'LUT', () =>
-          cube ? new TextEncoder().encode(cube) : null
-        );
+        const staged = await this.stageGenerated(`${this.segment.lutsDir}/${file}`, file, 'LUT', async () => {
+          const cube = await lutCubeText(spec, this.readLutSource);
+
+          return cube ? new TextEncoder().encode(cube) : null;
+        });
 
         if (!staged) {
           this.logger.error(`[${this.segment.currentSection?.name}][LUT] unknown LUT ${spec}`);

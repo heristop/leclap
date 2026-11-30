@@ -635,3 +635,30 @@ describe('AssetManager.extractFromMedia', () => {
     expect(result.name).toContain('frame-');
   });
 });
+
+describe('AssetManager.fetchLuts', () => {
+  // Each section with a look staged its LUT again: the 17³ grid was generated (or a user .cube read and parsed)
+  // before checking that an earlier section, or an earlier render in the same build dir, had already staged it.
+  it('generates nothing for a LUT already staged', async () => {
+    const fs = { ...createFilesystem(), stat: vi.fn(async () => true), read: vi.fn(async () => '') };
+    const { manager, segment } = build({ fs });
+    segment.tempLuts = ['teal-orange', 'url:user.cube@0.5'];
+
+    await manager.fetchLuts();
+
+    expect(fs.writeFile).not.toHaveBeenCalled();
+    expect(fs.read).not.toHaveBeenCalled();
+    expect(fs.resolveLocalAsset).not.toHaveBeenCalled();
+  });
+
+  it('stages a preset LUT that is not there yet', async () => {
+    const { manager, segment, fs } = build();
+    segment.tempLuts = ['teal-orange'];
+
+    await manager.fetchLuts();
+
+    expect(fs.writeFile).toHaveBeenCalledTimes(1);
+    expect(fs.writeFile.mock.calls[0][0]).toBe('/luts/teal-orange.cube');
+    expect(new TextDecoder().decode(fs.writeFile.mock.calls[0][1])).toContain('LUT_3D_SIZE 17');
+  });
+});

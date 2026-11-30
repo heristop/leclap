@@ -22,6 +22,17 @@ export {
   type PosterResult,
   type PosterErrorCode,
 } from './services/poster-node';
+// The looping WebP preview `leclap render --preview` writes next to the video, and the FFmpeg the platform selected.
+export {
+  renderPreview,
+  previewWindow,
+  PreviewError,
+  PREVIEW_DEFAULTS,
+  type PreviewOptions,
+  type PreviewResult,
+  type PreviewErrorCode,
+} from './services/preview-node';
+export { selectedFfmpeg } from './platform/ffmpeg/selected-binaries';
 export { PosterSchema, type Poster } from './schemas/poster.schemas';
 // Agent-facing helpers shared with @leclap/mcp and the web builder: RFC 6902 patches over a template and
 // plain-text validation findings (template revisions come with core/determinism).

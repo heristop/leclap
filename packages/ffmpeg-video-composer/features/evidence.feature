@@ -20,3 +20,11 @@ Feature: Render an evidence video from content and configuration
     And the video lasts 20.7 seconds
     And the "desktop" comparison holds two different frames still around 6.5 seconds
     And the "mobile" comparison holds two different frames still around 13.5 seconds
+
+  # Each section's audio decodes up to one AAC frame past its picture; the assembly cuts every leg to its
+  # section, so the audio ends with the picture (av_drift) and --qc exits 0.
+  Scenario: the evidence render passes quality control
+    Given an evidence project with a landscape and a portrait viewport
+    When I run "leclap render evidence --content content.json --qc --json -o out/evidence.mp4"
+    Then the command succeeds
+    And no quality check fails

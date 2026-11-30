@@ -12,6 +12,27 @@ function copy(max: number) {
 
 export const CARD_STYLES = ['card', 'kinetic', 'flat', 'document', 'slate'] as const;
 export const LABEL_POSITIONS = ['pane', 'row', 'column', 'caption'] as const;
+export const LANDSCAPE_LABEL_POSITIONS = ['pane', 'row', 'caption'] as const;
+export const PORTRAIT_LABEL_POSITIONS = ['pane', 'column'] as const;
+
+export type LabelPosition = (typeof LABEL_POSITIONS)[number];
+export type LandscapeLabelPosition = (typeof LANDSCAPE_LABEL_POSITIONS)[number];
+export type PortraitLabelPosition = (typeof PORTRAIT_LABEL_POSITIONS)[number];
+export type LabelPositionInput =
+  | LabelPosition
+  | { landscape?: LandscapeLabelPosition; portrait?: PortraitLabelPosition };
+
+/** The position one viewport draws: the key of its orientation, else the scalar when that orientation draws it, else 'pane'. */
+export function labelPositionFor(
+  position: LabelPositionInput | undefined,
+  orientation: 'landscape' | 'portrait'
+): LabelPosition {
+  const drawn: readonly string[] = orientation === 'portrait' ? PORTRAIT_LABEL_POSITIONS : LANDSCAPE_LABEL_POSITIONS;
+
+  if (typeof position === 'object') return position[orientation] ?? 'pane';
+
+  return position !== undefined && drawn.includes(position) ? position : 'pane';
+}
 
 export const CARD_STYLE_NOTE =
   'card: one card that fades in; kinetic: the header rises, the ticket decodes, the rules draw, the headline ' +
@@ -27,7 +48,8 @@ export const LABEL_POSITION_NOTE =
   '(landscape captures; portrait captures keep pane); column: badge, title, description and the callout as text in ' +
   'the columns beside portrait panes, the before column aligned towards its pane (portrait captures; landscape ' +
   'captures keep pane); caption: the badge as plain text above the pane, the pane title and its description, when ' +
-  'given, under it (a landscape layout; portrait panes keep pane).';
+  'given, under it (a landscape layout; portrait panes keep pane). An object picks one per orientation: landscape ' +
+  'pane, row or caption, portrait pane or column; an orientation it leaves out keeps pane.';
 
 export const SLATE_CARD_KEYS = {
   slates: z

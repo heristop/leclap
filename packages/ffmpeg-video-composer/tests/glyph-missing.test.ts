@@ -22,7 +22,7 @@ const loadFont = (file: string): Promise<Uint8Array | null> =>
 const options = { loadFont, assetsDir: scratch };
 const GLOBAL = { orientation: 'landscape', musicEnabled: false, fonts: [{ family: 'Brand', src: 'Brand.ttf' }] };
 
-function htmlCard(text: string) {
+function htmlCard(text: string, stack = 'Brand') {
   return {
     global: GLOBAL,
     sections: [
@@ -37,7 +37,7 @@ function htmlCard(text: string) {
             width: 600,
             height: 100,
             html: `<p class="t">${text}</p>`,
-            css: '.t { margin: 0; font: 400 24px Brand }',
+            css: `.t { margin: 0; font: 400 24px ${stack} }`,
           },
         ],
       },
@@ -72,6 +72,18 @@ describe('glyph_missing', () => {
     expect(warnings[0]).toMatchObject({ code: 'glyph_missing', severity: 'warn', path: 'sections[0].inputs[0].html' });
     expect(warnings[0].message).toContain('"→"');
     expect(warnings[0].message).toContain('Brand');
+  });
+
+  it('draws a glyph the primary lacks from the next family of the stack, and says nothing', async () => {
+    const warnings = await nodeGlyphWarnings(htmlCard('SHOP → 482', 'Brand, Playfair Display'), options);
+
+    expect(warnings).toEqual([]);
+  });
+
+  it('still reports a glyph no family of the stack has', async () => {
+    const warnings = await nodeGlyphWarnings(htmlCard('SHOP ☂ 482', 'Brand, Playfair Display'), options);
+
+    expect(warnings.map((w) => w.code)).toEqual(['glyph_missing']);
   });
 
   it('is silent when every character has a glyph', async () => {

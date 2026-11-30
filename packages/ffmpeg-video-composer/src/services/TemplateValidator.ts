@@ -10,7 +10,7 @@ import type { CapabilityReport } from '@/core/capabilities';
 import { collectScriptWarnings, type ScriptLintCapabilities } from './script-lint';
 import { emojiAdvisories } from './emoji-advisories';
 import { footageAdvisories } from './footage-advisories';
-import { beatGridAdvisories } from './beats-advisory';
+import { beatGridAdvisories, coverAdvisories } from './beats-advisory';
 import { captionAdvisories } from './transcript-advisories';
 import { nondeterminismAdvisories } from './determinism-advisories';
 import { adviseEachFormat, adviseEachFormatSync, expandedForFormats } from './validation/format-validation';
@@ -39,6 +39,19 @@ function partialWarnings(template: unknown): MotionWarning[] {
   const expanded = expandSectionsSafe(template);
 
   return expanded.ok ? (expanded.warnings ?? []).map((w) => ({ ...w, severity: 'warn' as const })) : [];
+}
+
+// The cover advisories, on the descriptor the render draws: a merged scope (`"cover": "{{ evidence.cover }}"`) and the
+// moment it names (the intro's end) are only known once the render's values and the project's fill it. Per format.
+// A template those values do not expand is read with its field defaults, as the other motion advisories are.
+function coverWarnings(
+  authored: unknown,
+  values?: Readonly<Record<string, unknown>>,
+  project?: Readonly<Record<string, unknown>>
+): MotionWarning[] {
+  const expanded = expandSectionsSafe(authored, values, { project });
+
+  return adviseEachFormatSync(expanded.ok ? expanded.data : withFieldDefaults(authored), coverAdvisories);
 }
 
 // The field contract's advisories, once on the authored template (they name authored paths).
@@ -163,11 +176,13 @@ export class TemplateValidator extends BaseTemplateValidator {
   // capabilities to also hear what it can't draw (rtl_unshaped, mask_unavailable). Blend/motion-blur advisories ride
   // along through it (services/composite-lint.ts): motion_blur_static, motion_blur_ignored, and with capabilities
   // blend_unavailable, motion_blur_unavailable.
-  // `values`: the render's field values.
+  // `values`: the render's field values; `project`: its `{{ project.* }}` values (they back the merged scopes). The
+  // cover advisories read the descriptor the render draws, filled with both (coverWarnings).
   getMotionWarnings(
     authored: unknown,
     capabilities?: ScriptLintCapabilities,
-    values?: Readonly<Record<string, unknown>>
+    values?: Readonly<Record<string, unknown>>,
+    project?: Readonly<Record<string, unknown>>
   ): MotionWarning[] {
     const template = withFieldDefaults(authored);
     const perFormat = adviseEachFormatSync(template, (resolved) => [
@@ -188,6 +203,7 @@ export class TemplateValidator extends BaseTemplateValidator {
       ...fieldWarnings(authored, values),
       ...partialWarnings(template),
       ...perFormat,
+      ...coverWarnings(authored, values, project),
       ...formatAdvisories(expandedForFormats(template)),
     ];
   }

@@ -33,12 +33,17 @@ type Orientation = 'landscape' | 'portrait';
 const REFERENCE_WIDTH = 1280;
 const EPSILON = 1e-9;
 
+/** The least room, in px at 1280 wide, a copy column at the right of a pane may have: a badge and a few words. */
+export const COLUMN_MIN_WIDTH = 120;
+export const COLUMN_MIN_HEIGHT = 200;
+
 interface Resolved {
   padding: number;
   gap: number;
   top: number;
   bottom: number;
-  pane?: [number, number];
+  pane?: [number, number] | 'fit';
+  columns?: 'outer' | 'right';
 }
 
 const DEFAULTS: Record<Orientation, Resolved> = {
@@ -72,10 +77,37 @@ function resolveGeometry(layout: ComparisonLayout, orientation: Orientation): Re
 
 function pickGeometry(layer: Partial<Resolved> | undefined): Partial<Resolved> {
   if (!layer) return {};
-  const { padding, gap, top, bottom, pane } = layer;
-  const entries = Object.entries({ padding, gap, top, bottom, pane }).filter(([, value]) => value !== undefined);
+  const { padding, gap, top, bottom, pane, columns } = layer;
+  const entries = Object.entries({ padding, gap, top, bottom, pane, columns }).filter(
+    ([, value]) => value !== undefined
+  );
 
   return Object.fromEntries(entries);
+}
+
+// The fixed pane size in frame px: the authored [w, h] scaled with the frame, or (pane "fit") the room between top and
+// bottom at the aspect of the first captured size; the orientation default when no size is known.
+function fixedPane(layout: ComparisonLayout, resolved: Resolved, frame: Size, k: number): Size | undefined {
+  const { pane } = resolved;
+
+  if (pane === undefined) return undefined;
+
+  if (pane !== 'fit') return { w: even(pane[0] * k), h: even(pane[1] * k) };
+
+  const size = layout.panes.find((entry) => entry.size)?.size;
+  const [width, height] = DEFAULTS.portrait.pane as [number, number];
+
+  if (!size) return { w: even(width * k), h: even(height * k) };
+
+  // At least 2 px, so top and bottom that leave no room never give a negative pane (reported as collapsed).
+  const room = Math.max(2, even(frame.h - Math.round(resolved.top * k) - Math.round(resolved.bottom * k)));
+  const widest = Math.max(2, even((frame.w - 2 * Math.round(resolved.padding * k) - Math.round(resolved.gap * k)) / 2));
+  const w = Math.min(widest, Math.max(2, even((room * size[0]) / size[1])));
+
+  // Two panes, the gap and the padding fit the frame: a near-square viewport gives the height up, keeping its aspect.
+  return w === widest && even((room * size[0]) / size[1]) > widest
+    ? { w, h: Math.max(2, even((w * size[1]) / size[0])) }
+    : { w, h: room };
 }
 
 export function comparisonRects(layout: ComparisonLayout, frame: Size, orientation: Orientation): [Rect, Rect] {
@@ -84,15 +116,54 @@ export function comparisonRects(layout: ComparisonLayout, frame: Size, orientati
   const gap = Math.round(resolved.gap * k);
   const top = Math.round(resolved.top * k);
   const padding = Math.round(resolved.padding * k);
-  const fixed = resolved.pane;
-  const w = fixed ? even(fixed[0] * k) : even((frame.w - 2 * padding - gap) / 2);
-  const h = fixed ? even(fixed[1] * k) : even(frame.h - top - Math.round(resolved.bottom * k));
+  const fixed = fixedPane(layout, resolved, frame, k);
+  const w = fixed ? fixed.w : even((frame.w - 2 * padding - gap) / 2);
+  const h = fixed ? fixed.h : even(frame.h - top - Math.round(resolved.bottom * k));
+  const beside = fixed !== undefined && resolved.columns === 'right';
+
+  if (beside) {
+    const pitch = Math.round((frame.w - padding) / 2);
+
+    return [
+      { x: padding, y: top, w, h },
+      { x: padding + pitch, y: top, w, h },
+    ];
+  }
+
   const x0 = fixed ? Math.round((frame.w - 2 * w - gap) / 2) : padding;
 
   return [
     { x: x0, y: top, w, h },
     { x: x0 + w + gap, y: top, w, h },
   ];
+}
+
+/**
+ * The room for a copy column at the right of each fixed pane (`geometry.columns: 'right'`): from the pane's
+ * right edge plus the gap to the next pane, or the frame, less the padding. Null when the panes are not laid
+ * out that way.
+ */
+export function comparisonColumns(
+  layout: ComparisonLayout,
+  frame: Size,
+  orientation: Orientation
+): [{ x: number; w: number }, { x: number; w: number }] | null {
+  const resolved = resolveGeometry(layout, orientation);
+
+  if (!resolved.pane || resolved.columns !== 'right') return null;
+
+  const k = Math.max(frame.w, frame.h) / REFERENCE_WIDTH;
+  const gap = Math.round(resolved.gap * k);
+  const padding = Math.round(resolved.padding * k);
+  const [before, after] = comparisonRects(layout, frame, orientation);
+
+  return [columnBeside(before, after.x - padding, gap), columnBeside(after, frame.w - padding, gap)];
+}
+
+function columnBeside(pane: Rect, end: number, gap: number): { x: number; w: number } {
+  const x = pane.x + pane.w + gap;
+
+  return { x, w: Math.max(0, end - x) };
 }
 
 export function containFit(source: Size, pane: Size): Fit {
@@ -114,14 +185,23 @@ export function focusView(rect: Rect, source: Size, maxScale = 4, scale?: number
   return { scale: zoom, vx, vy, vw, vh };
 }
 
+// A low edge keeps `clearance` px inside the pane; a negative one lets an edge that reaches the pane run past it.
+function lowEdge(raw: number, edge: number, clearance: number): number {
+  return clearance < 0 && raw <= edge ? edge + clearance : Math.max(edge + clearance, raw);
+}
+
+function highEdge(raw: number, edge: number, clearance: number): number {
+  return clearance < 0 && raw >= edge ? edge - clearance : Math.min(edge - clearance, raw);
+}
+
 export function mapSourceRect(rect: Rect, fit: Fit, pane: Rect, view?: FocusView | null, clearance = 0): Rect {
   const k = fit.scale * (view?.scale ?? 1);
   const ox = pane.x + fit.x - (view?.vx ?? 0) * k;
   const oy = pane.y + fit.y - (view?.vy ?? 0) * k;
-  const left = Math.max(pane.x + clearance, Math.round(ox + rect.x * k));
-  const top = Math.max(pane.y + clearance, Math.round(oy + rect.y * k));
-  const right = Math.min(pane.x + pane.w - clearance, Math.round(ox + (rect.x + rect.w) * k));
-  const bottom = Math.min(pane.y + pane.h - clearance, Math.round(oy + (rect.y + rect.h) * k));
+  const left = lowEdge(Math.round(ox + rect.x * k), pane.x, clearance);
+  const top = lowEdge(Math.round(oy + rect.y * k), pane.y, clearance);
+  const right = highEdge(Math.round(ox + (rect.x + rect.w) * k), pane.x + pane.w, clearance);
+  const bottom = highEdge(Math.round(oy + (rect.y + rect.h) * k), pane.y + pane.h, clearance);
 
   return { x: left, y: top, w: Math.max(0, right - left), h: Math.max(0, bottom - top) };
 }

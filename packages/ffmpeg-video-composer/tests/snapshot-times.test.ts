@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { expandSectionsSafe } from '@/core/expand-sections';
+import { comparisonHoldSpan } from '@/core/layout/comparison-timeline';
 import { resolveSnapshotTime, snapTime, snapshotMoments, SnapshotTimeError } from '@/core/timing/snapshot-times';
 import { videoTimeline } from '@/core/timing/video-timeline';
+import type { TemplateDescriptor } from '@/core/types';
+import { ComparisonLayoutSchema } from '@/schemas/layout.schemas';
 
 const descriptor = {
   global: { fps: 30, beats: { bpm: 120 }, transition: { type: 'cut' } },
@@ -102,5 +106,123 @@ describe('snapshotMoments', () => {
       [0.5, '0.5s'],
       [2, 'outro.start'],
     ]);
+  });
+});
+
+function section(name: string, duration: number, extra: Record<string, unknown> = {}) {
+  return { name, type: 'color_background', options: { duration, backgroundColor: '#000000' }, ...extra };
+}
+
+function evidenceDescriptor(hold: { at: number; for: number } | null): TemplateDescriptor {
+  const result = expandSectionsSafe({
+    global: { fps: 30 },
+    sections: [
+      section('intro', 4, { transition: { type: 'fade', duration: 0.5 } }),
+      section('compare_desktop', 1, {
+        layout: {
+          type: 'comparison',
+          panes: [{ source: '#112233' }, { source: '#223344' }],
+          duration: 6,
+          ...(hold && { hold }),
+        },
+      }),
+    ],
+  });
+
+  if (!result.ok) throw new Error(result.error.message);
+
+  return result.data as TemplateDescriptor;
+}
+
+describe('a comparison hold in snapshotMoments', () => {
+  it('settles a comparison in the middle of its hold', () => {
+    const moments = snapshotMoments(evidenceDescriptor({ at: 1.7, for: 2.4 }), { perSection: true });
+
+    expect(moments.find((moment) => moment.section === 'compare_desktop')?.time).toBe(6.4);
+    expect(moments.find((moment) => moment.section === 'compare_desktop')?.label).toBe('compare_desktop settled');
+  });
+
+  it('keeps the settled rule of a comparison without a hold', () => {
+    const descriptor = evidenceDescriptor(null);
+    const timeline = videoTimeline(descriptor);
+    const compare = timeline.sections.find((entry) => entry.name === 'compare_desktop');
+
+    expect(compare).toBeDefined();
+    expect(snapshotMoments(descriptor, { perSection: true }).at(-1)?.time).toBeCloseTo(
+      Math.min((compare?.start ?? 0) + (compare?.duration ?? 0) / 2, (compare?.end ?? 0) - 1 / 30),
+      1
+    );
+  });
+});
+
+function twoComparisons(names: [string, string]): TemplateDescriptor {
+  const comparison = (name: string, hold: { at: number; for: number }, extra: Record<string, unknown> = {}) =>
+    section(name, 1, {
+      ...extra,
+      layout: { type: 'comparison', panes: [{ source: '#112233' }, { source: '#223344' }], duration: 6, hold },
+    });
+  const fade = { transition: { type: 'fade', duration: 0.5 } };
+  const result = expandSectionsSafe({
+    global: { fps: 30 },
+    sections: [
+      section('intro', 4, fade),
+      comparison(names[0], { at: 1, for: 2 }, fade),
+      comparison(names[1], { at: 2, for: 2 }),
+    ],
+  });
+
+  if (!result.ok) throw new Error(result.error.message);
+
+  return result.data as TemplateDescriptor;
+}
+
+describe('the holds of several comparisons in snapshotMoments', () => {
+  const settled = (descriptor: TemplateDescriptor) =>
+    snapshotMoments(descriptor, { perSection: true })
+      .filter((moment) => moment.source === 'section' && moment.label.startsWith('compare'))
+      .map((moment) => moment.time);
+
+  // Each hold's middle in output time: the section start the fades moved, plus `at + for / 2`.
+  const middles = (descriptor: TemplateDescriptor) => {
+    const [, first, second] = videoTimeline(descriptor).sections;
+
+    return [first.start + 2, second.start + 3];
+  };
+
+  it('settles each viewport in the middle of its own hold, after the fades shifted it', () => {
+    const descriptor = twoComparisons(['compare_desktop', 'compare_mobile']);
+    const [, first, second] = videoTimeline(descriptor).sections;
+
+    expect(first.start).toBe(3.5);
+    expect(second.start).toBeLessThan(first.end);
+    expect(settled(descriptor)).toEqual(middles(descriptor));
+  });
+
+  it('keeps two viewports of the same name on their own holds', () => {
+    const descriptor = twoComparisons(['compare_phone', 'compare_phone']);
+
+    expect(settled(descriptor)).toEqual(middles(descriptor));
+  });
+});
+
+describe('comparisonHoldSpan', () => {
+  const layout = (hold?: { at: number; for: number }) =>
+    ComparisonLayoutSchema.parse({ type: 'comparison', panes: [{ source: 'a' }, { source: 'b' }], duration: 6, hold });
+
+  it('gives the hold span in section time, overview included', () => {
+    expect(comparisonHoldSpan(layout({ at: 1.7, for: 2.4 }), 30)).toEqual({ from: 1.7, to: 4.1 });
+    expect(comparisonHoldSpan(layout(), 30)).toBeNull();
+  });
+
+  it('adds the overview pass of overview-then-focus', () => {
+    const focused = ComparisonLayoutSchema.parse({
+      type: 'comparison',
+      panes: [{ source: 'a' }, { source: 'b' }],
+      duration: 6,
+      hold: { at: 1, for: 2 },
+      focus: { mode: 'overview-then-focus' },
+    });
+
+    expect(comparisonHoldSpan(focused, 30)).toEqual({ from: 7, to: 9 });
   });
 });

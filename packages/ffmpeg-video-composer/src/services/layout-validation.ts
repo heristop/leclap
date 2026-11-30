@@ -158,9 +158,10 @@ const comparisonChecks: Array<[string, Check]> = [
   ],
 ];
 
-// Padding, gap, top and bottom that leave a pane no width or height: FFmpeg cannot pad or scale to it.
+// Padding, gap, top and bottom that leave a pane no width or height: FFmpeg cannot pad or scale to it. A fit pane
+// is floored at 2 px (core/layout/comparison-geometry.ts), so 2 px or less is no room either.
 function collapsedPane(layout: Comparison, frame: Size, path: string): ValidationError[] {
-  const rect = paneRects(layout, frame).find((pane) => pane.w <= 0 || pane.h <= 0);
+  const rect = paneRects(layout, frame).find((pane) => pane.w <= 2 || pane.h <= 2);
 
   if (!rect) return [];
 

@@ -14,8 +14,10 @@ import {
 import { FieldSpecSchema, FieldsSchema } from './fields.schemas';
 import { FX_TARGET_DOCS } from './fx-target.docs';
 import { FX_COMMON, FxGraphicSchema, FxPaneRectTargetSchema, FxRectTargetSchema, FxTargetSchema } from './fx.schemas';
+import { GRAPHICS_DOCS } from './graphics.docs';
 import { STROKE_DOCS } from './graphics-stroke.docs';
 import { cornerStrokeFields, frameStrokeFields, underlineStrokeFields } from './graphics-stroke.schemas';
+import { GRAPHIC_PLACEMENT, GRAPHIC_TIMING, GraphicSchema, GraphicsSchema } from './graphics.schemas';
 import { LAYOUT_DOCS } from './layout.docs';
 import { BeforeAfterLayoutSchema, SectionLayoutSchema, SplitLayoutSchema } from './layout.schemas';
 import { PARTIAL_DOCS } from './partial.docs';
@@ -27,6 +29,7 @@ import {
   SyncPointSchema,
   TemplatePartialSchema,
 } from './partial.schemas';
+import { CoverSchema } from './global.schemas';
 import { PosterFooterSchema, PosterSchema } from './poster.schemas';
 import type { DocRoot } from './schema-doc-paths';
 import { ScopeSchema, ScopesSchema } from './scopes.schemas';
@@ -41,6 +44,7 @@ import {
 } from './text.schemas';
 
 export const AUTHORING_ROOTS = {
+  CoverSchema,
   PosterFooterSchema,
   PosterSchema,
   ScopeSchema,
@@ -57,6 +61,10 @@ export const AUTHORING_ROOTS = {
   cornerStrokeFields,
   frameStrokeFields,
   underlineStrokeFields,
+  GRAPHIC_PLACEMENT,
+  GRAPHIC_TIMING,
+  GraphicSchema,
+  GraphicsSchema,
   BackgroundLayerSchema,
   FramingGuideSchema,
   GradeLutSchema,
@@ -85,6 +93,7 @@ export const AUTHORING_DOCS: Readonly<Record<string, Readonly<Record<string, str
   ...CONFIG_DOCS,
   ...FX_TARGET_DOCS,
   ...STROKE_DOCS,
+  ...GRAPHICS_DOCS,
   ...VISUAL_DOCS,
   ...TEXT_DOCS,
   ...PARTIAL_DOCS,

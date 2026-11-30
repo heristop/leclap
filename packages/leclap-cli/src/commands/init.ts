@@ -8,6 +8,7 @@ import { success, fail, step, hint } from '../ui.js';
 import { wordmark } from '../theme.js';
 import { confirm } from '../prompt.js';
 import { runStudioInit } from './studio-init.js';
+import { runEvidenceInit } from './evidence-init.js';
 import { agentsMd, claudeMd, starterSkill } from './starter-skill.js';
 import { remotionFiles } from './starter-remotion.js';
 
@@ -285,9 +286,9 @@ export const init = defineCommand({
   args: {
     name: {
       type: 'positional',
-      description: 'Project directory to create',
+      description:
+        'Project directory to create (default: my-leclap-video); with --evidence, the repository (default: .)',
       required: false,
-      default: 'my-leclap-video',
     },
     mcp: { type: 'boolean', description: 'Add @leclap/mcp wiring (.mcp.json) — prompts by default' },
     remotion: { type: 'boolean', description: 'Add a Remotion starter for animated intros — prompts by default' },
@@ -297,11 +298,17 @@ export const init = defineCommand({
     },
     yes: { type: 'boolean', alias: 'y', description: 'Accept all defaults (no prompts)' },
     studio: { type: 'string', description: 'Scaffold a production folder (brief, shot list, gates) instead' },
+    evidence: {
+      type: 'boolean',
+      description: 'Write an evidence-video agent skill into an existing repository instead',
+    },
   },
   async run({ args }) {
     if (args.studio) return runStudioInit(args.studio);
 
-    const name = args.name || 'my-leclap-video';
+    if (args.evidence) return runEvidenceInit(args.name);
+
+    const name = args.name?.length ? args.name : 'my-leclap-video';
     const dir = path.resolve(process.cwd(), name);
 
     process.stdout.write(wordmark());

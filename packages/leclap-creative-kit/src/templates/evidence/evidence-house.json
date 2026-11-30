@@ -13,6 +13,7 @@
     "transition": "{{ evidence.transition }}",
     "watermark": "{{ evidence.watermark }}",
     "fonts": "{{ evidence.fonts }}",
+    "cover": "{{ evidence.cover }}",
     "poster": {
       "at": "{{ evidence.poster.at }}",
       "footer": "{{ evidence.poster.footer }}"
@@ -270,6 +271,9 @@
             "width": 56,
             "opacity": 1
           },
+          "cover": {
+            "$first": [{ "$when": ["cards.intro", "!cards.style=slate"], "at": "evidence_intro.end-0.6" }]
+          },
           "poster": {
             "bar": true,
             "style": "player",
@@ -328,6 +332,24 @@
               }
             ]
           },
+          "labelsBy": {
+            "landscape": {
+              "$first": [
+                { "$when": "labels.position.landscape=row", "position": "row" },
+                { "$when": "labels.position.landscape=caption", "position": "caption" },
+                { "$when": "labels.position=row", "position": "row" },
+                { "$when": "labels.position=caption", "position": "caption" },
+                { "position": "pane" }
+              ]
+            },
+            "portrait": {
+              "$first": [
+                { "$when": "labels.position.portrait=column", "position": "column" },
+                { "$when": "labels.position=column", "position": "column" },
+                { "position": "pane" }
+              ]
+            }
+          },
           "fonts": [],
           "summary": null,
           "header": {
@@ -340,10 +362,12 @@
             "letterbox": "#0c0d11",
             "hairline": "#323337",
             "neutral": "$color.accent2",
+            "fallbackFont": null,
             "card": "#1d1e21",
             "labelFont": "Oswald"
           },
           "cards": {
+            "intro": true,
             "slates": false,
             "style": "kinetic",
             "introDuration": 4.4,
@@ -444,6 +468,7 @@
         "displayFont": "{{ evidence.theme.displayFont }}",
         "bodyFont": "{{ evidence.theme.bodyFont }}",
         "monoFont": "{{ evidence.theme.monoFont }}",
+        "fallbackFont": "{{ evidence.theme.fallbackFont }}",
         "cardStyle": "{{ evidence.cards.style }}",
         "mark": "{{ evidence.cards.mark }}",
         "wordmark": "{{ evidence.cards.wordmark }}",
@@ -568,7 +593,8 @@
             "labelSize": "{{ evidence.labels.size }}",
             "chipSize": "{{ evidence.labels.chipSize }}",
             "labelFont": "{{ evidence.theme.labelFont }}",
-            "labelPosition": "{{ evidence.labels.position }}",
+            "labelPosition": "{{ evidence.labelsBy.{{ item.orientation }}.position }}",
+            "columnSide": "{{ evidence.labels.columnSide }}",
             "text": "{{ evidence.text.show }}",
             "beforeTitle": "{{ item.sides.0.pane.title }}",
             "afterTitle": "{{ item.sides.1.pane.title }}",
@@ -581,6 +607,7 @@
             "descLeading": "{{ evidence.text.descLeading }}",
             "descLines": "{{ evidence.text.descLines }}",
             "descWeight": "{{ evidence.text.descWeight }}",
+            "textWrap": "{{ evidence.text.wrap }}",
             "highlight": "{{ evidence.highlight.show }}",
             "beforeRect": [
               "{{ item.sides.0.highlight.x }}",
@@ -597,6 +624,7 @@
             "highlightThickness": "{{ evidence.highlight.thickness }}",
             "highlightRadius": "{{ evidence.highlight.radius }}",
             "highlightClearance": "{{ evidence.highlight.clearance }}",
+            "highlightPaneInset": "{{ evidence.highlight.paneInset }}",
             "highlightDelay": "{{ evidence.highlight.delay }}",
             "highlightTrace": "{{ evidence.highlight.trace }}",
             "highlightExit": "{{ evidence.highlight.exit }}",
@@ -630,6 +658,7 @@
             "displayFont": "{{ evidence.theme.displayFont }}",
             "bodyFont": "{{ evidence.theme.bodyFont }}",
             "monoFont": "{{ evidence.theme.monoFont }}",
+            "fallbackFont": "{{ evidence.theme.fallbackFont }}",
             "titleWeight": "{{ evidence.text.titleWeight }}",
             "rowTitleWeight": "{{ evidence.text.titleWeight }}",
             "rowBadgeWeight": "{{ evidence.labels.weight }}",
@@ -643,6 +672,16 @@
             "rowTextGap": "{{ evidence.text.descGap }}",
             "rowAnchorGap": "{{ evidence.labels.gap }}",
             "ring": "{{ evidence.layout.ring }}",
+            "ringColor": "{{ evidence.layout.ringColor }}",
+            "viewportOrientation": "{{ item.orientation }}",
+            "portraitTop": "{{ evidence.layout.portrait.top }}",
+            "portraitBottom": "{{ evidence.layout.portrait.bottom }}",
+            "portraitPadding": "{{ evidence.layout.portrait.padding }}",
+            "portraitGap": "{{ evidence.layout.portrait.gap }}",
+            "portraitPaneRadius": "{{ evidence.layout.portrait.paneRadius }}",
+            "portraitPaneBorder": "{{ evidence.layout.portrait.paneBorder }}",
+            "portraitRing": "{{ evidence.layout.portrait.ring }}",
+            "portraitRingColor": "{{ evidence.layout.portrait.ringColor }}",
             "headerBand": "{{ evidence.header.band }}",
             "headerMeta": "{{ evidence.header.meta }}",
             "inkFaint": "{{ evidence.theme.inkFaint }}",
@@ -693,6 +732,7 @@
         "displayFont": "{{ evidence.theme.displayFont }}",
         "bodyFont": "{{ evidence.theme.bodyFont }}",
         "monoFont": "{{ evidence.theme.monoFont }}",
+        "fallbackFont": "{{ evidence.theme.fallbackFont }}",
         "cardStyle": "{{ evidence.cards.style }}",
         "mark": "{{ evidence.cards.mark }}",
         "wordmark": "{{ evidence.cards.wordmark }}",

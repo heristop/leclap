@@ -101,7 +101,11 @@ export const COMPARISON_DOCS: Record<string, string> = {
   'geometry.bottom': 'Px below the panes at 1280 wide, kept free under the pair.',
   'geometry.labelHeight':
     'Height of the label pill band in px at 1280 wide (default 36); it sits 16 px above the pane.',
-  'geometry.pane': 'A fixed pane size [w, h] in px at 1280 wide, the pair centred (the portrait default).',
+  'geometry.pane':
+    'A fixed pane size [w, h] in px at 1280 wide, the pair centred (the portrait default); "fit" sizes it to the room between top and bottom, at the aspect of the first pane `size` (the height gives way when two panes would not fit the frame width; no room left is `comparison_pane_collapsed`).',
+  'geometry.columns':
+    'Fixed (portrait) panes only: outer (default) centres the pair; right puts each pane at the left of its half ' +
+    '(at padding and padding + half the rest) with room for a column at its right, and `gap` then spaces a pane from its column.',
   'geometry.letterbox': 'Colour behind a capture that does not fill its pane (default #000000).',
   'geometry.border': 'Px of a square border just outside each pane, under the labels, 0 to 8 (default 0: none).',
   'geometry.borderColor': 'Colour of the pane border drawn by `border` (default #323337).',

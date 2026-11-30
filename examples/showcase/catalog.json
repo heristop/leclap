@@ -246,13 +246,6 @@
       "source": "examples/agentic-pr-video/before-after.json"
     },
     {
-      "id": "house-evidence",
-      "title": "House evidence",
-      "description": "Editorial cards and measured before/after panels.",
-      "category": "evidence",
-      "source": "examples/agentic-pr-video/evidence-skill/template.json"
-    },
-    {
       "id": "fx-pack",
       "title": "Motion FX pack",
       "description": "A glitch hook with an echo-trailed punch word, a rack-focus title, a bar chart counting up under a progress bar, a looping ticker and whip transitions on the beat.",

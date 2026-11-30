@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  comparisonColumns,
   comparisonOrientation,
   comparisonRects,
   containFit,
@@ -30,6 +31,99 @@ describe('comparison geometry', () => {
       [336, 76, 288, 624],
       [656, 76, 288, 624],
     ]);
+  });
+
+  it('puts each portrait pane at the left of its half with columns right, and its column at its right', () => {
+    const l = layout({ geometry: { padding: 32, gap: 32, pane: [252, 546], columns: 'right' } });
+    const frame = { w: 1280, h: 720 };
+
+    expect(comparisonRects(l, frame, 'portrait').map((r) => [r.x, r.w])).toEqual([
+      [32, 252],
+      [656, 252],
+    ]);
+    expect(comparisonColumns(l, frame, 'portrait')).toEqual([
+      { x: 316, w: 308 },
+      { x: 940, w: 308 },
+    ]);
+  });
+
+  it('maps a highlight on the after capture into the pane at x 656 with columns right', () => {
+    const l = layout({ geometry: { padding: 32, gap: 32, pane: [252, 546], columns: 'right' } });
+    const pane = comparisonRects(l, { w: 1280, h: 720 }, 'portrait')[1];
+    const mapped = mapSourceRect({ x: 0, y: 0, w: 360, h: 780 }, containFit({ w: 360, h: 780 }, pane), pane);
+
+    expect(mapped.x).toBeGreaterThanOrEqual(656);
+    expect(mapped.x + mapped.w).toBeLessThanOrEqual(656 + 252);
+  });
+
+  it('keeps the centred pair and no column with columns outer, the default, or on landscape panes', () => {
+    const frame = { w: 1280, h: 720 };
+
+    expect(comparisonRects(layout({ geometry: { columns: 'outer' } }), frame, 'portrait')).toEqual(
+      comparisonRects(layout({}), frame, 'portrait')
+    );
+    expect(comparisonColumns(layout({}), frame, 'portrait')).toBeNull();
+    expect(comparisonColumns(layout({ geometry: { columns: 'right' } }), frame, 'landscape')).toBeNull();
+    expect(comparisonRects(layout({ geometry: { columns: 'right' } }), frame, 'landscape')).toEqual(
+      comparisonRects(layout({}), frame, 'landscape')
+    );
+  });
+
+  it('sizes a fit pane to the room between top and bottom, at the aspect of its viewport', () => {
+    const frame = { w: 1280, h: 720 };
+    const phone = layout({
+      panes: [
+        { source: 'before.webm', size: [360, 780] },
+        { source: 'after.webm', size: [360, 780] },
+      ],
+      geometry: { top: 120, bottom: 54, pane: 'fit', columns: 'right' },
+    });
+
+    expect(comparisonRects(phone, frame, 'portrait').map((r) => [r.x, r.y, r.w, r.h])).toEqual([
+      [32, 120, 252, 546],
+      [656, 120, 252, 546],
+    ]);
+    expect(comparisonColumns(phone, frame, 'portrait')?.map((c) => [c.x, c.w])).toEqual([
+      [316, 308],
+      [940, 308],
+    ]);
+    // Scaled with the frame, and the default panes stay as they are without it.
+    expect(comparisonRects(phone, { w: 1920, h: 1080 }, 'portrait')[0]).toEqual({ x: 48, y: 180, w: 376, h: 818 });
+    expect(comparisonRects(layout({ geometry: { top: 120, bottom: 54 } }), frame, 'portrait')[0]).toMatchObject({
+      w: 288,
+      h: 624,
+    });
+  });
+
+  it('never gives a fit pane a negative height, and caps its width so both panes fit the frame', () => {
+    const frame = { w: 1280, h: 720 };
+    const sized = (size: [number, number], geometry: Record<string, unknown>) =>
+      layout({
+        panes: [
+          { source: 'before.webm', size },
+          { source: 'after.webm', size },
+        ],
+        geometry: { pane: 'fit', ...geometry },
+      });
+    const [collapsed] = comparisonRects(sized([360, 780], { top: 400, bottom: 400 }), frame, 'portrait');
+    const [first, second] = comparisonRects(sized([1000, 1100], { top: 0, bottom: 0 }), frame, 'portrait');
+
+    expect(collapsed.h).toBeGreaterThan(0);
+    expect(collapsed.w).toBeGreaterThan(0);
+    // 1000 x 1100 into the full 720 px would be 654 wide: two panes, the gap and the padding must still fit 1280, so
+    // the width stops at 592 and the height follows the aspect.
+    expect(first.w).toBe(592);
+    expect(second.x + second.w).toBeLessThanOrEqual(frame.w - 32);
+    expect(first.h).toBeLessThan(720);
+    expect(first.h / first.w).toBeCloseTo(1100 / 1000, 1);
+  });
+
+  it('keeps the portrait default pane for a fit pane with no known viewport size', () => {
+    const frame = { w: 1280, h: 720 };
+
+    expect(comparisonRects(layout({ geometry: { pane: 'fit' } }), frame, 'portrait')).toEqual(
+      comparisonRects(layout({}), frame, 'portrait')
+    );
   });
 
   it('scales the geometry with the frame width', () => {
@@ -82,6 +176,18 @@ describe('comparison geometry', () => {
     expect(mapped.y + mapped.h).toBeLessThanOrEqual(596);
     const wide = mapSourceRect({ x: 0, y: 0, w: 1024, h: 768 }, fit, pane, null, 8);
     expect(wide).toEqual({ x: 40, y: 160, w: 576, h: 428 });
+  });
+
+  it('clamps a rect at the pane edge by default and past it with a negative inset', () => {
+    const pane = { x: 48, y: 120, w: 568, h: 400 };
+    const fit = containFit({ w: 1136, h: 800 }, pane);
+    const rect = { x: 0, y: 0, w: 1136, h: 100 };
+
+    expect(mapSourceRect(rect, fit, pane, null, 8).x).toBe(56);
+    expect(mapSourceRect(rect, fit, pane, null, 0).x).toBe(48);
+    expect(mapSourceRect(rect, fit, pane, null, -6).x).toBe(42);
+    expect(mapSourceRect({ ...rect, x: -20 }, fit, pane, null, -6).x).toBe(42);
+    expect(mapSourceRect(rect, fit, pane, null, -6).x + mapSourceRect(rect, fit, pane, null, -6).w).toBe(622);
   });
 
   it('picks portrait when the sources are taller than wide', () => {

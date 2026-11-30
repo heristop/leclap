@@ -389,6 +389,14 @@ describe('Build Output', () => {
       expect(code).not.toContain('in capture pixels');
     });
 
+    // And of the animated graphics (schemas/graphics.docs.ts): the union validates without its prose.
+    it('browser entry eager load carries no graphics prose', async () => {
+      const code = [...(await browserEagerFiles()).values()].join('\n');
+
+      expect(code).not.toContain('A digital glitch hit');
+      expect(code).not.toContain('Animated graphics: flash, bars');
+    });
+
     // Headroom under the 340 KB cap above. The resolution and aspect-ratio work (core/resolution.ts, core/aspect.ts)
     // brought the eager load to about 335 KB; 336 KB keeps 4 KB for the next keys.
     it('browser entry eager load leaves room for new keys', async () => {

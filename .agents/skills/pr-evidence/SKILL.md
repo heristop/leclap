@@ -49,7 +49,7 @@ Work from two worktrees, one on the merge base and one on the branch, so both si
 
 ## 3. Snapshots
 
-- **Format**: still WebP at quality 80–85, converted with `ffmpeg -i shot.png -c:v libwebp -quality 82 shot.webp`. Use mise's FFmpeg; Homebrew's has no `libwebp`. Never an animated WebP: like a GIF, it's banned.
+- **Format**: still WebP at quality 80–85, converted with `ffmpeg -i shot.png -c:v libwebp -quality 82 shot.webp`. Use mise's FFmpeg; Homebrew's has no `libwebp`. Snapshots are stills; the only animated WebP allowed is the evidence preview (below).
 - **Curate**: about 15 images at most. Prefer before/after pairs of the same state, side by side, composed with `ffmpeg … hstack` or one row of a markdown table.
 - **Look at every image yourself** before it goes in. A shot of the wrong state, a spinner or a cropped control is worse than none.
 
@@ -63,6 +63,8 @@ node packages/leclap-cli/dist/index.js validate evidence-house --content <work>/
 node packages/leclap-cli/dist/index.js render evidence-house --content <work>/content.json \
   --assets apps/leclap-web/public --poster --manifest --qc -o <work>/leclap-pr-<n>-evidence.mp4
 ```
+
+Add `--pr-block github` to also write `<work>/leclap-pr-<n>-evidence.pr.md`, the description block: replace `{{VIDEO_URL}}` in it with the `user-attachments` URL once attached (the URL stays alone on its line).
 
 Run it from the repository root: the house style is the root [`leclap.config.json`](../../../leclap.config.json), found from the working directory up. It names LeClap (`project.name`, the wordmark on the cards) and its mark (`brand.icon`, on the cards and in the header); `evidence-house` brings the rest of the look (kinetic cards in the brand gradient, the clap, the label row, the player bar under the poster). The fonts (Oswald, Rubik, Roboto Mono) ship with LeClap. `--assets apps/leclap-web/public` is required: the mark (`favicon.svg`) is read from the assets directory only, and without it the render stops with `Refusing to read a file outside the staged media directories`. Don't restyle one video from its content file unless the change needs it.
 
@@ -88,7 +90,7 @@ Run it from the repository root: the house style is the root [`leclap.config.jso
 
 - **Video: the inline player is mandatory.** The PR is not done until the video plays in the description. A poster image linking to the `.mp4`, or any link to the file, is **not** an acceptable fallback: GitHub downloads it instead of playing it. Only a GitHub attachment URL, `https://github.com/user-attachments/assets/<id>` pasted on its own line, renders as an inline player; `<video>` tags and `raw.githubusercontent.com` or `github.com/<repo>/raw/…` links don't play.
   - There is no REST or `gh` API for these uploads: only a logged-in GitHub session can make one, and that session is the user's own browser. Drive it with the agent's browser tool (Claude in Chrome, or the equivalent in Codex). Never sign in for the user, and never use a headless or separate browser profile: it isn't logged in.
-  - **Attach, automated** ([`attach-video.js`](./attach-video.js)):
+  - **Attach, automated** ([`attach-video.js`](./attach-video.js); `examples/evidence-ci/attach-github.js` is the same file, shipped with the [capture and attach recipes](../../../examples/evidence-ci/README.md)):
     1. Commit and push the `.mp4` first, then build its raw URL pinned to the full SHA: `https://raw.githubusercontent.com/heristop/leclap/<full-sha>/.github/pr-media/<pr-slug>/evidence.mp4`.
     2. Open the PR's conversation page in the user's browser.
     3. With the browser tool's JavaScript execution, paste `attach-video.js` and run `await attachVideo('<raw-url>')`. The page fetches the file itself (no local file access needed), hands it to the comment box (the classic page's file input, or a paste on the new PR page, whose composer renders only once scrolled into view), waits for GitHub's `https://github.com/user-attachments/assets/<id>` link, and restores the box: no comment is posted. If the browser tool cuts a single call off before the upload ends (around 45 s), run `startAttachVideo('<raw-url>')` instead (it returns `busy` while a run is pending) and poll `attachVideoResult()` until it returns the URL, or stop on `error: …`. Only the "Leave a comment" box is used, and only the text the upload inserted is taken back out.
@@ -104,7 +106,8 @@ Run it from the repository root: the house style is the root [`leclap.config.jso
 
   - Never say the evidence is complete while only the fallback is in place.
   - The committed `.mp4` under `.github/pr-media/<pr-slug>/` stays the source of truth for regenerating the video; the attachment is what plays.
-  - **No GIF anywhere**, not even as a preview.
+  - **Preview, optional**: an animated WebP of the comparison hold (`leclap render … --preview`, a few seconds, under 2 MB) may sit above the inline player, so the change reads before anyone presses play. It goes next to the video, never instead of it: the inline player stays mandatory.
+  - **No GIF anywhere**, not even as a preview: use the animated WebP above.
 - **Publishing needs consent**: uploading the video, committing, pushing and editing the PR are outward-facing. Do them only once the user has asked for the PR or approved it.
 
 ## 6. Description shape
@@ -119,7 +122,7 @@ Run it from the repository root: the house style is the root [`leclap.config.jso
 - [ ] `git diff --name-only origin/main...HEAD` touches `apps/leclap-web/` or `apps/leclap-expo/` → evidence required (or a one-line "No visible change" note).
 - [ ] Before from `git merge-base origin/main HEAD`, after from the branch, same state and data.
 - [ ] Web: 1440 and 390 px, light and dark where both exist. Expo: iOS simulator and Android emulator, Release builds.
-- [ ] Every snapshot is a still WebP, looked at, about 15 at most, and pinned to the full commit SHA.
+- [ ] Every snapshot is a still WebP (an optional animated WebP preview of the video is the only exception), looked at, about 15 at most, and pinned to the full commit SHA.
 - [ ] The video is rendered by LeClap (`leclap render evidence-house --content …`), H.264 bt709 with faststart, under 10 MB, and watched end to end.
 - [ ] The video plays inline in the saved description: a `user-attachments` URL on its own line, checked on the page or in `gh pr view --json body`. Without a connected browser, the click-to-download capture is in place and the user knows the player is waiting. No GIF.
 - [ ] The video is named `<project>-<ticket>-evidence.mp4`.

@@ -1,5 +1,37 @@
-import { nodeGlyphWarnings, nodeLabelFit, type GeometryWarning, type ProjectConfig } from 'ffmpeg-video-composer';
+import {
+  TemplateValidator,
+  nodeGeometryWarnings,
+  nodeGlyphWarnings,
+  nodeLabelFit,
+  type FieldInput,
+  type GeometryWarning,
+  type MotionWarning,
+  type ProjectConfig,
+} from 'ffmpeg-video-composer';
 import { EngineFailure } from './render-errors.js';
+import { templateCaptureChecks } from './capture-size.js';
+import { engineCaptureProbe } from './capture-probe.js';
+
+/** A validation advisory with the fix the validator knows, when it knows one. */
+export type Advisory = Omit<GeometryWarning, 'severity'> & { severity: 'warn' | 'info'; hint?: string };
+
+/** The one shape of an advisory in `validate --json` and `render --json`: the finding with its hint, when it has one. */
+export function toAdvisory(found: {
+  path: string;
+  message: string;
+  code: string;
+  severity?: 'warn' | 'info';
+  hint?: string;
+}): Advisory {
+  return {
+    path: found.path,
+    message: found.message,
+    code: found.code,
+    severity: found.severity ?? 'warn',
+    approx: false,
+    ...(found.hint && { hint: found.hint }),
+  };
+}
 
 function stderr(line: string): void {
   process.stderr.write(line);
@@ -8,13 +40,9 @@ function stderr(line: string): void {
 /**
  * The copy checks of a render. A comparison label or chip that does not fit its pill or pane is a copy bug the
  * render would bake in: refuse it, naming each authored field and the widths. A character the chosen font has
- * no glyph for draws as a box: say so (glyph_missing, on stderr so `--json` stays parseable) and go on.
+ * no glyph for draws as a box: return it (glyph_missing) for the render to print, and go on.
  */
-export async function checkCopy(
-  template: unknown,
-  config: ProjectConfig,
-  write: (line: string) => void = stderr
-): Promise<GeometryWarning[]> {
+export async function checkCopy(template: unknown, config: ProjectConfig): Promise<Advisory[]> {
   const { fields, project, assetsDir, fontDirs, format } = config;
   const options = { fields, project, assetsDir, fontDirs };
   // Measured in the format the render selects (`--format`, a `--formats` pass): its canvas, its `formats` entry.
@@ -22,9 +50,111 @@ export async function checkCopy(
 
   if (errors.length > 0) throw new EngineFailure(errors.map((error) => `${error.path}: ${error.message}`).join('\n'));
 
-  const gaps = [...warnings.filter((w) => w.code === 'glyph_missing'), ...(await nodeGlyphWarnings(template, options))];
+  return [...warnings, ...(await nodeGlyphWarnings(template, options))];
+}
 
-  for (const gap of gaps) write(`! ${gap.path}: ${gap.message}\n`);
+/**
+ * The advisories `validate` reports for the template a render is about to compile: the validator's own (the
+ * evidence rules, the comparison findings), the geometry ones, the capture ones (a capture not the size of its viewport refuses, a rect past it
+ * advises) and the motion ones, read with the content and project values. The label-fit and glyph findings come from `checkCopy`.
+ */
+export async function validationAdvisories(template: unknown, config: ProjectConfig): Promise<Advisory[]> {
+  const { fields, project } = config;
+  const validator = new TemplateValidator();
+  const { warnings = [], success } = validator.validateTemplate(template, {
+    ...(fields !== undefined && { fields }),
+    ...(project !== undefined && { project }),
+  });
+  const advised = warnings.map(toAdvisory);
+  const captures = await templateCaptureChecks(template, config, engineCaptureProbe);
 
-  return gaps;
+  if (captures.errors.length > 0) {
+    throw new EngineFailure(
+      captures.errors.map((found) => `${found.path}: ${found.message}\n  → ${found.hint}`).join('\n')
+    );
+  }
+
+  const geometry = await nodeGeometryWarnings(template as Parameters<typeof nodeGeometryWarnings>[0], { validator });
+
+  return [
+    ...advised,
+    ...captures.warnings.map(toAdvisory),
+    ...geometry,
+    ...(success ? motionFindings(validator, template, { fields, project }, advised).map(toAdvisory) : []),
+  ];
+}
+
+/**
+ * The motion findings the validator did not already report (it shows the comparison ones with the content's values),
+ * read with the render's values: the content and the project file (the cover moment of a merged scope needs both).
+ */
+export function motionFindings(
+  validator: TemplateValidator,
+  data: unknown,
+  inputs: { fields?: Record<string, FieldInput>; project?: Record<string, unknown> },
+  reported: readonly { code: string; path: string }[]
+): MotionWarning[] {
+  const shown = new Set(reported.map((found) => `${found.code} ${found.path}`));
+
+  return validator
+    .getMotionWarnings(data, undefined, inputs.fields, inputs.project)
+    .filter((found) => !shown.has(`${found.code} ${found.path}`));
+}
+
+/** The union of the validation and the copy advisories, one per code and path. */
+export function renderAdvisories(result: { warnings?: Advisory[] }, copy: Advisory[]): Advisory[] {
+  const seen = new Set<string>();
+
+  return [...(result.warnings ?? []), ...copy].filter((found) => {
+    const key = `${found.code} ${found.path}`;
+
+    if (seen.has(key)) return false;
+
+    seen.add(key);
+
+    return true;
+  });
+}
+
+/** `! <path>: <message>` per advisory, its hint beneath as `  → <hint>`: on stderr, so `--json` stays parseable. */
+export function printAdvisories(list: Advisory[], write: (line: string) => void = stderr): void {
+  for (const found of list) {
+    write(`! ${found.path}: ${found.message}\n`);
+
+    if (found.hint) write(`  → ${found.hint}\n`);
+  }
+}
+
+/** What a run has printed: the keys of its last pass, so a `--formats` or `--watch` pass prints only what changed. */
+export interface AdvisoryMemory {
+  last: Set<string>;
+  /** The advisories known only after a pass compiled (the output size), printed once per run. */
+  late: Set<string>;
+}
+
+function advisoryKey(found: Advisory): string {
+  return `${found.code} ${found.path} ${found.message}`;
+}
+
+/** Print the advisories the previous pass of this run did not show; remember this pass's set. */
+export function announceAdvisories(
+  list: Advisory[],
+  memory: AdvisoryMemory,
+  write: (line: string) => void = stderr
+): void {
+  printAdvisories(
+    list.filter((found) => !memory.last.has(advisoryKey(found))),
+    write
+  );
+  memory.last = new Set(list.map(advisoryKey));
+}
+
+/** Print an advisory found after the compile (the output size) unless this run already showed it. */
+export function announceLate(found: Advisory, memory: AdvisoryMemory, write: (line: string) => void = stderr): void {
+  const key = advisoryKey(found);
+
+  if (memory.late.has(key)) return;
+
+  memory.late.add(key);
+  printAdvisories([found], write);
 }

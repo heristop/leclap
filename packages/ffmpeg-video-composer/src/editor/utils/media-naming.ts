@@ -4,7 +4,12 @@
 import type { Media } from '@/core/types';
 
 export function extensionFromUrl(url: string): string {
-  return url.split('.').pop() ?? '';
+  return (
+    url
+      .replace(/[?#].*$/, '')
+      .split('.')
+      .pop() ?? ''
+  );
 }
 
 export function mediaName(media: Media, url: string, frame: number): string {

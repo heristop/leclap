@@ -203,7 +203,7 @@ function unresolvableFont(font: FontInput | undefined, declared: ReadonlySet<str
   return font;
 }
 
-const KNOWN_FONTS_HINT = 'known ids: rubik, oswald, bebas, … — or a .ttf filename';
+export const KNOWN_FONTS_HINT = 'known ids: rubik, oswald, bebas, … — or a .ttf filename';
 
 // The unknown_font finding, suggesting the nearest bundled id when the name is a likely typo.
 function unknownFontError(path: string, message: string, font: string): ValidationError {

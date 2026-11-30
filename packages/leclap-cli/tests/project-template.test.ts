@@ -147,7 +147,7 @@ describe('the project as render reads it', () => {
   });
 
   it('render: prints the same advisory and goes on', async () => {
-    const { checkCopy } = await import('../src/render-fit');
+    const { checkCopy, printAdvisories } = await import('../src/render-fit');
     const { resolveTemplateRef } = await import('../src/template-ref');
     const { template } = await resolveTemplateRef('evidence', tmp);
     const lines: string[] = [];
@@ -157,7 +157,8 @@ describe('the project as render reads it', () => {
       fontDirs: [path.join(tmp, 'fonts')],
     };
 
-    const gaps = await checkCopy(template, config as never, (line) => lines.push(line));
+    const gaps = await checkCopy(template, config as never);
+    printAdvisories(gaps, (line) => lines.push(line));
 
     expect(gaps.map((gap) => gap.code)).toContain('glyph_missing');
     expect(lines.join('')).toContain('"→"');

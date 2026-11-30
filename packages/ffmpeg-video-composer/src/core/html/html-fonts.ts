@@ -89,6 +89,22 @@ export function resolveFontStack(stack: string, custom: readonly CustomFontFace[
   return { family: null, unknown };
 }
 
+/** The families after the first resolvable name of a stack that a template or the registry knows (generics skipped). */
+function laterFamilies(stack: string, custom: readonly CustomFontFace[], primary: string | null): string[] {
+  const names = stack
+    .split(',')
+    .map((name) => name.trim().replace(/^["']|["']$/g, ''))
+    .filter(Boolean);
+  const first = names.findIndex(
+    (name) => customNamed(name, custom) !== undefined || Object.hasOwn(GENERIC, name.toLowerCase()) || entryNamed(name)
+  );
+  const later = names
+    .slice(first + 1)
+    .flatMap((name) => customNamed(name, custom) ?? entryNamed(name)?.cssFamily ?? []);
+
+  return [...new Set(later)].filter((family) => family !== primary);
+}
+
 function weightOf(value: string | undefined): number | null {
   if (value === undefined) return null;
 
@@ -109,6 +125,10 @@ interface Walk {
   unknown: string[];
 }
 
+function fallbacks(primary: string | null, stack: string, walk: Walk): string[] {
+  return primary === null ? [] : laterFamilies(stack, walk.custom, primary);
+}
+
 function rewrite(element: LayerElement, walk: Walk): LayerElement {
   const style = { ...element.props.style };
   const weight = weightOf(styleValue(style, 'fontWeight'));
@@ -118,8 +138,12 @@ function rewrite(element: LayerElement, walk: Walk): LayerElement {
 
   if (stack !== undefined) {
     const resolved = resolveFontStack(stack, walk.custom);
-    style.fontFamily = resolved.family ?? walk.defaultFamily;
-    walk.families.add(style.fontFamily);
+    const primary = resolved.family ?? walk.defaultFamily;
+    const later = fallbacks(resolved.family, stack, walk);
+
+    style.fontFamily = [primary, ...later].join(', ');
+
+    for (const family of [primary, ...later]) walk.families.add(family);
 
     for (const name of resolved.unknown) if (!walk.unknown.includes(name)) walk.unknown.push(name);
   }

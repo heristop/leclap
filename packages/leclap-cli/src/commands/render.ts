@@ -5,19 +5,20 @@ import { compile, type CompileReporter, type RenderManifest } from 'ffmpeg-video
 import { setEngineLogLevel } from '../log.js';
 import { LiveRenderer, finishSuccess, makeReporter } from '../render-progress.js';
 import { CONFIG_ARG } from '../project-template.js';
-import { CONTENT_ARG, bindChecked } from '../render-args.js';
+import { CONTENT_ARG, bindChecked, previewFlagFromArgs } from '../render-args.js';
 import { summaryLine, safeSize } from '../render-format.js';
 import { renderWatch } from '../render-watch.js';
 import { readRenderOptions, rereadEachPass, type RenderOptions } from '../render-options.js';
-import { ensureBuildDir, finalizeOutput, writeManifest } from '../render-manifest.js';
+import { ensureBuildDir, finalizeOutput } from '../render-manifest.js';
 import { fail, hint } from '../ui.js';
 import { compileFailure, errorMessage, printErrorHints } from '../render-errors.js';
-import { checkCopy } from '../render-fit.js';
+import { checkCopy, announceAdvisories, renderAdvisories, validationAdvisories } from '../render-fit.js';
 import { TEMPLATE_ARG_DESCRIPTION, resolveTemplateRef, type TemplateRef } from '../template-ref.js';
 import { printHeader } from '../render-header.js';
 import { failedChecks, reportQc } from '../render-qc.js';
 import { FORMAT_ARGS, multiFormatRun, runFormats } from '../render-formats.js';
-import { posterFailureJson, posterFlagOr, posterJson, printPoster, settlePoster, writePoster } from '../poster.js';
+import { posterFlagOr } from '../poster.js';
+import { failureJson, prBlockFor, printSidecars, settleOutput, sidecarJson } from '../render-sidecars.js';
 
 // Fail with a machine-readable `{ok:false,error}` on stdout in --json mode (so a consumer parsing
 // stdout still gets the documented shape), or a coloured human error on stderr otherwise. Exits 1.
@@ -40,8 +41,12 @@ async function compileOnce(opts: RenderOptions, reporter?: CompileReporter): Pro
   const template = await opts.loadTemplate();
   const projectConfig = await bindChecked(opts.projectConfig, template, { ...opts.media, outputAbs: opts.outputAbs });
 
-  await checkCopy(template, projectConfig);
+  const copy = await checkCopy(template, projectConfig);
+  opts.advisories = renderAdvisories({ warnings: await validationAdvisories(template, projectConfig) }, copy);
+  announceAdvisories(opts.advisories, opts.advisoryMemory);
 
+  // Refused before the compile: a block without its ticket would otherwise cost a whole render.
+  const prBlock = prBlockFor(opts, projectConfig);
   const captured: { error?: Error; manifest?: RenderManifest } = {};
   const result = await compile(projectConfig, template, {
     ...reporter,
@@ -56,12 +61,7 @@ async function compileOnce(opts: RenderOptions, reporter?: CompileReporter): Pro
 
   const output = await finalizeOutput(result, opts.outputAbs);
 
-  // The poster is written before the manifest so the manifest can carry its digest. A failed poster keeps the video.
-  opts.posterOutcome.current = await settlePoster(
-    () => writePoster(output, template, opts.poster, projectConfig),
-    captured.manifest,
-    (manifest) => writeManifest(output, manifest)
-  );
+  await settleOutput({ output, template, opts, projectConfig, manifest: captured.manifest, prBlock });
 
   return output;
 }
@@ -98,11 +98,18 @@ export const render = defineCommand({
       description: 'Write <output>.webp (the first comparison hold); --poster=<seconds | m:ss> sets the time',
       default: false,
     },
+    preview: {
+      type: 'boolean',
+      description: 'Write <output>.preview.webp: a looping animated WebP of the first hold',
+      default: false,
+    },
     deterministic: {
       type: 'boolean',
       description: 'Bit-exact muxing + pinned encoder threads (--no-deterministic to disable)',
       default: true,
     },
+    'pr-block': { type: 'string', description: 'Write <output>.pr.md for the description: github or gitlab' },
+    'max-size': { type: 'string', description: 'Fail when the output is larger than this many MB' },
     qc: { type: 'boolean', description: 'Check the output (format + content); exit 1 on a failure', default: false },
     cache: { type: 'string', description: 'Per-section render cache directory' },
     downloadModel: { type: 'boolean', description: 'Allow the one-time whisper model download', default: false },
@@ -134,6 +141,9 @@ export const render = defineCommand({
       output: args.output,
       manifest: args.manifest,
       poster,
+      preview: previewFlagFromArgs(rawArgs, args.preview),
+      maxSize: args['max-size'],
+      prBlock: args['pr-block'],
     };
     // A missing or malformed --content file, a bad project file or a bad --field is a clean error + exit.
     const opts = await readRenderOptions({ args, rawArgs, mode, found }).catch((error: unknown) =>
@@ -182,7 +192,8 @@ async function renderJson(opts: RenderOptions): Promise<void> {
       output,
       bytes: safeSize(output),
       durationMs: Date.now() - startedAt,
-      ...posterJson(opts.posterOutcome.current),
+      ...((opts.advisories?.length ?? 0) > 0 && { warnings: opts.advisories }),
+      ...sidecarJson(opts),
     };
     const qc = opts.qc && {
       qc: opts.qc,
@@ -192,7 +203,8 @@ async function renderJson(opts: RenderOptions): Promise<void> {
 
     if (failed.length > 0) process.exit(1);
   } catch (error) {
-    process.stdout.write(`${JSON.stringify({ ok: false, error: errorMessage(error), ...posterFailureJson(error) })}\n`);
+    const failure = { ok: false, error: errorMessage(error), ...failureJson(error) };
+    process.stdout.write(`${JSON.stringify(failure)}\n`);
     process.exit(1);
   }
 }
@@ -204,7 +216,7 @@ async function renderVerbose(opts: RenderOptions): Promise<void> {
   try {
     const output = await compileOnce(opts);
     console.log(summaryLine(output, startedAt, process.cwd(), Date.now()));
-    printPoster(opts.posterOutcome.current, opts.quiet);
+    printSidecars(opts);
   } catch (error) {
     printErrorHints(error);
     process.exit(1);
@@ -236,7 +248,7 @@ async function renderWithReporter(opts: RenderOptions): Promise<void> {
     const output = await compileOnce(opts, reporter);
     flushLog();
     finishSuccess(output, Date.now(), live, opts.quiet ? null : logRel);
-    printPoster(opts.posterOutcome.current, opts.quiet);
+    printSidecars(opts);
   } catch (error) {
     flushLog();
     finishRenderError(error, live, opts.quiet, logRel);

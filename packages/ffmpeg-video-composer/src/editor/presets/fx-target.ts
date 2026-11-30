@@ -134,7 +134,7 @@ function refTarget(kind: string, index: number, env: FxTargetEnv): FxTargetRect 
  * The rectangle `target` names, or null when it names nothing in this section (no such pane, layer or
  * kinetic block) or falls entirely outside the frame. Omitted = the whole frame.
  */
-export function resolveFxTarget(target: FxTarget | undefined, env: FxTargetEnv): FxTargetRect | null {
+export function resolveFxTarget(target: FxTarget | PaneInsetTarget | undefined, env: FxTargetEnv): FxTargetRect | null {
   const frame = frameSize(env.ctx);
 
   if (target === undefined || target === 'frame') return { x: 0, y: 0, ...wh(frame), radius: 0, mask: 'none' };
@@ -156,10 +156,13 @@ export function resolveFxTarget(target: FxTarget | undefined, env: FxTargetEnv):
   return { ...box, radius, mask: radius > 0 ? 'rounded' : 'none' };
 }
 
+/** A pane rectangle target with the px its mapped rect keeps inside the pane (default 8; negative runs past it). */
+export type PaneInsetTarget = FxPaneRectTarget & { inset?: number; clearance?: number };
+
 // A rectangle of a comparison pane: capture pixels followed through the fit and the zoom (editor/presets/layout-comparison.ts),
 // or frame pixels. Null when the section has no comparison layout or the capture size is unknown.
 function paneRectTarget(
-  target: FxPaneRectTarget,
+  target: PaneInsetTarget,
   env: FxTargetEnv,
   frame: { width: number; height: number }
 ): FxTargetRect | null {

@@ -12,38 +12,30 @@ import type AnimationComposer from './AnimationComposer';
 import type { StagedAnimation } from './AnimationComposer';
 import { getPerfTimer } from '../utils/perf-timer';
 import type { VideoSource } from './utils/video-input';
-import { buildColorMetadataArgs, buildPixFmtArg, buildVideoEncoderArgs, withColorMetadataOut } from '@/core/encoding';
+import {
+  buildColorMetadataArgs,
+  buildPixFmtArg,
+  buildVideoEncoderArgs,
+  usesLgplEngine,
+  withColorMetadataOut,
+} from '@/core/encoding';
 import { hasWholeVideoOverlays } from './presets/watermark';
 import {
+  audioInputIndexes,
   buildAudioGraph,
   buildNormalizeGraph,
   buildVideoGraph,
   computeOffsets,
+  coverStage,
+  needsAssembly,
   effectiveDurations as computeEffectiveDurations,
   round,
   type SegmentProbe,
   type Transition,
 } from './utils/transition-graph';
 import { isDesignedTransition } from '@/core/motion/transitions';
+import { coverMoment } from './utils/cover-time';
 import { matteInputs, stageTransitionMattes, type StagedMatte } from './utils/matte-staging';
-
-function audioInputIndexes(
-  segmentFiles: string[],
-  probes: SegmentProbe[],
-  sampleRate: number
-): { silentInputs: string[]; indexes: number[] } {
-  const silentInputs: string[] = [];
-  const indexes = probes.map((probe, index) => {
-    if (probe.hasAudio) return index;
-
-    const inputIndex = segmentFiles.length + silentInputs.length;
-    silentInputs.push(` -f lavfi -i aevalsrc=0:d=${probe.duration}:s=${sampleRate} `);
-
-    return inputIndex;
-  });
-
-  return { silentInputs, indexes };
-}
 
 @injectable()
 class VideoEditor {
@@ -294,7 +286,13 @@ class VideoEditor {
       scale,
       transitions.some((transition) => isDesignedTransition(transition.type))
     );
-    const audioGraph = buildAudioGraph(transitions, audioInputIndex, effectiveDurations);
+    const audioGraph = buildAudioGraph(
+      transitions,
+      audioInputIndex,
+      effectiveDurations,
+      probes.map((probe) => probe.duration),
+      !usesLgplEngine(this.project.config)
+    );
 
     // Fused path: when the template has whole-video animation overlays, weave the overlay graph onto
     // the xfade output (`[vfx]`) so transitions + overlays re-encode in ONE pass instead of two
@@ -308,8 +306,11 @@ class VideoEditor {
       fps,
       mattes: matte.labels,
     });
+    // `global.cover`: the frame at that moment replaces frame 0, after the last join and the overlays.
+    const covered = this.coverFor(fps);
     const filterComplex = withColorMetadataOut(
-      [normalizeGraph, videoGraph, overlay.graph, audioGraph].filter(Boolean).join(';')
+      [normalizeGraph, videoGraph, overlay.graph, covered.graph, audioGraph].filter(Boolean).join(';'),
+      covered.out
     );
     const outputArgs = `${buildVideoEncoderArgs(this.project.config)} ${buildPixFmtArg(this.project.config)} ${buildColorMetadataArgs(this.project.config, this.project.ffmpegVersion)}`;
 
@@ -320,8 +321,15 @@ class VideoEditor {
       matte.args +
       (overlay.sources ? ` ${overlay.sources} ` : '') +
       ` -filter_complex "${filterComplex}" ` +
-      ` -map "[vout.709]" -map "[aout]" -r ${fps} ${outputArgs} -c:a aac -ac 2 -movflags +faststart ${finalOutputPath} `
+      ` -map "[${covered.out}.709]" -map "[aout]" -r ${fps} ${outputArgs} -c:a aac -ac 2 -movflags +faststart ${finalOutputPath} `
     );
+  }
+
+  // `global.cover`: the frame at that moment replaces frame 0, after the last join and the overlays.
+  private coverFor(fps: number): { graph: string; out: string } {
+    const { descriptor } = this.template;
+
+    return coverStage(coverMoment(descriptor.global?.cover?.at, descriptor, fps), fps);
   }
 
   private sum(values: number[]): number {
@@ -349,9 +357,9 @@ class VideoEditor {
     // xfade re-encode — running a second overlay pass here would double-apply them. Only overlay
     // standalone when there are no transitions (the plain-concat assembly path), or when fusion was
     // forced off (FVC_DISABLE_FUSION) so assembly skipped it and this pass must run.
-    const hasTransition = this.project.buildInfos.transitions.some((t) => t.type !== 'cut');
+    const assembled = needsAssembly(this.project.buildInfos.transitions, this.template.descriptor.global);
 
-    if (hasTransition && !process.env.FVC_DISABLE_FUSION) {
+    if (assembled && !process.env.FVC_DISABLE_FUSION) {
       return;
     }
 

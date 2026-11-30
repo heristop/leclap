@@ -329,6 +329,21 @@ export function buildSingleFileImageSource(path: string): string {
 }
 
 /**
+ * True for an `image` input the gif demuxer reads: it has no `loop` option, so `-loop 1` stops the render
+ * ("Option loop not found"). A `.gif` is stream-looped instead; any other image stays a held still.
+ */
+export function isLoopedImage(path: string): boolean {
+  return /\.gif$/i.test(path.replace(/[?#].*$/, ''));
+}
+
+/** The `-i` source of an `image` input: a gif stream-looped, every other image held with `-loop 1`. */
+export function buildImageInputSource(path: string): string {
+  if (isLoopedImage(path)) return buildSingleFileAnimationSource({ url: path, options: { loop: true } }, path);
+
+  return buildSingleFileImageSource(path);
+}
+
+/**
  * The `-i` source of a staged html layer at `path`. A still card is held like an image. An animated card is
  * an animated PNG opened with a plain `-i`, played once; its motion keys are relative to the layer's start,
  * so `-itsoffset <start>` begins the sequence when the layer appears (the overlay's `enable` gate alone

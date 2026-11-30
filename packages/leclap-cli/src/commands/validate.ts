@@ -2,22 +2,27 @@ import { defineCommand } from 'citty';
 import pc from 'picocolors';
 import {
   TemplateValidator,
-  expandSectionsSafe,
   geometryApproxNote,
   nodeGeometryWarnings,
-  nodeGlyphWarnings,
-  nodeLabelFit,
   renderedGeometryWarnings,
-  templateFontErrors,
   type FieldInput,
   type MotionWarning,
-  type TemplateDescriptor,
 } from 'ffmpeg-video-composer';
 import { setEngineLogLevel } from '../log.js';
 import { resolveAssetsDir } from '../resolve-assets-dir.js';
-import { contentBase, contentFromArg } from '../content-file.js';
-import { mediaRefusals } from '../bound-media.js';
-import { CONFIG_ARG, projectRoot } from '../project-file.js';
+import { contentFromArg } from '../content-file.js';
+import { toAdvisory } from '../render-fit.js';
+import { CONFIG_ARG } from '../project-file.js';
+import {
+  asRendered,
+  attachFontErrors,
+  attachGlyphWarnings,
+  attachLabelFit,
+  attachMediaErrors,
+  attachMotionWarnings,
+  type AssetDirs,
+  type RenderInputs,
+} from '../validate-checks.js';
 import { loadProjectTemplate } from '../project-template.js';
 import { CONTENT_ARG, collectRepeated } from '../render-args.js';
 import { TEMPLATE_ARG_DESCRIPTION } from '../template-ref.js';
@@ -202,47 +207,14 @@ async function runValidation(
   const inputs = { fields, project };
   const measured = await attachGeometryWarnings(validator, data, render, inputs, dirs.assetsDir);
   const fitted = await attachLabelFit(
-    await attachMediaErrors(await attachFontErrors(measured, asRendered(data, inputs), dirs), data, fields, args),
+    await attachMediaErrors(await attachFontErrors(measured, asRendered(data, inputs), dirs), data, inputs, args),
     data,
     inputs,
     dirs
   );
   const checked = await attachGlyphWarnings(fitted, data, inputs, dirs);
 
-  return promoteStrict(attachMotionWarnings(validator, data, checked, fields), repeated.strict);
-}
-
-// The files the --content values name in `media` fields, checked as render would before binding them (R19).
-async function attachMediaErrors(
-  result: ValidationResult,
-  data: unknown,
-  fields: Record<string, FieldInput> | undefined,
-  files: { config?: string; content?: string }
-): Promise<ValidationResult> {
-  if (fields === undefined) return result;
-
-  const refusals = await mediaRefusals(
-    data as TemplateDescriptor,
-    fields,
-    projectRoot(process.cwd(), files.config),
-    contentBase(files.content, process.cwd())
-  );
-
-  if (refusals.length === 0) return result;
-
-  return { ...result, success: false, errors: [...(result.errors ?? []), ...refusals] };
-}
-
-// Where a render looks for files: the assets dir, and the font dirs before it.
-interface AssetDirs {
-  assetsDir: string;
-  fontDirs: string[];
-}
-
-// What a render of the template would be given: the `--content` values and the project file's values.
-interface RenderInputs {
-  fields?: Record<string, FieldInput>;
-  project?: Record<string, unknown>;
+  return promoteStrict(attachMotionWarnings(validator, data, checked, inputs), repeated.strict);
 }
 
 // `--strict <code>`: a warning with that code becomes an error, so a CI gate can fail on a finding that is
@@ -271,75 +243,6 @@ export function promoteStrict(result: ValidationResult, codes: readonly string[]
   };
 }
 
-// The comparison pane labels and chips, measured in the font a render draws them with: one that does not fit
-// its pill or pane fails validation (label_overflow); a font that cannot be loaded is a warning (label_unmeasured).
-async function attachLabelFit(
-  result: ValidationResult,
-  data: unknown,
-  inputs: RenderInputs,
-  dirs: AssetDirs
-): Promise<ValidationResult> {
-  const fit = await nodeLabelFit(data, { ...inputs, ...dirs });
-  const warnings = [...(result.warnings ?? []), ...fit.warnings];
-
-  return {
-    ...result,
-    ...(fit.errors.length > 0 && { success: false, errors: [...(result.errors ?? []), ...fit.errors] }),
-    ...(warnings.length > 0 && { warnings }),
-  };
-}
-
-// The descriptor whose `global` a render reads: a merged scope (`"fonts": "{{ evidence.fonts }}"`) filled from the
-// project file and the content. The raw template when it does not expand (its errors are reported elsewhere).
-function asRendered(data: unknown, inputs: RenderInputs): unknown {
-  const expansion = expandSectionsSafe(data, inputs.fields, { project: inputs.project });
-
-  return expansion.ok ? expansion.data : data;
-}
-
-// A character the font chosen for an html layer has no glyph for draws as a box: glyph_missing, advisory (the
-// comparison labels report theirs through the label fit).
-async function attachGlyphWarnings(
-  result: ValidationResult,
-  data: unknown,
-  inputs: RenderInputs,
-  dirs: AssetDirs
-): Promise<ValidationResult> {
-  const gaps = await nodeGlyphWarnings(data, { ...inputs, ...dirs });
-
-  return gaps.length === 0 ? result : { ...result, warnings: [...(result.warnings ?? []), ...gaps] };
-}
-
-// The files global.fonts declares, opened where a `leclap render` of this template would read them (the
-// template's directory, --fonts, then the assets dir): a missing, unreadable or non-font file fails validation.
-async function attachFontErrors(result: ValidationResult, data: unknown, dirs: AssetDirs): Promise<ValidationResult> {
-  const errors = await templateFontErrors(data, dirs);
-
-  return errors.length === 0 ? result : { ...result, success: false, errors: [...(result.errors ?? []), ...errors] };
-}
-
-// Render-free and synchronous; only for a parsed descriptor (a schema failure has nothing to time).
-// Absent, not empty, when there is nothing to say — the same zero-token rule as geometry.
-// `fields`: the --content values, so a field the content fills is not reported missing.
-function attachMotionWarnings(
-  validator: TemplateValidator,
-  data: unknown,
-  result: ValidationResult,
-  fields?: Record<string, FieldInput>
-): ValidationResult {
-  if (!result.success) {
-    return result;
-  }
-
-  // validateTemplate already reported the comparison findings with the content's values: one line each.
-  const shown = new Set((result.warnings ?? []).map((found) => `${found.code} ${found.path}`));
-  const motionWarnings = validator
-    .getMotionWarnings(data, undefined, fields)
-    .filter((found) => !shown.has(`${found.code} ${found.path}`));
-
-  return motionWarnings.length > 0 ? { ...result, motionWarnings } : result;
-}
-
 type GeometryDescriptor = Parameters<typeof nodeGeometryWarnings>[0];
 
 // `validateTemplate`'s `data` is a `TemplateDescriptor | Section` union (shared with `validateSection`);
@@ -362,13 +265,7 @@ async function attachGeometryWarnings(
     ...(inputs.project !== undefined && { project: inputs.project }),
   });
   // The advisories of a typed project block (the evidence rules) ride with the geometry warnings.
-  const advisories = advised.map((found): ValidationWarning => ({
-    path: found.path,
-    message: found.message,
-    code: found.code,
-    severity: 'warn',
-    approx: false,
-  }));
+  const advisories: ValidationWarning[] = advised.map(toAdvisory);
   const result: ValidationResult = advisories.length > 0 ? { ...validated, warnings: advisories } : validated;
   const descriptor = validated.data;
 

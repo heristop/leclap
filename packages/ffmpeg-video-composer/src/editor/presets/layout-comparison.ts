@@ -297,17 +297,41 @@ const GRAPHIC_CLEARANCE = 8;
  */
 export function mapCaptureRect(
   layout: ComparisonLayout,
-  target: { pane: 0 | 1; rect: readonly [number, number, number, number] },
+  target: { pane: 0 | 1; rect: readonly [number, number, number, number]; inset?: number; clearance?: number },
   env: PlaceEnv
 ): Rect | null {
-  const place = comparisonPlaces(layout, env)[target.pane];
+  const places = comparisonPlaces(layout, env);
+  const place = places[target.pane];
 
   if (!place.fit) return null;
 
   const view = focusPlan(layout, place, env, ignore)?.view ?? null;
   const [x, y, w, h] = target.rect;
 
-  return mapSourceRect({ x, y, w, h }, place.fit, place.rect, view, GRAPHIC_CLEARANCE);
+  const mapped = mapSourceRect({ x, y, w, h }, place.fit, place.rect, view, target.inset ?? GRAPHIC_CLEARANCE);
+
+  // `inset` is paneInset + clearance: the frame runs past its pane when paneInset itself is negative.
+  const paneInset = target.inset === undefined ? 0 : target.inset - (target.clearance ?? 0);
+
+  return paneInset < 0 ? keepOutOfGap(mapped, place.rect, places[1 - target.pane].rect, target.clearance ?? 0) : mapped;
+}
+
+function gapLow(own: number, their: number, theirSize: number, clearance: number): number {
+  return their + theirSize <= own ? Math.ceil((own + their + theirSize) / 2) + clearance : -Infinity;
+}
+
+function gapHigh(own: number, size: number, their: number, clearance: number): number {
+  return their >= own + size ? Math.floor((own + size + their) / 2) - clearance : Infinity;
+}
+
+// A frame that runs past its pane stops at the middle of the gap to the other pane (`clearance` is added to the rect).
+function keepOutOfGap(rect: Rect, pane: Rect, other: Rect, clearance: number): Rect {
+  const left = Math.max(rect.x, gapLow(pane.x, other.x, other.w, clearance));
+  const top = Math.max(rect.y, gapLow(pane.y, other.y, other.h, clearance));
+  const right = Math.min(rect.x + rect.w, gapHigh(pane.x, pane.w, other.x, clearance));
+  const bottom = Math.min(rect.y + rect.h, gapHigh(pane.y, pane.h, other.y, clearance));
+
+  return { x: left, y: top, w: Math.max(0, right - left), h: Math.max(0, bottom - top) };
 }
 
 /** The comparison layout as a sub-graph: the section frame in, the composed frame out. */

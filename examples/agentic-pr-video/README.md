@@ -128,5 +128,3 @@ node ../../packages/leclap-cli/dist/index.js render evidence-house --content bui
 ```
 
 The video lands in `build/evidence/leclap-shop-123-evidence.mp4`, with its poster beside it; git ignores both. `--assets` points at the folder of the LeClap mark the project file names as the header icon.
-
-The skill's earlier `build.py`, `wrap.py` and `template.json` still render the `house-evidence` showcase sample (from [`legacy-content.example.json`](./evidence-skill/legacy-content.example.json), the earlier content shape) and the PR media recipes under `.github/pr-media/`.

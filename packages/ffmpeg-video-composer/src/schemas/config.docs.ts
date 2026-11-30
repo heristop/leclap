@@ -13,6 +13,13 @@ export const CONFIG_DOCS: Record<string, Record<string, string>> = {
     '': 'The still written next to the render: where it is taken and an optional HTML footer strip.',
     at: 'Poster moment: seconds or a time reference on the video.',
   },
+  CoverSchema: {
+    '': 'Frame 0 of the video replaced by the frame at a moment, so an inline player shows a drawn frame before play.',
+    at:
+      'Moment of the video shown as its first frame, so an inline player shows a drawn frame before play: ' +
+      'seconds, or a time reference such as intro.end-0.6, clamped to the end of the video or 10 seconds. The ' +
+      'frame count and the audio do not change.',
+  },
   ScopeSchema: {
     project: 'The project block laid over the defaults (leclap.config.json: "evidence" reads its evidence block).',
     defaults:

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { evidenceScopeRule } from '@/schemas/evidence-rules';
+import { labelPositionFor } from '@/schemas/evidence-slate.schemas';
 
 // The label row draws only on landscape captures in a landscape layout: a portrait viewport, or
 // layout.orientation other than landscape, keeps the pane labels, the title lines and the callout pill. A key
@@ -117,9 +118,9 @@ describe('evidence rules: the copy column', () => {
 
   it('accepts it when a landscape viewport or a landscape layout keeps the pane labels', () => {
     expect(codes(column, { callout: { radius: 10 } }, [desktop, mobile])).toEqual([]);
-    expect(codes({ ...column, layout: { orientation: 'landscape' } }, { callout: { radius: 10 } }, [mobile])).toEqual(
-      []
-    );
+    expect(codes({ ...column, layout: { orientation: 'landscape' } }, { callout: { radius: 10 } }, [mobile])).toEqual([
+      'warn evidence_column_layout labels.position',
+    ]);
   });
 
   it('reads the badge width and weight and the callout square, which the label row reads too', () => {
@@ -133,6 +134,72 @@ describe('evidence rules: the copy column', () => {
       'warn scope_ignored_key callout.markSize',
       'warn scope_ignored_key callout.markStroke',
     ]);
+  });
+});
+
+describe('evidence rules: labels.columnSide', () => {
+  const side = { labels: { columnSide: 'right' } };
+  const both = { labels: { position: { landscape: 'row', portrait: 'column' }, columnSide: 'right' } };
+
+  it('is read where a portrait viewport draws the column', () => {
+    expect(codes(both, side, [desktop, mobile])).toEqual([]);
+    expect(codes({ labels: { position: 'column', columnSide: 'right' } }, side, [mobile])).toEqual([]);
+  });
+
+  it('is refused when no viewport draws the column, advised while the viewports are unknown', () => {
+    expect(codes({ labels: { position: 'row', columnSide: 'right' } }, side, [desktop, mobile])).toEqual([
+      'error scope_ignored_key labels.columnSide',
+    ]);
+    expect(codes(both, side, [desktop])).toEqual([
+      'warn evidence_column_unused labels.position',
+      'error scope_ignored_key labels.columnSide',
+    ]);
+    // A layout forced landscape has one cause, named once by evidence_column_layout.
+    expect(codes({ ...both, layout: { orientation: 'landscape' } }, side, [mobile])).toEqual([
+      'warn evidence_column_layout labels.position.portrait',
+    ]);
+    expect(codes({ labels: { position: 'row', columnSide: 'right' } }, side)).toEqual([
+      'warn scope_ignored_key labels.columnSide',
+    ]);
+  });
+
+  it('refuses a column the padding and the gap leave too narrow, naming the phone and the keys', () => {
+    const tight = { ...both, layout: { padding: 64, gap: 150 } };
+    const [found] = evidenceScopeRule(tight, tight, template, { viewports: [desktop, mobile] });
+
+    expect(codes(tight, tight, [desktop, mobile])).toEqual(['error evidence_column_too_small labels.columnSide']);
+    expect(found.message).toContain('"mobile"');
+    expect(found.hint).toContain('layout.padding');
+    expect(found.hint).toContain('layout.gap');
+    expect(codes({ ...both, layout: { padding: 32, gap: 32 } }, side, [desktop, mobile])).toEqual([]);
+    expect(codes({ ...both, layout: { padding: 0, gap: 0 } }, side, [mobile])).toEqual([]);
+  });
+
+  it('measures the column against the phone the portrait layout gives, not the default pane', () => {
+    const phone = { ...mobile, width: 360, height: 780 };
+    const wide = (layout: object) => codes({ ...both, layout }, side, [desktop, phone]);
+
+    // A 288 px pane leaves 104 px at gap 200; the 252 px phone of top 120 / bottom 54 leaves 140.
+    expect(wide({ gap: 200 })).toEqual(['error evidence_column_too_small labels.columnSide']);
+    expect(wide({ gap: 200, portrait: { top: 120, bottom: 54 } })).toEqual([]);
+    expect(wide({ gap: 32, portrait: { gap: 200 } })).toEqual(['error evidence_column_too_small labels.columnSide']);
+    expect(wide({ gap: 200, portrait: { gap: 32 } })).toEqual([]);
+    expect(wide({ padding: 200, portrait: { padding: 0 } })).toEqual([]);
+  });
+
+  it('refuses layout.portrait top or bottom with the outer columns, which do not follow the resized phone', () => {
+    const outer = { labels: { position: { portrait: 'column' } }, layout: { portrait: { top: 120 } } };
+    const [found] = evidenceScopeRule(outer, outer, template, { viewports: [mobile] });
+
+    expect(codes(outer, outer, [mobile])).toEqual(['error evidence_portrait_needs_right_column layout.portrait']);
+    expect(found.hint).toBe('Use labels.columnSide: right with layout.portrait.top/bottom.');
+    expect(codes({ ...outer, layout: { portrait: { bottom: 54 } } }, outer, [mobile])).toHaveLength(1);
+    expect(codes({ ...outer, layout: { portrait: { ring: 4 } } }, outer, [mobile])).toEqual([]);
+    expect(codes({ ...outer, labels: { ...outer.labels, columnSide: 'right' } }, outer, [mobile])).toEqual([]);
+  });
+
+  it('says nothing about a columnSide the author left out', () => {
+    expect(codes({ labels: { position: 'row' } }, {}, [desktop])).toEqual([]);
   });
 });
 
@@ -212,5 +279,61 @@ describe('evidence rules: a long outro subtitle outside slate cards', () => {
     expect(
       codes({ cards: { style: 'card' }, outro: { subtitleLength: 90 } }, { outro: { subtitleLength: 90 } })
     ).toEqual([]);
+  });
+});
+
+// `labels.position` per orientation: `{ landscape, portrait }` picks the layout each viewport draws; a scalar keeps
+// its meaning, drawn only by the orientation that can draw it.
+describe('evidence rules: the label position per orientation', () => {
+  it.each([
+    [{ landscape: 'row', portrait: 'column' }, 'landscape', 'row'],
+    [{ landscape: 'row', portrait: 'column' }, 'portrait', 'column'],
+    [{ landscape: 'row' }, 'portrait', 'pane'],
+    ['row', 'portrait', 'pane'],
+    ['column', 'landscape', 'pane'],
+    ['caption', 'landscape', 'caption'],
+    [undefined, 'portrait', 'pane'],
+  ] as const)('labelPositionFor(%j, %s) is %s', (position, orientation, expected) => {
+    expect(labelPositionFor(position, orientation)).toBe(expected);
+  });
+
+  it('reads the row-only and column keys per viewport', () => {
+    const both = { labels: { position: { landscape: 'row', portrait: 'column' }, gap: 16, badgeWidth: 96 } };
+    const found = codes(both, both, [desktop, mobile]);
+
+    expect(found.filter((code) => code.includes('scope_ignored_key'))).toEqual([]);
+    expect(found.join(' ')).not.toContain('evidence_column_unused');
+  });
+
+  it('reports a key both the row and the column ignore once, as the row refusal', () => {
+    const both = { labels: { position: { landscape: 'row', portrait: 'column' } } };
+
+    expect(codes(both, { callout: { radius: 10 } }, [desktop, mobile])).toEqual([
+      'error scope_ignored_key callout.radius',
+    ]);
+  });
+
+  it('reads a position switched off (null) as the pane labels', () => {
+    expect(codes({ labels: { position: null } }, { callout: { radius: 10 } }, [desktop, mobile])).toEqual([]);
+  });
+
+  it('advises that a landscape layout keeps the pane labels on a phone set to the column, naming it', () => {
+    const forced = {
+      labels: { position: { landscape: 'row', portrait: 'column' } },
+      layout: { orientation: 'landscape' },
+    };
+    const [found] = evidenceScopeRule(forced, forced, template, { viewports: [desktop, mobile] });
+
+    expect(codes(forced, forced, [desktop, mobile])).toEqual(['warn evidence_column_layout labels.position.portrait']);
+    expect(found.message).toContain('"mobile"');
+    expect(found.hint).toBe('Remove layout.orientation, or set labels.position for landscape.');
+    expect(codes(forced, forced, [desktop])).toEqual([]);
+    expect(codes({ labels: forced.labels }, {}, [desktop, mobile])).toEqual([]);
+  });
+
+  it('keeps the row layout advisory for the landscape key', () => {
+    const merged = { labels: { position: { landscape: 'row' } }, layout: { orientation: 'auto' } };
+
+    expect(codes(merged, {}, [desktop])).toEqual(['warn evidence_row_layout layout.orientation']);
   });
 });

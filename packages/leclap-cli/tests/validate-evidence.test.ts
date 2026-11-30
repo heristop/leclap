@@ -4,6 +4,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { validate } from '../src/commands/validate';
 
+// The captures here are header-only stubs; the size a probe reads from them is set per test.
+const probed = vi.hoisted(() => ({ size: null as { width: number; height: number } | null }));
+
+vi.mock('../src/capture-probe', () => ({ engineCaptureProbe: async () => probed.size }));
+
 // Real engine, no mocks: the minimal content file of docs/evidence-video.md against the packaged template.
 const minimal = {
   ticket: 'SHOP-482',
@@ -42,6 +47,7 @@ describe('validate evidence --content', () => {
     // A webm header: the CLI checks that a capture is a video by its first bytes before binding it.
     const webm = Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0x9f, 0x42, 0x86, 0x81]);
     await Promise.all(['before', 'after'].map((side) => fs.writeFile(path.join(tmp, 'raw', `${side}.webm`), webm)));
+    probed.size = { width: 1280, height: 720 };
     previousCwd = process.cwd();
     process.chdir(tmp);
     previousExitCode = process.exitCode;
@@ -136,6 +142,31 @@ describe('validate evidence --content', () => {
     );
   });
 
+  it('refuses a capture that is not the size of its viewport, and says when a rect runs past it', async () => {
+    probed.size = { width: 1280, height: 720 };
+    const sides = minimal.viewports[0].sides;
+    const refused = await run({
+      ...minimal,
+      viewports: [{ name: 'mobile', width: 393, height: 851, sides }],
+    });
+
+    expect(refused.success).toBe(false);
+    expect(refused.errors).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ code: 'capture_size_mismatch', path: 'viewports[0].sides[0].capture' }),
+      ])
+    );
+
+    out.length = 0;
+    const advised = await run({
+      ...minimal,
+      viewports: [{ name: 'desktop', sides: [{ ...sides[0], highlight: { x: 1200, y: 0, w: 200, h: 80 } }, sides[1]] }],
+    });
+
+    expect(advised.success).toBe(true);
+    expect(codes(advised)).toEqual(['evidence_rect_outside_capture']);
+  });
+
   it('reports the evidence rules: a refusal fails, an advisory rides with the warnings', async () => {
     const refused = await run({ ...minimal, labels: { position: 'row' }, callout: { radius: 4 } });
 
@@ -149,7 +180,49 @@ describe('validate evidence --content', () => {
     expect(codes(advised).filter((code) => code === 'evidence_kinetic_font')).toHaveLength(1);
   });
 
+  it('passes long chips on a desktop and a phone viewport with the row and the column per orientation', async () => {
+    const mobile = { name: 'mobile', orientation: 'portrait', sides: minimal.viewports[0].sides };
+    const content = {
+      ...minimal,
+      viewports: [...minimal.viewports, mobile],
+      sides: { before: { chip: 'Merge base (develop)' }, after: { chip: 'This branch (feature)' } },
+    };
+    const refused = await run({ ...content, labels: { position: 'row' } });
+
+    expect(refused.errors?.map((e) => e.code)).toContain('label_overflow');
+
+    out = [];
+    const result = await run({ ...content, labels: { position: { landscape: 'row', portrait: 'column' } } });
+
+    expect(result.errors ?? []).toEqual([]);
+    expect(result.success).toBe(true);
+  });
+
+  it('advises that a landscape layout keeps the pane labels on a phone set to the column', async () => {
+    const mobile = { name: 'mobile', orientation: 'portrait', sides: minimal.viewports[0].sides };
+    const result = await run({
+      ...minimal,
+      viewports: [...minimal.viewports, mobile],
+      labels: { position: { landscape: 'row', portrait: 'column' } },
+      layout: { orientation: 'landscape' },
+    });
+    const advisory = (result.warnings as Array<Finding & { path?: string }>).find(
+      (w) => w.code === 'evidence_column_layout'
+    );
+
+    expect(result.success).toBe(true);
+    expect(advisory?.path).toBe('evidence.labels.position.portrait');
+  });
+
+  it('refuses a label position its orientation cannot draw, by its path', async () => {
+    const result = await run({ ...minimal, labels: { position: { portrait: 'row' } } });
+
+    expect(result.success).toBe(false);
+    expect((result.errors as Array<Finding & { path?: string }>)[0].path).toBe('evidence.labels.position.portrait');
+  });
+
   it('shows the comparison findings the expansion makes from the viewports, once', async () => {
+    probed.size = { width: 392, height: 850 };
     const mobile = {
       name: 'mobile',
       orientation: 'portrait',

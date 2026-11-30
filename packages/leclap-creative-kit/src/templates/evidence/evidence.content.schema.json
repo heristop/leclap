@@ -447,7 +447,7 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 64,
-              "pattern": "^[^,;{}\"'<>]+$",
+              "pattern": "^[\\p{L}\\p{N} -]+$",
               "description": "Face of the title."
             },
             "titleWeight": {
@@ -466,7 +466,7 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 64,
-              "pattern": "^[^,;{}\"'<>]+$",
+              "pattern": "^[\\p{L}\\p{N} -]+$",
               "description": "Face of the name, duration and size."
             },
             "metaWeight": {
@@ -491,7 +491,7 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 64,
-              "pattern": "^[^,;{}\"'<>]+$",
+              "pattern": "^[\\p{L}\\p{N} -]+$",
               "description": "Face of DOWNLOAD MP4."
             },
             "labelWeight": {
@@ -773,7 +773,80 @@
           "type": "number",
           "minimum": 0,
           "maximum": 8,
-          "description": "A ring of the side colour, this many px wide, around each pane and its radius; 0: none."
+          "description": "A ring, this many px wide, around each pane and its radius; 0: none."
+        },
+        "ringColor": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The colour of the rings; null (default): each ring takes the accent of its side."
+        },
+        "portrait": {
+          "type": "object",
+          "properties": {
+            "top": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000,
+              "description": "Px above the panes (header and labels)."
+            },
+            "bottom": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000,
+              "description": "Px below the panes (titles and descriptions)."
+            },
+            "padding": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 400,
+              "description": "Side margin in px at 1280 wide."
+            },
+            "gap": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 400,
+              "description": "Px between the two panes."
+            },
+            "paneRadius": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 64,
+              "description": "Corner radius of a pane."
+            },
+            "paneBorder": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 8,
+              "description": "A square border of this many px around each pane, in the hairline colour; 0: none."
+            },
+            "ring": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 8,
+              "description": "A ring, this many px wide, around each pane and its radius; 0: none."
+            },
+            "ringColor": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The colour of the rings; null (default): each ring takes the accent of its side."
+            }
+          },
+          "additionalProperties": false,
+          "description": "The layout keys a portrait viewport reads instead of the top-level ones (top, bottom, padding, gap, paneRadius, paneBorder, ring, ringColor); a landscape viewport keeps the top-level values."
         }
       },
       "additionalProperties": false,
@@ -846,29 +919,43 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 64,
-          "pattern": "^[^,;{}\"'<>]+$",
+          "pattern": "^[\\p{L}\\p{N} -]+$",
           "description": "Headlines and titles."
         },
         "bodyFont": {
           "type": "string",
           "minLength": 1,
           "maxLength": 64,
-          "pattern": "^[^,;{}\"'<>]+$",
+          "pattern": "^[\\p{L}\\p{N} -]+$",
           "description": "Descriptions, summaries and callouts."
         },
         "monoFont": {
           "type": "string",
           "minLength": 1,
           "maxLength": 64,
-          "pattern": "^[^,;{}\"'<>]+$",
+          "pattern": "^[\\p{L}\\p{N} -]+$",
           "description": "The ticket and the small meta lines."
         },
         "labelFont": {
           "type": "string",
           "minLength": 1,
           "maxLength": 64,
-          "pattern": "^[^,;{}\"'<>]+$",
+          "pattern": "^[\\p{L}\\p{N} -]+$",
           "description": "The badges and chips of the panes."
+        },
+        "fallbackFont": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[\\p{L}\\p{N} -]+$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A family appended to the font stacks of the cards and the comparison text, for glyphs the theme fonts lack; null: none. Badges and chips are not covered."
         },
         "introGlow": {
           "type": "string",
@@ -1363,9 +1450,32 @@
           "description": "labels.position row: px between the row and the pane (default 16)."
         },
         "position": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": ["pane", "row", "column", "caption"]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "landscape": {
+                  "type": "string",
+                  "enum": ["pane", "row", "caption"]
+                },
+                "portrait": {
+                  "type": "string",
+                  "enum": ["pane", "column"]
+                }
+              },
+              "additionalProperties": false
+            }
+          ],
+          "description": "pane: badge and chip above the pane, title and description under it, the callout as a pill; row: badge and pane title on one row above the pane with the callout as text at its end, the description alone under the pane (landscape captures; portrait captures keep pane); column: badge, title, description and the callout as text in the columns beside portrait panes, the before column aligned towards its pane (portrait captures; landscape captures keep pane); caption: the badge as plain text above the pane, the pane title and its description, when given, under it (a landscape layout; portrait panes keep pane). An object picks one per orientation: landscape pane, row or caption, portrait pane or column; an orientation it leaves out keeps pane."
+        },
+        "columnSide": {
           "type": "string",
-          "enum": ["pane", "row", "column", "caption"],
-          "description": "pane: badge and chip above the pane, title and description under it, the callout as a pill; row: badge and pane title on one row above the pane with the callout as text at its end, the description alone under the pane (landscape captures; portrait captures keep pane); column: badge, title, description and the callout as text in the columns beside portrait panes, the before column aligned towards its pane (portrait captures; landscape captures keep pane); caption: the badge as plain text above the pane, the pane title and its description, when given, under it (a landscape layout; portrait panes keep pane)."
+          "enum": ["outer", "right"],
+          "description": "labels.position column: outer (default) puts each copy column on the outer side of its phone; right puts each phone at the left of its half, its column at its right, text left-aligned."
         }
       },
       "additionalProperties": false,
@@ -1420,6 +1530,11 @@
           "maximum": 900,
           "description": "Description font weight (300 is Light)."
         },
+        "wrap": {
+          "type": "string",
+          "enum": ["balance", "wrap"],
+          "description": "Line breaks of titles and descriptions: even, or filled first."
+        },
         "titleWeight": {
           "type": "integer",
           "minimum": 100,
@@ -1460,6 +1575,12 @@
           "minimum": 0,
           "maximum": 64,
           "description": "Px between the region and the frame."
+        },
+        "paneInset": {
+          "type": "number",
+          "minimum": -64,
+          "maximum": 64,
+          "description": "Px of the frame outer edge from the pane edge (default 0); negative runs past."
         },
         "delay": {
           "type": "number",

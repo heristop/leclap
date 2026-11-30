@@ -45,6 +45,8 @@ export default defineConfig({
       '**/.expo/**',
       '**/e2e/**',
       '**/playwright.config.ts',
+      // Adoption recipe: imports @playwright/test, which the adopting repository installs.
+      'examples/evidence-ci/capture.spec.ts',
       // PR media recorders: one-off Playwright drivers, like the e2e specs.
       '.github/pr-media/**',
       'scripts/ffmpeg/.work/**',

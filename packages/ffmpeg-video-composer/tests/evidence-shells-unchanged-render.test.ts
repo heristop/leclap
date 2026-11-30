@@ -16,6 +16,10 @@ import { testBuildDir } from './fixtures/build-dir';
 // EVIDENCE_BASELINE_KIT=<that kit's src>; only a missing baseline is written); both sides render with today's engine, so an engine change that moves
 // pixels moves both alike. Three contents: a landscape viewport, a landscape and a portrait viewport, and portrait
 // only. The plain shells have no sound (no clap, no music); the house clap is compared packet for packet too.
+//
+// Task M4: the shells whose intro card fades or cascades in set `global.cover` (frame 0 is the drawn card). The nine
+// baselines were regenerated with that same cover, so only frame 0 differs from the pre-cover renders; every frame
+// and the audio of today's render must still equal the baseline's, digest for digest.
 
 const execFileAsync = promisify(execFile);
 const here = path.dirname(fileURLToPath(import.meta.url));

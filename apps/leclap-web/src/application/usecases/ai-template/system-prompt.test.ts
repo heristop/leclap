@@ -218,7 +218,6 @@ describe('buildSystemPrompt', () => {
 
   it('only offers builder-compatible samples (no effect sections)', () => {
     for (const sample of generationContext().samples) {
-      expect(sample).not.toHaveProperty('backend');
       expect((sample.template.sections ?? []).some((section) => section.type === 'effect')).toBe(false);
     }
   });

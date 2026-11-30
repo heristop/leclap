@@ -119,7 +119,11 @@ export const RenderTrack = () => {
   const squash = bob * 0.03;
 
   return (
-    <div ref={nearRef} aria-hidden="true" className="pointer-events-none relative bg-background py-6 sm:py-8">
+    <div
+      ref={nearRef}
+      aria-hidden="true"
+      className="pointer-events-none relative bg-background pt-14 pb-6 sm:pt-20 sm:pb-8"
+    >
       {/* The film frames' own column, so the track spans the width of the render it leads into. */}
       <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
         <div className="mx-auto max-w-4xl">

@@ -72,7 +72,7 @@ export const lineSections = (lines: readonly string[], names: readonly string[])
 
 /**
  * For every line of the excerpt, the stretch of the video its music plays, as a share of its length, or null. The
- * `music` and `audio` lines play the whole video; the automation's keys light with the ramp they draw (the first two
+ * `music`, `audio` and `musicVolume` lines play the whole video; the automation's keys light with the ramp they draw (the first two
  * while the music fades in, the last two while it fades out).
  */
 export const audioLineWindows = (
@@ -88,7 +88,7 @@ export const audioLineWindows = (
   const keysTo = lines.findIndex((line, index) => index > keysFrom && line.trimStart().startsWith(']'));
 
   return lines.map((line, index) => {
-    if (line.includes('"music"') || line.includes('"audio"')) return whole;
+    if (['"music"', '"audio"', '"musicVolume"'].some((key) => line.includes(key))) return whole;
 
     if (keysFrom < 0 || index <= keysFrom || index >= keysTo) return null;
 

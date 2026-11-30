@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { SAMPLE_PAGES } from '@/config/sample-pages';
@@ -38,6 +38,24 @@ describe('use cases', () => {
         expect(existsSync(join(publicDir, src)), src).toBe(true);
       }
     }
+  });
+
+  // A preview is a second image the card fetches only while it plays: small, on disk, and never a poster's file.
+  it('keeps every animated preview small and apart from the posters', () => {
+    const posters = new Set(USE_CASES.flatMap(({ posters: list }) => list.map(({ src }) => src)));
+    const previews = USE_CASES.flatMap(({ preview }) => preview ?? []);
+
+    expect(previews.length).toBeGreaterThan(0);
+
+    for (const src of previews) {
+      expect(src).toMatch(/^\/images\/use-cases\/[\w-]+-loop\.webp$/);
+      expect(posters.has(src), src).toBe(false);
+      expect(statSync(join(publicDir, src)).size, src).toBeLessThan(250_000);
+    }
+  });
+
+  it('leaves the three-format card on its stills', () => {
+    expect(USE_CASES.find(({ id }) => id === 'formats')?.preview).toBeUndefined();
   });
 
   it('is titled and described in every language', async () => {

@@ -1,26 +1,40 @@
 import { useEffect, type RefObject } from 'react';
 import { subscribe } from '@/lib/ticker';
 import { clamp01 } from '@/presentation/components/kinetic/gradient-meter.logic';
-import { clipCursor, pinnedProgress, stageShare } from './concept-scroll.logic';
+import { clipCursor, pinnedProgress } from './concept-scroll.logic';
 import { passProgress, scrubTime } from './sample-scrub.logic';
 
 /** How the scroll drives the render: with the pinned stage on desktop, as its screen passes on phones. */
 export type ScrubMode = 'pinned' | 'pass';
 
+/** A pinned track the clip plays in, and the share of its scroll it plays over. */
+export interface PinnedWindow {
+  /** A selector for the pinned track, an ancestor of the clip's root. */
+  track: string;
+  from: number;
+  to: number;
+}
+
 /** Start loading the clip this many viewports before it arrives. */
 const LOAD_AHEAD = 2;
 
 /**
- * How far through the video the scroll is. Pinned, the render stage of the concept's one progress plays it (the
- * same progress the CSS reads, from the same track); stacked, it plays as its screen crosses the viewport.
+ * How far through the video the scroll is. Pinned, its share of the pinned track's progress plays it (the same
+ * progress the CSS reads, from the same track); stacked, it plays as its screen crosses the viewport.
  */
-const readShare = (mode: ScrubMode, root: HTMLElement, screen: HTMLElement | null, stickyTop: number) => {
+const readShare = (
+  mode: ScrubMode,
+  root: HTMLElement,
+  screen: HTMLElement | null,
+  stickyTop: number,
+  pin?: PinnedWindow
+) => {
   const viewport = globalThis.innerHeight;
 
-  if (mode === 'pinned') {
-    const track = root.querySelector<HTMLElement>('.concept-track')?.getBoundingClientRect();
+  if (mode === 'pinned' && pin) {
+    const track = root.closest<HTMLElement>(pin.track)?.getBoundingClientRect();
 
-    return track ? stageShare(pinnedProgress(track, viewport, stickyTop), 'render') : null;
+    return track ? (pinnedProgress(track, viewport, stickyTop) - pin.from) / (pin.to - pin.from) : null;
   }
 
   const box = screen?.getBoundingClientRect();
@@ -29,10 +43,8 @@ const readShare = (mode: ScrubMode, root: HTMLElement, screen: HTMLElement | nul
 };
 
 /**
- * Scroll scrubs the concept moment's render: each frame of scroll sets the clip's time and hands the page the
- * video's cursor as `--clip` (concept-scroll.logic.ts `clipCursor`), from which the CSS lights the excerpt's
- * section and the timeline's bar and moves its playhead, so the template, the timeline and the video follow the
- * scroll together, both ways, without a re-render. The clip is a short-GOP encode (a keyframe every half second,
+ * Scroll scrubs a render: each frame of scroll sets the clip's time and hands the page the video's cursor as
+ * `--clip` (concept-scroll.logic.ts `clipCursor`), both ways, without a re-render. The clip is a short-GOP encode (a keyframe every half second,
  * no B-frames), so a seek decodes a few frames at most; a seek asked for while one runs waits for it and only
  * the latest is kept. Nothing loads until the stage is near.
  */
@@ -44,6 +56,7 @@ export const useSampleScrub = ({
   length,
   fps,
   stickyTop,
+  pin,
 }: {
   mode: ScrubMode | null;
   root: RefObject<HTMLElement | null>;
@@ -52,8 +65,18 @@ export const useSampleScrub = ({
   length: number;
   fps: number;
   stickyTop: number;
+  /** Pinned in a track of its own (the determinism pipeline), rather than the concept moment's. */
+  pin?: PinnedWindow;
 }) => {
+  const pinTrack = pin?.track;
+  const pinFrom = pin?.from;
+  const pinTo = pin?.to;
+
   useEffect(() => {
+    const pinned =
+      pinTrack === undefined || pinFrom === undefined || pinTo === undefined
+        ? undefined
+        : { track: pinTrack, from: pinFrom, to: pinTo };
     const element = root.current;
     const clip = video.current;
 
@@ -95,7 +118,7 @@ export const useSampleScrub = ({
         clip.load();
       }
 
-      const share = readShare(mode, element, screen.current, stickyTop);
+      const share = readShare(mode, element, screen.current, stickyTop, pinned);
 
       if (share === null) return;
 
@@ -122,5 +145,5 @@ export const useSampleScrub = ({
       globalThis.removeEventListener('resize', onScroll);
       element.style.removeProperty('--clip');
     };
-  }, [mode, root, screen, video, length, fps, stickyTop]);
+  }, [mode, root, screen, video, length, fps, stickyTop, pinTrack, pinFrom, pinTo]);
 };

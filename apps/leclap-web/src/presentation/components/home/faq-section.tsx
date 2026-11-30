@@ -3,20 +3,22 @@ import { FAQ_IDS } from '@/config/faq';
 import { Plus } from '@/presentation/components/icons';
 import { SectionHeading } from './section-heading';
 import { Settle } from './settle';
+import './faq.css';
 
 // Each question is a native disclosure: keyboard and screen readers get it for free, and a folded answer stays in
 // the markup, so a crawler reads the same text the FAQPage structured data publishes. The first one opens on
-// arrival, so the section never looks empty.
+// arrival, so the section never looks empty. An answer unfolds to its own height where the browser can animate a
+// disclosure (faq.css); elsewhere it simply opens.
 export const FaqSection = () => {
   const { t } = useTranslation('home');
 
   return (
     <section id="faq" className="scroll-mt-20 bg-background pt-28 pb-24 text-foreground sm:pt-40 sm:pb-32">
-      <SectionHeading eyebrow={t('faq.eyebrow')} title={t('faq.title')} subtitle={t('faq.subtitle')} />
+      <SectionHeading title={t('faq.title')} />
       <Settle className="mx-auto mt-12 w-full max-w-3xl px-4 sm:mt-16 sm:px-6">
         <div className="border-b border-divider">
           {FAQ_IDS.map((id, index) => (
-            <details key={id} open={index === 0} className="group border-t border-divider">
+            <details key={id} open={index === 0} className="faq-item group border-t border-divider">
               <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-6 py-5 transition-colors hover:text-brand-700 focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary dark:hover:text-brand-300 [&::-webkit-details-marker]:hidden">
                 <h3 className="font-display text-xl font-bold leading-tight text-balance">{t(`faq.items.${id}.q`)}</h3>
                 <span

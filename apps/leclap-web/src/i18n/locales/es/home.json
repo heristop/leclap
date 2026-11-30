@@ -2,8 +2,7 @@
   "hero": {
     "eyebrow": "El motor de vídeo para agentes de IA",
     "headlineA": "Misma plantilla. Mismo vídeo. Siempre.",
-    "subtagline": "Un motor de plantillas JSON sin modelo en el renderizado. Tu agente escribe la plantilla una vez; LeClap la convierte en vídeo real en todos los formatos, idéntico en una plataforma dada, demostrado por una huella, sin gastar ni un token.",
-    "privacy": "Renderizado local. Plantillas editables.",
+    "subtagline": "Un motor de plantillas JSON sin modelo en el renderizado. Tu agente escribe la plantilla una vez; LeClap la convierte en vídeo real, idéntico en una plataforma dada, sin gastar ni un token.",
     "tally": "LeClap · En tu dispositivo",
     "scrubAria": "Desplazar la película de fondo",
     "startCreating": "Conecta tu agente",
@@ -27,70 +26,18 @@
     "off": "Silenciar"
   },
   "film": {
-    "eyebrow": "La película",
     "title": "Una plantilla. Todas las pantallas.",
-    "subtitle": "78 segundos, cada plano renderizado o grabado de verdad: la plantilla, el motor, el navegador, el móvil y el agente.",
+    "subtitle": "62 segundos, cada plano renderizado o grabado de verdad: la plantilla, el motor, el navegador y el móvil.",
     "name": "LeClap — la película",
-    "badge": "El tráiler · 1:18",
+    "badge": "El tráiler · 1:02",
     "play": "Ver la película",
     "pause": "Pausar la película",
     "captions": "Subtítulos en inglés",
     "captionsToggle": "Subtítulos"
   },
-  "engine": {
-    "eyebrow": "Motor de plantillas",
-    "title": "Un motor de plantillas para vídeo",
-    "subtitle": "Secciones, efectos, música y transiciones viven en un único archivo JSON. LeClap lo compila a FFmpeg, así que una plantilla produce tantos vídeos como entradas tengas."
-  },
-  "concept": {
-    "aria": "Cómo funciona LeClap: escribir, compilar, renderizar, multiplicar, verificar",
-    "excerpt": "extracto",
-    "codeAria": "El ejemplo formats, reducido a lo que llega a la pantalla: sus cuatro secciones, cada texto que muestran y el tamaño del título para cada formato",
-    "timelineLabel": "Timeline compilada",
-    "framesLabel": "Renders",
-    "frames": {
-      "landscape": "Render horizontal, 1280 por 720, del ejemplo formats, que termina en «Same story. Every screen.»",
-      "portrait": "Render vertical, 720 por 1280, del mismo fotograma",
-      "square": "Render cuadrado, 1080 por 1080, del mismo fotograma"
-    },
-    "verify": {
-      "format": "Formato",
-      "render": "Render",
-      "rerender": "Nuevo render",
-      "match": "Misma huella"
-    },
-    "caption": "Huellas reales: examples/motion-design/formats.json renderizado y vuelto a renderizar con FFmpeg 8.1 en Node. Otra plataforma codifica otros bytes y luego repite los suyos.",
-    "sampleLink": "Abrir el ejemplo formats",
-    "play": "Reproducir el render",
-    "sound": "Sonido",
-    "steps": {
-      "write": {
-        "title": "Escribir",
-        "body": "Un archivo JSON describe el vídeo: secciones, texto, cámara, efectos, tiempos."
-      },
-      "compile": {
-        "title": "Compilar",
-        "body": "LeClap lo convierte en una timeline de FFmpeg. Cada clave se vuelve una pista."
-      },
-      "render": {
-        "title": "Renderizar",
-        "body": "FFmpeg renderiza los fotogramas. Sin modelo, sin prompt, sin lotería."
-      },
-      "fan": {
-        "title": "Multiplicar",
-        "body": "La misma plantilla, todos los formatos, cada juego de entradas que le des."
-      },
-      "verify": {
-        "title": "Verificar",
-        "body": "Vuelve a renderizar: misma huella, en la misma plataforma."
-      }
-    }
-  },
   "useCases": {
-    "eyebrow": "Casos de uso",
     "title": "Qué se construye con él",
     "subtitle": "Ocho trabajos que el showcase ya renderiza. Seguro que uno se parece a tu semana.",
-    "open": "Abrir el ejemplo",
     "items": {
       "promo": {
         "title": "Lanzamientos y promos de producto",
@@ -128,12 +75,10 @@
     "showcaseLink": "Ver las muestras"
   },
   "determinism": {
-    "eyebrow": "Determinista",
-    "title": "Nuevas entradas, nuevo vídeo. Mismas entradas, mismo vídeo.",
-    "subtitle": "Una plantilla declara sus entradas: tu clip, tus palabras, tus colores. Cada conjunto de entradas da su propio vídeo, y el mismo conjunto vuelve a dar el mismo archivo, byte a byte, por plataforma. Ningún modelo improvisa al renderizar: LeClap sigue la plantilla paso a paso.",
+    "title": "Una plantilla, tantos vídeos como conjuntos de entradas.",
+    "subtitle": "Una plantilla declara sus entradas: tu clip, tus palabras, tus colores. Cada conjunto de entradas da su propio vídeo; el mismo conjunto vuelve a dar el mismo archivo, byte a byte, por plataforma.",
     "proof": {
       "templateLabel": "La plantilla y sus cuatro entradas",
-      "templateNote": "Entradas tipadas: un clip, un nombre, un rol, un color. Se rellenan con --set.",
       "runsLabel": "Tres renders de la misma plantilla",
       "run": "Render {{n}}",
       "fingerprint": "Huella",
@@ -144,34 +89,17 @@
       "newTag": "nuevo",
       "was": "antes: {{value}}"
     },
-    "items": {
-      "review": {
-        "title": "Revisable",
-        "body": "Cambia un valor de la plantilla y solo cambia eso en el vídeo. Un diff de plantilla se lee como un diff de código."
-      },
-      "test": {
-        "title": "Comprobable",
-        "body": "Guarda la huella en git. Si una actualización cambia tu vídeo, un test lo detecta antes que tu público."
-      },
-      "free": {
-        "title": "Cero tokens por render",
-        "body": "No se ejecuta ningún modelo al renderizar: el vídeo número mil cuesta lo mismo que el primero, solo CPU."
-      }
-    },
-    "check": "Cualquiera puede comprobar un vídeo: LeClap escribe un archivo de huella a su lado, y leclap verify lo vuelve a renderizar para confirmar que es idéntico.",
-    "checkLink": "Cómo funciona"
-  },
-  "agents": {
-    "eyebrow": "Con IA",
-    "title": "Los agentes escriben plantillas; LeClap las renderiza",
-    "subtitle": "Un agente escribe el JSON vía MCP y LeClap lo renderiza en local. El modelo escribe la plantilla, nunca el vídeo.",
-    "chainLabel": "El bucle de un agente",
-    "schemaLink": "Leer el esquema de plantillas"
+    "steps": {
+      "template": "Una plantilla declara cuatro entradas: un clip, un nombre, un rol, un color.",
+      "run1": "Rellénalas: LeClap renderiza el vídeo y calcula la huella del archivo.",
+      "run2": "Nuevas entradas, nuevo vídeo, con su propia huella.",
+      "run3": "Cambia un valor: solo cambia eso, y la huella con él.",
+      "all": "Mismas entradas, mismo archivo, byte a byte. Ningún modelo en el proceso: cero tokens por render."
+    }
   },
   "where": {
-    "eyebrow": "Sin servidor",
     "title": "Funciona donde tú estés",
-    "subtitle": "Node, el navegador con WebAssembly y el móvil, sin servidor de render por medio. Una CLI cubre el terminal.",
+    "subtitle": "Node, el navegador con WebAssembly y el móvil, sin servidor de render por medio.",
     "items": {
       "node": {
         "title": "Node.js",
@@ -184,17 +112,11 @@
       "device": {
         "title": "En el dispositivo",
         "body": "Una build LGPL de FFmpeg va enlazada en la app de iOS y Android. Las imágenes se quedan en el móvil."
-      },
-      "cli": {
-        "title": "CLI",
-        "body": "leclap init, validate, render y verify desde tu terminal."
       }
     }
   },
   "faq": {
-    "eyebrow": "FAQ",
     "title": "Preguntas, respondidas",
-    "subtitle": "Respuestas cortas, comprobadas con la documentación.",
     "items": {
       "what": {
         "q": "¿Qué es LeClap?",
@@ -227,7 +149,6 @@
     }
   },
   "mobile": {
-    "eyebrow": "En tu móvil",
     "title": "Graba y renderiza, en el propio móvil.",
     "subtitle": "Las mismas plantillas funcionan en el móvil: FFmpeg va compilado en la app, así que tus imágenes nunca salen de tus manos.",
     "chapters": {
@@ -248,7 +169,6 @@
         "body": "Títulos, etalonaje y rótulo incluidos: listo para publicar, y todavía en tu móvil."
       }
     },
-    "badge": "En el dispositivo · sin subidas",
     "phoneAria": "Un móvil con la app de LeClap",
     "cta": "Prueba las plantillas en tu navegador",
     "screen": {
@@ -262,7 +182,6 @@
     }
   },
   "quickStart": {
-    "eyebrow": "Inicio rápido",
     "title": "Tres comandos hasta el primer render",
     "subtitle": "Crea un proyecto, instálalo y renderízalo. La plantilla inicial se renderiza tal cual, en tu máquina.",
     "docsLink": "Todos los comandos en la documentación de la CLI"

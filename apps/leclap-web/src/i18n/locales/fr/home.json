@@ -2,8 +2,7 @@
   "hero": {
     "eyebrow": "Le moteur vidéo pour agents IA",
     "headlineA": "Même modèle. Même vidéo. À chaque fois.",
-    "subtagline": "Un moteur de modèles JSON, sans modèle d’IA dans le rendu. Votre agent écrit le modèle une fois ; LeClap en fait une vraie vidéo, dans tous les formats, identique sur une plateforme donnée, prouvée par une empreinte, pour zéro token.",
-    "privacy": "Rendu local. Modèle toujours modifiable.",
+    "subtagline": "Un moteur de modèles JSON, sans modèle d’IA dans le rendu. Votre agent écrit le modèle une fois ; LeClap en fait une vraie vidéo, identique sur une plateforme donnée, pour zéro token.",
     "tally": "LeClap · Sur l'appareil",
     "scrubAria": "Faire défiler le film d'arrière-plan",
     "startCreating": "Connecter votre agent",
@@ -27,70 +26,18 @@
     "off": "Couper le son"
   },
   "film": {
-    "eyebrow": "Le film",
     "title": "Un modèle. Tous les écrans.",
-    "subtitle": "78 secondes, chaque plan rendu ou filmé pour de vrai : le modèle, le moteur, le navigateur, le téléphone et l’agent.",
+    "subtitle": "62 secondes, chaque plan rendu ou filmé pour de vrai : le modèle, le moteur, le navigateur et le téléphone.",
     "name": "LeClap — le film",
-    "badge": "La bande-annonce · 1:18",
+    "badge": "La bande-annonce · 1:02",
     "play": "Lancer le film",
     "pause": "Mettre le film en pause",
     "captions": "Sous-titres français",
     "captionsToggle": "Sous-titres"
   },
-  "engine": {
-    "eyebrow": "Moteur de modèles",
-    "title": "Un moteur de modèles pour la vidéo",
-    "subtitle": "Sections, effets, musique et transitions tiennent dans un seul fichier JSON. LeClap le compile vers FFmpeg : un modèle produit autant de vidéos que vous avez d’entrées."
-  },
-  "concept": {
-    "aria": "Comment fonctionne LeClap : écrire, compiler, rendre, décliner, vérifier",
-    "excerpt": "extrait",
-    "codeAria": "L’exemple formats, réduit à ce qui apparaît à l’écran : ses quatre sections, chaque texte affiché et la taille du titre pour chaque format",
-    "timelineLabel": "Timeline compilée",
-    "framesLabel": "Rendus",
-    "frames": {
-      "landscape": "Rendu paysage, 1280 sur 720, de l’exemple formats, qui se termine sur « Same story. Every screen. »",
-      "portrait": "Rendu portrait, 720 sur 1280, de la même image",
-      "square": "Rendu carré, 1080 sur 1080, de la même image"
-    },
-    "verify": {
-      "format": "Format",
-      "render": "Rendu",
-      "rerender": "Nouveau rendu",
-      "match": "Même empreinte"
-    },
-    "caption": "De vraies empreintes : examples/motion-design/formats.json rendu, puis rendu à nouveau, avec FFmpeg 8.1 sur Node. Une autre plateforme encode d’autres octets, puis répète les siens.",
-    "sampleLink": "Ouvrir l’exemple formats",
-    "play": "Lire le rendu",
-    "sound": "Son",
-    "steps": {
-      "write": {
-        "title": "Écrire",
-        "body": "Un fichier JSON décrit la vidéo : sections, texte, caméra, effets, timing."
-      },
-      "compile": {
-        "title": "Compiler",
-        "body": "LeClap en fait une timeline FFmpeg. Chaque clé devient une piste."
-      },
-      "render": {
-        "title": "Rendre",
-        "body": "FFmpeg calcule les images. Pas de modèle, pas de prompt, pas de loterie."
-      },
-      "fan": {
-        "title": "Décliner",
-        "body": "Le même modèle, tous les formats, autant de jeux d’entrées que vous voulez."
-      },
-      "verify": {
-        "title": "Vérifier",
-        "body": "Rendez-le à nouveau : même empreinte, sur la même plateforme."
-      }
-    }
-  },
   "useCases": {
-    "eyebrow": "Cas d’usage",
     "title": "Ce qu’on en fait",
     "subtitle": "Huit usages que la vitrine rend déjà. L’un d’eux ressemble sans doute à votre semaine.",
-    "open": "Ouvrir l’exemple",
     "items": {
       "promo": {
         "title": "Lancements produit et promos",
@@ -128,12 +75,10 @@
     "showcaseLink": "Voir les inspirations"
   },
   "determinism": {
-    "eyebrow": "Déterministe",
-    "title": "Nouvelles entrées, nouvelle vidéo. Mêmes entrées, même vidéo.",
-    "subtitle": "Un template déclare ses entrées : votre clip, vos mots, vos couleurs. Chaque jeu d'entrées donne sa propre vidéo, et le même jeu redonne le même fichier, à l'octet près, par plateforme. Aucun modèle n'improvise au rendu : LeClap suit le template étape par étape.",
+    "title": "Un template, autant de vidéos que de jeux d'entrées.",
+    "subtitle": "Un template déclare ses entrées : votre clip, vos mots, vos couleurs. Chaque jeu d'entrées donne sa propre vidéo ; le même jeu redonne le même fichier, à l'octet près, par plateforme.",
     "proof": {
       "templateLabel": "Le template et ses quatre entrées",
-      "templateNote": "Des entrées typées : un clip, un nom, un rôle, une couleur. Remplissez-les avec --set.",
       "runsLabel": "Trois rendus du même template",
       "run": "Rendu {{n}}",
       "fingerprint": "Empreinte",
@@ -144,34 +89,17 @@
       "newTag": "nouveau",
       "was": "avant : {{value}}"
     },
-    "items": {
-      "review": {
-        "title": "Relisible",
-        "body": "Changez une valeur du template, et seule celle-ci change dans la vidéo. Un diff de template se lit comme un diff de code."
-      },
-      "test": {
-        "title": "Testable",
-        "body": "Gardez l'empreinte dans git. Si une mise à jour change votre vidéo, un test le voit avant vos spectateurs."
-      },
-      "free": {
-        "title": "Zéro token par rendu",
-        "body": "Aucun modèle ne tourne au rendu : la millième vidéo coûte ce qu'a coûté la première, du CPU et rien d'autre."
-      }
-    },
-    "check": "Chacun peut vérifier une vidéo : LeClap écrit un fichier d’empreinte à côté, et leclap verify la rend à nouveau pour confirmer qu’elle est identique.",
-    "checkLink": "Comment ça marche"
-  },
-  "agents": {
-    "eyebrow": "Piloté par l’IA",
-    "title": "Les agents écrivent les modèles ; LeClap les rend",
-    "subtitle": "Un agent écrit le JSON via MCP et LeClap le rend en local. L’IA écrit le fichier JSON, jamais la vidéo.",
-    "chainLabel": "La boucle d’un agent",
-    "schemaLink": "Lire le schéma des modèles"
+    "steps": {
+      "template": "Un template déclare quatre entrées : un clip, un nom, un rôle, une couleur.",
+      "run1": "Remplissez-les : LeClap rend la vidéo et calcule l'empreinte du fichier.",
+      "run2": "Nouvelles entrées, nouvelle vidéo, avec sa propre empreinte.",
+      "run3": "Changez une valeur : seule elle change, et l'empreinte avec.",
+      "all": "Mêmes entrées, même fichier, octet pour octet. Aucun modèle dans la boucle : zéro token par rendu."
+    }
   },
   "where": {
-    "eyebrow": "Sans serveur",
     "title": "Tourne là où vous êtes",
-    "subtitle": "Node, le navigateur via WebAssembly et le téléphone, sans serveur de rendu entre les deux. Une CLI couvre le terminal.",
+    "subtitle": "Node, le navigateur via WebAssembly et le téléphone, sans serveur de rendu entre les deux.",
     "items": {
       "node": {
         "title": "Node.js",
@@ -184,17 +112,11 @@
       "device": {
         "title": "Sur l’appareil",
         "body": "Une build LGPL de FFmpeg est liée à l’app iOS et Android. Les images restent sur le téléphone."
-      },
-      "cli": {
-        "title": "CLI",
-        "body": "leclap init, validate, render et verify depuis votre terminal."
       }
     }
   },
   "faq": {
-    "eyebrow": "FAQ",
     "title": "Questions, réponses",
-    "subtitle": "Des réponses courtes, vérifiées dans la documentation.",
     "items": {
       "what": {
         "q": "Qu’est-ce que LeClap ?",
@@ -227,7 +149,6 @@
     }
   },
   "mobile": {
-    "eyebrow": "Sur ton téléphone",
     "title": "Filme et monte, directement sur le téléphone.",
     "subtitle": "Les mêmes modèles tournent sur le téléphone : FFmpeg est compilé dans l’app, tes images ne quittent jamais tes mains.",
     "chapters": {
@@ -248,7 +169,6 @@
         "body": "Titres, étalonnage et bandeau intégrés : prête à publier, et toujours sur ton téléphone."
       }
     },
-    "badge": "Sur l’appareil · aucun envoi",
     "phoneAria": "Un téléphone qui fait tourner l’app LeClap",
     "cta": "Essaie les modèles dans ton navigateur",
     "screen": {
@@ -262,7 +182,6 @@
     }
   },
   "quickStart": {
-    "eyebrow": "Démarrage rapide",
     "title": "Trois commandes jusqu'au premier rendu",
     "subtitle": "Créez un projet, installez-le, rendez-le. Le modèle de départ se rend tel quel, sur votre machine.",
     "docsLink": "Toutes les commandes dans la doc de la CLI"

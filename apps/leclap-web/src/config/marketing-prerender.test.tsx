@@ -72,12 +72,9 @@ describe('home page pillars', () => {
       home.hero.eyebrow,
       home.hero.subtagline,
       ...leaves(home.hero.links),
-      ...leaves(home.engine),
-      ...leaves(home.concept),
       ...leaves(home.useCases),
       // The run labels are filled per run; the determinism test checks them filled.
       ...leaves(home.determinism).filter((text) => !text.includes('{{')),
-      ...leaves(home.agents),
       ...leaves(home.where),
       ...leaves(home.faq),
       ...leaves(common.footerDocs),
@@ -91,14 +88,12 @@ describe('home page pillars', () => {
     }
   });
 
-  it('leads with the pillars as H2s, in order, the use cases straight after the template engine', () => {
+  it('leads with the pillars as H2s, in order, the use cases straight after the template and its runs', () => {
     const h2 = headingTexts(pages.en['/'], 'h2');
 
     expect(h2).toEqual([
-      home.engine.title,
-      home.useCases.title,
       home.determinism.title,
-      home.agents.title,
+      home.useCases.title,
       home.quickStart.title,
       home.where.title,
       home.faq.title,
@@ -161,10 +156,12 @@ describe('home page pillars', () => {
     const section = html.slice(html.indexOf('id="deterministic"'));
     const own = section.slice(0, section.indexOf('</section>'));
     const text = own.replace(/<[^>]+>/g, ' ');
-
+    // Each run shows its fingerprint once.
     expect(text.split('48a05bb5f299').length - 1).toBe(1);
     expect(text.split('228cc60de5bc').length - 1).toBe(1);
     expect(text.split('eb7852b35945').length - 1).toBe(1);
+    for (const step of Object.values(home.determinism.steps)) expect(text).toContain(escapeHtml(step));
+    expect(own).not.toContain(`href="/doc/engine"`);
     expect(text).toContain(home.determinism.proof.run.replace('{{n}}', '1'));
     expect(text).not.toContain('Run 2 again');
     expect(text).toContain(home.determinism.proof.changed.replace('{{n}}', '3'));
@@ -182,13 +179,7 @@ describe('home page pillars', () => {
     expect(own).not.toMatch(/Mixkit/i);
     expect(html).not.toContain('Carrefour');
     expect(own).not.toMatch(/Blender|Sintel|podcast-guest|studio-vlogger/);
-    expect(text).toContain('leclap verify');
-    expect(own).toContain('href="/doc/engine"');
     expect(own).not.toContain('--rerender');
-
-    for (const id of ['review', 'test', 'free'] as const) {
-      expect(text).toContain(home.determinism.items[id].title);
-    }
     expect(text).not.toMatch(/filtergraph/);
   });
 
@@ -205,11 +196,15 @@ describe('home page pillars', () => {
 describe('evidence page', () => {
   const evidence = showcase.evidencePage;
 
-  it('plays the agentic development film near the top', () => {
+  it('plays the agentic development film under the hero, without a section heading of its own', () => {
     const html = pages.en['/evidence'];
+    const film = html.slice(html.indexOf('id="film"'), html.indexOf('id="flow"'));
 
     expect(html).toContain('/videos/films/leclap-agentic.en.webp');
-    expect(html.indexOf('leclap-agentic.en')).toBeLessThan(html.indexOf('id="clips"'));
+    expect(html.indexOf('</h1>')).toBeLessThan(html.indexOf('id="film"'));
+    expect(film).toContain('leclap-agentic.en');
+    expect(film).not.toMatch(/<h[23]\b/);
+    expect(film).toContain(escapeHtml(evidence.film.subtitle));
   });
 
   // t() keys are not type-checked: every string the page reads from the en bundle has to reach the HTML.

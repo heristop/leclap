@@ -1,7 +1,7 @@
 // @vitest-environment node
-// The homepage leads to the evidence page from the use cases: the evidence card says it opens a page, not a
-// sample, and a link beside the showcase's names it. The t() keys are not type-checked, so this also guards the
-// new `showcase.evidenceLinks` strings.
+// The homepage leads to the evidence page from the use cases: the evidence card opens it, and a link beside the
+// showcase's names it. The cards carry no "open" line each; the card itself is the link. The t() keys are not
+// type-checked, so this also guards the `showcase.evidenceLinks` string.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { I18nextProvider } from 'react-i18next';
@@ -40,11 +40,11 @@ describe('UseCasesSection', () => {
     expect(links.some((text) => text.includes(showcase.evidenceLinks.home))).toBe(true);
   });
 
-  it('labels a card that opens a page as a page, not a sample', () => {
+  it('lets each whole card be the link, with no repeated call to action', () => {
     const html = render();
     const card = /<a[^>]*href="\/evidence"[^>]*>(.*?)<\/a>/s.exec(html)?.[1] ?? '';
 
-    expect(card).toContain(showcase.evidenceLinks.card);
-    expect(card).not.toContain(home.useCases.open);
+    expect(card).toContain(home.useCases.items.evidence.title);
+    expect(html).not.toContain('Open the sample');
   });
 });

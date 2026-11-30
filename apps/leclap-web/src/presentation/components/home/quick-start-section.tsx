@@ -17,7 +17,6 @@ export const QuickStartSection = () => {
   return (
     <PillarSection
       id="quick-start"
-      eyebrow={t('eyebrow')}
       title={t('title')}
       subtitle={t('subtitle')}
       intro={

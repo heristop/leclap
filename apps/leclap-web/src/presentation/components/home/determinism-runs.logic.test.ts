@@ -5,8 +5,11 @@ import {
   FIELD_NAMES,
   activeLane,
   changeFrom,
+  laneAt,
+  laneWindow,
   litFields,
   slotOfLine,
+  stepAt,
   type LaneBounds,
 } from './determinism-runs.logic';
 
@@ -131,5 +134,33 @@ describe('determinism runs stylesheet', () => {
   it('has no trace of a rerun lane', () => {
     expect(css).not.toContain('--det-lane-4');
     expect(css).not.toContain('det-shared');
+  });
+});
+
+describe('the pinned stage', () => {
+  it('opens on the template alone, then plays one lane after another and holds the last', () => {
+    expect(laneWindow(1).from).toBeCloseTo(0.16, 6);
+    expect(laneWindow(1).to).toBeCloseTo(laneWindow(2).from, 6);
+    expect(laneWindow(3).to).toBeCloseTo(0.94, 6);
+  });
+
+  it('lights no lane over the template, then the lane whose window holds the progress, the last through the hold', () => {
+    expect(laneAt(0)).toBeNull();
+    expect(laneAt(0.1)).toBeNull();
+    expect(laneAt(0.2)).toBe(1);
+    expect(laneAt((laneWindow(2).from + laneWindow(2).to) / 2)).toBe(2);
+    expect(laneAt(0.9)).toBe(3);
+    expect(laneAt(1)).toBe(3);
+  });
+});
+
+describe('the pinned stage steps', () => {
+  it('reads the template, each run in turn, then the whole pipeline through the hold', () => {
+    expect(stepAt(0.05)).toBe('template');
+    expect(stepAt(0.2)).toBe('run1');
+    expect(stepAt((laneWindow(2).from + laneWindow(2).to) / 2)).toBe('run2');
+    expect(stepAt(0.9)).toBe('run3');
+    expect(stepAt(0.97)).toBe('all');
+    expect(stepAt(1)).toBe('all');
   });
 });

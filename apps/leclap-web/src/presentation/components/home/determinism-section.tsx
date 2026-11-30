@@ -1,25 +1,26 @@
 import { useRef, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
-import { ArrowRight, FileCode, Pencil, ShieldCheck } from '@/presentation/components/icons';
+import { FileCode, Pencil } from '@/presentation/components/icons';
 import { CodeLines, PanelBar } from './code-block';
 import {
   DETERMINISM_RUNS,
   RUN_FPS,
   RUN_LENGTH,
   changeFrom,
+  PINNED_STEPS,
+  laneWindow,
   slotOfLine,
   type DeterminismRun,
   type FieldName,
 } from './determinism-runs.logic';
 import { PillarSection } from './pillar-section';
-import { Settle } from './settle';
+import { SCROLL_CUE_TRACK, ScrollCue } from './scroll-cue';
 import { useActiveLane } from './use-active-lane';
-import { useScrollDriver } from './use-concept-scrub';
-import { useSampleScrub } from './use-sample-scrub';
+import { useDeterminismPin, useDeterminismPinned } from './use-determinism-pin';
+import { STICKY_TOP, useScrollDriver } from './use-concept-scrub';
+import { useSampleScrub, type ScrubMode } from './use-sample-scrub';
 import './determinism-runs.css';
-
-const ITEMS = ['review', 'test', 'free'] as const;
 
 // examples/motion-design/your-clip.json, trimmed to what makes the slots visible: the four declared fields (their
 // labels, defaults and descriptions left out) and the four places the section fills them. The runs beside it are
@@ -71,8 +72,13 @@ const slotLineProps = (index: number) => {
 
 const fileName = (path: string) => path.slice(path.lastIndexOf('/') + 1);
 
-/** The lane's own scroll timeline, which every step of its pass through the template plays on. */
-const laneStyle = (run: DeterminismRun) => ({ '--lane': `--det-lane-${run.lane}` }) as CSSProperties;
+/** The lane's own scroll timeline (stacked) and its share of the pinned stage's scroll (pinned), which every step of
+ * its pass through the template plays on. */
+const laneStyle = (run: DeterminismRun) => {
+  const { from, to } = laneWindow(run.lane);
+
+  return { '--lane': `--det-lane-${run.lane}`, '--win-from': from, '--win-to': to } as CSSProperties;
+};
 
 /**
  * One value a run passes in, behind the dot of its field's hue; the field's name is there for assistive tech. On
@@ -206,7 +212,14 @@ const BADGE =
  * What comes out: the render itself, its fingerprint, and on the changed run the badge that says what happened. The render is the video the CLI wrote, scrubbed frame by frame by the scroll as the lane passes,
  * both ways (use-sample-scrub.ts); without a scroll driver (the prerender, reduced motion) its last frame stands.
  */
-const RunOutput = ({ run, scrubbing }: { run: DeterminismRun; scrubbing: boolean }) => {
+/** How the scroll plays a run's render: pinned in the stage's track, or as its own screen passes. */
+const scrubMode = (scrubbing: boolean, pinned: boolean): ScrubMode | null => {
+  if (!scrubbing) return null;
+
+  return pinned ? 'pinned' : 'pass';
+};
+
+const RunOutput = ({ run, scrubbing, pinned }: { run: DeterminismRun; scrubbing: boolean; pinned: boolean }) => {
   const { t } = useTranslation('home');
   const outputRef = useRef<HTMLElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
@@ -214,13 +227,14 @@ const RunOutput = ({ run, scrubbing }: { run: DeterminismRun; scrubbing: boolean
   const base = changeFrom(run);
 
   useSampleScrub({
-    mode: scrubbing ? 'pass' : null,
+    mode: scrubMode(scrubbing, pinned),
     root: outputRef,
     screen: frameRef,
     video: videoRef,
     length: RUN_LENGTH,
     fps: RUN_FPS,
-    stickyTop: 0,
+    stickyTop: pinned ? STICKY_TOP : 0,
+    ...(pinned && { pin: { track: '.det-track', ...laneWindow(run.lane) } }),
   });
 
   const caption = () => {
@@ -250,6 +264,9 @@ const RunOutput = ({ run, scrubbing }: { run: DeterminismRun; scrubbing: boolean
         >
           <source src={run.video} type="video/mp4" />
         </video>
+        {/* The lower third at a size a thumbnail can't give it: the render's last frame, magnified over the corner it
+            sits in, once the render is done. */}
+        <span aria-hidden="true" className="det-loupe" style={{ backgroundImage: `url(${run.poster})` }} />
       </div>
       <figcaption className="grid min-w-0 gap-1">
         <span className="font-mono text-[0.6875rem] text-muted-foreground">{caption()}</span>
@@ -275,13 +292,14 @@ const laneLabel = (run: DeterminismRun, t: (key: string, options: { n: number })
  * One run as a lane: its inputs, then what came out. On a phone the lane is a card of its own; on a wide screen
  * its two cells sit either side of the template on the pipeline's shared columns, wired into it.
  */
-const Lane = ({ run, scrubbing }: { run: DeterminismRun; scrubbing: boolean }) => {
+const Lane = ({ run, scrubbing, pinned }: { run: DeterminismRun; scrubbing: boolean; pinned: boolean }) => {
   const { t } = useTranslation('home');
 
   return (
     <li
       style={laneStyle(run)}
       data-det-lane=""
+      data-lane={run.lane}
       className={cn(
         'det-lane grid gap-3 rounded-2xl bg-foreground/[0.03] p-3 ring-1 ring-foreground/10',
         'lg:col-span-3 lg:grid-cols-subgrid lg:items-center lg:rounded-none lg:bg-transparent lg:p-0 lg:ring-0',
@@ -290,20 +308,15 @@ const Lane = ({ run, scrubbing }: { run: DeterminismRun; scrubbing: boolean }) =
     >
       <RunInputs run={run} label={laneLabel(run, t)} />
       <div className="lg:col-start-3">
-        <RunOutput run={run} scrubbing={scrubbing} />
+        <RunOutput run={run} scrubbing={scrubbing} pinned={pinned} />
       </div>
     </li>
   );
 };
 
-// The same inline-code chip as the rest of the site (error-scene.tsx).
-const CODE_CHIP =
-  'rounded-md bg-foreground/[0.06] px-1.5 py-0.5 font-mono text-[0.88em] whitespace-nowrap text-foreground';
-
 /** The template as a screen: its typed inputs tinted, each in the hue of the values the runs pass to it. */
 const TemplateCard = () => {
   const { t } = useTranslation('home');
-  const [before, after] = t('determinism.proof.templateNote').split('--set');
 
   return (
     <div className="grid content-start gap-3 lg:relative lg:z-10 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:self-center">
@@ -320,46 +333,25 @@ const TemplateCard = () => {
           className="py-3"
         />
       </figure>
-      <p className="px-1 text-sm leading-relaxed text-muted-foreground text-pretty">
-        {before}
-        <code className={CODE_CHIP}>--set</code>
-        {after}
-      </p>
     </div>
   );
 };
 
-const VERIFY = 'leclap verify';
-
 /**
- * What the fingerprints buy a viewer, as the pipeline's closing line: anyone can check a video, and where to
- * read how. It spans the pipeline's grid, a quiet band in the lanes' own surface, so it lines up with them.
+ * What each screen of the pinned stage shows, in a line: one caption per step, stacked in one cell, the step on
+ * show faded in (determinism-runs.css). Pinned only; the stacked layout reads its lanes' own labels.
  */
-const VerifyBand = () => {
+const StepCaptions = () => {
   const { t } = useTranslation('home');
-  const [before, after] = t('determinism.check').split(VERIFY);
 
   return (
-    <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-4 rounded-2xl bg-foreground/[0.03] p-4 ring-1 ring-foreground/10 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-x-5 sm:px-6 sm:py-5 lg:col-span-3 lg:mt-2">
-      <span
-        aria-hidden="true"
-        className="grid size-10 place-items-center rounded-full bg-brand-400/15 text-brand-700 dark:text-brand-300 [&_svg]:size-5"
-      >
-        <ShieldCheck />
-      </span>
-      <p className="max-w-[62ch] text-[0.9375rem] leading-relaxed text-foreground text-pretty">
-        {before}
-        <code className={CODE_CHIP}>{VERIFY}</code>
-        {after}
-      </p>
-      <a
-        href="/doc/engine"
-        className="group col-start-2 inline-flex min-h-11 items-center gap-1.5 justify-self-start rounded-full px-4 text-sm font-medium whitespace-nowrap text-brand-700 ring-1 ring-brand-700/30 transition-colors hover:bg-brand-400/10 hover:ring-brand-700/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400 sm:col-start-3 sm:row-start-1 dark:text-brand-300 dark:ring-brand-300/30 dark:hover:ring-brand-300/60 [&_svg]:size-3.5"
-      >
-        {t('determinism.checkLink')}
-        <ArrowRight aria-hidden="true" className="transition-transform group-hover:translate-x-0.5" />
-      </a>
-    </div>
+    <ol className="det-captions">
+      {PINNED_STEPS.map((step) => (
+        <li key={step} data-step={step} className="det-caption">
+          {t(`determinism.steps.${step}`)}
+        </li>
+      ))}
+    </ol>
   );
 };
 
@@ -371,52 +363,54 @@ const VerifyBand = () => {
  * rises its values feed in, a wire draws into the template, a wire draws out, the render plays frame by frame
  * with the scroll and the fingerprint locks in; the changed run's badge lands and its new fingerprint turns rose
  * (determinism-runs.css). The slots a run fills stay lit in the template for as long as that run is under the
- * middle of the viewport (use-active-lane.ts), on the changed run only the changed field's. Then one line on what
- * that lets anyone do, and three reasons it matters.
+ * middle of the viewport (use-active-lane.ts), on the changed run only the changed field's.
  */
 export const DeterminismSection = () => {
   const { t } = useTranslation('home');
   const scrubbing = useScrollDriver() !== null;
+  const pinned = useDeterminismPinned(scrubbing);
+  const root = useRef<HTMLDivElement>(null);
   const pipeline = useRef<HTMLDivElement>(null);
 
-  useActiveLane(pipeline, scrubbing);
+  useActiveLane(pipeline, scrubbing && !pinned);
+  useDeterminismPin(root, pinned);
 
   return (
     <PillarSection
       id="deterministic"
-      eyebrow={t('determinism.eyebrow')}
       title={t('determinism.title')}
       subtitle={t('determinism.subtitle')}
       intro={
-        <div className="grid gap-14">
+        <div>
           <div
-            ref={pipeline}
-            className="det-pipeline grid gap-4 lg:grid-cols-[16rem_minmax(0,1fr)_23rem] lg:grid-rows-[repeat(3,auto)_auto] lg:gap-x-10 lg:gap-y-5"
+            ref={root}
+            className={cn('det', !pinned && SCROLL_CUE_TRACK)}
+            {...(pinned && { 'data-scrub': '', 'data-pinned': '' })}
           >
-            <TemplateCard />
-            <ol
-              aria-label={t('determinism.proof.runsLabel')}
-              className="grid gap-4 lg:col-span-3 lg:col-start-1 lg:row-span-3 lg:row-start-1 lg:grid-cols-subgrid lg:grid-rows-subgrid lg:gap-y-5"
-            >
-              {DETERMINISM_RUNS.map((run) => (
-                <Lane key={run.lane} run={run} scrubbing={scrubbing} />
-              ))}
-            </ol>
-            <VerifyBand />
+            {!pinned && <ScrollCue variant="track" />}
+            <div className="det-track">
+              <div className="det-stage">
+                <div className="det-canvas">
+                  <StepCaptions />
+                  <div
+                    ref={pipeline}
+                    className="det-pipeline grid gap-4 lg:grid-cols-[16rem_minmax(0,1fr)_23rem] lg:grid-rows-[repeat(3,auto)] lg:gap-x-10 lg:gap-y-5"
+                  >
+                    <TemplateCard />
+                    <ol
+                      aria-label={t('determinism.proof.runsLabel')}
+                      className="grid gap-4 lg:col-span-3 lg:col-start-1 lg:row-span-3 lg:row-start-1 lg:grid-cols-subgrid lg:grid-rows-subgrid lg:gap-y-5"
+                    >
+                      {DETERMINISM_RUNS.map((run) => (
+                        <Lane key={run.lane} run={run} scrubbing={scrubbing} pinned={pinned} />
+                      ))}
+                    </ol>
+                  </div>
+                </div>
+                {pinned && <ScrollCue />}
+              </div>
+            </div>
           </div>
-
-          <ul className="grid gap-8 sm:grid-cols-3 sm:gap-10">
-            {ITEMS.map((id, index) => (
-              <li key={id}>
-                <Settle step={index} className="border-t border-divider pt-6">
-                  <h3 className="font-display text-xl font-bold uppercase leading-tight tracking-[0.02em]">
-                    {t(`determinism.items.${id}.title`)}
-                  </h3>
-                  <p className="mt-2 leading-relaxed text-gray-400 text-pretty">{t(`determinism.items.${id}.body`)}</p>
-                </Settle>
-              </li>
-            ))}
-          </ul>
         </div>
       }
     />

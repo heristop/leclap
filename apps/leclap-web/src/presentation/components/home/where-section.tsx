@@ -1,15 +1,15 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Code2, Cpu, Globe, MonitorSmartphone } from '@/presentation/components/icons';
+import { Cpu, Globe, MonitorSmartphone } from '@/presentation/components/icons';
 import { PillarSection } from './pillar-section';
 import { Settle } from './settle';
 
-// The spec-sheet line of the features below: a hairline, the icon, a title and one precise sentence.
+// The spec-sheet line of the features below: a hairline, the icon, a title and one precise sentence. Three
+// runtimes; the terminal is the quick start's, right above, so it is not listed a second time here.
 const RUNTIMES = [
   { id: 'node', Icon: Cpu },
   { id: 'browser', Icon: Globe },
   { id: 'device', Icon: MonitorSmartphone },
-  { id: 'cli', Icon: Code2 },
 ] as const;
 
 export const WhereSection = ({ children }: { children: ReactNode }) => {
@@ -18,12 +18,11 @@ export const WhereSection = ({ children }: { children: ReactNode }) => {
   return (
     <PillarSection
       id="runs-where-you-do"
-      eyebrow={t('where.eyebrow')}
       title={t('where.title')}
       subtitle={t('where.subtitle')}
       intro={
         <Settle>
-          <ul className="grid grid-cols-2 gap-x-6 gap-y-8 sm:gap-x-10 lg:grid-cols-4">
+          <ul className="grid gap-y-8 sm:grid-cols-3 sm:gap-x-10">
             {RUNTIMES.map(({ id, Icon }) => (
               <li key={id} className="border-t border-divider pt-7">
                 <Icon aria-hidden="true" className="size-6 text-brand-600 dark:text-brand-300" />

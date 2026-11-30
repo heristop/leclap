@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { SectionHeading } from './section-heading';
 
 /**
- * One of the landing's pillar sections: the H2 that names the claim (eyebrow, title, one supporting line),
+ * One of the landing's pillar sections: the H2 that names the claim (title, one supporting line),
  * an optional intro of its own, then the existing deep-dive sections nested beneath it with their headings
  * demoted to H3. The pillars lead the page in this order: template engine, deterministic, agents, runtimes.
  * The rhythm has two steps: a pillar opens 240px under whatever came before it (on desktop), while the
@@ -19,7 +19,7 @@ export const PillarSection = ({
   children,
 }: {
   id: string;
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   subtitle: string;
   aside?: ReactNode;

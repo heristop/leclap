@@ -2,8 +2,7 @@
   "hero": {
     "eyebrow": "The video engine for AI agents",
     "headlineA": "Same template. Same video. Every time.",
-    "subtagline": "A JSON template engine with no model in the render path. Your agent writes the template once; LeClap renders it into real video in every format, the same per platform, proven by a digest, for zero tokens.",
-    "privacy": "Render locally. Keep your template editable.",
+    "subtagline": "A JSON template engine with no model in the render path. Your agent writes the template once; LeClap renders it into real video, the same per platform, for zero tokens.",
     "tally": "LeClap · On-device",
     "scrubAria": "Scrub the background film",
     "startCreating": "Connect your agent",
@@ -27,70 +26,18 @@
     "off": "Mute"
   },
   "film": {
-    "eyebrow": "The film",
     "title": "One template. Every screen.",
-    "subtitle": "78 seconds, every shot rendered or recorded for real: the template, the engine, the browser, the phone and the agent.",
+    "subtitle": "62 seconds, every shot rendered or recorded for real: the template, the engine, the browser and the phone.",
     "name": "LeClap — the film",
-    "badge": "The trailer · 1:18",
+    "badge": "The trailer · 1:02",
     "play": "Play the film",
     "pause": "Pause the film",
     "captions": "English captions",
     "captionsToggle": "Captions"
   },
-  "engine": {
-    "eyebrow": "Template engine",
-    "title": "A template engine for video",
-    "subtitle": "Sections, effects, music and transitions live in one JSON file. LeClap compiles it to FFmpeg, so one template makes as many videos as you have inputs."
-  },
-  "concept": {
-    "aria": "How LeClap works: write, compile, render, fan out, verify",
-    "excerpt": "excerpt",
-    "codeAria": "The formats sample, trimmed to what reaches the screen: its four sections, every text they show and the title’s size per format",
-    "timelineLabel": "Compiled timeline",
-    "framesLabel": "Renders",
-    "frames": {
-      "landscape": "Landscape render, 1280 by 720, of the formats sample. It ends on “Same story. Every screen.”",
-      "portrait": "Portrait render, 720 by 1280, of the same frame",
-      "square": "Square render, 1080 by 1080, of the same frame"
-    },
-    "verify": {
-      "format": "Format",
-      "render": "Render",
-      "rerender": "Re-render",
-      "match": "Same digest"
-    },
-    "caption": "Real digests: examples/motion-design/formats.json rendered, then rendered again, with FFmpeg 8.1 on Node. Another platform encodes other bytes, then repeats its own.",
-    "sampleLink": "Open the formats sample",
-    "play": "Play the render",
-    "sound": "Sound",
-    "steps": {
-      "write": {
-        "title": "Write",
-        "body": "One JSON file describes the video: sections, text, camera, effects, timing."
-      },
-      "compile": {
-        "title": "Compile",
-        "body": "LeClap turns it into an FFmpeg timeline. Each key becomes a track."
-      },
-      "render": {
-        "title": "Render",
-        "body": "FFmpeg renders the frames. No model, no prompt, no dice."
-      },
-      "fan": {
-        "title": "Fan out",
-        "body": "Same template, every format, every set of inputs you feed it."
-      },
-      "verify": {
-        "title": "Verify",
-        "body": "Render it again: same digest, on the same platform."
-      }
-    }
-  },
   "useCases": {
-    "eyebrow": "Use cases",
     "title": "What people build with it",
     "subtitle": "Eight jobs the showcase already renders. One of them probably looks like your week.",
-    "open": "Open the sample",
     "items": {
       "promo": {
         "title": "Product launches and promos",
@@ -128,12 +75,10 @@
     "showcaseLink": "See the showcase"
   },
   "determinism": {
-    "eyebrow": "Deterministic",
-    "title": "New inputs, new video. Same inputs, same video.",
-    "subtitle": "A template declares its inputs: your clip, your words, your colours. Every set of inputs gives its own video, and the same set gives the same file again, byte for byte, per platform. No model improvises at render time: LeClap follows the template step by step.",
+    "title": "One template, as many videos as you have inputs.",
+    "subtitle": "A template declares its inputs: your clip, your words, your colours. Every set of inputs gives its own video; the same set gives the same file again, byte for byte, per platform.",
     "proof": {
       "templateLabel": "The template, with its four inputs",
-      "templateNote": "Typed inputs: a clip, a name, a role, a colour. Fill them with --set.",
       "runsLabel": "Three renders of the same template",
       "run": "Run {{n}}",
       "fingerprint": "Fingerprint",
@@ -144,34 +89,17 @@
       "newTag": "new",
       "was": "changed from {{value}}"
     },
-    "items": {
-      "review": {
-        "title": "Reviewable",
-        "body": "Change one value in the template and only that changes in the video. A template diff reads like a code diff."
-      },
-      "test": {
-        "title": "Testable",
-        "body": "Keep the fingerprint in git. If an update changes your video, a test catches it before your viewers do."
-      },
-      "free": {
-        "title": "Zero tokens per render",
-        "body": "No model runs at render time, so the thousandth video costs what the first did: CPU, nothing else."
-      }
-    },
-    "check": "Anyone can check a video: LeClap writes a fingerprint file beside it, and leclap verify renders it again to confirm it’s identical.",
-    "checkLink": "How it works"
-  },
-  "agents": {
-    "eyebrow": "AI-driven",
-    "title": "Agents write templates; LeClap renders them",
-    "subtitle": "An agent authors the JSON over MCP and LeClap renders it locally. The model writes the template, never the video.",
-    "chainLabel": "The loop an agent runs",
-    "schemaLink": "Read the template schema"
+    "steps": {
+      "template": "One template declares four inputs: a clip, a name, a role, a colour.",
+      "run1": "Fill them in: LeClap renders the video and fingerprints the file.",
+      "run2": "New inputs, new video, with its own fingerprint.",
+      "run3": "Change one value: only that changes, and so does the fingerprint.",
+      "all": "Same inputs, same file, byte for byte. No model in the loop: zero tokens per render."
+    }
   },
   "where": {
-    "eyebrow": "No server",
     "title": "Runs where you do",
-    "subtitle": "Node, the browser through WebAssembly and the phone, with no render server in between. A CLI covers the terminal.",
+    "subtitle": "Node, the browser through WebAssembly and the phone, with no render server in between.",
     "items": {
       "node": {
         "title": "Node.js",
@@ -184,17 +112,11 @@
       "device": {
         "title": "On-device",
         "body": "An LGPL build of FFmpeg is linked into the iOS and Android app. Footage stays on the phone."
-      },
-      "cli": {
-        "title": "CLI",
-        "body": "leclap init, validate, render and verify from your terminal."
       }
     }
   },
   "faq": {
-    "eyebrow": "FAQ",
     "title": "Questions, answered",
-    "subtitle": "Short answers, checked against the docs.",
     "items": {
       "what": {
         "q": "What is LeClap?",
@@ -227,7 +149,6 @@
     }
   },
   "mobile": {
-    "eyebrow": "On your phone",
     "title": "Shoot and render, right on the phone.",
     "subtitle": "The same templates run on the phone: FFmpeg is compiled into the app, so your footage never leaves your hands.",
     "chapters": {
@@ -248,7 +169,6 @@
         "body": "Titles, grade and lower third baked in, ready to post, and still on your phone."
       }
     },
-    "badge": "On-device · no upload",
     "phoneAria": "A phone running the LeClap app",
     "cta": "Try the templates in your browser",
     "screen": {
@@ -262,7 +182,6 @@
     }
   },
   "quickStart": {
-    "eyebrow": "Quick start",
     "title": "Three commands to a first render",
     "subtitle": "Scaffold a project, install it, render it. The starter template renders as-is, on your machine.",
     "docsLink": "Every command in the CLI docs"

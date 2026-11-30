@@ -9,6 +9,7 @@ import { ArrowRight } from '@/presentation/components/icons';
 import { Button } from '@/presentation/components/ui';
 import { ChapterList, ChapterText, PINNED_QUERY, useActiveChapter, type Chapter } from './scroll-chapters';
 import { RenderScreen } from './render-screen';
+import { SCROLL_CUE_TRACK, ScrollCue } from './scroll-cue';
 import { SectionHeading } from './section-heading';
 
 // The mobile deep dive: four chapters of the on-device story scroll past a pinned phone whose screen follows
@@ -60,7 +61,8 @@ const PinnedStage = ({
   register: (index: number) => (node: HTMLElement | null) => void;
   phone: ReactNode;
 }) => (
-  <div className="relative mx-auto mt-4 w-full max-w-6xl px-6">
+  <div className={cn(SCROLL_CUE_TRACK, 'relative mx-auto mt-4 w-full max-w-6xl px-6')}>
+    <ScrollCue variant="track" />
     <div aria-hidden="true">
       {chapters.map(({ key }, index) => (
         // Each marker sits in its own row, so the render reads the row's height from its parent.
@@ -70,7 +72,9 @@ const PinnedStage = ({
       ))}
     </div>
     <div className="absolute inset-0 px-6">
-      <div className="sticky top-[12vh] grid grid-cols-[minmax(0,1fr)_minmax(0,380px)] items-center gap-x-20 py-[6vh]">
+      {/* The words and the phone are one pair, held together in the middle of the page: a narrower column than the
+          section's, so the eye does not cross an empty half-screen between them. */}
+      <div className="sticky top-[12vh] mx-auto grid max-w-4xl grid-cols-[minmax(0,1fr)_minmax(0,340px)] items-center gap-x-16 py-[6vh]">
         <ol className="grid">
           {chapters.map((chapter, index) => (
             <li
@@ -116,9 +120,9 @@ export const MobileDeepDive = () => {
     <section ref={nearRef} id="mobile" className="relative bg-background py-24 text-foreground sm:py-32">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(45%_35%_at_78%_45%,rgba(255,138,174,0.12),transparent_70%)]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(45%_35%_at_68%_45%,rgba(255,138,174,0.12),transparent_70%)]"
       />
-      <SectionHeading as="h3" eyebrow={t('mobile.eyebrow')} title={t('mobile.title')} subtitle={t('mobile.subtitle')} />
+      <SectionHeading as="h3" title={t('mobile.title')} subtitle={t('mobile.subtitle')} />
 
       {pinned ? (
         <PinnedStage
@@ -151,15 +155,8 @@ export const MobileDeepDive = () => {
         </div>
       )}
 
-      {/* The status reads as a light, not a control: the footer's on-device dot, no outline to press. */}
-      <div className="relative mt-12 flex flex-col items-center gap-6 px-4 text-center">
-        <p className="inline-flex items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.22em] text-gray-300">
-          <span
-            aria-hidden="true"
-            className="size-2 rounded-full bg-[var(--color-success)] shadow-[0_0_0_3px_color-mix(in_oklch,var(--color-success)_22%,transparent)]"
-          />
-          {t('mobile.badge')}
-        </p>
+      {/* The page's closing action. The on-device promise is the heading's, so no status badge repeats it here. */}
+      <div className="relative mt-12 flex flex-col items-center px-4 text-center">
         <Button asChild size="lg" className="group max-w-full whitespace-normal rounded-full text-center text-balance">
           <Link to="/studio">
             {t('mobile.cta')}

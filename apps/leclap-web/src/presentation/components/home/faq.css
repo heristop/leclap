@@ -1,0 +1,26 @@
+/* An answer unfolds to its own height and folds back, where the browser can animate a native disclosure's content
+   (::details-content with interpolate-size); elsewhere, and under reduced motion, it opens at once as before. The
+   fold is quicker than the unfold, on the landing's ease-out. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports selector(::details-content) and (interpolate-size: allow-keywords) {
+    .faq-item {
+      interpolate-size: allow-keywords;
+    }
+
+    .faq-item::details-content {
+      block-size: 0;
+      overflow-y: clip;
+      opacity: 0;
+      transition:
+        block-size 220ms var(--ease-out-expo),
+        opacity 180ms var(--ease-out-expo),
+        content-visibility 220ms allow-discrete;
+    }
+
+    .faq-item[open]::details-content {
+      block-size: auto;
+      opacity: 1;
+      transition-duration: 360ms, 300ms, 360ms;
+    }
+  }
+}

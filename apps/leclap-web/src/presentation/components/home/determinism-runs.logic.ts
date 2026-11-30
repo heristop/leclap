@@ -166,3 +166,49 @@ export const activeLane = (lanes: readonly LaneBounds[], focus: number, current:
   // In the gap after lane `above`: keep the lit lane if it borders the gap, else the lane just passed.
   return current === above || current === above + 1 ? current : above;
 };
+
+/** A share of the pinned stage's scroll. */
+export interface StepWindow {
+  from: number;
+  to: number;
+}
+
+/** The pinned stage opens on the template alone for this share of its scroll, and holds its end for the last. */
+const WRITE_SHARE = 0.16;
+const HOLD_SHARE = 0.06;
+
+/**
+ * The share of the pinned stage's scroll a lane plays in: the template first, alone, then one lane after another,
+ * each over an equal stretch, then a short hold on the finished pipeline. One screen, one thing to read.
+ */
+export const laneWindow = (lane: number): StepWindow => {
+  const span = (1 - WRITE_SHARE - HOLD_SHARE) / DETERMINISM_RUNS.length;
+  const from = WRITE_SHARE + (lane - 1) * span;
+
+  return { from, to: from + span };
+};
+
+/** The 1-based lane the pinned stage shows at a progress: none over the template, the last through the hold. */
+export const laneAt = (progress: number): number | null => {
+  if (progress < WRITE_SHARE) return null;
+
+  const found = DETERMINISM_RUNS.find(({ lane }) => progress < laneWindow(lane).to);
+
+  return (found ?? DETERMINISM_RUNS.at(-1) ?? DETERMINISM_RUNS[0]).lane;
+};
+
+/** What the pinned stage shows: the template alone, one run, or the whole pipeline at the end. */
+export type PinnedStep = 'template' | 'run1' | 'run2' | 'run3' | 'all';
+
+export const PINNED_STEPS: readonly PinnedStep[] = ['template', 'run1', 'run2', 'run3', 'all'];
+
+/** The step a progress falls in: the hold after the last lane shows the whole pipeline. */
+export const stepAt = (progress: number): PinnedStep => {
+  const lane = laneAt(progress);
+
+  if (lane === null) return 'template';
+
+  if (progress >= laneWindow(DETERMINISM_RUNS.length).to) return 'all';
+
+  return `run${lane}` as PinnedStep;
+};

@@ -2,8 +2,7 @@
   "hero": {
     "eyebrow": "O motor de vídeo para agentes de IA",
     "headlineA": "Mesmo modelo. Mesmo vídeo. Sempre.",
-    "subtagline": "Um motor de modelos JSON sem modelo no caminho de renderização. Seu agente escreve o modelo uma vez; o LeClap o transforma em vídeo de verdade em todos os formatos, idêntico em uma dada plataforma, comprovado por um digest, sem gastar tokens.",
-    "privacy": "Renderize localmente. Mantenha seu modelo editável.",
+    "subtagline": "Um motor de modelos JSON sem modelo no caminho de renderização. Seu agente escreve o modelo uma vez; o LeClap o transforma em vídeo de verdade, idêntico em uma dada plataforma, sem gastar tokens.",
     "tally": "LeClap · No dispositivo",
     "scrubAria": "Navegar pelo filme de fundo",
     "startCreating": "Conecte seu agente",
@@ -27,70 +26,18 @@
     "off": "Silenciar"
   },
   "film": {
-    "eyebrow": "O filme",
     "title": "Um modelo. Todas as telas.",
-    "subtitle": "78 segundos, cada plano renderizado ou gravado de verdade: o modelo, o motor, o navegador, o celular e o agente.",
+    "subtitle": "62 segundos, cada plano renderizado ou gravado de verdade: o modelo, o motor, o navegador e o celular.",
     "name": "LeClap — o filme",
-    "badge": "O trailer · 1:18",
+    "badge": "O trailer · 1:02",
     "play": "Reproduzir o filme",
     "pause": "Pausar o filme",
     "captions": "Legendas em inglês",
     "captionsToggle": "Legendas"
   },
-  "engine": {
-    "eyebrow": "Motor de modelos",
-    "title": "Um motor de modelos para vídeo",
-    "subtitle": "Seções, efeitos, música e transições vivem em um único arquivo JSON. O LeClap o compila para FFmpeg, então um modelo faz tantos vídeos quantas entradas você tiver."
-  },
-  "concept": {
-    "aria": "Como o LeClap funciona: escrever, compilar, renderizar, multiplicar, verificar",
-    "excerpt": "trecho",
-    "codeAria": "O exemplo formats, reduzido ao que chega à tela: suas quatro seções, cada texto que mostram e o tamanho do título para cada formato",
-    "timelineLabel": "Timeline compilada",
-    "framesLabel": "Renders",
-    "frames": {
-      "landscape": "Render horizontal, 1280 por 720, do exemplo formats, que termina em “Same story. Every screen.”",
-      "portrait": "Render vertical, 720 por 1280, do mesmo quadro",
-      "square": "Render quadrado, 1080 por 1080, do mesmo quadro"
-    },
-    "verify": {
-      "format": "Formato",
-      "render": "Render",
-      "rerender": "Novo render",
-      "match": "Mesmo digest"
-    },
-    "caption": "Digests reais: examples/motion-design/formats.json renderizado e renderizado de novo, com FFmpeg 8.1 no Node. Outra plataforma codifica outros bytes e depois repete os seus.",
-    "sampleLink": "Abrir o exemplo formats",
-    "play": "Reproduzir a renderização",
-    "sound": "Som",
-    "steps": {
-      "write": {
-        "title": "Escrever",
-        "body": "Um arquivo JSON descreve o vídeo: seções, texto, câmera, efeitos, tempos."
-      },
-      "compile": {
-        "title": "Compilar",
-        "body": "O LeClap transforma isso em uma timeline do FFmpeg. Cada chave vira uma faixa."
-      },
-      "render": {
-        "title": "Renderizar",
-        "body": "O FFmpeg renderiza os quadros. Sem modelo, sem prompt, sem sorteio."
-      },
-      "fan": {
-        "title": "Multiplicar",
-        "body": "O mesmo modelo, todos os formatos, cada conjunto de entradas que você der."
-      },
-      "verify": {
-        "title": "Verificar",
-        "body": "Renderize de novo: mesmo digest, na mesma plataforma."
-      }
-    }
-  },
   "useCases": {
-    "eyebrow": "Casos de uso",
     "title": "O que se constrói com ele",
     "subtitle": "Oito trabalhos que o showcase já renderiza. Um deles provavelmente parece a sua semana.",
-    "open": "Abrir o exemplo",
     "items": {
       "promo": {
         "title": "Lançamentos e promos de produto",
@@ -128,12 +75,10 @@
     "showcaseLink": "Ver a vitrine"
   },
   "determinism": {
-    "eyebrow": "Determinístico",
-    "title": "Novas entradas, novo vídeo. Mesmas entradas, mesmo vídeo.",
-    "subtitle": "Um template declara suas entradas: seu clipe, suas palavras, suas cores. Cada conjunto de entradas gera seu próprio vídeo, e o mesmo conjunto gera de novo o mesmo arquivo, byte a byte, por plataforma. Nenhum modelo improvisa na renderização: o LeClap segue o template passo a passo.",
+    "title": "Um template, tantos vídeos quanto as suas entradas.",
+    "subtitle": "Um template declara suas entradas: seu clipe, suas palavras, suas cores. Cada conjunto de entradas gera seu próprio vídeo; o mesmo conjunto gera de novo o mesmo arquivo, byte a byte, por plataforma.",
     "proof": {
       "templateLabel": "O template e suas quatro entradas",
-      "templateNote": "Entradas tipadas: um clipe, um nome, uma função, uma cor. Preenchidas com --set.",
       "runsLabel": "Três renders do mesmo template",
       "run": "Render {{n}}",
       "fingerprint": "Impressão digital",
@@ -144,34 +89,17 @@
       "newTag": "novo",
       "was": "antes: {{value}}"
     },
-    "items": {
-      "review": {
-        "title": "Revisável",
-        "body": "Mude um valor no template e só ele muda no vídeo. Um diff de template se lê como um diff de código."
-      },
-      "test": {
-        "title": "Testável",
-        "body": "Guarde a impressão digital no git. Se uma atualização mudar seu vídeo, um teste percebe antes do seu público."
-      },
-      "free": {
-        "title": "Zero tokens por render",
-        "body": "Nenhum modelo roda na renderização: o milésimo vídeo custa o mesmo que o primeiro, só CPU."
-      }
-    },
-    "check": "Qualquer pessoa pode conferir um vídeo: o LeClap grava um arquivo de impressão digital ao lado, e leclap verify o renderiza de novo para confirmar que é idêntico.",
-    "checkLink": "Como funciona"
-  },
-  "agents": {
-    "eyebrow": "Guiado por IA",
-    "title": "Agentes escrevem modelos; o LeClap os renderiza",
-    "subtitle": "Um agente escreve o JSON via MCP e o LeClap renderiza localmente. A IA escreve o arquivo JSON, nunca o vídeo.",
-    "chainLabel": "O ciclo de um agente",
-    "schemaLink": "Ler o esquema do modelo"
+    "steps": {
+      "template": "Um template declara quatro entradas: um clipe, um nome, uma função, uma cor.",
+      "run1": "Preencha-as: o LeClap renderiza o vídeo e calcula a impressão digital do arquivo.",
+      "run2": "Novas entradas, novo vídeo, com sua própria impressão digital.",
+      "run3": "Mude um valor: só ele muda, e a impressão digital com ele.",
+      "all": "Mesmas entradas, mesmo arquivo, byte a byte. Nenhum modelo no processo: zero tokens por render."
+    }
   },
   "where": {
-    "eyebrow": "Sem servidor",
     "title": "Roda onde você estiver",
-    "subtitle": "Node, o navegador via WebAssembly e o celular, sem servidor de renderização no meio. Uma CLI cobre o terminal.",
+    "subtitle": "Node, o navegador via WebAssembly e o celular, sem servidor de renderização no meio.",
     "items": {
       "node": {
         "title": "Node.js",
@@ -184,17 +112,11 @@
       "device": {
         "title": "No dispositivo",
         "body": "Uma build LGPL do FFmpeg está ligada ao app de iOS e Android. As gravações ficam no celular."
-      },
-      "cli": {
-        "title": "CLI",
-        "body": "leclap init, validate, render e verify no seu terminal."
       }
     }
   },
   "faq": {
-    "eyebrow": "FAQ",
     "title": "Perguntas, respondidas",
-    "subtitle": "Respostas curtas, conferidas com a documentação.",
     "items": {
       "what": {
         "q": "O que é o LeClap?",
@@ -227,7 +149,6 @@
     }
   },
   "mobile": {
-    "eyebrow": "No seu celular",
     "title": "Grave e renderize, direto no celular.",
     "subtitle": "Os mesmos modelos rodam no celular: o FFmpeg é compilado dentro do app, então suas gravações nunca saem das suas mãos.",
     "chapters": {
@@ -248,7 +169,6 @@
         "body": "Títulos, correção de cor e terço inferior aplicados, pronto para postar e ainda no seu celular."
       }
     },
-    "badge": "No dispositivo · sem envio",
     "phoneAria": "Um celular rodando o app LeClap",
     "cta": "Experimente os modelos no navegador",
     "screen": {
@@ -262,7 +182,6 @@
     }
   },
   "quickStart": {
-    "eyebrow": "Início rápido",
     "title": "Três comandos até a primeira renderização",
     "subtitle": "Crie um projeto, instale-o e renderize-o. O template inicial renderiza como está, na sua máquina.",
     "docsLink": "Todos os comandos na documentação da CLI"

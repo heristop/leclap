@@ -1,0 +1,159 @@
+/* The scroll cue (scroll-cue.tsx): a small inverted capsule in the viewport's right margin, never over the
+   animation. Its size keeps it discreet, its contrast keeps it visible. A mouse rolls its wheel; under it a gauge
+   fills with the animation's progress, --cue (0..1). It slides in from the edge over the first moments of the
+   animation and back out over the last stretch, on the system's ease-out. */
+
+@property --cue-p {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+
+@keyframes scroll-cue-track {
+  from {
+    --cue-p: 0;
+  }
+  to {
+    --cue-p: 1;
+  }
+}
+
+.scroll-cue {
+  display: none;
+}
+
+/* The anchor: a zero-height row as wide as its centred container, the rail hung from it on the viewport's right
+   margin: half of (the container's width - the viewport's) is how far the viewport's edge lies past the row's. */
+.scroll-cue {
+  position: absolute;
+  inset-inline: 0;
+  height: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.scroll-cue-body {
+  position: absolute;
+  top: 0;
+  right: calc((100% - 100vw) / 2 + max(0.5rem, min(1.5rem, (100vw - 100%) / 2 - 2.25rem)));
+  display: grid;
+  translate: 0 -50%;
+}
+
+/* The capsule: the page's ink inverted, so a small object still reads at a glance on either theme, lifted by a
+   soft offset shadow. */
+.scroll-cue-rail {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  width: 1.625rem;
+  padding: 0.4375rem 0 0.5625rem;
+  border-radius: 9999px;
+  background: color-mix(in oklch, var(--color-foreground) 88%, transparent);
+  color: var(--color-background);
+  box-shadow:
+    0 6px 16px -6px oklch(0 0 0 / 0.35),
+    0 1px 2px oklch(0 0 0 / 0.2);
+  backdrop-filter: blur(8px);
+}
+
+.scroll-cue-mouse {
+  position: relative;
+  width: 0.75rem;
+  height: 1.125rem;
+  border-radius: 9999px;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+
+.scroll-cue-wheel {
+  position: absolute;
+  left: 50%;
+  top: 0.21875rem;
+  width: 1.5px;
+  height: 0.25rem;
+  margin-left: -0.75px;
+  border-radius: 9999px;
+  background: currentColor;
+}
+
+/* The gauge: the animation's progress, the one colour on the capsule. */
+.scroll-cue-gauge {
+  position: relative;
+  width: 3px;
+  height: 2.75rem;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: color-mix(in oklch, var(--color-background) 22%, transparent);
+}
+
+.scroll-cue-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image: linear-gradient(180deg, var(--color-brand-400), var(--color-secondary-400));
+  scale: 1 var(--cue, 0);
+  transform-origin: 50% 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .scroll-cue-wheel {
+    animation: scroll-cue-roll 1.8s var(--ease-out-expo) infinite;
+  }
+
+  .scroll-cue[data-variant] {
+    /* In over the first 4% of the animation, out over its last 15%, sliding from and to the edge. */
+    --in: clamp(0, var(--cue) / 0.04, 1);
+    --out: clamp(0, (var(--cue) - 0.8) / 0.15, 1);
+  }
+
+  .scroll-cue-body {
+    opacity: calc(min(var(--in, 1), 1 - var(--out, 0)));
+    translate: calc((1 - var(--in, 1) + var(--out, 0)) * 0.75rem) -50%;
+  }
+
+  /* Pinned: on a wide, tall viewport, at mid-screen (the stage is pinned at 4rem, so the screen's middle lies
+     (100vh - 4rem) / 2 below its top). */
+  @media (min-width: 64rem) and (min-height: 44rem) {
+    [data-scrub] .scroll-cue[data-variant='pinned'] {
+      --cue: var(--p);
+      display: block;
+      top: calc((100vh - 4rem) / 2);
+    }
+  }
+
+  /* Track: a zero-size sticky point at the section's start, so it holds at mid-screen while the section crosses
+     it and takes no room. */
+  @supports (animation-timeline: view()) {
+    .scroll-cue-track {
+      view-timeline: --cue-track block;
+    }
+
+    .scroll-cue[data-variant='track'] {
+      --cue: var(--cue-p);
+      display: block;
+      position: sticky;
+      inset-inline: auto;
+      top: 50vh;
+      animation: scroll-cue-track linear both;
+      animation-timeline: --cue-track;
+      animation-range: entry 60% exit 0%;
+    }
+  }
+}
+
+@keyframes scroll-cue-roll {
+  0% {
+    opacity: 1;
+    translate: 0 -1px;
+  }
+  70% {
+    opacity: 0.3;
+    translate: 0 4px;
+  }
+  100% {
+    opacity: 1;
+    translate: 0 -1px;
+  }
+}

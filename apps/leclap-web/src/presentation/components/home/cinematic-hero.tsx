@@ -2,7 +2,7 @@ import { useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react';
 import { motion } from 'motion/react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowDown, ArrowRight, Shield, Play as PlayIcon } from '@/presentation/components/icons';
+import { ArrowRight, Play as PlayIcon } from '@/presentation/components/icons';
 import { useIconHover } from '@/presentation/components/icons/useIconHover';
 import { Button } from '@/presentation/components/ui';
 import { KineticHeading } from '@/presentation/components/kinetic';
@@ -15,7 +15,6 @@ import { HeroStage } from './hero-stage';
 import { HeroViewfinder } from './hero-viewfinder';
 import { HeroTimeline } from './hero-timeline';
 import { useHeroPlayhead } from './use-hero-playhead';
-import { USE_CASES } from './use-cases';
 
 // The reference pages the hero points at, by the translation key of their anchor.
 const HERO_DOC_LINKS = [
@@ -25,14 +24,9 @@ const HERO_DOC_LINKS = [
   { id: 'cli', href: '/doc/cli' },
 ] as const;
 const HERO_LINK_CLASS =
-  'inline-flex min-h-11 items-center rounded px-1 text-gray-300 underline decoration-brand-300/40 underline-offset-4 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40';
+  'inline-flex min-h-11 items-center rounded px-1 text-gray-400 decoration-brand-300/60 underline-offset-4 transition-colors hover:text-white hover:underline focus-visible:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40';
 
 // Each word lands on a beat; the gradient rule follows the final word.
-// A glimpse of what people build, under the claim: five of the use-case renders, one link down to their section.
-const HERO_USE_CASES = ['promo', 'listing', 'speaker', 'data', 'evidence'].flatMap(
-  (id) => USE_CASES.find((useCase) => useCase.id === id)?.posters.slice(0, 1) ?? []
-);
-
 const BEAT_STAGGER = 0.065;
 const wordCount = (text: string): number => text.trim().split(/\s+/).length;
 
@@ -110,7 +104,7 @@ export const CinematicHero = () => {
       // svh (not vh) so the stage doesn't jump as mobile browsers collapse their address bar. The monitor is
       // dark in both themes; on the light page its foot is rounded, so it reads as a screen set on the page
       // like the frames below it (the section carries `.dark` itself, hence the root-theme selector).
-      className="dark relative flex min-h-[92svh] items-center justify-center overflow-hidden bg-background text-foreground [:root:not(.dark)_&]:rounded-b-lg sm:[:root:not(.dark)_&]:rounded-b-xl"
+      className="dark relative flex min-h-svh items-center justify-center overflow-hidden bg-background text-foreground [:root:not(.dark)_&]:rounded-b-lg sm:[:root:not(.dark)_&]:rounded-b-xl"
     >
       <HeroStage
         videoRef={videoRef}
@@ -134,16 +128,14 @@ export const CinematicHero = () => {
           chrome: the top padding has to clear the tally and transport row itself (viewfinder top-20 +
           the row's own top-4 + its height), and the bottom padding has to clear the timeline. The
           chrome layers above this box (z-20), so its padding never covers the controls. */}
-      <div className="container relative z-10 mx-auto px-4 pb-24 pt-40 text-center sm:px-8 sm:pb-32 sm:pt-40">
+      <div className="container relative z-10 mx-auto px-4 pb-24 pt-40 text-center sm:px-8 sm:pb-[clamp(6rem,12svh,8rem)] sm:pt-[clamp(6rem,14svh,10rem)]">
         {/* The type follows the pointer a touch (opposite the footage) so the stage reads as depth.
             max-w-6xl keeps the longer localized lines (fr/es/it) on one row each at desktop widths. */}
         <div className="hero-parallax mx-auto max-w-6xl [--parallax:0.018]">
-          {/* Brand kicker — the one place gradient type is allowed; the claim keeps the H1. The
-              animated pan is the old wordmark's treatment at kicker scale; the global reduced-motion
-              reset stills it to a static gradient. The entrance lives on the wrapper because both
-              `fade-in` and the pan set the `animation` shorthand — stacked on one node, one wins. */}
-          <p className="fade-in mb-5 text-xs font-bold uppercase tracking-[0.2em] sm:text-sm sm:tracking-[0.35em]">
-            <span className="text-gradient-animated">{t('hero.eyebrow')}</span>
+          {/* The kicker says who it is for, in one still lavender line: no gradient and no animated pan, so the
+              claim under it is the only thing that moves as the hero opens. */}
+          <p className="fade-in mb-5 text-xs font-semibold uppercase tracking-[0.2em] text-brand-300 sm:text-[0.8125rem] sm:tracking-[0.3em]">
+            {t('hero.eyebrow')}
           </p>
           {/* Each word lands on the stagger, and the lines break between the claim's sentences only. The claim
               is real text (one copy, spaced) rather than an aria-label, so translation, reader mode, braille and
@@ -182,34 +174,9 @@ export const CinematicHero = () => {
           </p>
         </div>
 
-        {/* What comes out, before any button: real renders from the use cases below, as one quiet link to them. */}
-        <a
-          href="#use-cases"
-          className="fade-in group mx-auto mt-7 flex w-fit max-w-full flex-col items-center gap-2.5 rounded-xl p-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
-          style={{ animationDelay: '0.3s' }}
-        >
-          <span className="flex gap-2">
-            {HERO_USE_CASES.map(({ src }) => (
-              <img
-                key={src}
-                src={src}
-                alt=""
-                width={160}
-                height={90}
-                decoding="async"
-                className="aspect-video w-16 rounded-md object-cover ring-1 ring-white/15 transition-transform duration-300 ease-[var(--ease-out-expo)] group-hover:-translate-y-0.5 sm:w-20"
-              />
-            ))}
-          </span>
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-gray-300 transition-colors group-hover:text-white [&_svg]:size-3.5">
-            {t('useCases.title')}
-            <ArrowDown aria-hidden="true" className="transition-transform group-hover:translate-y-0.5" />
-          </span>
-        </a>
-
         <div
-          className="fade-in mx-auto mt-7 grid max-w-2xl gap-5 sm:grid-cols-2 sm:gap-8"
-          style={{ animationDelay: '0.35s' }}
+          className="fade-in mx-auto mt-10 grid max-w-2xl gap-5 sm:grid-cols-2 sm:gap-8"
+          style={{ animationDelay: '0.3s' }}
         >
           <div className="flex flex-col items-center gap-3">
             <Button
@@ -248,13 +215,14 @@ export const CinematicHero = () => {
           </div>
         </div>
 
-        {/* Straight to the reference: descriptive anchors for readers and crawlers alike. The /doc pages are
+        {/* Straight to the reference: descriptive anchors for readers and crawlers alike, kept as one quiet line
+            under the two actions (no underline until hovered or focused) so they never compete with them. The /doc pages are
             English-only and canonical at the site root, so they are plain links to those URLs rather than
             router links that would prefix the visitor's language. */}
         <nav
           aria-label={t('hero.links.label')}
-          className="fade-in mx-auto mt-7 flex max-w-3xl flex-wrap items-center justify-center gap-x-5 gap-y-1 text-sm"
-          style={{ animationDelay: '0.4s' }}
+          className="fade-in mx-auto mt-6 flex max-w-3xl flex-wrap items-center justify-center gap-x-4 text-[0.8125rem] sm:gap-x-6"
+          style={{ animationDelay: '0.35s' }}
         >
           {HERO_DOC_LINKS.map(({ id, href }) => (
             <a key={id} href={href} className={HERO_LINK_CLASS}>
@@ -265,14 +233,6 @@ export const CinematicHero = () => {
             {t('hero.links.compare')}
           </Link>
         </nav>
-
-        <p
-          className="fade-in mt-5 flex items-center justify-center gap-2 text-sm text-gray-400"
-          style={{ animationDelay: '0.45s' }}
-        >
-          <Shield className="size-4 shrink-0 text-brand-300" aria-hidden="true" />
-          {t('hero.privacy')}
-        </p>
       </div>
 
       <HeroTimeline scrubRef={scrubRef} onScrub={onTimelineScrub} onKeyDown={onTimelineKey} handlers={scrubHandlers} />

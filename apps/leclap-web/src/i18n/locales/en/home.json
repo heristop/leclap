@@ -264,5 +264,11 @@
       "readyBody": "Keep a copy or share your story.",
       "share": "Share"
     }
+  },
+  "quickStart": {
+    "eyebrow": "Quick start",
+    "title": "Three commands to a first render",
+    "subtitle": "Scaffold a project, install it, render it. The starter template renders as-is, on your machine.",
+    "docsLink": "Every command in the CLI docs"
   }
 }

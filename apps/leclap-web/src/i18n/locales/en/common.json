@@ -117,5 +117,17 @@
     "mcp": "MCP server",
     "cli": "CLI",
     "compare": "LeClap vs Remotion"
+  },
+  "quickStart": {
+    "label": "Quick start in a terminal",
+    "packageManager": "Package manager",
+    "copyAll": "Copy all",
+    "copied": "Copied",
+    "copy": "Copy: {{command}}",
+    "steps": {
+      "scaffold": "Scaffold a project",
+      "install": "Install it",
+      "render": "Render the starter video"
+    }
   }
 }

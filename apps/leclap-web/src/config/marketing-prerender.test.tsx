@@ -100,6 +100,7 @@ describe('home page pillars', () => {
       home.useCases.title,
       home.determinism.title,
       home.agents.title,
+      home.quickStart.title,
       home.where.title,
       home.faq.title,
     ]);
@@ -257,6 +258,17 @@ describe('evidence page', () => {
     expect(html).toContain(
       escapeHtml(evidence.trust.proof.validated.lines.replace('{{count}}', '2').replace('{{max}}', '2'))
     );
+  });
+
+  it('carries the CLI quick start on the home page, commands untranslated, steps translated', () => {
+    for (const command of ['npx @leclap/cli init my-video', 'cd my-video &amp;&amp; npm install', 'npm run render']) {
+      expect(pages.en['/']).toContain(command);
+      expect(pages.fr['/']).toContain(command);
+    }
+
+    expect(pages.en['/']).toContain('Scaffold a project');
+    expect(pages.fr['/']).toContain('Créer un projet');
+    expect(pages.fr['/']).toContain('href="/fr/doc/cli"');
   });
 
   it('is linked from the home page use-case card in every language', () => {

@@ -45,6 +45,11 @@ const LineBody = ({ line, tokenize }: { line: string; tokenize: (line: string) =
   );
 };
 
+/** One shell command, coloured like the excerpts: the runner, its flags, its arguments. */
+export const ShellCommand = ({ command }: { command: string }) => (
+  <LineBody line={command} tokenize={tokenizeShellLine} />
+);
+
 /** Attributes for one line of an excerpt, `data-*` included. */
 export type LineProps = HTMLAttributes<HTMLSpanElement> & { [key: `data-${string}`]: string | undefined };
 

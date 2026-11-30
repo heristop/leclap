@@ -1,0 +1,19 @@
+/* A package-manager switch re-types the commands in place: each line comes in from a soft blur, so the eye
+   reads the swap as the same line changing, not a new block. Under reduced motion it just changes. */
+@keyframes quick-start-swap {
+  from {
+    opacity: 0;
+    filter: blur(3px);
+    transform: translateY(2px);
+  }
+}
+
+.quick-start-swap {
+  animation: quick-start-swap 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quick-start-swap {
+    animation: none;
+  }
+}

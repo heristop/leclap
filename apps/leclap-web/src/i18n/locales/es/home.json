@@ -264,5 +264,11 @@
       "readyBody": "Guarda una copia o comparte tu historia.",
       "share": "Compartir"
     }
+  },
+  "quickStart": {
+    "eyebrow": "Inicio rápido",
+    "title": "Tres comandos hasta el primer render",
+    "subtitle": "Crea un proyecto, instálalo y renderízalo. La plantilla inicial se renderiza tal cual, en tu máquina.",
+    "docsLink": "Todos los comandos en la documentación de la CLI"
   }
 }

@@ -1,0 +1,42 @@
+// The CLI quick start for the reader's package manager: scaffold, install, render. Each manager differs in its
+// one-off runner (npx / pnpm dlx / yarn dlx / bunx), its install verb and how it runs a package script. Commands are
+// what you type, so they are never translated.
+
+export const PACKAGE_MANAGERS = ['npm', 'pnpm', 'yarn', 'bun'] as const;
+export type PackageManager = (typeof PACKAGE_MANAGERS)[number];
+
+export type QuickStartStepId = 'scaffold' | 'install' | 'render';
+
+export interface QuickStartStep {
+  id: QuickStartStepId;
+  command: string;
+}
+
+const RUNNER: Record<PackageManager, string> = { npm: 'npx', pnpm: 'pnpm dlx', yarn: 'yarn dlx', bun: 'bunx' };
+const INSTALL: Record<PackageManager, string> = {
+  npm: 'npm install',
+  pnpm: 'pnpm install',
+  yarn: 'yarn',
+  bun: 'bun install',
+};
+const RENDER: Record<PackageManager, string> = {
+  npm: 'npm run render',
+  pnpm: 'pnpm render',
+  yarn: 'yarn render',
+  bun: 'bun run render',
+};
+
+export const quickStartSteps = (pm: PackageManager): readonly QuickStartStep[] => [
+  { id: 'scaffold', command: `${RUNNER[pm]} @leclap/cli init my-video` },
+  { id: 'install', command: `cd my-video && ${INSTALL[pm]}` },
+  { id: 'render', command: RENDER[pm] },
+];
+
+/** The three steps as one script, for the Copy all button. */
+export const quickStartScript = (pm: PackageManager): string =>
+  quickStartSteps(pm)
+    .map(({ command }) => command)
+    .join('\n');
+
+export const isPackageManager = (value: string | null): value is PackageManager =>
+  PACKAGE_MANAGERS.some((pm) => pm === value);

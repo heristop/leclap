@@ -264,5 +264,11 @@
       "readyBody": "Speichere es oder teile deine Geschichte.",
       "share": "Teilen"
     }
+  },
+  "quickStart": {
+    "eyebrow": "Schnellstart",
+    "title": "Drei Befehle bis zum ersten Render",
+    "subtitle": "Projekt anlegen, installieren, rendern. Die Startvorlage rendert unverändert, auf Ihrem Rechner.",
+    "docsLink": "Alle Befehle in der CLI-Dokumentation"
   }
 }

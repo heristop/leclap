@@ -4,6 +4,7 @@ import { CinematicHero } from '@/presentation/components/home/cinematic-hero';
 import { FilmSection } from '@/presentation/components/home/film-section';
 import { MobileDeepDive } from '@/presentation/components/home/mobile-deep-dive';
 import { AgentsSection } from '@/presentation/components/home/agents-section';
+import { QuickStartSection } from '@/presentation/components/home/quick-start-section';
 import { DeterminismSection } from '@/presentation/components/home/determinism-section';
 import { FaqSection } from '@/presentation/components/home/faq-section';
 import { RenderTrack } from '@/presentation/components/home/render-track';
@@ -35,6 +36,8 @@ export const Home = () => (
       <DeterminismSection />
 
       <AgentsSection />
+      {/* The human path beside the agents' one: the CLI's three commands, copyable, for the visitor's manager. */}
+      <QuickStartSection />
 
       <WhereSection>
         {/* The render track: scrolling is the render, Clappy runs the loader's lane into the finished render. */}

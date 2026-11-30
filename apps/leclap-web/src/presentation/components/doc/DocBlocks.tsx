@@ -1,11 +1,11 @@
-import { useId, useState } from 'react';
+import { useId } from 'react';
 import { Check, Info, Lightbulb, Copy as CopyIcon } from '@/presentation/components/icons';
 import { cn } from '@/lib/utils';
-import { SegmentedControl } from '@/presentation/components/ui';
 import { commandSegments } from './command-wrap.logic';
 import { parseKicker } from './kicker.logic';
 import type { FieldRow } from './schemaFields';
 import { useCopyFlash } from './use-copy-flash';
+import { QuickStart } from './quick-start';
 
 // ── Shared rhythm ───────────────────────────────────────────────────────────────
 // Oswald is condensed: at the old 68ch a line carried ~90 characters, which the eye loses on the way
@@ -237,60 +237,18 @@ export const DefList = ({ rows }: { rows: readonly DefRow[] }) => (
   </dl>
 );
 
-// ── CLI quick-start with a package-manager switch ────────────────────────────────
-// The same three steps rendered for the reader's package manager. Each PM differs in its one-off
-// runner (npx / pnpm dlx / yarn dlx / bunx), its install verb, and how it runs a package script.
+// ── CLI quick-start ──────────────────────────────────────────────────────────────
+// The terminal (quick-start.tsx), then what init sets up besides and where to go next.
 
-const PACKAGE_MANAGERS = ['npm', 'pnpm', 'yarn', 'bun'] as const;
-type PackageManager = (typeof PACKAGE_MANAGERS)[number];
-
-const PM_DLX: Record<PackageManager, string> = { npm: 'npx', pnpm: 'pnpm dlx', yarn: 'yarn dlx', bun: 'bunx' };
-const PM_INSTALL: Record<PackageManager, string> = {
-  npm: 'npm install',
-  pnpm: 'pnpm install',
-  yarn: 'yarn',
-  bun: 'bun install',
-};
-const PM_RUN: Record<PackageManager, string> = {
-  npm: 'npm run render',
-  pnpm: 'pnpm render',
-  yarn: 'yarn render',
-  bun: 'bun run render',
-};
-
-export const CliGetStarted = () => {
-  const [pm, setPm] = useState<PackageManager>('pnpm');
-
-  return (
-    <div className="mt-7 flex max-w-xl flex-col gap-2.5">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gray-500">Get started with the CLI</p>
-        <SegmentedControl
-          value={pm}
-          ariaLabel="Package manager"
-          onChange={(value) => {
-            setPm(value as PackageManager);
-          }}
-          options={PACKAGE_MANAGERS.map((name) => ({ value: name, label: name }))}
-          classNames={{
-            track: 'bg-[oklch(0.2_0.01_280)]',
-            thumb: 'bg-brand-500/20 shadow-none ring-1 ring-brand-500/60',
-            button: 'px-2.5 py-1 font-mono text-xs',
-            active: 'text-[oklch(0.92_0.008_280)]',
-            inactive: 'text-[oklch(0.62_0.01_280)] hover:text-[oklch(0.85_0.008_280)]',
-          }}
-        />
-      </div>
-      <CommandPill command={`${PM_DLX[pm]} @leclap/cli init my-video`} />
-      <CommandPill command={`cd my-video && ${PM_INSTALL[pm]}`} />
-      <CommandPill command={PM_RUN[pm]} />
-      <p className="text-sm leading-6 text-gray-400">
-        <Code>init</Code> also offers to wire the <Code>@leclap/mcp</Code> server and a Remotion intro. Then{' '}
-        <Code>leclap diagnose</Code> to check your FFmpeg, or <Code>leclap --help</Code> for every command.
-      </p>
-    </div>
-  );
-};
+export const CliGetStarted = () => (
+  <div className="mt-7 flex max-w-2xl flex-col gap-4">
+    <QuickStart />
+    <p className="text-sm leading-6 text-gray-400">
+      <Code>init</Code> also offers to wire the <Code>@leclap/mcp</Code> server and a Remotion intro. Then{' '}
+      <Code>leclap diagnose</Code> to check your FFmpeg, or <Code>leclap --help</Code> for every command.
+    </p>
+  </div>
+);
 
 // ── Field table ─────────────────────────────────────────────────────────────────
 // Schema-driven: each row is one object property (name · type · constraints · meaning).

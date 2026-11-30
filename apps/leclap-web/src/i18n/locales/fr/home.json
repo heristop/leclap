@@ -264,5 +264,11 @@
       "readyBody": "Garde une copie ou partage ton histoire.",
       "share": "Partager"
     }
+  },
+  "quickStart": {
+    "eyebrow": "Démarrage rapide",
+    "title": "Trois commandes jusqu'au premier rendu",
+    "subtitle": "Créez un projet, installez-le, rendez-le. Le modèle de départ se rend tel quel, sur votre machine.",
+    "docsLink": "Toutes les commandes dans la doc de la CLI"
   }
 }

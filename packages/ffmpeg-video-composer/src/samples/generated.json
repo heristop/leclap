@@ -6,6 +6,7 @@
     "category": "templates",
     "source": "examples/drink-and-code/drink-and-code.json",
     "orientation": "landscape",
+    "backend": "native",
     "showcasePath": "/showcase?sample=drink-and-code",
     "preview": {
       "video": "/videos/showcase/drink-and-code.mp4",
@@ -1371,6 +1372,7 @@
     "category": "effects",
     "source": "examples/motion-design/effects-tour.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Audience: creators and agents deciding what LeClap can do. Direction: a product demo that names every effect while it plays: ink chapter cards with a kicker, a headline and the chapter contents, a designed transition into each chapter and a whip out of it, and a small mono label naming each effect inside the chapters. Review: every card holds long enough to read, chapters run in order, every effect label is legible at 960x540, and the tour ends on a single ding.",
     "showcasePath": "/showcase?sample=effects-tour",
     "preview": {
@@ -3092,6 +3094,7 @@
     "category": "typography",
     "source": "examples/motion-design/type-impact.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Direction: a typographic poster in motion. Place MOVE at monumental scale on dark ink, with a lavender secondary word and one pink rule. Stage opposing word entrances with short ease-out-back travel; clear them together before the next beat. Follow with an off-centre pink scene and a calm final statement. Give every phrase a readable hold. Use native positioned text, bounded alpha and explicit entrance/exit times; no background footage, worker or new FFmpeg filter is needed. Review first readable frame, overshoot settling, coordinated exits and the clean closing hold.",
     "showcasePath": "/showcase?sample=type-impact",
     "preview": {
@@ -3408,6 +3411,7 @@
     "category": "templates",
     "source": "packages/leclap-creative-kit/src/templates/web-app-promo.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Audience: people evaluating a web app. Direction: a cinematic editorial product demo led by expressive type and the actual interface. Keep a continuous dark ink canvas, white condensed headlines, restrained lavender and a pink brand signature. Reveal the promise through a baseline mask, let a brief camera pull settle the opening, then move into a shallow perspective screen reveal that resolves to a readable flat view. A subtle forward drift adds depth without covering the recorded interaction. Finish with a large centered invitation and a stable final hold. Keep feature copy outside the capture. No decorative slabs, scene counters, fake window controls, oversized play symbols or bouncing geometry. Review the entrances, readable screen hold, widest allowed copy and final invitation. Preserve the existing native flat fallback on mobile; creative direction itself does not execute animation. Motion: fly through the promise into the interface, a twin glint crosses the screen as it lands flat, push up to the invitation, a round-capped pink rule settles under the call to action.",
     "showcasePath": "/showcase?sample=web-app-promo",
     "preview": {
@@ -3955,6 +3959,7 @@
     "category": "templates",
     "source": "packages/leclap-creative-kit/src/templates/square-promo.json",
     "orientation": "square",
+    "backend": "native",
     "creativeDirection": "Audience: people scanning a square social campaign. Direction: a graphic editorial invitation, with contrasting lime and dark panels, staggered lateral typography and a full-bleed product clip. Alternate the dominant element between headline, footage and invitation; keep one focal point per scene. Use one brief lime light leak on the footage and opposing overshoot motion to make transitions punchy, with a settled hold before the next cut. Avoid reproducing the tutorial layout, identical cards, excess subheadings and text over the product focal point. Review the opening hierarchy, clip crop, text bounds and final invitation at feed size. Motion: panels push up in sequence; a lime leak pours across the clip as it lands; brackets close in on the closing invitation.",
     "showcasePath": "/showcase?sample=square-promo",
     "preview": {
@@ -4456,6 +4461,7 @@
     "category": "templates",
     "source": "packages/leclap-creative-kit/src/templates/product-launch.json",
     "orientation": "portrait",
+    "backend": "native",
     "creativeDirection": "Audience: shoppers seeing one product for the first time. Direction: a minimal vertical reveal with the product as the hero, rather than a miniature web-app presentation. Use near-black surfaces, large centered condensed type and a clean full-frame product shot. Move quickly into the footage; make the closing offer and approved price easy to scan. Use one low-opacity specular sheen on the product reveal and let the price count up and settle exactly on the approved value; use staggered entrances sparingly and leave a readable hold. Avoid dense feature lists, fake discounts, covering the product and screen-recording chrome. Review product crop, longest name and price, type settling and the closing invitation. Motion: push up from the intro into the product, a slow specular sheen crosses the shot as it lands, then a dark gradient seal turns upright behind the price as it counts up and settles, a round-capped rule draws under it, and the offer card staggers in beneath on a slow push-in.",
     "showcasePath": "/showcase?sample=product-launch",
     "preview": {
@@ -5011,6 +5017,7 @@
     "category": "templates",
     "source": "packages/leclap-creative-kit/src/templates/app-tutorial.json",
     "orientation": "square",
+    "backend": "native",
     "creativeDirection": "Audience: a new user learning one interaction. Direction: calm, screen-first instruction in a square frame. Use pale mint surfaces and numbered steps; let the walkthrough carry the explanation. Keep caption hierarchy subordinate to the interface and preserve the recorded cursor and controls within the letterboxed screen. Stagger the numbered instruction with short, restrained directional entrances and enough time to understand each action. Avoid promotional camera moves, bouncing labels, tiny interface details and decorative interruptions. Review the step number, interaction visibility, caption placement, longest copy and final instruction. Motion: a rule that draws and settles under the topic, calm pushes between steps, then one tap after the closing step; no camera over the interface.",
     "showcasePath": "/showcase?sample=app-tutorial",
     "preview": {
@@ -5440,6 +5447,7 @@
     "category": "templates",
     "source": "packages/leclap-creative-kit/src/templates/story-reel.json",
     "orientation": "portrait",
+    "backend": "native",
     "creativeDirection": "Audience: people watching a vertical three-chapter story. Direction: full-bleed footage throughout, with alternating caption anchors and clean rhythmic cuts. Use readable, high-contrast captions as punctuation rather than turning each chapter into a title card. Oppose entrance directions to distinguish chapters; let the footage remain dominant after the short reveal. Avoid a repeated lower-third band, continuous shake and cutting away before the message settles. Review each chapter crop, text against the actual footage, the joins and the last readable frame. Alternate the chapter indicator side and give each caption one small overshoot, then hold the footage without decorative overlays. Motion: chapters swipe in like stories; a brief warm leak washes in from the side each new chapter enters, and a fine grain binds the three clips.",
     "showcasePath": "/showcase?sample=story-reel",
     "preview": {
@@ -6056,6 +6064,7 @@
     "category": "templates",
     "source": "packages/leclap-creative-kit/src/templates/fast-curious.json",
     "orientation": "landscape",
+    "backend": "native",
     "showcasePath": "/showcase?sample=fast-curious",
     "preview": {
       "video": "/videos/showcase/fast-curious.mp4",
@@ -6961,6 +6970,7 @@
     "category": "templates",
     "source": "packages/leclap-creative-kit/src/templates/interview.json",
     "orientation": "landscape",
+    "backend": "native",
     "showcasePath": "/showcase?sample=interview",
     "preview": {
       "video": "/videos/showcase/interview.mp4",
@@ -7626,6 +7636,7 @@
     "category": "templates",
     "source": "packages/leclap-creative-kit/src/templates/photo-backdrop.json",
     "orientation": "landscape",
+    "backend": "native",
     "showcasePath": "/showcase?sample=photo-backdrop",
     "preview": {
       "video": "/videos/showcase/photo-backdrop.mp4",
@@ -8027,6 +8038,7 @@
     "category": "templates",
     "source": "packages/leclap-creative-kit/src/templates/present-yourself.json",
     "orientation": "landscape",
+    "backend": "native",
     "showcasePath": "/showcase?sample=present-yourself",
     "preview": {
       "video": "/videos/showcase/present-yourself.mp4",
@@ -8637,6 +8649,7 @@
     "category": "typography",
     "source": "examples/motion-design/editorial/masked-rise.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Direction: editorial typography on dark ink, one readable phrase, a restrained orange accent, a brief entrance and a long settled hold. One full-frame HTML layer draws the frame line, accent bar, kicker, copy and rule; each word is a data-motion element. Every word sits in its own clipped slot and rises 56 px into it while fading in, all together over 0.6 s, then the phrase holds. The kicker fades in over 0.4 s and the whole card fades out over the last 0.4 s. Review arrival, settling and the final frame.",
     "showcasePath": "/showcase?sample=editorial-masked-rise",
     "preview": {
@@ -8748,6 +8761,7 @@
     "category": "typography",
     "source": "examples/motion-design/editorial/word-stagger.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Direction: editorial typography on dark ink, one readable phrase, a restrained orange accent, a brief entrance and a long settled hold. One full-frame HTML layer draws the frame line, accent bar, kicker, copy and rule; each word is a data-motion element. Words lift 56 px, fade in and grow from 96 % one after another, 0.1 s apart, inside a clipped copy box, then the phrase holds. The kicker fades in over 0.4 s and the whole card fades out over the last 0.4 s. Review arrival, settling and the final frame.",
     "showcasePath": "/showcase?sample=editorial-word-stagger",
     "preview": {
@@ -8871,6 +8885,7 @@
     "category": "typography",
     "source": "examples/motion-design/editorial/highlight.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Direction: editorial typography on dark ink, one readable phrase, a restrained orange accent, a brief entrance and a long settled hold. One full-frame HTML layer draws the frame line, accent bar, kicker, copy and rule; each word is a data-motion element. The phrase fades in over 0.6 s; then a translucent accent bar sweeps left to right under \"word\" from 0.6 s to 1.2 s and the phrase holds. The kicker fades in over 0.4 s and the whole card fades out over the last 0.4 s. Review arrival, settling and the final frame.",
     "showcasePath": "/showcase?sample=editorial-highlight",
     "preview": {
@@ -8913,7 +8928,7 @@
               "name": "editorial_card",
               "type": "html",
               "html": "<div class=\"card\"><div class=\"frame\"></div><div class=\"bar\"></div><div class=\"kicker\" data-motion=\"kicker\">CREATIVE DIRECTION</div><div class=\"copy\"><span class=\"w\" data-motion=\"w\">Make</span><span class=\"w\" data-motion=\"w\">the</span><span class=\"w\" data-motion=\"w\">important</span><span class=\"w\" data-motion=\"w\"><span class=\"mark\" data-motion=\"mark\"></span><span class=\"t\">word</span></span><span class=\"w\" data-motion=\"w\">matter</span></div><div class=\"rule\"></div></div>",
-              "css": ".card { position: relative; display: flex; width: 100%; height: 100% } .frame { position: absolute; left: 44px; top: 44px; right: 44px; bottom: 44px; border: 1px solid #394151 } .bar { position: absolute; left: 80px; top: 80px; width: 42px; height: 5px; background: #ff9354 } .kicker { position: absolute; left: 144px; top: 71px; color: #ff9354; font: 700 19px $font.display; letter-spacing: 2px } .copy { position: absolute; left: 96px; top: 198px; width: 1088px; height: 420px; display: flex; flex-wrap: wrap; align-content: flex-start; column-gap: 20px; color: #f6f4ee; font: 800 88px $font.display; letter-spacing: -2px; line-height: 1.12 } .w { display: flex; padding: 5px 2px; transform-origin: left bottom } .rule { position: absolute; left: 96px; bottom: 67px; width: 72px; height: 3px; background: #ff9354 } .w { position: relative } .mark { position: absolute; left: 0px; right: 0px; top: 16px; bottom: 10px; background: #ff9354; opacity: 0.28; transform-origin: left center } .t { position: relative }",
+              "css": ".card { position: relative; display: flex; width: 100%; height: 100% } .frame { position: absolute; left: 44px; top: 44px; right: 44px; bottom: 44px; border: 1px solid #394151 } .bar { position: absolute; left: 80px; top: 80px; width: 42px; height: 5px; background: #ff9354 } .kicker { position: absolute; left: 144px; top: 71px; color: #ff9354; font: 700 19px $font.display; letter-spacing: 2px } .copy { position: absolute; left: 96px; top: 198px; width: 1088px; height: 420px; display: flex; flex-wrap: wrap; align-content: flex-start; column-gap: 20px; color: #f6f4ee; font: 800 88px $font.display; letter-spacing: -2px; line-height: 1.12 } .w { position: relative; display: flex; padding: 5px 2px; transform-origin: left bottom } .rule { position: absolute; left: 96px; bottom: 67px; width: 72px; height: 3px; background: #ff9354 } .mark { position: absolute; left: 0px; right: 0px; top: 16px; bottom: 10px; background: #ff9354; opacity: 0.28; transform-origin: left center } .t { position: relative }",
               "width": 1280,
               "height": 720,
               "options": {
@@ -8984,6 +8999,7 @@
     "category": "typography",
     "source": "examples/motion-design/editorial/blur-rise.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Direction: editorial typography on dark ink, one readable phrase, a restrained lavender accent, a brief entrance and a long settled hold. One full-frame HTML layer draws the frame line, accent bar, kicker, copy and rule; each word is a data-motion element. Words rise 48 px out of an 8 px blur into sharp focus, 0.133 s apart over 0.733 s each, unclipped, then the phrase holds. The kicker fades in over 0.4 s and the whole card fades out over the last 0.4 s. Review arrival, settling and the final frame.",
     "showcasePath": "/showcase?sample=editorial-blur-rise",
     "preview": {
@@ -9107,6 +9123,7 @@
     "category": "typography",
     "source": "examples/motion-design/editorial/split-slide.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Direction: editorial typography on dark ink, one readable phrase, a restrained orange accent, a brief entrance and a long settled hold. One full-frame HTML layer draws the frame line, accent bar, kicker, copy and rule; each word is a data-motion element. Alternate words slide 48 px in from opposite sides inside their own masks, 0.133 s apart over 0.733 s, and meet in one line of type that holds. The kicker fades in over 0.4 s and the whole card fades out over the last 0.4 s. Review arrival, settling and the final frame.",
     "showcasePath": "/showcase?sample=editorial-split-slide",
     "preview": {
@@ -9148,7 +9165,7 @@
             {
               "name": "editorial_card",
               "type": "html",
-              "html": "<div class=\"card\"><div class=\"frame\"></div><div class=\"bar\"></div><div class=\"kicker\" data-motion=\"kicker\">CREATIVE DIRECTION</div><div class=\"copy\"><span class=\"m\"><span class=\"w\" data-motion=\"even\">Make</span></span><span class=\"m\"><span class=\"w\" data-motion=\"odd\">room</span></span><span class=\"m\"><span class=\"w\" data-motion=\"even\">for</span></span><span class=\"m\"><span class=\"w\" data-motion=\"odd\">something</span></span><span class=\"m\"><span class=\"w\" data-motion=\"even\">bold</span></span></div><div class=\"rule\"></div></div>",
+              "html": "<div class=\"card\"><div class=\"frame\"></div><div class=\"bar\"></div><div class=\"kicker\" data-motion=\"kicker\">CREATIVE DIRECTION</div><div class=\"copy\"><span class=\"m\"><span class=\"w\" data-motion=\"w0\">Make</span></span><span class=\"m\"><span class=\"w\" data-motion=\"w1\">room</span></span><span class=\"m\"><span class=\"w\" data-motion=\"w2\">for</span></span><span class=\"m\"><span class=\"w\" data-motion=\"w3\">something</span></span><span class=\"m\"><span class=\"w\" data-motion=\"w4\">bold</span></span></div><div class=\"rule\"></div></div>",
               "css": ".card { position: relative; display: flex; width: 100%; height: 100% } .frame { position: absolute; left: 44px; top: 44px; right: 44px; bottom: 44px; border: 1px solid #394151 } .bar { position: absolute; left: 80px; top: 80px; width: 42px; height: 5px; background: #ff9354 } .kicker { position: absolute; left: 144px; top: 71px; color: #ff9354; font: 700 19px $font.display; letter-spacing: 2px } .copy { position: absolute; left: 96px; top: 198px; width: 1088px; height: 420px; display: flex; flex-wrap: wrap; align-content: flex-start; column-gap: 20px; color: #f6f4ee; font: 800 88px $font.display; letter-spacing: -2px; line-height: 1.12 } .m { display: flex; padding: 5px 2px; overflow: hidden } .w { display: flex; transform-origin: left bottom } .rule { position: absolute; left: 96px; bottom: 67px; width: 72px; height: 3px; background: #ff9354 }",
               "width": 1280,
               "height": 720,
@@ -9180,7 +9197,7 @@
                     }
                   ]
                 },
-                "even": {
+                "w0": {
                   "x": [
                     {
                       "t": 0,
@@ -9202,33 +9219,103 @@
                       "v": 1,
                       "ease": "ease-out-cubic"
                     }
-                  ],
-                  "stagger": 0.133
+                  ]
                 },
-                "odd": {
+                "w1": {
                   "x": [
                     {
-                      "t": 0,
+                      "t": 0.133,
                       "v": 48
                     },
                     {
-                      "t": 0.733,
+                      "t": 0.866,
                       "v": 0,
                       "ease": "ease-out-cubic"
                     }
                   ],
                   "opacity": [
                     {
-                      "t": 0,
+                      "t": 0.133,
                       "v": 0
                     },
                     {
-                      "t": 0.733,
+                      "t": 0.866,
                       "v": 1,
                       "ease": "ease-out-cubic"
                     }
+                  ]
+                },
+                "w2": {
+                  "x": [
+                    {
+                      "t": 0.266,
+                      "v": -48
+                    },
+                    {
+                      "t": 0.999,
+                      "v": 0,
+                      "ease": "ease-out-cubic"
+                    }
                   ],
-                  "stagger": 0.133
+                  "opacity": [
+                    {
+                      "t": 0.266,
+                      "v": 0
+                    },
+                    {
+                      "t": 0.999,
+                      "v": 1,
+                      "ease": "ease-out-cubic"
+                    }
+                  ]
+                },
+                "w3": {
+                  "x": [
+                    {
+                      "t": 0.399,
+                      "v": 48
+                    },
+                    {
+                      "t": 1.132,
+                      "v": 0,
+                      "ease": "ease-out-cubic"
+                    }
+                  ],
+                  "opacity": [
+                    {
+                      "t": 0.399,
+                      "v": 0
+                    },
+                    {
+                      "t": 1.132,
+                      "v": 1,
+                      "ease": "ease-out-cubic"
+                    }
+                  ]
+                },
+                "w4": {
+                  "x": [
+                    {
+                      "t": 0.532,
+                      "v": -48
+                    },
+                    {
+                      "t": 1.265,
+                      "v": 0,
+                      "ease": "ease-out-cubic"
+                    }
+                  ],
+                  "opacity": [
+                    {
+                      "t": 0.532,
+                      "v": 0
+                    },
+                    {
+                      "t": 1.265,
+                      "v": 1,
+                      "ease": "ease-out-cubic"
+                    }
+                  ]
                 }
               }
             }
@@ -9244,6 +9331,7 @@
     "category": "typography",
     "source": "examples/motion-design/editorial/elastic-stagger.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Direction: editorial typography on dark ink, one readable phrase, a restrained mint accent, a brief entrance and a long settled hold. One full-frame HTML layer draws the frame line, accent bar, kicker, copy and rule; each word is a data-motion element. Words rise 48 px and grow from 92 % on an elastic curve that overshoots and settles, 0.133 s apart over 0.733 s, then the phrase holds. The kicker fades in over 0.4 s and the whole card fades out over the last 0.4 s. Review arrival, settling and the final frame.",
     "showcasePath": "/showcase?sample=editorial-elastic-stagger",
     "preview": {
@@ -9367,6 +9455,7 @@
     "category": "typography",
     "source": "examples/motion-design/native-timing.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Direction: an asset-free timing study with condensed white typography on dark ink. Establish hierarchy through staggered entrances, then demonstrate an eased exit in a separate scene. Use native title and drawtext controls so the same authored timing can be reviewed across backends. Avoid constant motion and obscuring text with accents. Inspect the first reveal, line stagger, readable hold, exit midpoint and final frame; change timing explicitly rather than interpreting this brief during rendering.",
     "showcasePath": "/showcase?sample=native-timing",
     "preview": {
@@ -9679,6 +9768,7 @@
     "category": "typography",
     "source": "examples/motion-design/kinetic-type.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Audience: people deciding whether a tool feels premium. Direction: Apple-keynote confidence with a juicy edge. One idea per beat, copy as the hero, ink canvas, white Bebas Neue, lavender marker, pastel-yellow accents. Motion is physical (springs) and never decorative: every entrance lands before the next begins, every beat holds long enough to read. Review: no unit leaves the title-safe area at its overshoot peak, accent words read first, and the stat lands on its final value before it holds.",
     "showcasePath": "/showcase?sample=kinetic-type",
     "preview": {
@@ -9904,6 +9994,7 @@
     "category": "typography",
     "source": "examples/motion-design/spring-kinetics.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Audience: people who judge motion by feel. Direction: physical, confident, never floaty. The headline lands on a spring and its scale settles a beat later; the support line follows on the brand's juicy curve; the counterpoint slides in on expo and leaves on smooth. Ink canvas, white Bebas Neue, lavender and pink accents. Review: overshoot stays inside the title-safe area, every word is settled for at least half a second before it leaves, and the final hold reads cleanly.",
     "showcasePath": "/showcase?sample=spring-kinetics",
     "preview": {
@@ -10190,6 +10281,7 @@
     "category": "typography",
     "source": "examples/motion-design/camera-and-graphics.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Audience: creators who want a trailer feel from JSON alone. Direction: each beat has one camera idea and one graphic idea. A punch beat (impact type, camera hits, a flash on the downbeat, viewfinder corners), a slow dolly with a tracing frame and an underline, a cinema beat with bars and a handheld drift, a colour wipe that turns the page, and a calm close. Transitions are designed, not stock: push on a spring, zoom-through, iris, swipe. Review: no edge ever shows during camera moves, flashes never exceed three per second, text stays readable at every hit, every transition settles before the next beat's first entrance.",
     "showcasePath": "/showcase?sample=camera-and-graphics",
     "preview": {
@@ -10425,6 +10517,7 @@
     "source": "examples/overlay-effects/preview-template.json",
     "section": "interface_focus",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Direction: an honest synthetic test fixture for six two-part recipes built from engine primitives. Frame an interface detail, light a product card, mark a celebration, lock focus, pass a warm light or reveal a fine frame. Every effect is anchored to the card (target layer:0) and tuned on top of the recipe defaults. Keep labels readable and the focal element visible, with a clear hold after each effect. Avoid treating these shapes as a real app demonstration. Review entrance, strongest frame, completion, target visibility and both bright and dark backgrounds.",
     "showcasePath": "/showcase?sample=interface-focus",
     "preview": {
@@ -10553,6 +10646,7 @@
     "source": "examples/overlay-effects/preview-template.json",
     "section": "product_spotlight",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Direction: an honest synthetic test fixture for six two-part recipes built from engine primitives. Frame an interface detail, light a product card, mark a celebration, lock focus, pass a warm light or reveal a fine frame. Every effect is anchored to the card (target layer:0) and tuned on top of the recipe defaults. Keep labels readable and the focal element visible, with a clear hold after each effect. Avoid treating these shapes as a real app demonstration. Review entrance, strongest frame, completion, target visibility and both bright and dark backgrounds.",
     "showcasePath": "/showcase?sample=product-spotlight",
     "preview": {
@@ -10682,6 +10776,7 @@
     "source": "examples/overlay-effects/preview-template.json",
     "section": "celebration_burst",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Direction: an honest synthetic test fixture for six two-part recipes built from engine primitives. Frame an interface detail, light a product card, mark a celebration, lock focus, pass a warm light or reveal a fine frame. Every effect is anchored to the card (target layer:0) and tuned on top of the recipe defaults. Keep labels readable and the focal element visible, with a clear hold after each effect. Avoid treating these shapes as a real app demonstration. Review entrance, strongest frame, completion, target visibility and both bright and dark backgrounds.",
     "showcasePath": "/showcase?sample=celebration-burst",
     "preview": {
@@ -10813,6 +10908,7 @@
     "source": "examples/overlay-effects/preview-template.json",
     "section": "focus_lock",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Direction: an honest synthetic test fixture for six two-part recipes built from engine primitives. Frame an interface detail, light a product card, mark a celebration, lock focus, pass a warm light or reveal a fine frame. Every effect is anchored to the card (target layer:0) and tuned on top of the recipe defaults. Keep labels readable and the focal element visible, with a clear hold after each effect. Avoid treating these shapes as a real app demonstration. Review entrance, strongest frame, completion, target visibility and both bright and dark backgrounds.",
     "showcasePath": "/showcase?sample=focus-lock",
     "preview": {
@@ -10942,6 +11038,7 @@
     "source": "examples/overlay-effects/preview-template.json",
     "section": "light_pass",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Direction: an honest synthetic test fixture for six two-part recipes built from engine primitives. Frame an interface detail, light a product card, mark a celebration, lock focus, pass a warm light or reveal a fine frame. Every effect is anchored to the card (target layer:0) and tuned on top of the recipe defaults. Keep labels readable and the focal element visible, with a clear hold after each effect. Avoid treating these shapes as a real app demonstration. Review entrance, strongest frame, completion, target visibility and both bright and dark backgrounds.",
     "showcasePath": "/showcase?sample=light-pass",
     "preview": {
@@ -11073,6 +11170,7 @@
     "source": "examples/overlay-effects/preview-template.json",
     "section": "frame_reveal",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Direction: an honest synthetic test fixture for six two-part recipes built from engine primitives. Frame an interface detail, light a product card, mark a celebration, lock focus, pass a warm light or reveal a fine frame. Every effect is anchored to the card (target layer:0) and tuned on top of the recipe defaults. Keep labels readable and the focal element visible, with a clear hold after each effect. Avoid treating these shapes as a real app demonstration. Review entrance, strongest frame, completion, target visibility and both bright and dark backgrounds.",
     "showcasePath": "/showcase?sample=frame-reveal",
     "preview": {
@@ -11200,6 +11298,7 @@
     "category": "evidence",
     "source": "examples/agentic-pr-video/template.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Audience: a pull-request reviewer. Brand: LeClap, on its ink canvas, with the lavender to pink gradient, Oswald for headlines and chips, Rubik for copy and Roboto Mono for slate data. Hierarchy: the change, then the project, then the review focus. Motion: the card fades in, its header rises, the ticket decodes, the rules draw from the left and the headline cascades; one lavender sheen marks the cut into the recording. The walkthrough plays ungraded and unobstructed, with one ink label in its bottom-left corner. Nothing moves under text that is being read. Avoid invented test results, simulated interactions and camera moves. Review: the recording, the label, the review-focus card and the closing card.",
     "showcasePath": "/showcase?sample=pr-evidence",
     "preview": {
@@ -11779,6 +11878,7 @@
     "category": "evidence",
     "source": "examples/agentic-pr-video/before-after.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Audience: a pull-request reviewer comparing behavior. Brand: LeClap, on its ink canvas, with the lavender to pink gradient, Oswald for headlines and chips, Rubik for copy and Roboto Mono for slate data. BEFORE is rose, AFTER is lavender, both with ink text. Hierarchy: the change, then what was wrong and what changed. Motion: the card fades in, its header rises, the ticket decodes, the rules draw from the left, the headline cascades and the BEFORE then AFTER fields rise; a lavender sheen marks the cut into the first recording, and a wipe hands BEFORE over to AFTER. Both recordings play ungraded with the same framing, each with one ink label in its bottom-left corner that never covers the changed control. Nothing moves under text that is being read. Avoid changing crop to flatter the fix and invented findings. Review: both captures, the wipe, the labels and the closing card.",
     "showcasePath": "/showcase?sample=before-after",
     "preview": {
@@ -12317,6 +12417,7 @@
     "category": "effects",
     "source": "examples/motion-design/fx-pack.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Audience: creators who want broadcast and social polish from JSON alone. Direction: a glitched hook whose punch word smears in, a rack-focus title, a data beat where bars grow and count up under a progress bar, a ticker beat, and a close that shows the lower-third styles. Whips carry the energy between beats. Review: the glitch never lasts longer than a beat, echoes vanish once the word lands, every number is readable once it settles, the ticker loops cleanly, and lower thirds stay inside the title-safe area.",
     "showcasePath": "/showcase?sample=fx-pack",
     "preview": {
@@ -12673,6 +12774,7 @@
     "category": "effects",
     "source": "examples/motion-design/transitions-spin.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Audience: editors who want a turn that carries the eye from one scene to the next without a hard wipe. Direction: colour cards alternate with photographs and footage so every spin changes the whole picture. The outgoing scene turns and zooms in, the cut hides under the fastest part of the turn, and the incoming scene keeps turning and settles upright. A clockwise spin opens, a counter-clockwise spin answers it, a spring ease lets the third turn overshoot and settle, and the last turn eases out hard in the opposite sense. Each scene carries a small label naming the transition that ends it, so the name is on screen as it plays. A whoosh lands under every turn. Review: the picture never shows a corner of background at any angle, the cut is invisible under the turn, the spring settles upright before the scene is read, the labels sit clear of the picture's subject, and the four turns alternate sense so the film never winds in one direction.",
     "showcasePath": "/showcase?sample=transitions-spin",
     "preview": {
@@ -13038,6 +13140,7 @@
     "category": "effects",
     "source": "examples/motion-design/transitions-glitch.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Audience: editors who cut to a beat and want the hit baked into the edit. Direction: dark colour cards alternate with photographs and footage so every cut changes the picture completely, then the cut itself is the event. The glitch tears the picture and splits its channels for a few frames on the cut, the RGB split wipes a red, green and blue edge across the frame, and the flash lays a white then a pink strobe over the join. Each scene carries a small label naming the transition that ends it, so the name is on screen as it plays. The sound effects land on the cuts. Review: the switch happens on one frame under the hit, nothing lingers beyond a third of a second, each flash is a single pulse, the labels stay clear of the picture's subject, and the strobe is kept to two flashes in the whole piece.",
     "showcasePath": "/showcase?sample=transitions-glitch",
     "preview": {
@@ -13410,6 +13513,7 @@
     "category": "effects",
     "source": "examples/motion-design/word-captions.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Direction: captions as typography, not an afterthought. Scene one is a calm talking-head voice: clean white Rubik, a soft shadow, and the spoken word lighting up in warm yellow so the eye rides the voice. Scene two is the hype cut: heavy Anton capitals with a thick outline, each word popping in pink as it is said, and the closing exclamation crowned larger as the one payoff line. Asset-free ink backgrounds keep the focus on the type. Review: no phrase exceeds two lines, no line ends on an article or preposition, the highlight never runs ahead of the word timing, and the crown is the only enlarged line.",
     "showcasePath": "/showcase?sample=word-captions",
     "preview": {
@@ -13569,6 +13673,7 @@
     "category": "effects",
     "source": "examples/motion-design/formats.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Audience: people scrolling past a product launch. Direction: one story, separate compositions. Landscape is the full film: a headline with a supporting line, a two-sided proof beat, a stat and a close. Portrait is recomposed for the thumb: larger type, one element per beat, a vertical camera path, no side-by-side layout, platform safe zones respected. Square is the tight feed post: smaller margins, shorter holds, the proof beat dropped. Review: every format tells the same beats in the same order (minus explicit removals), no text under a platform's UI, every beat holds long enough to read.",
     "showcasePath": "/showcase?sample=formats",
     "preview": {
@@ -13907,6 +14012,7 @@
     "category": "effects",
     "source": "examples/motion-design/kinetic-fills.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Audience: brand and launch editors who want type that carries colour and texture without pre-rendered video. Direction: three beats, one fill each. A pink-to-lavender gradient cascades in; the golden-hour photograph fills a heavy title under a slow push-in; the closing brand word tracks in and catches a single shimmer pass, then a second one before the cut. Review: every fill reads as the letters themselves (no rectangles behind them), the solid fallback colour stays legible, the texture beat is dark enough around the letters for the photo to read, and the shimmer never starts before the word has landed.",
     "showcasePath": "/showcase?sample=kinetic-fills",
     "preview": {
@@ -14084,6 +14190,7 @@
     "category": "effects",
     "source": "examples/motion-design/split-layouts.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Audience: travel, real-estate and product editors who compare places or versions. Direction: the triptych arrives as one frame and names its three shores; the stacked pair contrasts two desks with a thin lavender seam; the wipe uncovers the tidy desk over the busy one while BEFORE and AFTER labels sit on their own sides of the edge. Review: panes stay cover-fitted (no stretched photos), dividers are crisp, the wipe eases in and out and finishes before the labels need reading, and type never straddles a pane boundary.",
     "showcasePath": "/showcase?sample=split-layouts",
     "preview": {
@@ -14306,6 +14413,7 @@
     "category": "effects",
     "source": "examples/motion-design/rtl-type.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Audience: creators publishing in Arabic and Hebrew who need native, correctly joined type rather than broken isolated letters. Direction: each script gets its own beat and colour. The Arabic headline rises line by line, the Hebrew line slides in from the right (its reading start), and a small Oswald gloss translates each one after it lands. The close sets both scripts together under one Latin line. Review: Arabic letters join, both scripts read right to left, no line animates letter by letter, and the gloss never competes with the headline.",
     "showcasePath": "/showcase?sample=rtl-type",
     "preview": {
@@ -14489,6 +14597,7 @@
     "category": "effects",
     "source": "examples/motion-design/emoji-type.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Audience: social creators whose copy already carries emoji. Direction: playful but tidy. The hook drops a two-word line whose fire emoji lands with the words; the routine beat pops three emoji one by one over a calm caption; the close is a title card where the party emoji sits inside the headline. Review: every emoji is in colour (never a tofu box or a monochrome glyph), sits on the text baseline in its own gap, animates with its word, and no beat carries more than three emoji.",
     "showcasePath": "/showcase?sample=emoji-type",
     "preview": {
@@ -14652,6 +14761,7 @@
     "category": "effects",
     "source": "examples/motion-design/beat-grid.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Audience: editors cutting to music who want motion locked to the tempo without measuring frames. Direction: a count-in where each number pops exactly on its beat, a build whose headline arrives just ahead of the bar while a riser climbs into the drop, a two-bar drop that punches the camera on every beat and flashes on each downbeat, and a one-bar close. The audible click (tick on beats, hit on downbeats) proves the sync. Review: every pop and hit lands on its click, entrances lead the beat slightly rather than trail it, the riser ends exactly on the drop, and no section ends off the bar line.",
     "showcasePath": "/showcase?sample=beat-grid",
     "preview": {
@@ -14961,6 +15071,7 @@
     "category": "effects",
     "source": "examples/motion-design/theme-roles.json",
     "orientation": "portrait",
+    "backend": "native",
     "creativeDirection": "Audience: social teams who brand many short videos and need them to move with one vocabulary. Direction: the neon theme sets the deep green ink, lime accent and bouncy pacing; roles decide every curve (the headline lands with $expo and holds, the accent underline snaps, panels settle without overshoot, the mascot emoji is the one thing that bounces). Copy sits clear of the TikTok tab bar, caption block and action buttons. Review: no literal hex colours outside the palette, one accent per beat, the headline holds before each cut, and nothing lands under the right-hand buttons or the bottom caption block.",
     "showcasePath": "/showcase?sample=theme-roles",
     "preview": {
@@ -15201,6 +15312,7 @@
     "category": "effects",
     "source": "examples/motion-design/footage-edit.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Audience: creators who cut their own footage and want the edit in JSON. Direction: one control per beat, named by a small clean-bar label so the viewer knows what changed. The portrait clip sits whole over a dimmed blur instead of bars; the wide shot pans left to right under a warm print grade; the trimmed clip snaps into 0.2x bullet time then whips out; the zoom freezes on a white flash with a shutter click; the main shot cuts away to B-roll and back while a teal-orange look runs at 60%. Review: no stretched or letterboxed frames, the pan eases at both ends, the ramp's slow section reads on the clip's own clock, the freeze holds under a second, and the cutaway returns to the main shot on time.",
     "showcasePath": "/showcase?sample=footage-edit",
     "preview": {
@@ -15549,6 +15661,7 @@
     "category": "effects",
     "source": "examples/motion-design/sound-design.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Audience: editors who want every cut to sound finished without opening a DAW. Direction: one sound per visual event, on its frame. The hook's impact word lands on an automatic hit; designed transitions carry automatic whooshes; the recorded line is cleaned by the clean voice preset and faded up then out by automation; a riser climbs into the drop cue where an authored boom and a flash land together; the close rings once. Review: no sound before its picture, at most one sound per second on average, the riser ends exactly on the drop, the voice stays clear without pumping, and the final ding is the only one.",
     "showcasePath": "/showcase?sample=sound-design",
     "preview": {
@@ -15783,6 +15896,7 @@
     "category": "effects",
     "source": "examples/motion-design/looks-grades.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Audience: creators choosing a grade for their footage. Direction: the same shot, cut six times in two-second beats, so only the grade changes; the ungraded original opens as the reference and every look is named by a clean-bar label that stays out of the picture's centre. Review: the shot and its camera move are identical in every beat, each look reads differently from its neighbours (warm gold, cyan and magenta, pastel teal and pink, desaturated hard contrast, muted faded film), nothing clips to flat colour, and each label is readable on its grade.",
     "showcasePath": "/showcase?sample=looks-grades",
     "preview": {
@@ -16083,6 +16197,7 @@
     "category": "effects",
     "source": "examples/motion-design/voice-effects.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Audience: creators who want a voice to sound like a place or a character without an audio editor. Direction: the same recorded line played five times in 2.4-second beats, so only the effect changes; the plain take opens as the reference, then a compressed, bright megaphone, a band-limited AM radio, a chipmunk pitched up seven semitones and a deep voice pitched down five. Every effect is named by a clean-bar label that appears with its first syllable. Review: each beat's sound is audibly different from its neighbours, the line keeps its length in every effect (no sped-up or slowed pitch shifts), the megaphone stays under the limiter without clipping, and the labels never cover the waveform.",
     "showcasePath": "/showcase?sample=voice-effects",
     "preview": {
@@ -16333,6 +16448,7 @@
     "category": "effects",
     "source": "examples/motion-design/audio-spaces.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Audience: creators who want a voice to sit in a place or take a tonal colour without an audio editor. Direction: the same recorded line played eight times in 2.4-second beats, so only the effect changes; the plain take opens as the reference, then four reverb spaces of growing size (a close room, a concert hall, a long dark cathedral, a far stadium), a warm band-limited vinyl, a low-end bass boost and a bright treble boost. Every effect is named by a clean-bar label that appears with its first syllable, and every beat fades out over 0.4 seconds so the reverb tail is cut gracefully instead of at the clip edge. Review: each beat sounds different from its neighbours, the tails lengthen from room to stadium, the boosts never clip under the limiter, and the labels never cover the waveform.",
     "showcasePath": "/showcase?sample=audio-spaces",
     "preview": {
@@ -16743,6 +16859,7 @@
     "category": "effects",
     "source": "examples/motion-design/looks-retro.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Audience: creators who want a tape or film-stock feel without a plugin. Direction: the same shot cut five times, so only the treatment changes; the clean original opens as the reference, then a VHS smear with chroma bleed, the same tape with a tracking band hopping down the frame (given three seconds so the band crosses the picture), warm Super 8 grain with a vignette and a light weave, and sepia old film with heavy grain and flicker; then the same looks tuned through look options: a VHS with its tracking off, heavy colour bleed and little noise, and a cyan-toned old film with extra dust and a highlight glow. Every look is named by a clean-bar label. Review: the shot and its camera move are identical in every beat, the four looks read differently from one another, the tuned beats read differently from their bare presets, the tracking band is visible and crosses most of the frame, grain is fine rather than blotchy, and each label stays readable on its treatment.",
     "showcasePath": "/showcase?sample=looks-retro",
     "preview": {
@@ -17096,6 +17213,7 @@
     "category": "effects",
     "source": "examples/motion-design/html-card.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Audience: estate agents who post listings as short videos. Direction: the photos carry the mood, the cards carry the facts, one idea per scene. Scene one says where and how much: the address card rises bottom left once the push-in has started, the price tag slides in from the right half a second later. Scene two says what you get: a stat row (rooms, area, floor) and feature chips settle on the right while the camera drifts. Scene three says what to do: the open-visit badge drops in, then the agent's card with a round portrait. Push and zoom-through transitions keep the reel moving; nothing waits more than a beat. Copy comes from the fields, so the same template lists any property. Review: text crisp at 720p, round corners, nothing cut at a card's edge, the price never covers the lamp, and every layer is hidden until its entrance.",
     "showcasePath": "/showcase?sample=html-card",
     "preview": {
@@ -17413,6 +17531,7 @@
     "category": "effects",
     "source": "examples/motion-design/html-testimonial.json",
     "orientation": "portrait",
+    "backend": "native",
     "creativeDirection": "Audience: small shops that turn a customer review into a Reel. Direction: the words are the hero. A large serif quote fills the upper half, with the two words that sell set bold in the accent colour inside the sentence; the opening quote mark fades in first, the quote rises, then the customer slides in with a round portrait and the rating lands last as five star chips. A push-up transition hands over to a calm shop card. Everything stays inside the Reels safe zone, clear of the header, the caption row and the action buttons. Review: the quote reads in one pass, line breaks never strand a single word, stars are crisp, the portrait is round with no square corner, and each layer waits for its entrance.",
     "showcasePath": "/showcase?sample=html-testimonial",
     "preview": {
@@ -17677,6 +17796,7 @@
     "category": "effects",
     "source": "examples/motion-design/html-speaker.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Audience: event teams who cut a short clip for every talk. Direction: a conference look that holds up on a stage screen and on a phone. The opener is the event: the wordmark rises over the night sky, then the date and venue badges settle under it. A swipe hands over to the speaker beat, where the lower third builds in three steps: the name on its accent rule, the talk title in a box that wraps a long title over two lines, then the time, room and track badges. A small wordmark bug keeps the event on screen. Review: the long talk title wraps without cutting a word, the badges line up with the title box, nothing sits on the right-hand edge, and no layer shows before its entrance.",
     "showcasePath": "/showcase?sample=html-speaker",
     "preview": {
@@ -17967,6 +18087,7 @@
     "category": "effects",
     "source": "examples/motion-design/html-stats.json",
     "orientation": "square",
+    "backend": "native",
     "creativeDirection": "Audience: product and developer-relations teams posting release numbers to a feed. Direction: a quiet, typographic data board on the mono theme: white canvas, black ink, one electric-blue tile. The header rises first, then the four stat tiles land one after another left to right and top to bottom, so the eye reads them in order; the camera pushes in slightly under them. A push-up hands over to the spec sheet: labels left, values right in the monospace face, hairline rules between rows, and a badge that states the one claim worth remembering. The landscape cut lays the tiles in a single row and keeps the same order. Review: numbers are crisp and never wrap, each value lines up on the right edge, rules do not touch the text, no tile shows before its entrance, and nothing is cut at a box edge.",
     "showcasePath": "/showcase?sample=html-stats",
     "preview": {
@@ -18351,6 +18472,7 @@
     "category": "effects",
     "source": "examples/motion-design/layer-keyframes.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Audience: motion designers checking what layer keyframes can do. Direction: one move per beat on a dark ink ground, lavender and rose shapes, a small uppercase label naming the move. Every move is a keyframe track on the layer itself: scale on a spring for the pop-in, opposing scaleX/scaleY about the bottom edge for the squash, scaleX to zero and back across two faces for the flip, rotate about the base with a loose spring for the needle, x tracks at three speeds for the parallax. Review: centres stay put while cards scale, the ball lands on the floor line, the flip never shows both faces, the needle pivots on the hub.",
     "showcasePath": "/showcase?sample=layer-keyframes",
     "preview": {
@@ -18812,6 +18934,7 @@
     "category": "effects",
     "source": "examples/motion-design/blend-motion-blur.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Audience: motion designers checking blend modes and motion blur. Direction: an ink ground with a lavender card; first beat, three bands multiply into it while a rose glow screens across; second beat, a card whips right and the title slides in, both blurred at a 180° shutter. Review: transparent corners never darken the ground, the glow never greys it, resting frames are sharp.",
     "showcasePath": "/showcase?sample=blend-motion-blur",
     "preview": {
@@ -18978,6 +19101,7 @@
     "category": "effects",
     "source": "examples/motion-design/masks.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Audience: motion designers and agents learning LeClap masks. Direction: one mask idea per beat on the house palette (ink, lavender, rose), eases near critical, soft edges only where a shape opens. The card opens from its centre through a soft circle and settles; its price tag wipes in from the left behind a hard edge. The word fills the frame and the footage plays inside its letters on ink while the word pushes in slowly. The star opens from a point, turns into place and holds, footage inside, surface outside, the label drawn on top. Review: nothing of a masked card outside its shape at any frame, the card's rounded corners stay rounded inside the iris, the letters read at every frame, the star stays centred while it turns.",
     "showcasePath": "/showcase?sample=masks",
     "preview": {
@@ -19260,6 +19384,7 @@
     "category": "effects",
     "source": "examples/motion-design/html-motion.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Audience: estate agents who post listings as short videos. Direction: one HTML layer per scene, its elements timed inside it. The listing tag slides in first, the address and detail lines rise a beat apart on a gentle spring, then the feature chips pop in with a small overshoot. The stat tiles in scene two lift into place in reading order, each a hair after the last. Copy comes from the fields, so the same template lists any property. Review: every element hidden until its entrance, text crisp at 720p, nothing cut at a card's edge, the chips settle before the scene ends.",
     "showcasePath": "/showcase?sample=html-motion",
     "preview": {
@@ -19487,6 +19612,7 @@
     "category": "effects",
     "source": "examples/motion-design/vector-shapes.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Audience: motion designers checking what the shape graphic can do. Direction: one move per beat on a dark ink ground, yellow, rose and lavender fills, a small uppercase label naming the move. The star lands upright with one overshoot, the heart's outline closes before its fill comes in, the arrow settles on a spring, the blob squashes from its base. Review: no jitter on the springs, the outline closes exactly, no dark fringe on any edge.",
     "showcasePath": "/showcase?sample=vector-shapes",
     "preview": {
@@ -19823,6 +19949,7 @@
     "category": "effects",
     "source": "examples/motion-design/line-draw.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Audience: motion designers checking what the path graphic can do. Direction: one draw per beat on a dark ink ground, light and lavender strokes, rose for the accent, a small uppercase label naming the move. The chart line runs at constant speed along its curve with the dot locked to its end, the ring closes on the point the line passed, then everything retracts in drawing order. Review: no stepping on the stroke, the dot never leaves the line's end, the ring closes exactly, the swash lands under the title, the ring stops at three quarters.",
     "showcasePath": "/showcase?sample=line-draw",
     "preview": {
@@ -20096,6 +20223,7 @@
     "category": "effects",
     "source": "examples/motion-design/fx-burst.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Audience: motion designers checking the burst primitive. Direction: one accent per beat on a dark ink ground (#141416), lavender (#9298fb) and rose (#f96f99) shapes, a small uppercase label naming the beat. Each burst fires on the frame its element hits: one frame before the top of the heart's spring pop (the heart squashes 0.92 x 1.06 for 2 frames on the hit), on the badge's floor contact (it stretches as it falls, squashes, rebounds into a short stretch, then rests), and as the title settles. Springs are near-critical, overshooting 5 % at most. Review: rays clear the element they burst from, the half burst fans only upward, and every burst is gone by 70 % of its duration: nothing faint lingers.",
     "showcasePath": "/showcase?sample=fx-burst",
     "preview": {
@@ -20491,6 +20619,7 @@
     "category": "effects",
     "source": "examples/motion-design/fx-liquid.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Audience: motion designers comparing LeClap with a motion-design cheat sheet. Direction: one liquid idea per beat on the house palette (ink ground, lavender and rose). A lavender blob pops in at the centre, holds a breath, stretches sideways and pinches into three droplets that bounce apart once, drift, then run back so all three merge on the same frame. A beat later rose paint drips down over the scene, covers it, and the title scene drips down over the paint; the title rises as the last drip clears. Review: the overshoots stay under 8 % and settle at once, the necks between blob and droplets are smooth, the merge lands on one frame, the drips have different lengths and rounded ends, and the paint covers the whole frame for a beat at the midpoint.",
     "showcasePath": "/showcase?sample=fx-liquid",
     "preview": {
@@ -20829,6 +20958,7 @@
     "category": "effects",
     "source": "examples/motion-design/fx-glitch-iris-sheen.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Audience: motion designers comparing LeClap with a motion-design cheat sheet. Direction: one move per beat on the house palette (ink ground, lavender and rose). The title holds, then tears for a beat: rows of the word displaced left and right with the RGB split and colour slices on top, then it settles. The next beat shows a sun in the top-left corner; the following scene opens out of that sun in a circle on an in-out curve, the sun swelling to 1.3x over 6 frames as the circle leaves it and a rose rim tracing the circle's edge, so the sun becomes the opening (a shared-element move, not a hole punched in it). The close is a pill badge that a broad, bright gloss sweeps once, then a star glints on its corner: one 12–14 frame twinkle. Review: the tear lasts under a second and the word reads before and after it, the iris circle is centred on the sun and grows out of it, the gloss stays inside the pill and never greys it.",
     "showcasePath": "/showcase?sample=fx-glitch-iris-sheen",
     "preview": {
@@ -21022,6 +21152,7 @@
     "category": "effects",
     "source": "examples/motion-design/fx-chromatic.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Audience: motion designers checking the chromatic primitive. Direction: one move per beat on an ink ground (#141416), a lavender (#9298fb) word and a small uppercase label naming the variation. The pulse fires eight clean horizontal splits on a 0.5 s grid (120 bpm) so the word jolts in time; the jitter hit tilts the split frame by frame (jitter 0.8) for a torn, glitchy snap; the angle beat repeats one hit three times, the label naming 0, 90 then 45 degrees as the split swings from side to side, vertical, then diagonal. Splits are 2-3 % of the short side so the red and blue planes read on a 960 px preview, each one gone within 0.35 s. Review: the word is clean between hits, the split direction matches the label, nothing lingers.",
     "showcasePath": "/showcase?sample=fx-chromatic",
     "preview": {
@@ -21273,6 +21404,7 @@
     "category": "effects",
     "source": "examples/motion-design/fx-mosaic.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Audience: motion designers checking the mosaic primitive. Direction: one move per beat on an ink ground (#141416) with lavender (#9298fb) and rose (#f96f99) labels naming the mode. RESOLVE snaps from 5 coarse block sizes into the sharp word, an 8-bit entrance; PIXELATE holds the word, then breaks it into blocks over 60 % of the pass and keeps them; the last beat shows a lavender payment card whose number is readable for 0.9 s, then hidden under a held mosaic box (mode hold, blocks about 24 px) that covers the digits only, the chip, name and expiry untouched. Review: block edges are flat squares, the resolve ends fully sharp, the redaction covers every digit and stays on to the last frame, the label is never pixelated.",
     "showcasePath": "/showcase?sample=fx-mosaic",
     "preview": {
@@ -21485,6 +21617,7 @@
     "category": "effects",
     "source": "examples/motion-design/fx-zoom-blur.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Audience: editors who cut on beats and want the radial blur hit without keyframing it. Direction: real footage, one move per beat, a dark chip at top left naming the move in the house uppercase label. The punch fires once at full strength (0.3) after a calm second so the streak reads against a clean frame, then settles to the untouched picture. The pulse repeats every half second at a lower strength (0.14) as if riding a kick drum, the streak always gone before the next hit. The last pair of clips is joined by the zoom-blur transition at 0.6 s: the outgoing clip flies through, streaks at the midpoint and the incoming one settles. Review: the centre stays sharp while the edges streak, no pass lingers past its ease, labels stay legible on both clips, the transition shows no flash or black frame.",
     "showcasePath": "/showcase?sample=fx-zoom-blur",
     "preview": {
@@ -21697,6 +21830,7 @@
     "category": "effects",
     "source": "examples/motion-design/fx-mirror.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Audience: motion designers checking the mirror primitive. Direction: real café footage (a barista crossing the room, a woman at a laptop off-centre, brick and steel behind them) so every reflection is easy to read, one mode per beat, a lavender pill label naming the mode above the folded region. Beats of about 2 s, each showing the plain shot for 0.5 s before the fold. 01 horizontal: the barista walks in from the left and meets his own reflection across the vertical seam. 02 vertical: the top half (brick, lamps, her head) folds down. 03 quad: the upper-left quadrant, barista and column, lands in all four corners. 04 side end (rose labels from here): the right half is the source, so she is reflected onto the left while the barista reaches across the seam. 05 seam 0.3: the axis moves off-centre, the strip beside it is reflected and the rest of the café stays as shot. 06 beat flicker: the horizontal fold snaps on a 0.5 s grid (repeat 4, every 0.5, 0.25 s each) and the picture returns to plain between hits. Review: the fold seam sits where the mode says, the source side is never altered, the labels sit above the mirrored region and stay readable.",
     "showcasePath": "/showcase?sample=fx-mirror",
     "preview": {
@@ -22062,6 +22196,7 @@
     "category": "effects",
     "source": "examples/motion-design/fx-fisheye.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Audience: action and travel editors who want the wide-angle lens look without shooting it. Direction: real footage, one lens per beat, a dark chip at top left naming the lens and its strength in the house uppercase label. Each clip starts straight, so the viewer sees the picture before the lens bends it: the dome (0.3, curve 0.2) is a soft, even bulge, the action-cam bulge (0.8, curve 0.6) keeps a flatter middle and bows the borders hard, the off-centre lens (0.7) pins its axis at the lower left so the bend grows away from that point. The engine zooms in to hide the corners, so stronger lenses crop more. Review: no black or empty corners at any frame, the label bows with the picture and stays readable, the three lenses read as three different looks.",
     "showcasePath": "/showcase?sample=fx-fisheye",
     "preview": {
@@ -22248,6 +22383,7 @@
     "category": "effects",
     "source": "examples/motion-design/fx-halation.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Audience: colourists and motion designers deciding between a clean bloom and film halation. Direction: one shot, three looks, cut back to back so only the glow changes. The same café footage plays untouched first, then with a plain bloom (a neutral soft glow that stays inside the highlights), then with halation: true (the glow turns red-orange, spreads about 2.6x wider and is stronger, as light scattered back through film emulsion). A small uppercase label on a dark pill names each look and the option behind it. Both glows use the same threshold (0.55) so they grow from the same windows; the halation fringe must read on a 960 px preview. Review: the plain clip has no glow, the plain bloom stays white and tight around the windows, the halation beat is visibly redder and wider, the people and brickwork outside the highlights are untouched.",
     "showcasePath": "/showcase?sample=fx-halation",
     "preview": {
@@ -22454,6 +22590,7 @@
     "category": "effects",
     "source": "examples/motion-design/fx-flare.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Audience: motion designers checking the flare primitive. Direction: the bundled night view of the Earth, because a flare only reads against dark ground, with a small uppercase label (#9298fb) naming each move. The reveal is one catch of light on the planet's lit limb as the scene opens (origin on the planet's upper left limb, a short drift, a long streak); the drifting beat sets the source high in the upper left and slides it across the frame so the five ghosts travel the other way through the centre; the beat flare repeats four times on a 0.75 s grid with the accent tint, the same source each time. Peak light stays under the 0.35 ceiling: a catch of the lens, never a wash. Review: the flare is gone between hits, ghosts sit on the line through the centre, the label matches the move, nothing lingers.",
     "showcasePath": "/showcase?sample=fx-flare",
     "preview": {
@@ -22676,6 +22813,7 @@
     "category": "effects",
     "source": "examples/motion-design/footage-cleanup.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Audience: editors checking what denoise and sharpen do to phone footage shot in low light. Direction: one clip, four cuts of the same two and a half seconds, so the only thing that changes is the grade. Each scene carries a clean lower third naming the key and its value. As shot is the control: soft detail and moving grain. denoise 0.8 averages the grain away over time and leaves static areas calm; sharpen 0.6 pulls the edges back on luma only, and on its own it also lifts the grain; both runs denoise first, then sharpen, which is the order the engine applies them whatever the descriptor lists. Review: the grain visibly drops in the denoise and both scenes, the edges visibly tighten in the sharpen and both scenes, and the both scene is the cleanest and crispest of the four.",
     "showcasePath": "/showcase?sample=footage-cleanup",
     "preview": {
@@ -22893,6 +23031,7 @@
     "category": "effects",
     "source": "examples/motion-design/fx-strobe.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Audience: motion designers and editors checking the strobe primitive, and anyone who must keep footage safe for photosensitive viewers. Direction: one mode per beat on the same kind of footage, each named by a clean-bar lower third in lavender (#9298fb): flash at 2 pulses a second, flicker at 3 with seeded jitter so the gaps wander like an old projector, rgb at 3 so the picture is tinted red, green then blue. Each pulse moves a pixel at most 0.3 of the way to its colour and lasts a few frames; between pulses the footage is untouched. Photosensitivity: the engine never fires more than 3 pulses in any second, whatever rate is asked, and keeps a rest frame between pulses, which stays within the WCAG general-flash threshold. Review: count at most 3 pulses in any one second, the footage reads clean between pulses, the label matches the mode, and nothing flashes in the first third of a second of a beat.",
     "showcasePath": "/showcase?sample=fx-strobe",
     "preview": {
@@ -23110,6 +23249,7 @@
     "source": "examples/motion-design/resolution-1080p.json",
     "orientation": "landscape",
     "resolution": "1080p",
+    "backend": "native",
     "creativeDirection": "Audience: authors deciding whether a template is worth rendering at 1080p. Direction: nothing in the template is rewritten for the bigger frame, so every pixel the author typed (a 2 px frame, a 2 px rule, 30 px type, a 560 px rule) grows by 1.5 and the layout stays exactly where it was. Beat one is a deep plum card with a hairline frame, a thin rule drawing under a headline and a line of fine type below it; beat two is real footage with the bloom fx and its red-orange halation, named by a small lowercase tag. Review: the frame and rule stay hairline-thin and crisp, the small type is sharp with no soft edges, the headline sits where it would at 720p, and the glow stays inside the highlights.",
     "showcasePath": "/showcase?sample=resolution-1080p",
     "preview": {
@@ -23277,6 +23417,7 @@
     "source": "examples/motion-design/resolution-4k.json",
     "orientation": "landscape",
     "resolution": "4k",
+    "backend": "native",
     "creativeDirection": "Audience: authors who deliver on a big screen and render on a desktop. Direction: nothing in the template is rewritten for the bigger frame, so every pixel the author typed (a 2 px frame, a 2 px rule, 30 px type, a 560 px rule) grows by 3 and the layout stays exactly where it was. Beat one is a deep plum card with a hairline frame, a thin rule drawing under a headline and a line of fine type below it; beat two is real footage with the bloom fx and its red-orange halation, named by a small lowercase tag. 4k needs Node: the browser (WASM) and the device refuse it with resolution_unsupported. Review: the frame and rule stay hairline-thin and crisp at full size, the small type is sharp, the headline sits where it would at 720p, and the glow stays inside the highlights.",
     "showcasePath": "/showcase?sample=resolution-4k",
     "preview": {
@@ -23443,6 +23584,7 @@
     "category": "evidence",
     "source": "packages/leclap-creative-kit/src/templates/evidence/evidence.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Audience: a reviewer reading a pull request. Hierarchy: the headline, the one-line summary, then the before and after of each viewport, held on the change. Motion: fades only between sections, one hold per comparison with the changed region framed and a callout on each side; nothing moves under text that is being read. No look and no grade: a colour grade would shift the very UI colours the video is there to prove. Every choice is a key of the evidence block of leclap.config.json, overridable from the content file of one render.",
     "requirements": {
       "projectVideos": [],
@@ -27977,6 +28119,7 @@
     "category": "evidence",
     "source": "packages/leclap-creative-kit/src/templates/evidence/evidence-dark.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Audience: a reviewer reading a pull request. Hierarchy: the headline, the one-line summary, then the before and after of each viewport, held on the change. Motion: fades only between sections, one hold per comparison with the changed region framed and a callout on each side; nothing moves under text that is being read. No look and no grade: a colour grade would shift the very UI colours the video is there to prove. Every choice is a key of the evidence block of leclap.config.json, overridable from the content file of one render.",
     "requirements": {
       "projectVideos": [],
@@ -32510,6 +32653,7 @@
     "category": "evidence",
     "source": "packages/leclap-creative-kit/src/templates/evidence/evidence-house.json",
     "orientation": "landscape",
+    "backend": "native",
     "creativeDirection": "Audience: a reviewer reading a pull request. Hierarchy: the headline, the one-line summary, then the before and after of each viewport, held on the change. Motion: fades only between sections, one hold per comparison with the changed region framed and a callout on each side; nothing moves under text that is being read. No look and no grade: a colour grade would shift the very UI colours the video is there to prove. Every choice is a key of the evidence block of leclap.config.json, overridable from the content file of one render.",
     "requirements": {
       "projectVideos": [],

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { listSamples, getSample, sampleSupported, SAMPLE_CATEGORIES } from '../src/samples';
+import * as samples from '../src/samples';
 import { TemplateValidator } from '../src/services/TemplateValidator';
 import { sampleRequirements } from '../scripts/sample-metadata';
 import type { TemplateDescriptor } from '../src/schemas/template.schemas';
@@ -191,11 +192,16 @@ describe('packaged sample catalog', () => {
     );
   });
 
-  it('carries no backend field and no sample source lives under the removed example', async () => {
+  it('keeps the deprecated backend notion as native only and no sample source lives under the removed example', async () => {
     const catalog = await readJson('examples/showcase/catalog.json');
+    const legacy = { backend: 'native' } as const;
 
-    for (const sample of listSamples()) expect(sample).not.toHaveProperty('backend');
-    expect(getSample('web-app-promo')).not.toHaveProperty('backend');
+    expect(Reflect.get(samples, 'SAMPLE_BACKENDS')).toEqual(['native']);
+    for (const sample of listSamples()) expect({ ...sample }['backend' as keyof typeof sample]).toBe('native');
+    expect({ ...getSample('web-app-promo') }['backend' as 'id']).toBe('native');
+    // The deprecated filter is accepted and ignored.
+    expect(listSamples(legacy)).toEqual(listSamples());
+    expect(listSamples({ category: 'evidence', ...legacy })).toEqual(listSamples({ category: 'evidence' }));
     expect(catalog.samples.filter(({ source }: { source: string }) => source.includes('llm-remotion-title'))).toEqual(
       []
     );

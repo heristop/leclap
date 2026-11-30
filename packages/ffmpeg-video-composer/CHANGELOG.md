@@ -9,10 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
-- The sample `backend` field, the `SAMPLE_BACKENDS` and `SampleBackend` exports and the `backend` filter of
-  `listSamples`: every packaged sample renders natively. The `examples/llm-remotion-title` workspace package is gone.
+- The `examples/llm-remotion-title` workspace package: no packaged sample is rendered by a separate backend any more.
 - The `house-evidence` showcase sample and its preview media: the packaged `evidence-house` template replaces it, and
   the Python build script it rendered from is gone.
+
+### Deprecated
+
+- The sample `backend` notion: the `SAMPLE_BACKENDS` and `SampleBackend` exports, `SampleSummary.backend` (always
+  `native`) and the `backend` filter of `listSamples` (accepted and ignored). Every packaged sample renders natively.
 
 ### Added
 

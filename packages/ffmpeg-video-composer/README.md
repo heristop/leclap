@@ -101,13 +101,13 @@ The optional on-device mobile engine (Android/iOS) lives in the monorepo, not in
 
 ## Packaged showcase samples
 
-Import the separate lightweight catalog entry point to discover the 32 showcase descriptors without
+Import the separate lightweight catalog entry point to discover the 74 showcase descriptors without
 loading the renderer, reading repository files or downloading media:
 
 ```ts
 import { listSamples, getSample } from 'ffmpeg-video-composer/samples';
 
-const matches = listSamples({ category: 'app-demos', backend: 'native', query: 'screen' });
+const matches = listSamples({ category: 'templates', query: 'screen' });
 const sample = getSample('web-app-promo');
 // Inspect sample.requirements, supply your clips/copy/assets, then validate sample.template and compile.
 ```

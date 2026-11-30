@@ -50,7 +50,7 @@ repeatability; different encoders/backends can produce different bytes.
 ## CLI
 
 ```bash
-leclap init product-demo --no-mcp --no-remotion \
+leclap init product-demo --no-mcp \
   --creative-direction "Editorial product demo. Screen first, short type entrances, readable CTA."
 ```
 

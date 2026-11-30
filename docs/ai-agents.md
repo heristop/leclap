@@ -69,7 +69,7 @@ Use `edit_template` with the current revision from validation for targeted patch
 An agent with terminal access can use the same engine without MCP. The starter provides a template and bundled font assets:
 
 ```bash
-npx @leclap/cli init hello --no-remotion --no-mcp
+npx @leclap/cli init hello --no-mcp
 cd hello
 npm install
 npx leclap diagnose

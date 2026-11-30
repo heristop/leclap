@@ -276,28 +276,27 @@ export const DocCli = () => (
           user&apos;s machine. With the MCP option on, it also points the agent at <Code>validate_template</Code> and{' '}
           <Code>compose_video</Code>.
         </p>
-        <p>It then asks whether to also wire two optional pieces:</p>
+        <p>It asks nothing. The defaults give a light project, with two optional pieces:</p>
         <ul>
           <li>
-            <strong>the MCP server</strong> (default yes) — a project-scoped <Code>.mcp.json</Code> pointing at{' '}
-            <Code>@leclap/mcp</Code>, so an agent can author and render inside this project;
+            <strong>the MCP server</strong> (on by default; <Code>--no-mcp</Code> skips it) — a project-scoped{' '}
+            <Code>.mcp.json</Code> pointing at <Code>@leclap/mcp</Code>, so an agent can author and render inside this
+            project;
           </li>
           <li>
-            <strong>a Remotion starter</strong> (default yes) — a self-contained <Code>remotion/</Code> project with an{' '}
-            <Code>Intro</Code> composition, for animated intros. Choosing it also switches the starter template to a
-            two-section one, with a <Code>project_video</Code> intro slot in front of the title card.
+            <strong>a Remotion starter</strong> (opt-in with <Code>--remotion</Code>) — a self-contained{' '}
+            <Code>remotion/</Code> project with an <Code>Intro</Code> composition, for animated intros. It implies the
+            MCP wiring and also switches the starter template to a two-section one, with a <Code>project_video</Code>{' '}
+            intro slot in front of the title card.
           </li>
         </ul>
-        <p>Flags skip the prompts, which is what you want in CI (a non-TTY also auto-defaults):</p>
       </Prose>
       <CommandList>
-        <CommandPill command="leclap init my-video --yes" label="accept all defaults (MCP + Remotion)" />
-        <CommandPill command="leclap init my-video --no-mcp --no-remotion" label="bare CLI-render starter" />
-        <CommandPill command="leclap init my-video --mcp --no-remotion" label="MCP wiring, no Remotion" />
+        <CommandPill command="leclap init my-video" label="light default: MCP wiring, no Remotion" />
+        <CommandPill command="leclap init my-video --no-mcp" label="bare CLI-render starter" />
+        <CommandPill command="leclap init my-video --remotion" label="add the Remotion intro (and the MCP wiring)" />
         <CommandPill
-          command={
-            'leclap init my-video --no-remotion --creative-direction "Screen first, short type entrances, readable CTA."'
-          }
+          command={'leclap init my-video --creative-direction "Screen first, short type entrances, readable CTA."'}
           label="store an authoring brief in template metadata; edit JSON settings to implement it"
         />
       </CommandList>

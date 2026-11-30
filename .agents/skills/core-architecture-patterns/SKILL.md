@@ -1,6 +1,6 @@
 ---
 name: core-architecture-patterns
-description: Use when adding a segment type, platform adapter, editor manager, core service, or descriptor effect (look/grade/motion/text/section-audio field), integrating a registered effect backend in packages/ffmpeg-video-composer, or when wiring new dependencies into the tsyringe container.
+description: Use when adding a segment type, platform adapter, editor manager, core service, or descriptor effect (look/grade/motion/text/section-audio field), wiring the host EffectRenderer hook for effect sections in packages/ffmpeg-video-composer, or when wiring new dependencies into the tsyringe container.
 ---
 
 # Core Architecture Patterns

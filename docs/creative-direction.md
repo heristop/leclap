@@ -43,9 +43,8 @@ host `ProjectConfig`, and deadline settings in MCP startup
 configuration. See [engine configuration](./engine-configuration.md) for precedence and defaults.
 
 Direction metadata adds no rendering work. Native cuts avoid the full-timeline re-encode required by
-non-cut transitions. Reuse unchanged registered-effect requests through the existing cache, and
-preview the changed beat before rendering the whole video. Pin source, props, assets and runtime for
-repeatability; different encoders/backends can produce different bytes.
+non-cut transitions. Preview the changed beat before rendering the whole video. Pin source, assets and
+runtime for repeatability; different encoders can produce different bytes.
 
 ## CLI
 

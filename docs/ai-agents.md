@@ -44,7 +44,7 @@ Start with a title card so there are no external footage or music dependencies. 
 
 The agent should follow this loop:
 
-1. **Discover:** call `get_template_schema` and `get_motion_catalog`. Use `get_samples` for more elaborate compositions, and inspect each sample's required assets and backend before using it. Sample media is not bundled.
+1. **Discover:** call `get_template_schema` and `get_motion_catalog`. Use `get_samples` for more elaborate compositions, and inspect each sample's required assets before using it. Sample media is not bundled.
 2. **Validate:** call `validate_template` with the descriptor. Resolve errors and review geometry advisories; a valid template can still need visual refinement.
 3. **Inspect:** call `render_frames` at a useful moment. Look at the actual image, not only the JSON.
 4. **Render:** call `compose_video`. Open its returned MP4 resource or local `outputPath`.

@@ -1,7 +1,5 @@
-import { useId } from 'react';
 import { Check, Info, Lightbulb, Copy as CopyIcon } from '@/presentation/components/icons';
 import { cn } from '@/lib/utils';
-import { commandSegments } from './command-wrap.logic';
 import { parseKicker } from './kicker.logic';
 import type { FieldRow } from './schemaFields';
 import { useCopyFlash } from './use-copy-flash';
@@ -29,83 +27,6 @@ const CopyStatus = ({ copied }: { copied: boolean }) => (
   <span role="status" className="sr-only">
     {copied ? 'Copied to clipboard' : ''}
   </span>
-);
-
-// ── Copyable command pill ───────────────────────────────────────────────────────
-// A dark terminal chip: a `$` prompt + the command, with the (visible) label underneath explaining
-// what the command does. The whole pill copies the command on click and flashes a checkmark.
-//
-// It is a *block*: a row of these must stack, and a pill wide enough to overflow scrolls its own
-// command rather than pushing the page sideways. It used to be `inline-flex`, which turned every
-// `space-y-*` list of pills into an inline run that wrapped three-across.
-
-// About as many mono characters as a 320px-wide pill holds on one line: a token up to this long never
-// splits (see command-wrap.logic.ts), a longer one — a path — may.
-const WHOLE_TOKEN_MAX = 24;
-
-export const CommandPill = ({ command, label }: { command: string; label?: string }) => {
-  const { copied, copy } = useCopyFlash();
-  const labelId = useId();
-
-  return (
-    <>
-      <button
-        type="button"
-        onClick={() => {
-          copy(command);
-        }}
-        aria-label={`Copy: ${command}`}
-        aria-describedby={label ? labelId : undefined}
-        // The Copy-page export skips buttons; these hand it the pill's content (see docMarkdown).
-        data-md-command={command}
-        data-md-label={label ?? ''}
-        className="tap group flex w-full items-start gap-4 rounded-xl border border-white/10 bg-[oklch(0.2_0.01_280)] px-4 py-3 text-left shadow-lg shadow-black/20 transition-colors hover:border-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
-      >
-        {/* The pill is always dark, but the theme's gray scale is tuned for light surfaces — use fixed
-            light tones so the command isn't dark-on-dark. */}
-        <span className="min-w-0 flex-1">
-          {/* A long command wraps onto a second line with a hanging indent (continuations line up past
-              the `$` prompt) rather than scrolling sideways inside the pill — a scrollbar here hides
-              half the flags behind a gesture nobody thinks to try, and the pill copies the whole
-              command anyway. It wraps between tokens, never inside a flag; `anywhere` is the fallback
-              for a token too long for the line, e.g. a path. */}
-          <code className="block whitespace-pre-wrap pl-[1.4em] -indent-[1.4em] font-mono text-sm leading-6 text-[oklch(0.92_0.008_280)] [overflow-wrap:anywhere]">
-            <span aria-hidden className="select-none text-[oklch(0.62_0.01_280)]">
-              ${' '}
-            </span>
-            {commandSegments(command, WHOLE_TOKEN_MAX).map((segment, index) => (
-              <span key={index} className={segment.whole ? 'whitespace-nowrap' : undefined}>
-                {segment.text}
-              </span>
-            ))}
-          </code>
-          {label ? (
-            <span id={labelId} className="mt-1.5 block text-[0.78rem] leading-5 text-[oklch(0.68_0.01_280)]">
-              {label}
-            </span>
-          ) : null}
-        </span>
-        <span
-          className={cn(
-            'grid h-7 w-7 shrink-0 place-items-center rounded-md transition-colors',
-            copied
-              ? 'text-success'
-              : 'text-[oklch(0.68_0.01_280)] group-hover:bg-white/10 group-hover:text-[oklch(0.95_0.005_280)]'
-          )}
-        >
-          {copied ? <Check className="h-4 w-4 pop-in" /> : <CopyIcon size={16} />}
-        </span>
-      </button>
-      <CopyStatus copied={copied} />
-    </>
-  );
-};
-
-// A column of CommandPills. Explicit flex column so the stacking never depends on the pills' own
-// display mode, and capped so a terminal line doesn't run the full content width.
-
-export const CommandList = ({ children, className }: { children: React.ReactNode; className?: string }) => (
-  <div className={cn('flex max-w-2xl flex-col gap-2', className)}>{children}</div>
 );
 
 // ── Eyebrow + anchored headings ─────────────────────────────────────────────────

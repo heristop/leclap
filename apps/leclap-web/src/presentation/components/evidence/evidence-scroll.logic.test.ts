@@ -72,7 +72,7 @@ describe('ringBox', () => {
     // The after capture's cart drawer: 24 px from the top and 26 px from the right of a 1280×720 recording.
     const box = ringBox({ x: 906, y: 24, w: 348, h: 292 });
 
-    expect(parseFloat(box.top)).toBeGreaterThanOrEqual(4);
-    expect(parseFloat(box.left) + parseFloat(box.width)).toBeLessThanOrEqual(96);
+    expect(parseFloat(box.top)).toBeGreaterThanOrEqual(5);
+    expect(parseFloat(box.left) + parseFloat(box.width)).toBeLessThanOrEqual(95);
   });
 });

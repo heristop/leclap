@@ -58,7 +58,7 @@ export const evidenceBlockWindow = (id: EvidenceBlockId): StageWindow => {
 /** The recordings the highlights are measured on. */
 const CAPTURE = { width: 1280, height: 720 };
 /** A ring keeps this share of the frame clear of each edge, so it never runs into the card's rounded border. */
-const RING_MARGIN = 0.04;
+const RING_MARGIN = 0.05;
 
 const percent = (share: number) => `${Number((share * 100).toFixed(2))}%`;
 

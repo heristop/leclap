@@ -116,17 +116,6 @@ export const UseCasesSection = () => {
       eyebrow={t('useCases.eyebrow')}
       title={t('useCases.title')}
       subtitle={t('useCases.subtitle')}
-      aside={
-        <p className="inline-flex items-center gap-3">
-          <span className="-mr-[0.25em] text-[0.6875rem] font-semibold uppercase tracking-[0.25em] text-muted-foreground">
-            {t('useCases.usedAt')}
-          </span>
-          <span aria-hidden="true" className="h-px w-6 bg-foreground/20" />{' '}
-          <span className="font-display text-base font-semibold uppercase tracking-[0.04em] text-foreground/80">
-            Carrefour
-          </span>
-        </p>
-      }
       intro={
         <>
           <ul className="grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 lg:grid-cols-4">

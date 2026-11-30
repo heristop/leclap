@@ -7,7 +7,8 @@ import { SampleSource } from '@/presentation/components/showcase/SampleSource';
 import { SHOWCASE_SAMPLES, mediaPath } from '@/presentation/components/showcase/catalog';
 import { Button } from '@/presentation/components/ui/button';
 import { ArrowRight, ChevronRight, Download, FileCode } from '@/presentation/components/icons';
-import { CommandList, CommandPill, Prose } from '@/presentation/components/doc/DocBlocks';
+import { Prose } from '@/presentation/components/doc/DocBlocks';
+import { Terminal } from '@/presentation/components/doc/terminal';
 import './showcase.css';
 
 export function ShowcaseSample({ sampleId }: { sampleId: string }) {
@@ -158,18 +159,17 @@ export function ShowcaseSample({ sampleId }: { sampleId: string }) {
             </div>
             <div className="min-w-0">
               <h3 className="mb-4 font-display text-xl text-foreground">In your terminal</h3>
-              <CommandList>
-                <CommandPill
-                  command={`npx @leclap/cli samples show ${sample.id}`}
-                  label="Inspect the required inputs"
-                />
-                <CommandPill
-                  command={`npx @leclap/cli samples export ${sample.id} --output ${sample.id}.json`}
-                  label="Export an editable template"
-                />
-                <CommandPill command="npx @leclap/cli diagnose" label="Check your local render capabilities" />
-                <CommandPill command={`npx @leclap/cli validate ${sample.id}.json`} label="Validate before rendering" />
-              </CommandList>
+              <Terminal
+                rows={[
+                  { command: `npx @leclap/cli samples show ${sample.id}`, label: 'Inspect the required inputs' },
+                  {
+                    command: `npx @leclap/cli samples export ${sample.id} --output ${sample.id}.json`,
+                    label: 'Export an editable template',
+                  },
+                  { command: 'npx @leclap/cli diagnose', label: 'Check your local render capabilities' },
+                  { command: `npx @leclap/cli validate ${sample.id}.json`, label: 'Validate before rendering' },
+                ]}
+              />
             </div>
           </div>
           <p className="mt-6 max-w-[33rem]">

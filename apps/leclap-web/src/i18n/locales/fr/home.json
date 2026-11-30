@@ -90,7 +90,6 @@
     "title": "Ce qu’on en fait",
     "subtitle": "Huit usages que la vitrine rend déjà. L’un d’eux ressemble sans doute à votre semaine.",
     "open": "Ouvrir l’exemple",
-    "usedAt": "Utilisé chez",
     "items": {
       "promo": {
         "title": "Lancements produit et promos",
@@ -134,19 +133,15 @@
     "proof": {
       "templateLabel": "Le template et ses quatre entrées",
       "templateNote": "Des entrées typées : un clip, un nom, un rôle, une couleur. Remplissez-les avec --set.",
-      "runsLabel": "Quatre rendus du même template",
+      "runsLabel": "Trois rendus du même template",
       "run": "Rendu {{n}}",
-      "again": "Rendu {{n}}, à nouveau",
       "fingerprint": "Empreinte",
       "alt": "Rendu {{n}} : le bandeau de {{name}} sur le clip",
-      "same": "Même entrée, même vidéo",
-      "matches": "Comme le rendu {{n}}",
       "changed": "Rendu {{n}} : une valeur change",
       "differs": "Différente du rendu {{n}}",
       "newVideo": "Une valeur change, nouvelle vidéo",
       "newTag": "nouveau",
-      "was": "avant : {{value}}",
-      "credit": "Extraits : Mixkit, sous la Mixkit Stock Video Free License."
+      "was": "avant : {{value}}"
     },
     "items": {
       "review": {

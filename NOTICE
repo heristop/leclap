@@ -17,3 +17,12 @@ Third-party assets:
   Twitter, Inc and other contributors, Copyright 2024 jdecked and other
   contributors, licensed under CC-BY 4.0
   (https://creativecommons.org/licenses/by/4.0/).
+- The two face-cam clips behind the home page's determinism section
+  (apps/leclap-web/public/videos/home/determinism/ and
+  apps/leclap-web/public/images/determinism/) are cut from free stock footage
+  by Mixkit, used under the Mixkit Stock Video Free License
+  (https://mixkit.co/license/#videoFree), which asks for no attribution:
+  "Therapist in his office talking to the camera"
+  (https://mixkit.co/free-stock-video/therapist-in-his-office-talking-to-the-camera-4834/)
+  and "Man speaking into the microphone at record studio"
+  (https://mixkit.co/free-stock-video/man-speaking-into-the-microphone-at-record-studio-2955/).

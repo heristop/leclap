@@ -162,7 +162,7 @@ const Captures = () => {
           className={cn('ev m-0', side === 'before' ? 'ev-capture-before' : 'ev-capture-after')}
           style={win(evidencePart('capture', 0.25 + index * 0.2, 0.75 + index * 0.2))}
         >
-          <div className="relative aspect-video overflow-hidden rounded-lg bg-player-ink ring-2 ring-[var(--side-hue)]">
+          <div className="relative aspect-video overflow-hidden rounded-lg bg-player-ink ring-1 ring-player-fg/15">
             <img
               // The recordings' frames at their freeze moment (the trust section's stills): the after one shows
               // the cart drawer fully open, where content.json's highlight, and so the ring, sits.
@@ -176,20 +176,18 @@ const Captures = () => {
             />
             <span
               aria-hidden="true"
-              className="ev ev-check absolute rounded-[3px] ring-2 ring-inset ring-[var(--side-hue)] shadow-[0_0_0_1px_color-mix(in_oklch,var(--color-player-ink)_55%,transparent)]"
+              className="ev ev-check absolute rounded-[3px] ring-[1.5px] ring-inset ring-[var(--side-hue)] shadow-[0_0_0_1px_color-mix(in_oklch,var(--color-player-ink)_60%,transparent)]"
               style={{
                 ...ringBox(HIGHLIGHT[side]),
                 ...win(evidencePart('capture', 0.8 + index * 0.08, 0.95 + index * 0.05)),
               }}
             />
-          </div>
-          <figcaption className="mt-1.5 flex items-baseline gap-1.5 font-mono text-[0.625rem] leading-4">
-            <span className="font-semibold uppercase tracking-[0.12em] text-[var(--side-hue)]">
+            <span className="absolute left-1 top-1 inline-flex items-center rounded-full bg-[color-mix(in_oklch,var(--color-player-ink)_80%,transparent)] px-1.5 font-mono text-[8px] font-semibold uppercase leading-[14px] tracking-[0.08em] text-[var(--side-hue)] ring-1 ring-inset ring-[color-mix(in_oklch,var(--side-hue)_40%,transparent)]">
               {t(`flow.pr.${side}`)}
             </span>
-            <span className="truncate text-player-fg/50">
-              {t(side === 'before' ? 'flow.pr.mergeBase' : 'flow.pr.branch')}
-            </span>
+          </div>
+          <figcaption className="mt-1.5 truncate font-mono text-[0.625rem] leading-4 text-player-fg/50">
+            {t(side === 'before' ? 'flow.pr.mergeBase' : 'flow.pr.branch')}
           </figcaption>
         </figure>
       ))}

@@ -1,20 +1,20 @@
 import { useRef, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
-import { ArrowRight, Check, FileCode, Pencil } from '@/presentation/components/icons';
+import { ArrowRight, FileCode, Pencil, ShieldCheck } from '@/presentation/components/icons';
 import { CodeLines, PanelBar } from './code-block';
 import {
   DETERMINISM_RUNS,
   RUN_FPS,
   RUN_LENGTH,
   changeFrom,
-  firstRunWithSameInputs,
   slotOfLine,
   type DeterminismRun,
   type FieldName,
 } from './determinism-runs.logic';
 import { PillarSection } from './pillar-section';
 import { Settle } from './settle';
+import { useActiveLane } from './use-active-lane';
 import { useScrollDriver } from './use-concept-scrub';
 import { useSampleScrub } from './use-sample-scrub';
 import './determinism-runs.css';
@@ -46,13 +46,10 @@ const EXCERPT = `{
 
 const LINES = EXCERPT.split('\n');
 
-/** The field the last run changes: its lines in the excerpt light up once more as that run passes. */
-const CHANGED_FIELD = DETERMINISM_RUNS.map(changeFrom).find(Boolean)?.field;
-
 // One hue per kind of input, shared by a field's lines in the excerpt and its dot beside each run's value, so a
 // slot and what filled it read as one thing: lavender for the clip, rose for the text, yellow for the colour. The
-// brand's light tints hold on the player ink in both themes. `det-slot-*` hands the line its hue for the moment
-// a run's values land in it (determinism-runs.css).
+// brand's light tints hold on the player ink in both themes. `det-slot-*` hands the line its hue for the time its
+// run is lit, and `data-slot` names the field it holds (determinism-runs.css).
 const SLOT_LINE: Record<FieldName, string> = {
   clip: 'det-slot det-slot-media bg-brand-400/[0.12]',
   name: 'det-slot det-slot-text bg-secondary-400/[0.12]',
@@ -69,13 +66,10 @@ const SLOT_DOT: Record<FieldName, string> = {
 const slotLineProps = (index: number) => {
   const slot = slotOfLine(LINES[index] ?? '');
 
-  return slot ? { className: cn(SLOT_LINE[slot], slot === CHANGED_FIELD && 'det-slot-changed') } : undefined;
+  return slot ? { className: SLOT_LINE[slot], 'data-slot': slot } : undefined;
 };
 
 const fileName = (path: string) => path.slice(path.lastIndexOf('/') + 1);
-
-/** Whether another run came out with this fingerprint too. */
-const isShared = (run: DeterminismRun) => DETERMINISM_RUNS.filter(({ digest }) => digest === run.digest).length > 1;
 
 /** The lane's own scroll timeline, which every step of its pass through the template plays on. */
 const laneStyle = (run: DeterminismRun) => ({ '--lane': `--det-lane-${run.lane}` }) as CSSProperties;
@@ -186,14 +180,13 @@ const RunInputs = ({ run, label }: { run: DeterminismRun; label: string }) => {
 };
 
 /** A digest drawn one character per cell, so it can lock in from left to right; read whole by assistive tech. */
-const Digest = ({ digest, tone }: { digest: string; tone: 'plain' | 'shared' | 'new' }) => (
+const Digest = ({ digest, tone }: { digest: string; tone: 'plain' | 'new' }) => (
   <>
     <span className="sr-only">{digest}</span>
     <span
       aria-hidden="true"
       className={cn(
         'det-print flex font-mono text-sm tracking-[0.02em] text-foreground',
-        tone === 'shared' && 'det-shared text-success-foreground dark:text-success',
         tone === 'new' && 'det-new text-secondary-700 dark:text-secondary-300'
       )}
     >
@@ -210,8 +203,7 @@ const BADGE =
   'det-badge col-span-2 inline-flex items-center gap-1.5 justify-self-start rounded-full px-3 py-1 text-xs font-semibold text-player-ink [&_svg]:size-3.5';
 
 /**
- * What comes out: the render itself, its fingerprint, and on the rerun and on the changed run the badge that says
- * what happened. The render is the video the CLI wrote, scrubbed frame by frame by the scroll as the lane passes,
+ * What comes out: the render itself, its fingerprint, and on the changed run the badge that says what happened. The render is the video the CLI wrote, scrubbed frame by frame by the scroll as the lane passes,
  * both ways (use-sample-scrub.ts); without a scroll driver (the prerender, reduced motion) its last frame stands.
  */
 const RunOutput = ({ run, scrubbing }: { run: DeterminismRun; scrubbing: boolean }) => {
@@ -219,7 +211,6 @@ const RunOutput = ({ run, scrubbing }: { run: DeterminismRun; scrubbing: boolean
   const outputRef = useRef<HTMLElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const first = firstRunWithSameInputs(run);
   const base = changeFrom(run);
 
   useSampleScrub({
@@ -233,18 +224,9 @@ const RunOutput = ({ run, scrubbing }: { run: DeterminismRun; scrubbing: boolean
   });
 
   const caption = () => {
-    if (first) return t('determinism.proof.matches', { n: first.run });
-
     if (base) return t('determinism.proof.differs', { n: base.run.run });
 
     return t('determinism.proof.fingerprint');
-  };
-  const tone = () => {
-    if (isShared(run)) return 'shared';
-
-    if (base) return 'new';
-
-    return 'plain';
   };
 
   return (
@@ -271,14 +253,8 @@ const RunOutput = ({ run, scrubbing }: { run: DeterminismRun; scrubbing: boolean
       </div>
       <figcaption className="grid min-w-0 gap-1">
         <span className="font-mono text-[0.6875rem] text-muted-foreground">{caption()}</span>
-        <Digest digest={run.digest} tone={tone()} />
+        <Digest digest={run.digest} tone={base ? 'new' : 'plain'} />
       </figcaption>
-      {first && (
-        <p className={cn(BADGE, 'bg-success')}>
-          <Check aria-hidden="true" />
-          {t('determinism.proof.same')}
-        </p>
-      )}
       {base && (
         <p className={cn(BADGE, 'bg-secondary-400')}>
           <Pencil aria-hidden="true" />
@@ -290,10 +266,6 @@ const RunOutput = ({ run, scrubbing }: { run: DeterminismRun; scrubbing: boolean
 };
 
 const laneLabel = (run: DeterminismRun, t: (key: string, options: { n: number }) => string) => {
-  const first = firstRunWithSameInputs(run);
-
-  if (first) return t('determinism.proof.again', { n: first.run });
-
   if (changeFrom(run)) return t('determinism.proof.changed', { n: run.run });
 
   return t('determinism.proof.run', { n: run.run });
@@ -309,10 +281,10 @@ const Lane = ({ run, scrubbing }: { run: DeterminismRun; scrubbing: boolean }) =
   return (
     <li
       style={laneStyle(run)}
+      data-det-lane=""
       className={cn(
         'det-lane grid gap-3 rounded-2xl bg-foreground/[0.03] p-3 ring-1 ring-foreground/10',
         'lg:col-span-3 lg:grid-cols-subgrid lg:items-center lg:rounded-none lg:bg-transparent lg:p-0 lg:ring-0',
-        firstRunWithSameInputs(run) && 'ring-2 ring-success lg:ring-0',
         changeFrom(run) && 'ring-2 ring-secondary-400 lg:ring-0'
       )}
     >
@@ -324,13 +296,17 @@ const Lane = ({ run, scrubbing }: { run: DeterminismRun; scrubbing: boolean }) =
   );
 };
 
+// The same inline-code chip as the rest of the site (error-scene.tsx).
+const CODE_CHIP =
+  'rounded-md bg-foreground/[0.06] px-1.5 py-0.5 font-mono text-[0.88em] whitespace-nowrap text-foreground';
+
 /** The template as a screen: its typed inputs tinted, each in the hue of the values the runs pass to it. */
 const TemplateCard = () => {
   const { t } = useTranslation('home');
   const [before, after] = t('determinism.proof.templateNote').split('--set');
 
   return (
-    <div className="grid content-start gap-3 lg:relative lg:z-10 lg:col-start-2 lg:row-span-4 lg:row-start-1 lg:self-center">
+    <div className="grid content-start gap-3 lg:relative lg:z-10 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:self-center">
       <figure className="min-w-0 overflow-hidden rounded-2xl bg-player-ink shadow-xl shadow-brand-900/15 ring-1 ring-foreground/10">
         <figcaption>
           <PanelBar icon={<FileCode aria-hidden="true" />} label="your-clip.json" />
@@ -346,73 +322,64 @@ const TemplateCard = () => {
       </figure>
       <p className="px-1 text-sm leading-relaxed text-muted-foreground text-pretty">
         {before}
-        <code className="font-mono whitespace-nowrap text-foreground">--set</code>
+        <code className={CODE_CHIP}>--set</code>
         {after}
       </p>
     </div>
   );
 };
 
-const LICENCE = 'Mixkit Stock Video Free License';
 const VERIFY = 'leclap verify';
 
-/** The footage's credit, with its licence linked. Mixkit asks for none; the page gives it anyway. */
-const Credit = () => {
-  const { t } = useTranslation('home');
-  const [before, after] = t('determinism.proof.credit').split(LICENCE);
-
-  return (
-    <p className="text-xs leading-relaxed text-muted-foreground text-pretty lg:text-right">
-      {before}
-      <a
-        href="https://mixkit.co/license/#videoFree"
-        rel="license noopener"
-        target="_blank"
-        className="underline underline-offset-4 hover:text-foreground"
-      >
-        {LICENCE}
-      </a>
-      {after}
-    </p>
-  );
-};
-
-/** What the fingerprints buy a viewer, in one line: anyone can check a video, and where to read how. */
-const CheckLine = () => {
+/**
+ * What the fingerprints buy a viewer, as the pipeline's closing line: anyone can check a video, and where to
+ * read how. It spans the pipeline's grid, a quiet band in the lanes' own surface, so it lines up with them.
+ */
+const VerifyBand = () => {
   const { t } = useTranslation('home');
   const [before, after] = t('determinism.check').split(VERIFY);
 
   return (
-    <p className="max-w-xl text-sm leading-relaxed text-muted-foreground text-pretty">
-      {before}
-      <code className="font-mono whitespace-nowrap text-foreground">{VERIFY}</code>
-      {after}{' '}
+    <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-4 rounded-2xl bg-foreground/[0.03] p-4 ring-1 ring-foreground/10 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-x-5 sm:px-6 sm:py-5 lg:col-span-3 lg:mt-2">
+      <span
+        aria-hidden="true"
+        className="grid size-10 place-items-center rounded-full bg-brand-400/15 text-brand-700 dark:text-brand-300 [&_svg]:size-5"
+      >
+        <ShieldCheck />
+      </span>
+      <p className="max-w-[62ch] text-[0.9375rem] leading-relaxed text-foreground text-pretty">
+        {before}
+        <code className={CODE_CHIP}>{VERIFY}</code>
+        {after}
+      </p>
       <a
         href="/doc/engine"
-        className="group inline-flex items-center gap-1 font-medium whitespace-nowrap text-brand-700 underline decoration-brand-700/30 underline-offset-4 transition-colors hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400 dark:text-brand-300 dark:decoration-brand-300/30 [&_svg]:size-3.5"
+        className="group col-start-2 inline-flex min-h-11 items-center gap-1.5 justify-self-start rounded-full px-4 text-sm font-medium whitespace-nowrap text-brand-700 ring-1 ring-brand-700/30 transition-colors hover:bg-brand-400/10 hover:ring-brand-700/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400 sm:col-start-3 sm:row-start-1 dark:text-brand-300 dark:ring-brand-300/30 dark:hover:ring-brand-300/60 [&_svg]:size-3.5"
       >
         {t('determinism.checkLink')}
         <ArrowRight aria-hidden="true" className="transition-transform group-hover:translate-x-0.5" />
       </a>
-    </p>
+    </div>
   );
 };
 
 /**
  * Deterministic, shown as a pipeline: two face-cam clips, each with its own speaker, role and accent, go through
- * one template and come out as two different videos with their own fingerprints; run 2's values go in again and
- * come out with run 2's fingerprint, right under it; then run 2 with one new value (its title) comes out as a new
- * video with a fingerprint of its own. Deterministic means repeatable, not fixed. On a wide screen the inputs sit
- * left of the template and the videos right of it, one lane per run, so the matching fingerprints stand in one
- * column. As each lane rises its values feed in, a wire draws into the template, the slots they fill light up (on
- * the changed run, only the changed field's), a wire draws out, the render plays frame by frame with the scroll
- * and the fingerprint locks in; the rerun's badge lands and the shared fingerprint turns green, the changed run's
- * badge lands and its new fingerprint turns rose (determinism-runs.css). Then one line on what that lets anyone
- * do, and three reasons it matters.
+ * one template and come out as two different videos with their own fingerprints; then run 2 with one new value
+ * (its title) comes out as a new video with a fingerprint of its own. Deterministic means repeatable, not fixed.
+ * On a wide screen the inputs sit left of the template and the videos right of it, one lane per run. As each lane
+ * rises its values feed in, a wire draws into the template, a wire draws out, the render plays frame by frame
+ * with the scroll and the fingerprint locks in; the changed run's badge lands and its new fingerprint turns rose
+ * (determinism-runs.css). The slots a run fills stay lit in the template for as long as that run is under the
+ * middle of the viewport (use-active-lane.ts), on the changed run only the changed field's. Then one line on what
+ * that lets anyone do, and three reasons it matters.
  */
 export const DeterminismSection = () => {
   const { t } = useTranslation('home');
   const scrubbing = useScrollDriver() !== null;
+  const pipeline = useRef<HTMLDivElement>(null);
+
+  useActiveLane(pipeline, scrubbing);
 
   return (
     <PillarSection
@@ -422,20 +389,20 @@ export const DeterminismSection = () => {
       subtitle={t('determinism.subtitle')}
       intro={
         <div className="grid gap-14">
-          <div className="det-pipeline grid gap-4 lg:grid-cols-[16rem_minmax(0,1fr)_23rem] lg:grid-rows-[repeat(4,auto)_auto] lg:gap-x-10 lg:gap-y-5">
+          <div
+            ref={pipeline}
+            className="det-pipeline grid gap-4 lg:grid-cols-[16rem_minmax(0,1fr)_23rem] lg:grid-rows-[repeat(3,auto)_auto] lg:gap-x-10 lg:gap-y-5"
+          >
             <TemplateCard />
             <ol
               aria-label={t('determinism.proof.runsLabel')}
-              className="grid gap-4 lg:col-span-3 lg:col-start-1 lg:row-span-4 lg:row-start-1 lg:grid-cols-subgrid lg:grid-rows-subgrid lg:gap-y-5"
+              className="grid gap-4 lg:col-span-3 lg:col-start-1 lg:row-span-3 lg:row-start-1 lg:grid-cols-subgrid lg:grid-rows-subgrid lg:gap-y-5"
             >
               {DETERMINISM_RUNS.map((run) => (
                 <Lane key={run.lane} run={run} scrubbing={scrubbing} />
               ))}
             </ol>
-            <div className="grid gap-3 pt-2 lg:col-span-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-baseline lg:gap-10">
-              <CheckLine />
-              <Credit />
-            </div>
+            <VerifyBand />
           </div>
 
           <ul className="grid gap-8 sm:grid-cols-3 sm:gap-10">

@@ -1,16 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Seo } from '@/presentation/components/Seo';
-import {
-  Callout,
-  Code,
-  CommandList,
-  CommandPill,
-  CliGetStarted,
-  DefList,
-  DocSection,
-  Prose,
-  Tip,
-} from '@/presentation/components/doc/DocBlocks';
+import { Callout, Code, CliGetStarted, DefList, DocSection, Prose, Tip } from '@/presentation/components/doc/DocBlocks';
+import { Terminal } from '@/presentation/components/doc/terminal';
 import { DocPageHeader } from './DocLayout';
 
 // The CLI reference. Everything here mirrors packages/leclap-cli (src/index.ts and the command
@@ -127,41 +118,39 @@ export const DocCli = () => (
     </DocSection>
 
     <DocSection id="commands" title="Commands" kicker="Core verbs">
-      <CommandList>
-        <CommandPill command="leclap init [name]" label="scaffold a starter project that renders as-is" />
-        <CommandPill command="leclap render <template>" label="compile a video from a template JSON" />
-        <CommandPill
-          command="leclap validate <template>"
-          label="check a template against the schema and its text geometry, without rendering"
-        />
-        <CommandPill
-          command="leclap snapshot <template>"
-          label="render still frames and contact sheets of chosen moments, to look at the result"
-        />
-        <CommandPill command="leclap timeline <template>" label="where every section, element, beat and cue sits" />
-        <CommandPill
-          command="leclap resolve <template>"
-          label="the descriptor a render would see, with its fields filled"
-        />
-        <CommandPill command="leclap style <reference>" label="derive a theme and style guide from an image or clip" />
-        <CommandPill
-          command="leclap reference <clip>"
-          label="read a clip's format — shots, rhythm, transitions, layout — as binding rules (--check a template)"
-        />
-        <CommandPill
-          command="leclap beats <audio>"
-          label="measure a track's tempo, beat grid and drop for global.beats"
-        />
-        <CommandPill
-          command="leclap diagnose"
-          label="report which FFmpeg your environment provides and what it can render (--json)"
-        />
-        <CommandPill command="leclap samples list" label="discover packaged showcase samples and requirements" />
-        <CommandPill
-          command="leclap studio <template>"
-          label="a link that opens the template in the web builder; it rides in the URL fragment, never uploaded (--open)"
-        />
-      </CommandList>
+      <Terminal
+        className="max-w-2xl"
+        rows={[
+          { command: 'leclap init [name]', label: 'scaffold a starter project that renders as-is' },
+          { command: 'leclap render <template>', label: 'compile a video from a template JSON' },
+          {
+            command: 'leclap validate <template>',
+            label: 'check a template against the schema and its text geometry, without rendering',
+          },
+          {
+            command: 'leclap snapshot <template>',
+            label: 'render still frames and contact sheets of chosen moments, to look at the result',
+          },
+          { command: 'leclap timeline <template>', label: 'where every section, element, beat and cue sits' },
+          { command: 'leclap resolve <template>', label: 'the descriptor a render would see, with its fields filled' },
+          { command: 'leclap style <reference>', label: 'derive a theme and style guide from an image or clip' },
+          {
+            command: 'leclap reference <clip>',
+            label: "read a clip's format — shots, rhythm, transitions, layout — as binding rules (--check a template)",
+          },
+          { command: 'leclap beats <audio>', label: "measure a track's tempo, beat grid and drop for global.beats" },
+          {
+            command: 'leclap diagnose',
+            label: 'report which FFmpeg your environment provides and what it can render (--json)',
+          },
+          { command: 'leclap samples list', label: 'discover packaged showcase samples and requirements' },
+          {
+            command: 'leclap studio <template>',
+            label:
+              'a link that opens the template in the web builder; it rides in the URL fragment, never uploaded (--open)',
+          },
+        ]}
+      />
       <Prose>
         <p>
           <Code>leclap template.json</Code> is shorthand for <Code>leclap render template.json</Code> — any first
@@ -176,20 +165,14 @@ export const DocCli = () => (
     </DocSection>
 
     <DocSection id="samples" title="Discover samples" kicker="Packaged JSON">
-      <CommandList>
-        <CommandPill
-          command="leclap samples list --backend native --category app-demos"
-          label="find a native app demo"
-        />
-        <CommandPill
-          command="leclap samples show web-app-promo"
-          label="inspect direction, clip names, copy and assets"
-        />
-        <CommandPill
-          command="leclap samples export web-app-promo --output promo.json"
-          label="export JSON to a new file"
-        />
-      </CommandList>
+      <Terminal
+        className="max-w-2xl"
+        rows={[
+          { command: 'leclap samples list --backend native --category app-demos', label: 'find a native app demo' },
+          { command: 'leclap samples show web-app-promo', label: 'inspect direction, clip names, copy and assets' },
+          { command: 'leclap samples export web-app-promo --output promo.json', label: 'export JSON to a new file' },
+        ]}
+      />
       <Prose>
         <p>
           The bundled samples are discoverable without FFmpeg or Remotion. Supply or replace their listed media and
@@ -210,22 +193,25 @@ export const DocCli = () => (
           <Code>template.json</Code> can produce a whole family of videos:
         </p>
       </Prose>
-      <CommandList>
-        <CommandPill
-          command="leclap render template.json --field title=Summer --video intro=clips/intro.mp4"
-          label="fill a variable and supply a clip"
-        />
-        <CommandPill
-          command="leclap render template.json --orientation portrait -o out/reel.mp4"
-          label="re-cut the same template vertically, into a named file"
-        />
-        <CommandPill
-          command="leclap render story.json --formats all -o story.mp4"
-          label="render every declared format of a template, one mp4 each"
-        />
-        <CommandPill command="leclap render template.json --watch" label="re-render on every edit while you author" />
-        <CommandPill command="leclap render template.json --json --quiet" label="one parseable line, for CI" />
-      </CommandList>
+      <Terminal
+        className="max-w-2xl"
+        rows={[
+          {
+            command: 'leclap render template.json --field title=Summer --video intro=clips/intro.mp4',
+            label: 'fill a variable and supply a clip',
+          },
+          {
+            command: 'leclap render template.json --orientation portrait -o out/reel.mp4',
+            label: 're-cut the same template vertically, into a named file',
+          },
+          {
+            command: 'leclap render story.json --formats all -o story.mp4',
+            label: 'render every declared format of a template, one mp4 each',
+          },
+          { command: 'leclap render template.json --watch', label: 're-render on every edit while you author' },
+          { command: 'leclap render template.json --json --quiet', label: 'one parseable line, for CI' },
+        ]}
+      />
       <DefList rows={RENDER_FLAGS} />
       <Callout label="Host configuration">
         Paths resolve from the working directory. <Code>--orientation</Code> overrides descriptor{' '}
@@ -280,17 +266,19 @@ export const DocCli = () => (
         </ul>
         <p>Flags skip the prompts, which is what you want in CI (a non-TTY also auto-defaults):</p>
       </Prose>
-      <CommandList>
-        <CommandPill command="leclap init my-video --yes" label="accept all defaults (MCP + Remotion)" />
-        <CommandPill command="leclap init my-video --no-mcp --no-remotion" label="bare CLI-render starter" />
-        <CommandPill command="leclap init my-video --mcp --no-remotion" label="MCP wiring, no Remotion" />
-        <CommandPill
-          command={
-            'leclap init my-video --no-remotion --creative-direction "Screen first, short type entrances, readable CTA."'
-          }
-          label="store an authoring brief in template metadata; edit JSON settings to implement it"
-        />
-      </CommandList>
+      <Terminal
+        className="max-w-2xl"
+        rows={[
+          { command: 'leclap init my-video --yes', label: 'accept all defaults (MCP + Remotion)' },
+          { command: 'leclap init my-video --no-mcp --no-remotion', label: 'bare CLI-render starter' },
+          { command: 'leclap init my-video --mcp --no-remotion', label: 'MCP wiring, no Remotion' },
+          {
+            command:
+              'leclap init my-video --no-remotion --creative-direction "Screen first, short type entrances, readable CTA."',
+            label: 'store an authoring brief in template metadata; edit JSON settings to implement it',
+          },
+        ]}
+      />
       <Callout label="Absolute paths">
         The generated <Code>.mcp.json</Code> records absolute env paths for the machine that created it — the media dir
         is scoped to the project rather than your home directory. Move the project and you will need to regenerate or

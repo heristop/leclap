@@ -1,7 +1,16 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { DETERMINISM_RUNS, changeFrom, firstRunWithSameInputs, sameInputs, slotOfLine } from './determinism-runs.logic';
+import {
+  DETERMINISM_RUNS,
+  FIELD_NAMES,
+  activeLane,
+  changeFrom,
+  litFields,
+  slotOfLine,
+  type LaneBounds,
+} from './determinism-runs.logic';
 
-const byRun = (run: number) => DETERMINISM_RUNS.find((lane) => lane.run === run && !firstRunWithSameInputs(lane))!;
+const byRun = (run: number) => DETERMINISM_RUNS.find((lane) => lane.run === run)!;
 
 describe('determinism runs', () => {
   it('feeds two different clips into the same template, each giving its own video', () => {
@@ -13,19 +22,16 @@ describe('determinism runs', () => {
     expect(one.poster).not.toBe(two.poster);
   });
 
-  it('numbers the lanes in order, one scroll timeline each', () => {
-    expect(DETERMINISM_RUNS.map(({ lane }) => lane)).toEqual([1, 2, 3, 4]);
+  it('numbers the lanes in order, one per run', () => {
+    expect(DETERMINISM_RUNS.map(({ lane }) => lane)).toEqual([1, 2, 3]);
+    expect(DETERMINISM_RUNS.map(({ run }) => run)).toEqual([1, 2, 3]);
   });
 
-  it('repeats run 2’s inputs right under it, and that rerun gives run 2’s fingerprint and video', () => {
-    const again = DETERMINISM_RUNS[2];
-    const first = firstRunWithSameInputs(again);
+  it('has no run that repeats another run’s inputs', () => {
+    const inputs = DETERMINISM_RUNS.map(({ inputs: values }) => JSON.stringify(values));
 
-    expect(first?.run).toBe(2);
-    expect(again.run).toBe(2);
-    expect(again.digest).toBe(first?.digest);
-    expect(again.video).toBe(first?.video);
-    expect(again.poster).toBe(first?.poster);
+    expect(new Set(inputs).size).toBe(inputs.length);
+    expect(new Set(DETERMINISM_RUNS.map(({ digest }) => digest)).size).toBe(DETERMINISM_RUNS.length);
   });
 
   it('changes one value of run 2 last, and that run comes out as a video of its own', () => {
@@ -36,13 +42,12 @@ describe('determinism runs', () => {
     expect(change?.run).toBe(byRun(2));
     expect(change?.field).toBe('name');
     expect(last.inputs.clip).toBe(byRun(2).inputs.clip);
-    expect(DETERMINISM_RUNS.filter(({ digest }) => digest === last.digest)).toHaveLength(1);
     expect(last.video).not.toBe(byRun(2).video);
     expect(last.poster).not.toBe(byRun(2).poster);
   });
 
-  it('finds no single change for a run that repeats or starts from new footage', () => {
-    for (const lane of DETERMINISM_RUNS.slice(0, 3)) expect(changeFrom(lane)).toBeUndefined();
+  it('finds no single change for a run that starts from new footage', () => {
+    for (const lane of DETERMINISM_RUNS.slice(0, 2)) expect(changeFrom(lane)).toBeUndefined();
   });
 
   it('gives every distinct fingerprint its own scrub video, named after its content', () => {
@@ -56,15 +61,6 @@ describe('determinism runs', () => {
     for (const { digest } of DETERMINISM_RUNS) expect(digest).toMatch(/^[0-9a-f]{12}$/);
   });
 
-  it('compares every input, not only the clip', () => {
-    const [one] = DETERMINISM_RUNS;
-
-    expect(sameInputs(one.inputs, { ...one.inputs })).toBe(true);
-    expect(sameInputs(one.inputs, { ...one.inputs, name: 'Other' })).toBe(false);
-    expect(sameInputs(one.inputs, { ...one.inputs, role: 'Other' })).toBe(false);
-    expect(sameInputs(one.inputs, { ...one.inputs, accent: '#000000' })).toBe(false);
-  });
-
   it('marks the lines of the excerpt that declare or fill a field', () => {
     expect(slotOfLine('      "clip": { "type": "media" },')).toBe('clip');
     expect(slotOfLine('    "options": { "videoUrl": "{{ clip }}" },')).toBe('clip');
@@ -74,5 +70,66 @@ describe('determinism runs', () => {
     expect(slotOfLine('      "accent": "{{ accent }}"')).toBe('accent');
     expect(slotOfLine('    "lowerThird": {')).toBeUndefined();
     expect(slotOfLine('    "type": "video",')).toBeUndefined();
+  });
+
+  it('lights every field for a run, and only the changed one for the run that changes a value', () => {
+    expect(litFields(byRun(1))).toEqual(FIELD_NAMES);
+    expect(litFields(byRun(2))).toEqual(FIELD_NAMES);
+    expect(litFields(byRun(3))).toEqual(['name']);
+  });
+});
+
+// Three lanes stacked 20 px apart, 200 px tall each, from y = 1000.
+const LANES: LaneBounds[] = [0, 1, 2].map((index) => ({ top: 1000 + index * 220, bottom: 1200 + index * 220 }));
+
+describe('active lane', () => {
+  it('lights nothing before the first lane and after the last', () => {
+    expect(activeLane(LANES, 999, null)).toBeNull();
+    expect(activeLane(LANES, 1641, 3)).toBeNull();
+    expect(activeLane([], 100, null)).toBeNull();
+  });
+
+  it('is the lane the focus line is inside, 1-based', () => {
+    expect(activeLane(LANES, 1100, null)).toBe(1);
+    expect(activeLane(LANES, 1320, null)).toBe(2);
+    expect(activeLane(LANES, 1500, null)).toBe(3);
+  });
+
+  it('holds the lane it has in the gap between two lanes instead of dropping out', () => {
+    expect(activeLane(LANES, 1210, 1)).toBe(1);
+    expect(activeLane(LANES, 1210, 2)).toBe(2);
+    expect(activeLane(LANES, 1210, null)).toBe(1);
+  });
+
+  it('changes lane exactly once per boundary on a slow sweep, both ways, never flickering back', () => {
+    const sweep = (from: number, to: number, step: number) => {
+      const seen: (number | null)[] = [];
+      let current: number | null = null;
+
+      for (let focus = from; step > 0 ? focus <= to : focus >= to; focus += step) {
+        current = activeLane(LANES, focus, current);
+
+        if (seen.at(-1) !== current) seen.push(current);
+      }
+
+      return seen;
+    };
+
+    expect(sweep(900, 1700, 1)).toEqual([null, 1, 2, 3, null]);
+    expect(sweep(1700, 900, -1)).toEqual([null, 3, 2, 1, null]);
+  });
+});
+
+describe('determinism runs stylesheet', () => {
+  const css = readFileSync(new URL('./determinism-runs.css', import.meta.url), 'utf8');
+
+  it('does not pulse a slot line on every lane’s scroll timeline', () => {
+    expect(css).not.toMatch(/@keyframes det-slot\b/);
+    expect(css).not.toMatch(/\.det-slot[^{]*\{[^}]*animation/);
+  });
+
+  it('has no trace of a rerun lane', () => {
+    expect(css).not.toContain('--det-lane-4');
+    expect(css).not.toContain('det-shared');
   });
 });

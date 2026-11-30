@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PACKAGE_MANAGERS, quickStartScript, quickStartSteps } from './quick-start.logic';
+import { PACKAGE_MANAGERS, quickStartSteps } from './quick-start.logic';
 
 describe('quick start', () => {
   it('scaffolds, installs and renders with each package manager', () => {
@@ -29,9 +29,5 @@ describe('quick start', () => {
     for (const pm of PACKAGE_MANAGERS) {
       expect(quickStartSteps(pm).map(({ id }) => id)).toEqual(['scaffold', 'install', 'render']);
     }
-  });
-
-  it('copies the three steps as one script, a line each', () => {
-    expect(quickStartScript('npm')).toBe('npx @leclap/cli init my-video\ncd my-video && npm install\nnpm run render');
   });
 });

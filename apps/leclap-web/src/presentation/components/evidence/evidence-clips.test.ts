@@ -20,12 +20,11 @@ describe('evidence clips', () => {
     }
   });
 
-  // Both renders are shipped: #202's desktop clip, then #217's desktop-and-phone clip, each linked to its pull request.
-  it('links every render to the pull request that shipped it', () => {
-    expect(EVIDENCE_CLIPS.map(({ id, pr }) => ({ id, pr }))).toEqual([
-      { id: 'shipped', pr: 202 },
-      { id: 'phone', pr: 217 },
+  it('ships the one desktop-and-phone render, with no pull request attached', () => {
+    expect(EVIDENCE_CLIPS.map(({ id, file }) => ({ id, file }))).toEqual([
+      { id: 'phone', file: 'shop-123-desktop-phone' },
     ]);
+    expect(EVIDENCE_CLIPS[0]).not.toHaveProperty('pr');
   });
 
   it('is titled and described in every language', async () => {

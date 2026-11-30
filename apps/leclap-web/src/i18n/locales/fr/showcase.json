@@ -119,13 +119,8 @@
     "clips": {
       "eyebrow": "La référence",
       "title": "Rendus depuis une configuration",
-      "subtitle": "Un fichier de configuration et le modèle de preuve fourni par LeClap : la modification de la boutique de démo, d'abord sur ordinateur, puis sur ordinateur et téléphone.",
-      "open": "Ouvrir la pull request #{{number}}",
+      "subtitle": "Un fichier de configuration et le modèle de preuve fourni par LeClap : la modification de la boutique de démo, sur ordinateur et téléphone, en un seul rendu.",
       "items": {
-        "shipped": {
-          "title": "Ajouter au panier, avant et après",
-          "body": "SHOP-123 sur la boutique de démo LeClap : un lien discret devient un bouton principal qui ouvre le panier. Les deux enregistrements côte à côte, figés sur le changement, en 12 secondes."
-        },
         "phone": {
           "title": "Ordinateur et téléphone dans un seul clip",
           "body": "La même modification sur ordinateur, puis sur téléphone, le texte en colonne à côté. Le même rendu écrit aussi l'aperçu en boucle et le bloc de description. 18 secondes."
@@ -190,5 +185,7 @@
   "evidenceLinks": {
     "home": "Voir les vidéos de preuve de pull request",
     "card": "Voir comment ça marche"
-  }
+  },
+  "guidesTitle": "Guides",
+  "guidesBody": "Regardez un exemple, puis téléchargez son JSON et rendez-le vous-même."
 }

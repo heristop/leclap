@@ -90,7 +90,6 @@
     "title": "What people build with it",
     "subtitle": "Eight jobs the showcase already renders. One of them probably looks like your week.",
     "open": "Open the sample",
-    "usedAt": "Used at",
     "items": {
       "promo": {
         "title": "Product launches and promos",
@@ -134,19 +133,15 @@
     "proof": {
       "templateLabel": "The template, with its four inputs",
       "templateNote": "Typed inputs: a clip, a name, a role, a colour. Fill them with --set.",
-      "runsLabel": "Four renders of the same template",
+      "runsLabel": "Three renders of the same template",
       "run": "Run {{n}}",
-      "again": "Run {{n}} again",
       "fingerprint": "Fingerprint",
       "alt": "Run {{n}}: {{name}}’s lower third over the clip",
-      "same": "Same input, same video",
-      "matches": "Same as run {{n}}",
       "changed": "Run {{n}}: one new value",
       "differs": "Differs from run {{n}}",
       "newVideo": "One new value, new video",
       "newTag": "new",
-      "was": "changed from {{value}}",
-      "credit": "Clips from Mixkit, under the Mixkit Stock Video Free License."
+      "was": "changed from {{value}}"
     },
     "items": {
       "review": {

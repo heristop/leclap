@@ -75,7 +75,6 @@ describe('home page pillars', () => {
       ...leaves(home.engine),
       ...leaves(home.concept),
       ...leaves(home.useCases),
-      'Carrefour',
       // The run labels are filled per run; the determinism test checks them filled.
       ...leaves(home.determinism).filter((text) => !text.includes('{{')),
       ...leaves(home.agents),
@@ -157,19 +156,17 @@ describe('home page pillars', () => {
     }
   });
 
-  it('proves determinism with inputs: two clips, two videos, run 2 again with its fingerprint, and one new value', () => {
+  it('proves determinism with inputs: two clips, two videos, and one new value', () => {
     const html = pages.en['/'];
     const section = html.slice(html.indexOf('id="deterministic"'));
     const own = section.slice(0, section.indexOf('</section>'));
     const text = own.replace(/<[^>]+>/g, ' ');
 
-    expect(text.split('48a05bb5f299').length - 1).toBe(2);
+    expect(text.split('48a05bb5f299').length - 1).toBe(1);
     expect(text.split('228cc60de5bc').length - 1).toBe(1);
     expect(text.split('eb7852b35945').length - 1).toBe(1);
-    expect(text).toContain(home.determinism.proof.same);
-    expect(text).toContain(home.determinism.proof.matches.replace('{{n}}', '2'));
     expect(text).toContain(home.determinism.proof.run.replace('{{n}}', '1'));
-    expect(text).toContain(home.determinism.proof.again.replace('{{n}}', '2'));
+    expect(text).not.toContain('Run 2 again');
     expect(text).toContain(home.determinism.proof.changed.replace('{{n}}', '3'));
     expect(text).toContain(home.determinism.proof.differs.replace('{{n}}', '2'));
     expect(text).toContain(home.determinism.proof.newVideo);
@@ -182,7 +179,8 @@ describe('home page pillars', () => {
       expect(own).toContain(`/videos/home/determinism/${video}`);
     }
     expect(own).toContain('poster="/images/determinism/podcast-host-live-render.webp"');
-    expect(own).toContain('https://mixkit.co/license/#videoFree');
+    expect(own).not.toMatch(/Mixkit/i);
+    expect(html).not.toContain('Carrefour');
     expect(own).not.toMatch(/Blender|Sintel|podcast-guest|studio-vlogger/);
     expect(text).toContain('leclap verify');
     expect(own).toContain('href="/doc/engine"');
@@ -223,26 +221,25 @@ describe('evidence page', () => {
     for (const text of strings) {
       expect(html.includes(escapeHtml(text)) || rendered.includes(escapeHtml(text)), text).toBe(true);
     }
-
-    expect(html).toContain(escapeHtml(evidence.clips.open.replace('{{number}}', '202')));
   });
 
-  it('stands finished in the static HTML: its review clip, the two renders from configuration and the proofs', () => {
+  it('stands finished in the static HTML: its review clip, the render from configuration and the proofs', () => {
     const html = pages.en['/evidence'];
 
     expect(headingTexts(html, 'h1')).toEqual([escapeHtml(evidence.hero.title)]);
     expect(html).toContain('/videos/home/evidence/shop-123-scrub.mp4');
-    expect(html.match(/<video\b/g)).toHaveLength(3);
+    expect(html.match(/<video\b/g)).toHaveLength(2);
 
-    for (const file of ['shop-123-evidence', 'shop-123-desktop-phone']) {
+    for (const file of ['shop-123-desktop-phone']) {
       expect(html).toContain(`/videos/home/evidence/${file}.mp4`);
       expect(html).toContain(`/videos/home/evidence/${file}.webp`);
     }
 
-    // Each render links the pull request that shipped it.
-    expect(html).toContain('https://github.com/heristop/leclap/pull/202');
-    expect(html).toContain('https://github.com/heristop/leclap/pull/217');
-    expect(html.match(/github\.com\/heristop\/leclap\/pull\//g)).toHaveLength(2);
+    // The clips section names no pull request: the one render stands on its own, and the page links none.
+    const clips = html.slice(html.indexOf('id="clips"'), html.indexOf('id="trust"'));
+
+    expect(clips).not.toMatch(/\/pull\/|#202|#217/);
+    expect(html).not.toContain('github.com/heristop/leclap/pull/');
 
     // The render step shows the CLI command that ships today, not the retired Python script.
     expect(html).toContain('leclap render evidence-house --content content.json --preview --pr-block github');
@@ -261,7 +258,11 @@ describe('evidence page', () => {
   });
 
   it('carries the CLI quick start on the home page, commands untranslated, steps translated', () => {
-    for (const command of ['npx @leclap/cli init my-video', 'cd my-video &amp;&amp; npm install', 'npm run render']) {
+    for (const command of [
+      'pnpm dlx @leclap/cli init my-video',
+      'cd my-video &amp;&amp; pnpm install',
+      'pnpm render',
+    ]) {
       expect(pages.en['/']).toContain(command);
       expect(pages.fr['/']).toContain(command);
     }

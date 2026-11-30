@@ -119,13 +119,8 @@
     "clips": {
       "eyebrow": "Die Referenz",
       "title": "Aus einer Konfiguration gerendert",
-      "subtitle": "Eine Konfigurationsdatei und LeClaps mitgelieferte Evidence-Vorlage: die Änderung im Demo-Shop, erst auf dem Desktop, dann auf Desktop und Smartphone.",
-      "open": "Pull Request #{{number}} öffnen",
+      "subtitle": "Eine Konfigurationsdatei und LeClaps mitgelieferte Evidence-Vorlage: die Änderung im Demo-Shop, auf Desktop und Smartphone in einem einzigen Render.",
       "items": {
-        "shipped": {
-          "title": "In den Warenkorb, vorher und nachher",
-          "body": "SHOP-123 im LeClap-Demo-Shop: Aus einem blassen Link wird ein primärer Button, der den Warenkorb öffnet. Beide Aufnahmen nebeneinander, angehalten auf der Änderung, in 12 Sekunden."
-        },
         "phone": {
           "title": "Desktop und Smartphone in einem Clip",
           "body": "Dieselbe Änderung auf dem Desktop, dann auf dem Smartphone, der Text in einer Spalte daneben. Derselbe Render schreibt auch die Endlosvorschau und den Beschreibungsblock. 18 Sekunden."
@@ -190,5 +185,7 @@
   "evidenceLinks": {
     "home": "Pull-Request-Belege ansehen",
     "card": "So funktioniert es"
-  }
+  },
+  "guidesTitle": "Anleitungen",
+  "guidesBody": "Sieh dir ein Beispiel an, lade sein JSON herunter und rendere es selbst."
 }

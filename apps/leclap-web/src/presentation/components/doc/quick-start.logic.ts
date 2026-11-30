@@ -32,11 +32,5 @@ export const quickStartSteps = (pm: PackageManager): readonly QuickStartStep[] =
   { id: 'render', command: RENDER[pm] },
 ];
 
-/** The three steps as one script, for the Copy all button. */
-export const quickStartScript = (pm: PackageManager): string =>
-  quickStartSteps(pm)
-    .map(({ command }) => command)
-    .join('\n');
-
 export const isPackageManager = (value: string | null): value is PackageManager =>
   PACKAGE_MANAGERS.some((pm) => pm === value);

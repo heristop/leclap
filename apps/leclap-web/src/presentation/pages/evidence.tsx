@@ -1,12 +1,12 @@
 import { MotionConfig } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { Seo } from '@/presentation/components/Seo';
-import { ArrowRight, ArrowUpRight, Github } from '@/presentation/components/icons';
+import { ArrowRight, Github } from '@/presentation/components/icons';
 import { Button } from '@/presentation/components/ui';
 import { VideoPlayer } from '@/presentation/components/player/video-player';
 import { EvidenceScroll } from '@/presentation/components/evidence/evidence-scroll';
 import { EvidenceTrust } from '@/presentation/components/evidence/evidence-trust';
-import { EVIDENCE_CLIPS, PULL_URL } from '@/presentation/components/evidence/evidence-clips';
+import { EVIDENCE_CLIPS } from '@/presentation/components/evidence/evidence-clips';
 import { FilmPlayer } from '@/presentation/components/home/film-player';
 import { filmAsset, filmLang } from '@/presentation/components/home/films';
 import { PillarSection } from '@/presentation/components/home/pillar-section';
@@ -48,10 +48,7 @@ const Hero = () => {
   );
 };
 
-/**
- * Two renders of the demo shop's SHOP-123 change, both from a configuration file and the packaged evidence
- * template: #202's desktop clip, then #217's desktop-and-phone clip.
- */
+/** The demo shop's SHOP-123 change as one render, from a configuration file and the packaged evidence template. */
 const Clips = () => {
   const { t } = useTranslation('showcase', { keyPrefix: 'evidencePage' });
 
@@ -62,31 +59,25 @@ const Clips = () => {
       title={t('clips.title')}
       subtitle={t('clips.subtitle')}
       intro={
-        <ul className="grid gap-x-6 gap-y-12 md:grid-cols-2">
-          {EVIDENCE_CLIPS.map(({ id, pr, file }, index) => (
+        <ul className="mx-auto max-w-4xl">
+          {EVIDENCE_CLIPS.map(({ id, file }) => (
             <li key={id}>
-              <Settle step={index}>
+              <Settle step={0}>
                 <VideoPlayer
                   src={`/videos/home/evidence/${file}.mp4`}
                   poster={`/videos/home/evidence/${file}.webp`}
                   title={t(`clips.items.${id}.title`)}
-                  label={`#${pr}`}
-                  className="aspect-video w-full overflow-hidden rounded-xl shadow-lg shadow-brand-900/10 ring-1 ring-foreground/10"
+                  className="aspect-video w-full overflow-hidden rounded-2xl shadow-xl shadow-brand-900/15 ring-1 ring-foreground/10"
                   videoClassName="h-full w-full object-cover"
                 />
-                <div className="mt-4 flex items-baseline gap-3">
-                  <span className="shrink-0 font-mono text-sm tabular-nums text-muted-foreground">#{pr}</span>
-                  <h3 className="font-display text-lg font-bold uppercase leading-tight tracking-[0.02em] text-balance">
+                <div className="mx-auto mt-6 max-w-2xl text-center">
+                  <h3 className="font-display text-xl font-bold uppercase leading-tight tracking-[0.02em] text-balance">
                     {t(`clips.items.${id}.title`)}
                   </h3>
+                  <p className="mt-2 text-base leading-relaxed text-gray-400 text-pretty">
+                    {t(`clips.items.${id}.body`)}
+                  </p>
                 </div>
-                <p className="mt-1.5 max-w-xl text-[0.9375rem] leading-relaxed text-gray-400 text-pretty">
-                  {t(`clips.items.${id}.body`)}
-                </p>
-                <a href={`${PULL_URL}${pr}`} className={`${LINK} -ml-2 mt-1 text-sm`}>
-                  {t('clips.open', { number: pr })}
-                  <ArrowUpRight aria-hidden="true" />
-                </a>
               </Settle>
             </li>
           ))}

@@ -2,7 +2,7 @@ import { SAMPLE_PAGES } from '@/config/sample-pages';
 import { useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowUpRight, Play, Search, Plus, X, SearchX } from '@/presentation/components/icons';
+import { ArrowRight, ArrowUpRight, Play, Search, Plus, X, SearchX } from '@/presentation/components/icons';
 import { Seo } from '@/presentation/components/Seo';
 import { Button } from '@/presentation/components/ui/button';
 import { Reveal } from '@/presentation/components/ui/reveal';
@@ -79,21 +79,6 @@ export function Showcase() {
   return (
     <div className="showcase-page mx-auto w-full max-w-[1440px] overflow-x-clip px-5 pb-20 pt-28 sm:px-8 lg:px-12">
       <Seo path="/showcase" title={seo('showcase.title')} description={seo('showcase.description')} />
-      <nav
-        aria-label="Video example guides"
-        lang="en"
-        className="mb-8 flex flex-wrap gap-x-6 gap-y-3 border-b border-divider pb-5"
-      >
-        {SAMPLE_PAGES.map((page) => (
-          <a
-            key={page.id}
-            href={page.path}
-            className="inline-flex min-h-11 items-center text-primary underline underline-offset-4"
-          >
-            {page.title}
-          </a>
-        ))}
-      </nav>
       <Reveal className="mb-9 ease-[var(--ease-out-expo)]">
         <header className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
           <h1 className="max-w-[12ch] text-balance text-5xl font-semibold leading-[1.04] tracking-tight sm:text-6xl lg:text-7xl">
@@ -238,6 +223,37 @@ export function Showcase() {
             </Button>
           </div>
         )}
+      </section>
+      <section aria-labelledby="showcase-guides" className="mt-16 sm:mt-20">
+        <Reveal className="ease-[var(--ease-out-expo)]">
+          <div className="mb-6 flex flex-col gap-2">
+            <h2 id="showcase-guides" className="text-3xl font-medium">
+              {t('guidesTitle')}
+            </h2>
+            <p className="max-w-[58ch] text-base leading-relaxed text-muted-foreground">{t('guidesBody')}</p>
+          </div>
+          <ul className="grid gap-4 lg:grid-cols-3">
+            {SAMPLE_PAGES.map((page) => (
+              <li key={page.id} className="flex">
+                <a
+                  href={page.path}
+                  lang="en"
+                  className="group flex min-h-11 w-full flex-col gap-3 rounded-xl border border-divider bg-card p-5 outline-none transition-[border-color,background-color,transform] duration-200 ease-out hover:border-brand-500/50 hover:bg-foreground/[0.03] focus-visible:ring-4 focus-visible:ring-brand-500/40 active:scale-[0.99] motion-reduce:transition-none"
+                >
+                  <span className="flex items-start justify-between gap-4">
+                    <span className="text-lg font-medium leading-snug text-balance">{page.title}</span>
+                    <ArrowRight
+                      size={18}
+                      aria-hidden="true"
+                      className="mt-1 shrink-0 text-muted-foreground transition-transform duration-200 ease-out group-hover:translate-x-0.5 group-hover:text-foreground motion-reduce:transform-none"
+                    />
+                  </span>
+                  <span className="line-clamp-3 text-sm leading-relaxed text-muted-foreground">{page.description}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </Reveal>
       </section>
       <Reveal className="mt-16 ease-[var(--ease-out-expo)]">
         <section className="flex flex-col justify-between gap-5 border-t border-divider pt-8 sm:flex-row sm:items-center">

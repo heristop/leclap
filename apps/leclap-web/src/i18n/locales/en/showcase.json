@@ -119,13 +119,8 @@
     "clips": {
       "eyebrow": "The reference",
       "title": "Rendered from configuration",
-      "subtitle": "One config file and LeClap's packaged evidence template: the demo shop's change, first on a desktop, then on a desktop and a phone.",
-      "open": "Open pull request #{{number}}",
+      "subtitle": "One config file and LeClap's packaged evidence template: the demo shop's change, on a desktop and a phone in a single render.",
       "items": {
-        "shipped": {
-          "title": "Add to cart, before and after",
-          "body": "SHOP-123 on the LeClap demo shop: a faint link becomes a primary button that opens the cart. Both recordings side by side, frozen on the change, in 12 seconds."
-        },
         "phone": {
           "title": "Desktop and phone in one clip",
           "body": "The same change on a desktop, then on a phone with its copy in a column beside it. One render also writes the looping preview and the description block. 18 seconds."
@@ -190,5 +185,7 @@
   "evidenceLinks": {
     "home": "See pull request evidence",
     "card": "See how it works"
-  }
+  },
+  "guidesTitle": "Guides",
+  "guidesBody": "Watch an example, then download its JSON and render it yourself."
 }

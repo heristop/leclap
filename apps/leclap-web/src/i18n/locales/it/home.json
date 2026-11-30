@@ -90,7 +90,6 @@
     "title": "Cosa ci si costruisce",
     "subtitle": "Otto lavori che lo showcase già renderizza. Uno somiglia probabilmente alla tua settimana.",
     "open": "Apri l’esempio",
-    "usedAt": "Usato da",
     "items": {
       "promo": {
         "title": "Lanci di prodotto e promo",
@@ -134,19 +133,15 @@
     "proof": {
       "templateLabel": "Il template e i suoi quattro input",
       "templateNote": "Input tipizzati: un clip, un nome, un ruolo, un colore. Si compilano con --set.",
-      "runsLabel": "Quattro render dello stesso template",
+      "runsLabel": "Tre render dello stesso template",
       "run": "Render {{n}}",
-      "again": "Render {{n}}, di nuovo",
       "fingerprint": "Impronta",
       "alt": "Render {{n}}: il sottopancia di {{name}} sul clip",
-      "same": "Stesso input, stesso video",
-      "matches": "Come il render {{n}}",
       "changed": "Render {{n}}: un valore nuovo",
       "differs": "Diversa dal render {{n}}",
       "newVideo": "Un valore nuovo, un video nuovo",
       "newTag": "nuovo",
-      "was": "prima: {{value}}",
-      "credit": "Clip: Mixkit, con la Mixkit Stock Video Free License."
+      "was": "prima: {{value}}"
     },
     "items": {
       "review": {

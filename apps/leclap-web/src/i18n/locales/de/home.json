@@ -90,7 +90,6 @@
     "title": "Was damit gebaut wird",
     "subtitle": "Acht Aufgaben, die der Showcase schon rendert. Eine davon sieht vermutlich aus wie deine Woche.",
     "open": "Beispiel öffnen",
-    "usedAt": "Im Einsatz bei",
     "items": {
       "promo": {
         "title": "Produkt-Launches und Promos",
@@ -134,19 +133,15 @@
     "proof": {
       "templateLabel": "Das Template mit seinen vier Eingaben",
       "templateNote": "Typisierte Eingaben: ein Clip, ein Name, eine Rolle, eine Farbe. Befüllt mit --set.",
-      "runsLabel": "Vier Renders desselben Templates",
+      "runsLabel": "Drei Renders desselben Templates",
       "run": "Render {{n}}",
-      "again": "Render {{n}}, noch einmal",
       "fingerprint": "Fingerabdruck",
       "alt": "Render {{n}}: die Bauchbinde von {{name}} über dem Clip",
-      "same": "Gleiche Eingabe, gleiches Video",
-      "matches": "Wie Render {{n}}",
       "changed": "Render {{n}}: ein neuer Wert",
       "differs": "Anders als Render {{n}}",
       "newVideo": "Ein neuer Wert, ein neues Video",
       "newTag": "neu",
-      "was": "vorher: {{value}}",
-      "credit": "Clips: Mixkit, unter der Mixkit Stock Video Free License."
+      "was": "vorher: {{value}}"
     },
     "items": {
       "review": {

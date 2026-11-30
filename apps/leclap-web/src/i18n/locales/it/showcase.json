@@ -119,13 +119,8 @@
     "clips": {
       "eyebrow": "Il riferimento",
       "title": "Renderizzati da una configurazione",
-      "subtitle": "Un file di configurazione e il template di evidenza incluso in LeClap: la modifica del negozio demo, prima su desktop, poi su desktop e telefono.",
-      "open": "Apri la pull request #{{number}}",
+      "subtitle": "Un file di configurazione e il template di evidenza incluso in LeClap: la modifica del negozio demo, su desktop e telefono in un solo render.",
       "items": {
-        "shipped": {
-          "title": "Aggiungi al carrello, prima e dopo",
-          "body": "SHOP-123 sul negozio demo di LeClap: un link sbiadito diventa un pulsante principale che apre il carrello. Le due registrazioni affiancate, ferme sulla modifica, in 12 secondi."
-        },
         "phone": {
           "title": "Desktop e telefono in un solo clip",
           "body": "La stessa modifica su desktop, poi su telefono, con il testo in una colonna accanto. Lo stesso render scrive anche l'anteprima in loop e il blocco della descrizione. 18 secondi."
@@ -190,5 +185,7 @@
   "evidenceLinks": {
     "home": "Guarda le prove nelle pull request",
     "card": "Guarda come funziona"
-  }
+  },
+  "guidesTitle": "Guide",
+  "guidesBody": "Guarda un esempio, scarica il suo JSON e renderizzalo tu stesso."
 }

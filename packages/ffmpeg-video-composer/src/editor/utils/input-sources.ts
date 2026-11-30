@@ -60,6 +60,21 @@ export function buildLoopFlags(options: LoopOptions, maxDuration?: number): stri
 // instead of silently reinterpreting an already-working `.webp` overlay as a still.
 const ANIMATED_EXTENSIONS = /\.(apng|webp|gif|webm)$/i;
 
+/** The formats a section `animation` input is sourced from; any other is skipped (SegmentBuilder). */
+export const ANIMATION_INPUT_FORMATS = ANIMATED_EXTENSIONS;
+
+export const ANIMATION_FORMAT_WARNING_CODE = 'animation_format_unsupported';
+
+/** What to tell an author whose animation input names a format that is skipped. */
+export function animationFormatAdvice(name: string, url: string): { message: string; hint: string } {
+  return {
+    message:
+      `animation "${name}" (${url}) is skipped, so the layer is never drawn: an animation input takes .apng, ` +
+      '.webp, .gif or .webm',
+    hint: 'Convert the clip to .webm (ffmpeg -i clip.mp4 -c:v libvpx-vp9 clip.webm), or use an image input for a still.',
+  };
+}
+
 // Still-raster formats a global animation overlay can name: anything that looks like a plain image
 // and is NOT already claimed by ANIMATED_EXTENSIONS above (so `.webp` never matches here).
 const STILL_IMAGE_EXTENSIONS = /\.(png|jpe?g)$/i;

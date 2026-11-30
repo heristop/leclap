@@ -30,6 +30,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   fire, light leaks, glows) so it lights the picture beneath: a screen blend, not a key, so it adds light and washes
   out dark or opaque artwork. `opacity` scales the light; `blend` can only be `screen` or `add` beside it. Without the
   `blend` filter the black is keyed out with `colorkey` and a warning says so. Layers without it composite as before.
+- `animation_format_unsupported` advisory (and a compile warning) for an `animation` input whose format is skipped
+  (only `.apng`, `.webp`, `.gif` and `.webm` are sourced; an `.mp4` is not).
 - `scaleX`, `scaleY` and `blur` element tracks for HTML layers (`inputs[].motion`): scale about the element's
   `transform-origin` and a 0 to 64 px blur, for wipes, reveals and focus pulls. Layers that use none of them draw as
   before.

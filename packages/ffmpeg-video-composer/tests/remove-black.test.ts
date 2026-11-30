@@ -2,8 +2,9 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
-import { compile } from '@/index';
+import { describe, expect, it, vi } from 'vitest';
+import { compile, container } from '@/index';
+import type AbstractLogger from '@/platform/logging/AbstractLogger';
 import type { MapAnimationInput, ProjectConfig, TemplateDescriptor } from '@/core/types';
 import { InputSchema } from '@/schemas/template.schemas';
 import { GlobalAnimationSchema } from '@/schemas/global.schemas';
@@ -229,6 +230,43 @@ describe('removeBlack advisories and validation', () => {
     ]);
     expect(collectCompositeWarnings(on, { blend: true })).toEqual([]);
     expect(collectCompositeWarnings(template({}), { blend: false })).toEqual([]);
+  });
+
+  it('says what the layer degrades to: a black colorkey, not a plain composite', () => {
+    const [advisory] = collectCompositeWarnings(template({ removeBlack: true }), { blend: false });
+
+    expect(advisory.message).toContain('colorkey');
+    expect(advisory.message).not.toContain('composited normally');
+  });
+
+  it('advises an animation input whose format is skipped, naming the accepted ones', () => {
+    const animation = (url: string) => ({
+      global: { orientation: 'landscape', musicEnabled: false },
+      sections: [
+        {
+          name: 's',
+          type: 'color_background',
+          options: { duration: 2 },
+          inputs: [{ name: 'fire', type: 'animation', url, options: { removeBlack: true } }],
+        },
+      ],
+    });
+    const codes = (url: string) => collectCompositeWarnings(animation(url)).map((w) => `${w.code} ${w.path}`);
+
+    for (const url of ['fire.mp4', 'videos/fire.MOV', 'https://cdn.example/fire.mp4?x=1']) {
+      expect(codes(url), url).toEqual(['animation_format_unsupported sections[0].inputs[0].url']);
+    }
+
+    const [advisory] = collectCompositeWarnings(animation('fire.mp4'));
+
+    expect(advisory.severity).toBe('warn');
+    expect(advisory.message).toContain('.apng');
+    expect(advisory.message).toContain('.webm');
+    expect(advisory.hint).toContain('webm');
+
+    for (const url of ['fire.webm', 'fire.APNG', 'fire.gif', 'fire.webp', '{{ clip }}', '']) {
+      expect(codes(url), url).toEqual([]);
+    }
   });
 
   it('refuses a mask beside removeBlack', () => {
@@ -503,12 +541,18 @@ describe('removeBlack on an animation layer (real clip, real render)', () => {
   it('does not take an .mp4: the input is skipped, so the layer is never drawn (convert it to .webm)', async () => {
     makeClip('sparks.mp4', ['-c:v', 'libx264', '-pix_fmt', 'yuv420p']);
 
+    const warn = vi.spyOn(container.resolve<AbstractLogger>('logger'), 'warn');
+
     const output = (await compile(
       mediaConfig(path.join(buildDir, 'mp4')),
       animationTemplate('sparks.mp4', { removeBlack: true })
     )) as string;
 
     near(frameAt(output, 3)(...BRIGHT_AT), [64, 64, 64]);
+    expect(warn.mock.calls.map(([message]) => message).join('\n')).toMatch(
+      /\[animation_format_unsupported\].*sparks.*\.mp4.*\.webm/
+    );
+    warn.mockRestore();
   }, 180000);
 });
 

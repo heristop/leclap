@@ -1,10 +1,10 @@
 // Node half of the render manifest (D7): read and digest the files a render consumed and produced, then
 // hand everything to the pure builder in core/determinism/manifest.ts.
 
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { ProjectConfig } from '@/core/types';
-import { sha256Hex } from '@/core/determinism/sha256';
 import { parseCommand } from '../platform/ffmpeg/parse-command';
 import {
   buildRenderManifest,
@@ -42,10 +42,30 @@ function isFile(candidate: string): boolean {
   }
 }
 
-function digestFile(file: string): { sha256: string; bytes: number } {
-  const bytes = fs.readFileSync(file);
+const DIGEST_CHUNK = 1024 * 1024;
 
-  return { sha256: sha256Hex(new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength)), bytes: bytes.length };
+// Node's native SHA-256 over fixed chunks: the same digest as core/determinism/sha256.ts, at GB/s and in constant
+// memory (a manifest digests every source clip and the output; the portable hash buffered each whole file twice).
+function digestFile(file: string): { sha256: string; bytes: number } {
+  const hash = crypto.createHash('sha256');
+  const chunk = Buffer.allocUnsafe(DIGEST_CHUNK);
+  const fd = fs.openSync(file, 'r');
+  let bytes = 0;
+
+  try {
+    for (
+      let read = fs.readSync(fd, chunk, 0, DIGEST_CHUNK, null);
+      read > 0;
+      read = fs.readSync(fd, chunk, 0, DIGEST_CHUNK, null)
+    ) {
+      hash.update(chunk.subarray(0, read));
+      bytes += read;
+    }
+  } finally {
+    fs.closeSync(fd);
+  }
+
+  return { sha256: hash.digest('hex'), bytes };
 }
 
 function collectAssetString(value: string, key: string, assetsDir: string, found: Set<string>): void {

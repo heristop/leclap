@@ -292,14 +292,32 @@ function labelsOf(text: string | undefined): string[] {
   return text?.match(/\[[^\]]*\]/g) ?? [];
 }
 
-// Whether a pad leads, through the chains that consume it, to a zscale.
-function reachesZscale(chains: readonly Chain[], label: string, seen: Set<string>): boolean {
-  return chains
-    .filter((chain) => chain.inputs.includes(label))
-    .some(
-      (chain) =>
-        chain.zscale || chain.outputs.some((out) => !seen.has(out) && reachesZscale(chains, out, seen.add(out)))
-    );
+// Every pad that leads, through the chains that consume it, to a zscale: the inputs of a zscale chain, then the
+// inputs of every chain one of whose outputs already leads there. One pass over the graph, walked back from each
+// zscale, so a transition assembly of N sections stays linear (walking forward from every input was cubic).
+function padsReachingZscale(chains: readonly Chain[]): Set<string> {
+  const producers = new Map<string, Chain[]>();
+
+  for (const chain of chains) {
+    for (const output of chain.outputs) producers.set(output, [...(producers.get(output) ?? []), chain]);
+  }
+
+  const pending = chains.filter((chain) => chain.zscale);
+  const queued = new Set(pending);
+  const reaching = new Set<string>();
+
+  for (let chain = pending.pop(); chain; chain = pending.pop()) {
+    for (const input of chain.inputs.filter((pad) => !reaching.has(pad))) {
+      reaching.add(input);
+
+      for (const producer of (producers.get(input) ?? []).filter((found) => !queued.has(found))) {
+        queued.add(producer);
+        pending.push(producer);
+      }
+    }
+  }
+
+  return reaching;
 }
 
 function toneMappedInputs(shape: string): Set<string> {
@@ -308,10 +326,9 @@ function toneMappedInputs(shape: string): Set<string> {
     outputs: labelsOf(/((?:\[[^\]]*\]\s*)*)$/.exec(chain)?.[1]),
     zscale: /(?:^|[,\]])\s*zscale\b/.test(chain),
   }));
+  const reaching = padsReachingZscale(chains);
 
-  return new Set(
-    labelsOf(shape).filter((label) => /^\[\d+:v\]$/.test(label) && reachesZscale(chains, label, new Set([label])))
-  );
+  return new Set(labelsOf(shape).filter((label) => /^\[\d+:v\]$/.test(label) && reaching.has(label)));
 }
 
 function withComplexEntries(graph: string, inputs: readonly Input[]): string {

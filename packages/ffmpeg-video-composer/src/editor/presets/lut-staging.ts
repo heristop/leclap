@@ -3,6 +3,7 @@
 // at its strength. Deterministic — the same spec and source bytes always stage the same file.
 
 import { blendTowardIdentity, CubeParseError, parseCube, serializeCube } from '@/core/footage/lut-cube';
+import type AbstractFilesystem from '@/platform/filesystem/AbstractFilesystem';
 import { cubeFor } from './lut-library';
 import { parseLutValue } from './lut-spec';
 
@@ -26,4 +27,54 @@ export async function lutCubeText(value: string, readSource: LutSourceReader): P
   if (spec.kind === 'preset') return cubeFor(spec.name, undefined, spec.strength);
 
   return userCube(spec.url, await readSource(spec.url), spec.strength);
+}
+
+/** The bytes of a lut3d spec's `.cube`, or null for an unknown preset name. */
+export async function lutCubeBytes(value: string, readSource: LutSourceReader): Promise<Uint8Array | null> {
+  const cube = await lutCubeText(value, readSource);
+
+  return cube ? new TextEncoder().encode(cube) : null;
+}
+
+// Per-process counter: a compile path never reads the clock or Math.random (tests/determinism-purity.test.ts).
+let partialCounter = 0;
+
+/**
+ * Writes to a unique name beside the target, then renames it into place: a concurrent render sharing the build
+ * dir, or one killed mid-write, never leaves FFmpeg a half-written staged file.
+ */
+export async function writeAtomically(
+  filesystem: Pick<AbstractFilesystem, 'writeFile' | 'move'>,
+  targetPath: string,
+  bytes: Uint8Array
+): Promise<void> {
+  const partial = `${targetPath}.${(partialCounter += 1)}.partial`;
+
+  await filesystem.writeFile(partial, bytes);
+  await filesystem.move(partial, targetPath);
+}
+
+/**
+ * Stages a user `.cube` at `targetPath`. The source is read and validated on every call, even when a copy is
+ * already staged: an unreadable or malformed source must fail the section, and an edited source must replace the
+ * staged copy (the file name follows the URL, not the content, because the filter graph is built before staging).
+ * Only an identical copy is left alone.
+ */
+export async function stageUserLut(
+  filesystem: Pick<AbstractFilesystem, 'stat' | 'read' | 'unlink' | 'writeFile' | 'move'>,
+  spec: string,
+  targetPath: string,
+  readSource: LutSourceReader
+): Promise<'cached' | 'staged'> {
+  const cube = (await lutCubeText(spec, readSource)) as string;
+  const exists = await filesystem.stat(targetPath);
+
+  if (exists && (await filesystem.read(targetPath)) === cube) return 'cached';
+
+  // expo-file-system's moveAsync refuses an existing destination: clear the stale copy first.
+  if (exists) await filesystem.unlink(targetPath);
+
+  await writeAtomically(filesystem, targetPath, new TextEncoder().encode(cube));
+
+  return 'staged';
 }

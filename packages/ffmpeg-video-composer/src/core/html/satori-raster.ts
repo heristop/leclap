@@ -12,6 +12,7 @@ import type { HtmlRaster, HtmlRasteriser, HtmlRasterRequest, RasterFont } from '
 import { HTML_RENDERER_VERSION, type HtmlWasmLoader } from './html-engine';
 import type { LayerElement } from './html-element';
 import { faceWeight, instanceFont, isVariableFont, type HbSubset } from './font-instances';
+import { rememberBounded } from '../../utils/bounded-cache';
 
 type Satori = typeof satoriFunction;
 type SatoriFont = Parameters<Satori>[1]['fonts'][number];
@@ -84,6 +85,9 @@ function arrayBufferOf(data: Uint8Array): ArrayBuffer {
   return copy.buffer;
 }
 
+// Instanced variable faces kept per rasteriser (and for layout measures): a long-lived host draws many templates.
+const INSTANCE_SLOTS = 64;
+
 function satoriFonts(fonts: RasterFont[], hb: HbSubset, instances: Map<string, Uint8Array>): SatoriFont[] {
   return fonts.flatMap((font) => {
     const style = font.style ?? ('normal' as const);
@@ -96,8 +100,12 @@ function satoriFonts(fonts: RasterFont[], hb: HbSubset, instances: Map<string, U
 
     return (font.weight === undefined ? font.weights : [font.weight]).map((weight) => {
       const key = `${font.file}@${weight}:${font.data.byteLength}`;
-      const data = instances.get(key) ?? instanceFont(hb, font.data, weight);
-      instances.set(key, data);
+      const data = rememberBounded(
+        instances,
+        key,
+        instances.get(key) ?? instanceFont(hb, font.data, weight),
+        INSTANCE_SLOTS
+      );
 
       return {
         name: font.family,

@@ -233,3 +233,52 @@ describe('batch 4 review', () => {
     );
   });
 });
+
+describe('scaling', () => {
+  // The transition assembly chains one xfade per section: [0:v][1:v]xfade[x1];[x1][2:v]xfade[x2];… Finding which
+  // inputs reach a zscale walked the rest of the chain from every input, rescanning every chain at each step (cubic
+  // in the section count: ~20 s of a 400-section dry-run compile). One pass over the graph keeps it linear.
+  // Shaped like VideoEditor's assembly: a fit chain per input, the xfade chain, and the audio crossfades beside it.
+  function xfadeChain(count: number, toneMapped: boolean): string {
+    const fit = Array.from({ length: count }, (_, at) => `[${at}:v]scale=8:8,setsar=1[vs${at}]`);
+    const audio = Array.from({ length: count }, (_, at) => `[${at}:a]anull[as${at}]`);
+    const chains = [...fit, ...audio, '[vs0]null[x0]', '[as0]anull[a0]'];
+
+    for (let at = 1; at < count; at++) {
+      chains.push(`[x${at - 1}][vs${at}]xfade=offset=${at}[x${at}]`, `[a${at - 1}][as${at}]acrossfade[a${at}]`);
+    }
+
+    chains.push(`[x${count - 1}]${toneMapped ? 'zscale=t=bt709' : 'null'}[out]`);
+
+    return chains.join(';');
+  }
+
+  function command(count: number, toneMapped: boolean): string {
+    const inputs = Array.from({ length: count }, (_, at) => `-i c${at}.mp4`).join(' ');
+
+    return `-y ${inputs} -filter_complex "${xfadeChain(count, toneMapped)}" -map [out] out.mp4`;
+  }
+
+  it('labels a 600-input transition chain in well under a second', () => {
+    const started = performance.now();
+    const plain = graphOf(encodeBt709Colours(command(600, false)));
+    const toneMapped = graphOf(encodeBt709Colours(command(600, true)));
+
+    expect(performance.now() - started).toBeLessThan(1000);
+    expect(plain).toContain('[599:v]setparams=colorspace=unknown[bt709.599]');
+    // Every input reaches the closing zscale, so none takes an entry label.
+    expect(toneMapped).not.toContain('[bt709.');
+  });
+
+  it('keeps the labels of a chain that never reaches a zscale', () => {
+    const graph = graphOf(encodeBt709Colours(command(3, false)));
+
+    expect(graph).toBe(
+      `[0:v]${ENTRY}[bt709.0];[1:v]${ENTRY}[bt709.1];[2:v]${ENTRY}[bt709.2];` +
+        '[bt709.0]scale=8:8,setsar=1[vs0];[bt709.1]scale=8:8,setsar=1[vs1];[bt709.2]scale=8:8,setsar=1[vs2];' +
+        '[0:a]anull[as0];[1:a]anull[as1];[2:a]anull[as2];[vs0]null[x0];[as0]anull[a0];' +
+        '[x0][vs1]xfade=offset=1[x1];[a0][as1]acrossfade[a1];[x1][vs2]xfade=offset=2[x2];[a1][as2]acrossfade[a2];' +
+        '[x2]null[out]'
+    );
+  });
+});

@@ -20,8 +20,16 @@ export interface GradeConfig {
     midtones?: ChannelAdjust;
     highlights?: ChannelAdjust;
   };
+  /** White balance, -1 cool to +1 warm (0 = off). Lowered to one `colorbalance`. */
+  temperature?: number;
+  /** White balance tint, -1 green to +1 magenta (0 = off). Lowered to the same `colorbalance`. */
+  tint?: number;
   blur?: number;
   grain?: number;
+  /** Noise reduction, 0..1 (atadenoise then bilateral). */
+  denoise?: number;
+  /** Luma sharpening, 0..1 (unsharp). */
+  sharpen?: number;
   /** One of FFmpeg's curves presets (schemas/effects-visual.schemas.ts CURVES_PRESETS). */
   curvesPreset?:
     | 'none'

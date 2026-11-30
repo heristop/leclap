@@ -1,6 +1,8 @@
 import 'reflect-metadata';
 import { execFileSync } from 'node:child_process';
-import { describe, expect, it } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it, vi } from 'vitest';
 import { compile } from '@/index';
 import type { ProjectConfig, TemplateDescriptor } from '@/core/types';
 import { testBuildDir } from './fixtures/build-dir';
@@ -11,6 +13,9 @@ import { hasFfmpeg } from './fixtures/fx-test-kit';
 
 // grade.temperature (-1 cool .. +1 warm) and grade.tint (-1 green .. +1 magenta): one luma-preserving
 // `colorbalance` over shadows, midtones and highlights, with the offsets that keep a neutral's luma.
+
+// Every real-render case spawns FFmpeg several times: give them room under a loaded host.
+vi.setConfig({ testTimeout: 30000 });
 
 const W = 64;
 const H = 36;
@@ -35,6 +40,12 @@ describe('grade.temperature / grade.tint lowering', () => {
     expect(gradeToFilters({ temperature: 0, tint: 0 } as never)).toEqual([]);
     expect(gradeToFilters({ temperature: 0 } as never)).toEqual([]);
     expect(gradeToFilters({ contrast: 1.1 } as never).map((f) => f.type)).toEqual(['eq']);
+  });
+
+  it('treats values that round to zero at the emitted precision as absent', () => {
+    expect(gradeToFilters({ temperature: 0.0001 } as never)).toEqual([]);
+    expect(gradeToFilters({ temperature: 0.0002, tint: -0.0001 } as never)).toEqual([]);
+    expect(gradeToFilters({ temperature: 0.01 } as never).map((f) => f.type)).toEqual(['colorbalance']);
   });
 
   it('lowers to one colorbalance over the three ranges', () => {
@@ -167,6 +178,15 @@ describe.runIf(hasFfmpeg())('real renders on a grey card', () => {
     }
   });
 
+  // Near black and white the shifted channels clip, so the luma guarantee is for the mid-tones only.
+  it.each(['101010', 'f0f0f0'])('stays within 4 levels at the clipped end 0x%s', (level) => {
+    const base = card({}, level);
+
+    for (const grade of [{ temperature: 1 }, { temperature: -1 }, { tint: 1 }, { tint: -1 }]) {
+      expect(Math.abs(card(grade, level).y - base.y), JSON.stringify(grade)).toBeLessThanOrEqual(4);
+    }
+  });
+
   it('zero values leave the card byte-identical', () => {
     expect(card({ temperature: 0, tint: 0 })).toEqual(card({}));
   });
@@ -174,17 +194,54 @@ describe.runIf(hasFfmpeg())('real renders on a grey card', () => {
 
 describe.runIf(hasFfmpeg())('real compile of a graded template', () => {
   const buildDir = testBuildDir('grade-white-balance');
+  const clipsDir = path.join(buildDir, 'clips');
 
-  async function renderedMean(grade: Record<string, unknown>): Promise<{ r: number; b: number; y: number }> {
+  // A grey card encoded the way phone footage arrives: the matrix tagged BT.709 (or BT.601 for the control).
+  function taggedClip(level: string, matrix: 'bt709' | 'smpte170m'): string {
+    const name = `card-${level}-${matrix}.mp4`;
+
+    fs.mkdirSync(clipsDir, { recursive: true });
+    execFileSync('ffmpeg', [
+      '-v',
+      'error',
+      '-y',
+      '-f',
+      'lavfi',
+      '-i',
+      `color=c=0x${level}:s=320x180:r=25:d=1`,
+      '-vf',
+      `scale=out_color_matrix=${matrix === 'bt709' ? 'bt709' : 'bt601'}:out_range=tv,format=yuv420p`,
+      '-c:v',
+      'libx264',
+      '-colorspace',
+      matrix,
+      '-color_primaries',
+      matrix === 'bt709' ? 'bt709' : 'smpte170m',
+      '-color_trc',
+      matrix === 'bt709' ? 'bt709' : 'smpte170m',
+      '-color_range',
+      'tv',
+      path.join(clipsDir, name),
+    ]);
+
+    return name;
+  }
+
+  async function renderedMean(
+    grade: Record<string, unknown>,
+    clip?: string
+  ): Promise<{ r: number; b: number; y: number }> {
     const descriptor = {
       global: { orientation: 'landscape', musicEnabled: false },
       sections: [
-        { name: 'card', type: 'color_background', options: { backgroundColor: '#808080', duration: 1 }, grade },
+        clip
+          ? { name: 'card', type: 'video', options: { videoUrl: clip, duration: 1 }, grade }
+          : { name: 'card', type: 'color_background', options: { backgroundColor: '#808080', duration: 1 }, grade },
       ],
     } as unknown as TemplateDescriptor;
     const projectConfig = {
       buildDir,
-      assetsDir: buildDir,
+      assetsDir: clipsDir,
       currentLocale: 'en',
       audioConfig: { sampleRate: 44100, channelLayout: 'stereo' },
       videoConfig: { orientation: 'landscape', scale: '320:180' },
@@ -238,4 +295,30 @@ describe.runIf(hasFfmpeg())('real compile of a graded template', () => {
     expect(Math.abs(warm.y - plain.y)).toBeLessThanOrEqual(3);
     expect(Math.abs(cool.y - plain.y)).toBeLessThanOrEqual(3);
   }, 120000);
+
+  // Luma is what a viewer reads as brightness: the offsets must not move it whichever matrix the clip is tagged with.
+  it.each([['bt709' as const], ['smpte170m' as const]])(
+    'keeps the luma of a grey card tagged %s within 2 levels, every grade, dark to light',
+    async (matrix) => {
+      const grades: [string, Record<string, unknown>][] = [
+        ['warm', { temperature: 1 }],
+        ['cool', { temperature: -1 }],
+        ['magenta', { tint: 1 }],
+        ['green', { tint: -1 }],
+        ['both', { temperature: 0.6, tint: -0.4 }],
+      ];
+
+      for (const level of ['303030', '808080', 'd0d0d0']) {
+        const clip = taggedClip(level, matrix);
+        const plain = await renderedMean({}, clip);
+
+        for (const [name, grade] of grades) {
+          const graded = await renderedMean(grade, clip);
+
+          expect(Math.abs(graded.y - plain.y), `${matrix} 0x${level} ${name}`).toBeLessThanOrEqual(2);
+        }
+      }
+    },
+    240000
+  );
 });

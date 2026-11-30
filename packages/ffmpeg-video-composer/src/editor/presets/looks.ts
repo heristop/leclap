@@ -205,7 +205,7 @@ const LUMA_B = 0.114;
  * grade.temperature (-1 cool .. +1 warm) and grade.tint (-1 green .. +1 magenta) as one `colorbalance`. Warm
  * lifts red and lowers blue, magenta lowers green and lifts red and blue; each shift carries the offset on the
  * remaining channel(s) that cancels its luma change (RGB offsets are not luma-neutral by themselves), so a grey
- * card keeps its luma within a level or two. Zero emits nothing. Kept apart from `colorBalance` so the user's
+ * card keeps its luma within a level or two (measured on mid-tones: see the docs for the clipped ends). Zero emits nothing. Kept apart from `colorBalance` so the user's
  * per-range numbers stay theirs.
  */
 function buildWhiteBalanceParts(grade: Grade): string[] {
@@ -221,13 +221,18 @@ function buildWhiteBalanceParts(grade: Grade): string[] {
   const green = (-temperature * (LUMA_R - LUMA_B)) / LUMA_G - tint;
   const blue = -temperature + (tint * LUMA_G) / (LUMA_R + LUMA_B);
   const channels: [string, number][] = [
-    ['r', red],
-    ['g', green],
-    ['b', blue],
+    ['r', Number(red.toFixed(4))],
+    ['g', Number(green.toFixed(4))],
+    ['b', Number(blue.toFixed(4))],
   ];
 
+  // Values that round to zero at the emitted precision are absent, like a grain that rounds to strength 0.
+  if (channels.every(([, offset]) => offset === 0)) {
+    return [];
+  }
+
   return channels.flatMap(([channel, offset]) =>
-    CB_RANGES.map(([, rangeSuffix]) => `${channel}${rangeSuffix}=${Number(offset.toFixed(4))}`)
+    CB_RANGES.map(([, rangeSuffix]) => `${channel}${rangeSuffix}=${offset}`)
   );
 }
 

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { ProjectConfig } from '@/core/types';
 import { sha256Hex } from '@/core/determinism/sha256';
 import { createNodeRenderManifest, digestRenderedFile } from '@/services/render-manifest-node';
@@ -33,7 +33,11 @@ describe('createNodeRenderManifest config', () => {
 });
 
 describe('digestRenderedFile', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'leclap-digest-'));
+  let dir = '';
+
+  beforeAll(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'leclap-digest-'));
+  });
 
   afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
 

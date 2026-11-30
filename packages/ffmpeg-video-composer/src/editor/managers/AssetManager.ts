@@ -5,8 +5,8 @@ import type { Media, MapAnimationInput, SectionOptions } from '@/core/types';
 import type Template from '../../core/models/Template';
 import type Segment from '../../core/models/Segment';
 import type VariableManager from './VariableManager';
-import { lutCubeText } from '../presets/lut-staging';
-import { lutFileStem } from '../presets/lut-spec';
+import { lutCubeBytes, stageUserLut, writeAtomically } from '../presets/lut-staging';
+import { lutFileStem, parseLutValue } from '../presets/lut-spec';
 import { cutawayMedia } from '../footage/cutaway-media';
 import { isBackgroundInput, markBackgroundInput } from '../utils/background-input';
 import { fnv1a32 } from '@/core/determinism/hash';
@@ -356,24 +356,28 @@ class AssetManager {
       return false;
     }
 
-    await this.filesystemAdapter.writeFile(targetPath, bytes);
+    await writeAtomically(this.filesystemAdapter, targetPath, bytes);
     this.logger.info(`[${section}][${label}] staged ${name}`);
 
     return true;
   };
 
   // Stage every LUT referenced by a lut3d look/grade (collected into tempLuts by the FormatterManager):
-  // generated presets (optionally strength-blended) and user `.cube` files (presets/lut-staging.ts). The cube is
-  // only generated (or the user file read) when no earlier section or render staged it already.
+  // generated presets (optionally strength-blended) and user `.cube` files (presets/lut-staging.ts). A generated
+  // cube is only built when no earlier section or render staged it already; a user file is always re-read.
   fetchLuts = async (): Promise<void> => {
     await Promise.all(
       this.segment.tempLuts.map(async (spec) => {
         const file = `${lutFileStem(spec)}.cube`;
-        const staged = await this.stageGenerated(`${this.segment.lutsDir}/${file}`, file, 'LUT', async () => {
-          const cube = await lutCubeText(spec, this.readLutSource);
+        const target = `${this.segment.lutsDir}/${file}`;
 
-          return cube ? new TextEncoder().encode(cube) : null;
-        });
+        if (parseLutValue(spec).kind === 'url') {
+          await stageUserLut(this.filesystemAdapter, spec, target, this.readLutSource);
+
+          return;
+        }
+
+        const staged = await this.stageGenerated(target, file, 'LUT', () => lutCubeBytes(spec, this.readLutSource));
 
         if (!staged) {
           this.logger.error(`[${this.segment.currentSection?.name}][LUT] unknown LUT ${spec}`);

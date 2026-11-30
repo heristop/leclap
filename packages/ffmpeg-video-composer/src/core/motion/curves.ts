@@ -179,7 +179,7 @@ export function springSettleTime(params: SpringParams): number {
   const key = springKey(params);
   const known = settleTimes.get(key);
 
-  if (known !== undefined) return known;
+  if (known !== undefined) return rememberBounded(settleTimes, key, known, SETTLE_SLOTS);
 
   return rememberBounded(settleTimes, key, scanSettleTime(params), SETTLE_SLOTS);
 }

@@ -7,11 +7,14 @@ import {
   denseSection,
   dryCompile,
   FIELDS,
+  intEnv,
+  intListEnv,
   medianMs,
   restoreAdapter,
   scaledTemplate,
   sequentially,
   scalingTable,
+  strEnv,
   useDryRun,
 } from './probe-kit';
 
@@ -21,10 +24,10 @@ import {
 // Run: pnpm --filter ffmpeg-video-composer perf:probe tests/perf/scaling.probe.ts
 // PROBE_SIZES=10,40,160, PROBE_TEMPLATE=fast-curious, PROBE_RUNS=3, PROBE_DENSE=100,400,1600 override the defaults.
 
-const SIZES = (process.env.PROBE_SIZES ?? '10,40,160').split(',').map(Number);
-const DENSE = (process.env.PROBE_DENSE ?? '100,400,1600').split(',').map(Number);
-const TEMPLATE = process.env.PROBE_TEMPLATE ?? 'fast-curious';
-const RUNS = Number(process.env.PROBE_RUNS ?? '3');
+const SIZES = intListEnv('PROBE_SIZES', [10, 40, 160]);
+const DENSE = intListEnv('PROBE_DENSE', [100, 400, 1600]);
+const TEMPLATE = strEnv('PROBE_TEMPLATE') ?? 'fast-curious';
+const RUNS = intEnv('PROBE_RUNS', 3);
 
 function quiet(): void {}
 
@@ -59,7 +62,7 @@ async function measureTemplate(n: number, passes: Passes): Promise<string> {
     await medianMs(() => validator.getMotionWarnings(template, undefined, FIELDS), RUNS)
   );
   record(passes, 'expandForBuild', n, await medianMs(() => expandForBuild(template, logger, undefined, FIELDS), RUNS));
-  record(passes, 'prepareMotion', n, await medianMs(() => prepareMotion(structuredClone(expanded), {}), RUNS));
+  record(passes, 'prepareMotion', n, await medianMs(() => prepareMotion(expanded, {}), RUNS));
   record(passes, 'dryCompile (skipValidation)', n, await medianMs(() => dryCompile(template), RUNS));
 
   const failure = verdict.errors?.[0];

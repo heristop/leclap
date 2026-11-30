@@ -8,7 +8,16 @@ import { afterAll, beforeAll, describe, it } from 'vitest';
 import { compile } from '@/index';
 import type { ProjectConfig, TemplateDescriptor } from '@/core/types';
 import { testBuildDir } from '../fixtures/build-dir';
-import { dryCompile, libDir, restoreAdapter, scaledTemplate, sequentially, useDryRun } from './probe-kit';
+import {
+  dryCompile,
+  intEnv,
+  libDir,
+  restoreAdapter,
+  scaledTemplate,
+  sequentially,
+  strEnv,
+  useDryRun,
+} from './probe-kit';
 
 // Repeated-render memory probe: the same template compiled back to back through the dry-run adapter, the heap
 // measured after a forced GC every few renders. A steady per-render growth after the warmup is a leak (a module
@@ -19,11 +28,11 @@ import { dryCompile, libDir, restoreAdapter, scaledTemplate, sequentially, useDr
 // PROBE_REAL=<fixture> renders tests/fixtures/<fixture>.json with the real FFmpeg instead (put an FFmpeg with
 // drawtext first on PATH, e.g. mise's), and also counts the FFmpeg child processes still alive after each render.
 
-const RENDERS = Number(process.env.PROBE_RENDERS ?? '60');
-const SECTIONS = Number(process.env.PROBE_SECTIONS ?? '20');
-const TEMPLATE = process.env.PROBE_TEMPLATE ?? 'fast-curious';
-const SNAPSHOTS = process.env.PROBE_HEAP_SNAPSHOT;
-const REAL = process.env.PROBE_REAL;
+const RENDERS = intEnv('PROBE_RENDERS', 60);
+const SECTIONS = intEnv('PROBE_SECTIONS', 20);
+const TEMPLATE = strEnv('PROBE_TEMPLATE') ?? 'fast-curious';
+const SNAPSHOTS = strEnv('PROBE_HEAP_SNAPSHOT');
+const REAL = strEnv('PROBE_REAL');
 const WARMUP = REAL ? 1 : 5;
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -40,18 +49,23 @@ function listenerCount(): number {
   return process.eventNames().reduce((sum, name) => sum + process.listenerCount(name), 0);
 }
 
+// The probe runs with a private TMPDIR (set in beforeAll), so only entries this process's renders left behind count.
+let privateTmp = '';
+const realTmp = process.env.TMPDIR;
+
 function tempEntries(): number {
-  return fs.readdirSync(os.tmpdir()).length;
+  return fs.readdirSync(privateTmp).length;
 }
 
-// FFmpeg/ffprobe processes this probe's process tree still runs (a render that settled should leave none).
-function liveChildren(): number {
+// FFmpeg/ffprobe processes this probe's process tree still runs (a render that settled should leave none). pgrep
+// exits 1 when nothing matches; any other failure (no pgrep, a signal) is unknown, not zero.
+function liveChildren(): string {
   try {
     const out = execFileSync('pgrep', ['-P', String(process.pid)], { encoding: 'utf8' });
 
-    return out.split('\n').filter(Boolean).length;
-  } catch {
-    return 0;
+    return String(out.split('\n').filter(Boolean).length);
+  } catch (error) {
+    return (error as { status?: number }).status === 1 ? '0' : 'n/a';
   }
 }
 
@@ -68,10 +82,29 @@ function snapshot(name: string): void {
   v8.writeHeapSnapshot(path.join(SNAPSHOTS, `${name}.heapsnapshot`));
 }
 
+function restoreTmpdir(): void {
+  if (realTmp !== undefined) {
+    process.env.TMPDIR = realTmp;
+
+    return;
+  }
+
+  delete process.env.TMPDIR;
+}
+
 beforeAll(async () => {
+  privateTmp = fs.mkdtempSync(path.join(os.tmpdir(), 'leclap-memory-probe-'));
+  process.env.TMPDIR = privateTmp;
+
   if (!REAL) await useDryRun();
 });
-afterAll(restoreAdapter);
+afterAll(() => {
+  restoreAdapter();
+
+  restoreTmpdir();
+
+  fs.rmSync(privateTmp, { recursive: true, force: true });
+});
 
 describe(`memory probe (${REAL ?? `${TEMPLATE}, ${SECTIONS} sections`})`, () => {
   it('measures heap growth across repeated renders', async () => {
@@ -82,6 +115,7 @@ describe(`memory probe (${REAL ?? `${TEMPLATE}, ${SECTIONS} sections`})`, () => 
       : scaledTemplate(TEMPLATE, SECTIONS);
     const every = REAL ? 1 : 10;
     const rows: string[] = [];
+    let previousHeap = 0;
 
     function renderOnce(): Promise<unknown> {
       return REAL ? realCompile(template) : dryCompile(template);
@@ -90,6 +124,7 @@ describe(`memory probe (${REAL ?? `${TEMPLATE}, ${SECTIONS} sections`})`, () => 
     await sequentially(Array.from({ length: WARMUP }), renderOnce);
 
     const baseline = { heap: settledHeap(), listeners: listenerCount(), temp: tempEntries() };
+    previousHeap = baseline.heap;
     snapshot('after-warmup');
 
     await sequentially(Array.from({ length: RENDERS }), async (_, index) => {
@@ -101,10 +136,11 @@ describe(`memory probe (${REAL ?? `${TEMPLATE}, ${SECTIONS} sections`})`, () => 
 
         rows.push(
           `after ${String(render).padStart(4)} renders  heap ${(heap / 1048576).toFixed(2).padStart(8)} MB  ` +
-            `Δ/render ${((heap - baseline.heap) / render / 1024).toFixed(1).padStart(7)} KB  ` +
+            `Δ/render ${((heap - previousHeap) / every / 1024).toFixed(1).padStart(7)} KB (since last row)  ` +
             `listeners ${listenerCount() - baseline.listeners}  temp entries ${tempEntries() - baseline.temp}  ` +
             `children ${liveChildren()}`
         );
+        previousHeap = heap;
       }
     });
 

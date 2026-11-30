@@ -12,14 +12,14 @@ optimize the measured share, and never change a byte of output.
 
 ## 1. Measure
 
-| Question                                   | Tool                                                                                                                         |
-| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| Where does one real render spend its time? | `FVC_PERF=1 pnpm compile <template.json>`: per-phase table + `build/perf-<name>.json` (`src/utils/perf-timer.ts`)            |
-| Did a change move real renders?            | `BENCH_RUNS=6 pnpm --filter ffmpeg-video-composer bench [fixtures]` (median, delta vs the previous `build/bench-<sha>.json`) |
-| Does a pass scale with the template?       | `pnpm --filter ffmpeg-video-composer perf:probe tests/perf/scaling.probe.ts`                                                 |
-| Does memory grow across renders?           | `pnpm --filter ffmpeg-video-composer perf:probe tests/perf/memory.probe.ts`                                                  |
-| What exactly is hot?                       | CPU profile (below), then summarize self time per function                                                                   |
-| What is FFmpeg itself doing?               | add `-benchmark` (prints `utime/stime/rtime/maxrss`) or `-progress pipe:1` to the logged command and rerun it by hand        |
+| Question                                   | Tool                                                                                                                                                                                                                                                                     |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Where does one real render spend its time? | `FVC_PERF=1 pnpm compile <template.json>`: per-phase table + `build/perf-<name>.json` (`src/utils/perf-timer.ts`)                                                                                                                                                        |
+| Did a change move real renders?            | `BENCH_RUNS=6 pnpm --filter ffmpeg-video-composer bench [fixtures]` (median, delta vs the previous `build/bench-<sha>.json`). It runs built `dist`: rebuild after each src change, and keep/commit the first run's bench file before the second (same SHA overwrites it) |
+| Does a pass scale with the template?       | `pnpm --filter ffmpeg-video-composer perf:probe tests/perf/scaling.probe.ts`                                                                                                                                                                                             |
+| Does memory grow across renders?           | `pnpm --filter ffmpeg-video-composer perf:probe tests/perf/memory.probe.ts`                                                                                                                                                                                              |
+| What exactly is hot?                       | CPU profile (below), then summarize self time per function                                                                                                                                                                                                               |
+| What is FFmpeg itself doing?               | add `-benchmark` (prints `utime/stime/rtime/maxrss`) or `-progress pipe:1` to the logged command and rerun it by hand                                                                                                                                                    |
 
 Details `docs/performance.md`; history and implemented wins `docs/perf-findings.md`.
 
@@ -52,18 +52,18 @@ timings meaningless.
 
 ## 2. Known hot paths and their complexity
 
-| Path                                                                                             | Complexity                                    | Notes                                                                                                                                                                     |
-| ------------------------------------------------------------------------------------------------ | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `encodeBt709Colours` on every command (`core/bt709-colours.ts`, via the determinism command tap) | O(command length + chains)                    | `toneMappedInputs` walks back from each `zscale` once. It used to walk forward from every input, rescanning every chain: cubic in sections, 20 s of a 400-section compile |
-| Transition assembly (`editor/VideoEditor.ts`, `buildTransitionsCommand`)                         | O(sections) chains, one `-filter_complex`     | Every per-command pass over its graph must stay linear in chains                                                                                                          |
-| Spring easings (`core/motion/curves.ts`)                                                         | settle scan: 6000 closed-form steps, memoized | `springSettleTime` is asked by every parse of the same easing (validation, lint, each format, lowering); keyed by its four numbers, bounded                               |
-| Validation (`services/TemplateValidator.ts`)                                                     | O(sections) per pass, ~10 passes              | Each advisory module re-runs `expandSectionsSafe`; linear, ~0.2 ms per section                                                                                            |
-| Expansion (`core/expand-sections.ts`: repeat → prefill → partials → scopes → comparison timing)  | O(descriptor)                                 | `expandForBuild` deep-clones once (`structuredClone`): sugar mutates `section.filters` in place                                                                           |
-| `prepareMotion` (theme → motion tokens → time refs → auto sfx → raw-filter gate → pixel scale)   | O(descriptor)                                 |                                                                                                                                                                           |
-| LUT staging (`editor/managers/AssetManager.ts` `fetchLuts`, `presets/lut-library.ts` `cubeFor`)  | 17³ lines per generated cube                  | Generated (or the user `.cube` read) only when the file is not staged yet; the build dir keeps `luts/` across renders                                                     |
-| Render manifest (`services/render-manifest-node.ts`)                                             | O(bytes of every source and the output)       | Node-native SHA-256 in 1 MiB chunks. The portable `core/determinism/sha256.ts` runs ~50 MB/s and buffers twice: keep it for strings and non-Node hosts                    |
-| Section cache keys (`services/section-cache-node.ts`)                                            | one streamed digest per input file            | `fileDigest` memoizes by path + size + mtime (bounded)                                                                                                                    |
-| Subtitles (`editor/presets/subtitles.ts`)                                                        | linear in words (≤ 5000)                      |                                                                                                                                                                           |
+| Path                                                                                             | Complexity                                    | Notes                                                                                                                                                                                                                                                                                |
+| ------------------------------------------------------------------------------------------------ | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `encodeBt709Colours` on every command (`core/bt709-colours.ts`, via the determinism command tap) | O(command length + chains)                    | `toneMappedInputs` walks back from each `zscale` once. It used to walk forward from every input, rescanning every chain: cubic in sections, 20 s of a 400-section compile                                                                                                            |
+| Transition assembly (`editor/VideoEditor.ts`, `buildTransitionsCommand`)                         | O(sections) chains, one `-filter_complex`     | Every per-command pass over its graph must stay linear in chains                                                                                                                                                                                                                     |
+| Spring easings (`core/motion/curves.ts`)                                                         | settle scan: 6000 closed-form steps, memoized | `springSettleTime` is asked by every parse of the same easing (validation, lint, each format, lowering); keyed by its four numbers, bounded                                                                                                                                          |
+| Validation (`services/TemplateValidator.ts`)                                                     | O(sections) per pass, ~10 passes              | Each advisory module re-runs `expandSectionsSafe`; linear, ~0.2 ms per section                                                                                                                                                                                                       |
+| Expansion (`core/expand-sections.ts`: repeat → prefill → partials → scopes → comparison timing)  | O(descriptor)                                 | `expandForBuild` deep-clones once (`structuredClone`): sugar mutates `section.filters` in place                                                                                                                                                                                      |
+| `prepareMotion` (theme → motion tokens → time refs → auto sfx → raw-filter gate → pixel scale)   | O(descriptor)                                 |                                                                                                                                                                                                                                                                                      |
+| LUT staging (`editor/managers/AssetManager.ts` `fetchLuts`, `presets/lut-library.ts` `cubeFor`)  | 17³ lines per generated cube                  | A generated cube is built only when it is not staged yet (the build dir keeps `luts/` across renders); a user `url:` cube is always read and validated, and its staged copy is replaced when the source changed (the name follows the URL: the filter graph is built before staging) |
+| Render manifest (`services/render-manifest-node.ts`)                                             | O(bytes of every source and the output)       | Node-native SHA-256 in 1 MiB chunks. The portable `core/determinism/sha256.ts` runs ~50 MB/s and buffers twice: keep it for strings and non-Node hosts                                                                                                                               |
+| Section cache keys (`services/section-cache-node.ts`)                                            | one streamed digest per input file            | `fileDigest` memoizes by path + inode + size + mtime + ctime (bounded, LRU)                                                                                                                                                                                                          |
+| Subtitles (`editor/presets/subtitles.ts`)                                                        | linear in words (≤ 5000)                      |                                                                                                                                                                                                                                                                                      |
 
 Measured on this branch's probes (Apple Silicon, loaded host, dry run): `fast-curious` scaled to 640 sections
 compiles in ~1.9 s, every pass `k ≈ 1`.
@@ -71,7 +71,7 @@ compiles in ~1.9 s, every pass `k ≈ 1`.
 ## 3. Memory and leak checklist for this codebase
 
 - **Module-level caches** (`grep -rn "^const .* = new Map" src`): each must be keyed by a bounded domain (generated
-  tables: `font-coverage.ts`, `kinetic/layout.ts`) or evict with `rememberBounded` (`src/utils/bounded-cache.ts`).
+  tables: `font-coverage.ts`, `kinetic/layout.ts`) or evict with `rememberBounded` (`src/utils/bounded-cache.ts`; store again on a hit for LRU, and size the cap well above one template's working set).
   A key with a digest, an mtime, a user font or a spring is unbounded in a long-lived host (MCP server, studio,
   browser tab, the app). Bounded today: `command-inputs-node` digests, `footage-analysis-node` silences,
   `satori-raster` font instances, `stage-html-layer` `PROCESS_MEMORY`, `mask-raster` `OUTLINES`, spring settle times.
@@ -93,7 +93,7 @@ compiles in ~1.9 s, every pass `k ≈ 1`.
   ceiling in AGENTS.md is hit earlier). Unlink what a command bridged once its output is read back.
 - **Child processes**: the memory probe's `PROBE_REAL` mode counts children still alive after each render (expect
   0). Long measurements (`runMeasurement`, `style-frames-node.ts`) must kill on timeout.
-- **Temp files**: staging writes through a temp name then renames (`atomicCopy`); concat lists and music temps are
+- **Temp files**: staging writes through a temp name then renames (`atomicCopy`; `AssetManager.writeAtomically` for generated LUTs/panels and user cubes); concat lists and music temps are
   unlinked. Segment outputs (`<section>_output.mp4`) and staged fonts/LUTs stay in `buildDir` after a successful
   render (bounded per template, but a host rendering many templates into one build dir grows on disk).
 - **Large buffers**: never `readFileSync` a clip or an output to hash or copy it; stream or chunk (the manifest
@@ -106,7 +106,7 @@ manifest, `leclap verify`):
 
 - Same input, same bytes: an optimization may change how a value is computed, never the value. Memoize only pure
   functions, keyed by every input that reaches the result (normalize defaults the way the function does; keep `-0`
-  apart from `0` when the arithmetic could tell them apart). Eviction must only ever cost a recomputation.
+  apart from `0` when the arithmetic could tell them apart). Eviction must only ever cost a recomputation, which holds only when the cache key covers every input that reaches the value (a path is not the bytes behind it).
 - No new dependence on iteration order of hash maps over unordered sources, time, randomness or concurrency
   completion order (the manifest sorts sections by name for that reason).
 - Gates before merging: `tests/filtergraph-goldens.test.ts` (the exact command set of every bundled template, node

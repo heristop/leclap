@@ -4,7 +4,6 @@ import { fileURLToPath } from 'node:url';
 import { performance } from 'node:perf_hooks';
 import { compile, container, loadConfig } from '@/index';
 import type { ProjectConfig, TemplateDescriptor } from '@/core/types';
-import type { RenderManifest } from '@/core/determinism/manifest';
 import type AbstractFFmpeg from '@/platform/ffmpeg/AbstractFFmpeg';
 import { DryRunFFmpeg } from '../fixtures/dry-run-ffmpeg';
 import { testBuildDir } from '../fixtures/build-dir';
@@ -44,6 +43,9 @@ export function scaledTemplate(id: string, count: number): TemplateDescriptor {
   const sections = (raw.sections ?? []) as unknown as Section[];
   const forms = sections.filter((section) => section.type === 'form');
   const body = sections.filter((section) => section.type !== 'form');
+
+  if (count > 0 && body.length === 0) throw new Error(`template "${id}" has no non-form section to repeat`);
+
   const scaled: Section[] = [];
 
   for (let copy = 0; scaled.length < count; copy += 1) {
@@ -69,13 +71,28 @@ export function scaledTemplate(id: string, count: number): TemplateDescriptor {
   } as unknown as TemplateDescriptor;
 }
 
+// Records the commands the engine runs. The probes stay off `onManifest`: building a manifest spawns
+// `ffmpeg -version` and digests the graph, which would be timed with every compile.
+class RecordingDryRun extends DryRunFFmpeg {
+  commands: string[] = [];
+  private readonly inner = new DryRunFFmpeg();
+
+  override execute = (command: string): Promise<{ rc: number }> => {
+    this.commands.push(command);
+
+    return this.inner.execute(command);
+  };
+}
+
 let realAdapter: AbstractFFmpeg | undefined;
+let recorder: RecordingDryRun | undefined;
 
 /** loadConfig initialises the platform; then the real adapter is swapped for the dry run. */
 export async function useDryRun(): Promise<void> {
   await loadConfig(path.resolve(templatesDir, 'fast-curious.json'));
   realAdapter = container.resolve<AbstractFFmpeg>('ffmpegAdapter');
-  container.registerInstance('ffmpegAdapter', new DryRunFFmpeg());
+  recorder = new RecordingDryRun();
+  container.registerInstance('ffmpegAdapter', recorder);
 }
 
 export function restoreAdapter(): void {
@@ -92,7 +109,7 @@ export function videoPaths(descriptor: TemplateDescriptor): Record<string, strin
   return paths;
 }
 
-/** One dry-run compile; resolves the render manifest's command list. */
+/** One dry-run compile; resolves the commands the engine ran. */
 export async function dryCompile(descriptor: TemplateDescriptor, suite = 'perf-probe'): Promise<string[]> {
   const config = {
     buildDir: testBuildDir(suite),
@@ -105,12 +122,14 @@ export async function dryCompile(descriptor: TemplateDescriptor, suite = 'perf-p
     skipValidation: true,
     logLevel: 'silent',
   } as unknown as ProjectConfig;
-  let manifest: RenderManifest | undefined;
-  const output = await compile(config, descriptor, { onManifest: (m) => (manifest = m) });
 
-  if (output === null || !manifest) throw new Error('dry-run compile failed');
+  if (!recorder) throw new Error('call useDryRun() before dryCompile()');
 
-  return manifest.graph.commands;
+  recorder.commands = [];
+
+  if ((await compile(config, descriptor)) === null) throw new Error('dry-run compile failed');
+
+  return recorder.commands;
 }
 
 /** Runs `step` over `items` one after the other (a probe must never overlap two compiles). */
@@ -182,4 +201,43 @@ export function denseSection(count: number): TemplateDescriptor {
       },
     ],
   } as unknown as TemplateDescriptor;
+}
+
+/** A positive integer from the environment (`''` counts as unset); fails before any measuring on anything else. */
+export function intEnv(name: string, fallback: number): number {
+  const raw = process.env[name];
+
+  if (raw === undefined || raw.trim() === '') return fallback;
+
+  const value = Number(raw);
+
+  if (!Number.isInteger(value) || value <= 0) throw new Error(`${name} must be a positive integer, got "${raw}"`);
+
+  return value;
+}
+
+/** A comma-separated list of positive integers from the environment (`''` counts as unset). */
+export function intListEnv(name: string, fallback: readonly number[]): number[] {
+  const raw = process.env[name];
+
+  if (raw === undefined || raw.trim() === '') return [...fallback];
+
+  return raw.split(',').map((part) => {
+    const value = Number(part.trim());
+
+    if (part.trim() === '' || !Number.isInteger(value) || value <= 0) {
+      throw new Error(`${name} must be a comma-separated list of positive integers, got "${raw}"`);
+    }
+
+    return value;
+  });
+}
+
+/** A string from the environment; `''` counts as unset. */
+export function strEnv(name: string): string | undefined {
+  const raw = process.env[name]?.trim();
+
+  if (!raw) return undefined;
+
+  return raw;
 }

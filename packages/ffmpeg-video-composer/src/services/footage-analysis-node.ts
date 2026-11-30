@@ -9,7 +9,8 @@ import { fileDigest } from './command-inputs-node';
 import { rememberBounded } from '../utils/bounded-cache';
 
 const silenceCache = new Map<string, Promise<SilenceSpan[]>>();
-const SILENCE_SLOTS = 64;
+// Far above one template's trimSilence clips; an entry is a short list of spans.
+const SILENCE_SLOTS = 4096;
 const filterLists = new Map<string, Promise<Set<string>>>();
 
 /** Filter names from `ffmpeg -filters` output (` T.C name  A->A  …` to FFmpeg 7, ` TS name  A->A  …` from 8). */
@@ -63,10 +64,12 @@ export function createFootageAnalyzer(ffmpeg: string): FootageAnalyzer {
       const key = `${ffmpeg}\n${await fileDigest(file)}\n${filter}`;
       const cached = silenceCache.get(key);
 
-      if (cached) return cached;
+      if (cached) return rememberBounded(silenceCache, key, cached, SILENCE_SLOTS);
 
       const pending = rememberBounded(silenceCache, key, detectSilences(ffmpeg, file, filter), SILENCE_SLOTS);
-      pending.catch(() => silenceCache.delete(key));
+      pending.catch(() => {
+        if (silenceCache.get(key) === pending) silenceCache.delete(key);
+      });
 
       return pending;
     },

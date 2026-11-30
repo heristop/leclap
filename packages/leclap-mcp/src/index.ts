@@ -8,11 +8,11 @@ import 'reflect-metadata';
 import { out } from './stdout-guard-install.js';
 import { StdioServerTransport, serveStdio } from '@modelcontextprotocol/server/stdio';
 
-import { loadConfig, startupWarnings } from './config.js';
-import { createServer, snapshotEffectConfig } from './server.js';
+import { loadConfig, RemovedOptionError, startupWarnings } from './config.js';
+import { createServer } from './server.js';
 
 // The tool surface is authoring-only (get_template_schema, validate_template, compose_video,
-// probe_media, the Remotion authoring helpers, ping). All diagnostics go to stderr — never
+// probe_media, ping). All diagnostics go to stderr — never
 // `console.log`, which the guard would divert anyway.
 //
 // `serveStdio` owns the connection instead of the v1 `server.connect(transport)` wiring: the
@@ -22,8 +22,8 @@ import { createServer, snapshotEffectConfig } from './server.js';
 // The transport is supplied explicitly so the JSON-RPC channel keeps writing through the stdout
 // guard's genuine fd-1 writer rather than the hijacked `process.stdout`.
 function main(): void {
-  // Fail catalog configuration before stdin/transport starts; the protocol factory is lazy.
-  const config = snapshotEffectConfig(loadConfig());
+  // Fail configuration before stdin/transport starts; the protocol factory is lazy.
+  const config = loadConfig();
 
   for (const warning of startupWarnings(config)) console.error(warning);
 
@@ -38,6 +38,11 @@ function main(): void {
 try {
   main();
 } catch (error: unknown) {
+  if (error instanceof RemovedOptionError) {
+    console.error(error.message);
+    process.exit(error.exitCode);
+  }
+
   console.error(error);
   process.exit(1);
 }

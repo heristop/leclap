@@ -12,7 +12,15 @@ import { readRenderOptions, rereadEachPass, type RenderOptions } from '../render
 import { ensureBuildDir, finalizeOutput } from '../render-manifest.js';
 import { fail, hint } from '../ui.js';
 import { compileFailure, errorMessage, printErrorHints } from '../render-errors.js';
-import { checkCopy, announceAdvisories, renderAdvisories, validationAdvisories } from '../render-fit.js';
+import {
+  advisoryJson,
+  checkCopy,
+  announceAdvisories,
+  degradedGate,
+  degradedSummary,
+  renderAdvisories,
+  validationAdvisories,
+} from '../render-fit.js';
 import { TEMPLATE_ARG_DESCRIPTION, resolveTemplateRef, type TemplateRef } from '../template-ref.js';
 import { printHeader } from '../render-header.js';
 import { failedChecks, reportQc } from '../render-qc.js';
@@ -42,7 +50,14 @@ async function compileOnce(opts: RenderOptions, reporter?: CompileReporter): Pro
   const projectConfig = await bindChecked(opts.projectConfig, template, { ...opts.media, outputAbs: opts.outputAbs });
 
   const copy = await checkCopy(template, projectConfig);
-  opts.advisories = renderAdvisories({ warnings: await validationAdvisories(template, projectConfig) }, copy);
+  // Refused before the compile: the engine would drop what this FFmpeg cannot run and ship the video without it.
+  const gate = await degradedGate(template, opts.allowDegraded);
+
+  opts.degraded = gate.features;
+  opts.advisories = renderAdvisories(
+    { warnings: [...(await validationAdvisories(template, projectConfig)), ...gate.advisories] },
+    copy
+  );
   announceAdvisories(opts.advisories, opts.advisoryMemory);
 
   // Refused before the compile: a block without its ticket would otherwise cost a whole render.
@@ -93,6 +108,11 @@ export const render = defineCommand({
     json: { type: 'boolean', description: 'Emit a machine-readable JSON result', default: false },
     verbose: { type: 'boolean', description: 'Stream the underlying engine logs', default: false },
     manifest: { type: 'boolean', description: 'Write <output>.manifest.json (digests for verify)', default: false },
+    'allow-degraded': {
+      type: 'boolean',
+      description: 'Render even when the FFmpeg cannot run a filter the template needs (it is dropped, with a warning)',
+      default: false,
+    },
     poster: {
       type: 'boolean',
       description: 'Write <output>.webp (the first comparison hold); --poster=<seconds | m:ss> sets the time',
@@ -140,6 +160,7 @@ export const render = defineCommand({
       watch: args.watch,
       output: args.output,
       manifest: args.manifest,
+      allowDegraded: args['allow-degraded'],
       poster,
       preview: previewFlagFromArgs(rawArgs, args.preview),
       maxSize: args['max-size'],
@@ -192,7 +213,7 @@ async function renderJson(opts: RenderOptions): Promise<void> {
       output,
       bytes: safeSize(output),
       durationMs: Date.now() - startedAt,
-      ...((opts.advisories?.length ?? 0) > 0 && { warnings: opts.advisories }),
+      ...advisoryJson(opts),
       ...sidecarJson(opts),
     };
     const qc = opts.qc && {
@@ -215,7 +236,7 @@ async function renderVerbose(opts: RenderOptions): Promise<void> {
 
   try {
     const output = await compileOnce(opts);
-    console.log(summaryLine(output, startedAt, process.cwd(), Date.now()));
+    console.log(summaryLine(output, startedAt, process.cwd(), Date.now(), degradedSummary(opts.degraded ?? [])));
     printSidecars(opts);
   } catch (error) {
     printErrorHints(error);
@@ -247,7 +268,7 @@ async function renderWithReporter(opts: RenderOptions): Promise<void> {
   try {
     const output = await compileOnce(opts, reporter);
     flushLog();
-    finishSuccess(output, Date.now(), live, opts.quiet ? null : logRel);
+    finishSuccess(output, Date.now(), live, opts.quiet ? null : logRel, degradedSummary(opts.degraded ?? []));
     printSidecars(opts);
   } catch (error) {
     flushLog();

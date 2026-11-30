@@ -1,12 +1,6 @@
 import registry from './samples/generated.json';
 import { supportedResolutions, type ResolutionPlatform } from './core/resolution';
-import {
-  SAMPLE_BACKENDS,
-  SAMPLE_CATEGORIES,
-  type SampleDetail,
-  type SampleFilters,
-  type SampleSummary,
-} from './samples/types';
+import { SAMPLE_CATEGORIES, type SampleDetail, type SampleFilters, type SampleSummary } from './samples/types';
 
 export * from './samples/types';
 
@@ -19,10 +13,6 @@ export function listSamples(filters: SampleFilters = {}): SampleSummary[] {
     throw new Error(`Invalid sample category: ${filters.category}. Choose ${SAMPLE_CATEGORIES.join(', ')}.`);
   }
 
-  if (filters.backend !== undefined && !SAMPLE_BACKENDS.includes(filters.backend)) {
-    throw new Error(`Invalid sample backend: ${filters.backend}. Choose ${SAMPLE_BACKENDS.join(', ')}.`);
-  }
-
   if (filters.query !== undefined && typeof filters.query !== 'string') {
     throw new Error('Invalid sample query: expected a string.');
   }
@@ -32,7 +22,6 @@ export function listSamples(filters: SampleFilters = {}): SampleSummary[] {
     .filter(
       (sample) =>
         (!filters.category || sample.category === filters.category) &&
-        (!filters.backend || sample.backend === filters.backend) &&
         (!query ||
           [sample.id, sample.title, sample.description, sample.creativeDirection ?? ''].some((text) =>
             text.toLowerCase().includes(query)

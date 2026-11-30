@@ -2041,7 +2041,7 @@
                       "maximum": 9007199254740991
                     },
                     "motion": {
-                      "description": "html layer: per-element keyframes { name: { x, y, scale, rotate, opacity, stagger } } for the elements tagged data-motion=\"name\".",
+                      "description": "html layer: per-element keyframes { name: { x, y, scale, scaleX, scaleY, rotate, opacity, blur, stagger } } for the elements tagged data-motion=\"name\".",
                       "$ref": "#/$defs/HtmlMotion"
                     },
                     "options": {
@@ -5149,7 +5149,7 @@
                       "maximum": 9007199254740991
                     },
                     "motion": {
-                      "description": "html layer: per-element keyframes { name: { x, y, scale, rotate, opacity, stagger } } for the elements tagged data-motion=\"name\".",
+                      "description": "html layer: per-element keyframes { name: { x, y, scale, scaleX, scaleY, rotate, opacity, blur, stagger } } for the elements tagged data-motion=\"name\".",
                       "$ref": "#/$defs/HtmlMotion"
                     },
                     "options": {
@@ -8299,7 +8299,7 @@
                       "maximum": 9007199254740991
                     },
                     "motion": {
-                      "description": "html layer: per-element keyframes { name: { x, y, scale, rotate, opacity, stagger } } for the elements tagged data-motion=\"name\".",
+                      "description": "html layer: per-element keyframes { name: { x, y, scale, scaleX, scaleY, rotate, opacity, blur, stagger } } for the elements tagged data-motion=\"name\".",
                       "$ref": "#/$defs/HtmlMotion"
                     },
                     "options": {
@@ -11168,7 +11168,7 @@
                       "maximum": 9007199254740991
                     },
                     "motion": {
-                      "description": "html layer: per-element keyframes { name: { x, y, scale, rotate, opacity, stagger } } for the elements tagged data-motion=\"name\".",
+                      "description": "html layer: per-element keyframes { name: { x, y, scale, scaleX, scaleY, rotate, opacity, blur, stagger } } for the elements tagged data-motion=\"name\".",
                       "$ref": "#/$defs/HtmlMotion"
                     },
                     "options": {
@@ -14017,7 +14017,7 @@
                       "maximum": 9007199254740991
                     },
                     "motion": {
-                      "description": "html layer: per-element keyframes { name: { x, y, scale, rotate, opacity, stagger } } for the elements tagged data-motion=\"name\".",
+                      "description": "html layer: per-element keyframes { name: { x, y, scale, scaleX, scaleY, rotate, opacity, blur, stagger } } for the elements tagged data-motion=\"name\".",
                       "$ref": "#/$defs/HtmlMotion"
                     },
                     "options": {
@@ -17352,7 +17352,7 @@
                       "maximum": 9007199254740991
                     },
                     "motion": {
-                      "description": "html layer: per-element keyframes { name: { x, y, scale, rotate, opacity, stagger } } for the elements tagged data-motion=\"name\".",
+                      "description": "html layer: per-element keyframes { name: { x, y, scale, scaleX, scaleY, rotate, opacity, blur, stagger } } for the elements tagged data-motion=\"name\".",
                       "$ref": "#/$defs/HtmlMotion"
                     },
                     "options": {
@@ -20201,7 +20201,7 @@
                       "maximum": 9007199254740991
                     },
                     "motion": {
-                      "description": "html layer: per-element keyframes { name: { x, y, scale, rotate, opacity, stagger } } for the elements tagged data-motion=\"name\".",
+                      "description": "html layer: per-element keyframes { name: { x, y, scale, scaleX, scaleY, rotate, opacity, blur, stagger } } for the elements tagged data-motion=\"name\".",
                       "$ref": "#/$defs/HtmlMotion"
                     },
                     "options": {
@@ -23049,7 +23049,7 @@
                       "maximum": 9007199254740991
                     },
                     "motion": {
-                      "description": "html layer: per-element keyframes { name: { x, y, scale, rotate, opacity, stagger } } for the elements tagged data-motion=\"name\".",
+                      "description": "html layer: per-element keyframes { name: { x, y, scale, scaleX, scaleY, rotate, opacity, blur, stagger } } for the elements tagged data-motion=\"name\".",
                       "$ref": "#/$defs/HtmlMotion"
                     },
                     "options": {
@@ -26941,15 +26941,27 @@
           "$ref": "#/$defs/KeyframeTrack"
         },
         "scale": {
-          "description": "Scale track (0..10) about the element centre.",
+          "description": "Scale track (0..10) about the transform-origin (the element centre by default).",
+          "$ref": "#/$defs/KeyframeTrack"
+        },
+        "scaleX": {
+          "description": "Horizontal scale track (0..10) about the transform-origin, multiplied with scale.",
+          "$ref": "#/$defs/KeyframeTrack"
+        },
+        "scaleY": {
+          "description": "Vertical scale track (0..10) about the transform-origin, multiplied with scale.",
           "$ref": "#/$defs/KeyframeTrack"
         },
         "rotate": {
-          "description": "Rotation track in degrees, clockwise, about the element centre.",
+          "description": "Rotation track in degrees, clockwise, about the transform-origin (the element centre by default).",
           "$ref": "#/$defs/KeyframeTrack"
         },
         "opacity": {
           "description": "Opacity track 0..1, multiplied with the element's own CSS opacity.",
+          "$ref": "#/$defs/KeyframeTrack"
+        },
+        "blur": {
+          "description": "Blur track in pixels, 0..64, same unit as x and y.",
           "$ref": "#/$defs/KeyframeTrack"
         },
         "stagger": {

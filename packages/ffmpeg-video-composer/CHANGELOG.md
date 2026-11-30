@@ -9,11 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- The `examples/llm-remotion-title` workspace package: no packaged sample is rendered by a separate backend any more.
 - The `house-evidence` showcase sample and its preview media: the packaged `evidence-house` template replaces it, and
   the Python build script it rendered from is gone.
 
+### Deprecated
+
+- The sample `backend` notion: the `SAMPLE_BACKENDS` and `SampleBackend` exports, `SampleSummary.backend` (always
+  `native`) and the `backend` filter of `listSamples` (accepted and ignored). Every packaged sample renders natively.
+
 ### Added
 
+- `scaleX`, `scaleY` and `blur` element tracks for HTML layers (`inputs[].motion`): scale about the element's
+  `transform-origin` and a 0 to 64 px blur, for wipes, reveals and focus pulls. Layers that use none of them draw as
+  before.
 - `global.cover { at }` replaces frame 0 of the video with the frame at `at` (seconds or a time reference such as
   `intro.end-0.6`), so an inline player shows a drawn frame before play; the frame count and the audio do not change.
   A cover selects the filter assembly even when every boundary is a cut. `cover_time_invalid` (error: not placeable), `cover_time_clamped` (advisory: past the end of the video or 10 s, the cover uses the last frame inside it) and `cover_needs_assembly` (advisory) report a bad time and a one-section template. The
@@ -173,6 +182,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- An animated HTML card (`inputs[].motion`) with `options.animate` opacity, scale or rotate keys after its motion span
+  now follows them: its last frame is held on the layer's own leg instead of the overlay repeating a frozen output, so
+  a card fades out at the section end. Still cards and animated cards without those tracks render as before.
 - A non-default `highlight.clearance` no longer shifts the frame relative to the pane edge: `paneInset` measures from
   the pane edge to the frame's outer edge whatever the clearance (a frame running past its pane is held at the middle
   of the gap by `paneInset` alone, not by the inset plus the clearance).

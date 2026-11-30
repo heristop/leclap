@@ -10,6 +10,7 @@ import {
   type ProjectConfig,
 } from 'ffmpeg-video-composer';
 import { safeSize, summaryLine } from './render-format.js';
+import { degradedSummary } from './render-capability.js';
 import type { Advisory } from './render-fit.js';
 import { sizeFailureJson } from './output-size.js';
 import { errorMessage, printErrorHints } from './render-errors.js';
@@ -127,10 +128,13 @@ export interface MultiFormatRun {
   compile: (format: FormatTarget, output: string) => Promise<string>;
   /** The advisories of the format's last compile, for the JSON report. */
   advisories?: (format: FormatTarget) => Advisory[];
+  /** The filters the format's last compile dropped, for the final line and the JSON report. */
+  degraded?: (format: FormatTarget) => string[];
 }
 
 interface SingleRenderOptions {
   advisories?: Advisory[];
+  degraded?: string[];
   templatePath: string;
   outputAbs?: string;
   json: boolean;
@@ -145,6 +149,7 @@ export function multiFormatRun<O extends SingleRenderOptions>(
   compileOnce: (opts: O) => Promise<string>
 ): MultiFormatRun {
   const advised = new Map<FormatTarget, Advisory[]>();
+  const dropped = new Map<FormatTarget, string[]>();
 
   return {
     templatePath: opts.templatePath,
@@ -162,10 +167,12 @@ export function multiFormatRun<O extends SingleRenderOptions>(
       const output = await compileOnce(pass);
 
       advised.set(format, pass.advisories ?? []);
+      dropped.set(format, pass.degraded ?? []);
 
       return output;
     },
     advisories: (format) => advised.get(format) ?? [],
+    degraded: (format) => dropped.get(format) ?? [],
   };
 }
 
@@ -179,13 +186,20 @@ function report(rendered: FormatRender[], startedAt: number, run: MultiFormatRun
       ...(!same && lists[index].length > 0 && { warnings: lists[index] }),
     }));
     const warnings = same && lists[0]?.length > 0 ? { warnings: lists[0] } : {};
-    process.stdout.write(`${JSON.stringify({ ok: true, outputs, ...warnings, durationMs: Date.now() - startedAt })}\n`);
+    const dropped = degradedSummary(rendered.flatMap((entry) => run.degraded?.(entry.format) ?? []));
+    const degraded = dropped ? { degraded: dropped } : {};
+    process.stdout.write(
+      `${JSON.stringify({ ok: true, outputs, ...warnings, ...degraded, durationMs: Date.now() - startedAt })}\n`
+    );
 
     return;
   }
 
   for (const entry of rendered) {
-    console.log(`${entry.format.padEnd(9)} ${summaryLine(entry.output, startedAt, process.cwd(), Date.now())}`);
+    const dropped = degradedSummary(run.degraded?.(entry.format) ?? []);
+    console.log(
+      `${entry.format.padEnd(9)} ${summaryLine(entry.output, startedAt, process.cwd(), Date.now(), dropped)}`
+    );
   }
 }
 

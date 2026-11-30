@@ -90,49 +90,42 @@
       "title": "Masked rise",
       "description": "Type reveals through a moving mask.",
       "category": "typography",
-      "source": "examples/llm-remotion-title/editorial-masked-rise.json"
+      "source": "examples/motion-design/editorial/masked-rise.json"
     },
     {
       "id": "editorial-word-stagger",
       "title": "Word stagger",
       "description": "A phrase arrives one word at a time.",
       "category": "typography",
-      "source": "examples/llm-remotion-title/editorial-word-stagger.json"
+      "source": "examples/motion-design/editorial/word-stagger.json"
     },
     {
       "id": "editorial-highlight",
       "title": "Highlight",
       "description": "A single word carries the accent.",
       "category": "typography",
-      "source": "examples/llm-remotion-title/editorial-highlight.json"
+      "source": "examples/motion-design/editorial/highlight.json"
     },
     {
       "id": "editorial-blur-rise",
       "title": "Blur rise",
       "description": "Soft focus resolves into crisp typography.",
       "category": "typography",
-      "source": "examples/llm-remotion-title/editorial-blur-rise.json"
+      "source": "examples/motion-design/editorial/blur-rise.json"
     },
     {
       "id": "editorial-split-slide",
       "title": "Split slide",
       "description": "Words travel in opposing directions.",
       "category": "typography",
-      "source": "examples/llm-remotion-title/editorial-split-slide.json"
+      "source": "examples/motion-design/editorial/split-slide.json"
     },
     {
       "id": "editorial-elastic-stagger",
       "title": "Elastic stagger",
       "description": "A spring entrance gives every word weight.",
       "category": "typography",
-      "source": "examples/llm-remotion-title/editorial-elastic-stagger.json"
-    },
-    {
-      "id": "editorial-type",
-      "title": "Editorial typography",
-      "description": "The configurable editorial composition.",
-      "category": "typography",
-      "source": "examples/llm-remotion-title/editorial-template.json"
+      "source": "examples/motion-design/editorial/elastic-stagger.json"
     },
     {
       "id": "native-timing",
@@ -161,27 +154,6 @@
       "description": "Designed transitions, a virtual camera with hits and shake, and graphics that animate on a curve.",
       "category": "typography",
       "source": "examples/motion-design/camera-and-graphics.json"
-    },
-    {
-      "id": "title-reveal",
-      "title": "Brand reveal",
-      "description": "A wordmark, a delayed logo and a quiet finish.",
-      "category": "app-demos",
-      "source": "examples/llm-remotion-title/template.json"
-    },
-    {
-      "id": "web-app-effect",
-      "title": "App launch",
-      "description": "A staged screenshot reveal with a shallow camera tilt.",
-      "category": "app-demos",
-      "source": "examples/llm-remotion-title/promo-template.json"
-    },
-    {
-      "id": "product-reveal",
-      "title": "Product reveal",
-      "description": "A configurable spring entrance with a restrained accent.",
-      "category": "app-demos",
-      "source": "examples/llm-remotion-title/custom-template.json"
     },
     {
       "id": "interface-focus",

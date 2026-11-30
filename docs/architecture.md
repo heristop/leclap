@@ -145,8 +145,8 @@ graph TD
 
 Rendering separates descriptor settings, host `ProjectConfig`, and MCP runtime configuration.
 The descriptor owns scene/motion settings and orientation/fps; hosts bind media and choose encoders.
-MCP configures containment, deadlines and an optional trusted Node/Remotion backend. Registered
-effects are preflighted and resolved to ordinary clips before entering this pipeline. The
+MCP configures containment and deadlines. An `effect` section is preflighted and resolved by a
+host-supplied renderer to an ordinary clip before entering this pipeline. The
 [engine configuration reference](./engine-configuration.md) documents precedence and current limits.
 
 The FFmpeg Video Composer follows a layered architecture with clear separation of concerns:

@@ -1,6 +1,8 @@
 {
   "meta": {
-    "creativeDirection": "Direction: an editorial study of split-slide. Keep one dominant headline on dark ink with a orange accent. Use a single per-word entrance, then a stable reading hold. Keep motion bounded and opacity between zero and one; preserve every word. Avoid layering different text treatments together. Review early visible glyphs, stagger, travel, longest allowed copy, settling and final fade."
+    "name": "Editorial split slide",
+    "description": "Words travel in opposing directions.",
+    "creativeDirection": "Direction: editorial typography on dark ink, one readable phrase, a restrained orange accent, a brief entrance and a long settled hold. One full-frame HTML layer draws the frame line, accent bar, kicker, copy and rule; each word is a data-motion element. Alternate words slide 48 px in from opposite sides inside their own masks, 0.133 s apart over 0.733 s, and meet in one line of type that holds. The kicker fades in over 0.4 s and the whole card fades out over the last 0.4 s. Review arrival, settling and the final frame."
   },
   "global": {
     "orientation": "landscape",
@@ -10,25 +12,170 @@
   "sections": [
     {
       "name": "editorial",
-      "type": "effect",
+      "type": "color_background",
       "options": {
+        "backgroundColor": "#10141e",
         "duration": 10
       },
-      "effect": {
-        "id": "studio.editorial-type",
-        "version": "1.0.0",
-        "props": {
-          "headline": "Make room for something bold",
-          "kicker": "CREATIVE DIRECTION",
-          "mode": "split-slide",
-          "accent": "orange",
-          "entranceDurationFrames": 22,
-          "staggerFrames": 4,
-          "travelPx": 48,
-          "highlightWord": 0
-        },
-        "assets": {}
-      }
+      "inputs": [
+        {
+          "name": "editorial_card",
+          "type": "html",
+          "html": "<div class=\"card\"><div class=\"frame\"></div><div class=\"bar\"></div><div class=\"kicker\" data-motion=\"kicker\">CREATIVE DIRECTION</div><div class=\"copy\"><span class=\"m\"><span class=\"w\" data-motion=\"w0\">Make</span></span><span class=\"m\"><span class=\"w\" data-motion=\"w1\">room</span></span><span class=\"m\"><span class=\"w\" data-motion=\"w2\">for</span></span><span class=\"m\"><span class=\"w\" data-motion=\"w3\">something</span></span><span class=\"m\"><span class=\"w\" data-motion=\"w4\">bold</span></span></div><div class=\"rule\"></div></div>",
+          "css": ".card { position: relative; display: flex; width: 100%; height: 100% } .frame { position: absolute; left: 44px; top: 44px; right: 44px; bottom: 44px; border: 1px solid #394151 } .bar { position: absolute; left: 80px; top: 80px; width: 42px; height: 5px; background: #ff9354 } .kicker { position: absolute; left: 144px; top: 71px; color: #ff9354; font: 700 19px $font.display; letter-spacing: 2px } .copy { position: absolute; left: 96px; top: 198px; width: 1088px; height: 420px; display: flex; flex-wrap: wrap; align-content: flex-start; column-gap: 20px; color: #f6f4ee; font: 800 88px $font.display; letter-spacing: -2px; line-height: 1.12 } .m { display: flex; padding: 5px 2px; overflow: hidden } .w { display: flex; transform-origin: left bottom } .rule { position: absolute; left: 96px; bottom: 67px; width: 72px; height: 3px; background: #ff9354 }",
+          "width": 1280,
+          "height": 720,
+          "options": {
+            "position": "0:0",
+            "animate": {
+              "opacity": [
+                {
+                  "t": 9.6,
+                  "v": 1
+                },
+                {
+                  "t": 10,
+                  "v": 0
+                }
+              ]
+            }
+          },
+          "motion": {
+            "kicker": {
+              "opacity": [
+                {
+                  "t": 0,
+                  "v": 0
+                },
+                {
+                  "t": 0.4,
+                  "v": 1
+                }
+              ]
+            },
+            "w0": {
+              "x": [
+                {
+                  "t": 0,
+                  "v": -48
+                },
+                {
+                  "t": 0.733,
+                  "v": 0,
+                  "ease": "ease-out-cubic"
+                }
+              ],
+              "opacity": [
+                {
+                  "t": 0,
+                  "v": 0
+                },
+                {
+                  "t": 0.733,
+                  "v": 1,
+                  "ease": "ease-out-cubic"
+                }
+              ]
+            },
+            "w1": {
+              "x": [
+                {
+                  "t": 0.133,
+                  "v": 48
+                },
+                {
+                  "t": 0.866,
+                  "v": 0,
+                  "ease": "ease-out-cubic"
+                }
+              ],
+              "opacity": [
+                {
+                  "t": 0.133,
+                  "v": 0
+                },
+                {
+                  "t": 0.866,
+                  "v": 1,
+                  "ease": "ease-out-cubic"
+                }
+              ]
+            },
+            "w2": {
+              "x": [
+                {
+                  "t": 0.266,
+                  "v": -48
+                },
+                {
+                  "t": 0.999,
+                  "v": 0,
+                  "ease": "ease-out-cubic"
+                }
+              ],
+              "opacity": [
+                {
+                  "t": 0.266,
+                  "v": 0
+                },
+                {
+                  "t": 0.999,
+                  "v": 1,
+                  "ease": "ease-out-cubic"
+                }
+              ]
+            },
+            "w3": {
+              "x": [
+                {
+                  "t": 0.399,
+                  "v": 48
+                },
+                {
+                  "t": 1.132,
+                  "v": 0,
+                  "ease": "ease-out-cubic"
+                }
+              ],
+              "opacity": [
+                {
+                  "t": 0.399,
+                  "v": 0
+                },
+                {
+                  "t": 1.132,
+                  "v": 1,
+                  "ease": "ease-out-cubic"
+                }
+              ]
+            },
+            "w4": {
+              "x": [
+                {
+                  "t": 0.532,
+                  "v": -48
+                },
+                {
+                  "t": 1.265,
+                  "v": 0,
+                  "ease": "ease-out-cubic"
+                }
+              ],
+              "opacity": [
+                {
+                  "t": 0.532,
+                  "v": 0
+                },
+                {
+                  "t": 1.265,
+                  "v": 1,
+                  "ease": "ease-out-cubic"
+                }
+              ]
+            }
+          }
+        }
+      ]
     }
   ]
 }

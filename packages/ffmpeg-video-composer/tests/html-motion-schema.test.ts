@@ -40,9 +40,31 @@ describe('HtmlMotionSchema', () => {
     expect(HtmlMotionSchema.safeParse(motion).success).toBe(true);
   });
 
+  it('accepts scaleX, scaleY and blur tracks', () => {
+    const motion = {
+      bar: {
+        scaleX: [
+          { t: 0, v: 0 },
+          { t: 0.4, v: 1 },
+        ],
+        scaleY: [{ t: 0, v: 1 }],
+        blur: [
+          { t: 0, v: 12 },
+          { t: 0.4, v: 0 },
+        ],
+      },
+    };
+
+    expect(HtmlMotionSchema.safeParse(motion).success).toBe(true);
+  });
+
+  it('rejects a non-numeric blur keyframe', () => {
+    expect(HtmlMotionSchema.safeParse({ bar: { blur: [{ t: 0, v: 'soft' }] } }).success).toBe(false);
+  });
+
   it('refuses names the markup cannot carry, unknown tracks and long staggers', () => {
     expect(HtmlMotionSchema.safeParse({ Title: { opacity: [{ v: 1 }] } }).success).toBe(false);
-    expect(HtmlMotionSchema.safeParse({ title: { scaleX: [{ v: 1 }] } }).success).toBe(false);
+    expect(HtmlMotionSchema.safeParse({ title: { skew: [{ v: 1 }] } }).success).toBe(false);
     expect(HtmlMotionSchema.safeParse({ title: { stagger: 3 } }).success).toBe(false);
   });
 

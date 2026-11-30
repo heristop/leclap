@@ -24,14 +24,12 @@ const ALWAYS = [
   'transcribe_media',
   'validate_template',
 ];
-const REMOTION = ['get_effect_schema', 'render_preview', 'render_remotion_clip'];
 
-async function toolNames(allowRemotion: boolean, allowNetwork = false): Promise<string[]> {
+async function toolNames(allowNetwork = false): Promise<string[]> {
   const server = createServer({
     mediaDir: '/unused',
     outputDir: '/unused',
     renderTimeoutMs: 1000,
-    allowRemotion,
     allowNetwork,
   });
   const client = new Client({ name: 'surface-client', version: '1.0.0' });
@@ -46,16 +44,17 @@ async function toolNames(allowRemotion: boolean, allowNetwork = false): Promise<
 }
 
 describe('the MCP tool surface', () => {
-  it('registers exactly the authoring tools by default', async () => {
-    expect(await toolNames(false)).toEqual(ALWAYS);
-  });
+  it('exposes exactly the 15 tools; no render_remotion_clip, get_effect_schema, render_preview', async () => {
+    const names = await toolNames();
 
-  it('adds only the Remotion trio when Remotion is allowed', async () => {
-    expect(await toolNames(true)).toEqual([...ALWAYS, ...REMOTION].sort());
+    expect(names).toEqual(ALWAYS);
+    expect(names).toHaveLength(15);
+    expect(names).not.toContain('render_remotion_clip');
+    expect(names).not.toContain('get_effect_schema');
+    expect(names).not.toContain('render_preview');
   });
 
   it('adds extract_brand only when the network is allowed', async () => {
-    expect(await toolNames(false, true)).toEqual([...ALWAYS, 'extract_brand'].sort());
-    expect(await toolNames(true, true)).toEqual([...ALWAYS, ...REMOTION, 'extract_brand'].sort());
+    expect(await toolNames(true)).toEqual([...ALWAYS, 'extract_brand'].sort());
   });
 });

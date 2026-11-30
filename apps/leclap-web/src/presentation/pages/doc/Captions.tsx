@@ -46,7 +46,7 @@ export const DocCaptions = () => (
         <p>
           Native exit settings belong to positioned drawtext filters, not caption/titleCard/lowerThird blocks. See the{' '}
           <Link to="/doc/reference#reveal">complete reveal and exit reference</Link> for defaults, font contracts and
-          examples, and <Link to="/doc/effects">registered effects</Link> for per-word choreography.
+          examples, and <Link to="/doc/motion">motion and layers</Link> for per-word choreography.
         </p>
       </Prose>
       <RefTable id="title-card" title="titleCard" rows={docGroups.titleCard()} />

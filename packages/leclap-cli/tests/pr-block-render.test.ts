@@ -7,6 +7,9 @@ import type * as Engine from 'ffmpeg-video-composer';
 
 const compiled = vi.hoisted(() => ({ file: '' }));
 
+// These tests replace the compile, so there is no FFmpeg whose capabilities the render gate should probe.
+vi.stubEnv('FVC_CAPABILITY_PROBE', '0');
+
 vi.mock('ffmpeg-video-composer', async (importOriginal) => ({
   ...(await importOriginal<typeof Engine>()),
   compile: async () => compiled.file,

@@ -9,9 +9,11 @@ const ENV_KEYS = [
   'LECLAP_MCP_MEDIA_DIR',
   'LECLAP_MCP_RENDER_TIMEOUT_MS',
   'LECLAP_MCP_ALLOW_REMOTION',
-  'LECLAP_MCP_ALLOW_NETWORK',
-  'LECLAP_MCP_EFFECT_CACHE_MAX_BYTES',
+  'LECLAP_MCP_REMOTION_ENTRY',
+  'LECLAP_MCP_REMOTION_BROWSER',
   'LECLAP_MCP_EFFECT_CATALOG',
+  'LECLAP_MCP_EFFECT_CACHE_MAX_BYTES',
+  'LECLAP_MCP_ALLOW_NETWORK',
 ] as const;
 
 describe('loadConfig', () => {
@@ -42,23 +44,7 @@ describe('loadConfig', () => {
     expect(config.outputDir).toBe(path.join(os.homedir(), '.leclap', 'renders'));
     expect(config.mediaDir).toBe(path.join(os.homedir(), '.leclap', 'media'));
     expect(config.renderTimeoutMs).toBe(600_000);
-    expect(config.allowRemotion).toBe(false);
   });
-
-  it('defaults cache to 512 MiB and accepts zero, flags and env values', () => {
-    expect(loadConfig([]).effectCacheMaxBytes).toBe(512 * 1024 * 1024);
-    process.env.LECLAP_MCP_EFFECT_CACHE_MAX_BYTES = '42';
-    expect(loadConfig([]).effectCacheMaxBytes).toBe(42);
-    expect(loadConfig(['--effect-cache-max-bytes=0']).effectCacheMaxBytes).toBe(0);
-    expect(loadConfig(['--effect-cache-max-bytes', '100']).effectCacheMaxBytes).toBe(100);
-  });
-
-  it.each(['-1', '1.5', '10bytes', 'NaN', '', '9007199254740992', '1e3', ' 10'])(
-    'defaults invalid cache budget %s',
-    (raw) => {
-      expect(loadConfig([`--effect-cache-max-bytes=${raw}`]).effectCacheMaxBytes).toBe(512 * 1024 * 1024);
-    }
-  );
 
   it('trusts raw filters only when explicitly opted in', () => {
     expect(loadConfig([]).allowRawFilters).toBe(false);
@@ -88,21 +74,35 @@ describe('loadConfig', () => {
     expect(loadConfig([]).allowNetwork).toBe(true);
   });
 
-  it('enables Remotion only when explicitly opted in', () => {
-    expect(loadConfig([]).allowRemotion).toBe(false);
-    expect(loadConfig(['--allow-remotion']).allowRemotion).toBe(true);
-    expect(loadConfig(['--allow-remotion=true']).allowRemotion).toBe(true);
-    expect(loadConfig(['--allow-remotion=false']).allowRemotion).toBe(false);
+  it.each(['--allow-remotion', '--remotion-entry', '--remotion-browser', '--effect-catalog'])(
+    'rejects %s with the removal message and exit code 2',
+    (flag) => {
+      for (const argv of [[flag], [flag, 'value'], [`${flag}=value`, '--media-dir', '/tmp/m']]) {
+        expect(() => loadConfig(argv)).toThrow(
+          expect.objectContaining({
+            name: 'RemovedOptionError',
+            exitCode: 2,
+            message: `Unknown option ${flag}: the Remotion backend was removed; see the "Animated cards (motion)" section at https://leclap.dev/doc/sections.`,
+          })
+        );
+      }
+    }
+  );
 
+  it('ignores the removed LECLAP_MCP_* env vars without crashing', () => {
     process.env.LECLAP_MCP_ALLOW_REMOTION = '1';
-    expect(loadConfig([]).allowRemotion).toBe(true);
-  });
+    process.env.LECLAP_MCP_REMOTION_ENTRY = '/tmp/entry.ts';
+    process.env.LECLAP_MCP_REMOTION_BROWSER = '/tmp/chrome';
+    process.env.LECLAP_MCP_EFFECT_CATALOG = '/tmp/catalog.json';
+    process.env.LECLAP_MCP_EFFECT_CACHE_MAX_BYTES = '42';
 
-  it('does not let a bare --allow-remotion swallow the following argument', () => {
-    const config = loadConfig(['--allow-remotion', '--media-dir', '/tmp/flag-media']);
+    const config = loadConfig([]);
 
-    expect(config.allowRemotion).toBe(true);
-    expect(config.mediaDir).toBe('/tmp/flag-media');
+    expect(config).not.toHaveProperty('allowRemotion');
+    expect(config).not.toHaveProperty('remotionEntry');
+    expect(config).not.toHaveProperty('browserExecutable');
+    expect(config).not.toHaveProperty('effectCatalogPath');
+    expect(config).not.toHaveProperty('effectCacheMaxBytes');
   });
 
   it('reads values from env vars', () => {
@@ -149,21 +149,6 @@ describe('loadConfig', () => {
     expect(path.isAbsolute(config.outputDir)).toBe(true);
     expect(path.isAbsolute(config.mediaDir)).toBe(true);
   });
-});
-
-it('resolves the operator catalog with CLI precedence', () => {
-  const saved = process.env.LECLAP_MCP_EFFECT_CATALOG;
-  try {
-    process.env.LECLAP_MCP_EFFECT_CATALOG = 'env-catalog.json';
-    expect(loadConfig([]).effectCatalogPath).toBe(path.resolve('env-catalog.json'));
-    expect(loadConfig(['--effect-catalog', 'cli.json']).effectCatalogPath).toBe(path.resolve('cli.json'));
-    expect(loadConfig(['--effect-catalog=inline.json']).effectCatalogPath).toBe(path.resolve('inline.json'));
-    delete process.env.LECLAP_MCP_EFFECT_CATALOG;
-    expect(loadConfig([]).effectCatalogPath).toBeUndefined();
-  } finally {
-    if (saved === undefined) delete process.env.LECLAP_MCP_EFFECT_CATALOG;
-    if (saved !== undefined) process.env.LECLAP_MCP_EFFECT_CATALOG = saved;
-  }
 });
 
 describe('loadConfig empty and oversized values', () => {

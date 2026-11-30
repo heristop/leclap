@@ -1,0 +1,87 @@
+{
+  "meta": {
+    "name": "Editorial highlight",
+    "description": "A single word carries the accent.",
+    "creativeDirection": "Direction: editorial typography on dark ink, one readable phrase, a restrained orange accent, a brief entrance and a long settled hold. One full-frame HTML layer draws the frame line, accent bar, kicker, copy and rule; each word is a data-motion element. The phrase fades in over 0.6 s; then a translucent accent bar sweeps left to right under \"word\" from 0.6 s to 1.2 s and the phrase holds. The kicker fades in over 0.4 s and the whole card fades out over the last 0.4 s. Review arrival, settling and the final frame."
+  },
+  "global": {
+    "orientation": "landscape",
+    "fps": 30,
+    "musicEnabled": false
+  },
+  "sections": [
+    {
+      "name": "editorial",
+      "type": "color_background",
+      "options": {
+        "backgroundColor": "#10141e",
+        "duration": 10
+      },
+      "inputs": [
+        {
+          "name": "editorial_card",
+          "type": "html",
+          "html": "<div class=\"card\"><div class=\"frame\"></div><div class=\"bar\"></div><div class=\"kicker\" data-motion=\"kicker\">CREATIVE DIRECTION</div><div class=\"copy\"><span class=\"w\" data-motion=\"w\">Make</span><span class=\"w\" data-motion=\"w\">the</span><span class=\"w\" data-motion=\"w\">important</span><span class=\"w\" data-motion=\"w\"><span class=\"mark\" data-motion=\"mark\"></span><span class=\"t\">word</span></span><span class=\"w\" data-motion=\"w\">matter</span></div><div class=\"rule\"></div></div>",
+          "css": ".card { position: relative; display: flex; width: 100%; height: 100% } .frame { position: absolute; left: 44px; top: 44px; right: 44px; bottom: 44px; border: 1px solid #394151 } .bar { position: absolute; left: 80px; top: 80px; width: 42px; height: 5px; background: #ff9354 } .kicker { position: absolute; left: 144px; top: 71px; color: #ff9354; font: 700 19px $font.display; letter-spacing: 2px } .copy { position: absolute; left: 96px; top: 198px; width: 1088px; height: 420px; display: flex; flex-wrap: wrap; align-content: flex-start; column-gap: 20px; color: #f6f4ee; font: 800 88px $font.display; letter-spacing: -2px; line-height: 1.12 } .w { position: relative; display: flex; padding: 5px 2px; transform-origin: left bottom } .rule { position: absolute; left: 96px; bottom: 67px; width: 72px; height: 3px; background: #ff9354 } .mark { position: absolute; left: 0px; right: 0px; top: 16px; bottom: 10px; background: #ff9354; opacity: 0.28; transform-origin: left center } .t { position: relative }",
+          "width": 1280,
+          "height": 720,
+          "options": {
+            "position": "0:0",
+            "animate": {
+              "opacity": [
+                {
+                  "t": 9.6,
+                  "v": 1
+                },
+                {
+                  "t": 10,
+                  "v": 0
+                }
+              ]
+            }
+          },
+          "motion": {
+            "kicker": {
+              "opacity": [
+                {
+                  "t": 0,
+                  "v": 0
+                },
+                {
+                  "t": 0.4,
+                  "v": 1
+                }
+              ]
+            },
+            "w": {
+              "opacity": [
+                {
+                  "t": 0,
+                  "v": 0
+                },
+                {
+                  "t": 0.6,
+                  "v": 1,
+                  "ease": "ease-out-cubic"
+                }
+              ]
+            },
+            "mark": {
+              "scaleX": [
+                {
+                  "t": 0.6,
+                  "v": 0
+                },
+                {
+                  "t": 1.2,
+                  "v": 1,
+                  "ease": "ease-out-cubic"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

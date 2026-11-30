@@ -1,11 +1,12 @@
 import path from 'node:path';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
   formatOutputPath,
   multiFormatRun,
   parseFormatFlag,
   parseFormatsFlag,
   renderEachFormat,
+  runFormats,
 } from '../src/render-formats';
 import { buildProjectConfig } from '../src/render-args';
 import type { ProjectConfig } from 'ffmpeg-video-composer';
@@ -130,5 +131,46 @@ describe('--formats with a custom aspect', () => {
 
   it('refuses --formats together with --aspect', () => {
     expect(() => buildProjectConfig('/work', { formats: 'all', aspect: '5:4' })).toThrow(/--formats and --aspect/);
+  });
+});
+
+describe('--formats with dropped filters', () => {
+  const degradedRun = (json: boolean) =>
+    multiFormatRun(
+      {
+        templatePath: 's.json',
+        outputAbs: '/o/f.mp4',
+        json,
+        quiet: true,
+        projectConfig: { buildDir: '/b' } as ProjectConfig,
+        loadTemplate: async () => ({ global: { orientation: 'landscape' }, sections: [] }),
+        degraded: undefined as string[] | undefined,
+      },
+      async (single) => {
+        single.degraded = ['drawtext'];
+
+        return single.outputAbs as string;
+      }
+    );
+
+  it('reports the degraded summary in the --json report', async () => {
+    const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+
+    await runFormats('landscape,portrait', degradedRun(true));
+    const report = JSON.parse(String(write.mock.calls.at(-1)?.[0]));
+    write.mockRestore();
+
+    expect(report.ok).toBe(true);
+    expect(report.degraded).toBe('drawtext dropped');
+  });
+
+  it('names the dropped filters on each format line', async () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+
+    await runFormats('landscape', degradedRun(false));
+    const lines = log.mock.calls.map((call) => String(call[0]));
+    log.mockRestore();
+
+    expect(lines.join('\n')).toContain('Rendered (degraded: drawtext dropped)');
   });
 });

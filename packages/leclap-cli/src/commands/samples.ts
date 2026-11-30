@@ -20,7 +20,7 @@ function formatDetail(sample: SampleDetail): string {
 
   return [
     `${sample.title} (${sample.id})`,
-    `${sample.category} · ${sample.orientation} · ${sample.backend}`,
+    `${sample.category} · ${sample.orientation}`,
     sample.description,
     ...(sample.creativeDirection ? ['\nCreative direction:', sample.creativeDirection] : []),
     ...groups.flatMap(([title, items]) => [
@@ -44,14 +44,13 @@ function formatDetail(sample: SampleDetail): string {
 const list = defineCommand({
   meta: { name: 'list', description: 'Discover packaged showcase samples and their required inputs' },
   args: {
-    category: { type: 'string', description: 'templates, typography, effects, app-demos, overlays or evidence' },
-    backend: { type: 'string', description: 'native or remotion' },
+    category: { type: 'string', description: 'templates, typography, effects, overlays or evidence' },
     query: { type: 'string', description: 'Search ID, title, description and creative direction' },
     json: { type: 'boolean', description: 'Emit sample metadata as JSON', default: false },
   },
   run({ args }) {
     try {
-      const found = listSamples({ category: args.category, backend: args.backend, query: args.query } as SampleFilters);
+      const found = listSamples({ category: args.category, query: args.query } as SampleFilters);
 
       if (args.json) {
         process.stdout.write(`${JSON.stringify(found, null, 2)}\n`);
@@ -64,7 +63,7 @@ const list = defineCommand({
         `${found.length} samples\n${found
           .map(
             (sample) =>
-              `${sample.id} — ${sample.title} [${sample.category}, ${sample.orientation}, ${sample.backend}]\n  ${sample.description}`
+              `${sample.id} — ${sample.title} [${sample.category}, ${sample.orientation}]\n  ${sample.description}`
           )
           .join('\n')}\n`
       );

@@ -59,7 +59,7 @@ beforeEach(async () => {
   vi.clearAllMocks();
   outputDir = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'leclap-frames-out-')));
   mediaDir = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'leclap-frames-media-')));
-  config = { outputDir, mediaDir, renderTimeoutMs: 1000, allowRemotion: false };
+  config = { outputDir, mediaDir, renderTimeoutMs: 1000 };
 });
 
 afterEach(async () => {

@@ -1,4 +1,4 @@
-// High-quality screen capture for the Remotion promo clips. Chrome's own screencast (CDP
+// High-quality screen capture for the brand promo clips. Chrome's own screencast (CDP
 // Page.startScreencast) delivers each painted frame at 2x device pixels as a JPEG; ffmpeg lays them out on
 // their real timestamps and writes a constant-rate, supersampled H.264. Playwright's recordVideo writes a
 // low-bitrate VP8 webm whose UI text smears once the clip is scaled into a film frame.

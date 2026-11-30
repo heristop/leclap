@@ -42,7 +42,7 @@ Node 24.11 or later. FFmpeg is optional: the CLI brings `ffmpeg-static` along an
 `ffmpeg` on your PATH.
 
 ```bash
-npx @leclap/cli init hello --no-remotion --no-mcp
+npx @leclap/cli init hello --no-mcp
 cd hello && npm install && npm run render
 ```
 

@@ -2,7 +2,7 @@
 
 > The video engine for AI agents and programmatic motion graphics. Compose, validate, preview, revise and render editable JSON templates through MCP or CLI. LeClap composes existing assets with FFmpeg; the connected agent supplies the creative decisions.
 
-Render locally on Node, in the browser through WebAssembly, or in React Native on-device. Output is reproducible per platform when the template, assets, configuration and runtime are preserved. Encoders and supported effects vary by platform. Local rendering does not determine an external AI provider's data handling. Registered React effects require a trusted Node backend.
+Render locally on Node, in the browser through WebAssembly, or in React Native on-device. Output is reproducible per platform when the template, assets, configuration and runtime are preserved. Encoders and supported effects vary by platform. Local rendering does not determine an external AI provider's data handling. An `effect` section needs a host-supplied renderer.
 
 Start with the [AI motion graphics guide](https://leclap.dev/doc/agents): MCP setup, a first prompt, motion direction, CLI commands, frame inspection, revision and builder handoff. Visitors can also [try a prepared browser sample without uploading footage](https://leclap.dev/#browser-demo). The browser demo downloads its renderer and supplied assets; MCP and CLI sample catalogs provide templates and requirements rather than bundled media.
 
@@ -10,8 +10,8 @@ Start with the [AI motion graphics guide](https://leclap.dev/doc/agents): MCP se
 
 - [README — overview & quick start](https://raw.githubusercontent.com/heristop/leclap/main/README.md): what LeClap is, the monorepo layout, and how to get running.
 - [Template configuration reference](https://raw.githubusercontent.com/heristop/leclap/main/docs/template-configuration.md): the template JSON reference — global config, sections, the FFmpeg pipeline, and `{{ placeholders }}`.
-- [Registered effect contracts](https://raw.githubusercontent.com/heristop/leclap/main/docs/effects-configuration.md): generated built-in and example contracts, defaults, bounds, assets, registration, previews and revision-safe edits.
-- [Engine configuration reference](https://raw.githubusercontent.com/heristop/leclap/main/docs/engine-configuration.md): `ProjectConfig`, output precedence, encoder tiers, CLI bindings, MCP startup settings, deadlines and effect caching.
+- [Effect sections](https://raw.githubusercontent.com/heristop/leclap/main/docs/effects-configuration.md): the `effect` section contract and the host `EffectRenderer` hook.
+- [Engine configuration reference](https://raw.githubusercontent.com/heristop/leclap/main/docs/engine-configuration.md): `ProjectConfig`, output precedence, encoder tiers, CLI bindings, MCP startup settings, deadlines.
 - [Architecture](https://raw.githubusercontent.com/heristop/leclap/main/docs/architecture.md): system architecture and design patterns.
 - [FFmpeg fallback strategy](https://raw.githubusercontent.com/heristop/leclap/main/docs/architecture.md): how automatic FFmpeg detection (native / WASM) chooses a backend.
 - [On-device compilation](https://raw.githubusercontent.com/heristop/leclap/main/docs/on-device-compilation.md): the serverless Expo / React Native compile pipeline.
@@ -35,8 +35,8 @@ The descriptor field tables come from the engine's Zod schema. Runtime requireme
 - [Captions](https://leclap.dev/doc/captions): the `caption` sugar with its style, position and alignment options.
 - [Filters & maps](https://leclap.dev/doc/filters): the raw FFmpeg escape hatch — `filters[]`, filter values, and explicit `maps[]`.
 - [Complete template configuration](https://leclap.dev/doc/reference): every native feature and example, plus an exhaustive nested schema field index.
-- [Registered effects](https://leclap.dev/doc/effects): all built-in and example catalog props, asset slots, output constraints and authoring workflow.
-- [Creative direction](https://leclap.dev/doc/creative-direction): implement a visual brief with explicit native settings or registered effect props.
+- [Effect sections](https://leclap.dev/doc/effects): the `effect` section contract and the host `EffectRenderer` hook.
+- [Creative direction](https://leclap.dev/doc/creative-direction): implement a visual brief with explicit native settings (HTML layers and motion tracks).
 - [Engine configuration](https://leclap.dev/doc/engine): host configuration, encoder tiers, platform requirements and MCP runtime settings.
 - [Animations & images](https://leclap.dev/doc/animations): overlay playback/placement, whole-video animation and the six effect recipes, each two engine primitives (`graphics[]` fx and v2 strokes) anchored to the scene's card. The bundled APNGs are samples: compose motion with the motion engine instead.
 - [Examples](https://leclap.dev/doc/examples): copy-paste descriptors that render with `leclap render`.
@@ -77,19 +77,19 @@ Add the MCP server to any MCP-capable client:
 { "mcpServers": { "leclap": { "command": "npx", "args": ["-y", "@leclap/mcp"] } } }
 ```
 
-Fifteen tools are always registered: `get_samples`, `get_template_schema`, `get_motion_catalog`, `validate_template`, `edit_template`, `compose_video`, `render_frames`, `probe_media`, `extract_style`, `extract_structure`, `analyze_music`, `analyze_sound`, `transcribe_media`, `get_capabilities`, `open_in_builder`. Opting into Remotion adds `get_effect_schema`, `render_preview` and `render_remotion_clip`; `--allow-network` adds `extract_brand`. No LLM sits in the output path: the agent authors JSON and the engine renders it.
+Fifteen tools are always registered: `get_samples`, `get_template_schema`, `get_motion_catalog`, `validate_template`, `edit_template`, `compose_video`, `render_frames`, `probe_media`, `extract_style`, `extract_structure`, `analyze_music`, `analyze_sound`, `transcribe_media`, `get_capabilities`, `open_in_builder`. `--allow-network` adds `extract_brand`. No LLM sits in the output path: the agent authors JSON and the engine renders it.
 
-`validate_template` also returns the resolved descriptor for given fields (`include: ["resolved"]`) and the whole-video timeline (`include: ["timeline"]`); `edit_template` takes JSON Patch `operations` and registered `effectProps`.
+`validate_template` also returns the resolved descriptor for given fields (`include: ["resolved"]`) and the whole-video timeline (`include: ["timeline"]`); `edit_template` takes JSON Patch `operations`.
 
 Compose motion, don't pick it. Derive the motion from the creative direction (audience, brand, energy), write a motion intent per section, and build it from the motion engine: kinetic typography, `animate` tracks with ease tokens or springs, the camera, designed transitions, `graphics`, and the parametric `type: "fx"` light primitives. The fx primitives come in five families, each anchored to a `target` (the frame, a pane, a layer, a kinetic block or a rectangle) and clipped to it: light (`sheen`, `leak`, `edge-glow`, `bloom`), marks (`ripple`, `glint`, `confetti`, `burst`), ambient textures (`bokeh`, `dust`, `vignette-breathe`, `grain`), surfaces (`glass`, `resolve`, `zoom-blur`) and liquid (`goo`); `get_motion_catalog` with `kind: "fx"` lists their parameters and design intent ([reference](https://raw.githubusercontent.com/heristop/leclap/main/docs/template-configuration.md)). Tune their parameters, because untuned defaults look the same in every video. Keep one or two signature moves per video. The library animation overlays (`animations/*.apng`) are samples: use one only as a last resort. `get_motion_catalog` lists them under `samples`, together with the primitives that replace each one. `validate_template` flags stock motion as `fx_untuned`, `effect_repeated`, `library_animation_sample`, `effect_off_theme` and `decor_overload`.
 
-Registered JSON effects can use trusted, operator-configured Remotion components on Node.js. Inspect the effect schema, preview selected frames, and patch props with a revision guard before composing. Remotion rendering requires operator opt-in; JSON cannot select executable source. Generated effects become video clips before the cross-platform FFmpeg engine runs.
+For per-element choreography, use an HTML layer (`inputs[].type "html"`) with a `motion` map: each element can carry `x`, `y`, `scale`, `scaleX`, `scaleY`, `rotate`, `opacity`, `blur` and `stagger` tracks, and the layer renders on Node, in the browser and on-device. The six editorial samples (`editorial-masked-rise`, `editorial-word-stagger`, `editorial-highlight`, `editorial-blur-rise`, `editorial-split-slide`, `editorial-elastic-stagger`) show it.
 
 For PR or MR evidence: collect a real walkthrough and review focus, author the template, validate it, render it, and attach the returned local file. LeClap renders the artifact; it does not upload to GitHub or GitLab.
 
 ## Configuration boundaries
 
-1. Template JSON controls scenes, effects, `global.orientation`, `global.fps` and reusable partials. `meta.creativeDirection` is an authoring brief; it does not select effects automatically. Native timing fields use seconds; registered props follow their versioned contract and may use frames.
+1. Template JSON controls scenes, effects, `global.orientation`, `global.fps` and reusable partials. `meta.creativeDirection` is an authoring brief; it does not select effects automatically. Native timing fields use seconds; an `effect` section's props follow whatever contract your own renderer defines.
 2. The host's `ProjectConfig` controls assets/build paths, fields, clip bindings, locale, codec, quality, audio/video settings and FFmpeg segment concurrency. Defaults include a 1280:720 base scale, 30 fps, 44100 Hz stereo and the `standard` quality tier. The merged preset defaults to `ultrafast`; changing quality alone does not change it. Descriptor fps overrides host fps. Descriptor portrait swaps the base dimensions; square forces 1080:1080. Node/static adapters default to up to three concurrent segments; WASM/native are serial.
 3. MCP settings resolve startup flag → environment → default. Use absolute paths; supplied tildes are not expanded. `compose_video` accepts template, fields, userVideoPaths, locale, outputBaseName and expectedRevision, not arbitrary ProjectConfig fields.
 
@@ -100,27 +100,16 @@ For PR or MR evidence: collect a real walkthrough and review focus, author the t
 | `--fonts-dir` | `LECLAP_MCP_FONTS_DIR` | Unset; `global.fonts` read from the media dir |
 | `--render-timeout-ms` | `LECLAP_MCP_RENDER_TIMEOUT_MS` | `600000` ms |
 | `--allow-network` | `LECLAP_MCP_ALLOW_NETWORK` | Off |
-| `--allow-remotion` | `LECLAP_MCP_ALLOW_REMOTION` | Off |
-| `--remotion-entry` | `LECLAP_MCP_REMOTION_ENTRY` | Unset |
-| `--remotion-browser` | `LECLAP_MCP_REMOTION_BROWSER` | Remotion-managed browser |
-| `--effect-catalog` | `LECLAP_MCP_EFFECT_CATALOG` | Builtin contracts |
-| `--effect-cache-max-bytes` | `LECLAP_MCP_EFFECT_CACHE_MAX_BYTES` | `536870912` bytes (512 MiB) |
 | `--catalog-gap-log` | `LECLAP_MCP_CATALOG_GAP_LOG` | `catalog-gaps.jsonl` under the output dir |
 | `--allow-raw-filters` | `LECLAP_MCP_ALLOW_RAW_FILTERS` | Off |
 
 The CLI supports repeatable `--video section=path` and `--field key=value`, plus `--assets`, `--build`, `--locale`, `--orientation` and `--output`. Codec, quality and concurrency overrides use the library API. `FVC_RENDER_CONCURRENCY` belongs to the monorepo dev script. Node detects system FFmpeg, then `ffmpeg-static`; it has no pure-Node WASM fallback. Probing requires a separate ffprobe binary on the static path.
 
-## Registered effects
+## Effect sections
 
-Operator JSON catalogs map strict prop/asset contracts to compositions in the trusted Remotion entry. Enable Remotion and configure the entry at server startup; catalogs are validated once and edits require restart. Discover contracts with `get_effect_schema({list:true})`, inspect a versioned identity, validate local assets, preview, patch with an expected revision and compose. JSON cannot select executable source. Output stays landscape 1280×720, 30 fps, 300 frames, opaque H.264. Other orientations and frame rates are rejected. The separate `render_remotion_clip` tool renders general compositions.
+An `effect` section names a versioned effect with JSON props and assets. The engine renders nothing for it: a host passes an `EffectRenderer` to `resolveTemplateEffects`, which lowers each effect to an ordinary clip before the FFmpeg engine runs. An unresolved effect cannot go directly to `compile`, including with skipValidation enabled, and `@leclap/mcp` ships no renderer, so an `effect` section sent to it fails with `effect_backend_unavailable`. See the [effects reference](https://raw.githubusercontent.com/heristop/leclap/main/docs/effects-configuration.md).
 
-`render_preview` uses section-local frames: 1–10 distinct frames or an inclusive 1–90-frame range within 0–299. `edit_template` `effectProps` edit effective section names, preserves inline partial structure and materializes only the selected registered partial instance. An unresolved effect cannot go directly to `compile`, including with skipValidation enabled. Library hosts can use `resolveTemplateEffects` with their own trusted renderer, then compile its resolved descriptor and merged video bindings.
-
-The MCP process admits one registered-effect preflight or worker job, with at most eight waiters. Queue wait, sequential asset preflight and worker setup/render have separate timeouts; final FFmpeg rendering has its own deadline. This is not an end-to-end budget. Cancellation kills active probes and waits for cleanup before releasing the slot. `probe_media` has a fixed 30-second process timeout.
-
-Persistent effect artifacts live under `<mediaDir>/.leclap-effects/cache-v1`, bounded by the byte budget and 256 entries. Zero disables caching. Hits still stage assets, bundle source, identify the browser and run final FFmpeg assembly. Source/dependencies, props, assets, contract or browser changes invalidate reuse; cache I/O failures fall back to rendering. Revision guards and provenance do not implement strict replay locks or promise matching bytes across hosts.
-
-See the [registered-effect example](https://raw.githubusercontent.com/heristop/leclap/main/examples/llm-remotion-title/README.md) for trusted source, startup commands and a custom product reveal.
+The MCP process runs one render at a time under the `--render-timeout-ms` deadline. Cancellation kills active probes and waits for cleanup before releasing the slot. `probe_media` has a fixed 30-second process timeout.
 
 ## Optional
 

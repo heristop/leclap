@@ -9,13 +9,6 @@ const external = [
   '@modelcontextprotocol/server/stdio',
   '@modelcontextprotocol/core',
   'reflect-metadata',
-  // Optional peer deps for render_remotion_clip — dynamically imported, never bundled.
-  '@remotion/bundler',
-  '@remotion/renderer',
-  // Probed (not depended on) by remotion-webpack-override to detect TypeScript 7's dropped config
-  // API. Kept external so the compiler never lands inside dist; a failed import means "no TypeScript
-  // here", which is exactly the answer the probe wants.
-  'typescript',
   'child_process',
   'node:child_process',
   'fs',
@@ -51,7 +44,7 @@ export default defineConfig([
   },
   // Forked render worker — emitted as dist/render-worker.js (owns fd1/fd2; runs compile()).
   {
-    entry: { 'render-worker': 'src/worker/renderWorker.ts', 'effect-worker': 'src/worker/effectWorker.ts' },
+    entry: { 'render-worker': 'src/worker/renderWorker.ts' },
     format: ['esm'],
     outExtensions: () => ({ js: '.js' }),
     dts: false,

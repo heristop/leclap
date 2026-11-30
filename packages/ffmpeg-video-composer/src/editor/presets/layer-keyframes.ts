@@ -153,11 +153,15 @@ interface LegParts {
   perFrame: boolean;
 }
 
-function assembleLeg(base: string[], transform: Transform, parts: LegParts, fps: number): string[] {
+function assembleLeg(base: string[], transform: Transform, parts: LegParts, fps: number, hold?: number): string[] {
   const alpha = parts.alpha && !base.includes('format=rgba') ? ['format=rgba'] : [];
+  // A source that ends early (an animated HTML card) holds its last frame on the leg itself, so the per-frame
+  // filters below keep running to the section end instead of the overlay repeating their last output.
+  const held = parts.perFrame && hold !== undefined ? [`loop=loop=-1:size=1:start=${hold}`] : [];
 
   return [
     ...(parts.perFrame ? [`fps=${fps}`] : []),
+    ...held,
     ...base,
     ...alpha,
     ...(parts.fade ? [parts.fade] : []),
@@ -166,8 +170,11 @@ function assembleLeg(base: string[], transform: Transform, parts: LegParts, fps:
   ];
 }
 
-/** The overlay leg and position of a layer with `options.animate` tracks. */
-export function layerKeyframes(options: LayerKeyframeOptions, fps: number): LayerKeyframePlan {
+/**
+ * The overlay leg and position of a layer with `options.animate` tracks. `hold` is the index, at `fps`, of the
+ * last frame of a source that stops before the section ends (an animated HTML card): that frame is held.
+ */
+export function layerKeyframes(options: LayerKeyframeOptions, fps: number, hold?: number): LayerKeyframePlan {
   const animate = options.animate ?? {};
   const transform = transformOf(options);
   const motion = overlayMotionExpr(options.motion, restPosition(options, transform));
@@ -179,7 +186,7 @@ export function layerKeyframes(options: LayerKeyframeOptions, fps: number): Laye
     alpha: Boolean(animate.opacity) || transform.turn !== null || fade !== undefined,
     perFrame: Boolean(animate.opacity) || transform.turn !== null || transform.scale !== null,
   };
-  const legFilters = assembleLeg(staticLeg(options, transform), transform, parts, fps);
+  const legFilters = assembleLeg(staticLeg(options, transform), transform, parts, fps, hold);
 
   return { legFilters, ...placeLayer(options, transform, motion) };
 }

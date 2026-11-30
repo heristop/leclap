@@ -17,7 +17,7 @@ export const DocExamples = () => (
       Complete, runnable descriptors. Save any one as a <Code>.json</Code> file and render it with{' '}
       <Code>leclap render</Code>. Discover the complete catalog with <Code>leclap samples list</Code> or MCP{' '}
       <Code>get_samples</Code>; <Link to="/showcase">watch the showcase</Link> and inspect required media before
-      rendering. Registered samples need the <Link to="/doc/effects">configured effect backend</Link>.
+      rendering. Every sample renders with the engine alone.
     </DocPageHeader>
 
     <nav aria-label="Rendered video examples" className="mb-10 space-y-3">

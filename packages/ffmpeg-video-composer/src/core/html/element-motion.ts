@@ -11,12 +11,26 @@ export interface ElementState {
   x: number;
   y: number;
   scale: number;
+  /** Horizontal and vertical scale, multiplied with `scale` into one scale(). */
+  scaleX: number;
+  scaleY: number;
   /** Degrees, clockwise. */
   rotate: number;
   opacity: number;
+  /** Gaussian blur radius in output pixels (the unit of x and y); the raster zoom scales it with the card. */
+  blur: number;
 }
 
-export const REST_STATE: ElementState = { x: 0, y: 0, scale: 1, rotate: 0, opacity: 1 };
+export const REST_STATE: ElementState = {
+  x: 0,
+  y: 0,
+  scale: 1,
+  scaleX: 1,
+  scaleY: 1,
+  rotate: 0,
+  opacity: 1,
+  blur: 0,
+};
 
 function collectTargets(element: LayerElement, names: string[]): void {
   if (element.props.motion !== undefined) names.push(element.props.motion);
@@ -36,7 +50,16 @@ export function motionTargets(element: LayerElement): string[] {
 }
 
 function isRest(state: ElementState): boolean {
-  return state.x === 0 && state.y === 0 && state.scale === 1 && state.rotate === 0 && state.opacity === 1;
+  return (
+    state.x === 0 &&
+    state.y === 0 &&
+    state.scale === 1 &&
+    state.scaleX === 1 &&
+    state.scaleY === 1 &&
+    state.rotate === 0 &&
+    state.opacity === 1 &&
+    state.blur === 0
+  );
 }
 
 function authoredOpacity(style: LayerStyle): number {
@@ -49,11 +72,20 @@ function authoredOpacity(style: LayerStyle): number {
 }
 
 // The motion goes first, so the element turns and scales about its own centre after its authored transform.
+function motionScale(state: ElementState): string {
+  const sx = Math.round(state.scale * state.scaleX * 10_000) / 10_000;
+  const sy = Math.round(state.scale * state.scaleY * 10_000) / 10_000;
+
+  if (sx === 1 && sy === 1) return '';
+
+  return sx === sy ? `scale(${sx})` : `scale(${sx}, ${sy})`;
+}
+
 function motionTransform(state: ElementState, authored: string | undefined): string {
   return [
     state.x === 0 && state.y === 0 ? '' : `translate(${state.x}px, ${state.y}px)`,
     state.rotate === 0 ? '' : `rotate(${state.rotate}deg)`,
-    state.scale === 1 ? '' : `scale(${state.scale})`,
+    motionScale(state),
     authored ?? '',
   ]
     .filter((part) => part !== '')
@@ -70,6 +102,8 @@ function styled(style: LayerStyle, state: ElementState): LayerStyle {
   if (transform !== '') out.transform = transform;
 
   if (opacity !== 1) out.opacity = String(opacity);
+
+  if (state.blur > 0) out.filter = [`blur(${state.blur}px)`, styleValue(style, 'filter')].filter(Boolean).join(' ');
 
   return out;
 }

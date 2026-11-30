@@ -33,9 +33,19 @@ const CURSOR = () => {
   const dot = document.createElement('div');
   dot.id = '__cursor';
   Object.assign(dot.style, {
-    position: 'fixed', left: '0', top: '0', width: '18px', height: '18px', marginLeft: '-9px', marginTop: '-9px',
-    borderRadius: '50%', background: 'rgba(255,255,255,0.9)', boxShadow: '0 0 0 3px rgba(146,152,251,0.7)',
-    pointerEvents: 'none', zIndex: '2147483647', transition: 'transform 0.08s',
+    position: 'fixed',
+    left: '0',
+    top: '0',
+    width: '18px',
+    height: '18px',
+    marginLeft: '-9px',
+    marginTop: '-9px',
+    borderRadius: '50%',
+    background: 'rgba(255,255,255,0.9)',
+    boxShadow: '0 0 0 3px rgba(146,152,251,0.7)',
+    pointerEvents: 'none',
+    zIndex: '2147483647',
+    transition: 'transform 0.08s',
   });
   const mount = () => document.body?.appendChild(dot);
   if (document.body) mount();
@@ -96,12 +106,18 @@ const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: p
 
 // 1. Stills: both surfaces at 1440x900 and 390x844, DSF 2. The editor is dark-only.
 // RECORD_ONLY=1 skips them and only redoes the recording.
-for (const [w, h] of process.env.RECORD_ONLY ? [] : [
-  [1440, 900],
-  [390, 844],
-]) {
+for (const [w, h] of process.env.RECORD_ONLY
+  ? []
+  : [
+      [1440, 900],
+      [390, 844],
+    ]) {
   for (const surface of Object.keys(SURFACES)) {
-    const context = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, colorScheme: 'dark' });
+    const context = await browser.newContext({
+      viewport: { width: w, height: h },
+      deviceScaleFactor: 2,
+      colorScheme: 'dark',
+    });
     const page = await context.newPage();
     await openEditor(page);
     const scope = await openPanel(page, surface);

@@ -10,28 +10,27 @@ A template-based, cross-platform FFmpeg video composer. A JSON template describe
 - Design system (brand, colors, typography): [`DESIGN.md`](./DESIGN.md)
 - Architecture & design patterns: [`docs/architecture.md`](./docs/architecture.md)
 - Template JSON reference: [`docs/template-configuration.md`](./docs/template-configuration.md); what each option looks like: [`docs/gallery.md`](./docs/gallery.md) (snapshot sheets, regenerate with `bash docs/gallery/make-gallery.sh`)
-- Registered effect contracts, custom catalogs and authoring workflow: [`docs/effects-configuration.md`](./docs/effects-configuration.md) (regenerate tables with `pnpm docs:effects`).
+- The `effect` section and the host `EffectRenderer` hook: [`docs/effects-configuration.md`](./docs/effects-configuration.md).
 - Engine configuration (ProjectConfig, env vars, encoder tiers): [`docs/engine-configuration.md`](./docs/engine-configuration.md)
 - Evidence videos from configuration (`leclap render evidence --content content.json`, the `evidence` block of `leclap.config.json`, every knob and its default): [`docs/evidence-video.md`](./docs/evidence-video.md)
 - Browser agents in the web builder (WebMCP tools, confirmations, security): [`docs/webmcp.md`](./docs/webmcp.md)
-- MCP runtime (media/output roots, trusted entry/catalog/browser, deadlines and cache): [`packages/leclap-mcp/README.md`](./packages/leclap-mcp/README.md#configuration)
+- MCP runtime (media/output roots, fonts dir, raw-filter and network opt-ins, deadlines): [`packages/leclap-mcp/README.md`](./packages/leclap-mcp/README.md#configuration)
 - FFmpeg detection/fallback: [`docs/architecture.md`](./docs/architecture.md#cross-platform-support)
 
 ## Repository layout
 
-pnpm workspaces (`apps/*`, `packages/*`, plus `examples/llm-remotion-title`); no turbo/nx. The repo root is a **private orchestrator** (`leclap`) holding only shared dev tooling and scripts — not a publishable package. The published artifacts are `ffmpeg-video-composer` (the engine), `@leclap/cli` (the `leclap` command), and `@leclap/mcp`; the rest is private.
+pnpm workspaces (`apps/*`, `packages/*`); no turbo/nx. The repo root is a **private orchestrator** (`leclap`) holding only shared dev tooling and scripts — not a publishable package. The published artifacts are `ffmpeg-video-composer` (the engine), `@leclap/cli` (the `leclap` command), and `@leclap/mcp`; the rest is private.
 
-| Path                             | Package                                   | What it is                                                                                                                           |
-| -------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `.`                              | `leclap` _(private)_                      | Workspace root — shared tooling (`vp`, vitest) and orchestration scripts only.                                                       |
-| `packages/ffmpeg-video-composer` | `ffmpeg-video-composer`                   | The composition library (programmatic API), Node + browser/WASM. The heart of the repo.                                              |
-| `packages/leclap-cli`            | `@leclap/cli`                             | The `leclap` CLI (citty): `init` scaffolder, `render`, `diagnose`. Consumes `ffmpeg-video-composer`.                                 |
-| `packages/leclap-mcp`            | `@leclap/mcp`                             | MCP server exposing the engine as agent-callable tools (schema/validate/compose/probe) over stdio. Consumes `ffmpeg-video-composer`. |
-| `packages/leclap-creative-kit`   | `@leclap/creative-kit` _(private)_        | Shared templates, partials, fonts, media, and bundled assets.                                                                        |
-| `examples/llm-remotion-title`    | `leclap-json-effects-example` _(private)_ | JSON effects / Remotion integration example; typechecked separately.                                                                 |
-| `packages/ffmpeg-engine`         | _(cargo crate)_                           | Embedded FFmpeg engine (Rust + uniffi) for on-device compiles; built via `scripts/ffmpeg/`.                                          |
-| `apps/leclap-expo`               | `@leclap/expo`                            | Expo / React Native app — on-device native-engine compiles, Tamagui UI _(reference)_.                                                |
-| `apps/leclap-web`                | `@leclap/web`                             | React 19 + Vite + Tailwind web app — in-browser FFmpeg via WASM _(reference)_.                                                       |
+| Path                             | Package                            | What it is                                                                                                                           |
+| -------------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `.`                              | `leclap` _(private)_               | Workspace root — shared tooling (`vp`, vitest) and orchestration scripts only.                                                       |
+| `packages/ffmpeg-video-composer` | `ffmpeg-video-composer`            | The composition library (programmatic API), Node + browser/WASM. The heart of the repo.                                              |
+| `packages/leclap-cli`            | `@leclap/cli`                      | The `leclap` CLI (citty): `init` scaffolder, `render`, `diagnose`. Consumes `ffmpeg-video-composer`.                                 |
+| `packages/leclap-mcp`            | `@leclap/mcp`                      | MCP server exposing the engine as agent-callable tools (schema/validate/compose/probe) over stdio. Consumes `ffmpeg-video-composer`. |
+| `packages/leclap-creative-kit`   | `@leclap/creative-kit` _(private)_ | Shared templates, partials, fonts, media, and bundled assets.                                                                        |
+| `packages/ffmpeg-engine`         | _(cargo crate)_                    | Embedded FFmpeg engine (Rust + uniffi) for on-device compiles; built via `scripts/ffmpeg/`.                                          |
+| `apps/leclap-expo`               | `@leclap/expo`                     | Expo / React Native app — on-device native-engine compiles, Tamagui UI _(reference)_.                                                |
+| `apps/leclap-web`                | `@leclap/web`                      | React 19 + Vite + Tailwind web app — in-browser FFmpeg via WASM _(reference)_.                                                       |
 
 The user-facing CLI is `@leclap/cli` (`leclap render|init|validate|samples|verify|snapshot|compare|timeline|resolve|style|reference|brand|beats|transcribe|studio|diagnose`). The `compile`/`diagnose` monorepo dev scripts still live in `packages/ffmpeg-video-composer` (root `pnpm compile` / `pnpm diagnose` delegate to them).
 

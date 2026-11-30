@@ -1,6 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { TemplateDescriptorSchema } from 'ffmpeg-video-composer';
-import { starterFiles, detectPackageManager } from '../src/commands/init';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { starterFiles, detectPackageManager, resolveInitChoices } from '../src/commands/init';
+import { runCli } from './helpers/ffmpeg-without-drawtext';
 
 describe('starterFiles (base)', () => {
   const files = starterFiles('demo');
@@ -54,12 +58,11 @@ describe('starter creative direction', () => {
     expect(TemplateDescriptorSchema.safeParse(descriptor).success).toBe(true);
   });
 
-  it('provides direction in both native and Remotion starters', () => {
-    for (const remotion of [false, true]) {
-      const files = starterFiles('demo', { remotion });
-      expect(JSON.parse(files['template.json']).meta.creativeDirection.length).toBeGreaterThan(0);
-      expect(files['README.md']).toContain('meta.creativeDirection');
-    }
+  it('provides direction in the starter', () => {
+    const files = starterFiles('demo');
+    expect(JSON.parse(files['template.json']).meta.creativeDirection.length).toBeGreaterThan(0);
+    expect(files['README.md']).toContain('meta.creativeDirection');
+    expect(files['README.md']).toContain('Run `npx leclap diagnose` if `leclap render` stops on drawtext.');
   });
 
   it.each([' ', 'x'.repeat(4001)])('rejects a supplied brief that cannot validate', (creativeDirection) => {
@@ -67,10 +70,10 @@ describe('starter creative direction', () => {
   });
 });
 
-describe('starterFiles (mcp + remotion)', () => {
-  const files = starterFiles('demo', { mcp: true, remotion: true, projectDir: '/abs/demo' });
+describe('starterFiles (mcp)', () => {
+  const files = starterFiles('demo', { mcp: true, projectDir: '/abs/demo' });
 
-  it('adds the .mcp.json and the remotion starter', () => {
+  it('adds the .mcp.json', () => {
     expect(Object.keys(files).sort()).toEqual([
       '.agents/skills/authoring-leclap-videos/SKILL.md',
       '.mcp.json',
@@ -80,66 +83,20 @@ describe('starterFiles (mcp + remotion)', () => {
       'assets/.gitkeep',
       'package.json',
       'pnpm-workspace.yaml',
-      'remotion/Intro.tsx',
-      'remotion/Root.tsx',
-      'remotion/index.ts',
       'template.json',
     ]);
   });
 
-  it('adds @leclap/mcp + remotion devDependencies', () => {
-    const pkg = JSON.parse(files['package.json']) as { devDependencies: Record<string, string> };
-    expect(pkg.devDependencies).toMatchObject({
-      '@leclap/mcp': expect.any(String),
-      '@remotion/bundler': expect.any(String),
-      '@remotion/renderer': expect.any(String),
-      remotion: expect.any(String),
-      react: expect.any(String),
-    });
-  });
-
-  it('points the MCP at the project dirs + the remotion entry, and runs the local install', () => {
-    const config = JSON.parse(files['.mcp.json']) as {
-      mcpServers: { leclap: { args: string[]; env: Record<string, string> } };
-    };
-    const { args, env } = config.mcpServers.leclap;
+  it('points the MCP at the project dirs', () => {
+    const config = JSON.parse(files['.mcp.json']) as { mcpServers: { leclap: { env: Record<string, string> } } };
+    const { env } = config.mcpServers.leclap;
     expect(env.LECLAP_MCP_MEDIA_DIR).toBe('/abs/demo');
     expect(env.LECLAP_MCP_OUTPUT_DIR).toBe('/abs/demo/build');
-    expect(env.LECLAP_MCP_REMOTION_ENTRY).toBe('/abs/demo/remotion/index.ts');
-    // Regression guard: the server registers render_remotion_clip only behind this opt-in
-    // (default off), so a scaffold that sets the entry but not the opt-in ships a README whose
-    // headline tool never appears in tools/list.
-    expect(env.LECLAP_MCP_ALLOW_REMOTION).toBe('1');
-    // With Remotion the MCP must run from the local devDep (no `-y`) so it resolves @remotion.
-    expect(args).toEqual(['@leclap/mcp']);
-  });
-
-  it('leads the template with a project_video intro and stays compile-valid', () => {
-    const descriptor = JSON.parse(files['template.json']) as { sections: { name: string; type: string }[] };
-    expect(descriptor.sections[0]).toMatchObject({ name: 'intro', type: 'project_video' });
-    expect(TemplateDescriptorSchema.safeParse(descriptor).success).toBe(true);
-  });
-
-  it('teaches the agent the Remotion intro hand-off in the skill', () => {
-    const skill = files['.agents/skills/authoring-leclap-videos/SKILL.md'];
-    expect(skill).toContain('render_remotion_clip');
-    expect(skill).toContain('userVideoPaths');
-  });
-
-  it('registers an "Intro" Remotion composition', () => {
-    expect(files['remotion/Root.tsx']).toContain('id="Intro"');
-    expect(files['remotion/index.ts']).toContain('registerRoot');
   });
 });
 
-describe('starterFiles (mcp only, no remotion)', () => {
+describe('starterFiles (mcp, zero-install)', () => {
   const files = starterFiles('demo', { mcp: true, projectDir: '/abs/demo' });
-
-  it('writes .mcp.json without a remotion entry and no remotion files', () => {
-    const config = JSON.parse(files['.mcp.json']) as { mcpServers: { leclap: { env: Record<string, string> } } };
-    expect(config.mcpServers.leclap.env.LECLAP_MCP_REMOTION_ENTRY).toBeUndefined();
-    expect(Object.keys(files)).not.toContain('remotion/index.ts');
-  });
 
   it('runs the MCP zero-install (`npx -y`) and adds no @leclap/mcp devDependency', () => {
     const config = JSON.parse(files['.mcp.json']) as { mcpServers: { leclap: { args: string[] } } };
@@ -182,15 +139,11 @@ describe('starterFiles — versions + package manager', () => {
     expect(pkgOf().devDependencies['@leclap/cli']).toBe('latest');
   });
 
-  it('tracks @leclap/mcp at `latest`', () => {
-    expect(pkgOf({ mcp: true, remotion: true }).devDependencies['@leclap/mcp']).toBe('latest');
-  });
-
   it('approves pnpm dependency builds in pnpm-workspace.yaml so ffmpeg-static unpacks', () => {
     // pnpm 11+ reads build approvals only from pnpm-workspace.yaml's `allowBuilds` map and fails the
-    // install (strictDepBuilds) on any unapproved build script — esbuild comes in with Remotion.
-    const workspace = starterFiles('demo', { mcp: true, remotion: true })['pnpm-workspace.yaml'];
-    expect(workspace).toBe('allowBuilds:\n  esbuild: true\n  ffmpeg-static: true\n');
+    // install (strictDepBuilds) on any unapproved build script — ffmpeg-static's postinstall is one.
+    const workspace = starterFiles('demo', { mcp: true })['pnpm-workspace.yaml'];
+    expect(workspace).toBe('allowBuilds:\n  ffmpeg-static: true\n');
   });
 
   it('drops the `pnpm` package.json field (ignored since pnpm 11)', () => {
@@ -203,5 +156,60 @@ describe('starterFiles — versions + package manager', () => {
     expect(readme('pnpm')).toContain('pnpm render');
     expect(readme('bun')).toContain('bun install');
     expect(readme('npm')).not.toContain('pnpm install');
+  });
+});
+
+describe('resolveInitChoices', () => {
+  it('defaults to MCP wiring on, nothing asked', () => {
+    expect(resolveInitChoices({})).toEqual({ mcp: true });
+  });
+
+  it('keeps --yes as a synonym for the defaults', () => {
+    expect(resolveInitChoices({ yes: true })).toEqual({ mcp: true });
+  });
+
+  it('turns the MCP wiring off with --no-mcp', () => {
+    expect(resolveInitChoices({ mcp: false })).toEqual({ mcp: false });
+  });
+
+  it('ignores --no-remotion so old scripts keep working', () => {
+    expect(resolveInitChoices({ remotion: false, mcp: false })).toEqual({ mcp: false });
+    expect(resolveInitChoices({ remotion: false })).toEqual({ mcp: true });
+  });
+});
+
+describe('default starter (no flags)', () => {
+  const files = starterFiles('demo', { ...resolveInitChoices({}), projectDir: '/abs/demo' });
+
+  it('writes the zero-install .mcp.json', () => {
+    const config = JSON.parse(files['.mcp.json']) as { mcpServers: { leclap: { args: string[] } } };
+    expect(config.mcpServers.leclap.args).toEqual(['-y', '@leclap/mcp']);
+  });
+
+  it('never mentions remotion in any generated file', () => {
+    for (const [file, contents] of Object.entries(files)) {
+      expect(file.toLowerCase(), file).not.toContain('remotion');
+      expect(contents.toLowerCase(), file).not.toContain('remotion');
+    }
+  });
+});
+
+describe('leclap init --remotion', () => {
+  const REMOVED =
+    'The Remotion starter was removed. Animated intros are HTML layers now: see the "Animated cards (motion)" section at https://leclap.dev/doc/sections.';
+
+  it('fails with the removal message before writing any file', async () => {
+    const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'leclap-init-remotion-'));
+    const result = await runCli(['init', 'demo', '--remotion'], { cwd });
+    expect(result.code).toBe(1);
+    expect(result.stderr).toContain(REMOVED);
+    expect(fs.existsSync(path.join(cwd, 'demo'))).toBe(false);
+  });
+
+  it('accepts --no-remotion and changes nothing', async () => {
+    const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'leclap-init-no-remotion-'));
+    const result = await runCli(['init', 'demo', '--no-remotion'], { cwd });
+    expect(result.code, result.stderr).toBe(0);
+    expect(fs.existsSync(path.join(cwd, 'demo', 'template.json'))).toBe(true);
   });
 });

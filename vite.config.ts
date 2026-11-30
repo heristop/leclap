@@ -50,10 +50,6 @@ export default defineConfig({
       // PR media recorders: one-off Playwright drivers, like the e2e specs.
       '.github/pr-media/**',
       'scripts/ffmpeg/.work/**',
-      // Optional adapter requires an operator-staged private companion repository.
-      'examples/llm-remotion-title/remotion/BrandMotionPromo.tsx',
-      'examples/llm-remotion-title/remotion/brand-motion-index.tsx',
-      'examples/llm-remotion-title/remotion/brand-motion-kit/**',
     ],
     env: {
       node: true,

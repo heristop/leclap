@@ -8647,10 +8647,10 @@
     "title": "Masked rise",
     "description": "Type reveals through a moving mask.",
     "category": "typography",
-    "source": "examples/llm-remotion-title/editorial-masked-rise.json",
+    "source": "examples/motion-design/editorial/masked-rise.json",
     "orientation": "landscape",
-    "backend": "remotion",
-    "creativeDirection": "Direction: masked-rise editorial typography with a single readable phrase, restrained accent, a brief entrance and a long settled hold. Give each word a deliberate timing role; avoid continuous motion. Implement the brief through the registered effect props and review arrival, settling and the final frame.",
+    "backend": "native",
+    "creativeDirection": "Direction: editorial typography on dark ink, one readable phrase, a restrained orange accent, a brief entrance and a long settled hold. One full-frame HTML layer draws the frame line, accent bar, kicker, copy and rule; each word is a data-motion element. Every word sits in its own clipped slot and rises 56 px into it while fading in, all together over 0.6 s, then the phrase holds. The kicker fades in over 0.4 s and the whole card fades out over the last 0.4 s. Review arrival, settling and the final frame.",
     "showcasePath": "/showcase?sample=editorial-masked-rise",
     "preview": {
       "video": "/videos/showcase/editorial-masked-rise.mp4",
@@ -8662,26 +8662,17 @@
       "formFields": [],
       "variables": [],
       "assets": [],
-      "effects": [
-        {
-          "id": "studio.editorial-type",
-          "version": "1.0.0",
-          "sections": [
-            "editorial"
-          ],
-          "customCatalog": true
-        }
-      ],
+      "effects": [],
       "setup": [
         "Supply project_video clips by section name (userVideoPaths), customize form fields (fields) and global.variables, then validate the descriptor before rendering.",
-        "Registered effects require the trusted Node/Chromium Remotion worker. Enable MCP with --allow-remotion and configure --remotion-entry for the registered compositions; direct CLI effect rendering is not supported.",
-        "Register studio.editorial-type@1.0.0 in an operator-owned --effect-catalog. The showcase example uses examples/llm-remotion-title/effect-catalog.json with its matching Remotion entry; these repository files are not bundled.",
-        "Provide effect assets under the configured --media-dir. Browser/native hosts must resolve effect sections to rendered clips before FFmpeg composition."
+        "Render with an available FFmpeg backend: Node/system FFmpeg, browser/WASM, or the on-device engine. Provide the fonts and media used by the descriptor."
       ]
     },
     "template": {
       "meta": {
-        "creativeDirection": "Direction: masked-rise editorial typography with a single readable phrase, restrained accent, a brief entrance and a long settled hold. Give each word a deliberate timing role; avoid continuous motion. Implement the brief through the registered effect props and review arrival, settling and the final frame."
+        "name": "Editorial masked rise",
+        "description": "Each word rises into place through its own mask.",
+        "creativeDirection": "Direction: editorial typography on dark ink, one readable phrase, a restrained orange accent, a brief entrance and a long settled hold. One full-frame HTML layer draws the frame line, accent bar, kicker, copy and rule; each word is a data-motion element. Every word sits in its own clipped slot and rises 56 px into it while fading in, all together over 0.6 s, then the phrase holds. The kicker fades in over 0.4 s and the whole card fades out over the last 0.4 s. Review arrival, settling and the final frame."
       },
       "global": {
         "orientation": "landscape",
@@ -8691,25 +8682,74 @@
       "sections": [
         {
           "name": "editorial",
-          "type": "effect",
+          "type": "color_background",
           "options": {
+            "backgroundColor": "#10141e",
             "duration": 10
           },
-          "effect": {
-            "id": "studio.editorial-type",
-            "version": "1.0.0",
-            "props": {
-              "headline": "Make room for a new idea",
-              "kicker": "CREATIVE DIRECTION",
-              "mode": "masked-rise",
-              "accent": "orange",
-              "entranceDurationFrames": 18,
-              "staggerFrames": 3,
-              "travelPx": 56,
-              "highlightWord": 3
-            },
-            "assets": {}
-          }
+          "inputs": [
+            {
+              "name": "editorial_card",
+              "type": "html",
+              "html": "<div class=\"card\"><div class=\"frame\"></div><div class=\"bar\"></div><div class=\"kicker\" data-motion=\"kicker\">CREATIVE DIRECTION</div><div class=\"copy\"><span class=\"m\"><span class=\"w\" data-motion=\"w\">Make</span></span><span class=\"m\"><span class=\"w\" data-motion=\"w\">room</span></span><span class=\"m\"><span class=\"w\" data-motion=\"w\">for</span></span><span class=\"m\"><span class=\"w\" data-motion=\"w\">a</span></span><span class=\"m\"><span class=\"w\" data-motion=\"w\">new</span></span><span class=\"m\"><span class=\"w\" data-motion=\"w\">idea</span></span></div><div class=\"rule\"></div></div>",
+              "css": ".card { position: relative; display: flex; width: 100%; height: 100% } .frame { position: absolute; left: 44px; top: 44px; right: 44px; bottom: 44px; border: 1px solid #394151 } .bar { position: absolute; left: 80px; top: 80px; width: 42px; height: 5px; background: #ff9354 } .kicker { position: absolute; left: 144px; top: 71px; color: #ff9354; font: 700 19px $font.display; letter-spacing: 2px } .copy { position: absolute; left: 96px; top: 198px; width: 1088px; height: 420px; display: flex; flex-wrap: wrap; align-content: flex-start; column-gap: 20px; color: #f6f4ee; font: 800 88px $font.display; letter-spacing: -2px; line-height: 1.12 } .m { display: flex; padding: 5px 2px; overflow: hidden } .w { display: flex; transform-origin: left bottom } .rule { position: absolute; left: 96px; bottom: 67px; width: 72px; height: 3px; background: #ff9354 }",
+              "width": 1280,
+              "height": 720,
+              "options": {
+                "position": "0:0",
+                "animate": {
+                  "opacity": [
+                    {
+                      "t": 9.6,
+                      "v": 1
+                    },
+                    {
+                      "t": 10,
+                      "v": 0
+                    }
+                  ]
+                }
+              },
+              "motion": {
+                "kicker": {
+                  "opacity": [
+                    {
+                      "t": 0,
+                      "v": 0
+                    },
+                    {
+                      "t": 0.4,
+                      "v": 1
+                    }
+                  ]
+                },
+                "w": {
+                  "y": [
+                    {
+                      "t": 0,
+                      "v": 56
+                    },
+                    {
+                      "t": 0.6,
+                      "v": 0,
+                      "ease": "ease-out-cubic"
+                    }
+                  ],
+                  "opacity": [
+                    {
+                      "t": 0,
+                      "v": 0
+                    },
+                    {
+                      "t": 0.6,
+                      "v": 1,
+                      "ease": "ease-out-cubic"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
         }
       ]
     }
@@ -8719,10 +8759,10 @@
     "title": "Word stagger",
     "description": "A phrase arrives one word at a time.",
     "category": "typography",
-    "source": "examples/llm-remotion-title/editorial-word-stagger.json",
+    "source": "examples/motion-design/editorial/word-stagger.json",
     "orientation": "landscape",
-    "backend": "remotion",
-    "creativeDirection": "Direction: word-stagger editorial typography with a single readable phrase, restrained accent, a brief entrance and a long settled hold. Give each word a deliberate timing role; avoid continuous motion. Implement the brief through the registered effect props and review arrival, settling and the final frame.",
+    "backend": "native",
+    "creativeDirection": "Direction: editorial typography on dark ink, one readable phrase, a restrained orange accent, a brief entrance and a long settled hold. One full-frame HTML layer draws the frame line, accent bar, kicker, copy and rule; each word is a data-motion element. Words lift 56 px, fade in and grow from 96 % one after another, 0.1 s apart, inside a clipped copy box, then the phrase holds. The kicker fades in over 0.4 s and the whole card fades out over the last 0.4 s. Review arrival, settling and the final frame.",
     "showcasePath": "/showcase?sample=editorial-word-stagger",
     "preview": {
       "video": "/videos/showcase/editorial-word-stagger.mp4",
@@ -8734,26 +8774,17 @@
       "formFields": [],
       "variables": [],
       "assets": [],
-      "effects": [
-        {
-          "id": "studio.editorial-type",
-          "version": "1.0.0",
-          "sections": [
-            "editorial"
-          ],
-          "customCatalog": true
-        }
-      ],
+      "effects": [],
       "setup": [
         "Supply project_video clips by section name (userVideoPaths), customize form fields (fields) and global.variables, then validate the descriptor before rendering.",
-        "Registered effects require the trusted Node/Chromium Remotion worker. Enable MCP with --allow-remotion and configure --remotion-entry for the registered compositions; direct CLI effect rendering is not supported.",
-        "Register studio.editorial-type@1.0.0 in an operator-owned --effect-catalog. The showcase example uses examples/llm-remotion-title/effect-catalog.json with its matching Remotion entry; these repository files are not bundled.",
-        "Provide effect assets under the configured --media-dir. Browser/native hosts must resolve effect sections to rendered clips before FFmpeg composition."
+        "Render with an available FFmpeg backend: Node/system FFmpeg, browser/WASM, or the on-device engine. Provide the fonts and media used by the descriptor."
       ]
     },
     "template": {
       "meta": {
-        "creativeDirection": "Direction: word-stagger editorial typography with a single readable phrase, restrained accent, a brief entrance and a long settled hold. Give each word a deliberate timing role; avoid continuous motion. Implement the brief through the registered effect props and review arrival, settling and the final frame."
+        "name": "Editorial word stagger",
+        "description": "A phrase arrives one word at a time.",
+        "creativeDirection": "Direction: editorial typography on dark ink, one readable phrase, a restrained orange accent, a brief entrance and a long settled hold. One full-frame HTML layer draws the frame line, accent bar, kicker, copy and rule; each word is a data-motion element. Words lift 56 px, fade in and grow from 96 % one after another, 0.1 s apart, inside a clipped copy box, then the phrase holds. The kicker fades in over 0.4 s and the whole card fades out over the last 0.4 s. Review arrival, settling and the final frame."
       },
       "global": {
         "orientation": "landscape",
@@ -8763,25 +8794,86 @@
       "sections": [
         {
           "name": "editorial",
-          "type": "effect",
+          "type": "color_background",
           "options": {
+            "backgroundColor": "#10141e",
             "duration": 10
           },
-          "effect": {
-            "id": "studio.editorial-type",
-            "version": "1.0.0",
-            "props": {
-              "headline": "Every word earns its moment",
-              "kicker": "CREATIVE DIRECTION",
-              "mode": "word-stagger",
-              "accent": "orange",
-              "entranceDurationFrames": 18,
-              "staggerFrames": 3,
-              "travelPx": 56,
-              "highlightWord": 3
-            },
-            "assets": {}
-          }
+          "inputs": [
+            {
+              "name": "editorial_card",
+              "type": "html",
+              "html": "<div class=\"card\"><div class=\"frame\"></div><div class=\"bar\"></div><div class=\"kicker\" data-motion=\"kicker\">CREATIVE DIRECTION</div><div class=\"copy\"><span class=\"w\" data-motion=\"w\">Every</span><span class=\"w\" data-motion=\"w\">word</span><span class=\"w\" data-motion=\"w\">earns</span><span class=\"w\" data-motion=\"w\">its</span><span class=\"w\" data-motion=\"w\">moment</span></div><div class=\"rule\"></div></div>",
+              "css": ".card { position: relative; display: flex; width: 100%; height: 100% } .frame { position: absolute; left: 44px; top: 44px; right: 44px; bottom: 44px; border: 1px solid #394151 } .bar { position: absolute; left: 80px; top: 80px; width: 42px; height: 5px; background: #ff9354 } .kicker { position: absolute; left: 144px; top: 71px; color: #ff9354; font: 700 19px $font.display; letter-spacing: 2px } .copy { position: absolute; left: 96px; top: 198px; width: 1088px; height: 420px; display: flex; flex-wrap: wrap; align-content: flex-start; column-gap: 20px; color: #f6f4ee; font: 800 88px $font.display; letter-spacing: -2px; line-height: 1.12; overflow: hidden } .w { display: flex; padding: 5px 2px; transform-origin: left bottom } .rule { position: absolute; left: 96px; bottom: 67px; width: 72px; height: 3px; background: #ff9354 }",
+              "width": 1280,
+              "height": 720,
+              "options": {
+                "position": "0:0",
+                "animate": {
+                  "opacity": [
+                    {
+                      "t": 9.6,
+                      "v": 1
+                    },
+                    {
+                      "t": 10,
+                      "v": 0
+                    }
+                  ]
+                }
+              },
+              "motion": {
+                "kicker": {
+                  "opacity": [
+                    {
+                      "t": 0,
+                      "v": 0
+                    },
+                    {
+                      "t": 0.4,
+                      "v": 1
+                    }
+                  ]
+                },
+                "w": {
+                  "y": [
+                    {
+                      "t": 0,
+                      "v": 56
+                    },
+                    {
+                      "t": 0.6,
+                      "v": 0,
+                      "ease": "ease-out-cubic"
+                    }
+                  ],
+                  "opacity": [
+                    {
+                      "t": 0,
+                      "v": 0
+                    },
+                    {
+                      "t": 0.6,
+                      "v": 1,
+                      "ease": "ease-out-cubic"
+                    }
+                  ],
+                  "scale": [
+                    {
+                      "t": 0,
+                      "v": 0.96
+                    },
+                    {
+                      "t": 0.6,
+                      "v": 1,
+                      "ease": "ease-out-cubic"
+                    }
+                  ],
+                  "stagger": 0.1
+                }
+              }
+            }
+          ]
         }
       ]
     }
@@ -8791,10 +8883,10 @@
     "title": "Highlight",
     "description": "A single word carries the accent.",
     "category": "typography",
-    "source": "examples/llm-remotion-title/editorial-highlight.json",
+    "source": "examples/motion-design/editorial/highlight.json",
     "orientation": "landscape",
-    "backend": "remotion",
-    "creativeDirection": "Direction: highlight editorial typography with a single readable phrase, restrained accent, a brief entrance and a long settled hold. Give each word a deliberate timing role; avoid continuous motion. Implement the brief through the registered effect props and review arrival, settling and the final frame.",
+    "backend": "native",
+    "creativeDirection": "Direction: editorial typography on dark ink, one readable phrase, a restrained orange accent, a brief entrance and a long settled hold. One full-frame HTML layer draws the frame line, accent bar, kicker, copy and rule; each word is a data-motion element. The phrase fades in over 0.6 s; then a translucent accent bar sweeps left to right under \"word\" from 0.6 s to 1.2 s and the phrase holds. The kicker fades in over 0.4 s and the whole card fades out over the last 0.4 s. Review arrival, settling and the final frame.",
     "showcasePath": "/showcase?sample=editorial-highlight",
     "preview": {
       "video": "/videos/showcase/editorial-highlight.mp4",
@@ -8806,26 +8898,17 @@
       "formFields": [],
       "variables": [],
       "assets": [],
-      "effects": [
-        {
-          "id": "studio.editorial-type",
-          "version": "1.0.0",
-          "sections": [
-            "editorial"
-          ],
-          "customCatalog": true
-        }
-      ],
+      "effects": [],
       "setup": [
         "Supply project_video clips by section name (userVideoPaths), customize form fields (fields) and global.variables, then validate the descriptor before rendering.",
-        "Registered effects require the trusted Node/Chromium Remotion worker. Enable MCP with --allow-remotion and configure --remotion-entry for the registered compositions; direct CLI effect rendering is not supported.",
-        "Register studio.editorial-type@1.0.0 in an operator-owned --effect-catalog. The showcase example uses examples/llm-remotion-title/effect-catalog.json with its matching Remotion entry; these repository files are not bundled.",
-        "Provide effect assets under the configured --media-dir. Browser/native hosts must resolve effect sections to rendered clips before FFmpeg composition."
+        "Render with an available FFmpeg backend: Node/system FFmpeg, browser/WASM, or the on-device engine. Provide the fonts and media used by the descriptor."
       ]
     },
     "template": {
       "meta": {
-        "creativeDirection": "Direction: highlight editorial typography with a single readable phrase, restrained accent, a brief entrance and a long settled hold. Give each word a deliberate timing role; avoid continuous motion. Implement the brief through the registered effect props and review arrival, settling and the final frame."
+        "name": "Editorial highlight",
+        "description": "A single word carries the accent.",
+        "creativeDirection": "Direction: editorial typography on dark ink, one readable phrase, a restrained orange accent, a brief entrance and a long settled hold. One full-frame HTML layer draws the frame line, accent bar, kicker, copy and rule; each word is a data-motion element. The phrase fades in over 0.6 s; then a translucent accent bar sweeps left to right under \"word\" from 0.6 s to 1.2 s and the phrase holds. The kicker fades in over 0.4 s and the whole card fades out over the last 0.4 s. Review arrival, settling and the final frame."
       },
       "global": {
         "orientation": "landscape",
@@ -8835,25 +8918,76 @@
       "sections": [
         {
           "name": "editorial",
-          "type": "effect",
+          "type": "color_background",
           "options": {
+            "backgroundColor": "#10141e",
             "duration": 10
           },
-          "effect": {
-            "id": "studio.editorial-type",
-            "version": "1.0.0",
-            "props": {
-              "headline": "Make the important word matter",
-              "kicker": "CREATIVE DIRECTION",
-              "mode": "highlight",
-              "accent": "orange",
-              "entranceDurationFrames": 18,
-              "staggerFrames": 3,
-              "travelPx": 56,
-              "highlightWord": 3
-            },
-            "assets": {}
-          }
+          "inputs": [
+            {
+              "name": "editorial_card",
+              "type": "html",
+              "html": "<div class=\"card\"><div class=\"frame\"></div><div class=\"bar\"></div><div class=\"kicker\" data-motion=\"kicker\">CREATIVE DIRECTION</div><div class=\"copy\"><span class=\"w\" data-motion=\"w\">Make</span><span class=\"w\" data-motion=\"w\">the</span><span class=\"w\" data-motion=\"w\">important</span><span class=\"w\" data-motion=\"w\"><span class=\"mark\" data-motion=\"mark\"></span><span class=\"t\">word</span></span><span class=\"w\" data-motion=\"w\">matter</span></div><div class=\"rule\"></div></div>",
+              "css": ".card { position: relative; display: flex; width: 100%; height: 100% } .frame { position: absolute; left: 44px; top: 44px; right: 44px; bottom: 44px; border: 1px solid #394151 } .bar { position: absolute; left: 80px; top: 80px; width: 42px; height: 5px; background: #ff9354 } .kicker { position: absolute; left: 144px; top: 71px; color: #ff9354; font: 700 19px $font.display; letter-spacing: 2px } .copy { position: absolute; left: 96px; top: 198px; width: 1088px; height: 420px; display: flex; flex-wrap: wrap; align-content: flex-start; column-gap: 20px; color: #f6f4ee; font: 800 88px $font.display; letter-spacing: -2px; line-height: 1.12 } .w { position: relative; display: flex; padding: 5px 2px; transform-origin: left bottom } .rule { position: absolute; left: 96px; bottom: 67px; width: 72px; height: 3px; background: #ff9354 } .mark { position: absolute; left: 0px; right: 0px; top: 16px; bottom: 10px; background: #ff9354; opacity: 0.28; transform-origin: left center } .t { position: relative }",
+              "width": 1280,
+              "height": 720,
+              "options": {
+                "position": "0:0",
+                "animate": {
+                  "opacity": [
+                    {
+                      "t": 9.6,
+                      "v": 1
+                    },
+                    {
+                      "t": 10,
+                      "v": 0
+                    }
+                  ]
+                }
+              },
+              "motion": {
+                "kicker": {
+                  "opacity": [
+                    {
+                      "t": 0,
+                      "v": 0
+                    },
+                    {
+                      "t": 0.4,
+                      "v": 1
+                    }
+                  ]
+                },
+                "w": {
+                  "opacity": [
+                    {
+                      "t": 0,
+                      "v": 0
+                    },
+                    {
+                      "t": 0.6,
+                      "v": 1,
+                      "ease": "ease-out-cubic"
+                    }
+                  ]
+                },
+                "mark": {
+                  "scaleX": [
+                    {
+                      "t": 0.6,
+                      "v": 0
+                    },
+                    {
+                      "t": 1.2,
+                      "v": 1,
+                      "ease": "ease-out-cubic"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
         }
       ]
     }
@@ -8863,10 +8997,10 @@
     "title": "Blur rise",
     "description": "Soft focus resolves into crisp typography.",
     "category": "typography",
-    "source": "examples/llm-remotion-title/editorial-blur-rise.json",
+    "source": "examples/motion-design/editorial/blur-rise.json",
     "orientation": "landscape",
-    "backend": "remotion",
-    "creativeDirection": "Direction: an editorial study of blur-rise. Keep one dominant headline on dark ink with a lavender accent. Use a single per-word entrance, then a stable reading hold. Keep motion bounded and opacity between zero and one; preserve every word. Avoid layering different text treatments together. Review early visible glyphs, stagger, travel, longest allowed copy, settling and final fade.",
+    "backend": "native",
+    "creativeDirection": "Direction: editorial typography on dark ink, one readable phrase, a restrained lavender accent, a brief entrance and a long settled hold. One full-frame HTML layer draws the frame line, accent bar, kicker, copy and rule; each word is a data-motion element. Words rise 48 px out of an 8 px blur into sharp focus, 0.133 s apart over 0.733 s each, unclipped, then the phrase holds. The kicker fades in over 0.4 s and the whole card fades out over the last 0.4 s. Review arrival, settling and the final frame.",
     "showcasePath": "/showcase?sample=editorial-blur-rise",
     "preview": {
       "video": "/videos/showcase/editorial-blur-rise.mp4",
@@ -8878,26 +9012,17 @@
       "formFields": [],
       "variables": [],
       "assets": [],
-      "effects": [
-        {
-          "id": "studio.editorial-type",
-          "version": "1.0.0",
-          "sections": [
-            "editorial"
-          ],
-          "customCatalog": true
-        }
-      ],
+      "effects": [],
       "setup": [
         "Supply project_video clips by section name (userVideoPaths), customize form fields (fields) and global.variables, then validate the descriptor before rendering.",
-        "Registered effects require the trusted Node/Chromium Remotion worker. Enable MCP with --allow-remotion and configure --remotion-entry for the registered compositions; direct CLI effect rendering is not supported.",
-        "Register studio.editorial-type@1.0.0 in an operator-owned --effect-catalog. The showcase example uses examples/llm-remotion-title/effect-catalog.json with its matching Remotion entry; these repository files are not bundled.",
-        "Provide effect assets under the configured --media-dir. Browser/native hosts must resolve effect sections to rendered clips before FFmpeg composition."
+        "Render with an available FFmpeg backend: Node/system FFmpeg, browser/WASM, or the on-device engine. Provide the fonts and media used by the descriptor."
       ]
     },
     "template": {
       "meta": {
-        "creativeDirection": "Direction: an editorial study of blur-rise. Keep one dominant headline on dark ink with a lavender accent. Use a single per-word entrance, then a stable reading hold. Keep motion bounded and opacity between zero and one; preserve every word. Avoid layering different text treatments together. Review early visible glyphs, stagger, travel, longest allowed copy, settling and final fade."
+        "name": "Editorial blur rise",
+        "description": "Soft focus resolves into crisp typography.",
+        "creativeDirection": "Direction: editorial typography on dark ink, one readable phrase, a restrained lavender accent, a brief entrance and a long settled hold. One full-frame HTML layer draws the frame line, accent bar, kicker, copy and rule; each word is a data-motion element. Words rise 48 px out of an 8 px blur into sharp focus, 0.133 s apart over 0.733 s each, unclipped, then the phrase holds. The kicker fades in over 0.4 s and the whole card fades out over the last 0.4 s. Review arrival, settling and the final frame."
       },
       "global": {
         "orientation": "landscape",
@@ -8907,25 +9032,86 @@
       "sections": [
         {
           "name": "editorial",
-          "type": "effect",
+          "type": "color_background",
           "options": {
+            "backgroundColor": "#10141e",
             "duration": 10
           },
-          "effect": {
-            "id": "studio.editorial-type",
-            "version": "1.0.0",
-            "props": {
-              "headline": "Ideas come into focus",
-              "kicker": "CREATIVE DIRECTION",
-              "mode": "blur-rise",
-              "accent": "lavender",
-              "entranceDurationFrames": 22,
-              "staggerFrames": 4,
-              "travelPx": 48,
-              "highlightWord": 0
-            },
-            "assets": {}
-          }
+          "inputs": [
+            {
+              "name": "editorial_card",
+              "type": "html",
+              "html": "<div class=\"card\"><div class=\"frame\"></div><div class=\"bar\"></div><div class=\"kicker\" data-motion=\"kicker\">CREATIVE DIRECTION</div><div class=\"copy\"><span class=\"w\" data-motion=\"w\">Ideas</span><span class=\"w\" data-motion=\"w\">come</span><span class=\"w\" data-motion=\"w\">into</span><span class=\"w\" data-motion=\"w\">focus</span></div><div class=\"rule\"></div></div>",
+              "css": ".card { position: relative; display: flex; width: 100%; height: 100% } .frame { position: absolute; left: 44px; top: 44px; right: 44px; bottom: 44px; border: 1px solid #394151 } .bar { position: absolute; left: 80px; top: 80px; width: 42px; height: 5px; background: #aaa0ff } .kicker { position: absolute; left: 144px; top: 71px; color: #aaa0ff; font: 700 19px $font.display; letter-spacing: 2px } .copy { position: absolute; left: 80px; top: 182px; width: 1120px; height: 452px; padding: 16px; display: flex; flex-wrap: wrap; align-content: flex-start; column-gap: 20px; color: #f6f4ee; font: 800 88px $font.display; letter-spacing: -2px; line-height: 1.12 } .w { display: flex; padding: 5px 2px; transform-origin: left bottom } .rule { position: absolute; left: 96px; bottom: 67px; width: 72px; height: 3px; background: #aaa0ff }",
+              "width": 1280,
+              "height": 720,
+              "options": {
+                "position": "0:0",
+                "animate": {
+                  "opacity": [
+                    {
+                      "t": 9.6,
+                      "v": 1
+                    },
+                    {
+                      "t": 10,
+                      "v": 0
+                    }
+                  ]
+                }
+              },
+              "motion": {
+                "kicker": {
+                  "opacity": [
+                    {
+                      "t": 0,
+                      "v": 0
+                    },
+                    {
+                      "t": 0.4,
+                      "v": 1
+                    }
+                  ]
+                },
+                "w": {
+                  "y": [
+                    {
+                      "t": 0,
+                      "v": 48
+                    },
+                    {
+                      "t": 0.733,
+                      "v": 0,
+                      "ease": "ease-out-cubic"
+                    }
+                  ],
+                  "opacity": [
+                    {
+                      "t": 0,
+                      "v": 0
+                    },
+                    {
+                      "t": 0.733,
+                      "v": 1,
+                      "ease": "ease-out-cubic"
+                    }
+                  ],
+                  "blur": [
+                    {
+                      "t": 0,
+                      "v": 8
+                    },
+                    {
+                      "t": 0.733,
+                      "v": 0,
+                      "ease": "ease-out-cubic"
+                    }
+                  ],
+                  "stagger": 0.133
+                }
+              }
+            }
+          ]
         }
       ]
     }
@@ -8935,10 +9121,10 @@
     "title": "Split slide",
     "description": "Words travel in opposing directions.",
     "category": "typography",
-    "source": "examples/llm-remotion-title/editorial-split-slide.json",
+    "source": "examples/motion-design/editorial/split-slide.json",
     "orientation": "landscape",
-    "backend": "remotion",
-    "creativeDirection": "Direction: an editorial study of split-slide. Keep one dominant headline on dark ink with a orange accent. Use a single per-word entrance, then a stable reading hold. Keep motion bounded and opacity between zero and one; preserve every word. Avoid layering different text treatments together. Review early visible glyphs, stagger, travel, longest allowed copy, settling and final fade.",
+    "backend": "native",
+    "creativeDirection": "Direction: editorial typography on dark ink, one readable phrase, a restrained orange accent, a brief entrance and a long settled hold. One full-frame HTML layer draws the frame line, accent bar, kicker, copy and rule; each word is a data-motion element. Alternate words slide 48 px in from opposite sides inside their own masks, 0.133 s apart over 0.733 s, and meet in one line of type that holds. The kicker fades in over 0.4 s and the whole card fades out over the last 0.4 s. Review arrival, settling and the final frame.",
     "showcasePath": "/showcase?sample=editorial-split-slide",
     "preview": {
       "video": "/videos/showcase/editorial-split-slide.mp4",
@@ -8950,26 +9136,17 @@
       "formFields": [],
       "variables": [],
       "assets": [],
-      "effects": [
-        {
-          "id": "studio.editorial-type",
-          "version": "1.0.0",
-          "sections": [
-            "editorial"
-          ],
-          "customCatalog": true
-        }
-      ],
+      "effects": [],
       "setup": [
         "Supply project_video clips by section name (userVideoPaths), customize form fields (fields) and global.variables, then validate the descriptor before rendering.",
-        "Registered effects require the trusted Node/Chromium Remotion worker. Enable MCP with --allow-remotion and configure --remotion-entry for the registered compositions; direct CLI effect rendering is not supported.",
-        "Register studio.editorial-type@1.0.0 in an operator-owned --effect-catalog. The showcase example uses examples/llm-remotion-title/effect-catalog.json with its matching Remotion entry; these repository files are not bundled.",
-        "Provide effect assets under the configured --media-dir. Browser/native hosts must resolve effect sections to rendered clips before FFmpeg composition."
+        "Render with an available FFmpeg backend: Node/system FFmpeg, browser/WASM, or the on-device engine. Provide the fonts and media used by the descriptor."
       ]
     },
     "template": {
       "meta": {
-        "creativeDirection": "Direction: an editorial study of split-slide. Keep one dominant headline on dark ink with a orange accent. Use a single per-word entrance, then a stable reading hold. Keep motion bounded and opacity between zero and one; preserve every word. Avoid layering different text treatments together. Review early visible glyphs, stagger, travel, longest allowed copy, settling and final fade."
+        "name": "Editorial split slide",
+        "description": "Words travel in opposing directions.",
+        "creativeDirection": "Direction: editorial typography on dark ink, one readable phrase, a restrained orange accent, a brief entrance and a long settled hold. One full-frame HTML layer draws the frame line, accent bar, kicker, copy and rule; each word is a data-motion element. Alternate words slide 48 px in from opposite sides inside their own masks, 0.133 s apart over 0.733 s, and meet in one line of type that holds. The kicker fades in over 0.4 s and the whole card fades out over the last 0.4 s. Review arrival, settling and the final frame."
       },
       "global": {
         "orientation": "landscape",
@@ -8979,25 +9156,170 @@
       "sections": [
         {
           "name": "editorial",
-          "type": "effect",
+          "type": "color_background",
           "options": {
+            "backgroundColor": "#10141e",
             "duration": 10
           },
-          "effect": {
-            "id": "studio.editorial-type",
-            "version": "1.0.0",
-            "props": {
-              "headline": "Make room for something bold",
-              "kicker": "CREATIVE DIRECTION",
-              "mode": "split-slide",
-              "accent": "orange",
-              "entranceDurationFrames": 22,
-              "staggerFrames": 4,
-              "travelPx": 48,
-              "highlightWord": 0
-            },
-            "assets": {}
-          }
+          "inputs": [
+            {
+              "name": "editorial_card",
+              "type": "html",
+              "html": "<div class=\"card\"><div class=\"frame\"></div><div class=\"bar\"></div><div class=\"kicker\" data-motion=\"kicker\">CREATIVE DIRECTION</div><div class=\"copy\"><span class=\"m\"><span class=\"w\" data-motion=\"w0\">Make</span></span><span class=\"m\"><span class=\"w\" data-motion=\"w1\">room</span></span><span class=\"m\"><span class=\"w\" data-motion=\"w2\">for</span></span><span class=\"m\"><span class=\"w\" data-motion=\"w3\">something</span></span><span class=\"m\"><span class=\"w\" data-motion=\"w4\">bold</span></span></div><div class=\"rule\"></div></div>",
+              "css": ".card { position: relative; display: flex; width: 100%; height: 100% } .frame { position: absolute; left: 44px; top: 44px; right: 44px; bottom: 44px; border: 1px solid #394151 } .bar { position: absolute; left: 80px; top: 80px; width: 42px; height: 5px; background: #ff9354 } .kicker { position: absolute; left: 144px; top: 71px; color: #ff9354; font: 700 19px $font.display; letter-spacing: 2px } .copy { position: absolute; left: 96px; top: 198px; width: 1088px; height: 420px; display: flex; flex-wrap: wrap; align-content: flex-start; column-gap: 20px; color: #f6f4ee; font: 800 88px $font.display; letter-spacing: -2px; line-height: 1.12 } .m { display: flex; padding: 5px 2px; overflow: hidden } .w { display: flex; transform-origin: left bottom } .rule { position: absolute; left: 96px; bottom: 67px; width: 72px; height: 3px; background: #ff9354 }",
+              "width": 1280,
+              "height": 720,
+              "options": {
+                "position": "0:0",
+                "animate": {
+                  "opacity": [
+                    {
+                      "t": 9.6,
+                      "v": 1
+                    },
+                    {
+                      "t": 10,
+                      "v": 0
+                    }
+                  ]
+                }
+              },
+              "motion": {
+                "kicker": {
+                  "opacity": [
+                    {
+                      "t": 0,
+                      "v": 0
+                    },
+                    {
+                      "t": 0.4,
+                      "v": 1
+                    }
+                  ]
+                },
+                "w0": {
+                  "x": [
+                    {
+                      "t": 0,
+                      "v": -48
+                    },
+                    {
+                      "t": 0.733,
+                      "v": 0,
+                      "ease": "ease-out-cubic"
+                    }
+                  ],
+                  "opacity": [
+                    {
+                      "t": 0,
+                      "v": 0
+                    },
+                    {
+                      "t": 0.733,
+                      "v": 1,
+                      "ease": "ease-out-cubic"
+                    }
+                  ]
+                },
+                "w1": {
+                  "x": [
+                    {
+                      "t": 0.133,
+                      "v": 48
+                    },
+                    {
+                      "t": 0.866,
+                      "v": 0,
+                      "ease": "ease-out-cubic"
+                    }
+                  ],
+                  "opacity": [
+                    {
+                      "t": 0.133,
+                      "v": 0
+                    },
+                    {
+                      "t": 0.866,
+                      "v": 1,
+                      "ease": "ease-out-cubic"
+                    }
+                  ]
+                },
+                "w2": {
+                  "x": [
+                    {
+                      "t": 0.266,
+                      "v": -48
+                    },
+                    {
+                      "t": 0.999,
+                      "v": 0,
+                      "ease": "ease-out-cubic"
+                    }
+                  ],
+                  "opacity": [
+                    {
+                      "t": 0.266,
+                      "v": 0
+                    },
+                    {
+                      "t": 0.999,
+                      "v": 1,
+                      "ease": "ease-out-cubic"
+                    }
+                  ]
+                },
+                "w3": {
+                  "x": [
+                    {
+                      "t": 0.399,
+                      "v": 48
+                    },
+                    {
+                      "t": 1.132,
+                      "v": 0,
+                      "ease": "ease-out-cubic"
+                    }
+                  ],
+                  "opacity": [
+                    {
+                      "t": 0.399,
+                      "v": 0
+                    },
+                    {
+                      "t": 1.132,
+                      "v": 1,
+                      "ease": "ease-out-cubic"
+                    }
+                  ]
+                },
+                "w4": {
+                  "x": [
+                    {
+                      "t": 0.532,
+                      "v": -48
+                    },
+                    {
+                      "t": 1.265,
+                      "v": 0,
+                      "ease": "ease-out-cubic"
+                    }
+                  ],
+                  "opacity": [
+                    {
+                      "t": 0.532,
+                      "v": 0
+                    },
+                    {
+                      "t": 1.265,
+                      "v": 1,
+                      "ease": "ease-out-cubic"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
         }
       ]
     }
@@ -9007,10 +9329,10 @@
     "title": "Elastic stagger",
     "description": "A spring entrance gives every word weight.",
     "category": "typography",
-    "source": "examples/llm-remotion-title/editorial-elastic-stagger.json",
+    "source": "examples/motion-design/editorial/elastic-stagger.json",
     "orientation": "landscape",
-    "backend": "remotion",
-    "creativeDirection": "Direction: an editorial study of elastic-stagger. Keep one dominant headline on dark ink with a mint accent. Use a single per-word entrance, then a stable reading hold. Keep motion bounded and opacity between zero and one; preserve every word. Avoid layering different text treatments together. Review early visible glyphs, stagger, travel, longest allowed copy, settling and final fade.",
+    "backend": "native",
+    "creativeDirection": "Direction: editorial typography on dark ink, one readable phrase, a restrained mint accent, a brief entrance and a long settled hold. One full-frame HTML layer draws the frame line, accent bar, kicker, copy and rule; each word is a data-motion element. Words rise 48 px and grow from 92 % on an elastic curve that overshoots and settles, 0.133 s apart over 0.733 s, then the phrase holds. The kicker fades in over 0.4 s and the whole card fades out over the last 0.4 s. Review arrival, settling and the final frame.",
     "showcasePath": "/showcase?sample=editorial-elastic-stagger",
     "preview": {
       "video": "/videos/showcase/editorial-elastic-stagger.mp4",
@@ -9022,26 +9344,17 @@
       "formFields": [],
       "variables": [],
       "assets": [],
-      "effects": [
-        {
-          "id": "studio.editorial-type",
-          "version": "1.0.0",
-          "sections": [
-            "editorial"
-          ],
-          "customCatalog": true
-        }
-      ],
+      "effects": [],
       "setup": [
         "Supply project_video clips by section name (userVideoPaths), customize form fields (fields) and global.variables, then validate the descriptor before rendering.",
-        "Registered effects require the trusted Node/Chromium Remotion worker. Enable MCP with --allow-remotion and configure --remotion-entry for the registered compositions; direct CLI effect rendering is not supported.",
-        "Register studio.editorial-type@1.0.0 in an operator-owned --effect-catalog. The showcase example uses examples/llm-remotion-title/effect-catalog.json with its matching Remotion entry; these repository files are not bundled.",
-        "Provide effect assets under the configured --media-dir. Browser/native hosts must resolve effect sections to rendered clips before FFmpeg composition."
+        "Render with an available FFmpeg backend: Node/system FFmpeg, browser/WASM, or the on-device engine. Provide the fonts and media used by the descriptor."
       ]
     },
     "template": {
       "meta": {
-        "creativeDirection": "Direction: an editorial study of elastic-stagger. Keep one dominant headline on dark ink with a mint accent. Use a single per-word entrance, then a stable reading hold. Keep motion bounded and opacity between zero and one; preserve every word. Avoid layering different text treatments together. Review early visible glyphs, stagger, travel, longest allowed copy, settling and final fade."
+        "name": "Editorial elastic stagger",
+        "description": "A spring entrance gives every word weight.",
+        "creativeDirection": "Direction: editorial typography on dark ink, one readable phrase, a restrained mint accent, a brief entrance and a long settled hold. One full-frame HTML layer draws the frame line, accent bar, kicker, copy and rule; each word is a data-motion element. Words rise 48 px and grow from 92 % on an elastic curve that overshoots and settles, 0.133 s apart over 0.733 s, then the phrase holds. The kicker fades in over 0.4 s and the whole card fades out over the last 0.4 s. Review arrival, settling and the final frame."
       },
       "global": {
         "orientation": "landscape",
@@ -9051,97 +9364,86 @@
       "sections": [
         {
           "name": "editorial",
-          "type": "effect",
+          "type": "color_background",
           "options": {
+            "backgroundColor": "#10141e",
             "duration": 10
           },
-          "effect": {
-            "id": "studio.editorial-type",
-            "version": "1.0.0",
-            "props": {
-              "headline": "Small moves. Big stories.",
-              "kicker": "CREATIVE DIRECTION",
-              "mode": "elastic-stagger",
-              "accent": "mint",
-              "entranceDurationFrames": 22,
-              "staggerFrames": 4,
-              "travelPx": 48,
-              "highlightWord": 0
-            },
-            "assets": {}
-          }
-        }
-      ]
-    }
-  },
-  {
-    "id": "editorial-type",
-    "title": "Editorial typography",
-    "description": "The configurable editorial composition.",
-    "category": "typography",
-    "source": "examples/llm-remotion-title/editorial-template.json",
-    "orientation": "landscape",
-    "backend": "remotion",
-    "creativeDirection": "Direction: a kinetic editorial typography study, with one dominant headline and an orange accent on dark ink. Use masked rise as the initial choreography; compare alternative registered modes by changing explicit props, not by replacing the whole composition. Let the text settle into a readable hierarchy before the next beat. Avoid applying every text effect together, excessive overshoot and clipping during travel. Inspect the first visible glyphs, staggered entrance, maximum travel, settled hold and ending with the actual font.",
-    "showcasePath": "/showcase?sample=editorial-type",
-    "preview": {
-      "video": "/videos/showcase/editorial-type.mp4",
-      "poster": "/videos/showcase/editorial-type.webp",
-      "template": "/videos/showcase/editorial-type.json"
-    },
-    "requirements": {
-      "projectVideos": [],
-      "formFields": [],
-      "variables": [],
-      "assets": [],
-      "effects": [
-        {
-          "id": "studio.editorial-type",
-          "version": "1.0.0",
-          "sections": [
-            "editorial"
-          ],
-          "customCatalog": true
-        }
-      ],
-      "setup": [
-        "Supply project_video clips by section name (userVideoPaths), customize form fields (fields) and global.variables, then validate the descriptor before rendering.",
-        "Registered effects require the trusted Node/Chromium Remotion worker. Enable MCP with --allow-remotion and configure --remotion-entry for the registered compositions; direct CLI effect rendering is not supported.",
-        "Register studio.editorial-type@1.0.0 in an operator-owned --effect-catalog. The showcase example uses examples/llm-remotion-title/effect-catalog.json with its matching Remotion entry; these repository files are not bundled.",
-        "Provide effect assets under the configured --media-dir. Browser/native hosts must resolve effect sections to rendered clips before FFmpeg composition."
-      ]
-    },
-    "template": {
-      "meta": {
-        "creativeDirection": "Direction: a kinetic editorial typography study, with one dominant headline and an orange accent on dark ink. Use masked rise as the initial choreography; compare alternative registered modes by changing explicit props, not by replacing the whole composition. Let the text settle into a readable hierarchy before the next beat. Avoid applying every text effect together, excessive overshoot and clipping during travel. Inspect the first visible glyphs, staggered entrance, maximum travel, settled hold and ending with the actual font."
-      },
-      "global": {
-        "orientation": "landscape",
-        "fps": 30,
-        "musicEnabled": false
-      },
-      "sections": [
-        {
-          "name": "editorial",
-          "type": "effect",
-          "options": {
-            "duration": 10
-          },
-          "effect": {
-            "id": "studio.editorial-type",
-            "version": "1.0.0",
-            "props": {
-              "headline": "Make your next story",
-              "kicker": "CREATIVE DIRECTION",
-              "mode": "masked-rise",
-              "accent": "orange",
-              "entranceDurationFrames": 18,
-              "staggerFrames": 3,
-              "travelPx": 56,
-              "highlightWord": 0
-            },
-            "assets": {}
-          }
+          "inputs": [
+            {
+              "name": "editorial_card",
+              "type": "html",
+              "html": "<div class=\"card\"><div class=\"frame\"></div><div class=\"bar\"></div><div class=\"kicker\" data-motion=\"kicker\">CREATIVE DIRECTION</div><div class=\"copy\"><span class=\"w\" data-motion=\"w\">Small</span><span class=\"w\" data-motion=\"w\">moves.</span><span class=\"w\" data-motion=\"w\">Big</span><span class=\"w\" data-motion=\"w\">stories.</span></div><div class=\"rule\"></div></div>",
+              "css": ".card { position: relative; display: flex; width: 100%; height: 100% } .frame { position: absolute; left: 44px; top: 44px; right: 44px; bottom: 44px; border: 1px solid #394151 } .bar { position: absolute; left: 80px; top: 80px; width: 42px; height: 5px; background: #a0efcc } .kicker { position: absolute; left: 144px; top: 71px; color: #a0efcc; font: 700 19px $font.display; letter-spacing: 2px } .copy { position: absolute; left: 96px; top: 198px; width: 1088px; height: 420px; display: flex; flex-wrap: wrap; align-content: flex-start; column-gap: 20px; color: #f6f4ee; font: 800 88px $font.display; letter-spacing: -2px; line-height: 1.12 } .w { display: flex; padding: 5px 2px; transform-origin: left bottom } .rule { position: absolute; left: 96px; bottom: 67px; width: 72px; height: 3px; background: #a0efcc }",
+              "width": 1280,
+              "height": 720,
+              "options": {
+                "position": "0:0",
+                "animate": {
+                  "opacity": [
+                    {
+                      "t": 9.6,
+                      "v": 1
+                    },
+                    {
+                      "t": 10,
+                      "v": 0
+                    }
+                  ]
+                }
+              },
+              "motion": {
+                "kicker": {
+                  "opacity": [
+                    {
+                      "t": 0,
+                      "v": 0
+                    },
+                    {
+                      "t": 0.4,
+                      "v": 1
+                    }
+                  ]
+                },
+                "w": {
+                  "y": [
+                    {
+                      "t": 0,
+                      "v": 48
+                    },
+                    {
+                      "t": 0.733,
+                      "v": 0,
+                      "ease": "ease-out-elastic"
+                    }
+                  ],
+                  "scale": [
+                    {
+                      "t": 0,
+                      "v": 0.92
+                    },
+                    {
+                      "t": 0.733,
+                      "v": 1,
+                      "ease": "ease-out-elastic"
+                    }
+                  ],
+                  "opacity": [
+                    {
+                      "t": 0,
+                      "v": 0
+                    },
+                    {
+                      "t": 0.733,
+                      "v": 1,
+                      "ease": "ease-out-cubic"
+                    }
+                  ],
+                  "stagger": 0.133
+                }
+              }
+            }
+          ]
         }
       ]
     }
@@ -10203,274 +10505,6 @@
               "delay": 0.3
             }
           ]
-        }
-      ]
-    }
-  },
-  {
-    "id": "title-reveal",
-    "title": "Brand reveal",
-    "description": "A wordmark, a delayed logo and a quiet finish.",
-    "category": "app-demos",
-    "source": "examples/llm-remotion-title/template.json",
-    "orientation": "landscape",
-    "backend": "remotion",
-    "creativeDirection": "Direction: a focused brand reveal followed by a quiet native closing card. Keep one dominant wordmark, a dark canvas and a restrained accent. Reveal the headline before the delayed logo, with a short spring entrance and a stable hold. Use the registered title effect for frame-based choreography and ordinary JSON for the closing scene. Treat generated media as illustrative fixtures. Avoid additional claims, decorative noise and unpredictable timing. Inspect entrance, spring settling, logo arrival, the scene join and final native text.",
-    "showcasePath": "/showcase?sample=title-reveal",
-    "preview": {
-      "video": "/videos/showcase/title-reveal.mp4",
-      "poster": "/videos/showcase/title-reveal.webp",
-      "template": "/videos/showcase/title-reveal.json"
-    },
-    "requirements": {
-      "projectVideos": [],
-      "formFields": [],
-      "variables": [],
-      "assets": [
-        {
-          "kind": "effect-asset",
-          "reference": "media/background.mp4",
-          "path": "sections[0].effect.assets.background"
-        },
-        {
-          "kind": "effect-asset",
-          "reference": "media/logo.png",
-          "path": "sections[0].effect.assets.logo"
-        },
-        {
-          "kind": "effect-asset",
-          "reference": "media/font.ttf",
-          "path": "sections[0].effect.assets.font"
-        }
-      ],
-      "effects": [
-        {
-          "id": "leclap.title-reveal",
-          "version": "1.0.0",
-          "sections": [
-            "intro"
-          ],
-          "customCatalog": false
-        }
-      ],
-      "setup": [
-        "Supply project_video clips by section name (userVideoPaths), customize form fields (fields) and global.variables, then validate the descriptor before rendering.",
-        "Preview media is not included. Supply or replace the listed authored asset references; relative references remain unchanged and must resolve in your configured assets/media directory.",
-        "Registered effects require the trusted Node/Chromium Remotion worker. Enable MCP with --allow-remotion and configure --remotion-entry for the registered compositions; direct CLI effect rendering is not supported.",
-        "Provide effect assets under the configured --media-dir. Browser/native hosts must resolve effect sections to rendered clips before FFmpeg composition."
-      ]
-    },
-    "template": {
-      "meta": {
-        "creativeDirection": "Direction: a focused brand reveal followed by a quiet native closing card. Keep one dominant wordmark, a dark canvas and a restrained accent. Reveal the headline before the delayed logo, with a short spring entrance and a stable hold. Use the registered title effect for frame-based choreography and ordinary JSON for the closing scene. Treat generated media as illustrative fixtures. Avoid additional claims, decorative noise and unpredictable timing. Inspect entrance, spring settling, logo arrival, the scene join and final native text."
-      },
-      "global": {
-        "orientation": "landscape",
-        "fps": 30,
-        "musicEnabled": false
-      },
-      "sections": [
-        {
-          "name": "intro",
-          "type": "effect",
-          "effect": {
-            "id": "leclap.title-reveal",
-            "version": "1.0.0",
-            "props": {
-              "headline": "LECLAP",
-              "headlineY": 320,
-              "logoDelayFrames": 15,
-              "entranceDurationFrames": 24,
-              "springDamping": 18
-            },
-            "assets": {
-              "background": "media/background.mp4",
-              "logo": "media/logo.png",
-              "font": "media/font.ttf"
-            }
-          },
-          "options": {
-            "duration": 10
-          }
-        },
-        {
-          "name": "outro",
-          "type": "color_background",
-          "options": {
-            "duration": 2,
-            "backgroundColor": "#101022"
-          }
-        }
-      ]
-    }
-  },
-  {
-    "id": "web-app-effect",
-    "title": "App launch",
-    "description": "A staged screenshot reveal with a shallow camera tilt.",
-    "category": "app-demos",
-    "source": "examples/llm-remotion-title/promo-template.json",
-    "orientation": "landscape",
-    "backend": "remotion",
-    "creativeDirection": "Direction: a landscape web-app launch progressing from promise to screenshot showcase to invitation. Use white type on deep ink, a lavender accent and a shallow camera tilt; let the screenshot dominate the middle beat. Coordinate headline and feature entrances without covering the interface, then hold the approved CTA. This example uses synthetic media; replace it with a verified product screenshot for a real promotion. Avoid invented product claims, continuous camera motion and tiny type. Review the hook, screenshot crop, camera settling, longest copy and final CTA using selected preview frames.",
-    "showcasePath": "/showcase?sample=web-app-effect",
-    "preview": {
-      "video": "/videos/showcase/web-app-effect.mp4",
-      "poster": "/videos/showcase/web-app-effect.webp",
-      "template": "/videos/showcase/web-app-effect.json"
-    },
-    "requirements": {
-      "projectVideos": [],
-      "formFields": [],
-      "variables": [],
-      "assets": [
-        {
-          "kind": "effect-asset",
-          "reference": "media/screenshot.png",
-          "path": "sections[0].effect.assets.screenshot"
-        },
-        {
-          "kind": "effect-asset",
-          "reference": "media/logo.png",
-          "path": "sections[0].effect.assets.logo"
-        },
-        {
-          "kind": "effect-asset",
-          "reference": "media/font.ttf",
-          "path": "sections[0].effect.assets.font"
-        }
-      ],
-      "effects": [
-        {
-          "id": "leclap.web-app-promo",
-          "version": "1.0.0",
-          "sections": [
-            "promo"
-          ],
-          "customCatalog": false
-        }
-      ],
-      "setup": [
-        "Supply project_video clips by section name (userVideoPaths), customize form fields (fields) and global.variables, then validate the descriptor before rendering.",
-        "Preview media is not included. Supply or replace the listed authored asset references; relative references remain unchanged and must resolve in your configured assets/media directory.",
-        "Registered effects require the trusted Node/Chromium Remotion worker. Enable MCP with --allow-remotion and configure --remotion-entry for the registered compositions; direct CLI effect rendering is not supported.",
-        "Provide effect assets under the configured --media-dir. Browser/native hosts must resolve effect sections to rendered clips before FFmpeg composition."
-      ]
-    },
-    "template": {
-      "meta": {
-        "creativeDirection": "Direction: a landscape web-app launch progressing from promise to screenshot showcase to invitation. Use white type on deep ink, a lavender accent and a shallow camera tilt; let the screenshot dominate the middle beat. Coordinate headline and feature entrances without covering the interface, then hold the approved CTA. This example uses synthetic media; replace it with a verified product screenshot for a real promotion. Avoid invented product claims, continuous camera motion and tiny type. Review the hook, screenshot crop, camera settling, longest copy and final CTA using selected preview frames."
-      },
-      "global": {
-        "orientation": "landscape",
-        "fps": 30,
-        "musicEnabled": false
-      },
-      "sections": [
-        {
-          "name": "promo",
-          "type": "effect",
-          "effect": {
-            "id": "leclap.web-app-promo",
-            "version": "1.0.0",
-            "props": {
-              "brand": "LeClap",
-              "eyebrow": "FROM IDEA TO LAUNCH",
-              "headline": "Your next big idea. In motion.",
-              "subheadline": "Turn your product into a story worth watching.",
-              "cta": "Start creating",
-              "displayUrl": "leclap.dev",
-              "features": [
-                "Design with intent",
-                "Move with precision",
-                "Ship something remarkable"
-              ],
-              "accent": "#B9A2FF",
-              "backgroundColor": "#111120",
-              "textColor": "#FFFFFF",
-              "showcaseStartFrame": 90,
-              "ctaStartFrame": 240,
-              "entranceDurationFrames": 24,
-              "springDamping": 20,
-              "cameraZoom": 1.06,
-              "cameraTiltDegrees": 8
-            },
-            "assets": {
-              "screenshot": "media/screenshot.png",
-              "logo": "media/logo.png",
-              "font": "media/font.ttf"
-            }
-          },
-          "options": {
-            "duration": 10
-          }
-        }
-      ]
-    }
-  },
-  {
-    "id": "product-reveal",
-    "title": "Product reveal",
-    "description": "A configurable spring entrance with a restrained accent.",
-    "category": "app-demos",
-    "source": "examples/llm-remotion-title/custom-template.json",
-    "orientation": "landscape",
-    "backend": "remotion",
-    "creativeDirection": "Direction: a restrained operator-owned product reveal demonstrating custom effect discovery. Use the lavender accent, one headline and a controlled spring entrance; keep the component frame-driven and its JSON props within the registered contract. Make the reveal feel physical without repeated bouncing. Treat this as an illustrative effect example, not proof of a product feature. Avoid unseeded randomness, CSS timing and adding executable source to JSON. Review entrance, peak travel, settling and final frame through the registered effect preview.",
-    "showcasePath": "/showcase?sample=product-reveal",
-    "preview": {
-      "video": "/videos/showcase/product-reveal.mp4",
-      "poster": "/videos/showcase/product-reveal.webp",
-      "template": "/videos/showcase/product-reveal.json"
-    },
-    "requirements": {
-      "projectVideos": [],
-      "formFields": [],
-      "variables": [],
-      "assets": [],
-      "effects": [
-        {
-          "id": "studio.product-reveal",
-          "version": "1.0.0",
-          "sections": [
-            "product"
-          ],
-          "customCatalog": true
-        }
-      ],
-      "setup": [
-        "Supply project_video clips by section name (userVideoPaths), customize form fields (fields) and global.variables, then validate the descriptor before rendering.",
-        "Registered effects require the trusted Node/Chromium Remotion worker. Enable MCP with --allow-remotion and configure --remotion-entry for the registered compositions; direct CLI effect rendering is not supported.",
-        "Register studio.product-reveal@1.0.0 in an operator-owned --effect-catalog. The showcase example uses examples/llm-remotion-title/effect-catalog.json with its matching Remotion entry; these repository files are not bundled.",
-        "Provide effect assets under the configured --media-dir. Browser/native hosts must resolve effect sections to rendered clips before FFmpeg composition."
-      ]
-    },
-    "template": {
-      "meta": {
-        "creativeDirection": "Direction: a restrained operator-owned product reveal demonstrating custom effect discovery. Use the lavender accent, one headline and a controlled spring entrance; keep the component frame-driven and its JSON props within the registered contract. Make the reveal feel physical without repeated bouncing. Treat this as an illustrative effect example, not proof of a product feature. Avoid unseeded randomness, CSS timing and adding executable source to JSON. Review entrance, peak travel, settling and final frame through the registered effect preview."
-      },
-      "global": {
-        "orientation": "landscape",
-        "fps": 30,
-        "musicEnabled": false
-      },
-      "sections": [
-        {
-          "name": "product",
-          "type": "effect",
-          "options": {
-            "duration": 10
-          },
-          "effect": {
-            "id": "studio.product-reveal",
-            "version": "1.0.0",
-            "props": {
-              "headline": "Make something memorable",
-              "accent": "lavender",
-              "entranceDurationFrames": 36
-            },
-            "assets": {}
-          }
         }
       ]
     }

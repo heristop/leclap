@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowUpRight } from '@/presentation/components/icons';
 import { SampleSource } from './SampleSource';
-import { isNative, sampleShape, type ShowcaseSample } from './catalog';
+import { sampleShape, type ShowcaseSample } from './catalog';
 
 // What a sample is and what to do with it, under its player: its kind, how it renders and its shape, its
 // JSON source, and a way into the studio for the app templates.
@@ -16,7 +16,7 @@ export function SampleFacts({ sample }: { sample: ShowcaseSample }) {
       <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
         <span>{t(`categories.${sample.category}`)}</span>
         <span aria-hidden="true">/</span>
-        <span>{isNative(sample) ? t('native') : 'Remotion'}</span>
+        <span>{t('native')}</span>
         <span aria-hidden="true">/</span>
         <span>{t(`shapes.${sampleShape(sample)}`)}</span>
       </div>

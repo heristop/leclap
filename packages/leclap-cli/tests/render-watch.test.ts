@@ -78,4 +78,23 @@ describe('renderWatch', () => {
     expect(seen).toHaveLength(3);
     expect(new Set(seen).size).toBe(3);
   });
+
+  it('names the dropped filters on the final line of a degraded pass', async () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const output = path.join(buildDir, 'output.mp4');
+    fs.writeFileSync(output, 'x');
+    const opts = {
+      templatePath: 't.json',
+      projectConfig: { buildDir },
+      quiet: true,
+      degraded: ['drawtext', 'drawtext'],
+      posterOutcome: {},
+      previewOutcome: {},
+      prBlockOutcome: {},
+    };
+
+    await inNewRequestBudget(() => renderWatch(opts, async () => output));
+
+    expect(log.mock.calls.map((call) => String(call[0])).join('\n')).toContain('Rendered (degraded: drawtext dropped)');
+  });
 });

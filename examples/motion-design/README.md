@@ -3,23 +3,23 @@
 The example descriptors include `meta.creativeDirection` with their visual intent and review criteria.
 See the [creative-direction guide](../../docs/creative-direction.md) for CLI and MCP authoring.
 
-See [engine configuration](../../docs/engine-configuration.md) for descriptor orientation/fps, host media and encoder settings, and the separate MCP settings for trusted registered effects. Native recipes use the cross-platform FFmpeg route; registered effects use the fixed landscape Node contract described below.
+See [engine configuration](../../docs/engine-configuration.md) for descriptor orientation/fps, host media and encoder settings, and the MCP startup settings. Native recipes and HTML layers use the cross-platform FFmpeg route.
 
-This study applies motion design principles to LeClap's existing native JSON and registered Remotion paths. It accompanies the distinct tutorial, square promo, product launch, web app promo and story reel templates in the creative kit.
+This study applies motion design principles to LeClap's native JSON and HTML layer motion. It accompanies the distinct tutorial, square promo, product launch, web app promo and story reel templates in the creative kit.
 
 ## Reference video analysis
 
 [Supplied reference by Veee](https://x.com/vikktorrrre/status/2105698053386563592/video/1). Review used browser playback and timeline samples; it is not an exhaustive edit or audio analysis, and does not identify the tools used to make the video.
 
-| Observed moment | Visual treatment                                                                 | Engine integration                                                                                                                                                               |
-| --------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ~0:20           | Persistent fine frame, corner marks, small labels and orange accent over footage | Native `drawbox`/`drawtext` or reusable overlay inputs. Keep text large enough for the export size; do not automatically add micro labels to every template.                     |
-| ~0:49 and ~0:52 | Large condensed headlines, including NEW TOOLS, over strongly composed scenes    | Native positioned `drawtext` for simple arrivals/departures. Registered Remotion for clipping, word sequencing and emphasis with strict JSON props.                              |
-| ~1:09           | A short headline arranged around the subject, with small secondary label         | Author text hierarchy and negative space with the footage in view. Motion controls do not replace good source composition.                                                       |
-| ~1:35           | UI-like panels inset over a scene                                                | Existing image/animation inputs for pre-rendered panels; registered Remotion for live layout with trusted asset slots. Keep screen content readable.                             |
-| ~2:19           | Orange highlighted headline fragment and caption emphasis                        | Timed text blocks or the registered `highlight` typography mode. Speech-synchronized words require explicit timestamps; guessing timing from a transcript is insufficient.       |
-| ~3:19           | Multi-panel montage with KEEP GOING across a central strip                       | A future registered Remotion composition using synchronized video tiles. Bound panel count and measure concurrent decoding memory; no need to add a native video-layout runtime. |
-| ~3:59           | Face-framing bracket and small technical labels                                  | A static bracket is possible now. Actual tracking needs authored/derived position keyframes; sparse sampled frames cannot prove how tracking was performed.                      |
+| Observed moment | Visual treatment                                                                 | Engine integration                                                                                                                                                                              |
+| --------------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ~0:20           | Persistent fine frame, corner marks, small labels and orange accent over footage | Native `drawbox`/`drawtext` or reusable overlay inputs. Keep text large enough for the export size; do not automatically add micro labels to every template.                                    |
+| ~0:49 and ~0:52 | Large condensed headlines, including NEW TOOLS, over strongly composed scenes    | Native positioned `drawtext` for simple arrivals/departures. HTML layers with `y`, `opacity`, `blur` and `stagger` motion tracks for clipping, word sequencing and emphasis (see `editorial/`). |
+| ~1:09           | A short headline arranged around the subject, with small secondary label         | Author text hierarchy and negative space with the footage in view. Motion controls do not replace good source composition.                                                                      |
+| ~1:35           | UI-like panels inset over a scene                                                | Existing image/animation inputs for pre-rendered panels; HTML layers for live layout with real text and bundled assets. Keep screen content readable.                                           |
+| ~2:19           | Orange highlighted headline fragment and caption emphasis                        | Timed text blocks or the HTML layer in `editorial/highlight.json`. Speech-synchronized words require explicit timestamps; guessing timing from a transcript is insufficient.                    |
+| ~3:19           | Multi-panel montage with KEEP GOING across a central strip                       | An HTML layer grid of synchronized tiles. Bound panel count and measure concurrent decoding memory; no need to add a native video-layout runtime.                                               |
+| ~3:59           | Face-framing bracket and small technical labels                                  | A static bracket is possible now. Actual tracking needs authored/derived position keyframes; sparse sampled frames cannot prove how tracking was performed.                                     |
 
 The underlying people, locations and physical props are source footage. LeClap can compose that footage with typography and overlays; these motion controls do not generate it.
 
@@ -230,11 +230,20 @@ A positioned `drawtext` filter can use:
 
 Exit timing is seconds from the section start. Its easing supports `linear`, `ease-out` and `ease-in-out`; omitted easing keeps the existing linear renderer behavior. `caption.exit` and `titleCard.exit` are not part of this contract. These controls lower to existing FFmpeg expression math, with no additional filter or dependency.
 
-## Registered Remotion controls
+## Editorial type
 
-The companion [`studio.editorial-type` effect](../llm-remotion-title/editorial-template.json) adds `masked-rise`, `word-stagger` and `highlight` modes. Discovery exposes the strict props schema; the LLM selects a mode, timing, travel and accent through JSON. Trusted operator code supplies the composition. Use the existing effect catalog and render/preview tools described in the [example README](../llm-remotion-title/README.md).
+Six editorial text effects live in [`editorial/`](./editorial/): [`masked-rise`](./editorial/masked-rise.json), [`word-stagger`](./editorial/word-stagger.json), [`highlight`](./editorial/highlight.json), [`blur-rise`](./editorial/blur-rise.json), [`split-slide`](./editorial/split-slide.json) and [`elastic-stagger`](./editorial/elastic-stagger.json) (samples `editorial-<mode>`). Each is a 1280×720, 30fps, 10-second `color_background` scene with one full-frame HTML layer: frame line, accent bar, kicker, copy and rule, the headline set in `$font.display` at a fixed 88px. Every word is a `data-motion` element, so the entrance is plain element tracks:
 
-The registered output remains an opaque 1280×720, 30fps, 10-second scene. It is not a transparent overlay or an automatic portrait adaptation. Every animation uses frame time; there are no CSS animation timelines, timers or unseeded random values.
+| Sample            | Motion on each word                                                                                |
+| ----------------- | -------------------------------------------------------------------------------------------------- |
+| `masked-rise`     | `y` 56→0 and `opacity` 0→1 over 0.6 s inside an `overflow: hidden` slot, all words together        |
+| `word-stagger`    | `y` 56→0, `opacity` 0→1, `scale` 0.96→1 over 0.6 s, `stagger` 0.1, in a clipped copy box           |
+| `highlight`       | words fade in over 0.6 s; a translucent bar under one word sweeps `scaleX` 0→1 from 0.6 s to 1.2 s |
+| `blur-rise`       | `y` 48→0, `opacity` 0→1, `blur` 8→0 over 0.733 s, `stagger` 0.133, unclipped                       |
+| `split-slide`     | alternate words `x` -48→0 and 48→0 inside their own slots, `opacity` 0→1, 0.733 s, `stagger` 0.133 |
+| `elastic-stagger` | `y` 48→0 and `scale` 0.92→1 on `ease-out-elastic`, `opacity` 0→1, 0.733 s, `stagger` 0.133         |
+
+The kicker fades in over 0.4 s and the card fades out over the last 0.4 s (layer `options.animate` opacity). Change the copy by editing the word spans; keep one `data-motion` element per word (48 per card at most).
 
 ## Template choreography
 
@@ -253,9 +262,8 @@ Review entrance frames at 15fps or denser, a settled hold, the last 0.3 seconds 
 - Timestamped caption words with explicit `{text, start, end, emphasis}` values and validated locale timing.
 - A native HUD recipe with scale-relative safe areas and authored labels/data rather than fabricated metrics.
 - Tracking keyframes in normalized coordinates with explicit interpolation and association to a source clip.
-- A bounded multi-video Remotion montage registered through the current trusted catalog, with decoding/memory measurements and source timing checks.
 
-Keep native motion small and portable; use Remotion where its layout and typography capabilities avoid rebuilding a browser compositor.
+Keep native motion small and portable; reach for an HTML layer where layout and typography need more than drawtext.
 
 ## Floating screen capture
 

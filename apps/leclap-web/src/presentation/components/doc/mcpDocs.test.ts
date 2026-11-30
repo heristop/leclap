@@ -44,6 +44,9 @@ describe('mcpDoc', () => {
     expect(toolNames).not.toContain('list_templates');
     expect(toolNames).not.toContain('get_remotion_authoring_guide');
     expect(toolNames).not.toContain('draft_template_from_remotion_storyboard');
+    expect(toolNames).not.toContain('render_remotion_clip');
+    expect(toolNames).not.toContain('get_effect_schema');
+    expect(toolNames).not.toContain('render_preview');
   });
 
   it('no longer documents the tools merged into others or dropped', () => {
@@ -66,13 +69,13 @@ describe('mcpDoc', () => {
     const edit = mcpDoc.tools.find((tool) => tool.name === 'edit_template');
 
     expect(validate?.args).toContain('include?');
-    expect(edit?.args).toContain('effectProps?');
+    expect(edit?.args).not.toContain('effectProps');
   });
 
-  it('marks the Remotion tools and extract_brand as opt-in', () => {
+  it('marks only extract_brand as opt-in', () => {
     const optIn = mcpDoc.tools.filter((tool) => tool.optIn).map((tool) => tool.name);
 
-    expect(optIn.sort()).toEqual(['extract_brand', 'get_effect_schema', 'render_preview', 'render_remotion_clip']);
+    expect(optIn).toEqual(['extract_brand']);
   });
 
   it('names each tool arguments so an agent knows what to pass', () => {
@@ -91,11 +94,10 @@ describe('mcpDoc', () => {
     expect(mediaDir?.flag).toBe('--media-dir');
   });
 
-  it('documents the Remotion opt-in, without which render_remotion_clip never registers', () => {
-    const optIn = mcpDoc.config.find((entry) => entry.env === 'LECLAP_MCP_ALLOW_REMOTION');
+  it('documents no flag or variable of the removed effect backend', () => {
+    const text = JSON.stringify(mcpDoc);
 
-    expect(optIn?.flag).toBe('--allow-remotion');
-    expect(optIn?.fallback).toBe('off');
+    expect(text).not.toMatch(/ALLOW_REMOTION|REMOTION_|EFFECT_CATALOG|EFFECT_CACHE|--effect-/i);
   });
 
   // The tool's output schema gained `geometry` without this page mentioning it, so the reference

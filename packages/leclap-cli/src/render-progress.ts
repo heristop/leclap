@@ -170,9 +170,10 @@ export function finishSuccess(
   output: string,
   startedAt: number,
   live: LiveRenderer | null,
-  logRel: string | null
+  logRel: string | null,
+  degraded = ''
 ): void {
-  const summary = summaryLine(output, startedAt, process.cwd(), Date.now());
+  const summary = summaryLine(output, startedAt, process.cwd(), Date.now(), degraded);
   const block = logRel ? `${summary}\n${hint(`  full log → ${logRel}`)}` : summary;
 
   if (live) {

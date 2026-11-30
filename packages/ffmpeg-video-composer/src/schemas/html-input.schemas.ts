@@ -22,7 +22,7 @@ export const HtmlInputShape = {
   width: z.number().int().positive().optional().describe('html layer: box width in output pixels (max 1920).'),
   height: z.number().int().positive().optional().describe('html layer: box height in output pixels (max 1920).'),
   motion: HtmlMotionSchema.optional().describe(
-    'html layer: per-element keyframes { name: { x, y, scale, rotate, opacity, stagger } } for the elements ' +
+    'html layer: per-element keyframes { name: { x, y, scale, scaleX, scaleY, rotate, opacity, blur, stagger } } for the elements ' +
       'tagged data-motion="name".'
   ),
 };

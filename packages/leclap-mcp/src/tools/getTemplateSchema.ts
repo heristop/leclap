@@ -179,8 +179,9 @@ const GUIDE = [
     'host with no rasteriser registered reports html_unavailable. ' +
     'validate_template warns html_unsupported_css/markup, html_font_unknown, font_unused, html_missing_field and (measured) ' +
     'html_overflow; get_motion_catalog html lists the subset and recipes; render_frames previews the layer. ' +
-    'Per-element motion: tag elements data-motion="name" and add motion { name: { x|y|scale|rotate|opacity: ' +
-    'keyframes, stagger: seconds } } on the input, so items come in one after another (key times are layer ' +
+    'Per-element motion: tag elements data-motion="name" and add motion { name: { x|y|scale|scaleX|scaleY|rotate|opacity|blur: ' +
+    'keyframes, stagger: seconds } } on the input, so items come in one after another (scaleX/scaleY scale about ' +
+    'transform-origin, e.g. left center for a sweep; blur is pixels, 0 to 64; key times are layer ' +
     'seconds from options.start; a reference like "end - 2" names a section moment and is converted); the card renders as a ' +
     'frame sequence over the animated span (8 s, 240 frames, 48 elements at most: html_motion_too_long, ' +
     'html_motion_too_many_targets; html_motion_unmatched for a name no element carries). ' +

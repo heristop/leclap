@@ -3,6 +3,7 @@ import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
 import { afterAll, describe, expect, it } from 'vitest';
 import { compile } from '@/index';
 import type { ProjectConfig, TemplateDescriptor } from '@/core/types';
@@ -207,5 +208,107 @@ describe('animated html card, real compile', () => {
     // "end - 2" is the section's 2.0 s mark: the fade is under way at 1.5 s and complete by 2.2 s (it used to finish at 3.0 s).
     expect(await averageRed(out as string, 1.5, crop)).toBeLessThan(200);
     expect(await averageRed(out as string, 2.2, crop)).toBeGreaterThan(235);
+  }, 120_000);
+  it('existing html-stagger fixture is byte-identical', async () => {
+    const fixture = JSON.parse(
+      fs
+        .readFileSync(path.resolve(here, '../../../scripts/motion-review/fixtures/html-stagger.json'), 'utf8')
+        .replaceAll('{{position}}', '100:100')
+        .replaceAll('{{at}}', '0.3')
+    ) as { section: { inputs: unknown[] } };
+    const descriptor = {
+      global: { orientation: 'landscape', musicEnabled: false },
+      sections: [
+        {
+          name: 'stagger',
+          type: 'color_background',
+          options: { backgroundColor: '#000000', duration: 3 },
+          inputs: fixture.section.inputs,
+        },
+      ],
+    } as unknown as TemplateDescriptor;
+    const dir = testBuildDir('html-motion-stagger-hash');
+    const projectConfig = {
+      buildDir: dir,
+      assetsDir: libDir,
+      currentLocale: 'en',
+      audioConfig: { sampleRate: 44100, channelLayout: 'stereo' },
+      videoConfig: { orientation: 'landscape', scale: '1280:720' },
+      fields: {},
+      userVideoPaths: {},
+    } as unknown as ProjectConfig;
+
+    try {
+      const out = await compile(projectConfig, descriptor);
+
+      expect(out, 'the stagger template should compile').not.toBeNull();
+
+      const staged = fs.readdirSync(path.join(dir, 'panels')).filter((file) => file.endsWith('.apng'));
+
+      expect(staged).toHaveLength(1);
+
+      const hash = createHash('sha256')
+        .update(fs.readFileSync(path.join(dir, 'panels', staged[0])))
+        .digest('hex');
+
+      expect(hash).toBe('6828c0d8e28310840e71ca213eb0f0e4c6d6dfc6f234614de774ee39959983ec');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  }, 120_000);
+
+  it('scaleX 0 draws an empty bar', async () => {
+    const descriptor = {
+      global: { orientation: 'landscape', musicEnabled: false },
+      sections: [
+        {
+          name: 'bar',
+          type: 'color_background',
+          options: { backgroundColor: '#000000', duration: 2 },
+          inputs: [
+            {
+              name: 'bar',
+              type: 'html',
+              html: '<div class="bar" data-motion="bar"></div>',
+              css: '.bar { position: absolute; left: 0; top: 0; width: 400px; height: 50px; background: #ff0000; transform-origin: left center }',
+              width: 400,
+              height: 50,
+              options: { position: '200:200' },
+              motion: {
+                bar: {
+                  scaleX: [
+                    { t: 0, v: 0 },
+                    { t: 0.5, v: 1 },
+                  ],
+                },
+              },
+            },
+          ],
+        },
+      ],
+    } as unknown as TemplateDescriptor;
+    const dir = testBuildDir('html-motion-scalex');
+    const projectConfig = {
+      buildDir: dir,
+      assetsDir: libDir,
+      currentLocale: 'en',
+      audioConfig: { sampleRate: 44100, channelLayout: 'stereo' },
+      videoConfig: { orientation: 'landscape', scale: '1280:720' },
+      fields: {},
+      userVideoPaths: {},
+    } as unknown as ProjectConfig;
+
+    try {
+      const out = await compile(projectConfig, descriptor);
+
+      expect(out, 'the scaleX template should compile').not.toBeNull();
+
+      const crop = '300:30:250:215';
+
+      expect(await averageRed(out as string, 0.02, crop)).toBeLessThan(10);
+      expect(await averageRed(out as string, 1.5, crop)).toBeGreaterThan(200);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   }, 120_000);
 });

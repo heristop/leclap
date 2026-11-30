@@ -19,6 +19,7 @@ import {
   HTML_LAYER_DENSITY,
   HTML_MOTION_MAX_FRAMES,
   HTML_MOTION_MAX_LEAD_TICKS,
+  HTML_MOTION_MAX_BLUR,
   HTML_MOTION_MAX_OFFSET,
   HTML_MOTION_MAX_TURN,
   HTML_MOTION_MAX_PIXELS,
@@ -122,8 +123,11 @@ function stateAt(spec: ElementMotionSpec, time: number): ElementState {
     x: clamp(trackAt(spec, 'x', time, 0, 2), -HTML_MOTION_MAX_OFFSET, HTML_MOTION_MAX_OFFSET),
     y: clamp(trackAt(spec, 'y', time, 0, 2), -HTML_MOTION_MAX_OFFSET, HTML_MOTION_MAX_OFFSET),
     scale: clamp(trackAt(spec, 'scale', time, 1, 2), 0, 10),
+    scaleX: clamp(trackAt(spec, 'scaleX', time, 1, 2), 0, 10),
+    scaleY: clamp(trackAt(spec, 'scaleY', time, 1, 2), 0, 10),
     rotate: turnAt(spec, time),
     opacity: clamp(trackAt(spec, 'opacity', time, 1, 4), 0, 1),
+    blur: clamp(trackAt(spec, 'blur', time, 0, 2), 0, HTML_MOTION_MAX_BLUR),
   };
 }
 
@@ -150,7 +154,16 @@ function animatedSpan(bounds: ReadonlyArray<Bound | null>): { start: number; end
 }
 
 function sameState(a: ElementState, b: ElementState): boolean {
-  return a.x === b.x && a.y === b.y && a.scale === b.scale && a.rotate === b.rotate && a.opacity === b.opacity;
+  return (
+    a.x === b.x &&
+    a.y === b.y &&
+    a.scale === b.scale &&
+    a.scaleX === b.scaleX &&
+    a.scaleY === b.scaleY &&
+    a.rotate === b.rotate &&
+    a.opacity === b.opacity &&
+    a.blur === b.blur
+  );
 }
 
 function sameStates(a: readonly ElementState[], b: readonly ElementState[]): boolean {

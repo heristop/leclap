@@ -1295,7 +1295,7 @@ An `inputs[]` entry of `type: "html"` lays out a card, a badge, a price tag or a
 
 Tag elements inside a card with `data-motion="name"` and give the input a `motion` map: each name takes the
 tracks of [layer keyframes](#layer-keyframes-optionsanimate) — `x` and `y` (pixels from where the element is
-laid out), `scale`, `rotate` (degrees, about the element's centre) and `opacity` — and a `stagger`, the seconds
+laid out), `scale`, `scaleX` and `scaleY` (0 to 10, multiplied with `scale`, about the element's `transform-origin`: author `transform-origin: left center` for a left-to-right sweep), `rotate` (degrees, about the element's centre), `opacity` and `blur` (pixels, 0 to 64, same unit as `x` and `y`; written as a `filter`, ahead of any authored filter) — and a `stagger`, the seconds
 each further element with that name starts after the previous one, in document order. Key times are seconds from the
 layer's start (a card with `start` begins its motion when it appears) and take duration tokens and springs like
 any track. A time reference still names a section moment: `"end - 2"` is the section's 2-seconds-before-the-end

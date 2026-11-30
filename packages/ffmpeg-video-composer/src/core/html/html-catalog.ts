@@ -172,11 +172,11 @@ export function htmlCatalog(): HtmlCatalog {
     motion:
       'The card moves as a whole with options.motion (rise, slide-*, fade), options.animate (x, y, scale, scaleX, ' +
       'scaleY, rotate, opacity about options.origin) and start/duration; camera and fx work on it too. Inside ' +
-      'it, tag elements data-motion="name" and add motion { name: { x, y, scale, rotate, opacity, stagger } } ' +
+      'it, tag elements data-motion="name" and add motion { name: { x, y, scale, scaleX, scaleY, rotate, opacity, blur, stagger } } ' +
       'on the input: keyframes as in options.animate, key times in seconds from the layer start, tokens and ' +
       'springs allowed, and a time reference ("end - 2", "50%", "cue:x") names a section moment, converted to ' +
       'layer time by subtracting options.start; stagger is the seconds each further element with that name starts after the previous ' +
-      'one. Names are lowercase and not ease, easing or animate. The card is drawn frame by frame over the ' +
+      "one; scaleX/scaleY scale about the element's transform-origin (author transform-origin: left center for a left-to-right sweep); blur is in pixels, 0 to 64. Names are lowercase and not ease, easing or animate. The card is drawn frame by frame over the " +
       `animated span only and holds its final frame. Budget: ${HTML_MOTION_MAX_SPAN} s span, ` +
       `${HTML_MOTION_MAX_TARGETS} elements, ${HTML_MOTION_MAX_FRAMES} frames, ` +
       `${HTML_MOTION_MAX_PIXELS / 1e6} megapixels; over it validation reports html_motion_too_long or ` +

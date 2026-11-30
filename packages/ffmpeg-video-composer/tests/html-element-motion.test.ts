@@ -67,7 +67,7 @@ describe('applyMotionStates', () => {
   const root = layer('<h2 data-motion="title" style="opacity: 0.8; transform: rotate(2deg)">T</h2><p>Body</p>');
 
   it('moves, turns, scales and fades a tagged element over its own style', () => {
-    const moved = applyMotionStates(root, [{ x: 12, y: -8, scale: 1.5, rotate: 10, opacity: 0.5 }]);
+    const moved = applyMotionStates(root, [{ ...REST_STATE, x: 12, y: -8, scale: 1.5, rotate: 10, opacity: 0.5 }]);
     const title = (moved.props.children ?? [])[0] as LayerElement;
 
     expect(title.props.style.transform).toBe('translate(12px, -8px) rotate(10deg) scale(1.5) rotate(2deg)');
@@ -85,5 +85,34 @@ describe('applyMotionStates', () => {
     const plain = layer('<div class="card"><p>Hi</p></div>', '.card { padding: 8px }');
 
     expect(stripMotion(plain)).toEqual(plain);
+  });
+
+  it('scaleX and scale multiply into one scale()', () => {
+    const moved = applyMotionStates(root, [{ ...REST_STATE, scale: 2, scaleX: 0.5 }]);
+    const title = (moved.props.children ?? [])[0] as LayerElement;
+
+    expect(title.props.style.transform).toBe('scale(1, 2) rotate(2deg)');
+  });
+
+  it('blur writes a filter', () => {
+    const plain = layer('<h2 data-motion="title">T</h2>');
+    const moved = applyMotionStates(plain, [{ ...REST_STATE, blur: 8 }]);
+    const title = (moved.props.children ?? [])[0] as LayerElement;
+
+    expect(title.props.style.filter).toBe('blur(8px)');
+  });
+
+  it('blur keeps the authored filter', () => {
+    const shadowed = layer('<h2 data-motion="title" style="filter: drop-shadow(0 2px 4px #000)">T</h2>');
+    const moved = applyMotionStates(shadowed, [{ ...REST_STATE, blur: 4 }]);
+    const title = (moved.props.children ?? [])[0] as LayerElement;
+
+    expect(title.props.style.filter).toBe('blur(4px) drop-shadow(0 2px 4px #000)');
+  });
+
+  it('rest state writes no style', () => {
+    const moved = applyMotionStates(root, [REST_STATE]);
+
+    expect(moved).toEqual(stripMotion(root));
   });
 });

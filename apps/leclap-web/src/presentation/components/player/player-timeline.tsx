@@ -2,7 +2,8 @@ import { useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import * as SliderPrimitive from '@radix-ui/react-slider';
 import { cn } from '@/lib/utils';
-import { formatClock, fraction, keySeekTarget, pointerTime } from './player.logic';
+import { formatClock, fraction, keySeekTarget, pointerTime, shownTime } from './player.logic';
+import { seekShareWhenReady } from './seek-before-load';
 import { previewSize } from './timeline.logic';
 import { useFramePreview } from './use-frame-preview';
 import type { MediaState } from './use-media-state';
@@ -15,6 +16,85 @@ import type { MediaState } from './use-media-state';
 // and it speaks "1:23 of 6:12". Mini frames drop the perforations and the frame preview.
 
 const PREVIEW_EDGE = 168;
+
+type FastSeekVideo = HTMLVideoElement & { fastSeek?: (time: number) => void };
+
+export interface ScrubEvents {
+  onSeek: (seconds: number) => void;
+  /** Whether a drag is under way, so the chrome stays up meanwhile. */
+  onScrub?: (scrubbing: boolean) => void;
+  /** Where a drag holds the playhead (null once it lets go), and whether the film plays on afterwards. */
+  onScrubTime?: (time: number | null, resumes: boolean) => void;
+}
+
+/**
+ * A drag on the seek bar, the way an editor's scrubber feels: the thumb, the fill and the clock follow the pointer
+ * 1:1 (never the playhead catching up behind it), the film holds still under the drag and shows each frame it
+ * crosses (a fast seek where the browser has one), then lands exactly where the pointer let go and plays on if it
+ * was playing. A drag ends once, whichever of the commit or the lost pointer capture comes first.
+ */
+function useScrub(videoRef: RefObject<HTMLVideoElement | null>, events: ScrubEvents) {
+  const [time, setTime] = useState<number | null>(null);
+  const drag = useRef<{ resumes: boolean; time: number } | null>(null);
+
+  const start = () => {
+    const video = videoRef.current;
+    const resumes = video !== null && !video.paused && !video.ended;
+
+    drag.current = { resumes, time: video?.currentTime ?? 0 };
+    events.onScrub?.(true);
+
+    if (resumes) video.pause();
+  };
+
+  const move = (next: number) => {
+    const current = drag.current;
+
+    if (!current) {
+      events.onSeek(next);
+
+      return;
+    }
+
+    current.time = next;
+    setTime(next);
+    events.onScrubTime?.(next, current.resumes);
+
+    const video: FastSeekVideo | null = videoRef.current;
+
+    if (video?.fastSeek) {
+      video.fastSeek(next);
+
+      return;
+    }
+
+    events.onSeek(next);
+  };
+
+  const end = () => {
+    const current = drag.current;
+
+    if (!current) return;
+
+    drag.current = null;
+    events.onSeek(current.time);
+    setTime(null);
+    events.onScrubTime?.(null, false);
+
+    if (!current.resumes) {
+      events.onScrub?.(false);
+
+      return;
+    }
+
+    // The chrome lets go once the film plays again, so the paused overlays never flash in between.
+    const played = videoRef.current?.play() ?? Promise.resolve();
+
+    played.catch(() => {}).finally(() => events.onScrub?.(false));
+  };
+
+  return { time, start, move, end };
+}
 
 interface Hover {
   x: number;
@@ -98,18 +178,14 @@ export function PlayerTimeline({
   media,
   videoRef,
   markers = [],
-  onSeek,
-  onScrub,
   className,
-}: {
+  ...events
+}: ScrubEvents & {
   media: MediaState;
   /** The playing element: the frame preview reads its source. */
   videoRef: RefObject<HTMLVideoElement | null>;
   /** Where scenes start, as shares of the bar (timeline.logic.ts). */
   markers?: readonly number[];
-  onSeek: (seconds: number) => void;
-  /** Whether a drag is under way, so the chrome stays up meanwhile. */
-  onScrub?: (scrubbing: boolean) => void;
   className?: string;
 }) {
   const { t } = useTranslation('player');
@@ -117,30 +193,42 @@ export function PlayerTimeline({
   const [hover, setHover] = useState<Hover | null>(null);
   const [width, setWidth] = useState(0);
   const preview = useFramePreview(videoRef);
-  const { current, duration } = media;
+  const scrub = useScrub(videoRef, events);
+  const { duration } = media;
+  const current = shownTime(scrub.time, media.current, duration);
   const now = formatClock(current);
   const total = formatClock(duration);
 
   return (
     <SliderPrimitive.Root
       ref={rootRef}
-      value={[Math.min(current, duration)]}
+      value={[current]}
+      // Before the video has loaded, its length is unknown: the bar then runs 0..1 and a click hands its share
+      // to seekShareWhenReady, which fetches the metadata and lands there (never on "50% of 0 s").
       max={duration > 0 ? duration : 1}
-      step={0.01}
-      disabled={duration === 0}
+      step={duration > 0 ? 0.01 : 0.001}
       onValueChange={([next]) => {
-        onSeek(next);
+        const video = videoRef.current;
+
+        if (duration === 0) {
+          if (video) seekShareWhenReady(video, next);
+
+          return;
+        }
+        scrub.move(next);
       }}
-      onPointerDown={() => onScrub?.(true)}
-      onValueCommit={() => onScrub?.(false)}
-      onLostPointerCapture={() => onScrub?.(false)}
+      onPointerDown={() => {
+        if (duration > 0) scrub.start();
+      }}
+      onValueCommit={scrub.end}
+      onLostPointerCapture={scrub.end}
       onKeyDown={(event) => {
         const target = keySeekTarget(event.key, current, duration);
 
         if (target === null) return;
 
         event.preventDefault();
-        onSeek(target);
+        events.onSeek(target);
       }}
       onPointerMove={(event) => {
         const box = rootRef.current?.getBoundingClientRect();
@@ -157,7 +245,8 @@ export function PlayerTimeline({
         setHover(null);
       }}
       className={cn(
-        'group/seek relative flex h-7 w-full cursor-pointer touch-none select-none items-center data-[disabled]:cursor-default',
+        // A finger gets a 44 px band to land on; the bar keeps its slim look and its place in the layout.
+        'group/seek relative flex h-7 w-full cursor-pointer touch-none select-none items-center data-[disabled]:cursor-default pointer-coarse:-my-2 pointer-coarse:h-11',
         className
       )}
     >
@@ -177,7 +266,7 @@ export function PlayerTimeline({
       <SliderPrimitive.Thumb
         aria-label={t('seek')}
         aria-valuetext={t('position', { current: now, total })}
-        className="block size-3.5 scale-75 rounded-full border-2 border-secondary-400 bg-player-fg shadow-[0_0_0_3px_color-mix(in_oklch,var(--color-player-ink)_40%,transparent)] transition-transform duration-150 ease-[var(--ease-out-expo)] group-hover/seek:scale-110 focus-visible:scale-110 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-400/60"
+        className="block size-3.5 scale-75 rounded-full pointer-coarse:scale-100 border-2 border-secondary-400 bg-player-fg shadow-[0_0_0_3px_color-mix(in_oklch,var(--color-player-ink)_40%,transparent)] transition-transform duration-150 ease-[var(--ease-out-expo)] group-hover/seek:scale-110 focus-visible:scale-110 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-400/60"
       />
       <FramePreview
         hover={hover}

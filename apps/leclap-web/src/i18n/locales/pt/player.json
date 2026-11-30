@@ -20,5 +20,10 @@
   "pip": "Picture-in-picture",
   "exitPip": "Sair do picture-in-picture",
   "pipActive": "Reproduzindo em picture-in-picture",
-  "pipActiveHint": "O vídeo flutua em sua própria janela; estes controles continuam a comandá-lo."
+  "pipActiveHint": "O vídeo flutua em sua própria janela; estes controles continuam a comandá-lo.",
+  "replay": "Ver de novo",
+  "seekForward": "Avançar {{seconds}} segundos",
+  "seekBack": "Recuar {{seconds}} segundos",
+  "volumeLevel": "Volume {{percent}}%",
+  "muted": "Som desativado"
 }

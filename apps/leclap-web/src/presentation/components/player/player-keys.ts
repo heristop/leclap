@@ -86,13 +86,13 @@ export function runPlayerAction(action: PlayerAction, handlers: PlayerHandlers, 
 const unhandled = (action: PlayerAction, handlers: PlayerHandlers): boolean =>
   (action.type === 'captions' && !handlers.captions) || (action.type === 'pip' && !handlers.pip);
 
-/** A frame's keydown: the player's shortcuts, for whatever has focus inside it. */
+/** A frame's keydown: the player's shortcuts, for whatever has focus inside it. Returns the action it ran, if any. */
 export function playerKeyDown(
   event: KeyboardEvent<HTMLElement> | globalThis.KeyboardEvent,
   handlers: PlayerHandlers,
   time: Clock
-): void {
-  if (event.defaultPrevented) return;
+): PlayerAction | null {
+  if (event.defaultPrevented) return null;
 
   const action = playerKeyAction({
     key: event.key,
@@ -103,8 +103,10 @@ export function playerKeyDown(
     target: keyTarget(event.target),
   });
 
-  if (!action || unhandled(action, handlers)) return;
+  if (!action || unhandled(action, handlers)) return null;
 
   event.preventDefault();
   runPlayerAction(action, handlers, time);
+
+  return action;
 }

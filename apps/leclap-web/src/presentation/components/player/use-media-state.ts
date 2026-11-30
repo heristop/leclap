@@ -11,6 +11,8 @@ export interface MediaState {
   failed: boolean;
   /** It has played at least once: past the poster. */
   started: boolean;
+  /** It played to its end and stopped there (a looping video never does). */
+  ended: boolean;
   current: number;
   duration: number;
   /** Where the buffered range around the playhead ends. */
@@ -25,6 +27,7 @@ const INITIAL: MediaState = {
   waiting: false,
   failed: false,
   started: false,
+  ended: false,
   current: 0,
   duration: 0,
   buffered: 0,
@@ -69,6 +72,7 @@ export function useMediaState(videoRef: RefObject<HTMLVideoElement | null>, key?
     const readTime = () => {
       merge({
         current: video.currentTime,
+        ended: video.ended,
         duration: Number.isFinite(video.duration) ? video.duration : 0,
         buffered: bufferedEnd(video),
         width: video.videoWidth,
@@ -80,12 +84,12 @@ export function useMediaState(videoRef: RefObject<HTMLVideoElement | null>, key?
       frame = video.paused ? 0 : requestAnimationFrame(tick);
     };
     const onPlay = () => {
-      merge({ paused: false, started: true, failed: false });
+      merge({ paused: false, started: true, failed: false, ended: false });
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(tick);
     };
     const onPause = () => {
-      merge({ paused: true });
+      merge({ paused: true, ended: video.ended });
     };
     const onWaiting = () => {
       merge({ waiting: true });

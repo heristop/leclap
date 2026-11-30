@@ -6,10 +6,13 @@ import {
   formatRate,
   fraction,
   fullscreenPlan,
+  keyFeedback,
   keySeekTarget,
+  playGlyph,
   playerKeyAction,
   pointerTime,
   readRate,
+  shownTime,
   stepRate,
 } from './player.logic';
 
@@ -253,5 +256,82 @@ describe('fullscreenPlan', () => {
 
   it('does nothing where neither is available', () => {
     expect(fullscreenPlan(none)).toBe('none');
+  });
+});
+
+describe('shownTime', () => {
+  it('follows the playhead when nobody scrubs', () => {
+    expect(shownTime(null, 4.2, 9)).toBe(4.2);
+  });
+
+  it('follows the pointer while a drag is under way, not the playhead', () => {
+    expect(shownTime(7.5, 4.2, 9)).toBe(7.5);
+  });
+
+  it('stays on the bar', () => {
+    expect(shownTime(12, 4.2, 9)).toBe(9);
+    expect(shownTime(-1, 4.2, 9)).toBe(0);
+    expect(shownTime(null, 10, 9)).toBe(9);
+  });
+});
+
+describe('playGlyph', () => {
+  it('offers pause while playing, play while paused, and replay once the film has ended', () => {
+    expect(playGlyph({ paused: false, ended: false })).toBe('pause');
+    expect(playGlyph({ paused: true, ended: false })).toBe('play');
+    expect(playGlyph({ paused: true, ended: true })).toBe('replay');
+  });
+});
+
+describe('keyFeedback', () => {
+  const at = { current: 30, duration: 60, volume: 0.5, muted: false, rate: 1 };
+
+  it('names the step a seek key took', () => {
+    expect(keyFeedback({ type: 'seekBy', seconds: 5 }, at)).toEqual({ kind: 'seek', seconds: 5 });
+    expect(keyFeedback({ type: 'seekBy', seconds: -10 }, at)).toEqual({ kind: 'seek', seconds: -10 });
+  });
+
+  it('reads the time a step landed on where the film ran out first, never a fraction of a step', () => {
+    expect(keyFeedback({ type: 'seekBy', seconds: 10 }, { ...at, current: 57 })).toEqual({ kind: 'jump', time: 60 });
+    expect(keyFeedback({ type: 'seekBy', seconds: -5 }, { ...at, current: 1.47 })).toEqual({ kind: 'jump', time: 0 });
+    expect(keyFeedback({ type: 'seekBy', seconds: -5 }, { ...at, current: 0 })).toBeNull();
+  });
+
+  it('reads where a number key jumped to', () => {
+    expect(keyFeedback({ type: 'seekTo', fraction: 0.5 }, at)).toEqual({ kind: 'jump', time: 30 });
+  });
+
+  it('reads the volume a step lands on, from silence while muted', () => {
+    expect(keyFeedback({ type: 'volumeBy', delta: 0.1 }, at)).toEqual({ kind: 'volume', level: 0.6 });
+    expect(keyFeedback({ type: 'volumeBy', delta: -0.1 }, { ...at, volume: 0.05 })).toEqual({
+      kind: 'volume',
+      level: 0,
+    });
+    expect(keyFeedback({ type: 'volumeBy', delta: 0.1 }, { ...at, muted: true })).toEqual({
+      kind: 'volume',
+      level: 0.1,
+    });
+  });
+
+  it('says whether mute silenced the film or brought its sound back', () => {
+    expect(keyFeedback({ type: 'mute' }, at)).toEqual({ kind: 'volume', level: 0 });
+    expect(keyFeedback({ type: 'mute' }, { ...at, muted: true })).toEqual({ kind: 'volume', level: 0.5 });
+    expect(keyFeedback({ type: 'mute' }, { ...at, muted: true, volume: 0 })).toEqual({ kind: 'volume', level: 1 });
+  });
+
+  it('reads the speed a step lands on', () => {
+    expect(keyFeedback({ type: 'rate', direction: 1 }, at)).toEqual({ kind: 'rate', rate: 1.25 });
+    expect(keyFeedback({ type: 'rate', direction: -1 }, { ...at, rate: 0.5 })).toEqual({ kind: 'rate', rate: 0.5 });
+  });
+
+  it('stays quiet where the change shows for itself', () => {
+    for (const action of [{ type: 'toggle' }, { type: 'fullscreen' }, { type: 'captions' }, { type: 'pip' }] as const) {
+      expect(keyFeedback(action, at)).toBeNull();
+    }
+  });
+
+  it('stays quiet before the film has a length', () => {
+    expect(keyFeedback({ type: 'seekBy', seconds: 5 }, { ...at, duration: 0 })).toBeNull();
+    expect(keyFeedback({ type: 'seekTo', fraction: 0.5 }, { ...at, duration: 0 })).toBeNull();
   });
 });

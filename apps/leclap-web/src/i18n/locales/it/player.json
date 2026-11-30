@@ -20,5 +20,10 @@
   "pip": "Picture-in-picture",
   "exitPip": "Esci da picture-in-picture",
   "pipActive": "In riproduzione in picture-in-picture",
-  "pipActiveHint": "Il video fluttua nella sua finestra; questi comandi lo controllano ancora."
+  "pipActiveHint": "Il video fluttua nella sua finestra; questi comandi lo controllano ancora.",
+  "replay": "Rivedi",
+  "seekForward": "Avanti di {{seconds}} secondi",
+  "seekBack": "Indietro di {{seconds}} secondi",
+  "volumeLevel": "Volume {{percent}}%",
+  "muted": "Audio disattivato"
 }

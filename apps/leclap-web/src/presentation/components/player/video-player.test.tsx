@@ -12,6 +12,9 @@ import { de } from '@/i18n/locales/de';
 import { es } from '@/i18n/locales/es';
 import { it as itLocale } from '@/i18n/locales/it';
 import { pt } from '@/i18n/locales/pt';
+import { PlayerCenterButton, PlayerPlayButton } from './player-controls';
+import { PlayerFeedback } from './player-feedback';
+import type { KeyFeedback } from './player.logic';
 import { PlayerPipButton } from './player-pip';
 import { VideoPlayer, type VideoPlayerProps } from './video-player';
 
@@ -42,6 +45,27 @@ function renderPip(active: boolean, available = true): string {
   return renderToStaticMarkup(
     <I18nextProvider i18n={i18n}>
       <PlayerPipButton pip={{ available, active, toggle: () => {} }} />
+    </I18nextProvider>
+  );
+}
+
+function renderEnded(): string {
+  return renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <PlayerPlayButton
+        paused
+        ended
+        labels={{ play: 'Play', pause: 'Pause', replay: i18n.t('player:replay') }}
+        onToggle={() => {}}
+      />
+    </I18nextProvider>
+  );
+}
+
+function renderFeedback(value: KeyFeedback, shown = true): string {
+  return renderToStaticMarkup(
+    <I18nextProvider i18n={i18n}>
+      <PlayerFeedback feedback={{ id: 1, value, shown }} />
     </I18nextProvider>
   );
 }
@@ -112,5 +136,51 @@ describe('PlayerPipButton', () => {
 
     expect(html).toContain(`"${attribute(en.player.exitPip)}"`);
     expect(html).toContain('aria-pressed="true"');
+  });
+});
+
+describe('the end of the film', () => {
+  it.each(Object.entries(LOCALES))('offers to replay it in %s', async (lng, bundle) => {
+    await i18n.changeLanguage(lng);
+    const html = renderEnded();
+    await i18n.changeLanguage('en');
+
+    expect(bundle.player.replay).toBeTruthy();
+    expect(html).toContain(`aria-label="${attribute(bundle.player.replay)}"`);
+    expect(html).toContain('data-glyph="replay"');
+  });
+
+  it('turns the centre button into a replay', () => {
+    const html = renderToStaticMarkup(<PlayerCenterButton label="Replay" replay onToggle={() => {}} />);
+
+    expect(html).toContain('rotate-ccw');
+  });
+});
+
+describe('PlayerFeedback', () => {
+  it('says a seek back to a screen reader, and shows it in figures', () => {
+    const html = renderFeedback({ kind: 'seek', seconds: -10 });
+
+    expect(html).toContain('Back 10 seconds');
+    expect(html).toContain('−10 s');
+  });
+
+  it('reads the volume and the silence', () => {
+    expect(renderFeedback({ kind: 'volume', level: 0.6 })).toContain('Volume 60%');
+    expect(renderFeedback({ kind: 'volume', level: 0 })).toContain(en.player.muted);
+  });
+
+  it('names the speed a key landed on', () => {
+    expect(renderFeedback({ kind: 'rate', rate: 1.5 })).toContain('Playback speed, 1.5×');
+  });
+
+  it('keeps its live region in the page with nothing said yet', () => {
+    const html = renderToStaticMarkup(
+      <I18nextProvider i18n={i18n}>
+        <PlayerFeedback feedback={null} />
+      </I18nextProvider>
+    );
+
+    expect(html).toContain('aria-live="polite"');
   });
 });

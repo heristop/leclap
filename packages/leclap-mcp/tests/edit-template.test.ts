@@ -32,6 +32,19 @@ describe('edit_template', () => {
     expect(template).toEqual(before);
   });
 
+  it('refuses a patch that adds an effect section, like validate_template and compose_video', () => {
+    const effect = {
+      name: 'intro-fx',
+      type: 'effect',
+      options: { duration: 3 },
+      effect: { id: 'acme.intro', version: '1.0.0', props: {}, assets: {} },
+    };
+
+    expect(() => edit([{ op: 'add', path: '/sections/-', value: effect }])).toThrow(
+      /effect_backend_unavailable: "effect" sections need a host renderer, and @leclap\/mcp ships none\..*\(sections\.2\)/
+    );
+  });
+
   it('matches the revision the web builder computes for the same JSON', () => {
     expect(templateRevision({ b: 1, a: [1, 2] })).toBe(templateRevision({ a: [1, 2], b: 1 }));
   });

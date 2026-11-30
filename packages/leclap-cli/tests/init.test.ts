@@ -62,7 +62,7 @@ describe('starter creative direction', () => {
     const files = starterFiles('demo');
     expect(JSON.parse(files['template.json']).meta.creativeDirection.length).toBeGreaterThan(0);
     expect(files['README.md']).toContain('meta.creativeDirection');
-    expect(files['README.md']).toContain('Run `npx leclap diagnose` if the title is missing.');
+    expect(files['README.md']).toContain('Run `npx leclap diagnose` if `leclap render` stops on drawtext.');
   });
 
   it.each([' ', 'x'.repeat(4001)])('rejects a supplied brief that cannot validate', (creativeDirection) => {
@@ -143,7 +143,7 @@ describe('starterFiles — versions + package manager', () => {
     // pnpm 11+ reads build approvals only from pnpm-workspace.yaml's `allowBuilds` map and fails the
     // install (strictDepBuilds) on any unapproved build script — ffmpeg-static's postinstall is one.
     const workspace = starterFiles('demo', { mcp: true })['pnpm-workspace.yaml'];
-    expect(workspace).toBe('allowBuilds:\n  esbuild: true\n  ffmpeg-static: true\n');
+    expect(workspace).toBe('allowBuilds:\n  ffmpeg-static: true\n');
   });
 
   it('drops the `pnpm` package.json field (ignored since pnpm 11)', () => {
@@ -196,7 +196,7 @@ describe('default starter (no flags)', () => {
 
 describe('leclap init --remotion', () => {
   const REMOVED =
-    'The Remotion starter was removed. Animated intros are HTML layers now: see "Motion" in the generated SKILL.md.';
+    'The Remotion starter was removed. Animated intros are HTML layers now: see the "Animated cards (motion)" section at https://leclap.dev/doc/sections.';
 
   it('fails with the removal message before writing any file', async () => {
     const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'leclap-init-remotion-'));

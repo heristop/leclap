@@ -82,7 +82,7 @@ describe('loadConfig', () => {
           expect.objectContaining({
             name: 'RemovedOptionError',
             exitCode: 2,
-            message: `Unknown option ${flag}: the Remotion backend was removed; see the HTML layer motion docs.`,
+            message: `Unknown option ${flag}: the Remotion backend was removed; see the "Animated cards (motion)" section at https://leclap.dev/doc/sections.`,
           })
         );
       }

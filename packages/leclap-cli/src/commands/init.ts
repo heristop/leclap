@@ -106,7 +106,7 @@ function packageJson(projectName: string, opts: StarterOptions) {
 // `allowBuilds` in pnpm-workspace.yaml (the package.json `pnpm` field is ignored) and fails the install
 // on any unapproved one. Without `ffmpeg-static` the binary never downloads and renders fail. npm / yarn /
 // bun ignore this file and run the scripts anyway.
-const PNPM_WORKSPACE = 'allowBuilds:\n  esbuild: true\n  ffmpeg-static: true\n';
+const PNPM_WORKSPACE = 'allowBuilds:\n  ffmpeg-static: true\n';
 
 // The project-scoped MCP server config (Claude Code / generic `.mcp.json` shape). Absolute env paths so
 // it resolves regardless of the client's working directory.
@@ -147,7 +147,7 @@ ${install}
 ${run}
 \`\`\`
 
-Needs an FFmpeg with drawtext (libfreetype). Run \`npx leclap diagnose\` if the title is missing.
+Needs an FFmpeg with drawtext (libfreetype). Run \`npx leclap diagnose\` if \`leclap render\` stops on drawtext.
 
 ## Creative direction
 
@@ -202,7 +202,7 @@ export function resolveInitChoices(args: InitChoiceArgs): { mcp: boolean } {
 }
 
 export const REMOTION_REMOVED =
-  'The Remotion starter was removed. Animated intros are HTML layers now: see "Motion" in the generated SKILL.md.';
+  'The Remotion starter was removed. Animated intros are HTML layers now: see the "Animated cards (motion)" section at https://leclap.dev/doc/sections.';
 
 function rejectRemoved(args: InitChoiceArgs): void {
   if (args.remotion !== true) return;

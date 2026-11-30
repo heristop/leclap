@@ -70,9 +70,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - `leclap init` asks nothing. The default is a light project: the MCP wiring (`.mcp.json`, fetched by `npx -y`)
-  stays on and Remotion is off. Remotion is opt-in with `--remotion` (which still implies the MCP wiring);
-  `--no-mcp` skips the wiring. `--yes`, `--no-remotion`, `--mcp` and `--remotion` keep working, so scripts
-  need no change. The prompts are gone.
+  stays on; `--no-mcp` skips it. `--yes`, `--no-remotion` and `--mcp` keep working, so scripts need no change.
+  The prompts are gone.
 - `render` refuses copy that does not fit a comparison pane label (`label_overflow`) before it renders.
 - Packaging: the package gains an `exports` map (`./schemas/*.json`, `./package.json`) and a `schemas/` directory.
   Deep imports of other files of the package are no longer resolvable.

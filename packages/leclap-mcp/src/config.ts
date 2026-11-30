@@ -134,7 +134,9 @@ export class RemovedOptionError extends Error {
   readonly exitCode = 2;
 
   constructor(flag: string) {
-    super(`Unknown option ${flag}: the Remotion backend was removed; see the HTML layer motion docs.`);
+    super(
+      `Unknown option ${flag}: the Remotion backend was removed; see the "Animated cards (motion)" section at https://leclap.dev/doc/sections.`
+    );
   }
 }
 

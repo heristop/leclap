@@ -125,8 +125,8 @@ platform constraints and environment-variable scope.
 ## `samples` — discover and adapt a showcase
 
 The installed CLI includes the same samples as the [web showcase](https://leclap.dev/showcase/):
-native templates plus registered effect examples. Discovery and export work without a repository checkout
-or FFmpeg, and do not download media or render effects.
+native templates and HTML-layer motion samples. Discovery and export work without a repository checkout
+or FFmpeg, and do not download media.
 
 ```bash
 leclap samples list --category typography --query blur
@@ -143,7 +143,7 @@ leclap render app-demo.json
 `list --json` returns a metadata array. `show --json` returns the selected metadata plus `template`.
 `export` returns only the descriptor, with referenced partials embedded. `--output` creates a new file
 and fails if that path exists. Unknown IDs or invalid category filters exit 1 with a stderr
-error; successful JSON stdout contains only JSON. Categories are `templates`, `typography`, `app-demos`,
+error; successful JSON stdout contains only JSON. Categories are `templates`, `typography`, `effects`,
 `overlays` and `evidence`.
 
 Read `show` before rendering: it reports creative direction, project clip names/durations/capture hints,
@@ -154,9 +154,8 @@ Effective font files from text presets are marked `source: "preset"`, with font 
 For native samples needing project clips or form inputs, pass repeatable `--video section=path` and
 `--field key=value` flags, or use the library's `userVideoPaths`/`fields` or MCP `compose_video` bindings.
 
-Registered effect samples need a host that supplies an effect renderer. Effects marked `customCatalog: true`
-additionally need the operator's catalog registration; exporting JSON does not install that catalog or
-executable source. The CLI does not render registered effect sections directly.
+No packaged sample carries an `effect` section: the CLI does not render those directly, and the animated
+samples are HTML layers with motion tracks.
 
 ## `validate` — check before you render
 

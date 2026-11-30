@@ -1,6 +1,7 @@
 import type { McpServer, ServerContext } from '@modelcontextprotocol/server';
 import { applyJsonPatch, JsonPatchError, templateRevision } from 'ffmpeg-video-composer';
 import { z } from 'zod';
+import { effectBackendError } from '../compose/effect-backend.js';
 import { effectKeyError, validateTemplate } from '../compose/validation.js';
 
 // edit_template: a JSON Patch (RFC 6902) over inline template JSON, checked against the revision the agent
@@ -65,6 +66,9 @@ export function editTemplate(input: unknown) {
   }
 
   const template = patched(args.template, args.operations);
+  const noBackend = effectBackendError(template);
+
+  if (noBackend) throw new Error(noBackend.content[0].text);
   const validated = validateTemplate(template);
 
   if (!validated.ok) throw new Error(validated.message);

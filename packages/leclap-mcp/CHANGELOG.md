@@ -33,7 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `--effect-catalog` exit with code 2 (`Unknown option …: the Remotion backend was removed`); their
   `LECLAP_MCP_*` environment variables, and `--effect-cache-max-bytes` /
   `LECLAP_MCP_EFFECT_CACHE_MAX_BYTES`, are ignored. A template with a `type: "effect"` section now fails
-  `validate_template` and `compose_video` with `effect_backend_unavailable`: animate the look with an HTML layer
+  `validate_template`, `compose_video` and `edit_template` (a patch that adds one) with `effect_backend_unavailable`: animate the look with an HTML layer
   (`inputs[].type "html"` with a motion map) instead.
 
 ### Fixed

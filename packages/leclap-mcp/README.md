@@ -73,11 +73,11 @@ the render-free findings come back either way.
 
 `get_samples` is always available. It reads packaged data only: no media
 downloads or repository access. Without `id` it lists, filtered by optional `category`
-(`templates`, `typography`, `effects`, `app-demos`, `overlays`, `evidence`) and
+(`templates`, `typography`, `effects`, `overlays`, `evidence`) and
 case-insensitive `query` (up to 4000 characters). With `id` (1–200 characters) it returns that sample.
 
 ```json
-{ "name": "get_samples", "arguments": { "category": "app-demos" } }
+{ "name": "get_samples", "arguments": { "category": "typography" } }
 ```
 
 ```json
@@ -270,7 +270,7 @@ From a checkout, swap the command for `"command": "node"` with
 
 Then ask the agent to _"compose a 10-second vertical title card with a fade-in and music, then render it"_ —
 it fetches the schema, authors a descriptor, validates it, and renders. Open the returned `outputPath`.
-Or ask it to list native app demos, retrieve `web-app-promo`, replace the copy and bind your screen recording, then validate and render.
+Or ask it to list samples, retrieve `web-app-promo`, replace the copy and bind your screen recording, then validate and render.
 
 ### Inspector
 
@@ -295,7 +295,7 @@ Security is inherited from the core: FFmpeg runs via `execFile` (no shell); remo
 SSRF-guarded (private/metadata IPs + redirects blocked, http(s) only); descriptors are
 `safeParse`-validated; local file paths are containment-checked against the media dir. A media path
 that is neither an http(s) URL nor a catalog path (`pictures/…`, `videos/…`) must exist under the media dir:
-`compose_video`, `render_frames` and `render_preview` reject it before rendering, naming the path and the media
+`compose_video` and `render_frames` reject it before rendering, naming the path and the media
 dir, and it is never fetched remotely.
 
 ## Tests

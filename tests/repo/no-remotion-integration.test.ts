@@ -16,6 +16,7 @@ const SKIPPED_BINARY = /\.(mp4|png|webm|webp|mp3|apng|jpe?g|gif|ico|woff2?|ttf|o
 const ALLOWED_FILES: Array<{ match: RegExp; why: string }> = [
   { match: /(^|\/)CHANGELOG\.md$/, why: 'history' },
   { match: /^docs\/plans\//, why: 'historical plans' },
+  { match: /^\.github\/pr-media\//, why: 'PR evidence, a record of past changes' },
   { match: /^pnpm-lock\.yaml$/, why: 'lockfile' },
   { match: /^docs\/comparison\.md$/, why: 'comparison content' },
   { match: /^apps\/leclap-web\/src\/i18n\/locales\/[a-z]{2}\/compare\.json$/, why: 'comparison copy' },

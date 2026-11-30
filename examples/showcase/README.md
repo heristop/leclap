@@ -56,6 +56,7 @@ The **Effects & editing** category (`effects`) demonstrates the native motion, c
 | `fx-flare`             | A reveal flare on night footage, a drifting flare with a chain of ghosts, and a flare that repeats on the beat                                    |
 | `footage-cleanup`      | A soft, noisy low-light clip as shot, with `grade.denoise`, with `grade.sharpen` and with both, each labelled                                     |
 | `fx-strobe`            | Flash, flicker and RGB pulses on real footage, each mode capped at 3 pulses a second                                                              |
+| `impact`               | One hit of chromatic split, zoom-blur, flash and shake on one frame, alone and as a train of three                                                |
 | `resolution-1080p`     | One 720p-authored template at `global.resolution: "1080p"`: hairline strokes, fine type and a bloom with halation on real footage                 |
 | `resolution-4k`        | The same template at `global.resolution: "4k"` (3840x2160, Node only: the browser and the device refuse it)                                       |
 

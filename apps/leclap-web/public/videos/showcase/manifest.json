@@ -835,6 +835,17 @@
       "bytes": 862836
     },
     {
+      "id": "impact",
+      "source": "examples/motion-design/impact.json",
+      "duration": 6.836009,
+      "hasAudio": true,
+      "orientation": "landscape",
+      "sha256": "cc6b9aa28363d28feeb20d2f745f668c34e2d86d77cacf6e17ff19d98188bab6",
+      "templateSha256": "b9073066018268f4382ea41a7c88e5ce3a84762e527570200f7f7adbb7787e3f",
+      "media": "Bundled catalog / demo app fixtures",
+      "bytes": 782832
+    },
+    {
       "id": "resolution-1080p",
       "source": "examples/motion-design/resolution-1080p.json",
       "duration": 3.842993,

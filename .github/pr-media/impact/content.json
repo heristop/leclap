@@ -1,0 +1,102 @@
+{
+  "ticket": "PR #221",
+  "summary": "A new impact graphic and its showcase sample",
+  "intro": {
+    "headline": "One hit, four effects"
+  },
+  "outro": {
+    "headline": "Impact hit in the library",
+    "subtitle": "Split, zoom-blur, flash and shake together"
+  },
+  "sides": {
+    "before": {
+      "badge": "BEFORE",
+      "chip": "No impact card"
+    },
+    "after": {
+      "badge": "AFTER",
+      "chip": "Impact hit"
+    }
+  },
+  "viewports": [
+    {
+      "name": "library",
+      "clipSeconds": 6,
+      "freeze": {
+        "at": 2.6
+      },
+      "sides": [
+        {
+          "capture": "../../../build/pr-221/cap/library-before.webm",
+          "trim": 3.1,
+          "pane": {
+            "title": "Effects & editing, no hit",
+            "desc": "The library has Strobe pulses, then 1080p render."
+          },
+          "highlight": {
+            "x": 362,
+            "y": 303,
+            "w": 300,
+            "h": 252
+          },
+          "callout": "No impact sample"
+        },
+        {
+          "capture": "../../../build/pr-221/cap/library-after.webm",
+          "trim": 2.8,
+          "pane": {
+            "title": "A new Impact hit card",
+            "desc": "One hit: split, zoom-blur, flash and shake."
+          },
+          "highlight": {
+            "x": 362,
+            "y": 303,
+            "w": 300,
+            "h": 252
+          },
+          "callout": "Impact hit is new"
+        }
+      ]
+    },
+    {
+      "name": "phone",
+      "orientation": "portrait",
+      "clipSeconds": 6,
+      "freeze": {
+        "at": 2.6
+      },
+      "sides": [
+        {
+          "capture": "../../../build/pr-221/cap/phone-before.webm",
+          "trim": 2.8,
+          "pane": {
+            "title": "No impact sample",
+            "desc": "The Effects tab ends at Strobe pulses."
+          },
+          "highlight": {
+            "x": 12,
+            "y": 322,
+            "w": 365,
+            "h": 281
+          },
+          "callout": "Not there yet"
+        },
+        {
+          "capture": "../../../build/pr-221/cap/phone-after.webm",
+          "trim": 3,
+          "pane": {
+            "title": "Impact hit card",
+            "desc": "The new sample sits right after it."
+          },
+          "highlight": {
+            "x": 12,
+            "y": 322,
+            "w": 365,
+            "h": 281
+          },
+          "callout": "New sample"
+        }
+      ]
+    }
+  ]
+}

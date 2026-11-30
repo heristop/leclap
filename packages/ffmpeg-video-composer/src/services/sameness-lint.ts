@@ -44,7 +44,7 @@ export const OFF_PALETTE_DELTA = 24;
 
 /** Shared fx fields that tune the look (placement fields such as target/at/until do not). */
 const FX_LOOK_FIELDS = ['color', 'intensity', 'duration', 'ease', 'repeat', 'every', 'seed', 'role'];
-const DECOR_GRAPHICS = new Set(['flash', 'glitch', 'frame', 'corners', 'wipe', 'focus']);
+const DECOR_GRAPHICS = new Set(['flash', 'glitch', 'impact', 'frame', 'corners', 'wipe', 'focus']);
 /** Decorative graphics whose colour is a look choice (panels, wipes and rules are layout surfaces). */
 const COLOURED_GRAPHICS = new Set(['frame', 'corners']);
 

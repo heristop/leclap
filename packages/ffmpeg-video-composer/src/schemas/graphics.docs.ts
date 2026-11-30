@@ -73,8 +73,19 @@ export const GRAPHICS_DOCS: Record<string, Record<string, string>> = {
     '13.font': 'Bundled font id or .ttf file for labels (default bebas).',
     '13.textColor': 'Label colour (default #F5F3F7).',
     '13': 'An animated bar chart: bars grow from the baseline one after another on the curve while their values count up. `duration` is per bar (default 0.7 s).',
+    '14.at':
+      'When the hit lands: seconds from the section start (default 0) or a time reference ("beat:8"); snapped to the frame grid.',
+    '14.until': 'When the last hit may no longer play: seconds or a time reference; default: every pass plays out.',
+    '14.repeat': 'How many hits (1–8, default 1), `every` seconds apart.',
+    '14.every': 'Seconds from one hit to the next (default 1.65; at least 0.5, so the flash stays under 3 a second).',
+    '14.intensity':
+      'Scales every part of the hit together: split, zoom-blur, flash and shake (0–1, default 1; 0 draws nothing).',
+    '14.seed':
+      'Reshuffles the shake direction without touching the other elements (default: derived from global.seed).',
+    '14.above': 'Draw above text (default true: the whole frame takes the hit, its text included).',
+    '14': "One hit made of several effects: a chromatic split, a zoom-blur pulse, a 2-frame strobe flash and a camera shake, expanded into the existing primitives with the same `at`/`repeat`/`every` on the frame grid. Rest frames stay byte-identical to the source; absent under reduced motion. Draw order: the split, the zoom-blur and the flash are drawn after every other graphic of their layer, so they hit all of them (the section's text included with `above: true`, the default); the shake is drawn at the impact's own place in `graphics`, so a graphic of the same layer listed after the impact is not shaken: list the impact last to shake everything. A hit whose flash is dropped (inside the first third of a second of a section, or within a third of a second of another strobe pulse) still plays, without it, and warns `impact_flash_dropped`.",
   },
   GraphicsSchema: {
-    '': 'Animated graphics: flash, bars, underline, frame, corners, path, shape, wipe, panel, glitch, focus, progress, ticker, bars-chart, and fx (procedural light primitives such as sheen: clipped to a target, tuned by parameters).',
+    '': 'Animated graphics: flash, bars, underline, frame, corners, path, shape, wipe, panel, glitch, focus, progress, ticker, bars-chart, impact (a chromatic + zoom-blur + flash + shake hit), and fx (procedural light primitives such as sheen: clipped to a target, tuned by parameters).',
   },
 };

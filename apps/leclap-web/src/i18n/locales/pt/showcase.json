@@ -119,17 +119,16 @@
     "clips": {
       "eyebrow": "A referência",
       "title": "Renderizados a partir de uma configuração",
-      "subtitle": "Um arquivo de configuração e o template de evidência que vem com o LeClap: a mudança da loja de demonstração como é renderizada hoje e, depois, uma prévia da próxima iteração.",
+      "subtitle": "Um arquivo de configuração e o template de evidência incluído no LeClap: a mudança da loja de demonstração, primeiro no desktop, depois no desktop e no celular.",
       "open": "Abrir o pull request #{{number}}",
-      "preview": "Prévia",
       "items": {
         "shipped": {
           "title": "Adicionar ao carrinho, antes e depois",
           "body": "SHOP-123 na loja de demonstração do LeClap: um link apagado vira um botão principal que abre o carrinho. As duas gravações lado a lado, congeladas na mudança, em 12 segundos."
         },
-        "preview": {
-          "title": "A seguir: desktop e celular num só clipe",
-          "body": "Um mockup de para onde o template está indo, não um recurso lançado: a mesma mudança no desktop e no celular, fechando com um veredito. 23 segundos."
+        "phone": {
+          "title": "Desktop e celular em um só clipe",
+          "body": "A mesma mudança no desktop, depois no celular, com o texto numa coluna ao lado. A mesma renderização também gera a prévia em loop e o bloco de descrição. 18 segundos."
         }
       }
     },

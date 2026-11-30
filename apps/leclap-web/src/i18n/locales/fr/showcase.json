@@ -119,17 +119,16 @@
     "clips": {
       "eyebrow": "La référence",
       "title": "Rendus depuis une configuration",
-      "subtitle": "Un fichier de configuration et le modèle de preuve fourni avec LeClap : le changement de la boutique de démo tel qu'il se rend aujourd'hui, puis un aperçu de la prochaine itération.",
+      "subtitle": "Un fichier de configuration et le modèle de preuve fourni par LeClap : la modification de la boutique de démo, d'abord sur ordinateur, puis sur ordinateur et téléphone.",
       "open": "Ouvrir la pull request #{{number}}",
-      "preview": "Aperçu",
       "items": {
         "shipped": {
           "title": "Ajouter au panier, avant et après",
           "body": "SHOP-123 sur la boutique de démo LeClap : un lien discret devient un bouton principal qui ouvre le panier. Les deux enregistrements côte à côte, figés sur le changement, en 12 secondes."
         },
-        "preview": {
-          "title": "Ensuite : ordinateur et téléphone dans un même clip",
-          "body": "Une maquette de la direction que prend le modèle, pas une fonctionnalité livrée : le même changement sur ordinateur et sur téléphone, avec un verdict pour finir. 23 secondes."
+        "phone": {
+          "title": "Ordinateur et téléphone dans un seul clip",
+          "body": "La même modification sur ordinateur, puis sur téléphone, le texte en colonne à côté. Le même rendu écrit aussi l'aperçu en boucle et le bloc de description. 18 secondes."
         }
       }
     },

@@ -9,7 +9,7 @@ const clipPath = (file: string, extension: string) => join(publicDir, 'videos/ho
 
 const pageBundle = async (language: string) =>
   (await import(`../../../i18n/locales/${language}/showcase.json`)).default.evidencePage as {
-    clips: { preview: string; items: Record<string, { title: string; body: string }> };
+    clips: { items: Record<string, { title: string; body: string }> };
   };
 
 describe('evidence clips', () => {
@@ -20,21 +20,17 @@ describe('evidence clips', () => {
     }
   });
 
-  // The strip shows one render that exists and one mockup of what comes next; the mockup never passes as shipped.
-  it('links the shipped render to its pull request and keeps the preview unlinked', () => {
-    const [shipped, preview] = EVIDENCE_CLIPS;
-
-    expect(EVIDENCE_CLIPS).toHaveLength(2);
-    expect(shipped).toMatchObject({ id: 'shipped', pr: 202, preview: false });
-    expect(preview).toMatchObject({ id: 'preview', preview: true });
-    expect(preview.pr).toBeUndefined();
+  // Both renders are shipped: #202's desktop clip, then #217's desktop-and-phone clip, each linked to its pull request.
+  it('links every render to the pull request that shipped it', () => {
+    expect(EVIDENCE_CLIPS.map(({ id, pr }) => ({ id, pr }))).toEqual([
+      { id: 'shipped', pr: 202 },
+      { id: 'phone', pr: 217 },
+    ]);
   });
 
-  it('is titled and described in every language, with the preview named as one', async () => {
+  it('is titled and described in every language', async () => {
     for (const language of LOCALE_CODES) {
       const { clips } = await pageBundle(language);
-
-      expect(clips.preview, language).toBeTruthy();
 
       for (const { id } of EVIDENCE_CLIPS) {
         expect(clips.items[id]?.title, `${language} ${id}`).toBeTruthy();

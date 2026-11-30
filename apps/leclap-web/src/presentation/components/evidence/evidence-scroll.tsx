@@ -64,7 +64,8 @@ const SEGMENT_WINDOWS: readonly StageWindow[] = SEGMENTS.map((_, index) => {
   return { from: from + start * (to - from), to: from + (start + SEGMENTS[index].share) * (to - from) };
 });
 
-const COMMAND = 'build.py --content content.json --leclap "npx @leclap/cli"';
+// The render as it ships since #217: the clip, its looping preview and the description block, in one run.
+const COMMAND = 'leclap render evidence-house --content content.json --preview --pr-block github';
 
 /** The changed area of each capture, from content.json's `highlight` (capture pixels, a 1280×720 recording). */
 const HIGHLIGHT = {
@@ -230,7 +231,7 @@ const Render = () => {
         <span aria-hidden="true" className="pr-2 text-player-fg/35">
           $
         </span>
-        <span className="text-secondary-300">python3</span> {COMMAND}
+        <span className="text-secondary-300">npx</span> {COMMAND}
       </p>
       <div role="img" aria-label={t('flow.pr.timelineLabel')} className="relative mt-2.5 flex h-7 gap-0.5">
         {SEGMENTS.map(({ id, share }, index) => (

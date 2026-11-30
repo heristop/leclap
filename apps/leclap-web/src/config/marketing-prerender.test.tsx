@@ -233,14 +233,19 @@ describe('evidence page', () => {
     expect(html).toContain('/videos/home/evidence/shop-123-scrub.mp4');
     expect(html.match(/<video\b/g)).toHaveLength(3);
 
-    for (const file of ['shop-123-evidence', 'shop-123-preview']) {
+    for (const file of ['shop-123-evidence', 'shop-123-desktop-phone']) {
       expect(html).toContain(`/videos/home/evidence/${file}.mp4`);
       expect(html).toContain(`/videos/home/evidence/${file}.webp`);
     }
 
-    // The shipped render links its pull request; the preview is labelled as one and links nothing.
+    // Each render links the pull request that shipped it.
     expect(html).toContain('https://github.com/heristop/leclap/pull/202');
-    expect(html.match(/github\.com\/heristop\/leclap\/pull\//g)).toHaveLength(1);
+    expect(html).toContain('https://github.com/heristop/leclap/pull/217');
+    expect(html.match(/github\.com\/heristop\/leclap\/pull\//g)).toHaveLength(2);
+
+    // The render step shows the CLI command that ships today, not the retired Python script.
+    expect(html).toContain('leclap render evidence-house --content content.json --preview --pr-block github');
+    expect(html).not.toContain('build.py');
 
     // The trust proofs carry their real values in the HTML, not only in an animation.
     for (const side of ['before', 'after']) {

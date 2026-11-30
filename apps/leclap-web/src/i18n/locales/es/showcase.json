@@ -119,17 +119,16 @@
     "clips": {
       "eyebrow": "La referencia",
       "title": "Renderizados desde una configuración",
-      "subtitle": "Un archivo de configuración y la plantilla de evidencia que trae LeClap: el cambio de la tienda de demostración tal como se renderiza hoy y, después, un adelanto de la próxima iteración.",
+      "subtitle": "Un archivo de configuración y la plantilla de evidencia incluida en LeClap: el cambio de la tienda de demostración, primero en escritorio, luego en escritorio y móvil.",
       "open": "Abrir la pull request #{{number}}",
-      "preview": "Adelanto",
       "items": {
         "shipped": {
           "title": "Añadir al carrito, antes y después",
           "body": "SHOP-123 en la tienda de demostración de LeClap: un enlace apagado se convierte en un botón principal que abre el carrito. Las dos grabaciones lado a lado, congeladas en el cambio, en 12 segundos."
         },
-        "preview": {
-          "title": "Lo siguiente: escritorio y móvil en un solo clip",
-          "body": "Una maqueta de hacia dónde va la plantilla, no una función publicada: el mismo cambio en escritorio y en móvil, cerrando con un veredicto. 23 segundos."
+        "phone": {
+          "title": "Escritorio y móvil en un solo clip",
+          "body": "El mismo cambio en escritorio y luego en móvil, con el texto en una columna al lado. El mismo render escribe también la vista previa en bucle y el bloque de descripción. 18 segundos."
         }
       }
     },

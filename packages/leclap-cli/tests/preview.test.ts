@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -72,6 +72,20 @@ withWebp('render --preview', () => {
   let tmp: string;
   let stdout: string[];
   let previousCwd: string;
+  let baseDir: string;
+  let baseVideo: string;
+
+  // The 30 s source is encoded once: encoding it in every beforeEach outran the 10 s hook timeout on a loaded CI
+  // runner, and the timed-out hook then changed into a folder the afterEach had already removed.
+  beforeAll(async () => {
+    baseDir = await fs.mkdtemp(path.join(os.tmpdir(), 'preview-base-'));
+    baseVideo = path.join(baseDir, 'compiled.mp4');
+    encode('testsrc2=size=640x360:rate=10:duration=30', baseVideo);
+  }, 120000);
+
+  afterAll(async () => {
+    await fs.rm(baseDir, { recursive: true, force: true });
+  });
 
   beforeEach(async () => {
     tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'preview-'));
@@ -80,7 +94,7 @@ withWebp('render --preview', () => {
     await Promise.all(['before', 'after'].map((side) => fs.writeFile(path.join(tmp, 'raw', `${side}.webm`), webm)));
     compiled.file = path.join(tmp, 'compiled.mp4');
     previews.calls = [];
-    makeVideo('testsrc2=size=640x360:rate=10:duration=30');
+    await fs.copyFile(baseVideo, compiled.file);
     await fs.writeFile(path.join(tmp, 'content.json'), JSON.stringify(content));
     previousCwd = process.cwd();
     process.chdir(tmp);
@@ -93,10 +107,14 @@ withWebp('render --preview', () => {
     vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
   });
 
-  function makeVideo(source: string): void {
-    execFileSync(selectedFfmpeg(), ['-y', '-f', 'lavfi', '-i', source, '-pix_fmt', 'yuv420p', compiled.file], {
+  function encode(source: string, out: string): void {
+    execFileSync(selectedFfmpeg(), ['-y', '-f', 'lavfi', '-i', source, '-pix_fmt', 'yuv420p', out], {
       stdio: 'ignore',
     });
+  }
+
+  function makeVideo(source: string): void {
+    encode(source, compiled.file);
   }
 
   afterEach(async () => {

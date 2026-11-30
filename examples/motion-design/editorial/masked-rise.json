@@ -2,7 +2,7 @@
   "meta": {
     "name": "Editorial masked rise",
     "description": "Each word rises into place through its own mask.",
-    "creativeDirection": "Direction: editorial typography on dark ink, one readable phrase, a restrained orange accent, a brief entrance and a long settled hold. One full-frame HTML layer draws the frame line, accent bar, kicker, copy and rule; each word is a data-motion element. Every word sits in its own clipped slot and rises 56 px into it while fading in, all together over 0.6 s, then the phrase holds. The kicker fades in over 0.4 s; over the last 0.4 s a still ink layer fades in over the card, so the whole card fades out to the ground. Review arrival, settling and the final frame."
+    "creativeDirection": "Direction: editorial typography on dark ink, one readable phrase, a restrained orange accent, a brief entrance and a long settled hold. One full-frame HTML layer draws the frame line, accent bar, kicker, copy and rule; each word is a data-motion element. Every word sits in its own clipped slot and rises 56 px into it while fading in, all together over 0.6 s, then the phrase holds. The kicker fades in over 0.4 s and the whole card fades out over the last 0.4 s. Review arrival, settling and the final frame."
   },
   "global": {
     "orientation": "landscape",
@@ -26,7 +26,19 @@
           "width": 1280,
           "height": 720,
           "options": {
-            "position": "0:0"
+            "position": "0:0",
+            "animate": {
+              "opacity": [
+                {
+                  "t": 9.6,
+                  "v": 1
+                },
+                {
+                  "t": 10,
+                  "v": 0
+                }
+              ]
+            }
           },
           "motion": {
             "kicker": {
@@ -62,29 +74,6 @@
                   "t": 0.6,
                   "v": 1,
                   "ease": "ease-out-cubic"
-                }
-              ]
-            }
-          }
-        },
-        {
-          "name": "fade_out",
-          "type": "html",
-          "html": "<div class=\"ink\"></div>",
-          "css": ".ink { width: 100%; height: 100%; background: #10141e }",
-          "width": 1280,
-          "height": 720,
-          "options": {
-            "position": "0:0",
-            "animate": {
-              "opacity": [
-                {
-                  "t": 9.6,
-                  "v": 0
-                },
-                {
-                  "t": 10,
-                  "v": 1
                 }
               ]
             }

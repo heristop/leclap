@@ -243,7 +243,7 @@ Six editorial text effects live in [`editorial/`](./editorial/): [`masked-rise`]
 | `split-slide`     | alternate words `x` -48→0 and 48→0 inside their own slots, `opacity` 0→1, 0.733 s, `stagger` 0.133 |
 | `elastic-stagger` | `y` 48→0 and `scale` 0.92→1 on `ease-out-elastic`, `opacity` 0→1, 0.733 s, `stagger` 0.133         |
 
-The kicker fades in over 0.4 s and a still ink layer fades over the card in the last 0.4 s. Change the copy by editing the word spans; keep one `data-motion` element per word (48 per card at most).
+The kicker fades in over 0.4 s and the card fades out over the last 0.4 s (layer `options.animate` opacity). Change the copy by editing the word spans; keep one `data-motion` element per word (48 per card at most).
 
 ## Template choreography
 

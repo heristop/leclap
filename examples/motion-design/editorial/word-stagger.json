@@ -2,7 +2,7 @@
   "meta": {
     "name": "Editorial word stagger",
     "description": "A phrase arrives one word at a time.",
-    "creativeDirection": "Direction: editorial typography on dark ink, one readable phrase, a restrained orange accent, a brief entrance and a long settled hold. One full-frame HTML layer draws the frame line, accent bar, kicker, copy and rule; each word is a data-motion element. Words lift 56 px, fade in and grow from 96 % one after another, 0.1 s apart, inside a clipped copy box, then the phrase holds. The kicker fades in over 0.4 s; over the last 0.4 s a still ink layer fades in over the card, so the whole card fades out to the ground. Review arrival, settling and the final frame."
+    "creativeDirection": "Direction: editorial typography on dark ink, one readable phrase, a restrained orange accent, a brief entrance and a long settled hold. One full-frame HTML layer draws the frame line, accent bar, kicker, copy and rule; each word is a data-motion element. Words lift 56 px, fade in and grow from 96 % one after another, 0.1 s apart, inside a clipped copy box, then the phrase holds. The kicker fades in over 0.4 s and the whole card fades out over the last 0.4 s. Review arrival, settling and the final frame."
   },
   "global": {
     "orientation": "landscape",
@@ -26,7 +26,19 @@
           "width": 1280,
           "height": 720,
           "options": {
-            "position": "0:0"
+            "position": "0:0",
+            "animate": {
+              "opacity": [
+                {
+                  "t": 9.6,
+                  "v": 1
+                },
+                {
+                  "t": 10,
+                  "v": 0
+                }
+              ]
+            }
           },
           "motion": {
             "kicker": {
@@ -76,29 +88,6 @@
                 }
               ],
               "stagger": 0.1
-            }
-          }
-        },
-        {
-          "name": "fade_out",
-          "type": "html",
-          "html": "<div class=\"ink\"></div>",
-          "css": ".ink { width: 100%; height: 100%; background: #10141e }",
-          "width": 1280,
-          "height": 720,
-          "options": {
-            "position": "0:0",
-            "animate": {
-              "opacity": [
-                {
-                  "t": 9.6,
-                  "v": 0
-                },
-                {
-                  "t": 10,
-                  "v": 1
-                }
-              ]
             }
           }
         }

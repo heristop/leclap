@@ -8650,7 +8650,7 @@
     "source": "examples/motion-design/editorial/masked-rise.json",
     "orientation": "landscape",
     "backend": "native",
-    "creativeDirection": "Direction: editorial typography on dark ink, one readable phrase, a restrained orange accent, a brief entrance and a long settled hold. One full-frame HTML layer draws the frame line, accent bar, kicker, copy and rule; each word is a data-motion element. Every word sits in its own clipped slot and rises 56 px into it while fading in, all together over 0.6 s, then the phrase holds. The kicker fades in over 0.4 s; over the last 0.4 s a still ink layer fades in over the card, so the whole card fades out to the ground. Review arrival, settling and the final frame.",
+    "creativeDirection": "Direction: editorial typography on dark ink, one readable phrase, a restrained orange accent, a brief entrance and a long settled hold. One full-frame HTML layer draws the frame line, accent bar, kicker, copy and rule; each word is a data-motion element. Every word sits in its own clipped slot and rises 56 px into it while fading in, all together over 0.6 s, then the phrase holds. The kicker fades in over 0.4 s and the whole card fades out over the last 0.4 s. Review arrival, settling and the final frame.",
     "showcasePath": "/showcase?sample=editorial-masked-rise",
     "preview": {
       "video": "/videos/showcase/editorial-masked-rise.mp4",
@@ -8672,7 +8672,7 @@
       "meta": {
         "name": "Editorial masked rise",
         "description": "Each word rises into place through its own mask.",
-        "creativeDirection": "Direction: editorial typography on dark ink, one readable phrase, a restrained orange accent, a brief entrance and a long settled hold. One full-frame HTML layer draws the frame line, accent bar, kicker, copy and rule; each word is a data-motion element. Every word sits in its own clipped slot and rises 56 px into it while fading in, all together over 0.6 s, then the phrase holds. The kicker fades in over 0.4 s; over the last 0.4 s a still ink layer fades in over the card, so the whole card fades out to the ground. Review arrival, settling and the final frame."
+        "creativeDirection": "Direction: editorial typography on dark ink, one readable phrase, a restrained orange accent, a brief entrance and a long settled hold. One full-frame HTML layer draws the frame line, accent bar, kicker, copy and rule; each word is a data-motion element. Every word sits in its own clipped slot and rises 56 px into it while fading in, all together over 0.6 s, then the phrase holds. The kicker fades in over 0.4 s and the whole card fades out over the last 0.4 s. Review arrival, settling and the final frame."
       },
       "global": {
         "orientation": "landscape",
@@ -8696,7 +8696,19 @@
               "width": 1280,
               "height": 720,
               "options": {
-                "position": "0:0"
+                "position": "0:0",
+                "animate": {
+                  "opacity": [
+                    {
+                      "t": 9.6,
+                      "v": 1
+                    },
+                    {
+                      "t": 10,
+                      "v": 0
+                    }
+                  ]
+                }
               },
               "motion": {
                 "kicker": {
@@ -8736,29 +8748,6 @@
                   ]
                 }
               }
-            },
-            {
-              "name": "fade_out",
-              "type": "html",
-              "html": "<div class=\"ink\"></div>",
-              "css": ".ink { width: 100%; height: 100%; background: #10141e }",
-              "width": 1280,
-              "height": 720,
-              "options": {
-                "position": "0:0",
-                "animate": {
-                  "opacity": [
-                    {
-                      "t": 9.6,
-                      "v": 0
-                    },
-                    {
-                      "t": 10,
-                      "v": 1
-                    }
-                  ]
-                }
-              }
             }
           ]
         }
@@ -8773,7 +8762,7 @@
     "source": "examples/motion-design/editorial/word-stagger.json",
     "orientation": "landscape",
     "backend": "native",
-    "creativeDirection": "Direction: editorial typography on dark ink, one readable phrase, a restrained orange accent, a brief entrance and a long settled hold. One full-frame HTML layer draws the frame line, accent bar, kicker, copy and rule; each word is a data-motion element. Words lift 56 px, fade in and grow from 96 % one after another, 0.1 s apart, inside a clipped copy box, then the phrase holds. The kicker fades in over 0.4 s; over the last 0.4 s a still ink layer fades in over the card, so the whole card fades out to the ground. Review arrival, settling and the final frame.",
+    "creativeDirection": "Direction: editorial typography on dark ink, one readable phrase, a restrained orange accent, a brief entrance and a long settled hold. One full-frame HTML layer draws the frame line, accent bar, kicker, copy and rule; each word is a data-motion element. Words lift 56 px, fade in and grow from 96 % one after another, 0.1 s apart, inside a clipped copy box, then the phrase holds. The kicker fades in over 0.4 s and the whole card fades out over the last 0.4 s. Review arrival, settling and the final frame.",
     "showcasePath": "/showcase?sample=editorial-word-stagger",
     "preview": {
       "video": "/videos/showcase/editorial-word-stagger.mp4",
@@ -8795,7 +8784,7 @@
       "meta": {
         "name": "Editorial word stagger",
         "description": "A phrase arrives one word at a time.",
-        "creativeDirection": "Direction: editorial typography on dark ink, one readable phrase, a restrained orange accent, a brief entrance and a long settled hold. One full-frame HTML layer draws the frame line, accent bar, kicker, copy and rule; each word is a data-motion element. Words lift 56 px, fade in and grow from 96 % one after another, 0.1 s apart, inside a clipped copy box, then the phrase holds. The kicker fades in over 0.4 s; over the last 0.4 s a still ink layer fades in over the card, so the whole card fades out to the ground. Review arrival, settling and the final frame."
+        "creativeDirection": "Direction: editorial typography on dark ink, one readable phrase, a restrained orange accent, a brief entrance and a long settled hold. One full-frame HTML layer draws the frame line, accent bar, kicker, copy and rule; each word is a data-motion element. Words lift 56 px, fade in and grow from 96 % one after another, 0.1 s apart, inside a clipped copy box, then the phrase holds. The kicker fades in over 0.4 s and the whole card fades out over the last 0.4 s. Review arrival, settling and the final frame."
       },
       "global": {
         "orientation": "landscape",
@@ -8819,7 +8808,19 @@
               "width": 1280,
               "height": 720,
               "options": {
-                "position": "0:0"
+                "position": "0:0",
+                "animate": {
+                  "opacity": [
+                    {
+                      "t": 9.6,
+                      "v": 1
+                    },
+                    {
+                      "t": 10,
+                      "v": 0
+                    }
+                  ]
+                }
               },
               "motion": {
                 "kicker": {
@@ -8871,29 +8872,6 @@
                   "stagger": 0.1
                 }
               }
-            },
-            {
-              "name": "fade_out",
-              "type": "html",
-              "html": "<div class=\"ink\"></div>",
-              "css": ".ink { width: 100%; height: 100%; background: #10141e }",
-              "width": 1280,
-              "height": 720,
-              "options": {
-                "position": "0:0",
-                "animate": {
-                  "opacity": [
-                    {
-                      "t": 9.6,
-                      "v": 0
-                    },
-                    {
-                      "t": 10,
-                      "v": 1
-                    }
-                  ]
-                }
-              }
             }
           ]
         }
@@ -8908,7 +8886,7 @@
     "source": "examples/motion-design/editorial/highlight.json",
     "orientation": "landscape",
     "backend": "native",
-    "creativeDirection": "Direction: editorial typography on dark ink, one readable phrase, a restrained orange accent, a brief entrance and a long settled hold. One full-frame HTML layer draws the frame line, accent bar, kicker, copy and rule; each word is a data-motion element. The phrase fades in over 0.6 s; then a translucent accent bar sweeps left to right under \"word\" from 0.6 s to 1.2 s and the phrase holds. The kicker fades in over 0.4 s; over the last 0.4 s a still ink layer fades in over the card, so the whole card fades out to the ground. Review arrival, settling and the final frame.",
+    "creativeDirection": "Direction: editorial typography on dark ink, one readable phrase, a restrained orange accent, a brief entrance and a long settled hold. One full-frame HTML layer draws the frame line, accent bar, kicker, copy and rule; each word is a data-motion element. The phrase fades in over 0.6 s; then a translucent accent bar sweeps left to right under \"word\" from 0.6 s to 1.2 s and the phrase holds. The kicker fades in over 0.4 s and the whole card fades out over the last 0.4 s. Review arrival, settling and the final frame.",
     "showcasePath": "/showcase?sample=editorial-highlight",
     "preview": {
       "video": "/videos/showcase/editorial-highlight.mp4",
@@ -8930,7 +8908,7 @@
       "meta": {
         "name": "Editorial highlight",
         "description": "A single word carries the accent.",
-        "creativeDirection": "Direction: editorial typography on dark ink, one readable phrase, a restrained orange accent, a brief entrance and a long settled hold. One full-frame HTML layer draws the frame line, accent bar, kicker, copy and rule; each word is a data-motion element. The phrase fades in over 0.6 s; then a translucent accent bar sweeps left to right under \"word\" from 0.6 s to 1.2 s and the phrase holds. The kicker fades in over 0.4 s; over the last 0.4 s a still ink layer fades in over the card, so the whole card fades out to the ground. Review arrival, settling and the final frame."
+        "creativeDirection": "Direction: editorial typography on dark ink, one readable phrase, a restrained orange accent, a brief entrance and a long settled hold. One full-frame HTML layer draws the frame line, accent bar, kicker, copy and rule; each word is a data-motion element. The phrase fades in over 0.6 s; then a translucent accent bar sweeps left to right under \"word\" from 0.6 s to 1.2 s and the phrase holds. The kicker fades in over 0.4 s and the whole card fades out over the last 0.4 s. Review arrival, settling and the final frame."
       },
       "global": {
         "orientation": "landscape",
@@ -8954,7 +8932,19 @@
               "width": 1280,
               "height": 720,
               "options": {
-                "position": "0:0"
+                "position": "0:0",
+                "animate": {
+                  "opacity": [
+                    {
+                      "t": 9.6,
+                      "v": 1
+                    },
+                    {
+                      "t": 10,
+                      "v": 0
+                    }
+                  ]
+                }
               },
               "motion": {
                 "kicker": {
@@ -8996,29 +8986,6 @@
                   ]
                 }
               }
-            },
-            {
-              "name": "fade_out",
-              "type": "html",
-              "html": "<div class=\"ink\"></div>",
-              "css": ".ink { width: 100%; height: 100%; background: #10141e }",
-              "width": 1280,
-              "height": 720,
-              "options": {
-                "position": "0:0",
-                "animate": {
-                  "opacity": [
-                    {
-                      "t": 9.6,
-                      "v": 0
-                    },
-                    {
-                      "t": 10,
-                      "v": 1
-                    }
-                  ]
-                }
-              }
             }
           ]
         }
@@ -9033,7 +9000,7 @@
     "source": "examples/motion-design/editorial/blur-rise.json",
     "orientation": "landscape",
     "backend": "native",
-    "creativeDirection": "Direction: editorial typography on dark ink, one readable phrase, a restrained lavender accent, a brief entrance and a long settled hold. One full-frame HTML layer draws the frame line, accent bar, kicker, copy and rule; each word is a data-motion element. Words rise 48 px out of an 8 px blur into sharp focus, 0.133 s apart over 0.733 s each, unclipped, then the phrase holds. The kicker fades in over 0.4 s; over the last 0.4 s a still ink layer fades in over the card, so the whole card fades out to the ground. Review arrival, settling and the final frame.",
+    "creativeDirection": "Direction: editorial typography on dark ink, one readable phrase, a restrained lavender accent, a brief entrance and a long settled hold. One full-frame HTML layer draws the frame line, accent bar, kicker, copy and rule; each word is a data-motion element. Words rise 48 px out of an 8 px blur into sharp focus, 0.133 s apart over 0.733 s each, unclipped, then the phrase holds. The kicker fades in over 0.4 s and the whole card fades out over the last 0.4 s. Review arrival, settling and the final frame.",
     "showcasePath": "/showcase?sample=editorial-blur-rise",
     "preview": {
       "video": "/videos/showcase/editorial-blur-rise.mp4",
@@ -9055,7 +9022,7 @@
       "meta": {
         "name": "Editorial blur rise",
         "description": "Soft focus resolves into crisp typography.",
-        "creativeDirection": "Direction: editorial typography on dark ink, one readable phrase, a restrained lavender accent, a brief entrance and a long settled hold. One full-frame HTML layer draws the frame line, accent bar, kicker, copy and rule; each word is a data-motion element. Words rise 48 px out of an 8 px blur into sharp focus, 0.133 s apart over 0.733 s each, unclipped, then the phrase holds. The kicker fades in over 0.4 s; over the last 0.4 s a still ink layer fades in over the card, so the whole card fades out to the ground. Review arrival, settling and the final frame."
+        "creativeDirection": "Direction: editorial typography on dark ink, one readable phrase, a restrained lavender accent, a brief entrance and a long settled hold. One full-frame HTML layer draws the frame line, accent bar, kicker, copy and rule; each word is a data-motion element. Words rise 48 px out of an 8 px blur into sharp focus, 0.133 s apart over 0.733 s each, unclipped, then the phrase holds. The kicker fades in over 0.4 s and the whole card fades out over the last 0.4 s. Review arrival, settling and the final frame."
       },
       "global": {
         "orientation": "landscape",
@@ -9079,7 +9046,19 @@
               "width": 1280,
               "height": 720,
               "options": {
-                "position": "0:0"
+                "position": "0:0",
+                "animate": {
+                  "opacity": [
+                    {
+                      "t": 9.6,
+                      "v": 1
+                    },
+                    {
+                      "t": 10,
+                      "v": 0
+                    }
+                  ]
+                }
               },
               "motion": {
                 "kicker": {
@@ -9131,29 +9110,6 @@
                   "stagger": 0.133
                 }
               }
-            },
-            {
-              "name": "fade_out",
-              "type": "html",
-              "html": "<div class=\"ink\"></div>",
-              "css": ".ink { width: 100%; height: 100%; background: #10141e }",
-              "width": 1280,
-              "height": 720,
-              "options": {
-                "position": "0:0",
-                "animate": {
-                  "opacity": [
-                    {
-                      "t": 9.6,
-                      "v": 0
-                    },
-                    {
-                      "t": 10,
-                      "v": 1
-                    }
-                  ]
-                }
-              }
             }
           ]
         }
@@ -9168,7 +9124,7 @@
     "source": "examples/motion-design/editorial/split-slide.json",
     "orientation": "landscape",
     "backend": "native",
-    "creativeDirection": "Direction: editorial typography on dark ink, one readable phrase, a restrained orange accent, a brief entrance and a long settled hold. One full-frame HTML layer draws the frame line, accent bar, kicker, copy and rule; each word is a data-motion element. Alternate words slide 48 px in from opposite sides inside their own masks, 0.133 s apart over 0.733 s, and meet in one line of type that holds. The kicker fades in over 0.4 s; over the last 0.4 s a still ink layer fades in over the card, so the whole card fades out to the ground. Review arrival, settling and the final frame.",
+    "creativeDirection": "Direction: editorial typography on dark ink, one readable phrase, a restrained orange accent, a brief entrance and a long settled hold. One full-frame HTML layer draws the frame line, accent bar, kicker, copy and rule; each word is a data-motion element. Alternate words slide 48 px in from opposite sides inside their own masks, 0.133 s apart over 0.733 s, and meet in one line of type that holds. The kicker fades in over 0.4 s and the whole card fades out over the last 0.4 s. Review arrival, settling and the final frame.",
     "showcasePath": "/showcase?sample=editorial-split-slide",
     "preview": {
       "video": "/videos/showcase/editorial-split-slide.mp4",
@@ -9190,7 +9146,7 @@
       "meta": {
         "name": "Editorial split slide",
         "description": "Words travel in opposing directions.",
-        "creativeDirection": "Direction: editorial typography on dark ink, one readable phrase, a restrained orange accent, a brief entrance and a long settled hold. One full-frame HTML layer draws the frame line, accent bar, kicker, copy and rule; each word is a data-motion element. Alternate words slide 48 px in from opposite sides inside their own masks, 0.133 s apart over 0.733 s, and meet in one line of type that holds. The kicker fades in over 0.4 s; over the last 0.4 s a still ink layer fades in over the card, so the whole card fades out to the ground. Review arrival, settling and the final frame."
+        "creativeDirection": "Direction: editorial typography on dark ink, one readable phrase, a restrained orange accent, a brief entrance and a long settled hold. One full-frame HTML layer draws the frame line, accent bar, kicker, copy and rule; each word is a data-motion element. Alternate words slide 48 px in from opposite sides inside their own masks, 0.133 s apart over 0.733 s, and meet in one line of type that holds. The kicker fades in over 0.4 s and the whole card fades out over the last 0.4 s. Review arrival, settling and the final frame."
       },
       "global": {
         "orientation": "landscape",
@@ -9214,7 +9170,19 @@
               "width": 1280,
               "height": 720,
               "options": {
-                "position": "0:0"
+                "position": "0:0",
+                "animate": {
+                  "opacity": [
+                    {
+                      "t": 9.6,
+                      "v": 1
+                    },
+                    {
+                      "t": 10,
+                      "v": 0
+                    }
+                  ]
+                }
               },
               "motion": {
                 "kicker": {
@@ -9280,29 +9248,6 @@
                   "stagger": 0.133
                 }
               }
-            },
-            {
-              "name": "fade_out",
-              "type": "html",
-              "html": "<div class=\"ink\"></div>",
-              "css": ".ink { width: 100%; height: 100%; background: #10141e }",
-              "width": 1280,
-              "height": 720,
-              "options": {
-                "position": "0:0",
-                "animate": {
-                  "opacity": [
-                    {
-                      "t": 9.6,
-                      "v": 0
-                    },
-                    {
-                      "t": 10,
-                      "v": 1
-                    }
-                  ]
-                }
-              }
             }
           ]
         }
@@ -9317,7 +9262,7 @@
     "source": "examples/motion-design/editorial/elastic-stagger.json",
     "orientation": "landscape",
     "backend": "native",
-    "creativeDirection": "Direction: editorial typography on dark ink, one readable phrase, a restrained mint accent, a brief entrance and a long settled hold. One full-frame HTML layer draws the frame line, accent bar, kicker, copy and rule; each word is a data-motion element. Words rise 48 px and grow from 92 % on an elastic curve that overshoots and settles, 0.133 s apart over 0.733 s, then the phrase holds. The kicker fades in over 0.4 s; over the last 0.4 s a still ink layer fades in over the card, so the whole card fades out to the ground. Review arrival, settling and the final frame.",
+    "creativeDirection": "Direction: editorial typography on dark ink, one readable phrase, a restrained mint accent, a brief entrance and a long settled hold. One full-frame HTML layer draws the frame line, accent bar, kicker, copy and rule; each word is a data-motion element. Words rise 48 px and grow from 92 % on an elastic curve that overshoots and settles, 0.133 s apart over 0.733 s, then the phrase holds. The kicker fades in over 0.4 s and the whole card fades out over the last 0.4 s. Review arrival, settling and the final frame.",
     "showcasePath": "/showcase?sample=editorial-elastic-stagger",
     "preview": {
       "video": "/videos/showcase/editorial-elastic-stagger.mp4",
@@ -9339,7 +9284,7 @@
       "meta": {
         "name": "Editorial elastic stagger",
         "description": "A spring entrance gives every word weight.",
-        "creativeDirection": "Direction: editorial typography on dark ink, one readable phrase, a restrained mint accent, a brief entrance and a long settled hold. One full-frame HTML layer draws the frame line, accent bar, kicker, copy and rule; each word is a data-motion element. Words rise 48 px and grow from 92 % on an elastic curve that overshoots and settles, 0.133 s apart over 0.733 s, then the phrase holds. The kicker fades in over 0.4 s; over the last 0.4 s a still ink layer fades in over the card, so the whole card fades out to the ground. Review arrival, settling and the final frame."
+        "creativeDirection": "Direction: editorial typography on dark ink, one readable phrase, a restrained mint accent, a brief entrance and a long settled hold. One full-frame HTML layer draws the frame line, accent bar, kicker, copy and rule; each word is a data-motion element. Words rise 48 px and grow from 92 % on an elastic curve that overshoots and settles, 0.133 s apart over 0.733 s, then the phrase holds. The kicker fades in over 0.4 s and the whole card fades out over the last 0.4 s. Review arrival, settling and the final frame."
       },
       "global": {
         "orientation": "landscape",
@@ -9363,7 +9308,19 @@
               "width": 1280,
               "height": 720,
               "options": {
-                "position": "0:0"
+                "position": "0:0",
+                "animate": {
+                  "opacity": [
+                    {
+                      "t": 9.6,
+                      "v": 1
+                    },
+                    {
+                      "t": 10,
+                      "v": 0
+                    }
+                  ]
+                }
               },
               "motion": {
                 "kicker": {
@@ -9413,29 +9370,6 @@
                     }
                   ],
                   "stagger": 0.133
-                }
-              }
-            },
-            {
-              "name": "fade_out",
-              "type": "html",
-              "html": "<div class=\"ink\"></div>",
-              "css": ".ink { width: 100%; height: 100%; background: #10141e }",
-              "width": 1280,
-              "height": 720,
-              "options": {
-                "position": "0:0",
-                "animate": {
-                  "opacity": [
-                    {
-                      "t": 9.6,
-                      "v": 0
-                    },
-                    {
-                      "t": 10,
-                      "v": 1
-                    }
-                  ]
                 }
               }
             }

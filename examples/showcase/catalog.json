@@ -491,6 +491,13 @@
       "source": "examples/motion-design/fx-strobe.json"
     },
     {
+      "id": "impact",
+      "title": "Impact hit",
+      "description": "One hit that lands a chromatic split, a zoom-blur pulse, a one-frame flash and a camera shake on the same frame (the impact graphic), alone and as a train of three, capped at 3 flashes a second.",
+      "category": "effects",
+      "source": "examples/motion-design/impact.json"
+    },
+    {
       "id": "resolution-1080p",
       "title": "1080p render",
       "description": "The same 720p-authored template at global.resolution 1080p: hairline strokes, fine type and a bloom with halation on real footage, rendered as a 1920x1080 frame.",

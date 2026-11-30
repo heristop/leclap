@@ -10,49 +10,51 @@ describe('white balance grade fields', () => {
     expect(pruneGrade({ tint: -0.2 })).toEqual({ tint: -0.2 });
   });
 
-  // The preview's matrix rows: [r, g, b] offsets read back out of the data-URI SVG filter.
-  const offsets = (grade: Grade): number[] => {
+  // The preview's diagonal gains, read back out of the data-URI SVG filter.
+  const gains = (grade: Grade): number[] => {
     const filter = gradeFilter(grade);
     const svg = decodeURIComponent(/url\("data:image\/svg\+xml,([^"#]*)#wb"\)/.exec(filter)?.[1] ?? '');
     const values = (/values="([^"]*)"/.exec(svg)?.[1] ?? '').split(' ').map(Number);
 
-    return [values[4], values[9], values[14]];
+    return [values[0], values[6], values[12]];
   };
 
-  it('previews warm, cool, magenta and green as the engine offsets, grey included', () => {
-    const [wr, wg, wb] = offsets({ temperature: 1 });
-    const [cr, , cb] = offsets({ temperature: -1 });
-    const [mr, mg, mb] = offsets({ tint: 1 });
-    const [gr, gg, gb] = offsets({ tint: -1 });
+  it('previews warm, cool, magenta and green as channel gains', () => {
+    const [wr, wg, wb] = gains({ temperature: 1 });
+    const [cr, , cb] = gains({ temperature: -1 });
+    const [mr, mg, mb] = gains({ tint: 1 });
+    const [gr, gg, gb] = gains({ tint: -1 });
 
-    expect(wr).toBeGreaterThan(0);
-    expect(wb).toBeLessThan(0);
-    expect(wg).toBeLessThan(0);
-    expect(cr).toBeLessThan(0);
-    expect(cb).toBeGreaterThan(0);
-    expect(mg).toBeLessThan(0);
-    expect(mr).toBeGreaterThan(0);
-    expect(mb).toBeGreaterThan(0);
-    expect(gg).toBeGreaterThan(0);
-    expect(gr).toBeLessThan(0);
-    expect(gb).toBeLessThan(0);
+    expect(wr).toBeGreaterThan(1);
+    expect(wb).toBeLessThan(1);
+    expect(wg).toBeLessThan(1);
+    expect(cr).toBeLessThan(1);
+    expect(cb).toBeGreaterThan(1);
+    expect(mg).toBeLessThan(1);
+    expect(mr).toBeGreaterThan(1);
+    expect(mb).toBeGreaterThan(1);
+    expect(gg).toBeGreaterThan(1);
+    expect(gr).toBeLessThan(1);
+    expect(gb).toBeLessThan(1);
     expect(gradeFilter({ temperature: 1 })).not.toContain('sepia');
     expect(gradeFilter({ tint: 1 })).not.toContain('hue-rotate(-');
   });
 
-  it('matches the offsets the engine lowers to', () => {
-    for (const grade of [{ temperature: 1 }, { temperature: -0.5 }, { tint: 1 }, { temperature: 0.6, tint: -0.4 }]) {
-      const value = String(gradeToFilters(grade as never)[0].value);
-      const engine = ['r', 'g', 'b'].map((c) => Number(new RegExp(`(?:^|:)${c}m=(-?[\\d.]+)`).exec(value)?.[1]));
+  it('is a pure gain matrix: no additive term, so black stays black', () => {
+    const filter = gradeFilter({ temperature: 1, tint: -0.5 });
+    const svg = decodeURIComponent(/url\("data:image\/svg\+xml,([^"#]*)#wb"\)/.exec(filter)?.[1] ?? '');
+    const values = (/values="([^"]*)"/.exec(svg)?.[1] ?? '').split(' ').map(Number);
 
-      // colorbalance scales its parameters by 0.7: the preview must carry that effective shift, not the raw parameter.
-      for (const [i, offset] of offsets(grade).entries()) expect(offset).toBeCloseTo(engine[i] * 0.7, 2);
-    }
+    expect([4, 9, 14, 19].map((i) => values[i])).toEqual([0, 0, 0, 0]);
   });
 
-  it('previews about 21 levels of red for temperature 1, as rendered (not the raw 0.12 parameter, 31 levels)', () => {
-    expect(offsets({ temperature: 1 })[0] * 255).toBeGreaterThan(19);
-    expect(offsets({ temperature: 1 })[0] * 255).toBeLessThan(23);
+  it('matches the gains the engine lowers to', () => {
+    for (const grade of [{ temperature: 1 }, { temperature: -0.5 }, { tint: 1 }, { temperature: 0.6, tint: -0.4 }]) {
+      const value = String(gradeToFilters(grade as never)[0].value);
+      const engine = ['rr', 'gg', 'bb'].map((c) => Number(new RegExp(`(?:^|:)${c}=(-?[\\d.]+)`).exec(value)?.[1]));
+
+      for (const [i, gain] of gains(grade).entries()) expect(gain).toBeCloseTo(engine[i], 3);
+    }
   });
 
   it('adds no filter at 0', () => {

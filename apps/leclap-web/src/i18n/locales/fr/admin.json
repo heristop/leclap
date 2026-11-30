@@ -641,8 +641,12 @@
     "adjustedCount_one": "{{count}} réglage",
     "adjustedCount_other": "{{count}} réglages",
     "grain": "Grain de film",
-    "temperature": "Température (froid ↔ chaud)",
-    "tint": "Teinte (vert ↔ magenta)"
+    "temperature": "Température",
+    "tint": "Teinte",
+    "temperatureMin": "Froid",
+    "temperatureMax": "Chaud",
+    "tintMin": "Vert",
+    "tintMax": "Magenta"
   },
   "letterbox": {
     "enable": "Bandes cinémascope",

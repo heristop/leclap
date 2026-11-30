@@ -95,47 +95,39 @@ export const GRADE_DEFAULTS = {
   blur: 0,
   // Film-grain strength (effects-pack) — lowered to the FFmpeg `noise` filter; 0 = no grain.
   grain: 0,
-  // White balance: -1 cool .. +1 warm, and -1 green .. +1 magenta; lowered to one colorbalance.
+  // White balance: -1 cool .. +1 warm, and -1 green .. +1 magenta; lowered to one colorchannelmixer.
   temperature: 0,
   tint: 0,
 } as const;
 
 export type GradeKey = keyof typeof GRADE_DEFAULTS;
 
-// The engine's white balance (looks.ts buildWhiteBalanceParts): temperature and tint move the RGB channels by
-// the same offsets over every tonal range, with the green/red-blue offset that keeps a neutral's luma.
-// Duplicated here (the web bundle does not import the engine's lowering); lookFilters.test.ts checks the parity.
-const TEMPERATURE_STRENGTH = 0.12;
+// The engine's white balance (looks.ts whiteBalanceGains): temperature and tint scale the RGB channels by gains,
+// with the green/red-blue gain that keeps a neutral's luma, so black stays black. Duplicated here (the web bundle
+// does not import the engine's lowering); lookFilters.test.ts checks the parity with the emitted colorchannelmixer.
+const TEMPERATURE_STRENGTH = 0.15;
 const TINT_STRENGTH = 0.1;
-// FFmpeg's colorbalance scales every offset it is given by 0.7 before adding it, so the effective shift of a
-// parameter p is 0.7 p (0.12 reads as about 21 levels). The preview matrix carries the effective shift.
-const COLORBALANCE_SCALE = 0.7;
 
-/** The effective 0..1 channel shifts the engine's white balance applies (colorbalance's 0.7 scale included). */
-export function whiteBalanceOffsets(temperature: number, tint: number): [number, number, number] {
+/** The per-channel gains the engine's white balance applies (colorchannelmixer rr, gg, bb). */
+export function whiteBalanceGains(temperature: number, tint: number): [number, number, number] {
   const t = temperature * TEMPERATURE_STRENGTH;
   const n = tint * TINT_STRENGTH;
   const cancel = (n * 0.587) / (0.299 + 0.114);
 
-  return [t + cancel, (-t * (0.299 - 0.114)) / 0.587 - n, -t + cancel].map((offset) => offset * COLORBALANCE_SCALE) as [
-    number,
-    number,
-    number,
-  ];
+  return [1 + t + cancel, 1 - ((t * (0.299 - 0.114)) / 0.587 + n), 1 - t + cancel];
 }
 
 // A CSS stand-in for grade.temperature / grade.tint: an SVG feColorMatrix (in a data URI, so the filter string
-// stays self-contained) that adds the engine's per-channel offsets. Unlike hue-rotate or sepia it moves greys and
-// leaves other hues in place, as the engine does.
+// stays self-contained) that scales each channel by the engine's gain. Unlike hue-rotate or sepia it moves greys
+// and leaves other hues and black in place, as the engine does.
 function whiteBalancePreview(temperature: number, tint: number): string[] {
   if (temperature === 0 && tint === 0) return [];
 
-  const [r, g, b] = whiteBalanceOffsets(temperature, tint);
-  const row = (i: number, offset: number): string =>
-    [0, 1, 2, 3].map((col) => (col === i ? 1 : 0)).join(' ') + ` ${fixed(offset)}`;
+  const [r, g, b] = whiteBalanceGains(temperature, tint);
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg"><filter id="wb" color-interpolation-filters="sRGB">` +
-    `<feColorMatrix type="matrix" values="${row(0, r)} ${row(1, g)} ${row(2, b)} 0 0 0 1 0"/></filter></svg>`;
+    `<feColorMatrix type="matrix" values="${fixed(r)} 0 0 0 0 0 ${fixed(g)} 0 0 0 0 0 ${fixed(b)} 0 0 0 0 0 1 0"/>` +
+    `</filter></svg>`;
 
   return [`url("data:image/svg+xml,${encodeURIComponent(svg)}#wb")`];
 }

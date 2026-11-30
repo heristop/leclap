@@ -15,7 +15,7 @@ beforeAll(async () => {
 const noop = () => {};
 
 describe('GradePanel white balance sliders', () => {
-  it('renders the temperature and tint labels from the locale, with their endpoints', () => {
+  it('renders short temperature and tint labels with endpoint captions from the locale', () => {
     const html = renderToStaticMarkup(
       <I18nextProvider i18n={i18n}>
         <GradeBody
@@ -28,8 +28,13 @@ describe('GradePanel white balance sliders', () => {
       </I18nextProvider>
     );
 
-    expect(html).toContain('Temperature (cool ↔ warm)');
-    expect(html).toContain('Tint (green ↔ magenta)');
+    expect(html).toContain('>Temperature<');
+    expect(html).toContain('>Tint<');
+    // the endpoints sit as captions under each track, in order
+    expect(html).toMatch(/Cool<\/span><span>Warm</);
+    expect(html).toMatch(/Green<\/span><span>Magenta</);
+    expect(html).not.toContain('grade.temperatureMin');
+    expect(html).not.toContain('grade.tintMax');
     expect(html).not.toContain('grade.temperature');
     expect(html).not.toContain('grade.tint');
   });

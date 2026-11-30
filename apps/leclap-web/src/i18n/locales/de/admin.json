@@ -641,8 +641,12 @@
     "adjustedCount_one": "{{count}} Anpassung",
     "adjustedCount_other": "{{count}} Anpassungen",
     "grain": "Filmkorn",
-    "temperature": "Temperatur (kühl ↔ warm)",
-    "tint": "Tönung (grün ↔ magenta)"
+    "temperature": "Temperatur",
+    "tint": "Tönung",
+    "temperatureMin": "Kühl",
+    "temperatureMax": "Warm",
+    "tintMin": "Grün",
+    "tintMax": "Magenta"
   },
   "letterbox": {
     "enable": "Cinemascope-Balken",

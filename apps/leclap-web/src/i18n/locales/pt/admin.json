@@ -641,8 +641,12 @@
     "adjustedCount_one": "{{count}} ajuste",
     "adjustedCount_other": "{{count}} ajustes",
     "grain": "Grão de filme",
-    "temperature": "Temperatura (frio ↔ quente)",
-    "tint": "Matiz (verde ↔ magenta)"
+    "temperature": "Temperatura",
+    "tint": "Matiz",
+    "temperatureMin": "Frio",
+    "temperatureMax": "Quente",
+    "tintMin": "Verde",
+    "tintMax": "Magenta"
   },
   "letterbox": {
     "enable": "Letterbox cinemascope",

@@ -57,6 +57,8 @@ interface SliderSpec {
   step: number;
   /** Value-chip formatter — units the raw readout (degrees, pixels) where one applies. */
   format?: (value: number) => string;
+  /** Locale keys of the captions under the track's two ends (bipolar sliders). */
+  captions?: [string, string];
 }
 
 const SLIDERS: SliderSpec[] = [
@@ -68,9 +70,9 @@ const SLIDERS: SliderSpec[] = [
   { key: 'blur', min: 0, max: 20, step: 0.5, format: (v) => `${v}px` },
   // Film-grain strength (effects-pack) — lowered to the FFmpeg `noise` filter.
   { key: 'grain', min: 0, max: 1, step: 0.02, format: (v) => `${Math.round(v * 100)}%` },
-  // White balance: temperature (cool..warm) and tint (green..magenta), lowered to one colorbalance.
-  { key: 'temperature', min: -1, max: 1, step: 0.05 },
-  { key: 'tint', min: -1, max: 1, step: 0.05 },
+  // White balance: temperature (cool..warm) and tint (green..magenta), lowered to one colorchannelmixer of channel gains.
+  { key: 'temperature', min: -1, max: 1, step: 0.05, captions: ['grade.temperatureMin', 'grade.temperatureMax'] },
+  { key: 'tint', min: -1, max: 1, step: 0.05, captions: ['grade.tintMin', 'grade.tintMax'] },
 ];
 
 const GradeIndicators = ({
@@ -109,46 +111,52 @@ export const GradeBody = ({
   setBalance: (range: ColorBalanceRange, channel: ColorChannel, value: number) => void;
   setCurves: (preset: string) => void;
 }) => (
-  <div className="grid gap-4 px-3 pb-3 sm:grid-cols-[1fr_8rem]">
-    <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-2">
-        {SLIDERS.map((spec) => (
-          <RangeSlider
-            key={spec.key}
-            label={t(`grade.${spec.key}`)}
-            value={grade?.[spec.key] ?? GRADE_DEFAULTS[spec.key]}
-            min={spec.min}
-            max={spec.max}
-            step={spec.step}
-            format={spec.format}
-            resetTo={GRADE_DEFAULTS[spec.key]}
-            onChange={(v) => {
-              setField(spec.key, v);
-            }}
-          />
-        ))}
+  <div className="@container grid gap-4 px-3 pb-3">
+    <div className="grid gap-4 @xl:grid-cols-[1fr_8rem]">
+      <div className="space-y-4">
+        <div className="grid gap-3 @md:grid-cols-2">
+          {SLIDERS.map((spec) => (
+            <RangeSlider
+              key={spec.key}
+              label={t(`grade.${spec.key}`)}
+              value={grade?.[spec.key] ?? GRADE_DEFAULTS[spec.key]}
+              min={spec.min}
+              max={spec.max}
+              step={spec.step}
+              format={spec.format}
+              endCaptions={spec.captions && [t(spec.captions[0]), t(spec.captions[1])]}
+              resetTo={GRADE_DEFAULTS[spec.key]}
+              onChange={(v) => {
+                setField(spec.key, v);
+              }}
+            />
+          ))}
+        </div>
+        <ColorBalanceBlock grade={grade} t={t} onSet={setBalance} />
+        <div>
+          <span className="mb-1.5 block text-xs font-semibold uppercase tracking-widest text-gray-400">
+            {t('grade.curvesPreset')}
+          </span>
+          <Select value={grade?.curvesPreset ?? CURVES_NONE} onValueChange={setCurves}>
+            <SelectTrigger aria-label={t('grade.curvesPreset')} className="w-full">
+              <SelectValue placeholder={t('grade.curvesNone')} />
+            </SelectTrigger>
+            <EditorSelectContent>
+              <SelectItem value={CURVES_NONE}>{t('grade.curvesNone')}</SelectItem>
+              {CURVES_PRESETS.map((preset) => (
+                <SelectItem key={preset} value={preset}>
+                  {t(`grade.curves.${preset}`)}
+                </SelectItem>
+              ))}
+            </EditorSelectContent>
+          </Select>
+        </div>
       </div>
-      <ColorBalanceBlock grade={grade} t={t} onSet={setBalance} />
-      <div>
-        <span className="mb-1.5 block text-xs font-semibold uppercase tracking-widest text-gray-400">
-          {t('grade.curvesPreset')}
-        </span>
-        <Select value={grade?.curvesPreset ?? CURVES_NONE} onValueChange={setCurves}>
-          <SelectTrigger aria-label={t('grade.curvesPreset')} className="w-full">
-            <SelectValue placeholder={t('grade.curvesNone')} />
-          </SelectTrigger>
-          <EditorSelectContent>
-            <SelectItem value={CURVES_NONE}>{t('grade.curvesNone')}</SelectItem>
-            {CURVES_PRESETS.map((preset) => (
-              <SelectItem key={preset} value={preset}>
-                {t(`grade.curves.${preset}`)}
-              </SelectItem>
-            ))}
-          </EditorSelectContent>
-        </Select>
-      </div>
+      <PreviewSurface
+        filter={gradeFilter(grade)}
+        className="order-first h-20 w-full @xl:sticky @xl:top-2 @xl:order-none @xl:h-24 @xl:self-start"
+      />
     </div>
-    <PreviewSurface filter={gradeFilter(grade)} className="h-24 w-full sm:sticky sm:top-2 sm:self-start" />
   </div>
 );
 

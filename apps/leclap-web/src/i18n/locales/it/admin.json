@@ -641,8 +641,12 @@
     "adjustedCount_one": "{{count}} regolazione",
     "adjustedCount_other": "{{count}} regolazioni",
     "grain": "Grana della pellicola",
-    "temperature": "Temperatura (freddo ↔ caldo)",
-    "tint": "Tinta (verde ↔ magenta)"
+    "temperature": "Temperatura",
+    "tint": "Tinta",
+    "temperatureMin": "Freddo",
+    "temperatureMax": "Caldo",
+    "tintMin": "Verde",
+    "tintMax": "Magenta"
   },
   "letterbox": {
     "enable": "Barre cinemascope",

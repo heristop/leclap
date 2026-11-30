@@ -151,6 +151,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Stricter evidence font names: every font family of the `evidence` block (`theme.displayFont`, `bodyFont`,
+  `monoFont`, `labelFont`, `fallbackFont` and the poster's `player.titleFont` and `metaFont`) is letters, digits, spaces
+  and hyphens, 64 at most. A family with `_`, `.`, `/`, `\`, `(` or a quote that passed 3.2.0 now fails validation at
+  its path.
 - A `$when` gate, in a partial and in scope defaults, reads an empty text as absent, like `null` and `false`.
 
 - Stricter content guard: in a partial with `escape: true`, and for every declared field, scope or repeat value, a

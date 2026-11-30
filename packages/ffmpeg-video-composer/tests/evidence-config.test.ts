@@ -186,6 +186,12 @@ describe('the evidence block of leclap.config.json', () => {
     expect(issuesOf({ evidence: { poster: { player: { titleFont: 'a{b' } } } })[0]).toMatch(
       /^evidence\.poster\.player\.titleFont: /
     );
+    // The theme fonts' allow-list: a comment, a function or an escape is not a family on the poster either.
+    for (const family of ['Rubik /*', 'Foo(', 'Rubik\\']) {
+      expect(issuesOf({ evidence: { poster: { player: { metaFont: family } } } })[0]).toMatch(
+        /^evidence\.poster\.player\.metaFont: /
+      );
+    }
     expect(issuesOf({ evidence: { poster: { footer: { html: '<b>x</b>', height: 88 } } } })[0]).toMatch(
       /^evidence\.poster: /
     );

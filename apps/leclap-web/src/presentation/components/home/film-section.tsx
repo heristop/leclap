@@ -4,7 +4,7 @@ import { filmAsset, filmLang } from './films';
 import { SectionHeading } from './section-heading';
 import { usePromoOrientation } from './use-promo-orientation';
 
-// The film, right under the hero: the 78-second showcase in a cinema frame — one idea for this viewport,
+// The film, closing the tour: the 62-second showcase (its short cut, films.ts) in a cinema frame — one idea for this viewport,
 // the product proving itself with real renders and real captures. Localized cut and captions.
 export const FilmSection = () => {
   const { t, i18n } = useTranslation('home');
@@ -23,7 +23,7 @@ export const FilmSection = () => {
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 hidden h-2/3 bg-[radial-gradient(55%_60%_at_50%_0%,rgba(124,131,253,0.16),transparent_70%)] [mask-image:linear-gradient(to_bottom,transparent,black_14rem)] dark:block"
       />
-      <SectionHeading as="h3" eyebrow={t('film.eyebrow')} title={t('film.title')} subtitle={t('film.subtitle')} />
+      <SectionHeading as="h3" title={t('film.title')} subtitle={t('film.subtitle')} />
       <div className="relative mx-auto w-full max-w-6xl px-4 sm:px-6">
         {/* Keyed by the cut, so a language switch or a turned phone starts the new one fresh (muted, from the top). */}
         <FilmPlayer

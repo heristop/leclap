@@ -13,17 +13,17 @@ describe('filmLang', () => {
 describe('filmAsset', () => {
   it('serves the landscape cut by default', () => {
     expect(filmAsset('showcase', 'en')).toEqual({
-      mp4: '/videos/films/leclap-showcase.en.mp4',
-      poster: '/videos/films/leclap-showcase.en.webp',
-      captions: '/videos/films/leclap-showcase.en.vtt',
+      mp4: '/videos/films/leclap-showcase-short.en.mp4',
+      poster: '/videos/films/leclap-showcase-short.en.webp',
+      captions: '/videos/films/leclap-showcase-short.en.vtt',
     });
   });
 
   it('serves the portrait cut and its poster to a portrait screen', () => {
     expect(filmAsset('showcase', 'fr', 'portrait')).toEqual({
-      mp4: '/videos/films/leclap-showcase-portrait.fr.mp4',
-      poster: '/videos/films/leclap-showcase-portrait.fr.webp',
-      captions: '/videos/films/leclap-showcase.fr.vtt',
+      mp4: '/videos/films/leclap-showcase-short-portrait.fr.mp4',
+      poster: '/videos/films/leclap-showcase-short-portrait.fr.webp',
+      captions: '/videos/films/leclap-showcase-short.fr.vtt',
     });
   });
 

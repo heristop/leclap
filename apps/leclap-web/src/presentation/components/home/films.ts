@@ -18,13 +18,20 @@ export const filmLang = (language: string | undefined): FilmLang => (language?.s
 
 const CUT_SUFFIX: Record<PromoOrientation, string> = { landscape: '', portrait: '-portrait' };
 
+/**
+ * The file each film ships under. The home page's showcase is the short cut: the 78-second film without its
+ * agentic-development part (54 to 70 s), which /evidence already tells at length; it was cut from the full exports
+ * at those two scene changes (both bar lines), its captions shifted to match.
+ */
+const FILE: Record<FilmId, string> = { showcase: 'showcase-short', agentic: 'agentic' };
+
 export const filmAsset = (
   id: FilmId,
   language: string | undefined,
   orientation: PromoOrientation = 'landscape'
 ): FilmAsset => {
   const lang = filmLang(language);
-  const base = `/videos/films/leclap-${id}${CUT_SUFFIX[orientation]}.${lang}`;
+  const base = `/videos/films/leclap-${FILE[id]}${CUT_SUFFIX[orientation]}.${lang}`;
 
-  return { mp4: `${base}.mp4`, poster: `${base}.webp`, captions: `/videos/films/leclap-${id}.${lang}.vtt` };
+  return { mp4: `${base}.mp4`, poster: `${base}.webp`, captions: `/videos/films/leclap-${FILE[id]}.${lang}.vtt` };
 };

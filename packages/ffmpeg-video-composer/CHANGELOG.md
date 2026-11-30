@@ -176,6 +176,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- An animated HTML card (`inputs[].motion`) with `options.animate` opacity, scale or rotate keys after its motion span
+  now follows them: its last frame is held on the layer's own leg instead of the overlay repeating a frozen output, so
+  a card fades out at the section end. Still cards and animated cards without those tracks render as before.
 - A non-default `highlight.clearance` no longer shifts the frame relative to the pane edge: `paneInset` measures from
   the pane edge to the frame's outer edge whatever the clearance (a frame running past its pane is held at the middle
   of the gap by `paneInset` alone, not by the inset plus the clearance).

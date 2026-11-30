@@ -463,3 +463,25 @@ describe('layer keyframes on the motion timeline', () => {
     expect(warnings.map((warning) => warning.code)).not.toContain('dead_air');
   });
 });
+
+describe('layerKeyframes: a source that ends early', () => {
+  const fade = {
+    opacity: [
+      { t: 1, v: 1 },
+      { t: 1.2, v: 0 },
+    ],
+  };
+
+  it('holds the last frame right after the frame-rate conform, so per-frame filters keep running', () => {
+    const plan = layerKeyframes({ scale: '100:100', animate: fade }, 30, 18);
+
+    expect(plan.legFilters.slice(0, 2)).toEqual(['fps=30', 'loop=loop=-1:size=1:start=18']);
+    expect(plan.legFilters.slice(2)).toEqual(
+      layerKeyframes({ scale: '100:100', animate: fade }, 30).legFilters.slice(1)
+    );
+  });
+
+  it('adds nothing when no filter runs per frame: the overlay places the repeated frame', () => {
+    expect(layerKeyframes({ animate: { x: [{ v: 0 }, { t: 1, v: 300 }] } }, 30, 18).legFilters).toEqual([]);
+  });
+});

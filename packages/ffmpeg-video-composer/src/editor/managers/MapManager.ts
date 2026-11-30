@@ -168,7 +168,7 @@ class MapManager {
   // fade adds an alpha fade-in to the overlay leg.
   private readonly overlayPlan = (input: MapAnimationInput, position: string): OverlayPlan => {
     if (input.options.animate) {
-      return layerKeyframes(input.options, this.filterManager.frameRate());
+      return layerKeyframes(input.options, this.filterManager.frameRate(), input.holdFrame);
     }
 
     const motion = overlayMotionExpr(input.options.motion, position);

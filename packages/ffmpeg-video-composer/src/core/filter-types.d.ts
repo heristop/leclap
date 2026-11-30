@@ -191,4 +191,6 @@ export type MapAnimationInput = {
   options: MapAnimationOptions;
   // Optional in the schema (InputSchema.filters) — builder-authored inputs omit it.
   filters?: Filter[];
+  /** Set by the asset stage on an animated HTML card with `options.animate`: the index of its last frame. */
+  holdFrame?: number;
 };

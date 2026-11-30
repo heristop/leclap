@@ -311,4 +311,74 @@ describe('animated html card, real compile', () => {
       fs.rmSync(dir, { recursive: true, force: true });
     }
   }, 120_000);
+  // The card's frames end with its motion span (about 0.6 s); the layer fade-out keys sit at 9.6–10 s.
+  for (const start of [0, 1]) {
+    it(`keeps fading an animated card with options.animate after its motion span (start ${start})`, async () => {
+      const descriptor = {
+        global: { orientation: 'landscape', musicEnabled: false },
+        sections: [
+          {
+            name: 'held',
+            type: 'color_background',
+            options: { backgroundColor: '#000000', duration: 10 },
+            inputs: [
+              {
+                name: 'card',
+                type: 'html',
+                html: '<div class="dot" data-motion="dot"></div>',
+                css: '.dot { width: 100px; height: 100px; background: #ff0000 }',
+                width: 100,
+                height: 100,
+                options: {
+                  position: '200:200',
+                  ...(start > 0 ? { start } : {}),
+                  animate: {
+                    opacity: [
+                      { t: 9.6, v: 1 },
+                      { t: 10, v: 0 },
+                    ],
+                  },
+                },
+                motion: {
+                  dot: {
+                    opacity: [
+                      { t: 0.2, v: 0 },
+                      { t: 0.6, v: 1 },
+                    ],
+                  },
+                },
+              },
+            ],
+          },
+        ],
+      } as unknown as TemplateDescriptor;
+      const dir = testBuildDir(`html-motion-held-${start}`);
+      const projectConfig = {
+        buildDir: dir,
+        assetsDir: libDir,
+        currentLocale: 'en',
+        audioConfig: { sampleRate: 44100, channelLayout: 'stereo' },
+        videoConfig: { orientation: 'landscape', scale: '1280:720' },
+        fields: {},
+        userVideoPaths: {},
+      } as unknown as ProjectConfig;
+
+      try {
+        const out = await compile(projectConfig, descriptor);
+
+        expect(out, 'the held card template should compile').not.toBeNull();
+        expect(fs.readdirSync(path.join(dir, 'panels')).filter((file) => file.endsWith('.apng'))).toHaveLength(1);
+
+        const crop = '40:40:230:230';
+        const before = start + 0.1;
+
+        expect(await averageRed(out as string, before, crop)).toBeLessThan(30);
+        expect(await averageRed(out as string, 9.0, crop)).toBeGreaterThan(200);
+        expect(await averageRed(out as string, 9.8, crop)).toBeLessThan(160);
+        expect(await averageRed(out as string, 9.96, crop)).toBeLessThan(60);
+      } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+      }
+    }, 120_000);
+  }
 });

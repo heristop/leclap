@@ -99,6 +99,8 @@ export async function stageHtmlInput(item: HtmlInputItem, deps: HtmlAssetDeps): 
 
   item.url = staged.url;
   item.options = withBoxScale(item.options, item);
+  // Layer tracks run on the card's own frames: its last one is held for them past the motion span.
+  if (staged.frames !== undefined && item.options.animate) item.holdFrame = staged.frames - 1;
   deps.cache[staged.url] = staged.path;
 }
 

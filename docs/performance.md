@@ -68,6 +68,23 @@ Notes:
 - Numbers are I/O/CPU-noisy (real ffmpeg processes). Read the median, note the machine, and treat per-phase deltas under the noise floor as non-actionable.
 - Fixtures that fail to render are logged as skipped (no silent caps).
 
+## Scaling and memory probes (`pnpm perf:probe`)
+
+The bench times real renders; the probes time the TypeScript layer alone, through the dry-run FFmpeg adapter
+(`tests/fixtures/dry-run-ffmpeg.ts`), and print rather than assert:
+
+```bash
+pnpm --filter ffmpeg-video-composer perf:probe tests/perf/scaling.probe.ts   # each pass at 10/40/160 sections
+PROBE_SIZES=10,40,160,640 PROBE_TEMPLATE=story-reel pnpm --filter ffmpeg-video-composer perf:probe tests/perf/scaling.probe.ts
+pnpm --filter ffmpeg-video-composer perf:probe tests/perf/memory.probe.ts    # heap after N back-to-back renders
+PROBE_REAL=gradient pnpm --filter ffmpeg-video-composer perf:probe tests/perf/memory.probe.ts  # real FFmpeg
+```
+
+The scaling probe prints a growth exponent between sizes (1 linear, 2 quadratic); the memory probe prints the heap
+slope per render, leftover process listeners, temp entries and child processes, and can write heap snapshots
+(`PROBE_HEAP_SNAPSHOT=<dir>`). The workflow, the known hot paths and the leak checklist are in the
+`engine-performance` skill (`.agents/skills/engine-performance/SKILL.md`).
+
 ## CPU profiling the TS layer
 
 Use this when measurements of the current workload show meaningful time in the TS layer. Built-in, no extra deps:

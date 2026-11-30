@@ -83,6 +83,7 @@ interface InputOptions {
   /** Pivot of the animate scale/rotate tracks within the layer box (default center). */
   origin?: LayerOrigin;
   blend?: BlendMode;
+  removeBlack?: boolean;
   motionBlur?: MotionBlur;
 }
 
@@ -178,6 +179,7 @@ type MapAnimationOptions = {
   animate?: LayerAnimate;
   origin?: LayerOrigin;
   blend?: BlendMode;
+  removeBlack?: boolean;
   motionBlur?: MotionBlur;
   /** Cut to a box, output px (editor/presets/clip-box.ts). */
   clip?: { x: number; y: number; w: number; h: number };

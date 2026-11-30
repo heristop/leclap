@@ -77,11 +77,17 @@ function ignored(path: string, what: string): MotionWarning {
 }
 
 function blendWarnings(options: Bag, path: string, caps?: CompositeCapabilities): MotionWarning[] {
-  if (caps?.blend !== false || typeof options.blend !== 'string' || options.blend === 'normal') return [];
+  const field =
+    options.removeBlack === true && (options.blend === undefined || options.blend === 'normal')
+      ? 'removeBlack'
+      : 'blend';
+  const requested = field === 'removeBlack' || (typeof options.blend === 'string' && options.blend !== 'normal');
+
+  if (caps?.blend !== false || !requested) return [];
 
   return [
     warning(
-      `${path}.blend`,
+      `${path}.${field}`,
       'blend_unavailable',
       plain(BLEND_UNAVAILABLE_WARNING),
       'Rebuild the on-device engine (scripts/ffmpeg/build-engine.sh) or keep the layer legible without its blend.'

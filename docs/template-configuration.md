@@ -1534,6 +1534,26 @@ The formulas are CSS `mix-blend-mode`'s, computed in RGB (`overlay` is the desig
 
 Validation advises `motion_blur_static` (motion blur on a layer or preset that never moves), `motion_blur_ignored` (a filled or clipped kinetic block, or a clipped layer, drawn sharp), and, given the target build's capabilities, `blend_unavailable` and `motion_blur_unavailable`.
 
+### Overlays on black (`options.removeBlack`)
+
+`removeBlack: true` on an `image`, `animation` or `html` layer lets a clip shot on a black background (sparks, fire, smoke, light leaks) sit over the picture: the black disappears and the light is kept. It is a `screen` blend, so `blend` can only be `screen` or `add` beside it, and `clip`, `mask` and `motionBlur` follow the same rules as for any blend (`clip` and `mask` can't combine with it).
+
+A key (`colorkey` of black) was measured against the screen blend on a glow on black encoded with H.264 (crf 23): the screen composite stays within 51 to 56 dB PSNR of the same composite from the uncompressed source, a key within 21 to 28 dB, because a soft glow keyed from black leaves a dark rim opaque around its edge and compression moves the threshold. The screen blend has no threshold to tune, so there is no `similarity` or `blend` control. The one limit: it adds light, so on a very bright picture a dim layer shows little. Use a key on a plain section (`chromaKey`) when a layer must keep its colour over white.
+
+```jsonc
+{
+  "name": "sparks",
+  "type": "html",
+  "html": "<div class='s'><i></i></div>",
+  "css": ".s { width: 480px; height: 270px; background: #000; } i { position: absolute; left: 200px; top: 100px; width: 60px; height: 60px; border-radius: 50%; background: radial-gradient(#FFD27A, #FF8A00 45%, #000 70%); }",
+  "width": 480,
+  "height": 270,
+  "options": { "position": "(W-w)/2:(H-h)/2", "removeBlack": true },
+}
+```
+
+A real overlay is the same: an `animation` layer pointing at your own clip on black (`.webm`, `.gif`, `.webp`, `.apng`), with `"removeBlack": true`. Without the `blend` filter the layer composites normally, black box included (`[blend_unavailable]`).
+
 ### Masks and track mattes (`options.mask`)
 
 An image, animation or html layer takes `options.mask`, and a `video` or `project_video` section takes

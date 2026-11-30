@@ -2219,6 +2219,10 @@
                           "enum": ["normal", "multiply", "screen", "overlay", "add", "darken", "lighten", "difference"],
                           "description": "How the layer mixes with the picture beneath, inside its own alpha (default normal). multiply darkens, screen lightens (glows, flares), overlay adds contrast, add sums light (sparks, fire), darken / lighten keep the darker / lighter, difference inverts where the layer is light. Needs the blend filter: without it the layer composites normally with a warning."
                         },
+                        "removeBlack": {
+                          "type": "boolean",
+                          "description": "Drops the black of a black-background layer (sparks, fire, smoke, light leaks) so it lights the picture beneath: a screen blend, which adds the layer's light and nothing where it is black, and so keeps its soft edges clean through video compression where a key would leave a dark fringe. Beside it, blend can only be screen or add. Needs the blend filter: without it the layer composites normally with a warning."
+                        },
                         "motionBlur": {
                           "$ref": "#/$defs/MotionBlur"
                         },
@@ -5338,6 +5342,10 @@
                           "type": "string",
                           "enum": ["normal", "multiply", "screen", "overlay", "add", "darken", "lighten", "difference"],
                           "description": "How the layer mixes with the picture beneath, inside its own alpha (default normal). multiply darkens, screen lightens (glows, flares), overlay adds contrast, add sums light (sparks, fire), darken / lighten keep the darker / lighter, difference inverts where the layer is light. Needs the blend filter: without it the layer composites normally with a warning."
+                        },
+                        "removeBlack": {
+                          "type": "boolean",
+                          "description": "Drops the black of a black-background layer (sparks, fire, smoke, light leaks) so it lights the picture beneath: a screen blend, which adds the layer's light and nothing where it is black, and so keeps its soft edges clean through video compression where a key would leave a dark fringe. Beside it, blend can only be screen or add. Needs the blend filter: without it the layer composites normally with a warning."
                         },
                         "motionBlur": {
                           "$ref": "#/$defs/MotionBlur"
@@ -8501,6 +8509,10 @@
                           "enum": ["normal", "multiply", "screen", "overlay", "add", "darken", "lighten", "difference"],
                           "description": "How the layer mixes with the picture beneath, inside its own alpha (default normal). multiply darkens, screen lightens (glows, flares), overlay adds contrast, add sums light (sparks, fire), darken / lighten keep the darker / lighter, difference inverts where the layer is light. Needs the blend filter: without it the layer composites normally with a warning."
                         },
+                        "removeBlack": {
+                          "type": "boolean",
+                          "description": "Drops the black of a black-background layer (sparks, fire, smoke, light leaks) so it lights the picture beneath: a screen blend, which adds the layer's light and nothing where it is black, and so keeps its soft edges clean through video compression where a key would leave a dark fringe. Beside it, blend can only be screen or add. Needs the blend filter: without it the layer composites normally with a warning."
+                        },
                         "motionBlur": {
                           "$ref": "#/$defs/MotionBlur"
                         },
@@ -11382,6 +11394,10 @@
                           "enum": ["normal", "multiply", "screen", "overlay", "add", "darken", "lighten", "difference"],
                           "description": "How the layer mixes with the picture beneath, inside its own alpha (default normal). multiply darkens, screen lightens (glows, flares), overlay adds contrast, add sums light (sparks, fire), darken / lighten keep the darker / lighter, difference inverts where the layer is light. Needs the blend filter: without it the layer composites normally with a warning."
                         },
+                        "removeBlack": {
+                          "type": "boolean",
+                          "description": "Drops the black of a black-background layer (sparks, fire, smoke, light leaks) so it lights the picture beneath: a screen blend, which adds the layer's light and nothing where it is black, and so keeps its soft edges clean through video compression where a key would leave a dark fringe. Beside it, blend can only be screen or add. Needs the blend filter: without it the layer composites normally with a warning."
+                        },
                         "motionBlur": {
                           "$ref": "#/$defs/MotionBlur"
                         },
@@ -14242,6 +14258,10 @@
                           "type": "string",
                           "enum": ["normal", "multiply", "screen", "overlay", "add", "darken", "lighten", "difference"],
                           "description": "How the layer mixes with the picture beneath, inside its own alpha (default normal). multiply darkens, screen lightens (glows, flares), overlay adds contrast, add sums light (sparks, fire), darken / lighten keep the darker / lighter, difference inverts where the layer is light. Needs the blend filter: without it the layer composites normally with a warning."
+                        },
+                        "removeBlack": {
+                          "type": "boolean",
+                          "description": "Drops the black of a black-background layer (sparks, fire, smoke, light leaks) so it lights the picture beneath: a screen blend, which adds the layer's light and nothing where it is black, and so keeps its soft edges clean through video compression where a key would leave a dark fringe. Beside it, blend can only be screen or add. Needs the blend filter: without it the layer composites normally with a warning."
                         },
                         "motionBlur": {
                           "$ref": "#/$defs/MotionBlur"
@@ -17590,6 +17610,10 @@
                           "enum": ["normal", "multiply", "screen", "overlay", "add", "darken", "lighten", "difference"],
                           "description": "How the layer mixes with the picture beneath, inside its own alpha (default normal). multiply darkens, screen lightens (glows, flares), overlay adds contrast, add sums light (sparks, fire), darken / lighten keep the darker / lighter, difference inverts where the layer is light. Needs the blend filter: without it the layer composites normally with a warning."
                         },
+                        "removeBlack": {
+                          "type": "boolean",
+                          "description": "Drops the black of a black-background layer (sparks, fire, smoke, light leaks) so it lights the picture beneath: a screen blend, which adds the layer's light and nothing where it is black, and so keeps its soft edges clean through video compression where a key would leave a dark fringe. Beside it, blend can only be screen or add. Needs the blend filter: without it the layer composites normally with a warning."
+                        },
                         "motionBlur": {
                           "$ref": "#/$defs/MotionBlur"
                         },
@@ -20451,6 +20475,10 @@
                           "enum": ["normal", "multiply", "screen", "overlay", "add", "darken", "lighten", "difference"],
                           "description": "How the layer mixes with the picture beneath, inside its own alpha (default normal). multiply darkens, screen lightens (glows, flares), overlay adds contrast, add sums light (sparks, fire), darken / lighten keep the darker / lighter, difference inverts where the layer is light. Needs the blend filter: without it the layer composites normally with a warning."
                         },
+                        "removeBlack": {
+                          "type": "boolean",
+                          "description": "Drops the black of a black-background layer (sparks, fire, smoke, light leaks) so it lights the picture beneath: a screen blend, which adds the layer's light and nothing where it is black, and so keeps its soft edges clean through video compression where a key would leave a dark fringe. Beside it, blend can only be screen or add. Needs the blend filter: without it the layer composites normally with a warning."
+                        },
                         "motionBlur": {
                           "$ref": "#/$defs/MotionBlur"
                         },
@@ -23310,6 +23338,10 @@
                           "type": "string",
                           "enum": ["normal", "multiply", "screen", "overlay", "add", "darken", "lighten", "difference"],
                           "description": "How the layer mixes with the picture beneath, inside its own alpha (default normal). multiply darkens, screen lightens (glows, flares), overlay adds contrast, add sums light (sparks, fire), darken / lighten keep the darker / lighter, difference inverts where the layer is light. Needs the blend filter: without it the layer composites normally with a warning."
+                        },
+                        "removeBlack": {
+                          "type": "boolean",
+                          "description": "Drops the black of a black-background layer (sparks, fire, smoke, light leaks) so it lights the picture beneath: a screen blend, which adds the layer's light and nothing where it is black, and so keeps its soft edges clean through video compression where a key would leave a dark fringe. Beside it, blend can only be screen or add. Needs the blend filter: without it the layer composites normally with a warning."
                         },
                         "motionBlur": {
                           "$ref": "#/$defs/MotionBlur"

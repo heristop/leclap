@@ -1,0 +1,78 @@
+{
+  "$schema": "../../../packages/leclap-creative-kit/src/templates/evidence/evidence.content.schema.json",
+  "_note": "Evidence for the evidence enhancements PR, rendered from the LeClap demo shop (examples/agentic-pr-video/demo-shop). make-media.sh copies this file next to the captures under build/ and renders it.",
+  "ticket": "SHOP-123",
+  "summary": "Add to cart becomes a primary button that opens the cart",
+  "intro": { "headline": "MAKE ADD TO CART OBVIOUS" },
+  "outro": { "headline": "REVIEW THE CART DRAWER", "subtitle": "Button contrast first, then focus in the drawer" },
+  "sides": {
+    "before": { "badge": "BEFORE", "chip": "A faint link" },
+    "after": { "badge": "AFTER", "chip": "Button, cart" }
+  },
+  "labels": { "position": { "landscape": "row", "portrait": "column" }, "columnSide": "right" },
+  "layout": {
+    "portrait": { "top": 120, "bottom": 54, "paneRadius": 24, "ring": 6, "ringColor": "$color.fg" }
+  },
+  "text": { "wrap": "balance" },
+  "viewports": [
+    {
+      "name": "desktop",
+      "clipSeconds": 2.9,
+      "freeze": { "at": 1.8 },
+      "hold": 3,
+      "sides": [
+        {
+          "capture": "raw/before.mp4",
+          "trim": 0.8,
+          "highlight": { "x": 1140, "y": 18, "w": 84, "h": 32 },
+          "callout": "Only the count moves",
+          "pane": {
+            "title": "A link nobody sees",
+            "desc": "Add to cart is small grey text under the product copy. A click only bumps a quiet Cart (1) in the header."
+          }
+        },
+        {
+          "capture": "raw/after.mp4",
+          "trim": 0.1,
+          "highlight": { "x": 906, "y": 24, "w": 348, "h": 292 },
+          "callout": "The cart opens",
+          "pane": {
+            "title": "One obvious button",
+            "desc": "A primary button where the eye already is. It confirms in place and opens the cart, checkout one click away."
+          }
+        }
+      ]
+    },
+    {
+      "name": "phone",
+      "orientation": "portrait",
+      "width": 390,
+      "height": 844,
+      "clipSeconds": 3,
+      "freeze": { "at": 1.8 },
+      "hold": 2.4,
+      "sides": [
+        {
+          "capture": "raw/phone-before.mp4",
+          "trim": 0.6,
+          "highlight": { "x": 318, "y": 14, "w": 64, "h": 34 },
+          "callout": "Only the count moves",
+          "pane": {
+            "title": "Same link, smaller",
+            "desc": "On a phone the link sits below the copy, and the count is the only feedback."
+          }
+        },
+        {
+          "capture": "raw/phone-after.mp4",
+          "trim": 0,
+          "highlight": { "x": 14, "y": 12, "w": 362, "h": 340 },
+          "callout": "The cart opens",
+          "pane": {
+            "title": "The cart takes the screen",
+            "desc": "The button sits under the price; the drawer opens full width with checkout in reach."
+          }
+        }
+      ]
+    }
+  ]
+}

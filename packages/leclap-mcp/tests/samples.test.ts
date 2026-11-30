@@ -1,10 +1,10 @@
 import { Client } from '@modelcontextprotocol/client';
 import { InMemoryTransport } from '@modelcontextprotocol/server';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { getSample, listSamples, SAMPLE_BACKENDS, SAMPLE_CATEGORIES } from 'ffmpeg-video-composer/samples';
+import { getSample, listSamples, SAMPLE_CATEGORIES } from 'ffmpeg-video-composer/samples';
 import { createServer } from '../src/server.js';
 
-const server = createServer({ mediaDir: '/unused', outputDir: '/unused', renderTimeoutMs: 1000, allowRemotion: false });
+const server = createServer({ mediaDir: '/unused', outputDir: '/unused', renderTimeoutMs: 1000 });
 const client = new Client({ name: 'sample-client', version: '1.0.0' });
 beforeAll(async () => {
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
@@ -17,7 +17,7 @@ async function call(name: string, args: Record<string, unknown> = {}) {
   return client.callTool({ name, arguments: args });
 }
 describe('sample discovery on the default MCP server', () => {
-  it('advertises one discovery tool with bounded filters while Remotion execution is disabled', async () => {
+  it('advertises one discovery tool with bounded filters', async () => {
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name)).toContain('get_samples');
     expect(tools.map((t) => t.name)).not.toContain('list_samples');
@@ -25,7 +25,7 @@ describe('sample discovery on the default MCP server', () => {
     expect(tools.map((t) => t.name)).not.toContain('render_preview');
     const schema = tools.find((t) => t.name === 'get_samples')!.inputSchema;
     expect(schema.properties?.category).toMatchObject({ enum: [...SAMPLE_CATEGORIES] });
-    expect(schema.properties?.backend).toMatchObject({ enum: [...SAMPLE_BACKENDS] });
+    expect(schema.properties).not.toHaveProperty('backend');
     expect(schema.properties?.query).toMatchObject({ maxLength: 4000 });
     expect(schema.properties?.id).toMatchObject({
       minLength: 1,
@@ -37,9 +37,11 @@ describe('sample discovery on the default MCP server', () => {
     expect(result.isError).toBeUndefined();
     expect(result.structuredContent).toEqual({ samples: listSamples() });
     expect(JSON.parse((result.content[0] as { text: string }).text)).toEqual(result.structuredContent);
-    const filtered = await call('get_samples', { category: 'typography', backend: 'remotion', query: 'BLUR' });
-    expect(filtered.structuredContent).toMatchObject({ samples: [{ id: 'editorial-blur-rise' }] });
-    expect((filtered.structuredContent as { samples: unknown[] }).samples).toHaveLength(1);
+    const [first] = listSamples();
+    const filters = { category: first.category, query: first.id.toUpperCase() };
+    const filtered = await call('get_samples', filters);
+    expect(filtered.structuredContent).toEqual({ samples: listSamples(filters) });
+    expect((filtered.structuredContent as { samples: { id: string }[] }).samples.map((s) => s.id)).toContain(first.id);
   });
   it('retrieves every descriptor with direction and accurate required inputs', async () => {
     for (const summary of listSamples()) {
@@ -53,22 +55,14 @@ describe('sample discovery on the default MCP server', () => {
       );
       expect(JSON.parse((result.content[0] as { text: string }).text)).toEqual(result.structuredContent);
     }
-    const native = (await call('get_samples', { id: 'web-app-promo' })).structuredContent;
-    expect(native).toMatchObject({
-      backend: 'native',
+    const promo = (await call('get_samples', { id: 'web-app-promo' })).structuredContent;
+    expect(promo).toMatchObject({
       creativeDirection: expect.any(String),
       requirements: {
         projectVideos: [{ name: 'video_1', duration: 6.4, captureMode: 'screen' }],
         formFields: expect.arrayContaining([
           { section: 'form_1', name: 'form_1_app', maxLength: 20, label: { en: 'App name' } },
         ]),
-      },
-    });
-    expect((await call('get_samples', { id: 'editorial-type' })).structuredContent).toMatchObject({
-      backend: 'remotion',
-      requirements: {
-        effects: [{ id: 'studio.editorial-type', version: '1.0.0', customCatalog: true }],
-        setup: expect.any(Array),
       },
     });
   });

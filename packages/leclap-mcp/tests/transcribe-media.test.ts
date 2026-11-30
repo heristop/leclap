@@ -46,7 +46,7 @@ let config: McpConfig;
 beforeEach(async () => {
   mediaDir = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'leclap-speech-')));
   outsideDir = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'leclap-outside-')));
-  config = { outputDir: mediaDir, mediaDir, renderTimeoutMs: 1000, allowRemotion: false };
+  config = { outputDir: mediaDir, mediaDir, renderTimeoutMs: 1000 };
 });
 
 afterEach(async () => {

@@ -1,7 +1,7 @@
 Feature: Agent drives the leclap MCP server over stdio
 
   An MCP client connects to the built stdio server and exercises every tool on the
-  authoring surface — schema, validate, Remotion-assisted authoring, a real render,
+  authoring surface — schema, validate, a real render,
   and a probe — proving the JSON-RPC framing survives a pino-heavy render through the
   forked worker (no fd-1 stdout corruption). Each call is timed; the instant tools are
   held under a latency budget and a per-tool efficiency table is printed at the end.

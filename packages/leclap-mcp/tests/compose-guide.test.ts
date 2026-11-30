@@ -22,15 +22,15 @@ function captureHandler(): Handler {
 }
 
 describe('compose-video prompt', () => {
-  it('passes the supplied direction into the authoring and preview workflow', () => {
+  it('passes the supplied direction into the authoring workflow', () => {
     const result = captureHandler()({ creativeDirection: '  Quiet editorial. Long readable holds.  ' }) as {
       messages: { content: { text: string } }[];
     };
     const text = result.messages[0].content.text;
     expect(text).toContain('Quiet editorial. Long readable holds.');
     expect(text).toContain('meta.creativeDirection');
-    expect(text).toContain('get_effect_schema');
-    expect(text).toContain('render_preview');
+    expect(text).not.toContain('get_effect_schema');
+    expect(text).not.toContain('render_preview');
   });
 
   it('primes the schema-first authoring loop', () => {
@@ -55,15 +55,15 @@ describe('compose-video prompt', () => {
     }
   });
 
-  it('points to render_remotion_clip for an animated intro fed via userVideoPaths', () => {
+  it('points to an HTML layer, not a Remotion clip, for motion beyond the filter catalog', () => {
     const result = captureHandler()({ goal: 'a launch card', orientation: 'landscape' }) as {
       messages: { content: { text: string } }[];
     };
     const text = result.messages[0].content.text;
 
-    expect(text).toContain('render_remotion_clip');
-    expect(text).toContain('project_video');
-    expect(text).toContain('userVideoPaths');
+    expect(text).toContain('inputs[].type "html" with a motion map');
+    expect(text).not.toContain('render_remotion_clip');
+    expect(text).not.toMatch(/remotion/i);
   });
 
   it('primes the motion pacing rules checked by validate_template', () => {

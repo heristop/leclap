@@ -24,6 +24,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `label_unmeasured` as advisory.
 - `validate_template` judges field advisories against the call's `fields`.
 
+### Removed
+
+- **Breaking:** the Remotion backend. `render_remotion_clip`, `get_effect_schema` and `render_preview` are gone (the
+  server registers the 15 always-on tools, plus `extract_brand` behind `--allow-network`), the `@remotion/bundler`
+  and `@remotion/renderer` peer dependencies are dropped, and `edit_template` no longer takes `effectProps`.
+  `get_samples` has no `backend` filter. `--allow-remotion`, `--remotion-entry`, `--remotion-browser` and
+  `--effect-catalog` exit with code 2 (`Unknown option …: the Remotion backend was removed`); their
+  `LECLAP_MCP_*` environment variables, and `--effect-cache-max-bytes` /
+  `LECLAP_MCP_EFFECT_CACHE_MAX_BYTES`, are ignored. A template with a `type: "effect"` section now fails
+  `validate_template` and `compose_video` with `effect_backend_unavailable`: animate the look with an HTML layer
+  (`inputs[].type "html"` with a motion map) instead.
+
 ### Fixed
 
 - Each tool call (and each render-worker snapshot or geometry job) is one request with one expansion budget:

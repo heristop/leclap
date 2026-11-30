@@ -1,6 +1,6 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
-import { getSample, listSamples, SAMPLE_BACKENDS, SAMPLE_CATEGORIES } from 'ffmpeg-video-composer/samples';
+import { getSample, listSamples, SAMPLE_CATEGORIES } from 'ffmpeg-video-composer/samples';
 import { partialCatalog } from 'ffmpeg-video-composer';
 
 const inputSchema = z
@@ -12,7 +12,6 @@ const inputSchema = z
       .optional()
       .describe('A sample ID from the list: returns that sample with its self-contained template.'),
     category: z.enum(SAMPLE_CATEGORIES).optional(),
-    backend: z.enum(SAMPLE_BACKENDS).optional(),
     query: z
       .string()
       .max(4000)
@@ -62,11 +61,10 @@ export function registerSamples(server: McpServer): void {
       title: 'Get Samples',
       description:
         'Packaged showcase samples. Without `id`: list them with creative direction and required inputs, ' +
-        "filtered by `category`, `backend` or `query`. With `id`: that sample's metadata and a self-contained " +
+        "filtered by `category` or `query`. With `id`: that sample's metadata and a self-contained " +
         'descriptor with referenced partials embedded (summarized in partialCatalog: jobs, useWhen/avoidWhen, ' +
-        'envelope, sync points); supply your own media and required fields, inspect native/Remotion setup and ' +
-        'operator catalog requirements, then validate and compose. Always available, including Remotion samples ' +
-        'when execution is disabled. No media is downloaded or rendered.',
+        'envelope, sync points); supply your own media and required fields, then validate and compose. ' +
+        'No media is downloaded or rendered.',
       inputSchema,
       annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     },

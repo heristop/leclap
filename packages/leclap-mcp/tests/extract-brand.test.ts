@@ -28,7 +28,6 @@ const config = {
   outputDir: mediaDir,
   mediaDir,
   renderTimeoutMs: 1000,
-  allowRemotion: false,
   allowNetwork: true,
 } as McpConfig;
 

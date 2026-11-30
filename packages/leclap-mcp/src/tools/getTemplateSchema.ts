@@ -10,12 +10,12 @@ const GUIDE = [
   'Template authoring guide:',
   'Use meta.creativeDirection for a 1..4000-character authoring brief: audience, hierarchy, typography, ' +
     'palette, motion, pacing, avoidances and review criteria. Implement it through explicit section settings ' +
-    'and effect props; metadata never changes rendering automatically. Keep rendered copy separate. ' +
+    'and motion; metadata never changes rendering automatically. Keep rendered copy separate. ' +
     'Review entrance, settling, readable hold and ending against the brief. Vary composition by scene purpose.',
   'A template has an optional top-level `global` (project-wide defaults) and an ordered `sections` ' +
     'array — each section becomes a clip and they are composed in order.',
   'Each section has a `name`, a `type` (video, project_video, form, color_background, ' +
-    'image_background, music, effect), optional `options`, and optional `filters`/`inputs`/`maps`.',
+    'image_background, music), optional `options`, and optional `filters`/`inputs`/`maps`.',
   'All durations are in SECONDS (options.duration, transition.duration, audioFade durations, etc.); ' +
     'options.duration may also count beats of global.beats as { beats: n } or { bars: n }.',
   'A structured-sugar layer sits above raw filters (prefer it over raw filters): `transition` ({type: an xfade name ' +
@@ -117,7 +117,7 @@ const GUIDE = [
     'and validate_template then warns platform_ui_overlap (text under the app UI, per-edge safe zones such as ' +
     "TikTok's bottom 22%), platform_duration_exceeded and platform_fps_mismatch. get_motion_catalog lists " +
     'platforms[] with safe zones, max duration and loudness.',
-  'Resolution: global.resolution (720p | 1080p | 4k; 4k renders 3840x2160 here, slower and heavier, and is refused with effect_output_incompatible when the template has Remotion effects) sets the ' +
+  'Resolution: global.resolution (720p | 1080p | 4k; 4k renders 3840x2160 here, slower and heavier) sets the ' +
     'short side of the frame for every orientation: landscape 1280x720 / 1920x1080, portrait 720x1280 / 1080x1920, ' +
     'square 720x720 / 1080x1080, feed (4:5) 720x900 / 1080x1350, classic (4:3) 960x720, cinema (21:9) 1680x720, ' +
     'tall (2:3) 720x1080; global.aspect "W:H" (integers, 1:4 to 4:1, else aspect_invalid / aspect_out_of_range) renders any other ' +
@@ -137,8 +137,8 @@ const GUIDE = [
     'validate_template checks every declared format. get_motion_catalog lists formats.merge.',
   'Text reveal easing accepts linear, ease-out, ease-in-out and ease-out-back. Back easing overshoots travel by ' +
     'about 10% while alpha remains bounded; leave space around the resting position and use it selectively. ' +
-    'For per-word blur-rise, split-slide or elastic-stagger discover the optional studio.editorial-type catalog ' +
-    'with get_effect_schema. These registered Remotion modes need a Node worker, not the portable native path.',
+    'For per-word blur-rise, split-slide or elastic-stagger motion, animate the words of an HTML layer ' +
+    '(inputs[].type "html" with a motion map) or use a `kinetic` block.',
   'Audio polish: `options.voice` (clean, broadcast, warm, rumble-cut, room-gate) cleans recorded speech on ' +
     'video/project_video sections; `options.audioAutomation` and `global.audio.automation` ([{ at, volume, ease? }], ' +
     'time references allowed) shape the clip sound and the music bed (music automation runs before ducking); ' +
@@ -215,13 +215,13 @@ const GUIDE = [
     'refused in a raw filter value when it carries filtergraph separators (scope_unsafe_value) and when it carries a placeholder (scope_placeholder_in_value).',
   'project_video sections need user-supplied clips passed at compose time; the JSON Schema below is ' +
     'the authoritative shape.',
-  'Registered effect sections use {name,type:"effect",options:{duration:10},effect:{id:"leclap.title-reveal",version:"1.0.0",props:{},assets:{background,logo,font}}}. Get get_effect_schema for strict defaults/bounds. Configure the trusted Remotion backend, validate_template, edit_template effectProps with its revision, inspect render_preview, then compose_video resolves effects automatically. FFmpeg geometry does not measure Remotion text fit or contrast.',
+  '`effect` sections need a host renderer and @leclap/mcp ships none: validate_template and compose_video refuse them ' +
+    'with effect_backend_unavailable. Animate the look with an HTML layer (inputs[].type "html" with a motion map).',
   "To remake a reference video's format, call extract_structure on it and build one section per listed shot, in order; " +
     'extract_style gives its palette.',
   'Author the descriptor from this schema — keep it premium and use only on-device-safe filters. ' +
-    'For an animated intro that FFmpeg filters cannot produce, call render_remotion_clip with your own ' +
-    'Remotion project (entry + compositionId) and add the returned clip as a leading project_video ' +
-    'section. Run validate_template (no render) to check it before compose_video.',
+    'For an animated intro that FFmpeg filters cannot produce, animate an HTML layer (inputs[].type "html" ' +
+    'with a motion map). Run validate_template (no render) to check it before compose_video.',
 ].join('\n');
 
 function describeSchema(): string {

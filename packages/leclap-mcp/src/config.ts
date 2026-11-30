@@ -1,17 +1,10 @@
 import os from 'node:os';
 import path from 'node:path';
-import type { JsonEffectCatalog } from './effects/custom-effect-catalog.js';
 
 // Runtime config for the MCP server. Precedence per field: CLI flag > env var > default.
 // Dirs are resolved to absolute paths but never created here — the compose tool creates
 // per-render output dirs on demand (Task 4).
 export interface McpConfig {
-  /** Operator JSON catalog path; read once when creating the server. */
-  effectCatalogPath?: string;
-  /** Parsed, immutable, plain JSON startup snapshot (also supported by direct tool callers). */
-  effectCatalog?: JsonEffectCatalog;
-  /** Persistent registered-effect cache budget; zero disables it. Defaults to 512 MiB. */
-  effectCacheMaxBytes?: number;
   outputDir: string;
   mediaDir: string;
   /**
@@ -20,12 +13,6 @@ export interface McpConfig {
    */
   fontsDir?: string;
   renderTimeoutMs: number;
-  /**
-   * Enable the render_remotion_clip tool. It bundles and EXECUTES a caller-supplied Remotion entry
-   * (arbitrary local JS) in headless Chromium, so it is an RCE surface unless the client is trusted.
-   * Off by default; opt in with --allow-remotion / LECLAP_MCP_ALLOW_REMOTION for local design-time use.
-   */
-  allowRemotion: boolean;
   /**
    * Trust templates' raw `filters` instead of the engine's allow-list of file-free filters (--allow-raw-filters /
    * LECLAP_MCP_ALLOW_RAW_FILTERS). Off by default: agent templates are untrusted, and some FFmpeg filters
@@ -37,10 +24,6 @@ export interface McpConfig {
    * its brand. Off by default; opt in with --allow-network / LECLAP_MCP_ALLOW_NETWORK.
    */
   allowNetwork?: boolean;
-  /** Default Remotion entry (the module that calls registerRoot) for render_remotion_clip; optional. */
-  remotionEntry?: string;
-  /** Optional host Chromium/Chrome executable for registered effect rendering. */
-  browserExecutable?: string;
   /**
    * JSONL log get_motion_catalog appends unmatched queries to, relative to (and always under) outputDir. Defaults to
    * `catalog-gaps.jsonl`.
@@ -112,18 +95,6 @@ function resolveTimeout(raw: string | undefined): number {
   return parsed;
 }
 
-function resolveEffectCacheBudget(raw: string | undefined): number {
-  const parsed = raw !== undefined && /^\d+$/.test(raw) ? Number(raw) : NaN;
-
-  return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : 512 * 1024 * 1024;
-}
-
-function catalogPathConfig(argv: readonly string[]): Pick<McpConfig, 'effectCatalogPath'> {
-  const file = readFlag(argv, '--effect-catalog') ?? process.env.LECLAP_MCP_EFFECT_CATALOG;
-
-  return file ? { effectCatalogPath: path.resolve(file) } : {};
-}
-
 function nonEmpty(value: string | undefined): string | undefined {
   return value !== undefined && value.trim() !== '' ? value : undefined;
 }
@@ -153,7 +124,28 @@ function directoryConfig(argv: readonly string[]): Pick<McpConfig, 'outputDir' |
   return { outputDir: path.resolve(outputDir), mediaDir: path.resolve(mediaDir) };
 }
 
+// Flags that selected the removed backend. They fail loudly at start-up instead of being ignored, so an
+// operator's old launch command does not silently run without the feature it asked for.
+const REMOVED_FLAGS = ['--allow-remotion', '--remotion-entry', '--remotion-browser', '--effect-catalog'] as const;
+
+/** Thrown for a removed command-line flag; the entry point reports it and exits with `exitCode`. */
+export class RemovedOptionError extends Error {
+  override readonly name = 'RemovedOptionError';
+  readonly exitCode = 2;
+
+  constructor(flag: string) {
+    super(`Unknown option ${flag}: the Remotion backend was removed; see the HTML layer motion docs.`);
+  }
+}
+
+function assertNoRemovedFlags(argv: readonly string[]): void {
+  const removed = REMOVED_FLAGS.find((flag) => argv.some((arg) => arg === flag || arg.startsWith(`${flag}=`)));
+
+  if (removed) throw new RemovedOptionError(removed);
+}
+
 export function loadConfig(argv: readonly string[] = process.argv): McpConfig {
+  assertNoRemovedFlags(argv);
   // An empty value counts as unset: path.resolve('') is the working directory, which would widen the
   // media sandbox to wherever the server was started.
   // Narrow default: confining reads to the whole home directory would let probe_media/compose_video
@@ -162,9 +154,6 @@ export function loadConfig(argv: readonly string[] = process.argv): McpConfig {
     readFlag(argv, '--render-timeout-ms') ?? process.env.LECLAP_MCP_RENDER_TIMEOUT_MS
   );
 
-  const remotionEntry = readFlag(argv, '--remotion-entry') ?? process.env.LECLAP_MCP_REMOTION_ENTRY;
-  const browserExecutable = readFlag(argv, '--remotion-browser') ?? process.env.LECLAP_MCP_REMOTION_BROWSER;
-  const allowRemotion = readBoolean(argv, '--allow-remotion', process.env.LECLAP_MCP_ALLOW_REMOTION);
   const allowRawFilters = readBoolean(argv, '--allow-raw-filters', process.env.LECLAP_MCP_ALLOW_RAW_FILTERS);
 
   const allowNetwork = readBoolean(argv, '--allow-network', process.env.LECLAP_MCP_ALLOW_NETWORK);
@@ -173,15 +162,8 @@ export function loadConfig(argv: readonly string[] = process.argv): McpConfig {
     ...directoryConfig(argv),
     ...fontsDirConfig(argv),
     renderTimeoutMs,
-    effectCacheMaxBytes: resolveEffectCacheBudget(
-      readFlag(argv, '--effect-cache-max-bytes') ?? process.env.LECLAP_MCP_EFFECT_CACHE_MAX_BYTES
-    ),
-    allowRemotion,
     allowRawFilters,
     allowNetwork,
-    ...catalogPathConfig(argv),
-    ...(browserExecutable ? { browserExecutable: path.resolve(browserExecutable) } : {}),
-    ...(remotionEntry ? { remotionEntry: path.resolve(remotionEntry) } : {}),
     ...gapLogConfig(argv),
   };
 }

@@ -8,7 +8,7 @@ import { z } from 'zod';
 
 import type { McpConfig } from '../config.js';
 import { runSnapshot } from '../compose/snapshotRunner.js';
-import { pruneRenderDir, removeDir } from '../compose/renderDir.js';
+import { removeDir } from '../compose/renderDir.js';
 import type { SnapshotJob, SnapshotOutcome } from '../worker/snapshot-job.js';
 import { formatArg } from '../compose/format.js';
 import { fieldsArg, fieldValues } from '../compose/field-values.js';
@@ -99,21 +99,15 @@ function labelOf(template: Record<string, unknown>, fallback: string): string {
 
 type Prepared = Exclude<Awaited<ReturnType<typeof prepareCompose>>, ToolError>;
 
-// Every template through compose_video's own checks, one at a time (effect preparation may render): the
-// first refusal is the answer.
-async function prepareAll(
-  args: FramesArgs,
-  config: McpConfig,
-  signal?: AbortSignal,
-  done: Prepared[] = []
-): Promise<Prepared[] | ToolError> {
+// Every template through compose_video's own checks, one at a time: the first refusal is the answer.
+async function prepareAll(args: FramesArgs, config: McpConfig, done: Prepared[] = []): Promise<Prepared[] | ToolError> {
   const templates = [args.template, ...(args.variants ?? [])];
 
   if (done.length === templates.length) return done;
 
-  const result = await prepareCompose(composeArgs(templates[done.length], args), config, signal);
+  const result = await prepareCompose(composeArgs(templates[done.length], args), config);
 
-  return 'isError' in result ? result : prepareAll(args, config, signal, [...done, result]);
+  return 'isError' in result ? result : prepareAll(args, config, [...done, result]);
 }
 
 function snapshotJob(args: FramesArgs, prepared: Prepared[], options: SnapshotOptions): SnapshotJob {
@@ -180,31 +174,25 @@ export async function framesPayload(snapshot: SnapshotOutcome, outputDir: string
 }
 
 async function handleFrames(args: FramesArgs, config: McpConfig, ctx?: ServerContext) {
-  const prepared = await prepareAll(args, config, ctx?.mcpReq.signal);
+  const prepared = await prepareAll(args, config);
 
   if ('isError' in prepared) return prepared;
 
   const outputDir = path.join(config.outputDir, `frames-${Date.now()}-${randomBytes(3).toString('hex')}`);
 
-  try {
-    const options = snapshotOptions(args, config, outputDir, prepared[0].paths);
-    const result = await runSnapshot(snapshotJob(args, prepared, options), {
-      timeoutMs: config.renderTimeoutMs,
-      signal: ctx?.mcpReq.signal,
-    });
+  const options = snapshotOptions(args, config, outputDir, prepared[0].paths);
+  const result = await runSnapshot(snapshotJob(args, prepared, options), {
+    timeoutMs: config.renderTimeoutMs,
+    signal: ctx?.mcpReq.signal,
+  });
 
-    if (!result.ok) {
-      await removeDir(outputDir);
+  if (!result.ok) {
+    await removeDir(outputDir);
 
-      return errorResult(`render_frames failed: ${result.error}`);
-    }
-
-    return await framesPayload(result.snapshot, outputDir);
-  } finally {
-    const effectDirs = prepared.flatMap((entry) => entry.effectDirectories ?? []);
-
-    await Promise.all(effectDirs.map((directory) => pruneRenderDir(directory, ['provenance.json'])));
+    return errorResult(`render_frames failed: ${result.error}`);
   }
+
+  return framesPayload(result.snapshot, outputDir);
 }
 
 export function registerRenderFrames(server: McpServer, config: McpConfig): void {

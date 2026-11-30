@@ -13,6 +13,7 @@ import {
   type EvidenceStageId,
   ringBox,
 } from './evidence-scroll.logic';
+import { ScrollCue } from '@/presentation/components/home/scroll-cue';
 import { useEvidenceScrub } from './use-evidence-scrub';
 import './evidence-scroll.css';
 
@@ -257,23 +258,25 @@ const Player = ({ video, scrubbed }: { video: RefObject<HTMLVideoElement | null>
 
   return (
     <figure className="m-0">
-      <div
-        className="ev ev-player relative aspect-video overflow-hidden rounded-xl bg-player-ink shadow-lg shadow-black/40 ring-1 ring-player-fg/15"
-        style={win(evidencePart('render', 0.15, 1))}
-      >
-        <video
-          ref={video}
-          src="/videos/home/evidence/shop-123-scrub.mp4"
-          poster="/videos/home/evidence/shop-123-scrub.webp"
-          aria-label={t('flow.pr.clipLabel')}
-          width={960}
-          height={540}
-          muted
-          playsInline
-          preload="none"
-          controls={!scrubbed}
-          className="absolute inset-0 size-full object-cover"
-        />
+      {/* The screen stands from the first frame, an empty monitor waiting for the render; only the picture inside
+          it is written in, so the description never shows a caption under nothing. */}
+      <div className="relative aspect-video overflow-hidden rounded-xl bg-player-fg/[0.04] shadow-lg shadow-black/40 ring-1 ring-player-fg/15">
+        <span aria-hidden="true" className="evidence-screen absolute inset-0" />
+        <div className="ev ev-player absolute inset-0 bg-player-ink" style={win(evidencePart('render', 0.15, 1))}>
+          <video
+            ref={video}
+            src="/videos/home/evidence/shop-123-scrub.mp4"
+            poster="/videos/home/evidence/shop-123-scrub.webp"
+            aria-label={t('flow.pr.clipLabel')}
+            width={960}
+            height={540}
+            muted
+            playsInline
+            preload="none"
+            controls={!scrubbed}
+            className="absolute inset-0 size-full object-cover"
+          />
+        </div>
       </div>
       <figcaption className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[0.625rem] text-player-fg/55">
         <span className="truncate">leclap-shop-123-evidence.mp4</span>
@@ -363,6 +366,7 @@ export const EvidenceScroll = () => {
               </div>
             </div>
           </div>
+          <ScrollCue />
         </div>
       </div>
       <p className="mx-auto mt-5 max-w-2xl text-center text-sm leading-relaxed text-muted-foreground text-balance">

@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { SCROLL_CUE_TRACK, ScrollCue } from '@/presentation/components/home/scroll-cue';
 import { cn } from '@/lib/utils';
 import { Check, XCircle } from '@/presentation/components/icons';
 import { TRUST_PROOF, digestGroups, widthShare } from './evidence-trust.logic';
@@ -201,25 +202,28 @@ export const EvidenceTrust = () => {
 
   return (
     <div className="grid gap-12">
-      <ul className="grid gap-x-6 gap-y-12 md:grid-cols-2 md:gap-y-14">
-        {TRUST.map((id) => {
-          const Proof = PROOF[id];
+      <div className={SCROLL_CUE_TRACK}>
+        <ScrollCue variant="track" />
+        <ul className="grid gap-x-6 gap-y-12 md:grid-cols-2 md:gap-y-14">
+          {TRUST.map((id) => {
+            const Proof = PROOF[id];
 
-          return (
-            <li key={id} className="tr-card grid content-start gap-5 md:row-span-2 md:grid-rows-subgrid">
-              <div className="grid content-center rounded-2xl bg-player-ink p-5 text-player-fg shadow-lg shadow-brand-900/10 ring-1 ring-foreground/10 sm:p-6">
-                <Proof />
-              </div>
-              <div className="px-1">
-                <h3 className="font-display text-xl font-bold uppercase leading-tight tracking-[0.02em]">
-                  {t(`items.${id}.title`)}
-                </h3>
-                <p className="mt-2 max-w-md leading-relaxed text-gray-400 text-pretty">{t(`items.${id}.body`)}</p>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
+            return (
+              <li key={id} className="tr-card grid content-start gap-5 md:row-span-2 md:grid-rows-subgrid">
+                <div className="grid content-center rounded-2xl bg-player-ink p-5 text-player-fg shadow-lg shadow-brand-900/10 ring-1 ring-foreground/10 sm:p-6">
+                  <Proof />
+                </div>
+                <div className="px-1">
+                  <h3 className="font-display text-xl font-bold uppercase leading-tight tracking-[0.02em]">
+                    {t(`items.${id}.title`)}
+                  </h3>
+                  <p className="mt-2 max-w-md leading-relaxed text-gray-400 text-pretty">{t(`items.${id}.body`)}</p>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
       <p className="max-w-2xl border-t border-divider pt-6 text-sm leading-relaxed text-muted-foreground">
         {t('boundary')}
       </p>

@@ -23,7 +23,7 @@ const Hero = () => {
   const { t } = useTranslation('showcase', { keyPrefix: 'evidencePage' });
 
   return (
-    <header className="mx-auto max-w-4xl px-4 pt-32 text-center sm:px-6 sm:pt-40">
+    <header className="mx-auto max-w-4xl px-4 pt-28 text-center sm:px-6 sm:pt-32">
       <p className="-mr-[0.3em] text-xs font-semibold uppercase tracking-[0.3em] text-brand-700 dark:text-brand-300">
         {t('hero.eyebrow')}
       </p>
@@ -132,16 +132,11 @@ const Cta = () => {
   );
 };
 
-// /evidence: the homepage's "pull request evidence in CI" card, told in full. The hero states it, one pull request
-// fills in as the page scrolls (the landing's scroll system, pinned on desktop, panel by panel on a phone), two
-// renders of the demo shop's change from configuration follow, then why the clip can be trusted, each claim beside
-// its proof, and how to start. Every block
-// stands finished at rest, in the prerender and under reduced motion. overflow-x-clip, not overflow-hidden, so the
-// pinned stage still sticks.
 /**
- * The 50-second agentic development film: the whole flow, user story to preview, for a visitor who would rather
- * watch than scroll. Localised cut and captions; a phone held upright gets the 9:16 cut. The player's labels are
- * the home film's.
+ * The 50-second agentic development film, straight under the hero's buttons so the first screen carries a moving
+ * picture of the claim: the whole flow, user story to preview, for a visitor who would rather watch than scroll.
+ * It plays muted once it is in view, as the landing's films do. Localised cut and captions; a phone held upright
+ * gets the 9:16 cut. The player's labels are the home film's.
  */
 const Film = () => {
   const { t, i18n } = useTranslation('showcase', { keyPrefix: 'evidencePage.film' });
@@ -150,28 +145,34 @@ const Film = () => {
   const film = filmAsset('agentic', i18n.resolvedLanguage, orientation);
 
   return (
-    <PillarSection
+    <section
       id="film"
-      eyebrow={t('eyebrow')}
-      title={t('title')}
-      subtitle={t('subtitle')}
-      intro={
-        // Keyed by the cut, so a language switch or a turned phone starts the new one fresh.
-        <FilmPlayer
-          key={film.mp4}
-          film={film}
-          shape={orientation}
-          title={t('name')}
-          badge={t('badge')}
-          captionsLabel={home('film.captions')}
-          captionsLang={filmLang(i18n.resolvedLanguage)}
-          labels={{ play: home('film.play'), pause: home('film.pause'), captions: home('film.captionsToggle') }}
-        />
-      }
-    />
+      aria-label={t('name')}
+      className="scroll-mt-20 mx-auto mt-14 w-full max-w-6xl px-4 sm:mt-20 sm:px-6"
+    >
+      {/* Keyed by the cut, so a language switch or a turned phone starts the new one fresh. */}
+      <FilmPlayer
+        key={film.mp4}
+        film={film}
+        shape={orientation}
+        title={t('name')}
+        badge={t('badge')}
+        captionsLabel={home('film.captions')}
+        captionsLang={filmLang(i18n.resolvedLanguage)}
+        labels={{ play: home('film.play'), pause: home('film.pause'), captions: home('film.captionsToggle') }}
+      />
+      <p className="mx-auto mt-6 max-w-2xl text-center text-base leading-relaxed text-muted-foreground text-balance">
+        {t('subtitle')}
+      </p>
+    </section>
   );
 };
 
+// /evidence: the homepage's "pull request evidence in CI" card, told in full. The hero states it with the film
+// under it, one pull request fills in as the page scrolls (the landing's scroll system, pinned on desktop, panel by
+// panel on a phone), the demo shop's change rendered from configuration follows, then why the clip can be trusted,
+// each claim beside its proof, and how to start. Every block stands finished at rest, in the prerender and under
+// reduced motion. overflow-x-clip, not overflow-hidden, so the pinned stage still sticks.
 export const Evidence = () => {
   // Its own translator: the page copy's is scoped to `evidencePage`, which would turn these keys into
   // `evidencePage.evidence.title`.

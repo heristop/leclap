@@ -49,6 +49,16 @@
   --side-hue: var(--color-brand-300);
 }
 
+/* The empty monitor the render writes into: the clapper's diagonal stripes, faint, at the logo's stripe angle. It
+   only shows before the picture arrives; at rest the clip covers it. */
+.evidence-screen {
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in oklch, var(--color-player-fg) 3.5%, transparent) 0 0.75rem,
+    transparent 0.75rem 1.5rem
+  );
+}
+
 /* The render's playhead: a box over the timeline whose right edge is the line; sliding it sweeps the line. */
 .evidence-playhead {
   position: absolute;
@@ -106,10 +116,11 @@
     }
   }
 
-  /* 01 The diff: each changed line wipes in from the gutter, then the rule's verdict stamps on. */
+  /* 01 The diff: each changed line is written in from the gutter over its own ghost, so the file never shows an
+     empty box, then the rule's verdict stamps on. */
   .evidence[data-scrub] .ev-wipe {
-    opacity: calc(0.15 + 0.85 * var(--e));
-    clip-path: inset(0 calc((1 - var(--e)) * 100%) 0 0);
+    --edge: calc(var(--e) * 110% - 10%);
+    mask-image: linear-gradient(90deg, #000 var(--edge), rgb(0 0 0 / 0.2) calc(var(--edge) + 10%));
   }
 
   .evidence[data-scrub] .ev-stamp {
@@ -148,11 +159,10 @@
     translate: calc((var(--e) - 1) * 100%) 0;
   }
 
-  /* The player resolves top to bottom like frames being written, then stands. */
+  /* The picture resolves top to bottom inside its standing screen, like frames being written. */
   .evidence[data-scrub] .ev-player {
-    opacity: calc(0.25 + 0.75 * var(--e));
-    clip-path: inset(0 0 calc((1 - var(--e)) * 100%) 0 round 0.75rem);
-    scale: calc(0.96 + 0.04 * var(--e));
+    opacity: calc(0.4 + 0.6 * var(--e));
+    clip-path: inset(0 0 calc((1 - var(--e)) * 100%) 0);
   }
 
   .evidence[data-scrub] .ev-rise {

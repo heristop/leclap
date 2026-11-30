@@ -250,7 +250,7 @@ export function PlayerTimeline({
         className
       )}
     >
-      <SliderPrimitive.Track className="relative h-1.5 w-full origin-center overflow-hidden rounded-full bg-brand-300/20 transition-transform duration-200 ease-[var(--ease-out-expo)] group-hover/seek:scale-y-[1.35] group-has-[:focus-visible]/seek:scale-y-[1.35]">
+      <SliderPrimitive.Track className="relative h-[0.4rem] w-full origin-center overflow-hidden rounded-full bg-brand-300/20 transition-transform duration-200 ease-[var(--ease-out-expo)] group-hover/seek:scale-y-[1.35] group-has-[:focus-visible]/seek:scale-y-[1.35]">
         <span
           aria-hidden="true"
           className="absolute inset-0 origin-left bg-brand-200/30"
@@ -266,7 +266,7 @@ export function PlayerTimeline({
       <SliderPrimitive.Thumb
         aria-label={t('seek')}
         aria-valuetext={t('position', { current: now, total })}
-        className="block size-3.5 scale-75 rounded-full pointer-coarse:scale-100 border-2 border-secondary-400 bg-player-fg shadow-[0_0_0_3px_color-mix(in_oklch,var(--color-player-ink)_40%,transparent)] transition-transform duration-150 ease-[var(--ease-out-expo)] group-hover/seek:scale-110 focus-visible:scale-110 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-400/60"
+        className="player-cap block size-[0.95rem] group-hover/seek:scale-[1.12] active:scale-[1.12] focus-visible:scale-[1.12]"
       />
       <FramePreview
         hover={hover}

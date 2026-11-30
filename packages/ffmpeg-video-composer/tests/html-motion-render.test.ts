@@ -381,4 +381,70 @@ describe('animated html card, real compile', () => {
       }
     }, 120_000);
   }
+  // The card is drawn at 30 fps (no global.fps) while the host renders at 60: the held frame is the card's last
+  // one at the layer's own rate, so the card still moves through its whole span.
+  it('holds an animated card at the layer frame rate when the host fps differs from the card', async () => {
+    const descriptor = {
+      global: { orientation: 'landscape', musicEnabled: false },
+      sections: [
+        {
+          name: 'held60',
+          type: 'color_background',
+          options: { backgroundColor: '#000000', duration: 4 },
+          inputs: [
+            {
+              name: 'card',
+              type: 'html',
+              html: '<div class="dot" data-motion="dot"></div>',
+              css: '.dot { width: 100px; height: 100px; background: #ff0000 }',
+              width: 100,
+              height: 100,
+              options: {
+                position: '200:200',
+                animate: {
+                  opacity: [
+                    { t: 3.6, v: 1 },
+                    { t: 4, v: 0 },
+                  ],
+                },
+              },
+              motion: {
+                dot: {
+                  opacity: [
+                    { t: 0, v: 0 },
+                    { t: 1, v: 1 },
+                  ],
+                },
+              },
+            },
+          ],
+        },
+      ],
+    } as unknown as TemplateDescriptor;
+    const dir = testBuildDir('html-motion-held-60');
+    const projectConfig = {
+      buildDir: dir,
+      assetsDir: libDir,
+      currentLocale: 'en',
+      audioConfig: { sampleRate: 44100, channelLayout: 'stereo' },
+      videoConfig: { orientation: 'landscape', scale: '1280:720', fps: 60 },
+      fields: {},
+      userVideoPaths: {},
+    } as unknown as ProjectConfig;
+
+    try {
+      const out = await compile(projectConfig, descriptor);
+
+      expect(out, 'the 60 fps held card template should compile').not.toBeNull();
+
+      const crop = '40:40:230:230';
+
+      expect(await averageRed(out as string, 0.3, crop)).toBeLessThan(110);
+      expect(await averageRed(out as string, 0.9, crop)).toBeGreaterThan(200);
+      expect(await averageRed(out as string, 3.0, crop)).toBeGreaterThan(235);
+      expect(await averageRed(out as string, 3.95, crop)).toBeLessThan(60);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  }, 120_000);
 });

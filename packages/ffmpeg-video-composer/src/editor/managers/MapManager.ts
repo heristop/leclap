@@ -24,6 +24,13 @@ import { assertSafePadLabel } from '../utils/filter-option-guard';
 // MapAnimationInput objects indexed by string keys (used as a keyed record).
 type SectionInputsCache = Record<string, MapAnimationInput>;
 
+// The last frame, at the layer's rate, of a card that is `seconds` long (the card may be drawn at another rate).
+function heldFrame(seconds: number | undefined, fps: number): number | undefined {
+  if (seconds === undefined) return undefined;
+
+  return Math.max(0, Math.round(seconds * fps) - 1);
+}
+
 @injectable()
 class MapManager {
   constructor(
@@ -168,7 +175,9 @@ class MapManager {
   // fade adds an alpha fade-in to the overlay leg.
   private readonly overlayPlan = (input: MapAnimationInput, position: string): OverlayPlan => {
     if (input.options.animate) {
-      return layerKeyframes(input.options, this.filterManager.frameRate(), input.holdFrame);
+      const fps = this.filterManager.frameRate();
+
+      return layerKeyframes(input.options, fps, heldFrame(input.heldAfter, fps));
     }
 
     const motion = overlayMotionExpr(input.options.motion, position);

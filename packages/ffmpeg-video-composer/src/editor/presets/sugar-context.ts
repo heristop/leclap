@@ -31,6 +31,11 @@ export type ShapeRequest = Omit<FxRequest, 'graphic'> & {
   graphic: Extract<Graphic, { type: 'shape' }>;
 };
 
+/** One impact graphic whose camera shake is to lower (editor/presets/impact-shake.ts). */
+export type ImpactRequest = Omit<FxRequest, 'graphic'> & {
+  graphic: Extract<Graphic, { type: 'impact' }>;
+};
+
 // Context a sugar compiler needs to lower time/space-dependent effects (motion calibrates its
 // Ken Burns curve over the clip length and scale). Built once per section by SegmentBuilder.
 export type SugarContext = {
@@ -112,6 +117,11 @@ export type MaskSugarContext = {
    * they draw nothing.
    */
   shapes?: (request: ShapeRequest) => Filter[];
+  /**
+   * Lowers the camera shake of impact graphics (editor/presets/impact-shake.ts), compile path only like `effects`;
+   * without it the hit keeps its fx parts and shakes nothing.
+   */
+  shakes?: (request: ImpactRequest) => Filter[];
 };
 
 export type KineticSugarContext = {

@@ -225,6 +225,9 @@ const GRAPHICS: Record<string, string> = {
   ticker: 'A news band grows in, then copy scrolls right to left and loops (text, speed, position, height, font).',
   'bars-chart':
     'Bars grow one after another while their values count up (values, labels, max, x, y, width, height, stagger).',
+  impact:
+    'One hit made of several effects, time-aligned: a chromatic split, a zoom-blur pulse, a one-frame strobe flash ' +
+    'and a camera shake on the same frame (intensity scales all four; repeat/every for a train of hits).',
   fx: 'A procedural light primitive clipped to a target, composed from open parameters (effect, target, …): see fx.',
 };
 

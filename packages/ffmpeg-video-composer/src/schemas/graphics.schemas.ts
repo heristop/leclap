@@ -194,6 +194,20 @@ const GraphicUnionSchema = z
         textColor: ColorToken.optional(),
       })
       .strict(),
+    z
+      .object({
+        type: z.literal('impact'),
+        id: ElementIdSchema.optional(),
+        at: timeValue(z.number().min(0)).optional(),
+        until: timeValue(z.number().min(0)).optional(),
+        repeat: z.number().int().min(1).max(8).optional(),
+        every: z.number().min(0.5).max(30).optional(),
+        intensity: z.number().min(0).max(1).optional(),
+        seed: z.number().int().min(0).optional(),
+        role: MotionRoleSchema.optional(),
+        above: z.boolean().optional(),
+      })
+      .strict(),
     FxGraphicSchema,
   ])
   .meta({ id: 'Graphic' });

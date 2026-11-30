@@ -19,7 +19,7 @@ import {
 } from './timeline-model';
 
 /** Graphics that are light hits, pixel effects or in-scene page turns rather than elements entering. */
-const HIT_GRAPHICS = new Set(['flash', 'wipe', 'glitch', 'focus']);
+const HIT_GRAPHICS = new Set(['flash', 'wipe', 'glitch', 'focus', 'impact']);
 /** Graphics that keep moving after their entrance until they leave (the ticker scrolls). */
 const CONTINUOUS_GRAPHICS = new Set(['ticker']);
 

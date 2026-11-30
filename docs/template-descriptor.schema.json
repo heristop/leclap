@@ -3676,7 +3676,7 @@
                 "items": {
                   "$ref": "#/$defs/Graphic"
                 },
-                "description": "Animated graphics: flash, bars, underline, frame, corners, path, shape, wipe, panel, glitch, focus, progress, ticker, bars-chart, and fx (procedural light primitives such as sheen: clipped to a target, tuned by parameters)."
+                "description": "Animated graphics: flash, bars, underline, frame, corners, path, shape, wipe, panel, glitch, focus, progress, ticker, bars-chart, impact (a chromatic + zoom-blur + flash + shake hit), and fx (procedural light primitives such as sheen: clipped to a target, tuned by parameters)."
               },
               "assert": {
                 "maxItems": 16,
@@ -6784,7 +6784,7 @@
                 "items": {
                   "$ref": "#/$defs/Graphic"
                 },
-                "description": "Animated graphics: flash, bars, underline, frame, corners, path, shape, wipe, panel, glitch, focus, progress, ticker, bars-chart, and fx (procedural light primitives such as sheen: clipped to a target, tuned by parameters)."
+                "description": "Animated graphics: flash, bars, underline, frame, corners, path, shape, wipe, panel, glitch, focus, progress, ticker, bars-chart, impact (a chromatic + zoom-blur + flash + shake hit), and fx (procedural light primitives such as sheen: clipped to a target, tuned by parameters)."
               },
               "assert": {
                 "maxItems": 16,
@@ -9934,7 +9934,7 @@
                 "items": {
                   "$ref": "#/$defs/Graphic"
                 },
-                "description": "Animated graphics: flash, bars, underline, frame, corners, path, shape, wipe, panel, glitch, focus, progress, ticker, bars-chart, and fx (procedural light primitives such as sheen: clipped to a target, tuned by parameters)."
+                "description": "Animated graphics: flash, bars, underline, frame, corners, path, shape, wipe, panel, glitch, focus, progress, ticker, bars-chart, impact (a chromatic + zoom-blur + flash + shake hit), and fx (procedural light primitives such as sheen: clipped to a target, tuned by parameters)."
               },
               "assert": {
                 "maxItems": 16,
@@ -12803,7 +12803,7 @@
                 "items": {
                   "$ref": "#/$defs/Graphic"
                 },
-                "description": "Animated graphics: flash, bars, underline, frame, corners, path, shape, wipe, panel, glitch, focus, progress, ticker, bars-chart, and fx (procedural light primitives such as sheen: clipped to a target, tuned by parameters)."
+                "description": "Animated graphics: flash, bars, underline, frame, corners, path, shape, wipe, panel, glitch, focus, progress, ticker, bars-chart, impact (a chromatic + zoom-blur + flash + shake hit), and fx (procedural light primitives such as sheen: clipped to a target, tuned by parameters)."
               },
               "assert": {
                 "maxItems": 16,
@@ -15652,7 +15652,7 @@
                 "items": {
                   "$ref": "#/$defs/Graphic"
                 },
-                "description": "Animated graphics: flash, bars, underline, frame, corners, path, shape, wipe, panel, glitch, focus, progress, ticker, bars-chart, and fx (procedural light primitives such as sheen: clipped to a target, tuned by parameters)."
+                "description": "Animated graphics: flash, bars, underline, frame, corners, path, shape, wipe, panel, glitch, focus, progress, ticker, bars-chart, impact (a chromatic + zoom-blur + flash + shake hit), and fx (procedural light primitives such as sheen: clipped to a target, tuned by parameters)."
               },
               "assert": {
                 "maxItems": 16,
@@ -18987,7 +18987,7 @@
                 "items": {
                   "$ref": "#/$defs/Graphic"
                 },
-                "description": "Animated graphics: flash, bars, underline, frame, corners, path, shape, wipe, panel, glitch, focus, progress, ticker, bars-chart, and fx (procedural light primitives such as sheen: clipped to a target, tuned by parameters)."
+                "description": "Animated graphics: flash, bars, underline, frame, corners, path, shape, wipe, panel, glitch, focus, progress, ticker, bars-chart, impact (a chromatic + zoom-blur + flash + shake hit), and fx (procedural light primitives such as sheen: clipped to a target, tuned by parameters)."
               },
               "assert": {
                 "maxItems": 16,
@@ -21836,7 +21836,7 @@
                 "items": {
                   "$ref": "#/$defs/Graphic"
                 },
-                "description": "Animated graphics: flash, bars, underline, frame, corners, path, shape, wipe, panel, glitch, focus, progress, ticker, bars-chart, and fx (procedural light primitives such as sheen: clipped to a target, tuned by parameters)."
+                "description": "Animated graphics: flash, bars, underline, frame, corners, path, shape, wipe, panel, glitch, focus, progress, ticker, bars-chart, impact (a chromatic + zoom-blur + flash + shake hit), and fx (procedural light primitives such as sheen: clipped to a target, tuned by parameters)."
               },
               "assert": {
                 "maxItems": 16,
@@ -24684,7 +24684,7 @@
                 "items": {
                   "$ref": "#/$defs/Graphic"
                 },
-                "description": "Animated graphics: flash, bars, underline, frame, corners, path, shape, wipe, panel, glitch, focus, progress, ticker, bars-chart, and fx (procedural light primitives such as sheen: clipped to a target, tuned by parameters)."
+                "description": "Animated graphics: flash, bars, underline, frame, corners, path, shape, wipe, panel, glitch, focus, progress, ticker, bars-chart, impact (a chromatic + zoom-blur + flash + shake hit), and fx (procedural light primitives such as sheen: clipped to a target, tuned by parameters)."
               },
               "assert": {
                 "maxItems": 16,
@@ -30017,6 +30017,81 @@
           "required": ["type", "values"],
           "additionalProperties": false,
           "description": "An animated bar chart: bars grow from the baseline one after another on the curve while their values count up. `duration` is per bar (default 0.7 s)."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "impact"
+            },
+            "id": {
+              "type": "string",
+              "maxLength": 40,
+              "pattern": "^[A-Za-z]\\w*(?:-[A-Za-z]\\w*)*$",
+              "description": "Id other time fields in this section reference as \"<id>.start\" / \"<id>.end\". Unique within the section."
+            },
+            "at": {
+              "description": "When the hit lands: seconds from the section start (default 0) or a time reference (\"beat:8\"); snapped to the frame grid.",
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "$ref": "#/$defs/TimeRef"
+                }
+              ]
+            },
+            "until": {
+              "description": "When the last hit may no longer play: seconds or a time reference; default: every pass plays out.",
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "$ref": "#/$defs/TimeRef"
+                }
+              ]
+            },
+            "repeat": {
+              "description": "How many hits (1–8, default 1), `every` seconds apart.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8
+            },
+            "every": {
+              "description": "Seconds from one hit to the next (default 1.65; at least 0.5, so the flash stays under 3 a second).",
+              "type": "number",
+              "minimum": 0.5,
+              "maximum": 30
+            },
+            "intensity": {
+              "description": "Scales every part of the hit together: split, zoom-blur, flash and shake (0–1, default 1; 0 draws nothing).",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "seed": {
+              "description": "Reshuffles the shake direction without touching the other elements (default: derived from global.seed).",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "role": {
+              "type": "string",
+              "enum": ["micro", "panel", "camera", "headline", "accent", "mascot"],
+              "description": "Motion role of this element (global.motion.roles): micro (small UI bits, quick, no overshoot), panel (plates/cards, controlled settle), camera (smooth, near-invisible), headline (strong entrance, stable hold), accent (snappy emphasis), mascot (playful overshoot). Supplies ease (and duration when the ease comes from the role) to an element that sets none; an explicit ease/duration always wins."
+            },
+            "above": {
+              "description": "Draw above text (default true: the whole frame takes the hit, its text included).",
+              "type": "boolean"
+            }
+          },
+          "required": ["type"],
+          "additionalProperties": false,
+          "description": "One hit made of several effects: a chromatic split, a zoom-blur pulse, a one-frame strobe flash and a camera shake, expanded into the existing primitives with the same `at`/`repeat`/`every` on the frame grid. Rest frames stay byte-identical to the source; absent under reduced motion."
         },
         {
           "oneOf": [

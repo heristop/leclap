@@ -23,6 +23,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `scaleX`, `scaleY` and `blur` element tracks for HTML layers (`inputs[].motion`): scale about the element's
   `transform-origin` and a 0 to 64 px blur, for wipes, reveals and focus pulls. Layers that use none of them draw as
   before.
+- The `impact` graphic (`graphics[].type: "impact"`): one hit made of several effects, with `intensity`, `at`,
+  `repeat` and `every`. It expands into a `chromatic` split, a `zoom-blur` pulse, a one-frame `strobe` flash and a
+  windowed camera shake, time-aligned on the frame grid, so the lowered graph is only existing primitives and the
+  frames between hits stay byte-identical to the source.
+
 - `global.cover { at }` replaces frame 0 of the video with the frame at `at` (seconds or a time reference such as
   `intro.end-0.6`), so an inline player shows a drawn frame before play; the frame count and the audio do not change.
   A cover selects the filter assembly even when every boundary is a cut. `cover_time_invalid` (error: not placeable), `cover_time_clamped` (advisory: past the end of the video or 10 s, the cover uses the last frame inside it) and `cover_needs_assembly` (advisory) report a bad time and a one-section template. The

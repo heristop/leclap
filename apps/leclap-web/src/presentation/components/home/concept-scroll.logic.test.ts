@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   CONCEPT_STAGES,
+  audioLineWindows,
   blockProgress,
   blockWindow,
   clipCursor,
@@ -175,5 +176,39 @@ describe('blockWindow', () => {
     expect(blockWindow('compile')).toEqual(stageWindow('compile'));
     expect(blockWindow('frames')).toEqual({ from: stageWindow('render').from, to: stageWindow('fan').to });
     expect(blockWindow('verify')).toEqual(stageWindow('verify'));
+  });
+});
+
+describe('audioLineWindows', () => {
+  const lines = [
+    '{',
+    '  "global": {',
+    '    "music": { "name": "lofi-chill.mp3" },',
+    '    "audio": { "musicVolume": 0.4, "automation": [',
+    '      { "at": 0, "volume": 0 },',
+    '      { "at": 1, "volume": 1 },',
+    '      { "at": "end - 1.6", "volume": 1 },',
+    '      { "at": "end", "volume": 0 }',
+    '    ] }',
+    '  },',
+    '  "sections": []',
+    '}',
+  ];
+  const windows = audioLineWindows(lines, { length: 10, fadeIn: 1, fadeOut: 2 });
+
+  it('lights the music lines for the whole video', () => {
+    expect(windows[2]).toEqual({ from: 0, to: 1 });
+    expect(windows[3]).toEqual({ from: 0, to: 1 });
+  });
+
+  it('lights the first two keys while the music fades in and the last two while it fades out', () => {
+    expect(windows[4]).toEqual({ from: 0, to: 0.1 });
+    expect(windows[5]).toEqual({ from: 0, to: 0.1 });
+    expect(windows[6]).toEqual({ from: 0.8, to: 1 });
+    expect(windows[7]).toEqual({ from: 0.8, to: 1 });
+  });
+
+  it('leaves every other line alone', () => {
+    for (const index of [0, 1, 8, 9, 10, 11]) expect(windows[index]).toBeNull();
   });
 });

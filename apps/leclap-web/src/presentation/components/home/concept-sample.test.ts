@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
+  CONCEPT_AUDIO,
   CONCEPT_CUTS,
   CONCEPT_EXCERPT,
   CONCEPT_FORMATS,
@@ -113,5 +114,33 @@ describe('the formats timeline', () => {
       template.global.orientation,
       ...Object.keys(template.formats),
     ]);
+  });
+});
+
+describe('the formats music', () => {
+  const audio = template.global.audio as { musicVolume: number; automation: { at: number | string; volume: number }[] };
+  const music = template.global.music as { name: string };
+
+  it('is the bundled track and the mix the template declares', () => {
+    expect(template.global.musicEnabled).toBe(true);
+    expect(music.name).toBe(`${CONCEPT_AUDIO.track}.mp3`);
+    expect(audio.musicVolume).toBe(CONCEPT_AUDIO.volume);
+  });
+
+  it('ramps in and out over the fades the timeline draws', () => {
+    expect(audio.automation).toEqual([
+      { at: 0, volume: 0 },
+      { at: CONCEPT_AUDIO.fadeIn, volume: 1 },
+      { at: `end - ${CONCEPT_AUDIO.fadeOut}`, volume: 1 },
+      { at: 'end', volume: 0 },
+    ]);
+    expect(CONCEPT_AUDIO.fadeIn + CONCEPT_AUDIO.fadeOut).toBeLessThan(CONCEPT_LENGTH);
+  });
+
+  it('shows the global audio lines in the excerpt, as the template has them', () => {
+    const excerpt = JSON.parse(CONCEPT_EXCERPT) as { global: { music: unknown; audio: unknown } };
+
+    expect(excerpt.global.music).toEqual(music);
+    expect(excerpt.global.audio).toEqual(audio);
   });
 });

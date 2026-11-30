@@ -62,6 +62,7 @@
     "caption": "Impronte vere: examples/motion-design/formats.json renderizzato e poi renderizzato di nuovo, con FFmpeg 8.1 su Node. Un’altra piattaforma codifica altri byte, poi ripete i suoi.",
     "sampleLink": "Apri l’esempio formats",
     "play": "Riproduci il render",
+    "sound": "Audio",
     "steps": {
       "write": {
         "title": "Scrivere",

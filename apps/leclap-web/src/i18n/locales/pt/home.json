@@ -62,6 +62,7 @@
     "caption": "Digests reais: examples/motion-design/formats.json renderizado e renderizado de novo, com FFmpeg 8.1 no Node. Outra plataforma codifica outros bytes e depois repete os seus.",
     "sampleLink": "Abrir o exemplo formats",
     "play": "Reproduzir a renderização",
+    "sound": "Som",
     "steps": {
       "write": {
         "title": "Escrever",

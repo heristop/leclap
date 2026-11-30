@@ -62,6 +62,7 @@
     "caption": "Echte Digests: examples/motion-design/formats.json gerendert und erneut gerendert, mit FFmpeg 8.1 auf Node. Eine andere Plattform kodiert andere Bytes und wiederholt dann ihre eigenen.",
     "sampleLink": "Beispiel formats öffnen",
     "play": "Render abspielen",
+    "sound": "Ton",
     "steps": {
       "write": {
         "title": "Schreiben",

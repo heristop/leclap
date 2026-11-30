@@ -70,6 +70,32 @@ export const lineSections = (lines: readonly string[], names: readonly string[])
   });
 };
 
+/**
+ * For every line of the excerpt, the stretch of the video its music plays, as a share of its length, or null. The
+ * `music` and `audio` lines play the whole video; the automation's keys light with the ramp they draw (the first two
+ * while the music fades in, the last two while it fades out).
+ */
+export const audioLineWindows = (
+  lines: readonly string[],
+  { length, fadeIn, fadeOut }: { length: number; fadeIn: number; fadeOut: number }
+): (StageWindow | null)[] => {
+  const whole = { from: 0, to: 1 };
+  const ramps = [
+    { from: 0, to: fadeIn / length },
+    { from: 1 - fadeOut / length, to: 1 },
+  ];
+  const keysFrom = lines.findIndex((line) => line.includes('"automation"'));
+  const keysTo = lines.findIndex((line, index) => index > keysFrom && line.trimStart().startsWith(']'));
+
+  return lines.map((line, index) => {
+    if (line.includes('"music"') || line.includes('"audio"')) return whole;
+
+    if (keysFrom < 0 || index <= keysFrom || index >= keysTo) return null;
+
+    return ramps[Math.floor((index - keysFrom - 1) / 2)] ?? null;
+  });
+};
+
 /** The stage a progress falls in; past either end, the nearest one. */
 export const stageAt = (progress: number): ConceptStageId => {
   const found = CONCEPT_STAGES.find(({ to }) => progress < to);

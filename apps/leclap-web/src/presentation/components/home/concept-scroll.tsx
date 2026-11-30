@@ -3,9 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { cn } from '@/lib/utils';
-import { ArrowRight, Braces, Check, Pause, Play } from '@/presentation/components/icons';
+import { ArrowRight, Braces, Check, Pause, Play, Volume2, VolumeX } from '@/presentation/components/icons';
 import { CodeLines, PanelBar, type LineProps } from './code-block';
 import {
+  CONCEPT_AUDIO as AUDIO,
   CONCEPT_CLIP as CLIP,
   CONCEPT_CUTS as CUTS,
   CONCEPT_EXCERPT as EXCERPT,
@@ -17,6 +18,7 @@ import {
 } from './concept-sample';
 import {
   CONCEPT_STAGES,
+  audioLineWindows,
   blockWindow,
   lineSections,
   lineWindow,
@@ -45,6 +47,8 @@ const LINE_SECTIONS = lineSections(
 );
 /** Each section's place on the video, as the `--clip` cursor reads it. */
 const SECTION_WINDOWS = sectionWindows(SECTIONS, LENGTH);
+/** The stretch of the video each music line of the excerpt plays, as the `--clip` cursor reads it. */
+const AUDIO_WINDOWS = audioLineWindows(LINES, { length: LENGTH, ...AUDIO });
 
 /** The excerpt line that sizes the title for each format. */
 const formatOfLine = (line: string): FormatId | undefined =>
@@ -61,8 +65,8 @@ const win = (first: StageWindow, second?: StageWindow): CSSProperties =>
   }) as CSSProperties;
 
 /** The custom properties that light an element while its section of the video plays. */
-const sectionLight = (section: number): CSSProperties =>
-  ({ '--s0': SECTION_WINDOWS[section].from, '--s1': SECTION_WINDOWS[section].to }) as CSSProperties;
+const clipLight = ({ from, to }: StageWindow): CSSProperties => ({ '--s0': from, '--s1': to }) as CSSProperties;
+const sectionLight = (section: number): CSSProperties => clipLight(SECTION_WINDOWS[section]);
 
 /** A sub-window: the `start..end` share of a stage. */
 const part = (id: ConceptStageId, start: number, end: number): StageWindow => {
@@ -119,21 +123,23 @@ const excerptLine = (index: number): LineProps => {
   const write = lineWindow(index, LINES.length);
   const section = LINE_SECTIONS[index];
   const format = formatOfLine(LINES[index]);
+  const music = AUDIO_WINDOWS[index];
   const lit = section === null ? {} : sectionLight(section);
+  const lights = music ? clipLight(music) : lit;
 
   if (!format) {
     return {
-      className: cn('cx cx-line', section !== null && 'concept-lit'),
-      style: { ...win(write), ...lit },
+      className: cn('cx cx-line', (section !== null || music) && 'concept-lit'),
+      style: { ...win(write), ...lights },
     };
   }
 
   const at = FORMATS.findIndex(({ id }) => id === format);
-  const lights = { from: fan.from + at * 0.04, to: fan.from + at * 0.04 + 0.06 };
+  const landing = { from: fan.from + at * 0.04, to: fan.from + at * 0.04 + 0.06 };
 
   return {
     className: 'cx cx-line cx-format concept-format-line concept-lit',
-    style: { ...win(write, lights), ...lit },
+    style: { ...win(write, landing), ...lit },
     'data-format': format,
   };
 };
@@ -157,12 +163,13 @@ const Excerpt = () => {
 };
 
 // Each bar and chip takes its turn across the compile stage, top lane first: the sections, the lanes' chips,
-// then the cuts.
-const FLIGHT_COUNT = SECTIONS.length + LANES.reduce((total, { chips }) => total + chips.length, 0) + CUTS.length;
+// the cuts, then the music.
+const FLIGHT_COUNT = SECTIONS.length + LANES.reduce((total, { chips }) => total + chips.length, 0) + CUTS.length + 1;
 const LANE_OFFSETS: readonly number[] = LANES.map(
   (_, lane) => SECTIONS.length + LANES.slice(0, lane).reduce((total, { chips }) => total + chips.length, 0)
 );
-const CUTS_OFFSET = FLIGHT_COUNT - CUTS.length;
+const CUTS_OFFSET = FLIGHT_COUNT - CUTS.length - 1;
+const MUSIC_FLIGHT = FLIGHT_COUNT - 1;
 
 const flight = (order: number): StageWindow => {
   const { from, to } = stageWindow('compile');
@@ -171,19 +178,65 @@ const flight = (order: number): StageWindow => {
   return { from: from + order * slot, to: from + (order + 4) * slot };
 };
 
-const timelineSummary = SECTIONS.map(({ name, at, duration }) => `${name} ${at}–${at + duration} s`).join(', ');
+const timelineSummary = [
+  ...SECTIONS.map(({ name, at, duration }) => `${name} ${at}–${at + duration} s`),
+  `music ${AUDIO.track}, fade in ${AUDIO.fadeIn} s, fade out ${AUDIO.fadeOut} s`,
+].join(', ');
 
 /** The video's position on a lane: a box the width of the lane, its line on the right edge, slid by `--clip`. */
 const Playhead = () => <span aria-hidden="true" className="concept-playhead" />;
 
-const Lane = ({ label, children }: { label: string; children: ReactNode }) => (
+const Lane = ({ label, tall, children }: { label: string; tall?: boolean; children: ReactNode }) => (
   <>
     <span>{label}</span>
-    <div className="relative h-5 overflow-hidden rounded-md bg-player-fg/[0.04]">
+    <div className={cn('relative overflow-hidden rounded-md bg-player-fg/[0.04]', tall ? 'h-7' : 'h-5')}>
       {children}
       <Playhead />
     </div>
   </>
+);
+
+/**
+ * The music bed as a level envelope over the whole timeline: silence to full over the fade-in, full until the
+ * fade-out, back to silence at the last frame, the ramps as long (in seconds) as the template's automation says.
+ * The fill is the mix level: the bed sits at `AUDIO.volume` of the track.
+ */
+const ENVELOPE = [
+  [0, 0],
+  [AUDIO.fadeIn, 1],
+  [LENGTH - AUDIO.fadeOut, 1],
+  [LENGTH, 0],
+]
+  .map(([at, level]) => `${at},${1 - level}`)
+  .join(' ');
+
+const MusicLane = () => (
+  <Lane label="music" tall>
+    <span className="cx cx-sweep absolute inset-0" style={win(flight(MUSIC_FLIGHT))}>
+      <svg
+        aria-hidden="true"
+        viewBox={`0 0 ${LENGTH} 1`}
+        preserveAspectRatio="none"
+        className="size-full overflow-visible text-brand-300"
+      >
+        <polygon points={`${ENVELOPE} ${LENGTH},1 0,1`} fill="currentColor" fillOpacity="0.2" />
+        <polyline
+          points={ENVELOPE}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinejoin="round"
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
+      <span
+        className="absolute top-1/2 -translate-y-1/2 truncate whitespace-nowrap leading-4 text-player-fg/80"
+        style={{ left: `calc(${pct(AUDIO.fadeIn)} + 0.375rem)`, right: `calc(${pct(AUDIO.fadeOut)} + 0.375rem)` }}
+      >
+        {AUDIO.track} · {AUDIO.volume * 100}%
+      </span>
+    </span>
+  </Lane>
 );
 
 const Timeline = () => {
@@ -237,6 +290,7 @@ const Timeline = () => {
             </span>
           ))}
         </Lane>
+        <MusicLane />
         <span />
         <div className="flex justify-between tabular-nums">
           <span>0 s</span>
@@ -251,11 +305,12 @@ type Playback = ReturnType<typeof useSamplePlayback>;
 
 /**
  * The landscape render. Scrubbed, the scroll is the control and the clip loads once the stage is near; with no
- * scroll driver (reduced motion, the prerendered page) it rests on its last frame behind a play button.
+ * scroll driver (reduced motion, the prerendered page) it rests on its last frame behind a play button
+ * and a sound button: the music bed stays muted until the visitor turns it on. Scrubbed, the clip is silent.
  */
 const RenderVideo = ({ scrub, playback }: { scrub: ScrubMode | null; playback: Playback }) => {
   const { t } = useTranslation('home');
-  const { videoRef, playing, toggle, videoEvents } = playback;
+  const { videoRef, playing, sound, toggle, toggleSound, videoEvents } = playback;
   const video = (
     <video
       ref={videoRef}
@@ -273,15 +328,27 @@ const RenderVideo = ({ scrub, playback }: { scrub: ScrubMode | null; playback: P
 
   if (scrub) return video;
 
+  const BUTTON =
+    'absolute bottom-1.5 z-10 grid size-11 place-items-center rounded-full bg-player-ink/70 text-player-fg ring-1 ring-player-fg/20 backdrop-blur-sm transition-[background-color,scale] duration-200 hover:bg-player-ink/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400 active:scale-95 [&_svg]:size-4';
+
   return (
     <>
       {video}
       <button
         type="button"
+        onClick={toggleSound}
+        aria-label={t('concept.sound')}
+        aria-pressed={sound}
+        className={cn(BUTTON, 'right-14')}
+      >
+        {sound ? <Volume2 aria-hidden="true" /> : <VolumeX aria-hidden="true" />}
+      </button>
+      <button
+        type="button"
         onClick={toggle}
         aria-label={t('concept.play')}
         aria-pressed={playing}
-        className="absolute right-1.5 bottom-1.5 z-10 grid size-11 place-items-center rounded-full bg-player-ink/70 text-player-fg ring-1 ring-player-fg/20 backdrop-blur-sm transition-[background-color,scale] duration-200 hover:bg-player-ink/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400 active:scale-95 [&_svg]:size-4"
+        className={cn(BUTTON, 'right-1.5')}
       >
         {playing ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
       </button>

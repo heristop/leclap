@@ -230,6 +230,11 @@
     scale: calc(0.92 + 0.08 * var(--e));
   }
 
+  /* The music's envelope is drawn left to right across the lane, in step with the other tracks. */
+  .concept[data-scrub] .cx-sweep {
+    clip-path: inset(0 calc((1 - var(--e)) * 100%) 0 0);
+  }
+
   /* 03 Render, 04 Fan out: the landscape frame resolves alone, centred and large, and plays the video while the
      render stage lasts; then it steps aside as the portrait and square cuts slide out from behind it, opaque
      from their first frame of travel, to their places. */

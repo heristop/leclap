@@ -62,6 +62,7 @@
     "caption": "Real digests: examples/motion-design/formats.json rendered, then rendered again, with FFmpeg 8.1 on Node. Another platform encodes other bytes, then repeats its own.",
     "sampleLink": "Open the formats sample",
     "play": "Play the render",
+    "sound": "Sound",
     "steps": {
       "write": {
         "title": "Write",

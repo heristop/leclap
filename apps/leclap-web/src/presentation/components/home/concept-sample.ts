@@ -2,19 +2,32 @@
 // /showcase?sample=formats. One story composed three times (16:9, 9:16, 1:1), so the same template carries the
 // render, the fan-out and the digests. concept-sample.test.ts holds every value here against the template.
 //
-// The excerpt is that template's real JSON, trimmed to what reaches the screen: every section, every text it
-// shows and the title's size per format. Lines stay within 51 characters so the pane never wraps on desktop.
+// The excerpt is that template's real JSON, trimmed to what reaches the screen: the music mix, every section,
+// every text it shows and the title's size per format. Lines stay within 51 characters so the pane never wraps on desktop.
 //
 // Renders and digests: `leclap render formats.json --formats all --manifest -o formats.mp4`, run from
 // examples/motion-design with FFmpeg 8.1.1 (mise) on Node 24, then run again into a second folder. The two runs
 // wrote the same bytes (sha256 below, first 12 hex digits, matching each manifest's output.sha256). The scrub
-// clip is the landscape output encoded for seeking (a keyframe every 15 frames, no B-frames, no audio):
-//   ffmpeg -i formats-landscape.mp4 -an -vf scale=960:540 -c:v libx264 -preset slow -crf 26 -g 15 \
-//     -keyint_min 15 -sc_threshold 0 -bf 0 -pix_fmt yuv420p -movflags +faststart formats-scrub.mp4
+// clip is the landscape output encoded for seeking (a keyframe every 15 frames, no B-frames), with its music
+// bed kept as AAC for the visitor who plays it (the scroll scrubs it silent):
+//   ffmpeg -i formats-landscape.mp4 -vf scale=960:540 -c:v libx264 -preset slow -crf 26 -g 15 \
+//     -keyint_min 15 -sc_threshold 0 -bf 0 -pix_fmt yuv420p -c:a aac -b:a 96k -movflags +faststart \
+//     formats-scrub-music.mp4
+// The renders came out of the template with its music added: the picture is the one the stills show (they match
+// the new landscape frame at 47.9 dB PSNR, the WebP's own loss), so the stills stay.
 // The stills are each format's outro ("Same story. Every screen.") from the same outputs, at 10.6 s (landscape),
 // 9.6 s (portrait) and 5.8 s (square): the frame the landscape render ends on, recomposed for each screen.
 export const CONCEPT_EXCERPT = `{
-  "global": { "transition": { "type": "cut" } },
+  "global": {
+    "transition": { "type": "cut" },
+    "music": { "name": "lofi-chill.mp3" },
+    "audio": { "musicVolume": 0.4, "automation": [
+      { "at": 0, "volume": 0 },
+      { "at": 1, "volume": 1 },
+      { "at": "end - 1.6", "volume": 1 },
+      { "at": "end", "volume": 0 }
+    ] }
+  },
   "sections": [
     { "name": "hook", "kinetic": [
       { "text": { "en": "One story." },
@@ -59,14 +72,14 @@ export interface ConceptFormat {
 }
 
 export const CONCEPT_FORMATS: readonly ConceptFormat[] = [
-  { id: 'landscape', ratio: '16:9', size: '1280×720', digest: '20063d6c07d1', still: { width: 960, height: 540 } },
-  { id: 'portrait', ratio: '9:16', size: '720×1280', digest: 'dec028d452af', still: { width: 540, height: 960 } },
-  { id: 'square', ratio: '1:1', size: '1080×1080', digest: '8e4de2f31bd9', still: { width: 720, height: 720 } },
+  { id: 'landscape', ratio: '16:9', size: '1280×720', digest: 'd5d699ea72fb', still: { width: 960, height: 540 } },
+  { id: 'portrait', ratio: '9:16', size: '720×1280', digest: '7b5039a33484', still: { width: 540, height: 960 } },
+  { id: 'square', ratio: '1:1', size: '1080×1080', digest: '8ab30d1e6319', still: { width: 720, height: 720 } },
 ];
 
 /** The landscape render as the page plays it, and its last frame, which the finished diagram shows. */
 export const CONCEPT_CLIP = {
-  scrub: '/videos/showcase/formats-scrub.mp4',
+  scrub: '/videos/showcase/formats-scrub-music.mp4',
   fps: 30,
   still: (id: FormatId) => `/images/concept/formats-outro-${id}.webp`,
 };
@@ -108,5 +121,12 @@ export const CONCEPT_LANES: readonly { key: string; chips: readonly { at: number
     ],
   },
 ];
+
+/**
+ * The music bed of global.music + global.audio: a bundled creative-kit track (lofi-chill.mp3) at 0.4, ramped by
+ * global.audio.automation from silence to full over the first second and back to silence over the last 1.6 s of
+ * the video (`"at": "end - 1.6"`). Ramp lengths are the template's, in seconds; the level is a share of the mix.
+ */
+export const CONCEPT_AUDIO = { track: 'lofi-chill', volume: 0.4, fadeIn: 1, fadeOut: 1.6 };
 
 export const CONCEPT_CUTS = [2.4, 6.4, 8.8];

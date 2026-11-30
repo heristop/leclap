@@ -62,6 +62,7 @@
     "caption": "Huellas reales: examples/motion-design/formats.json renderizado y vuelto a renderizar con FFmpeg 8.1 en Node. Otra plataforma codifica otros bytes y luego repite los suyos.",
     "sampleLink": "Abrir el ejemplo formats",
     "play": "Reproducir el render",
+    "sound": "Sonido",
     "steps": {
       "write": {
         "title": "Escribir",

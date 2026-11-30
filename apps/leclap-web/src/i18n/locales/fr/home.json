@@ -62,6 +62,7 @@
     "caption": "De vraies empreintes : examples/motion-design/formats.json rendu, puis rendu à nouveau, avec FFmpeg 8.1 sur Node. Une autre plateforme encode d’autres octets, puis répète les siens.",
     "sampleLink": "Ouvrir l’exemple formats",
     "play": "Lire le rendu",
+    "sound": "Son",
     "steps": {
       "write": {
         "title": "Écrire",

@@ -17,6 +17,7 @@ export const useSamplePlayback = ({
 }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
+  const [sound, setSound] = useState(false);
 
   useEffect(() => {
     if (!enabled) videoRef.current?.pause();
@@ -48,7 +49,7 @@ export const useSamplePlayback = ({
     if (!video) return;
 
     if (video.paused) {
-      video.muted = true;
+      video.muted = !sound;
       video.play().catch(() => {
         setPlaying(false);
       });
@@ -58,10 +59,20 @@ export const useSamplePlayback = ({
     video.pause();
   };
 
+  // The clip carries the music, and stays muted until the visitor asks for it (autoplay policies agree).
+  const toggleSound = () => {
+    const video = videoRef.current;
+
+    if (video) video.muted = sound;
+    setSound(!sound);
+  };
+
   return {
     videoRef,
     playing,
+    sound,
     toggle,
+    toggleSound,
     videoEvents: {
       onPlay: () => {
         setPlaying(true);

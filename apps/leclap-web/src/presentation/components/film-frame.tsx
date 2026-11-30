@@ -410,7 +410,8 @@ const SoundButton = ({
     aria-label={muted ? onLabel : offLabel}
     title={muted ? onLabel : offLabel}
     data-player-mute=""
-    className="tap group/snd relative flex h-11 min-w-11 cursor-pointer items-center rounded-full transition-[transform,background-color] duration-150 hover:bg-player-fg/12 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+    data-sound-hint={labelled ? '' : undefined}
+    className="tap group/snd relative flex h-11 min-w-11 shrink-0 cursor-pointer items-center rounded-full transition-[transform,background-color] duration-150 hover:bg-player-fg/12 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
   >
     {/* The lit chip the label arrives on; it fades back into the glass as the label settles. */}
     <span

@@ -2,7 +2,10 @@
   // Workers static-assets config, kept for a `wrangler deploy` of this app on its own. It does NOT
   // describe how leclap.dev is served: production is Cloudflare **Pages** — the apex CNAMEs to
   // leclap.pages.dev and ships via `wrangler pages deploy apps/leclap-web/dist` (see README) — and
-  // Pages ignores this `assets` block entirely. Nothing in package.json or CI reads this file.
+  // Pages ignores this `assets` block entirely. Nothing in CI reads this file, but `wrangler pages dev`
+  // (`pnpm preview:pages`) does: without `run_worker_first` it serves every existing file itself and only
+  // hands the handler the paths that match none, unlike Pages, where dist/_worker.js answers every request.
+  // The handler's work on real files (byte ranges for videos among it) would then go untested locally.
   //
   // Production Pages routing is emitted by scripts/seo-prerender.ts:
   //   • _worker.js consolidates the production hostname and legacy routes, and serves noindex
@@ -15,5 +18,6 @@
   "assets": {
     "directory": "./dist",
     "not_found_handling": "single-page-application",
+    "run_worker_first": true,
   },
 }

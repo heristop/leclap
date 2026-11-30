@@ -12,13 +12,15 @@ Production uses Cloudflare Pages. The build also emits:
 - `404.html`: disables Pages' implicit SPA fallback so unknown URLs return HTTP 404 while the client still renders the branded error view.
 - `app-shell.html` per locale: preserves valid editor URLs, including `/templates/:id/edit`, with `noindex` present before JavaScript runs.
 
-The handler forwards other requests unchanged to `env.ASSETS`, preserving Pages' asset behavior and the `_headers` rules required by FFmpeg WASM. This uses Pages Functions; include the emitted worker and route manifest in deployments. The separate `wrangler.jsonc` Workers configuration does not configure production Pages routing.
+The handler forwards other requests unchanged to `env.ASSETS`, preserving Pages' asset behavior and the `_headers` rules required by FFmpeg WASM. One exception: `env.ASSETS` ignores `Range` and returns the whole file. The CDN cache in front of leclap.dev cuts the ranges itself, but a `*.pages.dev` preview has no such cache, and a video served whole cannot be seeked (every click on a seek bar restarts it). The handler therefore answers a range request with a `206` cut from the file. This uses Pages Functions; include the emitted worker and route manifest in deployments. The separate `wrangler.jsonc` Workers configuration does not configure production Pages routing.
 
 Test the actual Pages behavior, rather than Vite's preview server:
 
 ```sh
 pnpm --filter @leclap/web preview:pages
 E2E_PAGES=1 E2E_PRERENDER=1 E2E_BASE_URL=http://localhost:5413 pnpm --filter @leclap/web exec playwright test e2e/seo-hosting.spec.ts e2e/doc-prerender.spec.ts
+# Seeking the films in real Google Chrome (works against a deployed preview too, through E2E_BASE_URL):
+E2E_PAGES=1 E2E_BASE_URL=http://localhost:5413 pnpm --filter @leclap/web exec playwright test e2e/video-seek.spec.ts
 ```
 
 Add curated watch pages to `src/config/sample-pages.ts` and explicit routes to `src/App.tsx`. The prerender and sitemap consume that manifest; tests verify that each page has a real catalog sample, article content, playable preview and downloadable JSON. Keep English-only pages canonical at the root instead of publishing untranslated locale copies.

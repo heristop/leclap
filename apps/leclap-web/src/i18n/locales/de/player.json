@@ -20,5 +20,10 @@
   "pip": "Bild im Bild",
   "exitPip": "Bild im Bild beenden",
   "pipActive": "Wird im Bild-im-Bild-Modus abgespielt",
-  "pipActiveHint": "Das Video schwebt in einem eigenen Fenster; diese Steuerung bedient es weiterhin."
+  "pipActiveHint": "Das Video schwebt in einem eigenen Fenster; diese Steuerung bedient es weiterhin.",
+  "replay": "Erneut abspielen",
+  "seekForward": "{{seconds}} Sekunden vor",
+  "seekBack": "{{seconds}} Sekunden zurück",
+  "volumeLevel": "Lautstärke {{percent}} %",
+  "muted": "Ton aus"
 }

@@ -1648,6 +1648,18 @@ body {
   padding-inline: max(0.5rem, env(safe-area-inset-left, 0px)) max(0.5rem, env(safe-area-inset-right, 0px));
 }
 
+/* A narrow player keeps every control a full 44 px target: its clock drops the total first, and steps aside
+   while the sound hint ("Sound on") is spelled out beside the speaker, rather than squeezing the hint shut. */
+@container player (width < 24rem) {
+  .player-time-total {
+    display: none;
+  }
+
+  .player-bar:has([data-sound-hint]) [data-player-time] {
+    display: none;
+  }
+}
+
 /* The speed and more menus open with a short rise from their button. */
 @keyframes player-menu-in {
   from {
@@ -2001,6 +2013,32 @@ html.theme-vt::view-transition-new(root) {
 .studio-range.hero-scrub {
   height: 2.75rem;
   margin-block: -0.625rem;
+}
+
+/* The players' slider handles (seek and volume) wear the hero scrubber's playhead cap (.studio-range above): a
+   rounded square in the foreground colour, ringed in lavender, with the same shadow, spring and focus ring, so
+   every scrubber on the site reads as one control. */
+.player-cap {
+  border-radius: 0.3rem;
+  background: var(--color-player-fg);
+  border: 2px solid var(--color-brand-500);
+  box-shadow: 0 1px 4px oklch(0 0 0 / 0.4);
+  transition:
+    transform 0.15s var(--ease-spring),
+    box-shadow 0.15s var(--ease-smooth);
+}
+
+.player-cap:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--color-player-ink),
+    0 0 0 4px var(--color-player-fg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .player-cap {
+    transition: none;
+  }
 }
 
 /* The program transport's playhead: a full-height bar rather than a cap, so the frame it marks reads at a

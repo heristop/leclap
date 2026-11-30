@@ -29,6 +29,91 @@ function redirectPath(path: string, prefix: string): string | undefined {
   return aliases[path] ? `${prefix}${aliases[path]}` : undefined;
 }
 
+// A video is fetched by byte range: the browser asks for the part under the playhead, and for another part on
+// every seek. The asset host does not always honour that. Behind leclap.dev the CDN cache cuts the ranges, but
+// a *.pages.dev preview answers a Range request with the whole file and a 200. Chrome then reports nothing
+// seekable, and every click or drag on a player's seek bar snaps back to 0:00. So when the host sends a whole
+// file for a range, the range is cut out here and sent as a 206.
+type ByteRange = { start: number; end: number };
+
+/** The single range a `Range` header asks for in a file of `size` bytes; null when the whole file is the answer. */
+export function byteRange(header: string, size: number): ByteRange | 'unsatisfiable' | null {
+  const match = /^bytes=(\d*)-(\d*)$/.exec(header.trim());
+
+  if (!match) return null;
+
+  const [, first, last] = match;
+
+  if (first === '') {
+    const suffix = Number(last);
+
+    return last === '' || suffix === 0 ? null : { start: Math.max(0, size - suffix), end: size - 1 };
+  }
+
+  const start = Number(first);
+
+  if (last !== '' && Number(last) < start) return null;
+
+  if (start >= size) return 'unsatisfiable';
+
+  return { start, end: last === '' ? size - 1 : Math.min(Number(last), size - 1) };
+}
+
+const sameFile = (validator: string | null, etag: string | null): boolean =>
+  validator === null || validator.replace(/^W\//, '') === etag?.replace(/^W\//, '');
+
+function partial(body: BodyInit | null, range: ByteRange, size: number, from: Headers): Response {
+  const headers = new Headers(from);
+
+  headers.set('Content-Range', `bytes ${range.start}-${range.end}/${size}`);
+  headers.set('Content-Length', String(range.end - range.start + 1));
+  headers.set('Accept-Ranges', 'bytes');
+
+  return new Response(body, { status: 206, headers });
+}
+
+/** The `Range` header to answer by cutting the host's response: it asked for a part and got the whole file. */
+function ignoredRange(request: Request, response: Response): string | null {
+  const header = request.headers.get('Range');
+
+  if (!header || request.method !== 'GET') return null;
+
+  if (response.status !== 200 || !response.body) return null;
+
+  return sameFile(request.headers.get('If-Range'), response.headers.get('ETag')) ? header : null;
+}
+
+// Any range but the whole file is cut from the file in memory: an asset is 25 MiB at most on Pages.
+async function cutFromMemory(header: string, response: Response): Promise<Response> {
+  const file = await response.arrayBuffer();
+  const range = byteRange(header, file.byteLength);
+
+  if (range === null) return new Response(file, { status: 200, headers: response.headers });
+
+  if (range === 'unsatisfiable') {
+    return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${file.byteLength}` } });
+  }
+
+  return partial(file.slice(range.start, range.end + 1), range, file.byteLength, response.headers);
+}
+
+async function serveAsset(request: Request, assets: Assets): Promise<Response> {
+  const response = await assets.fetch(request);
+  const header = ignoredRange(request, response);
+
+  if (header === null || byteRange(header, Number.MAX_SAFE_INTEGER) === null) return response;
+
+  const stated = Number(response.headers.get('Content-Length') ?? Number.NaN);
+  const asked = stated > 0 ? byteRange(header, stated) : null;
+
+  // The whole file from its first byte (how every video starts) streams straight through.
+  if (asked !== null && asked !== 'unsatisfiable' && asked.end - asked.start + 1 === stated) {
+    return partial(response.body, asked, stated, response.headers);
+  }
+
+  return cutFromMemory(header, response);
+}
+
 export default {
   async fetch(request: Request, env: { ASSETS: Assets }): Promise<Response> {
     const url = new URL(request.url);
@@ -62,6 +147,6 @@ export default {
     }
 
     // 404.html disables Pages' implicit SPA fallback. Unknown paths now retain HTTP 404.
-    return env.ASSETS.fetch(request);
+    return serveAsset(request, env.ASSETS);
   },
 };

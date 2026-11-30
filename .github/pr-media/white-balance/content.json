@@ -1,0 +1,102 @@
+{
+  "ticket": "PR #222",
+  "summary": "White balance: temperature and tint on the footage grade",
+  "intro": {
+    "headline": "Cool to warm, in one slider"
+  },
+  "outro": {
+    "headline": "White balance in the grade",
+    "subtitle": "Temperature and tint, in the builder and the engine"
+  },
+  "sides": {
+    "before": {
+      "badge": "BEFORE",
+      "chip": "No white balance"
+    },
+    "after": {
+      "badge": "AFTER",
+      "chip": "Temperature, tint"
+    }
+  },
+  "viewports": [
+    {
+      "name": "builder",
+      "clipSeconds": 7,
+      "freeze": {
+        "at": 5.5
+      },
+      "sides": [
+        {
+          "capture": "../../../build/pr-222/cap/builder-before.webm",
+          "trim": 8,
+          "pane": {
+            "title": "No white balance",
+            "desc": "Fine-tune ends at Film grain."
+          },
+          "highlight": {
+            "x": 17,
+            "y": 394,
+            "w": 355,
+            "h": 214
+          },
+          "callout": "Not there yet"
+        },
+        {
+          "capture": "../../../build/pr-222/cap/builder-after.webm",
+          "trim": 6.4,
+          "pane": {
+            "title": "Temperature and tint",
+            "desc": "Two sliders grade cool to warm, live."
+          },
+          "highlight": {
+            "x": 17,
+            "y": 394,
+            "w": 355,
+            "h": 214
+          },
+          "callout": "New sliders"
+        }
+      ]
+    },
+    {
+      "name": "phone",
+      "orientation": "portrait",
+      "clipSeconds": 7,
+      "freeze": {
+        "at": 5.5
+      },
+      "sides": [
+        {
+          "capture": "../../../build/pr-222/cap/phone-before.webm",
+          "trim": 8.9,
+          "pane": {
+            "title": "No white balance",
+            "desc": "Fine-tune ends at Film grain."
+          },
+          "highlight": {
+            "x": 17,
+            "y": 394,
+            "w": 355,
+            "h": 214
+          },
+          "callout": "Not there yet"
+        },
+        {
+          "capture": "../../../build/pr-222/cap/phone-after.webm",
+          "trim": 7.4,
+          "pane": {
+            "title": "Temperature, tint",
+            "desc": "Two sliders grade cool to warm."
+          },
+          "highlight": {
+            "x": 17,
+            "y": 394,
+            "w": 355,
+            "h": 214
+          },
+          "callout": "New sliders"
+        }
+      ]
+    }
+  ]
+}

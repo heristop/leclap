@@ -45,8 +45,14 @@ describe('white balance grade fields', () => {
       const value = String(gradeToFilters(grade as never)[0].value);
       const engine = ['r', 'g', 'b'].map((c) => Number(new RegExp(`(?:^|:)${c}m=(-?[\\d.]+)`).exec(value)?.[1]));
 
-      for (const [i, offset] of offsets(grade).entries()) expect(offset).toBeCloseTo(engine[i], 3);
+      // colorbalance scales its parameters by 0.7: the preview must carry that effective shift, not the raw parameter.
+      for (const [i, offset] of offsets(grade).entries()) expect(offset).toBeCloseTo(engine[i] * 0.7, 2);
     }
+  });
+
+  it('previews about 21 levels of red for temperature 1, as rendered (not the raw 0.12 parameter, 31 levels)', () => {
+    expect(offsets({ temperature: 1 })[0] * 255).toBeGreaterThan(19);
+    expect(offsets({ temperature: 1 })[0] * 255).toBeLessThan(23);
   });
 
   it('adds no filter at 0', () => {

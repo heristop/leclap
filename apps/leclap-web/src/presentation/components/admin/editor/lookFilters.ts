@@ -48,7 +48,7 @@ type Tune = { strength?: number; options?: Record<string, unknown> };
 const num = (options: Record<string, unknown>, key: string, fallback: number): number =>
   typeof options[key] === 'number' ? options[key] : fallback;
 
-const fixed = (value: number): string => String(Math.round(value * 1000) / 1000);
+const fixed = (value: number): string => String(Math.round(value * 10000) / 10000);
 
 // A tuned retro look's preview: the same CSS stand-in, each amount scaled by strength and its options
 // (warmth → sepia, tone → sepia/hue, bleed → blur, halation → a touch of brightness).
@@ -107,13 +107,21 @@ export type GradeKey = keyof typeof GRADE_DEFAULTS;
 // Duplicated here (the web bundle does not import the engine's lowering); lookFilters.test.ts checks the parity.
 const TEMPERATURE_STRENGTH = 0.12;
 const TINT_STRENGTH = 0.1;
+// FFmpeg's colorbalance scales every offset it is given by 0.7 before adding it, so the effective shift of a
+// parameter p is 0.7 p (0.12 reads as about 21 levels). The preview matrix carries the effective shift.
+const COLORBALANCE_SCALE = 0.7;
 
+/** The effective 0..1 channel shifts the engine's white balance applies (colorbalance's 0.7 scale included). */
 export function whiteBalanceOffsets(temperature: number, tint: number): [number, number, number] {
   const t = temperature * TEMPERATURE_STRENGTH;
   const n = tint * TINT_STRENGTH;
   const cancel = (n * 0.587) / (0.299 + 0.114);
 
-  return [t + cancel, (-t * (0.299 - 0.114)) / 0.587 - n, -t + cancel];
+  return [t + cancel, (-t * (0.299 - 0.114)) / 0.587 - n, -t + cancel].map((offset) => offset * COLORBALANCE_SCALE) as [
+    number,
+    number,
+    number,
+  ];
 }
 
 // A CSS stand-in for grade.temperature / grade.tint: an SVG feColorMatrix (in a data URI, so the filter string

@@ -10,7 +10,7 @@ import { renderFilterGraph } from '@/editor/utils/filter-graph';
 import { GraphicSchema, type Graphic } from '@/schemas/graphics.schemas';
 
 // The impact sugar: one hit that expands into a time-aligned stack of the existing primitives (a chromatic
-// split, a zoom-blur pulse, a one-frame strobe flash) plus a windowed camera shake. The expansion is checked
+// split, a zoom-blur pulse, a 2-frame strobe flash) plus a windowed camera shake. The expansion is checked
 // as data, the lowered graph as text, and one hit through real FFmpeg: the frames around `at` differ from the
 // source, the rest frames are byte-identical to it.
 
@@ -27,13 +27,13 @@ function hasFfmpeg(): boolean {
   }
 }
 
-function sugar(warnings: string[] = []): SugarContext {
+function sugar(warnings: string[] = [], energy = 1): SugarContext {
   return {
     duration: 6,
     scale: `${W}:${H}`,
     fps: FPS,
     isVideo: false,
-    motion: { energy: 1, seedFor: (path: string) => path.length + 7, resolveText: () => '' },
+    motion: { energy, seedFor: (path: string) => path.length + 7, resolveText: () => '' },
     masks: {
       available: true,
       input: (key) => `input:${key}`,
@@ -46,10 +46,10 @@ function sugar(warnings: string[] = []): SugarContext {
   };
 }
 
-function lower(graphics: Record<string, unknown>[], warnings: string[] = []): Filter[] {
+function lower(graphics: Record<string, unknown>[], warnings: string[] = [], energy = 1): Filter[] {
   const list = graphics as unknown as Graphic[];
   const section = { name: 's', type: 'color_background', graphics: list } as unknown as Section;
-  const ctx = sugar(warnings);
+  const ctx = sugar(warnings, energy);
 
   return [...graphicsToFilters(section, ctx, true), ...graphicsToFilters(section, ctx, false)];
 }
@@ -86,7 +86,7 @@ describe('impact schema', () => {
 
 describe('impact expansion', () => {
   const parts = (fields: Record<string, unknown> = {}) =>
-    impactParts(hit(fields) as Extract<Graphic, { type: 'impact' }>, FPS) as unknown as Record<string, unknown>[];
+    impactParts(hit(fields) as Extract<Graphic, { type: 'impact' }>, FPS, 1) as unknown as Record<string, unknown>[];
 
   it('expands to a chromatic split, a zoom-blur pulse and a strobe flash on the whole frame', () => {
     const found = parts();
@@ -121,11 +121,24 @@ describe('impact expansion', () => {
     expect([...everies][0]).toBeGreaterThan(0.45);
   });
 
-  it('makes the strobe a single frame-long flash', () => {
+  it('makes the strobe a flash on the shortest pass the strobe allows (2 frames)', () => {
     const strobe = parts().find((part) => part.effect === 'strobe');
 
     expect(strobe).toMatchObject({ mode: 'flash' });
-    expect(Number(strobe?.duration) * FPS).toBeLessThanOrEqual(2);
+    expect(Number(strobe?.duration) * FPS).toBeCloseTo(2, 5);
+  });
+
+  it('lights the flash for exactly 2 frames per hit', () => {
+    const text = graphText(lower([hit({ at: 1, repeat: 2, every: 1.5 })]));
+    const lit = [
+      ...(/lutyuv=[^;,]*?enable='([^']+)'/.exec(text)?.[1] ?? '').matchAll(/between\(t,(-?[\d.]+),([\d.]+)\)/g),
+    ];
+
+    expect(lit).toHaveLength(2);
+
+    for (const window of lit) {
+      expect((Number(window[2]) - Number(window[1])) * FPS).toBeCloseTo(2, 3);
+    }
   });
 
   it('scales every part with intensity, and draws nothing at 0', () => {
@@ -137,6 +150,101 @@ describe('impact expansion', () => {
     }
 
     expect(parts({ intensity: 0 })).toEqual([]);
+  });
+});
+
+/** The `eof_action=pass` overlay windows of the lowered graph, in graph order: shake, chromatic hits, zoom-blur, flash. */
+function windows(text: string): Array<[number, number]> {
+  return [...text.matchAll(/eof_action=pass:enable='between\(t,([\d.]+),([\d.]+)\)/g)].map((m) => [
+    Number(m[1]),
+    Number(m[2]),
+  ]);
+}
+
+describe.each([0.5, 1, 2])('impact timing at energy %s', (energy) => {
+  const fields = { at: 1, repeat: 3, every: 0.5 };
+  const text = graphText(lower([hit(fields)], [], energy));
+  const found = windows(text);
+
+  it('ends the shake with the zoom-blur and starts them together', () => {
+    const shake = found[0];
+    // Graph order: the shake, three chromatic hits, the zoom-blur, the flash.
+    const zoom = found[4];
+
+    expect(zoom).toBeDefined();
+    expect(shake).toEqual(zoom);
+  });
+
+  it('starts every part of every hit on the same frame', () => {
+    const everyOfShake = Number(/mod\(t-1,([\d.]+)\)/.exec(text)?.[1]);
+    const parts = impactParts(hit(fields) as Extract<Graphic, { type: 'impact' }>, FPS, energy) as unknown as Array<
+      Record<string, number | string>
+    >;
+    const starts = parts.filter((part) => part.effect === 'chromatic').map((part) => Number(part.at));
+    const zoom = parts.find((part) => part.effect === 'zoom-blur');
+    const strobe = parts.find((part) => part.effect === 'strobe');
+
+    expect(Number(zoom?.every)).toBeCloseTo(everyOfShake, 5);
+    expect(Number(strobe?.every)).toBeCloseTo(everyOfShake, 5);
+    expect(starts).toHaveLength(3);
+
+    for (const [k, start] of starts.entries()) {
+      expect(start).toBeCloseTo(1 + k * everyOfShake, 5);
+    }
+  });
+});
+
+describe('impact shake reach', () => {
+  const reach = (intensity: number): number => {
+    const text = graphText(lower([hit({ intensity })]));
+    const size = /crop=(\d+):/.exec(text)?.[1];
+
+    return size === undefined ? 0 : (W - Number(size)) / 2;
+  };
+
+  it('never shakes less at a higher intensity, and a milder hit shakes less than a hard one', () => {
+    const levels = [0.05, 0.1, 0.2, 0.35, 0.5, 0.65, 0.8, 1].map(reach);
+
+    for (const [i, value] of levels.slice(1).entries()) {
+      expect(value).toBeGreaterThanOrEqual(levels[i]);
+    }
+
+    expect(reach(0.2)).toBeLessThan(reach(0.8));
+    expect(reach(0)).toBe(0);
+  });
+});
+
+describe('impact flash warning', () => {
+  it('warns when the flash is dropped inside the first third of a section', () => {
+    const warnings: string[] = [];
+
+    lower([hit({ at: 0.1 })], warnings);
+
+    expect(warnings.filter((w) => w.includes('impact_flash_dropped'))).toHaveLength(1);
+  });
+
+  it('warns when another pulse is too close to the hit', () => {
+    const warnings: string[] = [];
+
+    lower([{ type: 'fx', effect: 'strobe', at: 1, duration: 0.5, rate: 3 }, hit({ at: 1.04 })], warnings);
+
+    expect(warnings.some((w) => w.includes('impact_flash_dropped'))).toBe(true);
+  });
+
+  it('stays quiet when the flash lands', () => {
+    const warnings: string[] = [];
+
+    lower([hit({ at: 1, repeat: 2, every: 1.5 })], warnings);
+
+    expect(warnings).toEqual([]);
+  });
+
+  it('stays quiet under reduced motion', () => {
+    const warnings: string[] = [];
+
+    lower([hit({ at: 0.1 })], warnings, 0);
+
+    expect(warnings).toEqual([]);
   });
 });
 

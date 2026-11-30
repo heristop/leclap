@@ -504,6 +504,41 @@ describe('LGPL device filter audit', () => {
     }
   });
 
+  // IMPACT_AUDIT: the impact graphic's own shake (split, trim, crop, scale, setsar, overlay) lowers to device
+  // filters only; its fx parts (chromatic, zoom-blur, strobe) are covered by FX_AUDIT.
+  it('the impact shake lowers to device-safe filters', async () => {
+    const { lowerImpactShake } = await import('@/editor/presets/impact-shake');
+    const types = (filters: Filter[]): string[] =>
+      filters.flatMap((f) => (f.graph ? f.graph.flatMap((chain) => types(chain.filters)) : [f.type]));
+    const graphic = { type: 'impact', at: 0.2, repeat: 2, every: 1, intensity: 0.8 };
+    const section = { name: 's', type: 'color_background', graphics: [graphic] } as never;
+    const ctx = {
+      duration: 3,
+      scale: '640:360',
+      fps: 25,
+      isVideo: false,
+      motion: { energy: 1, seedFor: () => 1, resolveText: () => '' },
+      masks: {
+        available: true,
+        input: (key: string) => `input:${key}`,
+        color: (c: string) => c,
+        warn: () => undefined,
+      },
+    };
+    const emitted = new Set(
+      types(lowerImpactShake({ graphic, at: 0.2, until: undefined, seed: 3, index: 0, section, ctx } as never))
+    );
+
+    for (const type of ['split', 'crop', 'scale', 'setsar', 'overlay', 'trim', 'format']) {
+      expect(emitted, type).toContain(type);
+    }
+
+    for (const type of emitted) {
+      expect(enabled.has(type), `the impact shake emits "${type}"`).toBe(true);
+      expect(ENGINE_EMITTED_FILTERS as readonly string[], type).toContain(type);
+    }
+  });
+
   // BLEND_BLUR_BUILD: layer blend modes (blend) and motion blur (tmix) are LGPL (vf_blend.c, vf_mix.c, no
   // configure deps) and must be in the device build the engine reads its allow-list from.
   it('builds blend and tmix on device for layer blend modes and motion blur', () => {

@@ -840,11 +840,10 @@
       "duration": 6.836009,
       "hasAudio": true,
       "orientation": "landscape",
-      "backend": "native",
-      "sha256": "bd4a2cbdfe7c65cf1c76126d12aff2923495119b50545038b00e5ce3d501b2bc",
-      "templateSha256": "c08ec15acbbde21e7a9f2afb68ed3aca069bf708f00941bda38372b201a3addf",
+      "sha256": "cc6b9aa28363d28feeb20d2f745f668c34e2d86d77cacf6e17ff19d98188bab6",
+      "templateSha256": "b9073066018268f4382ea41a7c88e5ce3a84762e527570200f7f7adbb7787e3f",
       "media": "Bundled catalog / demo app fixtures",
-      "bytes": 773749
+      "bytes": 782832
     },
     {
       "id": "resolution-1080p",

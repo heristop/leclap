@@ -192,7 +192,7 @@ export function graphicsToFilters(section: Section, ctx: SugarContext, above: bo
 
   // An impact hit's fx parts join the list after the authored graphics (their indices hold), so the dispatcher
   // lowers them like any fx graphic and pools their strobes with the section's own.
-  const expanded = withImpactParts(section, ctx.fps);
+  const expanded = withImpactParts(section, ctx.fps, ctx.motion.energy);
   const graphics = (expanded as { graphics?: Graphic[] }).graphics ?? [];
   const frame = frameOf(ctx);
   const motion = ctx.motion;

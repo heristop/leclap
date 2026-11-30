@@ -26,19 +26,14 @@
 
 import type { Filter } from '@/core/types';
 import { fnv1a32, seededRandom } from '@/core/determinism/hash';
-import {
-  FX_PRIMITIVES,
-  fxGraphicOf,
-  type FxDefaults,
-  type FxEffectName,
-  type FxGraphic,
-} from '../../schemas/fx.schemas';
+import { FX_PRIMITIVES, fxGraphicOf, type FxEffectName, type FxGraphic } from '../../schemas/fx.schemas';
 import { fxCeiling } from '../../schemas/fx-flat-target';
-import { FX_PASS_REST } from './fx-spec';
+import { fxTiming, type FxTiming } from './fx-spec';
+import { strobePlan } from './fx-strobe';
 import { defaultLightColor, WARM_WHITE } from './fx-color';
 import { resolveFxTarget, type FxTargetRect } from './fx-target';
 import { spriteUrl } from './fx-sprites';
-import { lightInTarget, type AnyFxContext, type FxEffect } from './fx-kit';
+import { lightInTarget, type AnyFxContext, type FxContext, type FxEffect } from './fx-kit';
 import { FX_EFFECTS } from './fx-registry';
 import type { FxRequest } from './sugar-context';
 import type { Graphic } from '../../schemas/graphics.schemas';
@@ -61,33 +56,11 @@ function lightColor(request: FxRequest): string {
   return (request.ctx.masks?.color(authored) ?? authored).split('@')[0] || WARM_WHITE;
 }
 
-function onGrid(seconds: number, fps: number): number {
-  return Math.round(seconds * fps) / fps;
+function timing(request: FxRequest, energy: number): FxTiming | null {
+  return fxTiming(request.graphic, request.at, request.until, request.ctx.fps, energy);
 }
 
-interface Timing {
-  at: number;
-  duration: number;
-  passes: number;
-  every: number;
-  end: number;
-}
-
-function timing(request: FxRequest, energy: number): Timing | null {
-  const { graphic: g, ctx } = request;
-  const defaults: FxDefaults = FX_PRIMITIVES[g.effect].defaults;
-  const scaled = defaults.duration / Math.sqrt(Math.min(2, Math.max(0.5, energy || 1)));
-  const duration = Math.max(2, Math.round((g.duration ?? scaled) * ctx.fps)) / ctx.fps;
-  const at = onGrid(request.at, ctx.fps);
-  const passes = g.repeat ?? 1;
-  const every = Math.max(duration, defaults.period ?? 0, onGrid(g.every ?? duration + FX_PASS_REST, ctx.fps));
-  const last = at + (passes - 1) * every + duration;
-  const end = request.until === undefined ? last : Math.min(last, onGrid(request.until, ctx.fps));
-
-  return end > at ? { at, duration, passes, every, end } : null;
-}
-
-function context(request: FxRequest, target: FxTargetRect, time: Timing): AnyFxContext {
+function context(request: FxRequest, target: FxTargetRect, time: FxTiming): AnyFxContext {
   const { graphic: g, ctx, index } = request;
   const [width, height] = ctx.scale.split(':').map(Number);
   const defaults = FX_PRIMITIVES[g.effect].defaults;
@@ -202,4 +175,18 @@ export function lowerFx(request: FxRequest): Filter[] {
   }
 
   return [{ type: 'graph', graph }];
+}
+
+/**
+ * The pulses of one strobe graphic that survive the section's pulse train (its siblings and the leading guard
+ * included): the impact graphic compares it with its hit count to warn when a flash is dropped.
+ */
+export function strobePulseCount(request: FxRequest): number {
+  const effect = FX_EFFECTS[request.graphic.effect];
+  const target = resolveFxTarget(request.graphic.target, { section: request.section, ctx: request.ctx });
+  const time = timing(request, request.ctx.motion?.energy ?? 1);
+
+  if (!effect || !target || !time) return 0;
+
+  return strobePlan(pooledContext(effect, request, context(request, target, time)) as FxContext<'strobe'>).length;
 }

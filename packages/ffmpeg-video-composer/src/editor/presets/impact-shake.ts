@@ -7,7 +7,10 @@
 import type { Filter, FilterGraphChain } from '@/core/types';
 import { seededRandom } from '@/core/determinism/hash';
 import { fmt } from '@/core/motion/hermite';
-import { IMPACT_SPAN, impactEvery } from './impact-spec';
+import type { FxGraphic } from '../../schemas/fx.schemas';
+import type { Graphic } from '../../schemas/graphics.schemas';
+import { strobePulseCount } from './fx';
+import { impactFlashId, impactTiming } from './impact-spec';
 import type { ImpactRequest } from './sugar-context';
 
 /** Wander, in Hz: fast enough to read as a hit, slow enough to survive 24 fps. */
@@ -17,27 +20,56 @@ const SHAKE_REACH = 0.014;
 /** The frame lands in the format the rest of the sub-graphs pin (fx-kit's OPAQUE). */
 const OPAQUE: Filter = { type: 'format', value: 'yuv420p' };
 
-function onGrid(seconds: number, fps: number): number {
-  return Math.round(seconds * fps) / fps;
-}
-
 interface Window {
   at: number;
   hit: number;
   every: number;
   end: number;
+  passes: number;
 }
 
-/** When the hits play, on the frame grid; null when `until` leaves no frame. */
+/** When the hits play: the zoom-blur's own timing (impact-spec.ts), so the shake lines up with the fx parts at any energy. */
 function windowOf(request: ImpactRequest): Window | null {
-  const { graphic: g, ctx } = request;
-  const at = onGrid(request.at, ctx.fps);
-  const hit = Math.max(2, Math.round(IMPACT_SPAN * ctx.fps)) / ctx.fps;
-  const every = Math.max(hit, onGrid(impactEvery(g), ctx.fps));
-  const last = at + ((g.repeat ?? 1) - 1) * every + hit;
-  const end = request.until === undefined ? last : Math.min(last, onGrid(request.until, ctx.fps));
+  const time = impactTiming(request.graphic, request.ctx.fps, request.ctx.motion?.energy ?? 1);
 
-  return end > at ? { at, hit, every, end } : null;
+  return time && { at: time.at, hit: time.duration, every: time.every, end: time.end, passes: time.passes };
+}
+
+/** The flash part of the impact graphic at `index` and its place in the section's graphics, or null. */
+function flashOf(request: ImpactRequest): { graphic: FxGraphic; at: number } | null {
+  const graphics = (request.section as { graphics?: Graphic[] }).graphics ?? [];
+  const at = graphics.findIndex((g) => g.type === 'fx' && g.id === impactFlashId(request.index));
+  const graphic = at < 0 ? undefined : graphics.at(at);
+
+  return graphic?.type === 'fx' ? { graphic, at } : null;
+}
+
+/** Warns when the hit's flash did not make it into the section's strobe pulse train (a hit drawn without it). */
+function warnDroppedFlash(request: ImpactRequest, time: Window): void {
+  const { section, ctx, index } = request;
+  const flash = flashOf(request);
+
+  if (!flash || ctx.masks?.has?.('lutyuv') === false) return;
+
+  const hits = Array.from({ length: time.passes }, (_, k) => time.at + k * time.every).filter(
+    (start) => start < time.end
+  ).length;
+  const kept = strobePulseCount({
+    graphic: flash.graphic,
+    at: time.at,
+    until: request.until,
+    seed: ctx.motion?.seedFor(`graphics[${flash.at}]`) ?? request.seed,
+    index: flash.at,
+    section,
+    ctx,
+  });
+
+  if (kept >= hits) return;
+
+  ctx.masks?.warn(
+    `[impact_flash_dropped] graphics[${index}] impact: ${hits - kept} of ${hits} hit${hits === 1 ? '' : 's'} play without the flash ` +
+      '(no pulse starts in the first third of a second of a section, or within 1/3 s of another strobe pulse)'
+  );
 }
 
 /** The offset of the crop window: `reach` px of wander on a decaying envelope, a seeded phase per axis. */
@@ -63,8 +95,10 @@ export function lowerImpactShake(request: ImpactRequest): Filter[] {
   if ((ctx.motion?.energy ?? 1) === 0 || intensity === 0 || !time) return [];
 
   const [width, height] = ctx.scale.split(':').map(Number);
-  // Even, so the cropped frame keeps its chroma grid; at least 2 px, so a small frame still moves.
-  const reach = Math.max(1, Math.round((width * SHAKE_REACH * intensity) / 2)) * 2;
+  warnDroppedFlash(request, time);
+
+  // Proportional to the intensity (a whole pixel at least, so a mild hit still moves).
+  const reach = Math.max(1, Math.round(width * SHAKE_REACH * intensity));
   const [x, y] = offsets(request, time, reach);
   const p = `imp${index}_`;
   const local = `mod(t-${fmt(time.at)},${fmt(time.every)})`;

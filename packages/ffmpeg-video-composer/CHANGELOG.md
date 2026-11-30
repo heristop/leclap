@@ -24,9 +24,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `transform-origin` and a 0 to 64 px blur, for wipes, reveals and focus pulls. Layers that use none of them draw as
   before.
 - The `impact` graphic (`graphics[].type: "impact"`): one hit made of several effects, with `intensity`, `at`,
-  `repeat` and `every`. It expands into a `chromatic` split, a `zoom-blur` pulse, a one-frame `strobe` flash and a
+  `repeat` and `every`. It expands into a `chromatic` split, a `zoom-blur` pulse, a 2-frame `strobe` flash and a
   windowed camera shake, time-aligned on the frame grid, so the lowered graph is only existing primitives and the
-  frames between hits stay byte-identical to the source.
+  frames between hits stay byte-identical to the source. The shake follows the zoom-blur's timing at any motion
+  energy, and a hit whose flash the strobe train drops warns `impact_flash_dropped`.
 
 - `global.cover { at }` replaces frame 0 of the video with the frame at `at` (seconds or a time reference such as
   `intro.end-0.6`), so an inline player shows a drawn frame before play; the frame count and the audio do not change.

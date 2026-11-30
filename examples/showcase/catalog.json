@@ -493,7 +493,7 @@
     {
       "id": "impact",
       "title": "Impact hit",
-      "description": "One hit that lands a chromatic split, a zoom-blur pulse, a one-frame flash and a camera shake on the same frame (the impact graphic), alone and as a train of three, capped at 3 flashes a second.",
+      "description": "One hit that lands a chromatic split, a zoom-blur pulse, a 2-frame flash and a camera shake on the same frame (the impact graphic), alone and as a train of three, capped at 3 flashes a second.",
       "category": "effects",
       "source": "examples/motion-design/impact.json"
     },

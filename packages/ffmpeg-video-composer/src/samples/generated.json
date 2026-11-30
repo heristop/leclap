@@ -23244,7 +23244,7 @@
   {
     "id": "impact",
     "title": "Impact hit",
-    "description": "One hit that lands a chromatic split, a zoom-blur pulse, a one-frame flash and a camera shake on the same frame (the impact graphic), alone and as a train of three, capped at 3 flashes a second.",
+    "description": "One hit that lands a chromatic split, a zoom-blur pulse, a 2-frame flash and a camera shake on the same frame (the impact graphic), alone and as a train of three, capped at 3 flashes a second.",
     "category": "effects",
     "source": "examples/motion-design/impact.json",
     "orientation": "landscape",
@@ -23308,7 +23308,7 @@
     "template": {
       "meta": {
         "name": "Impact hit",
-        "description": "The impact graphic on real footage: one hit that lands a chromatic split, a zoom-blur pulse, a one-frame flash and a camera shake on the same frame, then a softer train of three.",
+        "description": "The impact graphic on real footage: one hit that lands a chromatic split, a zoom-blur pulse, a 2-frame flash and a camera shake on the same frame, then a softer train of three.",
         "creativeDirection": "Audience: editors who want a beat to land hard without stacking four effects by hand. Direction: the same footage twice, each beat named by a clean-bar lower third in lavender (#9298fb). First a single full-strength hit at 1 s, then a train of three at intensity 0.6, 1.2 s apart. Every part of a hit shares one start on the frame grid: the colour channels split, the picture punches in and streaks, a white flash lasts one frame and the frame shakes for under half a second; between hits the footage is untouched, byte for byte. Photosensitivity: the flash joins the section's strobe train, so no more than 3 a second, and none in the first third of a second of a beat. Review: all four parts read on the first frame of the hit, the settle is quick, the gaps are clean footage, and the label matches the beat."
       },
       "global": {

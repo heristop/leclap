@@ -180,3 +180,26 @@ describe('easing grammar', () => {
     expect(parseEasing('ease-out-expo').settle).toBeUndefined();
   });
 });
+
+describe('spring settle time cost', () => {
+  // The settle time scans 10 s of the spring at 600 Hz (6000 closed-form evaluations). Every spring easing the
+  // validator, the lint passes and the lowering parse paid it again: ~95% of validating a spring-heavy template.
+  it('answers repeated asks for the same spring without rescanning', () => {
+    const spring = { stiffness: 180, damping: 12 };
+    const first = springSettleTime(spring);
+    const started = performance.now();
+
+    for (let ask = 0; ask < 5000; ask++) expect(springSettleTime({ ...spring })).toBe(first);
+
+    expect(performance.now() - started).toBeLessThan(250);
+  });
+
+  it('keeps defaulted and explicit mass and velocity the same spring, and tells other springs apart', () => {
+    expect(springSettleTime({ stiffness: 300, damping: 20, mass: 1, velocity: 0 })).toBe(
+      springSettleTime({ stiffness: 300, damping: 20 })
+    );
+    expect(springSettleTime({ stiffness: 300, damping: 21 })).not.toBe(
+      springSettleTime({ stiffness: 300, damping: 20 })
+    );
+  });
+});

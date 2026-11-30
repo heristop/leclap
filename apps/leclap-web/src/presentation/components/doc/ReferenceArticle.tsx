@@ -2,6 +2,11 @@ import { Children, isValidElement, type ReactNode } from 'react';
 import Markdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Code, JsonBlock, Prose } from './DocBlocks';
+import { Terminal } from './terminal';
+import { shellRows } from './terminal.logic';
+
+// Fenced blocks in these languages are commands to type: they render as the docs' terminal.
+const SHELL_LANGUAGES = new Set(['bash', 'sh', 'shell', 'zsh', 'console']);
 
 const REPO = 'https://github.com/heristop/leclap/blob/main/';
 const DOC_PAGES: Record<string, string> = {
@@ -44,8 +49,8 @@ const components: Components = {
   h1: () => null,
   a: ({ href, children }) => <a href={referenceHref(href ?? '')}>{children}</a>,
   table: ({ children }) => (
-    <div className="max-w-full overflow-x-auto rounded-xl border border-divider">
-      <table className="w-full border-collapse text-left text-sm [&_th]:bg-surface-2 [&_th]:p-3 [&_td]:border-t [&_td]:border-divider [&_td]:p-3 [&_td]:align-top">
+    <div className="max-w-full overflow-x-auto rounded-xl border border-divider bg-surface-2 shadow-sm shadow-brand-900/5">
+      <table className="w-full border-collapse text-left text-sm [&_th]:bg-foreground/[0.04] [&_th]:p-3 [&_td]:border-t [&_td]:border-divider [&_td]:p-3 [&_td]:align-top">
         {children}
       </table>
     </div>
@@ -57,6 +62,8 @@ const components: Components = {
     const code = textOf(props?.children ?? children).replace(/\n$/, '');
 
     if (language === 'json' || language === 'jsonc') return <JsonBlock code={code} />;
+
+    if (SHELL_LANGUAGES.has(language)) return <Terminal className="max-w-2xl" rows={shellRows(code)} />;
 
     return (
       <pre

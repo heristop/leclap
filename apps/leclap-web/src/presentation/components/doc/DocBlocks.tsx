@@ -183,12 +183,12 @@ export const FieldTable = ({ rows }: { rows: FieldRow[] }) => {
   if (rows.length === 0) return null;
 
   return (
-    <div className="overflow-x-auto rounded-2xl border border-divider bg-surface/60">
+    <div className="overflow-x-auto rounded-2xl border border-divider bg-surface-2 shadow-sm shadow-brand-900/5">
       <table role="table" className="w-full border-collapse text-left text-sm max-sm:block">
         <thead role="rowgroup" className="max-sm:sr-only">
           <tr
             role="row"
-            className="border-b border-divider bg-foreground/[0.025] text-[0.7rem] uppercase tracking-wider text-gray-500"
+            className="border-b border-divider bg-foreground/[0.04] text-[0.7rem] uppercase tracking-wider text-gray-500"
           >
             <th role="columnheader" className="px-4 py-3 font-semibold">
               Field

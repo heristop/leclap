@@ -6,7 +6,6 @@ import pc from 'picocolors';
 import { starterMeta } from '../starter-direction.js';
 import { success, fail, step, hint } from '../ui.js';
 import { wordmark } from '../theme.js';
-import { confirm } from '../prompt.js';
 import { runStudioInit } from './studio-init.js';
 import { agentsMd, claudeMd, starterSkill } from './starter-skill.js';
 import { remotionFiles } from './starter-remotion.js';
@@ -195,7 +194,12 @@ Point your agent client (Claude Code, Cursor, …) at it, then ask the agent to 
 
 \`remotion/\` is a standalone [Remotion](https://www.remotion.dev) project (composition \`Intro\`).
 Install deps, then the MCP renders it to a clip that \`template.json\`'s \`intro\` section composites.`
-    : '';
+    : `
+
+## Animated intro (optional)
+
+This project is light on purpose. For an animated [Remotion](https://www.remotion.dev) intro, scaffold a
+new project with \`leclap init <name> --remotion\` (a heavier install).`;
 
   return `# ${projectName}
 
@@ -250,18 +254,21 @@ export function starterFiles(projectName: string, opts: StarterOptions = {}): Re
   return files;
 }
 
-// Resolve a yes/no setup choice: an explicit flag wins; `--yes` (or a non-TTY context) takes the
-// default; otherwise prompt (default Yes).
-async function resolveChoice(flag: boolean | undefined, yes: boolean | undefined, message: string): Promise<boolean> {
-  if (flag !== undefined) {
-    return flag;
-  }
+export interface InitChoiceArgs {
+  mcp?: boolean;
+  remotion?: boolean;
+  yes?: boolean;
+}
 
-  if (yes) {
-    return true;
-  }
+// init never asks: the defaults are a light project (MCP wiring on, it is only a `.mcp.json` fetched by
+// `npx -y`; Remotion off, it is a heavy download). A Remotion intro is rendered THROUGH the MCP
+// (render_remotion_clip), so `--remotion` implies the MCP wiring. `--yes` is kept as a no-op synonym
+// for the defaults so existing scripts keep working.
+export function resolveInitChoices(args: InitChoiceArgs): { mcp: boolean; remotion: boolean } {
+  const remotion = args.remotion === true;
+  const mcp = remotion || args.mcp !== false;
 
-  return confirm(message, true);
+  return { mcp, remotion };
 }
 
 // Print the post-scaffold "Next steps" using the detected package manager's install + run commands.
@@ -289,13 +296,21 @@ export const init = defineCommand({
       required: false,
       default: 'my-leclap-video',
     },
-    mcp: { type: 'boolean', description: 'Add @leclap/mcp wiring (.mcp.json) — prompts by default' },
-    remotion: { type: 'boolean', description: 'Add a Remotion starter for animated intros — prompts by default' },
+    mcp: { type: 'boolean', description: 'Add @leclap/mcp wiring (.mcp.json); on by default, --no-mcp to skip' },
+    remotion: {
+      type: 'boolean',
+      description:
+        'Add a Remotion starter for animated intros (heavier install; implies the MCP wiring); off by default',
+    },
     'creative-direction': {
       type: 'string',
       description: 'Authoring brief stored in template metadata (1..4000 characters; does not change render settings)',
     },
-    yes: { type: 'boolean', alias: 'y', description: 'Accept all defaults (no prompts)' },
+    yes: {
+      type: 'boolean',
+      alias: 'y',
+      description: 'Accept the defaults (no Remotion, MCP wiring on); init never prompts',
+    },
     studio: { type: 'string', description: 'Scaffold a production folder (brief, shot list, gates) instead' },
   },
   async run({ args }) {
@@ -323,13 +338,7 @@ export const init = defineCommand({
       }
     }
 
-    const remotion = await resolveChoice(args.remotion, args.yes, 'Add a Remotion starter for animated intros?');
-    // A Remotion intro is rendered THROUGH the MCP (render_remotion_clip), so Remotion implies the MCP
-    // wiring — otherwise the generated project has an intro slot with no renderer (and a README that
-    // claims one exists). When Remotion is off, the MCP is still offered on its own.
-    const mcp = remotion
-      ? true
-      : await resolveChoice(args.mcp, args.yes, 'Set up the LeClap MCP server for AI-agent authoring?');
+    const { mcp, remotion } = resolveInitChoices(args);
 
     const packageManager = detectPackageManager();
     const files = starterFiles(path.basename(dir), {

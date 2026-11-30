@@ -7,7 +7,7 @@ Start with the [agent guide](../../docs/ai-agents.md) for a complete author, pre
 ## Quick start
 
 ```bash
-pnpm dlx @leclap/cli init my-video   # scaffold a starter project (prompts for MCP + Remotion)
+pnpm dlx @leclap/cli init my-video   # scaffold a light starter project (asks nothing)
 cd my-video
 pnpm install
 pnpm render                          # runs the scaffolded `leclap render template.json` script
@@ -340,20 +340,21 @@ a devDependency, not a global install), and it links to `llms.txt` rather than r
 so it cannot drift out of date on a user's machine. When the MCP option below is on, the skill also
 tells the agent to iterate through `validate_template` and render with `compose_video`.
 
-It then **prompts** whether to also set up:
+`init` never asks a question. The default is a light project: the MCP wiring is on (a project-scoped
+`.mcp.json` for [`@leclap/mcp`](../leclap-mcp), fetched by `npx -y`, nothing installed) and Remotion is off.
 
-- **the MCP server** (default Yes) — adds a project-scoped `.mcp.json` wiring [`@leclap/mcp`](../leclap-mcp)
-  so an AI agent can author + render in this project (see below);
-- **a Remotion starter** (default Yes) — adds a self-contained `remotion/` project (an `Intro`
-  composition) for animated intros, plus the deps the MCP needs to render it.
-
-Skip the prompts with flags (handy for scripts / CI — prompts also auto-default in a non-TTY):
+- **the MCP server** (default on) — lets an AI agent author + render in this project (see below);
+  `--no-mcp` skips it;
+- **a Remotion starter** (opt-in, `--remotion`) — adds a self-contained `remotion/` project (an `Intro`
+  composition) for animated intros, plus the heavier deps the MCP needs to render it. It implies the MCP wiring.
 
 ```bash
-leclap init my-video --yes                 # accept all defaults (MCP + Remotion)
-leclap init my-video --no-mcp --no-remotion # bare CLI-render starter only
-leclap init my-video --mcp --no-remotion    # MCP wiring, no Remotion
+leclap init my-video                       # light default: MCP wiring, no Remotion
+leclap init my-video --no-mcp              # bare CLI-render starter only
+leclap init my-video --remotion            # add the Remotion intro (and the MCP wiring)
 ```
+
+`--yes` / `-y` is still accepted and means the defaults; `--no-remotion` and `--mcp` are still valid.
 
 ## Creative direction
 
@@ -361,7 +362,7 @@ Every starter includes `meta.creativeDirection`, an editable visual brief descri
 composition. Supply your own when scaffolding:
 
 ```bash
-leclap init demo --no-remotion --no-mcp \
+leclap init demo --no-mcp \
   --creative-direction "Bold editorial. Dark ink, white type, restrained motion and a readable final hold."
 ```
 

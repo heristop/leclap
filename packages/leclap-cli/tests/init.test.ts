@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { TemplateDescriptorSchema } from 'ffmpeg-video-composer';
-import { starterFiles, detectPackageManager } from '../src/commands/init';
+import { starterFiles, detectPackageManager, resolveInitChoices } from '../src/commands/init';
 
 describe('starterFiles (base)', () => {
   const files = starterFiles('demo');
@@ -203,5 +203,54 @@ describe('starterFiles — versions + package manager', () => {
     expect(readme('pnpm')).toContain('pnpm render');
     expect(readme('bun')).toContain('bun install');
     expect(readme('npm')).not.toContain('pnpm install');
+  });
+});
+
+describe('resolveInitChoices', () => {
+  it('defaults to a light project: MCP wiring on, Remotion off, nothing asked', () => {
+    expect(resolveInitChoices({})).toEqual({ mcp: true, remotion: false });
+  });
+
+  it('keeps --yes as a synonym for the defaults', () => {
+    expect(resolveInitChoices({ yes: true })).toEqual({ mcp: true, remotion: false });
+  });
+
+  it('makes Remotion opt-in, and it implies the MCP wiring', () => {
+    expect(resolveInitChoices({ remotion: true })).toEqual({ mcp: true, remotion: true });
+    expect(resolveInitChoices({ remotion: true, mcp: false })).toEqual({ mcp: true, remotion: true });
+  });
+
+  it('turns the MCP wiring off with --no-mcp', () => {
+    expect(resolveInitChoices({ mcp: false })).toEqual({ mcp: false, remotion: false });
+  });
+
+  it('stays valid for scripts that pass --no-remotion --no-mcp or --remotion --mcp', () => {
+    expect(resolveInitChoices({ remotion: false, mcp: false })).toEqual({ mcp: false, remotion: false });
+    expect(resolveInitChoices({ remotion: true, mcp: true })).toEqual({ mcp: true, remotion: true });
+  });
+});
+
+describe('default starter (no flags)', () => {
+  const { mcp, remotion } = resolveInitChoices({});
+  const files = starterFiles('demo', { mcp, remotion, projectDir: '/abs/demo' });
+
+  it('writes no remotion folder and no Remotion dependencies', () => {
+    expect(Object.keys(files).some((f) => f.startsWith('remotion/'))).toBe(false);
+    const pkg = JSON.parse(files['package.json']) as { devDependencies: Record<string, string> };
+    expect(pkg.devDependencies.remotion).toBeUndefined();
+  });
+
+  it('writes the zero-install .mcp.json', () => {
+    const config = JSON.parse(files['.mcp.json']) as { mcpServers: { leclap: { args: string[] } } };
+    expect(config.mcpServers.leclap.args).toEqual(['-y', '@leclap/mcp']);
+  });
+});
+
+describe('starter README (light default)', () => {
+  it('points at --remotion instead of installing it', () => {
+    expect(starterFiles('demo')['README.md']).toContain('leclap init <name> --remotion');
+    expect(starterFiles('demo', { remotion: true, mcp: true })['README.md']).not.toContain(
+      'leclap init <name> --remotion'
+    );
   });
 });

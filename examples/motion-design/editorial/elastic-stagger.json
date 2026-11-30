@@ -1,0 +1,108 @@
+{
+  "meta": {
+    "name": "Editorial elastic stagger",
+    "description": "A spring entrance gives every word weight.",
+    "creativeDirection": "Direction: editorial typography on dark ink, one readable phrase, a restrained mint accent, a brief entrance and a long settled hold. One full-frame HTML layer draws the frame line, accent bar, kicker, copy and rule; each word is a data-motion element. Words rise 48 px and grow from 92 % on an elastic curve that overshoots and settles, 0.133 s apart over 0.733 s, then the phrase holds. The kicker fades in over 0.4 s; over the last 0.4 s a still ink layer fades in over the card, so the whole card fades out to the ground. Review arrival, settling and the final frame."
+  },
+  "global": {
+    "orientation": "landscape",
+    "fps": 30,
+    "musicEnabled": false
+  },
+  "sections": [
+    {
+      "name": "editorial",
+      "type": "color_background",
+      "options": {
+        "backgroundColor": "#10141e",
+        "duration": 10
+      },
+      "inputs": [
+        {
+          "name": "editorial_card",
+          "type": "html",
+          "html": "<div class=\"card\"><div class=\"frame\"></div><div class=\"bar\"></div><div class=\"kicker\" data-motion=\"kicker\">CREATIVE DIRECTION</div><div class=\"copy\"><span class=\"w\" data-motion=\"w\">Small</span><span class=\"w\" data-motion=\"w\">moves.</span><span class=\"w\" data-motion=\"w\">Big</span><span class=\"w\" data-motion=\"w\">stories.</span></div><div class=\"rule\"></div></div>",
+          "css": ".card { position: relative; display: flex; width: 100%; height: 100% } .frame { position: absolute; left: 44px; top: 44px; right: 44px; bottom: 44px; border: 1px solid #394151 } .bar { position: absolute; left: 80px; top: 80px; width: 42px; height: 5px; background: #a0efcc } .kicker { position: absolute; left: 144px; top: 71px; color: #a0efcc; font: 700 19px $font.display; letter-spacing: 2px } .copy { position: absolute; left: 96px; top: 198px; width: 1088px; height: 420px; display: flex; flex-wrap: wrap; align-content: flex-start; column-gap: 20px; color: #f6f4ee; font: 800 88px $font.display; letter-spacing: -2px; line-height: 1.12 } .w { display: flex; padding: 5px 2px; transform-origin: left bottom } .rule { position: absolute; left: 96px; bottom: 67px; width: 72px; height: 3px; background: #a0efcc }",
+          "width": 1280,
+          "height": 720,
+          "options": {
+            "position": "0:0"
+          },
+          "motion": {
+            "kicker": {
+              "opacity": [
+                {
+                  "t": 0,
+                  "v": 0
+                },
+                {
+                  "t": 0.4,
+                  "v": 1
+                }
+              ]
+            },
+            "w": {
+              "y": [
+                {
+                  "t": 0,
+                  "v": 48
+                },
+                {
+                  "t": 0.733,
+                  "v": 0,
+                  "ease": "ease-out-elastic"
+                }
+              ],
+              "scale": [
+                {
+                  "t": 0,
+                  "v": 0.92
+                },
+                {
+                  "t": 0.733,
+                  "v": 1,
+                  "ease": "ease-out-elastic"
+                }
+              ],
+              "opacity": [
+                {
+                  "t": 0,
+                  "v": 0
+                },
+                {
+                  "t": 0.733,
+                  "v": 1,
+                  "ease": "ease-out-cubic"
+                }
+              ],
+              "stagger": 0.133
+            }
+          }
+        },
+        {
+          "name": "fade_out",
+          "type": "html",
+          "html": "<div class=\"ink\"></div>",
+          "css": ".ink { width: 100%; height: 100%; background: #10141e }",
+          "width": 1280,
+          "height": 720,
+          "options": {
+            "position": "0:0",
+            "animate": {
+              "opacity": [
+                {
+                  "t": 9.6,
+                  "v": 0
+                },
+                {
+                  "t": 10,
+                  "v": 1
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

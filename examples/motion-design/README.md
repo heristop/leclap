@@ -230,11 +230,20 @@ A positioned `drawtext` filter can use:
 
 Exit timing is seconds from the section start. Its easing supports `linear`, `ease-out` and `ease-in-out`; omitted easing keeps the existing linear renderer behavior. `caption.exit` and `titleCard.exit` are not part of this contract. These controls lower to existing FFmpeg expression math, with no additional filter or dependency.
 
-## Registered Remotion controls
+## Editorial type
 
-The companion [`studio.editorial-type` effect](../llm-remotion-title/editorial-template.json) adds `masked-rise`, `word-stagger` and `highlight` modes. Discovery exposes the strict props schema; the LLM selects a mode, timing, travel and accent through JSON. Trusted operator code supplies the composition. Use the existing effect catalog and render/preview tools described in the [example README](../llm-remotion-title/README.md).
+Six editorial text effects live in [`editorial/`](./editorial/): [`masked-rise`](./editorial/masked-rise.json), [`word-stagger`](./editorial/word-stagger.json), [`highlight`](./editorial/highlight.json), [`blur-rise`](./editorial/blur-rise.json), [`split-slide`](./editorial/split-slide.json) and [`elastic-stagger`](./editorial/elastic-stagger.json) (samples `editorial-<mode>`). Each is a 1280×720, 30fps, 10-second `color_background` scene with one full-frame HTML layer: frame line, accent bar, kicker, copy and rule, the headline set in `$font.display` at a fixed 88px. Every word is a `data-motion` element, so the entrance is plain element tracks:
 
-The registered output remains an opaque 1280×720, 30fps, 10-second scene. It is not a transparent overlay or an automatic portrait adaptation. Every animation uses frame time; there are no CSS animation timelines, timers or unseeded random values.
+| Sample            | Motion on each word                                                                                |
+| ----------------- | -------------------------------------------------------------------------------------------------- |
+| `masked-rise`     | `y` 56→0 and `opacity` 0→1 over 0.6 s inside an `overflow: hidden` slot, all words together        |
+| `word-stagger`    | `y` 56→0, `opacity` 0→1, `scale` 0.96→1 over 0.6 s, `stagger` 0.1, in a clipped copy box           |
+| `highlight`       | words fade in over 0.6 s; a translucent bar under one word sweeps `scaleX` 0→1 from 0.6 s to 1.2 s |
+| `blur-rise`       | `y` 48→0, `opacity` 0→1, `blur` 8→0 over 0.733 s, `stagger` 0.133, unclipped                       |
+| `split-slide`     | alternate words `x` -48→0 and 48→0 inside their own slots, `opacity` 0→1, 0.733 s, `stagger` 0.133 |
+| `elastic-stagger` | `y` 48→0 and `scale` 0.92→1 on `ease-out-elastic`, `opacity` 0→1, 0.733 s, `stagger` 0.133         |
+
+The kicker fades in over 0.4 s and a still ink layer fades over the card in the last 0.4 s. Change the copy by editing the word spans; keep one `data-motion` element per word (48 per card at most).
 
 ## Template choreography
 
@@ -253,9 +262,8 @@ Review entrance frames at 15fps or denser, a settled hold, the last 0.3 seconds 
 - Timestamped caption words with explicit `{text, start, end, emphasis}` values and validated locale timing.
 - A native HUD recipe with scale-relative safe areas and authored labels/data rather than fabricated metrics.
 - Tracking keyframes in normalized coordinates with explicit interpolation and association to a source clip.
-- A bounded multi-video Remotion montage registered through the current trusted catalog, with decoding/memory measurements and source timing checks.
 
-Keep native motion small and portable; use Remotion where its layout and typography capabilities avoid rebuilding a browser compositor.
+Keep native motion small and portable; reach for an HTML layer where layout and typography need more than drawtext.
 
 ## Floating screen capture
 

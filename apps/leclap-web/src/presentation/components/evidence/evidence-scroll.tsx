@@ -11,6 +11,7 @@ import {
   evidenceStageWindow,
   type EvidenceBlockId,
   type EvidenceStageId,
+  ringBox,
 } from './evidence-scroll.logic';
 import { useEvidenceScrub } from './use-evidence-scrub';
 import './evidence-scroll.css';
@@ -70,13 +71,6 @@ const HIGHLIGHT = {
   before: { x: 1140, y: 18, w: 84, h: 32 },
   after: { x: 906, y: 24, w: 348, h: 292 },
 } as const;
-
-const ringBox = ({ x, y, w, h }: { x: number; y: number; w: number; h: number }): CSSProperties => ({
-  left: `${(x / 1280) * 100}%`,
-  top: `${(y / 720) * 100}%`,
-  width: `${(w / 1280) * 100}%`,
-  height: `${(h / 720) * 100}%`,
-});
 
 /** The custom properties that hand an element its scroll window. */
 const win = ({ from, to }: StageWindow): CSSProperties => ({ '--a': from, '--b': to }) as CSSProperties;
@@ -169,17 +163,19 @@ const Captures = () => {
         >
           <div className="relative aspect-video overflow-hidden rounded-lg bg-player-ink ring-2 ring-[var(--side-hue)]">
             <img
-              src={`/videos/home/evidence/shop-123-${side}.webp`}
+              // The recordings' frames at their freeze moment (the trust section's stills): the after one shows
+              // the cart drawer fully open, where content.json's highlight, and so the ring, sits.
+              src={`/videos/home/evidence/shop-123-capture-${side}.webp`}
               alt={t(`flow.pr.${side}Alt`)}
-              width={592}
-              height={332}
+              width={480}
+              height={270}
               loading="lazy"
               decoding="async"
               className="absolute inset-0 size-full object-cover"
             />
             <span
               aria-hidden="true"
-              className="ev ev-check absolute rounded-[3px] ring-2 ring-[var(--side-hue)] ring-offset-1 ring-offset-player-ink/60"
+              className="ev ev-check absolute rounded-[3px] ring-2 ring-inset ring-[var(--side-hue)] shadow-[0_0_0_1px_color-mix(in_oklch,var(--color-player-ink)_55%,transparent)]"
               style={{
                 ...ringBox(HIGHLIGHT[side]),
                 ...win(evidencePart('capture', 0.8 + index * 0.08, 0.95 + index * 0.05)),

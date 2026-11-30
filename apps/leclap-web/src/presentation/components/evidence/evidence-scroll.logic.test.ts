@@ -6,6 +6,7 @@ import {
   evidencePart,
   evidenceStageAt,
   evidenceStageWindow,
+  ringBox,
 } from './evidence-scroll.logic';
 
 describe('evidence stages', () => {
@@ -54,5 +55,24 @@ describe('evidenceBlockWindow', () => {
   it('lets the last stacked block carry both the render and the inline player', () => {
     expect(evidenceBlockWindow('diff')).toEqual(evidenceStageWindow('diff'));
     expect(evidenceBlockWindow('render')).toEqual({ from: evidenceStageWindow('render').from, to: 1 });
+  });
+});
+
+describe('ringBox', () => {
+  it('places a highlight in the frame as shares of the capture', () => {
+    expect(ringBox({ x: 640, y: 360, w: 128, h: 72 })).toEqual({
+      left: '50%',
+      top: '50%',
+      width: '10%',
+      height: '10%',
+    });
+  });
+
+  it('keeps a ring on the frame edge a margin inside it, so it never runs into the card’s border', () => {
+    // The after capture's cart drawer: 24 px from the top and 26 px from the right of a 1280×720 recording.
+    const box = ringBox({ x: 906, y: 24, w: 348, h: 292 });
+
+    expect(parseFloat(box.top)).toBeGreaterThanOrEqual(4);
+    expect(parseFloat(box.left) + parseFloat(box.width)).toBeLessThanOrEqual(96);
   });
 });

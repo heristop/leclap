@@ -179,7 +179,7 @@
       "hasAudio": true,
       "orientation": "landscape",
       "sha256": "b268ed5f2fbd7c2a0e822b88592e2af224c84d44c78d659795de2b29c67bcca9",
-      "templateSha256": "ef3bb0e74bbb3b865b59f2eee08ae124c6b52b25f2c51bdea7a726cc5e829a43",
+      "templateSha256": "970e8a50d3dab4aca5b108f2cf5b0f2e78a49574872510d652f83308cea9aa79",
       "media": "Bundled catalog / demo app fixtures",
       "bytes": 41241
     },
@@ -200,10 +200,10 @@
       "duration": 10.008005,
       "hasAudio": true,
       "orientation": "landscape",
-      "sha256": "479faa5b6336a89f188301665932ab049bc352a834805a948002ce22e5aa4e19",
-      "templateSha256": "f0c84aaa8288311483ca4a691dcaae1ba7461044da01e557e1d1386a3356c16b",
+      "sha256": "43d5352c9bd8b3d3ff0e2488e2c908b6cfed488da9e25463318a37ff5269daa0",
+      "templateSha256": "564238991d8e80b23eb0344a8a23a2623fb0b84241132b69addb302f53f4caae",
       "media": "Bundled catalog / demo app fixtures",
-      "bytes": 49984
+      "bytes": 51565
     },
     {
       "id": "editorial-elastic-stagger",

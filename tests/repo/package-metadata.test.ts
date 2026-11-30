@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -172,5 +172,29 @@ describe('@leclap/mcp registry manifest', () => {
 
     expect(registered.length, 'found no registrations — the regex has drifted from the source').toBeGreaterThan(0);
     expect(listed.sort()).toEqual(registered.sort());
+  });
+});
+
+// Remotion is gone from the workspace: no package, published or private, may depend on it again.
+describe('workspace dependencies', () => {
+  const manifests = (['apps', 'packages', 'examples'] as const).flatMap((group) =>
+    readdirSync(join(repoRoot, group), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => `${group}/${entry.name}`)
+      .filter((dir) => existsSync(join(repoRoot, dir, 'package.json')))
+  );
+
+  it('has no workspace package that depends on remotion or @remotion/*', () => {
+    const offenders = ['.', ...manifests].flatMap((dir) => {
+      const pkg = readPkg(dir);
+
+      return ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'].flatMap((field) =>
+        Object.keys(pkg[field] ?? {})
+          .filter((name) => name === 'remotion' || name.startsWith('@remotion/'))
+          .map((name) => `${dir} ${field}.${name}`)
+      );
+    });
+
+    expect(offenders).toEqual([]);
   });
 });

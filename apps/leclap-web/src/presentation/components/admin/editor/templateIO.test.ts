@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { describe, it, expect } from 'vitest';
 import { buildDescriptor, newSection, type EditorState, type EditorSection } from '../templateEditorModel';
 import { exportDescriptorJson, exportFilename, importDescriptorJson } from './templateIO';
@@ -144,10 +142,10 @@ describe('import/export round-trip', () => {
 
 describe('importDescriptorJson effect sections', () => {
   it('refuses a template with an effect section instead of turning it into a video slot', () => {
-    const text = readFileSync(
-      fileURLToPath(new URL('../../../../../../../examples/llm-remotion-title/template.json', import.meta.url)),
-      'utf8'
-    );
+    const text = JSON.stringify({
+      global: { orientation: 'landscape' },
+      sections: [{ name: 'promo', type: 'effect', effect: { id: 'studio.promo', version: '1.0.0', props: {} } }],
+    });
 
     const result = importDescriptorJson(text, state());
 

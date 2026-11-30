@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import { describe, expect, it } from 'vitest';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { listSamples, getSample, sampleSupported, SAMPLE_CATEGORIES, SAMPLE_BACKENDS } from '../src/samples';
+import { listSamples, getSample, sampleSupported, SAMPLE_CATEGORIES } from '../src/samples';
 import { TemplateValidator } from '../src/services/TemplateValidator';
 import { sampleRequirements } from '../scripts/sample-metadata';
 import type { TemplateDescriptor } from '../src/schemas/template.schemas';
@@ -54,14 +54,14 @@ describe('packaged sample catalog', () => {
     const catalog = await readJson('examples/showcase/catalog.json');
 
     for (const id of ['evidence', 'evidence-dark', 'evidence-house']) {
-      const { template, backend, orientation, ...summary } = getSample(id);
+      const { template, orientation, ...summary } = getSample(id);
 
       expect(catalog.samples.map((sample: { id: string }) => sample.id)).not.toContain(id);
       expect(summary).not.toHaveProperty('preview');
       expect(summary).not.toHaveProperty('showcasePath');
       expect(new TemplateValidator().validateTemplate(template).success, id).toBe(true);
 
-      expect([backend, orientation]).toEqual(['native', 'landscape']);
+      expect(orientation).toBe('landscape');
       expect((template.partials ?? []).map((partial) => partial.id).sort()).toEqual([
         'evidence-cards',
         'evidence-comparison',
@@ -96,23 +96,9 @@ describe('packaged sample catalog', () => {
     expect(requirements.setup.join(' ')).toMatch(/project_video clips by section name \(userVideoPaths.*sidebyside/);
   });
 
-  it('filters categories, backends and case-insensitive search together', async () => {
+  it('filters categories and case-insensitive search together', async () => {
     expect(SAMPLE_CATEGORIES).toContain('evidence');
-    expect(SAMPLE_BACKENDS).toEqual(['native', 'remotion']);
     const catalog = await readJson('examples/showcase/catalog.json');
-    const packaged = await readJson('packages/ffmpeg-video-composer/scripts/packaged-templates.json');
-    // The Remotion samples are exactly the ones authored under examples/llm-remotion-title.
-    const remotion = catalog.samples.filter(({ source }: { source: string }) =>
-      source.startsWith('examples/llm-remotion-title/')
-    );
-    expect(remotion.length).toBeGreaterThan(0);
-    expect(listSamples({ backend: 'remotion' }).map(({ id }) => id)).toEqual(
-      remotion.map(({ id }: { id: string }) => id)
-    );
-    // The packaged evidence templates are native too.
-    expect(listSamples({ backend: 'native' })).toHaveLength(
-      catalog.samples.length - remotion.length + packaged.templates.length
-    );
     expect(listSamples({ category: 'evidence' }).map(({ id }) => id)).toEqual([
       'pr-evidence',
       'before-after',
@@ -120,8 +106,14 @@ describe('packaged sample catalog', () => {
       'evidence-dark',
       'evidence-house',
     ]);
-    expect(listSamples({ category: 'typography', backend: 'native' }).map(({ id }) => id)).toEqual([
+    expect(listSamples({ category: 'typography' }).map(({ id }) => id)).toEqual([
       'type-impact',
+      'editorial-masked-rise',
+      'editorial-word-stagger',
+      'editorial-highlight',
+      'editorial-blur-rise',
+      'editorial-split-slide',
+      'editorial-elastic-stagger',
       'native-timing',
       'kinetic-type',
       'spring-kinetics',
@@ -132,7 +124,6 @@ describe('packaged sample catalog', () => {
       .map(({ id }: { id: string }) => id);
     expect(listSamples({ category: 'effects' }).map(({ id }) => id)).toEqual(effectIds);
     expect(effectIds).toEqual(expect.arrayContaining(['effects-tour', 'fx-pack', 'word-captions', 'masks']));
-    expect(listSamples({ category: 'effects', backend: 'remotion' })).toEqual([]);
     expect(listSamples({ query: 'WoRd StAgGeR' }).map(({ id }) => id)).toEqual(['editorial-word-stagger']);
     expect(listSamples({ category: 'evidence', query: 'BEFORE' }).map(({ id }) => id)).toEqual([
       'before-after',
@@ -148,7 +139,6 @@ describe('packaged sample catalog', () => {
       expect(() => getSample(id)).toThrow(/Unknown sample/);
     }
     expect(() => listSamples({ category: 'bad' as never })).toThrow(/category/);
-    expect(() => listSamples({ backend: 'bad' as never })).toThrow(/backend/);
     expect(() => listSamples({ query: 123 as never })).toThrow(/query/);
   });
 
@@ -201,21 +191,27 @@ describe('packaged sample catalog', () => {
     );
   });
 
-  it('identifies effect versions and custom operator catalog setup without resolving effects', () => {
-    const registered = getSample('web-app-effect');
-    expect(registered.backend).toBe('remotion');
-    expect(registered.requirements.effects).toEqual([
-      { id: 'leclap.web-app-promo', version: '1.0.0', sections: ['promo'], customCatalog: false },
-    ]);
-    expect(registered.requirements.assets).toContainEqual(
-      expect.objectContaining({ kind: 'effect-asset', reference: 'media/screenshot.png' })
+  it('carries no backend field and no sample source lives under the removed example', async () => {
+    const catalog = await readJson('examples/showcase/catalog.json');
+
+    for (const sample of listSamples()) expect(sample).not.toHaveProperty('backend');
+    expect(getSample('web-app-promo')).not.toHaveProperty('backend');
+    expect(catalog.samples.filter(({ source }: { source: string }) => source.includes('llm-remotion-title'))).toEqual(
+      []
     );
-    const custom = getSample('product-reveal');
-    expect(custom.requirements.effects).toEqual([
-      { id: 'studio.product-reveal', version: '1.0.0', sections: ['product'], customCatalog: true },
+  });
+
+  it('names a registered effect and its host setup without resolving it', () => {
+    const requirements = sampleRequirements({
+      global: {},
+      sections: [{ name: 'promo', type: 'effect', effect: { id: 'studio.promo', version: '1.0.0' } }],
+    } as unknown as TemplateDescriptor);
+
+    expect(requirements.effects).toEqual([
+      { id: 'studio.promo', version: '1.0.0', sections: ['promo'], customCatalog: true },
     ]);
-    expect(custom.requirements.setup.join(' ')).toMatch(/--effect-catalog/);
-    expect(custom.requirements.setup.join(' ')).toMatch(/--allow-remotion/);
+    expect(requirements.setup.join(' ')).toMatch(/EffectRenderer/);
+    expect(requirements.setup.join(' ')).not.toMatch(/remotion/i);
   });
 
   it('discloses effective title card and lower third fonts', () => {

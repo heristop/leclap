@@ -23,7 +23,7 @@ leclap studio <template>  # a link that opens the template in the web builder (-
 leclap studio status [dir] # passed production gates and what the next one needs (also `studio pass <gate>`)
 leclap render <template>  # compile a video from a template JSON, or from a packaged template id
 leclap validate <template> # check a template without rendering (schema + text layout)
-leclap samples list       # discover showcase samples (also --category, --backend, --query, --json)
+leclap samples list       # discover showcase samples (also --category, --query, --json)
 leclap samples show <id>  # inspect direction and requirements (also --json)
 leclap samples export <id> # raw descriptor JSON to stdout (or --output <new-file>)
 leclap verify <manifest>  # check a video against its render manifest (--rerender to re-render and compare)
@@ -124,8 +124,8 @@ native templates plus registered Remotion examples. Discovery and export work wi
 FFmpeg or Remotion, and do not download media or render effects.
 
 ```bash
-leclap samples list --category typography --backend remotion --query blur
-leclap samples list --backend native --json
+leclap samples list --category typography --query blur
+leclap samples list --category effects --json
 leclap samples show web-app-promo
 leclap samples show editorial-blur-rise --json
 leclap samples export web-app-promo --output app-demo.json
@@ -137,9 +137,9 @@ leclap render app-demo.json
 
 `list --json` returns a metadata array. `show --json` returns the selected metadata plus `template`.
 `export` returns only the descriptor, with referenced partials embedded. `--output` creates a new file
-and fails if that path exists. Unknown IDs or invalid category/backend filters exit 1 with a stderr
+and fails if that path exists. Unknown IDs or invalid category filters exit 1 with a stderr
 error; successful JSON stdout contains only JSON. Categories are `templates`, `typography`, `app-demos`,
-`overlays` and `evidence`; backends are `native` and `remotion`.
+`overlays` and `evidence`.
 
 Read `show` before rendering: it reports creative direction, project clip names/durations/capture hints,
 form fields and copy limits, variable defaults/placeholders, asset references and setup requirements.
@@ -371,7 +371,7 @@ It guides a human or agent; the flag does not redesign the starter or change ren
 Translate it into explicit sections, filters or registered effect props, then validate and inspect the
 render. For a stronger native headline beat, set `reveal.easing` to `"ease-out-back"`; it allows a small
 travel overshoot while keeping opacity bounded. For per-word blur, opposing slides or elastic
-staggering, use the [registered Remotion variants](../../examples/llm-remotion-title/README.md#editorial-typography)
+staggering, use the registered Remotion variants
 with the configured Node worker.
 
 See the [creative-direction workflow](../../docs/creative-direction.md).

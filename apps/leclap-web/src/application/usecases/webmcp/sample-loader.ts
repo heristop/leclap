@@ -18,24 +18,17 @@ export async function loadSample(id: string): Promise<SampleDetail | null> {
   }
 }
 
-type Openable = Pick<SampleDetail, 'backend' | 'requirements' | 'resolution' | 'showcasePath'>;
+type Openable = Pick<SampleDetail, 'requirements' | 'resolution' | 'showcasePath'>;
 
-/** Whether the builder can hold a sample (summary or detail): native, no effects, a resolution the browser renders. */
+/** Whether the builder can hold a sample (summary or detail): no effects, a resolution the browser renders. */
 export function openable(sample: Openable): boolean {
   return (
-    sample.backend === 'native' &&
-    sample.requirements.effects.length === 0 &&
-    sampleSupported(sample, 'browser') &&
-    sample.showcasePath !== undefined
+    sample.requirements.effects.length === 0 && sampleSupported(sample, 'browser') && sample.showcasePath !== undefined
   );
 }
 
 // What keeps the builder from holding a sample `openable` refuses.
 function refusalReason(id: string, sample: Openable): string {
-  if (sample.backend !== 'native') {
-    return `${id} renders on another backend (${sample.backend}) the builder cannot hold.`;
-  }
-
   if (sample.requirements.effects.length > 0) return `${id} uses registered effects the builder cannot hold.`;
 
   if (!sampleSupported(sample, 'browser')) return `${id} renders at a resolution the browser cannot render.`;

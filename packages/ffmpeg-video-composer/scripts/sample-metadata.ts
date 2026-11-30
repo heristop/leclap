@@ -1,5 +1,3 @@
-import { PROMO_EFFECT_ID, PROMO_EFFECT_VERSION } from '../../leclap-mcp/src/effects/promo-registry';
-import { TITLE_EFFECT_ID, TITLE_EFFECT_VERSION } from '../../leclap-mcp/src/effects/title-definition';
 import { sampleFontAssets } from './sample-font-assets';
 import { findFont } from '../src/core/fonts';
 import type { Section, TemplateDescriptor } from '../src/schemas/template.schemas';
@@ -12,10 +10,6 @@ import type {
   SampleVariable,
 } from '../src/samples/types';
 
-const builtInEffects = new Set([
-  `${TITLE_EFFECT_ID}@${TITLE_EFFECT_VERSION}`,
-  `${PROMO_EFFECT_ID}@${PROMO_EFFECT_VERSION}`,
-]);
 const runtimeVariables = new Set(['transitionDuration', 'transitionStartTime']);
 type Content = Pick<TemplateDescriptor, 'global' | 'sections'>;
 
@@ -97,7 +91,7 @@ function effects(sections: Section[]): SampleEffect[] {
       existing.sections.push(section.name);
       continue;
     }
-    result.push({ id, version, sections: [section.name], customCatalog: !builtInEffects.has(`${id}@${version}`) });
+    result.push({ id, version, sections: [section.name], customCatalog: true });
   }
 
   return result;
@@ -254,17 +248,17 @@ function setup(requirements: Omit<SampleRequirements, 'setup'>, declared: string
     return result;
   }
   result.push(
-    'Registered effects require the trusted Node/Chromium Remotion worker. Enable MCP with --allow-remotion and configure --remotion-entry for the registered compositions; direct CLI effect rendering is not supported.'
+    'Registered effects need a host that supplies an EffectRenderer and resolves each effect section to a rendered clip before composition; the CLI and MCP do not render effect sections.'
   );
   const custom = requirements.effects.filter((effect) => effect.customCatalog);
 
   if (custom.length > 0) {
     result.push(
-      `Register ${custom.map(({ id, version }) => `${id}@${version}`).join(', ')} in an operator-owned --effect-catalog. The showcase example uses examples/llm-remotion-title/effect-catalog.json with its matching Remotion entry; these repository files are not bundled.`
+      `Register ${custom.map(({ id, version }) => `${id}@${version}`).join(', ')} in the host's effect catalog; no catalog is bundled.`
     );
   }
   result.push(
-    'Provide effect assets under the configured --media-dir. Browser/native hosts must resolve effect sections to rendered clips before FFmpeg composition.'
+    'Provide the effect assets the host resolves. Browser/native hosts must resolve effect sections to rendered clips before FFmpeg composition.'
   );
 
   return result;

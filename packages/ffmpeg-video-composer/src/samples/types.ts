@@ -4,13 +4,10 @@ import type { FormatName } from '../core/formats';
 import type { Resolution } from '../core/resolution';
 
 export const SAMPLE_CATEGORIES = ['templates', 'typography', 'app-demos', 'overlays', 'evidence', 'effects'] as const;
-export const SAMPLE_BACKENDS = ['native', 'remotion'] as const;
 export type SampleCategory = (typeof SAMPLE_CATEGORIES)[number];
-export type SampleBackend = (typeof SAMPLE_BACKENDS)[number];
 
 export interface SampleFilters {
   category?: SampleCategory;
-  backend?: SampleBackend;
   /** Case-insensitive substring search over ID, title, description and creative direction. */
   query?: string;
 }
@@ -86,7 +83,6 @@ export interface SampleSummary {
   orientation: FormatName;
   /** `global.resolution` when the sample names one; absent for the default frame. */
   resolution?: Resolution;
-  backend: SampleBackend;
   creativeDirection?: string;
   /**
    * Relative website paths; previews/media are not included in the package. Absent for a template packaged

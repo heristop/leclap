@@ -91,8 +91,3 @@ export const SHAPE_ASPECT: Record<FilmShape, string> = { landscape: '16:9', port
 
 // Width over height of each shape, for sizing a screen to fit the viewport.
 export const SHAPE_RATIO: Record<FilmShape, number> = { landscape: 16 / 9, portrait: 9 / 16, square: 1 };
-
-// Rendered by the engine from native JSON, or by Remotion through the JSON effects example.
-export function isNative(sample: ShowcaseSample): boolean {
-  return !sample.source.includes('llm-remotion-title');
-}

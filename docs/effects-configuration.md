@@ -84,7 +84,7 @@ node packages/leclap-mcp/dist/index.js \
   --output-dir "$PWD/build/mcp"
 ```
 
-The example workspace supplies the optional Remotion peers. A standalone MCP install needs compatible v4 `@remotion/bundler` and `@remotion/renderer` plus the trusted project's dependencies. Chromium can be managed by Remotion or explicitly configured with `--remotion-browser`. The entry must register every selected composition. A catalog supplies contracts, not executable components, media or a browser. See [the runnable example](../examples/llm-remotion-title/README.md) for asset generation and complete setup.
+The example workspace supplies the optional Remotion peers. A standalone MCP install needs compatible v4 `@remotion/bundler` and `@remotion/renderer` plus the trusted project's dependencies. Chromium can be managed by Remotion or explicitly configured with `--remotion-browser`. The entry must register every selected composition. A catalog supplies contracts, not executable components, media or a browser. See the runnable example for asset generation and complete setup.
 
 `get_effect_schema`, `render_preview` and `render_remotion_clip` are opt-in. `get_samples` and `edit_template` (including `effectProps`) remain available with execution disabled. Direct CLI sample discovery does not add registered-effect rendering.
 

@@ -1,6 +1,5 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -15,7 +14,6 @@ const catalog = JSON.parse(await fs.readFile(path.join(root, 'examples/showcase/
 const publicDir = path.join(root, 'apps/leclap-web/public/videos/showcase');
 const work = path.join(root, 'build/showcase');
 const library = path.join(root, 'packages/leclap-creative-kit/src/library');
-const example = path.join(root, 'examples/llm-remotion-title');
 const requested = process.argv.indexOf('--id');
 const selectedIds = requested < 0 ? null : new Set((process.argv[requested + 1] ?? '').split(','));
 const samples = catalog.samples.filter((sample) => !selectedIds || selectedIds.has(sample.id));
@@ -59,16 +57,43 @@ const fields = {
   form_1_scene3: 'Make it count',
 };
 
-// Generic registered examples keep their synthetic fixtures; the app promo uses a bundled real capture.
+// The app tutorial preview films a deterministic product-studio illustration, panned under a drifting caption.
 const appCapture = path.join(work, 'demo-app.mp4');
 
-if (samples.some((sample) => (sample.id === 'app-tutorial' ? true : sample.source.includes('llm-remotion-title')))) {
-  run('node', ['examples/llm-remotion-title/generate-media.mjs', path.join(library, 'fonts/BebasNeue.ttf')]);
+if (samples.some((sample) => sample.id === 'app-tutorial')) {
+  const screenshot = path.join(work, 'demo-app.png');
+  ffmpeg([
+    '-f',
+    'lavfi',
+    '-i',
+    'color=c=0x171729:s=1280x720',
+    '-vf',
+    [
+      'drawbox=x=0:y=0:w=220:h=720:color=0x24243c:t=fill',
+      'drawbox=x=30:y=40:w=150:h=22:color=0xb9a2ff:t=fill',
+      'drawbox=x=30:y=115:w=130:h=12:color=0x666681:t=fill',
+      'drawbox=x=30:y=160:w=110:h=12:color=0x666681:t=fill',
+      'drawbox=x=270:y=45:w=450:h=28:color=0xe9e5ff:t=fill',
+      'drawbox=x=270:y=105:w=930:h=2:color=0x45455d:t=fill',
+      'drawbox=x=280:y=150:w=420:h=290:color=0x7c83fd:t=fill',
+      'drawbox=x=730:y=150:w=220:h=290:color=0xff8aae:t=fill',
+      'drawbox=x=980:y=150:w=220:h=290:color=0xfff685:t=fill',
+      'drawbox=x=280:y=475:w=920:h=150:color=0x33334f:t=fill',
+      'drawbox=x=300:y=495:w=570:h=18:color=0xb9a2ff:t=fill',
+      'drawbox=x=300:y=535:w=340:h=12:color=0x666681:t=fill',
+      'drawbox=x=1060:y=550:w=110:h=45:color=0xb9a2ff:t=fill',
+    ].join(','),
+    '-frames:v',
+    '1',
+    '-threads',
+    '1',
+    screenshot,
+  ]);
   ffmpeg([
     '-loop',
     '1',
     '-i',
-    path.join(example, 'media/screenshot.png'),
+    screenshot,
     '-t',
     '12',
     '-vf',
@@ -85,36 +110,6 @@ if (samples.some((sample) => (sample.id === 'app-tutorial' ? true : sample.sourc
   ]);
 }
 let evidenceReady = false;
-/** @type {{ client?: { close: () => Promise<void>, callTool: (request: object) => Promise<{ isError?: boolean, content?: unknown, structuredContent: { outputPath: string } }> } }} */
-const connection = {};
-async function registeredClient() {
-  if (connection.client) return connection.client;
-  const require = createRequire(path.join(root, 'packages/leclap-mcp/package.json'));
-  const { Client } = await import(require.resolve('@modelcontextprotocol/client'));
-  const { StdioClientTransport } = await import(require.resolve('@modelcontextprotocol/client/stdio'));
-  const client = new Client({ name: 'leclap-showcase', version: '1.0.0' });
-  await client.connect(
-    new StdioClientTransport({
-      command: 'node',
-      args: [
-        path.join(root, 'packages/leclap-mcp/dist/index.js'),
-        '--allow-remotion',
-        '--remotion-entry',
-        path.join(example, 'remotion/index.ts'),
-        '--effect-catalog',
-        path.join(example, 'effect-catalog.json'),
-        '--media-dir',
-        example,
-        '--output-dir',
-        path.join(work, 'registered'),
-      ],
-      stderr: 'inherit',
-    })
-  );
-  connection.client = client;
-
-  return client;
-}
 async function evidence() {
   if (evidenceReady) return;
   const directory = path.join(work, 'evidence');
@@ -208,15 +203,7 @@ async function nativeInputs(sample, template) {
 
   return { template: withVariables(template, synthetic.variables), assetRoot: library, clips, sampleFields };
 }
-async function renderOutput(sample, template, registered) {
-  if (registered) {
-    const mcp = await registeredClient();
-    const result = await mcp.callTool({ name: 'compose_video', arguments: { template, outputBaseName: sample.id } });
-
-    if (result.isError) throw new Error(`${sample.id}: ${JSON.stringify(result.content)}`);
-
-    return result.structuredContent.outputPath;
-  }
+async function renderOutput(sample, template) {
   const input = await nativeInputs(sample, template);
   const output = await compile(
     {
@@ -245,8 +232,7 @@ async function renderOutput(sample, template, registered) {
 async function renderSample(sample) {
   const original = await loadDescriptor(root, sample);
   const expanded = validatedDescriptor(original, sample.id);
-  const registered = expanded.sections.some((section) => section.type === 'effect');
-  const output = await renderOutput(sample, original, registered);
+  const output = await renderOutput(sample, original);
   const video = path.join(publicDir, `${sample.id}.mp4`);
   encodePreview(sample.id, output, video, { ffmpeg, probe, work });
   const metadata = probe(video);
@@ -271,7 +257,6 @@ async function renderSample(sample) {
     duration,
     hasAudio: metadata.streams.some((stream) => stream.codec_type === 'audio'),
     orientation: original.global.orientation ?? 'landscape',
-    backend: registered ? 'remotion' : 'native',
     sha256: createHash('sha256')
       .update(await fs.readFile(video))
       .digest('hex'),
@@ -284,9 +269,5 @@ async function renderSample(sample) {
   console.log(`${sample.id}: ${duration.toFixed(2)}s, ${Math.round(record.bytes / 1024)} KB`);
 }
 
-try {
-  // Serialize full renders to bound simultaneous FFmpeg/Chromium memory.
-  await samples.reduce((pending, sample) => pending.then(() => renderSample(sample)), Promise.resolve());
-} finally {
-  if (connection.client) await connection.client.close();
-}
+// Serialize full renders to bound simultaneous FFmpeg memory.
+await samples.reduce((pending, sample) => pending.then(() => renderSample(sample)), Promise.resolve());

@@ -120,10 +120,10 @@ commands do not add direct registered-effect rendering.
 - [Square Promo](../packages/leclap-creative-kit/src/templates/square-promo.json): graphic contrasting panels.
 - [Story Reel](../packages/leclap-creative-kit/src/templates/story-reel.json): full-bleed chapters and captions.
 - [Native timing study](../examples/motion-design/native-timing.json) and
-  [registered editorial effect](../examples/llm-remotion-title/editorial-template.json): two rendering
+  registered editorial effect: two rendering
   routes for deliberate typography.
 
-The [Remotion authoring recipe](../examples/llm-remotion-title/AGENT-AUTHORING.md) describes storyboard
+The Remotion authoring recipe describes storyboard
 and preview selection. Synthetic reference assets remain illustrations; use verified product media
 before presenting an example as an actual promotion.
 
@@ -133,4 +133,4 @@ Use `reveal.easing: "ease-out-back"` for a small overshoot on native headlines, 
 
 The shared animation library includes `focus-lock`, `light-pass` and `frame-reveal`. Their finite JSON layers expose position, size, start, duration and opacity for adjustment. See the [recipe fixture](../examples/overlay-effects/README.md) before placing an accent on real footage.
 
-For per-word choreography on Node, discover `studio.editorial-type` through MCP and choose `blur-rise`, `split-slide` or `elastic-stagger` with explicit bounded props. See the [registered variants](../examples/llm-remotion-title/README.md#editorial-typography). These Remotion treatments require the configured worker; portable app samples use native text easing and bundled APNG inputs.
+For per-word choreography on Node, discover `studio.editorial-type` through MCP and choose `blur-rise`, `split-slide` or `elastic-stagger` with explicit bounded props. See the registered variants. These Remotion treatments require the configured worker; portable app samples use native text easing and bundled APNG inputs.

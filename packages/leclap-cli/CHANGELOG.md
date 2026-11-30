@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- `leclap samples list --backend` and the backend column of `samples list` and `samples show`: every packaged sample
+  renders natively.
+
 ### Added
 
 - `leclap render` and `leclap validate` check each capture against the `width` and `height` of its viewport (on the

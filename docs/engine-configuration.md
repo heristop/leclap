@@ -255,7 +255,7 @@ Preflight probes videos sequentially and deduplicates identical real paths withi
 
 The persistent cache is `<mediaDir>/.leclap-effects/cache-v1`, limited to the byte budget and 256 entries. Zero disables lookup/publication; invalid cache-budget values fall back to 512 MiB. Cache lookup follows fresh asset staging, source bundling and browser identification; it saves effect rendering, not all preparation or final FFmpeg work. Changing source/dependencies, props, assets, contract or browser identity invalidates reuse. The output root needs write access, and caching needs write access under the media root; cache I/O failures fall back to rendering.
 
-Use the [MCP setup](../packages/leclap-mcp/README.md#configuration) and [registered-effect example](../examples/llm-remotion-title/README.md#custom-product-reveal) for executable startup commands.
+Use the [MCP setup](../packages/leclap-mcp/README.md#configuration) and registered-effect example for executable startup commands.
 
 ## Browser and on-device hosts
 

@@ -86,6 +86,16 @@ const RENDER_FLAGS = [
     meta: 'default: off',
     children: 'Re-render whenever the template or the assets it references change.',
   },
+  {
+    term: '--allow-degraded',
+    meta: 'default: off',
+    children: (
+      <>
+        Render even when the template needs a filter the FFmpeg lacks (<Code>drawtext</Code> without libfreetype): the
+        filter is dropped with a warning. Without it, the render stops and names the missing filter.
+      </>
+    ),
+  },
   { term: '--quiet', meta: '-q', children: 'Print only the final result line — no progress.' },
   {
     term: '--json',

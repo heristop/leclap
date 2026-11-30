@@ -171,4 +171,59 @@ test.describe('seeking a film on its progress bar', () => {
       await browser.close();
     });
   }
+
+  // Before the first play the player knows no length yet (the showcase waits for its play button), so a click
+  // on the bar used to land on "50% of 0 s" and the tour started from 0:00.
+  test('a click on the bar before the first play lands where it points', async ({ baseURL }) => {
+    test.setTimeout(120_000);
+
+    const film = FILMS[0];
+    const browser = await chromium.launch({
+      channel: 'chrome',
+      headless: true,
+      args: ['--disable-blink-features=AutomationControlled'],
+    });
+    const context = await browser.newContext({
+      baseURL,
+      userAgent: USER_AGENT,
+      viewport: { width: 1440, height: 900 },
+    });
+    const page = await context.newPage();
+
+    await page.goto(film.path, { waitUntil: 'load' });
+    await page.locator(film.scope).first().waitFor();
+    await page.evaluate(
+      (selector) => document.querySelector(selector)?.scrollIntoView({ block: 'center' }),
+      film.scope
+    );
+    await page.waitForTimeout(1500);
+    await page.evaluate((selector) => {
+      const video = document.querySelector<HTMLVideoElement>(`${selector} video`);
+
+      video?.addEventListener('seeked', () => {
+        (globalThis as { landed?: number }).landed = video.currentTime;
+      });
+    }, film.scope);
+
+    const before = await read(page, film.scope);
+
+    expect(before.paused, 'nothing has played yet').toBe(true);
+
+    const bar = await seekBar(page, film.scope);
+
+    await page.mouse.move(bar.left + bar.width * 0.5, bar.y - 40);
+    await page.waitForTimeout(300);
+    await page.mouse.click(bar.left + bar.width * 0.5, bar.y);
+
+    await expect
+      .poll(async () => (await read(page, film.scope)).landed ?? -1, { timeout: 30_000 })
+      .toBeGreaterThan(film.length * 0.5 - 1);
+
+    const landed = await read(page, film.scope);
+
+    expect(Math.abs((landed.landed ?? 0) - film.length * 0.5), 'a click at 50% before playing').toBeLessThanOrEqual(1);
+    expect(landed.time).toBeGreaterThan(film.length * 0.5 - 1);
+
+    await browser.close();
+  });
 });

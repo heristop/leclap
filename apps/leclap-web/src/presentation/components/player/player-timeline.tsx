@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import * as SliderPrimitive from '@radix-ui/react-slider';
 import { cn } from '@/lib/utils';
 import { formatClock, fraction, keySeekTarget, pointerTime, shownTime } from './player.logic';
+import { seekShareWhenReady } from './seek-before-load';
 import { previewSize } from './timeline.logic';
 import { useFramePreview } from './use-frame-preview';
 import type { MediaState } from './use-media-state';
@@ -202,10 +203,18 @@ export function PlayerTimeline({
     <SliderPrimitive.Root
       ref={rootRef}
       value={[current]}
+      // Before the video has loaded, its length is unknown: the bar then runs 0..1 and a click hands its share
+      // to seekShareWhenReady, which fetches the metadata and lands there (never on "50% of 0 s").
       max={duration > 0 ? duration : 1}
-      step={0.01}
-      disabled={duration === 0}
+      step={duration > 0 ? 0.01 : 0.001}
       onValueChange={([next]) => {
+        const video = videoRef.current;
+
+        if (duration === 0) {
+          if (video) seekShareWhenReady(video, next);
+
+          return;
+        }
         scrub.move(next);
       }}
       onPointerDown={() => {

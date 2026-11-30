@@ -58,8 +58,9 @@ interface FilmPlayerProps {
 }
 
 // Nothing streams before the frame nears the viewport, even where the element already exists (reduced motion).
-const preload = (playback: 'ambient' | 'requested', near: boolean): 'metadata' | 'none' =>
-  playback === 'ambient' && near ? 'metadata' : 'none';
+// Once it is near, every film fetches its metadata (its index, a few kilobytes): the bar then knows the length,
+// so a seek before the first play lands where it points.
+const preload = (near: boolean): 'metadata' | 'none' => (near ? 'metadata' : 'none');
 
 // On the landing's sound from the instant it mounts — muted, unless the visitor already turned it on — before the
 // browser weighs autoplay, so the in-view play() goes through. The same state the sound hook applies after every
@@ -278,7 +279,7 @@ function FilmMedia({
           videoRef={setVideoEl}
           props={props}
           loop={props.loop === true || (playback === 'ambient' && player.muted)}
-          preloadMode={preload(playback, shouldLoad)}
+          preloadMode={preload(shouldLoad)}
           onClick={ui.surfaceClick(ui.toggle)}
           onDoubleClick={fullscreen.toggle}
           onEnded={player.ended}

@@ -640,7 +640,9 @@
     },
     "adjustedCount_one": "{{count}} Anpassung",
     "adjustedCount_other": "{{count}} Anpassungen",
-    "grain": "Filmkorn"
+    "grain": "Filmkorn",
+    "temperature": "Temperatur",
+    "tint": "Farbton (Grün/Magenta)"
   },
   "letterbox": {
     "enable": "Cinemascope-Balken",

@@ -1,4 +1,4 @@
-// "Fine-tune" collapsible under the LookGallery: six grade sliders with per-field reset, a live
+// "Fine-tune" collapsible under the LookGallery: nine grade sliders with per-field reset, a live
 // CSS-filter preview, plus the engine's deeper grade fields — three-way color balance
 // (shadows/midtones/highlights RGB) and an FFmpeg curves preset. Maps 1:1 to section.grade
 // (GradeSchema); unchanged fields are pruned so the descriptor never carries no-op defaults.
@@ -68,6 +68,9 @@ const SLIDERS: SliderSpec[] = [
   { key: 'blur', min: 0, max: 20, step: 0.5, format: (v) => `${v}px` },
   // Film-grain strength (effects-pack) — lowered to the FFmpeg `noise` filter.
   { key: 'grain', min: 0, max: 1, step: 0.02, format: (v) => `${Math.round(v * 100)}%` },
+  // White balance: temperature (cool..warm) and tint (green..magenta), lowered to one colorbalance.
+  { key: 'temperature', min: -1, max: 1, step: 0.05 },
+  { key: 'tint', min: -1, max: 1, step: 0.05 },
 ];
 
 const GradeIndicators = ({

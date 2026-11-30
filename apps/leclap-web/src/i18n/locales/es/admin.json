@@ -640,7 +640,9 @@
     },
     "adjustedCount_one": "{{count}} ajuste",
     "adjustedCount_other": "{{count}} ajustes",
-    "grain": "Grano de película"
+    "grain": "Grano de película",
+    "temperature": "Temperatura",
+    "tint": "Matiz"
   },
   "letterbox": {
     "enable": "Barras cinemascope",

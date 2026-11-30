@@ -1,6 +1,19 @@
 import { describe, it, expect } from 'vitest';
 import { pruneGrade, gradeFilter, lookFilter, combinedLookGradeFilter } from './lookFilters';
 
+describe('white balance grade fields', () => {
+  it('prunes temperature and tint at 0 and keeps them otherwise', () => {
+    expect(pruneGrade({ temperature: 0, tint: 0 })).toBeUndefined();
+    expect(pruneGrade({ temperature: 0.4, tint: 0, contrast: 1 })).toEqual({ temperature: 0.4 });
+    expect(pruneGrade({ tint: -0.2 })).toEqual({ tint: -0.2 });
+  });
+
+  it('previews warm as sepia and leaves a neutral grade untouched', () => {
+    expect(gradeFilter({ temperature: 0.5 })).toContain('sepia(0.175)');
+    expect(gradeFilter({ temperature: 0, tint: 0 })).not.toContain('sepia');
+  });
+});
+
 describe('pruneGrade', () => {
   it('drops slider fields at their defaults', () => {
     expect(pruneGrade({ brightness: 0, contrast: 1, saturation: 1.4 })).toEqual({ saturation: 1.4 });

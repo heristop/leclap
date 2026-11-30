@@ -640,7 +640,9 @@
     },
     "adjustedCount_one": "{{count}} regolazione",
     "adjustedCount_other": "{{count}} regolazioni",
-    "grain": "Grana della pellicola"
+    "grain": "Grana della pellicola",
+    "temperature": "Temperatura",
+    "tint": "Tinta"
   },
   "letterbox": {
     "enable": "Barre cinemascope",

@@ -76,3 +76,60 @@ describe('no Remotion integration', () => {
     expect(offenders).toEqual([]);
   });
 });
+
+// Identifiers of the removed Remotion surface. They never use the word "Remotion", so the scan above cannot see
+// them; each may come back only where it proves the removal or in history.
+const REMOVED_IDENTIFIERS =
+  /get_effect_schema|render_remotion_clip|allow-remotion|effect-catalog|effect-cache-max-bytes|registered-json-effects|--backend|app-demos|editorial-type|web-app-effect/;
+
+// `render_preview` still exists on the web builder's WebMCP surface only; the MCP server has no such tool.
+const MCP_RENDER_PREVIEW = /render_preview/;
+const WEB_BUILDER_FILES =
+  /webmcp|webMcp|WebMcp|\/agent\.json$|AgentConfirmDialog|use-builder-agent|agentic-pr-video|^apps\/leclap-web\/README\.md$/;
+
+const HISTORY_FILES = [/(^|\/)CHANGELOG\.md$/, /^docs\/plans\//, /^pnpm-lock\.yaml$/];
+
+// Whole files that assert the removal (a `not.toContain` list, the rejected flag list).
+const REMOVAL_GUARD_FILES =
+  /^(packages\/leclap-mcp\/(src\/config\.ts|tests\/(config|compose-guide|tool-surface|samples)\.test\.ts)|apps\/leclap-web\/src\/presentation\/components\/(doc\/mcpDocs|showcase\/catalog)\.test\.ts|tests\/repo\/no-remotion-integration\.test\.ts)$/;
+
+// Lines that keep an identifier on purpose.
+const ALLOWED_IDENTIFIER_LINES: Array<{ file: RegExp; line: RegExp }> = [
+  // The engine enum keeps the empty `app-demos` category so existing callers still type-check.
+  { file: /^packages\/ffmpeg-video-composer\/src\/samples\/types\.ts$/, line: /SAMPLE_CATEGORIES/ },
+];
+
+function offendingIdentifiers(file: string, pattern: RegExp, allowedFiles: RegExp[]): string[] {
+  if (HISTORY_FILES.some((match) => match.test(file)) || allowedFiles.some((match) => match.test(file))) return [];
+  let text: string;
+  try {
+    text = readFileSync(join(repoRoot, file), 'utf8');
+  } catch {
+    return [];
+  }
+  if (text.includes('\0')) return [];
+  const lineRules = ALLOWED_IDENTIFIER_LINES.filter((rule) => rule.file.test(file));
+
+  return text
+    .split('\n')
+    .map((line, index) => ({ line, n: index + 1 }))
+    .filter(({ line }) => pattern.test(line))
+    .filter(({ line }) => !lineRules.some((rule) => rule.line.test(line)))
+    .map(({ line, n }) => `${file}:${n}: ${line.trim().slice(0, 140)}`);
+}
+
+describe('removed Remotion identifiers', () => {
+  it('names the removed tools, flags, anchors and samples only as removal guards or history', () => {
+    const offenders = trackedTextFiles().flatMap((file) =>
+      offendingIdentifiers(file, REMOVED_IDENTIFIERS, [REMOVAL_GUARD_FILES])
+    );
+    expect(offenders).toEqual([]);
+  });
+
+  it('keeps render_preview to the web builder: the MCP server has no such tool', () => {
+    const offenders = trackedTextFiles().flatMap((file) =>
+      offendingIdentifiers(file, MCP_RENDER_PREVIEW, [REMOVAL_GUARD_FILES, WEB_BUILDER_FILES])
+    );
+    expect(offenders).toEqual([]);
+  });
+});

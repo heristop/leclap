@@ -79,17 +79,15 @@ revise that direction. `get_template_schema` includes the field and authoring gu
 }
 ```
 
-These are **prompt arguments**, not `compose_video` tool arguments. Author the descriptor, discover
-exact effect contracts when needed, and validate. For registered effect scenes inspect selected
-frames or a short range with `render_preview`; for native scenes render through the engine and
-extract frames. Check both against the brief, fix concrete problems, and compose the final video.
+These are **prompt arguments**, not `compose_video` tool arguments. Author the descriptor, validate, render through the engine and
+extract selected frames (`render_frames`). Check both against the brief, fix concrete problems, and compose the final video.
 Validation checks the descriptor and geometry; it does not grade whether the design fulfills prose.
 
 ## Discover an installed sample
 
-Start with `leclap samples list --category app-demos --backend native`, then
-`leclap samples show web-app-promo`. In MCP, call `get_samples` with those filters and
-then with `{ "id": "web-app-promo" }`. Both expose the same 50 showcase entries, their authored
+Start with `leclap samples list --category templates`, then
+`leclap samples show web-app-promo`. In MCP, call `get_samples` with that filter and
+then with `{ "id": "web-app-promo" }`. Both expose the same 74 showcase entries, their authored
 creative direction and actual input requirements. Use `--query` / `query` to search direction as well as
 ID, title and description.
 

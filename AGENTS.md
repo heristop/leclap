@@ -14,7 +14,7 @@ A template-based, cross-platform FFmpeg video composer. A JSON template describe
 - Engine configuration (ProjectConfig, env vars, encoder tiers): [`docs/engine-configuration.md`](./docs/engine-configuration.md)
 - Evidence videos from configuration (`leclap render evidence --content content.json`, the `evidence` block of `leclap.config.json`, every knob and its default): [`docs/evidence-video.md`](./docs/evidence-video.md)
 - Browser agents in the web builder (WebMCP tools, confirmations, security): [`docs/webmcp.md`](./docs/webmcp.md)
-- MCP runtime (media/output roots, trusted entry/catalog/browser, deadlines and cache): [`packages/leclap-mcp/README.md`](./packages/leclap-mcp/README.md#configuration)
+- MCP runtime (media/output roots, fonts dir, raw-filter and network opt-ins, deadlines): [`packages/leclap-mcp/README.md`](./packages/leclap-mcp/README.md#configuration)
 - FFmpeg detection/fallback: [`docs/architecture.md`](./docs/architecture.md#cross-platform-support)
 
 ## Repository layout

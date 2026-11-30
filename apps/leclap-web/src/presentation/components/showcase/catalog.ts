@@ -2,7 +2,7 @@ import catalog from '../../../../../../examples/showcase/catalog.json';
 import previews from '../../../../public/videos/showcase/manifest.json';
 import type { FilmShape } from '@/presentation/components/film-frame';
 
-export const CATEGORIES = ['all', 'templates', 'typography', 'effects', 'overlays', 'app-demos', 'evidence'] as const;
+export const CATEGORIES = ['all', 'templates', 'typography', 'effects', 'overlays', 'evidence'] as const;
 export type ShowcaseCategory = (typeof CATEGORIES)[number];
 export type ShowcaseSample = {
   id: string;

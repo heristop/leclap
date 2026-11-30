@@ -187,7 +187,7 @@ export const DocCli = () => (
 
     <DocSection id="samples" title="Discover samples" kicker="Packaged JSON">
       <CommandList>
-        <CommandPill command="leclap samples list --category app-demos" label="find an app demo" />
+        <CommandPill command="leclap samples list --category typography" label="find a typography sample" />
         <CommandPill
           command="leclap samples show web-app-promo"
           label="inspect direction, clip names, copy and assets"
@@ -202,7 +202,7 @@ export const DocCli = () => (
           The bundled samples are discoverable without FFmpeg. Supply or replace their listed media and fonts; preview
           videos are not packaged. Partials are embedded in exports. Use repeatable <Code>--video</Code> and{' '}
           <Code>--field</Code> flags for the sample&apos;s required bindings. Every bundled sample renders with{' '}
-          <Code>leclap render</Code>; the animated ones are HTML layers with motion tracks. .
+          <Code>leclap render</Code>; the animated ones are HTML layers with motion tracks.
         </p>
       </Prose>
     </DocSection>
@@ -305,8 +305,8 @@ export const DocCli = () => (
         <p>
           pnpm skips dependency build scripts unless they are approved, and since pnpm 11 it reads approvals only from{' '}
           <Code>pnpm-workspace.yaml</Code> — which is why the scaffold ships one with an <Code>allowBuilds</Code> entry
-          for <Code>ffmpeg-static</Code> (and <Code>esbuild</Code>). Without it the binary never downloads and renders
-          fail. npm, yarn and bun ignore the file.
+          for <Code>ffmpeg-static</Code>. Without it the binary never downloads and renders fail. npm, yarn and bun
+          ignore the file.
         </p>
       </Prose>
     </DocSection>

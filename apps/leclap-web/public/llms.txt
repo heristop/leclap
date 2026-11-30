@@ -11,7 +11,7 @@ Start with the [AI motion graphics guide](https://leclap.dev/doc/agents): MCP se
 - [README — overview & quick start](https://raw.githubusercontent.com/heristop/leclap/main/README.md): what LeClap is, the monorepo layout, and how to get running.
 - [Template configuration reference](https://raw.githubusercontent.com/heristop/leclap/main/docs/template-configuration.md): the template JSON reference — global config, sections, the FFmpeg pipeline, and `{{ placeholders }}`.
 - [Effect sections](https://raw.githubusercontent.com/heristop/leclap/main/docs/effects-configuration.md): the `effect` section contract and the host `EffectRenderer` hook.
-- [Engine configuration reference](https://raw.githubusercontent.com/heristop/leclap/main/docs/engine-configuration.md): `ProjectConfig`, output precedence, encoder tiers, CLI bindings, MCP startup settings, deadlines and effect caching.
+- [Engine configuration reference](https://raw.githubusercontent.com/heristop/leclap/main/docs/engine-configuration.md): `ProjectConfig`, output precedence, encoder tiers, CLI bindings, MCP startup settings, deadlines.
 - [Architecture](https://raw.githubusercontent.com/heristop/leclap/main/docs/architecture.md): system architecture and design patterns.
 - [FFmpeg fallback strategy](https://raw.githubusercontent.com/heristop/leclap/main/docs/architecture.md): how automatic FFmpeg detection (native / WASM) chooses a backend.
 - [On-device compilation](https://raw.githubusercontent.com/heristop/leclap/main/docs/on-device-compilation.md): the serverless Expo / React Native compile pipeline.
@@ -36,7 +36,7 @@ The descriptor field tables come from the engine's Zod schema. Runtime requireme
 - [Filters & maps](https://leclap.dev/doc/filters): the raw FFmpeg escape hatch — `filters[]`, filter values, and explicit `maps[]`.
 - [Complete template configuration](https://leclap.dev/doc/reference): every native feature and example, plus an exhaustive nested schema field index.
 - [Effect sections](https://leclap.dev/doc/effects): the `effect` section contract and the host `EffectRenderer` hook.
-- [Creative direction](https://leclap.dev/doc/creative-direction): implement a visual brief with explicit native settings or registered effect props.
+- [Creative direction](https://leclap.dev/doc/creative-direction): implement a visual brief with explicit native settings (HTML layers and motion tracks).
 - [Engine configuration](https://leclap.dev/doc/engine): host configuration, encoder tiers, platform requirements and MCP runtime settings.
 - [Animations & images](https://leclap.dev/doc/animations): overlay playback/placement, whole-video animation and the six effect recipes, each two engine primitives (`graphics[]` fx and v2 strokes) anchored to the scene's card. The bundled APNGs are samples: compose motion with the motion engine instead.
 - [Examples](https://leclap.dev/doc/examples): copy-paste descriptors that render with `leclap render`.

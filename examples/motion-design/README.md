@@ -3,7 +3,7 @@
 The example descriptors include `meta.creativeDirection` with their visual intent and review criteria.
 See the [creative-direction guide](../../docs/creative-direction.md) for CLI and MCP authoring.
 
-See [engine configuration](../../docs/engine-configuration.md) for descriptor orientation/fps, host media and encoder settings, and the separate MCP settings for trusted registered effects. Native recipes use the cross-platform FFmpeg route; registered effects use the fixed landscape Node contract described below.
+See [engine configuration](../../docs/engine-configuration.md) for descriptor orientation/fps, host media and encoder settings, and the MCP startup settings. Native recipes and HTML layers use the cross-platform FFmpeg route.
 
 This study applies motion design principles to LeClap's native JSON and HTML layer motion. It accompanies the distinct tutorial, square promo, product launch, web app promo and story reel templates in the creative kit.
 
@@ -17,7 +17,7 @@ This study applies motion design principles to LeClap's native JSON and HTML lay
 | ~0:49 and ~0:52 | Large condensed headlines, including NEW TOOLS, over strongly composed scenes    | Native positioned `drawtext` for simple arrivals/departures. HTML layers with `y`, `opacity`, `blur` and `stagger` motion tracks for clipping, word sequencing and emphasis (see `editorial/`). |
 | ~1:09           | A short headline arranged around the subject, with small secondary label         | Author text hierarchy and negative space with the footage in view. Motion controls do not replace good source composition.                                                                      |
 | ~1:35           | UI-like panels inset over a scene                                                | Existing image/animation inputs for pre-rendered panels; HTML layers for live layout with real text and bundled assets. Keep screen content readable.                                           |
-| ~2:19           | Orange highlighted headline fragment and caption emphasis                        | Timed text blocks or the registered `highlight` typography mode. Speech-synchronized words require explicit timestamps; guessing timing from a transcript is insufficient.                      |
+| ~2:19           | Orange highlighted headline fragment and caption emphasis                        | Timed text blocks or the HTML layer in `editorial/highlight.json`. Speech-synchronized words require explicit timestamps; guessing timing from a transcript is insufficient.                    |
 | ~3:19           | Multi-panel montage with KEEP GOING across a central strip                       | An HTML layer grid of synchronized tiles. Bound panel count and measure concurrent decoding memory; no need to add a native video-layout runtime.                                               |
 | ~3:59           | Face-framing bracket and small technical labels                                  | A static bracket is possible now. Actual tracking needs authored/derived position keyframes; sparse sampled frames cannot prove how tracking was performed.                                     |
 

@@ -40,7 +40,7 @@ export const DocMcp = () => (
   <>
     <Seo
       title="MCP server — agent-callable video tools"
-      description="Configure LeClap MCP for sample discovery, samples, template validation and video rendering: tools, startup flags, environment variables and deadlines."
+      description="Configure LeClap MCP for sample discovery, template validation and video rendering: tools, startup flags, environment variables and deadlines."
       path="/doc/mcp"
     />
 
@@ -203,7 +203,7 @@ export const DocMcp = () => (
       <Prose>
         <p>
           Then ask for a video in plain language and the agent fetches the schema, authors a descriptor, validates it
-          and renders. Or ask it to list app demos, retrieve a sample, replace its copy and bind your recording.
+          and renders. Or ask it to list samples, retrieve a sample, replace its copy and bind your recording.
         </p>
       </Prose>
     </DocSection>

@@ -1,6 +1,6 @@
 ---
 name: authoring-video-templates
-description: Use when creating or editing a video template JSON (the template descriptor), adding or changing sections/filters/maps/variables/transitions/looks/motion/audio/layers/registered effects/creative direction, or debugging template validation errors in ffmpeg-video-composer.
+description: Use when creating or editing a video template JSON (the template descriptor), adding or changing sections/filters/maps/variables/transitions/looks/motion/audio/layers/HTML motion/effect sections/creative direction, or debugging template validation errors in ffmpeg-video-composer.
 ---
 
 # Authoring Video Templates
@@ -54,22 +54,22 @@ Sources of truth (in order of authority):
 
 ## Section types (discriminated on `type`)
 
-| `type`             | Use for                                                                   |
-| ------------------ | ------------------------------------------------------------------------- |
-| `video`            | A clip from `options.videoUrl` (remote or local).                         |
-| `project_video`    | A clip recorded from the device camera; supports `framingGuide`.          |
-| `image_background` | Still image (`options.pictureUrl`); supports `kenburns`.                  |
-| `color_background` | Solid colour (`options.backgroundColor`) + composited `layers`.           |
-| `form`             | User input fields (`options.fields`); each field `name` → `{{ name }}`.   |
-| `music`            | Audio-only / timeline-padding section.                                    |
-| `partial`          | Reusable or inline fragment expanded before validation/compile.           |
-| `effect`           | Versioned registered effect resolved to a clip before FFmpeg composition. |
+| `type`             | Use for                                                                 |
+| ------------------ | ----------------------------------------------------------------------- |
+| `video`            | A clip from `options.videoUrl` (remote or local).                       |
+| `project_video`    | A clip recorded from the device camera; supports `framingGuide`.        |
+| `image_background` | Still image (`options.pictureUrl`); supports `kenburns`.                |
+| `color_background` | Solid colour (`options.backgroundColor`) + composited `layers`.         |
+| `form`             | User input fields (`options.fields`); each field `name` → `{{ name }}`. |
+| `music`            | Audio-only / timeline-padding section.                                  |
+| `partial`          | Reusable or inline fragment expanded before validation/compile.         |
+| `effect`           | Host-rendered effect resolved to a clip before FFmpeg composition.      |
 
 Native visual segments live in `packages/ffmpeg-video-composer/src/editor/segments/`; `SegmentFactory` maps their `type` → class. Partials expand first; effect sections require caller-provided resolution.
 
-For `effect`, author an exact `{ id, version, props, assets }` reference and a required positive `options.duration`. The core accepts JSON props; the backend validates each registered effect's actual props/assets and runtime. In MCP, discover with `get_effect_schema` (`{ "list": true }`), then request the exact id/version contract and use `render_preview` before `compose_video`. The trusted Node/Chromium worker is configured by the operator; browser/native callers consume resolved clips. See [Registered JSON effects](../../../docs/template-configuration.md#registered-json-effects-desktop-authoring).
+For `effect`, author an exact `{ id, version, props, assets }` reference and a required positive `options.duration`. The engine does not render it: a host passes an `EffectRenderer` to `resolveTemplateEffects`, and `validate_template`/`compose_video`/`edit_template` in `@leclap/mcp` refuse it with `effect_backend_unavailable`. In MCP, animate the look natively instead: an HTML layer (`inputs[].type: "html"`) with a per-element `motion` map (`x`, `y`, `scale`, `scaleX`, `scaleY`, `rotate`, `opacity`, `blur`, `stagger`), starting from an editorial sample (`get_samples`, category `typography`), then `get_template_schema`, `validate_template` and `compose_video`. See [Effect sections](../../../docs/template-configuration.md#effect-sections-host-rendered).
 
-Keep an optional `meta.creativeDirection` brief (trimmed, 1–4000 characters) when editing. It guides authoring, adds no rendering behavior, and must be implemented through explicit native settings or registered props; see [creative direction](../../../docs/creative-direction.md).
+Keep an optional `meta.creativeDirection` brief (trimmed, 1–4000 characters) when editing. It guides authoring, adds no rendering behavior, and must be implemented through explicit native settings (HTML layers and motion tracks); see [creative direction](../../../docs/creative-direction.md).
 
 ## Capabilities (brief)
 

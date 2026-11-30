@@ -138,20 +138,20 @@ A template that must read well in several ratios should still carry `$format` va
 
 ## Sections
 
-`sections` is a discriminated union on `type`. Native sections share the **base fields** below, then add type-specific `options`. Registered `effect` scenes require an effect reference and duration; see [Registered JSON effects](#registered-json-effects-desktop-authoring).
+`sections` is a discriminated union on `type`. Native sections share the **base fields** below, then add type-specific `options`. Registered `effect` scenes require an effect reference and duration; see [Effect sections](#effect-sections-host-rendered).
 
 ### Section types
 
-| `type`             | Renders                                                                                                                                     |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `video`            | A pre-recorded / asset-backed clip (`options.videoUrl`).                                                                                    |
-| `project_video`    | A clip captured from the device camera (supports a `framingGuide`).                                                                         |
-| `form`             | A text-input form (`options.fields`); collects values for `{{ field }}`.                                                                    |
-| `color_background` | A solid or layered colour background (`options.backgroundColor`, `layers`).                                                                 |
-| `image_background` | A still image background (`options.pictureUrl`).                                                                                            |
-| `music`            | An audio-only / timeline-padding section (no video).                                                                                        |
-| `partial`          | Expands inline to a reusable partial's sections (see [Partial sections](#partial-sections)).                                                |
-| `effect`           | Registered JSON effect resolved into a clip before composition (see [Registered JSON effects](#registered-json-effects-desktop-authoring)). |
+| `type`             | Renders                                                                                                               |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `video`            | A pre-recorded / asset-backed clip (`options.videoUrl`).                                                              |
+| `project_video`    | A clip captured from the device camera (supports a `framingGuide`).                                                   |
+| `form`             | A text-input form (`options.fields`); collects values for `{{ field }}`.                                              |
+| `color_background` | A solid or layered colour background (`options.backgroundColor`, `layers`).                                           |
+| `image_background` | A still image background (`options.pictureUrl`).                                                                      |
+| `music`            | An audio-only / timeline-padding section (no video).                                                                  |
+| `partial`          | Expands inline to a reusable partial's sections (see [Partial sections](#partial-sections)).                          |
+| `effect`           | Host-rendered effect resolved into a clip before composition (see [Effect sections](#effect-sections-host-rendered)). |
 
 Native visual segments live in `packages/ffmpeg-video-composer/src/editor/segments/`; `SegmentFactory` maps `type` → class. A `partial` is expanded into real sections before validation and compile. An `effect` is resolved by the caller's backend before the native engine runs.
 

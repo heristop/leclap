@@ -1159,6 +1159,10 @@
                 "description": "When true, the overlay freezes its last frame once it ends instead of letting the video show through.",
                 "type": "boolean"
               },
+              "removeBlack": {
+                "type": "boolean",
+                "description": "For light on black (fire, sparks, light leaks, glows): the layer is screen-blended, so its black adds nothing and its light adds to the picture beneath. Not a key: every non-black pixel brightens the picture (dark smoke or haze lifts it, a dark colour almost vanishes, a light card washes out), so it is wrong for opaque coloured graphics. options.opacity scales the added light. Beside it blend can only be screen or add. Without the blend filter the black is keyed out instead (soft edges keep a dark rim), with a warning."
+              },
               "motion": {
                 "description": "Animated entrance for the overlay: rise/slide in via overlay x/y expressions, or an alpha fade-in on the overlay leg.",
                 "anyOf": [
@@ -2221,7 +2225,7 @@
                         },
                         "removeBlack": {
                           "type": "boolean",
-                          "description": "Drops the black of a black-background layer (sparks, fire, smoke, light leaks) so it lights the picture beneath: a screen blend, which adds the layer's light and nothing where it is black, and so keeps its soft edges clean through video compression where a key would leave a dark fringe. Beside it, blend can only be screen or add. Needs the blend filter: without it the layer composites normally with a warning."
+                          "description": "For light on black (fire, sparks, light leaks, glows): the layer is screen-blended, so its black adds nothing and its light adds to the picture beneath. Not a key: every non-black pixel brightens the picture (dark smoke or haze lifts it, a dark colour almost vanishes, a light card washes out), so it is wrong for opaque coloured graphics. options.opacity scales the added light. Beside it blend can only be screen or add. Without the blend filter the black is keyed out instead (soft edges keep a dark rim), with a warning."
                         },
                         "motionBlur": {
                           "$ref": "#/$defs/MotionBlur"
@@ -5345,7 +5349,7 @@
                         },
                         "removeBlack": {
                           "type": "boolean",
-                          "description": "Drops the black of a black-background layer (sparks, fire, smoke, light leaks) so it lights the picture beneath: a screen blend, which adds the layer's light and nothing where it is black, and so keeps its soft edges clean through video compression where a key would leave a dark fringe. Beside it, blend can only be screen or add. Needs the blend filter: without it the layer composites normally with a warning."
+                          "description": "For light on black (fire, sparks, light leaks, glows): the layer is screen-blended, so its black adds nothing and its light adds to the picture beneath. Not a key: every non-black pixel brightens the picture (dark smoke or haze lifts it, a dark colour almost vanishes, a light card washes out), so it is wrong for opaque coloured graphics. options.opacity scales the added light. Beside it blend can only be screen or add. Without the blend filter the black is keyed out instead (soft edges keep a dark rim), with a warning."
                         },
                         "motionBlur": {
                           "$ref": "#/$defs/MotionBlur"
@@ -8511,7 +8515,7 @@
                         },
                         "removeBlack": {
                           "type": "boolean",
-                          "description": "Drops the black of a black-background layer (sparks, fire, smoke, light leaks) so it lights the picture beneath: a screen blend, which adds the layer's light and nothing where it is black, and so keeps its soft edges clean through video compression where a key would leave a dark fringe. Beside it, blend can only be screen or add. Needs the blend filter: without it the layer composites normally with a warning."
+                          "description": "For light on black (fire, sparks, light leaks, glows): the layer is screen-blended, so its black adds nothing and its light adds to the picture beneath. Not a key: every non-black pixel brightens the picture (dark smoke or haze lifts it, a dark colour almost vanishes, a light card washes out), so it is wrong for opaque coloured graphics. options.opacity scales the added light. Beside it blend can only be screen or add. Without the blend filter the black is keyed out instead (soft edges keep a dark rim), with a warning."
                         },
                         "motionBlur": {
                           "$ref": "#/$defs/MotionBlur"
@@ -11396,7 +11400,7 @@
                         },
                         "removeBlack": {
                           "type": "boolean",
-                          "description": "Drops the black of a black-background layer (sparks, fire, smoke, light leaks) so it lights the picture beneath: a screen blend, which adds the layer's light and nothing where it is black, and so keeps its soft edges clean through video compression where a key would leave a dark fringe. Beside it, blend can only be screen or add. Needs the blend filter: without it the layer composites normally with a warning."
+                          "description": "For light on black (fire, sparks, light leaks, glows): the layer is screen-blended, so its black adds nothing and its light adds to the picture beneath. Not a key: every non-black pixel brightens the picture (dark smoke or haze lifts it, a dark colour almost vanishes, a light card washes out), so it is wrong for opaque coloured graphics. options.opacity scales the added light. Beside it blend can only be screen or add. Without the blend filter the black is keyed out instead (soft edges keep a dark rim), with a warning."
                         },
                         "motionBlur": {
                           "$ref": "#/$defs/MotionBlur"
@@ -14261,7 +14265,7 @@
                         },
                         "removeBlack": {
                           "type": "boolean",
-                          "description": "Drops the black of a black-background layer (sparks, fire, smoke, light leaks) so it lights the picture beneath: a screen blend, which adds the layer's light and nothing where it is black, and so keeps its soft edges clean through video compression where a key would leave a dark fringe. Beside it, blend can only be screen or add. Needs the blend filter: without it the layer composites normally with a warning."
+                          "description": "For light on black (fire, sparks, light leaks, glows): the layer is screen-blended, so its black adds nothing and its light adds to the picture beneath. Not a key: every non-black pixel brightens the picture (dark smoke or haze lifts it, a dark colour almost vanishes, a light card washes out), so it is wrong for opaque coloured graphics. options.opacity scales the added light. Beside it blend can only be screen or add. Without the blend filter the black is keyed out instead (soft edges keep a dark rim), with a warning."
                         },
                         "motionBlur": {
                           "$ref": "#/$defs/MotionBlur"
@@ -17612,7 +17616,7 @@
                         },
                         "removeBlack": {
                           "type": "boolean",
-                          "description": "Drops the black of a black-background layer (sparks, fire, smoke, light leaks) so it lights the picture beneath: a screen blend, which adds the layer's light and nothing where it is black, and so keeps its soft edges clean through video compression where a key would leave a dark fringe. Beside it, blend can only be screen or add. Needs the blend filter: without it the layer composites normally with a warning."
+                          "description": "For light on black (fire, sparks, light leaks, glows): the layer is screen-blended, so its black adds nothing and its light adds to the picture beneath. Not a key: every non-black pixel brightens the picture (dark smoke or haze lifts it, a dark colour almost vanishes, a light card washes out), so it is wrong for opaque coloured graphics. options.opacity scales the added light. Beside it blend can only be screen or add. Without the blend filter the black is keyed out instead (soft edges keep a dark rim), with a warning."
                         },
                         "motionBlur": {
                           "$ref": "#/$defs/MotionBlur"
@@ -20477,7 +20481,7 @@
                         },
                         "removeBlack": {
                           "type": "boolean",
-                          "description": "Drops the black of a black-background layer (sparks, fire, smoke, light leaks) so it lights the picture beneath: a screen blend, which adds the layer's light and nothing where it is black, and so keeps its soft edges clean through video compression where a key would leave a dark fringe. Beside it, blend can only be screen or add. Needs the blend filter: without it the layer composites normally with a warning."
+                          "description": "For light on black (fire, sparks, light leaks, glows): the layer is screen-blended, so its black adds nothing and its light adds to the picture beneath. Not a key: every non-black pixel brightens the picture (dark smoke or haze lifts it, a dark colour almost vanishes, a light card washes out), so it is wrong for opaque coloured graphics. options.opacity scales the added light. Beside it blend can only be screen or add. Without the blend filter the black is keyed out instead (soft edges keep a dark rim), with a warning."
                         },
                         "motionBlur": {
                           "$ref": "#/$defs/MotionBlur"
@@ -23341,7 +23345,7 @@
                         },
                         "removeBlack": {
                           "type": "boolean",
-                          "description": "Drops the black of a black-background layer (sparks, fire, smoke, light leaks) so it lights the picture beneath: a screen blend, which adds the layer's light and nothing where it is black, and so keeps its soft edges clean through video compression where a key would leave a dark fringe. Beside it, blend can only be screen or add. Needs the blend filter: without it the layer composites normally with a warning."
+                          "description": "For light on black (fire, sparks, light leaks, glows): the layer is screen-blended, so its black adds nothing and its light adds to the picture beneath. Not a key: every non-black pixel brightens the picture (dark smoke or haze lifts it, a dark colour almost vanishes, a light card washes out), so it is wrong for opaque coloured graphics. options.opacity scales the added light. Beside it blend can only be screen or add. Without the blend filter the black is keyed out instead (soft edges keep a dark rim), with a warning."
                         },
                         "motionBlur": {
                           "$ref": "#/$defs/MotionBlur"

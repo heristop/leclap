@@ -1534,25 +1534,31 @@ The formulas are CSS `mix-blend-mode`'s, computed in RGB (`overlay` is the desig
 
 Validation advises `motion_blur_static` (motion blur on a layer or preset that never moves), `motion_blur_ignored` (a filled or clipped kinetic block, or a clipped layer, drawn sharp), and, given the target build's capabilities, `blend_unavailable` and `motion_blur_unavailable`.
 
-### Overlays on black (`options.removeBlack`)
+### Overlays on black (`removeBlack`)
 
-`removeBlack: true` on an `image`, `animation` or `html` layer lets a clip shot on a black background (sparks, fire, smoke, light leaks) sit over the picture: the black disappears and the light is kept. It is a `screen` blend, so `blend` can only be `screen` or `add` beside it, and `clip`, `mask` and `motionBlur` follow the same rules as for any blend (`clip` and `mask` can't combine with it).
+`removeBlack: true` is for light on black: fire, sparks, light leaks and glows, shot or drawn on a black background. It goes on an `image`, `animation` or `html` layer (`options.removeBlack`) or on a `global.animations` entry, and the layer is screen-blended over the picture: black adds nothing, light adds to what is beneath, and a soft glow fades into the footage with no rim.
 
-A key (`colorkey` of black) was measured against the screen blend on a glow on black encoded with H.264 (crf 23): the screen composite stays within 51 to 56 dB PSNR of the same composite from the uncompressed source, a key within 21 to 28 dB, because a soft glow keyed from black leaves a dark rim opaque around its edge and compression moves the threshold. The screen blend has no threshold to tune, so there is no `similarity` or `blend` control. The one limit: it adds light, so on a very bright picture a dim layer shows little. Use a key on a plain section (`chromaKey`) when a layer must keep its colour over white.
+It is not a key. Screen adds the layer's light, so every pixel that isn't black brightens the picture: dark-grey haze or smoke and the noise H.264 leaves on near-black lift the footage a little, a dark colour almost vanishes, and a light card turns into a wash. Don't use it for opaque coloured graphics (use a layer with its own alpha), or to cut a subject out of a screen (`chromaKey` keys a section's own clip).
+
+- **Formats.** An `animation` input takes `.apng`, `.webp`, `.gif` or `.webm`. An `.mp4` is not accepted: the input is skipped without an error and the layer is never drawn, so convert a black-background mp4 to `.webm` first.
+- **Opacity.** `opacity` (and an `animate.opacity` track) scales the light that is added: at 0.5 a white spark adds half its light, and the black stays the ground.
+- **Blend.** Beside it `blend` can only be `screen` or `add` (`add` sums the light and clips, brighter than screen); `normal` and the other modes are a validation error. `clip` and `mask` can't combine with it, and `motionBlur` follows the same rules as for any blend.
+- **Why screen, not a key.** A `colorkey` of black was measured against screen on one synthetic orange glow on black (640x360, composited over test footage, H.264 crf 23 to 35, with and without grain). Both survive compression: each stays within 42 to 57 dB of its own uncompressed composite in the glow region. They differ on a soft glow: the keyed composite sits 21 to 28 dB (whole-frame PSNR) from the ideal light-on-black composite, because the dim edge of the glow stays opaque and dark as a rim, while screen is within 44 to 56 dB. Screen has no threshold to tune, so there is no `similarity` or `blend` control.
+- **On device.** Screen uses `blend`, in the on-device LGPL build. Without it the black is keyed out with `colorkey` (similarity 0.2, softness 0.3) instead of drawing an opaque box, and `[blend_unavailable]` says so; a soft glow then keeps a dark rim.
 
 ```jsonc
 {
   "name": "sparks",
   "type": "html",
   "html": "<div class='s'><i></i></div>",
-  "css": ".s { width: 480px; height: 270px; background: #000; } i { position: absolute; left: 200px; top: 100px; width: 60px; height: 60px; border-radius: 50%; background: radial-gradient(#FFD27A, #FF8A00 45%, #000 70%); }",
+  "css": ".s { position: relative; width: 480px; height: 270px; background: #000; } i { position: absolute; left: 200px; top: 100px; width: 60px; height: 60px; border-radius: 50%; background: radial-gradient(#FFD27A, #FF8A00 45%, #000 70%); }",
   "width": 480,
   "height": 270,
-  "options": { "position": "(W-w)/2:(H-h)/2", "removeBlack": true },
+  "options": { "position": "(W-w)/2:(H-h)/2", "removeBlack": true, "opacity": 0.9 },
 }
 ```
 
-A real overlay is the same: an `animation` layer pointing at your own clip on black (`.webm`, `.gif`, `.webp`, `.apng`), with `"removeBlack": true`. Without the `blend` filter the layer composites normally, black box included (`[blend_unavailable]`).
+A real sparks or light-leak clip works the same: an `animation` input (or a `global.animations` entry, which spans the whole video) pointing at your own `.webm`, with `"removeBlack": true`. No such clip ships in the repo.
 
 ### Masks and track mattes (`options.mask`)
 

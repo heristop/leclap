@@ -37,6 +37,8 @@ export interface GlobalAnimation {
   /** Seconds to delay the overlay before it appears (via -itsoffset); 0/omitted starts at the beginning. */
   start?: number;
   persistent?: boolean;
+  /** Drop the black of a black-background overlay: a screen blend (see presets/remove-black.ts). */
+  removeBlack?: boolean;
   /** Animated entrance (rise/slide/fade), same lowering as the per-section overlay path. */
   motion?: Reveal;
 }

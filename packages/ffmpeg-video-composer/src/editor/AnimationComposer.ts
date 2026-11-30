@@ -14,6 +14,9 @@ import {
   type OverlayMotion,
   type InternalAnimation,
 } from './utils/input-sources';
+import { blendOver } from './presets/layer-blend';
+import { REMOVE_BLACK_FALLBACK_WARNING, keyBlackLeg } from './presets/remove-black';
+import { engineCapabilities, hasFilter } from './utils/filter-compat';
 import { watermarkToAnimation } from './presets/watermark';
 import type AbstractLogger from '../platform/logging/AbstractLogger';
 import type AbstractFFmpeg from '../platform/ffmpeg/AbstractFFmpeg';
@@ -23,6 +26,11 @@ import type Project from '../core/models/Project';
 import type VariableManager from './managers/VariableManager';
 import { uniqueTempSuffix } from '../utils/temp-suffix';
 import { assertSafeExpression } from '@/core/arg-guard';
+
+// `[0:v]` -> `0:v`: blendOver takes pad labels without their brackets.
+function unbracket(label: string): string {
+  return label.slice(1, -1);
+}
 
 export type StagedAnimation = { path: string; anim: InternalAnimation };
 
@@ -266,8 +274,24 @@ class AnimationComposer {
     const timeline = isStillAnimation(anim, path)
       ? imageOverlayEnable({ start: anim.start, duration: anim.duration })
       : '';
+    const options = `${placement}:eof_action=${this.overlayEof(anim, path)}${timeline}`;
 
-    return `${base}${legRef}overlay=${placement}:eof_action=${this.overlayEof(anim, path)}${timeline}${out}`;
+    if (anim.removeBlack === true && this.supportsBlend()) {
+      return blendOver({
+        base: unbracket(base),
+        leg: unbracket(legRef),
+        overlay: options,
+        mode: 'screen',
+        prefix: `${chainPrefix}rb${index}_`,
+        out: unbracket(out),
+      }).join(';');
+    }
+
+    return `${base}${legRef}overlay=${options}${out}`;
+  }
+
+  private supportsBlend(): boolean {
+    return hasFilter(engineCapabilities(this.project.config, this.project.engineFeatures), 'blend');
   }
 
   /**
@@ -325,6 +349,12 @@ class AnimationComposer {
       rotation: anim.rotation,
       opacity: anim.opacity,
     });
+
+    // No blend filter: the black is keyed out of the leg instead of screen-blended (overlayEntry).
+    if (anim.removeBlack === true && !this.supportsBlend()) {
+      keyBlackLeg(legFilters);
+      this.logger.warn(REMOVE_BLACK_FALLBACK_WARNING);
+    }
 
     // The fade filter's alpha ramp needs an alpha-capable frame; reuse the leg's rgba conversion
     // when the opacity/rotate path already added one (same guard as MapManager.addAnimationOverlay).

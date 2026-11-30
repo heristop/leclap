@@ -26,17 +26,12 @@ export const BlendModeSchema = z
       'it the layer composites normally with a warning.'
   );
 
-export const RemoveBlackSchema = z
-  .boolean()
-  .describe(
-    'Drops the black of a black-background layer (sparks, fire, smoke, light leaks) so it lights the picture ' +
-      "beneath: a screen blend, which adds the layer's light and nothing where it is black, and so keeps its " +
-      'soft edges clean through video compression where a key would leave a dark fringe. Beside it, blend can ' +
-      'only be screen or add. Needs the blend filter: without it the layer composites normally with a warning.'
-  );
+// Its prose is in layer-composite.docs.ts (attached by describeSchemaDocs); shared by a section layer's options
+// and a whole-video animation.
+export const RemoveBlackSchema = z.boolean();
 
-/** Blend modes that already leave black untouched, so they can sit beside removeBlack. */
-export const REMOVE_BLACK_BLENDS: ReadonlySet<string> = new Set(['normal', 'screen', 'add']);
+/** The blend modes that leave black untouched, the only ones that can sit beside removeBlack. */
+export const REMOVE_BLACK_BLENDS: ReadonlySet<string> = new Set(['screen', 'add']);
 
 /** The blend a layer composites with: its own mode, else screen when removeBlack is on, else normal. */
 export function effectiveBlend(options: { blend?: BlendMode; removeBlack?: boolean }): BlendMode {
@@ -113,7 +108,7 @@ function removeBlackIssues(options: CompositeOptions, ctx: z.RefinementCtx): voi
     ctx.addIssue({
       code: 'custom',
       path,
-      message: 'removeBlack is a screen blend: set blend to screen or add, or drop one',
+      message: 'removeBlack is a screen blend: blend can only be screen or add beside it; drop one',
     });
   }
 

@@ -23,6 +23,7 @@ import { PLATFORM_NAMES } from '../core/platforms';
 import { TemplateFontsSchema } from './template-fonts.schemas';
 import { FilterExpressionPair } from './filter-expression.schemas';
 import { PosterSchema } from './poster.schemas';
+import { RemoveBlackSchema } from './layer-composite.schemas';
 import { ScopesSchema } from './scopes.schemas';
 
 // The moment of the video shown as its first frame (prose: config.docs.ts).
@@ -154,6 +155,7 @@ export const GlobalAnimationSchema = z
       .describe(
         'When true, the overlay freezes its last frame once it ends instead of letting the video show through.'
       ),
+    removeBlack: RemoveBlackSchema.optional(),
     motion: RevealSchema.optional().describe(
       'Animated entrance for the overlay: rise/slide in via overlay x/y expressions, or an alpha fade-in on the overlay leg.'
     ),

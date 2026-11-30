@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - The `get_template_schema` guide lists the `grade.temperature` and `grade.tint` white-balance fields.
+- `get_template_schema` teaches `removeBlack` (light on black over the picture) on layers and `global.animations`.
 - `get_template_schema` lists the `scaleX`, `scaleY` and `blur` element tracks of HTML layer motion.
 - `get_template_schema` teaches the comparison layout, pane targets, `list` and `object` fields, repeated sections,
   typed partial variables, variants, `$when` and `escape`, merged scopes, `global.poster`, and `global.fonts` for

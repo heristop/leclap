@@ -26,6 +26,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `inputs[].options.removeBlack` drops the black of a black-background layer (sparks, fire, smoke, light leaks) so
   it lights the picture beneath: a screen blend, measured to survive H.264 compression better than a black key. Layers
   without it composite as before.
+- `removeBlack` on `inputs[].options` and `global.animations[]` drops the black of a black-background clip (sparks,
+  fire, light leaks, glows) so it lights the picture beneath: a screen blend, not a key, so it adds light and washes
+  out dark or opaque artwork. `opacity` scales the light; `blend` can only be `screen` or `add` beside it. Without the
+  `blend` filter the black is keyed out with `colorkey` and a warning says so. Layers without it composite as before.
 - `scaleX`, `scaleY` and `blur` element tracks for HTML layers (`inputs[].motion`): scale about the element's
   `transform-origin` and a 0 to 64 px blur, for wipes, reveals and focus pulls. Layers that use none of them draw as
   before.

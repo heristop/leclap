@@ -10,6 +10,9 @@ export const COMPOSITING_RULES = [
     '{ type: "before-after", before, after, wipe: { at, duration, direction, ease } } for a reveal wipe.',
   'Blend with options.blend, not opacity (multiply ink, screen glows, add sparks); give fast moves motionBlur. ' +
     'options.clip and options.mask exclude both; clipped or filled kinetic and entrance presets are not blurred.',
+  'Light on black (sparks, fire, light leaks, glows as an .apng/.webp/.gif/.webm on a black ground): removeBlack: true ' +
+    '(options on a layer, or on a global.animations entry) screens it over the picture. It adds light, it does not key: ' +
+    'dark or opaque artwork washes out. Beside it blend is screen or add only; opacity scales the light.',
   'Mask a layer or video section (options.mask) instead of hiding part of it behind a background-coloured panel: ' +
     'a shape or another layer as a track matte (alpha or luma). Animate it for irises and wipes; feather, invert. ' +
     'Without alphamerge a shape mask falls back to its box; a track matte draws both layers.',

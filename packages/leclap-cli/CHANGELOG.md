@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   item, or the `leclap.config.json` viewport of the same name): the capture must be that size times one factor from 1
   to 4, else `capture_size_mismatch` refuses it. A `highlight`, `zoom` or `spotlight` rect past the capture is the
   `evidence_rect_outside_capture` advisory.
+  A capture whose size cannot be read (no `ffprobe`) is the `capture_not_probed` notice (severity `info`): its size
+  and rects were not checked.
 - `leclap init --evidence [dir]` writes `.agents/skills/leclap-evidence/SKILL.md` into an existing repository (the
   current one by default), never over an existing file: record both sides, write `pr/content.json`, validate, check
   the hold, render and attach, with the package runner taken from the lockfile and the host from the CI files.

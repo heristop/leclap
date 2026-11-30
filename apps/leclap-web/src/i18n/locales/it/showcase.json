@@ -20,6 +20,7 @@
   "lineCount_one": "{{count}} riga",
   "lineCount_other": "{{count}} righe",
   "showAllLines": "Mostra tutte le {{total}} righe",
+  "seekToSection": "Riproduci dalla sezione {{label}}",
   "showFewerLines": "Mostra meno righe",
   "copyError": "Copia non riuscita. Puoi scaricare il JSON.",
   "useTemplate": "Usa questo modello",
@@ -58,8 +59,6 @@
       "recipe": "Prendi il modello"
     },
     "film": {
-      "eyebrow": "Il film",
-      "title": "Dalla user story all'anteprima",
       "subtitle": "Cinquanta secondi dall'inizio alla fine: l'agente implementa la modifica, raccoglie le prove, LeClap renderizza la clip e la pull request la mostra.",
       "name": "LeClap per lo sviluppo agentico: il film",
       "badge": "Sviluppo agentico · 0:50"

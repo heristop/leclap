@@ -43,6 +43,35 @@
   color: var(--color-secondary-300);
 }
 
+/* The section on screen in the film: a tinted band over its lines with a brand edge, the lavender the keys already
+   use. Every line of a seekable section answers a press, so the pointer says so. */
+.template-source-line-seek {
+  cursor: pointer;
+  box-shadow: inset 2px 0 0 transparent;
+  transition:
+    background-color 200ms var(--ease-out-expo),
+    box-shadow 200ms var(--ease-out-expo);
+}
+
+.template-source-line-seek:hover {
+  background-color: color-mix(in oklch, var(--color-player-fg) 5%, transparent);
+}
+
+.template-source-line-lit,
+.template-source-line-lit:hover {
+  /* The tint is mixed onto the ink, not left translucent: a band's rows then meet without seams, each row's
+     half-pixel overlap landing on the same colour instead of doubling it. */
+  background-color: color-mix(in oklch, var(--color-brand-500) 22%, var(--color-player-ink));
+  box-shadow:
+    inset 2px 0 0 var(--color-brand-300),
+    0 0.5px 0 color-mix(in oklch, var(--color-brand-500) 22%, var(--color-player-ink));
+}
+
+.template-source-line-seek:focus-visible {
+  outline: 2px solid var(--color-brand-300);
+  outline-offset: -2px;
+}
+
 /* Unfolding: the lines that were hidden settle in under the fold, a beat after the button is pressed. */
 .template-source-line-in {
   animation: template-source-line-in 320ms var(--ease-out-expo) both;
@@ -75,6 +104,10 @@
   .template-source-line-in,
   .template-source-tick {
     animation: none;
+  }
+
+  .template-source-line-seek {
+    transition: none;
   }
 
   .template-source-copy:active {

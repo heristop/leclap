@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { SAMPLE_PAGES, samplePage } from '@/config/sample-pages';
 import { SITE_URL } from '@/config/site';
@@ -14,6 +15,7 @@ import './showcase.css';
 export function ShowcaseSample({ sampleId }: { sampleId: string }) {
   const page = samplePage(sampleId);
   const sample = SHOWCASE_SAMPLES.find(({ id }) => id === sampleId);
+  const screen = useRef<HTMLDivElement>(null);
 
   if (!page || !sample) throw new Error(`Unknown showcase page: ${sampleId}`);
   const schema = {
@@ -47,7 +49,7 @@ export function ShowcaseSample({ sampleId }: { sampleId: string }) {
         </h1>
       </header>
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(17rem,1fr)] lg:gap-10">
-        <div className="sample-watch-screen min-w-0 overflow-hidden rounded-2xl bg-surface">
+        <div ref={screen} className="sample-watch-screen min-w-0 overflow-hidden rounded-2xl bg-surface">
           {typeof window === 'undefined' ? (
             <video
               className="aspect-video w-full"
@@ -139,7 +141,7 @@ export function ShowcaseSample({ sampleId }: { sampleId: string }) {
             by hand, then validate it before you render.
           </p>
         </div>
-        <SampleSource sample={sample} roomy download={false} />
+        <SampleSource sample={sample} roomy download={false} followFilm={screen} />
       </section>
       <Prose className="mt-12 !max-w-none space-y-12">
         <section id="render" className="scroll-mt-28 border-t border-divider pt-10">

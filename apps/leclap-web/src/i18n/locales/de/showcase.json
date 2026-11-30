@@ -20,6 +20,7 @@
   "lineCount_one": "{{count}} Zeile",
   "lineCount_other": "{{count}} Zeilen",
   "showAllLines": "Alle {{total}} Zeilen anzeigen",
+  "seekToSection": "Ab Abschnitt {{label}} abspielen",
   "showFewerLines": "Weniger Zeilen anzeigen",
   "copyError": "Kopieren fehlgeschlagen. Laden Sie stattdessen das JSON herunter.",
   "useTemplate": "Diese Vorlage verwenden",
@@ -58,8 +59,6 @@
       "recipe": "Vorlage holen"
     },
     "film": {
-      "eyebrow": "Der Film",
-      "title": "Von der User Story zur Vorschau",
       "subtitle": "Fünfzig Sekunden von Anfang bis Ende: Der Agent setzt die Änderung um, sammelt die Belege, LeClap rendert den Clip, und der Pull Request zeigt ihn.",
       "name": "LeClap für agentische Entwicklung: der Film",
       "badge": "Agentische Entwicklung · 0:50"

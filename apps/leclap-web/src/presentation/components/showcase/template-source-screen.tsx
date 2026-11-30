@@ -1,9 +1,11 @@
-import { startTransition, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { startTransition, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { Check, ChevronDown, Copy, FileCode } from '@/presentation/components/icons';
 import { CodeLines } from '@/presentation/components/home/code-block';
 import { sourcePreview, splitSourcePath } from './template-source.logic';
+import { useSectionFollow } from './use-section-follow';
+import type { SectionSync } from './use-section-sync';
 import './template-source.css';
 
 type CopyState = 'idle' | 'copied' | 'failed';
@@ -67,9 +69,10 @@ function SourceBar({ path, text, total }: { path: string; text?: string; total: 
     <>
       <figcaption className="flex h-12 items-center gap-2.5 border-b border-player-fg/10 pl-4 pr-1.5 sm:pl-5">
         <FileCode aria-hidden="true" className="size-3.5 shrink-0 text-brand-300" />
-        <span title={path} className="flex min-w-0 items-baseline font-mono text-xs">
-          <span className="min-w-0 truncate text-player-fg/45">{folder}</span>
-          <span className="shrink-0 text-player-fg/90">{file}</span>
+        {/* The folders give way first, then the file name itself, so it never runs under the copy action. */}
+        <span title={path} className="mr-1 flex min-w-0 items-baseline font-mono text-xs">
+          <span className="min-w-0 shrink-[999] truncate text-player-fg/45">{folder}</span>
+          <span className="min-w-0 truncate text-player-fg/90">{file}</span>
         </span>
         {text !== undefined && (
           <span className="ml-auto hidden shrink-0 font-mono text-xs tabular-nums text-player-fg/45 @[22rem]:inline">
@@ -100,28 +103,138 @@ function SourceBar({ path, text, total }: { path: string; text?: string; total: 
   );
 }
 
-/** The numbered lines, folded to the template's head until the reader unfolds them into their own scroll area. */
+/** How a screen folds: under a toggle, open on the whole file (it follows a film), or grown as it is read. */
+type FoldMode = 'toggle' | 'open' | 'head';
+
+const foldMode = (follows?: boolean, unfoldable?: boolean): FoldMode => {
+  if (follows) return 'open';
+
+  if (unfoldable === false) return 'head';
+
+  return 'toggle';
+};
+
+/** The fold's press: "Show all N lines" under a folded file, "Show fewer lines" under an unfolded one. */
+function FoldToggle({
+  ref,
+  expanded,
+  total,
+  controls,
+  onToggle,
+}: {
+  ref: RefObject<HTMLDivElement | null>;
+  expanded: boolean;
+  total: number;
+  controls: string;
+  onToggle: () => void;
+}) {
+  const { t } = useTranslation('showcase');
+
+  return (
+    <div ref={ref} className="border-t border-player-fg/10">
+      <button
+        type="button"
+        aria-expanded={expanded}
+        aria-controls={controls}
+        onClick={onToggle}
+        className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 text-[0.8125rem] font-medium text-player-fg/75 transition-colors duration-150 hover:bg-player-fg/[0.06] hover:text-player-fg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-300"
+      >
+        {expanded ? t('showFewerLines') : t('showAllLines', { total })}
+        <ChevronDown
+          aria-hidden="true"
+          className={cn('size-4 transition-transform duration-200', expanded && 'rotate-180')}
+        />
+      </button>
+    </div>
+  );
+}
+
+/** A long file grows by this many lines each time its reader nears the bottom of what is laid out. */
+const GROWTH = 400;
+/** How close to the bottom, in px, the next lines are laid out. */
+const GROW_AHEAD = 800;
+
+/**
+ * A file too long to lay out whole (the generated schema's forty thousand lines): it scrolls in its own area and
+ * lays out its lines a few hundred at a time as the reader scrolls toward the end, so the page opens light and
+ * reading on costs only what is read.
+ */
+function GrowingSource({ file, text, scrollClassName }: { file: string; text: string; scrollClassName: string }) {
+  const { t } = useTranslation('showcase');
+  const [shown, setShown] = useState(GROWTH);
+  const lines = text.replace(/\n$/, '').split('\n');
+  const label = t('sourceLabel', { file });
+
+  const grow = (region: HTMLElement) => {
+    if (shown >= lines.length) return;
+
+    if (region.scrollHeight - region.scrollTop - region.clientHeight > GROW_AHEAD) return;
+
+    startTransition(() => {
+      setShown((count) => count + GROWTH);
+    });
+  };
+
+  return (
+    <div
+      role="region"
+      aria-label={label}
+      tabIndex={0}
+      onScroll={(event) => {
+        grow(event.currentTarget);
+      }}
+      className={cn(
+        'template-source-scroll overflow-y-auto overscroll-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-300',
+        scrollClassName
+      )}
+    >
+      <CodeLines
+        code={lines.slice(0, shown).join('\n')}
+        language="json"
+        ariaLabel={label}
+        numbered
+        gutterClassName={GUTTER_BY_DIGITS[String(lines.length).length]}
+        className="py-4"
+      />
+    </div>
+  );
+}
+
+/**
+ * The numbered lines, folded to the template's head until the reader unfolds them into their own scroll area. A
+ * screen that follows a film shows the whole file from the start and has no fold: the film leads the reading, and
+ * folding back would be undone the moment the next section came up below the fold.
+ */
 function SourceCode({
   file,
   text,
   previewLines,
   scrollClassName,
   foldClassName,
+  sync,
+  fold,
 }: {
   file: string;
   text: string;
   previewLines: number;
   scrollClassName: string;
   foldClassName: string;
+  sync?: SectionSync | null;
+  fold: FoldMode;
 }) {
   const { t } = useTranslation('showcase');
   const regionId = useId();
   const regionRef = useRef<HTMLDivElement>(null);
   const footerRef = useRef<HTMLDivElement>(null);
-  const [expanded, setExpanded] = useState(false);
+  const [unfolded, setExpanded] = useState(false);
+  const expanded = fold === 'open' || unfolded;
   const preview = sourcePreview(text, previewLines);
   const folded = preview.hidden > 0 && !expanded;
   const label = t('sourceLabel', { file });
+  const unfold = () => {
+    setExpanded(true);
+  };
+  const sectionProps = useSectionFollow({ sync, regionRef, folded, previewLines, expanded, unfold });
 
   const toggle = () => {
     // A long template mounts its lines as a transition, so the press answers before they are all laid out.
@@ -161,9 +274,13 @@ function SourceCode({
             ariaLabel={label}
             numbered
             gutterClassName={GUTTER_BY_DIGITS[String(preview.total).length]}
-            lineProps={(index) =>
-              expanded && index >= previewLines ? { className: 'template-source-line-in' } : undefined
-            }
+            lineProps={(index) => {
+              const section = sectionProps(index);
+
+              if (fold === 'open' || !(expanded && index >= previewLines)) return section;
+
+              return { ...section, className: cn('template-source-line-in', section.className) };
+            }}
             className="py-4"
           />
         </div>
@@ -174,25 +291,20 @@ function SourceCode({
           />
         )}
       </div>
-      {preview.hidden > 0 && (
-        <div ref={footerRef} className="border-t border-player-fg/10">
-          <button
-            type="button"
-            aria-expanded={expanded}
-            aria-controls={regionId}
-            onClick={toggle}
-            className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 text-[0.8125rem] font-medium text-player-fg/75 transition-colors duration-150 hover:bg-player-fg/[0.06] hover:text-player-fg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-300"
-          >
-            {expanded ? t('showFewerLines') : t('showAllLines', { total: preview.total })}
-            <ChevronDown
-              aria-hidden="true"
-              className={cn('size-4 transition-transform duration-200', expanded && 'rotate-180')}
-            />
-          </button>
-        </div>
+      {preview.hidden > 0 && fold === 'toggle' && (
+        <FoldToggle ref={footerRef} expanded={expanded} total={preview.total} controls={regionId} onToggle={toggle} />
       )}
     </>
   );
+}
+
+/** The screen's lines: grown as they are read for a file too long to fold, folded or open otherwise. */
+function SourceBody(props: Parameters<typeof SourceCode>[0]) {
+  if (props.fold === 'head') {
+    return <GrowingSource file={props.file} text={props.text} scrollClassName={props.scrollClassName} />;
+  }
+
+  return <SourceCode {...props} />;
 }
 
 /**
@@ -208,6 +320,9 @@ export function TemplateSourceScreen({
   previewLines = 18,
   scrollClassName = 'max-h-[min(34rem,65dvh)]',
   foldClassName = 'max-h-[20rem]',
+  sync,
+  follows,
+  unfoldable,
   className,
   children,
 }: {
@@ -219,6 +334,12 @@ export function TemplateSourceScreen({
   scrollClassName?: string;
   /** The folded template's height: its first lines may wrap into many more on a narrow screen. */
   foldClassName?: string;
+  /** The film beside the screen: the section on screen is lit, and a press on a section seeks to it. */
+  sync?: SectionSync | null;
+  /** The screen follows a film: the whole file shows, with no fold. */
+  follows?: boolean;
+  /** False for a file too long to lay out whole: it scrolls, laying out its lines as the reader reaches them. */
+  unfoldable?: boolean;
   className?: string;
   children?: ReactNode;
 }) {
@@ -237,12 +358,14 @@ export function TemplateSourceScreen({
           {children}
         </div>
       ) : (
-        <SourceCode
+        <SourceBody
           file={splitSourcePath(path).file}
           text={text}
           previewLines={previewLines}
           scrollClassName={scrollClassName}
           foldClassName={foldClassName}
+          sync={sync}
+          fold={foldMode(follows, unfoldable)}
         />
       )}
     </figure>

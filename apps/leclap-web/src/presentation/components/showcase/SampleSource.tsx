@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Download, RefreshCw, ChevronDown } from '@/presentation/components/icons';
 import { cn } from '@/lib/utils';
 import { Button } from '@/presentation/components/ui/button';
 import { mediaPath, type ShowcaseSample } from './catalog';
 import { TemplateSourceScreen } from './template-source-screen';
+import { useSectionSync } from './use-section-sync';
 
 type SourceState = { text: string; direction?: string };
 
@@ -32,6 +33,21 @@ function SourcePending({ failed, onRetry }: { failed: boolean; onRetry: () => vo
         {t('retrySource')}
       </button>
     </div>
+  );
+}
+
+/** The creative direction behind a disclosure, above the code. */
+function CreativeDirection({ direction, roomy }: { direction: string; roomy: boolean }) {
+  const { t } = useTranslation('showcase');
+
+  return (
+    <details className={cn('group', !roomy && 'border-t border-divider pt-3')}>
+      <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-md text-base text-foreground focus-visible:outline-2 focus-visible:outline-brand-500">
+        {t('creativeDirection')}
+        <ChevronDown size={18} aria-hidden="true" className="transition-transform duration-200 group-open:rotate-180" />
+      </summary>
+      <p className="pb-2 pt-2 text-base leading-relaxed text-muted-foreground">{direction}</p>
+    </details>
   );
 }
 
@@ -87,30 +103,28 @@ export function SampleSource({
   sample,
   roomy = false,
   download = true,
+  followFilm,
 }: {
   sample: ShowcaseSample;
   roomy?: boolean;
   download?: boolean;
+  /** The element holding the sample's player: its film's section is lit in the source, and a press seeks to it. */
+  followFilm?: RefObject<HTMLElement | null>;
 }) {
   const { t } = useTranslation('showcase');
   const { source, failed, retry } = useTemplateSource(sample);
+  const sync = useSectionSync(source?.text, followFilm, sample.id);
 
   return (
     <div className="showcase-source flex min-w-0 flex-col gap-4">
-      {source?.direction ? (
-        <details className={cn('group', !roomy && 'border-t border-divider pt-3')}>
-          <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-md text-base text-foreground focus-visible:outline-2 focus-visible:outline-brand-500">
-            {t('creativeDirection')}
-            <ChevronDown
-              size={18}
-              aria-hidden="true"
-              className="transition-transform duration-200 group-open:rotate-180"
-            />
-          </summary>
-          <p className="pb-2 pt-2 text-base leading-relaxed text-muted-foreground">{source.direction}</p>
-        </details>
-      ) : null}
-      <TemplateSourceScreen path={sample.source} text={source?.text} {...SIZES[roomy ? 'roomy' : 'compact']}>
+      {source?.direction ? <CreativeDirection direction={source.direction} roomy={roomy} /> : null}
+      <TemplateSourceScreen
+        path={sample.source}
+        text={source?.text}
+        sync={sync}
+        follows={followFilm !== undefined}
+        {...SIZES[roomy ? 'roomy' : 'compact']}
+      >
         <SourcePending failed={failed} onRetry={retry} />
       </TemplateSourceScreen>
       {download && source && (

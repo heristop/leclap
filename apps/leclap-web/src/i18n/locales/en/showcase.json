@@ -20,6 +20,7 @@
   "lineCount_one": "{{count}} line",
   "lineCount_other": "{{count}} lines",
   "showAllLines": "Show all {{total}} lines",
+  "seekToSection": "Play from section {{label}}",
   "showFewerLines": "Show fewer lines",
   "copyError": "Copy failed. You can download the JSON instead.",
   "useTemplate": "Use this template",
@@ -58,8 +59,6 @@
       "recipe": "Get the template"
     },
     "film": {
-      "eyebrow": "The film",
-      "title": "From user story to preview",
       "subtitle": "Fifty seconds, start to finish: the agent implements the change, collects the evidence, LeClap renders the clip, and the pull request shows it.",
       "name": "LeClap for agentic development: the film",
       "badge": "Agentic development · 0:50"

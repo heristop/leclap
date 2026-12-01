@@ -354,12 +354,12 @@ export const SectionCanvas = ({
   );
   const backdropFilter = gradeCss ? { filter: gradeCss } : undefined;
 
-  const { resizeStart, resizeTo } = useOverlayResize(overlays, frameRect, onChange);
+  const { resizeStart, resizeTo } = useOverlayResize(overlays, outputRect, onChange);
   const { moveTo, nudge, removeAt, patchImage, removeImage, patchAnimation, removeAnimation } = useCanvasActions({
     overlays,
     images,
     animations,
-    frameRect,
+    frameRect: outputRect,
     onChange,
     onChangeImages,
     onChangeAnimations,
@@ -470,38 +470,41 @@ export const SectionCanvas = ({
           onChangeLowerThird={onChangeLowerThird}
           variables={variables}
         />
-        {overlays.map((overlay, index) => (
-          <OverlayBox
-            key={index}
-            overlay={overlay}
-            index={index}
-            t={t}
-            orientation={geo}
-            active={index === active.text}
-            editing={index === active.text && selection.editing}
-            variables={variables}
-            editRef={editRef}
-            frameRect={frameRect}
-            onSelect={(i) => {
-              onSelectElement({ kind: 'text', index: i });
-            }}
-            onEdit={onBeginEdit}
-            onMove={moveTo}
-            onResizeStart={resizeStart}
-            onResize={resizeTo}
-            onNudge={nudge}
-            onDelete={removeAt}
-            onCommitText={(text) => {
-              onChange(withOverlay(overlays, index, { text }));
-            }}
-            onCaret={() => {
-              // Caret tracking for at-cursor variable insertion is a later phase; the inspector appends
-              // the variable token for now (see OverlayInspector).
-            }}
-            onEndEdit={onEndEdit}
-          />
-        ))}
       </div>
+      {/* Text overlays place themselves as fractions of the frame the drawtext runs on: the full output
+          canvas, like the background layers. Their font size still scales with the authored box. */}
+      {overlays.map((overlay, index) => (
+        <OverlayBox
+          key={index}
+          overlay={overlay}
+          index={index}
+          t={t}
+          orientation={geo}
+          active={index === active.text}
+          editing={index === active.text && selection.editing}
+          variables={variables}
+          editRef={editRef}
+          frameRect={outputRect}
+          scaleRect={frameRect}
+          onSelect={(i) => {
+            onSelectElement({ kind: 'text', index: i });
+          }}
+          onEdit={onBeginEdit}
+          onMove={moveTo}
+          onResizeStart={resizeStart}
+          onResize={resizeTo}
+          onNudge={nudge}
+          onDelete={removeAt}
+          onCommitText={(text) => {
+            onChange(withOverlay(overlays, index, { text }));
+          }}
+          onCaret={() => {
+            // Caret tracking for at-cursor variable insertion is a later phase; the inspector appends
+            // the variable token for now (see OverlayInspector).
+          }}
+          onEndEdit={onEndEdit}
+        />
+      ))}
       <SafeGuides orientation={frame.label} />
     </div>
   );

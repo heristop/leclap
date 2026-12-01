@@ -49,6 +49,9 @@ interface OverlayBoxProps {
   variables?: string[];
   editRef: React.Ref<HTMLTextAreaElement>;
   frameRect: () => DOMRect | undefined;
+  // The authored frame the font size scales with, when it is smaller than the frame that positions the box
+  // (an authored frame letterboxed in the output). Defaults to `frameRect`.
+  scaleRect?: () => DOMRect | undefined;
   onSelect: (index: number) => void;
   onEdit: () => void;
   onMove: (index: number, clientX: number, clientY: number) => void;
@@ -106,7 +109,7 @@ export const OverlayBox = (props: OverlayBoxProps) => {
     handleBoxKey(e, index, props.onNudge, props.onDelete);
   };
 
-  const previewH = frameRect()?.height ?? 0;
+  const previewH = (props.scaleRect ?? frameRect)()?.height ?? 0;
   // Resolve '{{ variable }}' colour tokens against the editor's global scope so the WYSIWYG box
   // shows the token's current colour (matching the engine's compile-time formatColor).
   const { variables: colorVars } = useColorVariables();

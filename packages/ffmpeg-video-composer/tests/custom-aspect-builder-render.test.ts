@@ -23,7 +23,7 @@ const config = {
 } as unknown as ProjectConfig;
 
 // A section with a 100 px red box at (x, y) over black, in the authored frame the builder drew it in.
-const boxed = (global: Record<string, unknown>, x: number, y: number) =>
+const boxed = (global: Record<string, unknown>, x: number | string, y: number) =>
   ({
     global: { musicEnabled: false, transition: { type: 'cut' }, ...global },
     sections: [
@@ -134,5 +134,60 @@ describe('a custom aspect exported by the builder renders where the builder drew
     expect(isRed(pixel(output, 1700, 100))).toBe(false);
     expect(isRed(pixel(output, 900, 100))).toBe(false);
     expect(isRed(pixel(output, 1300, 500))).toBe(false);
+  }, 300000);
+
+  it("a frame-relative expression (the layers' iw*fraction) resolves against the full output canvas too", async () => {
+    const output = await render(boxed({ orientation: 'landscape', aspect: '3:1' }, 'iw*0.9', 100));
+
+    expect(dims(output)).toBe('2160,720');
+    // iw*0.9 of the 2160 canvas is x=1944: the box covers 1944..2044, not the letterboxed frame's 1152.
+    expect(isRed(pixel(output, 1990, 150))).toBe(true);
+    expect(isRed(pixel(output, 1640, 150))).toBe(false);
+  }, 300000);
+
+  it('drawtext (w-text_w)*fraction, how a text overlay is placed, is laid across the full output canvas', async () => {
+    const descriptor = {
+      global: { musicEnabled: false, transition: { type: 'cut' }, orientation: 'landscape', aspect: '3:1' },
+      sections: [
+        {
+          name: 'a',
+          type: 'color_background',
+          options: { backgroundColor: '#000000', duration: 1 },
+          filters: [
+            {
+              type: 'drawtext',
+              values: { text: { en: 'MMMM' }, fontsize: 100, fontcolor: '#FF0000', x: '(w-text_w)*0.9', y: 100 },
+            },
+          ],
+        },
+      ],
+    } as unknown as TemplateDescriptor;
+    const output = await render(descriptor);
+    const row = execFileSync(
+      'ffmpeg',
+      [
+        '-v',
+        'error',
+        '-i',
+        output,
+        '-frames:v',
+        '1',
+        '-vf',
+        'crop=2160:2:0:150',
+        '-f',
+        'rawvideo',
+        '-pix_fmt',
+        'rgb24',
+        '-',
+      ],
+      { encoding: 'buffer', maxBuffer: 64 * 1024 * 1024 }
+    );
+    const reds: number[] = [];
+
+    for (let x = 0; x < 2160; x += 1) if (isRed([row[x * 3], row[x * 3 + 1], row[x * 3 + 2]])) reds.push(x);
+
+    expect(reds.length).toBeGreaterThan(20);
+    // Laid across the 2160 canvas the text starts past x=1500; across the 1280 letterboxed frame it would start near 1340.
+    expect(Math.min(...reds)).toBeGreaterThan(1500);
   }, 300000);
 });

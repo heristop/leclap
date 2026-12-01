@@ -1,0 +1,25 @@
+{
+  "meta": { "name": "Summer sale", "description": "Format picker evidence." },
+  "global": { "orientation": "feed", "musicEnabled": false },
+  "sections": [
+    {
+      "name": "hero",
+      "type": "video",
+      "caption": {
+        "text": { "en": "Summer sale, 30% off" },
+        "style": "bar",
+        "position": "lower-third",
+        "align": "center"
+      },
+      "inputs": [
+        {
+          "name": "image_0",
+          "url": "/assets/pictures/logo.png",
+          "type": "image",
+          "options": { "position": "40:40", "scale": "170:-1" }
+        }
+      ],
+      "options": { "videoUrl": "/videos/placeholder-portrait.mp4", "duration": 4 }
+    }
+  ]
+}

@@ -1,0 +1,142 @@
+{
+  "ticket": "PR #226",
+  "summary": "Format and export resolution pickers in the web and Expo builders",
+  "intro": {
+    "headline": "Seven formats, two resolutions"
+  },
+  "outro": {
+    "headline": "Pick the frame, then export",
+    "subtitle": "Feed, classic, cinema, tall, 720p and 1080p"
+  },
+  "sides": {
+    "before": {
+      "badge": "BEFORE",
+      "chip": "Three formats"
+    },
+    "after": {
+      "badge": "AFTER",
+      "chip": "Seven formats"
+    }
+  },
+  "viewports": [
+    {
+      "name": "builder",
+      "clipSeconds": 7,
+      "freeze": {
+        "at": 5.5
+      },
+      "sides": [
+        {
+          "capture": "../../../build/pr-226/cap/builder-before.webm",
+          "trim": 10.6,
+          "pane": {
+            "title": "Three formats",
+            "desc": "Landscape, portrait or square. 720p only."
+          },
+          "highlight": {
+            "x": 74,
+            "y": 278,
+            "w": 329,
+            "h": 107
+          },
+          "callout": "Only three"
+        },
+        {
+          "capture": "../../../build/pr-226/cap/builder-after.webm",
+          "trim": 10.3,
+          "pane": {
+            "title": "Seven formats, 1080p",
+            "desc": "Feed, classic, cinema, tall. 720p or 1080p."
+          },
+          "highlight": {
+            "x": 74,
+            "y": 278,
+            "w": 329,
+            "h": 329
+          },
+          "callout": "Seven + 1080p"
+        }
+      ]
+    },
+    {
+      "name": "phone",
+      "orientation": "portrait",
+      "clipSeconds": 7,
+      "freeze": {
+        "at": 5.5
+      },
+      "sides": [
+        {
+          "capture": "../../../build/pr-226/cap/phone-before.webm",
+          "trim": 11.8,
+          "pane": {
+            "title": "Three formats",
+            "desc": "Landscape, portrait, square."
+          },
+          "highlight": {
+            "x": 0,
+            "y": 170,
+            "w": 390,
+            "h": 500
+          },
+          "callout": "Only three"
+        },
+        {
+          "capture": "../../../build/pr-226/cap/phone-after.webm",
+          "trim": 12,
+          "pane": {
+            "title": "Seven formats",
+            "desc": "Feed, classic, cinema, tall."
+          },
+          "highlight": {
+            "x": 0,
+            "y": 170,
+            "w": 390,
+            "h": 500
+          },
+          "callout": "Seven + 1080p"
+        }
+      ]
+    },
+    {
+      "name": "ios",
+      "orientation": "portrait",
+      "clipSeconds": 7,
+      "freeze": {
+        "at": 5.5
+      },
+      "sides": [
+        {
+          "capture": "../../../build/pr-226/cap/ios-before.mp4",
+          "trim": 31.5,
+          "pane": {
+            "title": "Three formats",
+            "desc": "Landscape, portrait or square. 720p only."
+          },
+          "highlight": {
+            "x": 15,
+            "y": 595,
+            "w": 573,
+            "h": 115
+          },
+          "callout": "Only three"
+        },
+        {
+          "capture": "../../../build/pr-226/cap/ios-after.mp4",
+          "trim": 33.8,
+          "pane": {
+            "title": "Seven formats, 1080p",
+            "desc": "Feed, classic, cinema, tall. 720p or 1080p."
+          },
+          "highlight": {
+            "x": 15,
+            "y": 440,
+            "w": 573,
+            "h": 520
+          },
+          "callout": "Seven + 1080p"
+        }
+      ]
+    }
+  ]
+}

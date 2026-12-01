@@ -1,7 +1,7 @@
 // Per-kind section field dispatcher. Picks the matching field block and threads the section patch
 // through. Per-element editors (layers, overlays, animations) live in the left panel's element
 // inspector now, so this dispatcher only carries SECTION-LEVEL settings.
-import type { EditorSection, FrameFormat } from '../../templateEditorModel';
+import type { EditorSection, FrameKey } from '../../templateEditorModel';
 import { VideoFields } from './VideoFields';
 import { ColorFields } from './ColorFields';
 import { ImageFields } from './ImageFields';
@@ -14,7 +14,7 @@ interface SectionFieldsProps {
   section: EditorSection;
   // The template's scenes (form fields show where each answer is used).
   sections?: EditorSection[];
-  orientation: FrameFormat;
+  orientation: FrameKey;
   variables: string[];
   partials: AvailablePartial[];
   onChange: (p: Partial<EditorSection>) => void;

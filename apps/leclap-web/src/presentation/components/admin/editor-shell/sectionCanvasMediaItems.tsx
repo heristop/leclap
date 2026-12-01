@@ -2,7 +2,7 @@
 // SectionCanvasMediaBox: it resolves the media URL (an ImageOverlay needs the effect-driven
 // useChoicePreviewUrl hook, so it MUST be its own component — one hook call per item) and merges the
 // box's move/resize/rotate/nudge patches back into the owning array via the change handler.
-import type { AnimationOverlay, ImageOverlay, FrameFormat } from '../templateEditorModel';
+import type { AnimationOverlay, ImageOverlay, FrameKey } from '../templateEditorModel';
 import { useChoicePreviewUrl } from '../editor/useChoicePreviewUrl';
 import { SectionCanvasMediaBox } from './sectionCanvasMediaBox';
 
@@ -12,7 +12,7 @@ type MediaPatch = { position: string } | { scale: string } | { rotation: number 
 interface ImageOverlayItemProps {
   value: ImageOverlay;
   index: number;
-  orientation: FrameFormat;
+  orientation: FrameKey;
   active: boolean;
   frameRect: () => DOMRect | undefined;
   onPatch: (index: number, patch: MediaPatch) => void;
@@ -69,7 +69,7 @@ export const ImageOverlayItem = ({
 interface AnimationOverlayItemProps {
   value: AnimationOverlay;
   index: number;
-  orientation: FrameFormat;
+  orientation: FrameKey;
   active: boolean;
   frameRect: () => DOMRect | undefined;
   onPatch: (index: number, patch: MediaPatch) => void;

@@ -2,7 +2,7 @@
 // and which effect is selected. Eager and tiny: type imports only, so the preview's engine code loads with
 // the lazy layer, not with the builder.
 import type { Graphic } from 'ffmpeg-video-composer/src/schemas/graphics.schemas.ts';
-import { formatOf, type EditorSection, type EditorState } from '../../templateEditorModel';
+import { frameKeyOf, type EditorSection, type EditorState } from '../../templateEditorModel';
 import type { SectionSelectionState } from '../useSectionSelection';
 import type { PreviewEnv } from './fx-context';
 
@@ -23,7 +23,7 @@ export function sectionGraphics(section: EditorSection): Graphic[] {
 /** The template context of `section` for the effect preview. */
 export function previewEnvOf(state: EditorState, section: EditorSection, reduced: boolean): PreviewEnv {
   return {
-    orientation: formatOf(state),
+    orientation: frameKeyOf(state),
     section,
     sectionIndex: Math.max(0, state.sections.indexOf(section)),
     sectionSeconds: sectionSeconds(section),

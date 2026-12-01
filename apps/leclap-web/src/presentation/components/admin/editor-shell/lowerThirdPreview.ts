@@ -3,9 +3,9 @@
 // band colour/height, accent bar geometry, line positions/fonts and the right-aligned badge pill,
 // computed in engine px (with the engine's rounding) then rescaled to the preview frame. Reveals are
 // entrance animations — the preview renders the resting state.
-import type { LowerThird, FrameFormat } from '../templateEditorModel';
+import type { LowerThird, FrameKey } from '../templateEditorModel';
 import {
-  ENGINE_FRAME,
+  engineFrame,
   previewScale,
   translationText,
   type SugarBand,
@@ -101,7 +101,7 @@ function lowerThirdLines(parts: LowerThirdParts, geom: LowerThirdGeometry): Suga
 export function lowerThirdPreview(
   lowerThird: LowerThird | undefined,
   previewH: number,
-  orientation: FrameFormat
+  orientation: FrameKey
 ): LowerThirdPreview | null {
   if (!lowerThird) return null;
 
@@ -111,7 +111,7 @@ export function lowerThirdPreview(
 
   if (title.trim() === '' && subtitle.trim() === '' && badge.trim() === '') return null;
 
-  const { w, h } = ENGINE_FRAME[orientation];
+  const { w, h } = engineFrame(orientation);
   const f = previewScale(previewH, orientation);
   const margin = Math.round(w * 0.06);
   const accent = lowerThird.accent;

@@ -21,7 +21,7 @@ import {
 import { displayFromTokens, tokensFromDisplay } from '@/lib/variableSyntax';
 import { cn } from '@/lib/utils';
 import { useColorVariables } from '@/presentation/components/ui';
-import type { TextOverlay, FrameFormat } from '../templateEditorModel';
+import type { TextOverlay, FrameKey } from '../templateEditorModel';
 import { previewFontPx, refVideoHeight } from '../overlayGeometry';
 import { FloatingVariableSuggestions, useVariableAutocomplete } from '../editor/variableAutocomplete';
 import { rgba } from './sectionCanvasColor';
@@ -42,7 +42,7 @@ interface OverlayBoxProps {
   overlay: TextOverlay;
   index: number;
   t: TFunction<'admin'>;
-  orientation: FrameFormat;
+  orientation: FrameKey;
   active: boolean;
   editing: boolean;
   // Variable names in scope for the inline editor's `#` autocomplete (same list the panel gets).
@@ -300,7 +300,7 @@ const ResizeHandles = ({
 export function boxStyle(
   overlay: TextOverlay,
   previewH: number,
-  orientation: FrameFormat,
+  orientation: FrameKey,
   vars?: ColorVariableMap
 ): CSSProperties {
   const fontcolor = resolvePreviewColor(overlay.fontcolor, vars);

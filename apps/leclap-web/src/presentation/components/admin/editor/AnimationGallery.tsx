@@ -5,14 +5,14 @@
 // The source picker (AnimationSource) and playback controls (AnimationPlayback) live in animationSource so the
 // canvas-less PlacementControls inspector reuses the exact same pieces instead of carrying a copy.
 import { type AnimationAsset } from '@/data/mediaCatalog';
-import type { AnimationOverlay, FrameFormat } from '../templateEditorModel';
+import type { AnimationOverlay, FrameKey } from '../templateEditorModel';
 import { OverlayPlacement } from './OverlayPlacement';
 import { RevealControl } from './RevealControl';
 import { AnimationSource, AnimationPlayback } from './animationSource';
 
 interface AnimationGalleryProps {
   value: AnimationOverlay | undefined;
-  orientation: FrameFormat;
+  orientation: FrameKey;
   onChange: (value?: AnimationOverlay) => void;
   /** Override the dynamic library with a curated list (config-driven); defaults to all bundled animations. */
   library?: AnimationAsset[];

@@ -4,7 +4,7 @@
 //   - FINE (raw DOM writes at 60fps): overlay reveal/exit opacity+transform, Ken Burns backdrop
 //     transform, transition blend styles, all written straight to refs — zero re-renders per frame.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { formatOf, type EditorState } from '../templateEditorModel';
+import { frameKeyOf, type EditorState } from '../templateEditorModel';
 import { editableExit, editableReveal } from './overlay-timing';
 import { sceneClockAt, transitionAt, kenburnsTransformAt, type Segment } from './program-timeline.logic';
 import { overlayVisibilityAt, type OverlayVisibility } from './overlay-visibility.logic';
@@ -192,7 +192,7 @@ export const ProgramPlayer = ({ state, clock, timeline }: ProgramPlayerProps) =>
 
   if (timeline.length === 0) return null;
 
-  const frame = frameFit(formatOf(state), state.aspect);
+  const frame = frameFit(frameKeyOf(state), state.aspect);
 
   return (
     <div className={`${FRAME_STAGE_CLASS} overflow-hidden`}>
@@ -216,7 +216,7 @@ export const ProgramPlayer = ({ state, clock, timeline }: ProgramPlayerProps) =>
               }}
               section={section}
               orientation={state.orientation}
-              format={formatOf(state)}
+              format={frameKeyOf(state)}
               frameRef={frameRef}
               previewH={previewH}
               globalTreatment={{ look: state.globalLook, lookTune: state.globalLookTune, grade: state.globalGrade }}

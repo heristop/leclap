@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 import type {
   AnimationOverlay,
   EditorCaption,
-  FrameFormat,
+  FrameKey,
   Grade,
   HtmlLayer,
   ImageOverlay,
@@ -124,7 +124,7 @@ interface SectionCanvasProps {
   overlays: TextOverlay[];
   orientation: Orientation;
   // The frame when it is not the base orientation (feed, classic, cinema, tall): sizes the monitor frame.
-  format?: FrameFormat;
+  format?: FrameKey;
   // A custom global.aspect "W:H": the monitor frame draws that ratio instead of the format's.
   aspect?: string;
   background?: CanvasBackground;

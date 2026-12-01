@@ -3,11 +3,11 @@
 // packages/ffmpeg-video-composer/src/editor/presets/text-blocks.ts and captions.ts); these helpers
 // reproduce that engine-pixel geometry and rescale it to the preview frame so the monitor matches the
 // final render. Pure data in/out — the React layer (SugarPreviewLayer) only maps boxes to styles.
-import type { FrameFormat, TextEffect } from '../templateEditorModel';
-import { FRAME_SIZE } from '../editor/animationOverlay';
+import type { FrameKey, TextEffect } from '../templateEditorModel';
+import { frameSize } from '../editor/animationOverlay';
 
 // The engine's authored frame per format: the same table the image and effect previews use.
-export const ENGINE_FRAME = FRAME_SIZE;
+export const engineFrame = frameSize;
 
 // Horizontal anchor of a sugar box, mirroring the drawtext x expressions: a left margin (x = px),
 // centered (x = (w-text_w)/2), or a right margin (x = w-text_w-px).
@@ -62,8 +62,7 @@ export interface SugarBand {
 
 // The preview-px per engine-px factor. Widths use the same factor as heights because the preview
 // frame keeps the engine aspect ratio (previewW/engineW === previewH/engineH).
-export const previewScale = (previewH: number, orientation: FrameFormat): number =>
-  previewH / ENGINE_FRAME[orientation].h;
+export const previewScale = (previewH: number, orientation: FrameKey): number => previewH / engineFrame(orientation).h;
 
 // Resolve a Translation record to its display line: the english value when present (the builder
 // writes { en }), otherwise the first non-blank translation (imported descriptors may be fr-only).

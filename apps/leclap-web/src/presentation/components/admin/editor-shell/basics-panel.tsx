@@ -1,11 +1,14 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
+import { CustomAspectFields } from './custom-aspect-field';
 import { DefaultTransitionField } from '../editor/default-transition-field';
 import { EDITOR_INPUT_CLASS } from '../editor/editorStyles';
 import { SegmentedControl } from '../editor/controls';
 import {
   formatOf,
+  aspectPartsOf,
+  aspectPatch,
   formatPatch,
   resolutionOf,
   selectableResolutions,
@@ -34,6 +37,11 @@ const FORMAT_HINT: Partial<Record<FrameFormat, string>> = {
   tall: 'editor.basics.tallHint',
 };
 
+const TILE_CLASS =
+  'tap flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg border px-1.5 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40';
+const TILE_ON = 'border-brand-500 bg-brand-500/10 text-foreground';
+const TILE_OFF = 'border-foreground/15 bg-surface-inset text-muted-foreground hover:border-foreground/30';
+
 // The browser refuses 4K (resolution_unsupported), so only what it renders is offered.
 const RESOLUTIONS = selectableResolutions('browser');
 
@@ -42,6 +50,7 @@ export const BasicsPanel = ({ state, patch }: { state: EditorState; patch: (p: P
   const nameId = useId();
   const hintId = useId();
   const format = formatOf(state);
+  const custom = state.aspect !== undefined;
   const hintKey = FORMAT_HINT[format];
 
   return (
@@ -70,11 +79,11 @@ export const BasicsPanel = ({ state, patch }: { state: EditorState; patch: (p: P
         <div
           role="radiogroup"
           aria-label={t('editor.basics.orientation')}
-          aria-describedby={hintKey && !state.aspect ? hintId : undefined}
+          aria-describedby={hintKey && !custom ? hintId : undefined}
           className="grid grid-cols-4 gap-2"
         >
           {FORMATS.map((option) => {
-            const active = format === option.value && !state.aspect;
+            const active = format === option.value && !custom;
 
             return (
               <button
@@ -85,12 +94,7 @@ export const BasicsPanel = ({ state, patch }: { state: EditorState; patch: (p: P
                 onClick={() => {
                   patch(formatPatch(state, option.value));
                 }}
-                className={cn(
-                  'tap flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg border px-1.5 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40',
-                  active
-                    ? 'border-brand-500 bg-brand-500/10 text-foreground'
-                    : 'border-foreground/15 bg-surface-inset text-muted-foreground hover:border-foreground/30'
-                )}
+                className={cn(TILE_CLASS, active ? TILE_ON : TILE_OFF)}
               >
                 <span className="flex items-center gap-1.5">
                   <span
@@ -107,13 +111,34 @@ export const BasicsPanel = ({ state, patch }: { state: EditorState; patch: (p: P
               </button>
             );
           })}
+          <button
+            type="button"
+            role="radio"
+            aria-checked={custom}
+            onClick={() => {
+              if (custom) return;
+
+              const [width, height] = aspectPartsOf(state);
+
+              patch(aspectPatch(width, height));
+            }}
+            className={cn(TILE_CLASS, custom ? TILE_ON : TILE_OFF)}
+          >
+            <span className="flex items-center gap-1.5">
+              <span
+                aria-hidden
+                className={cn(
+                  'h-3 w-4 shrink-0 rounded-[3px] border-2 border-dashed border-current',
+                  custom ? 'opacity-90' : 'opacity-50'
+                )}
+              />
+              <span className="text-xs font-semibold tabular-nums">{custom ? state.aspect : 'W:H'}</span>
+            </span>
+            <span className="text-[0.65rem] font-medium">{t('editor.basics.customShort')}</span>
+          </button>
         </div>
-        {state.aspect && (
-          <p className="mt-1.5 text-xs text-muted-foreground">
-            {t('editor.basics.customAspect', { aspect: state.aspect })}
-          </p>
-        )}
-        {hintKey && !state.aspect && (
+        {custom && <CustomAspectFields state={state} patch={patch} />}
+        {hintKey && !custom && (
           <p id={hintId} className="mt-1.5 text-xs text-muted-foreground">
             {t(hintKey)}
           </p>

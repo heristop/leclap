@@ -3,7 +3,7 @@
 // selection. Section-level fields render above this; this block owns every per-element editor.
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { collectVariables, formatOf, type EditorSection, type EditorState } from '../templateEditorModel';
+import { collectVariables, frameKeyOf, type EditorSection, type EditorState } from '../templateEditorModel';
 import { AddElementMenu } from './AddElementMenu';
 import { ElementList } from './ElementList';
 import { ElementInspector } from './ElementInspector';
@@ -45,7 +45,7 @@ export const ElementBlock = ({ state, section, selection, patchSection, onSelect
           section={section}
           onAdd={(kind) => {
             // Orientation sizes/centres a fresh shape's raster box; other kinds ignore it.
-            const added = addElement(section, kind, formatOf(state));
+            const added = addElement(section, kind, frameKeyOf(state));
 
             if (!added) return;
 
@@ -74,7 +74,7 @@ export const ElementBlock = ({ state, section, selection, patchSection, onSelect
         section={section}
         activeRef={selection.element}
         variables={collectVariables(state)}
-        orientation={formatOf(state)}
+        orientation={frameKeyOf(state)}
         theme={state.motion?.theme}
         htmlEnv={htmlPreviewEnv(state)}
         salt={state.sections.indexOf(section)}

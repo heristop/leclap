@@ -124,7 +124,14 @@
       "cinemaHint": "21:9 widescreen, o visual de cinema.",
       "tallShort": "Alto",
       "tallHint": "2:3 para Pinterest e fotos em retrato.",
-      "customAspect": "Proporção personalizada {{aspect}}. Escolha um formato para substituí-la.",
+      "customShort": "Outro",
+      "customHint": "Dois números inteiros, de 1:4 a 4:1.",
+      "customWidth": "Largura",
+      "customHeight": "Altura",
+      "aspectError": {
+        "aspect_invalid": "Use números inteiros de 1 a {{max}}.",
+        "aspect_out_of_range": "A proporção deve ficar entre 1:4 e 4:1."
+      },
       "resolution": "Resolução de exportação",
       "resolutionHint": "720p renderiza mais rápido. 1080p é mais nítido, mas leva mais tempo e memória."
     },

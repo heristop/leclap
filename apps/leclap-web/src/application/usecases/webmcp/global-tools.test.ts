@@ -82,6 +82,42 @@ describe('set_format', () => {
     expect(port.getState()).toMatchObject({ orientation: 'landscape', format: 'cinema' });
   });
 
+  it('takes a custom aspect "W:H", frames it by the nearest base and lets a named format replace it', async () => {
+    const { port, call, revision } = await setup();
+    const result = await call('set_format', { expectedRevision: revision, aspect: '3:1' });
+
+    expect(result.isError).toBeUndefined();
+    expect(port.getState()).toMatchObject({ aspect: '3:1', orientation: 'landscape' });
+    expect(buildDescriptor(port.getState()).global?.aspect).toBe('3:1');
+
+    const tall = await call('set_format', { expectedRevision: result.data.revision, aspect: '2:5' });
+
+    expect(port.getState()).toMatchObject({ aspect: '2:5', orientation: 'portrait' });
+
+    await call('set_format', { expectedRevision: tall.data.revision, orientation: 'square' });
+    expect(buildDescriptor(port.getState()).global?.aspect).toBeUndefined();
+  });
+
+  it('refuses a custom aspect the engine would, with its code', async () => {
+    const { call, revision } = await setup();
+    const range = await call('set_format', { expectedRevision: revision, aspect: '9:1' });
+    const shape = await call('set_format', { expectedRevision: revision, aspect: '16/9' });
+
+    expect(range.data.code).toBe('invalid_input');
+    expect(range.data.message).toContain('aspect_out_of_range');
+    expect(shape.data.message).toContain('aspect_invalid');
+  });
+
+  it('clears a custom aspect with null, and refuses an orientation and an aspect together', async () => {
+    const { port, call, revision } = await setup();
+    const both = await call('set_format', { expectedRevision: revision, orientation: 'feed', aspect: '3:1' });
+    const set = await call('set_format', { expectedRevision: revision, aspect: '3:1' });
+
+    expect(both.data.code).toBe('invalid_input');
+    await call('set_format', { expectedRevision: set.data.revision, aspect: null });
+    expect(port.getState().aspect).toBeUndefined();
+  });
+
   it('refuses 4k, which the browser cannot render', async () => {
     const { call, revision } = await setup();
 

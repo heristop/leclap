@@ -4,6 +4,7 @@
 // trip with dropped-field reporting — and lands as one undo step.
 import { z } from 'zod';
 import { FormatOrientationSchema } from 'ffmpeg-video-composer/src/schemas/global.schemas.ts';
+import { parseAspect } from 'ffmpeg-video-composer/src/core/aspect.ts';
 import { PLATFORM_NAMES } from 'ffmpeg-video-composer/src/core/platforms.ts';
 import { BUILTIN_THEMES } from 'ffmpeg-video-composer/src/core/theme/themes.ts';
 import { buildDescriptor, type TemplateDescriptor } from '@leclap/creative-kit/editor';
@@ -59,21 +60,40 @@ const setFormat = defineTool({
   title: 'Set Format',
   description:
     'Set the output format: `orientation` (landscape 16:9, portrait 9:16, square 1:1, feed 4:5, classic 4:3, ' +
-    'cinema 21:9, tall 2:3), the export `resolution` (720p or 1080p: the short side of the frame; 4k is not ' +
+    'cinema 21:9, tall 2:3) or a custom `aspect` "W:H" (integers, 1:4 to 4:1, e.g. "3:1"; null clears it; not with ' +
+    '`orientation`), the export `resolution` (720p or 1080p: the short side of the frame; 4k is not ' +
     'available in the browser) and/or the delivery `platform` (safe zones, duration and loudness targets; null ' +
     'removes it). Pick a platform whose orientation matches, or validate_template reports the mismatch. One undo step.',
   kind: 'edit',
   input: z.object({
     expectedRevision,
     orientation: z.enum(FormatOrientationSchema.options).optional(),
+    aspect: z
+      .string()
+      .nullable()
+      .optional()
+      .describe('A custom frame ratio "W:H" of two integers within 1:4 to 4:1, or null to clear it.'),
     resolution: z.enum(['720p', '1080p']).optional().describe('Export resolution: the short side of the frame.'),
     platform: z.enum(PLATFORM_NAMES).nullable().optional().describe('Delivery target, or null to clear it.'),
     note,
   }),
   run: (args, ctx) => {
-    if (args.orientation === undefined && args.resolution === undefined && args.platform === undefined) {
-      return fail('invalid_input', 'Pass orientation, resolution, platform, or any of them.');
+    if (
+      args.orientation === undefined &&
+      args.aspect === undefined &&
+      args.resolution === undefined &&
+      args.platform === undefined
+    ) {
+      return fail('invalid_input', 'Pass orientation, aspect, resolution, platform, or any of them.');
     }
+
+    if (args.orientation !== undefined && typeof args.aspect === 'string') {
+      return fail('invalid_input', 'Pass orientation or aspect, not both: a custom aspect wins over the orientation.');
+    }
+
+    const parsed = typeof args.aspect === 'string' ? parseAspect(args.aspect) : undefined;
+
+    if (parsed && 'code' in parsed) return fail('invalid_input', `${parsed.code}: ${parsed.message}`);
 
     return editGlobal(ctx, args.expectedRevision, (global) => {
       if (args.orientation) {
@@ -81,6 +101,10 @@ const setFormat = defineTool({
         // A custom aspect would win over the format that was just chosen.
         delete global.aspect;
       }
+
+      if (args.aspect === null) delete global.aspect;
+
+      if (typeof args.aspect === 'string') global.aspect = args.aspect.trim();
 
       if (args.resolution) global.resolution = args.resolution;
 

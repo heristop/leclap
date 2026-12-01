@@ -15,7 +15,7 @@ import {
   type BackgroundLayer,
   type EditorSection,
   type ImageOverlay,
-  type FrameFormat,
+  type FrameKey,
   type Orientation,
   type TextOverlay,
 } from '../templateEditorModel';
@@ -132,7 +132,7 @@ const ProgramImageBox = ({
   previewH,
 }: {
   image: ImageOverlay;
-  orientation: FrameFormat;
+  orientation: FrameKey;
   previewH: number;
 }) => {
   const url = useChoicePreviewUrl(image.choice);
@@ -165,7 +165,7 @@ interface ProgramSceneProps {
   section: VisualSection;
   orientation: Orientation;
   // The frame when it is feed, classic, cinema or tall: text is sized against that format's frame.
-  format?: FrameFormat;
+  format?: FrameKey;
   frameRef: RefObject<HTMLDivElement | null>;
   previewH: number;
   // The whole-video look/grade (EditorState.globalLook/globalGrade), chained onto every scene's backdrop.

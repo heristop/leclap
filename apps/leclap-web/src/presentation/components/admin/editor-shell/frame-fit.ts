@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
-import { parseAspect } from 'ffmpeg-video-composer/src/core/aspect.ts';
-import type { FrameFormat } from '../templateEditorModel';
+import { isNamedFormat, parseAspect } from 'ffmpeg-video-composer/src/core/aspect.ts';
+import type { FrameFormat, FrameKey } from '../templateEditorModel';
 
 // The monitor frame at the output's exact aspect, as large as the stage allows on BOTH axes: the stage is a
 // size container and the frame's width is min(stage width, stage height × aspect), its height following
@@ -41,12 +41,12 @@ export function customFrame(aspect: string | undefined): { label: string; style:
 }
 
 /** Size classes, inline style and monitor label of the frame: a custom aspect when there is one, else the format's. */
-export function frameFit(format: FrameFormat, aspect: string | undefined) {
-  const custom = customFrame(aspect);
+export function frameFit(key: FrameKey, aspect: string | undefined) {
+  const custom = customFrame(aspect ?? (isNamedFormat(key) ? undefined : key));
 
   return {
-    className: custom ? '' : FRAME_FIT_CLASS[format],
+    className: custom || !isNamedFormat(key) ? '' : FRAME_FIT_CLASS[key],
     style: custom?.style,
-    label: custom?.label ?? format,
+    label: custom?.label ?? key,
   };
 }

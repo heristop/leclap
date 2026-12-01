@@ -2,8 +2,8 @@
 // AnimationFrameCanvas so the legacy frame canvas and the new SectionCanvas share one source of truth.
 // All numbers are in output-frame px (the same space the descriptor's position/scale are measured in).
 // Built on the existing pure helpers in editor/animationOverlay.ts — those are NOT re-implemented here.
-import type { FrameFormat } from '../templateEditorModel';
-import { FRAME_SIZE, clamp, parsePair, toNum } from '../editor/animationOverlay';
+import type { FrameKey } from '../templateEditorModel';
+import { frameSize, clamp, parsePair, toNum } from '../editor/animationOverlay';
 
 // Output px — smallest the overlay can be resized to. Mirrors AnimationFrameCanvas's MIN_SIZE.
 export const MIN_OVERLAY_SIZE = 16;
@@ -44,9 +44,9 @@ export function resolveOverlayRect(
   position: string | undefined,
   scale: string | undefined,
   natural: { w: number; h: number } | null,
-  orientation: FrameFormat
+  orientation: FrameKey
 ): OverlayRect {
-  const nat = natural ?? FRAME_SIZE[orientation];
+  const nat = natural ?? frameSize(orientation);
   const { w, h } = resolveScale(scale, nat);
   const [rawX, rawY] = parsePair(position);
 
@@ -63,9 +63,9 @@ export function resolveOverlayRect(
 function moveBounds(
   width: number,
   height: number,
-  orientation: FrameFormat
+  orientation: FrameKey
 ): { x: [number, number]; y: [number, number] } {
-  const frame = FRAME_SIZE[orientation];
+  const frame = frameSize(orientation);
 
   return {
     x: [-width / 2, frame.w - width / 2],
@@ -80,7 +80,7 @@ export interface MoveArgs {
   deltaY: number;
   width: number;
   height: number;
-  orientation: FrameFormat;
+  orientation: FrameKey;
 }
 
 // Move patch: shift the box origin by the (frame-px) pointer delta, clamped so its centre stays in frame.
@@ -97,12 +97,12 @@ export interface ResizeArgs {
   baseH: number;
   deltaX: number;
   deltaY: number;
-  orientation: FrameFormat;
+  orientation: FrameKey;
 }
 
 // Resize patch: grow/shrink the box by the (frame-px) pointer delta, clamped to a sane min/max.
 export function resizeOverlay(args: ResizeArgs): { scale: string } {
-  const frame = FRAME_SIZE[args.orientation];
+  const frame = frameSize(args.orientation);
   const w = clamp(Math.round(args.baseW + args.deltaX), MIN_OVERLAY_SIZE, frame.w * 2);
   const h = clamp(Math.round(args.baseH + args.deltaY), MIN_OVERLAY_SIZE, frame.h * 2);
 
@@ -113,7 +113,7 @@ export interface NudgeArgs {
   position: string | undefined;
   scale: string | undefined;
   natural: { w: number; h: number } | null;
-  orientation: FrameFormat;
+  orientation: FrameKey;
   dx: number;
   dy: number;
 }
@@ -136,9 +136,9 @@ export function positionFromFraction(
   fracY: number,
   width: number,
   height: number,
-  orientation: FrameFormat
+  orientation: FrameKey
 ): string {
-  const frame = FRAME_SIZE[orientation];
+  const frame = frameSize(orientation);
   const cursorX = clamp(fracX, 0, 1) * frame.w;
   const cursorY = clamp(fracY, 0, 1) * frame.h;
   const bounds = moveBounds(width, height, orientation);

@@ -9,6 +9,7 @@ import admin from '@/i18n/locales/en/admin.json';
 import { FORMAT_CHOICES, toEditorState } from '../templateEditorModel';
 import { BasicsPanel } from './basics-panel';
 import { customFrame, FRAME_FIT_CLASS } from './frame-fit';
+import { CustomAspectFieldsView } from './custom-aspect-field';
 import { formatLabel } from './safe-guides';
 
 beforeAll(async () => {
@@ -53,13 +54,23 @@ describe('BasicsPanel format picker', () => {
     expect(html).toContain('Instagram and Facebook feed posts');
   });
 
-  it('flags a custom aspect it carries instead of checking a format', () => {
-    const html = render({ ...state, aspect: '5:4' });
+  it('offers a Custom choice and reveals no fields until it is picked', () => {
+    const html = render();
 
-    expect(html).toContain('Custom ratio 5:4');
-    expect(html).not.toMatch(/aria-checked="true"[^>]*>(?:(?!<\/button>).)*16:9/);
+    expect(html).toContain('Custom');
+    expect(html).not.toContain('Two whole numbers');
+    expect(html).not.toContain('name="aspect-width"');
   });
 
+  it('checks Custom, not a format, for a saved aspect, with its W and H in the fields', () => {
+    const html = render({ ...state, aspect: '5:4' });
+
+    expect(checked(html)).toHaveLength(2);
+    expect(checked(html)[0]).toContain('Custom');
+    expect(html).toMatch(/name="aspect-width"[^>]*value="5"/);
+    expect(html).toMatch(/name="aspect-height"[^>]*value="4"/);
+    expect(html).toContain('Two whole numbers, from 1:4 to 4:1.');
+  });
   it('never leaks an untranslated key', () => {
     expect(render()).not.toContain('editor.basics');
   });
@@ -107,5 +118,34 @@ describe('custom aspect monitor', () => {
   it('ignores a missing or malformed aspect', () => {
     expect(customFrame(undefined)).toBeUndefined();
     expect(customFrame('9:1')).toBeUndefined();
+  });
+});
+
+describe('custom aspect fields', () => {
+  const view = (error?: 'aspect_invalid' | 'aspect_out_of_range') =>
+    renderToStaticMarkup(
+      <I18nextProvider i18n={i18n}>
+        <CustomAspectFieldsView width="9" height="1" error={error} onWidth={noop} onHeight={noop} />
+      </I18nextProvider>
+    );
+
+  it('shows the engine out-of-range rule inline, tied to both fields', () => {
+    const html = view('aspect_out_of_range');
+
+    expect(html).toContain('The ratio must stay between 1:4 and 4:1.');
+    expect(html).toContain('role="alert"');
+    expect(html.match(/aria-invalid="true"/g)).toHaveLength(2);
+    expect(html).toMatch(/aria-describedby="([^"]+)"/);
+  });
+
+  it('shows the engine invalid rule with its limit from the engine constants', () => {
+    expect(view('aspect_invalid')).toContain('Use whole numbers from 1 to 1000.');
+  });
+
+  it('is quiet when the numbers are fine', () => {
+    const html = view();
+
+    expect(html).not.toContain('role="alert"');
+    expect(html).not.toContain('editor.basics');
   });
 });

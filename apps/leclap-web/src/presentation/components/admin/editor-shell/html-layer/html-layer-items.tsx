@@ -1,6 +1,6 @@
 // The section's HTML layers on the canvas, over its images and animations: each its own live preview in
 // a draggable box, selected through the shared section selection like every other element.
-import type { HtmlLayer, FrameFormat } from '../../templateEditorModel';
+import type { HtmlLayer, FrameKey } from '../../templateEditorModel';
 import type { ElementRef, SectionSelectionState } from '../useSectionSelection';
 import type { HtmlPreviewEnv } from './html-layer-env';
 import { HtmlLayerCanvasItem } from './html-layer-canvas-item';
@@ -8,7 +8,7 @@ import { HtmlLayerCanvasItem } from './html-layer-canvas-item';
 interface HtmlLayerItemsProps {
   layers?: HtmlLayer[];
   env?: HtmlPreviewEnv;
-  orientation: FrameFormat;
+  orientation: FrameKey;
   selection: SectionSelectionState;
   frameRect: () => DOMRect | undefined;
   onSelectElement: (ref: ElementRef | null) => void;

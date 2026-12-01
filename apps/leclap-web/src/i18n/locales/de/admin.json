@@ -124,7 +124,14 @@
       "cinemaHint": "21:9 Breitbild, der Kino-Look.",
       "tallShort": "Hoch",
       "tallHint": "2:3 für Pinterest und Porträtfotos.",
-      "customAspect": "Eigenes Verhältnis {{aspect}}. Wähle ein Format, um es zu ersetzen.",
+      "customShort": "Eigen",
+      "customHint": "Zwei ganze Zahlen, von 1:4 bis 4:1.",
+      "customWidth": "Breite",
+      "customHeight": "Höhe",
+      "aspectError": {
+        "aspect_invalid": "Verwende ganze Zahlen von 1 bis {{max}}.",
+        "aspect_out_of_range": "Das Verhältnis muss zwischen 1:4 und 4:1 liegen."
+      },
       "resolution": "Exportauflösung",
       "resolutionHint": "720p rendert am schnellsten. 1080p ist schärfer, braucht aber mehr Zeit und Speicher."
     },

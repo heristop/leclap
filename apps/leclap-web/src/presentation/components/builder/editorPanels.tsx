@@ -6,7 +6,7 @@ import { MediaPicker } from '@/presentation/components/admin/MediaPicker';
 import { SegmentedControl } from '@/presentation/components/ui';
 import type { Template, InputSection, QualityTier } from '@/services/templateService';
 import type { VideoEdit } from '@/domain/valueObjects/videoEdits';
-import { baseOrientationFor, type MediaChoice } from '@/presentation/components/admin/templateEditorModel';
+import { baseOrientationOfGlobal, type MediaChoice } from '@/presentation/components/admin/templateEditorModel';
 import { buildDescriptionVars } from '@/lib/i18nText';
 import type { SceneModel } from './sceneStatus';
 
@@ -21,7 +21,7 @@ const aspectClass = (orientation: Orientation): string => {
 };
 
 const orientationOf = (template: Template): Orientation => {
-  return baseOrientationFor(template.descriptor.global?.orientation);
+  return baseOrientationOfGlobal(template.descriptor.global);
 };
 
 interface ScenePanelProps {

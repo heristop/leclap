@@ -87,3 +87,26 @@ export const exportResolutionsFor = (os: string, frame?: string): readonly Resol
 export { fourKFits };
 
 export { FORMAT_CHOICES };
+
+/**
+ * What the export resolution picker shows: the choices for the platform and frame, the one that is in effect
+ * (a 4K the frame cannot take shows, and renders, at 1080p) and the key of the hint under it.
+ */
+export function resolutionControlModel(
+  os: string,
+  frame: string,
+  chosen: ResolutionChoice
+): { offered: readonly ResolutionChoice[]; shown: ResolutionChoice; hint: ResolutionHintKey } {
+  const offered = exportResolutionsFor(os, frame);
+  const shown = offered.includes(chosen) ? chosen : '1080p';
+
+  if (os === 'android' && !fourKFits(frame)) return { offered, shown, hint: 'resolution4kTooWide' };
+
+  if ((EXPERIMENTAL_RESOLUTIONS as readonly string[]).includes(shown)) {
+    return { offered, shown, hint: 'resolutionExperimental' };
+  }
+
+  return { offered, shown, hint: 'resolutionHelp' };
+}
+
+export type ResolutionHintKey = 'resolution4kTooWide' | 'resolutionExperimental' | 'resolutionHelp';

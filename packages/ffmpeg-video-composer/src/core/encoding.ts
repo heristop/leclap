@@ -115,9 +115,10 @@ const OPENH264_TIER_BITRATES: Record<QualityTier, string> = { draft: '2M', stand
 const MPEG4_TIER_QSCALE: Record<QualityTier, number> = { draft: 8, standard: 4, high: 2 };
 
 /**
- * What a device encoder's bitrate is multiplied by for the output frame, from its short side: 1 up to 720
- * (every 720p format and below), 2 up to 1080, 4 above (4K). The tier tables below are the 720p values; a
- * frame of unknown size (no `videoConfig.scale`) keeps them.
+ * What libopenh264's bitrate is multiplied by for the output frame, from its short side: 1 up to 720
+ * (every 720p format and below), 2 up to 1080, 4 above (4K). The tier table is the 720p values; a frame of
+ * unknown size (no `videoConfig.scale`) keeps them. The hardware encoders are not scaled: nothing is measured
+ * on them.
  */
 export function bitrateFactorFor(scale: string | undefined): number {
   const sides = (scale ?? '').split(':').map(Number);
@@ -131,17 +132,8 @@ export function bitrateFactorFor(scale: string | undefined): number {
   return shortSide <= 1080 ? 2 : 4;
 }
 
-/** The most pixels (width x height) OpenH264 opens an encoder for; past it, init fails (a 21:9 4K frame, 5040x2160). */
-export const OPENH264_MAX_FRAME_PIXELS = 9_437_184;
-
-/** Whether a "W:H" frame fits OpenH264's limit (a frame that cannot be read is let through). */
-export function frameFitsOpenH264(scale: string | undefined): boolean {
-  const [width, height] = (scale ?? '').split(':').map(Number);
-
-  if (!(width > 0) || !(height > 0)) return true;
-
-  return width * height <= OPENH264_MAX_FRAME_PIXELS;
-}
+// The frame limit lives in its own module (core/resolution.ts reads it; encoding.ts reads types that read it).
+export { OPENH264_MAX_FRAME_PIXELS, frameFitsOpenH264 } from './openh264-limit';
 
 function scaledBitrate(bitrate: string, config: ProjectConfig): string {
   const megabits = Number.parseInt(bitrate, 10);
@@ -226,7 +218,7 @@ export function buildVideoEncoderArgs(config: ProjectConfig): string {
   const tier = resolveTier(config);
 
   if (isHardwareCodec(config)) {
-    return `-c:v ${codec} -b:v ${scaledBitrate(HARDWARE_TIER_BITRATES[tier], config)}`;
+    return `-c:v ${codec} -b:v ${HARDWARE_TIER_BITRATES[tier]}`;
   }
 
   // mpeg4 (the on-device LGPL software encoder) takes quality/bitrate, not the libx264-only flags.

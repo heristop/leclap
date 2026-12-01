@@ -86,6 +86,62 @@ describe('React Native entry and the Node WOFF2 decoder', () => {
     expect(built).not.toContain('wawoff2');
   });
 
+  it('lowers a declared 4k to 1080p, with the warning, when libopenh264 cannot open the frame (cinema 21:9, 4:1)', async () => {
+    const engine = { run: vi.fn(), probe: vi.fn(), cancel: vi.fn() };
+    const config = {
+      supportedResolutions: ['720p', '1080p', '4k'],
+      codecConfig: { videoCodec: 'libopenh264' },
+    } as never;
+
+    for (const global of [{ orientation: 'cinema' }, { aspect: '4:1' }]) {
+      directorConfig.mockClear();
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+      await compileReactNative(config, { global: { resolution: '4k' as const, ...global }, sections: [] }, engine);
+
+      const [, sent] = directorConfig.mock.calls[0] as unknown as [unknown, { global: { resolution: string } }];
+
+      expect(sent.global.resolution).toBe('1080p');
+      expect(warn).toHaveBeenCalledWith(expect.stringMatching(/resolution_downgraded.*(5040x2160|8640x2160).*1080p/));
+      warn.mockRestore();
+    }
+  });
+
+  it('keeps a declared 4k for a frame libopenh264 opens, and for another encoder', async () => {
+    const engine = { run: vi.fn(), probe: vi.fn(), cancel: vi.fn() };
+
+    for (const codec of ['libopenh264', 'h264_videotoolbox']) {
+      directorConfig.mockClear();
+      const global = { resolution: '4k' as const, orientation: codec === 'libopenh264' ? 'feed' : 'cinema' };
+
+      await compileReactNative(
+        { supportedResolutions: ['720p', '1080p', '4k'], codecConfig: { videoCodec: codec } } as never,
+        { global, sections: [] },
+        engine
+      );
+
+      const [, sent] = directorConfig.mock.calls[0] as unknown as [unknown, { global: { resolution: string } }];
+
+      expect(sent.global.resolution).toBe('4k');
+    }
+  });
+
+  it("keeps one compile's 4k when another compile, which declared nothing, ends", async () => {
+    directorConfig.mockClear();
+    const engine = { run: vi.fn(), probe: vi.fn(), cancel: vi.fn() };
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const asked = { global: { resolution: '4k' as const }, sections: [] };
+    const declaring = compileReactNative({ supportedResolutions: ['720p', '1080p', '4k'] }, asked, engine);
+
+    await compileReactNative({}, { sections: [] }, engine);
+    await declaring;
+
+    const [, sent] = directorConfig.mock.calls[0] as unknown as [unknown, { global: { resolution: string } }];
+
+    expect(sent.global.resolution).toBe('4k');
+    warn.mockRestore();
+  });
+
   it('renders a 4k template at 4k when the host declares it for that compile only', async () => {
     directorConfig.mockClear();
     const engine = { run: vi.fn(), probe: vi.fn(), cancel: vi.fn() };

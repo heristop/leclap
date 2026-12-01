@@ -3,6 +3,7 @@ import {
   EXPERIMENTAL_RESOLUTIONS,
   exportResolutionsFor,
   fourKFits,
+  resolutionControlModel,
   FORMAT_CHOICES,
   FORMAT_ICON,
   FORMAT_RATIO,
@@ -35,14 +36,43 @@ describe('format picker metadata', () => {
     expect(EXPERIMENTAL_RESOLUTIONS).toEqual(['4k']);
   });
 
-  it.each(['landscape', 'portrait', 'square', 'feed', 'tall'] as const)('offers 4K for a %s frame', (format) => {
-    expect(fourKFits(format)).toBe(true);
-    expect(exportResolutionsFor('android', format)).toContain('4k');
-  });
+  it.each(['landscape', 'portrait', 'square', 'feed', 'tall', 'classic', '2:1'] as const)(
+    'offers 4K for a %s frame',
+    (format) => {
+      expect(fourKFits(format)).toBe(true);
+      expect(exportResolutionsFor('android', format)).toContain('4k');
+    }
+  );
 
   it.each(['cinema', '4:1', '1:4'] as const)('does not offer 4K for a %s frame: OpenH264 would refuse it', (frame) => {
     expect(fourKFits(frame)).toBe(false);
     expect(exportResolutionsFor('android', frame)).toEqual(['720p', '1080p']);
+  });
+});
+
+describe('the resolution picker model', () => {
+  it('offers 4K, marked experimental, on Android for a frame that fits', () => {
+    expect(resolutionControlModel('android', 'landscape', '4k')).toEqual({
+      offered: ['720p', '1080p', '4k'],
+      shown: '4k',
+      hint: 'resolutionExperimental',
+    });
+    expect(resolutionControlModel('android', 'feed', '720p').hint).toBe('resolutionHelp');
+  });
+
+  it('hides 4K on iOS, and shows a 4K choice as 1080p', () => {
+    expect(resolutionControlModel('ios', 'landscape', '1080p').offered).toEqual(['720p', '1080p']);
+    expect(resolutionControlModel('ios', 'landscape', '4k')).toMatchObject({ shown: '1080p', hint: 'resolutionHelp' });
+  });
+
+  it('hides 4K for a frame OpenH264 refuses, says why, and shows 1080p', () => {
+    for (const frame of ['cinema', '4:1']) {
+      expect(resolutionControlModel('android', frame, '4k')).toEqual({
+        offered: ['720p', '1080p'],
+        shown: '1080p',
+        hint: 'resolution4kTooWide',
+      });
+    }
   });
 });
 

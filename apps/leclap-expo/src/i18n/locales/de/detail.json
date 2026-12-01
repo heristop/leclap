@@ -65,6 +65,7 @@
     "formCta": "Details ausfüllen",
     "openCta": "Abschnitt öffnen"
   },
+  "compileRetry": "Neuer Versuch in 1080p…",
   "alerts": {
     "incompleteForm": {
       "title": "Unvollständiges Formular",

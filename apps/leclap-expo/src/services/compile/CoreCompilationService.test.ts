@@ -24,6 +24,8 @@ jest.mock('react-native', () => ({
   Platform: { OS: 'ios' },
 }));
 
+jest.mock('@/src/i18n', () => ({ __esModule: true, default: { t: (key: string) => `t:${key}` } }));
+
 jest.mock('@/modules/leclap-ffmpeg', () => ({
   run: jest.fn(),
   probe: jest.fn(),
@@ -418,7 +420,7 @@ describe('CoreCompilationService 4K on Android', () => {
     expect(result).toMatchObject({ success: true, resolutionFallback: '1080p' });
   });
 
-  it('reports the error when the 1080p retry fails too, without a third attempt', async () => {
+  it('reports both errors when the 1080p retry fails too, without a third attempt', async () => {
     setOs('android');
     (compileReactNative as unknown as MockFn).mockImplementation(async () => {
       throw new Error('out of memory');
@@ -427,7 +429,67 @@ describe('CoreCompilationService 4K on Android', () => {
     const result = await new CoreCompilationService().compile(asked4k());
 
     expect(compiles()).toHaveLength(2);
-    expect(result).toMatchObject({ success: false, error: 'out of memory' });
+    // Both messages stay: the 1080p one, and what the 4K attempt said.
+    expect(result).toMatchObject({ success: false, error: 'out of memory (4K attempt: out of memory)' });
+  });
+
+  it('says it is retrying at 1080p, in the progress stage', async () => {
+    setOs('android');
+    const stages: string[] = [];
+    let calls = 0;
+
+    (compileReactNative as unknown as MockFn).mockImplementation(async () => {
+      calls += 1;
+
+      if (calls === 1) throw new Error('encoder failed');
+
+      return '/cache/out.mp4';
+    });
+
+    await new CoreCompilationService().compile(asked4k(), {
+      onProgress: ({ stage }: { stage: string }) => stages.push(stage),
+    } as never);
+
+    expect(stages).toContain('t:compileRetry');
+  });
+
+  it.each(['Template validation failed: global.x', 'Asset not found: a.mp3', 'ENOENT: no such file'])(
+    'does not retry "%s" at 1080p: it would fail again',
+    async (message) => {
+      setOs('android');
+      (compileReactNative as unknown as MockFn).mockImplementation(async () => {
+        throw new Error(message);
+      });
+
+      const result = await new CoreCompilationService().compile(asked4k());
+
+      expect(compiles()).toHaveLength(1);
+      expect(result).toMatchObject({ success: false, error: message });
+    }
+  );
+
+  it('cancels when the abort comes while the retry stages its assets: no render runs', async () => {
+    setOs('android');
+    const controller = new AbortController();
+    let calls = 0;
+
+    (compileReactNative as unknown as MockFn).mockImplementation(async () => {
+      calls += 1;
+      throw new Error('encoder failed');
+    });
+    // Once the 4K attempt has failed, the retry's staging is where the abort lands.
+    (FileSystem.makeDirectoryAsync as unknown as MockFn).mockImplementation(async () => {
+      if (calls === 1) controller.abort();
+
+      return null;
+    });
+
+    const result = await new CoreCompilationService().compile(asked4k(), { signal: controller.signal });
+
+    expect(calls).toBe(1);
+    expect(Leclap.cancel).toHaveBeenCalled();
+    expect(result).toMatchObject({ success: false, error: 'Compilation cancelled.' });
+    (FileSystem.makeDirectoryAsync as unknown as MockFn).mockResolvedValue(null);
   });
 
   it('does not retry a cancelled render', async () => {

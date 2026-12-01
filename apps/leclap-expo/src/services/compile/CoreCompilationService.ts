@@ -17,6 +17,7 @@ import {
 import * as Leclap from '@/modules/leclap-ffmpeg';
 import type { CompileInput, CompileOptions, CompileResult, CompileService } from './CompileService';
 import { htmlRasterHost } from './html-raster/html-raster-host';
+import i18n from '@/src/i18n';
 import { fourKFitsGlobal } from './frame-limit';
 import { stageBundledAsset } from './bundled-asset';
 
@@ -258,8 +259,9 @@ async function stageBundledWatermark(descriptor: CompileInput['descriptor'], ass
 
 type Resolutions = ['720p', '1080p', '4k'];
 
-// 4K on device is opt-in and Android only: the Android engine (libopenh264) was measured at 4K on one phone
-// (Galaxy Note20: about 3x the 1080p render time, about 700 MB peak); iOS (h264_videotoolbox) is not measured,
+// 4K on device is opt-in and Android only: the Android engine (libopenh264) was measured at 4K on one phone, on
+// a simple segment (Galaxy Note20: scale, crop, drawtext and fade; about 3x the 1080p render time, about 700 MB
+// peak; a template with fx or overlays uses more memory). iOS (h264_videotoolbox) is not measured,
 // so it stays on 720p/1080p until it is. The user's choice is the descriptor's own `global.resolution`.
 const FOUR_K_RESOLUTIONS: Resolutions = ['720p', '1080p', '4k'];
 
@@ -279,6 +281,31 @@ function lowerTo1080p(input: CompileInput): CompileInput {
 
   return { ...input, descriptor: lowered as CompileInput['descriptor'] };
 }
+
+// The retry's result: a success says it fell back; a failure keeps what the 4K attempt said (a cancel keeps its
+// own message, which the callers recognise).
+function afterRetry(retried: CompileResult, first: CompileResult, signal: AbortSignal | undefined): CompileResult {
+  if (retried.success) return { ...retried, resolutionFallback: '1080p' };
+
+  if (signal?.aborted) return retried;
+
+  return { ...retried, error: `${retried.error ?? ''} (4K attempt: ${first.error ?? 'failed'})` };
+}
+
+// The engine's output, checked and moved to its own file.
+async function publishChecked(outputPath: string | null): Promise<CompileResult> {
+  if (!outputPath) return { success: false, error: 'Compilation produced no output.' };
+
+  const info = await FileSystem.getInfoAsync(toUri(outputPath));
+
+  if (!info.exists || info.size === 0) return { success: false, error: 'Compilation produced an empty output file.' };
+
+  return { success: true, outputUri: await publishOutput(outputPath) };
+}
+
+// Errors that would fail again at 1080p: a refused template, a missing asset, a cancel.
+const isRetryable = (error: string | undefined): boolean =>
+  !/validation failed|cancel|not found|no such file|enoent|missing|unknown asset/i.test(error ?? '');
 
 // Prepare the on-device build/asset dirs and the ProjectConfig the core compiles against.
 async function buildProjectConfig(input: CompileInput, resolutions?: Resolutions) {
@@ -362,18 +389,20 @@ export class CoreCompilationService implements CompileService {
     }
   }
 
-  // A 4K render that fails (an encoder error, or the process running out of memory) is tried once more at
-  // 1080p, which the same phone renders reliably; the result says so for the caller to tell the user.
+  // A 4K render whose engine returns an error (an encoder that will not open, a failed filter) is tried once more
+  // at 1080p, which the engine opens for the same phone; the result says so for the caller to tell the user.
+  // An out-of-memory kill is not caught: the OS ends the app, so there is nothing left to retry. Only errors of
+  // the render itself retry: a refused template or a missing asset would fail again at 1080p.
   private async compileOrFallBack(input: CompileInput, options: CompileOptions): Promise<CompileResult> {
     if (!asks4k(input.descriptor)) return this.compileWithPage(input, options);
 
     const result = await this.compileWithPage(input, options, FOUR_K_RESOLUTIONS);
 
-    if (result.success || options.signal?.aborted) return result;
+    if (result.success || options.signal?.aborted || !isRetryable(result.error)) return result;
 
-    const retried = await this.compileWithPage(lowerTo1080p(input), options);
+    options.onProgress?.({ ratio: 0, stage: i18n.t('compileRetry', { ns: 'detail' }) });
 
-    return retried.success ? { ...retried, resolutionFallback: '1080p' } : retried;
+    return afterRetry(await this.compileWithPage(lowerTo1080p(input), options), result, options.signal);
   }
 
   private async compileWithPage(
@@ -381,10 +410,10 @@ export class CoreCompilationService implements CompileService {
     options: CompileOptions,
     resolutions?: Resolutions
   ): Promise<CompileResult> {
-    const projectConfig = await buildProjectConfig(input, resolutions);
-
     // Cooperative cancellation: ffmpeg exits as on SIGTERM, the failed run rejects inside
-    // compileReactNative, and the catch below surfaces it as a failed compile.
+    // compileReactNative, and the catch below surfaces it as a failed compile. The listener is attached before
+    // the assets stage, and the signal is read again after it: an abort during staging (of either attempt)
+    // would otherwise start a render nobody can cancel.
     const onAbort = () => {
       Leclap.cancel();
     };
@@ -392,6 +421,10 @@ export class CoreCompilationService implements CompileService {
     options.signal?.addEventListener('abort', onAbort);
 
     try {
+      const projectConfig = await buildProjectConfig(input, resolutions);
+
+      if (options.signal?.aborted) return { success: false, error: 'Compilation cancelled.' };
+
       const outputPath = await compileReactNative(
         projectConfig,
         input.descriptor as Parameters<typeof compileReactNative>[1],
@@ -399,21 +432,11 @@ export class CoreCompilationService implements CompileService {
         (fraction) => options.onProgress?.({ ratio: fraction, stage: renderQuip(fraction) })
       );
 
-      if (!outputPath) {
-        return { success: false, error: 'Compilation produced no output.' };
-      }
+      const published = await publishChecked(outputPath);
 
-      const info = await FileSystem.getInfoAsync(toUri(outputPath));
+      if (published.success) options.onProgress?.({ ratio: 1, stage: 'Done' });
 
-      if (!info.exists || info.size === 0) {
-        return { success: false, error: 'Compilation produced an empty output file.' };
-      }
-
-      const outputUri = await publishOutput(outputPath);
-
-      options.onProgress?.({ ratio: 1, stage: 'Done' });
-
-      return { success: true, outputUri };
+      return published;
     } catch (error) {
       return { success: false, error: error instanceof Error ? error.message : String(error) };
     } finally {

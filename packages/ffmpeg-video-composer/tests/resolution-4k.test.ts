@@ -127,44 +127,6 @@ describe('the frame size OpenH264 accepts', () => {
   it('takes a frame it cannot read', () => {
     expect(frameFitsOpenH264('')).toBe(true);
   });
-
-  describe('validation on device', () => {
-    const issues = (global: Record<string, unknown>) =>
-      new TemplateValidator().validateTemplate({ global: { resolution: '4k', ...global }, sections: [] }).errors ?? [];
-
-    it('refuses a 4k frame over the limit once the host declares 4k, naming the frame and suggesting 1080p', () => {
-      setResolutionPlatform('device');
-      declareResolutions('device', ['720p', '1080p', '4k']);
-
-      const [error] = issues({ orientation: 'cinema' }).filter((item) => item.code === 'resolution_frame_too_large');
-
-      expect(error.path).toBe('global.resolution');
-      expect(error.message).toContain('5040x2160');
-      expect(error.message).toContain('9437184');
-      expect(error.suggestion).toBe('1080p');
-      expect(issues({ aspect: '4:1' }).map((item) => item.code)).toContain('resolution_frame_too_large');
-    });
-
-    it('keeps the allowed frames valid', () => {
-      setResolutionPlatform('device');
-      declareResolutions('device', ['720p', '1080p', '4k']);
-
-      for (const orientation of ['landscape', 'portrait', 'square', 'feed', 'tall']) {
-        expect(issues({ orientation }).map((item) => item.code)).not.toContain('resolution_frame_too_large');
-      }
-    });
-
-    it('says nothing on Node, nor at 1080p on device', () => {
-      expect(issues({ orientation: 'cinema' }).map((item) => item.code)).not.toContain('resolution_frame_too_large');
-
-      setResolutionPlatform('device');
-      declareResolutions('device', ['720p', '1080p', '4k']);
-
-      expect(issues({ orientation: 'cinema', resolution: '1080p' }).map((item) => item.code)).not.toContain(
-        'resolution_frame_too_large'
-      );
-    });
-  });
 });
 
 describe('4k encoder settings', () => {

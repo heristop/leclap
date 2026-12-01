@@ -41,7 +41,7 @@
     "resolution": "Exportauflösung",
     "resolutionHelp": "720p rendert am schnellsten. 1080p ist schärfer, braucht aber mehr Zeit und Speicher.",
     "resolutionBeta": "{{resolution}} · Beta",
-    "resolutionExperimental": "Experimentell: 4K dauert etwa dreimal so lange wie 1080p und braucht ein aktuelles Smartphone. Schlägt es fehl, wird das Video in 1080p gerendert.",
+    "resolutionExperimental": "Experimentell: 4K kann etwa dreimal so lange dauern wie 1080p und ist für ein aktuelles Smartphone gedacht. Schlägt es fehl, wird das Video in 1080p gerendert.",
     "resolution4kTooWide": "4K wird für dieses Format nicht angeboten: Es ist breiter, als der Encoder des Smartphones öffnen kann. Es wird 1080p verwendet.",
     "custom": "Eigen",
     "customWidth": "Breite",

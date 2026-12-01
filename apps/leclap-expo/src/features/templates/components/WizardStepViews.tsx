@@ -7,7 +7,7 @@ import type { TFunction } from 'i18next';
 import { Icon, type IconName } from '@/src/components/ui/Icon';
 import { colors, spacing, typography, withAlpha } from '@/src/styles/theme';
 import { SceneCard } from './SceneCard';
-import { EXPERIMENTAL_RESOLUTIONS, exportResolutionsFor, fourKFits } from '../orientationMeta';
+import { EXPERIMENTAL_RESOLUTIONS, resolutionControlModel } from '../orientationMeta';
 import { FormatPicker } from './FormatPicker';
 import { CustomAspectFields, clearAspectDraft } from './custom-aspect-fields';
 import { Segmented } from './EditorControls';
@@ -34,18 +34,7 @@ import {
 // The export resolution picker. 4K (Android) is offered only for a frame OpenH264 opens; a template already
 // at 4K whose frame is too wide shows, and renders at, 1080p, with the reason below.
 const ResolutionControl = ({ state, t, onPatch }: InfoStepProps) => {
-  const frame = frameKeyOf(state);
-  const offered = exportResolutionsFor(Platform.OS, frame);
-  const tooWide = Platform.OS === 'android' && !fourKFits(frame);
-  const chosen = resolutionOf(state);
-  const shown = offered.includes(chosen) ? chosen : '1080p';
-  const hint = (() => {
-    if (tooWide) return t('orientation.resolution4kTooWide');
-
-    if (isExperimental(shown)) return t('orientation.resolutionExperimental');
-
-    return t('orientation.resolutionHelp');
-  })();
+  const { offered, shown, hint } = resolutionControlModel(Platform.OS, frameKeyOf(state), resolutionOf(state));
 
   return (
     <>
@@ -57,7 +46,7 @@ const ResolutionControl = ({ state, t, onPatch }: InfoStepProps) => {
           onPatch({ resolution });
         }}
       />
-      <Text style={styles.hint}>{hint}</Text>
+      <Text style={styles.hint}>{t(`orientation.${hint}`)}</Text>
     </>
   );
 };

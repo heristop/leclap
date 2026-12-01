@@ -24,7 +24,8 @@ import Project from './core/models/Project';
 import Template, {
   assertEffectsResolved,
   clampResolution,
-  declareResolutions,
+  holdResolutions,
+  oversizedFourKFrame,
   setResolutionPlatform,
   supportedResolutions,
 } from './core/models/Template';
@@ -223,13 +224,23 @@ export async function compileReactNative(
 
   // The device encoders render 1080p (square templates render 1080x1080 on device by default); 4K only when the
   // host declared it for this compile, else it falls back to 1080p with a warning.
-  declareResolutions('device', projectConfig.supportedResolutions);
+  const release = projectConfig.supportedResolutions
+    ? holdResolutions('device', projectConfig.supportedResolutions)
+    : undefined;
 
   try {
     return await compileDeclared(ctx, projectConfig, templateDescriptor, onProgress);
   } finally {
-    declareResolutions('device');
+    release?.();
   }
+}
+
+// A 4K frame OpenH264 refuses (cinema 21:9, a 4:1 aspect) is lowered to 1080p like an undeclared 4K, with a
+// warning, instead of failing at encoder init. Other device encoders have no such limit measured.
+function frameTooLarge(projectConfig: ProjectConfig, descriptor: TemplateDescriptor): string | undefined {
+  if (projectConfig.codecConfig?.videoCodec !== 'libopenh264') return undefined;
+
+  return oversizedFourKFrame((descriptor as { global?: Parameters<typeof oversizedFourKFrame>[0] }).global);
 }
 
 async function compileDeclared(
@@ -238,7 +249,16 @@ async function compileDeclared(
   templateDescriptor: TemplateDescriptor,
   onProgress?: (progress: number) => void
 ): Promise<string | null> {
-  const { descriptor, warning } = clampResolution(templateDescriptor, 'on device', supportedResolutions('device'));
+  const tooLarge = frameTooLarge(projectConfig, templateDescriptor);
+  const renders = tooLarge
+    ? supportedResolutions('device').filter((resolution) => resolution !== '4k')
+    : supportedResolutions('device');
+  const { descriptor, warning } = clampResolution(
+    templateDescriptor,
+    'on device',
+    renders,
+    tooLarge ? `makes a ${tooLarge} frame, over what the on-device encoder opens` : undefined
+  );
 
   if (warning) ctx.logger.warn(warning);
 

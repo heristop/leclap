@@ -115,14 +115,13 @@ describe('quality tiers', () => {
   });
 });
 
-describe('bitrate by output resolution (device encoders)', () => {
+describe('bitrate by output resolution (libopenh264 only)', () => {
   const sized = (videoCodec: string, scale: string, qualityTier = 'standard') =>
     ({ codecConfig: { videoCodec }, videoConfig: { scale, fps: 30 }, qualityTier }) as unknown as ProjectConfig;
 
   it('keeps the 720p arguments exactly as they were, whatever the format', () => {
     for (const scale of ['1280:720', '720:1280', '720:900', '1680:720', '960:540']) {
       expect(buildVideoEncoderArgs(sized('libopenh264', scale))).toBe('-c:v libopenh264 -b:v 4M');
-      expect(buildVideoEncoderArgs(sized('h264_videotoolbox', scale))).toBe('-c:v h264_videotoolbox -b:v 8M');
     }
   });
 
@@ -137,10 +136,14 @@ describe('bitrate by output resolution (device encoders)', () => {
   it('scales every tier', () => {
     expect(buildVideoEncoderArgs(sized('libopenh264', '3840:2160', 'draft'))).toBe('-c:v libopenh264 -b:v 8M');
     expect(buildVideoEncoderArgs(sized('libopenh264', '3840:2160', 'high'))).toBe('-c:v libopenh264 -b:v 24M');
-    expect(buildVideoEncoderArgs(sized('h264_mediacodec', '1920:1080', 'high'))).toBe('-c:v h264_mediacodec -b:v 24M');
-    expect(buildVideoEncoderArgs(sized('h264_videotoolbox', '3840:2160', 'draft'))).toBe(
-      '-c:v h264_videotoolbox -b:v 16M'
-    );
+  });
+
+  it('leaves the hardware encoders on their tier bitrates (nothing is measured there)', () => {
+    for (const scale of ['1280:720', '1920:1080', '3840:2160']) {
+      expect(buildVideoEncoderArgs(sized('h264_videotoolbox', scale))).toBe('-c:v h264_videotoolbox -b:v 8M');
+      expect(buildVideoEncoderArgs(sized('h264_mediacodec', scale, 'high'))).toBe('-c:v h264_mediacodec -b:v 12M');
+      expect(buildVideoEncoderArgs(sized('h264_videotoolbox', scale, 'draft'))).toBe('-c:v h264_videotoolbox -b:v 4M');
+    }
   });
 
   it('leaves mpeg4 (quality based) and an unknown frame alone', () => {

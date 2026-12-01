@@ -65,6 +65,7 @@
     "formCta": "Compila i dettagli",
     "openCta": "Apri la sezione"
   },
+  "compileRetry": "Nuovo tentativo in 1080p…",
   "alerts": {
     "incompleteForm": {
       "title": "Modulo incompleto",

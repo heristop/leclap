@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { ColorPicker } from '@/presentation/components/ui';
 import { RangeSlider, SegmentedControl } from '../editor/controls';
-import type { ImageOverlay, Orientation, ShapeSpec } from '../templateEditorModel';
+import type { ImageOverlay, FrameFormat, ShapeSpec } from '../templateEditorModel';
 import { regeneratedShapePatch, shapeTargetBox } from './shape-image';
 
 // Preset pixel chips (output px): a curated ladder for the outline width.
@@ -19,7 +19,7 @@ const DEFAULT_STROKE_COLOR = '#ffffff';
 interface ShapeControlsProps {
   value: ImageOverlay;
   shape: ShapeSpec;
-  orientation: Orientation;
+  orientation: FrameFormat;
   onChange: (patch: Partial<ImageOverlay>) => void;
 }
 

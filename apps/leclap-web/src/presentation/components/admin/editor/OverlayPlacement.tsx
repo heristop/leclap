@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { cn } from '@/lib/utils';
-import type { Orientation } from '../templateEditorModel';
+import type { FrameFormat } from '../templateEditorModel';
 import { PREVIEW_BG_CLASS, type PreviewBg } from './animationOverlay';
 import { AnimationFrameCanvas } from './AnimationFrameCanvas';
 import { PlacementFields, type OverlayPlacementValue } from './placementFields';
@@ -16,7 +16,7 @@ import { PlacementFields, type OverlayPlacementValue } from './placementFields';
 export type { OverlayPlacementValue } from './placementFields';
 
 interface OverlayPlacementProps {
-  orientation: Orientation;
+  orientation: FrameFormat;
   /** Resolved, previewable URL for the canvas (animation file or resolved image source). */
   url: string;
   value: OverlayPlacementValue;

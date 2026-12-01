@@ -7,18 +7,19 @@
 import type { Graphic } from 'ffmpeg-video-composer/src/schemas/graphics.schemas.ts';
 import type { FxTarget } from 'ffmpeg-video-composer/src/schemas/fx.schemas.ts';
 import type { EngineLibraryEntry } from './animation-library';
-import type { BackgroundLayer, EditorSection, Orientation } from './model';
+import { authoredFrame } from 'ffmpeg-video-composer/src/core/resolution.ts';
+import { FORMAT_CHOICES, type FrameFormat } from './frame-format';
+import type { BackgroundLayer, EditorSection } from './model';
 
-/** Output frame per orientation (the engine's defaults). */
-export const FRAME_SIZE: Record<Orientation, [number, number]> = {
-  landscape: [1280, 720],
-  portrait: [720, 1280],
-  square: [1080, 1080],
-};
+/** The frame a format is authored in, from the engine's own table (landscape 1280x720 ... cinema 1680x720). */
+export const FRAME_SIZE: Record<FrameFormat, [number, number]> = Object.fromEntries(
+  FORMAT_CHOICES.map((format) => [format, [...authoredFrame(format)]])
+) as Record<FrameFormat, [number, number]>;
 
 export interface DraftContext {
   section: EditorSection;
-  orientation: Orientation;
+  /** The frame: the format when it is not a base one (feed, cinema...), else the orientation. */
+  orientation: FrameFormat;
   /** Mixed into the seed so placements in different sections differ (e.g. the section index). */
   salt?: number | string;
 }
@@ -57,7 +58,7 @@ function layerRect(layer: BackgroundLayer, width: number, height: number) {
  * The section's main card: its largest numeric color_background layer that is not the full frame, as a
  * `layer:<i>` target, or null when the section has none (video, image, a bare colour).
  */
-export function mainLayerTarget(section: EditorSection, orientation: Orientation) {
+export function mainLayerTarget(section: EditorSection, orientation: FrameFormat) {
   if (section.kind !== 'color') return null;
 
   const [width, height] = FRAME_SIZE[orientation];

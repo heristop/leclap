@@ -192,7 +192,7 @@ export const ScenesStep = (props: ScenesStepProps) => {
           }}
         >
           <SceneCard
-            orientation={state.orientation}
+            orientation={formatOf(state)}
             index={i}
             count={state.sections.length}
             section={section}

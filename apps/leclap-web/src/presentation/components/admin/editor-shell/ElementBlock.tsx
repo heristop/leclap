@@ -3,7 +3,7 @@
 // selection. Section-level fields render above this; this block owns every per-element editor.
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { collectVariables, type EditorSection, type EditorState } from '../templateEditorModel';
+import { collectVariables, formatOf, type EditorSection, type EditorState } from '../templateEditorModel';
 import { AddElementMenu } from './AddElementMenu';
 import { ElementList } from './ElementList';
 import { ElementInspector } from './ElementInspector';
@@ -74,7 +74,7 @@ export const ElementBlock = ({ state, section, selection, patchSection, onSelect
         section={section}
         activeRef={selection.element}
         variables={collectVariables(state)}
-        orientation={state.orientation}
+        orientation={formatOf(state)}
         theme={state.motion?.theme}
         htmlEnv={htmlPreviewEnv(state)}
         salt={state.sections.indexOf(section)}

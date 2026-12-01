@@ -10,7 +10,7 @@ import {
   libraryLabelKey,
   sampleEntries,
 } from '../src/editor/animation-library';
-import { draftGraphic, mainLayerTarget } from '../src/editor/fx-draft';
+import { draftGeometry, draftGraphic, mainLayerTarget } from '../src/editor/fx-draft';
 import {
   fxTargetOptions,
   isTunableGraphic,
@@ -159,6 +159,25 @@ describe('library placements (fx-draft)', () => {
     expect(draftGraphic(sheen, { section, orientation: 'landscape' })).toMatchObject({ target: 'layer:2' });
     expect(draftGraphic(grain, { section, orientation: 'landscape' })).toMatchObject({ target: 'frame', at: 0 });
     expect(mainLayerTarget(newSection('video'), 'landscape')).toBeNull();
+  });
+
+  it("places a new effect in the format's own frame: cinema, feed, classic and tall", () => {
+    const grain = ENGINE_LIBRARY.find((entry) => entry.id === 'grain')!;
+    const frames = { cinema: [1680, 720], feed: [720, 900], classic: [960, 720], tall: [720, 1080] } as const;
+
+    for (const [format, [width, height]] of Object.entries(frames)) {
+      const geometry = draftGeometry(grain, { section: newSection('color'), orientation: format as 'cinema' });
+
+      expect(geometry.frame).toEqual({ width, height });
+      expect(geometry.rect).toMatchObject({ w: width, h: height });
+    }
+  });
+
+  it('finds the card against the real frame: a wide card is the card in cinema, not in landscape', () => {
+    const section = cardSection([{ color: '#000' }, { x: 90, y: 10, w: 1500, h: 700 }]);
+
+    expect(mainLayerTarget(section, 'cinema')?.target).toBe('layer:1');
+    expect(mainLayerTarget(section, 'landscape')).toBeNull();
   });
 
   it('seeds each placement from its context, so repeated picks differ', () => {

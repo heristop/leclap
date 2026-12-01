@@ -17,7 +17,7 @@ export const BUILDER_CONSTRAINTS = [
   '- Do not reference image or video URLs; the only external files allowed are the fonts and music listed in the catalog (and, as a last resort, its sample animation overlays).',
   '- All durations are in seconds. Give every color_background section an explicit options.duration.',
   '- Set meta.name (short), meta.description (one sentence) and meta.creativeDirection (the brief you followed).',
-  '- Set global.orientation. Coordinates are in pixels of the output frame: landscape 1280x720, portrait 720x1280, square 1080x1080.',
+  '- Set global.orientation. Coordinates are in pixels of the output frame: landscape 1280x720, portrait 720x1280, square 1080x1080; feed (4:5) and tall (2:3) are written for portrait, classic (4:3) and cinema (21:9) for landscape.',
   '- Every {{ variable }} you use must be declared in global.variables or be a form field name.',
 ].join('\n');
 

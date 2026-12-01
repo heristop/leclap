@@ -33,7 +33,14 @@
     "label": "Orientation",
     "landscape": "Paysage 16:9",
     "portrait": "Portrait 9:16",
-    "square": "Carré 1:1"
+    "square": "Carré 1:1",
+    "feed": "Feed 4:5",
+    "classic": "Classique 4:3",
+    "cinema": "Cinéma 21:9",
+    "tall": "Haut 2:3",
+    "resolution": "Résolution d'export",
+    "resolutionHelp": "720p est le plus rapide. 1080p est plus net, mais demande plus de temps et de mémoire.",
+    "customAspect": "Ratio personnalisé {{aspect}}. Choisissez un format pour le remplacer."
   },
   "sections": {
     "label": "Sections — de haut en bas",

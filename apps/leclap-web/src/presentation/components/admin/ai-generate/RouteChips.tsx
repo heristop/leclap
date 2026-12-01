@@ -3,6 +3,7 @@
 import { useTranslation } from 'react-i18next';
 import { Check } from '@/presentation/components/icons';
 import { cn } from '@/lib/utils';
+import type { Orientation } from '@/application/usecases/ai-template/system-prompt';
 import { percent, type RouteChip } from './route-decisions';
 
 interface RouteChipsProps {
@@ -17,7 +18,7 @@ function useChipLabel(seedTitle: (id: string) => string) {
   return (chip: RouteChip): string => {
     if (chip.field === 'seed') return t('jev.seed', { title: seedTitle(chip.value) });
 
-    if (chip.field === 'orientation') return t(`hints.${chip.value as 'portrait' | 'landscape' | 'square'}`);
+    if (chip.field === 'orientation') return t(`hints.${chip.value as Orientation}`);
 
     if (chip.field === 'energy') return t(`jev.energy.${String(Math.round(Number(chip.value))) as '0'}`);
 

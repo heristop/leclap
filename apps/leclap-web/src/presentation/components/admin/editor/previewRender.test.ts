@@ -125,3 +125,13 @@ describe('previewTemplate — dangling transition', () => {
     expect(section?.transition).toBeUndefined();
   });
 });
+
+describe('previewTemplate — format and resolution', () => {
+  it('keeps the chosen format but drafts at the engine default resolution', () => {
+    const preview = previewTemplate({ ...state([]), orientation: 'portrait', format: 'feed', resolution: '1080p' });
+
+    expect(preview.descriptor.global?.orientation).toBe('feed');
+    expect(preview.descriptor.global).not.toHaveProperty('resolution');
+    expect(preview.orientation).toBe('portrait');
+  });
+});

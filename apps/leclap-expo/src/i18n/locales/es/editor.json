@@ -33,7 +33,14 @@
     "label": "Orientación",
     "landscape": "Horizontal 16:9",
     "portrait": "Vertical 9:16",
-    "square": "Cuadrado 1:1"
+    "square": "Cuadrado 1:1",
+    "feed": "Feed 4:5",
+    "classic": "Clásico 4:3",
+    "cinema": "Cine 21:9",
+    "tall": "Alto 2:3",
+    "resolution": "Resolución de exportación",
+    "resolutionHelp": "720p se renderiza más rápido. 1080p es más nítido, pero tarda más y usa más memoria.",
+    "customAspect": "Proporción personalizada {{aspect}}. Elige un formato para reemplazarla."
   },
   "sections": {
     "label": "Secciones — orden de arriba a abajo",

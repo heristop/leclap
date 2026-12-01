@@ -2,6 +2,7 @@
 // parts (contract, constraints, art direction, catalog) always go in; the schema digest gets the
 // space that is left (clipping its descriptions as needed); samples are dropped last-first if the
 // total would still overflow. The order puts the stable, cacheable material first.
+import type { NamedFormat } from 'ffmpeg-video-composer/src/core/aspect.ts';
 import type { SampleDetail } from 'ffmpeg-video-composer/src/samples/types.ts';
 import {
   artDirection,
@@ -16,7 +17,8 @@ import { formatCatalog, type EngineCatalog } from './engine-catalog';
 import { sampleJson } from './sample-picker';
 import { CLOSED_OBJECTS, compactSchema, fitSchema } from './schema-digest';
 
-export type Orientation = 'landscape' | 'portrait' | 'square';
+// Every named format global.orientation takes: the three base ones and feed, classic, cinema and tall.
+export type Orientation = NamedFormat;
 
 export interface GenerationHints {
   orientation?: Orientation;

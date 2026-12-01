@@ -72,7 +72,11 @@
   "orientationLabel": {
     "landscape": "orizzontale",
     "portrait": "verticale",
-    "square": "quadrato"
+    "square": "quadrato",
+    "feed": "feed",
+    "classic": "classico",
+    "cinema": "cinema",
+    "tall": "alto"
   },
   "complexity": {
     "simple": "semplice",
@@ -111,7 +115,18 @@
       "square": "Quadrato (1:1)",
       "landscapeShort": "Orizzontale",
       "portraitShort": "Verticale",
-      "squareShort": "Quadrato"
+      "squareShort": "Quadrato",
+      "feedShort": "Feed",
+      "feedHint": "4:5 per i post del feed di Instagram e Facebook.",
+      "classicShort": "Classico",
+      "classicHint": "4:3, il look classico da TV e retrò.",
+      "cinemaShort": "Cinema",
+      "cinemaHint": "21:9 widescreen, il look cinematografico.",
+      "tallShort": "Alto",
+      "tallHint": "2:3 per Pinterest e foto in verticale.",
+      "customAspect": "Rapporto personalizzato {{aspect}}. Scegli un formato per sostituirlo.",
+      "resolution": "Risoluzione di esportazione",
+      "resolutionHint": "720p è il più veloce. 1080p è più nitido, ma richiede più tempo e memoria."
     },
     "advanced": {
       "label": "Impostazioni avanzate",

@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 import type {
   AnimationOverlay,
   EditorCaption,
+  FrameFormat,
   Grade,
   HtmlLayer,
   ImageOverlay,
@@ -122,6 +123,8 @@ const withMedia = <T extends ImageOverlay | AnimationOverlay>(items: T[], index:
 interface SectionCanvasProps {
   overlays: TextOverlay[];
   orientation: Orientation;
+  // The frame when it is not the base orientation (feed, classic, cinema, tall): sizes the monitor frame.
+  format?: FrameFormat;
   background?: CanvasBackground;
   // How the backdrop media maps into the frame (the section's source-footage fit); omitted = cover.
   backgroundFit?: SectionFit;
@@ -269,6 +272,7 @@ const hasCanvasBackground = (background: CanvasBackground | undefined, layers: S
 export const SectionCanvas = ({
   overlays,
   orientation,
+  format,
   background,
   backgroundFit,
   layers,
@@ -343,7 +347,7 @@ export const SectionCanvas = ({
       className={cn(
         'relative touch-none overflow-hidden rounded-xl border border-foreground/10 select-none',
         drop.dragOver && 'ring-2 ring-brand-500/60',
-        FRAME_FIT_CLASS[orientation]
+        FRAME_FIT_CLASS[format ?? orientation]
       )}
     >
       {/* Backdrop group: everything the engine grades (the base frame) lives under one CSS filter.
@@ -456,7 +460,7 @@ export const SectionCanvas = ({
           onEndEdit={onEndEdit}
         />
       ))}
-      <SafeGuides orientation={orientation} />
+      <SafeGuides orientation={format ?? orientation} />
     </div>
   );
 };

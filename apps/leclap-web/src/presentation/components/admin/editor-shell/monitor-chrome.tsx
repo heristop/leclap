@@ -1,7 +1,7 @@
 // The program monitor's chrome for the template editor, gathered in one place: its status label, the
 // format meta, the safe-area switch, and the sound that follows the playhead.
 import type { ReactNode } from 'react';
-import type { EditorState } from '../templateEditorModel';
+import { formatOf, type EditorState } from '../templateEditorModel';
 import { PREVIEW_FPS } from './program-music.logic';
 import type { Segment } from './program-timeline.logic';
 import { formatLabel, SafeGuidesToggle } from './safe-guides';
@@ -32,7 +32,7 @@ export function useMonitorChrome(
 
   return {
     label: monitorLabel(playMode, clock.playing, t),
-    meta: `${t(`orientationLabel.${state.orientation}`)} ${formatLabel(state.orientation, t('monitor.fps', { fps: PREVIEW_FPS }))}`,
+    meta: `${t(`orientationLabel.${formatOf(state)}`)} ${formatLabel(formatOf(state), t('monitor.fps', { fps: PREVIEW_FPS }))}`,
     controls: <SafeGuidesToggle />,
   };
 }

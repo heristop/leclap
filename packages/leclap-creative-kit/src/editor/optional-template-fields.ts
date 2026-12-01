@@ -2,6 +2,7 @@ import type { EditableTemplate, EditorState } from './model';
 import { editorFormatsFrom } from './formats-passthrough';
 import { editorMotionFrom } from './motion-passthrough';
 import { watermarkFrom } from './to-editor-overlay';
+import { baseOrientationOf, frameFieldsFrom } from './frame-format';
 import { lookTuneFrom } from './look-tune';
 
 export function optionalTemplateFields(template: EditableTemplate): Partial<EditorState> {
@@ -11,6 +12,9 @@ export function optionalTemplateFields(template: EditableTemplate): Partial<Edit
   const global = template.descriptor.global;
 
   return {
+    // The frame's base geometry: a feed template opens as portrait whatever orientation the caller derived.
+    orientation: baseOrientationOf(template),
+    ...frameFieldsFrom(global),
     ...(motion ? { motion } : {}),
     ...(formats ? { formats } : {}),
     ...(watermark ? { watermark } : {}),

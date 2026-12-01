@@ -5,14 +5,14 @@ import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Orientation } from '@/application/usecases/ai-template/system-prompt';
 import { cn } from '@/lib/utils';
-import { SegmentedControl, Select, SelectItem, SelectTrigger, SelectValue } from '@/presentation/components/ui';
+import { Select, SelectItem, SelectTrigger, SelectValue } from '@/presentation/components/ui';
 import { EditorSelectContent } from '../editor/editor-select-content';
 import { MIN_BRIEF_LENGTH } from './ai-generation.logic';
 import { FIELD_HELP, FIELD_LABEL, FOCUS_RING } from './ai-form-styles';
 
 export const EXAMPLE_KEYS = ['launch', 'tutorial', 'hook', 'cinematic', 'recap', 'event'] as const;
 const DURATIONS = ['auto', '15', '30', '60'] as const;
-const ORIENTATIONS = ['auto', 'landscape', 'portrait', 'square'] as const;
+const ORIENTATIONS = ['auto', 'landscape', 'portrait', 'square', 'feed', 'classic', 'cinema', 'tall'] as const;
 
 interface BriefFieldsProps {
   brief: string;
@@ -111,24 +111,30 @@ const Hints = ({ orientation, onOrientationChange, duration, onDurationChange, d
   return (
     <fieldset
       disabled={disabled}
-      className="grid items-start gap-x-6 gap-y-5 disabled:opacity-60 @lg:grid-cols-[auto_minmax(8rem,11rem)]"
+      className="grid items-start gap-x-6 gap-y-5 disabled:opacity-60 @lg:grid-cols-[minmax(8rem,11rem)_minmax(8rem,11rem)]"
     >
       <div className="min-w-0">
         <span id={`${id}-format`} className={FIELD_LABEL}>
           {t('hints.orientation')}
         </span>
-        <SegmentedControl
-          ariaLabel={t('hints.orientation')}
+        <Select
           value={orientation}
-          onChange={(value) => {
+          onValueChange={(value) => {
             onOrientationChange(value as Orientation | 'auto');
           }}
-          classNames={{
-            track: 'flex h-10 w-full items-center @lg:inline-flex @lg:w-auto',
-            button: 'flex-1 px-3 py-1.5 text-[0.8125rem]',
-          }}
-          options={ORIENTATIONS.map((value) => ({ value, label: t(`hints.${value}`) }))}
-        />
+          disabled={disabled}
+        >
+          <SelectTrigger aria-labelledby={`${id}-format`} className="text-[0.8125rem]">
+            <SelectValue />
+          </SelectTrigger>
+          <EditorSelectContent>
+            {ORIENTATIONS.map((value) => (
+              <SelectItem key={value} value={value}>
+                {t(`hints.${value}`)}
+              </SelectItem>
+            ))}
+          </EditorSelectContent>
+        </Select>
       </div>
       <div>
         <span id={`${id}-duration`} className={FIELD_LABEL}>

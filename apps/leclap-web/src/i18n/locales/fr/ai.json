@@ -27,7 +27,11 @@
     "landscape": "Paysage",
     "portrait": "Portrait",
     "square": "Carré",
-    "seconds": "{{count}} s"
+    "seconds": "{{count}} s",
+    "feed": "Feed",
+    "classic": "Classique",
+    "cinema": "Cinéma",
+    "tall": "Haut"
   },
   "provider": {
     "section": "Fournisseur et clé",

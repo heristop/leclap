@@ -3,15 +3,13 @@
 // (`orientation.<value>`); the union itself is the shared `Orientation` (landscape | portrait | square).
 import type { IconName } from '@/src/components/ui/Icon';
 import type { Orientation } from '@/src/types';
+import { FORMAT_CHOICES, selectableResolutions, type FrameFormat } from './model/templateEditorModel';
 
 export const ORIENTATION_ICON: Record<Orientation, IconName> = {
   landscape: 'smartphone-landscape',
   portrait: 'smartphone',
   square: 'square',
 };
-
-// Display order for the editor's orientation toggle.
-export const ORIENTATION_ORDER: Orientation[] = ['landscape', 'portrait', 'square'];
 
 // Frame aspect ratio (width / height) per orientation — drives preview/overlay sizing across the app.
 export const ASPECT_RATIO: Record<Orientation, number> = {
@@ -34,3 +32,31 @@ export const parseOrientation = (value: string | undefined): Orientation => {
 // held upright (portrait device); the engine then center-crops the frame to 1:1.
 export const toDeviceOrientation = (orientation: Orientation): 'portrait' | 'landscape' =>
   orientation === 'landscape' ? 'landscape' : 'portrait';
+
+// The builder's format picker works in the seven named formats (the base three plus feed, classic, cinema and
+// tall). The base orientation above stays the geometry the editor, camera and placeholders use.
+export const FORMAT_ICON: Record<FrameFormat, IconName> = {
+  landscape: 'smartphone-landscape',
+  portrait: 'smartphone',
+  square: 'square',
+  feed: 'smartphone',
+  classic: 'smartphone-landscape',
+  cinema: 'smartphone-landscape',
+  tall: 'smartphone',
+};
+
+// Frame aspect ratio (width / height) per named format.
+export const FORMAT_RATIO: Record<FrameFormat, number> = {
+  landscape: 16 / 9,
+  portrait: 9 / 16,
+  square: 1,
+  feed: 4 / 5,
+  classic: 4 / 3,
+  cinema: 21 / 9,
+  tall: 2 / 3,
+};
+
+// What the device renders: 4K is refused on device (resolution_unsupported), so it is not offered.
+export const EXPORT_RESOLUTIONS = selectableResolutions('device');
+
+export { FORMAT_CHOICES };

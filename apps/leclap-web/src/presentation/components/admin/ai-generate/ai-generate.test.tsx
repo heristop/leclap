@@ -79,6 +79,12 @@ describe('BriefFields', () => {
     expect(html).toMatch(/<textarea id="([^"]+)"[^>]*aria-describedby="\1-help"/);
     expect(html).toContain(ai.brief.hint.replace("'", '&#x27;'));
   });
+
+  it('names every format the picker offers', () => {
+    for (const key of ['landscape', 'portrait', 'square', 'feed', 'classic', 'cinema', 'tall']) {
+      expect(ai.hints[key as keyof typeof ai.hints]).toBeTruthy();
+    }
+  });
 });
 
 describe('GenerationStatus', () => {

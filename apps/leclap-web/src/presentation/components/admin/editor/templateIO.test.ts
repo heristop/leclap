@@ -203,3 +203,24 @@ describe('importDescriptorJson with typed fields', () => {
     expect(!result.ok && result.errors.join(' ')).toContain('HOLD');
   });
 });
+
+describe('format and resolution through import/export', () => {
+  it('re-imports a feed 1080p template as portrait geometry in a feed frame', () => {
+    const original = state({ orientation: 'portrait', format: 'feed', resolution: '1080p' });
+    const result = importDescriptorJson(exportDescriptorJson(original), state({ orientation: 'landscape' }));
+
+    expect(result.ok).toBe(true);
+
+    if (!result.ok) return;
+
+    expect(result.state).toMatchObject({ orientation: 'portrait', format: 'feed', resolution: '1080p' });
+    expect(buildDescriptor(result.state).global).toMatchObject({ orientation: 'feed', resolution: '1080p' });
+  });
+
+  it('refuses 4k in the browser, as the engine does', () => {
+    const json = exportDescriptorJson(state({ resolution: '4k' }));
+    const result = importDescriptorJson(json, state());
+
+    expect(result.ok).toBe(false);
+  });
+});

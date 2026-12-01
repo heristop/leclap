@@ -15,6 +15,7 @@ import { MusicStagePreview } from './music-stage-preview';
 import { FormStagePreview } from './form-stage-preview';
 import {
   collectVariables,
+  formatOf,
   type BackgroundLayer,
   type EditorSection,
   type EditorState,
@@ -103,6 +104,7 @@ function EditorMonitorCanvas({
       <SectionCanvas
         overlays={section.overlays}
         orientation={state.orientation}
+        format={formatOf(state)}
         background={canvasBackground()}
         backgroundFit={section.kind === 'color' ? undefined : section.fit}
         layers={

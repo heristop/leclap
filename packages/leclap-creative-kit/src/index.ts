@@ -1,6 +1,7 @@
 // Shared app template discovery. The generated registry imports every JSON in src/templates/, so
 // adding a template is just adding a descriptor file with optional human-facing `meta` fields.
 import type { AppTemplateCategory, TemplateComplexity, TemplateDescriptor, TemplateOrientation } from './types';
+import { aspectOrientation, baseFormatOf } from 'ffmpeg-video-composer/src/core/aspect.ts';
 import { TEMPLATE_DESCRIPTORS } from './templates.generated';
 import { descriptorInFormat, formatsOf, resolveTemplateRef } from './template-formats';
 
@@ -27,11 +28,7 @@ function titleCase(id: string): string {
 }
 
 function orientationOf(d: TemplateDescriptor): TemplateOrientation {
-  if (d.global?.orientation === 'portrait') return 'portrait';
-
-  if (d.global?.orientation === 'square') return 'square';
-
-  return 'landscape';
+  return baseFormatOf(d.global?.aspect ? aspectOrientation(d.global.aspect) : d.global?.orientation);
 }
 
 function hasFormOf(d: TemplateDescriptor): boolean {

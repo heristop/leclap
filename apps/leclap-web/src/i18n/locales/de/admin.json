@@ -72,7 +72,11 @@
   "orientationLabel": {
     "landscape": "Querformat",
     "portrait": "Hochformat",
-    "square": "Quadratisch"
+    "square": "Quadratisch",
+    "feed": "Feed",
+    "classic": "Klassisch",
+    "cinema": "Kino",
+    "tall": "Hoch"
   },
   "complexity": {
     "simple": "einfach",
@@ -111,7 +115,18 @@
       "square": "Quadratisch (1:1)",
       "landscapeShort": "Querformat",
       "portraitShort": "Hochformat",
-      "squareShort": "Quadrat"
+      "squareShort": "Quadrat",
+      "feedShort": "Feed",
+      "feedHint": "4:5 für Beiträge im Instagram- und Facebook-Feed.",
+      "classicShort": "Klassisch",
+      "classicHint": "4:3, der klassische TV- und Retro-Look.",
+      "cinemaShort": "Kino",
+      "cinemaHint": "21:9 Breitbild, der Kino-Look.",
+      "tallShort": "Hoch",
+      "tallHint": "2:3 für Pinterest und Porträtfotos.",
+      "customAspect": "Eigenes Verhältnis {{aspect}}. Wähle ein Format, um es zu ersetzen.",
+      "resolution": "Exportauflösung",
+      "resolutionHint": "720p rendert am schnellsten. 1080p ist schärfer, braucht aber mehr Zeit und Speicher."
     },
     "advanced": {
       "label": "Erweiterte Einstellungen",

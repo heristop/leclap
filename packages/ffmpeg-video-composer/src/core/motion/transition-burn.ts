@@ -4,17 +4,17 @@
 // film-burn is a cut on the beat (transition-hit.ts: the incoming scene replaces the outgoing one on the
 // midpoint frame) under a burn that blooms from one frame edge: an amber lobe that grows as it brightens, a
 // flat warm white that takes over near the peak (the cut frame, the brightest of the clip), then the same
-// lobe decaying over the next scene. light-leak keeps the crossfade (the scenes dissolve) and sweeps two
-// softer lobes (amber and rose) across the frame, centred on it at the cut and never covering it.
+// lobe decaying over the next scene. light-leak keeps the crossfade (the scenes dissolve) and sweeps one soft
+// lobe (amber core, rose rim) across the frame, centred on it at the cut and never opaque.
 //
 // The light is the fx "leak" sprite (editor/presets/fx-leak.ts: the bell profile with a hot core, one
-// `gradients` source rendered once, lightly blurred). Each distinct light (level, size, crop) takes one copy of
-// it, its alpha scaled by the level (lutyuv), cropped to the part that lands on the frame, scaled to that
-// size and laid for exactly its frames (frames of equal light share the copy through a split), so there is no
-// per-pixel expression and no buffer ever outgrows the frame. Frames outside the burn are the plain scenes. Deterministic: the edge, the place on
-// it and the sweep's direction come from one seeded stream per boundary (fnv1a32 of its id). Filters: gradients,
-// format, gblur, split, lutyuv, scale, setpts, color, colorchannelmixer, overlay, xfade: all on the on-device
-// allowlist.
+// `gradients` source rendered once, lightly blurred). Each distinct light (level, size, crop, place) takes one
+// copy of it, its alpha scaled by the level (lutyuv), cropped to the part that lands on the frame, scaled to
+// that size and laid for exactly its frames (frames of equal light share the copy through a split), so there
+// is no per-pixel expression and no buffer ever outgrows the frame. Frames outside the burn are the plain
+// scenes. Deterministic: the edge, the place on it and the sweep's direction come from one seeded stream per
+// boundary (fnv1a32 of its id). Filters: gradients, format, gblur, split, lutyuv, scale, setpts, color,
+// colorchannelmixer, overlay, xfade: all on the on-device allowlist.
 
 import { parseEasing, type EasingSpec } from './easing';
 import { fmt } from './hermite';
@@ -92,7 +92,7 @@ export interface BurnSpec {
   mix: string;
 }
 
-interface Layer {
+export interface Layer {
   /** Level frame, its alpha scale, the lobe's size and centre (canvas px). */
   frame: number;
   alpha: number;
@@ -102,7 +102,7 @@ interface Layer {
   cy: number;
 }
 
-interface Plan {
+export interface Plan {
   /** The sprite's core and rim colours. */
   core: string;
   rim: string;
@@ -229,7 +229,7 @@ function dither(seed: number): string {
   );
 }
 
-interface Light {
+export interface Light {
   /** Shared filter chain text from the stream it is fed to the label it ends on (without brackets). */
   chain: (input: string, output: string) => string;
   frames: number[];
@@ -237,7 +237,7 @@ interface Light {
 }
 
 // Groups the frames that draw the same light, so each distinct light is built once and split.
-function lightsOf(spec: BurnSpec, plan: Plan, seed: number): Light[] {
+export function lightsOf(spec: BurnSpec, plan: Plan, seed: number): Light[] {
   const groups = new Map<string, Light>();
 
   for (const layer of plan.layers) {
@@ -245,7 +245,7 @@ function lightsOf(spec: BurnSpec, plan: Plan, seed: number): Light[] {
 
     if (!placed) continue;
 
-    const key = JSON.stringify([placed.alpha, placed.crop, placed.scale, placed.keep]);
+    const key = JSON.stringify([placed.alpha, placed.crop, placed.scale, placed.keep, placed.at]);
     const found = groups.get(key);
 
     if (found) {

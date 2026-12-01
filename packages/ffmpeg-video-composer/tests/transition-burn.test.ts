@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 import { designedTransitionGraph, isDesignedTransition } from '@/core/motion/transitions';
-import { burnLevels } from '@/core/motion/transition-burn';
+import { burnLevels, lightsOf } from '@/core/motion/transition-burn';
 import { cutFrame, frameCount } from '@/core/motion/transition-hit';
 import { DEVICE_FILTERS } from '@/editor/utils/device-filters.generated';
 import { TransitionSchema } from '@/schemas/effects.schemas';
@@ -442,5 +442,19 @@ describe.skipIf(!hasFfmpeg())('other frame shapes', () => {
       expect(out.length, type).toBe(Math.round((2 - effective[0]) * FPS));
       expect(means.indexOf(Math.max(...means)), type).toBe(Math.round(offsets[0] * FPS) + cutFrame(effective[0], FPS));
     }
+  });
+});
+
+describe('light grouping', () => {
+  const spec = { ...BOUNDARY, tail: 'a', in: 'b', mix: 'm' };
+  const layer = (frame: number, cx: number) => ({ frame, alpha: 0.5, w: 200, h: 200, cx, cy: 360 });
+
+  it('shares one copy between frames of the same light, and never between different placements', () => {
+    const plan = { core: '#FF8A2B', rim: '#FF8A2B', whites: [], layers: [layer(3, 400), layer(4, 400), layer(5, 700)] };
+    const lights = lightsOf(spec, plan, 1);
+
+    expect(lights).toHaveLength(2);
+    expect(lights.map((l) => l.frames)).toEqual([[3, 4], [5]]);
+    expect(lights[0].at).not.toBe(lights[1].at);
   });
 });

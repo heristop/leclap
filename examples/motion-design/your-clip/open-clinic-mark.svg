@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="740" height="240" viewBox="0 0 740 240">
+  <!-- Open Clinic: a fictional brand drawn for LeClap's template demo. A rose tile with an open cross (its right arm
+       stops short: the door of "open"), the wordmark in ink, on a white plate with a soft shadow, so the mark reads
+       as a company logo on bright footage and on the ink cards alike. -->
+  <defs>
+    <filter id="lift" x="-10%" y="-30%" width="120%" height="160%">
+      <feDropShadow dx="0" dy="6" stdDeviation="9" flood-color="#0b0b10" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+  <rect x="20" y="20" width="700" height="190" rx="40" fill="#FFFFFF" filter="url(#lift)"/>
+  <rect x="44" y="44" width="142" height="142" rx="30" fill="#E2457B"/>
+  <path d="M115 76 V154 M76 115 H136" stroke="#FFFFFF" stroke-width="24" stroke-linecap="round" fill="none"/>
+  <circle cx="160" cy="115" r="12" fill="#FFFFFF"/>
+  <text x="214" y="142" font-family="Avenir Next" font-weight="800" font-size="80" letter-spacing="-1.5" fill="#141416">Open Clinic</text>
+</svg>

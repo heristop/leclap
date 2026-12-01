@@ -146,6 +146,18 @@ leclap render examples/motion-design/formats.json --formats all \
   --assets packages/leclap-creative-kit/src/library -o formats.mp4
 ```
 
+## Your clip, on brand
+
+[`your-clip.json`](./your-clip.json) is a short show sting for any face-cam or interview clip: an intro card with the brand's logo over the show's name, the clip with a speaker lower third and word-lit subtitles, an outro card on the speaker, over one music bed that ducks under the voice. Six typed inputs: the clip, the speaker's name, role, show, line and the accent. Film someone else and the brand stays put; the same inputs always give the same file. The logo, [`your-clip/open-clinic-mark.png`](./your-clip/open-clinic-mark.png), is a fictional brand drawn for the demo; stage it under the assets' `pictures/` next to the creative kit's library:
+
+```bash
+cp -R packages/leclap-creative-kit/src/library build/your-clip-assets
+cp examples/motion-design/your-clip/open-clinic-mark.png build/your-clip-assets/pictures/
+leclap render examples/motion-design/your-clip.json --assets build/your-clip-assets --manifest \
+  --set clip=path/to/your-clip.mp4 --set "name=Mai Tran" --set "role=Doctor" --set "show=Health Minute" \
+  --set "line=Hi, I'm Mai Tran. Welcome to Open Clinic." --set "accent=#FF8AAE" -o your-clip.mp4
+```
+
 ## Filled type
 
 [`kinetic-fills.json`](./kinetic-fills.json) fills kinetic letters instead of colouring them: a two-colour `gradient`, the bundled golden-hour photograph as a `texture`, and a brand word with a three-stop gradient and a repeating shimmer `sweep`. Each block keeps a solid `color` as the fallback for engines without `alphamerge`.

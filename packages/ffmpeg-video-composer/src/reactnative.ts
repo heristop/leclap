@@ -21,7 +21,12 @@ import VideoEditor from './editor/VideoEditor';
 import MusicComposer from './editor/MusicComposer';
 import AnimationComposer from './editor/AnimationComposer';
 import Project from './core/models/Project';
-import Template, { assertEffectsResolved, clampResolution, setResolutionPlatform } from './core/models/Template';
+import Template, {
+  assertEffectsResolved,
+  clampResolution,
+  setResolutionPlatform,
+  supportedResolutions,
+} from './core/models/Template';
 import { HTML_RASTERISER, type HtmlRasteriser } from './core/html/html-rasteriser';
 import type { ProjectConfig, TemplateDescriptor } from './core/types';
 
@@ -214,8 +219,9 @@ export async function compileReactNative(
   container.registerInstance('template', ctx.template);
   container.registerInstance('segment', new Segment());
 
-  // The device encoders are not capability-checked for larger frames yet.
-  const { descriptor, warning } = clampResolution(templateDescriptor, 'on device');
+  // The device encoders render 1080p (square templates render 1080x1080 on device by default); 4K is not
+  // capability-checked there yet, so it falls back to 1080p with a warning.
+  const { descriptor, warning } = clampResolution(templateDescriptor, 'on device', supportedResolutions('device'));
 
   if (warning) ctx.logger.warn(warning);
 

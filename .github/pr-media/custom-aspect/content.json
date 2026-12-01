@@ -1,0 +1,142 @@
+{
+  "ticket": "Custom aspect",
+  "summary": "Custom aspect ratio picker in the web and Expo builders",
+  "intro": {
+    "headline": "Any ratio, 1:4 to 4:1"
+  },
+  "outro": {
+    "headline": "Type the ratio, then export",
+    "subtitle": "A Custom tile in the format picker, web and Expo"
+  },
+  "sides": {
+    "before": {
+      "badge": "BEFORE",
+      "chip": "Named formats"
+    },
+    "after": {
+      "badge": "AFTER",
+      "chip": "Custom ratio"
+    }
+  },
+  "viewports": [
+    {
+      "name": "builder",
+      "clipSeconds": 8.5,
+      "freeze": {
+        "at": 6.9
+      },
+      "sides": [
+        {
+          "capture": "../../../build/pr-ca/cap/builder-before.webm",
+          "trim": 9.8,
+          "pane": {
+            "title": "Named formats only",
+            "desc": "Seven fixed formats, no way to type one."
+          },
+          "highlight": {
+            "x": 74,
+            "y": 278,
+            "w": 329,
+            "h": 179
+          },
+          "callout": "No custom ratio"
+        },
+        {
+          "capture": "../../../build/pr-ca/cap/builder-after.webm",
+          "trim": 8.7,
+          "pane": {
+            "title": "Any ratio, 1:4 to 4:1",
+            "desc": "A Custom tile. 5:1 refused, 3:1 saved."
+          },
+          "highlight": {
+            "x": 74,
+            "y": 278,
+            "w": 329,
+            "h": 260
+          },
+          "callout": "Custom 3:1"
+        }
+      ]
+    },
+    {
+      "name": "phone",
+      "orientation": "portrait",
+      "clipSeconds": 8.5,
+      "freeze": {
+        "at": 6.9
+      },
+      "sides": [
+        {
+          "capture": "../../../build/pr-ca/cap/phone-before.webm",
+          "trim": 9.5,
+          "pane": {
+            "title": "Named formats only",
+            "desc": "Seven fixed formats."
+          },
+          "highlight": {
+            "x": 4,
+            "y": 337,
+            "w": 381,
+            "h": 166
+          },
+          "callout": "No custom ratio"
+        },
+        {
+          "capture": "../../../build/pr-ca/cap/phone-after.webm",
+          "trim": 8.6,
+          "pane": {
+            "title": "Any ratio",
+            "desc": "A Custom tile, W and H."
+          },
+          "highlight": {
+            "x": 4,
+            "y": 337,
+            "w": 381,
+            "h": 239
+          },
+          "callout": "Custom 3:1"
+        }
+      ]
+    },
+    {
+      "name": "ios",
+      "orientation": "portrait",
+      "clipSeconds": 8.5,
+      "freeze": {
+        "at": 6.9
+      },
+      "sides": [
+        {
+          "capture": "../../../build/pr-ca/cap/ios-before.mp4",
+          "trim": 6.9,
+          "pane": {
+            "title": "Named formats only",
+            "desc": "Seven fixed formats, no way to type one."
+          },
+          "highlight": {
+            "x": 15,
+            "y": 440,
+            "w": 573,
+            "h": 370
+          },
+          "callout": "No custom ratio"
+        },
+        {
+          "capture": "../../../build/pr-ca/cap/ios-after.mp4",
+          "trim": 12.4,
+          "pane": {
+            "title": "Any ratio, 1:4 to 4:1",
+            "desc": "A Custom tile. 5:1 refused, 3:1 saved."
+          },
+          "highlight": {
+            "x": 15,
+            "y": 330,
+            "w": 573,
+            "h": 280
+          },
+          "callout": "Custom 3:1"
+        }
+      ]
+    }
+  ]
+}

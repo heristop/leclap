@@ -1,0 +1,40 @@
+{
+  "meta": {
+    "name": "Summer sale",
+    "description": "Custom aspect evidence."
+  },
+  "global": {
+    "orientation": "landscape",
+    "aspect": "3:1",
+    "musicEnabled": false
+  },
+  "sections": [
+    {
+      "name": "hero",
+      "type": "video",
+      "caption": {
+        "text": {
+          "en": "Summer sale, 30% off"
+        },
+        "style": "bar",
+        "position": "lower-third",
+        "align": "center"
+      },
+      "options": {
+        "videoUrl": "/videos/placeholder-landscape.mp4",
+        "duration": 4
+      },
+      "inputs": [
+        {
+          "name": "image_0",
+          "url": "/assets/pictures/logo.png",
+          "type": "image",
+          "options": {
+            "position": "40:40",
+            "scale": "170:-1"
+          }
+        }
+      ]
+    }
+  ]
+}

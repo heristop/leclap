@@ -1,0 +1,95 @@
+{
+  "ticket": "PR #225",
+  "summary": "Film burn and light leak transitions, with a showcase sample",
+  "intro": {
+    "headline": "Two transitions made of light"
+  },
+  "outro": {
+    "headline": "Film burn and light leak",
+    "subtitle": "Warm light through the cut, in the library"
+  },
+  "sides": {
+    "before": {
+      "badge": "BEFORE",
+      "chip": "No burn card"
+    },
+    "after": {
+      "badge": "AFTER",
+      "chip": "Film burn card"
+    }
+  },
+  "viewports": [
+    {
+      "name": "library",
+      "clipSeconds": 6,
+      "freeze": {
+        "at": 2.6
+      },
+      "sides": [
+        {
+          "capture": "../../../build/pr-burn/cap/library-before.webm",
+          "trim": 2.7,
+          "pane": {
+            "title": "Effects & editing, no burn",
+            "desc": "The library goes from Glitch transitions to Word captions."
+          },
+          "highlight": {
+            "x": 46,
+            "y": 303,
+            "w": 300,
+            "h": 252
+          },
+          "callout": "No burn sample"
+        },
+        {
+          "capture": "../../../build/pr-burn/cap/library-after.webm",
+          "trim": 2.7,
+          "pane": {
+            "title": "A film burn and light leak card",
+            "desc": "Two warm-light transitions between real scenes."
+          },
+          "highlight": {
+            "x": 46,
+            "y": 303,
+            "w": 300,
+            "h": 252
+          },
+          "callout": "Film burn is new"
+        }
+      ]
+    },
+    {
+      "name": "phone",
+      "orientation": "portrait",
+      "clipSeconds": 6,
+      "freeze": {
+        "at": 2.6
+      },
+      "sides": [
+        {
+          "capture": "../../../build/pr-burn/cap/phone-before.webm",
+          "trim": 2.7,
+          "pane": {
+            "title": "No burn sample",
+            "desc": "Word captions follows Glitch transitions."
+          }
+        },
+        {
+          "capture": "../../../build/pr-burn/cap/phone-after.webm",
+          "trim": 3,
+          "pane": {
+            "title": "Film burn card",
+            "desc": "The new sample sits right between them."
+          },
+          "highlight": {
+            "x": 12,
+            "y": 322,
+            "w": 365,
+            "h": 281
+          },
+          "callout": "New sample"
+        }
+      ]
+    }
+  ]
+}

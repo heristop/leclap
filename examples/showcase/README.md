@@ -1,6 +1,6 @@
 # Motion showcase
 
-The web app’s public `/showcase` page brings together every shared app template and the runnable example compositions. The effects tour is the default selected film, listed second after Drink & Code. Its 61 samples include native JSON typography, effects and editing demos, overlays, app demos and review evidence. Search or filter the library, watch a sample, then open **Direction & source** to read its authored creative direction or download the JSON. Shared app templates also open directly in Studio.
+The web app’s public `/showcase` page brings together every shared app template and the runnable example compositions. The effects tour is the default selected film, listed second after Drink & Code. Its 74 samples include native JSON typography, effects and editing demos, overlays, app demos and review evidence. Search or filter the library, watch a sample, then open **Direction & source** to read its authored creative direction or download the JSON. Shared app templates also open directly in Studio.
 
 The showcase uses the same FilmPlayer and sound/volume controls as the home page. Sound starts muted and can be enabled; narration captions appear only when the film supplies a caption track. Only one film plays at a time. Playback starts on request and pauses when the player leaves the viewport or the tab is hidden. Posters load lazily; previews are 960×540 H.264 at 24 fps with AAC sound when the source has audio, with portrait and square compositions letterboxed. They illustrate the effect with bundled media, synthetic fixtures or the recorded LeClap canvas demo; they are not footage uploaded by a user.
 
@@ -14,51 +14,53 @@ The Web App Promo preview uses the [recorded LeClap canvas fixture](./media/READ
 
 The **Effects & editing** category (`effects`) demonstrates the native motion, caption, footage and audio controls. Every sample is a native JSON descriptor under [`examples/motion-design/`](../motion-design/README.md):
 
-| Sample                 | What it shows                                                                                                                                     |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `effects-tour`         | The whole vocabulary in ten chapters, every effect named on screen (assembled from chapter renders)                                               |
-| `fx-pack`              | Whip transitions, glitch and rack-focus hits, bar chart, progress bar, ticker, kinetic trails, lower-third styles                                 |
-| `transitions-spin`     | Clockwise and counter-clockwise spin transitions, one on a spring ease, between cards, photos and footage                                         |
-| `transitions-glitch`   | Beat-cut transitions: a glitch tear, an RGB-split wipe, a white and a pink flash between cards, photos and footage                                |
-| `word-captions`        | Word-timed captions with karaoke and two caption DNA styles                                                                                       |
-| `formats`              | One story authored for landscape, portrait and square (the landscape cut is previewed)                                                            |
-| `kinetic-fills`        | Gradient, photo-texture and shimmer-sweep fills on kinetic type                                                                                   |
-| `split-layouts`        | `sections[].layout`: a three-pane split, a stacked split and a before/after wipe                                                                  |
-| `rtl-type`             | Arabic and Hebrew kinetic type in the bundled Noto fonts                                                                                          |
-| `emoji-type`           | Colour emoji in kinetic text and a title card                                                                                                     |
-| `beat-grid`            | `global.beats`: bar-length sections, `beat:n` / `bar:n` entrances and hits, a click track of sound effects                                        |
-| `theme-roles`          | A TikTok portrait promo using the neon theme tokens, motion roles and platform safe zones                                                         |
-| `footage-edit`         | Fit blur, focus pan, user LUT, clip range, speed ramp, freeze with flash, B-roll cutaway, look strength                                           |
-| `sound-design`         | Placed and automatic sound effects, a riser into a drop cue, a voice preset and clip volume automation                                            |
-| `looks-grades`         | One clip under five graded looks: `golden-hour`, `cyberpunk`, `vaporwave`, `bleach-bypass`, `classic-chrome`                                      |
-| `voice-effects`        | One spoken line through the `audioEffect` presets `megaphone`, `radio`, `chipmunk` and `deep`                                                     |
-| `audio-spaces`         | One spoken line in a room, hall, cathedral and stadium, then vinyl, bass boost and treble boost                                                   |
-| `looks-retro`          | One clip under four retro looks: `vhs`, `vhs-tracking`, `super-8`, `old-film`, then two tuned through `options`                                   |
-| `html-card`            | A listing reel of HTML and CSS cards (`inputs[].type: "html"`): address and price, stats and chips, agent contact                                 |
-| `html-testimonial`     | A portrait Reels quote card: mixed weights in one sentence, a round portrait, star rating chips                                                   |
-| `html-speaker`         | A conference opener and speaker lower third: text wordmark, wrapped talk title, time and room badges                                              |
-| `html-stats`           | A square stat dashboard and aligned spec list, with a landscape cut composed by `$format`                                                         |
-| `layer-keyframes`      | Keyframe tracks on cards and shapes: a pop-in with overshoot, squash and stretch, a two-face flip, a needle that settles, three-depth parallax    |
-| `blend-motion-blur`    | Layers that multiply and screen into the picture, and a card whip and slide-in title smeared by a 180° shutter, sharp at rest                     |
-| `masks`                | Shape masks and track mattes: a feathered iris on a card, a wiped price tag, footage through type, a growing star                                 |
-| `html-motion`          | An HTML listing card and stat board whose elements (tag, lines, chips, tiles) arrive one after another                                            |
-| `vector-shapes`        | The shape graphic: a star on a spring, a heart whose outline draws itself, an arrow, an SVG-path icon over a blob                                 |
-| `line-draw`            | The path graphic: a chart line with a dot riding its end, a ring around a point, a swash, a progress ring                                         |
-| `fx-burst`             | The burst primitive: a heart pop, a SALE badge slam with impact lines, a half burst under a title                                                 |
-| `fx-liquid`            | A blob that splits into droplets and merges back (goo), then a paint drip transition into a title                                                 |
-| `fx-glitch-iris-sheen` | A glitch tear on a title, an iris opening out of a sun icon, a gloss sweep and glint on a pill badge                                              |
-| `fx-chromatic`         | An RGB split on the beat (`repeat` / `every`), a jittery hit on a word, and one hit turned through 0, 90 and 45°                                  |
-| `fx-mosaic`            | A title resolving from blocks, a pixelate exit, and a held redaction box over a card number                                                       |
-| `fx-zoom-blur`         | The zoom-blur primitive on footage: an impact punch-in, a pulse on the beat, and the zoom-blur transition                                         |
-| `fx-mirror`            | Café footage folded horizontally, vertically and as a quad kaleidoscope, then `side: end`, a moved `seam` and a beat flicker (`repeat` / `every`) |
-| `fx-fisheye`           | The fisheye primitive on footage: a gentle dome, an action-cam bulge and an off-centre lens                                                       |
-| `fx-halation`          | Café footage three ways: the plain clip, a plain `bloom`, then `bloom` with `halation: true` (red-orange film glow)                               |
-| `fx-flare`             | A reveal flare on night footage, a drifting flare with a chain of ghosts, and a flare that repeats on the beat                                    |
-| `footage-cleanup`      | A soft, noisy low-light clip as shot, with `grade.denoise`, with `grade.sharpen` and with both, each labelled                                     |
-| `fx-strobe`            | Flash, flicker and RGB pulses on real footage, each mode capped at 3 pulses a second                                                              |
-| `impact`               | One hit of chromatic split, zoom-blur, flash and shake on one frame, alone and as a train of three                                                |
-| `resolution-1080p`     | One 720p-authored template at `global.resolution: "1080p"`: hairline strokes, fine type and a bloom with halation on real footage                 |
-| `resolution-4k`        | The same template at `global.resolution: "4k"` (3840x2160, Node only: the browser and the device refuse it)                                       |
+| Sample                 | What it shows                                                                                                                                       |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `effects-tour`         | The whole vocabulary in ten chapters, every effect named on screen (assembled from chapter renders)                                                 |
+| `fx-pack`              | Whip transitions, glitch and rack-focus hits, bar chart, progress bar, ticker, kinetic trails, lower-third styles                                   |
+| `transitions-spin`     | Clockwise and counter-clockwise spin transitions, one on a spring ease, between cards, photos and footage                                           |
+| `transitions-glitch`   | Beat-cut transitions: a glitch tear, an RGB-split wipe, a white and a pink flash between cards, photos and footage                                  |
+| `transitions-burn`     | Warm-light transitions: an orange film burn that whites out the cut and a light leak sweeping through a dissolve, between cards, photos and footage |
+| `word-captions`        | Word-timed captions with karaoke and two caption DNA styles                                                                                         |
+| `formats`              | One story authored for landscape, portrait and square (the landscape cut is previewed)                                                              |
+| `kinetic-fills`        | Gradient, photo-texture and shimmer-sweep fills on kinetic type                                                                                     |
+| `split-layouts`        | `sections[].layout`: a three-pane split, a stacked split and a before/after wipe                                                                    |
+| `rtl-type`             | Arabic and Hebrew kinetic type in the bundled Noto fonts                                                                                            |
+| `emoji-type`           | Colour emoji in kinetic text and a title card                                                                                                       |
+| `beat-grid`            | `global.beats`: bar-length sections, `beat:n` / `bar:n` entrances and hits, a click track of sound effects                                          |
+| `theme-roles`          | A TikTok portrait promo using the neon theme tokens, motion roles and platform safe zones                                                           |
+| `footage-edit`         | Fit blur, focus pan, user LUT, clip range, speed ramp, freeze with flash, B-roll cutaway, look strength                                             |
+| `sound-design`         | Placed and automatic sound effects, a riser into a drop cue, a voice preset and clip volume automation                                              |
+| `looks-grades`         | One clip under five graded looks: `golden-hour`, `cyberpunk`, `vaporwave`, `bleach-bypass`, `classic-chrome`                                        |
+| `voice-effects`        | One spoken line through the `audioEffect` presets `megaphone`, `radio`, `chipmunk` and `deep`                                                       |
+| `audio-spaces`         | One spoken line in a room, hall, cathedral and stadium, then vinyl, bass boost and treble boost                                                     |
+| `looks-retro`          | One clip under four retro looks: `vhs`, `vhs-tracking`, `super-8`, `old-film`, then two tuned through `options`                                     |
+| `html-card`            | A listing reel of HTML and CSS cards (`inputs[].type: "html"`): address and price, stats and chips, agent contact                                   |
+| `html-testimonial`     | A portrait Reels quote card: mixed weights in one sentence, a round portrait, star rating chips                                                     |
+| `html-speaker`         | A conference opener and speaker lower third: text wordmark, wrapped talk title, time and room badges                                                |
+| `html-stats`           | A square stat dashboard and aligned spec list, with a landscape cut composed by `$format`                                                           |
+| `layer-keyframes`      | Keyframe tracks on cards and shapes: a pop-in with overshoot, squash and stretch, a two-face flip, a needle that settles, three-depth parallax      |
+| `blend-motion-blur`    | Layers that multiply and screen into the picture, and a card whip and slide-in title smeared by a 180° shutter, sharp at rest                       |
+| `masks`                | Shape masks and track mattes: a feathered iris on a card, a wiped price tag, footage through type, a growing star                                   |
+| `html-motion`          | An HTML listing card and stat board whose elements (tag, lines, chips, tiles) arrive one after another                                              |
+| `vector-shapes`        | The shape graphic: a star on a spring, a heart whose outline draws itself, an arrow, an SVG-path icon over a blob                                   |
+| `line-draw`            | The path graphic: a chart line with a dot riding its end, a ring around a point, a swash, a progress ring                                           |
+| `fx-burst`             | The burst primitive: a heart pop, a SALE badge slam with impact lines, a half burst under a title                                                   |
+| `fx-liquid`            | A blob that splits into droplets and merges back (goo), then a paint drip transition into a title                                                   |
+| `fx-glitch-iris-sheen` | A glitch tear on a title, an iris opening out of a sun icon, a gloss sweep and glint on a pill badge                                                |
+| `fx-chromatic`         | An RGB split on the beat (`repeat` / `every`), a jittery hit on a word, and one hit turned through 0, 90 and 45°                                    |
+| `fx-mosaic`            | A title resolving from blocks, a pixelate exit, and a held redaction box over a card number                                                         |
+| `fx-zoom-blur`         | The zoom-blur primitive on footage: an impact punch-in, a pulse on the beat, and the zoom-blur transition                                           |
+| `fx-mirror`            | Café footage folded horizontally, vertically and as a quad kaleidoscope, then `side: end`, a moved `seam` and a beat flicker (`repeat` / `every`)   |
+| `fx-fisheye`           | The fisheye primitive on footage: a gentle dome, an action-cam bulge and an off-centre lens                                                         |
+| `fx-echo`              | The echo primitive on footage: a smooth trail, separated ghost copies and a short trail that pulses on the beat                                     |
+| `fx-halation`          | Café footage three ways: the plain clip, a plain `bloom`, then `bloom` with `halation: true` (red-orange film glow)                                 |
+| `fx-flare`             | A reveal flare on night footage, a drifting flare with a chain of ghosts, and a flare that repeats on the beat                                      |
+| `footage-cleanup`      | A soft, noisy low-light clip as shot, with `grade.denoise`, with `grade.sharpen` and with both, each labelled                                       |
+| `fx-strobe`            | Flash, flicker and RGB pulses on real footage, each mode capped at 3 pulses a second                                                                |
+| `impact`               | One hit of chromatic split, zoom-blur, flash and shake on one frame, alone and as a train of three                                                  |
+| `resolution-1080p`     | One 720p-authored template at `global.resolution: "1080p"`: hairline strokes, fine type and a bloom with halation on real footage                   |
+| `resolution-4k`        | The same template at `global.resolution: "4k"` (3840x2160, Node only: the browser and the device refuse it)                                         |
 
 `footage-edit`, `footage-cleanup` and `sound-design` record their scenes with clips that [`synthetic-media.ts`](./synthetic-media.ts) generates on the fly: the bundled background photographs set in motion by FFmpeg (a slow drift, a push-in, a running clock that makes speed ramps and freezes readable, a waveform over a voice-like test tone, a soft clip under moving grain for `footage-cleanup`). The LUT and B-roll fixtures replace the descriptor's `{{ lut }}` and `{{ broll }}` variables for the preview only; the downloaded JSON keeps its defaults. Those previews illustrate the controls, not real footage.
 

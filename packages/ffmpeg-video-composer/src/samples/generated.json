@@ -13507,6 +13507,377 @@
     }
   },
   {
+    "id": "transitions-burn",
+    "title": "Film burn and light leak",
+    "description": "Warm-light transitions between colour cards, photographs and footage: an orange film burn that blooms from an edge and whites out the cut, and a soft light leak sweeping through a dissolve, each named on screen as it plays.",
+    "category": "effects",
+    "source": "examples/motion-design/transitions-burn.json",
+    "orientation": "landscape",
+    "backend": "native",
+    "creativeDirection": "Audience: editors who want the warmth of a light-struck film edit without a plug-in. Direction: dark colour cards alternate with photographs and footage so every join changes the picture completely, then the light is the event. The film burn blooms orange from one edge, whites the frame out on the cut frame and decays into the next scene; the light leak is softer, a dissolve with an amber and rose glow sweeping through the middle. Each scene carries a small label naming the transition that ends it, so the name is on screen as it plays. Review: the burn peaks on the cut and nothing lingers past half a second, the leak never covers the frame, the labels stay clear of the picture's subject, and the burn is used twice in the whole piece.",
+    "showcasePath": "/showcase?sample=transitions-burn",
+    "preview": {
+      "video": "/videos/showcase/transitions-burn.mp4",
+      "poster": "/videos/showcase/transitions-burn.webp",
+      "template": "/videos/showcase/transitions-burn.json"
+    },
+    "requirements": {
+      "projectVideos": [
+        {
+          "name": "forest",
+          "duration": 2.4,
+          "captureMode": "upload"
+        }
+      ],
+      "formFields": [],
+      "variables": [],
+      "assets": [
+        {
+          "kind": "image",
+          "reference": "/assets/backgrounds/rocky-coast.jpg",
+          "path": "sections[1].options.pictureUrl"
+        },
+        {
+          "kind": "image",
+          "reference": "/assets/backgrounds/neon-alley.jpg",
+          "path": "sections[3].options.pictureUrl"
+        },
+        {
+          "kind": "font",
+          "reference": "Anton.ttf",
+          "path": "sections[0].lowerThird.filters[2].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Oswald.ttf",
+          "path": "sections[0].lowerThird.filters[3].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Anton.ttf",
+          "path": "sections[1].lowerThird.filters[2].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Oswald.ttf",
+          "path": "sections[1].lowerThird.filters[3].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Anton.ttf",
+          "path": "sections[2].lowerThird.filters[2].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Oswald.ttf",
+          "path": "sections[2].lowerThird.filters[3].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Anton.ttf",
+          "path": "sections[3].lowerThird.filters[2].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Oswald.ttf",
+          "path": "sections[3].lowerThird.filters[3].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Anton.ttf",
+          "path": "sections[4].lowerThird.filters[2].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Oswald.ttf",
+          "path": "sections[4].lowerThird.filters[3].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Anton.ttf",
+          "path": "sections[5].lowerThird.filters[1].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Oswald.ttf",
+          "path": "sections[5].lowerThird.filters[2].values.fontfile",
+          "source": "preset"
+        }
+      ],
+      "effects": [],
+      "setup": [
+        "Supply project_video clips by section name (userVideoPaths), customize form fields (fields) and global.variables, then validate the descriptor before rendering.",
+        "Preview media is not included. Supply or replace the listed authored asset references; relative references remain unchanged and must resolve in your configured assets/media directory.",
+        "Font assets marked source=preset are effective engine-resolved filenames from text presets and authored font overrides. Supply these font files; family-based font references also include their family, weight and style for resolution.",
+        "Render with an available FFmpeg backend: Node/system FFmpeg, browser/WASM, or the on-device engine. Provide the fonts and media used by the descriptor."
+      ]
+    },
+    "template": {
+      "meta": {
+        "name": "Film burn and light leak",
+        "description": "Two warm-light transitions between distinct scenes: a film burn that blooms from an edge and whites out the cut, and a soft light leak that sweeps through a dissolve. Each scene names the transition that ends it. Colour cards, two bundled photographs and one clip.",
+        "creativeDirection": "Audience: editors who want the warmth of a light-struck film edit without a plug-in. Direction: dark colour cards alternate with photographs and footage so every join changes the picture completely, then the light is the event. The film burn blooms orange from one edge, whites the frame out on the cut frame and decays into the next scene; the light leak is softer, a dissolve with an amber and rose glow sweeping through the middle. Each scene carries a small label naming the transition that ends it, so the name is on screen as it plays. Review: the burn peaks on the cut and nothing lingers past half a second, the leak never covers the frame, the labels stay clear of the picture's subject, and the burn is used twice in the whole piece."
+      },
+      "global": {
+        "orientation": "landscape",
+        "fps": 30,
+        "musicEnabled": false,
+        "seed": 23,
+        "motion": {
+          "energy": 1
+        }
+      },
+      "sections": [
+        {
+          "name": "hook",
+          "type": "color_background",
+          "options": {
+            "backgroundColor": "#141416",
+            "duration": 2.2
+          },
+          "kinetic": [
+            {
+              "text": {
+                "en": "LIGHT GETS IN"
+              },
+              "preset": "impact",
+              "size": 150,
+              "delay": 0.15
+            }
+          ],
+          "lowerThird": {
+            "title": {
+              "en": "film-burn"
+            },
+            "subtitle": {
+              "en": "transition.type"
+            },
+            "style": "kicker",
+            "accent": "#FF8A2B",
+            "position": "top",
+            "reveal": {
+              "type": "fade",
+              "delay": 0.5
+            }
+          },
+          "transition": {
+            "type": "film-burn",
+            "duration": 0.7
+          },
+          "sfx": [
+            {
+              "id": "hit",
+              "at": 1.85,
+              "volume": 0.5
+            }
+          ]
+        },
+        {
+          "name": "coast",
+          "type": "image_background",
+          "options": {
+            "pictureUrl": "/assets/backgrounds/rocky-coast.jpg",
+            "duration": 2.6
+          },
+          "lowerThird": {
+            "title": {
+              "en": "light-leak"
+            },
+            "subtitle": {
+              "en": "transition.type"
+            },
+            "style": "clean-bar",
+            "accent": "#7C83FD",
+            "reveal": {
+              "type": "slide-right",
+              "delay": 0.3
+            }
+          },
+          "transition": {
+            "type": "light-leak",
+            "duration": 0.8
+          },
+          "sfx": [
+            {
+              "id": "zap",
+              "at": 2.2,
+              "volume": 0.4
+            }
+          ],
+          "camera": {
+            "preset": "push-in"
+          }
+        },
+        {
+          "name": "split",
+          "type": "color_background",
+          "options": {
+            "backgroundColor": "#1B1830",
+            "duration": 2.2
+          },
+          "kinetic": [
+            {
+              "text": {
+                "en": "A WARM EDGE"
+              },
+              "preset": "tracking-in",
+              "size": 120,
+              "y": 250,
+              "delay": 0.2
+            },
+            {
+              "text": {
+                "en": "THEN THE NEXT SCENE"
+              },
+              "preset": "rise",
+              "size": 64,
+              "y": 410,
+              "delay": 0.6,
+              "color": "#7C83FD"
+            }
+          ],
+          "lowerThird": {
+            "title": {
+              "en": "light-leak"
+            },
+            "subtitle": {
+              "en": "0.9 s"
+            },
+            "style": "kicker",
+            "accent": "#F5F3F7",
+            "position": "top",
+            "reveal": {
+              "type": "fade",
+              "delay": 0.5
+            }
+          },
+          "transition": {
+            "type": "light-leak",
+            "duration": 0.9
+          },
+          "sfx": [
+            {
+              "id": "zap",
+              "at": 1.7,
+              "volume": 0.4
+            }
+          ]
+        },
+        {
+          "name": "city",
+          "type": "image_background",
+          "options": {
+            "pictureUrl": "/assets/backgrounds/neon-alley.jpg",
+            "duration": 2.6
+          },
+          "lowerThird": {
+            "title": {
+              "en": "film-burn"
+            },
+            "subtitle": {
+              "en": "0.6 s"
+            },
+            "style": "clean-bar",
+            "accent": "#FF8A2B",
+            "reveal": {
+              "type": "slide-right",
+              "delay": 0.3
+            }
+          },
+          "transition": {
+            "type": "film-burn",
+            "duration": 0.6
+          },
+          "sfx": [
+            {
+              "id": "hit",
+              "at": 2.3,
+              "volume": 0.55
+            }
+          ],
+          "camera": {
+            "preset": "push-in"
+          }
+        },
+        {
+          "name": "forest",
+          "type": "project_video",
+          "options": {
+            "captureMode": "upload",
+            "duration": 2.4
+          },
+          "lowerThird": {
+            "title": {
+              "en": "light-leak"
+            },
+            "subtitle": {
+              "en": "over footage"
+            },
+            "style": "clean-bar",
+            "accent": "#FF8AAE",
+            "reveal": {
+              "type": "slide-right",
+              "delay": 0.3
+            }
+          },
+          "transition": {
+            "type": "light-leak",
+            "duration": 0.7
+          },
+          "sfx": [
+            {
+              "id": "zap",
+              "at": 2.05,
+              "volume": 0.4
+            }
+          ]
+        },
+        {
+          "name": "close",
+          "type": "color_background",
+          "options": {
+            "backgroundColor": "#2A2238",
+            "duration": 2.2
+          },
+          "kinetic": [
+            {
+              "text": {
+                "en": "Let the light in."
+              },
+              "preset": "rise",
+              "size": 96,
+              "delay": 0.2
+            }
+          ],
+          "lowerThird": {
+            "title": {
+              "en": "LeClap"
+            },
+            "subtitle": {
+              "en": "Film burn and light leak"
+            },
+            "style": "pill",
+            "reveal": {
+              "type": "fade",
+              "delay": 0.7
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
     "id": "word-captions",
     "title": "Word captions",
     "description": "Speech-to-text word timings turned into designed captions: a calm karaoke highlight, then loud popping capitals with a crowned payoff line.",
@@ -22370,6 +22741,193 @@
                 "x": 0.25,
                 "y": 0.7
               }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "fx-echo",
+    "title": "Echo motion trails",
+    "description": "The echo primitive over real footage: a smooth eight-frame trail, separated ghost copies reaching twice as far back, and a short trail that pulses on a one second beat. Uses the bundled footage.",
+    "category": "effects",
+    "source": "examples/motion-design/fx-echo.json",
+    "orientation": "landscape",
+    "backend": "native",
+    "creativeDirection": "Audience: editors who want a motion-trail hit on moving footage without keyframing it. Direction: real footage, one echo per beat, a dark chip at top left naming the mode and its frames in the house uppercase label. Each clip starts clean, so the viewer sees the picture before the trail builds: the trail (8 frames, decay 0.85) is a smooth smear behind whatever moves, the ghost (4 frames, decay 0.9) leaves separated semi-transparent copies that reach twice as far back, and the pulse (3 frames, decay 0.6) repeats on a one second beat and is gone between hits. Still areas never change: only the movers trail. Review: the trail is visible on the moving parts of each clip, the rest and the gaps between pulses are the plain picture, the labels stay legible and never trail, the three looks read as three different effects.",
+    "showcasePath": "/showcase?sample=fx-echo",
+    "preview": {
+      "video": "/videos/showcase/fx-echo.mp4",
+      "poster": "/videos/showcase/fx-echo.webp",
+      "template": "/videos/showcase/fx-echo.json"
+    },
+    "requirements": {
+      "projectVideos": [
+        {
+          "name": "trail",
+          "duration": 3.6,
+          "captureMode": "upload"
+        },
+        {
+          "name": "ghost",
+          "duration": 3.6,
+          "captureMode": "upload"
+        },
+        {
+          "name": "pulse",
+          "duration": 4,
+          "captureMode": "upload"
+        }
+      ],
+      "formFields": [],
+      "variables": [],
+      "assets": [],
+      "effects": [],
+      "setup": [
+        "Supply project_video clips by section name (userVideoPaths), customize form fields (fields) and global.variables, then validate the descriptor before rendering.",
+        "Render with an available FFmpeg backend: Node/system FFmpeg, browser/WASM, or the on-device engine. Provide the fonts and media used by the descriptor."
+      ]
+    },
+    "template": {
+      "meta": {
+        "name": "fx echo",
+        "description": "The echo primitive over real footage: a smooth motion trail, separated ghost copies and a short trail that pulses on the beat.",
+        "creativeDirection": "Audience: editors who want a motion-trail hit on moving footage without keyframing it. Direction: real footage, one echo per beat, a dark chip at top left naming the mode and its frames in the house uppercase label. Each clip starts clean, so the viewer sees the picture before the trail builds: the trail (8 frames, decay 0.85) is a smooth smear behind whatever moves, the ghost (4 frames, decay 0.9) leaves separated semi-transparent copies that reach twice as far back, and the pulse (3 frames, decay 0.6) repeats on a one second beat and is gone between hits. Still areas never change: only the movers trail. Review: the trail is visible on the moving parts of each clip, the rest and the gaps between pulses are the plain picture, the labels stay legible and never trail, the three looks read as three different effects."
+      },
+      "global": {
+        "orientation": "landscape",
+        "fps": 30,
+        "musicEnabled": false,
+        "seed": 41,
+        "transition": {
+          "type": "cut"
+        },
+        "audio": {
+          "sourceVolume": 0.6
+        }
+      },
+      "sections": [
+        {
+          "name": "trail",
+          "type": "project_video",
+          "purpose": "A smooth trail: a clean second, then a 8-frame smear behind everything that moves.",
+          "options": {
+            "captureMode": "upload",
+            "duration": 3.6
+          },
+          "grade": {
+            "saturation": 1.1
+          },
+          "inputs": [
+            {
+              "name": "label_1",
+              "type": "html",
+              "html": "<div class=\"chip\"><span>01</span><span>·</span><span>TRAIL</span><span>8</span><span>FRAMES</span></div>",
+              "css": ".chip { display: flex; gap: 16px; align-items: center; height: 56px; padding: 0 26px; border-radius: 28px; background: rgba(20,20,22,0.78) } span { color: #f5f3f7; font: 600 26px Rubik; letter-spacing: 4px }",
+              "width": 440,
+              "height": 56,
+              "options": {
+                "position": "56:48",
+                "motion": {
+                  "type": "fade",
+                  "delay": 0.05,
+                  "duration": 0.25
+                }
+              }
+            }
+          ],
+          "graphics": [
+            {
+              "type": "fx",
+              "effect": "echo",
+              "at": 1,
+              "duration": 2.4,
+              "frames": 8,
+              "decay": 0.95
+            }
+          ]
+        },
+        {
+          "name": "ghost",
+          "type": "project_video",
+          "purpose": "Separated ghosts: every other frame, so the copies stay apart and reach twice as far back.",
+          "options": {
+            "captureMode": "upload",
+            "duration": 3.6
+          },
+          "grade": {
+            "saturation": 1.1
+          },
+          "inputs": [
+            {
+              "name": "label_2",
+              "type": "html",
+              "html": "<div class=\"chip\"><span>02</span><span>·</span><span>GHOST</span><span>4</span><span>FRAMES</span></div>",
+              "css": ".chip { display: flex; gap: 16px; align-items: center; height: 56px; padding: 0 26px; border-radius: 28px; background: rgba(20,20,22,0.78) } span { color: #f5f3f7; font: 600 26px Rubik; letter-spacing: 4px }",
+              "width": 440,
+              "height": 56,
+              "options": {
+                "position": "56:48",
+                "motion": {
+                  "type": "fade",
+                  "delay": 0.05,
+                  "duration": 0.25
+                }
+              }
+            }
+          ],
+          "graphics": [
+            {
+              "type": "fx",
+              "effect": "echo",
+              "at": 1,
+              "duration": 2.4,
+              "mode": "ghost",
+              "frames": 4,
+              "decay": 0.9
+            }
+          ]
+        },
+        {
+          "name": "pulse",
+          "type": "project_video",
+          "purpose": "A short trail that pulses on a one second beat and is gone between hits.",
+          "options": {
+            "captureMode": "upload",
+            "duration": 4
+          },
+          "grade": {
+            "saturation": 1.1
+          },
+          "inputs": [
+            {
+              "name": "label_3",
+              "type": "html",
+              "html": "<div class=\"chip\"><span>03</span><span>·</span><span>PULSE</span><span>3</span><span>FRAMES</span><span>·</span><span>1</span><span>S</span></div>",
+              "css": ".chip { display: flex; gap: 16px; align-items: center; height: 56px; padding: 0 26px; border-radius: 28px; background: rgba(20,20,22,0.78) } span { color: #f5f3f7; font: 600 26px Rubik; letter-spacing: 4px }",
+              "width": 560,
+              "height": 56,
+              "options": {
+                "position": "56:48",
+                "motion": {
+                  "type": "fade",
+                  "delay": 0.05,
+                  "duration": 0.25
+                }
+              }
+            }
+          ],
+          "graphics": [
+            {
+              "type": "fx",
+              "effect": "echo",
+              "at": 0.5,
+              "duration": 0.5,
+              "repeat": 3,
+              "every": 1,
+              "frames": 3,
+              "decay": 0.6
             }
           ]
         }

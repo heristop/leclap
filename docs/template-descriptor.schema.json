@@ -728,7 +728,9 @@
                     "zoom-blur",
                     "glitch",
                     "rgb-split",
-                    "flash"
+                    "flash",
+                    "film-burn",
+                    "light-leak"
                   ]
                 },
                 {
@@ -736,7 +738,7 @@
                   "const": "cut"
                 }
               ],
-              "description": "xfade transition name between this section and the next, \"cut\" for a hard cut, or a designed transition: push-left/right/up/down, swipe-left/right, zoom-through, iris, whip-left/right/up/down (a push motion-blurred at peak speed), drip (paint drips down over the frame, then the next scene drips down over the paint), bands (colour bands sweep across at an angle, then on out), spin / spin-ccw (the scene turns and zooms in, the next one keeps turning and settles upright, clockwise or counter-clockwise), zoom-blur (zoom-through with a radial zoom blur streaking the cut), glitch (the scene tears and splits its channels across the cut), rgb-split (a wipe whose red, green and blue planes lead and trail the edge), flash (a 2-4 frame flash on the cut, colour optional)."
+              "description": "xfade transition name between this section and the next, \"cut\" for a hard cut, or a designed transition: push-left/right/up/down, swipe-left/right, zoom-through, iris, whip-left/right/up/down (a push motion-blurred at peak speed), drip (paint drips down over the frame, then the next scene drips down over the paint), bands (colour bands sweep across at an angle, then on out), spin / spin-ccw (the scene turns and zooms in, the next one keeps turning and settles upright, clockwise or counter-clockwise), zoom-blur (zoom-through with a radial zoom blur streaking the cut), glitch (the scene tears and splits its channels across the cut), rgb-split (a wipe whose red, green and blue planes lead and trail the edge), flash (a 2-4 frame flash on the cut, colour optional), film-burn (an orange burn blooms from an edge, whites the frame out on the cut and decays into the next scene), light-leak (a warm leak sweeps through a dissolve)."
             },
             "ease": {
               "description": "Curve of a designed transition (default cubic-bezier(0.65, 0, 0.35, 1)); springs overshoot.",
@@ -3136,7 +3138,9 @@
                           "zoom-blur",
                           "glitch",
                           "rgb-split",
-                          "flash"
+                          "flash",
+                          "film-burn",
+                          "light-leak"
                         ]
                       },
                       {
@@ -3144,7 +3148,7 @@
                         "const": "cut"
                       }
                     ],
-                    "description": "xfade transition name between this section and the next, \"cut\" for a hard cut, or a designed transition: push-left/right/up/down, swipe-left/right, zoom-through, iris, whip-left/right/up/down (a push motion-blurred at peak speed), drip (paint drips down over the frame, then the next scene drips down over the paint), bands (colour bands sweep across at an angle, then on out), spin / spin-ccw (the scene turns and zooms in, the next one keeps turning and settles upright, clockwise or counter-clockwise), zoom-blur (zoom-through with a radial zoom blur streaking the cut), glitch (the scene tears and splits its channels across the cut), rgb-split (a wipe whose red, green and blue planes lead and trail the edge), flash (a 2-4 frame flash on the cut, colour optional)."
+                    "description": "xfade transition name between this section and the next, \"cut\" for a hard cut, or a designed transition: push-left/right/up/down, swipe-left/right, zoom-through, iris, whip-left/right/up/down (a push motion-blurred at peak speed), drip (paint drips down over the frame, then the next scene drips down over the paint), bands (colour bands sweep across at an angle, then on out), spin / spin-ccw (the scene turns and zooms in, the next one keeps turning and settles upright, clockwise or counter-clockwise), zoom-blur (zoom-through with a radial zoom blur streaking the cut), glitch (the scene tears and splits its channels across the cut), rgb-split (a wipe whose red, green and blue planes lead and trail the edge), flash (a 2-4 frame flash on the cut, colour optional), film-burn (an orange burn blooms from an edge, whites the frame out on the cut and decays into the next scene), light-leak (a warm leak sweeps through a dissolve)."
                   },
                   "ease": {
                     "description": "Curve of a designed transition (default cubic-bezier(0.65, 0, 0.35, 1)); springs overshoot.",
@@ -6260,7 +6264,9 @@
                           "zoom-blur",
                           "glitch",
                           "rgb-split",
-                          "flash"
+                          "flash",
+                          "film-burn",
+                          "light-leak"
                         ]
                       },
                       {
@@ -6268,7 +6274,7 @@
                         "const": "cut"
                       }
                     ],
-                    "description": "xfade transition name between this section and the next, \"cut\" for a hard cut, or a designed transition: push-left/right/up/down, swipe-left/right, zoom-through, iris, whip-left/right/up/down (a push motion-blurred at peak speed), drip (paint drips down over the frame, then the next scene drips down over the paint), bands (colour bands sweep across at an angle, then on out), spin / spin-ccw (the scene turns and zooms in, the next one keeps turning and settles upright, clockwise or counter-clockwise), zoom-blur (zoom-through with a radial zoom blur streaking the cut), glitch (the scene tears and splits its channels across the cut), rgb-split (a wipe whose red, green and blue planes lead and trail the edge), flash (a 2-4 frame flash on the cut, colour optional)."
+                    "description": "xfade transition name between this section and the next, \"cut\" for a hard cut, or a designed transition: push-left/right/up/down, swipe-left/right, zoom-through, iris, whip-left/right/up/down (a push motion-blurred at peak speed), drip (paint drips down over the frame, then the next scene drips down over the paint), bands (colour bands sweep across at an angle, then on out), spin / spin-ccw (the scene turns and zooms in, the next one keeps turning and settles upright, clockwise or counter-clockwise), zoom-blur (zoom-through with a radial zoom blur streaking the cut), glitch (the scene tears and splits its channels across the cut), rgb-split (a wipe whose red, green and blue planes lead and trail the edge), flash (a 2-4 frame flash on the cut, colour optional), film-burn (an orange burn blooms from an edge, whites the frame out on the cut and decays into the next scene), light-leak (a warm leak sweeps through a dissolve)."
                   },
                   "ease": {
                     "description": "Curve of a designed transition (default cubic-bezier(0.65, 0, 0.35, 1)); springs overshoot.",
@@ -9426,7 +9432,9 @@
                           "zoom-blur",
                           "glitch",
                           "rgb-split",
-                          "flash"
+                          "flash",
+                          "film-burn",
+                          "light-leak"
                         ]
                       },
                       {
@@ -9434,7 +9442,7 @@
                         "const": "cut"
                       }
                     ],
-                    "description": "xfade transition name between this section and the next, \"cut\" for a hard cut, or a designed transition: push-left/right/up/down, swipe-left/right, zoom-through, iris, whip-left/right/up/down (a push motion-blurred at peak speed), drip (paint drips down over the frame, then the next scene drips down over the paint), bands (colour bands sweep across at an angle, then on out), spin / spin-ccw (the scene turns and zooms in, the next one keeps turning and settles upright, clockwise or counter-clockwise), zoom-blur (zoom-through with a radial zoom blur streaking the cut), glitch (the scene tears and splits its channels across the cut), rgb-split (a wipe whose red, green and blue planes lead and trail the edge), flash (a 2-4 frame flash on the cut, colour optional)."
+                    "description": "xfade transition name between this section and the next, \"cut\" for a hard cut, or a designed transition: push-left/right/up/down, swipe-left/right, zoom-through, iris, whip-left/right/up/down (a push motion-blurred at peak speed), drip (paint drips down over the frame, then the next scene drips down over the paint), bands (colour bands sweep across at an angle, then on out), spin / spin-ccw (the scene turns and zooms in, the next one keeps turning and settles upright, clockwise or counter-clockwise), zoom-blur (zoom-through with a radial zoom blur streaking the cut), glitch (the scene tears and splits its channels across the cut), rgb-split (a wipe whose red, green and blue planes lead and trail the edge), flash (a 2-4 frame flash on the cut, colour optional), film-burn (an orange burn blooms from an edge, whites the frame out on the cut and decays into the next scene), light-leak (a warm leak sweeps through a dissolve)."
                   },
                   "ease": {
                     "description": "Curve of a designed transition (default cubic-bezier(0.65, 0, 0.35, 1)); springs overshoot.",
@@ -12311,7 +12319,9 @@
                           "zoom-blur",
                           "glitch",
                           "rgb-split",
-                          "flash"
+                          "flash",
+                          "film-burn",
+                          "light-leak"
                         ]
                       },
                       {
@@ -12319,7 +12329,7 @@
                         "const": "cut"
                       }
                     ],
-                    "description": "xfade transition name between this section and the next, \"cut\" for a hard cut, or a designed transition: push-left/right/up/down, swipe-left/right, zoom-through, iris, whip-left/right/up/down (a push motion-blurred at peak speed), drip (paint drips down over the frame, then the next scene drips down over the paint), bands (colour bands sweep across at an angle, then on out), spin / spin-ccw (the scene turns and zooms in, the next one keeps turning and settles upright, clockwise or counter-clockwise), zoom-blur (zoom-through with a radial zoom blur streaking the cut), glitch (the scene tears and splits its channels across the cut), rgb-split (a wipe whose red, green and blue planes lead and trail the edge), flash (a 2-4 frame flash on the cut, colour optional)."
+                    "description": "xfade transition name between this section and the next, \"cut\" for a hard cut, or a designed transition: push-left/right/up/down, swipe-left/right, zoom-through, iris, whip-left/right/up/down (a push motion-blurred at peak speed), drip (paint drips down over the frame, then the next scene drips down over the paint), bands (colour bands sweep across at an angle, then on out), spin / spin-ccw (the scene turns and zooms in, the next one keeps turning and settles upright, clockwise or counter-clockwise), zoom-blur (zoom-through with a radial zoom blur streaking the cut), glitch (the scene tears and splits its channels across the cut), rgb-split (a wipe whose red, green and blue planes lead and trail the edge), flash (a 2-4 frame flash on the cut, colour optional), film-burn (an orange burn blooms from an edge, whites the frame out on the cut and decays into the next scene), light-leak (a warm leak sweeps through a dissolve)."
                   },
                   "ease": {
                     "description": "Curve of a designed transition (default cubic-bezier(0.65, 0, 0.35, 1)); springs overshoot.",
@@ -15176,7 +15186,9 @@
                           "zoom-blur",
                           "glitch",
                           "rgb-split",
-                          "flash"
+                          "flash",
+                          "film-burn",
+                          "light-leak"
                         ]
                       },
                       {
@@ -15184,7 +15196,7 @@
                         "const": "cut"
                       }
                     ],
-                    "description": "xfade transition name between this section and the next, \"cut\" for a hard cut, or a designed transition: push-left/right/up/down, swipe-left/right, zoom-through, iris, whip-left/right/up/down (a push motion-blurred at peak speed), drip (paint drips down over the frame, then the next scene drips down over the paint), bands (colour bands sweep across at an angle, then on out), spin / spin-ccw (the scene turns and zooms in, the next one keeps turning and settles upright, clockwise or counter-clockwise), zoom-blur (zoom-through with a radial zoom blur streaking the cut), glitch (the scene tears and splits its channels across the cut), rgb-split (a wipe whose red, green and blue planes lead and trail the edge), flash (a 2-4 frame flash on the cut, colour optional)."
+                    "description": "xfade transition name between this section and the next, \"cut\" for a hard cut, or a designed transition: push-left/right/up/down, swipe-left/right, zoom-through, iris, whip-left/right/up/down (a push motion-blurred at peak speed), drip (paint drips down over the frame, then the next scene drips down over the paint), bands (colour bands sweep across at an angle, then on out), spin / spin-ccw (the scene turns and zooms in, the next one keeps turning and settles upright, clockwise or counter-clockwise), zoom-blur (zoom-through with a radial zoom blur streaking the cut), glitch (the scene tears and splits its channels across the cut), rgb-split (a wipe whose red, green and blue planes lead and trail the edge), flash (a 2-4 frame flash on the cut, colour optional), film-burn (an orange burn blooms from an edge, whites the frame out on the cut and decays into the next scene), light-leak (a warm leak sweeps through a dissolve)."
                   },
                   "ease": {
                     "description": "Curve of a designed transition (default cubic-bezier(0.65, 0, 0.35, 1)); springs overshoot.",
@@ -18527,7 +18539,9 @@
                           "zoom-blur",
                           "glitch",
                           "rgb-split",
-                          "flash"
+                          "flash",
+                          "film-burn",
+                          "light-leak"
                         ]
                       },
                       {
@@ -18535,7 +18549,7 @@
                         "const": "cut"
                       }
                     ],
-                    "description": "xfade transition name between this section and the next, \"cut\" for a hard cut, or a designed transition: push-left/right/up/down, swipe-left/right, zoom-through, iris, whip-left/right/up/down (a push motion-blurred at peak speed), drip (paint drips down over the frame, then the next scene drips down over the paint), bands (colour bands sweep across at an angle, then on out), spin / spin-ccw (the scene turns and zooms in, the next one keeps turning and settles upright, clockwise or counter-clockwise), zoom-blur (zoom-through with a radial zoom blur streaking the cut), glitch (the scene tears and splits its channels across the cut), rgb-split (a wipe whose red, green and blue planes lead and trail the edge), flash (a 2-4 frame flash on the cut, colour optional)."
+                    "description": "xfade transition name between this section and the next, \"cut\" for a hard cut, or a designed transition: push-left/right/up/down, swipe-left/right, zoom-through, iris, whip-left/right/up/down (a push motion-blurred at peak speed), drip (paint drips down over the frame, then the next scene drips down over the paint), bands (colour bands sweep across at an angle, then on out), spin / spin-ccw (the scene turns and zooms in, the next one keeps turning and settles upright, clockwise or counter-clockwise), zoom-blur (zoom-through with a radial zoom blur streaking the cut), glitch (the scene tears and splits its channels across the cut), rgb-split (a wipe whose red, green and blue planes lead and trail the edge), flash (a 2-4 frame flash on the cut, colour optional), film-burn (an orange burn blooms from an edge, whites the frame out on the cut and decays into the next scene), light-leak (a warm leak sweeps through a dissolve)."
                   },
                   "ease": {
                     "description": "Curve of a designed transition (default cubic-bezier(0.65, 0, 0.35, 1)); springs overshoot.",
@@ -21392,7 +21406,9 @@
                           "zoom-blur",
                           "glitch",
                           "rgb-split",
-                          "flash"
+                          "flash",
+                          "film-burn",
+                          "light-leak"
                         ]
                       },
                       {
@@ -21400,7 +21416,7 @@
                         "const": "cut"
                       }
                     ],
-                    "description": "xfade transition name between this section and the next, \"cut\" for a hard cut, or a designed transition: push-left/right/up/down, swipe-left/right, zoom-through, iris, whip-left/right/up/down (a push motion-blurred at peak speed), drip (paint drips down over the frame, then the next scene drips down over the paint), bands (colour bands sweep across at an angle, then on out), spin / spin-ccw (the scene turns and zooms in, the next one keeps turning and settles upright, clockwise or counter-clockwise), zoom-blur (zoom-through with a radial zoom blur streaking the cut), glitch (the scene tears and splits its channels across the cut), rgb-split (a wipe whose red, green and blue planes lead and trail the edge), flash (a 2-4 frame flash on the cut, colour optional)."
+                    "description": "xfade transition name between this section and the next, \"cut\" for a hard cut, or a designed transition: push-left/right/up/down, swipe-left/right, zoom-through, iris, whip-left/right/up/down (a push motion-blurred at peak speed), drip (paint drips down over the frame, then the next scene drips down over the paint), bands (colour bands sweep across at an angle, then on out), spin / spin-ccw (the scene turns and zooms in, the next one keeps turning and settles upright, clockwise or counter-clockwise), zoom-blur (zoom-through with a radial zoom blur streaking the cut), glitch (the scene tears and splits its channels across the cut), rgb-split (a wipe whose red, green and blue planes lead and trail the edge), flash (a 2-4 frame flash on the cut, colour optional), film-burn (an orange burn blooms from an edge, whites the frame out on the cut and decays into the next scene), light-leak (a warm leak sweeps through a dissolve)."
                   },
                   "ease": {
                     "description": "Curve of a designed transition (default cubic-bezier(0.65, 0, 0.35, 1)); springs overshoot.",
@@ -24256,7 +24272,9 @@
                           "zoom-blur",
                           "glitch",
                           "rgb-split",
-                          "flash"
+                          "flash",
+                          "film-burn",
+                          "light-leak"
                         ]
                       },
                       {
@@ -24264,7 +24282,7 @@
                         "const": "cut"
                       }
                     ],
-                    "description": "xfade transition name between this section and the next, \"cut\" for a hard cut, or a designed transition: push-left/right/up/down, swipe-left/right, zoom-through, iris, whip-left/right/up/down (a push motion-blurred at peak speed), drip (paint drips down over the frame, then the next scene drips down over the paint), bands (colour bands sweep across at an angle, then on out), spin / spin-ccw (the scene turns and zooms in, the next one keeps turning and settles upright, clockwise or counter-clockwise), zoom-blur (zoom-through with a radial zoom blur streaking the cut), glitch (the scene tears and splits its channels across the cut), rgb-split (a wipe whose red, green and blue planes lead and trail the edge), flash (a 2-4 frame flash on the cut, colour optional)."
+                    "description": "xfade transition name between this section and the next, \"cut\" for a hard cut, or a designed transition: push-left/right/up/down, swipe-left/right, zoom-through, iris, whip-left/right/up/down (a push motion-blurred at peak speed), drip (paint drips down over the frame, then the next scene drips down over the paint), bands (colour bands sweep across at an angle, then on out), spin / spin-ccw (the scene turns and zooms in, the next one keeps turning and settles upright, clockwise or counter-clockwise), zoom-blur (zoom-through with a radial zoom blur streaking the cut), glitch (the scene tears and splits its channels across the cut), rgb-split (a wipe whose red, green and blue planes lead and trail the edge), flash (a 2-4 frame flash on the cut, colour optional), film-burn (an orange burn blooms from an edge, whites the frame out on the cut and decays into the next scene), light-leak (a warm leak sweeps through a dissolve)."
                   },
                   "ease": {
                     "description": "Curve of a designed transition (default cubic-bezier(0.65, 0, 0.35, 1)); springs overshoot.",
@@ -32195,6 +32213,120 @@
               "required": ["type", "effect"],
               "additionalProperties": false,
               "description": "A fisheye: the target barrel-distorts as through an action-cam lens, straight lines bowing away from the lens axis, held for the duration. The skate and sports look, with no new footage. Tune: strength sets how hard it bulges (0.2 a hint, 0.7+ a full fisheye); curve moves the bulge between the middle and the edges; center puts the lens axis on the subject; duration sets how long it holds; repeat + every bring it back in rhythm; target a layer or a rectangle to distort only part of the frame."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "const": "fx"
+                },
+                "effect": {
+                  "type": "string",
+                  "const": "echo"
+                },
+                "id": {
+                  "type": "string",
+                  "maxLength": 40,
+                  "pattern": "^[A-Za-z]\\w*(?:-[A-Za-z]\\w*)*$",
+                  "description": "Id other time fields in this section reference as \"<id>.start\" / \"<id>.end\". Unique within the section."
+                },
+                "target": {
+                  "$ref": "#/$defs/FxTarget"
+                },
+                "at": {
+                  "description": "When the effect starts: seconds from the section start (default 0) or a time reference.",
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    {
+                      "$ref": "#/$defs/TimeRef"
+                    }
+                  ]
+                },
+                "duration": {
+                  "description": "Seconds one pass takes (default per primitive, quicker at higher global.motion.energy). A surface or an ambient texture lasts its duration: set it to the section length to hold it (up to 30).",
+                  "type": "number",
+                  "minimum": 0.1,
+                  "maximum": 30
+                },
+                "ease": {
+                  "description": "Curve of one pass: a token ($smooth, $expo…), a named curve, cubic-bezier(…) or spring(…). Default per primitive.",
+                  "$ref": "#/$defs/EasingSpec"
+                },
+                "role": {
+                  "type": "string",
+                  "enum": ["micro", "panel", "camera", "headline", "accent", "mascot"],
+                  "description": "Motion role of this element (global.motion.roles): micro (small UI bits, quick, no overshoot), panel (plates/cards, controlled settle), camera (smooth, near-invisible), headline (strong entrance, stable hold), accent (snappy emphasis), mascot (playful overshoot). Supplies ease (and duration when the ease comes from the role) to an element that sets none; an explicit ease/duration always wins."
+                },
+                "until": {
+                  "description": "Hard stop: nothing of the effect draws after this.",
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    {
+                      "$ref": "#/$defs/TimeRef"
+                    }
+                  ]
+                },
+                "repeat": {
+                  "description": "Number of passes (default 1).",
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 8
+                },
+                "every": {
+                  "description": "Seconds from one pass start to the next when repeat > 1 (default: duration + 1.2).",
+                  "type": "number",
+                  "minimum": 0.2,
+                  "maximum": 30
+                },
+                "color": {
+                  "description": "Light colour: \"#rrggbb\", a colour name or a theme token (\"$color.accent\"). Default: a warm white tinted by the theme's accent. Its @alpha is ignored: use intensity.",
+                  "type": "string",
+                  "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$"
+                },
+                "intensity": {
+                  "description": "Strength 0..1, mapped under the primitive's light ceiling (a sheen peaks at 0.35 alpha at 1; default ~0.9). Keep ≤ 0.6 over skin.",
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "seed": {
+                  "description": "Variation seed mixed with global.seed: picks the context defaults (tilt, width jitter) and the dither. Change it to re-roll an untuned effect; same seed, same pixels.",
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "above": {
+                  "description": "Draw above the section text (default: true on a text target, else false).",
+                  "type": "boolean"
+                },
+                "frames": {
+                  "description": "How many frames the trail reaches back, the current one included (2–8, default 4). More frames make a longer trail and cost a little more per frame (the cost grows with the count, and a ghost reads twice as far back), so the count is capped for devices.",
+                  "type": "integer",
+                  "minimum": 2,
+                  "maximum": 8
+                },
+                "decay": {
+                  "description": "How much each older frame weighs against the next one, as a ratio (0.1–0.95, default 0.6): low = a short, quickly fading trail, high = old frames almost as bright as the new one, a long, dense smear.",
+                  "type": "number",
+                  "minimum": 0.1,
+                  "maximum": 0.95
+                },
+                "mode": {
+                  "description": "trail (default): consecutive frames averaged with the newest heaviest, a smooth smear behind whatever moves. ghost: the same weights on every other frame, so the older copies stay separated from the subject and from each other like semi-transparent delayed copies, and reach twice as far back for the same `frames`.",
+                  "type": "string",
+                  "enum": ["trail", "ghost"]
+                }
+              },
+              "required": ["type", "effect"],
+              "additionalProperties": false,
+              "description": "An echo: the moving parts of the target leave a fading trail of their own past frames behind them, while everything still stays sharp. Trail smears, ghost repeats; the rest frames between passes are the plain picture. Tune: frames and decay set how long and how dense the trail is; mode picks a smooth smear or separated ghosts; intensity scales the older frames (0 draws nothing); duration sets how long a pass lasts; repeat + every pulse it on the beat; target a layer or a rectangle to trail only part of the frame."
             },
             {
               "type": "object",

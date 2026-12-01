@@ -153,7 +153,7 @@ export const TransitionSchema = z
           'angle, then on out), spin / spin-ccw (the scene turns and zooms in, the next one keeps turning and ' +
           'settles upright, clockwise or counter-clockwise), zoom-blur (zoom-through with a radial zoom blur streaking the cut), ' +
           'glitch (the scene tears and splits its channels across the cut), rgb-split (a wipe whose red, green and blue planes lead and trail the edge), flash (a 2-4 ' +
-          'frame flash on the cut, colour optional).'
+          'frame flash on the cut, colour optional), film-burn (an orange burn blooms from an edge, whites the frame out on the cut and decays into the next scene), light-leak (a warm leak sweeps through a dissolve).'
       ),
     ease: EasingSpecSchema.optional().describe(
       'Curve of a designed transition (default cubic-bezier(0.65, 0, 0.35, 1)); springs overshoot.'

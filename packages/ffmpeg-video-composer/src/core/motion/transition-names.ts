@@ -22,6 +22,8 @@ export const DESIGNED_TRANSITIONS = [
   'glitch',
   'rgb-split',
   'flash',
+  'film-burn',
+  'light-leak',
 ] as const;
 
 export type DesignedTransition = (typeof DESIGNED_TRANSITIONS)[number];

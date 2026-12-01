@@ -1,0 +1,102 @@
+{
+  "ticket": "PR #224",
+  "summary": "A new echo motion trail and its showcase sample",
+  "intro": {
+    "headline": "Motion trails on footage"
+  },
+  "outro": {
+    "headline": "Echo trails in the library",
+    "subtitle": "Trail and ghost modes on moving footage"
+  },
+  "sides": {
+    "before": {
+      "badge": "BEFORE",
+      "chip": "No echo card"
+    },
+    "after": {
+      "badge": "AFTER",
+      "chip": "Echo trails"
+    }
+  },
+  "viewports": [
+    {
+      "name": "library",
+      "clipSeconds": 6,
+      "freeze": {
+        "at": 2.6
+      },
+      "sides": [
+        {
+          "capture": "../../../build/pr-224/cap/library-before.webm",
+          "trim": 2.8,
+          "pane": {
+            "title": "Effects, no echo card",
+            "desc": "Fisheye lens is followed by Bloom and halation."
+          },
+          "highlight": {
+            "x": 46,
+            "y": 303,
+            "w": 300,
+            "h": 252
+          },
+          "callout": "No echo sample"
+        },
+        {
+          "capture": "../../../build/pr-224/cap/library-after.webm",
+          "trim": 3,
+          "pane": {
+            "title": "A new Echo trails card",
+            "desc": "Echo motion trails sits in between."
+          },
+          "highlight": {
+            "x": 46,
+            "y": 303,
+            "w": 300,
+            "h": 252
+          },
+          "callout": "Echo trails is new"
+        }
+      ]
+    },
+    {
+      "name": "phone",
+      "orientation": "portrait",
+      "clipSeconds": 6,
+      "freeze": {
+        "at": 2.6
+      },
+      "sides": [
+        {
+          "capture": "../../../build/pr-224/cap/phone-before.webm",
+          "trim": 3.2,
+          "pane": {
+            "title": "No echo sample",
+            "desc": "Bloom and halation follows Fisheye lens."
+          },
+          "highlight": {
+            "x": 12,
+            "y": 322,
+            "w": 365,
+            "h": 281
+          },
+          "callout": "Not there yet"
+        },
+        {
+          "capture": "../../../build/pr-224/cap/phone-after.webm",
+          "trim": 3.3,
+          "pane": {
+            "title": "Echo trails card",
+            "desc": "The new sample sits right before it."
+          },
+          "highlight": {
+            "x": 12,
+            "y": 322,
+            "w": 365,
+            "h": 281
+          },
+          "callout": "New sample"
+        }
+      ]
+    }
+  ]
+}

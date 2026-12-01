@@ -123,6 +123,8 @@ Each phrase is fitted to at most two balanced lines, held for at least a second,
 
 [`fx-fisheye.json`](./fx-fisheye.json) shows the `fisheye` fx over library footage: a gentle dome (strength 0.3), an action-cam bulge (0.8, `curve` 0.6) and an off-centre lens (`center` in the lower left). Needs the library footage (`--assets`).
 
+[`fx-echo.json`](./fx-echo.json) shows the `echo` fx over library footage: a smooth trail (8 frames, decay 0.85), separated ghost copies (`mode: "ghost"`, 4 frames) and a short trail that pulses on a one second beat (`repeat` + `every`). Needs the library footage (`--assets`).
+
 [`fx-flare.json`](./fx-flare.json) shows the `flare` fx primitive over the bundled night view of the Earth in three beats: one catch of light as the scene opens (`origin`, a short `drift`), a source that slides across the frame with five ghosts travelling the other way (`ghosts`, `streak`, `angle`), and a flare that repeats on a 0.75 s grid (`repeat` 4, `every` 0.75, tinted with `$color.accent`). Needs the library footage (`--assets`).
 
 [`footage-cleanup.json`](./footage-cleanup.json) shows `grade.denoise` and `grade.sharpen` on one soft, noisy low-light clip cut four times: as shot, `denoise` 0.8 (the temporal averager takes the grain out of static areas), `sharpen` 0.6 (luma edges only) and both (denoise runs first whatever the descriptor lists). Its preview renders a generated clip (see the [showcase README](../showcase/README.md)); your own footage replaces it on a `project_video` upload.

@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - The `film-burn` and `light-leak` designed transitions: warm light that peaks on the cut frame. `film-burn` is a cut on the beat under an orange burn blooming from an edge that whites the frame out and decays into the next scene; `light-leak` sweeps an amber and rose leak through a dissolve. Both reuse the `leak` effect's sprite on the frame grid, seeded per boundary, on on-device filters only.
+- Opt-in 4K on device. A React Native host passes `ProjectConfig.supportedResolutions: ['720p', '1080p', '4k']` for a compile (`declareResolutions('device', …)` in `core/resolution.ts`, reset when the compile ends) and `compileReactNative` then renders a 4K template at 4K and validation accepts it; without it nothing changes (4K is lowered to 1080p with `resolution_downgraded`, and still fails validation with `resolution_unsupported`). The browser stays at 720p.
+- The device encoders' bitrate follows the output frame: `-b:v` of the quality tier (the 720p value) times 1 up to a 720 short side, 2 up to 1080 and 4 above (`bitrateFactorFor` in `core/encoding.ts`), for `libopenh264` (standard: 4M, 8M, 16M) and the hardware encoders (`h264_mediacodec`/`h264_videotoolbox`; standard: 8M, 16M, 32M). 720p arguments are unchanged; the 1080p of a device render (and the 1080x1080 default of a square one) now gets twice the bitrate it had. `mpeg4` (quality based) is unchanged.
 
 ### Fixed
 

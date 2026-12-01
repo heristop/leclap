@@ -26,5 +26,11 @@
       "title": "Erreur",
       "message": "Échec de la suppression de la vidéo. Réessaie."
     }
-  }
+  },
+  "status": {
+    "completed": "Prête à regarder",
+    "processing": "Traitement en cours...",
+    "draft": "Continuer l’édition"
+  },
+  "swipeDelete": "Supprimer"
 }

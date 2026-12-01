@@ -47,16 +47,16 @@ function getStatusIcon(status: Project['status']): IconName {
   }
 }
 
-function getSubtitleText(status: Project['status']): string {
+function getSubtitleKey(status: Project['status']): string {
   if (status === 'completed') {
-    return 'Ready to view';
+    return 'status.completed';
   }
 
   if (status === 'processing') {
-    return 'Processing...';
+    return 'status.processing';
   }
 
-  return 'Continue editing';
+  return 'status.draft';
 }
 
 function useSwipePan() {
@@ -181,6 +181,8 @@ interface SwipeDeleteButtonProps {
 }
 
 function SwipeDeleteButton({ deleteButtonTranslateX, onPress, isDeleting }: SwipeDeleteButtonProps) {
+  const { t } = useTranslation('projects');
+
   return (
     <Animated.View style={[styles.deleteButton, { transform: [{ translateX: deleteButtonTranslateX }] }]}>
       <TouchableOpacity style={styles.deleteButtonTouchable} onPress={onPress} disabled={isDeleting}>
@@ -189,7 +191,7 @@ function SwipeDeleteButton({ deleteButtonTranslateX, onPress, isDeleting }: Swip
         ) : (
           <>
             <Icon name="trash" size={24} color="white" />
-            <Text style={styles.deleteText}>Delete</Text>
+            <Text style={styles.deleteText}>{t('swipeDelete')}</Text>
           </>
         )}
       </TouchableOpacity>
@@ -275,7 +277,7 @@ const SwipeableProjectItem = React.memo(function SwipeableProjectItem({
                 {project.name}
               </Text>
               <Text style={styles.subtitle} numberOfLines={1}>
-                {getSubtitleText(project.status)}
+                {t(getSubtitleKey(project.status))}
               </Text>
               <View style={styles.dateContainer}>
                 <Icon name="calendar" size={14} color={colors.textSecondary} />

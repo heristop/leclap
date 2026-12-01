@@ -26,5 +26,11 @@
       "title": "Fehler",
       "message": "Das Video konnte nicht gelöscht werden. Bitte versuche es erneut."
     }
-  }
+  },
+  "status": {
+    "completed": "Bereit zum Ansehen",
+    "processing": "Wird verarbeitet...",
+    "draft": "Weiterbearbeiten"
+  },
+  "swipeDelete": "Löschen"
 }

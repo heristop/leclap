@@ -26,5 +26,11 @@
       "title": "Erro",
       "message": "Não foi possível excluir o vídeo. Tente novamente."
     }
-  }
+  },
+  "status": {
+    "completed": "Pronto para assistir",
+    "processing": "Processando...",
+    "draft": "Continuar editando"
+  },
+  "swipeDelete": "Excluir"
 }

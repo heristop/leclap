@@ -26,5 +26,11 @@
       "title": "Error",
       "message": "No se pudo eliminar el vídeo. Inténtalo de nuevo."
     }
-  }
+  },
+  "status": {
+    "completed": "Listo para ver",
+    "processing": "Procesando...",
+    "draft": "Seguir editando"
+  },
+  "swipeDelete": "Eliminar"
 }

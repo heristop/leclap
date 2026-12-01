@@ -26,5 +26,11 @@
       "title": "Error",
       "message": "Failed to delete the video. Please try again."
     }
-  }
+  },
+  "status": {
+    "completed": "Ready to view",
+    "processing": "Processing...",
+    "draft": "Continue editing"
+  },
+  "swipeDelete": "Delete"
 }

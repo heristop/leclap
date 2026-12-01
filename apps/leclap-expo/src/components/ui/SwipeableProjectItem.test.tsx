@@ -72,6 +72,7 @@ describe('SwipeableProjectItem delete', () => {
     });
     const texts = tree.root.findAll((n) => typeof n.props.children === 'string').map((n) => n.props.children);
     expect(texts).toContain('Delete video');
+    expect(texts).toContain('Ready to view');
     expect(texts).toContain('Are you sure you want to delete "Holiday"? This action cannot be undone.');
     expect(texts).toContain('Cancel');
     await act(async () => {

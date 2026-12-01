@@ -11,7 +11,13 @@ import { EditorImportExport } from '../editor/EditorImportExport';
 import { JsonEditorPanel } from '../editor/json-editor-panel';
 import { EDITOR_INPUT_CLASS } from '../editor/editorStyles';
 import type { AvailablePartial } from '@/services/templatePartialService';
-import { collectVariables, renderableSectionNames, type EditorSection, type EditorState } from '../templateEditorModel';
+import {
+  collectVariables,
+  formatOf,
+  renderableSectionNames,
+  type EditorSection,
+  type EditorState,
+} from '../templateEditorModel';
 import type { EditorToolId } from './editorTools';
 import { addableKinds } from './AddElementMenu';
 import { ElementBlock } from './ElementBlock';
@@ -79,7 +85,7 @@ export const EditorPanelSwitch = ({
         <SectionFields
           section={section}
           sections={state.sections}
-          orientation={state.orientation}
+          orientation={formatOf(state)}
           variables={collectVariables(state)}
           partials={partials}
           onChange={patchSection}

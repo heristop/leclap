@@ -84,7 +84,7 @@ function EditorMonitorCanvas({
   section: Extract<EditorSection, { kind: 'video' | 'color' | 'image' }>;
 }) {
   const onCanvasDrop = (payload: DropPayload, point: DropPoint) => {
-    const result = resolveCanvasDrop(section, selection, payload, point, state.orientation);
+    const result = resolveCanvasDrop(section, selection, payload, point, formatOf(state));
 
     if (!result) return;
     onPatchSection(result.patch);

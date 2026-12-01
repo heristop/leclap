@@ -363,3 +363,19 @@ describe('sugar add (caption / titleCard / lowerThird from the + Add menu)', () 
     expect(addElement(withCaption, 'caption')).toBeNull();
   });
 });
+
+describe('addElement default centre follows the format frame', () => {
+  const centreOf = (format: 'feed' | 'cinema') => {
+    const added = addElement(videoSection(), 'shapeRect', format);
+    const image = (added!.patch as { images: ImageOverlay[] }).images.at(-1)!;
+    const [x, y] = image.position!.split(':').map(Number);
+    const [w, h] = image.scale!.split(':').map(Number);
+
+    return [x + w / 2, y + h / 2];
+  };
+
+  it('centres a new shape in the feed frame (720x900) and the cinema frame (1680x720)', () => {
+    expect(centreOf('feed')).toEqual([360, 450]);
+    expect(centreOf('cinema')).toEqual([840, 360]);
+  });
+});

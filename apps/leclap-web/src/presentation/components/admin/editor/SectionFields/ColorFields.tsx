@@ -3,7 +3,7 @@
 // controls (Effects, Section audio, Sound effects) live in collapsed disclosures that only appear in Advanced mode.
 import { Type, Sparkles as SparklesIcon } from '@/presentation/components/icons';
 import { useTranslation } from 'react-i18next';
-import type { EditorSection, Orientation } from '../../templateEditorModel';
+import type { EditorSection, FrameFormat } from '../../templateEditorModel';
 import { SectionDisclosure } from '../SectionDisclosure';
 import { useIsAdvanced } from '../useBuilderMode';
 import { effectsSummary } from '../sectionHints';
@@ -17,7 +17,7 @@ type ColorSection = Extract<EditorSection, { kind: 'color' }>;
 
 interface ColorFieldsProps {
   section: ColorSection;
-  orientation: Orientation;
+  orientation: FrameFormat;
   variables: string[];
   onChange: (p: Partial<EditorSection>) => void;
   inputCls: string;

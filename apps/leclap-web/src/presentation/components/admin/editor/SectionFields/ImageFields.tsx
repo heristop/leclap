@@ -4,7 +4,7 @@
 import { Sparkles as SparklesIcon } from '@/presentation/components/icons';
 import { useTranslation } from 'react-i18next';
 import { Checkbox } from '@/presentation/components/ui';
-import type { EditorSection, Orientation } from '../../templateEditorModel';
+import type { EditorSection, FrameFormat } from '../../templateEditorModel';
 import { MediaPicker } from '../../MediaPicker';
 import { MotionPanel } from '../MotionPanel';
 import { SectionDisclosure } from '../SectionDisclosure';
@@ -19,7 +19,7 @@ type ImageSection = Extract<EditorSection, { kind: 'image' }>;
 
 interface ImageFieldsProps {
   section: ImageSection;
-  orientation: Orientation;
+  orientation: FrameFormat;
   onChange: (p: Partial<EditorSection>) => void;
   inputCls: string;
 }

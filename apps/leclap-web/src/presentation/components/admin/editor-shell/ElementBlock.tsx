@@ -45,7 +45,7 @@ export const ElementBlock = ({ state, section, selection, patchSection, onSelect
           section={section}
           onAdd={(kind) => {
             // Orientation sizes/centres a fresh shape's raster box; other kinds ignore it.
-            const added = addElement(section, kind, state.orientation);
+            const added = addElement(section, kind, formatOf(state));
 
             if (!added) return;
 

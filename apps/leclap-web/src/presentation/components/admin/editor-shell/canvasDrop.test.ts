@@ -167,3 +167,22 @@ it('newly dropped tap cues play once and disappear instead of freezing on the UI
   const overlays = field<AnimationOverlay>(result!.patch, 'animations');
   expect(overlays.at(-1)).toMatchObject({ loop: false, loops: 1, persistent: false });
 });
+
+describe('resolveCanvasDrop in the added formats lands on the authored frame', () => {
+  const drop = (frac: { fracX: number; fracY: number }, format: 'feed' | 'cinema') => {
+    const payload: DropPayload = { source: 'element-row', ref: { kind: 'image', index: 0 } };
+    const result = resolveCanvasDrop(videoSection(), NO_SELECTION, payload, frac, format);
+
+    return field<ImageOverlay>(result!.patch, 'images')[0].position;
+  };
+
+  it('feed (720x900): a drop low in the frame stays inside it', () => {
+    // 100x100 box, cursor at (360, 810) -> origin (310, 760); the portrait frame would have said y=1102.
+    expect(drop({ fracX: 0.5, fracY: 0.9 }, 'feed')).toBe('310:760');
+  });
+
+  it('cinema (1680x720): x runs over the wide frame', () => {
+    // cursor at (840, 360) -> origin (790, 310); the landscape frame would have said x=590.
+    expect(drop({ fracX: 0.5, fracY: 0.5 }, 'cinema')).toBe('790:310');
+  });
+});

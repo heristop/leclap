@@ -24,6 +24,7 @@ import { cssLayerBackground } from '../editor/layerPreview';
 import { combinedLookGradeFilter, type LookGradeTreatment } from '../editor/lookFilters';
 import { useChoicePreviewUrl } from '../editor/useChoicePreviewUrl';
 import { resolveOverlayRect } from './imageAnimationDrag';
+import { useMediaNaturalSize } from './useMediaNaturalSize';
 import { boxStyle, OverlayAccentBar } from './sectionCanvasBox';
 import { previewScale } from './sugarPreviewGeometry';
 import { SugarPreviewLayer } from './SugarPreviewLayer';
@@ -135,10 +136,11 @@ const ProgramImageBox = ({
   previewH: number;
 }) => {
   const url = useChoicePreviewUrl(image.choice);
+  const natural = useMediaNaturalSize(url);
 
   if (url === '') return null;
 
-  const rect = resolveOverlayRect(image.position, image.scale, null, orientation);
+  const rect = resolveOverlayRect(image.position, image.scale, natural, orientation);
   const k = previewScale(previewH, orientation);
   const transform = [image.rotation ? `rotate(${image.rotation}deg)` : '', flipCssTransform(image.flip)]
     .filter(Boolean)

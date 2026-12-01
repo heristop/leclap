@@ -6,6 +6,7 @@ import { FRAME_SIZE } from '../editor/animationOverlay';
 import { frameOf } from './fx-preview/fx-context';
 import { resizeOverlay, resolveOverlayRect } from './imageAnimationDrag';
 import { scaleFactor } from './sectionCanvasMediaBox';
+import { readNaturalSize } from './useMediaNaturalSize';
 import { ENGINE_FRAME, previewScale } from './sugarPreviewGeometry';
 
 const NEW = ['classic', 'cinema', 'feed', 'tall'] as const;
@@ -52,5 +53,41 @@ describe.each(NEW)('%s preview geometry', (format) => {
     const written = Number(resized.scale.split(':')[0]);
 
     expect(written * k).toBeCloseTo(base.width * k + 100, 0);
+  });
+});
+
+describe.each(FORMAT_CHOICES)('%s: an image keeps its own aspect', (format) => {
+  it('170:-1 of a square logo is a 170 px square, whatever the frame (the engine scales by the image)', () => {
+    expect(resolveOverlayRect('40:40', '170:-1', { w: 512, h: 512 }, format)).toMatchObject({
+      width: 170,
+      height: 170,
+    });
+    expect(resolveOverlayRect('40:40', '170:-1', { w: 400, h: 200 }, format)).toMatchObject({ width: 170, height: 85 });
+  });
+
+  it('an unscaled image is its natural size, not the frame', () => {
+    expect(resolveOverlayRect('0:0', undefined, { w: 300, h: 120 }, format)).toMatchObject({ width: 300, height: 120 });
+  });
+});
+
+describe('readNaturalSize', () => {
+  it('resolves the decoded size of an image, and null when it fails to load', async () => {
+    const make = (outcome: 'load' | 'error') =>
+      class {
+        naturalWidth = 640;
+        naturalHeight = 480;
+        onload: (() => void) | null = null;
+        onerror: (() => void) | null = null;
+        set src(_url: string) {
+          queueMicrotask(() => (outcome === 'load' ? this.onload?.() : this.onerror?.()));
+        }
+      };
+
+    expect(await readNaturalSize('/a.png', make('load') as unknown as typeof Image)).toEqual({ w: 640, h: 480 });
+    expect(await readNaturalSize('/a.png', make('error') as unknown as typeof Image)).toBeNull();
+  });
+
+  it('does not measure a video overlay (webm has no still size here)', async () => {
+    expect(await readNaturalSize('/a.webm', class {} as unknown as typeof Image)).toBeNull();
   });
 });

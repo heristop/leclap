@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 import type { AnimationOverlay, ImageOverlay, FrameFormat, OverlayFlip } from '../templateEditorModel';
 import { FRAME_SIZE } from '../editor/animationOverlay';
 import { AnimationMedia } from '../editor/AnimationMedia';
+import { useMediaNaturalSize } from './useMediaNaturalSize';
 import { flipCssTransform } from '@leclap/creative-kit/editor';
 import { moveOverlay, nudgeOverlay, resizeOverlay, resolveOverlayRect, rotateOverlay } from './imageAnimationDrag';
 
@@ -50,7 +51,8 @@ export const SectionCanvasMediaBox = (props: MediaBoxProps) => {
 
   // AnimationMedia doesn't surface the natural media size, so the box resolves against null — the drag
   // adapter then falls back to the output frame size, exactly as resolveOverlayRect documents.
-  const rect = resolveOverlayRect(value.position, value.scale, null, orientation);
+  const natural = useMediaNaturalSize(url);
+  const rect = resolveOverlayRect(value.position, value.scale, natural, orientation);
   const k = scaleFactor(frameRect, orientation);
 
   const beginMove = (e: ReactPointerEvent) => {
@@ -127,7 +129,7 @@ export const SectionCanvasMediaBox = (props: MediaBoxProps) => {
         nudgeOverlay({
           position: value.position,
           scale: value.scale,
-          natural: null,
+          natural,
           orientation,
           dx: delta[0] * step,
           dy: delta[1] * step,

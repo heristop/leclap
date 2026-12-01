@@ -6,14 +6,20 @@ import { flipCssTransform } from '@leclap/creative-kit/editor';
 import type { AnimationOverlay, EditorSection, FrameFormat } from '../templateEditorModel';
 import { AnimationMedia } from '../editor/AnimationMedia';
 import { resolveOverlayRect } from './imageAnimationDrag';
+import { useMediaNaturalSize, type NaturalSize } from './useMediaNaturalSize';
 import { previewScale } from './sugarPreviewGeometry';
 
 /** The animation files a scene composites, in paint order (shared with the paint loop's sampling). */
 export const sceneAnimations = (section: EditorSection): AnimationOverlay[] =>
   'animations' in section ? (section.animations ?? []) : [];
 
-function boxStyle(animation: AnimationOverlay, orientation: FrameFormat, previewH: number): CSSProperties {
-  const rect = resolveOverlayRect(animation.position, animation.scale, null, orientation);
+function boxStyle(
+  animation: AnimationOverlay,
+  orientation: FrameFormat,
+  previewH: number,
+  natural: NaturalSize | null
+): CSSProperties {
+  const rect = resolveOverlayRect(animation.position, animation.scale, natural, orientation);
   const k = previewScale(previewH, orientation);
   const transform = [animation.rotation ? `rotate(${animation.rotation}deg)` : '', flipCssTransform(animation.flip)]
     .filter(Boolean)
@@ -36,6 +42,25 @@ interface ProgramAnimationsProps {
   wrappers: RefObject<Array<HTMLDivElement | null>>;
 }
 
+// One animation box: the file's own size resolves a `-1` or absent scale, as the engine does.
+const AnimationBox = ({
+  animation,
+  orientation,
+  previewH,
+}: {
+  animation: AnimationOverlay;
+  orientation: FrameFormat;
+  previewH: number;
+}) => {
+  const natural = useMediaNaturalSize(animation.url);
+
+  return (
+    <div aria-hidden className="absolute" style={boxStyle(animation, orientation, previewH, natural)}>
+      <AnimationMedia url={animation.url} className="absolute inset-0 h-full w-full object-fill select-none" />
+    </div>
+  );
+};
+
 export const ProgramAnimations = ({ animations, orientation, previewH, wrappers }: ProgramAnimationsProps) => (
   <>
     {animations.map((animation, index) => (
@@ -46,9 +71,7 @@ export const ProgramAnimations = ({ animations, orientation, previewH, wrappers 
         }}
         className="absolute inset-0"
       >
-        <div aria-hidden className="absolute" style={boxStyle(animation, orientation, previewH)}>
-          <AnimationMedia url={animation.url} className="absolute inset-0 h-full w-full object-fill select-none" />
-        </div>
+        <AnimationBox animation={animation} orientation={orientation} previewH={previewH} />
       </div>
     ))}
   </>

@@ -29,7 +29,7 @@ const poster = (sample: string): UseCasePoster[] => [{ src: `/videos/showcase/${
 const preview = (sample: string): string => `/images/use-cases/${sample}-loop.webp`;
 
 export const USE_CASES: readonly UseCase[] = [
-  { id: 'promo', sample: 'web-app-effect', posters: poster('web-app-effect'), preview: preview('web-app-effect') },
+  { id: 'promo', sample: 'web-app-promo', posters: poster('web-app-promo'), preview: preview('web-app-promo') },
   {
     id: 'formats',
     sample: 'formats',

@@ -4,9 +4,12 @@ import { Icon } from '@/src/components/ui/Icon';
 import type { Template } from '@/src/types';
 import { colors, spacing, typography, withAlpha } from '@/src/styles/theme';
 import { PressableScale } from '@/src/components/kinetic/pressable-scale';
-import { formatRatioLabel } from '../model/templateEditorModel';
+import { isNamedFormat } from 'ffmpeg-video-composer/src/core/aspect.ts';
+import { formatRatioLabel, type FrameKey } from '../model/templateEditorModel';
 import { templatePresentation } from '../template-presentation';
 import { templatePosters } from '../template-posters';
+
+const labelKey = (orientation: FrameKey): string => (isNamedFormat(orientation) ? orientation : 'custom');
 
 interface TemplateCardProps {
   template: Template;
@@ -18,7 +21,7 @@ export default function TemplateCard({ template, onPress }: TemplateCardProps) {
   const { title, description, orientation } = templatePresentation(template, i18n.resolvedLanguage ?? i18n.language);
   const poster = template.source === 'sample' && template.id ? templatePosters[template.id] : undefined;
   const format = formatRatioLabel(orientation);
-  const orientationLabel = t(`orientation.${orientation}`);
+  const orientationLabel = t(`orientation.${labelKey(orientation)}`);
 
   return (
     <PressableScale

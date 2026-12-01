@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  authoredOrientation,
   PLATFORMS,
   PLATFORM_ALIASES,
   PLATFORM_IDS,
@@ -179,5 +180,15 @@ describe('platform geometry warnings', () => {
     const warnings = await collectGeometryWarnings(template({ platform: 'x' }, [card(undefined, 30)]));
 
     expect(warnings.some((warning) => warning.code.startsWith('platform_'))).toBe(false);
+  });
+});
+
+describe('authoredOrientation: the frame a template is written in', () => {
+  it('is the explicit orientation first, then the custom aspect, then the platform default', () => {
+    expect(authoredOrientation({ orientation: 'portrait', aspect: '3:1', platform: 'tiktok' })).toBe('portrait');
+    expect(authoredOrientation({ aspect: '3:1', platform: 'tiktok' })).toBe('3:1');
+    expect(authoredOrientation({ aspect: '8:10', platform: 'youtube' })).toBe('feed');
+    expect(authoredOrientation({ platform: 'tiktok' })).toBe('portrait');
+    expect(authoredOrientation({})).toBeUndefined();
   });
 });

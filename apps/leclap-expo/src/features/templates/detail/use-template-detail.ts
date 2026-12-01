@@ -10,7 +10,7 @@ import { useOnDeviceCompilation } from '@/src/hooks/useOnDeviceCompilation';
 import { needsMediaStep } from '@/src/services/media/mediaStepHelpers';
 import { getSectionInfo } from '@/src/features/templates/detail/section-status';
 import { computeAllDone } from '@/src/features/templates/detail/progress';
-import { parseFormat } from '@/src/features/templates/orientationMeta';
+import { baseOrientationOfGlobal, frameKeyOfGlobal } from '@/src/features/templates/model/templateEditorModel';
 import { compileTemplate } from '@/src/features/templates/detail/compile-template';
 import { applyCaptionPins } from '@/src/features/captions/caption-store';
 import { buildHeaderDescription, defaultMusicChoice } from '@/src/features/templates/detail/header-description';
@@ -62,13 +62,13 @@ function useSectionHandlers(ctx: HandlerCtx) {
     Alert.alert(t('alerts.incompleteForm.title'), t('alerts.incompleteForm.message'));
   };
   const handlePreviewVideo = (section: Section) => {
-    if (project?.recordedVideos[section.name] && template?.content.global?.orientation) {
+    if (project?.recordedVideos[section.name] && template?.content.global) {
       router.push({
         pathname: '/(fullscreen)/preview',
         params: {
           projectId: project.id,
           videoUri: project.recordedVideos[section.name].path,
-          orientation: template.content.global.orientation,
+          orientation: baseOrientationOfGlobal(template.content.global),
           sectionName: section.name,
         },
       });
@@ -87,7 +87,7 @@ function useSectionHandlers(ctx: HandlerCtx) {
         params: {
           projectId: project.id,
           sectionJson: JSON.stringify(section),
-          orientation: template.content.global?.orientation ?? 'portrait',
+          orientation: baseOrientationOfGlobal(template.content.global, 'portrait'),
           existingVideoPath: project.recordedVideos[section.name]?.path,
         },
       });
@@ -434,7 +434,7 @@ export function useTemplateDetail(templateName: string, projectId: string | unde
     filteredSections,
     completedSectionsCount,
     allDone,
-    orientation: parseFormat(template?.content.global?.orientation ?? 'portrait'),
+    orientation: frameKeyOfGlobal({ orientation: 'portrait', ...template?.content.global }),
     description,
     activeFormSection,
     setActiveFormSection,

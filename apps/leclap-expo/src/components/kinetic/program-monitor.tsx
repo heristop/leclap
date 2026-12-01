@@ -2,11 +2,11 @@ import { type ReactNode } from 'react';
 import { View, Text, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import { colors, fonts, withAlpha } from '@/src/styles/theme';
 import { gradients } from '@/src/styles/gradients';
-import { FORMAT_RATIO } from '@/src/features/templates/orientationMeta';
-import type { FrameFormat } from '@/src/features/templates/model/templateEditorModel';
+import { frameRatio } from '@/src/features/templates/orientationMeta';
+import type { FrameKey } from '@/src/features/templates/model/templateEditorModel';
 import { GradientMeter } from '@/src/components/kinetic/gradient-meter';
 
-type MonitorAspect = FrameFormat | number;
+type MonitorAspect = FrameKey | number;
 
 interface ProgramMonitorProps {
   children: ReactNode;
@@ -50,7 +50,7 @@ function MonitorDecorations({
   );
 }
 
-const monitorRatio = (aspect: MonitorAspect) => (typeof aspect === 'number' ? aspect : FORMAT_RATIO[aspect]);
+const monitorRatio = (aspect: MonitorAspect) => (typeof aspect === 'number' ? aspect : frameRatio(aspect, 'landscape'));
 const monitorColors = (dark: boolean) => ({
   frame: dark ? withAlpha('#FFFFFF', 0.16) : colors.hairline,
   bracket: dark ? withAlpha('#FFFFFF', 0.5) : withAlpha(colors.primary, 0.6),

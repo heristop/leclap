@@ -6,7 +6,7 @@ import { Button } from '@/presentation/components/ui';
 import { SectionFields } from '../editor/SectionFields';
 import { EDITOR_INPUT_CLASS } from '../editor/editorStyles';
 import type { AvailablePartial } from '@/services/templatePartialService';
-import { collectVariables, formatOf, type EditorSection, type EditorState } from '../templateEditorModel';
+import { collectVariables, authoredKeyOf, type EditorSection, type EditorState } from '../templateEditorModel';
 import type { PartialToolId } from './usePartialEditorState';
 import { addableKinds } from './AddElementMenu';
 import { ElementBlock } from './ElementBlock';
@@ -150,7 +150,7 @@ export const PartialPanelSwitch = ({
       <SectionFields
         section={section}
         sections={state.sections}
-        orientation={formatOf(state)}
+        orientation={authoredKeyOf(state)}
         variables={collectVariables(state)}
         partials={partials}
         onChange={patchSection}

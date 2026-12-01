@@ -40,7 +40,14 @@
     "tall": "Alto 2:3",
     "resolution": "Resolução de exportação",
     "resolutionHelp": "720p renderiza mais rápido. 1080p é mais nítido, mas leva mais tempo e memória.",
-    "customAspect": "Proporção personalizada {{aspect}}. Escolha um formato para substituí-la."
+    "custom": "Outro",
+    "customWidth": "Largura",
+    "customHeight": "Altura",
+    "customHint": "Dois números inteiros, de 1:4 a 4:1.",
+    "aspectError": {
+      "aspect_invalid": "Use números inteiros de 1 a {{max}}.",
+      "aspect_out_of_range": "A proporção deve ficar entre 1:4 e 4:1."
+    }
   },
   "sections": {
     "label": "Seções — ordem de cima para baixo",

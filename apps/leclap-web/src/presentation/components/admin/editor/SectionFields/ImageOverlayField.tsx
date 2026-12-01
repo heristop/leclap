@@ -3,7 +3,7 @@
 // shared OverlayPlacement panel for placement (Position/Scale/Opacity/Rotation + drag canvas, the same
 // controls as the animation overlay) — the image equivalent of AnimationGallery. Used by VideoFields.
 import { useTranslation } from 'react-i18next';
-import { makeTemplateId, type FrameFormat, type ImageOverlay, type MediaChoice } from '../../templateEditorModel';
+import { makeTemplateId, type FrameKey, type ImageOverlay, type MediaChoice } from '../../templateEditorModel';
 import { MediaPicker } from '../../MediaPicker';
 import { NumberRow } from '../animationSource';
 import { OverlayLayer } from '../OverlayLayer';
@@ -15,7 +15,7 @@ import { showWindowSeconds } from './image-show-window';
 interface ImageOverlayRowProps {
   value: ImageOverlay;
   index: number;
-  orientation: FrameFormat;
+  orientation: FrameKey;
   onChange: (value: ImageOverlay) => void;
   onRemove: () => void;
 }
@@ -95,7 +95,7 @@ const ImageOverlayRow = ({ value, index, orientation, onChange, onRemove }: Imag
 
 interface ImageOverlayFieldProps {
   value: ImageOverlay[] | undefined;
-  orientation: FrameFormat;
+  orientation: FrameKey;
   onChange: (value: ImageOverlay[] | undefined) => void;
 }
 

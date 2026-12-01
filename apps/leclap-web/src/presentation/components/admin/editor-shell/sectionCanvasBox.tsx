@@ -21,7 +21,7 @@ import {
 import { displayFromTokens, tokensFromDisplay } from '@/lib/variableSyntax';
 import { cn } from '@/lib/utils';
 import { useColorVariables } from '@/presentation/components/ui';
-import type { TextOverlay, FrameFormat } from '../templateEditorModel';
+import type { TextOverlay, FrameKey } from '../templateEditorModel';
 import { previewFontPx, refVideoHeight } from '../overlayGeometry';
 import { FloatingVariableSuggestions, useVariableAutocomplete } from '../editor/variableAutocomplete';
 import { rgba } from './sectionCanvasColor';
@@ -42,13 +42,16 @@ interface OverlayBoxProps {
   overlay: TextOverlay;
   index: number;
   t: TFunction<'admin'>;
-  orientation: FrameFormat;
+  orientation: FrameKey;
   active: boolean;
   editing: boolean;
   // Variable names in scope for the inline editor's `#` autocomplete (same list the panel gets).
   variables?: string[];
   editRef: React.Ref<HTMLTextAreaElement>;
   frameRect: () => DOMRect | undefined;
+  // The authored frame the font size scales with, when it is smaller than the frame that positions the box
+  // (an authored frame letterboxed in the output). Defaults to `frameRect`.
+  scaleRect?: () => DOMRect | undefined;
   onSelect: (index: number) => void;
   onEdit: () => void;
   onMove: (index: number, clientX: number, clientY: number) => void;
@@ -106,7 +109,7 @@ export const OverlayBox = (props: OverlayBoxProps) => {
     handleBoxKey(e, index, props.onNudge, props.onDelete);
   };
 
-  const previewH = frameRect()?.height ?? 0;
+  const previewH = (props.scaleRect ?? frameRect)()?.height ?? 0;
   // Resolve '{{ variable }}' colour tokens against the editor's global scope so the WYSIWYG box
   // shows the token's current colour (matching the engine's compile-time formatColor).
   const { variables: colorVars } = useColorVariables();
@@ -130,7 +133,7 @@ export const OverlayBox = (props: OverlayBoxProps) => {
       onKeyDown={onKeyDown}
       style={boxStyle(overlay, previewH, orientation, colorVars)}
       className={cn(
-        'absolute max-w-[92%] cursor-move touch-none whitespace-pre-wrap text-center leading-tight outline-none',
+        'pointer-events-auto absolute max-w-[92%] cursor-move touch-none whitespace-pre-wrap text-center leading-tight outline-none',
         active && 'rounded-[0.2em] ring-2 ring-brand-500'
       )}
     >
@@ -300,7 +303,7 @@ const ResizeHandles = ({
 export function boxStyle(
   overlay: TextOverlay,
   previewH: number,
-  orientation: FrameFormat,
+  orientation: FrameKey,
   vars?: ColorVariableMap
 ): CSSProperties {
   const fontcolor = resolvePreviewColor(overlay.fontcolor, vars);

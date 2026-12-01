@@ -21,6 +21,8 @@ const safeParse = (raw: string): unknown => {
 
 interface DropTargetArgs {
   frameRect: () => DOMRect | undefined;
+  // The output frame, when the authored frame (frameRect) is letterboxed inside it.
+  outputRect?: () => DOMRect | undefined;
   onCanvasDrop?: (payload: DropPayload, point: DropPoint) => void;
 }
 
@@ -31,7 +33,7 @@ export interface CanvasDropHandlers {
   onDrop: (e: DragEvent) => void;
 }
 
-export const useCanvasDropTarget = ({ frameRect, onCanvasDrop }: DropTargetArgs): CanvasDropHandlers => {
+export const useCanvasDropTarget = ({ frameRect, outputRect, onCanvasDrop }: DropTargetArgs): CanvasDropHandlers => {
   const [dragOver, setDragOver] = useState(false);
 
   const accepts = (e: DragEvent): boolean => Boolean(onCanvasDrop) && e.dataTransfer.types.includes(CANVAS_DND_MIME);
@@ -54,7 +56,11 @@ export const useCanvasDropTarget = ({ frameRect, onCanvasDrop }: DropTargetArgs)
     if (!payload || !rect) return;
     const fracX = clamp01((e.clientX - rect.left) / rect.width);
     const fracY = clamp01((e.clientY - rect.top) / rect.height);
-    onCanvasDrop?.(payload, { fracX, fracY });
+    const output = outputRect?.() ?? rect;
+    const outputFracX = clamp01((e.clientX - output.left) / output.width);
+    const outputFracY = clamp01((e.clientY - output.top) / output.height);
+
+    onCanvasDrop?.(payload, { fracX, fracY, outputFracX, outputFracY });
   };
 
   return {

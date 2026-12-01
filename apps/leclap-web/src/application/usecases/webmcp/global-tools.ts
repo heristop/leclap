@@ -4,9 +4,10 @@
 // trip with dropped-field reporting — and lands as one undo step.
 import { z } from 'zod';
 import { FormatOrientationSchema } from 'ffmpeg-video-composer/src/schemas/global.schemas.ts';
+import { parseAspect } from 'ffmpeg-video-composer/src/core/aspect.ts';
 import { PLATFORM_NAMES } from 'ffmpeg-video-composer/src/core/platforms.ts';
 import { BUILTIN_THEMES } from 'ffmpeg-video-composer/src/core/theme/themes.ts';
-import { buildDescriptor, type TemplateDescriptor } from '@leclap/creative-kit/editor';
+import { authoredKeyOf, buildDescriptor, formatOf, type TemplateDescriptor } from '@leclap/creative-kit/editor';
 import { MUSIC_LIBRARY } from '@leclap/creative-kit/media';
 import { applyDescriptor } from './apply-descriptor';
 import { expectedRevision, note, stale } from './edit-tools';
@@ -54,32 +55,98 @@ const setTheme = defineTool({
     }),
 });
 
+// An imported template carries the frame its pixels are authored in beside its aspect. A new ratio or format
+// re-authors it (positions and sizes are laid out again), which the caller should hear about.
+function withAuthoredNote(result: ToolResult, before: string | undefined, after: string): ToolResult {
+  if (result.isError || before === undefined || before === after) return result;
+
+  const message = `The template was written for a ${before} frame; with the new frame its positions and sizes are laid out again.`;
+  const warnings = [
+    ...((result.structuredContent?.warnings as unknown[] | undefined) ?? []),
+    { code: 'authored_frame_changed', message },
+  ];
+
+  // The note rides as its own text part, after the tool's own summary and payload.
+  return {
+    ...result,
+    content: [...result.content, { type: 'text', text: message }],
+    structuredContent: { ...result.structuredContent, warnings },
+  };
+}
+
+interface FormatArgs {
+  orientation?: string;
+  aspect?: string | null;
+  resolution?: string;
+  platform?: string | null;
+}
+
+// What set_format refuses before touching the draft: nothing to set, both frames at once, an aspect the engine refuses.
+function refusalOf(args: FormatArgs): ToolResult | undefined {
+  if (
+    args.orientation === undefined &&
+    args.aspect === undefined &&
+    args.resolution === undefined &&
+    args.platform === undefined
+  ) {
+    return fail('invalid_input', 'Pass orientation, aspect, resolution, platform, or any of them.');
+  }
+
+  if (args.orientation !== undefined && typeof args.aspect === 'string') {
+    return fail('invalid_input', 'Pass orientation or aspect, not both: a custom aspect wins over the orientation.');
+  }
+
+  const parsed = typeof args.aspect === 'string' ? parseAspect(args.aspect) : undefined;
+
+  return parsed && 'code' in parsed ? fail('invalid_input', `${parsed.code}: ${parsed.message}`) : undefined;
+}
+
 const setFormat = defineTool({
   name: 'set_format',
   title: 'Set Format',
   description:
     'Set the output format: `orientation` (landscape 16:9, portrait 9:16, square 1:1, feed 4:5, classic 4:3, ' +
-    'cinema 21:9, tall 2:3), the export `resolution` (720p or 1080p: the short side of the frame; 4k is not ' +
+    'cinema 21:9, tall 2:3) or a custom `aspect` "W:H" (integers, 1:4 to 4:1, e.g. "3:1"; null clears it; not with ' +
+    '`orientation`), the export `resolution` (720p or 1080p: the short side of the frame; 4k is not ' +
     'available in the browser) and/or the delivery `platform` (safe zones, duration and loudness targets; null ' +
     'removes it). Pick a platform whose orientation matches, or validate_template reports the mismatch. One undo step.',
   kind: 'edit',
   input: z.object({
     expectedRevision,
     orientation: z.enum(FormatOrientationSchema.options).optional(),
+    aspect: z
+      .string()
+      .nullable()
+      .optional()
+      .describe('A custom frame ratio "W:H" of two integers within 1:4 to 4:1, or null to clear it.'),
     resolution: z.enum(['720p', '1080p']).optional().describe('Export resolution: the short side of the frame.'),
     platform: z.enum(PLATFORM_NAMES).nullable().optional().describe('Delivery target, or null to clear it.'),
     note,
   }),
   run: (args, ctx) => {
-    if (args.orientation === undefined && args.resolution === undefined && args.platform === undefined) {
-      return fail('invalid_input', 'Pass orientation, resolution, platform, or any of them.');
-    }
+    const refused = refusalOf(args);
 
-    return editGlobal(ctx, args.expectedRevision, (global) => {
+    if (refused) return refused;
+
+    const stateBefore = ctx.port.getState();
+    const authoredBefore = stateBefore.authoredBase === undefined ? undefined : authoredKeyOf(stateBefore);
+    const result = editGlobal(ctx, args.expectedRevision, (global) => {
       if (args.orientation) {
         global.orientation = args.orientation;
         // A custom aspect would win over the format that was just chosen.
         delete global.aspect;
+      }
+
+      if (args.aspect === null) {
+        delete global.aspect;
+        // An aspect-only descriptor has no orientation: restore the base the editor works in.
+        global.orientation ??= formatOf(ctx.port.getState());
+      }
+
+      if (typeof args.aspect === 'string') {
+        global.aspect = args.aspect.trim();
+        // The engine authors in `orientation` first: leave it and the aspect's frame would be letterboxed.
+        delete global.orientation;
       }
 
       if (args.resolution) global.resolution = args.resolution;
@@ -90,6 +157,8 @@ const setFormat = defineTool({
 
       return null;
     });
+
+    return withAuthoredNote(result, authoredBefore, authoredKeyOf(ctx.port.getState()));
   },
 });
 

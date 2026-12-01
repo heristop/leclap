@@ -7,19 +7,13 @@
 import type { Graphic } from 'ffmpeg-video-composer/src/schemas/graphics.schemas.ts';
 import type { FxTarget } from 'ffmpeg-video-composer/src/schemas/fx.schemas.ts';
 import type { EngineLibraryEntry } from './animation-library';
-import { authoredFrame } from 'ffmpeg-video-composer/src/core/resolution.ts';
-import { FORMAT_CHOICES, type FrameFormat } from './frame-format';
+import { frameSizeOf, type FrameKey } from './frame-format';
 import type { BackgroundLayer, EditorSection } from './model';
-
-/** The frame a format is authored in, from the engine's own table (landscape 1280x720 ... cinema 1680x720). */
-export const FRAME_SIZE: Record<FrameFormat, [number, number]> = Object.fromEntries(
-  FORMAT_CHOICES.map((format) => [format, [...authoredFrame(format)]])
-) as Record<FrameFormat, [number, number]>;
 
 export interface DraftContext {
   section: EditorSection;
   /** The frame: the format when it is not a base one (feed, cinema...), else the orientation. */
-  orientation: FrameFormat;
+  orientation: FrameKey;
   /** Mixed into the seed so placements in different sections differ (e.g. the section index). */
   salt?: number | string;
 }
@@ -58,10 +52,10 @@ function layerRect(layer: BackgroundLayer, width: number, height: number) {
  * The section's main card: its largest numeric color_background layer that is not the full frame, as a
  * `layer:<i>` target, or null when the section has none (video, image, a bare colour).
  */
-export function mainLayerTarget(section: EditorSection, orientation: FrameFormat) {
+export function mainLayerTarget(section: EditorSection, orientation: FrameKey) {
   if (section.kind !== 'color') return null;
 
-  const [width, height] = FRAME_SIZE[orientation];
+  const { w: width, h: height } = frameSizeOf(orientation);
   let main: { target: FxTarget; rect: NonNullable<ReturnType<typeof layerRect>> } | null = null;
 
   for (const [index, layer] of (section.layers ?? []).entries()) {
@@ -91,7 +85,7 @@ function sectionSeconds(section: EditorSection): number {
 
 /** Where `entry` lands in this section, and the numbers its parameters derive from. */
 export function draftGeometry(entry: EngineLibraryEntry, ctx: DraftContext): DraftGeometry {
-  const [width, height] = FRAME_SIZE[ctx.orientation];
+  const { w: width, h: height } = frameSizeOf(ctx.orientation);
   const graphics = ('graphics' in ctx.section ? ctx.section.graphics : undefined) ?? [];
   const card = entry.anchor === 'subject' ? mainLayerTarget(ctx.section, ctx.orientation) : null;
   const rect = card?.rect ?? { x: 0, y: 0, w: width, h: height, radius: 0 };

@@ -3,9 +3,9 @@
 // text-blocks.ts): the same margins, y positions, font files and colours, computed in engine px
 // (with the engine's rounding) then rescaled to the preview frame. Reveal/fade are entrance
 // animations — the preview renders the resting (fully revealed) state.
-import type { TitleCard, FrameFormat } from '../templateEditorModel';
+import type { TitleCard, FrameKey } from '../templateEditorModel';
 import {
-  ENGINE_FRAME,
+  engineFrame,
   previewScale,
   translationText,
   type SugarAnchorX,
@@ -41,7 +41,7 @@ type LineSpec = {
 export function titleCardPreview(
   card: TitleCard | undefined,
   previewH: number,
-  orientation: FrameFormat
+  orientation: FrameKey
 ): TitleCardPreview | null {
   if (!card) return null;
 
@@ -51,7 +51,7 @@ export function titleCardPreview(
 
   if (kicker.trim() === '' && headline.trim() === '' && subtitle.trim() === '') return null;
 
-  const { w, h } = ENGINE_FRAME[orientation];
+  const { w, h } = engineFrame(orientation);
   const f = previewScale(previewH, orientation);
   const margin = Math.round(w * 0.06);
   const align = card.align ?? 'left';

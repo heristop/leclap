@@ -3,14 +3,13 @@
 // slot is checked as the typed value it renders as), and (on success) re-hydrates an EditorState
 // — round-tripping cleanly because buildDescriptor / toEditorState are inverse. No DOM dependency
 // (the actual file download/upload wiring lives in the component); unit-testable in node.
-import { OrientationSchema } from 'ffmpeg-video-composer/src/schemas/global.schemas.ts';
 import { BaseTemplateValidator } from 'ffmpeg-video-composer/src/services/BaseTemplateValidator.ts';
 import { materializeTemplatePartials } from '@/services/templatePartialService';
 import {
+  baseOrientationOfGlobal,
   buildDescriptor,
   toEditorState,
   type EditorState,
-  type Orientation,
   type TemplateDescriptor,
 } from '../templateEditorModel';
 
@@ -46,17 +45,6 @@ export function exportFilename(state: EditorState): string {
 // Validator findings as readable "path: message" lines for the import-failure dialog.
 function readableErrors(errors: Array<{ path: string; message: string }>): string[] {
   return errors.map((error) => `${error.path === '' ? 'root' : error.path}: ${error.message}`);
-}
-
-// Every OrientationSchema value (landscape/portrait/square) maps through; only an absent or
-// unrecognised orientation keeps the editor's current one. TemplateDescriptor types the field as a
-// plain string, so this narrows it back to the enum the editor state requires.
-function importedOrientation(value: string | undefined, current: Orientation): Orientation {
-  const parsed = OrientationSchema.safeParse(value);
-
-  if (!parsed.success) return current;
-
-  return parsed.data;
 }
 
 // The validator only knows partials a descriptor carries itself, but a bundled template names the shared
@@ -112,7 +100,7 @@ export function importDescriptorJson(text: string, current: EditorState): Import
     id: current.id,
     name: current.name,
     description: current.description,
-    orientation: importedOrientation(descriptor.global?.orientation, current.orientation),
+    orientation: baseOrientationOfGlobal(descriptor.global, current.orientation),
     descriptor,
   });
 

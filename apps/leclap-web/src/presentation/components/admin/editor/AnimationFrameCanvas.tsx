@@ -4,9 +4,9 @@
 // unset overlay shows at the file's native size at the top-left — exactly how the engine composites it.
 import { useState, type PointerEvent as ReactPointerEvent, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { FrameFormat, OverlayFlip } from '../templateEditorModel';
+import type { FrameKey, OverlayFlip } from '../templateEditorModel';
 import {
-  FRAME_SIZE,
+  frameSize,
   PREVIEW_BG_CLASS,
   clamp,
   parsePair,
@@ -65,7 +65,7 @@ function resolveRect(
 }
 
 interface FrameCanvasProps {
-  orientation: FrameFormat;
+  orientation: FrameKey;
   bg: PreviewBg;
   url: string;
   position: string | undefined;
@@ -96,7 +96,7 @@ export const AnimationFrameCanvas = ({
   const { t } = useTranslation('admin');
   const [natural, setNatural] = useState<{ w: number; h: number } | null>(null);
 
-  const frame = FRAME_SIZE[orientation];
+  const frame = frameSize(orientation);
   const k = DISPLAY_MAX / Math.max(frame.w, frame.h); // output px → display px
   const rect = resolveRect(position, scale, natural, frame);
 

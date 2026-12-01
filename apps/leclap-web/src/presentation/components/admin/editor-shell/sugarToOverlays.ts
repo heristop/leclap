@@ -12,10 +12,10 @@
 //   is estimated from the glyph count (condensed faces ≈ 0.5em per glyph).
 import { staggered } from 'ffmpeg-video-composer/src/editor/presets/text.ts';
 import { FONTS, DEFAULT_FONT_ID } from '@leclap/creative-kit/fonts';
-import type { EditorCaption, LowerThird, FrameFormat, TextOverlay, TitleCard } from '../templateEditorModel';
+import type { EditorCaption, LowerThird, FrameKey, TextOverlay, TitleCard } from '../templateEditorModel';
 import { editableReveal } from './overlay-timing';
 import { refVideoHeight } from '../overlayGeometry';
-import { ENGINE_FRAME, type SugarTextLine } from './sugarPreviewGeometry';
+import { engineFrame, type SugarTextLine } from './sugarPreviewGeometry';
 import { titleCardPreview } from './titleCardPreview';
 import { lowerThirdPreview } from './lowerThirdPreview';
 import { captionPreview } from './captionPreview';
@@ -74,7 +74,7 @@ function overlayFromLine(line: SugarTextLine, refW: number, refH: number, reveal
 }
 
 // The preview lines a sugar block draws at the reference height, in draw order.
-function previewLines(kind: SugarKind, sugar: AnySugar, refH: number, orientation: FrameFormat): SugarTextLine[] {
+function previewLines(kind: SugarKind, sugar: AnySugar, refH: number, orientation: FrameKey): SugarTextLine[] {
   if (kind === 'caption') {
     const line = captionPreview(sugar as EditorCaption | undefined, refH, orientation);
 
@@ -93,11 +93,11 @@ function previewLines(kind: SugarKind, sugar: AnySugar, refH: number, orientatio
  * Returns [] when the sugar is absent or textless. The caller replaces the sugar field with the
  * returned overlays (appended to the section's overlay list).
  */
-export function sugarToOverlays(kind: SugarKind, sugar: AnySugar, orientation: FrameFormat): TextOverlay[] {
+export function sugarToOverlays(kind: SugarKind, sugar: AnySugar, orientation: FrameKey): TextOverlay[] {
   if (!sugar) return [];
 
   const refH = refVideoHeight(orientation);
-  const engine = ENGINE_FRAME[orientation];
+  const engine = engineFrame(orientation);
   const refW = (refH * engine.w) / engine.h;
   const reveal = editableReveal((sugar as { reveal?: TextOverlay['reveal'] }).reveal);
 

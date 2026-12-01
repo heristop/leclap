@@ -173,15 +173,16 @@ export function effectiveOrientation(
 
 /**
  * The orientation a descriptor's pixels are written for: `global.orientation` (which stays the authored one
- * when `aspect` or a requested format set the frame), else the platform's, else the custom aspect's own base.
+ * when `aspect` or a requested format set the frame), else the custom aspect's own base, else the platform's
+ * default. An aspect wins over the platform default, as it does for the output frame.
  */
 export function authoredOrientation(
   global: { orientation?: string; aspect?: string; platform?: string } | undefined
 ): string | undefined {
   return (
     global?.orientation ??
-    resolvePlatform(global?.platform)?.orientation ??
-    (global?.aspect === undefined ? undefined : aspectOrientation(global.aspect))
+    (global?.aspect === undefined ? undefined : aspectOrientation(global.aspect)) ??
+    resolvePlatform(global?.platform)?.orientation
   );
 }
 

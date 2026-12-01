@@ -28,7 +28,8 @@
     "feed": "Feed 4:5",
     "classic": "Clásico 4:3",
     "cinema": "Cine 21:9",
-    "tall": "Alto 2:3"
+    "tall": "Alto 2:3",
+    "custom": "Otro"
   },
   "defaultDescription": "Crea un vídeo con esta plantilla",
   "sectionsTitle": "Secciones",

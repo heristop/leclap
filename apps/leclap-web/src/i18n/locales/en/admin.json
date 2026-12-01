@@ -124,7 +124,15 @@
       "cinemaHint": "21:9 widescreen, the cinema look.",
       "tallShort": "Tall",
       "tallHint": "2:3 for Pinterest and portrait photos.",
-      "customAspect": "Custom ratio {{aspect}}. Pick a format to replace it.",
+      "authoredNote": "Written for the {{frame}} frame. A new ratio or format lays its content out again, and effects may preview differently here.",
+      "customShort": "Custom",
+      "customHint": "Two whole numbers, from 1:4 to 4:1.",
+      "customWidth": "Width",
+      "customHeight": "Height",
+      "aspectError": {
+        "aspect_invalid": "Use whole numbers from 1 to {{max}}.",
+        "aspect_out_of_range": "The ratio must stay between 1:4 and 4:1."
+      },
       "resolution": "Export resolution",
       "resolutionHint": "720p renders fastest. 1080p is sharper, but takes longer and more memory."
     },

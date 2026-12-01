@@ -28,7 +28,8 @@
     "feed": "Feed 4:5",
     "classic": "Clássico 4:3",
     "cinema": "Cinema 21:9",
-    "tall": "Alto 2:3"
+    "tall": "Alto 2:3",
+    "custom": "Outro"
   },
   "defaultDescription": "Crie um vídeo com este modelo",
   "sectionsTitle": "Seções",

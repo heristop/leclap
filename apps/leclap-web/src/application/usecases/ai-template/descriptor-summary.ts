@@ -50,6 +50,9 @@ function metaText(descriptor: TemplateDescriptor, key: 'name' | 'description'): 
   return typeof value === 'string' ? value : '';
 }
 
+/** The frame the summary names: the orientation, else the custom aspect, else landscape. */
+const frameOf = (global: TemplateDescriptor['global']): string => global?.orientation ?? global?.aspect ?? 'landscape';
+
 export function summarizeDescriptor(descriptor: TemplateDescriptor): DescriptorSummary {
   const visual = (descriptor.sections ?? []).filter((section) => VISUAL_TYPES.has(section.type));
   const durations = visual.map(sectionDuration);
@@ -63,7 +66,7 @@ export function summarizeDescriptor(descriptor: TemplateDescriptor): DescriptorS
   return {
     name: metaText(descriptor, 'name'),
     description: metaText(descriptor, 'description'),
-    orientation: descriptor.global?.orientation ?? 'landscape',
+    orientation: frameOf(descriptor.global),
     scenes: visual.length,
     footageScenes: visual.filter((section) => section.type === 'project_video').length,
     durationSeconds: durations.reduce<number>((total, value) => total + (value ?? 0), 0),

@@ -1,4 +1,4 @@
-import { parseFormat } from './orientationMeta';
+import { frameKeyOfGlobal } from './model/templateEditorModel';
 import type { Template } from '@/src/types';
 import { buildDescriptionVars, resolveTranslation, resolveVariables } from '@/src/utils/i18nText';
 
@@ -17,7 +17,7 @@ export function templatePresentation(template: Template, locale: string) {
   return {
     title,
     description: raw ? resolveVariables(raw, vars) : template.content.meta?.description,
-    orientation: parseFormat(template.content.global?.orientation),
+    orientation: frameKeyOfGlobal(template.content.global),
   };
 }
 

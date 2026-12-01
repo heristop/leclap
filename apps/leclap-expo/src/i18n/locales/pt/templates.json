@@ -8,7 +8,8 @@
     "feed": "Vídeo feed 4:5",
     "classic": "Vídeo clássico 4:3",
     "cinema": "Vídeo de cinema 21:9",
-    "tall": "Vídeo alto 2:3"
+    "tall": "Vídeo alto 2:3",
+    "custom": "Vídeo personalizado"
   },
   "subtitle": "Escolha um roteiro para criar seu vídeo",
   "loadError": "Falha ao carregar os modelos",

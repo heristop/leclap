@@ -8,7 +8,8 @@
     "feed": "Vidéo feed 4:5",
     "classic": "Vidéo classique 4:3",
     "cinema": "Vidéo cinéma 21:9",
-    "tall": "Vidéo haute 2:3"
+    "tall": "Vidéo haute 2:3",
+    "custom": "Vidéo personnalisée"
   },
   "subtitle": "Choisis un scénario pour créer ta vidéo",
   "loadError": "Échec du chargement des templates",

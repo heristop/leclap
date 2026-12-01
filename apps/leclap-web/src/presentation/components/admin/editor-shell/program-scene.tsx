@@ -6,7 +6,7 @@
 // samples via imageVisibilityAt (show window + `motion` entrance); background layers get a wrapper
 // sampled via layerVisibilityAt (`reveal`). Animation files play as-is in wrappers sampled via
 // animationVisibilityAt (start / duration / motion), and the engine effects draw live on the program clock.
-import { forwardRef, useEffect, useImperativeHandle, useRef, type CSSProperties, type RefObject } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useRef, type CSSProperties } from 'react';
 import { flipCssTransform, type ColorVariableMap } from '@leclap/creative-kit/editor';
 import { displayFromTokens } from '@/lib/variableSyntax';
 import { useColorVariables } from '@/presentation/components/ui';
@@ -15,9 +15,10 @@ import {
   type BackgroundLayer,
   type EditorSection,
   type ImageOverlay,
-  type FrameFormat,
+  type FrameKey,
   type Orientation,
   type TextOverlay,
+  authoredBoxOf,
 } from '../templateEditorModel';
 import { newBaseLayer } from '../editor/layerGeometry';
 import { cssLayerBackground } from '../editor/layerPreview';
@@ -26,6 +27,7 @@ import { useChoicePreviewUrl } from '../editor/useChoicePreviewUrl';
 import { resolveOverlayRect } from './imageAnimationDrag';
 import { useMediaNaturalSize } from './useMediaNaturalSize';
 import { boxStyle, OverlayAccentBar } from './sectionCanvasBox';
+import { authoredBoxStyle } from './frame-fit';
 import { previewScale } from './sugarPreviewGeometry';
 import { SugarPreviewLayer } from './SugarPreviewLayer';
 import { initialSectionSelection } from './useSectionSelection';
@@ -132,7 +134,7 @@ const ProgramImageBox = ({
   previewH,
 }: {
   image: ImageOverlay;
-  orientation: FrameFormat;
+  orientation: FrameKey;
   previewH: number;
 }) => {
   const url = useChoicePreviewUrl(image.choice);
@@ -165,8 +167,9 @@ interface ProgramSceneProps {
   section: VisualSection;
   orientation: Orientation;
   // The frame when it is feed, classic, cinema or tall: text is sized against that format's frame.
-  format?: FrameFormat;
-  frameRef: RefObject<HTMLDivElement | null>;
+  format?: FrameKey;
+  // The output frame, when the pixels are authored in another one (letterboxed into it, as the engine does).
+  frame?: FrameKey;
   previewH: number;
   // The whole-video look/grade (EditorState.globalLook/globalGrade), chained onto every scene's backdrop.
   globalTreatment: LookGradeTreatment;
@@ -176,8 +179,12 @@ interface ProgramSceneProps {
 
 // Renders one scene; exposes the backdrop + per-overlay wrapper elements for the clock's paint loop.
 export const ProgramScene = forwardRef<ProgramSceneHandles, ProgramSceneProps>(
-  ({ section, orientation: base, format, frameRef, previewH, globalTreatment, fx }, ref) => {
+  ({ section, orientation: base, format, frame, previewH, globalTreatment, fx }, ref) => {
     const orientation = format ?? base;
+    const box = authoredBoxOf(frame ?? orientation, orientation);
+    // Text and media are sized against the authored box, which is shorter than the frame when letterboxed.
+    const authoredH = previewH * box.height;
+    const outputRef = useRef<HTMLDivElement>(null);
     const backdropRef = useRef<HTMLDivElement>(null);
     const overlayRefs = useRef<Array<HTMLDivElement | null>>([]);
     const imageRefs = useRef<Array<HTMLDivElement | null>>([]);
@@ -219,58 +226,66 @@ export const ProgramScene = forwardRef<ProgramSceneHandles, ProgramSceneProps>(
           <Backdrop
             section={section}
             colorVars={colorVars}
-            borderScale={previewScale(previewH, orientation)}
+            borderScale={previewScale(authoredH, orientation)}
             layerRef={(i, el) => {
               layerRefs.current[i] = el;
             }}
           />
         </div>
         {/* Engine effects draw over the graded base frame, under the text (their default z-order). */}
-        {fx && graphics.length > 0 ? <LazyFxPreview graphics={graphics} {...fx} /> : null}
-        <SugarPreviewLayer
-          caption={section.caption}
-          titleCard={section.kind === 'color' ? section.titleCard : undefined}
-          lowerThird={section.kind === 'video' ? section.lowerThird : undefined}
-          orientation={orientation}
-          frameRef={frameRef}
-          selection={initialSectionSelection}
-          onSelectElement={() => {}}
-        />
-        {overlays.map((overlay, index) => (
-          <div
-            key={index}
-            ref={(el) => {
-              overlayRefs.current[index] = el;
-            }}
-            className="absolute inset-0"
-          >
-            <span className="absolute whitespace-pre" style={boxStyle(overlay, previewH, orientation, colorVars)}>
-              {displayFromTokens(overlay.text)}
-              <OverlayAccentBar overlay={overlay} vars={colorVars} />
-            </span>
-          </div>
-        ))}
-        {/* Still-image / shape overlays paint ABOVE the text, mirroring the engine (overlay maps
+        <div className="absolute" style={authoredBoxStyle(box)}>
+          {fx && graphics.length > 0 ? <LazyFxPreview graphics={graphics} {...fx} /> : null}
+        </div>
+        {/* Sugar and text overlays are placed by the engine from the frame it renders (the full output canvas,
+            also when the authored frame is letterboxed in it); their font sizes still scale with the authored box. */}
+        <div ref={outputRef} className="pointer-events-none absolute inset-0">
+          <SugarPreviewLayer
+            caption={section.caption}
+            titleCard={section.kind === 'color' ? section.titleCard : undefined}
+            lowerThird={section.kind === 'video' ? section.lowerThird : undefined}
+            orientation={frame ?? orientation}
+            frameRef={outputRef}
+            selection={initialSectionSelection}
+            onSelectElement={() => {}}
+          />
+          {overlays.map((overlay, index) => (
+            <div
+              key={index}
+              ref={(el) => {
+                overlayRefs.current[index] = el;
+              }}
+              className="absolute inset-0"
+            >
+              <span className="absolute whitespace-pre" style={boxStyle(overlay, authoredH, orientation, colorVars)}>
+                {displayFromTokens(overlay.text)}
+                <OverlayAccentBar overlay={overlay} vars={colorVars} />
+              </span>
+            </div>
+          ))}
+        </div>
+        <div className="absolute" style={authoredBoxStyle(box)}>
+          {/* Still-image / shape overlays paint ABOVE the text, mirroring the engine (overlay maps
             composite after the section's drawtext filters). Each wrapper is sampled by the clock
             via imageVisibilityAt (show window + motion). */}
-        {images.map((image, index) => (
-          <div
-            key={image.id}
-            ref={(el) => {
-              imageRefs.current[index] = el;
-            }}
-            className="absolute inset-0"
-          >
-            <ProgramImageBox image={image} orientation={orientation} previewH={previewH} />
-          </div>
-        ))}
-        {/* Animation files play as-is above the stills, each wrapper sampled via animationVisibilityAt. */}
-        <ProgramAnimations
-          animations={sceneAnimations(section)}
-          orientation={orientation}
-          previewH={previewH}
-          wrappers={animationRefs}
-        />
+          {images.map((image, index) => (
+            <div
+              key={image.id}
+              ref={(el) => {
+                imageRefs.current[index] = el;
+              }}
+              className="absolute inset-0"
+            >
+              <ProgramImageBox image={image} orientation={orientation} previewH={authoredH} />
+            </div>
+          ))}
+          {/* Animation files play as-is above the stills, each wrapper sampled via animationVisibilityAt. */}
+          <ProgramAnimations
+            animations={sceneAnimations(section)}
+            orientation={orientation}
+            previewH={authoredH}
+            wrappers={animationRefs}
+          />
+        </div>
       </div>
     );
   }

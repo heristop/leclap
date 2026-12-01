@@ -40,7 +40,14 @@
     "tall": "Haut 2:3",
     "resolution": "Résolution d'export",
     "resolutionHelp": "720p est le plus rapide. 1080p est plus net, mais demande plus de temps et de mémoire.",
-    "customAspect": "Ratio personnalisé {{aspect}}. Choisissez un format pour le remplacer."
+    "custom": "Perso",
+    "customWidth": "Largeur",
+    "customHeight": "Hauteur",
+    "customHint": "Deux nombres entiers, de 1:4 à 4:1.",
+    "aspectError": {
+      "aspect_invalid": "Utilisez des nombres entiers de 1 à {{max}}.",
+      "aspect_out_of_range": "Le ratio doit rester entre 1:4 et 4:1."
+    }
   },
   "sections": {
     "label": "Sections — de haut en bas",

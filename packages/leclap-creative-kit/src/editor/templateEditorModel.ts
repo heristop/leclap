@@ -17,3 +17,4 @@ export * from './color-token';
 export * from './html-layer';
 export * from './look-tune';
 export * from './frame-format';
+export * from './aspect-draft';

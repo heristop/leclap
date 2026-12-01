@@ -8,7 +8,7 @@
 import { invalidTemplateText } from 'ffmpeg-video-composer/src/services/validation-format.ts';
 import type { ValidationError } from 'ffmpeg-video-composer/src/services/validation/types.ts';
 import {
-  baseOrientationFor,
+  baseOrientationOfGlobal,
   buildDescriptor,
   toEditorState,
   type EditorState,
@@ -39,7 +39,7 @@ export function rehydrate(descriptor: TemplateDescriptor, prev: EditorState): Ed
     id: prev.id,
     name: prev.name,
     description: prev.description,
-    orientation: baseOrientationFor(descriptor.global?.orientation, prev.orientation),
+    orientation: baseOrientationOfGlobal(descriptor.global, prev.orientation),
     descriptor,
   });
 }

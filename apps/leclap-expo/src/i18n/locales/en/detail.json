@@ -28,7 +28,8 @@
     "feed": "Feed 4:5",
     "classic": "Classic 4:3",
     "cinema": "Cinema 21:9",
-    "tall": "Tall 2:3"
+    "tall": "Tall 2:3",
+    "custom": "Custom"
   },
   "defaultDescription": "Create a video using this template",
   "sectionsTitle": "Sections",

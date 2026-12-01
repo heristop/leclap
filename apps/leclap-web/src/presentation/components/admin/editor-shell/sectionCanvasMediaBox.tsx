@@ -6,8 +6,8 @@
 import { type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
-import type { AnimationOverlay, ImageOverlay, FrameFormat, OverlayFlip } from '../templateEditorModel';
-import { FRAME_SIZE } from '../editor/animationOverlay';
+import type { AnimationOverlay, ImageOverlay, FrameKey, OverlayFlip } from '../templateEditorModel';
+import { frameSize } from '../editor/animationOverlay';
 import { AnimationMedia } from '../editor/AnimationMedia';
 import { useMediaNaturalSize } from './useMediaNaturalSize';
 import { flipCssTransform } from '@leclap/creative-kit/editor';
@@ -24,7 +24,7 @@ interface MediaBoxProps {
   value: MediaOverlay;
   url: string;
   kind: 'image' | 'animation' | 'html';
-  orientation: FrameFormat;
+  orientation: FrameKey;
   active: boolean;
   frameRect: () => DOMRect | undefined;
   onSelect: () => void;
@@ -37,12 +37,12 @@ interface MediaBoxProps {
 
 // Display px per output px: the on-screen frame width divided by the output frame width (k in the
 // legacy canvas). Falls back to 1 before the frame is measured so a server render stays finite.
-export function scaleFactor(frameRect: () => DOMRect | undefined, orientation: FrameFormat): number {
+export function scaleFactor(frameRect: () => DOMRect | undefined, orientation: FrameKey): number {
   const width = frameRect()?.width;
 
   if (!width) return 1;
 
-  return width / FRAME_SIZE[orientation].w;
+  return width / frameSize(orientation).w;
 }
 
 export const SectionCanvasMediaBox = (props: MediaBoxProps) => {
@@ -155,7 +155,7 @@ export const SectionCanvasMediaBox = (props: MediaBoxProps) => {
       onKeyDown={onKeyDown}
       style={boxStyle(rect, k, value.rotation, value.flip, value.opacity)}
       className={cn(
-        'absolute cursor-move touch-none rounded-[2px] outline-none',
+        'pointer-events-auto absolute cursor-move touch-none rounded-[2px] outline-none',
         active && 'ring-2 ring-brand-500 focus-visible:ring-2'
       )}
     >

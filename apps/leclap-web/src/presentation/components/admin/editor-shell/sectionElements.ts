@@ -23,7 +23,7 @@ import {
   type EditorSection,
   type HtmlLayer,
   type EditorCaption,
-  type FrameFormat,
+  type FrameKey,
   type TextOverlay,
   type TitleCard,
   type ImageOverlay,
@@ -341,7 +341,7 @@ function newSugar(kind: SugarKind): Partial<EditorSection> {
 export function addElement(
   section: EditorSection,
   kind: AddableKind,
-  orientation: FrameFormat = 'portrait'
+  orientation: FrameKey = 'portrait'
 ): { patch: Partial<EditorSection>; ref: ElementRef } | null {
   if (isShapeKind(kind)) {
     const list = sectionArray(section, 'image');

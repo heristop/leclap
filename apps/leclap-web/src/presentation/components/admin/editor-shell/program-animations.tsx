@@ -3,7 +3,7 @@
 // wrapper the clock samples with animationVisibilityAt (its start, its duration, its `motion` entrance).
 import type { CSSProperties, RefObject } from 'react';
 import { flipCssTransform } from '@leclap/creative-kit/editor';
-import type { AnimationOverlay, EditorSection, FrameFormat } from '../templateEditorModel';
+import type { AnimationOverlay, EditorSection, FrameKey } from '../templateEditorModel';
 import { AnimationMedia } from '../editor/AnimationMedia';
 import { resolveOverlayRect } from './imageAnimationDrag';
 import { useMediaNaturalSize, type NaturalSize } from './useMediaNaturalSize';
@@ -15,7 +15,7 @@ export const sceneAnimations = (section: EditorSection): AnimationOverlay[] =>
 
 function boxStyle(
   animation: AnimationOverlay,
-  orientation: FrameFormat,
+  orientation: FrameKey,
   previewH: number,
   natural: NaturalSize | null
 ): CSSProperties {
@@ -37,7 +37,7 @@ function boxStyle(
 
 interface ProgramAnimationsProps {
   animations: AnimationOverlay[];
-  orientation: FrameFormat;
+  orientation: FrameKey;
   previewH: number;
   wrappers: RefObject<Array<HTMLDivElement | null>>;
 }
@@ -49,7 +49,7 @@ const AnimationBox = ({
   previewH,
 }: {
   animation: AnimationOverlay;
-  orientation: FrameFormat;
+  orientation: FrameKey;
   previewH: number;
 }) => {
   const natural = useMediaNaturalSize(animation.url);

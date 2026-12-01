@@ -8,12 +8,7 @@ import { useState } from 'react';
 import { Camera, SwitchCamera, Sparkles as SparklesIcon } from '@/presentation/components/icons';
 import { useTranslation } from 'react-i18next';
 import { Checkbox } from '@/presentation/components/ui';
-import {
-  baseOrientationFor,
-  defaultCountdownFor,
-  type EditorSection,
-  type FrameFormat,
-} from '../../templateEditorModel';
+import { baseOrientationFor, defaultCountdownFor, type EditorSection, type FrameKey } from '../../templateEditorModel';
 import { VariableTextField } from '../VariableTextField';
 import { FramingGuidePicker } from '../FramingGuidePicker';
 import { MotionPanel } from '../MotionPanel';
@@ -34,7 +29,7 @@ type VideoSection = Extract<EditorSection, { kind: 'video' }>;
 
 interface VideoFieldsProps {
   section: VideoSection;
-  orientation: FrameFormat;
+  orientation: FrameKey;
   variables: string[];
   onChange: (p: Partial<EditorSection>) => void;
   inputCls: string;
@@ -118,7 +113,7 @@ const CameraDisclosures = ({
   onChange,
 }: {
   section: VideoSection;
-  orientation: FrameFormat;
+  orientation: FrameKey;
   onChange: (p: Partial<EditorSection>) => void;
 }) => {
   const { t } = useTranslation('admin');

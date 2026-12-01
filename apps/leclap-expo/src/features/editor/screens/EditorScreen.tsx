@@ -18,6 +18,7 @@ import { findInCatalog } from '@/src/templates/catalog';
 import { useUserTemplateStore } from '@/src/stores/useUserTemplateStore';
 import { compileOnDevice } from '@/src/services/compile/compileOnDevice';
 import { compileTemplate } from '@/src/features/templates/detail/compile-template';
+import { baseOrientationOfGlobal } from '@/src/features/templates/model/templateEditorModel';
 import { useProjectStore } from '@/src/stores/useProjectStore';
 import { useRouter } from 'expo-router';
 import { ExportSheet } from '../components/ExportSheet';
@@ -163,7 +164,7 @@ const SectionContent: React.FC<SectionContentProps> = ({
           router.push({
             pathname: '/(fullscreen)/record-section',
             params: {
-              orientation: template.content.global?.orientation ?? 'portrait',
+              orientation: baseOrientationOfGlobal(template.content.global, 'portrait'),
               sectionName: section.name,
               sectionType: section.type,
             },

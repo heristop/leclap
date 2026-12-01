@@ -9,15 +9,19 @@ import { colors, spacing, typography, withAlpha } from '@/src/styles/theme';
 import { SceneCard } from './SceneCard';
 import { EXPORT_RESOLUTIONS } from '../orientationMeta';
 import { FormatPicker } from './FormatPicker';
+import { CustomAspectFields, clearAspectDraft } from './custom-aspect-fields';
 import { Segmented } from './EditorControls';
 // Re-exported so the create-template screen imports all scene-step views from one module (keeps its
 // dependency count in check).
 export { SceneTimeline } from './SceneTimeline';
 import { lastVisualIndex } from './wizardSteps';
 import {
+  aspectPartsOf,
+  aspectPatch,
   defaultCountdownFor,
   formatOf,
   formatPatch,
+  authoredKeyOf,
   resolutionOf,
   SECTION_LABELS,
   SECTION_KINDS,
@@ -76,10 +80,21 @@ export const InfoStep = ({ state, t, onPatch }: InfoStepProps) => (
         value={formatOf(state)}
         labelOf={(format) => t(`orientation.${format}`)}
         onChange={(format) => {
+          clearAspectDraft(state.id);
           onPatch(formatPatch(state, format));
         }}
+        customLabel={t('orientation.custom')}
+        customActive={state.aspect !== undefined}
+        onCustom={() => {
+          if (state.aspect !== undefined) return;
+
+          const [width, height] = aspectPartsOf(state);
+
+          clearAspectDraft(state.id);
+          onPatch(aspectPatch(width, height));
+        }}
       />
-      {state.aspect ? <Text style={styles.hint}>{t('orientation.customAspect', { aspect: state.aspect })}</Text> : null}
+      {state.aspect === undefined ? null : <CustomAspectFields state={state} t={t} onPatch={onPatch} />}
 
       <Segmented
         label={t('orientation.resolution')}
@@ -187,8 +202,12 @@ export const ScenesStep = (props: ScenesStepProps) => {
             props.onSectionLayout?.(i, e.nativeEvent.layout.y);
           }}
         >
+          {/* The frame the pixels are authored in (the engine's own authoredOrientation). For an imported template
+              with an orientation beside its aspect the engine letterboxes that frame into the aspect's; the phone
+              previews draw the authored frame without the letterbox. Acceptable: Expo has no JSON import path, so
+              the only way to such a state is a template shipped in the catalog, and positions stay exact. */}
           <SceneCard
-            orientation={formatOf(state)}
+            orientation={authoredKeyOf(state)}
             index={i}
             count={state.sections.length}
             section={section}

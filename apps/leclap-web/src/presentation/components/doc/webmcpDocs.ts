@@ -121,9 +121,9 @@ export const webMcpTools: readonly WebMcpToolDoc[] = [
   {
     name: 'set_format',
     ...EDIT,
-    args: 'expectedRevision, orientation?, resolution?, platform?, note?',
+    args: 'expectedRevision, orientation?, aspect?, resolution?, platform?, note?',
     purpose:
-      'Format (landscape, portrait, square, feed, classic, cinema, tall), export resolution and delivery platform.',
+      'Format (landscape, portrait, square, feed, classic, cinema, tall) or a custom aspect W:H, export resolution and delivery platform.',
   },
   {
     name: 'set_music',

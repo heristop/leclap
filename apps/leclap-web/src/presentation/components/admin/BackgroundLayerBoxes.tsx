@@ -12,7 +12,7 @@ import { useTranslation } from 'react-i18next';
 import type { ColorVariableMap } from '@leclap/creative-kit/editor';
 import { cn } from '@/lib/utils';
 import { useColorVariables } from '@/presentation/components/ui';
-import type { BackgroundLayer, FrameFormat } from './templateEditorModel';
+import type { BackgroundLayer, FrameKey } from './templateEditorModel';
 import { cssLayerBackground, layerFill } from './editor/layerPreview';
 import { layerPercents, movedGeometry, resizedGeometry } from './editor/layerDrag';
 import { useFrameHeight } from './editor-shell/SugarPreviewLayer';
@@ -34,7 +34,9 @@ interface BackgroundLayerBoxesProps {
   frameRect: () => DOMRect | undefined;
   /** The canvas frame element — measured live so a layer's border stroke rescales with the monitor. */
   frameRef: RefObject<HTMLDivElement | null>;
-  orientation: FrameFormat;
+  orientation: FrameKey;
+  // The authored frame's height as a fraction of the frame element (1 unless it is letterboxed in it).
+  boxHeight?: number;
   selectedIndex: number | null;
   onSelect: (index: number) => void;
 }
@@ -45,6 +47,7 @@ export const BackgroundLayerBoxes = ({
   frameRect,
   frameRef,
   orientation,
+  boxHeight = 1,
   selectedIndex,
   onSelect,
 }: BackgroundLayerBoxesProps) => {
@@ -53,7 +56,7 @@ export const BackgroundLayerBoxes = ({
   const { variables: colorVars } = useColorVariables();
   // Preview px per engine px — a layer border is authored in engine output px (drawbox t=width).
   const previewH = useFrameHeight(frameRef);
-  const borderScale = previewScale(previewH, orientation);
+  const borderScale = previewScale(previewH * boxHeight, orientation);
 
   const patch = (index: number, p: Partial<BackgroundLayer>) => {
     onChange(layers.map((layer, i) => (i === index ? { ...layer, ...p } : layer)));

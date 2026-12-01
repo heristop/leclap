@@ -22,12 +22,7 @@ import { LetterboxFields } from './letterbox-fields';
 import { Disclosure } from './Disclosure';
 import { SceneBasics, IconBtn, sceneStyles } from './sceneFields';
 import { isVisualKind } from './wizardSteps';
-import {
-  SECTION_LABELS,
-  type EditorSection,
-  type BackgroundLayer,
-  type FrameFormat,
-} from '../model/templateEditorModel';
+import { SECTION_LABELS, type EditorSection, type BackgroundLayer, type FrameKey } from '../model/templateEditorModel';
 
 const KIND_ICON: Record<EditorSection['kind'], IconName> = {
   video: 'video',
@@ -42,7 +37,7 @@ interface SceneCardProps {
   index: number;
   count: number;
   section: EditorSection;
-  orientation: FrameFormat;
+  orientation: FrameKey;
   t: TFunction<'editor'>;
   defaultCountdownSeconds: (duration: number) => number;
   // Global variable names insertable as `{{ name }}` tokens into titleCard/lowerThird text lines.

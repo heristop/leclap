@@ -6,26 +6,27 @@
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
-import type {
-  AnimationOverlay,
-  EditorCaption,
-  FrameFormat,
-  Grade,
-  HtmlLayer,
-  ImageOverlay,
-  LowerThird,
-  TextOverlay,
-  TitleCard,
-  Orientation,
-  BackgroundLayer,
-  LookTune,
-  SectionFit,
+import {
+  authoredBoxOf,
+  type AnimationOverlay,
+  type EditorCaption,
+  type FrameKey,
+  type Grade,
+  type HtmlLayer,
+  type ImageOverlay,
+  type LowerThird,
+  type TextOverlay,
+  type TitleCard,
+  type Orientation,
+  type BackgroundLayer,
+  type LookTune,
+  type SectionFit,
 } from '../templateEditorModel';
 import { clampFraction, fontSizeFromResize } from '../overlayGeometry';
 import { BackgroundLayerBoxes } from '../BackgroundLayerBoxes';
 import { combinedLookGradeFilter } from '../editor/lookFilters';
 import type { ElementRef, SectionSelectionState } from './useSectionSelection';
-import { frameFit } from './frame-fit';
+import { frameFit, authoredBoxStyle, paddingBoxOf } from './frame-fit';
 import { SafeGuides } from './safe-guides';
 import { OverlayBox } from './sectionCanvasBox';
 import { AnimationOverlayItem, ImageOverlayItem } from './sectionCanvasMediaItems';
@@ -124,9 +125,12 @@ interface SectionCanvasProps {
   overlays: TextOverlay[];
   orientation: Orientation;
   // The frame when it is not the base orientation (feed, classic, cinema, tall): sizes the monitor frame.
-  format?: FrameFormat;
+  format?: FrameKey;
   // A custom global.aspect "W:H": the monitor frame draws that ratio instead of the format's.
   aspect?: string;
+  // The frame the pixels are authored in when it is not the output's (an imported orientation beside an
+  // aspect): the engine letterboxes it into the frame, so the content is laid out in a box of that ratio.
+  authored?: FrameKey;
   background?: CanvasBackground;
   // How the backdrop media maps into the frame (the section's source-footage fit); omitted = cover.
   backgroundFit?: SectionFit;
@@ -271,11 +275,35 @@ const activeCanvasIndices = (selection: SectionSelectionState) => ({
 const hasCanvasBackground = (background: CanvasBackground | undefined, layers: SectionCanvasProps['layers']) =>
   Boolean(background?.imageUrl ?? background?.videoUrl ?? layers?.items.length);
 
+// Where the authored frame sits in the output frame: the box (fractions, and as inline style) of the engine's fit.
+function letterbox(output: FrameKey, authored: FrameKey) {
+  const authoredBox = authoredBoxOf(output, authored);
+
+  return { authoredBox, box: authoredBoxStyle(authoredBox) };
+}
+
+// The output frame itself: where background layers (full-canvas expressions) are drawn and dragged.
+function useOutputFrame() {
+  const outputRef = useRef<HTMLDivElement>(null);
+  const outputRect = (): DOMRect | undefined => {
+    const frame = outputRef.current;
+
+    if (!frame) return undefined;
+
+    const { left, top, width, height } = paddingBoxOf(frame.getBoundingClientRect(), frame.clientLeft, frame.clientTop);
+
+    return new DOMRect(left, top, width, height);
+  };
+
+  return { outputRef, outputRect };
+}
+
 export const SectionCanvas = ({
   overlays,
   orientation,
   format,
   aspect,
+  authored,
   background,
   backgroundFit,
   layers,
@@ -307,17 +335,20 @@ export const SectionCanvas = ({
   onCanvasDrop,
   fx,
 }: SectionCanvasProps) => {
-  const geo = format ?? orientation;
-  const frame = frameFit(geo, aspect);
+  const output = format ?? orientation;
+  const geo = authored ?? output;
+  const frame = frameFit(output, aspect);
+  const { authoredBox, box } = letterbox(output, geo);
 
   const { t } = useTranslation('admin');
   const frameRef = useRef<HTMLDivElement>(null);
+  const { outputRef, outputRect } = useOutputFrame();
   const editRef = useRef<HTMLTextAreaElement>(null);
   const frameRect = (): DOMRect | undefined => frameRef.current?.getBoundingClientRect();
   // The media boxes read the frame's width when they render; this re-renders the canvas whenever the frame is
   // laid out or resized (first paint, a hidden mobile tab shown, a window resize), so they never keep a stale scale.
   useFrameHeight(frameRef);
-  const drop = useCanvasDropTarget({ frameRect, onCanvasDrop });
+  const drop = useCanvasDropTarget({ frameRect, outputRect, onCanvasDrop });
 
   const active = activeCanvasIndices(selection);
   const hasBackground = hasCanvasBackground(background, layers);
@@ -331,12 +362,12 @@ export const SectionCanvas = ({
   );
   const backdropFilter = gradeCss ? { filter: gradeCss } : undefined;
 
-  const { resizeStart, resizeTo } = useOverlayResize(overlays, frameRect, onChange);
+  const { resizeStart, resizeTo } = useOverlayResize(overlays, outputRect, onChange);
   const { moveTo, nudge, removeAt, patchImage, removeImage, patchAnimation, removeAnimation } = useCanvasActions({
     overlays,
     images,
     animations,
-    frameRect,
+    frameRect: outputRect,
     onChange,
     onChangeImages,
     onChangeAnimations,
@@ -345,7 +376,7 @@ export const SectionCanvas = ({
 
   return (
     <div
-      ref={frameRef}
+      ref={outputRef}
       onPointerDown={(e) => {
         if (e.target !== e.currentTarget) return;
         onSelectElement(null);
@@ -367,13 +398,16 @@ export const SectionCanvas = ({
           layer boxes re-enable their own pointer events. */}
       <div className="pointer-events-none absolute inset-0" style={backdropFilter}>
         <BackdropMedia background={background} hasBackground={hasBackground} fit={backgroundFit} />
+        {/* Background layers are frame-relative expressions (iw*0.25) the engine resolves against the full
+            output canvas, so their boxes live here, not in the letterboxed authored frame below. */}
         {layers && (
           <BackgroundLayerBoxes
             layers={layers.items}
             onChange={layers.onChange}
-            frameRect={frameRect}
-            frameRef={frameRef}
+            frameRect={outputRect}
+            frameRef={outputRef}
             orientation={geo}
+            boxHeight={authoredBox.height}
             selectedIndex={active.layer}
             onSelect={(index) => {
               onSelectElement({ kind: 'layer', index });
@@ -381,55 +415,63 @@ export const SectionCanvas = ({
           />
         )}
       </div>
-      {imageList.map((image, index) => (
-        <ImageOverlayItem
-          key={image.id}
-          value={image}
-          index={index}
+      {/* The authored frame: the whole frame when the pixels are written in the output's own frame, else the
+          letterboxed box the engine fits them into. Everything measured in authored px lives in it. It lets
+          pointer events through (the background layer handles are below it, and an empty click deselects on
+          the outer frame); each interactive item inside re-enables its own. */}
+      <div ref={frameRef} className="pointer-events-none absolute" style={box}>
+        {imageList.map((image, index) => (
+          <ImageOverlayItem
+            key={image.id}
+            value={image}
+            index={index}
+            orientation={geo}
+            active={index === active.image}
+            frameRect={frameRect}
+            onPatch={patchImage}
+            onSelect={(i) => {
+              onSelectElement({ kind: 'image', index: i });
+            }}
+            onDelete={removeImage}
+          />
+        ))}
+        {animationList.map((animation, index) => (
+          <AnimationOverlayItem
+            key={animation.id ?? index}
+            value={animation}
+            index={index}
+            orientation={geo}
+            active={index === active.animation}
+            frameRect={frameRect}
+            onPatch={patchAnimation}
+            onSelect={(i) => {
+              onSelectElement({ kind: 'animation', index: i });
+            }}
+            onDelete={removeAnimation}
+          />
+        ))}
+        <HtmlLayerItems
+          layers={htmlLayers}
+          env={htmlEnv}
           orientation={geo}
-          active={index === active.image}
+          selection={selection}
           frameRect={frameRect}
-          onPatch={patchImage}
-          onSelect={(i) => {
-            onSelectElement({ kind: 'image', index: i });
-          }}
-          onDelete={removeImage}
+          onSelectElement={onSelectElement}
+          onChange={onChangeHtmlLayers}
         />
-      ))}
-      {animationList.map((animation, index) => (
-        <AnimationOverlayItem
-          key={animation.id ?? index}
-          value={animation}
-          index={index}
-          orientation={geo}
-          active={index === active.animation}
-          frameRect={frameRect}
-          onPatch={patchAnimation}
-          onSelect={(i) => {
-            onSelectElement({ kind: 'animation', index: i });
-          }}
-          onDelete={removeAnimation}
-        />
-      ))}
-      <HtmlLayerItems
-        layers={htmlLayers}
-        env={htmlEnv}
-        orientation={geo}
-        selection={selection}
-        frameRect={frameRect}
-        onSelectElement={onSelectElement}
-        onChange={onChangeHtmlLayers}
-      />
-      {/* The selected engine effect, live: drawn over the composited media, below the editable text. */}
-      {fx ? <LazyFxPreview {...fx} annotate /> : null}
+        {/* The selected engine effect, live: drawn over the composited media, below the editable text. */}
+        {fx ? <LazyFxPreview {...fx} annotate /> : null}
+      </div>
+      {/* Captions, title cards and lower thirds are placed and sized by the engine from the frame it renders
+          (the same boxes in a letterboxed template as in a native one), so they live in the output frame. */}
       {/* Text sugar draws above the composited media, below the draggable overlays — the engine's
-          z-order (overlay-class sugar chains onto the final map; authored drawtext comes after). */}
+        z-order (overlay-class sugar chains onto the final map; authored drawtext comes after). */}
       <SugarPreviewLayer
         caption={caption}
         titleCard={titleCard}
         lowerThird={lowerThird}
-        orientation={geo}
-        frameRef={frameRef}
+        orientation={output}
+        frameRef={outputRef}
         selection={selection}
         onSelectElement={onSelectElement}
         onBeginEdit={onBeginEdit}
@@ -439,6 +481,8 @@ export const SectionCanvas = ({
         onChangeLowerThird={onChangeLowerThird}
         variables={variables}
       />
+      {/* Text overlays place themselves as fractions of the frame the drawtext runs on: the full output
+          canvas, like the background layers. Their font size still scales with the authored box. */}
       {overlays.map((overlay, index) => (
         <OverlayBox
           key={index}
@@ -450,7 +494,8 @@ export const SectionCanvas = ({
           editing={index === active.text && selection.editing}
           variables={variables}
           editRef={editRef}
-          frameRect={frameRect}
+          frameRect={outputRect}
+          scaleRect={frameRect}
           onSelect={(i) => {
             onSelectElement({ kind: 'text', index: i });
           }}

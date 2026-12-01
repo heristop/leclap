@@ -1,6 +1,6 @@
 import type { TemplateDescriptor, FramingGuideConfig } from 'ffmpeg-video-composer/src/core/types.d.ts';
 import type { TemplateOrientation, CaptureMode } from '@leclap/creative-kit';
-import { baseOrientationFor } from '@leclap/creative-kit/editor';
+import { baseOrientationOfGlobal } from '@leclap/creative-kit/editor';
 
 export interface RecordingConfig {
   // Seconds to count down before recording, or undefined when the countdown is off.
@@ -69,5 +69,5 @@ export function recordingConfigForSection(section: ProjectVideoSection | null | 
 export function recordingConfigFromDescriptor(descriptor: TemplateDescriptor | null | undefined): RecordingConfig {
   const base = recordingConfigForSection(descriptor?.sections?.find((s) => s.type === 'project_video'));
 
-  return { ...base, orientation: baseOrientationFor(descriptor?.global?.orientation) };
+  return { ...base, orientation: baseOrientationOfGlobal(descriptor?.global) };
 }

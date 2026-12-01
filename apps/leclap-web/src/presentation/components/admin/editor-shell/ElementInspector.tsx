@@ -17,7 +17,7 @@ import {
   type ImageOverlay,
   type AnimationOverlay,
   type HtmlLayer,
-  type FrameFormat,
+  type FrameKey,
 } from '../templateEditorModel';
 import { FxParamPanel } from '../editor/FxParamPanel';
 import { Button } from '@/presentation/components/ui';
@@ -39,7 +39,7 @@ interface ElementInspectorProps {
   section: EditorSection;
   activeRef: ElementRef | null;
   variables: string[];
-  orientation: FrameFormat;
+  orientation: FrameKey;
   /** global.theme (the theme colours an effect's colour tokens resolve to). */
   theme?: unknown;
   /** What an HTML layer's preview fills in: the theme, placeholder values and insertable field names. */
@@ -178,7 +178,7 @@ interface SugarSettingsProps {
   kind: 'caption' | 'titleCard' | 'lowerThird';
   section: EditorSection;
   variables: string[];
-  orientation: FrameFormat;
+  orientation: FrameKey;
   t: TFunction<'admin'>;
   onPatchSection: (patch: Partial<EditorSection>) => void;
   onSelectElement: (ref: ElementRef | null) => void;
@@ -352,7 +352,7 @@ const LayerSettings = ({ section, activeRef, t, onPatchSection, onSelectElement 
 interface PlacementSettingsProps {
   section: EditorSection;
   activeRef: ElementRef;
-  orientation: FrameFormat;
+  orientation: FrameKey;
   t: TFunction<'admin'>;
   onPatchSection: (patch: Partial<EditorSection>) => void;
 }

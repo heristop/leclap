@@ -403,6 +403,38 @@ describe('LGPL device filter audit', () => {
     }
   });
 
+  // BURN_AUDIT: film-burn and light-leak lay the leak sprite (gradients, lutyuv, scale), a flat warm white
+  // (color, colorchannelmixer) and, for the leak, an xfade: device filters only.
+  it('film-burn and light-leak lower to device-safe filters', () => {
+    const boundary = {
+      left: 'vs0',
+      right: 'vs1',
+      out: 'v0',
+      id: 'dt0',
+      offset: 2,
+      duration: 0.8,
+      width: 640,
+      height: 360,
+      fps: 25,
+    };
+    const names = new Set(
+      (['film-burn', 'light-leak'] as const).flatMap((type) =>
+        [...designedTransitionGraph({ ...boundary, type }).matchAll(/(?:^|[\];,])([a-z]+)(?=[=[,;]|$)/g)].map(
+          (m) => m[1]
+        )
+      )
+    );
+
+    for (const type of ['gradients', 'lutyuv', 'scale', 'overlay', 'xfade', 'colorchannelmixer']) {
+      expect(names, type).toContain(type);
+    }
+
+    for (const name of names) {
+      expect(enabled.has(name), `the burn transitions emit "${name}"`).toBe(true);
+      expect(ENGINE_EMITTED_FILTERS as readonly string[], name).toContain(name);
+    }
+  });
+
   // STROKE_AUDIT: the v2 frame / corners / underline (rounded arc and cap sprites, shadows, every trace and
   // exit) and the path graphic lower to device filters only.
   it('every v2 stroke graphic lowers to device-safe filters', () => {

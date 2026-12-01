@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The `film-burn` and `light-leak` designed transitions: warm light that peaks on the cut frame. `film-burn` is a cut on the beat under an orange burn blooming from an edge that whites the frame out and decays into the next scene; `light-leak` sweeps an amber and rose leak through a dissolve. Both reuse the `leak` effect's sprite on the frame grid, seeded per boundary, on on-device filters only.
+
 ### Removed
 
 - The `examples/llm-remotion-title` workspace package: no packaged sample is rendered by a separate backend any more.

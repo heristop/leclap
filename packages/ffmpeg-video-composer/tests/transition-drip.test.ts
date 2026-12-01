@@ -65,11 +65,18 @@ describe('drip: schema and boundary', () => {
 
 describe('drip: lowering', () => {
   it('keeps the existing designed transitions byte-identical', () => {
+    // film-burn and light-leak draw their own light with `gradients` (the fx-leak sprite), so only drip's label is
+    // checked for them.
+    const ownLight = new Set(['film-burn', 'light-leak']);
+
     for (const type of DESIGNED_TRANSITIONS.filter((name) => name !== 'drip')) {
       const graph = designedTransitionGraph({ ...BOUNDARY, type });
 
-      expect(graph).not.toContain('gradients');
       expect(graph).not.toContain('drip');
+
+      if (ownLight.has(type)) continue;
+
+      expect(graph).not.toContain('gradients');
     }
 
     expect(designedTransitionGraph({ ...BOUNDARY, type: 'iris' })).toContain(

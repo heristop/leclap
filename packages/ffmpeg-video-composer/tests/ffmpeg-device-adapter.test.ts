@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import FFmpegDeviceAdapter, { type NativeEngine } from '../src/platform/ffmpeg/FFmpegDeviceAdapter';
 import { parseCommand } from '../src/platform/ffmpeg/parse-command';
 
@@ -116,5 +116,91 @@ describe('FFmpegDeviceAdapter', () => {
     const adapter = new FFmpegDeviceAdapter(engineWith({ probe: vi.fn().mockResolvedValue({ code: 1, output: '' }) }));
 
     await expect(adapter.getInfos('x.mp4')).rejects.toThrow(/FFprobe analysis failed/);
+  });
+});
+
+describe('FFmpegDeviceAdapter live progress', () => {
+  afterEach(() => vi.useRealTimers());
+
+  // ffmpeg's `-progress` file as it grows while the (pending) native run is in flight.
+  it('reports the output position while the run is still pending, from the -progress file', async () => {
+    vi.useFakeTimers();
+    let text = 'frame=0\nout_time_us=N/A\nprogress=continue\n';
+    let finish: (value: { code: number; log: string }) => void = () => undefined;
+    const run = vi.fn(
+      () =>
+        new Promise<{ code: number; log: string }>((resolve) => {
+          finish = resolve;
+        })
+    );
+    const adapter = new FFmpegDeviceAdapter(
+      engineWith({
+        run,
+        progressFilePath: () => '/cache/leclap-progress-1.txt',
+        readTextFile: async (path) => (path === '/cache/leclap-progress-1.txt' ? text : ''),
+      })
+    );
+    const seen: number[] = [];
+
+    adapter.progressListener = (fraction) => seen.push(fraction);
+    adapter.expectedDurationSeconds = 4;
+
+    const done = adapter.execute('-y -i a.mp4 out.mp4');
+
+    // The -progress option leads argv, as a plain path for ffmpeg.
+    expect(run).toHaveBeenCalledWith([
+      '-progress',
+      '/cache/leclap-progress-1.txt',
+      '-nostdin',
+      '-y',
+      '-i',
+      'a.mp4',
+      'out.mp4',
+    ]);
+
+    await vi.advanceTimersByTimeAsync(500);
+    expect(seen).toEqual([]);
+
+    text += 'out_time_us=1000000\nprogress=continue\n';
+    await vi.advanceTimersByTimeAsync(500);
+    text += 'out_time_us=3000000\nprogress=continue\n';
+    await vi.advanceTimersByTimeAsync(500);
+
+    expect(seen).toEqual([0.25, 0.75]);
+
+    finish({ code: 0, log: '' });
+    await done;
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(seen).toEqual([0.25, 0.75]);
+  });
+
+  it('says once, after 10 s, that the -progress file holds no position (a bar stuck at 0% is then diagnosable)', async () => {
+    vi.useFakeTimers();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    let finish: (value: { code: number; log: string }) => void = () => undefined;
+    const adapter = new FFmpegDeviceAdapter(
+      engineWith({
+        run: () =>
+          new Promise<{ code: number; log: string }>((resolve) => {
+            finish = resolve;
+          }),
+        progressFilePath: () => '/cache/p.txt',
+        readTextFile: async () => '',
+      })
+    );
+
+    adapter.progressListener = () => undefined;
+    adapter.expectedDurationSeconds = 4;
+
+    const done = adapter.execute('-y -i a.mp4 out.mp4');
+
+    await vi.advanceTimersByTimeAsync(9_000);
+    expect(warn).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0][0]).toContain('/cache/p.txt');
+    finish({ code: 0, log: '' });
+    await done;
+    warn.mockRestore();
   });
 });

@@ -540,11 +540,13 @@ describe('CoreCompilationService 4K on Android', () => {
     setOs('android');
     let calls = 0;
 
-    (compileReactNative as unknown as MockFn).mockImplementation(async () => {
+    (compileReactNative as unknown as MockFn).mockImplementation(async (...args: unknown[]) => {
       calls += 1;
 
-      // The first (4K) run hangs until the watchdog cancels it, like an ffmpeg thrashing the phone's memory.
+      // The first (4K) run reports a tick, then hangs until the watchdog cancels it, like an ffmpeg thrashing
+      // the phone's memory.
       if (calls === 1) {
+        (args[3] as (fraction: number) => void)(0.1);
         await new Promise<void>((resolve) => {
           (Leclap.cancel as unknown as MockFn).mockImplementation(() => resolve());
         });
@@ -561,6 +563,22 @@ describe('CoreCompilationService 4K on Android', () => {
     expect(compiles()).toHaveLength(2);
     expect(result).toMatchObject({ success: true, resolutionFallback: '1080p' });
     (Leclap.cancel as unknown as MockFn).mockImplementation(() => undefined);
+  });
+
+  it('never cancels a render that reports no progress at all (no signal is no evidence of a stall)', async () => {
+    setOs('android');
+    (compileReactNative as unknown as MockFn).mockImplementation(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 120));
+
+      return '/cache/out.mp4';
+    });
+
+    const result = await new CoreCompilationService({ stallMs: 20 }).compile(asked4k());
+
+    expect(Leclap.cancel).not.toHaveBeenCalled();
+    expect(compiles()).toHaveLength(1);
+    expect(result).toMatchObject({ success: true });
+    expect(result.resolutionFallback).toBeUndefined();
   });
 
   it('does not trip the watchdog while the render keeps advancing', async () => {

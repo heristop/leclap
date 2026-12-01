@@ -195,6 +195,11 @@ function zoomedSide(width: number, height: number): number {
   return Math.max(width, height) * Math.max(SPIN_PEAK_ZOOM, Math.sqrt(1 + k * k) + COVER_MARGIN);
 }
 
+/** Whether a spin in a width x height frame crossfades instead of turning (its zoom would pass SPIN_MAX_SIDE). */
+export function spinCrossfades(width: number, height: number): boolean {
+  return zoomedSide(width, height) > SPIN_MAX_SIDE;
+}
+
 // A frame so wide (or tall) that covering its corners would zoom past SPIN_MAX_SIDE: the two halves crossfade
 // over the transition instead of turning (a 4:1 frame at 720p would need a 11 900 px wide intermediate).
 function crossfade(spec: SpinSpec): string {
@@ -210,7 +215,7 @@ function crossfade(spec: SpinSpec): string {
 
 /** The spin composite: [tail] + [in] → [mix]. */
 export function spinGraph(spec: SpinSpec): string {
-  if (zoomedSide(spec.width, spec.height) > SPIN_MAX_SIDE) return crossfade(spec);
+  if (spinCrossfades(spec.width, spec.height)) return crossfade(spec);
 
   // Too short to turn: the incoming scene's first frame, in place of the (single frame) transition.
   if (!isTurnable(spec.duration, spec.fps)) {

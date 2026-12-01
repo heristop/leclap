@@ -19,15 +19,18 @@ const CANVASES: Record<string, Canvas> = {
 };
 
 // `Object.hasOwn`: a plain object inherits truthy `toString`/`constructor`, so `??` never falls back.
-export function canvasFor(orientation: string | undefined): Canvas {
+// `resolution` is `global.resolution`: the frame the build renders (1080p landscape is 1920x1080).
+export function canvasFor(orientation: string | undefined, resolution?: string): Canvas {
   const key = orientation ?? 'landscape';
 
-  if (!isBaseFormat(key)) return canvasFromScale(resolutionScale(key));
+  if (!isBaseFormat(key) || resolution !== undefined) return canvasFromScale(resolutionScale(key, resolution));
 
   return Object.hasOwn(CANVASES, key) ? CANVASES[key] : CANVASES.landscape;
 }
 
 /** The canvas a descriptor's `global` renders on: its orientation, else its platform's. */
-export function canvasOfGlobal(global: { orientation?: string; platform?: string } | undefined): Canvas {
-  return canvasFor(effectiveOrientation(global));
+export function canvasOfGlobal(
+  global: { orientation?: string; platform?: string; resolution?: string } | undefined
+): Canvas {
+  return canvasFor(effectiveOrientation(global), global?.resolution);
 }

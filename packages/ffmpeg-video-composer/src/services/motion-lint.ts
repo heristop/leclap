@@ -8,6 +8,7 @@ import { expandSectionsSafe } from '@/core/expand-sections';
 import { skippedAssertions } from './motion-assertions';
 import { roleWarnings } from './motion-roles-lint';
 import { samenessWarnings } from './sameness-lint';
+import { transitionAdvisories } from './transition-advisories';
 
 export interface MotionWarning {
   path: string;
@@ -226,7 +227,11 @@ export function collectMotionWarnings(template: unknown): MotionWarning[] {
   if (!expansion.ok) return [];
 
   // The sameness lint reads the descriptor, not the timeline: it holds even when timing cannot be resolved.
-  return [...timelineWarnings(expansion.data), ...samenessWarnings(expansion.data)];
+  return [
+    ...timelineWarnings(expansion.data),
+    ...samenessWarnings(expansion.data),
+    ...transitionAdvisories(expansion.data),
+  ];
 }
 
 function timelineWarnings(data: unknown): MotionWarning[] {

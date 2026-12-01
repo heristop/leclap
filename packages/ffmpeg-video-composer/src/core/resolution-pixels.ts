@@ -22,6 +22,7 @@ import {
   withOffset,
   type PixelOffset,
 } from './resolution-pixel-math';
+import { scaleExpression, scaleTimeline } from './resolution-expressions';
 
 export type { PixelOffset };
 
@@ -34,9 +35,15 @@ function plainNumber(value: Json): number | undefined {
   return typeof value === 'string' && /^\d+(\.\d+)?$/.test(value.trim()) ? Number(value) : undefined;
 }
 
+function readsTime(value: Json): value is string {
+  return typeof value === 'string' && /(?<![\w.])t(?![\w])/.test(value);
+}
+
 // An absolute coordinate: its value times the factor, plus the centring offset. Expressions and relative
 // offsets ("+20") read the frame or the position they are added to, so they only scale.
 function scalePosition(value: Json, key: string, factor: number, zeroIsPixel: boolean): Json {
+  if (readsTime(value)) return scaleTimeline(value, factor, delta(key), zeroIsPixel) ?? value;
+
   const scaled = scaleValue(value, factor);
   const shift = delta(key);
   const plain = plainNumber(value);
@@ -58,39 +65,6 @@ function isPixels(value: number, keepAspect: boolean): boolean {
   if (keepAspect && (value === -1 || value === -2)) return false;
 
   return value === 0 || Math.abs(value) >= 1;
-}
-
-// Identifiers an expression may use and still be a pure frame/text-size computation, with no time in it.
-const FRAME_NAMES = new Set(
-  'w h W H iw ih ow oh tw th text_w text_h main_w main_h overlay_w overlay_h x y a ascent descent line_h max_glyph_a'.split(
-    ' '
-  )
-);
-const LITERAL = /(?<![\w.])\d+(?:\.\d+)?(?![\w.])/g;
-
-// Whether the literal at `offset` of `text` is a divisor, a multiplier or an argument of a call, which stay.
-function staysAsWritten(text: string, offset: number, digits: string): boolean {
-  const before = text.slice(0, offset).trimEnd();
-  const next = text.slice(offset + digits.length).trimStart()[0];
-  const previous = before.at(-1);
-  const afterCall = previous === '(' && /[\w)]$/.test(before.slice(0, -1).trimEnd());
-
-  if (afterCall || (previous !== undefined && '*/,'.includes(previous))) return true;
-
-  // A dividend ("1280/2") is a size; a small one ("1/2*w") is a ratio.
-  return next === '*' || next === ',' || (next === '/' && Number(digits) < 10);
-}
-
-// Pixel literals in a frame expression: "h-150", "(640-text_w)/2", "640 + (640-text_w)/2". Anything that
-// mentions time (or any name outside the frame's own) is left whole.
-function scaleExpression(text: string, factor: number): string {
-  const names = text.match(/[A-Za-z_]\w*/g) ?? [];
-
-  if (names.some((name) => !FRAME_NAMES.has(name))) return text;
-
-  return text.replace(LITERAL, (digits: string, offset: number) =>
-    staysAsWritten(text, offset, digits) ? digits : String(scaleNumber(Number(digits), factor))
-  );
 }
 
 function scaleValue(value: Json, factor: number, keepAspect = false): Json {

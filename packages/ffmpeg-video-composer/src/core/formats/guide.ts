@@ -43,6 +43,8 @@ export const FORMATS_GUIDE = {
     'sections.<name>: { "remove": true } drops that section in this format.',
     'Arrays with ids (kinetic, graphics, filters): { "byId": { "<id>": { …patch… } } } patches elements in place; ' +
       '{ "<id>": { "remove": true } } drops one; any other array value replaces the whole array.',
+    'A format branch (marker value or formats override) is always in its own frame, even when it restates the ' +
+      "default's value: feed 640 is 640 px of the feed frame; only the default is the authored position.",
     'Markers resolve first, then the format patch applies, then markers inside the patch resolve.',
     'global.orientation is always the format; set global.platform per format for its safe zones.',
   ],
@@ -51,6 +53,8 @@ export const FORMATS_GUIDE = {
       'separately; a finding only some formats raise names them: "[portrait] …".',
     'format_crop_only: a declared format with no overrides at all (a crop, not a composition).',
     'format_story_diverges: a format whose sections differ from the base story beyond explicit removals.',
+    'spin_aspect_fallback: spin / spin-ccw crossfades in a frame too wide or tall for the turn (wider or taller than about 3.3:1 at 720p, ' +
+      '2.65:1 at 1080p, 1.8:1 at 4k); pick another transition for that ratio.',
   ],
   artDirection: FORMATS_ART_DIRECTION,
 };

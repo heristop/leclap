@@ -66,6 +66,40 @@ export function containsMarker(value: unknown): boolean {
   return hasMarkerKey(value) || Object.values(value).some(containsMarker);
 }
 
+// Provenance of a value. Comparing a resolved value to the default's cannot tell a branch that restates the
+// default's number (`{ default: 640, feed: 640 }`) from the default itself, so one extra resolution tags the
+// numbers and strings (positions and sizes: "640", "w-150", "100:200") that an explicit branch wrote
+// (marker branches, overrides): reframe.ts reads the tag, then strips it. Nothing else reads a tagged tree.
+const TAG = '\u0001';
+
+/** `value` with every number and string tagged as written by a format branch. */
+export function tagLeaves(value: unknown): unknown {
+  if (typeof value === 'number') return `${TAG}n${value}`;
+
+  if (typeof value === 'string') return value.startsWith(TAG) ? value : `${TAG}s${value}`;
+
+  if (Array.isArray(value)) return value.map(tagLeaves);
+
+  if (!isPlainObject(value)) return value;
+
+  return Object.fromEntries(Object.entries(value).map(([key, child]) => [key, tagLeaves(child)]));
+}
+
+/** `value` with every tag from {@link tagLeaves} removed, the leaves as they were written. */
+export function untagLeaves<T>(value: T): T {
+  if (typeof value === 'string') {
+    if (!value.startsWith(TAG)) return value;
+
+    return (value[1] === 'n' ? Number(value.slice(2)) : value.slice(2)) as T;
+  }
+
+  if (Array.isArray(value)) return value.map(untagLeaves) as T;
+
+  if (!isPlainObject(value)) return value;
+
+  return Object.fromEntries(Object.entries(value).map(([key, child]) => [key, untagLeaves(child)])) as T;
+}
+
 function markerIssue(path: string, message: string, code: string, hint: string): ValidationError {
   return { path, message, code, hint, kind: 'judgement' };
 }
@@ -74,12 +108,23 @@ function markerIssue(path: string, message: string, code: string, hint: string):
  * Which branches of a marker may answer: `full` (the format's own, else its nearest base format's, else `default`),
  * `exact` (the format's own, else `default`) or `default`. The narrower two only tell where a value came from.
  */
-export type MarkerMode = 'full' | 'exact' | 'default';
+export type MarkerMode = 'full' | 'exact' | 'default' | 'full-tagged' | 'exact-tagged';
+
+/** The answering branches of a mode, without the tagging of the `-tagged` ones. */
+export function untaggedMode(mode: MarkerMode): 'full' | 'exact' | 'default' {
+  return mode.replace('-tagged', '') as 'full' | 'exact' | 'default';
+}
+
+function tagBranch(value: unknown, mode: MarkerMode): unknown {
+  return mode.endsWith('-tagged') ? tagLeaves(value) : value;
+}
 
 function branchKeys(format: FormatName, mode: MarkerMode): FormatName[] {
-  if (mode === 'default') return [];
+  const answering = untaggedMode(mode);
 
-  return mode === 'exact' ? [format] : [format, FORMAT_FALLBACK[format]];
+  if (answering === 'default') return [];
+
+  return answering === 'exact' ? [format] : [format, FORMAT_FALLBACK[format]];
 }
 
 function chooseValue(
@@ -128,7 +173,8 @@ function chooseValue(
   }
 
   const key = branchKeys(format, mode).find((name) => Object.hasOwn(spec, name));
-  const chosen = key === undefined ? spec.default : spec[key];
+  const written = key === undefined ? undefined : spec[key];
+  const chosen = key === undefined ? spec.default : tagBranch(written, mode);
 
   if (chosen === undefined) {
     issues.push(

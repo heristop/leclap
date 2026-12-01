@@ -5,10 +5,13 @@
 // here each such value is rebased: moved to where that final map sends it to the spot it would have had in
 // its own frame. resolveFormat resolves the descriptor three ways (full, exact, default) and this tells the
 // three apart: equal to `default` is the authored frame's; equal to `exact` is the format's own; else it came
-// through the fallback.
+// through the fallback. A branch is in its own frame even when it restates the default's number: the full and
+// exact trees arrive with the numbers (and position strings) a branch wrote tagged (marker.ts tagLeaves), so a
+// restated 640 differs from the default's 640 and is rebased; the tags are stripped as values move.
 
 import { frameMap } from '../resolution';
 import { reframePixels } from '../resolution-pixels';
+import { untagLeaves } from './marker';
 
 type Loose = Record<string, unknown>;
 
@@ -38,7 +41,7 @@ function rebased<T>(node: T, path: string, from: string, ctx: FrameContext): T {
   const target = frameMap(ctx.frame, ctx.resolution, ctx.authored);
   const source = frameMap(ctx.frame, ctx.resolution, from);
 
-  return reframePixels(node, path, source.factor / target.factor, {
+  return reframePixels(untagLeaves(node), path, source.factor / target.factor, {
     x: (source.dx - target.dx) / target.factor,
     y: (source.dy - target.dy) / target.factor,
   });
@@ -134,5 +137,5 @@ function rebaseNode(full: unknown, exact: unknown, dflt: unknown, place: Place, 
 
 /** `full` with every value that came from a format branch moved from that branch's frame. */
 export function rebaseBranches<T>(full: T, exact: unknown, dflt: unknown, ctx: FrameContext): T {
-  return rebaseNode(full, exact, dflt, { path: '', parent: '', key: '' }, ctx) as T;
+  return untagLeaves(rebaseNode(full, exact, dflt, { path: '', parent: '', key: '' }, ctx)) as T;
 }

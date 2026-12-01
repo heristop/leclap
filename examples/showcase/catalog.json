@@ -463,6 +463,13 @@
       "source": "examples/motion-design/fx-fisheye.json"
     },
     {
+      "id": "fx-echo",
+      "title": "Echo motion trails",
+      "description": "The echo primitive over real footage: a smooth eight-frame trail, separated ghost copies reaching twice as far back, and a short trail that pulses on a one second beat. Uses the bundled footage.",
+      "category": "effects",
+      "source": "examples/motion-design/fx-echo.json"
+    },
+    {
       "id": "fx-halation",
       "title": "Bloom and halation",
       "description": "Café footage three ways: the plain clip, a plain bloom on its windows, then bloom with halation: true, the red-orange film glow. Needs the library footage.",

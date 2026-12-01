@@ -12,6 +12,7 @@ import { paintEdgeGlow, paintLeak, paintSheen, paintVignette } from './paint-lig
 import { paintFlare } from './paint-flare';
 import { paintConfetti, paintGlint, paintRipple } from './paint-marks';
 import { paintBurst } from './paint-burst';
+import { paintEcho } from './paint-echo';
 import { paintFisheye } from './paint-fisheye';
 import { paintGoo } from './paint-goo';
 import { paintChromatic } from './paint-chromatic';
@@ -46,6 +47,7 @@ const FX_PARTS: Record<FxEffectName, (fx: never) => Parts | null> = {
   'zoom-blur': (fx) => ({ paint: paintZoomBlur(fx) }),
   mirror: (fx) => ({ paint: paintMirror(fx) }),
   fisheye: (fx) => ({ paint: paintFisheye(fx) }),
+  echo: (fx) => ({ paint: paintEcho(fx) }),
   bloom: (fx) => ({ surface: bloomSurface(fx) }),
   goo: (fx) => ({ paint: paintGoo(fx) }),
   strobe: (fx) => ({ paint: paintStrobe(fx) }),
@@ -60,6 +62,7 @@ export const ABSENT_WHEN_REDUCED: ReadonlySet<FxEffectName> = new Set([
   'vignette-breathe',
   'chromatic',
   'zoom-blur',
+  'echo',
   'strobe',
 ]);
 

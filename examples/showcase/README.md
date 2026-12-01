@@ -1,6 +1,6 @@
 # Motion showcase
 
-The web app’s public `/showcase` page brings together every shared app template and the runnable example compositions. The effects tour is the default selected film, listed second after Drink & Code. Its 61 samples include native JSON typography, effects and editing demos, overlays, app demos and review evidence. Search or filter the library, watch a sample, then open **Direction & source** to read its authored creative direction or download the JSON. Shared app templates also open directly in Studio.
+The web app’s public `/showcase` page brings together every shared app template and the runnable example compositions. The effects tour is the default selected film, listed second after Drink & Code. Its 73 samples include native JSON typography, effects and editing demos, overlays, app demos and review evidence. Search or filter the library, watch a sample, then open **Direction & source** to read its authored creative direction or download the JSON. Shared app templates also open directly in Studio.
 
 The showcase uses the same FilmPlayer and sound/volume controls as the home page. Sound starts muted and can be enabled; narration captions appear only when the film supplies a caption track. Only one film plays at a time. Playback starts on request and pauses when the player leaves the viewport or the tab is hidden. Posters load lazily; previews are 960×540 H.264 at 24 fps with AAC sound when the source has audio, with portrait and square compositions letterboxed. They illustrate the effect with bundled media, synthetic fixtures or the recorded LeClap canvas demo; they are not footage uploaded by a user.
 
@@ -52,6 +52,7 @@ The **Effects & editing** category (`effects`) demonstrates the native motion, c
 | `fx-zoom-blur`         | The zoom-blur primitive on footage: an impact punch-in, a pulse on the beat, and the zoom-blur transition                                         |
 | `fx-mirror`            | Café footage folded horizontally, vertically and as a quad kaleidoscope, then `side: end`, a moved `seam` and a beat flicker (`repeat` / `every`) |
 | `fx-fisheye`           | The fisheye primitive on footage: a gentle dome, an action-cam bulge and an off-centre lens                                                       |
+| `fx-echo`              | The echo primitive on footage: a smooth trail, separated ghost copies and a short trail that pulses on the beat                                   |
 | `fx-halation`          | Café footage three ways: the plain clip, a plain `bloom`, then `bloom` with `halation: true` (red-orange film glow)                               |
 | `fx-flare`             | A reveal flare on night footage, a drifting flare with a chain of ghosts, and a flare that repeats on the beat                                    |
 | `footage-cleanup`      | A soft, noisy low-light clip as shot, with `grade.denoise`, with `grade.sharpen` and with both, each labelled                                     |

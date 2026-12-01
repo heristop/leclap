@@ -1,3 +1,4 @@
+import { findLast } from './array-compat';
 import { declaredFields, nearestKey, probeValue, valueAtPath, type FieldValue } from './fields';
 import { specAtPath } from './fields/structured';
 import { mentionsScope, replaceScope } from './fields/scopes';
@@ -56,7 +57,7 @@ function repeatError(path: string, code: string, message: string, extra: Partial
 
 function resolveList(over: string, scopes: Scope[], walk: Walk): FieldValue | undefined {
   const head = over.split('.')[0];
-  const scope = scopes.findLast((candidate) => candidate.name === head);
+  const scope = findLast(scopes, (candidate) => candidate.name === head);
 
   if (scope) return valueAtPath({ [head]: scope.value }, over);
 
@@ -66,7 +67,7 @@ function resolveList(over: string, scopes: Scope[], walk: Walk): FieldValue | un
 // Where the list sits in the content: `rows`, or `rows[1].tags` for `item.tags` inside a repeat over rows.
 function listPath(over: string, scopes: Scope[]): string {
   const [head, ...rest] = over.split('.');
-  const scope = scopes.findLast((candidate) => candidate.name === head);
+  const scope = findLast(scopes, (candidate) => candidate.name === head);
   const keys = rest.map((key) => (/^\d+$/.test(key) ? `[${key}]` : `.${key}`)).join('');
 
   return `${scope ? scope.at : head}${keys}`;

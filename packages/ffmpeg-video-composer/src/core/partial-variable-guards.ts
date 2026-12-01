@@ -1,3 +1,4 @@
+import { findLastIndex } from './array-compat';
 import { hasFiltergraphSyntax, isRawFilterValue } from './fields/filter-values';
 import { escapeHtml } from './html/html-entities';
 import { htmlSlots, type HtmlSlot } from './html/html-slots';
@@ -195,9 +196,10 @@ export function writtenPieces(): WrittenPieces {
     },
     mover(text, pattern) {
       const matches = [...text.matchAll(pattern)];
-      const by = matches
-        .slice(0, Math.max(moved, 0))
-        .findLastIndex((_match, k) => !pieces[k].content && pieces[k].written !== '' && restores(k));
+      const by = findLastIndex(
+        matches.slice(0, Math.max(moved, 0)),
+        (_match, k) => !pieces[k].content && pieces[k].written !== '' && restores(k)
+      );
 
       return by < 0 ? null : { by: matches[by][0], moved: matches[moved][1] };
 

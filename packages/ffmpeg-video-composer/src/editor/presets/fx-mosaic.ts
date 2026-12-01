@@ -13,6 +13,7 @@
 // blocks, still, so a redaction never un-hides. Skipped without `scale` (on-device allowlist: scale, crop,
 // split, overlay, pad, format).
 
+import { groupBy } from '@/core/array-compat';
 import type { Filter, FilterGraphChain } from '@/core/types';
 import { parseEasing } from '@/core/motion/easing';
 import { fmt } from '@/core/motion/hermite';
@@ -193,7 +194,7 @@ function lower(fx: FxContext<'mosaic'>): FxLayer[] | null {
   const start: FilterGraphChain = { inputs: [`${p}tap`], filters: [fromWindow(fx)], outputs: [`${p}ms`] };
   // One pixelation per distinct size (its overlay is on in all of that size's windows): the filter count
   // is bounded by `steps` whatever `repeat` is, instead of growing with every pass.
-  const bySize = Map.groupBy(runs, (run) => run.size);
+  const bySize = groupBy(runs, (run) => run.size);
   const chains = [...bySize].reduce<{ chains: FilterGraphChain[]; label: string }>(
     (acc, [size, windows], n) => {
       const [next, label] = pixelate(fx, size, windows, n, acc.label);

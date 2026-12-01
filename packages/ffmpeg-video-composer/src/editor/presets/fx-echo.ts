@@ -16,6 +16,7 @@
 // always fed), whatever `repeat` is; see docs/template-configuration.md for the measured per-frame figure.
 // Absent under reduced motion; skipped without tmix or overlay (both on the on-device allowlist).
 
+import { reversed } from '@/core/array-compat';
 import type { FilterGraphChain } from '@/core/types';
 import { fmt } from '@/core/motion/hermite';
 import { ECHO_MAX_FRAMES } from '../../schemas/fx-surface.schemas';
@@ -49,11 +50,13 @@ export function echoLook(fx: Pick<FxContext<'echo'>, 'graphic'>): EchoLook {
   const step = mode === 'ghost' ? GHOST_STEP : 1;
   const window = step * (frames - 1) + 1;
   // Index i counts frames back from the newest; only every `step`-th one weighs.
-  const weights = Array.from({ length: window }, (_, back) => {
-    if (back === 0) return 1;
+  const weights = reversed(
+    Array.from({ length: window }, (_, back) => {
+      if (back === 0) return 1;
 
-    return back % step === 0 ? intensity * decay ** (back / step) : 0;
-  }).toReversed();
+      return back % step === 0 ? intensity * decay ** (back / step) : 0;
+    })
+  );
 
   return { frames, decay, mode, intensity, weights };
 }

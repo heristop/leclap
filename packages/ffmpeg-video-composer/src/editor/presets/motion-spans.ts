@@ -57,7 +57,7 @@ export function mergeSpans(spans: readonly Span[], max = MAX_SPANS): Span[] {
   );
   const joined: Span[] = [];
 
-  for (const span of sound.toSorted((a, b) => a.first - b.first)) {
+  for (const span of [...sound].sort((a, b) => a.first - b.first)) {
     const current = joined.at(-1);
 
     if (current && span.first <= current.last + 1) {
@@ -75,8 +75,8 @@ export function mergeSpans(spans: readonly Span[], max = MAX_SPANS): Span[] {
 function closeNearestGaps(joined: readonly Span[], count: number): Span[] {
   const gaps = joined.slice(1).map((span, i) => ({ i, size: span.first - joined[i].last }));
   const closed = new Set(
-    gaps
-      .toSorted((a, b) => a.size - b.size || a.i - b.i)
+    [...gaps]
+      .sort((a, b) => a.size - b.size || a.i - b.i)
       .slice(0, count)
       .map((gap) => gap.i)
   );

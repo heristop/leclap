@@ -19,6 +19,7 @@ import { clampFraction } from '../overlayGeometry';
 import { movedGeometry } from '../editor/layerDrag';
 import { moveOverlay } from './imageAnimationDrag';
 import { scaleFactor } from './sectionCanvasMediaBox';
+import { paddingBoxOf } from './frame-fit';
 
 const OUTPUT = { left: 100, top: 50, width: 1080, height: 360 };
 
@@ -91,5 +92,23 @@ describe('a drag in the letterboxed preview writes exact descriptor values', () 
     const pointerY = ((OUTPUT.top + 0.2 * OUTPUT.height + 18 - OUTPUT.top) / OUTPUT.height) * 100;
 
     expect(movedGeometry(pointerX, pointerY, 30, 40)).toEqual({ x: 'iw*0.1500', y: 'ih*0.2500' });
+  });
+});
+
+describe('the output frame is measured in its padding box', () => {
+  // The frame has a 1px border: its border box is 1082x362 at (99,49), its children live in 1080x360 at (100,50).
+  const borderBox = { left: 99, top: 49, width: 1082, height: 362 };
+
+  it('drops the border from every side', () => {
+    expect(paddingBoxOf(borderBox, 1, 1)).toEqual({ left: 100, top: 50, width: 1080, height: 360 });
+  });
+
+  it('a drag start at the padding-box origin is fraction 0, not a border-offset one', () => {
+    const box = paddingBoxOf(borderBox, 1, 1);
+
+    expect(clampFraction(100 - box.left, box.width)).toBe(0);
+    expect(clampFraction(100 + 270 - box.left, box.width)).toBe(0.25);
+    // Against the border box the same pointer would read a sub-pixel off.
+    expect(clampFraction(100 + 270 - borderBox.left, borderBox.width)).not.toBe(0.25);
   });
 });

@@ -57,3 +57,21 @@ export function authoredBoxStyle(box: { left: number; top: number; width: number
 
   return { left: pct(box.left), top: pct(box.top), width: pct(box.width), height: pct(box.height) };
 }
+
+/**
+ * The padding box of an element from its border box: what its absolutely positioned children are laid out in.
+ * The frame has a hairline border, so measuring its border box would put a drag start or a drop up to a pixel
+ * off the children it positions.
+ */
+export function paddingBoxOf(
+  rect: Pick<DOMRect, 'left' | 'top' | 'width' | 'height'>,
+  borderLeft: number,
+  borderTop: number
+): { left: number; top: number; width: number; height: number } {
+  return {
+    left: rect.left + borderLeft,
+    top: rect.top + borderTop,
+    width: rect.width - 2 * borderLeft,
+    height: rect.height - 2 * borderTop,
+  };
+}

@@ -12,7 +12,7 @@ import { MUSIC_LIBRARY } from '@leclap/creative-kit/media';
 import { applyDescriptor } from './apply-descriptor';
 import { expectedRevision, note, stale } from './edit-tools';
 import { sanitizeDeep } from './guard';
-import { fail, ok, revisionConflict } from './results';
+import { fail, revisionConflict } from './results';
 import { defineTool, type ToolContext, type ToolResult } from './types';
 
 type Global = NonNullable<TemplateDescriptor['global']>;
@@ -65,10 +65,13 @@ function withAuthoredNote(result: ToolResult, before: string | undefined, after:
     ...((result.structuredContent?.warnings as unknown[] | undefined) ?? []),
     { code: 'authored_frame_changed', message },
   ];
-  const text = result.content.find((part) => part.type === 'text');
-  const summary = text?.type === 'text' ? text.text.split('\n{')[0] : '';
 
-  return ok({ ...result.structuredContent, warnings }, `${summary} ${message}`.trim());
+  // The note rides as its own text part, after the tool's own summary and payload.
+  return {
+    ...result,
+    content: [...result.content, { type: 'text', text: message }],
+    structuredContent: { ...result.structuredContent, warnings },
+  };
 }
 
 interface FormatArgs {

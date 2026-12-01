@@ -26,7 +26,7 @@ import { clampFraction, fontSizeFromResize } from '../overlayGeometry';
 import { BackgroundLayerBoxes } from '../BackgroundLayerBoxes';
 import { combinedLookGradeFilter } from '../editor/lookFilters';
 import type { ElementRef, SectionSelectionState } from './useSectionSelection';
-import { frameFit, authoredBoxStyle } from './frame-fit';
+import { frameFit, authoredBoxStyle, paddingBoxOf } from './frame-fit';
 import { SafeGuides } from './safe-guides';
 import { OverlayBox } from './sectionCanvasBox';
 import { AnimationOverlayItem, ImageOverlayItem } from './sectionCanvasMediaItems';
@@ -285,7 +285,15 @@ function letterbox(output: FrameKey, authored: FrameKey) {
 // The output frame itself: where background layers (full-canvas expressions) are drawn and dragged.
 function useOutputFrame() {
   const outputRef = useRef<HTMLDivElement>(null);
-  const outputRect = (): DOMRect | undefined => outputRef.current?.getBoundingClientRect();
+  const outputRect = (): DOMRect | undefined => {
+    const frame = outputRef.current;
+
+    if (!frame) return undefined;
+
+    const { left, top, width, height } = paddingBoxOf(frame.getBoundingClientRect(), frame.clientLeft, frame.clientTop);
+
+    return new DOMRect(left, top, width, height);
+  };
 
   return { outputRef, outputRect };
 }

@@ -16,6 +16,11 @@ const OUTPUT_FRAME_READERS = new Set([
   'presentation/components/admin/editor-shell/program-player.tsx',
 ]);
 
+// The Expo app draws no output-frame monitor of its own: nothing outside the model may read it.
+const EXPO_OUTPUT_FRAME_READERS = new Set<string>();
+
+const expoSrc = path.resolve(src, '../../leclap-expo/src');
+
 function sources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const file = path.join(dir, entry.name);
@@ -26,13 +31,29 @@ function sources(dir: string): string[] {
   });
 }
 
-describe('authored-pixel paths measure in the authored frame', () => {
-  it('only the monitor and the player read the output frame key', () => {
-    const readers = sources(src)
-      .filter((file) => /\bframeKeyOf\(/.test(readFileSync(file, 'utf8')))
-      .map((file) => path.relative(src, file));
+// The code with comments removed: a mention in prose is not a read.
+const code = (file: string): string =>
+  readFileSync(file, 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/(^|[^:])\/\/.*$/gm, '$1');
 
-    expect(readers.filter((file) => !OUTPUT_FRAME_READERS.has(file))).toEqual([]);
+// The identifier itself, so an alias, a re-export or passing it as a value is caught as well as a call.
+const readersOf = (root: string): string[] =>
+  sources(root)
+    .filter((file) => /\bframeKeyOf\b/.test(code(file)))
+    .map((file) => path.relative(root, file));
+
+describe('authored-pixel paths measure in the authored frame', () => {
+  it('only the monitor and the player read the output frame key in the web app', () => {
+    expect(readersOf(src).filter((file) => !OUTPUT_FRAME_READERS.has(file))).toEqual([]);
+  });
+
+  it('the Expo app reads none outside its allow-list', () => {
+    expect(readersOf(expoSrc).filter((file) => !EXPO_OUTPUT_FRAME_READERS.has(file))).toEqual([]);
+  });
+
+  it('sees through comments but not code (the scanner itself works)', () => {
+    expect(readersOf(src)).toEqual(expect.arrayContaining([...OUTPUT_FRAME_READERS]));
   });
 
   it('the geometry, drag and drop modules take their frame from authoredKeyOf', () => {
@@ -43,7 +64,7 @@ describe('authored-pixel paths measure in the authored frame', () => {
       'presentation/components/admin/editor-shell/fx-preview/preview-env.ts',
       'presentation/components/admin/editor/WholeVideoAnimations.tsx',
     ]) {
-      expect(readFileSync(path.join(src, file), 'utf8'), file).toMatch(/\bauthoredKeyOf\(/);
+      expect(code(path.join(src, file)), file).toMatch(/\bauthoredKeyOf\b/);
     }
   });
 });

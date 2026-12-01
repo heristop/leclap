@@ -126,4 +126,11 @@ describe('SectionCanvas with the pixels authored in another frame than the outpu
     // Media overlays are authored pixels: they sit inside the letterboxed box.
     expect(html.indexOf(`aria-label="${admin.animation.dragHint}"`)).toBeGreaterThan(boxAt);
   });
+
+  it('lets pointer events through the authored box, so the layer handles below stay reachable', () => {
+    const html = letterboxed();
+
+    expect(html).toMatch(/class="pointer-events-none absolute" style="left:20\.3\d*%/);
+    expect(html).toMatch(/class="pointer-events-auto absolute cursor-move/);
+  });
 });

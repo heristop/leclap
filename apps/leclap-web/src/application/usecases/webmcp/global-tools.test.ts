@@ -116,6 +116,25 @@ describe('set_format', () => {
     expect(warnings.map((warning) => warning.code)).toContain('authored_frame_changed');
     expect(warnings[0].message).toContain('landscape');
     expect(port.getState().authoredBase).toBeUndefined();
+    expect(JSON.stringify(changed.content)).toContain('laid out again');
+  });
+
+  it('does not warn when the new frame is the authored one', async () => {
+    const port = createFakePort({ ...STARTER_PRESETS[0].build(), aspect: '3:1', authoredBase: 'landscape' });
+    const call = toolCaller(port);
+    const revision = (await call('get_template')).data.revision as string;
+    const same = await call('set_format', { expectedRevision: revision, orientation: 'landscape' });
+
+    expect(same.isError).toBeUndefined();
+    expect(same.data.warnings).toBeUndefined();
+
+    const again = createFakePort({ ...STARTER_PRESETS[0].build(), aspect: '3:1', authoredBase: 'landscape' });
+    const sixteenNine = await toolCaller(again)('set_format', {
+      expectedRevision: (await toolCaller(again)('get_template')).data.revision as string,
+      aspect: '16:9',
+    });
+
+    expect(sixteenNine.data.warnings).toBeUndefined();
   });
 
   it('refuses a custom aspect the engine would, with its code', async () => {

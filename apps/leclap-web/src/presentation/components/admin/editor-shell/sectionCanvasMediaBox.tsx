@@ -155,7 +155,7 @@ export const SectionCanvasMediaBox = (props: MediaBoxProps) => {
       onKeyDown={onKeyDown}
       style={boxStyle(rect, k, value.rotation, value.flip, value.opacity)}
       className={cn(
-        'absolute cursor-move touch-none rounded-[2px] outline-none',
+        'pointer-events-auto absolute cursor-move touch-none rounded-[2px] outline-none',
         active && 'ring-2 ring-brand-500 focus-visible:ring-2'
       )}
     >

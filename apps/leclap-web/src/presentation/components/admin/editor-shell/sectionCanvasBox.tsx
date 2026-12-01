@@ -130,7 +130,7 @@ export const OverlayBox = (props: OverlayBoxProps) => {
       onKeyDown={onKeyDown}
       style={boxStyle(overlay, previewH, orientation, colorVars)}
       className={cn(
-        'absolute max-w-[92%] cursor-move touch-none whitespace-pre-wrap text-center leading-tight outline-none',
+        'pointer-events-auto absolute max-w-[92%] cursor-move touch-none whitespace-pre-wrap text-center leading-tight outline-none',
         active && 'rounded-[0.2em] ring-2 ring-brand-500'
       )}
     >

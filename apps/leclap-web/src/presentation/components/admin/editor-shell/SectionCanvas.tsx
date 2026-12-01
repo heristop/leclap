@@ -408,16 +408,10 @@ export const SectionCanvas = ({
         )}
       </div>
       {/* The authored frame: the whole frame when the pixels are written in the output's own frame, else the
-          letterboxed box the engine fits them into. Everything measured in authored px lives in it. */}
-      <div
-        ref={frameRef}
-        onPointerDown={(e) => {
-          if (e.target !== e.currentTarget) return;
-          onSelectElement(null);
-        }}
-        className="absolute"
-        style={box}
-      >
+          letterboxed box the engine fits them into. Everything measured in authored px lives in it. It lets
+          pointer events through (the background layer handles are below it, and an empty click deselects on
+          the outer frame); each interactive item inside re-enables its own. */}
+      <div ref={frameRef} className="pointer-events-none absolute" style={box}>
         {imageList.map((image, index) => (
           <ImageOverlayItem
             key={image.id}

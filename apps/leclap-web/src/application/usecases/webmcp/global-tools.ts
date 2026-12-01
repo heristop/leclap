@@ -7,7 +7,7 @@ import { FormatOrientationSchema } from 'ffmpeg-video-composer/src/schemas/globa
 import { parseAspect } from 'ffmpeg-video-composer/src/core/aspect.ts';
 import { PLATFORM_NAMES } from 'ffmpeg-video-composer/src/core/platforms.ts';
 import { BUILTIN_THEMES } from 'ffmpeg-video-composer/src/core/theme/themes.ts';
-import { buildDescriptor, formatOf, type TemplateDescriptor } from '@leclap/creative-kit/editor';
+import { authoredKeyOf, buildDescriptor, formatOf, type TemplateDescriptor } from '@leclap/creative-kit/editor';
 import { MUSIC_LIBRARY } from '@leclap/creative-kit/media';
 import { applyDescriptor } from './apply-descriptor';
 import { expectedRevision, note, stale } from './edit-tools';
@@ -57,18 +57,18 @@ const setTheme = defineTool({
 
 // An imported template carries the frame its pixels are authored in beside its aspect. A new ratio or format
 // re-authors it (positions and sizes are laid out again), which the caller should hear about.
-function withAuthoredNote(result: ToolResult, before: string | undefined, changesFrame: boolean): ToolResult {
-  if (result.isError || !changesFrame || before === undefined) return result;
+function withAuthoredNote(result: ToolResult, before: string | undefined, after: string): ToolResult {
+  if (result.isError || before === undefined || before === after) return result;
 
+  const message = `The template was written for a ${before} frame; with the new frame its positions and sizes are laid out again.`;
   const warnings = [
     ...((result.structuredContent?.warnings as unknown[] | undefined) ?? []),
-    {
-      code: 'authored_frame_changed',
-      message: `The template was written for a ${before} frame; with the new frame its positions and sizes are laid out again.`,
-    },
+    { code: 'authored_frame_changed', message },
   ];
+  const text = result.content.find((part) => part.type === 'text');
+  const summary = text?.type === 'text' ? text.text.split('\n{')[0] : '';
 
-  return ok({ ...result.structuredContent, warnings }, 'The authored frame changed.');
+  return ok({ ...result.structuredContent, warnings }, `${summary} ${message}`.trim());
 }
 
 interface FormatArgs {
@@ -125,7 +125,8 @@ const setFormat = defineTool({
 
     if (refused) return refused;
 
-    const authoredBefore = ctx.port.getState().authoredBase;
+    const stateBefore = ctx.port.getState();
+    const authoredBefore = stateBefore.authoredBase === undefined ? undefined : authoredKeyOf(stateBefore);
     const result = editGlobal(ctx, args.expectedRevision, (global) => {
       if (args.orientation) {
         global.orientation = args.orientation;
@@ -154,7 +155,7 @@ const setFormat = defineTool({
       return null;
     });
 
-    return withAuthoredNote(result, authoredBefore, args.orientation !== undefined || typeof args.aspect === 'string');
+    return withAuthoredNote(result, authoredBefore, authoredKeyOf(ctx.port.getState()));
   },
 });
 

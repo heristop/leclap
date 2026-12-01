@@ -16,8 +16,10 @@ const OUTPUT_FRAME_READERS = new Set([
   'presentation/components/admin/editor-shell/program-player.tsx',
 ]);
 
-// The Expo app draws no output-frame monitor of its own: nothing outside the model may read it.
-const EXPO_OUTPUT_FRAME_READERS = new Set<string>();
+// The Expo app draws no output-frame monitor of its own. The one reader is the export resolution picker: whether
+// 4K is offered depends on the size of the OUTPUT frame (OpenH264 opens at most 9,437,184 pixels), not on where
+// authored pixels sit.
+const EXPO_OUTPUT_FRAME_READERS = new Set(['features/templates/components/WizardStepViews.tsx']);
 
 const expoSrc = path.resolve(src, '../../leclap-expo/src');
 

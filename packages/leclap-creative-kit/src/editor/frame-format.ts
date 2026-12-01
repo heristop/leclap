@@ -69,7 +69,7 @@ export function formatPatch(state: EditorState, format: FrameFormat): Partial<Ed
 
 /** The resolution the template exports at: the chosen one, else what the engine renders when it is omitted. */
 export function resolutionOf(state: Pick<EditorState, 'orientation' | 'format' | 'resolution'>): ResolutionChoice {
-  return state.resolution ?? defaultResolution(formatOf(state));
+  return state.resolution ?? defaultResolution(frameKeyOf(state));
 }
 
 /** The resolutions a host renders; 4k is refused in the browser and on device, so it is not offered there. */
@@ -88,12 +88,16 @@ export function frameFieldsFrom(global: TemplateDescriptor['global']): Partial<E
   };
 }
 
-/** The `global` frame fields to emit for an editor state. */
+/**
+ * The `global` frame fields to emit for an editor state. A custom aspect is emitted WITHOUT `orientation`: the
+ * engine authors a template in `global.orientation` first, so a base orientation beside the aspect would author
+ * in that base frame and letterbox-fit it, while the builders measure and draw in the aspect's own frame.
+ */
 export function frameGlobalFrom(
   state: EditorState
 ): Pick<NonNullable<TemplateDescriptor['global']>, 'orientation' | 'resolution' | 'aspect'> {
   return {
-    orientation: formatOf(state),
+    ...(state.aspect ? {} : { orientation: formatOf(state) }),
     ...(state.resolution ? { resolution: state.resolution } : {}),
     ...(state.aspect ? { aspect: state.aspect } : {}),
   };
@@ -116,7 +120,10 @@ export function baseOrientationOfGlobal(
 ): Orientation {
   const custom = global?.aspect === undefined ? undefined : aspectOrientation(global.aspect);
 
-  return baseOrientationFor(custom ?? global?.orientation, fallback);
+  const key: unknown = custom ?? global?.orientation;
+  const known = typeof key === 'string' && (isNamedFormat(key) || 'ratio' in parseAspect(key));
+
+  return known ? baseOrientationFor(key, fallback) : fallback;
 }
 
 /** The named format an orientation value stands for (landscape for anything else). */
@@ -180,9 +187,10 @@ export function aspectPartsOf(state: Pick<EditorState, 'orientation' | 'format' 
   return [String(width), String(height)];
 }
 
-/** The state patch for a valid custom ratio: saved as typed (integers), geometry from the nearest base format. */
+/** The state patch for a valid custom ratio: saved reduced ("6:2" is "3:1"), geometry from the nearest base format. */
 export function aspectPatch(width: string, height: string): Partial<EditorState> {
-  const aspect = `${String(Number(width))}:${String(Number(height))}`;
+  const parsed = parseAspect(`${width.trim()}:${height.trim()}`);
+  const aspect = 'ratio' in parsed ? `${String(parsed.ratio.width)}:${String(parsed.ratio.height)}` : '';
 
   return { aspect, format: undefined, orientation: baseFormatOf(aspectOrientation(aspect)) };
 }

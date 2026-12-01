@@ -5,6 +5,7 @@ import { OrientationSchema } from 'ffmpeg-video-composer/src/schemas/global.sche
 import type { SampleDetail } from 'ffmpeg-video-composer/src/samples/types.ts';
 import {
   makeTemplateId,
+  baseOrientationOfGlobal,
   toEditorState,
   type EditorState,
   type Orientation,
@@ -12,6 +13,8 @@ import {
 } from '../templateEditorModel';
 
 function orientationOf(descriptor: TemplateDescriptor, fallback: Orientation): Orientation {
+  if (descriptor.global?.aspect !== undefined) return baseOrientationOfGlobal(descriptor.global, fallback);
+
   const parsed = OrientationSchema.safeParse(descriptor.global?.orientation);
 
   return parsed.success ? parsed.data : fallback;

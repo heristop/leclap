@@ -109,6 +109,24 @@ describe('import/export round-trip', () => {
     expect(result.state.orientation).toBe('landscape');
   });
 
+  it.each([['diagonal'], [null], ['']])('refuses an unrecognised orientation (%s) instead of guessing', (value) => {
+    const text = JSON.stringify({ global: { orientation: value }, sections: [] });
+
+    expect(importDescriptorJson(text, state({ orientation: 'square' })).ok).toBe(false);
+  });
+
+  it('opens a feed descriptor as portrait geometry, and an aspect-only one by its nearest base', () => {
+    const open = (global: Record<string, unknown>) => {
+      const result = importDescriptorJson(JSON.stringify({ global, sections: [] }), state({ orientation: 'square' }));
+
+      return result.ok ? result.state : undefined;
+    };
+
+    expect(open({ orientation: 'feed' })).toMatchObject({ orientation: 'portrait', format: 'feed' });
+    expect(open({ aspect: '3:1' })).toMatchObject({ orientation: 'landscape', aspect: '3:1' });
+    expect(open({ aspect: '2:5' })).toMatchObject({ orientation: 'portrait', aspect: '2:5' });
+  });
+
   it('keeps the current orientation when the imported descriptor omits it', () => {
     const noOrientation = JSON.stringify({ sections: [] });
 

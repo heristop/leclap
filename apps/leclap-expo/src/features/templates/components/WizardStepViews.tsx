@@ -9,7 +9,7 @@ import { colors, spacing, typography, withAlpha } from '@/src/styles/theme';
 import { SceneCard } from './SceneCard';
 import { EXPORT_RESOLUTIONS } from '../orientationMeta';
 import { FormatPicker } from './FormatPicker';
-import { CustomAspectFields } from './custom-aspect-fields';
+import { CustomAspectFields, clearAspectDraft } from './custom-aspect-fields';
 import { Segmented } from './EditorControls';
 // Re-exported so the create-template screen imports all scene-step views from one module (keeps its
 // dependency count in check).
@@ -80,6 +80,7 @@ export const InfoStep = ({ state, t, onPatch }: InfoStepProps) => (
         value={formatOf(state)}
         labelOf={(format) => t(`orientation.${format}`)}
         onChange={(format) => {
+          clearAspectDraft(state.id);
           onPatch(formatPatch(state, format));
         }}
         customLabel={t('orientation.custom')}
@@ -89,6 +90,7 @@ export const InfoStep = ({ state, t, onPatch }: InfoStepProps) => (
 
           const [width, height] = aspectPartsOf(state);
 
+          clearAspectDraft(state.id);
           onPatch(aspectPatch(width, height));
         }}
       />

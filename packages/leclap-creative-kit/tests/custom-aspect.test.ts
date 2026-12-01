@@ -2,12 +2,16 @@
 // authored frame, saved verbatim, and replaced by any named format.
 import { describe, it, expect } from 'vitest';
 import { authoredFrame } from 'ffmpeg-video-composer/src/core/resolution.ts';
+import { authoredOrientation } from 'ffmpeg-video-composer/src/core/platforms.ts';
 import {
   aspectInputError,
+  commitAspectDraft,
+  createAspectDraftStore,
   aspectPartsOf,
   aspectPatch,
   buildDescriptor,
   formatPatch,
+  resolutionOf,
   formatRatioLabel,
   frameKeyOf,
   frameKeyOfGlobal,
@@ -65,6 +69,11 @@ describe('frameKeyOf and frameSizeOf', () => {
 });
 
 describe('aspectPatch', () => {
+  it('saves the reduced ratio', () => {
+    expect(aspectPatch('6', '2').aspect).toBe('3:1');
+    expect(aspectPatch('08', '10').aspect).toBe('4:5');
+  });
+
   it('saves the integers, drops a named extra format and follows the nearest base geometry', () => {
     const state = load({ orientation: 'feed' });
     const next = { ...state, ...aspectPatch('2', '5') };
@@ -121,5 +130,101 @@ describe('descriptor-level helpers', () => {
   it('formatRatioLabel labels a custom key as W:H', () => {
     expect(formatRatioLabel('3:1')).toBe('3:1');
     expect(formatRatioLabel('feed')).toBe('4:5');
+  });
+});
+
+describe('what the builder draws is what the engine authors', () => {
+  const engineFrameOf = (state: ReturnType<typeof load>) => {
+    const [w, h] = authoredFrame(authoredOrientation(buildDescriptor(state).global));
+
+    return { w, h };
+  };
+
+  it.each(['landscape', 'portrait', 'square', 'feed', 'classic', 'cinema', 'tall'])('named %s', (orientation) => {
+    const state = load({ orientation });
+
+    expect(engineFrameOf(state)).toEqual(frameSizeOf(frameKeyOf(state)));
+  });
+
+  it.each([
+    ['3', '1'],
+    ['2', '5'],
+    ['5', '4'],
+    ['4', '5'],
+    ['6', '2'],
+    ['16', '9'],
+  ])('custom %s:%s, from any starting format', (w, h) => {
+    for (const orientation of ['landscape', 'feed', 'cinema', 'tall', 'square']) {
+      const state = { ...load({ orientation }), ...aspectPatch(w, h) };
+
+      expect(engineFrameOf(state)).toEqual(frameSizeOf(frameKeyOf(state)));
+    }
+  });
+
+  it('exports a custom aspect without an orientation beside it, and reads it back', () => {
+    const state = { ...load({ orientation: 'feed' }), ...aspectPatch('3', '1') };
+    const global = buildDescriptor(state).global;
+
+    expect(global?.aspect).toBe('3:1');
+    expect(global?.orientation).toBeUndefined();
+
+    const back = toEditorState({
+      id: 't',
+      name: 'T',
+      description: '',
+      orientation: 'landscape',
+      descriptor: buildDescriptor(state),
+    });
+
+    expect(back.aspect).toBe('3:1');
+    expect(frameKeyOf(back)).toBe('3:1');
+  });
+
+  it('a named format replaces the aspect and brings its orientation back', () => {
+    const state = { ...load({}), ...aspectPatch('3', '1') };
+    const next = { ...state, ...formatPatch(state, 'feed') };
+
+    expect(buildDescriptor(next).global).toMatchObject({ orientation: 'feed' });
+    expect(buildDescriptor(next).global?.aspect).toBeUndefined();
+  });
+});
+
+describe('the default resolution follows the effective frame', () => {
+  it.each([
+    ['5', '4', '720p'],
+    ['6', '5', '720p'],
+    ['11', '10', '720p'],
+    ['1', '1', '1080p'],
+    ['3', '1', '720p'],
+  ])('%s:%s defaults to %s', (w, h, expected) => {
+    expect(resolutionOf({ ...load({}), ...aspectPatch(w, h) })).toBe(expected);
+  });
+
+  it('keeps 1080p for a square format', () => {
+    expect(resolutionOf(load({ orientation: 'square' }))).toBe('1080p');
+  });
+});
+
+describe('aspect drafts commit as one change', () => {
+  const state = load({ aspect: '3:1' });
+
+  it('a valid pair patches once, reduced, and the saved pair patches nothing', () => {
+    expect(commitAspectDraft(state, { width: '5', height: '4' }).patch).toMatchObject({ aspect: '5:4' });
+    expect(commitAspectDraft(state, { width: '6', height: '2' })).toEqual({});
+    expect(commitAspectDraft(load({}), { width: '6', height: '2' }).patch?.aspect).toBe('3:1');
+  });
+
+  it('an intermediate or refused pair keeps the saved aspect and names the engine code', () => {
+    expect(commitAspectDraft(state, { width: '', height: '1' })).toEqual({ error: 'aspect_invalid' });
+    expect(commitAspectDraft(state, { width: '9', height: '1' })).toEqual({ error: 'aspect_out_of_range' });
+  });
+
+  it('a store keeps a refused pair across a remount until it is cleared', () => {
+    const store = createAspectDraftStore();
+
+    store.set('t', { width: '9', height: '1' });
+    expect(store.get('t')).toEqual({ width: '9', height: '1' });
+    store.clear('t');
+    expect(store.get('t')).toBeUndefined();
   });
 });

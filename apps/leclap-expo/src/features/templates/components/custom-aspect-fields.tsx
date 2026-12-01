@@ -5,7 +5,14 @@ import { View, Text, TextInput, StyleSheet } from 'react-native';
 import type { TFunction } from 'i18next';
 import { ASPECT_LIMITS, type AspectCode } from 'ffmpeg-video-composer/src/core/aspect.ts';
 import { colors, spacing, typography } from '@/src/styles/theme';
-import { aspectInputError, aspectPartsOf, aspectPatch, type EditorState } from '../model/templateEditorModel';
+import {
+  aspectInputError,
+  aspectPartsOf,
+  commitAspectDraft,
+  createAspectDraftStore,
+  type AspectDraft,
+  type EditorState,
+} from '../model/templateEditorModel';
 
 interface ViewProps {
   t: TFunction<'editor'>;
@@ -14,13 +21,19 @@ interface ViewProps {
   error: AspectCode | undefined;
   onWidth: (value: string) => void;
   onHeight: (value: string) => void;
+  // Saves the pair: when a field loses focus or the keyboard's Done is pressed, never per keystroke.
+  onCommit?: () => void;
 }
 
-export const CustomAspectFieldsView = ({ t, width, height, error, onWidth, onHeight }: ViewProps) => (
+export const CustomAspectFieldsView = ({ t, width, height, error, onWidth, onHeight, onCommit }: ViewProps) => (
   <View style={styles.wrap}>
     <View style={styles.row}>
       <TextInput
         testID="aspect-width"
+        accessibilityHint={error ? t(`orientation.aspectError.${error}`, { max: ASPECT_LIMITS.maxTerm }) : undefined}
+        onBlur={onCommit}
+        onSubmitEditing={onCommit}
+        returnKeyType="done"
         accessibilityLabel={t('orientation.customWidth')}
         style={[styles.input, error ? styles.inputError : null]}
         value={width}
@@ -32,6 +45,10 @@ export const CustomAspectFieldsView = ({ t, width, height, error, onWidth, onHei
       <Text style={styles.colon}>:</Text>
       <TextInput
         testID="aspect-height"
+        accessibilityHint={error ? t(`orientation.aspectError.${error}`, { max: ASPECT_LIMITS.maxTerm }) : undefined}
+        onBlur={onCommit}
+        onSubmitEditing={onCommit}
+        returnKeyType="done"
         accessibilityLabel={t('orientation.customHeight')}
         style={[styles.input, error ? styles.inputError : null]}
         value={height}
@@ -56,26 +73,50 @@ interface FieldsProps {
   onPatch: (p: Partial<EditorState>) => void;
 }
 
+// Typed pairs that are not saved yet (refused, or pending), kept so a screen remount does not lose them.
+const drafts = createAspectDraftStore();
+
+/** Forgets a template's unsaved pair: a format pick or a fresh Custom choice starts from the saved ratio. */
+export const clearAspectDraft = (id: string): void => {
+  drafts.clear(id);
+};
+
 export const CustomAspectFields = ({ state, t, onPatch }: FieldsProps) => {
-  const [initialWidth, initialHeight] = aspectPartsOf(state);
-  const [draft, setDraft] = useState({ width: initialWidth, height: initialHeight });
+  const [savedWidth, savedHeight] = aspectPartsOf(state);
+  const kept = drafts.get(state.id);
+  const [draft, setDraft] = useState<AspectDraft>(kept ?? { width: savedWidth, height: savedHeight });
+  const [failed, setFailed] = useState(kept !== undefined && aspectInputError(kept.width, kept.height) !== undefined);
   const [seen, setSeen] = useState(state.aspect);
 
   // The aspect changed from outside (an import, a format pick and back): show it.
   if (state.aspect !== seen) {
     setSeen(state.aspect);
-    setDraft({ width: initialWidth, height: initialHeight });
+    setDraft({ width: savedWidth, height: savedHeight });
+    setFailed(false);
+    drafts.clear(state.id);
   }
 
-  const edit = (next: { width: string; height: string }) => {
+  const edit = (next: AspectDraft) => {
     setDraft(next);
+    drafts.set(state.id, next);
+  };
 
-    if (aspectInputError(next.width, next.height)) return;
+  const commit = () => {
+    const result = commitAspectDraft(state, draft);
 
-    const saved = aspectPatch(next.width, next.height);
+    setFailed(result.error !== undefined);
 
-    setSeen(saved.aspect);
-    onPatch(saved);
+    if (result.error) return;
+
+    drafts.clear(state.id);
+
+    if (!result.patch) return;
+
+    const [width, height] = String(result.patch.aspect).split(':');
+
+    setSeen(result.patch.aspect);
+    setDraft({ width, height });
+    onPatch(result.patch);
   };
 
   return (
@@ -83,13 +124,14 @@ export const CustomAspectFields = ({ state, t, onPatch }: FieldsProps) => {
       t={t}
       width={draft.width}
       height={draft.height}
-      error={aspectInputError(draft.width, draft.height)?.code}
+      error={failed ? aspectInputError(draft.width, draft.height)?.code : undefined}
       onWidth={(width) => {
         edit({ ...draft, width });
       }}
       onHeight={(height) => {
         edit({ ...draft, height });
       }}
+      onCommit={commit}
     />
   );
 };

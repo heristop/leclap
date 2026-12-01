@@ -73,7 +73,7 @@ export const FormatPicker = ({
             onPress={onCustom}
             style={[styles.tile, customActive && styles.tileActive]}
           >
-            <Icon name="square" size={18} color={customActive ? '#fff' : colors.textSecondary} />
+            <Icon name="crop" size={18} color={customActive ? '#fff' : colors.textSecondary} />
             <Text style={[styles.text, customActive && styles.textActive]} numberOfLines={2}>
               {customLabel}
             </Text>

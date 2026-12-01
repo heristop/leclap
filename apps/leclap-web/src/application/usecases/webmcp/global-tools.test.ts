@@ -89,6 +89,8 @@ describe('set_format', () => {
     expect(result.isError).toBeUndefined();
     expect(port.getState()).toMatchObject({ aspect: '3:1', orientation: 'landscape' });
     expect(buildDescriptor(port.getState()).global?.aspect).toBe('3:1');
+    // The engine authors in global.orientation first: it must not sit beside the aspect.
+    expect(buildDescriptor(port.getState()).global?.orientation).toBeUndefined();
 
     const tall = await call('set_format', { expectedRevision: result.data.revision, aspect: '2:5' });
 
@@ -96,6 +98,7 @@ describe('set_format', () => {
 
     await call('set_format', { expectedRevision: tall.data.revision, orientation: 'square' });
     expect(buildDescriptor(port.getState()).global?.aspect).toBeUndefined();
+    expect(buildDescriptor(port.getState()).global?.orientation).toBe('square');
   });
 
   it('refuses a custom aspect the engine would, with its code', async () => {

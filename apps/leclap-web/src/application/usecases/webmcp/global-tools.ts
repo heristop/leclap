@@ -104,7 +104,11 @@ const setFormat = defineTool({
 
       if (args.aspect === null) delete global.aspect;
 
-      if (typeof args.aspect === 'string') global.aspect = args.aspect.trim();
+      if (typeof args.aspect === 'string') {
+        global.aspect = args.aspect.trim();
+        // The engine authors in `orientation` first: leave it and the aspect's frame would be letterboxed.
+        delete global.orientation;
+      }
 
       if (args.resolution) global.resolution = args.resolution;
 

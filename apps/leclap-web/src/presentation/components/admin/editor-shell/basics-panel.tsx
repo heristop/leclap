@@ -1,7 +1,7 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
-import { CustomAspectFields } from './custom-aspect-field';
+import { CustomAspectFields, clearAspectDraft } from './custom-aspect-field';
 import { DefaultTransitionField } from '../editor/default-transition-field';
 import { EDITOR_INPUT_CLASS } from '../editor/editorStyles';
 import { SegmentedControl } from '../editor/controls';
@@ -51,6 +51,8 @@ export const BasicsPanel = ({ state, patch }: { state: EditorState; patch: (p: P
   const hintId = useId();
   const format = formatOf(state);
   const custom = state.aspect !== undefined;
+  // Set when Custom is picked in this panel (not when a template opens with one), to put the cursor in W.
+  const [pickedCustom, setPickedCustom] = useState(false);
   const hintKey = FORMAT_HINT[format];
 
   return (
@@ -92,6 +94,8 @@ export const BasicsPanel = ({ state, patch }: { state: EditorState; patch: (p: P
                 role="radio"
                 aria-checked={active}
                 onClick={() => {
+                  setPickedCustom(false);
+                  clearAspectDraft(state.id);
                   patch(formatPatch(state, option.value));
                 }}
                 className={cn(TILE_CLASS, active ? TILE_ON : TILE_OFF)}
@@ -120,6 +124,8 @@ export const BasicsPanel = ({ state, patch }: { state: EditorState; patch: (p: P
 
               const [width, height] = aspectPartsOf(state);
 
+              setPickedCustom(true);
+              clearAspectDraft(state.id);
               patch(aspectPatch(width, height));
             }}
             className={cn(TILE_CLASS, custom ? TILE_ON : TILE_OFF)}
@@ -137,7 +143,7 @@ export const BasicsPanel = ({ state, patch }: { state: EditorState; patch: (p: P
             <span className="text-[0.65rem] font-medium">{t('editor.basics.customShort')}</span>
           </button>
         </div>
-        {custom && <CustomAspectFields state={state} patch={patch} />}
+        {custom && <CustomAspectFields state={state} patch={patch} autoFocus={pickedCustom} />}
         {hintKey && !custom && (
           <p id={hintId} className="mt-1.5 text-xs text-muted-foreground">
             {t(hintKey)}

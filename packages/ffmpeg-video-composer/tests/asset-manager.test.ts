@@ -593,6 +593,41 @@ describe('AssetManager panel: scheme', () => {
   });
 });
 
+describe('AssetManager generated images that cannot be produced', () => {
+  it.each(['sprite:kind=ring,w=5922,h=5922,radius=2919.1', 'panel:w=0', 'sprite:kind=nope,w=10,h=10'])(
+    'fails fast and by name for %s, instead of reading it as a file path',
+    async (url) => {
+      const { manager, fs } = build();
+
+      await expect(manager.fetchMedia({ name: 'g', url } as Media)).rejects.toThrow(
+        /cannot be produced|invalid .* URL/i
+      );
+      expect(fs.resolveLocalAsset).not.toHaveBeenCalled();
+      expect(fs.fetch).not.toHaveBeenCalled();
+    }
+  );
+
+  it('produces a sprite once when the same one is asked for at the same time', async () => {
+    const { manager, fs } = build();
+    const media = { name: 's', url: 'sprite:kind=disc,w=16,h=16' } as Media;
+
+    await Promise.all([manager.fetchMedia(media), manager.fetchMedia(media), manager.fetchMedia(media)]);
+
+    expect(fs.writeFile).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves nothing pending behind a sprite that failed, so the next compile can stage it', async () => {
+    const { manager, fs } = build();
+    const media = { name: 's', url: 'sprite:kind=disc,w=16,h=16' } as Media;
+
+    fs.writeFile.mockRejectedValueOnce(new Error('disk full'));
+
+    await expect(manager.fetchMedia(media)).rejects.toThrow('disk full');
+    await expect(manager.fetchMedia(media)).resolves.toBeUndefined();
+    expect(fs.writeFile).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe('AssetManager.extractFromMedia', () => {
   it('extracts name, mapped url and extension from a plain media', () => {
     const { manager } = build({ section: { name: 's', type: 'video' } });

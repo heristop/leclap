@@ -215,6 +215,7 @@ class SegmentBuilder {
     this.segment.inputsAsset = [];
     this.segment.inputsMapCount = 0;
     this.segment.extraInputs = this.extras.reset();
+    this.segment.extraInputScales = {};
 
     this.resetSugarState();
 
@@ -361,7 +362,7 @@ class SegmentBuilder {
 
     // Extra inputs come after every other one; numbered now, because the first overlay map below
     // already renders the section chain that reads them.
-    this.extras.number(this.extraInputsStart(), this.segment.extraInputs);
+    this.extras.number(this.extraInputsStart(), this.segment.extraInputs, this.segment.extraInputScales);
 
     const pendingAnimations = this.stageInputs(inputs, firstIndex, inputsAsset);
     const inputIndex = firstIndex + inputs.length;

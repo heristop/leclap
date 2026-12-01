@@ -66,6 +66,7 @@
     "openCta": "Apri la sezione"
   },
   "compileRetry": "Nuovo tentativo in 1080p…",
+  "compilePreparing": "Preparazione degli effetti…",
   "alerts": {
     "incompleteForm": {
       "title": "Modulo incompleto",

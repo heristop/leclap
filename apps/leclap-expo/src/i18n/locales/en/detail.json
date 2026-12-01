@@ -66,6 +66,7 @@
     "openCta": "Open Section"
   },
   "compileRetry": "Retrying at 1080p…",
+  "compilePreparing": "Preparing effects…",
   "alerts": {
     "incompleteForm": {
       "title": "Incomplete Form",

@@ -9,6 +9,7 @@
 // (FilterManager.addFilter: compat, formatting, escaping); labels are validated here, never trusted.
 
 import type { Filter, FilterGraphChain } from '@/core/types';
+import { fnv1a32 } from '@/core/determinism/hash';
 
 const PAD = /^[A-Za-z0-9_]+$/;
 // The engine's own sub-graphs (engineGraph) may also use a "." in a label: a namespace no authored name can reach.
@@ -45,20 +46,40 @@ export function graphReadsInputs(chains: readonly FilterGraphChain[]): boolean {
   return chains.some((chain) => (chain.inputs ?? []).some((label) => INPUT.test(label)));
 }
 
-/** The filtergraph text of a fragment, chains joined by `;`. */
+/**
+ * The filtergraph text of a fragment, chains joined by `;`. An input that was capped (`inputScale`: a big fx sprite
+ * rasterised smaller) is scaled back to its authored size by a chain of its own right before the chain that reads it.
+ */
 export function renderFilterGraph(
   chains: readonly FilterGraphChain[],
   renderFilter: (filter: Filter) => string,
-  inputIndex: (key: string) => number | undefined
+  inputIndex: (key: string) => number | undefined,
+  inputScale?: (key: string) => string | undefined
 ): string {
   const engine = ENGINE_GRAPHS.has(chains);
 
   return chains
-    .map((chain) => {
-      const inputs = (chain.inputs ?? []).map((label) => `[${padFor(label, inputIndex, engine)}]`).join('');
+    .flatMap((chain) => {
+      const body = chain.filters.map(renderFilter).join(',');
       const outputs = (chain.outputs ?? []).map((label) => `[${padFor(label, inputIndex, engine)}]`).join('');
+      const lifted: string[] = [];
+      const inputs = (chain.inputs ?? [])
+        .map((label, at) => {
+          const pad = padFor(label, inputIndex, engine);
+          const key = INPUT.exec(label)?.[1];
+          const scale = key === undefined ? undefined : inputScale?.(key);
 
-      return `${inputs}${chain.filters.map(renderFilter).join(',')}${outputs}`;
+          if (key === undefined || scale === undefined) return `[${pad}]`;
+
+          const up = `${key}_up_${fnv1a32(`${at}:${body}${outputs}`).toString(36)}`;
+
+          lifted.push(`[${pad}]scale=${scale}:flags=bicubic[${up}]`);
+
+          return `[${up}]`;
+        })
+        .join('');
+
+      return [...lifted, `${inputs}${body}${outputs}`];
     })
     .join(';');
 }

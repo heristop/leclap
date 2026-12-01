@@ -4,6 +4,7 @@
 
 import { blendTowardIdentity, CubeParseError, parseCube, serializeCube } from '@/core/footage/lut-cube';
 import type AbstractFilesystem from '@/platform/filesystem/AbstractFilesystem';
+import type AbstractLogger from '@/platform/logging/AbstractLogger';
 import { cubeFor } from './lut-library';
 import { parseLutValue } from './lut-spec';
 
@@ -77,4 +78,60 @@ export async function stageUserLut(
   await writeAtomically(filesystem, targetPath, new TextEncoder().encode(cube));
 
   return 'staged';
+}
+
+// Stages a generated build-FS asset (a LUT, a panel, a sprite): produced once, written atomically, skipped when
+// already there. The same file asked for at once (a ring staged by four graphics) shares one job, and a job that
+// fails leaves nothing pending, so the next compile starts clean.
+export interface GeneratedFile {
+  section: string | undefined;
+  targetPath: string;
+  name: string;
+  label: string;
+  produce: () => Uint8Array | null | Promise<Uint8Array | null>;
+}
+
+async function stage(
+  fs: AbstractFilesystem,
+  logger: Pick<AbstractLogger, 'info'>,
+  file: GeneratedFile
+): Promise<boolean> {
+  const { section, targetPath, name, label } = file;
+
+  if (await fs.stat(targetPath)) {
+    logger.info(`[${section}][${label}] cached ${name}`);
+
+    return true;
+  }
+
+  const bytes = await file.produce();
+
+  if (!bytes) return false;
+
+  await writeAtomically(fs, targetPath, bytes);
+  logger.info(`[${section}][${label}] staged ${name}`);
+
+  return true;
+}
+
+/** True when the file is there (cached or staged), false when `produce` had nothing to write. */
+export async function stageGeneratedFile(
+  running: Map<string, Promise<boolean>>,
+  fs: AbstractFilesystem,
+  logger: Pick<AbstractLogger, 'info'>,
+  file: GeneratedFile
+): Promise<boolean> {
+  const shared = running.get(file.targetPath);
+
+  if (shared) return shared;
+
+  const job = stage(fs, logger, file);
+
+  running.set(file.targetPath, job);
+
+  try {
+    return await job;
+  } finally {
+    running.delete(file.targetPath);
+  }
 }

@@ -64,7 +64,12 @@ class FilterManager {
   addFilter = (filter: Filter): string => {
     // An engine sub-graph (masks, split screens): each of its filters goes through this same path.
     if (filter.graph) {
-      return renderFilterGraph(filter.graph, this.addFilter, (key) => this.segment.extraInputs[key]);
+      return renderFilterGraph(
+        filter.graph,
+        this.addFilter,
+        (key) => this.segment.extraInputs[key],
+        (key) => this.segment.extraInputScales[key]
+      );
     }
 
     const caps = engineCapabilities(this.project.config, this.project.engineFeatures);

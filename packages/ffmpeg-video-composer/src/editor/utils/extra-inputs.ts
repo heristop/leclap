@@ -33,6 +33,13 @@ export class ExtraInputs {
     return `input:${key}`;
   };
 
+  /** The "W:H" a capped image input is scaled back to where the graph reads it, or undefined. */
+  scaleOf = (key: string): string | undefined => {
+    const source = this.entries.find((entry) => entry.key === key)?.source;
+
+    return source && 'scaleTo' in source ? source.scaleTo : undefined;
+  };
+
   /** Resolves every registered input to its `-i` fragment, in registration order. */
   async stage(resolve: (key: string, source: ExtraInputSource) => Promise<string>): Promise<void> {
     // Stream order is the registration order, not the completion order: each result lands on its entry.
@@ -44,8 +51,14 @@ export class ExtraInputs {
   }
 
   /** Numbers the inputs from `first` (the stream index after every other input) into `indices`. */
-  number(first: number, indices: Record<string, number>): void {
-    for (const [offset, entry] of this.entries.entries()) indices[entry.key] = first + offset;
+  number(first: number, indices: Record<string, number>, scales: Record<string, string> = {}): void {
+    for (const [offset, entry] of this.entries.entries()) {
+      indices[entry.key] = first + offset;
+
+      const scale = this.scaleOf(entry.key);
+
+      if (scale) scales[entry.key] = scale;
+    }
   }
 
   /** Appends the staged fragments to the segment's sources, after everything else (see number()). */

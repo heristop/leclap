@@ -77,7 +77,10 @@ export interface HtmlCaptionRequest {
   explicit: boolean;
 }
 
-export type ExtraInputSource = { url: string; still: boolean } | { clip: string } | { captions: CaptionTrack };
+export type ExtraInputSource =
+  | { url: string; still: boolean; scaleTo?: string }
+  | { clip: string }
+  | { captions: CaptionTrack };
 
 export type MaskSugarContext = {
   /** The build has alphamerge (fills); false on an on-device engine built without it. */

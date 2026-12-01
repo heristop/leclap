@@ -5,12 +5,12 @@ import type { Media, MapAnimationInput, SectionOptions } from '@/core/types';
 import type Template from '../../core/models/Template';
 import type Segment from '../../core/models/Segment';
 import type VariableManager from './VariableManager';
-import { lutCubeBytes, stageUserLut, writeAtomically } from '../presets/lut-staging';
+import { lutCubeBytes, stageGeneratedFile, stageUserLut } from '../presets/lut-staging';
 import { lutFileStem, parseLutValue } from '../presets/lut-spec';
 import { cutawayMedia } from '../footage/cutaway-media';
 import { isBackgroundInput, markBackgroundInput } from '../utils/background-input';
 import { fnv1a32 } from '@/core/determinism/hash';
-import { generatedImage } from '../presets/generated-images';
+import { generatedImage, isGeneratedUrl } from '../presets/generated-images';
 import { stageCaptionInput, stageHtmlInput, type HtmlAssetDeps } from '../html/html-input-stage';
 import { loadTemplateFaces, writeTemplateFace, type TemplateFaces } from './template-font-stage';
 import type { CaptionTrack } from '@/core/captions/caption-html';
@@ -332,35 +332,23 @@ class AssetManager {
     }
   }
 
-  // Write `produce()` to `targetPath` unless it is already staged, logging cached/staged under `label`.
-  // Returns false only when `produce` yields null (nothing to write). Shared by the LUT and panel
-  // generators — both synthesise a build-FS asset on the fly (uniform on Node, Expo and browser/WASM)
-  // rather than fetching one, so there are no bundled binary assets to ship per platform.
-  private readonly stageGenerated = async (
+  // Write `produce()` to `targetPath` unless it is already staged (presets/lut-staging.ts); false only
+  // when `produce` yields null. Shared by the LUT and generated-image stages: both synthesise a build-FS asset.
+  private readonly stageGenerated = (
     targetPath: string,
     name: string,
     label: string,
     produce: () => Uint8Array | null | Promise<Uint8Array | null>
-  ): Promise<boolean> => {
-    const section = this.segment.currentSection?.name;
+  ): Promise<boolean> =>
+    stageGeneratedFile(this.staging, this.filesystemAdapter, this.logger, {
+      section: this.segment.currentSection?.name,
+      targetPath,
+      name,
+      label,
+      produce,
+    });
 
-    if (await this.filesystemAdapter.stat(targetPath)) {
-      this.logger.info(`[${section}][${label}] cached ${name}`);
-
-      return true;
-    }
-
-    const bytes = await produce();
-
-    if (!bytes) {
-      return false;
-    }
-
-    await writeAtomically(this.filesystemAdapter, targetPath, bytes);
-    this.logger.info(`[${section}][${label}] staged ${name}`);
-
-    return true;
-  };
+  private readonly staging = new Map<string, Promise<boolean>>();
 
   // Stage every LUT referenced by a lut3d look/grade (collected into tempLuts by the FormatterManager):
   // generated presets (optionally strength-blended) and user `.cube` files (presets/lut-staging.ts). A generated
@@ -414,6 +402,13 @@ class AssetManager {
       cache[url] = path;
 
       return;
+    }
+
+    // A generated-image URL the parser refuses (an oversized sprite) is an error, never a path to read or fetch.
+    if (isGeneratedUrl(url)) {
+      throw new Error(
+        `Generated image cannot be produced: "${url.slice(0, 120)}" is not a valid ${url.split(':')[0]} URL.`
+      );
     }
 
     // Offline-first: use a local copy staged under assetsDir when present, only download otherwise

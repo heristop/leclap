@@ -18,6 +18,13 @@ export interface GeneratedImage {
   produce: () => Uint8Array;
 }
 
+const SCHEMES = ['panel:', 'sprite:', 'trace:', 'shape:', 'mask:'] as const;
+
+/** True for a URL in one of the generated-image schemes (valid or not): it is never a file path or a download. */
+export function isGeneratedUrl(url: string): boolean {
+  return SCHEMES.some((scheme) => url.startsWith(scheme));
+}
+
 /** The generated image a URL describes, or null for an ordinary (fetchable) URL. */
 export function generatedImage(url: string): GeneratedImage | null {
   const panel = parsePanelUrl(url);

@@ -66,6 +66,7 @@
     "openCta": "Abschnitt öffnen"
   },
   "compileRetry": "Neuer Versuch in 1080p…",
+  "compilePreparing": "Effekte werden vorbereitet…",
   "alerts": {
     "incompleteForm": {
       "title": "Unvollständiges Formular",

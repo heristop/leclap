@@ -145,6 +145,19 @@ describe('CoreCompilationService HTML layers', () => {
   });
 });
 
+describe('CoreCompilationService progress while staging', () => {
+  it('says it is preparing effects before the first render progress, so the bar is not a silent 0%', async () => {
+    (compileReactNative as unknown as MockFn).mockResolvedValue('/cache/out.mp4');
+    const stages: string[] = [];
+
+    await new CoreCompilationService().compile(input, {
+      onProgress: ({ stage }: { stage: string }) => stages.push(stage),
+    } as never);
+
+    expect(stages[0]).toBe('t:compilePreparing');
+  });
+});
+
 describe('CoreCompilationService quality-tier threading', () => {
   it('passes qualityTier through to the ProjectConfig verbatim when set', async () => {
     (compileReactNative as unknown as MockFn).mockResolvedValue('/cache/out.mp4');
@@ -519,7 +532,7 @@ describe('CoreCompilationService 4K on Android', () => {
       onProgress: ({ ratio }: { ratio: number }) => ratios.push(ratio),
     } as never);
 
-    expect(ratios.slice(0, 3)).toEqual([0.6, 0.6, 0.8]);
+    expect(ratios.slice(0, 5)).toEqual([0, 0.6, 0.6, 0.6, 0.8]);
     expect(ratios).toEqual([...ratios].sort((a, b) => a - b));
   });
 

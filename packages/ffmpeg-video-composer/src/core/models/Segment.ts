@@ -29,6 +29,8 @@ class Segment {
   // Stream index of each extra `-i` a lowering registered (layout panes, fill textures), by key; read by
   // `input:<key>` labels in engine sub-graphs (editor/utils/filter-graph.ts).
   public extraInputs: Record<string, number> = {};
+  // The "W:H" a capped image input (a big fx sprite) is scaled back to where a sub-graph reads it, by key.
+  public extraInputScales: Record<string, string> = {};
 }
 
 export default Segment;

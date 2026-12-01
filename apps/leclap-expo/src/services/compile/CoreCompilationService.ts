@@ -455,6 +455,10 @@ export class CoreCompilationService implements CompileService {
 
       if (options.signal?.aborted) return { success: false, error: 'Compilation cancelled.' };
 
+      // Staging the section's assets and fx sprites comes before the first render progress: say so, or the bar
+      // sits at 0% looking frozen (50 s at 1080p on a Galaxy Note20, before sprites were capped).
+      options.onProgress?.({ ratio: 0, stage: i18n.t('compilePreparing', { ns: 'detail' }) });
+
       const outputPath = await compileReactNative(
         projectConfig,
         input.descriptor as Parameters<typeof compileReactNative>[1],

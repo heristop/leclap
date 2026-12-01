@@ -12,6 +12,7 @@ const LOCALES = { en, fr, de, es, it: itLocale, pt };
 const strings = (bundle: typeof en) => ({
   beta: bundle.editor.orientation.resolutionBeta,
   warning: bundle.editor.orientation.resolutionExperimental,
+  tooWide: bundle.editor.orientation.resolution4kTooWide,
   fallbackTitle: bundle.detail.alerts.resolutionFallback.title,
   fallbackMessage: bundle.detail.alerts.resolutionFallback.message,
 });
@@ -31,6 +32,7 @@ describe('4K export strings', () => {
     const own = strings(bundle as typeof en);
 
     expect(own.warning).not.toBe(english.warning);
+    expect(own.tooWide).not.toBe(english.tooWide);
     expect(own.fallbackMessage).not.toBe(english.fallbackMessage);
   });
 });

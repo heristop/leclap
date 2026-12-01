@@ -17,6 +17,7 @@ import {
 import * as Leclap from '@/modules/leclap-ffmpeg';
 import type { CompileInput, CompileOptions, CompileResult, CompileService } from './CompileService';
 import { htmlRasterHost } from './html-raster/html-raster-host';
+import { fourKFitsGlobal } from './frame-limit';
 import { stageBundledAsset } from './bundled-asset';
 
 const toPath = (uri: string): string => uri.replace(/^file:\/\//, '');
@@ -263,10 +264,13 @@ type Resolutions = ['720p', '1080p', '4k'];
 const FOUR_K_RESOLUTIONS: Resolutions = ['720p', '1080p', '4k'];
 
 // The app's descriptor type predates `global.resolution`; the engine's schema carries it.
-type WithResolution = { global?: { resolution?: string } };
+type WithResolution = { global?: { resolution?: string; aspect?: unknown; orientation?: string } };
 
 const asks4k = (descriptor: CompileInput['descriptor']): boolean =>
-  Platform.OS === 'android' && (descriptor as WithResolution).global?.resolution === '4k';
+  Platform.OS === 'android' &&
+  (descriptor as WithResolution).global?.resolution === '4k' &&
+  // A frame OpenH264 would refuse at init (cinema, 4:1) is not declared: the engine lowers it to 1080p.
+  fourKFitsGlobal((descriptor as WithResolution).global);
 
 // The same input at 1080p: a copy, since the asset staging edits the descriptor it is given.
 function lowerTo1080p(input: CompileInput): CompileInput {

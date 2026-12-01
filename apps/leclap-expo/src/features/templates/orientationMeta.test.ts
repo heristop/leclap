@@ -2,6 +2,7 @@ import {
   EXPORT_RESOLUTIONS,
   EXPERIMENTAL_RESOLUTIONS,
   exportResolutionsFor,
+  fourKFits,
   FORMAT_CHOICES,
   FORMAT_ICON,
   FORMAT_RATIO,
@@ -28,9 +29,20 @@ describe('format picker metadata', () => {
 
   it('adds 4K, marked experimental, on Android only (not measured on iOS)', () => {
     expect(exportResolutionsFor('android')).toEqual(['720p', '1080p', '4k']);
+    expect(exportResolutionsFor('android', 'landscape')).toEqual(['720p', '1080p', '4k']);
     expect(exportResolutionsFor('ios')).toEqual(['720p', '1080p']);
     expect(exportResolutionsFor('web')).toEqual(['720p', '1080p']);
     expect(EXPERIMENTAL_RESOLUTIONS).toEqual(['4k']);
+  });
+
+  it.each(['landscape', 'portrait', 'square', 'feed', 'tall'] as const)('offers 4K for a %s frame', (format) => {
+    expect(fourKFits(format)).toBe(true);
+    expect(exportResolutionsFor('android', format)).toContain('4k');
+  });
+
+  it.each(['cinema', '4:1', '1:4'] as const)('does not offer 4K for a %s frame: OpenH264 would refuse it', (frame) => {
+    expect(fourKFits(frame)).toBe(false);
+    expect(exportResolutionsFor('android', frame)).toEqual(['720p', '1080p']);
   });
 });
 

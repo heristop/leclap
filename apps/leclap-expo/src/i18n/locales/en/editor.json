@@ -42,6 +42,7 @@
     "resolutionHelp": "720p renders fastest. 1080p is sharper, but takes longer and more memory.",
     "resolutionBeta": "{{resolution}} · beta",
     "resolutionExperimental": "Experimental: 4K takes about 3 times as long as 1080p and needs a recent phone. If it fails, the video is rendered at 1080p instead.",
+    "resolution4kTooWide": "4K is not offered for this frame: it is wider than the phone's encoder can open. 1080p is used.",
     "custom": "Custom",
     "customWidth": "Width",
     "customHeight": "Height",

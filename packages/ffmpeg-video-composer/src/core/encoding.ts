@@ -131,6 +131,18 @@ export function bitrateFactorFor(scale: string | undefined): number {
   return shortSide <= 1080 ? 2 : 4;
 }
 
+/** The most pixels (width x height) OpenH264 opens an encoder for; past it, init fails (a 21:9 4K frame, 5040x2160). */
+export const OPENH264_MAX_FRAME_PIXELS = 9_437_184;
+
+/** Whether a "W:H" frame fits OpenH264's limit (a frame that cannot be read is let through). */
+export function frameFitsOpenH264(scale: string | undefined): boolean {
+  const [width, height] = (scale ?? '').split(':').map(Number);
+
+  if (!(width > 0) || !(height > 0)) return true;
+
+  return width * height <= OPENH264_MAX_FRAME_PIXELS;
+}
+
 function scaledBitrate(bitrate: string, config: ProjectConfig): string {
   const megabits = Number.parseInt(bitrate, 10);
 
@@ -225,7 +237,7 @@ export function buildVideoEncoderArgs(config: ProjectConfig): string {
   // libopenh264 (Cisco's LGPL-OK software H.264, used on-device) — bitrate-based; no libx264 flags.
   // OpenH264 only encodes Constrained Baseline, so no `-profile:v` (main/high is rejected or ignored). It picks
   // the level from the frame itself (5.1 at 4K 30 fps, checked with ffprobe) and ignores `-level`, so none is
-  // pinned here. It refuses frames over 9437184 pixels (a 21:9 4K): the Expo host retries those at 1080p.
+  // pinned here. It refuses frames over OPENH264_MAX_FRAME_PIXELS (a 21:9 4K): validation flags them on device, and the Expo host retries at 1080p.
   if (codec === 'libopenh264') {
     return `-c:v libopenh264 -b:v ${scaledBitrate(OPENH264_TIER_BITRATES[tier], config)}`;
   }

@@ -3,6 +3,7 @@
 // (`orientation.<value>`); the union itself is the shared `Orientation` (landscape | portrait | square).
 import type { IconName } from '@/src/components/ui/Icon';
 import type { Orientation } from '@/src/types';
+import { fourKFits } from '@/src/services/compile/frame-limit';
 import { FORMAT_RATIOS, isNamedFormat, ratioOf } from 'ffmpeg-video-composer/src/core/aspect.ts';
 import {
   FORMAT_CHOICES,
@@ -79,7 +80,10 @@ export const EXPERIMENTAL_RESOLUTIONS = ['4k'] as const;
  * (Galaxy Note20, libopenh264, about 3x the 1080p render time, about 700 MB peak). iOS is not measured (no
  * device to test on), so it keeps 720p and 1080p until it is.
  */
-export const exportResolutionsFor = (os: string): readonly ResolutionChoice[] =>
-  os === 'android' ? [...EXPORT_RESOLUTIONS, ...EXPERIMENTAL_RESOLUTIONS] : EXPORT_RESOLUTIONS;
+export const exportResolutionsFor = (os: string, frame?: string): readonly ResolutionChoice[] =>
+  os === 'android' && fourKFits(frame) ? [...EXPORT_RESOLUTIONS, ...EXPERIMENTAL_RESOLUTIONS] : EXPORT_RESOLUTIONS;
+
+// OpenH264 refuses a frame over 9,437,184 pixels: a 4K cinema (21:9) or 4:1 frame is not offered.
+export { fourKFits };
 
 export { FORMAT_CHOICES };

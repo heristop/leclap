@@ -42,6 +42,7 @@
     "resolutionHelp": "720p se renderiza más rápido. 1080p es más nítido, pero tarda más y usa más memoria.",
     "resolutionBeta": "{{resolution}} · beta",
     "resolutionExperimental": "Experimental: 4K tarda unas 3 veces más que 1080p y necesita un móvil reciente. Si falla, el vídeo se renderiza en 1080p.",
+    "resolution4kTooWide": "4K no está disponible para este formato: es más ancho de lo que el codificador del móvil puede abrir. Se usa 1080p.",
     "custom": "Otro",
     "customWidth": "Ancho",
     "customHeight": "Alto",

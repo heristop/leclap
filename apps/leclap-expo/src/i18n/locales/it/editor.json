@@ -42,6 +42,7 @@
     "resolutionHelp": "720p è il più veloce. 1080p è più nitido, ma richiede più tempo e memoria.",
     "resolutionBeta": "{{resolution}} · beta",
     "resolutionExperimental": "Sperimentale: il 4K richiede circa 3 volte il tempo del 1080p e un telefono recente. Se fallisce, il video viene reso in 1080p.",
+    "resolution4kTooWide": "Il 4K non è disponibile per questo formato: è più largo di quanto il codificatore del telefono possa aprire. Viene usato 1080p.",
     "custom": "Altro",
     "customWidth": "Larghezza",
     "customHeight": "Altezza",

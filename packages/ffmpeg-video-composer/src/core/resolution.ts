@@ -43,6 +43,11 @@ export function declareResolutions(forPlatform: ResolutionPlatform, resolutions?
 
 let platform: ResolutionPlatform = 'node';
 
+/** The platform this build renders for. */
+export function currentResolutionPlatform(): ResolutionPlatform {
+  return platform;
+}
+
 export function setResolutionPlatform(next: ResolutionPlatform): void {
   platform = next;
 }

@@ -7,7 +7,7 @@ import type { TFunction } from 'i18next';
 import { Icon, type IconName } from '@/src/components/ui/Icon';
 import { colors, spacing, typography, withAlpha } from '@/src/styles/theme';
 import { SceneCard } from './SceneCard';
-import { EXPERIMENTAL_RESOLUTIONS, exportResolutionsFor } from '../orientationMeta';
+import { EXPERIMENTAL_RESOLUTIONS, exportResolutionsFor, fourKFits } from '../orientationMeta';
 import { FormatPicker } from './FormatPicker';
 import { CustomAspectFields, clearAspectDraft } from './custom-aspect-fields';
 import { Segmented } from './EditorControls';
@@ -23,12 +23,44 @@ import {
   formatPatch,
   authoredKeyOf,
   resolutionOf,
+  frameKeyOf,
   SECTION_LABELS,
   SECTION_KINDS,
   type EditorSection,
   type EditorState,
   type BackgroundLayer,
 } from '../model/templateEditorModel';
+
+// The export resolution picker. 4K (Android) is offered only for a frame OpenH264 opens; a template already
+// at 4K whose frame is too wide shows, and renders at, 1080p, with the reason below.
+const ResolutionControl = ({ state, t, onPatch }: InfoStepProps) => {
+  const frame = frameKeyOf(state);
+  const offered = exportResolutionsFor(Platform.OS, frame);
+  const tooWide = Platform.OS === 'android' && !fourKFits(frame);
+  const chosen = resolutionOf(state);
+  const shown = offered.includes(chosen) ? chosen : '1080p';
+  const hint = (() => {
+    if (tooWide) return t('orientation.resolution4kTooWide');
+
+    if (isExperimental(shown)) return t('orientation.resolutionExperimental');
+
+    return t('orientation.resolutionHelp');
+  })();
+
+  return (
+    <>
+      <Segmented
+        label={t('orientation.resolution')}
+        value={shown}
+        options={offered.map((value) => ({ value, label: resolutionLabel(value, t) }))}
+        onChange={(resolution) => {
+          onPatch({ resolution });
+        }}
+      />
+      <Text style={styles.hint}>{hint}</Text>
+    </>
+  );
+};
 
 const isExperimental = (resolution: string): boolean =>
   (EXPERIMENTAL_RESOLUTIONS as readonly string[]).includes(resolution);
@@ -103,22 +135,7 @@ export const InfoStep = ({ state, t, onPatch }: InfoStepProps) => (
       />
       {state.aspect === undefined ? null : <CustomAspectFields state={state} t={t} onPatch={onPatch} />}
 
-      <Segmented
-        label={t('orientation.resolution')}
-        value={resolutionOf(state)}
-        options={exportResolutionsFor(Platform.OS).map((value) => ({
-          value,
-          label: resolutionLabel(value, t),
-        }))}
-        onChange={(resolution) => {
-          onPatch({ resolution });
-        }}
-      />
-      <Text style={styles.hint}>
-        {isExperimental(resolutionOf(state))
-          ? t('orientation.resolutionExperimental')
-          : t('orientation.resolutionHelp')}
-      </Text>
+      <ResolutionControl state={state} t={t} onPatch={onPatch} />
     </View>
 
     <VariablesEditor state={state} t={t} onPatch={onPatch} />

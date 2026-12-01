@@ -11,7 +11,7 @@ import {
 import { resolveBuildVideoConfig } from '@/director/prepare-build';
 import { TemplateValidator } from '@/services/TemplateValidator';
 import { spinZooms } from '@/core/motion/transition-spin';
-import { buildVideoEncoderArgs, h264LevelFor } from '@/core/encoding';
+import { OPENH264_MAX_FRAME_PIXELS, buildVideoEncoderArgs, frameFitsOpenH264, h264LevelFor } from '@/core/encoding';
 import { HTML_LAYER_DENSITY, htmlLayerDensity, htmlLayerKey } from '@/core/html/html-layer';
 import { stageHtmlLayer, type HtmlStageContext } from '@/editor/html/stage-html-layer';
 import type { HtmlRasteriser, HtmlRasterRequest } from '@/core/html/html-rasteriser';
@@ -103,6 +103,67 @@ describe('a host that declares 4k on device', () => {
 
     expect(supportedResolutions('device')).toEqual(['720p', '1080p']);
     expect(validate().map((error) => error.code)).toContain('resolution_unsupported');
+  });
+});
+
+describe('the frame size OpenH264 accepts', () => {
+  const frame = (orientation: string) => resolutionScale(orientation, '4k');
+
+  it('names the limit', () => {
+    expect(OPENH264_MAX_FRAME_PIXELS).toBe(9_437_184);
+  });
+
+  it.each(['landscape', 'portrait', 'square', 'feed', 'tall', 'classic', '2:1'])(
+    'takes a 4k %s frame',
+    (orientation) => {
+      expect(frameFitsOpenH264(frame(orientation))).toBe(true);
+    }
+  );
+
+  it.each(['cinema', '4:1', '1:4'])('refuses a 4k %s frame', (orientation) => {
+    expect(frameFitsOpenH264(frame(orientation))).toBe(false);
+  });
+
+  it('takes a frame it cannot read', () => {
+    expect(frameFitsOpenH264('')).toBe(true);
+  });
+
+  describe('validation on device', () => {
+    const issues = (global: Record<string, unknown>) =>
+      new TemplateValidator().validateTemplate({ global: { resolution: '4k', ...global }, sections: [] }).errors ?? [];
+
+    it('refuses a 4k frame over the limit once the host declares 4k, naming the frame and suggesting 1080p', () => {
+      setResolutionPlatform('device');
+      declareResolutions('device', ['720p', '1080p', '4k']);
+
+      const [error] = issues({ orientation: 'cinema' }).filter((item) => item.code === 'resolution_frame_too_large');
+
+      expect(error.path).toBe('global.resolution');
+      expect(error.message).toContain('5040x2160');
+      expect(error.message).toContain('9437184');
+      expect(error.suggestion).toBe('1080p');
+      expect(issues({ aspect: '4:1' }).map((item) => item.code)).toContain('resolution_frame_too_large');
+    });
+
+    it('keeps the allowed frames valid', () => {
+      setResolutionPlatform('device');
+      declareResolutions('device', ['720p', '1080p', '4k']);
+
+      for (const orientation of ['landscape', 'portrait', 'square', 'feed', 'tall']) {
+        expect(issues({ orientation }).map((item) => item.code)).not.toContain('resolution_frame_too_large');
+      }
+    });
+
+    it('says nothing on Node, nor at 1080p on device', () => {
+      expect(issues({ orientation: 'cinema' }).map((item) => item.code)).not.toContain('resolution_frame_too_large');
+
+      setResolutionPlatform('device');
+      declareResolutions('device', ['720p', '1080p', '4k']);
+
+      expect(issues({ orientation: 'cinema', resolution: '1080p' }).map((item) => item.code)).not.toContain(
+        'resolution_frame_too_large'
+      );
+    });
   });
 });
 

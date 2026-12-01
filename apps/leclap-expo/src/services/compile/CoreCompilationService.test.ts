@@ -359,6 +359,24 @@ describe('CoreCompilationService 4K on Android', () => {
     expect(result.resolutionFallback).toBeUndefined();
   });
 
+  it('does not declare it for a frame OpenH264 refuses at 4K (cinema, a 4:1 aspect): 1080p without a doomed attempt', async () => {
+    setOs('android');
+    (compileReactNative as unknown as MockFn).mockResolvedValue('/cache/out.mp4');
+
+    for (const global of [{ orientation: 'cinema' }, { aspect: '4:1' }]) {
+      await new CoreCompilationService().compile({
+        descriptor: { global: { resolution: '4k', ...global }, sections: [] },
+        clips: {},
+      } as unknown as CompileInput);
+    }
+
+    expect(compiles()).toHaveLength(2);
+
+    for (const [config] of compiles() as [{ supportedResolutions?: string[] }][]) {
+      expect(config.supportedResolutions).toBeUndefined();
+    }
+  });
+
   it('does not declare it for a 1080p template, nor on iOS', async () => {
     (compileReactNative as unknown as MockFn).mockResolvedValue('/cache/out.mp4');
 

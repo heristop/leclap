@@ -315,6 +315,9 @@ export const EditorScreen: React.FC<Props> = ({ route, navigation }) => {
     });
   };
 
+  // No route mounts this legacy screen (nothing imports `features/editor`; the live compile path is
+  // `use-template-detail`), so it cannot start a 4K render and does not show the 1080p-fallback alert
+  // (`detail.alerts.resolutionFallback`). Wire that alert here if the screen is ever routed again.
   const handleCompileVideo = () => {
     if (!currentProject || !template) return;
     setIsCompiling(true);

@@ -1,5 +1,6 @@
 import React, { act } from 'react';
 import { Alert } from 'react-native';
+import '@/src/i18n';
 import SwipeableProjectItem from './SwipeableProjectItem';
 import type { Project } from '@/src/types';
 
@@ -22,6 +23,7 @@ jest.mock('@/src/components/ui/Icon', () => ({ Icon: () => null }));
 // Minimal structural view of react-test-renderer (no RN testing library is installed); the package's own
 // typings are marked deprecated, so the few members used are declared here.
 interface TestNode {
+  children: (TestNode | string)[];
   props: Record<string, any>;
   findAll: (predicate: (node: TestNode) => boolean) => TestNode[];
 }
@@ -65,7 +67,19 @@ describe('SwipeableProjectItem delete', () => {
     });
 
     expect(pressable(tree.root, 'Delete Holiday')).toBeDefined();
-    await deleteViaTrashAndConfirm(tree);
+    await act(async () => {
+      pressable(tree.root, 'Delete Holiday').props.onPress({ stopPropagation: jest.fn() });
+    });
+    const texts = tree.root.findAll((n) => typeof n.props.children === 'string').map((n) => n.props.children);
+    expect(texts).toContain('Delete video');
+    expect(texts).toContain('Are you sure you want to delete "Holiday"? This action cannot be undone.');
+    expect(texts).toContain('Cancel');
+    await act(async () => {
+      pressable(tree.root, 'Delete').props.onPress();
+    });
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
 
     expect(deletions).toBe(1);
   });

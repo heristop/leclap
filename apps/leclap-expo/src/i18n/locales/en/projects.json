@@ -16,5 +16,15 @@
       "title": "Error",
       "message": "Failed to delete all projects. Please try again."
     }
+  },
+  "deleteItem": {
+    "title": "Delete video",
+    "message": "Are you sure you want to delete \"{{name}}\"? This action cannot be undone.",
+    "confirm": "Delete",
+    "accessibilityLabel": "Delete {{name}}",
+    "error": {
+      "title": "Error",
+      "message": "Failed to delete the video. Please try again."
+    }
   }
 }

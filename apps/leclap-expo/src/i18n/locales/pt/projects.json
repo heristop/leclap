@@ -16,5 +16,15 @@
       "title": "Erro",
       "message": "Falha ao excluir todos os projetos. Tente novamente."
     }
+  },
+  "deleteItem": {
+    "title": "Excluir vídeo",
+    "message": "Tem certeza de que quer excluir \"{{name}}\"? Esta ação não pode ser desfeita.",
+    "confirm": "Excluir",
+    "accessibilityLabel": "Excluir {{name}}",
+    "error": {
+      "title": "Erro",
+      "message": "Não foi possível excluir o vídeo. Tente novamente."
+    }
   }
 }

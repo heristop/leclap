@@ -15,6 +15,7 @@ import { colors, spacing, typography } from '@/src/styles/theme';
 import type { Project } from '@/src/types';
 import ConfirmDialog from './dialog/ConfirmDialog';
 import * as Haptics from 'expo-haptics';
+import { useTranslation } from 'react-i18next';
 
 interface SwipeableProjectItemProps {
   project: Project;
@@ -154,13 +155,15 @@ interface ProjectActionsProps {
 }
 
 function ProjectActions({ name, onDeletePress }: ProjectActionsProps) {
+  const { t } = useTranslation('projects');
+
   return (
     <View style={styles.actions}>
       <TouchableOpacity
         style={styles.actionButton}
         onPress={onDeletePress}
         accessibilityRole="button"
-        accessibilityLabel={`Delete ${name}`}
+        accessibilityLabel={t('deleteItem.accessibilityLabel', { name })}
       >
         <Icon name="trash" size={20} color={colors.error} />
       </TouchableOpacity>
@@ -199,6 +202,7 @@ const SwipeableProjectItem = React.memo(function SwipeableProjectItem({
   onPress,
   onDelete,
 }: SwipeableProjectItemProps) {
+  const { t } = useTranslation('projects');
   const [_isPressed, setIsPressed] = useState(false);
   const [showDialog, setShowDialog] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -234,7 +238,7 @@ const SwipeableProjectItem = React.memo(function SwipeableProjectItem({
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (error) {
       console.error('Error deleting project:', error);
-      Alert.alert('Error', 'Failed to delete the project. Please try again.');
+      Alert.alert(t('deleteItem.error.title'), t('deleteItem.error.message'));
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     } finally {
       setIsDeleting(false);
@@ -284,10 +288,10 @@ const SwipeableProjectItem = React.memo(function SwipeableProjectItem({
       </Animated.View>
       <ConfirmDialog
         visible={showDialog}
-        title="Delete Project"
-        message={`Are you sure you want to delete "${project.name}"? This action cannot be undone.`}
-        confirmText="Delete"
-        cancelText="Cancel"
+        title={t('deleteItem.title')}
+        message={t('deleteItem.message', { name: project.name })}
+        confirmText={t('deleteItem.confirm')}
+        cancelText={t('actions.cancel', { ns: 'common' })}
         confirmIconName="trash"
         confirmType="danger"
         onConfirm={handleConfirm}

@@ -1,6 +1,6 @@
 // The two integers of a custom `global.aspect` "W:H". Each valid pair is saved as it is typed; an invalid one keeps
 // the last valid aspect and shows the engine's own verdict (aspect_invalid / aspect_out_of_range) inline.
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { View, Text, TextInput, StyleSheet } from 'react-native';
 import type { TFunction } from 'i18next';
 import { ASPECT_LIMITS, type AspectCode } from 'ffmpeg-video-composer/src/core/aspect.ts';
@@ -10,6 +10,8 @@ import {
   aspectPartsOf,
   commitAspectDraft,
   createAspectDraftStore,
+  createPairFocus,
+  type PairFocus,
   type AspectDraft,
   type EditorState,
 } from '../model/templateEditorModel';
@@ -21,18 +23,24 @@ interface ViewProps {
   error: AspectCode | undefined;
   onWidth: (value: string) => void;
   onHeight: (value: string) => void;
-  // Saves the pair: when a field loses focus or the keyboard's Done is pressed, never per keystroke.
-  onCommit?: () => void;
+  // Saves the pair when focus leaves it or on Done: never per keystroke, never between W and H.
+  pair?: PairFocus;
 }
 
-export const CustomAspectFieldsView = ({ t, width, height, error, onWidth, onHeight, onCommit }: ViewProps) => (
+// Focus, blur and Done of either field, routed through the pair so W to H never commits.
+const pairProps = (pair: PairFocus | undefined) => ({
+  onFocus: pair?.focus,
+  onBlur: pair?.blur,
+  onSubmitEditing: pair?.submit,
+});
+
+export const CustomAspectFieldsView = ({ t, width, height, error, onWidth, onHeight, pair }: ViewProps) => (
   <View style={styles.wrap}>
     <View style={styles.row}>
       <TextInput
         testID="aspect-width"
         accessibilityHint={error ? t(`orientation.aspectError.${error}`, { max: ASPECT_LIMITS.maxTerm }) : undefined}
-        onBlur={onCommit}
-        onSubmitEditing={onCommit}
+        {...pairProps(pair)}
         returnKeyType="done"
         accessibilityLabel={t('orientation.customWidth')}
         style={[styles.input, error ? styles.inputError : null]}
@@ -46,8 +54,7 @@ export const CustomAspectFieldsView = ({ t, width, height, error, onWidth, onHei
       <TextInput
         testID="aspect-height"
         accessibilityHint={error ? t(`orientation.aspectError.${error}`, { max: ASPECT_LIMITS.maxTerm }) : undefined}
-        onBlur={onCommit}
-        onSubmitEditing={onCommit}
+        {...pairProps(pair)}
         returnKeyType="done"
         accessibilityLabel={t('orientation.customHeight')}
         style={[styles.input, error ? styles.inputError : null]}
@@ -119,6 +126,15 @@ export const CustomAspectFields = ({ state, t, onPatch }: FieldsProps) => {
     onPatch(result.patch);
   };
 
+  // The pair commits the latest draft, whenever its deferred blur lands.
+  const commitRef = useRef(commit);
+  commitRef.current = commit;
+  const [pair] = useState(() =>
+    createPairFocus(() => {
+      commitRef.current();
+    })
+  );
+
   return (
     <CustomAspectFieldsView
       t={t}
@@ -131,7 +147,7 @@ export const CustomAspectFields = ({ state, t, onPatch }: FieldsProps) => {
       onHeight={(height) => {
         edit({ ...draft, height });
       }}
-      onCommit={commit}
+      pair={pair}
     />
   );
 };

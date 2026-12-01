@@ -9,6 +9,7 @@ import {
   authoredKeyOf,
   commitAspectDraft,
   createAspectDraftStore,
+  createPairFocus,
   aspectPartsOf,
   aspectPatch,
   buildDescriptor,
@@ -334,5 +335,57 @@ describe('the Custom fields start from the current frame', () => {
 
       expect(frameSizeOf(frameKeyOf(next))).toEqual(frameSizeOf(frameKeyOf(state)));
     }
+  });
+});
+
+describe('the W/H pair commits when focus leaves it', () => {
+  // A deferred call runs when `tick()` does: after the browser or the phone has moved focus to the next field.
+  function rig() {
+    const pending: Array<() => void> = [];
+    const commits: number[] = [];
+    const pair = createPairFocus(
+      () => commits.push(1),
+      (run) => pending.push(run)
+    );
+
+    const tick = () => {
+      for (const run of pending.splice(0)) run();
+    };
+
+    return { pair, commits, tick };
+  }
+
+  it('moving from W to H (and back) commits nothing', () => {
+    const { pair, commits, tick } = rig();
+
+    pair.focus();
+    pair.blur();
+    pair.focus();
+    tick();
+    pair.blur();
+    pair.focus();
+    tick();
+
+    expect(commits).toHaveLength(0);
+  });
+
+  it('leaving the pair commits once', () => {
+    const { pair, commits, tick } = rig();
+
+    pair.focus();
+    pair.blur();
+    expect(commits).toHaveLength(0);
+    tick();
+
+    expect(commits).toHaveLength(1);
+  });
+
+  it('Enter or Done commits at once', () => {
+    const { pair, commits } = rig();
+
+    pair.focus();
+    pair.submit();
+
+    expect(commits).toHaveLength(1);
   });
 });

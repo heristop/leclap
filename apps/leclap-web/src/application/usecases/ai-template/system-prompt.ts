@@ -67,7 +67,9 @@ export interface BuiltPrompt {
 // orientation schema lift it to 184,500 (184,000 truncates the schema). The spin transitions' catalog text and the
 // descriptor fields the evidence templates added lift it to 190,441 (190,440 truncates); 191,500 leaves about 1,000
 // for longer shot lines. The impact graphic's schema and catalog text then take that margin; 195,000 restores it.
-export const DEFAULT_PROMPT_BUDGET = 195_000;
+// The echo fx and the film-burn and light-leak transitions then need 195,500 (195,250 truncates); 196,500 keeps
+// about 1,000 of margin.
+export const DEFAULT_PROMPT_BUDGET = 196_500;
 // The schema never takes more than this, even with room to spare: past it the model reads noise.
 const SCHEMA_CAP = 96_000;
 const MIN_SCHEMA = 12_000;

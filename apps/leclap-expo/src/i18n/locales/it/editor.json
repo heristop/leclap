@@ -40,7 +40,14 @@
     "tall": "Alto 2:3",
     "resolution": "Risoluzione di esportazione",
     "resolutionHelp": "720p è il più veloce. 1080p è più nitido, ma richiede più tempo e memoria.",
-    "customAspect": "Rapporto personalizzato {{aspect}}. Scegli un formato per sostituirlo."
+    "custom": "Altro",
+    "customWidth": "Larghezza",
+    "customHeight": "Altezza",
+    "customHint": "Due numeri interi, da 1:4 a 4:1.",
+    "aspectError": {
+      "aspect_invalid": "Usa numeri interi da 1 a {{max}}.",
+      "aspect_out_of_range": "Il rapporto deve restare tra 1:4 e 4:1."
+    }
   },
   "sections": {
     "label": "Sezioni — ordine dall'alto in basso",

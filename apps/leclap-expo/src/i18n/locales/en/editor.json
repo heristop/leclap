@@ -40,7 +40,14 @@
     "tall": "Tall 2:3",
     "resolution": "Export resolution",
     "resolutionHelp": "720p renders fastest. 1080p is sharper, but takes longer and more memory.",
-    "customAspect": "Custom ratio {{aspect}}. Pick a format to replace it."
+    "custom": "Custom",
+    "customWidth": "Width",
+    "customHeight": "Height",
+    "customHint": "Two whole numbers, from 1:4 to 4:1.",
+    "aspectError": {
+      "aspect_invalid": "Use whole numbers from 1 to {{max}}.",
+      "aspect_out_of_range": "The ratio must stay between 1:4 and 4:1."
+    }
   },
   "sections": {
     "label": "Sections — order top to bottom",

@@ -40,23 +40,41 @@ function elements(node: unknown): Node[] {
   return [element, ...elements(element.props.children)];
 }
 
-const render = (labels: Record<string, string>, value: (typeof FORMAT_CHOICES)[number] = 'cinema') =>
-  elements(FormatPicker({ label: 'Format', value, labelOf: (format) => labels[format], onChange: () => {} }));
+const render = (
+  labels: Record<string, string>,
+  value: (typeof FORMAT_CHOICES)[number] | undefined = 'cinema',
+  custom: { active?: boolean; onCustom?: () => void } = {}
+) =>
+  elements(
+    FormatPicker({
+      label: 'Format',
+      value,
+      labelOf: (format) => labels[format],
+      onChange: () => {},
+      customLabel: labels.custom,
+      customActive: custom.active ?? false,
+      onCustom: custom.onCustom ?? (() => {}),
+    })
+  );
 
 const radios = (tree: Node[]) => tree.filter((node) => node.props.accessibilityRole === 'radio');
 const texts = (tree: Node[]) => tree.filter((node) => node.type === 'Text');
 
 describe('FormatPicker', () => {
-  it.each(Object.entries(LOCALES))('%s: seven radio tiles with their full labels', (_locale, bundle) => {
-    const labels = bundle.orientation as unknown as Record<string, string>;
-    const tree = render(labels);
+  it.each(Object.entries(LOCALES))(
+    '%s: seven format tiles and a Custom one with their full labels',
+    (_locale, bundle) => {
+      const labels = bundle.orientation as unknown as Record<string, string>;
+      const tree = render(labels);
 
-    expect(radios(tree)).toHaveLength(7);
+      expect(radios(tree)).toHaveLength(8);
+      expect(texts(tree).map((text) => text.props.children)).toContain(labels.custom);
 
-    for (const format of FORMAT_CHOICES) {
-      expect(texts(tree).map((text) => text.props.children)).toContain(labels[format]);
+      for (const format of FORMAT_CHOICES) {
+        expect(texts(tree).map((text) => text.props.children)).toContain(labels[format]);
+      }
     }
-  });
+  );
 
   it('marks only the chosen format selected', () => {
     const tree = render(en.orientation as unknown as Record<string, string>, 'feed');
@@ -72,5 +90,30 @@ describe('FormatPicker', () => {
     for (const text of texts(tree)) {
       if (text.props.children !== 'Format') expect(text.props.numberOfLines).toBe(2);
     }
+  });
+});
+
+describe('FormatPicker custom tile', () => {
+  const labels = en.orientation as unknown as Record<string, string>;
+
+  it('marks Custom, and no format, selected when a custom aspect is active', () => {
+    const tree = render(labels, undefined, { active: true });
+    const selected = radios(tree).filter((node) => (node.props.accessibilityState as { selected: boolean }).selected);
+
+    expect(selected).toHaveLength(1);
+    expect(selected[0].props.testID).toBe('format-custom');
+  });
+
+  it('presses through to onCustom', () => {
+    let pressed = 0;
+    const tree = render(labels, 'feed', { onCustom: () => (pressed += 1) });
+    const tile = radios(tree).find((node) => node.props.testID === 'format-custom');
+
+    (tile?.props.onPress as (() => void) | undefined)?.();
+    expect(pressed).toBe(1);
+  });
+
+  it.each(Object.entries(LOCALES))('%s: has a Custom label', (_locale, bundle) => {
+    expect((bundle.orientation as unknown as Record<string, string>).custom).toBeTruthy();
   });
 });

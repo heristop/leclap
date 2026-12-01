@@ -3,13 +3,14 @@
 // (`orientation.<value>`); the union itself is the shared `Orientation` (landscape | portrait | square).
 import type { IconName } from '@/src/components/ui/Icon';
 import type { Orientation } from '@/src/types';
-import { FORMAT_RATIOS } from 'ffmpeg-video-composer/src/core/aspect.ts';
+import { FORMAT_RATIOS, isNamedFormat, ratioOf } from 'ffmpeg-video-composer/src/core/aspect.ts';
 import {
   FORMAT_CHOICES,
   baseOrientationFor,
   frameFormatFor,
   selectableResolutions,
   type FrameFormat,
+  type FrameKey,
 } from './model/templateEditorModel';
 
 export const ORIENTATION_ICON: Record<Orientation, IconName> = {
@@ -56,8 +57,15 @@ export const FORMAT_RATIO = Object.fromEntries(
 ) as Record<FrameFormat, number>;
 
 /** The ratio to draw a frame at: the named format when there is one, else the base orientation's. */
-export const frameRatio = (format: FrameFormat | undefined, orientation: Orientation): number =>
-  FORMAT_RATIO[format ?? orientation];
+export const frameRatio = (format: FrameKey | undefined, orientation: Orientation): number => {
+  const { width, height } = ratioOf(format ?? orientation);
+
+  return width / height;
+};
+
+/** The icon of a frame: its format's, or the nearest base orientation's for a custom ratio. */
+export const frameIcon = (key: FrameKey): IconName =>
+  isNamedFormat(key) ? FORMAT_ICON[key] : ORIENTATION_ICON[baseOrientationFor(key)];
 
 // What the device renders: 4K is refused on device (resolution_unsupported), so it is not offered.
 export const EXPORT_RESOLUTIONS = selectableResolutions('device');

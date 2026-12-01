@@ -8,7 +8,8 @@
     "feed": "Feed-Video 4:5",
     "classic": "Klassisches Video 4:3",
     "cinema": "Kino-Video 21:9",
-    "tall": "Hohes Video 2:3"
+    "tall": "Hohes Video 2:3",
+    "custom": "Eigenes Video"
   },
   "subtitle": "Wähle ein Szenario, um dein Video zu erstellen",
   "loadError": "Vorlagen konnten nicht geladen werden",

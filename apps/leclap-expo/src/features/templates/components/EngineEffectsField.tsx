@@ -17,12 +17,12 @@ import {
   libraryEntryOfGraphic,
   libraryLabelKey,
   type EditorSection,
-  type FrameFormat,
+  type FrameKey,
 } from '../model/templateEditorModel';
 
 interface EngineEffectsFieldProps {
   section: EditorSection;
-  orientation: FrameFormat;
+  orientation: FrameKey;
   /** Mixed into a fresh effect's seed (the scene's index). */
   salt?: number;
   onChange: (graphics: Graphic[] | undefined) => void;

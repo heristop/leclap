@@ -10,7 +10,7 @@ import { useOnDeviceCompilation } from '@/src/hooks/useOnDeviceCompilation';
 import { needsMediaStep } from '@/src/services/media/mediaStepHelpers';
 import { getSectionInfo } from '@/src/features/templates/detail/section-status';
 import { computeAllDone } from '@/src/features/templates/detail/progress';
-import { parseFormat } from '@/src/features/templates/orientationMeta';
+import { frameKeyOfGlobal } from '@/src/features/templates/model/templateEditorModel';
 import { compileTemplate } from '@/src/features/templates/detail/compile-template';
 import { applyCaptionPins } from '@/src/features/captions/caption-store';
 import { buildHeaderDescription, defaultMusicChoice } from '@/src/features/templates/detail/header-description';
@@ -434,7 +434,7 @@ export function useTemplateDetail(templateName: string, projectId: string | unde
     filteredSections,
     completedSectionsCount,
     allDone,
-    orientation: parseFormat(template?.content.global?.orientation ?? 'portrait'),
+    orientation: frameKeyOfGlobal({ orientation: 'portrait', ...template?.content.global }),
     description,
     activeFormSection,
     setActiveFormSection,

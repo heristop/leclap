@@ -9,15 +9,19 @@ import { colors, spacing, typography, withAlpha } from '@/src/styles/theme';
 import { SceneCard } from './SceneCard';
 import { EXPORT_RESOLUTIONS } from '../orientationMeta';
 import { FormatPicker } from './FormatPicker';
+import { CustomAspectFields } from './custom-aspect-fields';
 import { Segmented } from './EditorControls';
 // Re-exported so the create-template screen imports all scene-step views from one module (keeps its
 // dependency count in check).
 export { SceneTimeline } from './SceneTimeline';
 import { lastVisualIndex } from './wizardSteps';
 import {
+  aspectPartsOf,
+  aspectPatch,
   defaultCountdownFor,
   formatOf,
   formatPatch,
+  frameKeyOf,
   resolutionOf,
   SECTION_LABELS,
   SECTION_KINDS,
@@ -78,8 +82,17 @@ export const InfoStep = ({ state, t, onPatch }: InfoStepProps) => (
         onChange={(format) => {
           onPatch(formatPatch(state, format));
         }}
+        customLabel={t('orientation.custom')}
+        customActive={state.aspect !== undefined}
+        onCustom={() => {
+          if (state.aspect !== undefined) return;
+
+          const [width, height] = aspectPartsOf(state);
+
+          onPatch(aspectPatch(width, height));
+        }}
       />
-      {state.aspect ? <Text style={styles.hint}>{t('orientation.customAspect', { aspect: state.aspect })}</Text> : null}
+      {state.aspect === undefined ? null : <CustomAspectFields state={state} t={t} onPatch={onPatch} />}
 
       <Segmented
         label={t('orientation.resolution')}
@@ -188,7 +201,7 @@ export const ScenesStep = (props: ScenesStepProps) => {
           }}
         >
           <SceneCard
-            orientation={formatOf(state)}
+            orientation={frameKeyOf(state)}
             index={i}
             count={state.sections.length}
             section={section}

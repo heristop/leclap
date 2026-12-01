@@ -1,9 +1,10 @@
 import { View, Text } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/src/components/ui/Icon';
-import type { FrameFormat } from '@/src/features/templates/model/templateEditorModel';
+import { isNamedFormat } from 'ffmpeg-video-composer/src/core/aspect.ts';
+import { formatRatioLabel, type FrameKey } from '@/src/features/templates/model/templateEditorModel';
 import { colors } from '@/src/styles/theme';
-import { FORMAT_ICON } from '@/src/features/templates/orientationMeta';
+import { frameIcon } from '@/src/features/templates/orientationMeta';
 import { KineticHeading } from '@/src/components/kinetic/kinetic-heading';
 import { PressableScale } from '@/src/components/kinetic/pressable-scale';
 import { styles } from '@/src/features/templates/detail/detail.styles';
@@ -11,7 +12,7 @@ import { styles } from '@/src/features/templates/detail/detail.styles';
 interface TemplateMastheadProps {
   title: string;
   description: string;
-  orientation: FrameFormat;
+  orientation: FrameKey;
   onBack: () => void;
 }
 
@@ -27,8 +28,12 @@ export function TemplateMasthead({ title, description, orientation, onBack }: Te
           <Icon name="chevron-left" size={26} color={colors.textStrong} />
         </PressableScale>
         <View style={styles.formatChip}>
-          <Icon name={FORMAT_ICON[orientation]} size={13} color={colors.primary} />
-          <Text style={styles.formatChipText}>{t(`orientation.${orientation}`)}</Text>
+          <Icon name={frameIcon(orientation)} size={13} color={colors.primary} />
+          <Text style={styles.formatChipText}>
+            {isNamedFormat(orientation)
+              ? t(`orientation.${orientation}`)
+              : `${t('orientation.custom')} ${formatRatioLabel(orientation)}`}
+          </Text>
         </View>
       </View>
 

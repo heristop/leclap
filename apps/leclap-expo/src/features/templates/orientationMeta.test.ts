@@ -4,6 +4,7 @@ import {
   FORMAT_ICON,
   FORMAT_RATIO,
   frameRatio,
+  frameIcon as FORMAT_ICON_FOR,
   parseOrientation,
 } from './orientationMeta';
 import { formatRatioLabel } from './model/templateEditorModel';
@@ -53,7 +54,7 @@ describe('every consumer of global.orientation understands the new formats', () 
 
       expect(orientation).toBe(format);
       expect(formatRatioLabel(orientation)).toBe(label);
-      expect(FORMAT_ICON[orientation]).toBeTruthy();
+      expect(FORMAT_ICON_FOR(orientation)).toBeTruthy();
     }
   });
 });
@@ -63,5 +64,27 @@ describe('frameRatio', () => {
     expect(frameRatio('feed', 'portrait')).toBeCloseTo(0.8);
     expect(frameRatio(undefined, 'portrait')).toBeCloseTo(9 / 16);
     expect(frameRatio('cinema', 'landscape')).toBeCloseTo(21 / 9);
+  });
+});
+
+describe('a custom aspect', () => {
+  const template = (global: Record<string, unknown>) => ({ name: 't', content: { global, sections: [] } }) as never;
+
+  it('is the card and masthead frame, labelled W:H, and wins over orientation', () => {
+    const { orientation } = templatePresentation(template({ orientation: 'portrait', aspect: '6:2' }), 'en');
+
+    expect(orientation).toBe('3:1');
+    expect(formatRatioLabel(orientation)).toBe('3:1');
+    expect(FORMAT_ICON_FOR(orientation)).toBeTruthy();
+  });
+
+  it('records by the nearest base orientation', () => {
+    expect(parseOrientation('2:5')).toBe('portrait');
+    expect(parseOrientation('3:1')).toBe('landscape');
+  });
+
+  it('positions overlays on the custom frame ratio', () => {
+    expect(frameRatio('3:1', 'landscape')).toBeCloseTo(3);
+    expect(frameRatio('2:5', 'portrait')).toBeCloseTo(0.4);
   });
 });

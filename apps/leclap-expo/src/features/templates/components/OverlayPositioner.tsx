@@ -20,7 +20,7 @@ import { Icon } from '@/src/components/ui/Icon';
 import { FONTS, findFont } from '@leclap/creative-kit/fonts';
 import { colors, spacing, typography } from '@/src/styles/theme';
 import { Slider, Segmented } from './EditorControls';
-import { newOverlay, type FrameFormat, type TextOverlay, type Orientation } from '../model/templateEditorModel';
+import { newOverlay, type FrameKey, type TextOverlay, type Orientation } from '../model/templateEditorModel';
 import { frameRatio } from '../orientationMeta';
 
 const clamp01 = (n: number): number => Math.min(1, Math.max(0, n));
@@ -32,7 +32,7 @@ interface OverlayPositionerProps {
   overlay: TextOverlay | undefined;
   orientation: Orientation;
   // The frame when it is feed, classic, cinema or tall: the positioner draws that real ratio.
-  format?: FrameFormat;
+  format?: FrameKey;
   /** Global variable names insertable as `{{ name }}` tokens into the overlay text. */
   variables: string[];
   t: TFunction<'editor'>;

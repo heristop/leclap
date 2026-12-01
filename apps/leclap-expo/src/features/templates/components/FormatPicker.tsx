@@ -14,12 +14,25 @@ const GAP = 8;
 
 interface FormatPickerProps {
   label: string;
-  value: FrameFormat;
+  // The chosen named format; ignored while a custom aspect is active.
+  value: FrameFormat | undefined;
   labelOf: (format: FrameFormat) => string;
   onChange: (format: FrameFormat) => void;
+  // The Custom tile: opens the W and H fields, selected while a custom `global.aspect` is saved.
+  customLabel: string;
+  customActive: boolean;
+  onCustom: () => void;
 }
 
-export const FormatPicker = ({ label, value, labelOf, onChange }: FormatPickerProps) => {
+export const FormatPicker = ({
+  label,
+  value,
+  labelOf,
+  onChange,
+  customLabel,
+  customActive,
+  onCustom,
+}: FormatPickerProps) => {
   const { width } = useWindowDimensions();
   const cell = { width: `${100 / (width >= TABLET_WIDTH ? 4 : 2)}%` } as const;
 
@@ -28,7 +41,7 @@ export const FormatPicker = ({ label, value, labelOf, onChange }: FormatPickerPr
       <Text style={styles.label}>{label}</Text>
       <View style={styles.grid} accessibilityRole="radiogroup">
         {FORMAT_CHOICES.map((format) => {
-          const active = format === value;
+          const active = format === value && !customActive;
           const tint = active ? '#fff' : colors.textSecondary;
 
           return (
@@ -51,6 +64,21 @@ export const FormatPicker = ({ label, value, labelOf, onChange }: FormatPickerPr
             </View>
           );
         })}
+        <View style={[styles.cell, cell]}>
+          <TouchableOpacity
+            testID="format-custom"
+            accessibilityRole="radio"
+            accessibilityState={{ selected: customActive }}
+            accessibilityLabel={customLabel}
+            onPress={onCustom}
+            style={[styles.tile, customActive && styles.tileActive]}
+          >
+            <Icon name="square" size={18} color={customActive ? '#fff' : colors.textSecondary} />
+            <Text style={[styles.text, customActive && styles.textActive]} numberOfLines={2}>
+              {customLabel}
+            </Text>
+          </TouchableOpacity>
+        </View>
       </View>
     </View>
   );

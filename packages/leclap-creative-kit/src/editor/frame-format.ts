@@ -7,14 +7,19 @@ import {
   BASE_FORMATS,
   FORMAT_RATIOS,
   baseFormatOf,
+  aspectOrientation,
+  parseAspect,
+  ratioOf,
   FORMAT_FALLBACK,
   NAMED_FORMATS,
   isBaseFormat,
   isNamedFormat,
+  type AspectCode,
   type NamedFormat,
 } from 'ffmpeg-video-composer/src/core/aspect.ts';
 import {
   RESOLUTIONS,
+  authoredFrame,
   defaultResolution,
   supportedResolutions,
   type Resolution,
@@ -26,6 +31,9 @@ import type { EditableTemplate, EditorState, Orientation } from './model';
 export type FrameFormat = NamedFormat;
 export type ExtraFormat = Exclude<NamedFormat, Orientation>;
 export type ResolutionChoice = Resolution;
+
+/** The frame every geometry consumer measures against: a named format, or a custom ratio as "W:H". */
+export type FrameKey = FrameFormat | `${number}:${number}`;
 
 /** Every format a builder offers, the three base ones first. */
 export const FORMAT_CHOICES: readonly FrameFormat[] = [
@@ -101,19 +109,80 @@ export function baseOrientationFor(value: string | undefined, fallback: Orientat
   return value === undefined ? fallback : baseFormatOf(value);
 }
 
+/** The base geometry of a descriptor's `global`: a custom aspect wins over `orientation`, as it does in the engine. */
+export function baseOrientationOfGlobal(
+  global: TemplateDescriptor['global'],
+  fallback: Orientation = 'landscape'
+): Orientation {
+  const custom = global?.aspect === undefined ? undefined : aspectOrientation(global.aspect);
+
+  return baseOrientationFor(custom ?? global?.orientation, fallback);
+}
+
 /** The named format an orientation value stands for (landscape for anything else). */
 export function frameFormatFor(value: string | undefined): FrameFormat {
   return isNamedFormat(value) ? value : 'landscape';
 }
 
 /** "4:5": the ratio a named format is drawn at, for labels. */
-export function formatRatioLabel(format: FrameFormat): string {
+export function formatRatioLabel(format: FrameKey): string {
+  if (!isNamedFormat(format)) return format;
+
   const [width, height] = FORMAT_RATIOS[format];
 
   return `${width}:${height}`;
 }
 
+/** The frame key of a descriptor's `global`: a custom aspect (reduced, or its named format) wins over `orientation`. */
+export function frameKeyOfGlobal(global: TemplateDescriptor['global']): FrameKey {
+  const custom = global?.aspect === undefined ? undefined : aspectOrientation(global.aspect);
+
+  return (custom ?? frameFormatFor(global?.orientation)) as FrameKey;
+}
+
 /** The base geometry of a loaded template: its descriptor's own format wins over the orientation the caller derived. */
 export function baseOrientationOf(template: EditableTemplate): Orientation {
-  return baseOrientationFor(template.descriptor.global?.orientation, template.orientation);
+  return baseOrientationOfGlobal(template.descriptor.global, template.orientation);
+}
+
+/**
+ * The frame the editor draws and measures against: a custom `global.aspect` as its reduced "W:H" (or the named
+ * format that ratio is), else the chosen format. The engine's `global.aspect` wins over `orientation`, so does this.
+ */
+export function frameKeyOf(state: Pick<EditorState, 'orientation' | 'format' | 'aspect'>): FrameKey {
+  const custom = state.aspect === undefined ? undefined : aspectOrientation(state.aspect);
+
+  return (custom ?? formatOf(state)) as FrameKey;
+}
+
+/** The frame a template's pixels are written for, from the engine's own computation (no table kept here). */
+export function frameSizeOf(key: FrameKey): { w: number; h: number } {
+  const [w, h] = authoredFrame(key);
+
+  return { w, h };
+}
+
+/** The engine's own verdict on a typed W and H: undefined when `global.aspect` would accept them. */
+export function aspectInputError(width: string, height: string): { code: AspectCode; message: string } | undefined {
+  const parsed = parseAspect(`${width.trim()}:${height.trim()}`);
+
+  return 'ratio' in parsed ? undefined : { code: parsed.code, message: parsed.message };
+}
+
+/** The W and H the custom fields start from: the saved aspect, else the current frame's ratio. */
+export function aspectPartsOf(state: Pick<EditorState, 'orientation' | 'format' | 'aspect'>): [string, string] {
+  const saved = state.aspect?.split(':');
+
+  if (saved?.length === 2) return [saved[0].trim(), saved[1].trim()];
+
+  const { width, height } = ratioOf(formatOf(state));
+
+  return [String(width), String(height)];
+}
+
+/** The state patch for a valid custom ratio: saved as typed (integers), geometry from the nearest base format. */
+export function aspectPatch(width: string, height: string): Partial<EditorState> {
+  const aspect = `${String(Number(width))}:${String(Number(height))}`;
+
+  return { aspect, format: undefined, orientation: baseFormatOf(aspectOrientation(aspect)) };
 }

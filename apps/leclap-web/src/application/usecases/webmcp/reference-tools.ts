@@ -4,7 +4,7 @@
 // catalog match @leclap/mcp so an agent can move between the two surfaces; the sample pair is browser-only
 // (@leclap/mcp has one get_samples).
 import { z } from 'zod';
-import { SAMPLE_BACKENDS, SAMPLE_CATEGORIES } from 'ffmpeg-video-composer/src/samples/types.ts';
+import { SAMPLE_CATEGORIES } from 'ffmpeg-video-composer/src/samples/types.ts';
 import { parsePointer } from 'ffmpeg-video-composer/src/core/json-patch.ts';
 import { MAX_STRING } from './guard';
 import { capOutput, fail, ok } from './results';
@@ -170,11 +170,10 @@ const listSamplesTool = defineTool({
   title: 'List Samples',
   description:
     'Discover the packaged showcase samples: id, title, description, creative direction and required inputs. ' +
-    '`openable` marks the ones the builder can hold (native backend, no effect sections, no 4k). Nothing is rendered.',
+    '`openable` marks the ones the builder can hold (no effect sections, no 4k). Nothing is rendered.',
   kind: 'read',
   input: z.object({
     category: z.enum(SAMPLE_CATEGORIES).optional(),
-    backend: z.enum(SAMPLE_BACKENDS).optional(),
     query: z
       .string()
       .max(MAX_STRING)
@@ -188,7 +187,7 @@ const listSamplesTool = defineTool({
       openable: openable(sample),
     }));
 
-    return capOutput(ok({ samples }, `${String(samples.length)} sample(s).`), 'Filter by category, backend or query.');
+    return capOutput(ok({ samples }, `${String(samples.length)} sample(s).`), 'Filter by category or query.');
   },
 });
 

@@ -4,12 +4,19 @@
 //   block whose preset never travels (fade, typewriter, scramble, counter): nothing to blur;
 // - motion_blur_ignored: motionBlur on a kinetic block with a fill or a clip, or on a layer with a clip (their
 //   mask graphs stay sharp);
+// - animation_format_unsupported: an animation input whose format is skipped (only .apng/.webp/.gif/.webm are sourced);
 // - blend_unavailable / motion_blur_unavailable: only when the caller names a build without blend / tmix.
 // Render-free and never errors, even on templates that skipped validation.
 
 import { expandSectionsSafe } from '@/core/expand-sections';
 import { layerSpans } from '../editor/presets/motion-spans';
 import { BLEND_UNAVAILABLE_WARNING } from '../editor/presets/layer-blend';
+import { REMOVE_BLACK_FALLBACK_WARNING } from '../editor/presets/remove-black';
+import {
+  ANIMATION_FORMAT_WARNING_CODE,
+  ANIMATION_INPUT_FORMATS,
+  animationFormatAdvice,
+} from '../editor/utils/input-sources';
 import { MOTION_BLUR_UNAVAILABLE_WARNING } from '../editor/presets/motion-blur';
 import { MOTION_BLUR_STILL_PRESETS, resolveMotionBlur } from '../schemas/layer-composite.schemas';
 import type { MotionWarning } from './motion-lint';
@@ -77,13 +84,19 @@ function ignored(path: string, what: string): MotionWarning {
 }
 
 function blendWarnings(options: Bag, path: string, caps?: CompositeCapabilities): MotionWarning[] {
-  if (caps?.blend !== false || typeof options.blend !== 'string' || options.blend === 'normal') return [];
+  const field =
+    options.removeBlack === true && (options.blend === undefined || options.blend === 'normal')
+      ? 'removeBlack'
+      : 'blend';
+  const requested = field === 'removeBlack' || (typeof options.blend === 'string' && options.blend !== 'normal');
+
+  if (caps?.blend !== false || !requested) return [];
 
   return [
     warning(
-      `${path}.blend`,
+      `${path}.${field}`,
       'blend_unavailable',
-      plain(BLEND_UNAVAILABLE_WARNING),
+      plain(field === 'removeBlack' ? REMOVE_BLACK_FALLBACK_WARNING : BLEND_UNAVAILABLE_WARNING),
       'Rebuild the on-device engine (scripts/ffmpeg/build-engine.sh) or keep the layer legible without its blend.'
     ),
   ];
@@ -139,11 +152,27 @@ function blockWarnings(block: Bag, path: string, caps?: CompositeCapabilities): 
   return unavailable(path, caps);
 }
 
+// An animation input of a format SegmentBuilder skips (zip is its own error; a {{ variable }} url is unknown here).
+function formatWarnings(input: Bag, path: string): MotionWarning[] {
+  const url = typeof input.url === 'string' ? input.url : '';
+
+  if (input.type !== 'animation' || url === '' || url.includes('{{') || url.endsWith('.zip')) return [];
+
+  if (ANIMATION_INPUT_FORMATS.test(url)) return [];
+
+  const { message, hint } = animationFormatAdvice(typeof input.name === 'string' ? input.name : '', url);
+
+  return [warning(`${path}.url`, ANIMATION_FORMAT_WARNING_CODE, message, hint)];
+}
+
 function sectionWarnings(section: Bag, index: number, caps?: CompositeCapabilities): MotionWarning[] {
   const inputs = list(section.inputs).flatMap((input, j) => {
     const options = typeof input.options === 'object' && input.options !== null ? (input.options as Bag) : {};
 
-    return layerWarnings(options, `sections[${index}].inputs[${j}].options`, caps);
+    return [
+      ...formatWarnings(input, `sections[${index}].inputs[${j}]`),
+      ...layerWarnings(options, `sections[${index}].inputs[${j}].options`, caps),
+    ];
   });
   const blocks = list(section.kinetic).flatMap((block, k) =>
     blockWarnings(block, `sections[${index}].kinetic[${k}]`, caps)

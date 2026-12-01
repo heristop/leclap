@@ -38,6 +38,8 @@ import { assembleApng, type ApngFrame } from './apng-assemble';
 export interface StagedHtmlLayer {
   url: string;
   path: string;
+  /** An animated card's length in seconds, from the layer start to the end of its last frame. */
+  span?: number;
 }
 
 export interface SequenceLayer {
@@ -232,7 +234,8 @@ export async function stageHtmlSequence(layer: SequenceLayer, ctx: SequenceConte
   if (!plan) return null;
 
   const key = sequenceKey(layer.stillKey, plan);
-  const staged = { url: `${HTML_SEQUENCE_SCHEME}${key}`, path: `${ctx.dir}/html-${key}.apng` };
+  const ticks = plan.frames.reduce((total, frame) => total + frame.ticks, 0);
+  const staged = { url: `${HTML_SEQUENCE_SCHEME}${key}`, path: `${ctx.dir}/html-${key}.apng`, span: ticks / plan.fps };
 
   if (await ctx.filesystem.stat(staged.path)) return staged;
 

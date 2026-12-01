@@ -9,10 +9,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- The `examples/llm-remotion-title` workspace package: no packaged sample is rendered by a separate backend any more.
 - The `house-evidence` showcase sample and its preview media: the packaged `evidence-house` template replaces it, and
   the Python build script it rendered from is gone.
 
+### Deprecated
+
+- The sample `backend` notion: the `SAMPLE_BACKENDS` and `SampleBackend` exports, `SampleSummary.backend` (always
+  `native`) and the `backend` filter of `listSamples` (accepted and ignored). Every packaged sample renders natively.
+
 ### Added
+
+- `grade.temperature` (-1 cool to +1 warm) and `grade.tint` (-1 green to +1 magenta): white balance for footage
+  shot under warm indoor light, lowered to one `colorchannelmixer` of channel gains (black stays black) with the gains that
+  keep a neutral's luma. Zero emits no filter; no new filter is needed on any backend.
+- `inputs[].options.removeBlack` drops the black of a black-background layer (sparks, fire, smoke, light leaks) so
+  it lights the picture beneath: a screen blend, measured to survive H.264 compression better than a black key. Layers
+  without it composite as before.
+- `removeBlack` on `inputs[].options` and `global.animations[]` drops the black of a black-background clip (sparks,
+  fire, light leaks, glows) so it lights the picture beneath: a screen blend, not a key, so it adds light and washes
+  out dark or opaque artwork. `opacity` scales the light; `blend` can only be `screen` or `add` beside it. Without the
+  `blend` filter the black is keyed out with `colorkey` and a warning says so. Layers without it composite as before.
+- `animation_format_unsupported` advisory (and a compile warning) for an `animation` input whose format is skipped
+  (only `.apng`, `.webp`, `.gif` and `.webm` are sourced; an `.mp4` is not).
+- The `echo` fx primitive (`graphics[].type: "fx"`, `effect: "echo"`): a motion trail on the target's own footage. A
+  `tmix` over the last `frames` frames (2 to 8) weights the newest frame 1 and each older one `decay` times the next
+  (`mode: "trail"`: consecutive frames, a smooth smear; `mode: "ghost"`: every other frame, separated delayed copies
+  that reach twice as far back). The `tmix` runs ungated over the whole window so a pass never averages stale frames
+  across a gap; only the composite is gated per pass, so rest frames stay byte-identical to the source. Absent under
+  reduced motion; skipped with `fx_skipped` without `tmix`.
+- `scaleX`, `scaleY` and `blur` element tracks for HTML layers (`inputs[].motion`): scale about the element's
+  `transform-origin` and a 0 to 64 px blur, for wipes, reveals and focus pulls. Layers that use none of them draw as
+  before.
+- The `impact` graphic (`graphics[].type: "impact"`): one hit made of several effects, with `intensity`, `at`,
+  `repeat` and `every`. It expands into a `chromatic` split, a `zoom-blur` pulse, a 2-frame `strobe` flash and a
+  windowed camera shake, time-aligned on the frame grid, so the lowered graph is only existing primitives and the
+  frames between hits stay byte-identical to the source. The shake follows the zoom-blur's timing at any motion
+  energy, and a hit whose flash the strobe train drops warns `impact_flash_dropped`.
 
 - `global.cover { at }` replaces frame 0 of the video with the frame at `at` (seconds or a time reference such as
   `intro.end-0.6`), so an inline player shows a drawn frame before play; the frame count and the audio do not change.
@@ -173,6 +206,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- An animated HTML card (`inputs[].motion`) with `options.animate` opacity, scale or rotate keys after its motion span
+  now follows them: its last frame is held on the layer's own leg instead of the overlay repeating a frozen output, so
+  a card fades out at the section end. Still cards and animated cards without those tracks render as before.
 - A non-default `highlight.clearance` no longer shifts the frame relative to the pane edge: `paneInset` measures from
   the pane edge to the frame's outer edge whatever the clearance (a frame running past its pane is held at the middle
   of the gap by `paneInset` alone, not by the inset plus the clearance).

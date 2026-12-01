@@ -9,8 +9,9 @@ import { MOSAIC } from './fx-mosaic';
 import { ZOOM_BLUR } from './fx-zoom-blur';
 import { MIRROR } from './fx-mirror';
 import { FISHEYE } from './fx-fisheye';
+import { ECHO } from './fx-echo';
 
-type SurfaceEffectName = 'glass' | 'resolve' | 'chromatic' | 'mosaic' | 'zoom-blur' | 'mirror' | 'fisheye';
+type SurfaceEffectName = 'glass' | 'resolve' | 'chromatic' | 'mosaic' | 'zoom-blur' | 'mirror' | 'fisheye' | 'echo';
 
 export const SURFACE_EFFECTS: { readonly [N in SurfaceEffectName]: FxEffect<N> } = {
   glass: GLASS,
@@ -20,4 +21,5 @@ export const SURFACE_EFFECTS: { readonly [N in SurfaceEffectName]: FxEffect<N> }
   'zoom-blur': ZOOM_BLUR,
   mirror: MIRROR,
   fisheye: FISHEYE,
+  echo: ECHO,
 };

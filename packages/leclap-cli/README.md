@@ -7,7 +7,7 @@ Start with the [agent guide](../../docs/ai-agents.md) for a complete author, pre
 ## Quick start
 
 ```bash
-pnpm dlx @leclap/cli init my-video   # scaffold a starter project (prompts for MCP + Remotion)
+pnpm dlx @leclap/cli init my-video   # scaffold a light starter project (asks nothing)
 cd my-video
 pnpm install
 pnpm render                          # runs the scaffolded `leclap render template.json` script
@@ -23,7 +23,7 @@ leclap studio <template>  # a link that opens the template in the web builder (-
 leclap studio status [dir] # passed production gates and what the next one needs (also `studio pass <gate>`)
 leclap render <template>  # compile a video from a template JSON, or from a packaged template id
 leclap validate <template> # check a template without rendering (schema + text layout)
-leclap samples list       # discover showcase samples (also --category, --backend, --query, --json)
+leclap samples list       # discover showcase samples (also --category, --query, --json)
 leclap samples show <id>  # inspect direction and requirements (also --json)
 leclap samples export <id> # raw descriptor JSON to stdout (or --output <new-file>)
 leclap verify <manifest>  # check a video against its render manifest (--rerender to re-render and compare)
@@ -93,6 +93,11 @@ leclap render story.json --formats all -o story.mp4    # story-landscape.mp4, st
 `<output>-<format>.mp4` (`<template>-<format>.mp4` without `-o`). With `--json` it prints
 `{ ok, outputs: [{ format, output, bytes }], durationMs }`. `--formats` ignores `--watch`.
 
+A template that needs a filter the FFmpeg cannot run (`drawtext` without `libfreetype`, for the titles) stops before
+rendering with exit 1, naming the filter, the section, the FFmpeg and the fix; run `leclap diagnose` to see what
+yours can do. `--allow-degraded` renders anyway without that filter, prints each dropped filter as a warning, and ends
+with `Rendered (degraded: drawtext dropped)`.
+
 `--qc` checks the finished file (duration, frame count, A/V drift, pixel format, colour tags, audio,
 black and frozen frames, silence, loudness and true peak), prints a findings table and exits non-zero
 when a check fails. `--cache <dir>` reuses sections whose command, inputs and FFmpeg build are
@@ -120,12 +125,12 @@ platform constraints and environment-variable scope.
 ## `samples` — discover and adapt a showcase
 
 The installed CLI includes the same samples as the [web showcase](https://leclap.dev/showcase/):
-native templates plus registered Remotion examples. Discovery and export work without a repository checkout,
-FFmpeg or Remotion, and do not download media or render effects.
+native templates and HTML-layer motion samples. Discovery and export work without a repository checkout
+or FFmpeg, and do not download media.
 
 ```bash
-leclap samples list --category typography --backend remotion --query blur
-leclap samples list --backend native --json
+leclap samples list --category typography --query blur
+leclap samples list --category effects --json
 leclap samples show web-app-promo
 leclap samples show editorial-blur-rise --json
 leclap samples export web-app-promo --output app-demo.json
@@ -137,9 +142,9 @@ leclap render app-demo.json
 
 `list --json` returns a metadata array. `show --json` returns the selected metadata plus `template`.
 `export` returns only the descriptor, with referenced partials embedded. `--output` creates a new file
-and fails if that path exists. Unknown IDs or invalid category/backend filters exit 1 with a stderr
-error; successful JSON stdout contains only JSON. Categories are `templates`, `typography`, `app-demos`,
-`overlays` and `evidence`; backends are `native` and `remotion`.
+and fails if that path exists. Unknown IDs or invalid category filters exit 1 with a stderr
+error; successful JSON stdout contains only JSON. Categories are `templates`, `typography`, `effects`,
+`overlays` and `evidence`.
 
 Read `show` before rendering: it reports creative direction, project clip names/durations/capture hints,
 form fields and copy limits, variable defaults/placeholders, asset references and setup requirements.
@@ -149,10 +154,8 @@ Effective font files from text presets are marked `source: "preset"`, with font 
 For native samples needing project clips or form inputs, pass repeatable `--video section=path` and
 `--field key=value` flags, or use the library's `userVideoPaths`/`fields` or MCP `compose_video` bindings.
 
-Registered effect samples require MCP's opted-in Node/Chromium backend, Remotion peers and a trusted
-configured entry that registers the named composition. Effects marked `customCatalog: true` additionally
-need the operator's `--effect-catalog`; exporting JSON does not install that catalog or executable source.
-The CLI does not render registered effect sections directly. See the [MCP setup](../leclap-mcp#operator-custom-effect-catalogs).
+No packaged sample carries an `effect` section: the CLI does not render those directly, and the animated
+samples are HTML layers with motion tracks.
 
 ## `validate` — check before you render
 
@@ -341,20 +344,19 @@ a devDependency, not a global install), and it links to `llms.txt` rather than r
 so it cannot drift out of date on a user's machine. When the MCP option below is on, the skill also
 tells the agent to iterate through `validate_template` and render with `compose_video`.
 
-It then **prompts** whether to also set up:
+`init` never asks a question. The default is a light project: the MCP wiring is on (a project-scoped
+`.mcp.json` for [`@leclap/mcp`](../leclap-mcp), fetched by `npx -y`, nothing installed) and nothing else is asked.
 
-- **the MCP server** (default Yes) — adds a project-scoped `.mcp.json` wiring [`@leclap/mcp`](../leclap-mcp)
-  so an AI agent can author + render in this project (see below);
-- **a Remotion starter** (default Yes) — adds a self-contained `remotion/` project (an `Intro`
-  composition) for animated intros, plus the deps the MCP needs to render it.
-
-Skip the prompts with flags (handy for scripts / CI — prompts also auto-default in a non-TTY):
+- **the MCP server** (default on) — lets an AI agent author + render in this project (see below);
+  `--no-mcp` skips it.
 
 ```bash
-leclap init my-video --yes                 # accept all defaults (MCP + Remotion)
-leclap init my-video --no-mcp --no-remotion # bare CLI-render starter only
-leclap init my-video --mcp --no-remotion    # MCP wiring, no Remotion
+leclap init my-video                       # light default: MCP wiring on
+leclap init my-video --no-mcp              # bare CLI-render starter only
 ```
+
+`--yes` / `-y` is still accepted and means the defaults; `--mcp` is still valid. The former Remotion
+starter is gone: `--remotion` exits 1 with a pointer to HTML layers, and `--no-remotion` is ignored.
 
 ## Creative direction
 
@@ -362,17 +364,15 @@ Every starter includes `meta.creativeDirection`, an editable visual brief descri
 composition. Supply your own when scaffolding:
 
 ```bash
-leclap init demo --no-remotion --no-mcp \
+leclap init demo --no-mcp \
   --creative-direction "Bold editorial. Dark ink, white type, restrained motion and a readable final hold."
 ```
 
 The brief is plain text (1–4000 characters), validated with the descriptor and preserved by the editor.
 It guides a human or agent; the flag does not redesign the starter or change rendering automatically.
-Translate it into explicit sections, filters or registered effect props, then validate and inspect the
+Translate it into explicit sections, filters or HTML layers, then validate and inspect the
 render. For a stronger native headline beat, set `reveal.easing` to `"ease-out-back"`; it allows a small
-travel overshoot while keeping opacity bounded. For per-word blur, opposing slides or elastic
-staggering, use the [registered Remotion variants](../../examples/llm-remotion-title/README.md#editorial-typography)
-with the configured Node worker.
+travel overshoot while keeping opacity bounded.
 
 See the [creative-direction workflow](../../docs/creative-direction.md).
 
@@ -385,10 +385,7 @@ The CLI and the MCP are two front-ends to the **same** engine:
   same descriptors over MCP, inside your own project. A `template.json` from `leclap init` is equally
   usable by the MCP's `compose_video`.
 
-Animated intros are **bring-your-own Remotion**: the MCP's `render_remotion_clip` renders a composition
-from _your_ Remotion project (the `remotion/` starter, when you opt in) to a clip, which `compose_video`
-composites in front of your scenes. Remotion is optional and design-time only (headless Chromium); the
-CLI itself never needs it.
+Animated intros are HTML layers in the descriptor itself, so no extra renderer or project is needed.
 
 > The generated `.mcp.json` uses absolute env paths (this machine). Regenerate or edit them if you move
 > the project.

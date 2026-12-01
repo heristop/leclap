@@ -29,6 +29,7 @@ const FIXTURES = [
   'effects-chromakey',
   'effects-overlay-motion',
   'grade-colorbalance',
+  'grade-white-balance',
   'motion-geometry',
   'motion-shake-pulse',
   'audio-effects',

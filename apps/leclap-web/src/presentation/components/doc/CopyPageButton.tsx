@@ -1,4 +1,4 @@
-// Remotion-style "Copy page" split button for the docs reader. The main segment copies the current
+// "Copy page" split button for the docs reader. The main segment copies the current
 // page as Markdown; the chevron opens a list of ways to take the page elsewhere (raw Markdown, an AI
 // assistant, or an MCP install). Doc pages are JSX with no Markdown source, so everything is generated
 // from the live DOM under `contentRef` at click time.

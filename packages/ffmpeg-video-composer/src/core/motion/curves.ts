@@ -3,6 +3,8 @@
 // lowers them to a piecewise polynomial in time, so every curve costs the same at render time and runs
 // on every backend (no filter, only expression arithmetic).
 
+import { rememberBounded } from '../../utils/bounded-cache';
+
 export type CurveFn = (p: number) => number;
 
 export interface Curve {
@@ -158,8 +160,31 @@ export function springPosition(params: SpringParams, seconds: number): number {
 const SETTLE_TOLERANCE = 0.001;
 const MAX_SETTLE_SECONDS = 10;
 
+// Settle times already scanned, by spring: pure in its four numbers, asked again by every parse of the same easing
+// (validation, each lint pass, each format, the lowering). Bounded for a long-lived host.
+const settleTimes = new Map<string, number>();
+const SETTLE_SLOTS = 256;
+
+// Exact per number (String round-trips a double), with -0 kept apart from 0 as the arithmetic below could tell them.
+function numberKey(value: number): string {
+  return Object.is(value, -0) ? '-0' : String(value);
+}
+
+function springKey(params: SpringParams): string {
+  return [params.stiffness, params.damping, params.mass ?? 1, params.velocity ?? 0].map(numberKey).join(' ');
+}
+
 /** Seconds until the spring stays within 0.1% of its target (capped at 10 s). */
 export function springSettleTime(params: SpringParams): number {
+  const key = springKey(params);
+  const known = settleTimes.get(key);
+
+  if (known !== undefined) return rememberBounded(settleTimes, key, known, SETTLE_SLOTS);
+
+  return rememberBounded(settleTimes, key, scanSettleTime(params), SETTLE_SLOTS);
+}
+
+function scanSettleTime(params: SpringParams): number {
   const step = 1 / 600;
   let last = 0;
 

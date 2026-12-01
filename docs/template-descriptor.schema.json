@@ -1159,6 +1159,10 @@
                 "description": "When true, the overlay freezes its last frame once it ends instead of letting the video show through.",
                 "type": "boolean"
               },
+              "removeBlack": {
+                "type": "boolean",
+                "description": "For light on black (fire, sparks, light leaks, glows): the layer is screen-blended, so its black adds nothing and its light adds to the picture beneath. Not a key: every non-black pixel brightens the picture (dark smoke or haze lifts it, a dark colour almost vanishes, a light card washes out), so it is wrong for opaque coloured graphics. options.opacity scales the added light. Beside it blend can only be screen or add. Without the blend filter the black is keyed out instead (soft edges keep a dark rim), with a warning."
+              },
               "motion": {
                 "description": "Animated entrance for the overlay: rise/slide in via overlay x/y expressions, or an alpha fade-in on the overlay leg.",
                 "anyOf": [
@@ -1876,6 +1880,18 @@
               "minimum": 0,
               "maximum": 1
             },
+            "temperature": {
+              "description": "White balance, -1 (cool) to 1 (warm), default 0: warm lifts red and lowers blue, cool does the opposite (lowered to one colorchannelmixer of channel gains: black stays black, luma of neutrals kept; 0 emits nothing).",
+              "type": "number",
+              "minimum": -1,
+              "maximum": 1
+            },
+            "tint": {
+              "description": "White balance tint, -1 (green) to 1 (magenta), default 0: magenta lowers green and lifts red and blue (lowered to the same colorchannelmixer as temperature: black stays black, luma of neutrals kept; 0 emits nothing).",
+              "type": "number",
+              "minimum": -1,
+              "maximum": 1
+            },
             "denoise": {
               "description": "Noise reduction for grainy low-light footage, 0..1 (default 0; lowered to atadenoise, a temporal denoiser, then edge-preserving bilateral passes on luma and chroma, before every other grade step). Needs atadenoise and bilateral: a build without one skips that pass with a warning.",
               "type": "number",
@@ -2041,7 +2057,7 @@
                       "maximum": 9007199254740991
                     },
                     "motion": {
-                      "description": "html layer: per-element keyframes { name: { x, y, scale, rotate, opacity, stagger } } for the elements tagged data-motion=\"name\".",
+                      "description": "html layer: per-element keyframes { name: { x, y, scale, scaleX, scaleY, rotate, opacity, blur, stagger } } for the elements tagged data-motion=\"name\".",
                       "$ref": "#/$defs/HtmlMotion"
                     },
                     "options": {
@@ -2206,6 +2222,10 @@
                           "type": "string",
                           "enum": ["normal", "multiply", "screen", "overlay", "add", "darken", "lighten", "difference"],
                           "description": "How the layer mixes with the picture beneath, inside its own alpha (default normal). multiply darkens, screen lightens (glows, flares), overlay adds contrast, add sums light (sparks, fire), darken / lighten keep the darker / lighter, difference inverts where the layer is light. Needs the blend filter: without it the layer composites normally with a warning."
+                        },
+                        "removeBlack": {
+                          "type": "boolean",
+                          "description": "For light on black (fire, sparks, light leaks, glows): the layer is screen-blended, so its black adds nothing and its light adds to the picture beneath. Not a key: every non-black pixel brightens the picture (dark smoke or haze lifts it, a dark colour almost vanishes, a light card washes out), so it is wrong for opaque coloured graphics. options.opacity scales the added light. Beside it blend can only be screen or add. Without the blend filter the black is keyed out instead (soft edges keep a dark rim), with a warning."
                         },
                         "motionBlur": {
                           "$ref": "#/$defs/MotionBlur"
@@ -3676,7 +3696,7 @@
                 "items": {
                   "$ref": "#/$defs/Graphic"
                 },
-                "description": "Animated graphics: flash, bars, underline, frame, corners, path, shape, wipe, panel, glitch, focus, progress, ticker, bars-chart, and fx (procedural light primitives such as sheen: clipped to a target, tuned by parameters)."
+                "description": "Animated graphics: flash, bars, underline, frame, corners, path, shape, wipe, panel, glitch, focus, progress, ticker, bars-chart, impact (a chromatic + zoom-blur + flash + shake hit), and fx (procedural light primitives such as sheen: clipped to a target, tuned by parameters)."
               },
               "assert": {
                 "maxItems": 16,
@@ -4184,6 +4204,18 @@
                     "description": "Film-grain strength, 0..1 (default 0; lowered to the FFmpeg noise filter).",
                     "type": "number",
                     "minimum": 0,
+                    "maximum": 1
+                  },
+                  "temperature": {
+                    "description": "White balance, -1 (cool) to 1 (warm), default 0: warm lifts red and lowers blue, cool does the opposite (lowered to one colorchannelmixer of channel gains: black stays black, luma of neutrals kept; 0 emits nothing).",
+                    "type": "number",
+                    "minimum": -1,
+                    "maximum": 1
+                  },
+                  "tint": {
+                    "description": "White balance tint, -1 (green) to 1 (magenta), default 0: magenta lowers green and lifts red and blue (lowered to the same colorchannelmixer as temperature: black stays black, luma of neutrals kept; 0 emits nothing).",
+                    "type": "number",
+                    "minimum": -1,
                     "maximum": 1
                   },
                   "denoise": {
@@ -5149,7 +5181,7 @@
                       "maximum": 9007199254740991
                     },
                     "motion": {
-                      "description": "html layer: per-element keyframes { name: { x, y, scale, rotate, opacity, stagger } } for the elements tagged data-motion=\"name\".",
+                      "description": "html layer: per-element keyframes { name: { x, y, scale, scaleX, scaleY, rotate, opacity, blur, stagger } } for the elements tagged data-motion=\"name\".",
                       "$ref": "#/$defs/HtmlMotion"
                     },
                     "options": {
@@ -5314,6 +5346,10 @@
                           "type": "string",
                           "enum": ["normal", "multiply", "screen", "overlay", "add", "darken", "lighten", "difference"],
                           "description": "How the layer mixes with the picture beneath, inside its own alpha (default normal). multiply darkens, screen lightens (glows, flares), overlay adds contrast, add sums light (sparks, fire), darken / lighten keep the darker / lighter, difference inverts where the layer is light. Needs the blend filter: without it the layer composites normally with a warning."
+                        },
+                        "removeBlack": {
+                          "type": "boolean",
+                          "description": "For light on black (fire, sparks, light leaks, glows): the layer is screen-blended, so its black adds nothing and its light adds to the picture beneath. Not a key: every non-black pixel brightens the picture (dark smoke or haze lifts it, a dark colour almost vanishes, a light card washes out), so it is wrong for opaque coloured graphics. options.opacity scales the added light. Beside it blend can only be screen or add. Without the blend filter the black is keyed out instead (soft edges keep a dark rim), with a warning."
                         },
                         "motionBlur": {
                           "$ref": "#/$defs/MotionBlur"
@@ -6784,7 +6820,7 @@
                 "items": {
                   "$ref": "#/$defs/Graphic"
                 },
-                "description": "Animated graphics: flash, bars, underline, frame, corners, path, shape, wipe, panel, glitch, focus, progress, ticker, bars-chart, and fx (procedural light primitives such as sheen: clipped to a target, tuned by parameters)."
+                "description": "Animated graphics: flash, bars, underline, frame, corners, path, shape, wipe, panel, glitch, focus, progress, ticker, bars-chart, impact (a chromatic + zoom-blur + flash + shake hit), and fx (procedural light primitives such as sheen: clipped to a target, tuned by parameters)."
               },
               "assert": {
                 "maxItems": 16,
@@ -7292,6 +7328,18 @@
                     "description": "Film-grain strength, 0..1 (default 0; lowered to the FFmpeg noise filter).",
                     "type": "number",
                     "minimum": 0,
+                    "maximum": 1
+                  },
+                  "temperature": {
+                    "description": "White balance, -1 (cool) to 1 (warm), default 0: warm lifts red and lowers blue, cool does the opposite (lowered to one colorchannelmixer of channel gains: black stays black, luma of neutrals kept; 0 emits nothing).",
+                    "type": "number",
+                    "minimum": -1,
+                    "maximum": 1
+                  },
+                  "tint": {
+                    "description": "White balance tint, -1 (green) to 1 (magenta), default 0: magenta lowers green and lifts red and blue (lowered to the same colorchannelmixer as temperature: black stays black, luma of neutrals kept; 0 emits nothing).",
+                    "type": "number",
+                    "minimum": -1,
                     "maximum": 1
                   },
                   "denoise": {
@@ -8299,7 +8347,7 @@
                       "maximum": 9007199254740991
                     },
                     "motion": {
-                      "description": "html layer: per-element keyframes { name: { x, y, scale, rotate, opacity, stagger } } for the elements tagged data-motion=\"name\".",
+                      "description": "html layer: per-element keyframes { name: { x, y, scale, scaleX, scaleY, rotate, opacity, blur, stagger } } for the elements tagged data-motion=\"name\".",
                       "$ref": "#/$defs/HtmlMotion"
                     },
                     "options": {
@@ -8464,6 +8512,10 @@
                           "type": "string",
                           "enum": ["normal", "multiply", "screen", "overlay", "add", "darken", "lighten", "difference"],
                           "description": "How the layer mixes with the picture beneath, inside its own alpha (default normal). multiply darkens, screen lightens (glows, flares), overlay adds contrast, add sums light (sparks, fire), darken / lighten keep the darker / lighter, difference inverts where the layer is light. Needs the blend filter: without it the layer composites normally with a warning."
+                        },
+                        "removeBlack": {
+                          "type": "boolean",
+                          "description": "For light on black (fire, sparks, light leaks, glows): the layer is screen-blended, so its black adds nothing and its light adds to the picture beneath. Not a key: every non-black pixel brightens the picture (dark smoke or haze lifts it, a dark colour almost vanishes, a light card washes out), so it is wrong for opaque coloured graphics. options.opacity scales the added light. Beside it blend can only be screen or add. Without the blend filter the black is keyed out instead (soft edges keep a dark rim), with a warning."
                         },
                         "motionBlur": {
                           "$ref": "#/$defs/MotionBlur"
@@ -9934,7 +9986,7 @@
                 "items": {
                   "$ref": "#/$defs/Graphic"
                 },
-                "description": "Animated graphics: flash, bars, underline, frame, corners, path, shape, wipe, panel, glitch, focus, progress, ticker, bars-chart, and fx (procedural light primitives such as sheen: clipped to a target, tuned by parameters)."
+                "description": "Animated graphics: flash, bars, underline, frame, corners, path, shape, wipe, panel, glitch, focus, progress, ticker, bars-chart, impact (a chromatic + zoom-blur + flash + shake hit), and fx (procedural light primitives such as sheen: clipped to a target, tuned by parameters)."
               },
               "assert": {
                 "maxItems": 16,
@@ -10442,6 +10494,18 @@
                     "description": "Film-grain strength, 0..1 (default 0; lowered to the FFmpeg noise filter).",
                     "type": "number",
                     "minimum": 0,
+                    "maximum": 1
+                  },
+                  "temperature": {
+                    "description": "White balance, -1 (cool) to 1 (warm), default 0: warm lifts red and lowers blue, cool does the opposite (lowered to one colorchannelmixer of channel gains: black stays black, luma of neutrals kept; 0 emits nothing).",
+                    "type": "number",
+                    "minimum": -1,
+                    "maximum": 1
+                  },
+                  "tint": {
+                    "description": "White balance tint, -1 (green) to 1 (magenta), default 0: magenta lowers green and lifts red and blue (lowered to the same colorchannelmixer as temperature: black stays black, luma of neutrals kept; 0 emits nothing).",
+                    "type": "number",
+                    "minimum": -1,
                     "maximum": 1
                   },
                   "denoise": {
@@ -11168,7 +11232,7 @@
                       "maximum": 9007199254740991
                     },
                     "motion": {
-                      "description": "html layer: per-element keyframes { name: { x, y, scale, rotate, opacity, stagger } } for the elements tagged data-motion=\"name\".",
+                      "description": "html layer: per-element keyframes { name: { x, y, scale, scaleX, scaleY, rotate, opacity, blur, stagger } } for the elements tagged data-motion=\"name\".",
                       "$ref": "#/$defs/HtmlMotion"
                     },
                     "options": {
@@ -11333,6 +11397,10 @@
                           "type": "string",
                           "enum": ["normal", "multiply", "screen", "overlay", "add", "darken", "lighten", "difference"],
                           "description": "How the layer mixes with the picture beneath, inside its own alpha (default normal). multiply darkens, screen lightens (glows, flares), overlay adds contrast, add sums light (sparks, fire), darken / lighten keep the darker / lighter, difference inverts where the layer is light. Needs the blend filter: without it the layer composites normally with a warning."
+                        },
+                        "removeBlack": {
+                          "type": "boolean",
+                          "description": "For light on black (fire, sparks, light leaks, glows): the layer is screen-blended, so its black adds nothing and its light adds to the picture beneath. Not a key: every non-black pixel brightens the picture (dark smoke or haze lifts it, a dark colour almost vanishes, a light card washes out), so it is wrong for opaque coloured graphics. options.opacity scales the added light. Beside it blend can only be screen or add. Without the blend filter the black is keyed out instead (soft edges keep a dark rim), with a warning."
                         },
                         "motionBlur": {
                           "$ref": "#/$defs/MotionBlur"
@@ -12803,7 +12871,7 @@
                 "items": {
                   "$ref": "#/$defs/Graphic"
                 },
-                "description": "Animated graphics: flash, bars, underline, frame, corners, path, shape, wipe, panel, glitch, focus, progress, ticker, bars-chart, and fx (procedural light primitives such as sheen: clipped to a target, tuned by parameters)."
+                "description": "Animated graphics: flash, bars, underline, frame, corners, path, shape, wipe, panel, glitch, focus, progress, ticker, bars-chart, impact (a chromatic + zoom-blur + flash + shake hit), and fx (procedural light primitives such as sheen: clipped to a target, tuned by parameters)."
               },
               "assert": {
                 "maxItems": 16,
@@ -13311,6 +13379,18 @@
                     "description": "Film-grain strength, 0..1 (default 0; lowered to the FFmpeg noise filter).",
                     "type": "number",
                     "minimum": 0,
+                    "maximum": 1
+                  },
+                  "temperature": {
+                    "description": "White balance, -1 (cool) to 1 (warm), default 0: warm lifts red and lowers blue, cool does the opposite (lowered to one colorchannelmixer of channel gains: black stays black, luma of neutrals kept; 0 emits nothing).",
+                    "type": "number",
+                    "minimum": -1,
+                    "maximum": 1
+                  },
+                  "tint": {
+                    "description": "White balance tint, -1 (green) to 1 (magenta), default 0: magenta lowers green and lifts red and blue (lowered to the same colorchannelmixer as temperature: black stays black, luma of neutrals kept; 0 emits nothing).",
+                    "type": "number",
+                    "minimum": -1,
                     "maximum": 1
                   },
                   "denoise": {
@@ -14017,7 +14097,7 @@
                       "maximum": 9007199254740991
                     },
                     "motion": {
-                      "description": "html layer: per-element keyframes { name: { x, y, scale, rotate, opacity, stagger } } for the elements tagged data-motion=\"name\".",
+                      "description": "html layer: per-element keyframes { name: { x, y, scale, scaleX, scaleY, rotate, opacity, blur, stagger } } for the elements tagged data-motion=\"name\".",
                       "$ref": "#/$defs/HtmlMotion"
                     },
                     "options": {
@@ -14182,6 +14262,10 @@
                           "type": "string",
                           "enum": ["normal", "multiply", "screen", "overlay", "add", "darken", "lighten", "difference"],
                           "description": "How the layer mixes with the picture beneath, inside its own alpha (default normal). multiply darkens, screen lightens (glows, flares), overlay adds contrast, add sums light (sparks, fire), darken / lighten keep the darker / lighter, difference inverts where the layer is light. Needs the blend filter: without it the layer composites normally with a warning."
+                        },
+                        "removeBlack": {
+                          "type": "boolean",
+                          "description": "For light on black (fire, sparks, light leaks, glows): the layer is screen-blended, so its black adds nothing and its light adds to the picture beneath. Not a key: every non-black pixel brightens the picture (dark smoke or haze lifts it, a dark colour almost vanishes, a light card washes out), so it is wrong for opaque coloured graphics. options.opacity scales the added light. Beside it blend can only be screen or add. Without the blend filter the black is keyed out instead (soft edges keep a dark rim), with a warning."
                         },
                         "motionBlur": {
                           "$ref": "#/$defs/MotionBlur"
@@ -15652,7 +15736,7 @@
                 "items": {
                   "$ref": "#/$defs/Graphic"
                 },
-                "description": "Animated graphics: flash, bars, underline, frame, corners, path, shape, wipe, panel, glitch, focus, progress, ticker, bars-chart, and fx (procedural light primitives such as sheen: clipped to a target, tuned by parameters)."
+                "description": "Animated graphics: flash, bars, underline, frame, corners, path, shape, wipe, panel, glitch, focus, progress, ticker, bars-chart, impact (a chromatic + zoom-blur + flash + shake hit), and fx (procedural light primitives such as sheen: clipped to a target, tuned by parameters)."
               },
               "assert": {
                 "maxItems": 16,
@@ -16160,6 +16244,18 @@
                     "description": "Film-grain strength, 0..1 (default 0; lowered to the FFmpeg noise filter).",
                     "type": "number",
                     "minimum": 0,
+                    "maximum": 1
+                  },
+                  "temperature": {
+                    "description": "White balance, -1 (cool) to 1 (warm), default 0: warm lifts red and lowers blue, cool does the opposite (lowered to one colorchannelmixer of channel gains: black stays black, luma of neutrals kept; 0 emits nothing).",
+                    "type": "number",
+                    "minimum": -1,
+                    "maximum": 1
+                  },
+                  "tint": {
+                    "description": "White balance tint, -1 (green) to 1 (magenta), default 0: magenta lowers green and lifts red and blue (lowered to the same colorchannelmixer as temperature: black stays black, luma of neutrals kept; 0 emits nothing).",
+                    "type": "number",
+                    "minimum": -1,
                     "maximum": 1
                   },
                   "denoise": {
@@ -17352,7 +17448,7 @@
                       "maximum": 9007199254740991
                     },
                     "motion": {
-                      "description": "html layer: per-element keyframes { name: { x, y, scale, rotate, opacity, stagger } } for the elements tagged data-motion=\"name\".",
+                      "description": "html layer: per-element keyframes { name: { x, y, scale, scaleX, scaleY, rotate, opacity, blur, stagger } } for the elements tagged data-motion=\"name\".",
                       "$ref": "#/$defs/HtmlMotion"
                     },
                     "options": {
@@ -17517,6 +17613,10 @@
                           "type": "string",
                           "enum": ["normal", "multiply", "screen", "overlay", "add", "darken", "lighten", "difference"],
                           "description": "How the layer mixes with the picture beneath, inside its own alpha (default normal). multiply darkens, screen lightens (glows, flares), overlay adds contrast, add sums light (sparks, fire), darken / lighten keep the darker / lighter, difference inverts where the layer is light. Needs the blend filter: without it the layer composites normally with a warning."
+                        },
+                        "removeBlack": {
+                          "type": "boolean",
+                          "description": "For light on black (fire, sparks, light leaks, glows): the layer is screen-blended, so its black adds nothing and its light adds to the picture beneath. Not a key: every non-black pixel brightens the picture (dark smoke or haze lifts it, a dark colour almost vanishes, a light card washes out), so it is wrong for opaque coloured graphics. options.opacity scales the added light. Beside it blend can only be screen or add. Without the blend filter the black is keyed out instead (soft edges keep a dark rim), with a warning."
                         },
                         "motionBlur": {
                           "$ref": "#/$defs/MotionBlur"
@@ -18987,7 +19087,7 @@
                 "items": {
                   "$ref": "#/$defs/Graphic"
                 },
-                "description": "Animated graphics: flash, bars, underline, frame, corners, path, shape, wipe, panel, glitch, focus, progress, ticker, bars-chart, and fx (procedural light primitives such as sheen: clipped to a target, tuned by parameters)."
+                "description": "Animated graphics: flash, bars, underline, frame, corners, path, shape, wipe, panel, glitch, focus, progress, ticker, bars-chart, impact (a chromatic + zoom-blur + flash + shake hit), and fx (procedural light primitives such as sheen: clipped to a target, tuned by parameters)."
               },
               "assert": {
                 "maxItems": 16,
@@ -19495,6 +19595,18 @@
                     "description": "Film-grain strength, 0..1 (default 0; lowered to the FFmpeg noise filter).",
                     "type": "number",
                     "minimum": 0,
+                    "maximum": 1
+                  },
+                  "temperature": {
+                    "description": "White balance, -1 (cool) to 1 (warm), default 0: warm lifts red and lowers blue, cool does the opposite (lowered to one colorchannelmixer of channel gains: black stays black, luma of neutrals kept; 0 emits nothing).",
+                    "type": "number",
+                    "minimum": -1,
+                    "maximum": 1
+                  },
+                  "tint": {
+                    "description": "White balance tint, -1 (green) to 1 (magenta), default 0: magenta lowers green and lifts red and blue (lowered to the same colorchannelmixer as temperature: black stays black, luma of neutrals kept; 0 emits nothing).",
+                    "type": "number",
+                    "minimum": -1,
                     "maximum": 1
                   },
                   "denoise": {
@@ -20201,7 +20313,7 @@
                       "maximum": 9007199254740991
                     },
                     "motion": {
-                      "description": "html layer: per-element keyframes { name: { x, y, scale, rotate, opacity, stagger } } for the elements tagged data-motion=\"name\".",
+                      "description": "html layer: per-element keyframes { name: { x, y, scale, scaleX, scaleY, rotate, opacity, blur, stagger } } for the elements tagged data-motion=\"name\".",
                       "$ref": "#/$defs/HtmlMotion"
                     },
                     "options": {
@@ -20366,6 +20478,10 @@
                           "type": "string",
                           "enum": ["normal", "multiply", "screen", "overlay", "add", "darken", "lighten", "difference"],
                           "description": "How the layer mixes with the picture beneath, inside its own alpha (default normal). multiply darkens, screen lightens (glows, flares), overlay adds contrast, add sums light (sparks, fire), darken / lighten keep the darker / lighter, difference inverts where the layer is light. Needs the blend filter: without it the layer composites normally with a warning."
+                        },
+                        "removeBlack": {
+                          "type": "boolean",
+                          "description": "For light on black (fire, sparks, light leaks, glows): the layer is screen-blended, so its black adds nothing and its light adds to the picture beneath. Not a key: every non-black pixel brightens the picture (dark smoke or haze lifts it, a dark colour almost vanishes, a light card washes out), so it is wrong for opaque coloured graphics. options.opacity scales the added light. Beside it blend can only be screen or add. Without the blend filter the black is keyed out instead (soft edges keep a dark rim), with a warning."
                         },
                         "motionBlur": {
                           "$ref": "#/$defs/MotionBlur"
@@ -21836,7 +21952,7 @@
                 "items": {
                   "$ref": "#/$defs/Graphic"
                 },
-                "description": "Animated graphics: flash, bars, underline, frame, corners, path, shape, wipe, panel, glitch, focus, progress, ticker, bars-chart, and fx (procedural light primitives such as sheen: clipped to a target, tuned by parameters)."
+                "description": "Animated graphics: flash, bars, underline, frame, corners, path, shape, wipe, panel, glitch, focus, progress, ticker, bars-chart, impact (a chromatic + zoom-blur + flash + shake hit), and fx (procedural light primitives such as sheen: clipped to a target, tuned by parameters)."
               },
               "assert": {
                 "maxItems": 16,
@@ -22344,6 +22460,18 @@
                     "description": "Film-grain strength, 0..1 (default 0; lowered to the FFmpeg noise filter).",
                     "type": "number",
                     "minimum": 0,
+                    "maximum": 1
+                  },
+                  "temperature": {
+                    "description": "White balance, -1 (cool) to 1 (warm), default 0: warm lifts red and lowers blue, cool does the opposite (lowered to one colorchannelmixer of channel gains: black stays black, luma of neutrals kept; 0 emits nothing).",
+                    "type": "number",
+                    "minimum": -1,
+                    "maximum": 1
+                  },
+                  "tint": {
+                    "description": "White balance tint, -1 (green) to 1 (magenta), default 0: magenta lowers green and lifts red and blue (lowered to the same colorchannelmixer as temperature: black stays black, luma of neutrals kept; 0 emits nothing).",
+                    "type": "number",
+                    "minimum": -1,
                     "maximum": 1
                   },
                   "denoise": {
@@ -23049,7 +23177,7 @@
                       "maximum": 9007199254740991
                     },
                     "motion": {
-                      "description": "html layer: per-element keyframes { name: { x, y, scale, rotate, opacity, stagger } } for the elements tagged data-motion=\"name\".",
+                      "description": "html layer: per-element keyframes { name: { x, y, scale, scaleX, scaleY, rotate, opacity, blur, stagger } } for the elements tagged data-motion=\"name\".",
                       "$ref": "#/$defs/HtmlMotion"
                     },
                     "options": {
@@ -23214,6 +23342,10 @@
                           "type": "string",
                           "enum": ["normal", "multiply", "screen", "overlay", "add", "darken", "lighten", "difference"],
                           "description": "How the layer mixes with the picture beneath, inside its own alpha (default normal). multiply darkens, screen lightens (glows, flares), overlay adds contrast, add sums light (sparks, fire), darken / lighten keep the darker / lighter, difference inverts where the layer is light. Needs the blend filter: without it the layer composites normally with a warning."
+                        },
+                        "removeBlack": {
+                          "type": "boolean",
+                          "description": "For light on black (fire, sparks, light leaks, glows): the layer is screen-blended, so its black adds nothing and its light adds to the picture beneath. Not a key: every non-black pixel brightens the picture (dark smoke or haze lifts it, a dark colour almost vanishes, a light card washes out), so it is wrong for opaque coloured graphics. options.opacity scales the added light. Beside it blend can only be screen or add. Without the blend filter the black is keyed out instead (soft edges keep a dark rim), with a warning."
                         },
                         "motionBlur": {
                           "$ref": "#/$defs/MotionBlur"
@@ -24684,7 +24816,7 @@
                 "items": {
                   "$ref": "#/$defs/Graphic"
                 },
-                "description": "Animated graphics: flash, bars, underline, frame, corners, path, shape, wipe, panel, glitch, focus, progress, ticker, bars-chart, and fx (procedural light primitives such as sheen: clipped to a target, tuned by parameters)."
+                "description": "Animated graphics: flash, bars, underline, frame, corners, path, shape, wipe, panel, glitch, focus, progress, ticker, bars-chart, impact (a chromatic + zoom-blur + flash + shake hit), and fx (procedural light primitives such as sheen: clipped to a target, tuned by parameters)."
               },
               "assert": {
                 "maxItems": 16,
@@ -25192,6 +25324,18 @@
                     "description": "Film-grain strength, 0..1 (default 0; lowered to the FFmpeg noise filter).",
                     "type": "number",
                     "minimum": 0,
+                    "maximum": 1
+                  },
+                  "temperature": {
+                    "description": "White balance, -1 (cool) to 1 (warm), default 0: warm lifts red and lowers blue, cool does the opposite (lowered to one colorchannelmixer of channel gains: black stays black, luma of neutrals kept; 0 emits nothing).",
+                    "type": "number",
+                    "minimum": -1,
+                    "maximum": 1
+                  },
+                  "tint": {
+                    "description": "White balance tint, -1 (green) to 1 (magenta), default 0: magenta lowers green and lifts red and blue (lowered to the same colorchannelmixer as temperature: black stays black, luma of neutrals kept; 0 emits nothing).",
+                    "type": "number",
+                    "minimum": -1,
                     "maximum": 1
                   },
                   "denoise": {
@@ -26941,15 +27085,27 @@
           "$ref": "#/$defs/KeyframeTrack"
         },
         "scale": {
-          "description": "Scale track (0..10) about the element centre.",
+          "description": "Scale track (0..10) about the transform-origin (the element centre by default).",
+          "$ref": "#/$defs/KeyframeTrack"
+        },
+        "scaleX": {
+          "description": "Horizontal scale track (0..10) about the transform-origin, multiplied with scale.",
+          "$ref": "#/$defs/KeyframeTrack"
+        },
+        "scaleY": {
+          "description": "Vertical scale track (0..10) about the transform-origin, multiplied with scale.",
           "$ref": "#/$defs/KeyframeTrack"
         },
         "rotate": {
-          "description": "Rotation track in degrees, clockwise, about the element centre.",
+          "description": "Rotation track in degrees, clockwise, about the transform-origin (the element centre by default).",
           "$ref": "#/$defs/KeyframeTrack"
         },
         "opacity": {
           "description": "Opacity track 0..1, multiplied with the element's own CSS opacity.",
+          "$ref": "#/$defs/KeyframeTrack"
+        },
+        "blur": {
+          "description": "Blur track in pixels, 0..64, same unit as x and y.",
           "$ref": "#/$defs/KeyframeTrack"
         },
         "stagger": {
@@ -30007,6 +30163,81 @@
           "description": "An animated bar chart: bars grow from the baseline one after another on the curve while their values count up. `duration` is per bar (default 0.7 s)."
         },
         {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "impact"
+            },
+            "id": {
+              "type": "string",
+              "maxLength": 40,
+              "pattern": "^[A-Za-z]\\w*(?:-[A-Za-z]\\w*)*$",
+              "description": "Id other time fields in this section reference as \"<id>.start\" / \"<id>.end\". Unique within the section."
+            },
+            "at": {
+              "description": "When the hit lands: seconds from the section start (default 0) or a time reference (\"beat:8\"); snapped to the frame grid.",
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "$ref": "#/$defs/TimeRef"
+                }
+              ]
+            },
+            "until": {
+              "description": "When the last hit may no longer play: seconds or a time reference; default: every pass plays out.",
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "$ref": "#/$defs/TimeRef"
+                }
+              ]
+            },
+            "repeat": {
+              "description": "How many hits (1–8, default 1), `every` seconds apart.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8
+            },
+            "every": {
+              "description": "Seconds from one hit to the next (default 1.65; at least 0.5, so the flash stays under 3 a second).",
+              "type": "number",
+              "minimum": 0.5,
+              "maximum": 30
+            },
+            "intensity": {
+              "description": "Scales every part of the hit together: split, zoom-blur, flash and shake (0–1, default 1; 0 draws nothing).",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "seed": {
+              "description": "Reshuffles the shake direction without touching the other elements (default: derived from global.seed).",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "role": {
+              "type": "string",
+              "enum": ["micro", "panel", "camera", "headline", "accent", "mascot"],
+              "description": "Motion role of this element (global.motion.roles): micro (small UI bits, quick, no overshoot), panel (plates/cards, controlled settle), camera (smooth, near-invisible), headline (strong entrance, stable hold), accent (snappy emphasis), mascot (playful overshoot). Supplies ease (and duration when the ease comes from the role) to an element that sets none; an explicit ease/duration always wins."
+            },
+            "above": {
+              "description": "Draw above text (default true: the whole frame takes the hit, its text included).",
+              "type": "boolean"
+            }
+          },
+          "required": ["type"],
+          "additionalProperties": false,
+          "description": "One hit made of several effects: a chromatic split, a zoom-blur pulse, a 2-frame strobe flash and a camera shake, expanded into the existing primitives with the same `at`/`repeat`/`every` on the frame grid. Rest frames stay byte-identical to the source; absent under reduced motion. Draw order: the split, the zoom-blur and the flash are drawn after every other graphic of their layer, so they hit all of them (the section's text included with `above: true`, the default); the shake is drawn at the impact's own place in `graphics`, so a graphic of the same layer listed after the impact is not shaken: list the impact last to shake everything. A hit whose flash is dropped (inside the first third of a second of a section, or within a third of a second of another strobe pulse) still plays, without it, and warns `impact_flash_dropped`."
+        },
+        {
           "oneOf": [
             {
               "type": "object",
@@ -31964,6 +32195,120 @@
               "required": ["type", "effect"],
               "additionalProperties": false,
               "description": "A fisheye: the target barrel-distorts as through an action-cam lens, straight lines bowing away from the lens axis, held for the duration. The skate and sports look, with no new footage. Tune: strength sets how hard it bulges (0.2 a hint, 0.7+ a full fisheye); curve moves the bulge between the middle and the edges; center puts the lens axis on the subject; duration sets how long it holds; repeat + every bring it back in rhythm; target a layer or a rectangle to distort only part of the frame."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "const": "fx"
+                },
+                "effect": {
+                  "type": "string",
+                  "const": "echo"
+                },
+                "id": {
+                  "type": "string",
+                  "maxLength": 40,
+                  "pattern": "^[A-Za-z]\\w*(?:-[A-Za-z]\\w*)*$",
+                  "description": "Id other time fields in this section reference as \"<id>.start\" / \"<id>.end\". Unique within the section."
+                },
+                "target": {
+                  "$ref": "#/$defs/FxTarget"
+                },
+                "at": {
+                  "description": "When the effect starts: seconds from the section start (default 0) or a time reference.",
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    {
+                      "$ref": "#/$defs/TimeRef"
+                    }
+                  ]
+                },
+                "duration": {
+                  "description": "Seconds one pass takes (default per primitive, quicker at higher global.motion.energy). A surface or an ambient texture lasts its duration: set it to the section length to hold it (up to 30).",
+                  "type": "number",
+                  "minimum": 0.1,
+                  "maximum": 30
+                },
+                "ease": {
+                  "description": "Curve of one pass: a token ($smooth, $expo…), a named curve, cubic-bezier(…) or spring(…). Default per primitive.",
+                  "$ref": "#/$defs/EasingSpec"
+                },
+                "role": {
+                  "type": "string",
+                  "enum": ["micro", "panel", "camera", "headline", "accent", "mascot"],
+                  "description": "Motion role of this element (global.motion.roles): micro (small UI bits, quick, no overshoot), panel (plates/cards, controlled settle), camera (smooth, near-invisible), headline (strong entrance, stable hold), accent (snappy emphasis), mascot (playful overshoot). Supplies ease (and duration when the ease comes from the role) to an element that sets none; an explicit ease/duration always wins."
+                },
+                "until": {
+                  "description": "Hard stop: nothing of the effect draws after this.",
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    {
+                      "$ref": "#/$defs/TimeRef"
+                    }
+                  ]
+                },
+                "repeat": {
+                  "description": "Number of passes (default 1).",
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 8
+                },
+                "every": {
+                  "description": "Seconds from one pass start to the next when repeat > 1 (default: duration + 1.2).",
+                  "type": "number",
+                  "minimum": 0.2,
+                  "maximum": 30
+                },
+                "color": {
+                  "description": "Light colour: \"#rrggbb\", a colour name or a theme token (\"$color.accent\"). Default: a warm white tinted by the theme's accent. Its @alpha is ignored: use intensity.",
+                  "type": "string",
+                  "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$"
+                },
+                "intensity": {
+                  "description": "Strength 0..1, mapped under the primitive's light ceiling (a sheen peaks at 0.35 alpha at 1; default ~0.9). Keep ≤ 0.6 over skin.",
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "seed": {
+                  "description": "Variation seed mixed with global.seed: picks the context defaults (tilt, width jitter) and the dither. Change it to re-roll an untuned effect; same seed, same pixels.",
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "above": {
+                  "description": "Draw above the section text (default: true on a text target, else false).",
+                  "type": "boolean"
+                },
+                "frames": {
+                  "description": "How many frames the trail reaches back, the current one included (2–8, default 4). More frames make a longer trail and cost a little more per frame (the cost grows with the count, and a ghost reads twice as far back), so the count is capped for devices.",
+                  "type": "integer",
+                  "minimum": 2,
+                  "maximum": 8
+                },
+                "decay": {
+                  "description": "How much each older frame weighs against the next one, as a ratio (0.1–0.95, default 0.6): low = a short, quickly fading trail, high = old frames almost as bright as the new one, a long, dense smear.",
+                  "type": "number",
+                  "minimum": 0.1,
+                  "maximum": 0.95
+                },
+                "mode": {
+                  "description": "trail (default): consecutive frames averaged with the newest heaviest, a smooth smear behind whatever moves. ghost: the same weights on every other frame, so the older copies stay separated from the subject and from each other like semi-transparent delayed copies, and reach twice as far back for the same `frames`.",
+                  "type": "string",
+                  "enum": ["trail", "ghost"]
+                }
+              },
+              "required": ["type", "effect"],
+              "additionalProperties": false,
+              "description": "An echo: the moving parts of the target leave a fading trail of their own past frames behind them, while everything still stays sharp. Trail smears, ghost repeats; the rest frames between passes are the plain picture. Tune: frames and decay set how long and how dense the trail is; mode picks a smooth smear or separated ghosts; intensity scales the older frames (0 draws nothing); duration sets how long a pass lasts; repeat + every pulse it on the beat; target a layer or a rectangle to trail only part of the frame."
             },
             {
               "type": "object",

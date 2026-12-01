@@ -228,6 +228,12 @@ export const GRAPHIC_GUIDES: Record<string, MotionGuide> = {
     'more than 6 bars on a phone, or numbers that need reading time under 2 s',
     ['counter', 'frame']
   ),
+  impact: guide(
+    'HITS',
+    'the strongest beat of the video: a drop, a slam, a title landing, hype and sport edits',
+    'calm or premium tone, photosensitive audiences, or more than once per few seconds',
+    ['flash', 'camera hits']
+  ),
   fx: guide(
     'LIGHTS',
     'a hero element lands (card, screen, product, title): compose the primitive for this template',

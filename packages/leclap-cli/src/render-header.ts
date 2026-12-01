@@ -1,6 +1,7 @@
 import path from 'node:path';
 import pc from 'picocolors';
 import { FFmpegDetector, FFmpegAvailability, type ProjectConfig } from 'ffmpeg-video-composer';
+import { sharedCapabilityReport } from './diagnose-capabilities.js';
 import { wordmark, statusRow, ok, bad, dot } from './theme.js';
 
 // The branded header: the LeClap wordmark over an aligned status block (which ffmpeg backs the render,
@@ -10,17 +11,35 @@ export async function printHeader(projectConfig: ProjectConfig & { buildDir: str
 
   try {
     const det = await FFmpegDetector.detect();
-    const engine =
-      det.availability === FFmpegAvailability.NONE
-        ? `${bad} ffmpeg not found  ${dot}  run ${pc.bold('leclap diagnose')}`
-        : `${ok} ffmpeg ${pc.dim(det.version ?? '')}  ${dot}  ${pc.dim(det.availability)}`;
-    console.log(statusRow('engine', engine));
+    console.log(statusRow('engine', await engineStatus(det)));
   } catch {
     // Detection is decorative here; the real failure path is compile().
   }
 
   console.log(statusRow('assets', pc.dim(prettyAssets(projectConfig.assetsDir, cwd))));
   console.log('');
+}
+
+// The engine row. A missing drawtext (no libfreetype) is shown here, from the same probe `leclap diagnose` reads,
+// because titles and captions would otherwise vanish from a render that reports success.
+async function engineStatus(det: Awaited<ReturnType<typeof FFmpegDetector.detect>>): Promise<string> {
+  if (det.availability === FFmpegAvailability.NONE) {
+    return `${bad} ffmpeg not found  ${dot}  run ${pc.bold('leclap diagnose')}`;
+  }
+
+  const version = `ffmpeg ${pc.dim(det.version ?? '')}  ${dot}  ${pc.dim(det.availability)}`;
+
+  if (!(await lacksDrawtext())) return `${ok} ${version}`;
+
+  return `${pc.yellow('⚠')} ${version}  ${dot}  ${pc.yellow('no drawtext')}`;
+}
+
+async function lacksDrawtext(): Promise<boolean> {
+  try {
+    return (await sharedCapabilityReport()).features.drawtext.usable === 'no';
+  } catch {
+    return false;
+  }
 }
 
 function prettyAssets(dir: string | undefined, cwd: string): string {

@@ -153,9 +153,9 @@ export const DOC_ROUTES: readonly DocRoute[] = [
   },
   {
     path: '/doc/effects',
-    title: 'Registered effects — LeClap reference',
+    title: 'Effect sections — LeClap reference',
     description:
-      'Every built-in and example catalog effect: props, defaults, bounds, asset slots, timing, registration, preview and reproducibility.',
+      'The effect section contract and the host EffectRenderer hook that resolves it into a clip before compilation.',
     priority: '0.6',
     changefreq: 'monthly',
   },

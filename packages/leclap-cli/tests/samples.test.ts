@@ -28,7 +28,7 @@ async function run(args: string[]) {
   }
 }
 describe('packaged samples command outside the repository', () => {
-  it('lists every sample as clean JSON and applies category/backend/query filters', async () => {
+  it('lists every sample as clean JSON and applies category/query filters', async () => {
     const result = await run(['list', '--json']);
     expect(result.code, result.stderr).toBe(0);
     expect(JSON.parse(result.stdout)).toEqual(listSamples());
@@ -39,16 +39,7 @@ describe('packaged samples command outside the repository', () => {
       await fs.readFile(new URL('../../ffmpeg-video-composer/scripts/packaged-templates.json', import.meta.url), 'utf8')
     );
     expect(JSON.parse(result.stdout)).toHaveLength(catalog.samples.length + packaged.templates.length);
-    const filtered = await run([
-      'list',
-      '--category',
-      'typography',
-      '--backend',
-      'remotion',
-      '--query',
-      'BLUR',
-      '--json',
-    ]);
+    const filtered = await run(['list', '--category', 'typography', '--query', 'BLUR', '--json']);
     expect(JSON.parse(filtered.stdout).map((s: { id: string }) => s.id)).toEqual(['editorial-blur-rise']);
   });
   it('shows and exports every descriptor unchanged, including embedded partials', async () => {
@@ -71,9 +62,8 @@ describe('packaged samples command outside the repository', () => {
     expect(native.stdout).toContain('video_1');
     expect(native.stdout).toContain('6.4');
     expect(native.stdout).toContain('screen');
-    const effect = await run(['show', 'editorial-type']);
-    expect(effect.stdout).toContain('studio.editorial-type@1.0.0');
-    expect(effect.stdout).toMatch(/operator|catalog/);
+    const editorial = await run(['show', 'editorial-blur-rise']);
+    expect(editorial.stdout).toContain('Registered effects:\n  None');
     expect((await run(['show', 'present-yourself'])).stdout).toContain('Anton.ttf');
   });
   it('writes a descriptor only to a new output path and preserves an existing file', async () => {
@@ -91,7 +81,6 @@ describe('packaged samples command outside the repository', () => {
     ['show', 'missing', '--json'],
     ['export', 'missing'],
     ['list', '--category', 'invalid', '--json'],
-    ['list', '--backend', 'invalid', '--json'],
   ])('fails clearly without polluting stdout for %j', async (...args) => {
     const result = await run(args);
     expect(result.code).toBe(1);

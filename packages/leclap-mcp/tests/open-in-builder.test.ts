@@ -84,7 +84,6 @@ describe('open_in_builder', () => {
       mediaDir: '/unused',
       outputDir: '/unused',
       renderTimeoutMs: 1000,
-      allowRemotion: false,
     });
     const client = new Client({ name: 'open-default-client', version: '1.0.0' });
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();

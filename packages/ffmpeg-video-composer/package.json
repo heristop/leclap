@@ -47,6 +47,7 @@
     "generate:font-advances": "tsx scripts/generate-font-advances.ts",
     "check:samples": "tsx scripts/generate-samples.ts --check",
     "bench": "tsx scripts/bench.ts",
+    "perf:probe": "vp test run --config vitest.probe.config.ts --silent=false",
     "typecheck": "tsc --noEmit",
     "test": "vp test run",
     "test:coverage": "vp test run --coverage",

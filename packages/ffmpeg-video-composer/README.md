@@ -49,9 +49,9 @@ lists all fields, defaults, environment variables and platform exceptions.
 
 Registered JSON effects require resolution before any core compile entry. Use `resolveTemplateEffects`
 with a trusted renderer/preflight callback, then compile its returned descriptor with its
-`userVideoPaths` merged into your project bindings. The core does not launch Remotion. The optional
-[MCP registered-effect backend](../leclap-mcp/README.md#configuration) configures its entry, browser,
-catalog, deadlines and cache separately, and currently renders fixed ten-second landscape effects.
+`userVideoPaths` merged into your project bindings. The core renders no effect itself and
+the MCP server ships no renderer. To animate a look without a host renderer, use an HTML layer
+(`inputs[].type "html"` with a motion map).
 
 Prefer the command line? Use [`@leclap/cli`](https://github.com/heristop/leclap/tree/main/packages/leclap-cli):
 
@@ -101,13 +101,13 @@ The optional on-device mobile engine (Android/iOS) lives in the monorepo, not in
 
 ## Packaged showcase samples
 
-Import the separate lightweight catalog entry point to discover the 32 showcase descriptors without
+Import the separate lightweight catalog entry point to discover the 74 showcase descriptors without
 loading the renderer, reading repository files or downloading media:
 
 ```ts
 import { listSamples, getSample } from 'ffmpeg-video-composer/samples';
 
-const matches = listSamples({ category: 'app-demos', backend: 'native', query: 'screen' });
+const matches = listSamples({ category: 'templates', query: 'screen' });
 const sample = getSample('web-app-promo');
 // Inspect sample.requirements, supply your clips/copy/assets, then validate sample.template and compile.
 ```
@@ -116,7 +116,7 @@ const sample = getSample('web-app-promo');
 referenced partials embedded. Results are independent copies. Invalid filters and unknown IDs throw
 clear errors. Preview media is not shipped; authored asset references must be supplied or replaced.
 Requirements include effective text-preset fonts (`source: 'preset'`), clips, fields, defaults and setup.
-Registered Remotion effects require the configured MCP Node backend and trusted catalogs where indicated.
+Registered effects need a host that supplies an `EffectRenderer` and resolves them before compile.
 The registry stays separate from main browser/native bundles. CommonJS can use
 `require('ffmpeg-video-composer/samples')`. See the [CLI](../leclap-cli/README.md) and
 [MCP](../leclap-mcp/README.md) discovery workflows.

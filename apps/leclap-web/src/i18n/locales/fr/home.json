@@ -144,7 +144,7 @@
       },
       "try": {
         "q": "Comment l’essayer ?",
-        "a": "Lancez npx @leclap/cli init hello --no-remotion --no-mcp, puis npm install et npm run render dans le nouveau dossier. Cela écrit build/output.mp4 à partir du template.json voisin."
+        "a": "Lancez npx @leclap/cli init hello --no-mcp, puis npm install et npm run render dans le nouveau dossier. Cela écrit build/output.mp4 à partir du template.json voisin."
       }
     }
   },

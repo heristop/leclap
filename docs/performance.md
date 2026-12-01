@@ -12,8 +12,6 @@ How to measure where a compile spends its time and turn that into ranked optimiz
 
 For runtime controls, see the [engine configuration reference](./engine-configuration.md). Node/static FFmpeg segments default to a concurrency of three, capped by the section count; `ProjectConfig.hardwareConfig.maxRenderConcurrency` can narrow or widen that work. WASM and on-device adapters remain serial. `FVC_RENDER_CONCURRENCY` is a dev compile-script setting, not a published CLI flag.
 
-MCP registered effects use a separate single-job queue with at most eight waiters. Queue wait, asset preflight and worker setup/render each have their own timeout; this is not one request-wide deadline. Preflight probes sequentially and deduplicates real paths within a request. The persistent effect cache saves rendering on a hit, but asset staging, bundling, browser identification and final FFmpeg assembly still run. Measure those stages separately from core compile spans when comparing cold and warm effect renders.
-
 The pipeline is instrumented with a lightweight, gated timer (`packages/ffmpeg-video-composer/src/utils/perf-timer.ts`). Build the core before invoking the dev compile script: `pnpm --filter ffmpeg-video-composer build`. It is a **no-op unless `FVC_PERF` is set** to a truthy value other than `0`, so normal compiles and the test suite pay only a boolean check.
 
 ```bash
@@ -67,6 +65,23 @@ Notes:
 - Rebuild the core after source changes: auto-build only checks whether `dist/index.js` exists, not whether it is current.
 - Numbers are I/O/CPU-noisy (real ffmpeg processes). Read the median, note the machine, and treat per-phase deltas under the noise floor as non-actionable.
 - Fixtures that fail to render are logged as skipped (no silent caps).
+
+## Scaling and memory probes (`pnpm perf:probe`)
+
+The bench times real renders; the probes time the TypeScript layer alone, through the dry-run FFmpeg adapter
+(`tests/fixtures/dry-run-ffmpeg.ts`), and print rather than assert:
+
+```bash
+pnpm --filter ffmpeg-video-composer perf:probe tests/perf/scaling.probe.ts   # each pass at 10/40/160 sections
+PROBE_SIZES=10,40,160,640 PROBE_TEMPLATE=story-reel pnpm --filter ffmpeg-video-composer perf:probe tests/perf/scaling.probe.ts
+pnpm --filter ffmpeg-video-composer perf:probe tests/perf/memory.probe.ts    # heap after N back-to-back renders
+PROBE_REAL=gradient pnpm --filter ffmpeg-video-composer perf:probe tests/perf/memory.probe.ts  # real FFmpeg
+```
+
+The scaling probe prints a growth exponent between sizes (1 linear, 2 quadratic); the memory probe prints the heap
+slope per render, leftover process listeners, temp entries and child processes, and can write heap snapshots
+(`PROBE_HEAP_SNAPSHOT=<dir>`). The workflow, the known hot paths and the leak checklist are in the
+`engine-performance` skill (`.agents/skills/engine-performance/SKILL.md`).
 
 ## CPU profiling the TS layer
 

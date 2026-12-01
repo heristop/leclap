@@ -4,13 +4,18 @@ import type { FormatName } from '../core/formats';
 import type { Resolution } from '../core/resolution';
 
 export const SAMPLE_CATEGORIES = ['templates', 'typography', 'app-demos', 'overlays', 'evidence', 'effects'] as const;
-export const SAMPLE_BACKENDS = ['native', 'remotion'] as const;
 export type SampleCategory = (typeof SAMPLE_CATEGORIES)[number];
-export type SampleBackend = (typeof SAMPLE_BACKENDS)[number];
+// Every sample renders natively; the backend notion survives only so existing callers keep compiling.
+type NativeBackend = 'native';
+/** @deprecated Every sample renders natively; the backend notion is gone and this list only ever holds `native`. */
+export const SAMPLE_BACKENDS: readonly [NativeBackend] = ['native'];
+/** @deprecated Always `native`. */
+export type SampleBackend = NativeBackend;
 
 export interface SampleFilters {
   category?: SampleCategory;
-  backend?: SampleBackend;
+  /** @deprecated Accepted and ignored: every sample is native. */
+  backend?: NativeBackend;
   /** Case-insensitive substring search over ID, title, description and creative direction. */
   query?: string;
 }
@@ -80,13 +85,14 @@ export interface SampleSummary {
   title: string;
   description: string;
   category: SampleCategory;
+  /** @deprecated Always `native`; kept so existing readers keep compiling. */
+  backend: NativeBackend;
   /** Canonical descriptor source in the authoring repository; not a local installed file. */
   source: string;
   section?: string;
   orientation: FormatName;
   /** `global.resolution` when the sample names one; absent for the default frame. */
   resolution?: Resolution;
-  backend: SampleBackend;
   creativeDirection?: string;
   /**
    * Relative website paths; previews/media are not included in the package. Absent for a template packaged

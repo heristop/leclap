@@ -14,8 +14,8 @@ export const DocOverview = () => (
 
     <DocPageHeader kicker="Shape" title="The template descriptor">
       A descriptor is a single JSON document the engine compiles into a finished video — the same source on Node, in the
-      browser via WebAssembly, and on-device in React Native. Field tables come from the engine&apos;s schema.
-      Registered effects require a configured backend to resolve them into clips before composition.
+      browser via WebAssembly, and on-device in React Native. Field tables come from the engine&apos;s schema. An effect
+      section needs a host renderer to resolve it into a clip before composition.
     </DocPageHeader>
 
     <Prose className="mb-10">
@@ -71,9 +71,8 @@ export const DocOverview = () => (
           segments run serially; Node/static defaults to up to three concurrent segments.
         </p>
         <p>
-          <Link to="/doc/mcp">MCP server settings</Link> configure media containment, deadlines, trusted Remotion
-          source, browser, catalog and cache. Registered effects currently require landscape 1280×720, 30 fps and ten
-          seconds. See the complete <Link to="/doc/engine">engine configuration reference</Link>.
+          <Link to="/doc/mcp">MCP server settings</Link> configure media containment, deadlines and opt-ins. See the
+          complete <Link to="/doc/engine">engine configuration reference</Link>.
         </p>
       </Prose>
     </DocSection>

@@ -1,6 +1,6 @@
 ---
 name: core-architecture-patterns
-description: Use when adding a segment type, platform adapter, editor manager, core service, or descriptor effect (look/grade/motion/text/section-audio field), integrating a registered effect backend in packages/ffmpeg-video-composer, or when wiring new dependencies into the tsyringe container.
+description: Use when adding a segment type, platform adapter, editor manager, core service, or descriptor effect (look/grade/motion/text/section-audio field), wiring the host EffectRenderer hook for effect sections in packages/ffmpeg-video-composer, or when wiring new dependencies into the tsyringe container.
 ---
 
 # Core Architecture Patterns
@@ -25,7 +25,7 @@ init → build each section → concat → apply music.
 3. Register it in `editor/factories/SegmentFactory.ts` (map the new `type` literal → class).
 4. Add a test under `packages/ffmpeg-video-composer/tests/`.
 
-An authoring `effect` section follows a different route: `EffectReferenceSchema` in `schemas/effect-reference.schema.ts` defines its JSON contract, and `core/resolve-template-effects.ts` resolves it into a `project_video` clip plus `userVideoPaths` before compilation. The core never launches Remotion. Extend the trusted Node backend/catalog in `packages/leclap-mcp/src/effects/` for registered graphics, validate props/assets during preflight, and expose contracts through `get_effect_schema`; do not add a Remotion segment to `SegmentFactory`.
+An authoring `effect` section follows a different route: `EffectReferenceSchema` in `schemas/effect-reference.schema.ts` defines its JSON contract, and `core/resolve-template-effects.ts` resolves it into a `project_video` clip plus `userVideoPaths` before compilation. The core renders nothing for it: a host supplies an `EffectRenderer` (and an optional `preflight`) that returns a clip path whose duration matches the section, and `@leclap/mcp` ships no renderer, so an `effect` section sent to the MCP fails with `effect_backend_unavailable`. Do not add an effect segment to `SegmentFactory`; reach for HTML layer motion tracks first.
 
 ## Adding a descriptor effect
 

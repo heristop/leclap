@@ -39,7 +39,7 @@ export type BuilderToolName = (typeof BUILDER_TOOL_NAMES)[number];
 
 /**
  * Names the builder shares with @leclap/mcp: same meaning and arguments where they overlap, same revision
- * contract. Deliberately absent: render_preview (on MCP it previews a registered effect), and list_samples,
+ * contract. Deliberately absent: render_preview (the MCP has no preview tool), and list_samples,
  * get_sample and get_timeline, which MCP folded into get_samples and validate_template `include`.
  */
 export const SHARED_WITH_MCP = [

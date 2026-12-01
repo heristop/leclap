@@ -144,7 +144,7 @@
       },
       "try": {
         "q": "¿Cómo lo pruebo?",
-        "a": "Ejecuta npx @leclap/cli init hello --no-remotion --no-mcp, y luego npm install y npm run render dentro de la carpeta nueva. Escribe build/output.mp4 a partir del template.json que hay al lado."
+        "a": "Ejecuta npx @leclap/cli init hello --no-mcp, y luego npm install y npm run render dentro de la carpeta nueva. Escribe build/output.mp4 a partir del template.json que hay al lado."
       }
     }
   },

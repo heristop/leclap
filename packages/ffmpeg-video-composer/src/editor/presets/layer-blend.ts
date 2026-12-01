@@ -37,9 +37,9 @@ export interface BlendOver {
 }
 
 const NUM = String.raw`-?[0-9]+(?:\.[0-9]+)?(?:e-?[0-9]+)?`;
-// The options MapManager.overlayValue and imageOverlayEnable emit after the position.
+// The options MapManager.overlayValue, AnimationComposer.overlayEof and imageOverlayEnable emit after the position.
 const OPTION = new RegExp(
-  `^(?:eof_action=(?:pass|repeat|endall)|enable='(?:between\\(t,${NUM},${NUM}\\)|gte\\(t,${NUM}\\))')$`
+  `^(?:eof_action=(?:pass|repeat|endall)|shortest=1|enable='(?:between\\(t,${NUM},${NUM}\\)|gte\\(t,${NUM}\\))')$`
 );
 // A motion position: x='<expr>':y='<expr>', each quoted so its commas stay inside. Only the characters the
 // engine's motion and keyframe expressions use (names, numbers, + - * / % ^ ( ) and `,`).

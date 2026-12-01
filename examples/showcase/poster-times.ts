@@ -28,6 +28,7 @@ export const POSTER_AT: Partial<Record<string, number>> = {
   'fx-flare': 1.2,
   'footage-cleanup': 1.0,
   'fx-strobe': 0.8,
+  impact: 1.3,
   'resolution-1080p': 2.2,
   'resolution-4k': 1.9,
   'effects-tour': 2.2,

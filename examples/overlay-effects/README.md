@@ -3,7 +3,7 @@
 The example descriptors include `meta.creativeDirection` with their visual intent and review criteria.
 See the [creative-direction guide](../../docs/creative-direction.md) for CLI and MCP authoring.
 
-The [engine configuration reference](../../docs/engine-configuration.md) separates descriptor orientation/fps from host paths, media bindings and encoder settings. These recipes need no MCP Remotion opt-in, no effect catalog and no asset files.
+The [engine configuration reference](../../docs/engine-configuration.md) separates descriptor orientation/fps from host paths, media bindings and encoder settings. These recipes need no MCP opt-in, no effect catalog and no asset files.
 
 The six recipes each layer two engine primitives: `graphics[]` entries of [`type: "fx"`](../../docs/template-configuration.md#light-and-effects-graphicstype-fx) and the [strokes](../../docs/template-configuration.md#strokes-frame-corners-underline). They render through LeClap's Node, browser/WASM and native FFmpeg routes.
 

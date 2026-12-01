@@ -33,7 +33,7 @@ export const USE_CASES: readonly UseCase[] = [
   {
     id: 'formats',
     sample: 'formats',
-    // The same frame of examples/motion-design/formats.json in its three compositions, as the concept above
+    // The same frame of examples/motion-design/formats.json in its three compositions, as the sample
     // renders them: the card shows the claim instead of one of the three cuts. It has no animated preview: the
     // sample's 16:9 render shows one cut, and would replace the three shapes the card is there to show.
     posters: [

@@ -26,11 +26,26 @@ interface RangeSliderProps {
   format?: (value: number) => string;
   /** When set, shows a reset-to-default control that writes this value. */
   resetTo?: number;
+  /** Small captions under the track's two ends (e.g. cool / warm). */
+  endCaptions?: [string, string];
+  /** Spoken value for assistive tech (e.g. "0.4, warmer"): the visual end captions are decorative. */
+  valueText?: (value: number) => string;
   onChange: (value: number) => void;
 }
 
 // Labelled range input with a live value chip and an optional reset-to-default button.
-export const RangeSlider = ({ label, value, min, max, step = 0.01, format, resetTo, onChange }: RangeSliderProps) => {
+export const RangeSlider = ({
+  label,
+  value,
+  min,
+  max,
+  step = 0.01,
+  format,
+  resetTo,
+  endCaptions,
+  valueText,
+  onChange,
+}: RangeSliderProps) => {
   const { t } = useTranslation('admin');
   const id = useId();
   const showReset = resetTo !== undefined && value !== resetTo;
@@ -38,7 +53,7 @@ export const RangeSlider = ({ label, value, min, max, step = 0.01, format, reset
   return (
     <div>
       <div className="mb-1 flex items-center justify-between gap-2">
-        <label htmlFor={id} className={LABEL_CLS}>
+        <label htmlFor={id} className={cn(LABEL_CLS, 'min-w-0')}>
           {label}
         </label>
         <div className="flex items-center gap-1.5">
@@ -68,8 +83,15 @@ export const RangeSlider = ({ label, value, min, max, step = 0.01, format, reset
           onChange(Number(e.target.value));
         }}
         style={rangeFill(value, min, max)}
+        aria-valuetext={valueText?.(value)}
         className="studio-range"
       />
+      {endCaptions && (
+        <div className="mt-0.5 flex justify-between text-[0.7rem] text-gray-500" aria-hidden="true">
+          <span>{endCaptions[0]}</span>
+          <span>{endCaptions[1]}</span>
+        </div>
+      )}
     </div>
   );
 };

@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bundledVideoFor, fieldsFor, videoFor } from '../../../../../../examples/showcase/fixtures.ts';
 import {
+  CATEGORIES,
   HTML_SAMPLE_IDS,
   HTML_SAMPLES_AFTER,
   LIBRARY_SAMPLES,
@@ -27,6 +28,13 @@ describe('showcase catalog', () => {
     }
     for (const sample of SHOWCASE_SAMPLES) expect(existsSync(path.join(root, sample.source))).toBe(true);
     expect(new Set(SHOWCASE_SAMPLES.map((sample) => sample.id)).size).toBe(SHOWCASE_SAMPLES.length);
+  });
+
+  it('offers no category tab that lists nothing', () => {
+    for (const category of CATEGORIES.filter((name) => name !== 'all')) {
+      expect(filterSamples(category, '').length, category).toBeGreaterThan(0);
+    }
+    expect(CATEGORIES).not.toContain('app-demos');
   });
 
   it('combines category filtering with case-insensitive title and description search', () => {

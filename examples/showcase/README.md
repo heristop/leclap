@@ -1,6 +1,6 @@
 # Motion showcase
 
-The web app’s public `/showcase` page brings together every shared app template and the runnable example compositions. The effects tour is the default selected film, listed second after Drink & Code. Its 61 samples include native JSON typography, effects and editing demos, registered Remotion effects, overlays, app demos and review evidence. Search or filter the library, watch a sample, then open **Direction & source** to read its authored creative direction or download the JSON. Shared app templates also open directly in Studio.
+The web app’s public `/showcase` page brings together every shared app template and the runnable example compositions. The effects tour is the default selected film, listed second after Drink & Code. Its 73 samples include native JSON typography, effects and editing demos, overlays, app demos and review evidence. Search or filter the library, watch a sample, then open **Direction & source** to read its authored creative direction or download the JSON. Shared app templates also open directly in Studio.
 
 The showcase uses the same FilmPlayer and sound/volume controls as the home page. Sound starts muted and can be enabled; narration captions appear only when the film supplies a caption track. Only one film plays at a time. Playback starts on request and pauses when the player leaves the viewport or the tab is hidden. Posters load lazily; previews are 960×540 H.264 at 24 fps with AAC sound when the source has audio, with portrait and square compositions letterboxed. They illustrate the effect with bundled media, synthetic fixtures or the recorded LeClap canvas demo; they are not footage uploaded by a user.
 
@@ -52,10 +52,12 @@ The **Effects & editing** category (`effects`) demonstrates the native motion, c
 | `fx-zoom-blur`         | The zoom-blur primitive on footage: an impact punch-in, a pulse on the beat, and the zoom-blur transition                                         |
 | `fx-mirror`            | Café footage folded horizontally, vertically and as a quad kaleidoscope, then `side: end`, a moved `seam` and a beat flicker (`repeat` / `every`) |
 | `fx-fisheye`           | The fisheye primitive on footage: a gentle dome, an action-cam bulge and an off-centre lens                                                       |
+| `fx-echo`              | The echo primitive on footage: a smooth trail, separated ghost copies and a short trail that pulses on the beat                                   |
 | `fx-halation`          | Café footage three ways: the plain clip, a plain `bloom`, then `bloom` with `halation: true` (red-orange film glow)                               |
 | `fx-flare`             | A reveal flare on night footage, a drifting flare with a chain of ghosts, and a flare that repeats on the beat                                    |
 | `footage-cleanup`      | A soft, noisy low-light clip as shot, with `grade.denoise`, with `grade.sharpen` and with both, each labelled                                     |
 | `fx-strobe`            | Flash, flicker and RGB pulses on real footage, each mode capped at 3 pulses a second                                                              |
+| `impact`               | One hit of chromatic split, zoom-blur, flash and shake on one frame, alone and as a train of three                                                |
 | `resolution-1080p`     | One 720p-authored template at `global.resolution: "1080p"`: hairline strokes, fine type and a bloom with halation on real footage                 |
 | `resolution-4k`        | The same template at `global.resolution: "4k"` (3840x2160, Node only: the browser and the device refuse it)                                       |
 
@@ -69,13 +71,11 @@ Add the entry to [`catalog.json`](./catalog.json) and regenerate the packaged ca
 
 ## Rebuild previews
 
-Preview rendering uses native `ProjectConfig` for media/fields and the MCP configuration for
-registered effects. See [engine configuration](../../docs/engine-configuration.md) and the
-[trusted effect startup example](../llm-remotion-title/README.md#custom-product-reveal). The catalog
-JSON and exported descriptors do not select executable source. Playback copies are 960×540 at
-24 fps; that does not change the registered source composition's 1280×720, 30 fps, ten-second contract.
+Preview rendering uses native `ProjectConfig` for media and fields. See
+[engine configuration](../../docs/engine-configuration.md). The catalog JSON and exported descriptors do
+not select executable source. Playback copies are 960×540 at 24 fps.
 
-Use the repository’s pinned Node/pnpm versions, install dependencies, and build the core and MCP packages. System FFmpeg (with `drawtext`) and FFprobe must be available. Registered effects need the existing Remotion/Chromium setup; evidence examples use Playwright from the web app and require its Chromium browser. House evidence cards require Python 3.
+Use the repository’s pinned Node/pnpm versions, install dependencies, and build the core and MCP packages. System FFmpeg (with `drawtext`) and FFprobe must be available. Evidence examples use Playwright from the web app and require its Chromium browser. House evidence cards require Python 3.
 
 ```sh
 pnpm install
@@ -93,6 +93,6 @@ node examples/showcase/render-previews.mjs --id type-impact,web-app-promo
 
 The renderer reads [`catalog.json`](./catalog.json), uses bundled media, synthetic fixtures and the recorded canvas demo, and writes preview films, real frame posters, source JSON and a hash/duration manifest under `apps/leclap-web/public/videos/showcase/`. Each completed sample updates the manifest, so a failed later render does not lose completed records. Scratch output is under ignored `build/showcase/`; normal web builds consume the committed previews without rendering video.
 
-Shared-template downloads include referenced partials. An overlay sample downloads just its selected scene. Registered effects still require their trusted composition entry and effect catalog; JSON does not package arbitrary executable code. See the [registered effect example](../llm-remotion-title/README.md).
+Shared-template downloads include referenced partials. An overlay sample downloads just its selected scene.
 
 `meta.creativeDirection` expresses intent and review criteria. Explicit JSON timing, filters and effect props produce the motion; the creative direction text is not interpreted as executable animation instructions. See the [creative-direction guide](../../docs/creative-direction.md).

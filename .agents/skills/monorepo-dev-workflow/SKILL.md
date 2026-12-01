@@ -7,7 +7,7 @@ description: Use when building, testing, linting, formatting, typechecking, or r
 
 ## Overview
 
-pnpm workspaces (`apps/*`, `packages/*`, plus `examples/llm-remotion-title`), no turbo/nx. Tooling is **vite-plus (`vp`)** — it provides lint (oxlint), format, test (vitest), and staged checks. There is **no eslint, no prettier, and no jest at the root** (jest lives only inside `apps/leclap-expo`).
+pnpm workspaces (`apps/*`, `packages/*`), no turbo/nx. Tooling is **vite-plus (`vp`)** — it provides lint (oxlint), format, test (vitest), and staged checks. There is **no eslint, no prettier, and no jest at the root** (jest lives only inside `apps/leclap-expo`).
 
 - **pnpm 12.6.0**, **Node ≥ 24.11.0** (`engine-strict` — wrong versions are rejected). Install: `pnpm install`.
 
@@ -27,7 +27,7 @@ pnpm workspaces (`apps/*`, `packages/*`, plus `examples/llm-remotion-title`), no
 | Build executables       | `pnpm build:exe:all`                                                                                     |
 | Dep graph / check       | `pnpm deps:graph` (requires Graphviz `dot`) · `pnpm deps:check`                                          |
 
-`<pkg>` names: `ffmpeg-video-composer`, `@leclap/cli`, `@leclap/mcp`, `@leclap/creative-kit`, `@leclap/expo`, `@leclap/web`, `leclap-json-effects-example`.
+`<pkg>` names: `ffmpeg-video-composer`, `@leclap/cli`, `@leclap/mcp`, `@leclap/creative-kit`, `@leclap/expo`, `@leclap/web`.
 
 ## Scope and prerequisites
 

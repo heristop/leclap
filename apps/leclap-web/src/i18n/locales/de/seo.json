@@ -25,7 +25,7 @@
   },
   "showcase": {
     "title": "Bewegungsgalerie",
-    "description": "Alle LeClap-Beispiele ansehen, native und Remotion-Animationen entdecken, kreative Anweisungen lesen und JSON-Vorlagen herunterladen."
+    "description": "Alle LeClap-Beispiele ansehen, die Animationen entdecken, kreative Anweisungen lesen und JSON-Vorlagen herunterladen."
   },
   "evidence": {
     "title": "Nachweis-Videos für Pull Requests, gerendert von LeClap",

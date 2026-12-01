@@ -1,0 +1,180 @@
+{
+  "ticket": "PR #220",
+  "summary": "Remotion is gone from the MCP docs, the effects page and the showcase",
+  "intro": {
+    "headline": "Remotion decommissioned"
+  },
+  "outro": {
+    "headline": "One engine, HTML layers for motion",
+    "subtitle": "Docs and showcase follow the code"
+  },
+  "sides": {
+    "before": {
+      "badge": "BEFORE",
+      "chip": "Remotion docs"
+    },
+    "after": {
+      "badge": "AFTER",
+      "chip": "HTML layers"
+    }
+  },
+  "viewports": [
+    {
+      "name": "mcp-tools",
+      "clipSeconds": 6,
+      "freeze": {
+        "at": 2.6
+      },
+      "sides": [
+        {
+          "capture": "../../../build/pr-220/cap/mcp-tools-before.webm",
+          "trim": 2.7,
+          "pane": {
+            "title": "Remotion tools and flags listed",
+            "desc": "19 tools; Remotion opt-in adds three more."
+          },
+          "highlight": {
+            "x": 296,
+            "y": 100,
+            "w": 620,
+            "h": 190
+          },
+          "callout": "Remotion opt-in tools"
+        },
+        {
+          "capture": "../../../build/pr-220/cap/mcp-tools-after.webm",
+          "trim": 2.5,
+          "pane": {
+            "title": "Three tools, five flags, gone",
+            "desc": "16 tools; Remotion tools and flags are gone."
+          },
+          "highlight": {
+            "x": 296,
+            "y": 100,
+            "w": 620,
+            "h": 190
+          },
+          "callout": "No Remotion tools"
+        }
+      ]
+    },
+    {
+      "name": "mcp-motion",
+      "clipSeconds": 6,
+      "freeze": {
+        "at": 2.6
+      },
+      "sides": [
+        {
+          "capture": "../../../build/pr-220/cap/mcp-motion-before.webm",
+          "trim": 2.5,
+          "pane": {
+            "title": "A Remotion intros section",
+            "desc": "Render a clip from your own Remotion project."
+          },
+          "highlight": {
+            "x": 296,
+            "y": 100,
+            "w": 640,
+            "h": 330
+          },
+          "callout": "Needs peer deps"
+        },
+        {
+          "capture": "../../../build/pr-220/cap/mcp-motion-after.webm",
+          "trim": 2.5,
+          "pane": {
+            "title": "Motion beyond filters",
+            "desc": "HTML layers with a motion map, nothing to install."
+          },
+          "highlight": {
+            "x": 296,
+            "y": 100,
+            "w": 640,
+            "h": 330
+          },
+          "callout": "Points to HTML layers"
+        }
+      ]
+    },
+    {
+      "name": "showcase",
+      "clipSeconds": 6,
+      "freeze": {
+        "at": 2.6
+      },
+      "sides": [
+        {
+          "capture": "../../../build/pr-220/cap/showcase-before.webm",
+          "trim": 2.8,
+          "pane": {
+            "title": "75 samples, an App demos tab",
+            "desc": "Title and product reveals sat in the gallery."
+          },
+          "highlight": {
+            "x": 40,
+            "y": 80,
+            "w": 560,
+            "h": 150
+          },
+          "callout": "App demos tab"
+        },
+        {
+          "capture": "../../../build/pr-220/cap/showcase-after.webm",
+          "trim": 2.8,
+          "pane": {
+            "title": "71 samples, native editorial",
+            "desc": "Editorial previews re-rendered by the engine."
+          },
+          "highlight": {
+            "x": 40,
+            "y": 80,
+            "w": 560,
+            "h": 150
+          },
+          "callout": "Review evidence last"
+        }
+      ]
+    },
+    {
+      "name": "mcp-phone",
+      "orientation": "portrait",
+      "clipSeconds": 6,
+      "freeze": {
+        "at": 2.6
+      },
+      "sides": [
+        {
+          "capture": "../../../build/pr-220/cap/mcp-phone-before.webm",
+          "trim": 2.5,
+          "pane": {
+            "title": "Remotion intros",
+            "desc": "The docs sent agents to a Remotion project."
+          },
+          "highlight": {
+            "x": 16,
+            "y": 70,
+            "w": 358,
+            "h": 200
+          },
+          "callout": "Bring your own"
+        },
+        {
+          "capture": "../../../build/pr-220/cap/mcp-phone-after.webm",
+          "trim": 2.5,
+          "pane": {
+            "title": "Motion beyond filters",
+            "desc": "The docs point to HTML layers."
+          },
+          "highlight": {
+            "x": 16,
+            "y": 70,
+            "w": 358,
+            "h": 200
+          },
+          "callout": "HTML layers"
+        }
+      ]
+    }
+  ]
+}

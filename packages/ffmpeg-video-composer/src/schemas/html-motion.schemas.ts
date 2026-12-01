@@ -12,9 +12,20 @@ export const ElementMotionSchema = z
       'Horizontal offset track in pixels from where the element is laid out ("+40" and 40 alike).'
     ),
     y: TrackSchema.optional().describe('Vertical offset track in pixels from where the element is laid out.'),
-    scale: TrackSchema.optional().describe('Scale track (0..10) about the element centre.'),
-    rotate: TrackSchema.optional().describe('Rotation track in degrees, clockwise, about the element centre.'),
+    scale: TrackSchema.optional().describe(
+      'Scale track (0..10) about the transform-origin (the element centre by default).'
+    ),
+    scaleX: TrackSchema.optional().describe(
+      'Horizontal scale track (0..10) about the transform-origin, multiplied with scale.'
+    ),
+    scaleY: TrackSchema.optional().describe(
+      'Vertical scale track (0..10) about the transform-origin, multiplied with scale.'
+    ),
+    rotate: TrackSchema.optional().describe(
+      'Rotation track in degrees, clockwise, about the transform-origin (the element centre by default).'
+    ),
     opacity: TrackSchema.optional().describe("Opacity track 0..1, multiplied with the element's own CSS opacity."),
+    blur: TrackSchema.optional().describe('Blur track in pixels, 0..64, same unit as x and y.'),
     stagger: z
       .number()
       .min(0)

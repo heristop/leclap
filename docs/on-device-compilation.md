@@ -16,10 +16,9 @@ Descriptor `global.orientation` resolves dimensions and `global.fps` overrides h
 rendering is serial, regardless of `hardwareConfig.maxRenderConcurrency`, because the native
 engine serializes FFmpeg invocation. `compileReactNative` always validates descriptors.
 
-MCP settings such as `--effect-catalog`, `--remotion-entry`, worker timeout and effect-cache budget
-configure the separate Node server, not this engine. Registered React effects must be rendered on
-that backend or another trusted renderer and supplied as compatible clips; unresolved `effect`
-sections are rejected before native platform initialization. Native motion, text easing and APNG
+MCP settings such as the worker timeout configure the separate Node server, not this engine. An
+`effect` section must be resolved by a host `EffectRenderer` and supplied as a compatible clip;
+unresolved `effect` sections are rejected before native platform initialization. Native motion, text easing and APNG
 overlay recipes use the on-device FFmpeg route. See [engine configuration](./engine-configuration.md)
 for the complete field/default reference and reproducibility limits.
 

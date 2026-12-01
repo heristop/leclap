@@ -191,6 +191,46 @@ function buildCbParts(grade: Grade): string[] {
   return parts;
 }
 
+// Channel gain at temperature +-1 (red up, blue down) and at tint +-1 (green down, red and blue up).
+const TEMPERATURE_STRENGTH = 0.15;
+const TINT_STRENGTH = 0.1;
+// BT.601 luma weights, the matrix swscale assumes for untagged footage: the green gain that cancels a red/blue
+// shift, and the red/blue gain that cancels a green shift, so a neutral keeps its luma.
+const LUMA_R = 0.299;
+const LUMA_G = 0.587;
+const LUMA_B = 0.114;
+
+/**
+ * The per-channel gains of grade.temperature (-1 cool .. +1 warm) and grade.tint (-1 green .. +1 magenta).
+ * Warm lifts red and lowers blue, magenta lowers green and lifts red and blue. Each shift carries the gain on
+ * the remaining channel(s) that cancels its luma change, so a neutral keeps its luma. Gains are multiplicative:
+ * black stays black at any value (an additive offset lifts it into a navy or maroon cast). Rounded to the emitted
+ * precision; exported for the web preview's parity test.
+ */
+export function whiteBalanceGains(temperature: number, tint: number): [number, number, number] {
+  const t = temperature * TEMPERATURE_STRENGTH;
+  const n = tint * TINT_STRENGTH;
+  const cancel = (n * LUMA_G) / (LUMA_R + LUMA_B);
+  const gains = [1 + t + cancel, 1 - ((t * (LUMA_R - LUMA_B)) / LUMA_G + n), 1 - t + cancel];
+
+  return gains.map((gain) => Number(gain.toFixed(4))) as [number, number, number];
+}
+
+/**
+ * grade.temperature and grade.tint as one `colorchannelmixer` (a plain LGPL filter, on device). Zero, or values
+ * that round to unity gains at the emitted precision, emit nothing. Kept apart from `colorBalance` so the user's
+ * per-range numbers stay theirs.
+ */
+function whiteBalanceFilter(grade: Grade): Filter | undefined {
+  const [red, green, blue] = whiteBalanceGains(grade.temperature ?? 0, grade.tint ?? 0);
+
+  if (red === 1 && green === 1 && blue === 1) {
+    return undefined;
+  }
+
+  return { type: 'colorchannelmixer', value: `rr=${red}:gg=${green}:bb=${blue}` };
+}
+
 // The preset lands unquoted in `curves=preset=<name>`: one of FFmpeg's names, checked again here so a
 // descriptor that skipped validation cannot chain a filter through it.
 function curvesPreset(name: string): string {
@@ -203,7 +243,7 @@ function curvesPreset(name: string): string {
 
 /**
  * Translates a Grade descriptor object into an ordered array of Filter objects.
- * Emission order: atadenoise, bilateral (luma), bilateral (chroma), lut3d, eq, hue, colorbalance, unsharp, gblur, noise,
+ * Emission order: atadenoise, bilateral (luma), bilateral (chroma), lut3d, eq, hue, colorbalance, colorchannelmixer (temperature/tint), unsharp, gblur, noise,
  * curves.
  * Returns [] for undefined or empty grade.
  */
@@ -222,6 +262,7 @@ export function gradeToFilters(grade?: Grade): Filter[] {
   addParts(filters, buildEqParts(grade), 'eq');
   addMapped(filters, grade.hue, (hue) => ({ type: 'hue', value: `h=${hue}` }));
   addParts(filters, buildCbParts(grade), 'colorbalance');
+  addMapped(filters, whiteBalanceFilter(grade), (filter) => filter);
   addPositive(filters, grade.sharpen, sharpenFilter);
   addPositive(filters, grade.blur, (blur) => ({ type: 'gblur', value: `sigma=${blur}` }));
   // A grain that rounds to strength 0 is a no-op: no noise filter.

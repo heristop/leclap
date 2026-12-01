@@ -30,6 +30,9 @@ import {
   type SugarContext,
 } from './presets/registry';
 import {
+  ANIMATION_FORMAT_WARNING_CODE,
+  ANIMATION_INPUT_FORMATS,
+  animationFormatAdvice,
   buildSingleFileAnimationSource,
   buildImageInputSource,
   buildSingleFileImageSource,
@@ -562,8 +565,14 @@ class SegmentBuilder {
       );
     }
 
-    if (/\.(apng|webp|gif|webm)$/i.test(url)) {
+    if (ANIMATION_INPUT_FORMATS.test(url)) {
       return buildSingleFileAnimationSource(input as MapAnimationInput, this.assetManager.fetchCachedMedia(input));
+    }
+
+    if (url !== '') {
+      this.logger.warn(
+        `[${this.section.name}][${ANIMATION_FORMAT_WARNING_CODE}] ${animationFormatAdvice(input.name, url).message}`
+      );
     }
 
     return undefined;

@@ -16,7 +16,7 @@ const structure: ReferenceStructure = {
 };
 
 function config(mediaDir: string): McpConfig {
-  return { outputDir: mediaDir, mediaDir, renderTimeoutMs: 1000, allowRemotion: false } as McpConfig;
+  return { outputDir: mediaDir, mediaDir, renderTimeoutMs: 1000 } as McpConfig;
 }
 
 describe('extract_structure', () => {

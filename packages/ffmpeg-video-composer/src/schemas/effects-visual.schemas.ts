@@ -139,6 +139,8 @@ export const GradeSchema = z.object({
     .optional(),
   blur: z.number().min(0).max(20).optional(),
   grain: z.number().min(0).max(1).optional(),
+  temperature: z.number().min(-1).max(1).optional(),
+  tint: z.number().min(-1).max(1).optional(),
   denoise: z.number().min(0).max(1).optional(),
   sharpen: z.number().min(0).max(1).optional(),
   curvesPreset: z.enum(CURVES_PRESETS).optional(),

@@ -1,6 +1,7 @@
 import path from 'node:path';
 import pc from 'picocolors';
 import { inNewRequestBudget, type CompileReporter, type QcReport } from 'ffmpeg-video-composer';
+import { degradedSummary } from './render-capability.js';
 import { LiveRenderer, finishSuccess, makeReporter } from './render-progress.js';
 import { errorMessage } from './render-errors.js';
 import { reportQc } from './render-qc.js';
@@ -18,6 +19,8 @@ export interface WatchOptions {
   /** The content file and the project file, watched with the template and the assets. */
   watchFiles?: string[];
   quiet: boolean;
+  /** The filters the current pass dropped (set by the capability gate before each compile). */
+  degraded?: string[];
   qc?: QcReport;
   posterOutcome: { current?: PosterOutcome };
   previewOutcome: { current?: PreviewOutcome };
@@ -83,7 +86,7 @@ async function watchPass(opts: WatchOptions, compile: CompilePass): Promise<void
   try {
     const output = await compile(reporter);
     flushLog();
-    finishSuccess(output, startedAt, live, null);
+    finishSuccess(output, startedAt, live, null, degradedSummary(opts.degraded ?? []));
     printPoster(opts.posterOutcome.current, opts.quiet);
     printPreview(opts.previewOutcome.current, opts.quiet);
     printPrBlock(opts.prBlockOutcome.current, opts.quiet);

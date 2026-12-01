@@ -45,7 +45,7 @@ beforeEach(async () => {
   vi.clearAllMocks();
   outputDir = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'leclap-out-')));
   mediaDir = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'leclap-media-')));
-  config = { outputDir, mediaDir, renderTimeoutMs: 1000, allowRemotion: false };
+  config = { outputDir, mediaDir, renderTimeoutMs: 1000 };
 });
 
 afterEach(async () => {
@@ -79,6 +79,32 @@ async function stageClip(name = 'video_1'): Promise<Record<string, string>> {
 // running this file delete the contents of the machine's entire /tmp. It cost a CI runner's scratch
 // space and several local scratch dirs before anyone noticed, because the suite still passed.
 describe('compose_video handler', () => {
+  it('refuses an effect section with effect_backend_unavailable, before rendering', async () => {
+    const template = {
+      global: { orientation: 'landscape', musicEnabled: false },
+      sections: [
+        {
+          name: 'intro',
+          type: 'effect',
+          options: { duration: 3 },
+          effect: { id: 'acme.intro', version: '1.0.0', props: {}, assets: {} },
+        },
+      ],
+    };
+
+    const result = (await setup()({ template })) as {
+      isError?: boolean;
+      content: { text: string }[];
+      structuredContent?: { errors: { code: string }[] };
+    };
+
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toContain('effect_backend_unavailable');
+    expect(result.content[0].text).toContain('Animate the look with an HTML layer');
+    expect(result.structuredContent?.errors[0].code).toBe('effect_backend_unavailable');
+    expect(runRenderMock).not.toHaveBeenCalled();
+  });
+
   it('compose_video accepts a list field value', async () => {
     runRenderMock.mockResolvedValue({
       ok: true,

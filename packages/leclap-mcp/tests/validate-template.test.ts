@@ -102,6 +102,31 @@ describe('validate_template handler', () => {
     );
   });
 
+  it('an effect section returns effect_backend_unavailable with the html-layer hint', async () => {
+    const template: Record<string, unknown> = {
+      sections: [
+        {
+          name: 'intro',
+          type: 'effect',
+          options: { duration: 3 },
+          effect: { id: 'acme.intro', version: '1.0.0', props: {}, assets: {} },
+        },
+      ],
+    };
+    const result = await setup()({ template });
+
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toContain('effect_backend_unavailable');
+    expect(result.content[0].text).toContain(
+      '"effect" sections need a host renderer, and @leclap/mcp ships none. Animate the look with an HTML layer ' +
+        '(inputs[].type "html" with a motion map) instead.'
+    );
+    expect(result.structuredContent).toMatchObject({
+      valid: false,
+      errors: [{ path: 'sections.0', code: 'effect_backend_unavailable' }],
+    });
+  });
+
   // Regression guard: a project_video declared inside a `{type:'partial'}` section must surface in
   // requiredClips — the engine expands partials before rendering, so compose_video WILL demand a
   // clip for it, and this tool used to report no clips at all for such templates.

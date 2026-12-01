@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { burst, confetti, glint, ripple } from './fx-celebrate.schemas';
 import { bokeh, dust } from './fx-particles.schemas';
-import { chromatic, fisheye, glass, mirror, mosaic, resolve, zoomBlur } from './fx-surface.schemas';
+import { chromatic, echo, fisheye, glass, mirror, mosaic, resolve, zoomBlur } from './fx-surface.schemas';
 import { BLOOM, GRAIN, VIGNETTE_BREATHE } from './fx-ambient.schemas';
 import { EDGE_GLOW, FLARE, LEAK } from './fx-light.schemas';
 import { goo } from './fx-liquid.schemas';
@@ -106,6 +106,7 @@ export const FX_PRIMITIVES = {
   'zoom-blur': zoomBlur,
   mirror,
   fisheye,
+  echo,
   leak: LEAK,
   flare: FLARE,
   'edge-glow': EDGE_GLOW,

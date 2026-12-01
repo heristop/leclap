@@ -1,5 +1,66 @@
 import { describe, it, expect } from 'vitest';
+import { gradeToFilters } from 'ffmpeg-video-composer/src/editor/presets/looks.ts';
+import type { Grade } from '../templateEditorModel';
 import { pruneGrade, gradeFilter, lookFilter, combinedLookGradeFilter } from './lookFilters';
+
+describe('white balance grade fields', () => {
+  it('prunes temperature and tint at 0 and keeps them otherwise', () => {
+    expect(pruneGrade({ temperature: 0, tint: 0 })).toBeUndefined();
+    expect(pruneGrade({ temperature: 0.4, tint: 0, contrast: 1 })).toEqual({ temperature: 0.4 });
+    expect(pruneGrade({ tint: -0.2 })).toEqual({ tint: -0.2 });
+  });
+
+  // The preview's diagonal gains, read back out of the data-URI SVG filter.
+  const gains = (grade: Grade): number[] => {
+    const filter = gradeFilter(grade);
+    const svg = decodeURIComponent(/url\("data:image\/svg\+xml,([^"#]*)#wb"\)/.exec(filter)?.[1] ?? '');
+    const values = (/values="([^"]*)"/.exec(svg)?.[1] ?? '').split(' ').map(Number);
+
+    return [values[0], values[6], values[12]];
+  };
+
+  it('previews warm, cool, magenta and green as channel gains', () => {
+    const [wr, wg, wb] = gains({ temperature: 1 });
+    const [cr, , cb] = gains({ temperature: -1 });
+    const [mr, mg, mb] = gains({ tint: 1 });
+    const [gr, gg, gb] = gains({ tint: -1 });
+
+    expect(wr).toBeGreaterThan(1);
+    expect(wb).toBeLessThan(1);
+    expect(wg).toBeLessThan(1);
+    expect(cr).toBeLessThan(1);
+    expect(cb).toBeGreaterThan(1);
+    expect(mg).toBeLessThan(1);
+    expect(mr).toBeGreaterThan(1);
+    expect(mb).toBeGreaterThan(1);
+    expect(gg).toBeGreaterThan(1);
+    expect(gr).toBeLessThan(1);
+    expect(gb).toBeLessThan(1);
+    expect(gradeFilter({ temperature: 1 })).not.toContain('sepia');
+    expect(gradeFilter({ tint: 1 })).not.toContain('hue-rotate(-');
+  });
+
+  it('is a pure gain matrix: no additive term, so black stays black', () => {
+    const filter = gradeFilter({ temperature: 1, tint: -0.5 });
+    const svg = decodeURIComponent(/url\("data:image\/svg\+xml,([^"#]*)#wb"\)/.exec(filter)?.[1] ?? '');
+    const values = (/values="([^"]*)"/.exec(svg)?.[1] ?? '').split(' ').map(Number);
+
+    expect([4, 9, 14, 19].map((i) => values[i])).toEqual([0, 0, 0, 0]);
+  });
+
+  it('matches the gains the engine lowers to', () => {
+    for (const grade of [{ temperature: 1 }, { temperature: -0.5 }, { tint: 1 }, { temperature: 0.6, tint: -0.4 }]) {
+      const value = String(gradeToFilters(grade as never)[0].value);
+      const engine = ['rr', 'gg', 'bb'].map((c) => Number(new RegExp(`(?:^|:)${c}=(-?[\\d.]+)`).exec(value)?.[1]));
+
+      for (const [i, gain] of gains(grade).entries()) expect(gain).toBeCloseTo(engine[i], 2);
+    }
+  });
+
+  it('adds no filter at 0', () => {
+    expect(gradeFilter({ temperature: 0, tint: 0 })).not.toContain('svg');
+  });
+});
 
 describe('pruneGrade', () => {
   it('drops slider fields at their defaults', () => {

@@ -83,6 +83,7 @@ interface InputOptions {
   /** Pivot of the animate scale/rotate tracks within the layer box (default center). */
   origin?: LayerOrigin;
   blend?: BlendMode;
+  removeBlack?: boolean;
   motionBlur?: MotionBlur;
 }
 
@@ -178,6 +179,7 @@ type MapAnimationOptions = {
   animate?: LayerAnimate;
   origin?: LayerOrigin;
   blend?: BlendMode;
+  removeBlack?: boolean;
   motionBlur?: MotionBlur;
   /** Cut to a box, output px (editor/presets/clip-box.ts). */
   clip?: { x: number; y: number; w: number; h: number };
@@ -191,4 +193,9 @@ export type MapAnimationInput = {
   options: MapAnimationOptions;
   // Optional in the schema (InputSchema.filters) — builder-authored inputs omit it.
   filters?: Filter[];
+  /**
+   * Set by the asset stage on an animated HTML card with `options.animate`: its length in seconds from the layer
+   * start, after which its last frame is held (converted to a frame at the layer's own rate, MapManager).
+   */
+  heldAfter?: number;
 };

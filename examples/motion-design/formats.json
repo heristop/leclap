@@ -8,20 +8,10 @@
     "orientation": "landscape",
     "platform": "youtube",
     "fps": 30,
-    "musicEnabled": true,
+    "musicEnabled": false,
     "seed": 7,
     "transition": { "type": "cut" },
-    "motion": { "energy": 1 },
-    "music": { "name": "lofi-chill.mp3" },
-    "audio": {
-      "musicVolume": 0.4,
-      "automation": [
-        { "at": 0, "volume": 0 },
-        { "at": 1, "volume": 1 },
-        { "at": "end - 1.6", "volume": 1 },
-        { "at": "end", "volume": 0 }
-      ]
-    }
+    "motion": { "energy": 1 }
   },
   "sections": [
     {

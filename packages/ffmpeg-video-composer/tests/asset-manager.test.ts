@@ -3,6 +3,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import AssetManager from '@/editor/managers/AssetManager';
 import type { Media, Section } from '@/core/types';
 import type { FontRequest } from '@/core/models/Segment';
+import { cubeFor } from '@/editor/presets/lut-library';
+import { lutFileStem } from '@/editor/presets/lut-spec';
+import { lutCubeText } from '@/editor/presets/lut-staging';
 import { isBackgroundInput } from '@/editor/utils/background-input';
 
 // ---------------------------------------------------------------------------
@@ -16,7 +19,8 @@ function createFilesystem() {
     getBuildPath: vi.fn(async (dir: string) => `/build/${dir}`),
     stat: vi.fn(async () => false),
     fetch: vi.fn(async (_url: string) => '/tmp/downloaded'),
-    move: vi.fn(async () => undefined),
+    move: vi.fn(async (_from: string, _to: string) => undefined),
+    unlink: vi.fn(async (_path: string) => undefined),
     copy: vi.fn(async () => undefined),
     fetchAndRead: vi.fn(async () => ''),
     writeFile: vi.fn(async (_path: string, _bytes: Uint8Array) => undefined),
@@ -565,7 +569,8 @@ describe('AssetManager panel: scheme', () => {
     // Wrote a PNG (starts with the 8-byte signature) to the panels dir, keyed by the deterministic name.
     expect(fs.writeFile).toHaveBeenCalledTimes(1);
     const [path, bytes] = fs.writeFile.mock.calls[0];
-    expect(path).toBe('/panels/panel-380x150-r28-0a0f14-o72.png');
+    expect(path.startsWith('/panels/panel-380x150-r28-0a0f14-o72.png.')).toBe(true);
+    expect(fs.move).toHaveBeenCalledWith(path, '/panels/panel-380x150-r28-0a0f14-o72.png');
     expect(Array.from((bytes as Uint8Array).slice(0, 8))).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
     // Did NOT hit the network / local-resolve fetch path.
     expect(fs.fetch).not.toHaveBeenCalled();
@@ -633,5 +638,80 @@ describe('AssetManager.extractFromMedia', () => {
     const result = manager.extractFromMedia({ url: 'http://a/frame-%d.png' } as Media, 9);
     // name derived from url segment then %d -> 009; url already substituted so name keeps literal
     expect(result.name).toContain('frame-');
+  });
+});
+
+describe('AssetManager.fetchLuts', () => {
+  const VALID_CUBE = cubeFor('teal-orange', undefined, 1) as string;
+
+  // Each section with a look staged its generated LUT again: the 17^3 grid was generated before checking that an
+  // earlier section, or an earlier render in the same build dir, had already staged it.
+  it('generates nothing for a preset LUT already staged', async () => {
+    const fs = { ...createFilesystem(), stat: vi.fn(async () => true), read: vi.fn(async () => '') };
+    const { manager, segment } = build({ fs });
+    segment.tempLuts = ['teal-orange', 'teal-orange@0.5'];
+
+    await manager.fetchLuts();
+
+    expect(fs.writeFile).not.toHaveBeenCalled();
+    expect(fs.read).not.toHaveBeenCalled();
+  });
+
+  it('stages a preset LUT that is not there yet, through a temp name renamed into place', async () => {
+    const { manager, segment, fs } = build();
+    segment.tempLuts = ['teal-orange'];
+
+    await manager.fetchLuts();
+
+    expect(fs.writeFile).toHaveBeenCalledTimes(1);
+    const [temp, bytes] = fs.writeFile.mock.calls[0];
+    expect(temp).not.toBe('/luts/teal-orange.cube');
+    expect(temp.startsWith('/luts/teal-orange.cube.')).toBe(true);
+    expect(new TextDecoder().decode(bytes)).toContain('LUT_3D_SIZE 17');
+    expect(fs.move).toHaveBeenCalledWith(temp, '/luts/teal-orange.cube');
+  });
+
+  describe('a user .cube', () => {
+    const spec = 'url:user.cube';
+    const stagedPath = `/luts/${lutFileStem(spec)}.cube`;
+
+    function userFs(source: string, staged: string | null) {
+      return {
+        ...createFilesystem(),
+        stat: vi.fn(async () => staged !== null),
+        read: vi.fn(async (file: string) => (file === stagedPath ? (staged as string) : source)),
+        resolveLocalAsset: vi.fn(async (): Promise<string | null> => 'user.cube'),
+      };
+    }
+
+    it('still fails the section when the source is invalid and a staged copy exists', async () => {
+      const fs = userFs('not a cube', VALID_CUBE);
+      const { manager, segment } = build({ fs });
+      segment.tempLuts = [spec];
+
+      await expect(manager.fetchLuts()).rejects.toThrow(/grade\.lut "user\.cube" is not a valid 3D \.cube/);
+    });
+
+    it('restages the copy when the source changed since it was staged', async () => {
+      const fs = userFs(VALID_CUBE, 'stale bytes');
+      const { manager, segment } = build({ fs });
+      segment.tempLuts = [spec];
+
+      await manager.fetchLuts();
+
+      expect(fs.unlink).toHaveBeenCalledWith(stagedPath);
+      expect(fs.move).toHaveBeenCalledWith(expect.stringContaining(`${stagedPath}.`), stagedPath);
+    });
+
+    it('leaves the staged copy alone when the source is unchanged', async () => {
+      const staged = (await lutCubeText(spec, async () => VALID_CUBE)) as string;
+      const fs = userFs(VALID_CUBE, staged);
+      const { manager, segment } = build({ fs });
+      segment.tempLuts = [spec];
+
+      await manager.fetchLuts();
+
+      expect(fs.writeFile).not.toHaveBeenCalled();
+    });
   });
 });

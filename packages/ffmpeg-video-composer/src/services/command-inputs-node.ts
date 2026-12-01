@@ -6,6 +6,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseCommand } from '../platform/ffmpeg/parse-command';
+import { rememberBounded } from '../utils/bounded-cache';
 
 // Engine paths never hold whitespace, quotes, colons or commas (core/arg-guard.ts), so a value ends at the
 // first of them whether it is quoted or not.
@@ -38,8 +39,12 @@ export function commandInputFiles(command: string): string[] {
   return [...found].sort();
 }
 
-// Digests keyed by path + size + mtime: a render digests the same fonts and clips many times.
+// Digests keyed by path + inode + size + mtime + ctime: a render digests the same fonts and clips many times. Bounded: every render
+// rewrites its staged inputs (new mtime, new key), so a long-lived host would otherwise keep one entry per input of
+// every render it ever ran.
 const digests = new Map<string, Promise<string>>();
+// Far above one template's working set (every font, clip and cube across its sections): a slot is a short string.
+const DIGEST_SLOTS = 4096;
 
 function streamDigest(file: string): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -58,14 +63,16 @@ function streamDigest(file: string): Promise<string> {
 /** SHA-256 of a file's bytes (hex), memoized while the file is unchanged. */
 export function fileDigest(file: string): Promise<string> {
   const stat = fs.statSync(file);
-  const key = `${file}:${stat.size}:${stat.mtimeMs}`;
+  const key = `${file}:${stat.ino}:${stat.size}:${stat.mtimeMs}:${stat.ctimeMs}`;
   const cached = digests.get(key);
 
-  if (cached) return cached;
+  // A hit is stored again, so the entries a render keeps asking for are the last to be evicted.
+  if (cached) return rememberBounded(digests, key, cached, DIGEST_SLOTS);
 
-  const pending = streamDigest(file);
-  digests.set(key, pending);
-  pending.catch(() => digests.delete(key));
+  const pending = rememberBounded(digests, key, streamDigest(file), DIGEST_SLOTS);
+  pending.catch(() => {
+    if (digests.get(key) === pending) digests.delete(key);
+  });
 
   return pending;
 }

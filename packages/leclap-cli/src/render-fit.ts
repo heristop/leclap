@@ -11,6 +11,9 @@ import {
 import { EngineFailure } from './render-errors.js';
 import { templateCaptureChecks } from './capture-size.js';
 import { engineCaptureProbe } from './capture-probe.js';
+import { degradedFailure, degradedSummary, missingFeatures } from './render-capability.js';
+
+export { degradedSummary };
 
 /** A validation advisory with the fix the validator knows, when it knows one. */
 export type Advisory = Omit<GeometryWarning, 'severity'> & { severity: 'warn' | 'info'; hint?: string };
@@ -157,4 +160,29 @@ export function announceLate(found: Advisory, memory: AdvisoryMemory, write: (li
 
   memory.late.add(key);
   printAdvisories([found], write);
+}
+
+/**
+ * The capability gate of a render: the features the template needs that this FFmpeg cannot run. Refuses (exit 1,
+ * before any rendering) unless `--allow-degraded`, which carries them as warnings and as the final line's note.
+ */
+export async function degradedGate(
+  template: unknown,
+  allowDegraded: boolean
+): Promise<{ features: string[]; advisories: Advisory[] }> {
+  const missing = await missingFeatures(template);
+
+  if (missing.length > 0 && !allowDegraded) throw degradedFailure(missing);
+
+  return { features: missing.map((found) => found.feature), advisories: missing.map((found) => found.advisory) };
+}
+
+/** The `warnings` and `degraded` keys of `render --json`: present only when there is something to say. */
+export function advisoryJson(opts: { advisories?: Advisory[]; degraded?: string[] }): Record<string, unknown> {
+  const dropped = degradedSummary(opts.degraded ?? []);
+
+  return {
+    ...((opts.advisories?.length ?? 0) > 0 && { warnings: opts.advisories }),
+    ...(dropped && { degraded: dropped }),
+  };
 }

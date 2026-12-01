@@ -6,11 +6,9 @@ import pc from 'picocolors';
 import { starterMeta } from '../starter-direction.js';
 import { success, fail, step, hint } from '../ui.js';
 import { wordmark } from '../theme.js';
-import { confirm } from '../prompt.js';
 import { runStudioInit } from './studio-init.js';
 import { runEvidenceInit } from './evidence-init.js';
 import { agentsMd, claudeMd, starterSkill } from './starter-skill.js';
-import { remotionFiles } from './starter-remotion.js';
 
 export type PackageManager = 'npm' | 'pnpm' | 'yarn' | 'bun';
 
@@ -54,8 +52,6 @@ export interface StarterOptions {
   creativeDirection?: string;
   /** Add a `.mcp.json` wiring `@leclap/mcp` so an agent can author + render in this project. */
   mcp?: boolean;
-  /** Add a Remotion starter project (`remotion/`) for animated intros, rendered via the MCP. */
-  remotion?: boolean;
   /** Absolute project dir — baked into `.mcp.json` env paths. Defaults to the project name. */
   projectDir?: string;
   /** This cli's own version, pinned as `^<version>` for `@leclap/cli`. Defaults to `latest`. */
@@ -65,9 +61,9 @@ export interface StarterOptions {
 }
 
 // A title card that renders with no external media — `BebasNeue.ttf` resolves from the engine's
-// bundled fonts. `withIntro` prepends a project_video "intro" slot for a rendered Remotion clip.
-function starterTemplate(withIntro: boolean, creativeDirection?: string) {
-  const meta = starterMeta(withIntro, creativeDirection);
+// bundled fonts.
+function starterTemplate(creativeDirection?: string) {
+  const meta = starterMeta(creativeDirection);
   const titleCard = {
     name: 'title',
     type: 'color_background',
@@ -87,19 +83,7 @@ function starterTemplate(withIntro: boolean, creativeDirection?: string) {
     ],
   };
 
-  if (!withIntro) {
-    return { meta, global: { orientation: 'landscape', musicEnabled: false }, sections: [titleCard] };
-  }
-
-  // The Remotion intro is supplied at compose time via userVideoPaths.intro.
-  const intro = {
-    name: 'intro',
-    type: 'project_video',
-    options: { duration: 3 },
-    transition: { type: 'fade', duration: 0.5 },
-  };
-
-  return { meta, global: { orientation: 'landscape', musicEnabled: false }, sections: [intro, titleCard] };
+  return { meta, global: { orientation: 'landscape', musicEnabled: false }, sections: [titleCard] };
 }
 
 function packageJson(projectName: string, opts: StarterOptions) {
@@ -108,24 +92,6 @@ function packageJson(projectName: string, opts: StarterOptions) {
   // the first release. `latest` is the fallback when the version isn't known (direct helper calls).
   const cliRange = opts.cliVersion ? `^${opts.cliVersion}` : 'latest';
   const devDependencies: Record<string, string> = { '@leclap/cli': cliRange };
-
-  // The MCP is a local devDep only when Remotion is set up — render_remotion_clip dynamically imports
-  // @remotion/* (the MCP's optional peer deps), which resolve only from the local install. Without
-  // Remotion the MCP runs zero-install via `npx -y` (see mcpConfig), so it needs no entry here. Tracked
-  // at `latest` since the cli can't know the MCP's published version.
-  if (opts.mcp && opts.remotion) {
-    devDependencies['@leclap/mcp'] = 'latest';
-  }
-
-  if (opts.remotion) {
-    // `latest` so the starter isn't pinned to a fast-moving Remotion release that goes stale; React is
-    // held at the major Remotion's peer range expects, so a floating React can't drift past it.
-    devDependencies['@remotion/bundler'] = 'latest';
-    devDependencies['@remotion/renderer'] = 'latest';
-    devDependencies.remotion = 'latest';
-    devDependencies.react = '^19.0.0';
-    devDependencies['react-dom'] = '^19.0.0';
-  }
 
   return {
     name: projectName,
@@ -138,31 +104,20 @@ function packageJson(projectName: string, opts: StarterOptions) {
 
 // pnpm skips dependency build scripts unless approved, and since pnpm 11 it reads approvals only from
 // `allowBuilds` in pnpm-workspace.yaml (the package.json `pnpm` field is ignored) and fails the install
-// on any unapproved one. Without `ffmpeg-static` the binary never downloads and renders fail; `esbuild`
-// arrives with the Remotion bundler. npm / yarn / bun ignore this file and run the scripts anyway.
-const PNPM_WORKSPACE = 'allowBuilds:\n  esbuild: true\n  ffmpeg-static: true\n';
+// on any unapproved one. Without `ffmpeg-static` the binary never downloads and renders fail. npm / yarn /
+// bun ignore this file and run the scripts anyway.
+const PNPM_WORKSPACE = 'allowBuilds:\n  ffmpeg-static: true\n';
 
 // The project-scoped MCP server config (Claude Code / generic `.mcp.json` shape). Absolute env paths so
 // it resolves regardless of the client's working directory.
-function mcpConfig(projectDir: string, remotion: boolean) {
+function mcpConfig(projectDir: string) {
   const env: Record<string, string> = {
     LECLAP_MCP_MEDIA_DIR: projectDir,
     LECLAP_MCP_OUTPUT_DIR: path.join(projectDir, 'build'),
   };
 
-  if (remotion) {
-    env.LECLAP_MCP_REMOTION_ENTRY = path.join(projectDir, 'remotion', 'index.ts');
-    // render_remotion_clip executes project-supplied JS, so the server registers it only behind
-    // this explicit opt-in (default off). Without it the scaffolded workflow references a tool
-    // that never appears in tools/list.
-    env.LECLAP_MCP_ALLOW_REMOTION = '1';
-  }
-
-  // With Remotion the MCP is a local devDep (so it resolves the project's @remotion) — run the local
-  // install. Without Remotion it has no local install, so fetch it zero-install via `npx -y`.
-  const args = remotion ? ['@leclap/mcp'] : ['-y', '@leclap/mcp'];
-
-  return { mcpServers: { leclap: { command: 'npx', args, env } } };
+  // The MCP has no local install, so fetch it zero-install via `npx -y`.
+  return { mcpServers: { leclap: { command: 'npx', args: ['-y', '@leclap/mcp'], env } } };
 }
 
 function readme(projectName: string, opts: StarterOptions): string {
@@ -170,13 +125,7 @@ function readme(projectName: string, opts: StarterOptions): string {
   const install = INSTALL_CMD[pm];
   const run = RUN_CMD[pm];
 
-  const mcpRunNote = opts.remotion
-    ? ` For an animated intro, the agent calls \`render_remotion_clip { compositionId: "Intro" }\`
-(rendered from \`remotion/\`) and passes the clip to \`compose_video\` via \`userVideoPaths.intro\`.
-
-Run \`${install}\` first: with Remotion the MCP runs from the **local** install so it can resolve your
-\`@remotion/*\` and render \`remotion/\`.`
-    : ` The MCP runs zero-install via \`npx\` — no \`${install}\` needed for it.`;
+  const mcpRunNote = ` The MCP runs zero-install via \`npx\` — no \`${install}\` needed for it.`;
 
   const mcpSection = opts.mcp
     ? `
@@ -189,15 +138,6 @@ Point your agent client (Claude Code, Cursor, …) at it, then ask the agent to 
 > The \`.mcp.json\` env paths are absolute (this machine). Regenerate or edit them if you move the project.`
     : '';
 
-  const remotionSection = opts.remotion
-    ? `
-
-## Remotion intro
-
-\`remotion/\` is a standalone [Remotion](https://www.remotion.dev) project (composition \`Intro\`).
-Install deps, then the MCP renders it to a clip that \`template.json\`'s \`intro\` section composites.`
-    : '';
-
   return `# ${projectName}
 
 A LeClap video project. Edit \`template.json\`, drop any media into \`assets/\`, then render:
@@ -207,13 +147,15 @@ ${install}
 ${run}
 \`\`\`
 
+Needs an FFmpeg with drawtext (libfreetype). Run \`npx leclap diagnose\` if \`leclap render\` stops on drawtext.
+
 ## Creative direction
 
 Edit \`meta.creativeDirection\` in \`template.json\` before changing the composition. Record the audience,
 visual hierarchy, typography, palette, motion, pacing, things to avoid and frames to review. This is
-an authoring brief, not a render command: implement it explicitly in JSON settings or Remotion props.
+an authoring brief, not a render command: implement it explicitly in JSON settings.
 Keep the rendered copy separate. Validate text bounds and inspect the entrance, settled hold and ending.
-${mcpSection}${remotionSection}
+${mcpSection}
 
 See the descriptor reference: https://github.com/heristop/leclap
 `;
@@ -224,7 +166,7 @@ export function starterFiles(projectName: string, opts: StarterOptions = {}): Re
   const projectDir = opts.projectDir ?? projectName;
 
   const files: Record<string, string> = {
-    'template.json': `${JSON.stringify(starterTemplate(Boolean(opts.remotion), opts.creativeDirection), null, 2)}\n`,
+    'template.json': `${JSON.stringify(starterTemplate(opts.creativeDirection), null, 2)}\n`,
     'package.json': `${JSON.stringify(packageJson(projectName, opts), null, 2)}\n`,
     'pnpm-workspace.yaml': PNPM_WORKSPACE,
     'README.md': readme(projectName, opts),
@@ -235,34 +177,38 @@ export function starterFiles(projectName: string, opts: StarterOptions = {}): Re
     'CLAUDE.md': claudeMd(),
     '.agents/skills/authoring-leclap-videos/SKILL.md': starterSkill(projectName, {
       mcp: opts.mcp,
-      remotion: opts.remotion,
       packageManager: opts.packageManager,
     }),
   };
 
   if (opts.mcp) {
-    files['.mcp.json'] = `${JSON.stringify(mcpConfig(projectDir, Boolean(opts.remotion)), null, 2)}\n`;
-  }
-
-  if (opts.remotion) {
-    Object.assign(files, remotionFiles(projectName));
+    files['.mcp.json'] = `${JSON.stringify(mcpConfig(projectDir), null, 2)}\n`;
   }
 
   return files;
 }
 
-// Resolve a yes/no setup choice: an explicit flag wins; `--yes` (or a non-TTY context) takes the
-// default; otherwise prompt (default Yes).
-async function resolveChoice(flag: boolean | undefined, yes: boolean | undefined, message: string): Promise<boolean> {
-  if (flag !== undefined) {
-    return flag;
-  }
+export interface InitChoiceArgs {
+  mcp?: boolean;
+  remotion?: boolean;
+  yes?: boolean;
+}
 
-  if (yes) {
-    return true;
-  }
+// init never asks: the default is a light project (MCP wiring on, it is only a `.mcp.json` fetched by
+// `npx -y`). `--yes` is kept as a no-op synonym for the defaults, and `--no-remotion` is accepted and
+// ignored, so existing scripts keep working.
+export function resolveInitChoices(args: InitChoiceArgs): { mcp: boolean } {
+  return { mcp: args.mcp !== false };
+}
 
-  return confirm(message, true);
+export const REMOTION_REMOVED =
+  'The Remotion starter was removed. Animated intros are HTML layers now: see the "Animated cards (motion)" section at https://leclap.dev/doc/sections.';
+
+function rejectRemoved(args: InitChoiceArgs): void {
+  if (args.remotion !== true) return;
+
+  console.error(fail(REMOTION_REMOVED));
+  process.exit(1);
 }
 
 // Print the post-scaffold "Next steps" using the detected package manager's install + run commands.
@@ -290,13 +236,20 @@ export const init = defineCommand({
         'Project directory to create (default: my-leclap-video); with --evidence, the repository (default: .)',
       required: false,
     },
-    mcp: { type: 'boolean', description: 'Add @leclap/mcp wiring (.mcp.json) — prompts by default' },
-    remotion: { type: 'boolean', description: 'Add a Remotion starter for animated intros — prompts by default' },
+    mcp: { type: 'boolean', description: 'Add @leclap/mcp wiring (.mcp.json); on by default, --no-mcp to skip' },
+    remotion: {
+      type: 'boolean',
+      description: 'Removed: fails with a pointer to HTML layers; --no-remotion is ignored',
+    },
     'creative-direction': {
       type: 'string',
       description: 'Authoring brief stored in template metadata (1..4000 characters; does not change render settings)',
     },
-    yes: { type: 'boolean', alias: 'y', description: 'Accept all defaults (no prompts)' },
+    yes: {
+      type: 'boolean',
+      alias: 'y',
+      description: 'Accept the defaults (MCP wiring on); init never prompts',
+    },
     studio: { type: 'string', description: 'Scaffold a production folder (brief, shot list, gates) instead' },
     evidence: {
       type: 'boolean',
@@ -304,6 +257,8 @@ export const init = defineCommand({
     },
   },
   async run({ args }) {
+    rejectRemoved(args);
+
     if (args.studio) return runStudioInit(args.studio);
 
     if (args.evidence) return runEvidenceInit(args.name);
@@ -330,18 +285,11 @@ export const init = defineCommand({
       }
     }
 
-    const remotion = await resolveChoice(args.remotion, args.yes, 'Add a Remotion starter for animated intros?');
-    // A Remotion intro is rendered THROUGH the MCP (render_remotion_clip), so Remotion implies the MCP
-    // wiring — otherwise the generated project has an intro slot with no renderer (and a README that
-    // claims one exists). When Remotion is off, the MCP is still offered on its own.
-    const mcp = remotion
-      ? true
-      : await resolveChoice(args.mcp, args.yes, 'Set up the LeClap MCP server for AI-agent authoring?');
+    const { mcp } = resolveInitChoices(args);
 
     const packageManager = detectPackageManager();
     const files = starterFiles(path.basename(dir), {
       mcp,
-      remotion,
       projectDir: dir,
       cliVersion: resolveCliVersion(),
       packageManager,

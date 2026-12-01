@@ -24,6 +24,7 @@ import {
 import { FX_SPECS } from './graphics-fx';
 import { CHART_SPECS } from './graphics-chart';
 import { fxSpec } from './fx-spec';
+import { impactSpec, withImpactParts } from './impact-spec';
 import { cornersSpec, frameSpec, underlineSpec } from './graphics-lines';
 import { pathSpec } from './graphics-path';
 import { shapeSpec } from './graphics-shape';
@@ -120,12 +121,13 @@ const SPECS: { [T in Graphic['type']]: (g: Of<T>, frame: Frame, base: Base) => S
   ...FX_SPECS,
   ...CHART_SPECS,
   fx: fxSpec,
+  impact: impactSpec,
 };
 
 function spec(g: Graphic, frame: Frame): Spec {
   const build = SPECS[g.type] as (g: Graphic, frame: Frame, base: Base) => Spec;
 
-  return build(g, frame, { ease: g.ease ?? EXPO, above: g.above ?? false, holds: true });
+  return build(g, frame, { ease: ('ease' in g ? g.ease : undefined) ?? EXPO, above: g.above ?? false, holds: true });
 }
 
 /** Timing and resting footprint of one graphic, for the motion timeline (no filters are built). */
@@ -186,17 +188,21 @@ function frameOf(ctx: SugarContext): Frame {
 
 /** The section's graphics drawn under (`above: false`) or over (`above: true`) its text. */
 export function graphicsToFilters(section: Section, ctx: SugarContext, above: boolean): Filter[] {
-  const graphics = (section as { graphics?: Graphic[] }).graphics;
+  if (!(section as { graphics?: Graphic[] }).graphics || !ctx.motion) return [];
 
-  if (!graphics || !ctx.motion) return [];
-
+  // An impact hit's fx parts join the list after the authored graphics (their indices hold), so the dispatcher
+  // lowers them like any fx graphic and pools their strobes with the section's own.
+  const expanded = withImpactParts(section, ctx.fps, ctx.motion.energy);
+  const graphics = (expanded as { graphics?: Graphic[] }).graphics ?? [];
   const frame = frameOf(ctx);
-
   const motion = ctx.motion;
 
   return graphics.flatMap((g, index) =>
     spec(g, frame).above === above
-      ? graphicToFilters(g, frame, { seed: motion.seedFor(`graphics[${index}]`), site: { section, ctx, index } })
+      ? graphicToFilters(g, frame, {
+          seed: motion.seedFor(`graphics[${index}]`),
+          site: { section: expanded, ctx, index },
+        })
       : []
   );
 }

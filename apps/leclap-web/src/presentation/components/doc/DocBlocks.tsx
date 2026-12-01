@@ -165,8 +165,8 @@ export const CliGetStarted = () => (
   <div className="mt-7 flex max-w-2xl flex-col gap-4">
     <QuickStart />
     <p className="text-sm leading-6 text-gray-400">
-      <Code>init</Code> also offers to wire the <Code>@leclap/mcp</Code> server and a Remotion intro. Then{' '}
-      <Code>leclap diagnose</Code> to check your FFmpeg, or <Code>leclap --help</Code> for every command.
+      <Code>init</Code> also offers to wire the <Code>@leclap/mcp</Code> server. Then <Code>leclap diagnose</Code> to
+      check your FFmpeg, or <Code>leclap --help</Code> for every command.
     </p>
   </div>
 );

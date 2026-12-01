@@ -640,7 +640,18 @@
     },
     "adjustedCount_one": "{{count}} ajuste",
     "adjustedCount_other": "{{count}} ajustes",
-    "grain": "Grano de película"
+    "grain": "Grano de película",
+    "temperature": "Temperatura",
+    "tint": "Matiz",
+    "temperatureMin": "Frío",
+    "temperatureMax": "Cálido",
+    "tintMin": "Verde",
+    "temperatureCooler": "{{value}}, más frío",
+    "temperatureWarmer": "{{value}}, más cálido",
+    "tintGreener": "{{value}}, más verde",
+    "tintMagenta": "{{value}}, más magenta",
+    "neutralValue": "{{value}}, neutro",
+    "tintMax": "Magenta"
   },
   "letterbox": {
     "enable": "Barras cinemascope",

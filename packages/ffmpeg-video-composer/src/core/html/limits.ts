@@ -38,7 +38,7 @@ export function isMotionName(name: string): boolean {
 }
 
 /** The tracks an element of an animated card takes (offsets in pixels, degrees, multipliers). */
-export const ELEMENT_MOTION_TRACKS = ['x', 'y', 'scale', 'rotate', 'opacity'] as const;
+export const ELEMENT_MOTION_TRACKS = ['x', 'y', 'scale', 'scaleX', 'scaleY', 'rotate', 'opacity', 'blur'] as const;
 
 /** Motion names one card's `motion` map may hold. */
 export const HTML_MOTION_MAX_NAMES = 16;
@@ -66,6 +66,9 @@ export const HTML_MOTION_MAX_OFFSET = 20_000;
 
 /** The furthest an element may be turned, in degrees, either way. */
 export const HTML_MOTION_MAX_TURN = 36_000;
+
+/** The largest blur radius a track may reach, in output pixels (the unit of `x` and `y`). */
+export const HTML_MOTION_MAX_BLUR = 64;
 
 /** Milliseconds one card's frames may take to draw before it is staged as a still. */
 export const HTML_MOTION_DEADLINE_MS = 120_000;

@@ -1,5 +1,5 @@
 // Picks the packaged sample templates that make the best few-shot examples for a brief. Only
-// samples the builder can open qualify (native backend, no registered-effect sections), and each must
+// samples the builder can open qualify (no registered-effect sections), and each must
 // be compact enough to leave room for the schema. Scoring is plain keyword overlap with the sample's
 // title, description and creative direction — deterministic, cheap and good enough to seed style.
 import { sampleSupported } from 'ffmpeg-video-composer/src/samples.ts';
@@ -12,7 +12,6 @@ const STOP_WORDS = new Set(['the', 'and', 'for', 'with', 'a', 'an', 'of', 'to', 
 
 export function isSeedCandidate(sample: SampleDetail): boolean {
   return (
-    sample.backend === 'native' &&
     sampleSupported(sample, 'browser') &&
     SEED_CATEGORIES.has(sample.category) &&
     !(sample.template.sections ?? []).some((section) => section.type === 'effect')

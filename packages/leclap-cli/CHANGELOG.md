@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- **Breaking:** the Remotion starter of `leclap init`. `--remotion` now exits 1 with a pointer to HTML layers
+  before writing anything; `--no-remotion` is still accepted and ignored. The generated README, skill,
+  `.mcp.json` and `package.json` no longer mention Remotion.
+- `leclap samples list --backend` and the backend column of `samples list` and `samples show`: every packaged sample
+  renders natively.
+
 ### Added
 
 - `leclap render` and `leclap validate` check each capture against the `width` and `height` of its viewport (on the
@@ -61,9 +69,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `leclap init` asks nothing. The default is a light project: the MCP wiring (`.mcp.json`, fetched by `npx -y`)
+  stays on; `--no-mcp` skips it. `--yes`, `--no-remotion` and `--mcp` keep working, so scripts need no change.
+  The prompts are gone.
 - `render` refuses copy that does not fit a comparison pane label (`label_overflow`) before it renders.
 - Packaging: the package gains an `exports` map (`./schemas/*.json`, `./package.json`) and a `schemas/` directory.
   Deep imports of other files of the package are no longer resolvable.
+
+### Fixed
+
+- `leclap render` stops before rendering, exit 1, when the template needs a filter the selected FFmpeg cannot run
+  (a title with an FFmpeg built without `libfreetype`, no `drawtext`): it names the filter, the section, the FFmpeg
+  binary and the fix, and writes no output. It used to drop the text and print `Rendered`. `--allow-degraded` renders
+  anyway, prints each dropped filter as a warning, and ends with `Rendered (degraded: drawtext dropped)`. The engine
+  row of the header reads `⚠ ffmpeg … · no drawtext` on such an FFmpeg.
 
 ## [0.6.0] - 2026-10-23
 

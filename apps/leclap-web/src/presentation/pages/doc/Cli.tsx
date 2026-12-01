@@ -77,6 +77,16 @@ const RENDER_FLAGS = [
     meta: 'default: off',
     children: 'Re-render whenever the template or the assets it references change.',
   },
+  {
+    term: '--allow-degraded',
+    meta: 'default: off',
+    children: (
+      <>
+        Render even when the template needs a filter the FFmpeg lacks (<Code>drawtext</Code> without libfreetype): the
+        filter is dropped with a warning. Without it, the render stops and names the missing filter.
+      </>
+    ),
+  },
   { term: '--quiet', meta: '-q', children: 'Print only the final result line — no progress.' },
   {
     term: '--json',
@@ -168,18 +178,17 @@ export const DocCli = () => (
       <Terminal
         className="max-w-2xl"
         rows={[
-          { command: 'leclap samples list --backend native --category app-demos', label: 'find a native app demo' },
+          { command: 'leclap samples list --category typography', label: 'find a typography sample' },
           { command: 'leclap samples show web-app-promo', label: 'inspect direction, clip names, copy and assets' },
           { command: 'leclap samples export web-app-promo --output promo.json', label: 'export JSON to a new file' },
         ]}
       />
       <Prose>
         <p>
-          The bundled samples are discoverable without FFmpeg or Remotion. Supply or replace their listed media and
-          fonts; preview videos are not packaged. Partials are embedded in exports. Use repeatable <Code>--video</Code>{' '}
-          and <Code>--field</Code> flags for the sample&apos;s required bindings. Registered-effect samples render
-          through the configured <Link to="/doc/mcp">MCP backend</Link>, not directly through <Code>leclap render</Code>
-          .
+          The bundled samples are discoverable without FFmpeg. Supply or replace their listed media and fonts; preview
+          videos are not packaged. Partials are embedded in exports. Use repeatable <Code>--video</Code> and{' '}
+          <Code>--field</Code> flags for the sample&apos;s required bindings. Every bundled sample renders with{' '}
+          <Code>leclap render</Code>; the animated ones are HTML layers with motion tracks.
         </p>
       </Prose>
     </DocSection>
@@ -252,29 +261,20 @@ export const DocCli = () => (
           user&apos;s machine. With the MCP option on, it also points the agent at <Code>validate_template</Code> and{' '}
           <Code>compose_video</Code>.
         </p>
-        <p>It then asks whether to also wire two optional pieces:</p>
-        <ul>
-          <li>
-            <strong>the MCP server</strong> (default yes) — a project-scoped <Code>.mcp.json</Code> pointing at{' '}
-            <Code>@leclap/mcp</Code>, so an agent can author and render inside this project;
-          </li>
-          <li>
-            <strong>a Remotion starter</strong> (default yes) — a self-contained <Code>remotion/</Code> project with an{' '}
-            <Code>Intro</Code> composition, for animated intros. Choosing it also switches the starter template to a
-            two-section one, with a <Code>project_video</Code> intro slot in front of the title card.
-          </li>
-        </ul>
-        <p>Flags skip the prompts, which is what you want in CI (a non-TTY also auto-defaults):</p>
+        <p>
+          It asks nothing. The defaults give a light project with <strong>the MCP server</strong> wired in (on by
+          default; <Code>--no-mcp</Code> skips it): a project-scoped <Code>.mcp.json</Code> pointing at{' '}
+          <Code>@leclap/mcp</Code>, so an agent can author and render inside this project. For animated intros, the
+          generated skill points at HTML layers with motion tracks.
+        </p>
       </Prose>
       <Terminal
         className="max-w-2xl"
         rows={[
-          { command: 'leclap init my-video --yes', label: 'accept all defaults (MCP + Remotion)' },
-          { command: 'leclap init my-video --no-mcp --no-remotion', label: 'bare CLI-render starter' },
-          { command: 'leclap init my-video --mcp --no-remotion', label: 'MCP wiring, no Remotion' },
+          { command: 'leclap init my-video', label: 'light default: MCP wiring' },
+          { command: 'leclap init my-video --no-mcp', label: 'bare CLI-render starter' },
           {
-            command:
-              'leclap init my-video --no-remotion --creative-direction "Screen first, short type entrances, readable CTA."',
+            command: 'leclap init my-video --creative-direction "Screen first, short type entrances, readable CTA."',
             label: 'store an authoring brief in template metadata; edit JSON settings to implement it',
           },
         ]}
@@ -297,8 +297,8 @@ export const DocCli = () => (
         <p>
           pnpm skips dependency build scripts unless they are approved, and since pnpm 11 it reads approvals only from{' '}
           <Code>pnpm-workspace.yaml</Code> — which is why the scaffold ships one with an <Code>allowBuilds</Code> entry
-          for <Code>ffmpeg-static</Code> (and <Code>esbuild</Code>, for the Remotion bundler). Without it the binary
-          never downloads and renders fail. npm, yarn and bun ignore the file.
+          for <Code>ffmpeg-static</Code>. Without it the binary never downloads and renders fail. npm, yarn and bun
+          ignore the file.
         </p>
       </Prose>
     </DocSection>

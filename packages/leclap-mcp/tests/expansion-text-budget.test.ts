@@ -13,7 +13,7 @@ let config: McpConfig;
 
 beforeEach(async () => {
   outputDir = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'leclap-budget-')));
-  config = { outputDir, mediaDir: outputDir, renderTimeoutMs: 1000, allowRemotion: false };
+  config = { outputDir, mediaDir: outputDir, renderTimeoutMs: 1000 };
 });
 
 afterEach(async () => {

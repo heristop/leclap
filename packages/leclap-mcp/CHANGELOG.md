@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The `get_template_schema` guide lists the `grade.temperature` and `grade.tint` white-balance fields.
+- `get_template_schema` teaches `removeBlack` (light on black over the picture) on layers and `global.animations`.
+- `get_template_schema` teaches `removeBlack` (light on black over the picture) on layers and `global.animations`, and the `.mp4` animation input that is skipped (`animation_format_unsupported`).
+- `get_template_schema` lists the `scaleX`, `scaleY` and `blur` element tracks of HTML layer motion.
 - `get_template_schema` teaches the comparison layout, pane targets, `list` and `object` fields, repeated sections,
   typed partial variables, variants, `$when` and `escape`, merged scopes, `global.poster`, and `global.fonts` for
   drawn text (including WOFF2).
@@ -22,6 +26,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `compose_video` and `validate_template` fail on comparison labels that do not fit (`label_overflow`) and report
   `label_unmeasured` as advisory.
 - `validate_template` judges field advisories against the call's `fields`.
+
+### Removed
+
+- **Breaking:** the Remotion backend. `render_remotion_clip`, `get_effect_schema` and `render_preview` are gone (the
+  server registers the 15 always-on tools, plus `extract_brand` behind `--allow-network`), the `@remotion/bundler`
+  and `@remotion/renderer` peer dependencies are dropped, and `edit_template` no longer takes `effectProps`.
+  `get_samples` has no `backend` filter. `--allow-remotion`, `--remotion-entry`, `--remotion-browser` and
+  `--effect-catalog` exit with code 2 (`Unknown option …: the Remotion backend was removed`); their
+  `LECLAP_MCP_*` environment variables, and `--effect-cache-max-bytes` /
+  `LECLAP_MCP_EFFECT_CACHE_MAX_BYTES`, are ignored. A template with a `type: "effect"` section now fails
+  `validate_template`, `compose_video` and `edit_template` (a patch that adds one) with `effect_backend_unavailable`: animate the look with an HTML layer
+  (`inputs[].type "html"` with a motion map) instead.
 
 ### Fixed
 

@@ -9,10 +9,16 @@ import { fmt } from '@/core/motion/hermite';
 import type Segment from '../../core/models/Segment';
 import type { Filter, MapAnimationInput } from '@/core/types';
 import type { LayerAnimate } from '../../schemas/layer-animate.schemas';
-import { resolveMotionBlur, type BlendMode, type ResolvedMotionBlur } from '../../schemas/layer-composite.schemas';
+import {
+  effectiveBlend,
+  resolveMotionBlur,
+  type BlendMode,
+  type ResolvedMotionBlur,
+} from '../../schemas/layer-composite.schemas';
 import { assertSafePadLabel } from '../utils/filter-option-guard';
 import { BLEND_FILTER_MODES, BLEND_UNAVAILABLE_WARNING, blendOver } from './layer-blend';
 import { blurGate, blurHead, blurPad, blurRebase, blurTail, planBlur, type BlurPlan } from './motion-blur';
+import { REMOVE_BLACK_FALLBACK_WARNING, keyBlackLeg } from './remove-black';
 import { clipSpans, layerSpans } from './motion-spans';
 
 export interface LayerCompositeRequest {
@@ -183,8 +189,17 @@ export interface CompositeContext {
 
 /** Splices an input's composite graph into the segment; false when the plain overlay map should run. */
 export function compositeLayer(context: CompositeContext): boolean {
-  const { input, filters, segment } = context;
-  const blend = input.options.blend ?? 'normal';
+  const { filters, segment } = context;
+  // No blend filter: the black is keyed out of the leg (the plain overlay then draws it) and the warning says so.
+  const keyed = context.input.options.removeBlack === true && !filters.supports('blend');
+  const input = keyed ? { ...context.input, options: { ...context.input.options, removeBlack: false } } : context.input;
+
+  if (keyed) {
+    keyBlackLeg(context.legFilters);
+    filters.advise(REMOVE_BLACK_FALLBACK_WARNING);
+  }
+
+  const blend = effectiveBlend(input.options);
   const motionBlur = resolveMotionBlur(input.options.motionBlur);
 
   // A plain layer never reaches the FilterManager here: its overlay map renders the input filters itself.

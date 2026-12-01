@@ -262,6 +262,31 @@ describe('stateAt bounds', () => {
       },
     });
 
-    expect(state).toEqual({ x: 20_000, y: -20_000, scale: 1, rotate: 36_000, opacity: 1 });
+    expect(state).toEqual({ ...REST_STATE, x: 20_000, y: -20_000, rotate: 36_000 });
+  });
+});
+
+describe('scaleX, scaleY and blur states', () => {
+  it('distinct states differ by blur alone', () => {
+    const p = plan(['title'], {
+      title: {
+        blur: [
+          { t: 0, v: 0 },
+          { t: 0.3, v: 6 },
+        ],
+      },
+    });
+
+    expect(p.frames.length).toBeGreaterThan(1);
+    expect(new Set(p.frames.map((frame) => frame.states[0].blur)).size).toBe(p.frames.length);
+  });
+
+  it('blur clamps to 64', () => {
+    expect(finalStates(['title'], { title: { blur: [{ t: 0, v: 500 }] } })[0].blur).toBe(64);
+  });
+
+  it('scaleX clamps to 0..10', () => {
+    expect(finalStates(['title'], { title: { scaleX: [{ t: 0, v: 99 }] } })[0].scaleX).toBe(10);
+    expect(finalStates(['title'], { title: { scaleY: [{ t: 0, v: -3 }] } })[0].scaleY).toBe(0);
   });
 });

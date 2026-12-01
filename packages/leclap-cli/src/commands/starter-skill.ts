@@ -11,8 +11,6 @@ export type PackageManagerName = 'npm' | 'pnpm' | 'yarn' | 'bun';
 export interface SkillOptions {
   /** The project has a `.mcp.json`, so the agent can reach the engine's own tools. */
   mcp?: boolean;
-  /** The project has a `remotion/` starter whose `Intro` composition feeds the intro section. */
-  remotion?: boolean;
   /** Renders the run commands for the package manager the project was scaffolded with. */
   packageManager?: PackageManagerName;
 }
@@ -53,28 +51,6 @@ answer rather than a guess.`;
 // at it, silently dropping everything after.
 const FORWARD_FLAGS: Record<PackageManagerName, string> = { npm: ' --', pnpm: '', yarn: '', bun: '' };
 
-// The Remotion hand-off, gated on the Remotion scaffold itself. Only reachable through the MCP, so
-// it also states that dependency rather than assuming the reader has it.
-function remotionSection(renderWith: (flags: string) => string): string {
-  return `
-
-## The animated intro
-
-\`remotion/\` is a separate React project — its own rules, not this skill's. The engine cannot express
-spring physics or kinetic typography, so that intro is rendered there and composited here.
-
-Through the MCP:
-
-\`\`\`
-render_remotion_clip { compositionId: "Intro" }   → an mp4 path
-compose_video { template, userVideoPaths: { intro: "<that path>" } }
-\`\`\`
-
-The \`intro\` section in \`template.json\` is the \`project_video\` slot it fills — it carries no media of
-its own, so a render that supplies no clip for it fails. Edit \`remotion/Intro.tsx\` to change how it
-looks. From the command line the equivalent is \`${renderWith('--video intro=<path>')}\`.`;
-}
-
 function mcpSection(): string {
   return `
 
@@ -93,7 +69,6 @@ Iterate on \`validate_template\`, not \`compose_video\` — validation is instan
 
 export function starterSkill(projectName: string, opts: SkillOptions = {}): string {
   const mcp = Boolean(opts.mcp);
-  const remotion = Boolean(opts.remotion);
   const run = RUN_SCRIPT[opts.packageManager ?? 'npm'];
   const validate = run('validate');
   const render = run('render');
@@ -151,6 +126,24 @@ rather than a validation one.
 
 Reference for the tier: ${REFERENCE_URL}
 
+## Motion
+
+Animated intros and kinetic type are HTML layers: an \`inputs[]\` entry with \`type: "html"\` (\`html\`,
+\`css\`, \`width\`, \`height\`) that is composited like an image. Move the whole card with
+\`options.motion\` or \`options.animate\`. To move elements inside it, tag them \`data-motion="name"\` and
+add a \`motion\` map on the input: \`{ name: { x, y, scale, scaleX, scaleY, rotate, opacity, blur, stagger } }\`.
+Each track is keyframes \`[{ t, v, ease? }]\` (\`t\` in seconds from the layer start, easings and springs
+allowed); \`stagger\` is the seconds each further element with that name starts after the previous one.
+
+\`\`\`json
+{ "type": "html", "name": "words", "width": 960, "height": 160,
+  "html": "<h1><span data-motion=\\"w\\">Hello</span> <span data-motion=\\"w\\">LeClap</span></h1>",
+  "motion": { "w": { "y": [{ "t": 0, "v": 40 }, { "t": 0.5, "v": 0 }], "opacity": [{ "t": 0, "v": 0 }, { "t": 0.5, "v": 1 }], "stagger": 0.15 } } }
+\`\`\`
+
+See the \`editorial-word-stagger\`, \`editorial-highlight\` and \`editorial-blur-rise\` samples
+(the CLI's \`samples show <id>\` prints one). The full reference is the HTML layer section of the schema guide.
+
 ## What a render costs
 
 A template whose transitions are all \`cut\` is concatenated by **stream copy** — no re-encode, fast
@@ -180,7 +173,7 @@ ${renderWith('--field title="Summer"')}
 
 \`--field\` repeats. \`--set name=value\` fills an entry declared in \`global.fields\` and wins over
 \`--field\`. \`--orientation landscape|portrait|square\` re-cuts the same descriptor for another
-aspect ratio without editing it.${remotion ? remotionSection(renderWith) : ''}${mcp ? mcpSection() : ''}
+aspect ratio without editing it.${mcp ? mcpSection() : ''}
 `;
 }
 

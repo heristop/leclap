@@ -144,7 +144,7 @@
       },
       "try": {
         "q": "Como experimento?",
-        "a": "Rode npx @leclap/cli init hello --no-remotion --no-mcp, depois npm install e npm run render na nova pasta. Ele grava build/output.mp4 a partir do template.json ao lado."
+        "a": "Rode npx @leclap/cli init hello --no-mcp, depois npm install e npm run render na nova pasta. Ele grava build/output.mp4 a partir do template.json ao lado."
       }
     }
   },

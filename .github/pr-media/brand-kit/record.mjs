@@ -28,9 +28,19 @@ const CURSOR = () => {
   const dot = document.createElement('div');
   dot.id = '__cursor';
   Object.assign(dot.style, {
-    position: 'fixed', left: '0', top: '0', width: '18px', height: '18px', marginLeft: '-9px', marginTop: '-9px',
-    borderRadius: '50%', background: 'rgba(255,255,255,0.9)', boxShadow: '0 0 0 3px rgba(146,152,251,0.7)',
-    pointerEvents: 'none', zIndex: '2147483647', transition: 'transform 0.08s',
+    position: 'fixed',
+    left: '0',
+    top: '0',
+    width: '18px',
+    height: '18px',
+    marginLeft: '-9px',
+    marginTop: '-9px',
+    borderRadius: '50%',
+    background: 'rgba(255,255,255,0.9)',
+    boxShadow: '0 0 0 3px rgba(146,152,251,0.7)',
+    pointerEvents: 'none',
+    zIndex: '2147483647',
+    transition: 'transform 0.08s',
   });
   const mount = () => document.body?.appendChild(dot);
   if (document.body) mount();
@@ -88,7 +98,10 @@ async function importKit(page, dialog, glide = false) {
   const input = dialog.locator('input[type=file][accept="application/json,.json"]');
   if (glide) await glideTo(page, input);
   await input.setInputFiles(KIT);
-  await dialog.getByRole('status').filter({ hasText: /^Brand: / }).waitFor({ timeout: 30_000 });
+  await dialog
+    .getByRole('status')
+    .filter({ hasText: /^Brand: / })
+    .waitFor({ timeout: 30_000 });
   await page.waitForTimeout(400);
 
   return true;
@@ -97,11 +110,17 @@ async function importKit(page, dialog, glide = false) {
 const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
 
 // 1. Stills at 1440x900 and 390x844, DSF 2. The editor dialog is dark-only.
-for (const [w, h] of process.env.RECORD_ONLY ? [] : [
-  [1440, 900],
-  [390, 844],
-]) {
-  const context = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, colorScheme: 'dark' });
+for (const [w, h] of process.env.RECORD_ONLY
+  ? []
+  : [
+      [1440, 900],
+      [390, 844],
+    ]) {
+  const context = await browser.newContext({
+    viewport: { width: w, height: h },
+    deviceScaleFactor: 2,
+    colorScheme: 'dark',
+  });
   const page = await context.newPage();
   const dialog = await openDialog(page);
   await importKit(page, dialog);

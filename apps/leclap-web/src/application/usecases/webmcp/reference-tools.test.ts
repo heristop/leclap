@@ -42,7 +42,7 @@ describe('get_motion_catalog', () => {
 
 describe('samples', () => {
   it('lists samples with an openable flag and gets one with its partial catalog', async () => {
-    const listed = await call('list_samples', { backend: 'native', category: 'templates' });
+    const listed = await call('list_samples', { category: 'templates' });
     const samples = listed.data.samples as Array<{ id: string; openable: boolean }>;
 
     expect(samples.length).toBeGreaterThan(0);

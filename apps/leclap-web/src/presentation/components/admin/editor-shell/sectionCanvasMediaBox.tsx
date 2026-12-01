@@ -6,7 +6,7 @@
 import { type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
-import type { AnimationOverlay, ImageOverlay, Orientation, OverlayFlip } from '../templateEditorModel';
+import type { AnimationOverlay, ImageOverlay, FrameFormat, OverlayFlip } from '../templateEditorModel';
 import { FRAME_SIZE } from '../editor/animationOverlay';
 import { AnimationMedia } from '../editor/AnimationMedia';
 import { flipCssTransform } from '@leclap/creative-kit/editor';
@@ -23,7 +23,7 @@ interface MediaBoxProps {
   value: MediaOverlay;
   url: string;
   kind: 'image' | 'animation' | 'html';
-  orientation: Orientation;
+  orientation: FrameFormat;
   active: boolean;
   frameRect: () => DOMRect | undefined;
   onSelect: () => void;
@@ -36,7 +36,7 @@ interface MediaBoxProps {
 
 // Display px per output px: the on-screen frame width divided by the output frame width (k in the
 // legacy canvas). Falls back to 1 before the frame is measured so a server render stays finite.
-function scaleFactor(frameRect: () => DOMRect | undefined, orientation: Orientation): number {
+export function scaleFactor(frameRect: () => DOMRect | undefined, orientation: FrameFormat): number {
   const width = frameRect()?.width;
 
   if (!width) return 1;

@@ -3,7 +3,7 @@
 // wrapper the clock samples with animationVisibilityAt (its start, its duration, its `motion` entrance).
 import type { CSSProperties, RefObject } from 'react';
 import { flipCssTransform } from '@leclap/creative-kit/editor';
-import type { AnimationOverlay, EditorSection, Orientation } from '../templateEditorModel';
+import type { AnimationOverlay, EditorSection, FrameFormat } from '../templateEditorModel';
 import { AnimationMedia } from '../editor/AnimationMedia';
 import { resolveOverlayRect } from './imageAnimationDrag';
 import { previewScale } from './sugarPreviewGeometry';
@@ -12,7 +12,7 @@ import { previewScale } from './sugarPreviewGeometry';
 export const sceneAnimations = (section: EditorSection): AnimationOverlay[] =>
   'animations' in section ? (section.animations ?? []) : [];
 
-function boxStyle(animation: AnimationOverlay, orientation: Orientation, previewH: number): CSSProperties {
+function boxStyle(animation: AnimationOverlay, orientation: FrameFormat, previewH: number): CSSProperties {
   const rect = resolveOverlayRect(animation.position, animation.scale, null, orientation);
   const k = previewScale(previewH, orientation);
   const transform = [animation.rotation ? `rotate(${animation.rotation}deg)` : '', flipCssTransform(animation.flip)]
@@ -31,7 +31,7 @@ function boxStyle(animation: AnimationOverlay, orientation: Orientation, preview
 
 interface ProgramAnimationsProps {
   animations: AnimationOverlay[];
-  orientation: Orientation;
+  orientation: FrameFormat;
   previewH: number;
   wrappers: RefObject<Array<HTMLDivElement | null>>;
 }

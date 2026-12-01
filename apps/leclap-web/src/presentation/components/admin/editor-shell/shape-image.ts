@@ -4,7 +4,7 @@
 // the overlay (`shape`) and is re-rasterized here whenever a shape parameter changes.
 // Pure geometry (`shapeDrawPlan`, box helpers) is separated from the thin canvas executor so the
 // planning logic is unit-testable in node.
-import { makeTemplateId, type ImageOverlay, type Orientation, type ShapeSpec } from '../templateEditorModel';
+import { makeTemplateId, type ImageOverlay, type FrameFormat, type ShapeSpec } from '../templateEditorModel';
 import { ENGINE_FRAME } from './sugarPreviewGeometry';
 
 // Rasterization oversampling: the PNG is drawn at 2x the target box so downscaled composites and
@@ -25,7 +25,7 @@ export function defaultShapeSpec(kind: ShapeSpec['kind']): ShapeSpec {
 
 // The target box (output px) for a fresh shape: a square sized from a third of the frame's short
 // edge, so it reads at a similar scale in every orientation.
-export function defaultShapeBox(orientation: Orientation): { w: number; h: number } {
+export function defaultShapeBox(orientation: FrameFormat): { w: number; h: number } {
   const frame = ENGINE_FRAME[orientation];
   const edge = Math.round(Math.min(frame.w, frame.h) / 3);
 
@@ -35,7 +35,7 @@ export function defaultShapeBox(orientation: Orientation): { w: number; h: numbe
 // The overlay's "w:h" scale box as raster target px, falling back to the orientation default when
 // the scale is absent or not a plain positive pixel pair (expressions like "iw/2:ih" can't size a
 // raster).
-export function shapeTargetBox(scale: string | undefined, orientation: Orientation): { w: number; h: number } {
+export function shapeTargetBox(scale: string | undefined, orientation: FrameFormat): { w: number; h: number } {
   const match = /^(\d+):(\d+)$/.exec(scale ?? '');
 
   if (!match) return defaultShapeBox(orientation);
@@ -140,7 +140,7 @@ export function renderShapePng(shape: ShapeSpec, box: { w: number; h: number }):
 }
 
 // A fresh shape element: a default-recipe PNG centred in the frame at the orientation's default box.
-export function newShapeImage(kind: ShapeSpec['kind'], orientation: Orientation): ImageOverlay {
+export function newShapeImage(kind: ShapeSpec['kind'], orientation: FrameFormat): ImageOverlay {
   const shape = defaultShapeSpec(kind);
   const box = defaultShapeBox(orientation);
   const frame = ENGINE_FRAME[orientation];
@@ -159,7 +159,7 @@ export function newShapeImage(kind: ShapeSpec['kind'], orientation: Orientation)
 export function regeneratedShapePatch(
   overlay: ImageOverlay,
   shape: ShapeSpec,
-  orientation: Orientation
+  orientation: FrameFormat
 ): Partial<ImageOverlay> {
   return { shape, choice: { source: 'url', url: renderShapePng(shape, shapeTargetBox(overlay.scale, orientation)) } };
 }

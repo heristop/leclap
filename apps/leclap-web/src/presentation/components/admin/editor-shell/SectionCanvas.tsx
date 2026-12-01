@@ -307,7 +307,8 @@ export const SectionCanvas = ({
   onCanvasDrop,
   fx,
 }: SectionCanvasProps) => {
-  const frame = frameFit(format ?? orientation, aspect);
+  const geo = format ?? orientation;
+  const frame = frameFit(geo, aspect);
 
   const { t } = useTranslation('admin');
   const frameRef = useRef<HTMLDivElement>(null);
@@ -369,7 +370,7 @@ export const SectionCanvas = ({
             onChange={layers.onChange}
             frameRect={frameRect}
             frameRef={frameRef}
-            orientation={orientation}
+            orientation={geo}
             selectedIndex={active.layer}
             onSelect={(index) => {
               onSelectElement({ kind: 'layer', index });
@@ -382,7 +383,7 @@ export const SectionCanvas = ({
           key={image.id}
           value={image}
           index={index}
-          orientation={orientation}
+          orientation={geo}
           active={index === active.image}
           frameRect={frameRect}
           onPatch={patchImage}
@@ -397,7 +398,7 @@ export const SectionCanvas = ({
           key={animation.id ?? index}
           value={animation}
           index={index}
-          orientation={orientation}
+          orientation={geo}
           active={index === active.animation}
           frameRect={frameRect}
           onPatch={patchAnimation}
@@ -410,7 +411,7 @@ export const SectionCanvas = ({
       <HtmlLayerItems
         layers={htmlLayers}
         env={htmlEnv}
-        orientation={orientation}
+        orientation={geo}
         selection={selection}
         frameRect={frameRect}
         onSelectElement={onSelectElement}
@@ -424,7 +425,7 @@ export const SectionCanvas = ({
         caption={caption}
         titleCard={titleCard}
         lowerThird={lowerThird}
-        orientation={orientation}
+        orientation={geo}
         frameRef={frameRef}
         selection={selection}
         onSelectElement={onSelectElement}
@@ -441,7 +442,7 @@ export const SectionCanvas = ({
           overlay={overlay}
           index={index}
           t={t}
-          orientation={format ?? orientation}
+          orientation={geo}
           active={index === active.text}
           editing={index === active.text && selection.editing}
           variables={variables}

@@ -2,7 +2,7 @@
 // draggable/resizable/rotatable box as images and animations. Dragging the corner resizes the layer's box,
 // so the content lays out again at the new size, rather than stretching the drawn still.
 import { HTML_LAYER_MAX_SIZE } from 'ffmpeg-video-composer/src/core/html/limits.ts';
-import type { HtmlLayer, Orientation } from '../../templateEditorModel';
+import type { HtmlLayer, FrameFormat } from '../../templateEditorModel';
 import { parsePair, toNum } from '../../editor/animationOverlay';
 import { SectionCanvasMediaBox } from '../sectionCanvasMediaBox';
 import type { HtmlPreviewEnv } from './html-layer-env';
@@ -12,7 +12,7 @@ interface HtmlLayerCanvasItemProps {
   value: HtmlLayer;
   index: number;
   env: HtmlPreviewEnv;
-  orientation: Orientation;
+  orientation: FrameFormat;
   active: boolean;
   frameRect: () => DOMRect | undefined;
   onPatch: (index: number, patch: Partial<HtmlLayer>) => void;

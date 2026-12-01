@@ -2,7 +2,7 @@
 // AnimationFrameCanvas so the legacy frame canvas and the new SectionCanvas share one source of truth.
 // All numbers are in output-frame px (the same space the descriptor's position/scale are measured in).
 // Built on the existing pure helpers in editor/animationOverlay.ts — those are NOT re-implemented here.
-import type { Orientation } from '../templateEditorModel';
+import type { FrameFormat } from '../templateEditorModel';
 import { FRAME_SIZE, clamp, parsePair, toNum } from '../editor/animationOverlay';
 
 // Output px — smallest the overlay can be resized to. Mirrors AnimationFrameCanvas's MIN_SIZE.
@@ -44,7 +44,7 @@ export function resolveOverlayRect(
   position: string | undefined,
   scale: string | undefined,
   natural: { w: number; h: number } | null,
-  orientation: Orientation
+  orientation: FrameFormat
 ): OverlayRect {
   const nat = natural ?? FRAME_SIZE[orientation];
   const { w, h } = resolveScale(scale, nat);
@@ -63,7 +63,7 @@ export function resolveOverlayRect(
 function moveBounds(
   width: number,
   height: number,
-  orientation: Orientation
+  orientation: FrameFormat
 ): { x: [number, number]; y: [number, number] } {
   const frame = FRAME_SIZE[orientation];
 
@@ -80,7 +80,7 @@ export interface MoveArgs {
   deltaY: number;
   width: number;
   height: number;
-  orientation: Orientation;
+  orientation: FrameFormat;
 }
 
 // Move patch: shift the box origin by the (frame-px) pointer delta, clamped so its centre stays in frame.
@@ -97,7 +97,7 @@ export interface ResizeArgs {
   baseH: number;
   deltaX: number;
   deltaY: number;
-  orientation: Orientation;
+  orientation: FrameFormat;
 }
 
 // Resize patch: grow/shrink the box by the (frame-px) pointer delta, clamped to a sane min/max.
@@ -113,7 +113,7 @@ export interface NudgeArgs {
   position: string | undefined;
   scale: string | undefined;
   natural: { w: number; h: number } | null;
-  orientation: Orientation;
+  orientation: FrameFormat;
   dx: number;
   dy: number;
 }
@@ -136,7 +136,7 @@ export function positionFromFraction(
   fracY: number,
   width: number,
   height: number,
-  orientation: Orientation
+  orientation: FrameFormat
 ): string {
   const frame = FRAME_SIZE[orientation];
   const cursorX = clamp(fracX, 0, 1) * frame.w;

@@ -29,7 +29,7 @@ import { cn } from '@/lib/utils';
 import { displayFromTokens, tokensFromDisplay } from '@/lib/variableSyntax';
 import { useColorVariables } from '@/presentation/components/ui';
 import { FloatingVariableSuggestions, useVariableAutocomplete } from '../editor/variableAutocomplete';
-import type { EditorCaption, LowerThird, Orientation, TitleCard } from '../templateEditorModel';
+import type { EditorCaption, LowerThird, FrameFormat, TitleCard } from '../templateEditorModel';
 import { fontSizeFromResize } from '../overlayGeometry';
 import { rgba } from './sectionCanvasColor';
 import { captionPreview } from './captionPreview';
@@ -507,7 +507,7 @@ interface SugarPreviewLayerProps {
   caption?: EditorCaption;
   titleCard?: TitleCard;
   lowerThird?: LowerThird;
-  orientation: Orientation;
+  orientation: FrameFormat;
   frameRef: RefObject<HTMLDivElement | null>;
   selection: SectionSelectionState;
   onSelectElement: (ref: ElementRef | null) => void;
@@ -668,7 +668,7 @@ interface SugarPiecesProps {
   caption: EditorCaption | undefined;
   onChangeCaption?: (caption: EditorCaption | undefined) => void;
   previewH: number;
-  orientation: Orientation;
+  orientation: FrameFormat;
   resizeRef: RefObject<{ cx: number; cy: number; dist: number; fontsize: number } | null>;
 }
 

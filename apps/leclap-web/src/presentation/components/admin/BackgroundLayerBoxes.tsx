@@ -12,7 +12,7 @@ import { useTranslation } from 'react-i18next';
 import type { ColorVariableMap } from '@leclap/creative-kit/editor';
 import { cn } from '@/lib/utils';
 import { useColorVariables } from '@/presentation/components/ui';
-import type { BackgroundLayer, Orientation } from './templateEditorModel';
+import type { BackgroundLayer, FrameFormat } from './templateEditorModel';
 import { cssLayerBackground, layerFill } from './editor/layerPreview';
 import { layerPercents, movedGeometry, resizedGeometry } from './editor/layerDrag';
 import { useFrameHeight } from './editor-shell/SugarPreviewLayer';
@@ -34,7 +34,7 @@ interface BackgroundLayerBoxesProps {
   frameRect: () => DOMRect | undefined;
   /** The canvas frame element — measured live so a layer's border stroke rescales with the monitor. */
   frameRef: RefObject<HTMLDivElement | null>;
-  orientation: Orientation;
+  orientation: FrameFormat;
   selectedIndex: number | null;
   onSelect: (index: number) => void;
 }

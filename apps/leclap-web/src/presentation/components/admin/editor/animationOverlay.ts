@@ -1,6 +1,7 @@
 // Shared bits for the animation-overlay picker + its drag/resize frame canvas. Kept separate so both
 // components import from here (no import cycle).
-import type { Orientation } from '../templateEditorModel';
+import { authoredFrame } from 'ffmpeg-video-composer/src/core/resolution.ts';
+import { FORMAT_CHOICES, type FrameFormat } from '../templateEditorModel';
 
 export type PreviewBg = 'checker' | 'dark' | 'light';
 
@@ -11,13 +12,16 @@ export const PREVIEW_BG_CLASS: Record<PreviewBg, string> = {
   light: 'bg-white',
 };
 
-// The output frame the descriptor's position/scale px are measured against (matches the engine's
-// default video scale per orientation).
-export const FRAME_SIZE: Record<Orientation, { w: number; h: number }> = {
-  landscape: { w: 1280, h: 720 },
-  portrait: { w: 720, h: 1280 },
-  square: { w: 1080, h: 1080 },
-};
+// The frame the descriptor's pixels are written against, per format: the engine's authored frame
+// (landscape 1280x720, portrait 720x1280, square 1080x1080, feed 720x900, classic 960x720, cinema 1680x720,
+// tall 720x1080). One source for every preview: images, effects, sugar text and borders.
+export const FRAME_SIZE: Record<FrameFormat, { w: number; h: number }> = Object.fromEntries(
+  FORMAT_CHOICES.map((format) => {
+    const [w, h] = authoredFrame(format);
+
+    return [format, { w, h }];
+  })
+) as Record<FrameFormat, { w: number; h: number }>;
 
 export const clamp = (value: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, value));
 

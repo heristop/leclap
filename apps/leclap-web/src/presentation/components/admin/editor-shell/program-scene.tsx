@@ -131,7 +131,7 @@ const ProgramImageBox = ({
   previewH,
 }: {
   image: ImageOverlay;
-  orientation: Orientation;
+  orientation: FrameFormat;
   previewH: number;
 }) => {
   const url = useChoicePreviewUrl(image.choice);
@@ -174,7 +174,8 @@ interface ProgramSceneProps {
 
 // Renders one scene; exposes the backdrop + per-overlay wrapper elements for the clock's paint loop.
 export const ProgramScene = forwardRef<ProgramSceneHandles, ProgramSceneProps>(
-  ({ section, orientation, format, frameRef, previewH, globalTreatment, fx }, ref) => {
+  ({ section, orientation: base, format, frameRef, previewH, globalTreatment, fx }, ref) => {
+    const orientation = format ?? base;
     const backdropRef = useRef<HTMLDivElement>(null);
     const overlayRefs = useRef<Array<HTMLDivElement | null>>([]);
     const imageRefs = useRef<Array<HTMLDivElement | null>>([]);
@@ -241,10 +242,7 @@ export const ProgramScene = forwardRef<ProgramSceneHandles, ProgramSceneProps>(
             }}
             className="absolute inset-0"
           >
-            <span
-              className="absolute whitespace-pre"
-              style={boxStyle(overlay, previewH, format ?? orientation, colorVars)}
-            >
+            <span className="absolute whitespace-pre" style={boxStyle(overlay, previewH, orientation, colorVars)}>
               {displayFromTokens(overlay.text)}
               <OverlayAccentBar overlay={overlay} vars={colorVars} />
             </span>

@@ -4,7 +4,7 @@
 // are ABSOLUTE engine px (fontsize 46, offsets 60/110, margin 80, border 18), so they scale by the
 // preview/engine height factor — proportionally larger on the 720-high landscape frame than on the
 // 1280-high portrait one, exactly like the render.
-import type { EditorCaption, Orientation } from '../templateEditorModel';
+import type { EditorCaption, FrameFormat } from '../templateEditorModel';
 import { previewScale, type SugarAnchorX, type SugarAnchorY, type SugarTextLine } from './sugarPreviewGeometry';
 import { previewFontFamily } from './preview-font-family';
 
@@ -74,7 +74,7 @@ function captionBox(caption: EditorCaption, preset: StylePreset, f: number): Sug
 export function captionPreview(
   caption: EditorCaption | undefined,
   previewH: number,
-  orientation: Orientation
+  orientation: FrameFormat
 ): SugarTextLine | null {
   if (!caption || caption.text.trim() === '') return null;
 

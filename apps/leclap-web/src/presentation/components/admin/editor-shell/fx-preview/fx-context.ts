@@ -17,7 +17,7 @@ import { resolveTheme } from 'ffmpeg-video-composer/src/core/theme/resolve.ts';
 import type { ThemeSpec } from 'ffmpeg-video-composer/src/core/theme/themes.ts';
 import { resolveEasingRef, resolveTokens } from 'ffmpeg-video-composer/src/core/motion/tokens.ts';
 import { parseEasing, type EasingSpec } from 'ffmpeg-video-composer/src/core/motion/easing.ts';
-import type { EditorSection, Orientation } from '../../templateEditorModel';
+import type { EditorSection, FrameFormat } from '../../templateEditorModel';
 import { FRAME_SIZE } from '../../editor/animationOverlay';
 
 /** The preview's frame rate: the engine snaps effect timing to the output grid (templates default to 30). */
@@ -25,7 +25,7 @@ export const PREVIEW_FPS = 30;
 
 /** Everything the preview needs from the template around one effect. */
 export interface PreviewEnv {
-  orientation: Orientation;
+  orientation: FrameFormat;
   section: EditorSection;
   /** The section's position in the template (it names the section, and so seeds its effects). */
   sectionIndex: number;
@@ -44,7 +44,7 @@ export interface Frame {
   height: number;
 }
 
-export function frameOf(orientation: Orientation): Frame {
+export function frameOf(orientation: FrameFormat): Frame {
   const { w, h } = FRAME_SIZE[orientation];
 
   return { width: w, height: h };

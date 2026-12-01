@@ -45,8 +45,10 @@ describe('React Native unresolved effect guard', () => {
     expect(engine.probe).not.toHaveBeenCalled();
   });
 
-  // The device encoders are not capability-checked for 1080p yet: it renders at 720p, with a warning.
-  it('renders a 1080p template at 720p and says so', async () => {
+  // Device encoders render 1080p (square templates already render 1080x1080 on device by default), so a 1080p
+  // template keeps its frame. 4K is not capability-checked there yet: it falls back to 1080p, with a warning.
+  it('renders a 1080p template at 1080p, without a warning', async () => {
+    directorConfig.mockClear();
     const engine = { run: vi.fn(), probe: vi.fn(), cancel: vi.fn() };
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const descriptor = { global: { resolution: '1080p' as const }, sections: [] };
@@ -55,9 +57,24 @@ describe('React Native unresolved effect guard', () => {
 
     const [, sent] = directorConfig.mock.calls[0] as unknown as [unknown, { global: { resolution: string } }];
 
-    expect(sent.global.resolution).toBe('720p');
-    expect(descriptor.global.resolution).toBe('1080p');
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('resolution_downgraded'));
+    expect(sent.global.resolution).toBe('1080p');
+    expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('resolution_downgraded'));
+    warn.mockRestore();
+  });
+
+  it('renders a 4k template at 1080p and says so', async () => {
+    directorConfig.mockClear();
+    const engine = { run: vi.fn(), probe: vi.fn(), cancel: vi.fn() };
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const descriptor = { global: { resolution: '4k' as const }, sections: [] };
+
+    await compileReactNative({}, descriptor, engine);
+
+    const [, sent] = directorConfig.mock.calls[0] as unknown as [unknown, { global: { resolution: string } }];
+
+    expect(sent.global.resolution).toBe('1080p');
+    expect(descriptor.global.resolution).toBe('4k');
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('rendering at 1080p'));
     warn.mockRestore();
   });
 });

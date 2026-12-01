@@ -164,20 +164,24 @@ export function assertResolutionSupported(resolution: string | undefined): strin
 }
 
 /**
- * Until a platform checks its capacity for larger frames, its entry renders the 720p frame a template asked
- * to see bigger: the descriptor (a copy) with `global.resolution` clamped, and the warning to log, or the
- * same descriptor with no warning when nothing was asked above 720p.
+ * Until a platform checks its capacity for larger frames, its entry renders a frame it can carry instead of the
+ * one a template asked for: the descriptor (a copy) with `global.resolution` lowered to the largest of `renders`
+ * (the resolutions the platform renders today, 720p unless it says more), and the warning to log, or the same
+ * descriptor with no warning when the asked resolution is one it renders.
  */
 export function clampResolution<T extends { global?: { resolution?: string } }>(
   descriptor: T,
-  platform: string
+  platform: string,
+  renders: readonly Resolution[] = ['720p']
 ): { descriptor: T; warning?: string } {
   const asked = descriptor.global?.resolution;
 
-  if (asked === undefined || asked === '720p') return { descriptor };
+  if (asked === undefined || renders.includes(asked as Resolution)) return { descriptor };
+
+  const fallback = renders.at(-1) ?? '720p';
 
   return {
-    descriptor: { ...descriptor, global: { ...descriptor.global, resolution: '720p' } },
-    warning: `resolution_downgraded: global.resolution "${asked}" is not available ${platform} yet; rendering at 720p.`,
+    descriptor: { ...descriptor, global: { ...descriptor.global, resolution: fallback } },
+    warning: `resolution_downgraded: global.resolution "${asked}" is not available ${platform} yet; rendering at ${fallback}.`,
   };
 }

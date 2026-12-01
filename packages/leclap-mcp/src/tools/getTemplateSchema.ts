@@ -79,7 +79,12 @@ const GUIDE = [
     'options.clip cannot combine with a non-normal blend or motionBlur (schema error); clipped or filled kinetic ' +
     'blocks and entrance presets are not blurred. validate_template advises motion_blur_static and ' +
     'motion_blur_ignored; a build without blend or tmix falls back at render time (blend_unavailable, ' +
-    'motion_blur_unavailable in the compile log).' +
+    'motion_blur_unavailable in the compile log). removeBlack: true on a layer or a global.animations entry ' +
+    'drops the black of a black-background clip (.apng, .webp, .gif or .webm; an .mp4 animation input is skipped, ' +
+    'convert it to .webm, validate_template advises animation_format_unsupported; sparks, fire, light leaks): a ' +
+    'screen blend that adds the light and nothing where it is black, not a key, so dark or opaque artwork ' +
+    'washes out; opacity scales the light; beside it blend can only be screen or add, and clip or mask ' +
+    'cannot combine with it; a build without blend keys the black with colorkey instead (blend_unavailable).' +
     ' Masks: an image, animation or html input takes options.mask and a video / project_video section takes ' +
     'options.mask: a shape { type: "rect" | "ellipse" | "path", … } in px, or a track matte `layer` (another input ' +
     'of the section, read as alpha or luma, not drawn itself), with invert, feather (px) and animate tracks (x, y, ' +

@@ -1159,6 +1159,10 @@
                 "description": "When true, the overlay freezes its last frame once it ends instead of letting the video show through.",
                 "type": "boolean"
               },
+              "removeBlack": {
+                "type": "boolean",
+                "description": "For light on black (fire, sparks, light leaks, glows): the layer is screen-blended, so its black adds nothing and its light adds to the picture beneath. Not a key: every non-black pixel brightens the picture (dark smoke or haze lifts it, a dark colour almost vanishes, a light card washes out), so it is wrong for opaque coloured graphics. options.opacity scales the added light. Beside it blend can only be screen or add. Without the blend filter the black is keyed out instead (soft edges keep a dark rim), with a warning."
+              },
               "motion": {
                 "description": "Animated entrance for the overlay: rise/slide in via overlay x/y expressions, or an alpha fade-in on the overlay leg.",
                 "anyOf": [
@@ -2218,6 +2222,10 @@
                           "type": "string",
                           "enum": ["normal", "multiply", "screen", "overlay", "add", "darken", "lighten", "difference"],
                           "description": "How the layer mixes with the picture beneath, inside its own alpha (default normal). multiply darkens, screen lightens (glows, flares), overlay adds contrast, add sums light (sparks, fire), darken / lighten keep the darker / lighter, difference inverts where the layer is light. Needs the blend filter: without it the layer composites normally with a warning."
+                        },
+                        "removeBlack": {
+                          "type": "boolean",
+                          "description": "For light on black (fire, sparks, light leaks, glows): the layer is screen-blended, so its black adds nothing and its light adds to the picture beneath. Not a key: every non-black pixel brightens the picture (dark smoke or haze lifts it, a dark colour almost vanishes, a light card washes out), so it is wrong for opaque coloured graphics. options.opacity scales the added light. Beside it blend can only be screen or add. Without the blend filter the black is keyed out instead (soft edges keep a dark rim), with a warning."
                         },
                         "motionBlur": {
                           "$ref": "#/$defs/MotionBlur"
@@ -5338,6 +5346,10 @@
                           "type": "string",
                           "enum": ["normal", "multiply", "screen", "overlay", "add", "darken", "lighten", "difference"],
                           "description": "How the layer mixes with the picture beneath, inside its own alpha (default normal). multiply darkens, screen lightens (glows, flares), overlay adds contrast, add sums light (sparks, fire), darken / lighten keep the darker / lighter, difference inverts where the layer is light. Needs the blend filter: without it the layer composites normally with a warning."
+                        },
+                        "removeBlack": {
+                          "type": "boolean",
+                          "description": "For light on black (fire, sparks, light leaks, glows): the layer is screen-blended, so its black adds nothing and its light adds to the picture beneath. Not a key: every non-black pixel brightens the picture (dark smoke or haze lifts it, a dark colour almost vanishes, a light card washes out), so it is wrong for opaque coloured graphics. options.opacity scales the added light. Beside it blend can only be screen or add. Without the blend filter the black is keyed out instead (soft edges keep a dark rim), with a warning."
                         },
                         "motionBlur": {
                           "$ref": "#/$defs/MotionBlur"
@@ -8501,6 +8513,10 @@
                           "enum": ["normal", "multiply", "screen", "overlay", "add", "darken", "lighten", "difference"],
                           "description": "How the layer mixes with the picture beneath, inside its own alpha (default normal). multiply darkens, screen lightens (glows, flares), overlay adds contrast, add sums light (sparks, fire), darken / lighten keep the darker / lighter, difference inverts where the layer is light. Needs the blend filter: without it the layer composites normally with a warning."
                         },
+                        "removeBlack": {
+                          "type": "boolean",
+                          "description": "For light on black (fire, sparks, light leaks, glows): the layer is screen-blended, so its black adds nothing and its light adds to the picture beneath. Not a key: every non-black pixel brightens the picture (dark smoke or haze lifts it, a dark colour almost vanishes, a light card washes out), so it is wrong for opaque coloured graphics. options.opacity scales the added light. Beside it blend can only be screen or add. Without the blend filter the black is keyed out instead (soft edges keep a dark rim), with a warning."
+                        },
                         "motionBlur": {
                           "$ref": "#/$defs/MotionBlur"
                         },
@@ -11382,6 +11398,10 @@
                           "enum": ["normal", "multiply", "screen", "overlay", "add", "darken", "lighten", "difference"],
                           "description": "How the layer mixes with the picture beneath, inside its own alpha (default normal). multiply darkens, screen lightens (glows, flares), overlay adds contrast, add sums light (sparks, fire), darken / lighten keep the darker / lighter, difference inverts where the layer is light. Needs the blend filter: without it the layer composites normally with a warning."
                         },
+                        "removeBlack": {
+                          "type": "boolean",
+                          "description": "For light on black (fire, sparks, light leaks, glows): the layer is screen-blended, so its black adds nothing and its light adds to the picture beneath. Not a key: every non-black pixel brightens the picture (dark smoke or haze lifts it, a dark colour almost vanishes, a light card washes out), so it is wrong for opaque coloured graphics. options.opacity scales the added light. Beside it blend can only be screen or add. Without the blend filter the black is keyed out instead (soft edges keep a dark rim), with a warning."
+                        },
                         "motionBlur": {
                           "$ref": "#/$defs/MotionBlur"
                         },
@@ -14242,6 +14262,10 @@
                           "type": "string",
                           "enum": ["normal", "multiply", "screen", "overlay", "add", "darken", "lighten", "difference"],
                           "description": "How the layer mixes with the picture beneath, inside its own alpha (default normal). multiply darkens, screen lightens (glows, flares), overlay adds contrast, add sums light (sparks, fire), darken / lighten keep the darker / lighter, difference inverts where the layer is light. Needs the blend filter: without it the layer composites normally with a warning."
+                        },
+                        "removeBlack": {
+                          "type": "boolean",
+                          "description": "For light on black (fire, sparks, light leaks, glows): the layer is screen-blended, so its black adds nothing and its light adds to the picture beneath. Not a key: every non-black pixel brightens the picture (dark smoke or haze lifts it, a dark colour almost vanishes, a light card washes out), so it is wrong for opaque coloured graphics. options.opacity scales the added light. Beside it blend can only be screen or add. Without the blend filter the black is keyed out instead (soft edges keep a dark rim), with a warning."
                         },
                         "motionBlur": {
                           "$ref": "#/$defs/MotionBlur"
@@ -17590,6 +17614,10 @@
                           "enum": ["normal", "multiply", "screen", "overlay", "add", "darken", "lighten", "difference"],
                           "description": "How the layer mixes with the picture beneath, inside its own alpha (default normal). multiply darkens, screen lightens (glows, flares), overlay adds contrast, add sums light (sparks, fire), darken / lighten keep the darker / lighter, difference inverts where the layer is light. Needs the blend filter: without it the layer composites normally with a warning."
                         },
+                        "removeBlack": {
+                          "type": "boolean",
+                          "description": "For light on black (fire, sparks, light leaks, glows): the layer is screen-blended, so its black adds nothing and its light adds to the picture beneath. Not a key: every non-black pixel brightens the picture (dark smoke or haze lifts it, a dark colour almost vanishes, a light card washes out), so it is wrong for opaque coloured graphics. options.opacity scales the added light. Beside it blend can only be screen or add. Without the blend filter the black is keyed out instead (soft edges keep a dark rim), with a warning."
+                        },
                         "motionBlur": {
                           "$ref": "#/$defs/MotionBlur"
                         },
@@ -20451,6 +20479,10 @@
                           "enum": ["normal", "multiply", "screen", "overlay", "add", "darken", "lighten", "difference"],
                           "description": "How the layer mixes with the picture beneath, inside its own alpha (default normal). multiply darkens, screen lightens (glows, flares), overlay adds contrast, add sums light (sparks, fire), darken / lighten keep the darker / lighter, difference inverts where the layer is light. Needs the blend filter: without it the layer composites normally with a warning."
                         },
+                        "removeBlack": {
+                          "type": "boolean",
+                          "description": "For light on black (fire, sparks, light leaks, glows): the layer is screen-blended, so its black adds nothing and its light adds to the picture beneath. Not a key: every non-black pixel brightens the picture (dark smoke or haze lifts it, a dark colour almost vanishes, a light card washes out), so it is wrong for opaque coloured graphics. options.opacity scales the added light. Beside it blend can only be screen or add. Without the blend filter the black is keyed out instead (soft edges keep a dark rim), with a warning."
+                        },
                         "motionBlur": {
                           "$ref": "#/$defs/MotionBlur"
                         },
@@ -23310,6 +23342,10 @@
                           "type": "string",
                           "enum": ["normal", "multiply", "screen", "overlay", "add", "darken", "lighten", "difference"],
                           "description": "How the layer mixes with the picture beneath, inside its own alpha (default normal). multiply darkens, screen lightens (glows, flares), overlay adds contrast, add sums light (sparks, fire), darken / lighten keep the darker / lighter, difference inverts where the layer is light. Needs the blend filter: without it the layer composites normally with a warning."
+                        },
+                        "removeBlack": {
+                          "type": "boolean",
+                          "description": "For light on black (fire, sparks, light leaks, glows): the layer is screen-blended, so its black adds nothing and its light adds to the picture beneath. Not a key: every non-black pixel brightens the picture (dark smoke or haze lifts it, a dark colour almost vanishes, a light card washes out), so it is wrong for opaque coloured graphics. options.opacity scales the added light. Beside it blend can only be screen or add. Without the blend filter the black is keyed out instead (soft edges keep a dark rim), with a warning."
                         },
                         "motionBlur": {
                           "$ref": "#/$defs/MotionBlur"

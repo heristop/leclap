@@ -4,7 +4,7 @@
 //   masks, a matte that is itself masked;
 // - mask_not_layer: a mask on plain media (only image, animation and html inputs are composited as layers);
 // - mask_with_clip: options.clip and options.mask on one layer (a rect mask is the clip with radius and feather);
-// - mask_with_composite: options.mask with a non-normal options.blend or an options.motionBlur on one layer (the
+// - mask_with_composite: options.mask with a non-normal options.blend, options.removeBlack or an options.motionBlur on one layer (the
 //   masked layer composites through its own maps, which neither the blend nor the motion blur graph reaches);
 // - mask_path_invalid / mask_too_large: the shape cannot be filled (editor/presets/mask-shape.ts placeMask).
 
@@ -27,7 +27,7 @@ export interface MaskSite {
   inputs: Bag[];
   clip: boolean;
   /** The masked layer's own blend / motionBlur fields that cannot combine with the mask. */
-  composite: ('blend' | 'motionBlur')[];
+  composite: ('blend' | 'removeBlack' | 'motionBlur')[];
   /** The masked element is a layer (or the section's clip). */
   layer: boolean;
 }
@@ -42,12 +42,13 @@ function maskOf(options: unknown): Bag | null {
   return mask !== null && typeof mask === 'object' ? (mask as Bag) : null;
 }
 
-// A non-normal blend and any motionBlur: each composites through a graph a masked layer never reaches.
-function compositeFields(options: Bag | undefined): ('blend' | 'motionBlur')[] {
+// A non-normal blend, removeBlack and any motionBlur: each composites through a graph a masked layer never reaches.
+function compositeFields(options: Bag | undefined): ('blend' | 'removeBlack' | 'motionBlur')[] {
   const blend = options?.blend !== undefined && options.blend !== 'normal' ? (['blend'] as const) : [];
+  const black = options?.removeBlack === true ? (['removeBlack'] as const) : [];
   const blur = options?.motionBlur === undefined ? [] : (['motionBlur'] as const);
 
-  return [...blend, ...blur];
+  return [...blend, ...black, ...blur];
 }
 
 function sectionSites(section: Bag, i: number): MaskSite[] {
@@ -147,13 +148,15 @@ function ownerErrors(site: MaskSite): ValidationError[] {
   ];
 }
 
+const COMPOSITE_LABEL = { blend: 'a non-normal blend', removeBlack: 'removeBlack', motionBlur: 'motionBlur' } as const;
+
 function compositeErrors(site: MaskSite): ValidationError[] {
   const options = site.path.replace(/\.mask$/, '');
 
   return site.composite.map((field) => ({
     path: `${options}.${field}`,
     code: 'mask_with_composite',
-    message: `options.mask cannot combine with ${field === 'blend' ? 'a non-normal blend' : 'motionBlur'} yet`,
+    message: `options.mask cannot combine with ${COMPOSITE_LABEL[field]} yet`,
     hint: `Keep one: drop options.${field}, or the mask.`,
   }));
 }

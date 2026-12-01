@@ -215,7 +215,7 @@ class SegmentBuilder {
     this.segment.inputsAsset = [];
     this.segment.inputsMapCount = 0;
     this.segment.extraInputs = this.extras.reset();
-    this.segment.extraInputScales = {};
+    this.segment.extraInputPreps = {};
 
     this.resetSugarState();
 
@@ -362,7 +362,7 @@ class SegmentBuilder {
 
     // Extra inputs come after every other one; numbered now, because the first overlay map below
     // already renders the section chain that reads them.
-    this.extras.number(this.extraInputsStart(), this.segment.extraInputs, this.segment.extraInputScales);
+    this.extras.number(this.extraInputsStart(), this.segment.extraInputs, this.segment.extraInputPreps);
 
     const pendingAnimations = this.stageInputs(inputs, firstIndex, inputsAsset);
     const inputIndex = firstIndex + inputs.length;
@@ -509,7 +509,9 @@ class SegmentBuilder {
     await this.assetManager.fetchMedia(media);
     const path = await this.safeInput(key, this.assetManager.fetchCachedMedia(media));
 
-    return source.still ? buildSingleFileImageSource(path) : `-i ${assertSafeArgToken(path, 'layout media')}`;
+    if (source.still && !source.hold) return buildSingleFileImageSource(path);
+
+    return `-i ${assertSafeArgToken(path, 'layout media')}`;
   };
 
   private readonly safeInput = (key: string, path: string): Promise<string> =>

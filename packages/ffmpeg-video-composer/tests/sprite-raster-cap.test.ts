@@ -22,7 +22,8 @@ const ring = (side: number): SpriteSpec => ({
 describe('the size a sprite is rasterised at', () => {
   it('keeps a sprite under its cap exactly as it was: same URL, no upscale', () => {
     for (const side of [200, 1000, RASTER_CAP_SOFT]) {
-      expect(rasterSource(ring(side))).toEqual({ url: spriteUrl(ring(side)), still: true });
+      // `hold`: read once and repeated by the graph (a `loop` filter), never an endless `-loop 1` demuxer.
+      expect(rasterSource(ring(side))).toEqual({ url: spriteUrl(ring(side)), still: true, hold: true });
     }
   });
 
@@ -61,26 +62,30 @@ describe('the size a sprite is rasterised at', () => {
   });
 });
 
-describe('a capped sprite input in a sub-graph', () => {
+describe('a sprite input in a sub-graph', () => {
   const chains = () =>
     engineGraph([{ inputs: ['input:fx0_ring'], filters: [{ type: 'format', value: 'rgba' }], outputs: ['ringout'] }]);
-  const render = (scale?: string) =>
+  const render = (prep?: { hold: boolean; scaleTo?: string }) =>
     renderFilterGraph(
       chains(),
       (filter) => `${filter.type}=${filter.value}`,
       (key) => (key === 'fx0_ring' ? 3 : undefined),
-      (key) => (key === 'fx0_ring' ? scale : undefined)
+      (key) => (key === 'fx0_ring' ? prep : undefined)
     );
 
-  it('is unchanged when nothing was capped', () => {
+  it('is unchanged when the input is neither held nor capped', () => {
     expect(render()).toBe('[3:v]format=rgba[ringout]');
   });
 
-  it('scales the input back to its authored size right where it is read', () => {
-    const graph = render('5922:5922');
+  it('holds a still: one decoded frame repeated by the graph, so nothing is read ahead of what is consumed', () => {
+    expect(render({ hold: true })).toMatch(
+      /^\[3:v\]loop=loop=-1:size=1\[fx0_ring_up_[a-z0-9]+\];\[fx0_ring_up_[a-z0-9]+\]format=rgba\[ringout\]$/
+    );
+  });
 
-    expect(graph).toMatch(
-      /^\[3:v\]scale=5922:5922:flags=bicubic\[fx0_ring_up_[a-z0-9]+\];\[fx0_ring_up_[a-z0-9]+\]format=rgba\[ringout\]$/
+  it('scales a capped sprite back to its authored size once, before it is held', () => {
+    expect(render({ hold: true, scaleTo: '5922:5922' })).toMatch(
+      /^\[3:v\]scale=5922:5922:flags=bicubic,loop=loop=-1:size=1\[fx0_ring_up_[a-z0-9]+\];\[fx0_ring_up_[a-z0-9]+\]format=rgba\[ringout\]$/
     );
   });
 });

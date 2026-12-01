@@ -68,7 +68,7 @@ class FilterManager {
         filter.graph,
         this.addFilter,
         (key) => this.segment.extraInputs[key],
-        (key) => this.segment.extraInputScales[key]
+        (key) => this.segment.extraInputPreps[key]
       );
     }
 

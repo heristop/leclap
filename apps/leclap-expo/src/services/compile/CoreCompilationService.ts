@@ -19,6 +19,7 @@ import type { CompileInput, CompileOptions, CompileResult, CompileService } from
 import { htmlRasterHost } from './html-raster/html-raster-host';
 import i18n from '@/src/i18n';
 import { fourKFitsGlobal } from './frame-limit';
+import { watchForStall } from './stall-watchdog';
 import { stageBundledAsset } from './bundled-asset';
 
 const toPath = (uri: string): string => uri.replace(/^file:\/\//, '');
@@ -26,6 +27,7 @@ const toUri = (p: string): string => (p.startsWith('file://') ? p : `file://${p}
 
 // A fresh `-progress` file per command so a poll never reads a previous run's stale tail.
 let progressCounter = 0;
+let progressReadWarned = false;
 
 // The native leclap-ffmpeg module IS the engine the reused core drives (run = ffmpeg, probe = ffprobe).
 const engine: NativeEngine = {
@@ -34,7 +36,15 @@ const engine: NativeEngine = {
   // M3 live progress: the core injects `-progress <path>` and polls it while the (blocking) native
   // run is in flight; ffmpeg writes the file at a real device path, we read it via expo-file-system.
   progressFilePath: () => `${toPath(FileSystem.cacheDirectory ?? '')}leclap-progress-${(progressCounter += 1)}.txt`,
-  readTextFile: (path) => FileSystem.readAsStringAsync(toUri(path)).catch(() => ''),
+  // The first unreadable progress file is logged: a bar stuck at 0% during a render means this read, not ffmpeg.
+  readTextFile: (path) =>
+    FileSystem.readAsStringAsync(toUri(path)).catch((error: unknown) => {
+      if (!progressReadWarned) console.warn(`[leclap] progress file unreadable: ${String(error).slice(0, 160)}`);
+
+      progressReadWarned = true;
+
+      return '';
+    }),
 };
 
 // Stage the template's default bundled music into the assets dir so the core resolves it offline.
@@ -381,7 +391,16 @@ function hasHtmlLayers(descriptor: CompileInput['descriptor']): boolean {
   return sections.some((section) => section.inputs?.some((item) => item.type === 'html'));
 }
 
+/** How long a 4K attempt may go without advancing before it is cancelled and rendered at 1080p instead. */
+const DEFAULT_STALL_MS = 120_000;
+
 export class CoreCompilationService implements CompileService {
+  private readonly stallMs: number;
+
+  constructor(options: { stallMs?: number } = {}) {
+    this.stallMs = options.stallMs ?? DEFAULT_STALL_MS;
+  }
+
   async compile(input: CompileInput, options: CompileOptions = {}): Promise<CompileResult> {
     if (options.signal?.aborted) {
       return { success: false, error: 'Compilation cancelled.' };
@@ -406,19 +425,30 @@ export class CoreCompilationService implements CompileService {
   private async compileOrFallBack(input: CompileInput, options: CompileOptions): Promise<CompileResult> {
     if (!asks4k(input.descriptor)) return this.compileWithPage(input, options);
 
-    // The bar never goes back: the retry's progress fills what the 4K attempt left of it.
+    // The bar never goes back: the retry's progress fills what the 4K attempt left of it. A 4K attempt that stops
+    // advancing (memory thrash) is cancelled by the watchdog and falls back like an engine error.
     let furthest = 0;
-    const first = await this.compileWithPage(
+    const watchdog = watchForStall(this.stallMs, () => {
+      Leclap.cancel();
+    });
+    const attempt = await this.compileWithPage(
       input,
       {
         ...options,
         onProgress: (progress) => {
           furthest = Math.max(furthest, progress.ratio);
+          watchdog.touch(progress.ratio);
           options.onProgress?.(progress);
         },
       },
       FOUR_K_RESOLUTIONS
     );
+
+    watchdog.stop();
+
+    const first: CompileResult = watchdog.stalled
+      ? { success: false, error: 'The 4K render stopped making progress.', errorKind: 'engine' }
+      : attempt;
 
     // Only a failed render retries (a typed `engine` error): a refused template or a staging failure would fail
     // again at 1080p, and the kind is read from the error, never from its message.

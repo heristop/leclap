@@ -47,14 +47,16 @@ export function graphReadsInputs(chains: readonly FilterGraphChain[]): boolean {
 }
 
 /**
- * The filtergraph text of a fragment, chains joined by `;`. An input that was capped (`inputScale`: a big fx sprite
- * rasterised smaller) is scaled back to its authored size by a chain of its own right before the chain that reads it.
+ * The filtergraph text of a fragment, chains joined by `;`. An image input that is held or capped (`inputPrep`: an fx
+ * sprite read once as a plain `-i`, maybe rasterised smaller than it is drawn) gets a chain of its own right before the
+ * chain that reads it: scaled back to its authored size once, then repeated by `loop` as the graph pulls frames. An
+ * endless `-loop 1` still is decoded ahead of what is consumed, a full frame of RGBA each time (a 4K ripple read 1.7 GB).
  */
 export function renderFilterGraph(
   chains: readonly FilterGraphChain[],
   renderFilter: (filter: Filter) => string,
   inputIndex: (key: string) => number | undefined,
-  inputScale?: (key: string) => string | undefined
+  inputPrep?: (key: string) => { hold: boolean; scaleTo?: string } | undefined
 ): string {
   const engine = ENGINE_GRAPHS.has(chains);
 
@@ -67,13 +69,17 @@ export function renderFilterGraph(
         .map((label, at) => {
           const pad = padFor(label, inputIndex, engine);
           const key = INPUT.exec(label)?.[1];
-          const scale = key === undefined ? undefined : inputScale?.(key);
+          const prep = key === undefined ? undefined : inputPrep?.(key);
 
-          if (key === undefined || scale === undefined) return `[${pad}]`;
+          if (key === undefined || prep === undefined) return `[${pad}]`;
 
           const up = `${key}_up_${fnv1a32(`${at}:${body}${outputs}`).toString(36)}`;
+          const steps = [
+            ...(prep.scaleTo ? [`scale=${prep.scaleTo}:flags=bicubic`] : []),
+            ...(prep.hold ? ['loop=loop=-1:size=1'] : []),
+          ];
 
-          lifted.push(`[${pad}]scale=${scale}:flags=bicubic[${up}]`);
+          lifted.push(`[${pad}]${steps.join(',')}[${up}]`);
 
           return `[${up}]`;
         })

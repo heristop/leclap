@@ -5,6 +5,12 @@
 
 import type { ExtraInputSource } from '../presets/sugar-context';
 
+/** What the graph does to an image input before reading it: scale it back to size, repeat its one frame. */
+export interface InputPrep {
+  hold: boolean;
+  scaleTo?: string;
+}
+
 interface Entry {
   key: string;
   source: ExtraInputSource;
@@ -33,11 +39,13 @@ export class ExtraInputs {
     return `input:${key}`;
   };
 
-  /** The "W:H" a capped image input is scaled back to where the graph reads it, or undefined. */
-  scaleOf = (key: string): string | undefined => {
+  /** How a held or capped image input is prepared where a graph reads it, or undefined for a plain one. */
+  prepOf = (key: string): InputPrep | undefined => {
     const source = this.entries.find((entry) => entry.key === key)?.source;
 
-    return source && 'scaleTo' in source ? source.scaleTo : undefined;
+    if (!source || !('url' in source) || !(source.hold || source.scaleTo)) return undefined;
+
+    return { hold: source.hold === true, ...(source.scaleTo ? { scaleTo: source.scaleTo } : {}) };
   };
 
   /** Resolves every registered input to its `-i` fragment, in registration order. */
@@ -51,13 +59,13 @@ export class ExtraInputs {
   }
 
   /** Numbers the inputs from `first` (the stream index after every other input) into `indices`. */
-  number(first: number, indices: Record<string, number>, scales: Record<string, string> = {}): void {
+  number(first: number, indices: Record<string, number>, preps: Record<string, InputPrep> = {}): void {
     for (const [offset, entry] of this.entries.entries()) {
       indices[entry.key] = first + offset;
 
-      const scale = this.scaleOf(entry.key);
+      const prep = this.prepOf(entry.key);
 
-      if (scale) scales[entry.key] = scale;
+      if (prep) preps[entry.key] = prep;
     }
   }
 

@@ -67,7 +67,10 @@ export function spriteStream(
   const prep: Filter[] = [
     { type: 'format', value: 'rgba' },
     { type: 'fps', value: String(fx.frame.fps) },
-    { type: 'trim', value: `start=${fmt(fx.at)}:end=${fmt(fx.end)}` },
+    // The window is cut from the start of the held still and moved to section time, not cut from section time:
+    // trimming `start=at` would draw, scale and drop `at` seconds of frames first.
+    { type: 'trim', value: `start=0:end=${fmt(fx.end - fx.at)}` },
+    ...(fx.at > 0 ? [{ type: 'setpts', value: `PTS-STARTPTS+${fmt(fx.at)}/TB` }] : []),
     ...filters,
   ];
   const split: Filter[] = count > 1 ? [{ type: 'split', value: String(count) }] : [];

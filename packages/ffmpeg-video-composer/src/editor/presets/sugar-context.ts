@@ -78,7 +78,7 @@ export interface HtmlCaptionRequest {
 }
 
 export type ExtraInputSource =
-  | { url: string; still: boolean; scaleTo?: string }
+  | { url: string; still: boolean; scaleTo?: string; hold?: boolean }
   | { clip: string }
   | { captions: CaptionTrack };
 

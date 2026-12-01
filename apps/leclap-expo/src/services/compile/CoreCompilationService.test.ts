@@ -536,6 +536,71 @@ describe('CoreCompilationService 4K on Android', () => {
     expect(ratios).toEqual([...ratios].sort((a, b) => a - b));
   });
 
+  it('cancels a 4K render that makes no progress and renders at 1080p instead (stall watchdog)', async () => {
+    setOs('android');
+    let calls = 0;
+
+    (compileReactNative as unknown as MockFn).mockImplementation(async () => {
+      calls += 1;
+
+      // The first (4K) run hangs until the watchdog cancels it, like an ffmpeg thrashing the phone's memory.
+      if (calls === 1) {
+        await new Promise<void>((resolve) => {
+          (Leclap.cancel as unknown as MockFn).mockImplementation(() => resolve());
+        });
+
+        throw engineError('ffmpeg cancelled');
+      }
+
+      return '/cache/out.mp4';
+    });
+
+    const result = await new CoreCompilationService({ stallMs: 30 }).compile(asked4k());
+
+    expect(Leclap.cancel).toHaveBeenCalledTimes(1);
+    expect(compiles()).toHaveLength(2);
+    expect(result).toMatchObject({ success: true, resolutionFallback: '1080p' });
+    (Leclap.cancel as unknown as MockFn).mockImplementation(() => undefined);
+  });
+
+  it('does not trip the watchdog while the render keeps advancing', async () => {
+    setOs('android');
+    (compileReactNative as unknown as MockFn).mockImplementation(async (...args: unknown[]) => {
+      const report = args[3] as (fraction: number) => void;
+
+      for (const fraction of [0.1, 0.3, 0.6, 0.9]) {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        report(fraction);
+      }
+
+      return '/cache/out.mp4';
+    });
+
+    const result = await new CoreCompilationService({ stallMs: 60 }).compile(asked4k());
+
+    expect(Leclap.cancel).not.toHaveBeenCalled();
+    expect(compiles()).toHaveLength(1);
+    expect(result).toMatchObject({ success: true });
+    expect(result.resolutionFallback).toBeUndefined();
+  });
+
+  it('does not watch a 1080p render: it is the fallback, nothing is left to fall back to', async () => {
+    setOs('android');
+    (compileReactNative as unknown as MockFn).mockImplementation(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 80));
+
+      return '/cache/out.mp4';
+    });
+
+    const result = await new CoreCompilationService({ stallMs: 20 }).compile({
+      descriptor: { global: { resolution: '1080p' }, sections: [] },
+      clips: {},
+    } as unknown as CompileInput);
+
+    expect(Leclap.cancel).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ success: true });
+  });
+
   it('cancels when the abort comes while the retry stages its assets: no render runs', async () => {
     setOs('android');
     const controller = new AbortController();

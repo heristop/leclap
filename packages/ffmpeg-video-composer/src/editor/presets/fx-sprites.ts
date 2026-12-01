@@ -220,6 +220,8 @@ const LENGTHS = ['w', 'h', 'sigma', 'radius', 'stroke', 'halo', 'flare', 'width'
 export interface RasterSource {
   url: string;
   still: true;
+  /** Read once as a plain `-i` and repeated by a `loop` filter in the graph, not an endless `-loop 1` demuxer. */
+  hold: true;
   scaleTo?: string;
 }
 
@@ -228,7 +230,7 @@ export function rasterSource(spec: SpriteSpec): RasterSource {
   const cap = CRISP_KINDS.includes(spec.kind) ? RASTER_CAP_CRISP : RASTER_CAP_SOFT;
   const side = Math.max(spec.w, spec.h);
 
-  if (side <= cap) return { url: spriteUrl(spec), still: true };
+  if (side <= cap) return { url: spriteUrl(spec), still: true, hold: true };
 
   const factor = cap / side;
   const smaller: SpriteSpec = { ...spec };
@@ -242,5 +244,5 @@ export function rasterSource(spec: SpriteSpec): RasterSource {
   smaller.w = Math.max(1, Math.round(spec.w * factor));
   smaller.h = Math.max(1, Math.round(spec.h * factor));
 
-  return { url: spriteUrl(smaller), still: true, scaleTo: `${Math.round(spec.w)}:${Math.round(spec.h)}` };
+  return { url: spriteUrl(smaller), still: true, hold: true, scaleTo: `${Math.round(spec.w)}:${Math.round(spec.h)}` };
 }

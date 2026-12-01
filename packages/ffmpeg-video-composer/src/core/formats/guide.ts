@@ -53,8 +53,8 @@ export const FORMATS_GUIDE = {
       'separately; a finding only some formats raise names them: "[portrait] …".',
     'format_crop_only: a declared format with no overrides at all (a crop, not a composition).',
     'format_story_diverges: a format whose sections differ from the base story beyond explicit removals.',
-    'spin_aspect_fallback: spin / spin-ccw crossfades in a frame too wide or tall for the turn (by pixel size: ' +
-      '4:1 at 720p, 3:1 at 1080p, 21:9 at 4k); pick another transition for that ratio.',
+    'spin_aspect_fallback: spin / spin-ccw crossfades in a frame too wide or tall for the turn (wider or taller than about 3.3:1 at 720p, ' +
+      '2.65:1 at 1080p, 1.8:1 at 4k); pick another transition for that ratio.',
   ],
   artDirection: FORMATS_ART_DIRECTION,
 };

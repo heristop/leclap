@@ -220,7 +220,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   resolution like a plain number, and its rate (px per second) scales by the same factor, so the motion covers the same
   share of the frame. Other expressions that read `t` are left as written.
 - `spin_aspect_fallback`: a `spin` / `spin-ccw` that falls back to a crossfade because the frame is too wide or too
-  tall for the turn (by pixel size: 4:1 and 1:4 at 720p, 3:1 at 1080p, cinema 21:9 at 4k) now says so in the motion
+  tall for the turn (wider or taller than about 3.3:1 at 720p, 2.65:1 at 1080p, 1.8:1 at 4k) now says so in the motion
   warnings.
 - An animated HTML card (`inputs[].motion`) with `options.animate` opacity, scale or rotate keys after its motion span
   now follows them: its last frame is held on the layer's own leg instead of the overlay repeating a frozen output, so

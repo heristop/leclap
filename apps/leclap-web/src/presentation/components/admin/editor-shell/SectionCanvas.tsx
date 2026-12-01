@@ -6,26 +6,27 @@
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
-import type {
-  AnimationOverlay,
-  EditorCaption,
-  FrameKey,
-  Grade,
-  HtmlLayer,
-  ImageOverlay,
-  LowerThird,
-  TextOverlay,
-  TitleCard,
-  Orientation,
-  BackgroundLayer,
-  LookTune,
-  SectionFit,
+import {
+  authoredBoxOf,
+  type AnimationOverlay,
+  type EditorCaption,
+  type FrameKey,
+  type Grade,
+  type HtmlLayer,
+  type ImageOverlay,
+  type LowerThird,
+  type TextOverlay,
+  type TitleCard,
+  type Orientation,
+  type BackgroundLayer,
+  type LookTune,
+  type SectionFit,
 } from '../templateEditorModel';
 import { clampFraction, fontSizeFromResize } from '../overlayGeometry';
 import { BackgroundLayerBoxes } from '../BackgroundLayerBoxes';
 import { combinedLookGradeFilter } from '../editor/lookFilters';
 import type { ElementRef, SectionSelectionState } from './useSectionSelection';
-import { frameFit } from './frame-fit';
+import { frameFit, authoredBoxStyle } from './frame-fit';
 import { SafeGuides } from './safe-guides';
 import { OverlayBox } from './sectionCanvasBox';
 import { AnimationOverlayItem, ImageOverlayItem } from './sectionCanvasMediaItems';
@@ -127,6 +128,9 @@ interface SectionCanvasProps {
   format?: FrameKey;
   // A custom global.aspect "W:H": the monitor frame draws that ratio instead of the format's.
   aspect?: string;
+  // The frame the pixels are authored in when it is not the output's (an imported orientation beside an
+  // aspect): the engine letterboxes it into the frame, so the content is laid out in a box of that ratio.
+  authored?: FrameKey;
   background?: CanvasBackground;
   // How the backdrop media maps into the frame (the section's source-footage fit); omitted = cover.
   backgroundFit?: SectionFit;
@@ -276,6 +280,7 @@ export const SectionCanvas = ({
   orientation,
   format,
   aspect,
+  authored,
   background,
   backgroundFit,
   layers,
@@ -307,8 +312,10 @@ export const SectionCanvas = ({
   onCanvasDrop,
   fx,
 }: SectionCanvasProps) => {
-  const geo = format ?? orientation;
-  const frame = frameFit(geo, aspect);
+  const output = format ?? orientation;
+  const geo = authored ?? output;
+  const frame = frameFit(output, aspect);
+  const box = authoredBoxStyle(authoredBoxOf(output, geo));
 
   const { t } = useTranslation('admin');
   const frameRef = useRef<HTMLDivElement>(null);
@@ -345,7 +352,6 @@ export const SectionCanvas = ({
 
   return (
     <div
-      ref={frameRef}
       onPointerDown={(e) => {
         if (e.target !== e.currentTarget) return;
         onSelectElement(null);
@@ -367,109 +373,123 @@ export const SectionCanvas = ({
           layer boxes re-enable their own pointer events. */}
       <div className="pointer-events-none absolute inset-0" style={backdropFilter}>
         <BackdropMedia background={background} hasBackground={hasBackground} fit={backgroundFit} />
-        {layers && (
-          <BackgroundLayerBoxes
-            layers={layers.items}
-            onChange={layers.onChange}
-            frameRect={frameRect}
-            frameRef={frameRef}
-            orientation={geo}
-            selectedIndex={active.layer}
-            onSelect={(index) => {
-              onSelectElement({ kind: 'layer', index });
-            }}
-          />
-        )}
       </div>
-      {imageList.map((image, index) => (
-        <ImageOverlayItem
-          key={image.id}
-          value={image}
-          index={index}
+      {/* The authored frame: the whole frame when the pixels are written in the output's own frame, else the
+          letterboxed box the engine fits them into. Everything measured in authored px lives in it. */}
+      <div
+        ref={frameRef}
+        onPointerDown={(e) => {
+          if (e.target !== e.currentTarget) return;
+          onSelectElement(null);
+        }}
+        className="absolute"
+        style={box}
+      >
+        <div className="pointer-events-none absolute inset-0" style={backdropFilter}>
+          {layers && (
+            <BackgroundLayerBoxes
+              layers={layers.items}
+              onChange={layers.onChange}
+              frameRect={frameRect}
+              frameRef={frameRef}
+              orientation={geo}
+              selectedIndex={active.layer}
+              onSelect={(index) => {
+                onSelectElement({ kind: 'layer', index });
+              }}
+            />
+          )}
+        </div>
+        {imageList.map((image, index) => (
+          <ImageOverlayItem
+            key={image.id}
+            value={image}
+            index={index}
+            orientation={geo}
+            active={index === active.image}
+            frameRect={frameRect}
+            onPatch={patchImage}
+            onSelect={(i) => {
+              onSelectElement({ kind: 'image', index: i });
+            }}
+            onDelete={removeImage}
+          />
+        ))}
+        {animationList.map((animation, index) => (
+          <AnimationOverlayItem
+            key={animation.id ?? index}
+            value={animation}
+            index={index}
+            orientation={geo}
+            active={index === active.animation}
+            frameRect={frameRect}
+            onPatch={patchAnimation}
+            onSelect={(i) => {
+              onSelectElement({ kind: 'animation', index: i });
+            }}
+            onDelete={removeAnimation}
+          />
+        ))}
+        <HtmlLayerItems
+          layers={htmlLayers}
+          env={htmlEnv}
           orientation={geo}
-          active={index === active.image}
+          selection={selection}
           frameRect={frameRect}
-          onPatch={patchImage}
-          onSelect={(i) => {
-            onSelectElement({ kind: 'image', index: i });
-          }}
-          onDelete={removeImage}
+          onSelectElement={onSelectElement}
+          onChange={onChangeHtmlLayers}
         />
-      ))}
-      {animationList.map((animation, index) => (
-        <AnimationOverlayItem
-          key={animation.id ?? index}
-          value={animation}
-          index={index}
-          orientation={geo}
-          active={index === active.animation}
-          frameRect={frameRect}
-          onPatch={patchAnimation}
-          onSelect={(i) => {
-            onSelectElement({ kind: 'animation', index: i });
-          }}
-          onDelete={removeAnimation}
-        />
-      ))}
-      <HtmlLayerItems
-        layers={htmlLayers}
-        env={htmlEnv}
-        orientation={geo}
-        selection={selection}
-        frameRect={frameRect}
-        onSelectElement={onSelectElement}
-        onChange={onChangeHtmlLayers}
-      />
-      {/* The selected engine effect, live: drawn over the composited media, below the editable text. */}
-      {fx ? <LazyFxPreview {...fx} annotate /> : null}
-      {/* Text sugar draws above the composited media, below the draggable overlays — the engine's
+        {/* The selected engine effect, live: drawn over the composited media, below the editable text. */}
+        {fx ? <LazyFxPreview {...fx} annotate /> : null}
+        {/* Text sugar draws above the composited media, below the draggable overlays — the engine's
           z-order (overlay-class sugar chains onto the final map; authored drawtext comes after). */}
-      <SugarPreviewLayer
-        caption={caption}
-        titleCard={titleCard}
-        lowerThird={lowerThird}
-        orientation={geo}
-        frameRef={frameRef}
-        selection={selection}
-        onSelectElement={onSelectElement}
-        onBeginEdit={onBeginEdit}
-        onEndEdit={onEndEdit}
-        onChangeCaption={onChangeCaption}
-        onChangeTitleCard={onChangeTitleCard}
-        onChangeLowerThird={onChangeLowerThird}
-        variables={variables}
-      />
-      {overlays.map((overlay, index) => (
-        <OverlayBox
-          key={index}
-          overlay={overlay}
-          index={index}
-          t={t}
+        <SugarPreviewLayer
+          caption={caption}
+          titleCard={titleCard}
+          lowerThird={lowerThird}
           orientation={geo}
-          active={index === active.text}
-          editing={index === active.text && selection.editing}
-          variables={variables}
-          editRef={editRef}
-          frameRect={frameRect}
-          onSelect={(i) => {
-            onSelectElement({ kind: 'text', index: i });
-          }}
-          onEdit={onBeginEdit}
-          onMove={moveTo}
-          onResizeStart={resizeStart}
-          onResize={resizeTo}
-          onNudge={nudge}
-          onDelete={removeAt}
-          onCommitText={(text) => {
-            onChange(withOverlay(overlays, index, { text }));
-          }}
-          onCaret={() => {
-            // Caret tracking for at-cursor variable insertion is a later phase; the inspector appends
-            // the variable token for now (see OverlayInspector).
-          }}
+          frameRef={frameRef}
+          selection={selection}
+          onSelectElement={onSelectElement}
+          onBeginEdit={onBeginEdit}
           onEndEdit={onEndEdit}
+          onChangeCaption={onChangeCaption}
+          onChangeTitleCard={onChangeTitleCard}
+          onChangeLowerThird={onChangeLowerThird}
+          variables={variables}
         />
-      ))}
+        {overlays.map((overlay, index) => (
+          <OverlayBox
+            key={index}
+            overlay={overlay}
+            index={index}
+            t={t}
+            orientation={geo}
+            active={index === active.text}
+            editing={index === active.text && selection.editing}
+            variables={variables}
+            editRef={editRef}
+            frameRect={frameRect}
+            onSelect={(i) => {
+              onSelectElement({ kind: 'text', index: i });
+            }}
+            onEdit={onBeginEdit}
+            onMove={moveTo}
+            onResizeStart={resizeStart}
+            onResize={resizeTo}
+            onNudge={nudge}
+            onDelete={removeAt}
+            onCommitText={(text) => {
+              onChange(withOverlay(overlays, index, { text }));
+            }}
+            onCaret={() => {
+              // Caret tracking for at-cursor variable insertion is a later phase; the inspector appends
+              // the variable token for now (see OverlayInspector).
+            }}
+            onEndEdit={onEndEdit}
+          />
+        ))}
+      </div>
       <SafeGuides orientation={frame.label} />
     </div>
   );

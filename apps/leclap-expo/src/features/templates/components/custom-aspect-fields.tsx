@@ -83,9 +83,9 @@ export const clearAspectDraft = (id: string): void => {
 
 export const CustomAspectFields = ({ state, t, onPatch }: FieldsProps) => {
   const [savedWidth, savedHeight] = aspectPartsOf(state);
-  const kept = drafts.get(state.id);
+  const kept = drafts.get(state.id, state.aspect);
   const [draft, setDraft] = useState<AspectDraft>(kept ?? { width: savedWidth, height: savedHeight });
-  const [failed, setFailed] = useState(kept !== undefined && aspectInputError(kept.width, kept.height) !== undefined);
+  const [failed, setFailed] = useState(kept !== null && aspectInputError(kept.width, kept.height) !== undefined);
   const [seen, setSeen] = useState(state.aspect);
 
   // The aspect changed from outside (an import, a format pick and back): show it.
@@ -98,7 +98,7 @@ export const CustomAspectFields = ({ state, t, onPatch }: FieldsProps) => {
 
   const edit = (next: AspectDraft) => {
     setDraft(next);
-    drafts.set(state.id, next);
+    drafts.set(state.id, state.aspect, next);
   };
 
   const commit = () => {

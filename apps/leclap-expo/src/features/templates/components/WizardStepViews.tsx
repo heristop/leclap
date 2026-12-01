@@ -21,7 +21,7 @@ import {
   defaultCountdownFor,
   formatOf,
   formatPatch,
-  frameKeyOf,
+  authoredKeyOf,
   resolutionOf,
   SECTION_LABELS,
   SECTION_KINDS,
@@ -203,7 +203,7 @@ export const ScenesStep = (props: ScenesStepProps) => {
           }}
         >
           <SceneCard
-            orientation={frameKeyOf(state)}
+            orientation={authoredKeyOf(state)}
             index={i}
             count={state.sections.length}
             section={section}

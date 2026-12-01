@@ -13,7 +13,7 @@ import { EDITOR_INPUT_CLASS } from '../editor/editorStyles';
 import type { AvailablePartial } from '@/services/templatePartialService';
 import {
   collectVariables,
-  frameKeyOf,
+  authoredKeyOf,
   renderableSectionNames,
   type EditorSection,
   type EditorState,
@@ -85,7 +85,7 @@ export const EditorPanelSwitch = ({
         <SectionFields
           section={section}
           sections={state.sections}
-          orientation={frameKeyOf(state)}
+          orientation={authoredKeyOf(state)}
           variables={collectVariables(state)}
           partials={partials}
           onChange={patchSection}

@@ -1,8 +1,15 @@
 // Every preview measures against the engine's authored frame of the chosen format: images, effects, sugar text.
 import { describe, expect, it } from 'vitest';
 import { authoredFrame } from 'ffmpeg-video-composer/src/core/resolution.ts';
-import { FORMAT_CHOICES, aspectPatch, frameKeyOf, toEditorState } from '../templateEditorModel';
-import { frameFit } from './frame-fit';
+import {
+  FORMAT_CHOICES,
+  aspectPatch,
+  authoredBoxOf,
+  authoredKeyOf,
+  frameKeyOf,
+  toEditorState,
+} from '../templateEditorModel';
+import { authoredBoxStyle, frameFit } from './frame-fit';
 import { frameSize } from '../editor/animationOverlay';
 import { frameOf } from './fx-preview/fx-context';
 import { resizeOverlay, resolveOverlayRect } from './imageAnimationDrag';
@@ -135,5 +142,41 @@ describe.each(['3:1', '2:5', '1:4', '4:1'] as const)('custom aspect %s', (aspect
 
     expect(fit.label).toBe(aspect);
     expect(fit.style?.aspectRatio).toBe(aspect.replace(':', ' / '));
+  });
+});
+
+describe('an imported orientation beside an aspect', () => {
+  const state = toEditorState({
+    id: 't',
+    name: 'T',
+    description: '',
+    orientation: 'landscape',
+    descriptor: {
+      global: { orientation: 'landscape', aspect: '3:1' },
+      sections: [],
+    } as never,
+  });
+
+  it('measures in the engine authored frame, inside a letterboxed box of the output frame', () => {
+    const authored = authoredKeyOf(state);
+
+    expect(frameKeyOf(state)).toBe('3:1');
+    expect(frameSize(authored)).toEqual({ w: 1280, h: 720 });
+    expect(frameFit(frameKeyOf(state), state.aspect).label).toBe('3:1');
+    expect(authoredBoxStyle(authoredBoxOf('3:1', authored))).toEqual({
+      left: `${(440 / 2160) * 100}%`,
+      top: '0%',
+      width: `${(1280 / 2160) * 100}%`,
+      height: '100%',
+    });
+  });
+
+  it('is the whole frame when authored and output agree', () => {
+    expect(authoredBoxStyle(authoredBoxOf('feed', 'feed'))).toEqual({
+      left: '0%',
+      top: '0%',
+      width: '100%',
+      height: '100%',
+    });
   });
 });

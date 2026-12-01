@@ -50,3 +50,10 @@ export function frameFit(key: FrameKey, aspect: string | undefined) {
     label: custom?.label ?? key,
   };
 }
+
+/** The inline box of the authored frame inside the output frame, from the engine's own fit (the whole frame when equal). */
+export function authoredBoxStyle(box: { left: number; top: number; width: number; height: number }): CSSProperties {
+  const pct = (value: number) => `${String(value * 100)}%`;
+
+  return { left: pct(box.left), top: pct(box.top), width: pct(box.width), height: pct(box.height) };
+}

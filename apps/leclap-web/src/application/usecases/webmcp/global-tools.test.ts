@@ -119,6 +119,7 @@ describe('set_format', () => {
     expect(both.data.code).toBe('invalid_input');
     await call('set_format', { expectedRevision: set.data.revision, aspect: null });
     expect(port.getState().aspect).toBeUndefined();
+    expect(buildDescriptor(port.getState()).global).toMatchObject({ orientation: 'landscape' });
   });
 
   it('refuses 4k, which the browser cannot render', async () => {

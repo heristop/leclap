@@ -7,7 +7,7 @@ import { FormatOrientationSchema } from 'ffmpeg-video-composer/src/schemas/globa
 import { parseAspect } from 'ffmpeg-video-composer/src/core/aspect.ts';
 import { PLATFORM_NAMES } from 'ffmpeg-video-composer/src/core/platforms.ts';
 import { BUILTIN_THEMES } from 'ffmpeg-video-composer/src/core/theme/themes.ts';
-import { buildDescriptor, type TemplateDescriptor } from '@leclap/creative-kit/editor';
+import { buildDescriptor, formatOf, type TemplateDescriptor } from '@leclap/creative-kit/editor';
 import { MUSIC_LIBRARY } from '@leclap/creative-kit/media';
 import { applyDescriptor } from './apply-descriptor';
 import { expectedRevision, note, stale } from './edit-tools';
@@ -102,7 +102,11 @@ const setFormat = defineTool({
         delete global.aspect;
       }
 
-      if (args.aspect === null) delete global.aspect;
+      if (args.aspect === null) {
+        delete global.aspect;
+        // An aspect-only descriptor has no orientation: restore the base the editor works in.
+        global.orientation ??= formatOf(ctx.port.getState());
+      }
 
       if (typeof args.aspect === 'string') {
         global.aspect = args.aspect.trim();

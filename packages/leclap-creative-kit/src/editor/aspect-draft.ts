@@ -11,19 +11,33 @@ export interface AspectDraft {
 }
 
 export interface AspectDraftStore {
-  get(id: string): AspectDraft | undefined;
-  set(id: string, draft: AspectDraft): void;
+  /** The refused pair typed against `saved` for this template, if any. A valid or stale pair is dropped. */
+  get(id: string, saved: string | undefined): AspectDraft | null;
+  set(id: string, saved: string | undefined, draft: AspectDraft): void;
   clear(id: string): void;
 }
 
-/** An in-memory store of the pairs that are typed but not saved, one per template. */
+/**
+ * An in-memory store of the pairs typed but not saved, one per template. Only a REFUSED pair outlives its panel
+ * (so its error can be shown again): React fires no blur on unmount, so a valid pair left pending is not saved,
+ * and showing it as if it were would misreport the frame. A pair typed against another saved aspect (the
+ * template changed, or another one reuses the id) is dropped too.
+ */
 export function createAspectDraftStore(): AspectDraftStore {
-  const drafts = new Map<string, AspectDraft>();
+  const drafts = new Map<string, { saved: string | undefined; draft: AspectDraft }>();
 
   return {
-    get: (id) => drafts.get(id),
-    set: (id, draft) => {
-      drafts.set(id, draft);
+    get: (id, saved) => {
+      const entry = drafts.get(id);
+
+      if (entry && entry.saved === saved && aspectInputError(entry.draft.width, entry.draft.height)) return entry.draft;
+
+      drafts.delete(id);
+
+      return null;
+    },
+    set: (id, saved, draft) => {
+      drafts.set(id, { saved, draft });
     },
     clear: (id) => {
       drafts.delete(id);

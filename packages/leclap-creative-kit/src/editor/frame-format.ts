@@ -17,9 +17,12 @@ import {
   type AspectCode,
   type NamedFormat,
 } from 'ffmpeg-video-composer/src/core/aspect.ts';
+import { authoredOrientation } from 'ffmpeg-video-composer/src/core/platforms.ts';
 import {
   RESOLUTIONS,
   authoredFrame,
+  frameMap,
+  resolutionScale,
   defaultResolution,
   supportedResolutions,
   type Resolution,
@@ -52,6 +55,7 @@ export function withFormat(state: EditorState, format: FrameFormat): EditorState
 
   delete next.aspect;
   delete next.format;
+  delete next.authoredBase;
 
   return {
     ...next,
@@ -64,7 +68,7 @@ export function withFormat(state: EditorState, format: FrameFormat): EditorState
 export function formatPatch(state: EditorState, format: FrameFormat): Partial<EditorState> {
   const next = withFormat(state, format);
 
-  return { orientation: next.orientation, format: next.format, aspect: undefined };
+  return { orientation: next.orientation, format: next.format, aspect: undefined, authoredBase: undefined };
 }
 
 /** The resolution the template exports at: the chosen one, else what the engine renders when it is omitted. */
@@ -79,25 +83,35 @@ export function selectableResolutions(host: Exclude<ResolutionPlatform, 'node'>)
 
 /** The frame fields of a loaded descriptor: its extra format, resolution and custom aspect. */
 export function frameFieldsFrom(global: TemplateDescriptor['global']): Partial<EditorState> {
-  const format = global?.orientation;
+  const resolution = global?.resolution ? { resolution: global.resolution } : {};
 
-  return {
-    ...(isNamedFormat(format) && !isBaseFormat(format) ? { format } : {}),
-    ...(global?.resolution ? { resolution: global.resolution } : {}),
-    ...(global?.aspect ? { aspect: global.aspect } : {}),
-  };
+  if (global?.aspect === undefined) {
+    const format = global?.orientation;
+
+    return { ...(isNamedFormat(format) && !isBaseFormat(format) ? { format } : {}), ...resolution };
+  }
+
+  // Beside a custom aspect, `orientation` is the frame the pixels are authored in, not the output: kept as is.
+  return { ...(global.orientation ? { authoredBase: global.orientation } : {}), ...resolution, aspect: global.aspect };
+}
+
+// The `orientation` to emit: the format itself, or, beside a custom aspect, only the authored one an import carried.
+function orientationFrom(state: EditorState): { orientation?: string } {
+  if (!state.aspect) return { orientation: formatOf(state) };
+
+  return state.authoredBase ? { orientation: state.authoredBase } : {};
 }
 
 /**
- * The `global` frame fields to emit for an editor state. A custom aspect is emitted WITHOUT `orientation`: the
- * engine authors a template in `global.orientation` first, so a base orientation beside the aspect would author
- * in that base frame and letterbox-fit it, while the builders measure and draw in the aspect's own frame.
+ * The `global` frame fields to emit for an editor state. A custom aspect is emitted WITHOUT `orientation` unless
+ * the template was imported with one (`authoredBase`): the engine authors a template in `global.orientation`
+ * first, so a base orientation the builder invented beside the aspect would author in that frame and letterbox it.
  */
 export function frameGlobalFrom(
   state: EditorState
 ): Pick<NonNullable<TemplateDescriptor['global']>, 'orientation' | 'resolution' | 'aspect'> {
   return {
-    ...(state.aspect ? {} : { orientation: formatOf(state) }),
+    ...orientationFrom(state),
     ...(state.resolution ? { resolution: state.resolution } : {}),
     ...(state.aspect ? { aspect: state.aspect } : {}),
   };
@@ -192,5 +206,33 @@ export function aspectPatch(width: string, height: string): Partial<EditorState>
   const parsed = parseAspect(`${width.trim()}:${height.trim()}`);
   const aspect = 'ratio' in parsed ? `${String(parsed.ratio.width)}:${String(parsed.ratio.height)}` : '';
 
-  return { aspect, format: undefined, orientation: baseFormatOf(aspectOrientation(aspect)) };
+  return { aspect, format: undefined, authoredBase: undefined, orientation: baseFormatOf(aspectOrientation(aspect)) };
+}
+
+/**
+ * The frame the template's PIXELS are written in, from the engine's own `authoredOrientation`: what drags, drops,
+ * sugar, overlay geometry and font scale measure against. It is the output frame (`frameKeyOf`) unless the
+ * template was imported with an explicit orientation beside its aspect, which the engine letterboxes.
+ */
+export function authoredKeyOf(state: EditorState): FrameKey {
+  const global = { ...frameGlobalFrom(state), platform: state.motion?.platform };
+
+  return (authoredOrientation(global) ?? frameKeyOf(state)) as FrameKey;
+}
+
+/** Where the authored frame sits inside the output frame, as fractions of it (the engine's own fit, centred). */
+export function authoredBoxOf(
+  output: FrameKey,
+  authored: FrameKey
+): { left: number; top: number; width: number; height: number } {
+  const { factor, dx, dy } = frameMap(output, undefined, authored);
+  const [outputWidth, outputHeight] = resolutionScale(output).split(':').map(Number);
+  const [authoredWidth, authoredHeight] = authoredFrame(authored);
+
+  return {
+    left: dx / outputWidth,
+    top: dy / outputHeight,
+    width: (authoredWidth * factor) / outputWidth,
+    height: (authoredHeight * factor) / outputHeight,
+  };
 }

@@ -5,6 +5,8 @@ import { authoredFrame } from 'ffmpeg-video-composer/src/core/resolution.ts';
 import { authoredOrientation } from 'ffmpeg-video-composer/src/core/platforms.ts';
 import {
   aspectInputError,
+  authoredBoxOf,
+  authoredKeyOf,
   commitAspectDraft,
   createAspectDraftStore,
   aspectPartsOf,
@@ -219,12 +221,94 @@ describe('aspect drafts commit as one change', () => {
     expect(commitAspectDraft(state, { width: '9', height: '1' })).toEqual({ error: 'aspect_out_of_range' });
   });
 
-  it('a store keeps a refused pair across a remount until it is cleared', () => {
+  it('a store keeps only a refused pair across a remount: a valid pending pair is not shown as saved', () => {
     const store = createAspectDraftStore();
 
-    store.set('t', { width: '9', height: '1' });
-    expect(store.get('t')).toEqual({ width: '9', height: '1' });
+    store.set('t', '3:1', { width: '9', height: '1' });
+    expect(store.get('t', '3:1')).toEqual({ width: '9', height: '1' });
+    expect(store.get('t', '3:1')).toEqual({ width: '9', height: '1' });
+
+    store.set('t', '3:1', { width: '5', height: '4' });
+    expect(store.get('t', '3:1')).toBeNull();
+    expect(store.get('t', '3:1')).toBeNull();
+  });
+
+  it('a store drops a pair typed against another saved aspect, and clears per template', () => {
+    const store = createAspectDraftStore();
+
+    store.set('t', '3:1', { width: '9', height: '1' });
+    expect(store.get('t', '5:4')).toBeNull();
+
+    store.set('t', '3:1', { width: '9', height: '1' });
     store.clear('t');
-    expect(store.get('t')).toBeUndefined();
+    expect(store.get('t', '3:1')).toBeNull();
+  });
+});
+
+describe('an imported orientation beside an aspect stays the authored frame', () => {
+  const imported = () => load({ orientation: 'landscape', aspect: '3:1' });
+
+  it('measures pixels in the engine authored frame and draws the output in the aspect frame', () => {
+    const state = imported();
+    const [w, h] = authoredFrame(authoredOrientation(buildDescriptor(state).global));
+
+    expect(state.authoredBase).toBe('landscape');
+    expect(frameKeyOf(state)).toBe('3:1');
+    expect(authoredKeyOf(state)).toBe('landscape');
+    expect(frameSizeOf(authoredKeyOf(state))).toEqual({ w: 1280, h: 720 });
+    expect(frameSizeOf(authoredKeyOf(state))).toEqual({ w, h });
+  });
+
+  it('letterboxes the authored frame in the output as the engine does', () => {
+    const box = authoredBoxOf('3:1', 'landscape');
+
+    expect(box.width).toBeCloseTo(1280 / 2160);
+    expect(box.left).toBeCloseTo(440 / 2160);
+    expect(box.top).toBeCloseTo(0);
+    expect(box.height).toBeCloseTo(1);
+    expect(authoredBoxOf('3:1', '3:1')).toEqual({ left: 0, top: 0, width: 1, height: 1 });
+    expect(authoredBoxOf('landscape', 'landscape')).toEqual({ left: 0, top: 0, width: 1, height: 1 });
+  });
+
+  it('round trips the explicit orientation, and a format or a new ratio clears it', () => {
+    const state = imported();
+
+    expect(buildDescriptor(state).global).toMatchObject({ orientation: 'landscape', aspect: '3:1' });
+
+    const reopened = toEditorState({
+      id: 't',
+      name: 'T',
+      description: '',
+      orientation: 'landscape',
+      descriptor: buildDescriptor(state),
+    });
+
+    expect(reopened.authoredBase).toBe('landscape');
+    expect(buildDescriptor(reopened).global).toMatchObject({ orientation: 'landscape', aspect: '3:1' });
+
+    const resized = { ...state, ...aspectPatch('5', '4') };
+
+    expect(buildDescriptor(resized).global?.orientation).toBeUndefined();
+    expect(authoredKeyOf(resized)).toBe('5:4');
+
+    const named = { ...state, ...formatPatch(state, 'feed') };
+
+    expect(buildDescriptor(named).global).toMatchObject({ orientation: 'feed' });
+    expect(buildDescriptor(named).global?.aspect).toBeUndefined();
+  });
+
+  it('keeps the authored frame when the same ratio is committed again', () => {
+    expect(commitAspectDraft(imported(), { width: '6', height: '2' })).toEqual({});
+  });
+
+  it('an aspect with a platform authors in the aspect frame; without an authored base the keys agree', () => {
+    const state = {
+      ...load({}),
+      ...aspectPatch('3', '1'),
+      motion: { platform: 'tiktok' as const },
+    };
+
+    expect(authoredKeyOf(state)).toBe('3:1');
+    expect(authoredKeyOf(state)).toBe(frameKeyOf(state));
   });
 });

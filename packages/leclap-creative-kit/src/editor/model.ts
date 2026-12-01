@@ -349,6 +349,9 @@ export interface EditorState extends EditorMeta {
   resolution?: Resolution;
   // A custom global.aspect "W:H", carried verbatim (no builder control); a named format pick drops it.
   aspect?: string;
+  // An imported `global.orientation` beside a custom aspect: the frame the pixels are authored in (the engine
+  // letterboxes it into the aspect frame). Re-emitted on export until a format or a new ratio is chosen.
+  authoredBase?: string;
   sections: EditorSection[];
   globalVariables: { name: string; value: string }[];
   audio: AudioMix;

@@ -130,11 +130,21 @@ export function baseFormatOf(orientation: string | undefined): BaseFormat {
   if (isNamedFormat(orientation)) return FORMAT_FALLBACK[orientation];
 
   const ratio = ratioOf(orientation);
-  const ranked = BASE_FORMATS.map((name) => ({ name, gap: distance(ratio, ratioOf(name)) })).toSorted(
-    (a, b) => a.gap - b.gap
-  );
+  // The first of the closest (a tie keeps the earlier one). A plain loop: this runs on the phone, and Hermes has
+  // no Array.prototype.toSorted.
+  let nearest: BaseFormat = BASE_FORMATS[0];
+  let nearestGap = Infinity;
 
-  return ranked[0].name;
+  for (const name of BASE_FORMATS) {
+    const gap = distance(ratio, ratioOf(name));
+
+    if (gap < nearestGap) {
+      nearest = name;
+      nearestGap = gap;
+    }
+  }
+
+  return nearest;
 }
 
 /** Whether `orientation` is one of the three formats that always had a fixed preset. */

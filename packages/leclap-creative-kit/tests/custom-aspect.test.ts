@@ -312,3 +312,27 @@ describe('an imported orientation beside an aspect stays the authored frame', ()
     expect(authoredKeyOf(state)).toBe(frameKeyOf(state));
   });
 });
+
+describe('the Custom fields start from the current frame', () => {
+  it.each([
+    ['landscape', ['16', '9']],
+    ['portrait', ['9', '16']],
+    ['square', ['1', '1']],
+    ['feed', ['4', '5']],
+    ['classic', ['4', '3']],
+    ['cinema', ['21', '9']],
+    ['tall', ['2', '3']],
+  ])('%s seeds %j', (orientation, expected) => {
+    expect(aspectPartsOf(load({ orientation }))).toEqual(expected);
+  });
+
+  it("clicking Custom keeps the frame it was on (the seeded pair is the frame's ratio)", () => {
+    for (const orientation of ['landscape', 'feed', 'cinema']) {
+      const state = load({ orientation });
+      const [w, h] = aspectPartsOf(state);
+      const next = { ...state, ...aspectPatch(w, h) };
+
+      expect(frameSizeOf(frameKeyOf(next))).toEqual(frameSizeOf(frameKeyOf(state)));
+    }
+  });
+});

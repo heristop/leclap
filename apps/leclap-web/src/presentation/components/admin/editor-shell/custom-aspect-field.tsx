@@ -1,4 +1,4 @@
-import { useId, useState, type KeyboardEvent } from 'react';
+import { useId, useState, type FocusEvent, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ASPECT_LIMITS, type AspectCode } from 'ffmpeg-video-composer/src/core/aspect.ts';
 import { cn } from '@/lib/utils';
@@ -22,6 +22,11 @@ interface ViewProps {
   onCommit?: () => void;
   autoFocus?: boolean;
 }
+
+// Focusing a field selects its number, so typing replaces it (appending to "16" would make "316").
+const selectAll = (e: FocusEvent<HTMLInputElement>) => {
+  e.target.select();
+};
 
 const commitOnEnter = (onCommit: (() => void) | undefined) => (e: KeyboardEvent<HTMLInputElement>) => {
   if (e.key === 'Enter') onCommit?.();
@@ -50,6 +55,7 @@ export const CustomAspectFieldsView = ({ width, height, error, onWidth, onHeight
           className={fieldClass}
           value={width}
           autoFocus={autoFocus}
+          onFocus={selectAll}
           onChange={(e) => {
             onWidth(e.target.value);
           }}
@@ -69,6 +75,7 @@ export const CustomAspectFieldsView = ({ width, height, error, onWidth, onHeight
           aria-describedby={describedBy}
           className={fieldClass}
           value={height}
+          onFocus={selectAll}
           onChange={(e) => {
             onHeight(e.target.value);
           }}

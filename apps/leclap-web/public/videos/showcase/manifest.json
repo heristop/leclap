@@ -408,10 +408,10 @@
       "duration": 10.518005,
       "hasAudio": true,
       "orientation": "landscape",
-      "sha256": "69d37f4f96c2e0361f04b86ee03ed7db21ed72d1ad8dda299f71fb0b3f98cbe7",
+      "sha256": "1bafe598890e8de2cc00245a43bed79f7bda194f946c8a975db06c68a278a2bd",
       "templateSha256": "862ca981210f710dd7a6e1794973b9e341501c277daa5dbb9431af43f5b8b615",
       "media": "Bundled catalog / demo app fixtures",
-      "bytes": 828647
+      "bytes": 810491
     },
     {
       "id": "word-captions",

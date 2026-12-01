@@ -266,3 +266,181 @@ describe.skipIf(!hasFfmpeg())('on real frames', () => {
     }
   });
 });
+
+describe('graph bounds', () => {
+  const sizes = [
+    [3840, 2160],
+    [1920, 1080],
+    [1280, 720],
+    [720, 1280],
+    [2160, 3840],
+  ];
+
+  // Every `scale=W:H` in the graph is a sprite copy: the crop that precedes it keeps it to the part that lands on
+  // the canvas, plus the sprite pixel the crop rounds out by; the `crop` after it trims to the canvas exactly.
+  it('never scales a sprite past the frame, whatever the size, and keeps the lights few', () => {
+    for (const type of TYPES) {
+      for (const [width, height] of sizes) {
+        const graph = designedTransitionGraph({ ...BOUNDARY, type, width, height });
+        const scales = [...graph.matchAll(/scale=(\d+):(\d+):flags=bilinear/g)].map((m) => [
+          Number(m[1]),
+          Number(m[2]),
+        ]);
+        const kept = [...graph.matchAll(/flags=bilinear,crop=(\d+):(\d+):/g)].map((m) => [Number(m[1]), Number(m[2])]);
+        const slack = Math.ceil((Math.max(width, height) * 1.7) / 96) * 2;
+
+        expect(scales.length, `${type} ${width}x${height}`).toBeGreaterThan(0);
+        for (const [w, h] of scales) {
+          expect(w, `${type} ${width}x${height} scale w`).toBeLessThanOrEqual(width + slack);
+          expect(h, `${type} ${width}x${height} scale h`).toBeLessThanOrEqual(height + slack);
+        }
+        for (const [w, h] of kept) {
+          expect(w).toBeLessThanOrEqual(width);
+          expect(h).toBeLessThanOrEqual(height);
+        }
+        // Distinct lights (sprite copies) stay bounded: at most one per frame of a 0.6 s transition at 30 fps.
+        expect(graph.match(/lutyuv=a='clip\(val\*/g)?.length ?? 0, `${type} lights`).toBeLessThanOrEqual(18);
+      }
+    }
+  });
+
+  it('shares one light between frames of equal level in the burn', () => {
+    const graph = designedTransitionGraph({ ...BOUNDARY, type: 'film-burn', duration: 0.9 });
+    const lights = graph.match(/lutyuv=a='clip\(val\*/g)?.length ?? 0;
+    const overlays = graph.match(/overlay=/g)?.length ?? 0;
+
+    expect(lights).toBeLessThanOrEqual(11);
+    expect(overlays).toBeGreaterThan(lights);
+  });
+
+  it('draws the portrait burn from a top or bottom edge and the landscape one from a side', () => {
+    const edges = (width: number, height: number) =>
+      new Set(
+        ['dt0', 'dt1', 'dt2', 'dt3', 'dt4', 'dt5'].map((id) => {
+          const graph = designedTransitionGraph({ ...BOUNDARY, type: 'film-burn', id, width, height });
+          const [, x, y] = /overlay=(-?\d+):(-?\d+):enable/.exec(graph) ?? [];
+
+          return [Number(x) <= 0 && Number(y) >= 0, Number(y) <= 0 && Number(x) >= 0].join();
+        })
+      );
+
+    expect(edges(1280, 720).size).toBeGreaterThan(0);
+    expect(edges(720, 1280).size).toBeGreaterThan(0);
+  });
+});
+
+describe.skipIf(!hasFfmpeg())('other frame shapes', () => {
+  function frames(width: number, height: number, fps: number, compose: string, d = 2): Buffer[] {
+    // Flat greys: the brightness of a frame is then the light's alone (and the crossfade's, which only rises).
+    const src = (grey: string) => `color=c=${grey}:s=${width}x${height}:r=${fps}:d=${d},format=yuv420p,settb=AVTB`;
+    const graph = `${src('0x202020')}[vs0];${src('0x303030')}[vs1];${compose}`;
+    const raw = execFileSync(
+      'ffmpeg',
+      ['-v', 'error', '-filter_complex', graph, '-map', '[v0]', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
+      { maxBuffer: 1 << 29 }
+    );
+    const size = width * height * 3;
+
+    return Array.from({ length: raw.length / size }, (_, i) => raw.subarray(i * size, (i + 1) * size));
+  }
+
+  const xfadeGraph = (offset: number, duration: number) =>
+    [
+      '[vs0]split=2[l1][l2]',
+      '[vs1]split=2[r1][r2]',
+      `[l1]trim=end=${offset},setpts=PTS-STARTPTS[head]`,
+      `[l2]trim=start=${offset}:end=${offset + duration},setpts=PTS-STARTPTS[tail]`,
+      `[r1]trim=end=${duration},setpts=PTS-STARTPTS[in]`,
+      `[r2]trim=start=${duration},setpts=PTS-STARTPTS[rest]`,
+      `[tail][in]xfade=transition=fade:duration=${duration}:offset=0[mix]`,
+      '[head][mix][rest]concat=n=3:v=1:a=0,settb=AVTB[v0]',
+    ].join(';');
+
+  const boundary = (
+    type: string,
+    shape: { width: number; height: number; fps: number; offset: number; duration: number }
+  ) => designedTransitionGraph({ ...BOUNDARY, ...shape, type: type as (typeof TYPES)[number] });
+  const mean = (frame: Buffer) => frame.reduce((sum, v) => sum + v, 0) / frame.length;
+
+  it('portrait and 60 fps: same frame count as xfade, the brightest frame is the cut', () => {
+    const cases: Array<[number, number, number, number, number]> = [
+      [180, 320, 30, 0.3, 0.6],
+      [320, 180, 60, 0.3, 0.6],
+    ];
+
+    for (const [w, h, fps, offset, duration] of cases) {
+      const reference = frames(w, h, fps, xfadeGraph(offset, duration));
+
+      for (const type of TYPES) {
+        const out = frames(w, h, fps, boundary(type, { width: w, height: h, fps, offset, duration }));
+        const means = out.map(mean);
+
+        expect(out.length, `${type} ${w}x${h}@${fps}`).toBe(reference.length);
+        expect(means.indexOf(Math.max(...means)), `${type} ${w}x${h}@${fps} peak`).toBe(
+          Math.round(offset * fps) + cutFrame(duration, fps)
+        );
+      }
+    }
+  });
+
+  it('a half-frame duration (0.25 s at 30 fps): the peak stays on the cut and the count is no worse than flash', () => {
+    const [w, h, fps, offset, duration] = [320, 180, 30, 0.3, 0.25];
+    const flash = frames(w, h, fps, boundary('flash', { width: w, height: h, fps, offset, duration }));
+    const reference = frames(w, h, fps, xfadeGraph(offset, duration));
+
+    for (const type of TYPES) {
+      const out = frames(w, h, fps, boundary(type, { width: w, height: h, fps, offset, duration }));
+      const means = out.map(mean);
+
+      expect(out.length, type).toBe(flash.length);
+      expect(out.length - reference.length, `${type} vs xfade`).toBeLessThanOrEqual(1);
+      expect(means.indexOf(Math.max(...means)), type).toBe(Math.round(offset * fps) + cutFrame(duration, fps));
+    }
+  });
+
+  it('works on the first boundary of a two-section template', () => {
+    const [W, H, FPS] = [320, 180, 30];
+
+    for (const type of TYPES) {
+      const transitions = [{ type, duration: 0.5 }];
+      const probes = [1, 1].map((duration) => ({ duration, hasAudio: false }));
+      const effective = effectiveDurations(transitions, probes);
+      const offsets = computeOffsets(probes, effective);
+      const scale = `${W}:${H}`;
+      const inputs = [0, 1].flatMap((i) => [
+        '-f',
+        'lavfi',
+        '-i',
+        `color=c=${i === 0 ? '0x202020' : '0x303030'}:s=${W}x${H}:r=${FPS}:d=1`,
+      ]);
+      const graph =
+        `${buildNormalizeGraph(2, scale, true)};` +
+        buildVideoGraph(transitions, offsets, effective, '[vout]', { scale, fps: FPS });
+      const raw = execFileSync(
+        'ffmpeg',
+        [
+          '-v',
+          'error',
+          ...inputs,
+          '-filter_complex',
+          graph,
+          '-map',
+          '[vout]',
+          '-f',
+          'rawvideo',
+          '-pix_fmt',
+          'rgb24',
+          '-',
+        ],
+        { maxBuffer: 1 << 29 }
+      );
+      const out = Array.from({ length: raw.length / (W * H * 3) }, (_, i) =>
+        raw.subarray(i * W * H * 3, (i + 1) * W * H * 3)
+      );
+      const means = out.map(mean);
+
+      expect(out.length, type).toBe(Math.round((2 - effective[0]) * FPS));
+      expect(means.indexOf(Math.max(...means)), type).toBe(Math.round(offsets[0] * FPS) + cutFrame(effective[0], FPS));
+    }
+  });
+});

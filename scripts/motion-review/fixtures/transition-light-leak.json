@@ -1,0 +1,46 @@
+{
+  "label": "Light leak (0.6 s)",
+  "kind": "transition",
+  "window": {
+    "at": 1.6,
+    "duration": 0.6
+  },
+  "moments": [1.62, 1.72, 1.82, 1.9, 1.98, 2.08, 2.18],
+  "hold": 0,
+  "section": {
+    "transition": {
+      "type": "light-leak",
+      "duration": "{{duration}}"
+    },
+    "kinetic": [
+      {
+        "id": "before",
+        "text": {
+          "en": "BEFORE"
+        },
+        "preset": "fade",
+        "delay": 0,
+        "duration": 0.2,
+        "size": 150,
+        "y": "center",
+        "color": "#E8553A"
+      }
+    ]
+  },
+  "next": {
+    "kinetic": [
+      {
+        "id": "after",
+        "text": {
+          "en": "AFTER"
+        },
+        "preset": "fade",
+        "delay": 0,
+        "duration": 0.01,
+        "size": 150,
+        "y": "center",
+        "color": "#2F6BFF"
+      }
+    ]
+  }
+}

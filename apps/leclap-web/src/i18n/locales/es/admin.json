@@ -124,7 +124,7 @@
       "cinemaHint": "21:9 panorámico, el aspecto de cine.",
       "tallShort": "Alto",
       "tallHint": "2:3 para Pinterest y fotos verticales.",
-      "authoredNote": "Diseñado para el encuadre {{frame}}. Una nueva proporción o formato recoloca el contenido.",
+      "authoredNote": "Diseñado para el encuadre {{frame}}. Una nueva proporción o formato recoloca el contenido, y los efectos pueden verse distintos aquí.",
       "customShort": "Otro",
       "customHint": "Dos números enteros, de 1:4 a 4:1.",
       "customWidth": "Ancho",

@@ -31,6 +31,10 @@ export type DropPayload =
 export interface DropPoint {
   fracX: number;
   fracY: number;
+  // The same point as a fraction of the OUTPUT frame, when the authored frame is letterboxed inside it. Text
+  // overlays and background layers are placed as fractions of that frame; absent, it is (fracX, fracY).
+  outputFracX?: number;
+  outputFracY?: number;
 }
 
 export interface CanvasDropResult {
@@ -105,7 +109,13 @@ const mediaPosition = (
 const moveText = (section: EditorSection, index: number, point: DropPoint): CanvasDropResult => {
   const overlays = arrayFor(section, 'overlays') as TextOverlay[];
   const next = overlays.map((o, i) =>
-    i === index ? { ...o, x: clampFraction(point.fracX, 1), y: clampFraction(point.fracY, 1) } : o
+    i === index
+      ? {
+          ...o,
+          x: clampFraction(point.outputFracX ?? point.fracX, 1),
+          y: clampFraction(point.outputFracY ?? point.fracY, 1),
+        }
+      : o
   );
 
   return { patch: { overlays: next }, selectRef: { kind: 'text', index } };
@@ -130,8 +140,8 @@ const moveMedia = (
 
 const moveLayer = (section: EditorSection, index: number, point: DropPoint): CanvasDropResult => {
   const layers = arrayFor(section, 'layers') as BackgroundLayer[];
-  const x = percentToExpr('x', clampFraction(point.fracX, 1) * 100);
-  const y = percentToExpr('y', clampFraction(point.fracY, 1) * 100);
+  const x = percentToExpr('x', clampFraction(point.outputFracX ?? point.fracX, 1) * 100);
+  const y = percentToExpr('y', clampFraction(point.outputFracY ?? point.fracY, 1) * 100);
   const next = layers.map((layer, i) => (i === index ? { ...layer, x, y } : layer));
 
   return { patch: { layers: next }, selectRef: { kind: 'layer', index } };

@@ -1,10 +1,12 @@
 import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { compile } from '@/index';
 import type { ProjectConfig, TemplateDescriptor } from '@/core/types';
 import { aspectPatch, buildDescriptor, toEditorState } from '../../leclap-creative-kit/src/editor/templateEditorModel';
+import { measureTemplate } from '@/services/geometry';
 import { testBuildDir } from './fixtures/build-dir';
 
 // What the builders export for a custom aspect is what they drew: the engine authors the template in the
@@ -13,6 +15,14 @@ import { testBuildDir } from './fixtures/build-dir';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const libDir = path.resolve(here, '../../leclap-creative-kit/src/library');
 const buildDir = testBuildDir('custom-aspect-builder-render');
+
+const loadFont = async (file: string): Promise<Uint8Array | null> => {
+  try {
+    return fs.readFileSync(path.join(libDir, 'fonts', file));
+  } catch {
+    return null;
+  }
+};
 
 const config = {
   buildDir,
@@ -189,5 +199,77 @@ describe('a custom aspect exported by the builder renders where the builder drew
     expect(reds.length).toBeGreaterThan(20);
     // Laid across the 2160 canvas the text starts past x=1500; across the 1280 letterboxed frame it would start near 1340.
     expect(Math.min(...reds)).toBeGreaterThan(1500);
+  }, 300000);
+
+  it("an image overlay's plain-number position is an authored-frame pixel: it lands in the letterboxed box", async () => {
+    const png = path.join(buildDir, 'red.png');
+
+    execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=red:s=100x100', '-frames:v', '1', png]);
+
+    const descriptor = {
+      global: { musicEnabled: false, transition: { type: 'cut' }, orientation: 'landscape', aspect: '3:1' },
+      sections: [
+        {
+          name: 'a',
+          type: 'color_background',
+          options: { backgroundColor: '#000000', duration: 1 },
+          inputs: [{ name: 'logo', type: 'image', url: png, options: { position: '1000:100', scale: '100:100' } }],
+        },
+      ],
+    } as unknown as TemplateDescriptor;
+    const output = await render(descriptor);
+
+    // Authored x=1000 sits at 1000 + 440 (the box offset) in the 2160 canvas.
+    expect(isRed(pixel(output, 1490, 150))).toBe(true);
+    expect(isRed(pixel(output, 1050, 150))).toBe(false);
+  }, 300000);
+
+  it.each([
+    { name: '3:1', authored: 'landscape', aspect: '3:1' },
+    { name: '2:5', authored: 'portrait', aspect: '2:5' },
+  ])(
+    'captions, title cards and lower thirds are placed from the output frame, not the authored one ($name)',
+    async ({ authored, aspect }) => {
+      const sugar = (global: Record<string, unknown>) =>
+        ({
+          global: { musicEnabled: false, transition: { type: 'cut' }, ...global },
+          sections: [
+            {
+              name: 'card',
+              type: 'color_background',
+              options: { backgroundColor: '#14142b', duration: 1 },
+              titleCard: { kicker: { en: 'ASPECT' }, headline: { en: 'Any ratio' }, subtitle: { en: 'inside' } },
+              caption: { text: { en: 'A caption the engine places' } },
+            },
+            {
+              name: 'who',
+              type: 'color_background',
+              options: { backgroundColor: '#1b3a2b', duration: 1 },
+              lowerThird: { title: { en: 'Ada Lovelace' }, subtitle: { en: 'First programmer' } },
+            },
+          ],
+        }) as never;
+      const native = await measureTemplate(sugar({ aspect }), loadFont);
+      const imported = await measureTemplate(sugar({ orientation: authored, aspect }), loadFont);
+
+      expect(imported.canvas).toEqual(native.canvas);
+      expect(imported.boxes.length).toBeGreaterThan(0);
+      expect(imported.boxes).toEqual(native.boxes);
+    },
+    300000
+  );
+
+  it('portrait authored in 2:5: the x fraction is read on the full canvas and the plain y is shifted by the box offset', async () => {
+    const plain = await render(boxed({ orientation: 'portrait', aspect: '2:5' }, 100, 100));
+
+    expect(dims(plain)).toBe('720,1800');
+    // 720x1280 centred in 720x1800: y=100 sits at 100 + 260.
+    expect(isRed(pixel(plain, 150, 410))).toBe(true);
+    expect(isRed(pixel(plain, 150, 150))).toBe(false);
+
+    const fraction = await render(boxed({ orientation: 'portrait', aspect: '2:5' }, 'iw*0.1', 100));
+
+    expect(isRed(pixel(fraction, 120, 410))).toBe(true);
+    expect(isRed(pixel(fraction, 30, 410))).toBe(false);
   }, 300000);
 });

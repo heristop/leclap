@@ -340,7 +340,7 @@ export const SectionCanvas = ({
   // The media boxes read the frame's width when they render; this re-renders the canvas whenever the frame is
   // laid out or resized (first paint, a hidden mobile tab shown, a window resize), so they never keep a stale scale.
   useFrameHeight(frameRef);
-  const drop = useCanvasDropTarget({ frameRect, onCanvasDrop });
+  const drop = useCanvasDropTarget({ frameRect, outputRect, onCanvasDrop });
 
   const active = activeCanvasIndices(selection);
   const hasBackground = hasCanvasBackground(background, layers);
@@ -453,24 +453,26 @@ export const SectionCanvas = ({
         />
         {/* The selected engine effect, live: drawn over the composited media, below the editable text. */}
         {fx ? <LazyFxPreview {...fx} annotate /> : null}
-        {/* Text sugar draws above the composited media, below the draggable overlays — the engine's
-          z-order (overlay-class sugar chains onto the final map; authored drawtext comes after). */}
-        <SugarPreviewLayer
-          caption={caption}
-          titleCard={titleCard}
-          lowerThird={lowerThird}
-          orientation={geo}
-          frameRef={frameRef}
-          selection={selection}
-          onSelectElement={onSelectElement}
-          onBeginEdit={onBeginEdit}
-          onEndEdit={onEndEdit}
-          onChangeCaption={onChangeCaption}
-          onChangeTitleCard={onChangeTitleCard}
-          onChangeLowerThird={onChangeLowerThird}
-          variables={variables}
-        />
       </div>
+      {/* Captions, title cards and lower thirds are placed and sized by the engine from the frame it renders
+          (the same boxes in a letterboxed template as in a native one), so they live in the output frame. */}
+      {/* Text sugar draws above the composited media, below the draggable overlays — the engine's
+        z-order (overlay-class sugar chains onto the final map; authored drawtext comes after). */}
+      <SugarPreviewLayer
+        caption={caption}
+        titleCard={titleCard}
+        lowerThird={lowerThird}
+        orientation={output}
+        frameRef={outputRef}
+        selection={selection}
+        onSelectElement={onSelectElement}
+        onBeginEdit={onBeginEdit}
+        onEndEdit={onEndEdit}
+        onChangeCaption={onChangeCaption}
+        onChangeTitleCard={onChangeTitleCard}
+        onChangeLowerThird={onChangeLowerThird}
+        variables={variables}
+      />
       {/* Text overlays place themselves as fractions of the frame the drawtext runs on: the full output
           canvas, like the background layers. Their font size still scales with the authored box. */}
       {overlays.map((overlay, index) => (

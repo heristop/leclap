@@ -184,7 +184,7 @@ export const ProgramScene = forwardRef<ProgramSceneHandles, ProgramSceneProps>(
     const box = authoredBoxOf(frame ?? orientation, orientation);
     // Text and media are sized against the authored box, which is shorter than the frame when letterboxed.
     const authoredH = previewH * box.height;
-    const boxRef = useRef<HTMLDivElement>(null);
+    const outputRef = useRef<HTMLDivElement>(null);
     const backdropRef = useRef<HTMLDivElement>(null);
     const overlayRefs = useRef<Array<HTMLDivElement | null>>([]);
     const imageRefs = useRef<Array<HTMLDivElement | null>>([]);
@@ -232,15 +232,19 @@ export const ProgramScene = forwardRef<ProgramSceneHandles, ProgramSceneProps>(
             }}
           />
         </div>
-        <div ref={boxRef} className="absolute" style={authoredBoxStyle(box)}>
-          {/* Engine effects draw over the graded base frame, under the text (their default z-order). */}
+        {/* Engine effects draw over the graded base frame, under the text (their default z-order). */}
+        <div className="absolute" style={authoredBoxStyle(box)}>
           {fx && graphics.length > 0 ? <LazyFxPreview graphics={graphics} {...fx} /> : null}
+        </div>
+        {/* Sugar and text overlays are placed by the engine from the frame it renders (the full output canvas,
+            also when the authored frame is letterboxed in it); their font sizes still scale with the authored box. */}
+        <div ref={outputRef} className="pointer-events-none absolute inset-0">
           <SugarPreviewLayer
             caption={section.caption}
             titleCard={section.kind === 'color' ? section.titleCard : undefined}
             lowerThird={section.kind === 'video' ? section.lowerThird : undefined}
-            orientation={orientation}
-            frameRef={boxRef}
+            orientation={frame ?? orientation}
+            frameRef={outputRef}
             selection={initialSectionSelection}
             onSelectElement={() => {}}
           />
@@ -258,6 +262,8 @@ export const ProgramScene = forwardRef<ProgramSceneHandles, ProgramSceneProps>(
               </span>
             </div>
           ))}
+        </div>
+        <div className="absolute" style={authoredBoxStyle(box)}>
           {/* Still-image / shape overlays paint ABOVE the text, mirroring the engine (overlay maps
             composite after the section's drawtext filters). Each wrapper is sampled by the clock
             via imageVisibilityAt (show window + motion). */}

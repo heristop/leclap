@@ -186,3 +186,50 @@ describe('resolveCanvasDrop in the added formats lands on the authored frame', (
     expect(drop({ fracX: 0.5, fracY: 0.5 }, 'cinema')).toBe('790:310');
   });
 });
+
+describe('a drop in a letterboxed template', () => {
+  // The authored frame is a 640-wide box in the middle of the output: the drop is at 0.5 of the box but 0.75 of
+  // the output. Text and layers are fractions of the output frame, images are authored px in the box.
+  const point = { fracX: 0.5, fracY: 0.5, outputFracX: 0.75, outputFracY: 0.25 };
+  const text = { ...newSection('color'), overlays: [newOverlay()] } as EditorSection;
+
+  it('moves a text overlay to the OUTPUT fraction', () => {
+    const result = resolveCanvasDrop(
+      text,
+      NO_SELECTION,
+      { source: 'element-row', ref: { kind: 'text', index: 0 } },
+      point,
+      'landscape'
+    );
+    const [moved] = ((result?.patch ?? {}) as { overlays: Array<{ x: number; y: number }> }).overlays;
+
+    expect(moved).toMatchObject({ x: 0.75, y: 0.25 });
+  });
+
+  it('moves a background layer to the OUTPUT fraction', () => {
+    const section = { ...newSection('color'), layers: [newExtraLayer(), newExtraLayer()] } as EditorSection;
+    const result = resolveCanvasDrop(
+      section,
+      NO_SELECTION,
+      { source: 'element-row', ref: { kind: 'layer', index: 1 } },
+      point,
+      'landscape'
+    );
+    const layers = ((result?.patch ?? {}) as { layers: Array<{ x: string; y: string }> }).layers;
+
+    expect(layers[1]).toMatchObject({ x: 'iw*0.7500', y: 'ih*0.2500' });
+  });
+
+  it('without output fractions, a drop reads the one frame as before', () => {
+    const result = resolveCanvasDrop(
+      text,
+      NO_SELECTION,
+      { source: 'element-row', ref: { kind: 'text', index: 0 } },
+      { fracX: 0.3, fracY: 0.6 },
+      'landscape'
+    );
+    const [moved] = ((result?.patch ?? {}) as { overlays: Array<{ x: number; y: number }> }).overlays;
+
+    expect(moved).toMatchObject({ x: 0.3, y: 0.6 });
+  });
+});

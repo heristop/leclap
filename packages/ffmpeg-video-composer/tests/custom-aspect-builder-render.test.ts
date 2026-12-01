@@ -14,6 +14,44 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const libDir = path.resolve(here, '../../leclap-creative-kit/src/library');
 const buildDir = testBuildDir('custom-aspect-builder-render');
 
+const config = {
+  buildDir,
+  assetsDir: libDir,
+  currentLocale: 'en',
+  audioConfig: { sampleRate: 44100, channelLayout: 'stereo' },
+  videoConfig: {},
+} as unknown as ProjectConfig;
+
+// A section with a 100 px red box at (x, y) over black, in the authored frame the builder drew it in.
+const boxed = (global: Record<string, unknown>, x: number, y: number) =>
+  ({
+    global: { musicEnabled: false, transition: { type: 'cut' }, ...global },
+    sections: [
+      {
+        name: 'a',
+        type: 'color_background',
+        options: { backgroundColor: '#000000', duration: 1 },
+        filters: [{ type: 'drawbox', values: { x, y, w: 100, h: 100, color: '#FF0000', t: 'fill' } }],
+      },
+    ],
+  }) as unknown as TemplateDescriptor;
+
+async function render(descriptor: TemplateDescriptor): Promise<string> {
+  const captured: { error?: Error } = {};
+  const output = await compile(config, descriptor, { onError: (error) => (captured.error = error) });
+
+  expect(captured.error?.message).toBeUndefined();
+
+  return output as string;
+}
+
+function dims(file: string): string {
+  return execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', file], {
+    encoding: 'utf8',
+  }).trim();
+}
+
+const isRed = ([r, g, b]: [number, number, number]) => r > 200 && g + b < 60;
 function pixel(file: string, x: number, y: number): [number, number, number] {
   const out = execFileSync(
     'ffmpeg',
@@ -39,46 +77,37 @@ function pixel(file: string, x: number, y: number): [number, number, number] {
 }
 
 describe('a custom aspect exported by the builder renders where the builder drew', () => {
-  it('3:1: a box at x=2000 is at x=2000 in the 2160x720 render', async () => {
-    const state = { ...toEditorState(null), ...aspectPatch('3', '1') };
-    const global = { musicEnabled: false, transition: { type: 'cut' }, ...buildDescriptor(state).global };
-    const descriptor = {
-      global,
-      sections: [
-        {
-          name: 'a',
-          type: 'color_background',
-          options: { backgroundColor: '#000000', duration: 1 },
-          filters: [{ type: 'drawbox', values: { x: 2000, y: 100, w: 100, h: 100, color: '#FF0000', t: 'fill' } }],
-        },
-      ],
-    } as unknown as TemplateDescriptor;
-    const config = {
-      buildDir,
-      assetsDir: libDir,
-      currentLocale: 'en',
-      audioConfig: { sampleRate: 44100, channelLayout: 'stereo' },
-      videoConfig: {},
-    } as unknown as ProjectConfig;
-    const captured: { error?: Error } = {};
-    const output = await compile(config, descriptor, { onError: (error) => (captured.error = error) });
+  it.each([
+    { ratio: ['3', '1'], size: '2160,720', box: [2050, 150], empty: [1000, 150] },
+    { ratio: ['2', '5'], size: '720,1800', box: [650, 1650], empty: [100, 200] },
+  ])(
+    '$ratio: a box at the far corner is where the builder drew it',
+    async ({ ratio, size, box, empty }) => {
+      const [bx, by] = box;
+      const [ox, oy] = empty;
+      const state = { ...toEditorState(null), ...aspectPatch(ratio[0], ratio[1]) };
+      const output = await render(boxed(buildDescriptor(state).global as Record<string, unknown>, bx - 50, by - 50));
 
-    expect(captured.error?.message).toBeUndefined();
+      expect(dims(output)).toBe(size);
+      expect(isRed(pixel(output, bx, by))).toBe(true);
+      expect(pixel(output, ox, oy)[0]).toBeLessThan(30);
+    },
+    300000
+  );
 
-    const dims = execFileSync(
-      'ffprobe',
-      ['-v', 'error', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', output as string],
-      {
-        encoding: 'utf8',
-      }
-    );
+  it('an aspect with a portrait platform still authors in the aspect frame', async () => {
+    const output = await render(boxed({ aspect: '3:1', platform: 'tiktok' }, 2000, 100));
 
-    expect(dims.trim()).toBe('2160,720');
+    expect(dims(output)).toBe('2160,720');
+    expect(isRed(pixel(output, 2050, 150))).toBe(true);
+  }, 300000);
 
-    const [r, g, b] = pixel(output as string, 2050, 150);
+  it('an explicit orientation beside an aspect authors in that frame, letterboxed into the aspect frame', async () => {
+    const output = await render(boxed({ orientation: 'landscape', aspect: '3:1' }, 1000, 100));
 
-    expect(r).toBeGreaterThan(200);
-    expect(g + b).toBeLessThan(60);
-    expect(pixel(output as string, 1000, 150)[0]).toBeLessThan(30);
+    // 1280x720 centred in 2160x720: a box at x=1000 sits at x=1440.
+    expect(dims(output)).toBe('2160,720');
+    expect(isRed(pixel(output, 1490, 150))).toBe(true);
+    expect(pixel(output, 1050, 150)[0]).toBeLessThan(30);
   }, 300000);
 });

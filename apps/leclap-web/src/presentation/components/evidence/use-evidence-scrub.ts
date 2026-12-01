@@ -1,9 +1,9 @@
 import { useEffect, type RefObject } from 'react';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { subscribe } from '@/lib/ticker';
-import { blockProgress, pinnedProgress } from '@/presentation/components/home/concept-scroll.logic';
+import { blockProgress, pinnedProgress } from '@/presentation/components/home/scroll-progress.logic';
 import { passProgress, scrubTime } from '@/presentation/components/home/sample-scrub.logic';
-import { PINNED_QUERY, useScrollDriver, type ConceptDriver } from '@/presentation/components/home/use-concept-scrub';
+import { PINNED_QUERY, useScrollDriver, type ScrollDriver } from '@/presentation/components/home/use-scroll-driver';
 import { clipShare, evidenceBlockWindow, type EvidenceBlockId } from './evidence-scroll.logic';
 
 /** The header's height: the pinned pull request sticks under it. */
@@ -131,7 +131,7 @@ export const useEvidenceScrub = (
   root: RefObject<HTMLElement | null>,
   video: RefObject<HTMLVideoElement | null>,
   length: number
-): ConceptDriver | null => {
+): ScrollDriver | null => {
   const pinned = useMediaQuery(PINNED_QUERY);
   const active = useScrollDriver();
 

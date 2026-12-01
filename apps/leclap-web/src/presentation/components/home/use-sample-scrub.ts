@@ -1,7 +1,7 @@
 import { useEffect, type RefObject } from 'react';
 import { subscribe } from '@/lib/ticker';
 import { clamp01 } from '@/presentation/components/kinetic/gradient-meter.logic';
-import { clipCursor, pinnedProgress } from './concept-scroll.logic';
+import { clipCursor, pinnedProgress } from './scroll-progress.logic';
 import { passProgress, scrubTime } from './sample-scrub.logic';
 
 /** How the scroll drives the render: with the pinned stage on desktop, as its screen passes on phones. */
@@ -44,7 +44,7 @@ const readShare = (
 
 /**
  * Scroll scrubs a render: each frame of scroll sets the clip's time and hands the page the video's cursor as
- * `--clip` (concept-scroll.logic.ts `clipCursor`), both ways, without a re-render. The clip is a short-GOP encode (a keyframe every half second,
+ * `--clip` (scroll-progress.logic.ts `clipCursor`), both ways, without a re-render. The clip is a short-GOP encode (a keyframe every half second,
  * no B-frames), so a seek decodes a few frames at most; a seek asked for while one runs waits for it and only
  * the latest is kept. Nothing loads until the stage is near.
  */

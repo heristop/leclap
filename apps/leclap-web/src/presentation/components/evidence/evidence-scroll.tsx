@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { ArrowRight, Braces, Check, FileCode, FileVideo } from '@/presentation/components/icons';
 import { CodeLines, PanelBar } from '@/presentation/components/home/code-block';
-import type { StageWindow } from '@/presentation/components/home/concept-scroll.logic';
+import type { StageWindow } from '@/presentation/components/home/scroll-progress.logic';
 import {
   EVIDENCE_STAGES,
   evidenceBlockWindow,

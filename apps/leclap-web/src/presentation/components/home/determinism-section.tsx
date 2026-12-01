@@ -18,7 +18,7 @@ import { PillarSection } from './pillar-section';
 import { SCROLL_CUE_TRACK, ScrollCue } from './scroll-cue';
 import { useActiveLane } from './use-active-lane';
 import { useDeterminismPin, useDeterminismPinned } from './use-determinism-pin';
-import { STICKY_TOP, useScrollDriver } from './use-concept-scrub';
+import { STICKY_TOP, useScrollDriver } from './use-scroll-driver';
 import { useSampleScrub, type ScrubMode } from './use-sample-scrub';
 import './determinism-runs.css';
 

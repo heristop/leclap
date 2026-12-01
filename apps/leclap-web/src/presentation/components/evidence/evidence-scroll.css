@@ -1,5 +1,5 @@
-/* The evidence moment: one pull request whose description fills in as the page scrolls. It speaks the concept
-   moment's contract (concept-scroll.css): one progress, --p (0..1), at rest 1, the finished pull request; every
+/* The evidence moment: one pull request whose description fills in as the page scrolls. It speaks the landing's
+   scroll contract (home/scroll-progress.logic.ts): one progress, --p (0..1), at rest 1, the finished pull request; every
    animated element carries its window as --a/--b from evidence-scroll.logic.ts and turns --p into its local
    progress --t and the eased --e. Nothing moves unless the component marked itself [data-scrub] (JavaScript ran
    and the visitor allows motion), and only transform-family properties, opacity and clip-path change, so no

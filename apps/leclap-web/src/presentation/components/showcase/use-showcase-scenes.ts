@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { TemplateScenes } from '@/presentation/components/player/use-template-scenes';
+import type { TemplateScenes } from '@/presentation/components/player/timeline.logic';
 import { sectionSpans } from './section-timing.logic';
 import { useSceneCuts } from './use-scene-cuts';
 

@@ -181,8 +181,7 @@
     }
   },
   "evidenceLinks": {
-    "home": "Voir les vidéos de preuve de pull request",
-    "card": "Voir comment ça marche"
+    "home": "Voir les vidéos de preuve de pull request"
   },
   "guidesTitle": "Guides",
   "guidesBody": "Regardez un exemple, puis téléchargez son JSON et rendez-le vous-même."

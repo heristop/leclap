@@ -181,8 +181,7 @@
     }
   },
   "evidenceLinks": {
-    "home": "Pull-Request-Belege ansehen",
-    "card": "So funktioniert es"
+    "home": "Pull-Request-Belege ansehen"
   },
   "guidesTitle": "Anleitungen",
   "guidesBody": "Sieh dir ein Beispiel an, lade sein JSON herunter und rendere es selbst."

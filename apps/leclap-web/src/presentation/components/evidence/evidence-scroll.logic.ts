@@ -1,10 +1,10 @@
 // The evidence page's scroll maths, pure so it unit-tests without a page. One progress, 0..1, drives the pinned
 // pull request: the diff lands, both captures arrive, the agent writes the template, LeClap renders it and the
 // clip plays in the description. The windows below are the choreography's single source: the component hands
-// them to the CSS as custom properties (concept-scroll.css's --a/--b contract), and the clip's time is read from
+// them to the CSS as custom properties (the landing's --a/--b contract, home/scroll-progress.logic.ts), and the clip's time is read from
 // the same progress, so the scroll timeline, the frame-loop fallback and the video never disagree.
 import { clamp01 } from '@/presentation/components/kinetic/gradient-meter.logic';
-import type { StageWindow } from '@/presentation/components/home/concept-scroll.logic';
+import type { StageWindow } from '@/presentation/components/home/scroll-progress.logic';
 
 export type EvidenceStageId = 'diff' | 'capture' | 'template' | 'render' | 'play';
 

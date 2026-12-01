@@ -117,3 +117,9 @@ export function rateRoll(previous: number, next: number): 'up' | 'down' | 'none'
 
   return 'none';
 }
+
+/** A template's scene starts and its own length, in its seconds: what the timeline marks over a film. */
+export interface TemplateScenes {
+  markers: number[];
+  length: number;
+}

@@ -1,9 +1,9 @@
 import { useEffect, type RefObject } from 'react';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { subscribe } from '@/lib/ticker';
-import { pinnedProgress } from './concept-scroll.logic';
+import { pinnedProgress } from './scroll-progress.logic';
 import { DETERMINISM_RUNS, FIELD_NAMES, laneAt, litFields, stepAt } from './determinism-runs.logic';
-import { PINNED_QUERY, STICKY_TOP } from './use-concept-scrub';
+import { PINNED_QUERY, STICKY_TOP } from './use-scroll-driver';
 
 /** Breathing room kept around the pinned pipeline, in px. */
 const FIT_MARGIN = 32;

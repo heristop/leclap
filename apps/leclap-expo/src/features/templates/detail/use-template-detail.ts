@@ -228,6 +228,10 @@ function useCompileHandler(ctx: CompileCtx) {
               params: { projectId: project.id, videoUri: result.result.outputUri },
             });
 
+            if (result.result.resolutionFallback) {
+              Alert.alert(t('alerts.resolutionFallback.title'), t('alerts.resolutionFallback.message'));
+            }
+
             return;
           }
 

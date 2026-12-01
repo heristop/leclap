@@ -40,6 +40,8 @@
     "tall": "Haut 2:3",
     "resolution": "Résolution d'export",
     "resolutionHelp": "720p est le plus rapide. 1080p est plus net, mais demande plus de temps et de mémoire.",
+    "resolutionBeta": "{{resolution}} · bêta",
+    "resolutionExperimental": "Expérimental : la 4K prend environ 3 fois plus de temps que la 1080p et demande un téléphone récent. En cas d'échec, la vidéo est rendue en 1080p.",
     "custom": "Perso",
     "customWidth": "Largeur",
     "customHeight": "Hauteur",

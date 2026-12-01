@@ -86,6 +86,10 @@
       "title": "Compilación fallida",
       "fallback": "Ocurrió un error durante la compilación del vídeo."
     },
+    "resolutionFallback": {
+      "title": "4K falló, se usó 1080p",
+      "message": "Este móvil no pudo renderizar en 4K, así que el vídeo se renderizó en 1080p."
+    },
     "compilationError": {
       "title": "Error de compilación",
       "message": "Ocurrió un error inesperado: {{error}}",

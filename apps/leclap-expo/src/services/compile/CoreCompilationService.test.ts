@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { CoreCompilationService } from './CoreCompilationService';
 import * as Leclap from '@/modules/leclap-ffmpeg';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -328,5 +329,115 @@ describe('CoreCompilationService output publishing', () => {
       from: 'file:///cache/build/output.mp4',
       to: expect.stringMatching(/^file:\/\/\/cache\/leclap-outputs\/.+\.mp4$/),
     });
+  });
+});
+
+describe('CoreCompilationService 4K on Android', () => {
+  const asked4k = (): CompileInput =>
+    ({ descriptor: { global: { resolution: '4k' }, sections: [] }, clips: {} }) as unknown as CompileInput;
+  const compiles = () => (compileReactNative as unknown as MockFn).mock.calls as unknown[][];
+  const setOs = (os: string) => {
+    (Platform as unknown as { OS: string }).OS = os;
+  };
+
+  afterEach(() => setOs('ios'));
+
+  it('declares 4K support for the compile when the user chose it on Android', async () => {
+    setOs('android');
+    (compileReactNative as unknown as MockFn).mockResolvedValue('/cache/out.mp4');
+
+    const result = await new CoreCompilationService().compile(asked4k());
+
+    const [config, descriptor] = compiles()[0] as [
+      { supportedResolutions?: string[] },
+      { global: { resolution: string } },
+    ];
+
+    expect(config.supportedResolutions).toEqual(['720p', '1080p', '4k']);
+    expect(descriptor.global.resolution).toBe('4k');
+    expect(result).toMatchObject({ success: true });
+    expect(result.resolutionFallback).toBeUndefined();
+  });
+
+  it('does not declare it for a 1080p template, nor on iOS', async () => {
+    (compileReactNative as unknown as MockFn).mockResolvedValue('/cache/out.mp4');
+
+    setOs('android');
+    await new CoreCompilationService().compile({
+      descriptor: { global: { resolution: '1080p' }, sections: [] },
+      clips: {},
+    } as unknown as CompileInput);
+    setOs('ios');
+    await new CoreCompilationService().compile(asked4k());
+
+    for (const [config] of compiles() as [{ supportedResolutions?: string[] }][]) {
+      expect(config.supportedResolutions).toBeUndefined();
+    }
+  });
+
+  it('retries a failed 4K render once at 1080p, and says so', async () => {
+    setOs('android');
+    let calls = 0;
+
+    (compileReactNative as unknown as MockFn).mockImplementation(async () => {
+      calls += 1;
+
+      if (calls === 1) throw new Error('encoder failed');
+
+      return '/cache/out.mp4';
+    });
+
+    const result = await new CoreCompilationService().compile(asked4k());
+
+    const [config, descriptor] = compiles()[1] as [
+      { supportedResolutions?: string[] },
+      { global: { resolution: string } },
+    ];
+
+    expect(compiles()).toHaveLength(2);
+    expect(config.supportedResolutions).toBeUndefined();
+    expect(descriptor.global.resolution).toBe('1080p');
+    expect(result).toMatchObject({ success: true, resolutionFallback: '1080p' });
+  });
+
+  it('reports the error when the 1080p retry fails too, without a third attempt', async () => {
+    setOs('android');
+    (compileReactNative as unknown as MockFn).mockImplementation(async () => {
+      throw new Error('out of memory');
+    });
+
+    const result = await new CoreCompilationService().compile(asked4k());
+
+    expect(compiles()).toHaveLength(2);
+    expect(result).toMatchObject({ success: false, error: 'out of memory' });
+  });
+
+  it('does not retry a cancelled render', async () => {
+    setOs('android');
+    const controller = new AbortController();
+
+    (compileReactNative as unknown as MockFn).mockImplementation(async () => {
+      controller.abort();
+      throw new Error('cancelled');
+    });
+
+    const result = await new CoreCompilationService().compile(asked4k(), { signal: controller.signal });
+
+    expect(compiles()).toHaveLength(1);
+    expect(result.success).toBe(false);
+  });
+
+  it('does not retry a failed 1080p render', async () => {
+    setOs('android');
+    (compileReactNative as unknown as MockFn).mockImplementation(async () => {
+      throw new Error('boom');
+    });
+
+    await new CoreCompilationService().compile({
+      descriptor: { global: { resolution: '1080p' }, sections: [] },
+      clips: {},
+    } as unknown as CompileInput);
+
+    expect(compiles()).toHaveLength(1);
   });
 });

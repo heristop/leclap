@@ -86,6 +86,10 @@
       "title": "Échec de la compilation",
       "fallback": "Une erreur est survenue pendant la compilation de la vidéo."
     },
+    "resolutionFallback": {
+      "title": "La 4K a échoué, 1080p utilisée",
+      "message": "Ce téléphone n'a pas pu rendre la 4K : la vidéo a été rendue en 1080p."
+    },
     "compilationError": {
       "title": "Erreur de compilation",
       "message": "Une erreur inattendue est survenue : {{error}}",

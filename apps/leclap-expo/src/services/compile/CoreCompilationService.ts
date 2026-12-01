@@ -255,8 +255,29 @@ async function stageBundledWatermark(descriptor: CompileInput['descriptor'], ass
   await stageBundledAsset(BACKGROUND_ASSETS[file], `${backgroundsDir}/${file}`);
 }
 
+type Resolutions = ['720p', '1080p', '4k'];
+
+// 4K on device is opt-in and Android only: the Android engine (libopenh264) was measured at 4K on one phone
+// (Galaxy Note20: about 3x the 1080p render time, about 700 MB peak); iOS (h264_videotoolbox) is not measured,
+// so it stays on 720p/1080p until it is. The user's choice is the descriptor's own `global.resolution`.
+const FOUR_K_RESOLUTIONS: Resolutions = ['720p', '1080p', '4k'];
+
+// The app's descriptor type predates `global.resolution`; the engine's schema carries it.
+type WithResolution = { global?: { resolution?: string } };
+
+const asks4k = (descriptor: CompileInput['descriptor']): boolean =>
+  Platform.OS === 'android' && (descriptor as WithResolution).global?.resolution === '4k';
+
+// The same input at 1080p: a copy, since the asset staging edits the descriptor it is given.
+function lowerTo1080p(input: CompileInput): CompileInput {
+  const descriptor = input.descriptor as WithResolution;
+  const lowered = { ...input.descriptor, global: { ...descriptor.global, resolution: '1080p' } };
+
+  return { ...input, descriptor: lowered as CompileInput['descriptor'] };
+}
+
 // Prepare the on-device build/asset dirs and the ProjectConfig the core compiles against.
-async function buildProjectConfig(input: CompileInput) {
+async function buildProjectConfig(input: CompileInput, resolutions?: Resolutions) {
   const { descriptor, clips, qualityTier } = input;
   const cache = toPath(FileSystem.cacheDirectory ?? '');
   const buildDir = `${cache}leclap-build`;
@@ -295,6 +316,7 @@ async function buildProjectConfig(input: CompileInput) {
     },
     hardwareConfig: { hwaccel: null, preset: 'medium' },
     ...(qualityTier ? { qualityTier } : {}),
+    ...(resolutions ? { supportedResolutions: resolutions } : {}),
   };
 }
 
@@ -330,14 +352,32 @@ export class CoreCompilationService implements CompileService {
     if (hasHtmlLayers(input.descriptor)) htmlRasterHost.prepare();
 
     try {
-      return await this.compileWithPage(input, options);
+      return await this.compileOrFallBack(input, options);
     } finally {
       htmlRasterHost.release();
     }
   }
 
-  private async compileWithPage(input: CompileInput, options: CompileOptions): Promise<CompileResult> {
-    const projectConfig = await buildProjectConfig(input);
+  // A 4K render that fails (an encoder error, or the process running out of memory) is tried once more at
+  // 1080p, which the same phone renders reliably; the result says so for the caller to tell the user.
+  private async compileOrFallBack(input: CompileInput, options: CompileOptions): Promise<CompileResult> {
+    if (!asks4k(input.descriptor)) return this.compileWithPage(input, options);
+
+    const result = await this.compileWithPage(input, options, FOUR_K_RESOLUTIONS);
+
+    if (result.success || options.signal?.aborted) return result;
+
+    const retried = await this.compileWithPage(lowerTo1080p(input), options);
+
+    return retried.success ? { ...retried, resolutionFallback: '1080p' } : retried;
+  }
+
+  private async compileWithPage(
+    input: CompileInput,
+    options: CompileOptions,
+    resolutions?: Resolutions
+  ): Promise<CompileResult> {
+    const projectConfig = await buildProjectConfig(input, resolutions);
 
     // Cooperative cancellation: ffmpeg exits as on SIGTERM, the failed run rejects inside
     // compileReactNative, and the catch below surfaces it as a failed compile.

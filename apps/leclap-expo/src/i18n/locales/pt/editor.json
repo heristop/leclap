@@ -40,6 +40,8 @@
     "tall": "Alto 2:3",
     "resolution": "Resolução de exportação",
     "resolutionHelp": "720p renderiza mais rápido. 1080p é mais nítido, mas leva mais tempo e memória.",
+    "resolutionBeta": "{{resolution}} · beta",
+    "resolutionExperimental": "Experimental: o 4K demora cerca de 3 vezes mais que o 1080p e exige um telemóvel recente. Se falhar, o vídeo é renderizado em 1080p.",
     "custom": "Outro",
     "customWidth": "Largura",
     "customHeight": "Altura",

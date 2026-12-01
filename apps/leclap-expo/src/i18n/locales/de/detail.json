@@ -86,6 +86,10 @@
       "title": "Kompilierung fehlgeschlagen",
       "fallback": "Bei der Videokompilierung ist ein Fehler aufgetreten."
     },
+    "resolutionFallback": {
+      "title": "4K hat nicht geklappt, 1080p verwendet",
+      "message": "Dieses Smartphone konnte 4K nicht rendern, das Video wurde stattdessen in 1080p gerendert."
+    },
     "compilationError": {
       "title": "Kompilierungsfehler",
       "message": "Ein unerwarteter Fehler ist aufgetreten: {{error}}",

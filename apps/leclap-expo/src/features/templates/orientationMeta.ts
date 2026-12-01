@@ -10,6 +10,7 @@ import {
   frameFormatFor,
   selectableResolutions,
   type FrameFormat,
+  type ResolutionChoice,
   type FrameKey,
 } from './model/templateEditorModel';
 
@@ -67,7 +68,18 @@ export const frameRatio = (format: FrameKey | undefined, orientation: Orientatio
 export const frameIcon = (key: FrameKey): IconName =>
   isNamedFormat(key) ? FORMAT_ICON[key] : ORIENTATION_ICON[baseOrientationFor(key)];
 
-// What the device renders: 4K is refused on device (resolution_unsupported), so it is not offered.
+// What the device renders by default: 4K is refused on device (resolution_unsupported) unless the host declares it.
 export const EXPORT_RESOLUTIONS = selectableResolutions('device');
+
+/** Resolutions offered but not yet proven across phones: the picker marks them and warns. */
+export const EXPERIMENTAL_RESOLUTIONS = ['4k'] as const;
+
+/**
+ * The export resolutions to offer on a platform (`Platform.OS`). Android adds 4K: measured on one phone
+ * (Galaxy Note20, libopenh264, about 3x the 1080p render time, about 700 MB peak). iOS is not measured (no
+ * device to test on), so it keeps 720p and 1080p until it is.
+ */
+export const exportResolutionsFor = (os: string): readonly ResolutionChoice[] =>
+  os === 'android' ? [...EXPORT_RESOLUTIONS, ...EXPERIMENTAL_RESOLUTIONS] : EXPORT_RESOLUTIONS;
 
 export { FORMAT_CHOICES };

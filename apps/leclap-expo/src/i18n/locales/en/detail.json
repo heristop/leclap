@@ -86,6 +86,10 @@
       "title": "Compilation Failed",
       "fallback": "An error occurred during video compilation."
     },
+    "resolutionFallback": {
+      "title": "4K didn't work, so 1080p was used",
+      "message": "This phone couldn't render 4K, so the video was rendered at 1080p instead."
+    },
     "compilationError": {
       "title": "Compilation Error",
       "message": "An unexpected error occurred: {{error}}",

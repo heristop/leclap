@@ -2,12 +2,12 @@
 // They take typed callbacks and never mutate EditorState — the screen applies edits through the
 // shared pure ops. The Style & Audio step lives in StyleAudioStep.tsx.
 import React from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, Platform } from 'react-native';
 import type { TFunction } from 'i18next';
 import { Icon, type IconName } from '@/src/components/ui/Icon';
 import { colors, spacing, typography, withAlpha } from '@/src/styles/theme';
 import { SceneCard } from './SceneCard';
-import { EXPORT_RESOLUTIONS } from '../orientationMeta';
+import { EXPERIMENTAL_RESOLUTIONS, exportResolutionsFor } from '../orientationMeta';
 import { FormatPicker } from './FormatPicker';
 import { CustomAspectFields, clearAspectDraft } from './custom-aspect-fields';
 import { Segmented } from './EditorControls';
@@ -29,6 +29,13 @@ import {
   type EditorState,
   type BackgroundLayer,
 } from '../model/templateEditorModel';
+
+const isExperimental = (resolution: string): boolean =>
+  (EXPERIMENTAL_RESOLUTIONS as readonly string[]).includes(resolution);
+
+// "4K" and "720p" are not words, so only the experimental choice carries a (translated) tag.
+const resolutionLabel = (resolution: string, t: TFunction): string =>
+  isExperimental(resolution) ? t('orientation.resolutionBeta', { resolution: resolution.toUpperCase() }) : resolution;
 
 type VideoSection = Extract<EditorSection, { kind: 'video' }>;
 
@@ -99,12 +106,19 @@ export const InfoStep = ({ state, t, onPatch }: InfoStepProps) => (
       <Segmented
         label={t('orientation.resolution')}
         value={resolutionOf(state)}
-        options={EXPORT_RESOLUTIONS.map((value) => ({ value, label: value }))}
+        options={exportResolutionsFor(Platform.OS).map((value) => ({
+          value,
+          label: resolutionLabel(value, t),
+        }))}
         onChange={(resolution) => {
           onPatch({ resolution });
         }}
       />
-      <Text style={styles.hint}>{t('orientation.resolutionHelp')}</Text>
+      <Text style={styles.hint}>
+        {isExperimental(resolutionOf(state))
+          ? t('orientation.resolutionExperimental')
+          : t('orientation.resolutionHelp')}
+      </Text>
     </View>
 
     <VariablesEditor state={state} t={t} onPatch={onPatch} />

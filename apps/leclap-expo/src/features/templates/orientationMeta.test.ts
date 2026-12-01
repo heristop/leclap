@@ -1,5 +1,7 @@
 import {
   EXPORT_RESOLUTIONS,
+  EXPERIMENTAL_RESOLUTIONS,
+  exportResolutionsFor,
   FORMAT_CHOICES,
   FORMAT_ICON,
   FORMAT_RATIO,
@@ -20,8 +22,15 @@ describe('format picker metadata', () => {
     }
   });
 
-  it('offers 720p and 1080p on device: 4K is refused there', () => {
+  it('offers 720p and 1080p on device: 4K is refused there unless the host opts in', () => {
     expect(EXPORT_RESOLUTIONS).toEqual(['720p', '1080p']);
+  });
+
+  it('adds 4K, marked experimental, on Android only (not measured on iOS)', () => {
+    expect(exportResolutionsFor('android')).toEqual(['720p', '1080p', '4k']);
+    expect(exportResolutionsFor('ios')).toEqual(['720p', '1080p']);
+    expect(exportResolutionsFor('web')).toEqual(['720p', '1080p']);
+    expect(EXPERIMENTAL_RESOLUTIONS).toEqual(['4k']);
   });
 });
 

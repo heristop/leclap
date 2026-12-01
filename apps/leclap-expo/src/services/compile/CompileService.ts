@@ -32,6 +32,8 @@ export interface CompileResult {
   /** `file://` URI of the finished video on success. */
   outputUri?: string;
   error?: string;
+  /** A 4K render failed on this phone and the video was rendered again at this resolution; tell the user. */
+  resolutionFallback?: '1080p';
 }
 
 export interface CompileOptions {

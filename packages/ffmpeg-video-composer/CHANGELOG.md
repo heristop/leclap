@@ -36,6 +36,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `blend` filter the black is keyed out with `colorkey` and a warning says so. Layers without it composite as before.
 - `animation_format_unsupported` advisory (and a compile warning) for an `animation` input whose format is skipped
   (only `.apng`, `.webp`, `.gif` and `.webm` are sourced; an `.mp4` is not).
+- The `echo` fx primitive (`graphics[].type: "fx"`, `effect: "echo"`): a motion trail on the target's own footage. A
+  `tmix` over the last `frames` frames (2 to 8) weights the newest frame 1 and each older one `decay` times the next
+  (`mode: "trail"`: consecutive frames, a smooth smear; `mode: "ghost"`: every other frame, separated delayed copies
+  that reach twice as far back). The `tmix` runs ungated over the whole window so a pass never averages stale frames
+  across a gap; only the composite is gated per pass, so rest frames stay byte-identical to the source. Absent under
+  reduced motion; skipped with `fx_skipped` without `tmix`.
 - `scaleX`, `scaleY` and `blur` element tracks for HTML layers (`inputs[].motion`): scale about the element's
   `transform-origin` and a 0 to 64 px blur, for wipes, reveals and focus pulls. Layers that use none of them draw as
   before.

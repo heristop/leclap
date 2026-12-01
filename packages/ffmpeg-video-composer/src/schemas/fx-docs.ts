@@ -10,7 +10,16 @@ import { FX_PRIMITIVES, type FxDoc, type FxEffectName } from './fx-primitives.sc
 import { FxGraphicSchema } from './fx.schemas';
 import { burstDoc, confettiDoc, glintDoc, rippleDoc } from './fx-celebrate.docs';
 import { bokehDoc, dustDoc } from './fx-particles.docs';
-import { chromaticDoc, fisheyeDoc, glassDoc, mirrorDoc, mosaicDoc, resolveDoc, zoomBlurDoc } from './fx-surface.docs';
+import {
+  chromaticDoc,
+  echoDoc,
+  fisheyeDoc,
+  glassDoc,
+  mirrorDoc,
+  mosaicDoc,
+  resolveDoc,
+  zoomBlurDoc,
+} from './fx-surface.docs';
 import { edgeGlowDoc, flareDoc, leakDoc } from './fx-light.docs';
 import { bloomDoc, grainDoc, vignetteBreatheDoc } from './fx-ambient.docs';
 import { gooDoc } from './fx-liquid.docs';
@@ -62,6 +71,7 @@ export const FX_DOCS: { [N in FxEffectName]: FxDoc<(typeof FX_PRIMITIVES)[N]['pa
   'zoom-blur': zoomBlurDoc,
   mirror: mirrorDoc,
   fisheye: fisheyeDoc,
+  echo: echoDoc,
   leak: leakDoc,
   flare: flareDoc,
   'edge-glow': edgeGlowDoc,

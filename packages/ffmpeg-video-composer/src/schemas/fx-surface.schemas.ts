@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
-// ── fx primitives "glass", "resolve", "chromatic", "mosaic", "zoom-blur", "mirror" and "fisheye": they reshape the target's own pixels (rows of FX_PRIMITIVES) ──
+// ── fx primitives "glass", "resolve", "chromatic", "mosaic", "zoom-blur", "mirror", "fisheye" and "echo": they reshape the target's own pixels (rows of FX_PRIMITIVES) ──
 //
-// Lowered by editor/presets/fx-glass.ts, fx-resolve.ts, fx-chromatic.ts, fx-mosaic.ts, fx-zoom-blur.ts, fx-mirror.ts and fx-fisheye.ts, from a copy of the target region the fx kit
+// Lowered by editor/presets/fx-glass.ts, fx-resolve.ts, fx-chromatic.ts, fx-mosaic.ts, fx-zoom-blur.ts, fx-mirror.ts, fx-fisheye.ts and fx-echo.ts, from a copy of the target region the fx kit
 // hands them.
 
 export const glass = {
@@ -80,4 +80,17 @@ export const fisheye = {
   },
   // Not a light: it holds for `duration` (the ceiling only bounds the row). Intensity scales the strength.
   defaults: { duration: 2, ease: 'linear', ceiling: 0.35, intensity: 1 },
+};
+
+export const ECHO_MAX_FRAMES = 8;
+
+export const echo = {
+  params: {
+    frames: z.number().int().min(2).max(ECHO_MAX_FRAMES).optional(),
+    decay: z.number().min(0.1).max(0.95).optional(),
+    mode: z.enum(['trail', 'ghost']).optional(),
+  },
+  // Not a light: intensity scales the weight of the older frames (the ceiling only bounds the row). A pass is a
+  // short burst of trail on the moving part of the shot.
+  defaults: { duration: 1, ease: 'linear', ceiling: 0.35, intensity: 1 },
 };

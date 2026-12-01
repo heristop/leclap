@@ -798,6 +798,17 @@
       "bytes": 858190
     },
     {
+      "id": "fx-echo",
+      "source": "examples/motion-design/fx-echo.json",
+      "duration": 11.24,
+      "hasAudio": true,
+      "orientation": "landscape",
+      "sha256": "ec334206185accd6e18784f5144e6550242f86c3c647699e80a3e8e3706ae3a5",
+      "templateSha256": "03bd2e250f25cdca7eb1c4b3a0661b4ef7a927b522be8577353e0ed2a0d18806",
+      "media": "Bundled catalog / demo app fixtures",
+      "bytes": 921921
+    },
+    {
       "id": "fx-halation",
       "source": "examples/motion-design/fx-halation.json",
       "duration": 10.041016,

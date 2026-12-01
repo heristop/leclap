@@ -1,0 +1,144 @@
+{
+  "meta": {
+    "name": "fx echo",
+    "description": "The echo primitive over real footage: a smooth motion trail, separated ghost copies and a short trail that pulses on the beat.",
+    "creativeDirection": "Audience: editors who want a motion-trail hit on moving footage without keyframing it. Direction: real footage, one echo per beat, a dark chip at top left naming the mode and its frames in the house uppercase label. Each clip starts clean, so the viewer sees the picture before the trail builds: the trail (8 frames, decay 0.85) is a smooth smear behind whatever moves, the ghost (4 frames, decay 0.9) leaves separated semi-transparent copies that reach twice as far back, and the pulse (3 frames, decay 0.6) repeats on a one second beat and is gone between hits. Still areas never change: only the movers trail. Review: the trail is visible on the moving parts of each clip, the rest and the gaps between pulses are the plain picture, the labels stay legible and never trail, the three looks read as three different effects."
+  },
+  "global": {
+    "orientation": "landscape",
+    "fps": 30,
+    "musicEnabled": false,
+    "seed": 41,
+    "transition": {
+      "type": "cut"
+    },
+    "audio": {
+      "sourceVolume": 0.6
+    }
+  },
+  "sections": [
+    {
+      "name": "trail",
+      "type": "project_video",
+      "purpose": "A smooth trail: a clean second, then a 8-frame smear behind everything that moves.",
+      "options": {
+        "captureMode": "upload",
+        "duration": 3.6
+      },
+      "grade": {
+        "saturation": 1.1
+      },
+      "inputs": [
+        {
+          "name": "label_1",
+          "type": "html",
+          "html": "<div class=\"chip\"><span>01</span><span>·</span><span>TRAIL</span><span>8</span><span>FRAMES</span></div>",
+          "css": ".chip { display: flex; gap: 16px; align-items: center; height: 56px; padding: 0 26px; border-radius: 28px; background: rgba(20,20,22,0.78) } span { color: #f5f3f7; font: 600 26px Rubik; letter-spacing: 4px }",
+          "width": 440,
+          "height": 56,
+          "options": {
+            "position": "56:48",
+            "motion": {
+              "type": "fade",
+              "delay": 0.05,
+              "duration": 0.25
+            }
+          }
+        }
+      ],
+      "graphics": [
+        {
+          "type": "fx",
+          "effect": "echo",
+          "at": 1.0,
+          "duration": 2.4,
+          "frames": 8,
+          "decay": 0.95
+        }
+      ]
+    },
+    {
+      "name": "ghost",
+      "type": "project_video",
+      "purpose": "Separated ghosts: every other frame, so the copies stay apart and reach twice as far back.",
+      "options": {
+        "captureMode": "upload",
+        "duration": 3.6
+      },
+      "grade": {
+        "saturation": 1.1
+      },
+      "inputs": [
+        {
+          "name": "label_2",
+          "type": "html",
+          "html": "<div class=\"chip\"><span>02</span><span>·</span><span>GHOST</span><span>4</span><span>FRAMES</span></div>",
+          "css": ".chip { display: flex; gap: 16px; align-items: center; height: 56px; padding: 0 26px; border-radius: 28px; background: rgba(20,20,22,0.78) } span { color: #f5f3f7; font: 600 26px Rubik; letter-spacing: 4px }",
+          "width": 440,
+          "height": 56,
+          "options": {
+            "position": "56:48",
+            "motion": {
+              "type": "fade",
+              "delay": 0.05,
+              "duration": 0.25
+            }
+          }
+        }
+      ],
+      "graphics": [
+        {
+          "type": "fx",
+          "effect": "echo",
+          "at": 1.0,
+          "duration": 2.4,
+          "mode": "ghost",
+          "frames": 4,
+          "decay": 0.9
+        }
+      ]
+    },
+    {
+      "name": "pulse",
+      "type": "project_video",
+      "purpose": "A short trail that pulses on a one second beat and is gone between hits.",
+      "options": {
+        "captureMode": "upload",
+        "duration": 4.0
+      },
+      "grade": {
+        "saturation": 1.1
+      },
+      "inputs": [
+        {
+          "name": "label_3",
+          "type": "html",
+          "html": "<div class=\"chip\"><span>03</span><span>·</span><span>PULSE</span><span>3</span><span>FRAMES</span><span>·</span><span>1</span><span>S</span></div>",
+          "css": ".chip { display: flex; gap: 16px; align-items: center; height: 56px; padding: 0 26px; border-radius: 28px; background: rgba(20,20,22,0.78) } span { color: #f5f3f7; font: 600 26px Rubik; letter-spacing: 4px }",
+          "width": 560,
+          "height": 56,
+          "options": {
+            "position": "56:48",
+            "motion": {
+              "type": "fade",
+              "delay": 0.05,
+              "duration": 0.25
+            }
+          }
+        }
+      ],
+      "graphics": [
+        {
+          "type": "fx",
+          "effect": "echo",
+          "at": 0.5,
+          "duration": 0.5,
+          "repeat": 3,
+          "every": 1,
+          "frames": 3,
+          "decay": 0.6
+        }
+      ]
+    }
+  ]
+}

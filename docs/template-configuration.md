@@ -2313,14 +2313,14 @@ More in the [gallery](./gallery.md#light-and-effects).
 
 The primitives fall into six families:
 
-| Family   | Primitives                                                                  | Character                                                                                                                                                          |
-| -------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Light    | `sheen`, `leak`, `flare`, `edge-glow`, `bloom`                              | Adds luminance and never greys: a highlight stays inside its target (an edge-glow blooms just outside it).                                                         |
-| Marks    | `ripple`, `glint`, `confetti`, `burst`                                      | Start from a point of the target and may leave it: a tap, a sparkle, a confetti pop, impact lines.                                                                 |
-| Ambient  | `bokeh`, `dust`, `vignette-breathe`, `grain`                                | Faint textures (≤ 0.12) that last the section. They are absent at `global.motion.energy: 0`.                                                                       |
-| Surfaces | `glass`, `resolve`, `chromatic`, `mosaic`, `zoom-blur`, `mirror`, `fisheye` | Rework the pixels inside the target: a frosted plate under text, a title that lands in focus, an RGB split, pixel blocks, a radial blur, a mirror, a barrel bulge. |
-| Liquid   | `goo`                                                                       | A solid shape: blobs that stretch, split into droplets and merge back with gooey necks.                                                                            |
-| Pulse    | `strobe`                                                                    | Switches the target's own pixels on and off in pulses: capped at 3 a second, with a bounded luminance step.                                                        |
+| Family   | Primitives                                                                          | Character                                                                                                                                                                          |
+| -------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Light    | `sheen`, `leak`, `flare`, `edge-glow`, `bloom`                                      | Adds luminance and never greys: a highlight stays inside its target (an edge-glow blooms just outside it).                                                                         |
+| Marks    | `ripple`, `glint`, `confetti`, `burst`                                              | Start from a point of the target and may leave it: a tap, a sparkle, a confetti pop, impact lines.                                                                                 |
+| Ambient  | `bokeh`, `dust`, `vignette-breathe`, `grain`                                        | Faint textures (≤ 0.12) that last the section. They are absent at `global.motion.energy: 0`.                                                                                       |
+| Surfaces | `glass`, `resolve`, `chromatic`, `mosaic`, `zoom-blur`, `mirror`, `fisheye`, `echo` | Rework the pixels inside the target: a frosted plate under text, a title that lands in focus, an RGB split, pixel blocks, a radial blur, a mirror, a barrel bulge, a motion trail. |
+| Liquid   | `goo`                                                                               | A solid shape: blobs that stretch, split into droplets and merge back with gooey necks.                                                                                            |
+| Pulse    | `strobe`                                                                            | Switches the target's own pixels on and off in pulses: capped at 3 a second, with a bounded luminance step.                                                                        |
 
 ### Targets
 
@@ -2737,6 +2737,27 @@ A barrel distortion of the target, as through an action-cam lens: straight lines
 | `curve`    | 0–1                  | Where the bulge builds (default 0.35): 0 from the middle outward (a soft, even dome), 1 mostly at the edges (a flat middle and sharply bent borders). |
 
 Use when: an action shot, a skate trick, a POV or a hype beat needs a wide-angle punch; `repeat` + `every` pulses it on beats. Avoid: faces in close-up, text you need read near the edges, subtle or elegant pieces.
+
+#### `echo` (surfaces)
+
+A motion trail on the target's own footage: whatever moves leaves a fading trail of its past frames behind it, while everything still stays as sharp as it was. A copy of the region goes through a `tmix` that averages its last few frames with weights listed oldest first: the newest frame weighs 1, each older one `decay` times the one after it, all the older ones scaled by `intensity`. Still pixels average to themselves, so only the movers trail. `mode: "trail"` weights consecutive frames, a smooth smear behind the motion. `mode: "ghost"` gives the same weights to every other frame and leaves the frames between at 0, so the older copies stay apart from the subject and from each other like semi-transparent delayed copies, and the same `frames` reach twice as far back (3 frames reach 5 back). The `tmix` runs the whole effect window ungated, so it is always fed: a pass never averages in stale frames across the gap before it, and its first frame already has the real previous frames (the window is fed from `frames - 1` frames before the first pass, 2 × `frames` − 2 for a ghost). Only the composite is gated: the trail goes over the plain picture inside the frames of each pass (one gate for every pass), so rest and gap frames are the untouched picture, chroma included. Defaults: 1 s, linear, 4 frames, `decay` 0.6, ceiling 0.35 (unused), intensity 1 (0 draws nothing). Nothing is drawn from the seed. Reduced motion: absent. Needs `tmix` and `overlay`, both on the on-device allowlist; a Node FFmpeg without `tmix` skips the effect with an `fx_skipped` warning.
+
+| Field    | Range            | What it does                                                                                                                                                                 |
+| -------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `frames` | 2–8 (whole)      | Frames the trail reaches back, the current one included (default 4). Capped for cost: a ghost reads up to 15 frames back.                                                    |
+| `decay`  | 0.1–0.95         | Weight of each older frame against the next one (default 0.6): low is a short, fast-fading trail, high keeps old frames nearly as bright as the new one, a long dense smear. |
+| `mode`   | `trail`, `ghost` | `trail` (default): consecutive frames, a smooth smear. `ghost`: every other frame, separated semi-transparent delayed copies.                                                |
+
+Cost, measured on 1280 × 720 frames (wall time of `testsrc2` through the graph to a null output, FFmpeg 8.1 from mise, an effect window of 120 frames, median of 11 runs; approximate, it moves with machine load): about 1.5 ms per frame of the window at `frames: 2` and 2.1 ms at 8 for a trail, 1.7 ms at 2 and 4 ms at 8 for a ghost (a 15-frame window), on top of 0.6 ms for the untouched picture. Most of the low end is the fixed price of the region (a crop, a split and two overlays); each extra frame of the window adds about 0.1 ms. Unlike the other surfaces it pays on the whole window, not only the frames of a pass: the `tmix` has to see every frame to keep its history honest. Keep `repeat` + `every` windows short for a cheap echo, or give one echo a `target` rectangle around the mover, since the cost scales with the target's area.
+
+```jsonc
+"graphics": [
+  { "type": "fx", "effect": "echo", "at": 1.2, "duration": 1.4, "frames": 6, "decay": 0.7 },
+  { "type": "fx", "effect": "echo", "target": { "x": 320, "y": 120, "w": 640, "h": 480 }, "mode": "ghost", "frames": 4, "at": "beat:1", "repeat": 4, "every": 1 }
+]
+```
+
+Use when: footage with a clear mover (a skate trick, a dance, a spin, a hand wave, a pan) needs a motion-trail hit; `repeat` + `every` rides the beat. Avoid: static or talking-head shots (a trail needs motion to show); text-heavy frames; calm or elegant pieces; stacking it with a camera shake on the same beat.
 
 #### `goo` (liquid)
 

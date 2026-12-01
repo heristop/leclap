@@ -91,7 +91,7 @@ const CopyAll = ({ script, labels }: { script: string; labels: TerminalLabels })
         }}
         className={cn(
           COPY_TARGET,
-          'grid-flow-col gap-1.5 px-2.5 py-1.5 font-mono text-xs',
+          'min-h-11 sm:min-h-9 grid-flow-col gap-1.5 px-2.5 py-1.5 font-mono text-xs',
           copied ? 'text-success' : 'text-player-fg/60 hover:bg-player-fg/10 hover:text-player-fg'
         )}
       >
@@ -148,7 +148,7 @@ export const Terminal = ({
               classNames={{
                 track: 'bg-player-fg/[0.06]',
                 thumb: 'bg-player-fg/12 shadow-none ring-1 ring-player-fg/15',
-                button: 'min-h-9 px-3 font-mono text-xs',
+                button: 'min-h-11 px-3 font-mono text-xs sm:min-h-9',
                 active: 'text-player-fg',
                 inactive: 'text-player-fg/50 hover:text-player-fg/85',
               }}
@@ -173,14 +173,14 @@ export const Terminal = ({
               {numbered ? (
                 <span
                   aria-hidden="true"
-                  className="w-4 shrink-0 self-start pt-[1.375rem] font-mono text-[0.6875rem] tabular-nums text-player-fg/30 select-none"
+                  className="w-4 shrink-0 self-start pt-[1.375rem] font-mono text-xs tabular-nums text-player-fg/30 select-none"
                 >
                   {index + 1}
                 </span>
               ) : null}
               <div className="min-w-0 flex-1 py-1">
                 {label ? (
-                  <p className="font-mono text-[0.6875rem] leading-5 text-player-fg/55 [overflow-wrap:anywhere]">
+                  <p className="font-mono text-xs leading-5 text-player-fg/55 [overflow-wrap:anywhere]">
                     {/* A flag in a comment (`--json`) stays whole, like in the command: break between words only. */}
                     {`#\u00a0${label}`.split(' ').map((word, position) => (
                       <span key={position} className="whitespace-nowrap">

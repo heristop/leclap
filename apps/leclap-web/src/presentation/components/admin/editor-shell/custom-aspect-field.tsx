@@ -1,4 +1,4 @@
-import { useId, useState, type KeyboardEvent } from 'react';
+import { useId, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ASPECT_LIMITS, type AspectCode } from 'ffmpeg-video-composer/src/core/aspect.ts';
 import { cn } from '@/lib/utils';
@@ -8,6 +8,8 @@ import {
   aspectPartsOf,
   commitAspectDraft,
   createAspectDraftStore,
+  createPairFocus,
+  type PairFocus,
   type AspectDraft,
   type EditorState,
 } from '../templateEditorModel';
@@ -18,18 +20,23 @@ interface ViewProps {
   error: AspectCode | undefined;
   onWidth: (value: string) => void;
   onHeight: (value: string) => void;
-  // Saves the pair: on blur or Enter, never per keystroke.
-  onCommit?: () => void;
+  // Saves the pair when focus leaves it or on Enter: never per keystroke, never between W and H.
+  pair?: PairFocus;
   autoFocus?: boolean;
 }
 
-const commitOnEnter = (onCommit: (() => void) | undefined) => (e: KeyboardEvent<HTMLInputElement>) => {
-  if (e.key === 'Enter') onCommit?.();
+// Focusing a field selects its number, so typing replaces it (appending to "16" would make "316").
+const selectAll = (e: FocusEvent<HTMLInputElement>) => {
+  e.target.select();
+};
+
+const commitOnEnter = (pair: PairFocus | undefined) => (e: KeyboardEvent<HTMLInputElement>) => {
+  if (e.key === 'Enter') pair?.submit();
 };
 
 // The two integers of a custom `global.aspect` "W:H". The rule shown on error is the engine's own verdict
 // (aspect_invalid / aspect_out_of_range), worded here and limited by the engine's constants.
-export const CustomAspectFieldsView = ({ width, height, error, onWidth, onHeight, onCommit, autoFocus }: ViewProps) => {
+export const CustomAspectFieldsView = ({ width, height, error, onWidth, onHeight, pair, autoFocus }: ViewProps) => {
   const { t } = useTranslation('admin');
   const hintId = useId();
   const errorId = useId();
@@ -50,11 +57,15 @@ export const CustomAspectFieldsView = ({ width, height, error, onWidth, onHeight
           className={fieldClass}
           value={width}
           autoFocus={autoFocus}
+          onFocus={(e) => {
+            selectAll(e);
+            pair?.focus();
+          }}
           onChange={(e) => {
             onWidth(e.target.value);
           }}
-          onBlur={onCommit}
-          onKeyDown={commitOnEnter(onCommit)}
+          onBlur={pair?.blur}
+          onKeyDown={commitOnEnter(pair)}
         />
         <span aria-hidden className="text-sm font-semibold text-muted-foreground">
           :
@@ -69,11 +80,15 @@ export const CustomAspectFieldsView = ({ width, height, error, onWidth, onHeight
           aria-describedby={describedBy}
           className={fieldClass}
           value={height}
+          onFocus={(e) => {
+            selectAll(e);
+            pair?.focus();
+          }}
           onChange={(e) => {
             onHeight(e.target.value);
           }}
-          onBlur={onCommit}
-          onKeyDown={commitOnEnter(onCommit)}
+          onBlur={pair?.blur}
+          onKeyDown={commitOnEnter(pair)}
         />
       </div>
       <p id={hintId} className="text-xs text-muted-foreground">
@@ -143,6 +158,15 @@ export const CustomAspectFields = ({
     patch(result.patch);
   };
 
+  // The pair commits the latest draft, whenever its deferred blur lands.
+  const commitRef = useRef(commit);
+  commitRef.current = commit;
+  const [pair] = useState(() =>
+    createPairFocus(() => {
+      commitRef.current();
+    })
+  );
+
   return (
     <CustomAspectFieldsView
       width={draft.width}
@@ -155,7 +179,7 @@ export const CustomAspectFields = ({
       onHeight={(height) => {
         edit({ ...draft, height });
       }}
-      onCommit={commit}
+      pair={pair}
     />
   );
 };

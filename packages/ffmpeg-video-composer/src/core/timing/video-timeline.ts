@@ -3,6 +3,7 @@
 // so an agent can ask "what is on screen at 4.2 s" (`leclap timeline --json`, MCP `validate_template` include timeline) and the
 // snapshot planner can turn "intro.end" or "beat:8" into a time to grab a frame at.
 
+import { findLast } from '../array-compat';
 import { motionTimeline, type MotionEvent, type SectionTimeline } from '../motion/timeline';
 import { resolveSectionDurations } from './durations';
 import { beatTime, knownDuration, sectionStarts, type Beats, type TimelineSection } from './timeline';
@@ -166,5 +167,5 @@ export function videoTimeline(descriptor: unknown): VideoTimeline {
 
 /** The section on screen at `time` (the later one inside a transition overlap). */
 export function sectionAt(timeline: VideoTimeline, time: number): VideoTimelineSection | undefined {
-  return timeline.sections.findLast((section) => section.start <= time + 1e-6) ?? timeline.sections.at(0);
+  return findLast(timeline.sections, (section) => section.start <= time + 1e-6) ?? timeline.sections.at(0);
 }

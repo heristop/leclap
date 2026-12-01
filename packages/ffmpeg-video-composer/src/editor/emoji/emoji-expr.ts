@@ -3,6 +3,7 @@
 // text_h); a moving one (reveals, kinetic tracks — anything reading `t`) is rewritten into overlay's
 // own expression language, so the image rides the exact curve the text does. The alpha curve is
 // sampled on the frame grid and lowered to `fade` in/out on the image leg — core LGPL filters only.
+import { findLastIndex } from '../../core/array-compat';
 import { evaluateExpr } from '../../services/geometry/drawtext-expr';
 
 /** The drawtext variables a position may read, as measured for the rewritten text. */
@@ -157,8 +158,8 @@ function fadeIn(samples: number[], fps: number): string | null {
 }
 
 function fadeOut(samples: number[], fps: number): string | null {
-  const lastOpaque = samples.findLastIndex((value) => value >= OPAQUE);
-  const lastVisible = samples.findLastIndex((value) => value > CLEAR);
+  const lastOpaque = findLastIndex(samples, (value) => value >= OPAQUE);
+  const lastVisible = findLastIndex(samples, (value) => value > CLEAR);
 
   if (lastOpaque === -1 || lastVisible >= samples.length - 1) return null;
 

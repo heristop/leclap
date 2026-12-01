@@ -14,6 +14,7 @@ import {
   frameKeyOf,
   frameSizeOf,
   toEditorState,
+  type PairFocus,
 } from '../model/templateEditorModel';
 import { authoredFrame } from 'ffmpeg-video-composer/src/core/resolution.ts';
 import { authoredOrientation } from 'ffmpeg-video-composer/src/core/platforms.ts';
@@ -56,7 +57,7 @@ const translator = (bundle: (typeof LOCALES)[keyof typeof LOCALES]) =>
     return String(value).replace('{{max}}', String(options?.max));
   }) as never;
 
-const view = (bundle: (typeof LOCALES)[keyof typeof LOCALES], w: string, h: string, onCommit = () => {}) => {
+const view = (bundle: (typeof LOCALES)[keyof typeof LOCALES], w: string, h: string, pair?: PairFocus) => {
   const error = aspectInputError(w, h)?.code;
 
   return elements(
@@ -67,7 +68,7 @@ const view = (bundle: (typeof LOCALES)[keyof typeof LOCALES], w: string, h: stri
       error,
       onWidth: () => {},
       onHeight: () => {},
-      onCommit,
+      pair,
     })
   );
 };
@@ -101,19 +102,25 @@ describe('CustomAspectFieldsView', () => {
 });
 
 describe('CustomAspectFieldsView commit and a11y', () => {
-  it('commits on blur and on Done from either field, and nowhere else', () => {
-    let commits = 0;
-    const tree = view(en, '3', '1', () => (commits += 1));
+  it('routes focus, blur and Done of either field through the pair, so W to H never commits', () => {
+    const calls: string[] = [];
+    const pair: PairFocus = {
+      focus: () => calls.push('focus'),
+      blur: () => calls.push('blur'),
+      submit: () => calls.push('submit'),
+    };
+    const tree = view(en, '3', '1', pair);
 
     for (const id of ['aspect-width', 'aspect-height']) {
       const input = tree.find((node) => node.props.testID === id);
 
       expect(input?.props.onChangeText).toBeDefined();
+      (input?.props.onFocus as (() => void) | undefined)?.();
       (input?.props.onBlur as (() => void) | undefined)?.();
       (input?.props.onSubmitEditing as (() => void) | undefined)?.();
     }
 
-    expect(commits).toBe(4);
+    expect(calls).toEqual(['focus', 'blur', 'submit', 'focus', 'blur', 'submit']);
   });
 
   it('links the error to both inputs as their accessibility hint', () => {

@@ -57,3 +57,37 @@ export function commitAspectDraft(state: Pick<EditorState, 'aspect'>, draft: Asp
 
   return patch.aspect === state.aspect ? {} : { patch };
 }
+
+export interface PairFocus {
+  focus: () => void;
+  blur: () => void;
+  /** Enter, or the keyboard's Done: commits at once. */
+  submit: () => void;
+}
+
+/**
+ * Commits the W/H pair when focus LEAVES it, not when it moves from one field to the other: blurring W to type H
+ * must not save the half-typed pair ("5" over "16:9" would flip the frame to 5:9 before H is typed). A blur is
+ * judged one tick later, after the next field has taken focus; Enter and Done commit at once.
+ */
+export function createPairFocus(
+  commit: () => void,
+  defer: (run: () => void) => void = (run) => {
+    setTimeout(run, 0);
+  }
+): PairFocus {
+  let focused = false;
+
+  return {
+    focus: () => {
+      focused = true;
+    },
+    blur: () => {
+      focused = false;
+      defer(() => {
+        if (!focused) commit();
+      });
+    },
+    submit: commit,
+  };
+}

@@ -212,7 +212,7 @@ function filledReferences(scope: unknown, references: Reference[], origin: Origi
   }
 
   // A list item with no value is dropped once every reference is filled, so the indices held meanwhile stay right.
-  for (const [list, index] of origin.dropped.toSorted((a, b) => b[1] - a[1])) list.splice(index, 1);
+  for (const [list, index] of [...origin.dropped].sort((a, b) => b[1] - a[1])) list.splice(index, 1);
 
   return scope;
 }

@@ -2,6 +2,7 @@
 // inputs those images take, and where they composite. SegmentBuilder drives it in four steps that
 // mirror its own build order — rewrite (sugar staging), register (maps), compose (filters), stage
 // (asset staging) — and a section without emoji never gets past the first.
+import { findLastIndex } from '@/core/array-compat';
 import type { Filter } from '@/core/types';
 import type Segment from '../../core/models/Segment';
 import type AbstractFilesystem from '../../platform/filesystem/AbstractFilesystem';
@@ -84,7 +85,7 @@ export class EmojiPlan {
   }
 
   private onLinear(segment: Segment, filters: Filter[], video: string): EmojiChain {
-    const lastText = filters.findLastIndex((filter) => this.rewritten.has(filter));
+    const lastText = findLastIndex(filters, (filter) => this.rewritten.has(filter));
     const splitAt = lastText === -1 ? segment.filtersList.length : lastText + 1;
     const overlays = { list: this.overlays, firstInput: this.firstInput, prefix: this.plan.section };
 

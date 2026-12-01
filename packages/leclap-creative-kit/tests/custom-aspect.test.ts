@@ -9,6 +9,7 @@ import {
   authoredKeyOf,
   commitAspectDraft,
   createAspectDraftStore,
+  createPairFocus,
   aspectPartsOf,
   aspectPatch,
   buildDescriptor,
@@ -310,5 +311,81 @@ describe('an imported orientation beside an aspect stays the authored frame', ()
 
     expect(authoredKeyOf(state)).toBe('3:1');
     expect(authoredKeyOf(state)).toBe(frameKeyOf(state));
+  });
+});
+
+describe('the Custom fields start from the current frame', () => {
+  it.each([
+    ['landscape', ['16', '9']],
+    ['portrait', ['9', '16']],
+    ['square', ['1', '1']],
+    ['feed', ['4', '5']],
+    ['classic', ['4', '3']],
+    ['cinema', ['21', '9']],
+    ['tall', ['2', '3']],
+  ])('%s seeds %j', (orientation, expected) => {
+    expect(aspectPartsOf(load({ orientation }))).toEqual(expected);
+  });
+
+  it("clicking Custom keeps the frame it was on (the seeded pair is the frame's ratio)", () => {
+    for (const orientation of ['landscape', 'feed', 'cinema']) {
+      const state = load({ orientation });
+      const [w, h] = aspectPartsOf(state);
+      const next = { ...state, ...aspectPatch(w, h) };
+
+      expect(frameSizeOf(frameKeyOf(next))).toEqual(frameSizeOf(frameKeyOf(state)));
+    }
+  });
+});
+
+describe('the W/H pair commits when focus leaves it', () => {
+  // A deferred call runs when `tick()` does: after the browser or the phone has moved focus to the next field.
+  function rig() {
+    const pending: Array<() => void> = [];
+    const commits: number[] = [];
+    const pair = createPairFocus(
+      () => commits.push(1),
+      (run) => pending.push(run)
+    );
+
+    const tick = () => {
+      for (const run of pending.splice(0)) run();
+    };
+
+    return { pair, commits, tick };
+  }
+
+  it('moving from W to H (and back) commits nothing', () => {
+    const { pair, commits, tick } = rig();
+
+    pair.focus();
+    pair.blur();
+    pair.focus();
+    tick();
+    pair.blur();
+    pair.focus();
+    tick();
+
+    expect(commits).toHaveLength(0);
+  });
+
+  it('leaving the pair commits once', () => {
+    const { pair, commits, tick } = rig();
+
+    pair.focus();
+    pair.blur();
+    expect(commits).toHaveLength(0);
+    tick();
+
+    expect(commits).toHaveLength(1);
+  });
+
+  it('Enter or Done commits at once', () => {
+    const { pair, commits } = rig();
+
+    pair.focus();
+    pair.submit();
+
+    expect(commits).toHaveLength(1);
   });
 });

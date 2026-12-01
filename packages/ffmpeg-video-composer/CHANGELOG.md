@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The React Native entry no longer calls `Array.prototype.toSorted`, `toReversed`, `findLast`, `findLastIndex` or `Map.groupBy`, which Hermes lacks: caption planning, repeat scopes, partial variable guards, emoji fades, the echo, mosaic and comparison-focus effects and motion spans could throw "undefined is not a function" on device. A guard test scans the entry's import graph for them.
+- `baseFormatOf` no longer calls `Array.prototype.toSorted`, which Hermes lacks: a custom `global.aspect` threw "undefined is not a function" in the Release app on device.
 - A template with `global.aspect` and a `global.platform` is now written in the aspect's own frame, not the platform's orientation: an aspect wins over the platform default, as the docs say. Templates without an aspect keep their authored frame.
 
 ### Removed

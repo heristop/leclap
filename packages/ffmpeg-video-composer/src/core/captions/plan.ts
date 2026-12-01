@@ -7,6 +7,7 @@
 // windows (spoken or shared by character count). The crown cue is refitted larger. Short cues are
 // then held to `minDuration` without running into the next one.
 
+import { findLastIndex, groupBy } from '../array-compat';
 import type { Subtitles } from '../../schemas/subtitles.schemas';
 import type { WordTiming } from './grouping';
 import { holdCues, timedCues } from './cues';
@@ -118,7 +119,7 @@ function crownIndex(chunks: readonly Chunk[], crown: string | undefined): number
   );
 
   if (crown === 'auto') {
-    const exclaimed = texts.findLastIndex((text) => /!["”’)]*$/.test(text));
+    const exclaimed = findLastIndex(texts, (text) => /!["”’)]*$/.test(text));
 
     return exclaimed >= 0 ? exclaimed : chunks.length - 1;
   }
@@ -137,7 +138,7 @@ function crowned(fitter: Fitter, chunk: Chunk): Chunk {
 
 function advisories(chunks: readonly Chunk[], style: SubtitleStyle): CaptionAdvisory[] {
   const out: CaptionAdvisory[] = [];
-  const counts = Map.groupBy(chunks, (chunk) => chunk.source);
+  const counts = groupBy(chunks, (chunk) => chunk.source);
 
   for (const [source, parts] of counts) {
     const smallest = Math.min(...parts.map((part) => part.size));

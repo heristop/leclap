@@ -7,6 +7,7 @@
 // moving its centre from the pane's to the rect's. The marks that follow the picture (a `follow` spotlight and
 // the `outline`) are drawn on the pane before the zoom, for the whole hold, so they move with it.
 
+import { reversed } from '@/core/array-compat';
 import type { Filter } from '@/core/types';
 import type { ComparisonLayout } from '../../schemas/layout.schemas';
 import {
@@ -303,9 +304,11 @@ function fadeSteps(from: number, to: number, peak: number): Array<{ from: number
   return [
     ...ramp.map((k) => ({ from: from + k * step, to: from + (k + 1) * step, alpha: (peak * (k + 1)) / FADE_STEPS })),
     { from: from + (FADE_STEPS - 1) * step, to: to - (FADE_STEPS - 1) * step, alpha: peak },
-    ...ramp
-      .toReversed()
-      .map((k) => ({ from: to - (k + 1) * step, to: to - k * step, alpha: (peak * (k + 1)) / FADE_STEPS })),
+    ...reversed(ramp).map((k) => ({
+      from: to - (k + 1) * step,
+      to: to - k * step,
+      alpha: (peak * (k + 1)) / FADE_STEPS,
+    })),
   ];
 }
 

@@ -7,7 +7,8 @@ import type { TFunction } from 'i18next';
 import { Icon, type IconName } from '@/src/components/ui/Icon';
 import { colors, spacing, typography, withAlpha } from '@/src/styles/theme';
 import { SceneCard } from './SceneCard';
-import { EXPORT_RESOLUTIONS, FORMAT_CHOICES, FORMAT_ICON } from '../orientationMeta';
+import { EXPORT_RESOLUTIONS } from '../orientationMeta';
+import { FormatPicker } from './FormatPicker';
 import { Segmented } from './EditorControls';
 // Re-exported so the create-template screen imports all scene-step views from one module (keeps its
 // dependency count in check).
@@ -70,15 +71,10 @@ export const InfoStep = ({ state, t, onPatch }: InfoStepProps) => (
     />
 
     <View style={{ marginTop: spacing.l }}>
-      <Segmented
+      <FormatPicker
         label={t('orientation.label')}
         value={formatOf(state)}
-        wrap
-        options={FORMAT_CHOICES.map((format) => ({
-          value: format,
-          label: t(`orientation.${format}`),
-          icon: FORMAT_ICON[format],
-        }))}
+        labelOf={(format) => t(`orientation.${format}`)}
         onChange={(format) => {
           onPatch(formatPatch(state, format));
         }}

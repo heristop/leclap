@@ -36,6 +36,10 @@ export const colors = {
   primary: '#7C83FD', // Lavender — soft and creative
   primaryDark: '#5B61D6', // Deeper lavender for depth / pressed states
   primaryLight: '#AEB2FB', // The web's brand-300, oklch(0.787 0.104 281.3): Clappy's running dust
+  // The web's brand-700 and secondary-700, oklch(0.525 0.159 276.9) and oklch(0.557 0.152 3.5): the gradient call
+  // to action's two stops, deep enough that its white label reads at 4.5:1 or more (contrast.test.ts).
+  primaryDeep: '#565CC4',
+  secondaryDeep: '#B8456A',
   onPrimary: '#FFFFFF',
   monitorBackground: '#17142B',
   monitorText: '#FCFBFF',

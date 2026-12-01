@@ -5,6 +5,8 @@ import { colors } from '@/src/styles/theme';
 // `react-native-svg` both take a plain colour array; tuples keep the two-stop cases type-safe.
 export const gradients = {
   brand: [colors.primary, colors.secondary] as const, // signature lavender → pink
+  // The same lavender → rose, deeper, under a white label: the gradient call to action (5.7:1 to 5.1:1).
+  button: [colors.primaryDeep, colors.secondaryDeep] as const,
   brandDeep: [colors.primaryDark, colors.primary] as const,
   sunrise: [colors.secondary, colors.accent] as const, // pink → yellow
   violet: ['#6A70E3', '#A07BF0'] as const,

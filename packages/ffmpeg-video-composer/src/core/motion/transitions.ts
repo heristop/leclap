@@ -35,6 +35,7 @@ import { zoomBlurPass } from './transition-zoom-blur';
 import { glitchGraph } from './transition-glitch';
 import { rgbSplitGraph } from './transition-rgb-split';
 import { flashGraph } from './transition-flash';
+import { filmBurnGraph, lightLeakGraph } from './transition-burn';
 import { throughGraph, type ThroughMatte } from './transition-through';
 import { FIELD_LEVELS, SHAPE_FIELD_DIVISOR, type MatteShape } from './radial-matte';
 
@@ -74,6 +75,10 @@ export const DESIGNED_TRANSITION_DESCRIPTIONS: Record<DesignedTransition, string
   'rgb-split':
     'A left-to-right wipe whose red, green and blue planes travel on their own edges: red leads, blue trails, ' +
     'a colour fringe along the edge.',
+  'film-burn':
+    'A film burn: an orange light blooms from one edge, whites the frame out on the cut and decays into the next ' +
+    'scene.',
+  'light-leak': 'A soft warm light leak sweeps through the cut while the scenes dissolve, peaking on the cut frame.',
   flash: 'A 2-4 frame flash of white (or color) peaking on the cut, easing out: a beat hit, not a slow crossfade.',
 };
 
@@ -317,6 +322,8 @@ const OWN_GRAPHS: Partial<Record<DesignedTransition, (b: DesignedBoundary, p: Pa
   glitch: (b, p) => glitchGraph({ ...b, ...p }),
   'rgb-split': (b, p) => rgbSplitGraph({ ...b, ...p }),
   flash: (b, p) => flashGraph({ ...b, ...p }),
+  'film-burn': (b, p) => filmBurnGraph({ ...b, ...p }),
+  'light-leak': (b, p) => lightLeakGraph({ ...b, ...p }),
 };
 
 function compose(b: DesignedBoundary, p: Pads): string {

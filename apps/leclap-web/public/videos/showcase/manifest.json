@@ -403,6 +403,17 @@
       "bytes": 767042
     },
     {
+      "id": "transitions-burn",
+      "source": "examples/motion-design/transitions-burn.json",
+      "duration": 10.518005,
+      "hasAudio": true,
+      "orientation": "landscape",
+      "sha256": "69d37f4f96c2e0361f04b86ee03ed7db21ed72d1ad8dda299f71fb0b3f98cbe7",
+      "templateSha256": "862ca981210f710dd7a6e1794973b9e341501c277daa5dbb9431af43f5b8b615",
+      "media": "Bundled catalog / demo app fixtures",
+      "bytes": 828647
+    },
+    {
       "id": "word-captions",
       "source": "examples/motion-design/word-captions.json",
       "duration": 8.045011,

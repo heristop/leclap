@@ -239,6 +239,13 @@
       "source": "examples/motion-design/transitions-glitch.json"
     },
     {
+      "id": "transitions-burn",
+      "title": "Film burn and light leak",
+      "description": "Warm-light transitions between colour cards, photographs and footage: an orange film burn that blooms from an edge and whites out the cut, and a soft light leak sweeping through a dissolve, each named on screen as it plays.",
+      "category": "effects",
+      "source": "examples/motion-design/transitions-burn.json"
+    },
+    {
       "id": "word-captions",
       "title": "Word captions",
       "description": "Speech-to-text word timings turned into designed captions: a calm karaoke highlight, then loud popping capitals with a crowned payoff line.",

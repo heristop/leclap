@@ -162,6 +162,18 @@ export const TRANSITION_GUIDES: Record<string, MotionGuide> = {
     'calm or premium tone, or two in a row',
     ['glitch', 'camera hits']
   ),
+  'film-burn': guide(
+    'BURNS',
+    'a warm, nostalgic or cinematic cut, a memory or a reveal',
+    'cold or corporate tone, or more than twice per video',
+    ['light-leak', 'impact']
+  ),
+  'light-leak': guide(
+    'LEAKS',
+    'a soft, dreamy change between two scenes, travel and lifestyle',
+    'crisp product content, or every boundary',
+    ['film-burn', 'drift camera']
+  ),
   flash: guide(
     'FLASHES',
     'a cut on the strongest beat, an impact or a reveal',

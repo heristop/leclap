@@ -13507,6 +13507,377 @@
     }
   },
   {
+    "id": "transitions-burn",
+    "title": "Film burn and light leak",
+    "description": "Warm-light transitions between colour cards, photographs and footage: an orange film burn that blooms from an edge and whites out the cut, and a soft light leak sweeping through a dissolve, each named on screen as it plays.",
+    "category": "effects",
+    "source": "examples/motion-design/transitions-burn.json",
+    "orientation": "landscape",
+    "backend": "native",
+    "creativeDirection": "Audience: editors who want the warmth of a light-struck film edit without a plug-in. Direction: dark colour cards alternate with photographs and footage so every join changes the picture completely, then the light is the event. The film burn blooms orange from one edge, whites the frame out on the cut frame and decays into the next scene; the light leak is softer, a dissolve with an amber and rose glow sweeping through the middle. Each scene carries a small label naming the transition that ends it, so the name is on screen as it plays. Review: the burn peaks on the cut and nothing lingers past half a second, the leak never covers the frame, the labels stay clear of the picture's subject, and the burn is used twice in the whole piece.",
+    "showcasePath": "/showcase?sample=transitions-burn",
+    "preview": {
+      "video": "/videos/showcase/transitions-burn.mp4",
+      "poster": "/videos/showcase/transitions-burn.webp",
+      "template": "/videos/showcase/transitions-burn.json"
+    },
+    "requirements": {
+      "projectVideos": [
+        {
+          "name": "forest",
+          "duration": 2.4,
+          "captureMode": "upload"
+        }
+      ],
+      "formFields": [],
+      "variables": [],
+      "assets": [
+        {
+          "kind": "image",
+          "reference": "/assets/backgrounds/rocky-coast.jpg",
+          "path": "sections[1].options.pictureUrl"
+        },
+        {
+          "kind": "image",
+          "reference": "/assets/backgrounds/neon-alley.jpg",
+          "path": "sections[3].options.pictureUrl"
+        },
+        {
+          "kind": "font",
+          "reference": "Anton.ttf",
+          "path": "sections[0].lowerThird.filters[2].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Oswald.ttf",
+          "path": "sections[0].lowerThird.filters[3].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Anton.ttf",
+          "path": "sections[1].lowerThird.filters[2].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Oswald.ttf",
+          "path": "sections[1].lowerThird.filters[3].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Anton.ttf",
+          "path": "sections[2].lowerThird.filters[2].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Oswald.ttf",
+          "path": "sections[2].lowerThird.filters[3].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Anton.ttf",
+          "path": "sections[3].lowerThird.filters[2].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Oswald.ttf",
+          "path": "sections[3].lowerThird.filters[3].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Anton.ttf",
+          "path": "sections[4].lowerThird.filters[2].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Oswald.ttf",
+          "path": "sections[4].lowerThird.filters[3].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Anton.ttf",
+          "path": "sections[5].lowerThird.filters[1].values.fontfile",
+          "source": "preset"
+        },
+        {
+          "kind": "font",
+          "reference": "Oswald.ttf",
+          "path": "sections[5].lowerThird.filters[2].values.fontfile",
+          "source": "preset"
+        }
+      ],
+      "effects": [],
+      "setup": [
+        "Supply project_video clips by section name (userVideoPaths), customize form fields (fields) and global.variables, then validate the descriptor before rendering.",
+        "Preview media is not included. Supply or replace the listed authored asset references; relative references remain unchanged and must resolve in your configured assets/media directory.",
+        "Font assets marked source=preset are effective engine-resolved filenames from text presets and authored font overrides. Supply these font files; family-based font references also include their family, weight and style for resolution.",
+        "Render with an available FFmpeg backend: Node/system FFmpeg, browser/WASM, or the on-device engine. Provide the fonts and media used by the descriptor."
+      ]
+    },
+    "template": {
+      "meta": {
+        "name": "Film burn and light leak",
+        "description": "Two warm-light transitions between distinct scenes: a film burn that blooms from an edge and whites out the cut, and a soft light leak that sweeps through a dissolve. Each scene names the transition that ends it. Colour cards, two bundled photographs and one clip.",
+        "creativeDirection": "Audience: editors who want the warmth of a light-struck film edit without a plug-in. Direction: dark colour cards alternate with photographs and footage so every join changes the picture completely, then the light is the event. The film burn blooms orange from one edge, whites the frame out on the cut frame and decays into the next scene; the light leak is softer, a dissolve with an amber and rose glow sweeping through the middle. Each scene carries a small label naming the transition that ends it, so the name is on screen as it plays. Review: the burn peaks on the cut and nothing lingers past half a second, the leak never covers the frame, the labels stay clear of the picture's subject, and the burn is used twice in the whole piece."
+      },
+      "global": {
+        "orientation": "landscape",
+        "fps": 30,
+        "musicEnabled": false,
+        "seed": 23,
+        "motion": {
+          "energy": 1
+        }
+      },
+      "sections": [
+        {
+          "name": "hook",
+          "type": "color_background",
+          "options": {
+            "backgroundColor": "#141416",
+            "duration": 2.2
+          },
+          "kinetic": [
+            {
+              "text": {
+                "en": "LIGHT GETS IN"
+              },
+              "preset": "impact",
+              "size": 150,
+              "delay": 0.15
+            }
+          ],
+          "lowerThird": {
+            "title": {
+              "en": "film-burn"
+            },
+            "subtitle": {
+              "en": "transition.type"
+            },
+            "style": "kicker",
+            "accent": "#FF8A2B",
+            "position": "top",
+            "reveal": {
+              "type": "fade",
+              "delay": 0.5
+            }
+          },
+          "transition": {
+            "type": "film-burn",
+            "duration": 0.7
+          },
+          "sfx": [
+            {
+              "id": "hit",
+              "at": 1.85,
+              "volume": 0.5
+            }
+          ]
+        },
+        {
+          "name": "coast",
+          "type": "image_background",
+          "options": {
+            "pictureUrl": "/assets/backgrounds/rocky-coast.jpg",
+            "duration": 2.6
+          },
+          "lowerThird": {
+            "title": {
+              "en": "light-leak"
+            },
+            "subtitle": {
+              "en": "transition.type"
+            },
+            "style": "clean-bar",
+            "accent": "#7C83FD",
+            "reveal": {
+              "type": "slide-right",
+              "delay": 0.3
+            }
+          },
+          "transition": {
+            "type": "light-leak",
+            "duration": 0.8
+          },
+          "sfx": [
+            {
+              "id": "zap",
+              "at": 2.2,
+              "volume": 0.4
+            }
+          ],
+          "camera": {
+            "preset": "push-in"
+          }
+        },
+        {
+          "name": "split",
+          "type": "color_background",
+          "options": {
+            "backgroundColor": "#1B1830",
+            "duration": 2.2
+          },
+          "kinetic": [
+            {
+              "text": {
+                "en": "A WARM EDGE"
+              },
+              "preset": "tracking-in",
+              "size": 120,
+              "y": 250,
+              "delay": 0.2
+            },
+            {
+              "text": {
+                "en": "THEN THE NEXT SCENE"
+              },
+              "preset": "rise",
+              "size": 64,
+              "y": 410,
+              "delay": 0.6,
+              "color": "#7C83FD"
+            }
+          ],
+          "lowerThird": {
+            "title": {
+              "en": "light-leak"
+            },
+            "subtitle": {
+              "en": "0.9 s"
+            },
+            "style": "kicker",
+            "accent": "#F5F3F7",
+            "position": "top",
+            "reveal": {
+              "type": "fade",
+              "delay": 0.5
+            }
+          },
+          "transition": {
+            "type": "light-leak",
+            "duration": 0.9
+          },
+          "sfx": [
+            {
+              "id": "zap",
+              "at": 1.7,
+              "volume": 0.4
+            }
+          ]
+        },
+        {
+          "name": "city",
+          "type": "image_background",
+          "options": {
+            "pictureUrl": "/assets/backgrounds/neon-alley.jpg",
+            "duration": 2.6
+          },
+          "lowerThird": {
+            "title": {
+              "en": "film-burn"
+            },
+            "subtitle": {
+              "en": "0.6 s"
+            },
+            "style": "clean-bar",
+            "accent": "#FF8A2B",
+            "reveal": {
+              "type": "slide-right",
+              "delay": 0.3
+            }
+          },
+          "transition": {
+            "type": "film-burn",
+            "duration": 0.6
+          },
+          "sfx": [
+            {
+              "id": "hit",
+              "at": 2.3,
+              "volume": 0.55
+            }
+          ],
+          "camera": {
+            "preset": "push-in"
+          }
+        },
+        {
+          "name": "forest",
+          "type": "project_video",
+          "options": {
+            "captureMode": "upload",
+            "duration": 2.4
+          },
+          "lowerThird": {
+            "title": {
+              "en": "light-leak"
+            },
+            "subtitle": {
+              "en": "over footage"
+            },
+            "style": "clean-bar",
+            "accent": "#FF8AAE",
+            "reveal": {
+              "type": "slide-right",
+              "delay": 0.3
+            }
+          },
+          "transition": {
+            "type": "light-leak",
+            "duration": 0.7
+          },
+          "sfx": [
+            {
+              "id": "zap",
+              "at": 2.05,
+              "volume": 0.4
+            }
+          ]
+        },
+        {
+          "name": "close",
+          "type": "color_background",
+          "options": {
+            "backgroundColor": "#2A2238",
+            "duration": 2.2
+          },
+          "kinetic": [
+            {
+              "text": {
+                "en": "Let the light in."
+              },
+              "preset": "rise",
+              "size": 96,
+              "delay": 0.2
+            }
+          ],
+          "lowerThird": {
+            "title": {
+              "en": "LeClap"
+            },
+            "subtitle": {
+              "en": "Film burn and light leak"
+            },
+            "style": "pill",
+            "reveal": {
+              "type": "fade",
+              "delay": 0.7
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
     "id": "word-captions",
     "title": "Word captions",
     "description": "Speech-to-text word timings turned into designed captions: a calm karaoke highlight, then loud popping capitals with a crowned payoff line.",

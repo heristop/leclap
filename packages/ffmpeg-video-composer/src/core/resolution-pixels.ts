@@ -22,7 +22,7 @@ import {
   withOffset,
   type PixelOffset,
 } from './resolution-pixel-math';
-import { scaleExpression } from './resolution-expressions';
+import { scaleExpression, scaleTimeline } from './resolution-expressions';
 
 export type { PixelOffset };
 
@@ -35,12 +35,14 @@ function plainNumber(value: Json): number | undefined {
   return typeof value === 'string' && /^\d+(\.\d+)?$/.test(value.trim()) ? Number(value) : undefined;
 }
 
+function readsTime(value: Json): value is string {
+  return typeof value === 'string' && /(?<![\w.])t(?![\w])/.test(value);
+}
+
 // An absolute coordinate: its value times the factor, plus the centring offset. Expressions and relative
 // offsets ("+20") read the frame or the position they are added to, so they only scale.
 function scalePosition(value: Json, key: string, factor: number, zeroIsPixel: boolean): Json {
-  if (typeof value === 'string' && /(?<![\w.])t(?![\w])/.test(value)) {
-    return scaleExpression(value, factor, { shift: delta(key) });
-  }
+  if (readsTime(value)) return scaleTimeline(value, factor, delta(key), zeroIsPixel) ?? value;
 
   const scaled = scaleValue(value, factor);
   const shift = delta(key);

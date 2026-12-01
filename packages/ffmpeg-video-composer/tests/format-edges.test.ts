@@ -102,6 +102,15 @@ describe('a $format branch is always in its own frame, even restating the defaul
     expect(placed.x).toBe(557);
   });
 
+  it('a restated expression is in its own frame too', () => {
+    const values = { x: { $format: { default: 'w-150', feed: 'w-150' } } };
+    const authored = { x: { $format: { default: 'w-150', portrait: 'w-100' } } };
+
+    // 150 px in the feed frame, not the landscape 150 px of the default shrunk with it (84)
+    expect(render(template({ values }), 'feed').x).toBe('w-150');
+    expect(render(template({ values: authored }), 'cinema').x).toBe('w-150');
+  });
+
   it('a default alone is still the authored position', () => {
     const values = { x: { $format: { default: 640, portrait: 100 } } };
 
@@ -130,19 +139,49 @@ describe('a $format branch is always in its own frame, even restating the defaul
 });
 
 describe('pixel positions inside expressions', () => {
-  const feed = (descriptor: object) => {
+  // landscape into feed: s = 0.5625, centred by (0, 247.5)
+  const wrap = (values: Record<string, unknown>) => ({
+    sections: [{ name: 'a', filters: [{ type: 'drawtext', values }] }],
+  });
+  const valuesOf = (descriptor: unknown) =>
+    (descriptor as ReturnType<typeof wrap>).sections[0].filters[0].values as Record<string, unknown>;
+  const feed = (values: Record<string, unknown>) => {
     const { factor, dx, dy } = buildPixelMap({ global: { orientation: 'landscape', aspect: '4:5' } } as never);
 
-    return scaleAuthoredPixels(descriptor, factor, { x: dx, y: dy });
+    return valuesOf(scaleAuthoredPixels(wrap(values), factor, { x: dx, y: dy }));
   };
-  const x = (value: unknown, key = 'x') =>
-    (feed({ sections: [{ name: 'a', filters: [{ type: 'drawtext', values: { [key]: value } }] }] }) as any).sections[0]
-      .filters[0].values[key];
+  const x = (value: unknown, key = 'x') => feed({ [key]: value })[key];
 
-  it('rebases the anchor of a time expression like a plain position', () => {
-    // 640 -> 360 (s 0.5625, centred), the 10 px per second speed is a rate and stays
-    expect(x('640+10*t')).toBe('360+10*t');
-    expect(x('1280-10*t')).toBe('720-10*t');
+  it('rebases the anchor of a time line like a plain position and scales its rate', () => {
+    expect(x('640+10*t')).toBe('360+5.63*t');
+    expect(x('1280-10*t')).toBe('720-5.63*t');
+    expect(x('1280-t*30')).toBe('720-t*16.88');
+    expect(x('t*10+640')).toBe('t*5.63+360');
+    expect(x('t+100')).toBe('0.56*t+56');
+    expect(x('t*100')).toBe('t*56.25');
+  });
+
+  it('keeps a rate in step with the frame at a bigger resolution (no offset)', () => {
+    const out = valuesOf(scaleAuthoredPixels(wrap({ x: '640+10*t', y: '1280-t*30' }), 1.5));
+
+    expect(out).toEqual({ x: '960+15*t', y: '1920-t*45' });
+  });
+
+  it('takes signed anchors and rates: the off-screen slide-in, a leading minus or plus', () => {
+    expect(x('-200+300*t')).toBe('-112+168.75*t');
+    expect(x('-200+300*t', 'y')).toBe('135+168.75*t');
+    expect(x('-10*t+640')).toBe('-5.63*t+360');
+    expect(x('+640+10*t')).toBe('360+5.63*t');
+  });
+
+  it('moves one anchor only, even with several', () => {
+    // y is centred by 247.5: 100 -> 304 (anchor), 540 -> 304 (a length, scaled only)
+    expect(x('100+540+10*t', 'y')).toBe('304+304+5.63*t');
+  });
+
+  it('follows the zero rule of a plain position: a bare 0 anchor is a pixel only beside a pixel size', () => {
+    expect(feed({ y: '0+10*t' }).y).toBe('0+5.63*t');
+    expect(feed({ y: '0+10*t', w: 300 }).y).toBe('248+5.63*t');
   });
 
   it('only scales a literal that offsets a frame term', () => {
@@ -150,20 +189,12 @@ describe('pixel positions inside expressions', () => {
     expect(x('(H-h)/2+20', 'y')).toBe('(H-h)/2+11');
   });
 
-  it('leaves W/H/t-only terms and lone non-position expressions alone', () => {
-    expect(x('W/2+10*t')).toBe('W/2+10*t');
-    expect(x('t*100')).toBe('t*100');
-  });
-
-  it('moves one anchor only, even with several literals', () => {
-    // y is centred by 247.5: 100 -> 304 (anchor), 540 -> 304 (a length, scaled only)
-    expect(x('100+540+10*t', 'y')).toBe('304+304+10*t');
-  });
-
-  it('leaves a time expression that is not a line (its numbers are times as much as pixels)', () => {
-    expect(x('if(gt(t,2),640,100)')).toBe('if(gt(t,2),640,100)');
-    expect(x('640-(t-0.5)*200')).toBe('640-(t-0.5)*200');
-  });
+  it.each(['W/2+10*t', '(640+10*t)', 't/2', 't*t', '1e3+t', 'if(gt(t,2),640,100)', '640-(t-0.5)*200'])(
+    'leaves %s whole',
+    (expression) => {
+      expect(x(expression)).toBe(expression);
+    }
+  );
 
   it('does not touch a time expression outside a position key', () => {
     expect(x('if(gt(t,2),640,100)', 'enable')).toBe('if(gt(t,2),640,100)');
@@ -193,12 +224,19 @@ describe('spin at an extreme aspect', () => {
   it('also covers spin-ccw and the global default', () => {
     expect(codes(doc({ aspect: '4:1' }, 'spin-ccw'))).toContain('spin_aspect_fallback');
 
-    const descriptor = doc({ aspect: '4:1', transition: { type: 'spin', duration: 1 } }) as any;
+    const base = doc({ aspect: '4:1', transition: { type: 'spin', duration: 1 } });
+    const descriptor = { ...base, sections: base.sections.map(({ transition: _own, ...section }) => section) };
 
-    delete descriptor.sections[0].transition;
     expect(
       new TemplateValidator().getMotionWarnings(descriptor).find((e) => e.code === 'spin_aspect_fallback')?.path
     ).toBe('global.transition');
+  });
+
+  it('reads a section transition without a type like the renderer: it wins whole, so nothing spins', () => {
+    const base = doc({ aspect: '4:1', transition: { type: 'spin', duration: 1 } });
+    const typeless = { ...base, sections: [{ ...base.sections[0], transition: { duration: 1 } }, base.sections[1]] };
+
+    expect(codes(typeless)).not.toContain('spin_aspect_fallback');
   });
 
   it('stays quiet where the spin turns', () => {
@@ -209,6 +247,20 @@ describe('spin at an extreme aspect', () => {
   it('stays quiet on other transitions at the same aspect', () => {
     expect(codes(doc({ aspect: '4:1' }, 'fade'))).not.toContain('spin_aspect_fallback');
   });
+
+  it.each([
+    ['720p', '7:2', true],
+    ['720p', '21:9', false],
+    ['1080p', '3:1', true],
+    ['1080p', '2:1', false],
+    ['4k', '21:9', true],
+    ['4k', '16:9', false],
+  ])(
+    'at %s a %s frame falls back: %s (the frame size in px decides, not the ratio alone)',
+    (resolution, aspect, falls) => {
+      expect(codes(doc({ aspect, resolution })).includes('spin_aspect_fallback')).toBe(falls);
+    }
+  );
 
   it('follows the resolution (a frame is wide in px)', () => {
     expect(codes(doc({ aspect: '3:1', resolution: '4k' }))).toContain('spin_aspect_fallback');

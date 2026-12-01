@@ -212,13 +212,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The geometry check (`text_out_of_frame`, overflow, collisions, subtitle and glyph checks) measures the frame
   `global.resolution` renders (1920x1080 at 1080p landscape) instead of always the 720p one, for every format.
-- A `$format` branch (or a `formats` override) that restates the default's number, such as
-  `{ "default": 640, "feed": 640 }`, is in its own frame like any other branch value; before, it was taken as the
-  authored position and moved with the default.
-- A position that is a line of time, `"640+10*t"`, now moves its anchor with the frame and the resolution like a plain
-  number (the `10` px per second stays). Other expressions that read `t` are left as written.
+- A `$format` branch (or a `formats` override) that restates the default's value, such as
+  `{ "default": 640, "feed": 640 }` or `"w-150"`, is in its own frame like any other branch value; before, it was
+  taken as the authored position and moved with the default. The bundled `present-yourself` feed and tall name card
+  now keeps its 600:130 shape instead of being squashed (its sample renders differ).
+- A position that is a line of time, `"640+10*t"` or `"-200+300*t"`, now moves its anchor with the frame and the
+  resolution like a plain number, and its rate (px per second) scales by the same factor, so the motion covers the same
+  share of the frame. Other expressions that read `t` are left as written.
 - `spin_aspect_fallback`: a `spin` / `spin-ccw` that falls back to a crossfade because the frame is too wide or too
-  tall (4:1, 1:4, 3:1 at 4k) now says so in the motion warnings.
+  tall for the turn (by pixel size: 4:1 and 1:4 at 720p, 3:1 at 1080p, cinema 21:9 at 4k) now says so in the motion
+  warnings.
 - An animated HTML card (`inputs[].motion`) with `options.animate` opacity, scale or rotate keys after its motion span
   now follows them: its last frame is held on the layer's own leg instead of the overlay repeating a frozen output, so
   a card fades out at the section end. Still cards and animated cards without those tracks render as before.

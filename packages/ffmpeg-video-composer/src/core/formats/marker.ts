@@ -68,16 +68,15 @@ export function containsMarker(value: unknown): boolean {
 
 // Provenance of a value. Comparing a resolved value to the default's cannot tell a branch that restates the
 // default's number (`{ default: 640, feed: 640 }`) from the default itself, so one extra resolution tags the
-// numbers and number-leading strings (positions: "640", "640+10*t", "100:200") that an explicit branch wrote
+// numbers and strings (positions and sizes: "640", "w-150", "100:200") that an explicit branch wrote
 // (marker branches, overrides): reframe.ts reads the tag, then strips it. Nothing else reads a tagged tree.
 const TAG = '\u0001';
-const POSITION_LIKE = /^[\s(+\-.]*\d/;
 
-/** `value` with every number and position-like string tagged as written by a format branch. */
+/** `value` with every number and string tagged as written by a format branch. */
 export function tagLeaves(value: unknown): unknown {
   if (typeof value === 'number') return `${TAG}n${value}`;
 
-  if (typeof value === 'string') return value.startsWith(TAG) || !POSITION_LIKE.test(value) ? value : `${TAG}s${value}`;
+  if (typeof value === 'string') return value.startsWith(TAG) ? value : `${TAG}s${value}`;
 
   if (Array.isArray(value)) return value.map(tagLeaves);
 

@@ -25,59 +25,96 @@ function staysAsWritten(text: string, offset: number, digits: string): boolean {
 }
 
 // Pixel literals in a frame expression: "h-150", "(640-text_w)/2", "640 + (640-text_w)/2". Anything that
-// mentions time (or any name outside the frame's own) is left whole, except a position (an x or a y) of the one
-// linear shape: "640+10*t", "1280-t*30", "100+540+10*t": absolute anchors added to rates of `t`. Its first
-// anchor is the absolute position: it takes the centring offset as a plain number does, and every anchor
-// scales; a rate (`10*t`, px per second) is a multiplier and stays as written. Anything else that reads `t`
-// ("h-(t-0.5)*200", "if(gt(t,2),640,100)") is left whole: its numbers are times as much as pixels.
-export interface Anchor {
-  /** The centring offset the anchor of a frame-free position expression moves by. */
-  shift: number;
+// mentions time (or any name outside the frame's own) is left whole.
+export function scaleExpression(text: string, factor: number): string {
+  const names = text.match(/[A-Za-z_]\w*/g) ?? [];
+
+  if (names.some((name) => !FRAME_NAMES.has(name))) return text;
+
+  return text.replace(LITERAL, (digits: string, offset: number) =>
+    staysAsWritten(text, offset, digits) ? digits : String(scaleNumber(Number(digits), factor))
+  );
 }
 
-const TIME_NAME = 't';
+// A position (an x or a y) that is a line of time: absolute anchors plus rates of `t`, "640+10*t", "-200+300*t",
+// "1280-t*30", "-10*t+640". Each term is a signed number (an anchor, px) or a number times `t` (a rate, px per
+// second; a bare `t` is 1). The first anchor is the absolute position: it moves like a plain number (scaled, plus
+// the centring offset; a bare 0 only when the node has a pixel size); the other anchors scale; every rate scales
+// by the same factor (no offset), so the motion covers the same share of the frame at any size. Anything else that
+// reads `t` ("h-(t-0.5)*200", "if(gt(t,2),640,100)", "t/2", "t*t", "1e3+t", parentheses) is left whole: its
+// numbers are times as much as pixels.
 const NUMBER = String.raw`\d+(?:\.\d+)?`;
 const TERM = String.raw`(?:${NUMBER}(?:\s*\*\s*t)?|t(?:\s*\*\s*${NUMBER})?)`;
-const LINEAR_TIME = new RegExp(String.raw`^\s*${TERM}(?:\s*[+-]\s*${TERM})*\s*$`);
+const LINE = new RegExp(String.raw`^\s*[+-]?\s*${TERM}(?:\s*[+-]\s*${TERM})*\s*$`);
+const TOKEN = new RegExp(String.raw`([+-]?)\s*(?:(${NUMBER})\s*\*\s*(t)|(t)\s*\*\s*(${NUMBER})|(t)|(${NUMBER}))`, 'g');
 
-// The first literal added at the top of the expression ("640" in "640+10*t", "10*t+640"): the position it starts from.
-function anchorOffset(text: string): number | undefined {
-  for (const match of text.matchAll(LITERAL)) {
-    const offset = match.index;
-    const before = text.slice(0, offset).trimEnd().at(-1);
-    const next = text
-      .slice(offset + match[0].length)
-      .trimStart()
-      .at(0);
-
-    if (staysAsWritten(text, offset, match[0])) continue;
-
-    if ((before === undefined || before === '+' || before === '(') && (next === undefined || '+-)'.includes(next))) {
-      return offset;
-    }
-  }
-
-  return undefined;
+interface Term {
+  sign: 1 | -1;
+  /** Anchor: the px; rate: the px per second (1 for a bare `t`). */
+  value: number;
+  rate?: 'n*t' | 't*n' | 't';
 }
 
-export function scaleExpression(text: string, factor: number, anchor?: Anchor): string {
-  const names = text.match(/[A-Za-z_]\w*/g) ?? [];
-  const timed = anchor !== undefined;
+function termOf(match: RegExpMatchArray): Term {
+  const [, sign, nt, , tn, tnNumber, bare, anchor] = match;
+  const base = { sign: sign === '-' ? (-1 as const) : (1 as const) };
 
-  if (timed && !LINEAR_TIME.test(text)) return text;
+  if (nt) return { ...base, value: Number(nt), rate: 'n*t' };
 
-  if (names.some((name) => !FRAME_NAMES.has(name) && !(timed && name === TIME_NAME))) return text;
+  if (tn) return { ...base, value: Number(tnNumber), rate: 't*n' };
 
-  const absolute =
-    timed && anchor.shift !== 0 && names.every((name) => name === TIME_NAME) ? anchorOffset(text) : undefined;
+  if (bare) return { ...base, value: 1, rate: 't' };
 
-  return text.replace(LITERAL, (digits: string, offset: number) => {
-    if (staysAsWritten(text, offset, digits)) return digits;
+  return { ...base, value: Number(anchor) };
+}
 
-    if (offset !== absolute) return String(scaleNumber(Number(digits), factor));
+function termsOf(text: string): Term[] {
+  return [...text.matchAll(TOKEN)].map(termOf);
+}
 
-    const moved = Number(digits) * factor + (anchor?.shift ?? 0);
+function hundredths(value: number): number {
+  return Math.round(value * 100) / 100;
+}
 
-    return String(Number.isInteger(Number(digits)) ? Math.round(moved) : Math.round(moved * 100) / 100);
-  });
+function body(term: Term, magnitude: number): string {
+  if (term.rate === undefined) return String(magnitude);
+
+  if (term.rate === 't*n') return `t*${magnitude}`;
+
+  return term.rate === 't' && magnitude === 1 ? 't' : `${magnitude}*t`;
+}
+
+function written(term: Term, signed: number, first: boolean): string {
+  const text = body(term, Math.abs(signed));
+
+  if (signed < 0) return `-${text}`;
+
+  return first ? text : `+${text}`;
+}
+
+/** The line of time at `text` moved by `factor` and the centring `shift`, or undefined when it is not one. */
+export function scaleTimeline(text: string, factor: number, shift: number, zeroIsPixel: boolean): string | undefined {
+  if (!LINE.test(text)) return undefined;
+
+  const terms = termsOf(text);
+  const lead = terms.findIndex((term) => term.rate === undefined);
+
+  return terms
+    .map((term, index) => {
+      const signed = term.sign * term.value;
+
+      if (term.rate !== undefined) {
+        return written(term, term.sign * hundredths(term.value * factor), index === 0);
+      }
+
+      const pixels = term.value === 0 ? zeroIsPixel : term.value >= 1;
+
+      if (!pixels) return written(term, signed, index === 0);
+
+      const moved = signed * factor + (index === lead ? shift : 0);
+      const rounded = Number.isInteger(term.value) ? Math.round(moved) : hundredths(moved);
+
+      return written(term, rounded, index === 0);
+    })
+    .join('');
 }

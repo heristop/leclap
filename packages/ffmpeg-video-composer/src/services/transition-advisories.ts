@@ -39,8 +39,9 @@ export function transitionAdvisories(expanded: unknown): MotionWarning[] {
 
   // The last section has no boundary after it.
   const found = sections.slice(0, -1).flatMap((section, index) => {
-    const own = typeOf(section.transition);
-    const type = own ?? typeOf(global.transition);
+    // Like the renderer: a section's own transition wins whole, a typeless one included.
+    const own = section.transition ?? undefined;
+    const type = typeOf(own ?? global.transition);
 
     if (type === undefined || !SPINS.has(type)) return [];
 

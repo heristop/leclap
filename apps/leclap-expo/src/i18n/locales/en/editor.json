@@ -511,5 +511,9 @@
       "bottom-left": "Bottom left",
       "bottom-right": "Bottom right"
     }
+  },
+  "importClamped": {
+    "title": "Resolution lowered",
+    "description": "This template asked for 4K, which this device can't render yet. It was set to 1080p."
   }
 }

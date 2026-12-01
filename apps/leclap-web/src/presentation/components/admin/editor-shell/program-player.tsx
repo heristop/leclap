@@ -15,7 +15,7 @@ import { useFrameHeight } from './SugarPreviewLayer';
 import { ProgramScene, sceneImages, sceneLayers, type ProgramSceneHandles, type VisualSection } from './program-scene';
 import type { ProgramClock } from './use-program-clock';
 import { previewEnvOf } from './fx-preview/preview-env';
-import { FRAME_FIT_CLASS, FRAME_STAGE_CLASS } from './frame-fit';
+import { frameFit, FRAME_STAGE_CLASS } from './frame-fit';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { SafeGuides } from './safe-guides';
 
@@ -192,11 +192,14 @@ export const ProgramPlayer = ({ state, clock, timeline }: ProgramPlayerProps) =>
 
   if (timeline.length === 0) return null;
 
+  const frame = frameFit(formatOf(state), state.aspect);
+
   return (
     <div className={`${FRAME_STAGE_CLASS} overflow-hidden`}>
       <div
         ref={frameRef}
-        className={`relative overflow-hidden rounded-xl border border-foreground/10 bg-black ${FRAME_FIT_CLASS[formatOf(state)]}`}
+        className={`relative overflow-hidden rounded-xl border border-foreground/10 bg-black ${frame.className}`}
+        style={frame.style}
       >
         {/* Incoming (second entry) stacks above the active scene for the blend window. */}
         {scenes.map(({ index, section }) => (
@@ -213,6 +216,7 @@ export const ProgramPlayer = ({ state, clock, timeline }: ProgramPlayerProps) =>
               }}
               section={section}
               orientation={state.orientation}
+              format={formatOf(state)}
               frameRef={frameRef}
               previewH={previewH}
               globalTreatment={{ look: state.globalLook, lookTune: state.globalLookTune, grade: state.globalGrade }}
@@ -220,7 +224,7 @@ export const ProgramPlayer = ({ state, clock, timeline }: ProgramPlayerProps) =>
             />
           </div>
         ))}
-        <SafeGuides orientation={formatOf(state)} />
+        <SafeGuides orientation={frame.label} />
       </div>
     </div>
   );

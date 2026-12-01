@@ -105,6 +105,7 @@ function EditorMonitorCanvas({
         overlays={section.overlays}
         orientation={state.orientation}
         format={formatOf(state)}
+        aspect={state.aspect}
         background={canvasBackground()}
         backgroundFit={section.kind === 'color' ? undefined : section.fit}
         layers={

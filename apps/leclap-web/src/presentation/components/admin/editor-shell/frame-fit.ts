@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react';
+import { parseAspect } from 'ffmpeg-video-composer/src/core/aspect.ts';
 import type { FrameFormat } from '../templateEditorModel';
 
 // The monitor frame at the output's exact aspect, as large as the stage allows on BOTH axes: the stage is a
@@ -18,3 +20,33 @@ export const FRAME_FIT_CLASS: Record<FrameFormat, string> = {
   cinema: 'aspect-[21/9] w-[min(100cqw,calc(100cqh*21/9))]',
   tall: 'aspect-[2/3] w-[min(100cqw,calc(100cqh*2/3))]',
 };
+
+/** A custom `global.aspect` as its reduced "W:H" label and the inline size that draws that ratio; undefined for none or a bad one. */
+export function customFrame(aspect: string | undefined): { label: string; style: CSSProperties } | undefined {
+  if (aspect === undefined) return undefined;
+
+  const parsed = parseAspect(aspect);
+
+  if (!('ratio' in parsed)) return undefined;
+
+  const { width, height } = parsed.ratio;
+
+  return {
+    label: `${String(width)}:${String(height)}`,
+    style: {
+      aspectRatio: `${String(width)} / ${String(height)}`,
+      width: `min(100cqw, calc(100cqh * ${String(width)} / ${String(height)}))`,
+    },
+  };
+}
+
+/** Size classes, inline style and monitor label of the frame: a custom aspect when there is one, else the format's. */
+export function frameFit(format: FrameFormat, aspect: string | undefined) {
+  const custom = customFrame(aspect);
+
+  return {
+    className: custom ? '' : FRAME_FIT_CLASS[format],
+    style: custom?.style,
+    label: custom?.label ?? format,
+  };
+}

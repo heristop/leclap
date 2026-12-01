@@ -511,5 +511,9 @@
       "bottom-left": "Unten links",
       "bottom-right": "Unten rechts"
     }
+  },
+  "importClamped": {
+    "title": "Auflösung reduziert",
+    "description": "Diese Vorlage verlangte 4K, was dieses Gerät noch nicht rendern kann. Sie wurde auf 1080p gesetzt."
   }
 }

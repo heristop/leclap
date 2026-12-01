@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { formatOf, type EditorState } from '../templateEditorModel';
 import { PREVIEW_FPS } from './program-music.logic';
 import type { Segment } from './program-timeline.logic';
+import { customFrame } from './frame-fit';
 import { formatLabel, SafeGuidesToggle } from './safe-guides';
 import type { ProgramClock } from './use-program-clock';
 import { useProgramMusic } from './use-program-music';
@@ -21,6 +22,17 @@ function monitorLabel(playMode: boolean, playing: boolean, t: (key: string) => s
   return playing ? t('monitor.playing') : t('monitor.parked');
 }
 
+type Translate = (key: string, options?: Record<string, unknown>) => string;
+
+// "feed 4:5 · 30 fps", or just "3:1 · 30 fps" for a custom aspect (it has no name to give).
+function monitorMeta(state: EditorState, fps: string, t: Translate): string {
+  const custom = customFrame(state.aspect);
+
+  if (custom) return formatLabel(custom.label, fps);
+
+  return `${t(`orientationLabel.${formatOf(state)}`)} ${formatLabel(formatOf(state), fps)}`;
+}
+
 export function useMonitorChrome(
   state: EditorState,
   clock: ProgramClock,
@@ -32,7 +44,7 @@ export function useMonitorChrome(
 
   return {
     label: monitorLabel(playMode, clock.playing, t),
-    meta: `${t(`orientationLabel.${formatOf(state)}`)} ${formatLabel(formatOf(state), t('monitor.fps', { fps: PREVIEW_FPS }))}`,
+    meta: monitorMeta(state, t('monitor.fps', { fps: PREVIEW_FPS }), t),
     controls: <SafeGuidesToggle />,
   };
 }

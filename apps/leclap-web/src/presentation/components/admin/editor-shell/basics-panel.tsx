@@ -40,6 +40,7 @@ const RESOLUTIONS = selectableResolutions('browser');
 export const BasicsPanel = ({ state, patch }: { state: EditorState; patch: (p: Partial<EditorState>) => void }) => {
   const { t } = useTranslation('admin');
   const nameId = useId();
+  const hintId = useId();
   const format = formatOf(state);
   const hintKey = FORMAT_HINT[format];
 
@@ -66,7 +67,12 @@ export const BasicsPanel = ({ state, patch }: { state: EditorState; patch: (p: P
         <span className="mb-1 block text-xs font-semibold uppercase tracking-widest text-gray-500 dark:text-gray-400">
           {t('editor.basics.orientation')}
         </span>
-        <div role="radiogroup" aria-label={t('editor.basics.orientation')} className="grid grid-cols-4 gap-2">
+        <div
+          role="radiogroup"
+          aria-label={t('editor.basics.orientation')}
+          aria-describedby={hintKey && !state.aspect ? hintId : undefined}
+          className="grid grid-cols-4 gap-2"
+        >
           {FORMATS.map((option) => {
             const active = format === option.value && !state.aspect;
 
@@ -107,7 +113,11 @@ export const BasicsPanel = ({ state, patch }: { state: EditorState; patch: (p: P
             {t('editor.basics.customAspect', { aspect: state.aspect })}
           </p>
         )}
-        {hintKey && !state.aspect && <p className="mt-1.5 text-xs text-muted-foreground">{t(hintKey)}</p>}
+        {hintKey && !state.aspect && (
+          <p id={hintId} className="mt-1.5 text-xs text-muted-foreground">
+            {t(hintKey)}
+          </p>
+        )}
       </div>
       <div>
         <SegmentedControl

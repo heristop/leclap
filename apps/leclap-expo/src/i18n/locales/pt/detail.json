@@ -24,7 +24,11 @@
   "orientation": {
     "portrait": "Orientação vertical",
     "landscape": "Orientação horizontal",
-    "square": "Orientação quadrada"
+    "square": "Orientação quadrada",
+    "feed": "Feed 4:5",
+    "classic": "Clássico 4:3",
+    "cinema": "Cinema 21:9",
+    "tall": "Alto 2:3"
   },
   "defaultDescription": "Crie um vídeo com este modelo",
   "sectionsTitle": "Seções",

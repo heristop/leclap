@@ -4,7 +4,11 @@
   "orientation": {
     "portrait": "Portrait video",
     "landscape": "Landscape video",
-    "square": "Square video"
+    "square": "Square video",
+    "feed": "Feed video 4:5",
+    "classic": "Classic video 4:3",
+    "cinema": "Cinema video 21:9",
+    "tall": "Tall video 2:3"
   },
   "subtitle": "Select a scenario to create your video",
   "loadError": "Failed to load templates",

@@ -511,5 +511,9 @@
       "bottom-left": "Bas gauche",
       "bottom-right": "Bas droite"
     }
+  },
+  "importClamped": {
+    "title": "Résolution abaissée",
+    "description": "Ce modèle demandait la 4K, que cet appareil ne sait pas encore rendre. Elle est passée à 1080p."
   }
 }

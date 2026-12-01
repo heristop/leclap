@@ -24,6 +24,7 @@ import {
   toEditorState,
   reorderSection,
   duplicateSection,
+  formatOf,
   setTransitionAfter,
   patchLayers,
   type EditorSection,
@@ -51,10 +52,13 @@ function makeTemplateIO(state: EditorState, setState: (s: EditorState) => void, 
     },
     onImport: () => {
       importTemplate(state)
-        .then((next) => {
-          if (!next) return;
+        .then((imported) => {
+          if (!imported) return;
 
-          setState(next);
+          setState(imported.state);
+
+          if (imported.resolutionClamped) Alert.alert(t('importClamped.title'), t('importClamped.description'));
+
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
         })
         .catch(() => {
@@ -357,6 +361,7 @@ export default function CreateTemplateScreen() {
           visible={overlayIndex !== null && overlay !== undefined}
           overlay={overlay}
           orientation={state.orientation}
+          format={formatOf(state)}
           variables={state.globalVariables.map((v) => v.name).filter((name) => name.trim() !== '')}
           t={t}
           onClose={() => {

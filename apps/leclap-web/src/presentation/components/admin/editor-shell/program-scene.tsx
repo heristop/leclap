@@ -15,6 +15,7 @@ import {
   type BackgroundLayer,
   type EditorSection,
   type ImageOverlay,
+  type FrameFormat,
   type Orientation,
   type TextOverlay,
 } from '../templateEditorModel';
@@ -161,6 +162,8 @@ const ProgramImageBox = ({
 interface ProgramSceneProps {
   section: VisualSection;
   orientation: Orientation;
+  // The frame when it is feed, classic, cinema or tall: text is sized against that format's frame.
+  format?: FrameFormat;
   frameRef: RefObject<HTMLDivElement | null>;
   previewH: number;
   // The whole-video look/grade (EditorState.globalLook/globalGrade), chained onto every scene's backdrop.
@@ -171,7 +174,7 @@ interface ProgramSceneProps {
 
 // Renders one scene; exposes the backdrop + per-overlay wrapper elements for the clock's paint loop.
 export const ProgramScene = forwardRef<ProgramSceneHandles, ProgramSceneProps>(
-  ({ section, orientation, frameRef, previewH, globalTreatment, fx }, ref) => {
+  ({ section, orientation, format, frameRef, previewH, globalTreatment, fx }, ref) => {
     const backdropRef = useRef<HTMLDivElement>(null);
     const overlayRefs = useRef<Array<HTMLDivElement | null>>([]);
     const imageRefs = useRef<Array<HTMLDivElement | null>>([]);
@@ -238,7 +241,10 @@ export const ProgramScene = forwardRef<ProgramSceneHandles, ProgramSceneProps>(
             }}
             className="absolute inset-0"
           >
-            <span className="absolute whitespace-pre" style={boxStyle(overlay, previewH, orientation, colorVars)}>
+            <span
+              className="absolute whitespace-pre"
+              style={boxStyle(overlay, previewH, format ?? orientation, colorVars)}
+            >
               {displayFromTokens(overlay.text)}
               <OverlayAccentBar overlay={overlay} vars={colorVars} />
             </span>

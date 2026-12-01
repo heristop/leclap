@@ -25,7 +25,7 @@ import { clampFraction, fontSizeFromResize } from '../overlayGeometry';
 import { BackgroundLayerBoxes } from '../BackgroundLayerBoxes';
 import { combinedLookGradeFilter } from '../editor/lookFilters';
 import type { ElementRef, SectionSelectionState } from './useSectionSelection';
-import { FRAME_FIT_CLASS } from './frame-fit';
+import { frameFit } from './frame-fit';
 import { SafeGuides } from './safe-guides';
 import { OverlayBox } from './sectionCanvasBox';
 import { AnimationOverlayItem, ImageOverlayItem } from './sectionCanvasMediaItems';
@@ -125,6 +125,8 @@ interface SectionCanvasProps {
   orientation: Orientation;
   // The frame when it is not the base orientation (feed, classic, cinema, tall): sizes the monitor frame.
   format?: FrameFormat;
+  // A custom global.aspect "W:H": the monitor frame draws that ratio instead of the format's.
+  aspect?: string;
   background?: CanvasBackground;
   // How the backdrop media maps into the frame (the section's source-footage fit); omitted = cover.
   backgroundFit?: SectionFit;
@@ -273,6 +275,7 @@ export const SectionCanvas = ({
   overlays,
   orientation,
   format,
+  aspect,
   background,
   backgroundFit,
   layers,
@@ -304,6 +307,8 @@ export const SectionCanvas = ({
   onCanvasDrop,
   fx,
 }: SectionCanvasProps) => {
+  const frame = frameFit(format ?? orientation, aspect);
+
   const { t } = useTranslation('admin');
   const frameRef = useRef<HTMLDivElement>(null);
   const editRef = useRef<HTMLTextAreaElement>(null);
@@ -347,8 +352,9 @@ export const SectionCanvas = ({
       className={cn(
         'relative touch-none overflow-hidden rounded-xl border border-foreground/10 select-none',
         drop.dragOver && 'ring-2 ring-brand-500/60',
-        FRAME_FIT_CLASS[format ?? orientation]
+        frame.className
       )}
+      style={frame.style}
     >
       {/* Backdrop group: everything the engine grades (the base frame) lives under one CSS filter.
           The engine bakes look/grade BEFORE the sugar text and the authored drawtext overlays, so
@@ -435,7 +441,7 @@ export const SectionCanvas = ({
           overlay={overlay}
           index={index}
           t={t}
-          orientation={orientation}
+          orientation={format ?? orientation}
           active={index === active.text}
           editing={index === active.text && selection.editing}
           variables={variables}
@@ -460,7 +466,7 @@ export const SectionCanvas = ({
           onEndEdit={onEndEdit}
         />
       ))}
-      <SafeGuides orientation={format ?? orientation} />
+      <SafeGuides orientation={frame.label} />
     </div>
   );
 };

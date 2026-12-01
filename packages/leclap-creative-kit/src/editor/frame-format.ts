@@ -5,6 +5,8 @@
 // engine's own table. Pure: shared by the web and Expo builders.
 import {
   BASE_FORMATS,
+  FORMAT_RATIOS,
+  baseFormatOf,
   FORMAT_FALLBACK,
   NAMED_FORMATS,
   isBaseFormat,
@@ -89,9 +91,29 @@ export function frameGlobalFrom(
   };
 }
 
-/** The base geometry of a loaded template: its descriptor's own format falls back through the engine's table (feed opens as portrait). */
-export function baseOrientationOf(template: EditableTemplate): Orientation {
-  const format = template.descriptor.global?.orientation;
+/**
+ * The base geometry (landscape, portrait, square) any consumer of `global.orientation` works in: a named format
+ * through the engine's fallback table (feed and tall are portrait, classic and cinema landscape), a custom
+ * "W:H" by the nearest base, and `fallback` when the value is absent. The one helper recorders, previews and
+ * cards share, so a new format is understood everywhere at once.
+ */
+export function baseOrientationFor(value: string | undefined, fallback: Orientation = 'landscape'): Orientation {
+  return value === undefined ? fallback : baseFormatOf(value);
+}
 
-  return isNamedFormat(format) ? FORMAT_FALLBACK[format] : template.orientation;
+/** The named format an orientation value stands for (landscape for anything else). */
+export function frameFormatFor(value: string | undefined): FrameFormat {
+  return isNamedFormat(value) ? value : 'landscape';
+}
+
+/** "4:5": the ratio a named format is drawn at, for labels. */
+export function formatRatioLabel(format: FrameFormat): string {
+  const [width, height] = FORMAT_RATIOS[format];
+
+  return `${width}:${height}`;
+}
+
+/** The base geometry of a loaded template: its descriptor's own format wins over the orientation the caller derived. */
+export function baseOrientationOf(template: EditableTemplate): Orientation {
+  return baseOrientationFor(template.descriptor.global?.orientation, template.orientation);
 }

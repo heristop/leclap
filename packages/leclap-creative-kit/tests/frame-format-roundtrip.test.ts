@@ -7,6 +7,9 @@ import {
   formatOf,
   withFormat,
   formatPatch,
+  baseOrientationFor,
+  formatRatioLabel,
+  frameFormatFor,
   resolutionOf,
   selectableResolutions,
   FORMAT_CHOICES,
@@ -98,5 +101,24 @@ describe('formatPatch', () => {
       format: undefined,
       aspect: undefined,
     });
+  });
+});
+
+describe('the shared orientation helpers', () => {
+  it('route every format to its base geometry', () => {
+    expect(baseOrientationFor('feed')).toBe('portrait');
+    expect(baseOrientationFor('tall')).toBe('portrait');
+    expect(baseOrientationFor('classic')).toBe('landscape');
+    expect(baseOrientationFor('cinema')).toBe('landscape');
+    expect(baseOrientationFor('square')).toBe('square');
+    expect(baseOrientationFor('3:1')).toBe('landscape');
+    expect(baseOrientationFor(undefined, 'portrait')).toBe('portrait');
+  });
+
+  it('label a format with its real ratio', () => {
+    expect(formatRatioLabel('feed')).toBe('4:5');
+    expect(formatRatioLabel('cinema')).toBe('21:9');
+    expect(frameFormatFor('feed')).toBe('feed');
+    expect(frameFormatFor('nonsense')).toBe('landscape');
   });
 });

@@ -3,19 +3,22 @@
 // the preview box's own pixel/fraction space, so what the author sees on the frame
 // matches the rendered video (WYSIWYG sizing).
 
-import type { Orientation } from './templateEditorModel';
+import { authoredFrame } from 'ffmpeg-video-composer/src/core/resolution.ts';
+import type { FrameFormat } from './templateEditorModel';
 
-// The reference video height the absolute `fontsize` is measured against (portrait 1920, square 1080,
-// landscape 1080).
-export const refVideoHeight = (orientation: Orientation): number => (orientation === 'portrait' ? 1920 : 1080);
+// The frame height the absolute `fontsize` is written against, per format: the engine's authored frame
+// (landscape 720, portrait 1280, square 1080, feed 900, classic 720, cinema 720, tall 1080). It grows with
+// `global.resolution` by the same factor as the frame, so it is the same at every resolution and the preview
+// matches the export size at 720p, 1080p and beyond.
+export const refVideoHeight = (orientation: FrameFormat): number => authoredFrame(orientation)[1];
 
 // Preview px shown for a video-px `fontsize`, given the preview box height.
-export const previewFontPx = (fontsize: number, previewH: number, orientation: Orientation): number =>
+export const previewFontPx = (fontsize: number, previewH: number, orientation: FrameFormat): number =>
   fontsize * (previewH / refVideoHeight(orientation));
 
 // Back-compute the video-px `fontsize` from a dragged preview height, clamped to
 // a sane authoring range.
-export const fontSizeFromPreview = (draggedH: number, previewH: number, orientation: Orientation): number =>
+export const fontSizeFromPreview = (draggedH: number, previewH: number, orientation: FrameFormat): number =>
   Math.min(300, Math.max(8, Math.round((draggedH / previewH) * refVideoHeight(orientation))));
 
 // Clamp a pointer offset within the box to a [0, 1] fraction.

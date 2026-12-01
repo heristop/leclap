@@ -511,5 +511,9 @@
       "bottom-left": "Inferior esquerdo",
       "bottom-right": "Inferior direito"
     }
+  },
+  "importClamped": {
+    "title": "Resolução reduzida",
+    "description": "Este modelo pedia 4K, que este dispositivo ainda não consegue renderizar. Foi definido para 1080p."
   }
 }

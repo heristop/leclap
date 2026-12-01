@@ -70,6 +70,26 @@ describe('set_format', () => {
     expect(buildDescriptor(port.getState()).global?.platform).toBeUndefined();
   });
 
+  it('takes the added formats and an export resolution', async () => {
+    const { port, call, revision } = await setup();
+    const result = await call('set_format', { expectedRevision: revision, orientation: 'feed', resolution: '1080p' });
+
+    expect(result.isError).toBeUndefined();
+    expect(port.getState()).toMatchObject({ orientation: 'portrait', format: 'feed', resolution: '1080p' });
+    expect(buildDescriptor(port.getState()).global).toMatchObject({ orientation: 'feed', resolution: '1080p' });
+
+    await call('set_format', { expectedRevision: result.data.revision, orientation: 'cinema' });
+    expect(port.getState()).toMatchObject({ orientation: 'landscape', format: 'cinema' });
+  });
+
+  it('refuses 4k, which the browser cannot render', async () => {
+    const { call, revision } = await setup();
+
+    expect((await call('set_format', { expectedRevision: revision, resolution: '4k' })).data.code).toBe(
+      'invalid_input'
+    );
+  });
+
   it('needs at least one setting and a known platform', async () => {
     const { call, revision } = await setup();
 

@@ -8,7 +8,7 @@ import i18n from 'i18next';
 import admin from '@/i18n/locales/en/admin.json';
 import { FORMAT_CHOICES, toEditorState } from '../templateEditorModel';
 import { BasicsPanel } from './basics-panel';
-import { FRAME_FIT_CLASS } from './frame-fit';
+import { customFrame, FRAME_FIT_CLASS } from './frame-fit';
 import { formatLabel } from './safe-guides';
 
 beforeAll(async () => {
@@ -36,6 +36,14 @@ describe('BasicsPanel format picker', () => {
 
     for (const ratio of ['16:9', '9:16', '1:1', '4:5', '4:3', '21:9', '2:3']) expect(html).toContain(ratio);
     for (const name of ['Feed', 'Classic', 'Cinema', 'Tall']) expect(html).toContain(name);
+  });
+
+  it('ties the format hint to the radio group', () => {
+    const html = render({ ...state, orientation: 'portrait', format: 'feed' });
+    const described = /aria-describedby="([^"]+)"/.exec(html)?.[1];
+
+    expect(described).toBeTruthy();
+    expect(html).toContain(`id="${described}"`);
   });
 
   it('checks the chosen format and explains the added ones', () => {
@@ -84,5 +92,20 @@ describe('format-driven monitor frame', () => {
   it('draws feed 4:5 and cinema 21:9', () => {
     expect(FRAME_FIT_CLASS.feed).toContain('4/5');
     expect(FRAME_FIT_CLASS.cinema).toContain('21/9');
+  });
+});
+
+describe('custom aspect monitor', () => {
+  it('draws the real reduced ratio and labels it as such', () => {
+    const frame = customFrame('6:2');
+
+    expect(frame?.label).toBe('3:1');
+    expect(frame?.style.aspectRatio).toBe('3 / 1');
+    expect(formatLabel('3:1', '30 fps')).toBe('3:1 · 30 fps');
+  });
+
+  it('ignores a missing or malformed aspect', () => {
+    expect(customFrame(undefined)).toBeUndefined();
+    expect(customFrame('9:1')).toBeUndefined();
   });
 });

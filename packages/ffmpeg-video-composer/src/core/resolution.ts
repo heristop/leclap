@@ -13,7 +13,7 @@ export type Resolution = (typeof RESOLUTIONS)[number];
 
 /**
  * Where the build runs, for what it can render. Node (system FFmpeg or ffmpeg-static) renders every resolution;
- * the browser (WASM, MEMFS-bound) and the device (encoder limits unprobed) refuse `4k`. The browser and React
+ * the browser (WASM, MEMFS-bound) refuses `4k`, and so does the device until its host declares it (`declareResolutions`). The browser and React
  * Native entries set theirs on import; the default is Node.
  */
 export type ResolutionPlatform = 'node' | 'browser' | 'device';
@@ -24,6 +24,23 @@ const PLATFORM_RESOLUTIONS: Record<ResolutionPlatform, readonly Resolution[]> = 
   device: ['720p', '1080p'],
 };
 
+// What a host declared on top of the defaults above (the React Native host opts a phone into 4K).
+const declared: Partial<Record<ResolutionPlatform, readonly Resolution[]>> = {};
+
+/**
+ * A host's own list of the resolutions its build renders, in place of the platform default (the device entry
+ * refuses 4K until its host says the phone can carry it). `undefined` goes back to the default.
+ */
+export function declareResolutions(forPlatform: ResolutionPlatform, resolutions?: readonly Resolution[]): void {
+  if (resolutions === undefined) {
+    delete declared[forPlatform];
+
+    return;
+  }
+
+  declared[forPlatform] = resolutions;
+}
+
 let platform: ResolutionPlatform = 'node';
 
 export function setResolutionPlatform(next: ResolutionPlatform): void {
@@ -32,7 +49,7 @@ export function setResolutionPlatform(next: ResolutionPlatform): void {
 
 /** The resolutions a platform's build renders (the current one by default); `4k` is accepted by the schema everywhere and refused elsewhere. */
 export function supportedResolutions(forPlatform: ResolutionPlatform = platform): readonly Resolution[] {
-  return PLATFORM_RESOLUTIONS[forPlatform];
+  return declared[forPlatform] ?? PLATFORM_RESOLUTIONS[forPlatform];
 }
 
 const SHORT_SIDE: Record<Resolution, number> = { '720p': 720, '1080p': 1080, '4k': 2160 };

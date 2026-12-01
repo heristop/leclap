@@ -85,4 +85,22 @@ describe('React Native entry and the Node WOFF2 decoder', () => {
 
     expect(built).not.toContain('wawoff2');
   });
+
+  it('renders a 4k template at 4k when the host declares it for that compile only', async () => {
+    directorConfig.mockClear();
+    const engine = { run: vi.fn(), probe: vi.fn(), cancel: vi.fn() };
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const descriptor = { global: { resolution: '4k' as const }, sections: [] };
+
+    await compileReactNative({ supportedResolutions: ['720p', '1080p', '4k'] }, descriptor, engine);
+    await compileReactNative({}, descriptor, engine);
+
+    const sent = directorConfig.mock.calls.map(
+      ([, forDirector]) => (forDirector as { global: { resolution: string } }).global.resolution
+    );
+
+    expect(sent).toEqual(['4k', '1080p']);
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
 });

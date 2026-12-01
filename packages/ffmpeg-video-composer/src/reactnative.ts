@@ -24,6 +24,7 @@ import Project from './core/models/Project';
 import Template, {
   assertEffectsResolved,
   clampResolution,
+  declareResolutions,
   setResolutionPlatform,
   supportedResolutions,
 } from './core/models/Template';
@@ -48,7 +49,8 @@ class ReactNativeLogger extends AbstractLogger {
   }
 }
 
-// The device encoders are not probed for 4k frames yet: refused here, clamped by compileReactNative.
+// The device encoders are not probed for 4k frames: refused here (clamped by compileReactNative) unless the host
+// declares `ProjectConfig.supportedResolutions` with 4k for that compile.
 setResolutionPlatform('device');
 
 let isInitialized = false;
@@ -219,8 +221,23 @@ export async function compileReactNative(
   container.registerInstance('template', ctx.template);
   container.registerInstance('segment', new Segment());
 
-  // The device encoders render 1080p (square templates render 1080x1080 on device by default); 4K is not
-  // capability-checked there yet, so it falls back to 1080p with a warning.
+  // The device encoders render 1080p (square templates render 1080x1080 on device by default); 4K only when the
+  // host declared it for this compile, else it falls back to 1080p with a warning.
+  declareResolutions('device', projectConfig.supportedResolutions);
+
+  try {
+    return await compileDeclared(ctx, projectConfig, templateDescriptor, onProgress);
+  } finally {
+    declareResolutions('device');
+  }
+}
+
+async function compileDeclared(
+  ctx: CompilationContext,
+  projectConfig: ProjectConfig,
+  templateDescriptor: TemplateDescriptor,
+  onProgress?: (progress: number) => void
+): Promise<string | null> {
   const { descriptor, warning } = clampResolution(templateDescriptor, 'on device', supportedResolutions('device'));
 
   if (warning) ctx.logger.warn(warning);

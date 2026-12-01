@@ -114,3 +114,41 @@ describe('quality tiers', () => {
     expect(buildVideoEncoderArgs(mpeg4('high'))).toBe('-c:v mpeg4 -q:v 2');
   });
 });
+
+describe('bitrate by output resolution (device encoders)', () => {
+  const sized = (videoCodec: string, scale: string, qualityTier = 'standard') =>
+    ({ codecConfig: { videoCodec }, videoConfig: { scale, fps: 30 }, qualityTier }) as unknown as ProjectConfig;
+
+  it('keeps the 720p arguments exactly as they were, whatever the format', () => {
+    for (const scale of ['1280:720', '720:1280', '720:900', '1680:720', '960:540']) {
+      expect(buildVideoEncoderArgs(sized('libopenh264', scale))).toBe('-c:v libopenh264 -b:v 4M');
+      expect(buildVideoEncoderArgs(sized('h264_videotoolbox', scale))).toBe('-c:v h264_videotoolbox -b:v 8M');
+    }
+  });
+
+  it('doubles at 1080p and quadruples at 4K, by the short side of the frame', () => {
+    expect(buildVideoEncoderArgs(sized('libopenh264', '1920:1080'))).toBe('-c:v libopenh264 -b:v 8M');
+    expect(buildVideoEncoderArgs(sized('libopenh264', '1080:1920'))).toBe('-c:v libopenh264 -b:v 8M');
+    expect(buildVideoEncoderArgs(sized('libopenh264', '1080:1080'))).toBe('-c:v libopenh264 -b:v 8M');
+    expect(buildVideoEncoderArgs(sized('libopenh264', '3840:2160'))).toBe('-c:v libopenh264 -b:v 16M');
+    expect(buildVideoEncoderArgs(sized('libopenh264', '2160:3840'))).toBe('-c:v libopenh264 -b:v 16M');
+  });
+
+  it('scales every tier', () => {
+    expect(buildVideoEncoderArgs(sized('libopenh264', '3840:2160', 'draft'))).toBe('-c:v libopenh264 -b:v 8M');
+    expect(buildVideoEncoderArgs(sized('libopenh264', '3840:2160', 'high'))).toBe('-c:v libopenh264 -b:v 24M');
+    expect(buildVideoEncoderArgs(sized('h264_mediacodec', '1920:1080', 'high'))).toBe('-c:v h264_mediacodec -b:v 24M');
+    expect(buildVideoEncoderArgs(sized('h264_videotoolbox', '3840:2160', 'draft'))).toBe(
+      '-c:v h264_videotoolbox -b:v 16M'
+    );
+  });
+
+  it('leaves mpeg4 (quality based) and an unknown frame alone', () => {
+    expect(buildVideoEncoderArgs(sized('mpeg4', '3840:2160'))).toBe('-c:v mpeg4 -q:v 4');
+    expect(buildVideoEncoderArgs(config('libopenh264'))).toBe('-c:v libopenh264 -b:v 4M');
+  });
+
+  it('does not pin a level on libopenh264: the encoder picks 5.1 itself for 4K', () => {
+    expect(buildVideoEncoderArgs(sized('libopenh264', '3840:2160'))).not.toContain('-level');
+  });
+});

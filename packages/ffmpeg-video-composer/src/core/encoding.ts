@@ -114,6 +114,29 @@ const HARDWARE_TIER_BITRATES: Record<QualityTier, string> = { draft: '4M', stand
 const OPENH264_TIER_BITRATES: Record<QualityTier, string> = { draft: '2M', standard: '4M', high: '6M' };
 const MPEG4_TIER_QSCALE: Record<QualityTier, number> = { draft: 8, standard: 4, high: 2 };
 
+/**
+ * What a device encoder's bitrate is multiplied by for the output frame, from its short side: 1 up to 720
+ * (every 720p format and below), 2 up to 1080, 4 above (4K). The tier tables below are the 720p values; a
+ * frame of unknown size (no `videoConfig.scale`) keeps them.
+ */
+export function bitrateFactorFor(scale: string | undefined): number {
+  const sides = (scale ?? '').split(':').map(Number);
+
+  if (sides.length !== 2 || sides.some((side) => !(side > 0))) return 1;
+
+  const shortSide = Math.min(...sides);
+
+  if (shortSide <= 720) return 1;
+
+  return shortSide <= 1080 ? 2 : 4;
+}
+
+function scaledBitrate(bitrate: string, config: ProjectConfig): string {
+  const megabits = Number.parseInt(bitrate, 10);
+
+  return `${megabits * bitrateFactorFor(config.videoConfig?.scale)}M`;
+}
+
 function isQualityTier(value: unknown): value is QualityTier {
   return typeof value === 'string' && Object.hasOwn(SOFTWARE_TIERS, value);
 }
@@ -191,7 +214,7 @@ export function buildVideoEncoderArgs(config: ProjectConfig): string {
   const tier = resolveTier(config);
 
   if (isHardwareCodec(config)) {
-    return `-c:v ${codec} -b:v ${HARDWARE_TIER_BITRATES[tier]}`;
+    return `-c:v ${codec} -b:v ${scaledBitrate(HARDWARE_TIER_BITRATES[tier], config)}`;
   }
 
   // mpeg4 (the on-device LGPL software encoder) takes quality/bitrate, not the libx264-only flags.
@@ -200,9 +223,11 @@ export function buildVideoEncoderArgs(config: ProjectConfig): string {
   }
 
   // libopenh264 (Cisco's LGPL-OK software H.264, used on-device) — bitrate-based; no libx264 flags.
-  // OpenH264 only encodes Constrained Baseline, so no `-profile:v` (main/high is rejected or ignored).
+  // OpenH264 only encodes Constrained Baseline, so no `-profile:v` (main/high is rejected or ignored). It picks
+  // the level from the frame itself (5.1 at 4K 30 fps, checked with ffprobe) and ignores `-level`, so none is
+  // pinned here. It refuses frames over 9437184 pixels (a 21:9 4K): the Expo host retries those at 1080p.
   if (codec === 'libopenh264') {
-    return `-c:v libopenh264 -b:v ${OPENH264_TIER_BITRATES[tier]}`;
+    return `-c:v libopenh264 -b:v ${scaledBitrate(OPENH264_TIER_BITRATES[tier], config)}`;
   }
 
   const software = resolveSoftwareTier(config);

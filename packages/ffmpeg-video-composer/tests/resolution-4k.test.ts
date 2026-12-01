@@ -1,6 +1,13 @@
 import 'reflect-metadata';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { resolutionFactor, resolutionScale, setResolutionPlatform, supportedResolutions } from '@/core/resolution';
+import {
+  clampResolution,
+  declareResolutions,
+  resolutionFactor,
+  resolutionScale,
+  setResolutionPlatform,
+  supportedResolutions,
+} from '@/core/resolution';
 import { resolveBuildVideoConfig } from '@/director/prepare-build';
 import { TemplateValidator } from '@/services/TemplateValidator';
 import { spinZooms } from '@/core/motion/transition-spin';
@@ -14,7 +21,10 @@ import { graphicToFilters } from '@/editor/presets/graphics';
 import { blurFillGraph } from '@/editor/utils/reframe';
 import type { Graphic } from '@/schemas/graphics.schemas';
 
-afterEach(() => setResolutionPlatform('node'));
+afterEach(() => {
+  setResolutionPlatform('node');
+  declareResolutions('device');
+});
 
 describe('4k frames', () => {
   it.each([
@@ -52,6 +62,46 @@ describe('platform-dependent 4k', () => {
 
     expect(supportedResolutions()).toEqual(['720p', '1080p']);
     expect(() => resolveBuildVideoConfig(base, { global: { resolution: '4k' } })).toThrow(/resolution_unsupported/);
+    expect(validate().map((error) => error.code)).toContain('resolution_unsupported');
+  });
+});
+
+describe('a host that declares 4k on device', () => {
+  const base = { scale: '1280:720', setsar: '1/1' };
+  const validate = () =>
+    new TemplateValidator().validateTemplate({ global: { resolution: '4k' }, sections: [] }).errors ?? [];
+
+  it('keeps 4k refused until the host declares it', () => {
+    setResolutionPlatform('device');
+
+    expect(supportedResolutions('device')).toEqual(['720p', '1080p']);
+    expect(
+      clampResolution({ global: { resolution: '4k' } }, 'on device', supportedResolutions('device'))
+    ).toMatchObject({
+      descriptor: { global: { resolution: '1080p' } },
+      warning: expect.stringContaining('resolution_downgraded'),
+    });
+  });
+
+  it('renders and validates 4k once declared, and only on device', () => {
+    setResolutionPlatform('device');
+    declareResolutions('device', ['720p', '1080p', '4k']);
+
+    expect(supportedResolutions('device')).toEqual(['720p', '1080p', '4k']);
+    expect(supportedResolutions('browser')).toEqual(['720p', '1080p']);
+    expect(resolveBuildVideoConfig(base, { global: { resolution: '4k' } })?.scale).toBe('3840:2160');
+    expect(validate().map((error) => error.code)).not.toContain('resolution_unsupported');
+    expect(
+      clampResolution({ global: { resolution: '4k' } }, 'on device', supportedResolutions('device')).warning
+    ).toBeUndefined();
+  });
+
+  it('goes back to the default when the declaration is cleared', () => {
+    setResolutionPlatform('device');
+    declareResolutions('device', ['720p', '1080p', '4k']);
+    declareResolutions('device');
+
+    expect(supportedResolutions('device')).toEqual(['720p', '1080p']);
     expect(validate().map((error) => error.code)).toContain('resolution_unsupported');
   });
 });

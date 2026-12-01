@@ -43,6 +43,12 @@ export default function ConfirmDialog({
   const [scaleAnim] = useState(() => new Animated.Value(0.9));
   const [opacityAnim] = useState(() => new Animated.Value(0));
 
+  // Derive the mounted flag during render (not in an effect) so the Modal opens as soon as `visible`
+  // flips on; the effect below only clears it once the hide animation has finished.
+  if (visible && !showModal) {
+    setShowModal(true);
+  }
+
   useEffect(() => {
     if (visible) {
       Animated.parallel([
@@ -102,7 +108,13 @@ export default function ConfirmDialog({
           </View>
 
           <View style={styles.buttonContainer}>
-            <TouchableOpacity style={[styles.button, styles.cancelButton]} onPress={onCancel} activeOpacity={0.7}>
+            <TouchableOpacity
+              style={[styles.button, styles.cancelButton]}
+              onPress={onCancel}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel={cancelText}
+            >
               <Text style={styles.cancelText}>{cancelText}</Text>
             </TouchableOpacity>
 
@@ -110,6 +122,8 @@ export default function ConfirmDialog({
               style={[styles.button, styles.confirmButton, { backgroundColor: getButtonColor(confirmType) }]}
               onPress={onConfirm}
               activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel={confirmText}
             >
               <Icon name={confirmIconName} size={16} color="white" style={styles.icon} />
               <Text style={styles.confirmText}>{confirmText}</Text>

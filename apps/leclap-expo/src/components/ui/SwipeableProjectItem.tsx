@@ -149,13 +149,19 @@ function ProjectThumbnail({ project }: ProjectThumbnailProps) {
 }
 
 interface ProjectActionsProps {
+  name: string;
   onDeletePress: (e: { stopPropagation: () => void }) => void;
 }
 
-function ProjectActions({ onDeletePress }: ProjectActionsProps) {
+function ProjectActions({ name, onDeletePress }: ProjectActionsProps) {
   return (
     <View style={styles.actions}>
-      <TouchableOpacity style={styles.actionButton} onPress={onDeletePress}>
+      <TouchableOpacity
+        style={styles.actionButton}
+        onPress={onDeletePress}
+        accessibilityRole="button"
+        accessibilityLabel={`Delete ${name}`}
+      >
         <Icon name="trash" size={20} color={colors.error} />
       </TouchableOpacity>
       <View style={styles.chevron}>
@@ -272,7 +278,7 @@ const SwipeableProjectItem = React.memo(function SwipeableProjectItem({
                 <Text style={styles.date}>{new Date(project.updatedAt).toLocaleDateString()}</Text>
               </View>
             </View>
-            <ProjectActions onDeletePress={handleDeleteButtonPress} />
+            <ProjectActions name={project.name} onDeletePress={handleDeleteButtonPress} />
           </View>
         </TouchableOpacity>
       </Animated.View>

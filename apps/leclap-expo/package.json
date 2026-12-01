@@ -9,7 +9,8 @@
     "ios": "node ../../scripts/copy-core-assets.ts && expo run:ios",
     "web": "node ../../scripts/copy-core-assets.ts && expo start --web",
     "typecheck": "tsc --noEmit",
-    "test": "jest -c jest.unit.config.cjs",
+    "test": "jest -c jest.unit.config.cjs && pnpm test:ui",
+    "test:ui": "jest --testMatch '**/*.test.tsx'",
     "test:watch": "jest -c jest.unit.config.cjs --watch",
     "test:unit": "jest -c jest.unit.config.cjs",
     "test:unit:watch": "jest -c jest.unit.config.cjs --watch"

@@ -3,16 +3,11 @@
 // packages/ffmpeg-video-composer/src/editor/presets/text-blocks.ts and captions.ts); these helpers
 // reproduce that engine-pixel geometry and rescale it to the preview frame so the monitor matches the
 // final render. Pure data in/out — the React layer (SugarPreviewLayer) only maps boxes to styles.
-import type { Orientation, TextEffect } from '../templateEditorModel';
+import type { FrameFormat, TextEffect } from '../templateEditorModel';
+import { FRAME_SIZE } from '../editor/animationOverlay';
 
-// The engine's output resolution per orientation: landscape is DefaultConfig.SCALE (1280x720),
-// square is DefaultConfig.SQUARE_SCALE (1080x1080), and portrait swaps the landscape W:H
-// (TemplateDirector.applyOrientationToScale → 720x1280).
-export const ENGINE_FRAME: Record<Orientation, { w: number; h: number }> = {
-  landscape: { w: 1280, h: 720 },
-  portrait: { w: 720, h: 1280 },
-  square: { w: 1080, h: 1080 },
-};
+// The engine's authored frame per format: the same table the image and effect previews use.
+export const ENGINE_FRAME = FRAME_SIZE;
 
 // Horizontal anchor of a sugar box, mirroring the drawtext x expressions: a left margin (x = px),
 // centered (x = (w-text_w)/2), or a right margin (x = w-text_w-px).
@@ -67,7 +62,7 @@ export interface SugarBand {
 
 // The preview-px per engine-px factor. Widths use the same factor as heights because the preview
 // frame keeps the engine aspect ratio (previewW/engineW === previewH/engineH).
-export const previewScale = (previewH: number, orientation: Orientation): number =>
+export const previewScale = (previewH: number, orientation: FrameFormat): number =>
   previewH / ENGINE_FRAME[orientation].h;
 
 // Resolve a Translation record to its display line: the english value when present (the builder

@@ -1,9 +1,9 @@
 import { View, Text } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/src/components/ui/Icon';
-import type { Orientation } from '@/src/types';
+import type { FrameFormat } from '@/src/features/templates/model/templateEditorModel';
 import { colors } from '@/src/styles/theme';
-import { ORIENTATION_ICON } from '@/src/features/templates/orientationMeta';
+import { FORMAT_ICON } from '@/src/features/templates/orientationMeta';
 import { KineticHeading } from '@/src/components/kinetic/kinetic-heading';
 import { PressableScale } from '@/src/components/kinetic/pressable-scale';
 import { styles } from '@/src/features/templates/detail/detail.styles';
@@ -11,7 +11,7 @@ import { styles } from '@/src/features/templates/detail/detail.styles';
 interface TemplateMastheadProps {
   title: string;
   description: string;
-  orientation: Orientation;
+  orientation: FrameFormat;
   onBack: () => void;
 }
 
@@ -27,7 +27,7 @@ export function TemplateMasthead({ title, description, orientation, onBack }: Te
           <Icon name="chevron-left" size={26} color={colors.textStrong} />
         </PressableScale>
         <View style={styles.formatChip}>
-          <Icon name={ORIENTATION_ICON[orientation]} size={13} color={colors.primary} />
+          <Icon name={FORMAT_ICON[orientation]} size={13} color={colors.primary} />
           <Text style={styles.formatChipText}>{t(`orientation.${orientation}`)}</Text>
         </View>
       </View>

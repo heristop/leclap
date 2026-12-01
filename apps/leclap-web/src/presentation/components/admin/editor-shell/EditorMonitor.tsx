@@ -15,6 +15,7 @@ import { MusicStagePreview } from './music-stage-preview';
 import { FormStagePreview } from './form-stage-preview';
 import {
   collectVariables,
+  formatOf,
   type BackgroundLayer,
   type EditorSection,
   type EditorState,
@@ -83,7 +84,7 @@ function EditorMonitorCanvas({
   section: Extract<EditorSection, { kind: 'video' | 'color' | 'image' }>;
 }) {
   const onCanvasDrop = (payload: DropPayload, point: DropPoint) => {
-    const result = resolveCanvasDrop(section, selection, payload, point, state.orientation);
+    const result = resolveCanvasDrop(section, selection, payload, point, formatOf(state));
 
     if (!result) return;
     onPatchSection(result.patch);
@@ -103,6 +104,8 @@ function EditorMonitorCanvas({
       <SectionCanvas
         overlays={section.overlays}
         orientation={state.orientation}
+        format={formatOf(state)}
+        aspect={state.aspect}
         background={canvasBackground()}
         backgroundFit={section.kind === 'color' ? undefined : section.fit}
         layers={

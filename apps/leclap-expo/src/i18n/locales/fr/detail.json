@@ -24,7 +24,11 @@
   "orientation": {
     "portrait": "Orientation portrait",
     "landscape": "Orientation paysage",
-    "square": "Orientation carrée"
+    "square": "Orientation carrée",
+    "feed": "Feed 4:5",
+    "classic": "Classique 4:3",
+    "cinema": "Cinéma 21:9",
+    "tall": "Haut 2:3"
   },
   "defaultDescription": "Crée une vidéo à partir de ce template",
   "sectionsTitle": "Sections",

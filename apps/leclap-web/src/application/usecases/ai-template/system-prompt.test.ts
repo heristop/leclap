@@ -4,7 +4,7 @@ import { FX_PRIMITIVES } from 'ffmpeg-video-composer/src/schemas/fx-primitives.s
 import { compactSchema, fitSchema } from './schema-digest';
 import { generationContext, promptFor } from './generation-context';
 import { buildSystemPrompt, buildUserBrief, DEFAULT_PROMPT_BUDGET, REFERENCE_STYLE_HEADING } from './system-prompt';
-import { artDirection, GENRE_FONTS } from './art-direction';
+import { artDirection, BUILDER_CONSTRAINTS, GENRE_FONTS } from './art-direction';
 import { buildPlanPrompt } from './plan-prompt';
 import { analyzeStructure } from 'ffmpeg-video-composer/src/core/structure/analyze.ts';
 import { structurePromptRules } from 'ffmpeg-video-composer/src/core/structure/prompt.ts';
@@ -224,6 +224,12 @@ describe('buildSystemPrompt', () => {
 });
 
 describe('buildUserBrief', () => {
+  it('asks for a new format by name', () => {
+    expect(buildUserBrief('a drink promo', { orientation: 'feed' })).toContain(
+      'Orientation: feed (set global.orientation to it)'
+    );
+  });
+
   it('appends hints in plain words', () => {
     const brief = buildUserBrief('  calm tutorial intro, 3 steps ', {
       orientation: 'landscape',
@@ -427,4 +433,11 @@ describe('brand kit', () => {
     expect(built.schemaTruncated).toBe(false);
     expect(built.system.length).toBeLessThanOrEqual(DEFAULT_PROMPT_BUDGET);
   }, 60_000);
+});
+
+describe('format guidance', () => {
+  it('tells the model how the four added formats are authored', () => {
+    expect(BUILDER_CONSTRAINTS).toContain('feed (4:5) and tall (2:3) are written for portrait');
+    expect(BUILDER_CONSTRAINTS).toContain('classic (4:3) and cinema (21:9) for landscape');
+  });
 });

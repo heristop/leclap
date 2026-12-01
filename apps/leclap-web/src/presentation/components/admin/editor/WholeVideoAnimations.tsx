@@ -4,7 +4,7 @@
 // list editor. Rendered as a collapsed SectionDisclosure in the Advanced tool — a finishing touch — whose
 // summary chip reports the configured layer(s) without expanding.
 import { useTranslation } from 'react-i18next';
-import type { EditorState } from '../templateEditorModel';
+import { formatOf, type EditorState } from '../templateEditorModel';
 import { AnimationOverlayField } from './AnimationOverlayField';
 import { SectionDisclosure } from './SectionDisclosure';
 import { animationSummary } from './sectionHints';
@@ -25,7 +25,7 @@ export const WholeVideoAnimations = ({ state, patch }: WholeVideoAnimationsProps
       <p className="text-xs text-gray-500 dark:text-gray-400">{t('editor.advanced.wholeVideo.hint')}</p>
       <AnimationOverlayField
         value={state.globalAnimations}
-        orientation={state.orientation}
+        orientation={formatOf(state)}
         onChange={(animations) => {
           patch({ globalAnimations: animations ?? [] });
         }}

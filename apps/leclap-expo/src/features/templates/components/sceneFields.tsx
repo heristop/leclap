@@ -24,7 +24,7 @@ import {
   type OverlayFit,
   type OverlayFlip,
   type FlipAxis,
-  type Orientation,
+  type FrameFormat,
 } from '../model/templateEditorModel';
 
 const toggleId = (list: string[], id: string): string[] =>
@@ -33,7 +33,7 @@ const toggleId = (list: string[], id: string): string[] =>
 interface SceneBasicsProps {
   index: number;
   section: EditorSection;
-  orientation: Orientation;
+  orientation: FrameFormat;
   t: TFunction<'editor'>;
   defaultCountdownSeconds: (duration: number) => number;
   onChange: (p: Partial<EditorSection>) => void;

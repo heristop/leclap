@@ -33,7 +33,14 @@
     "label": "Ausrichtung",
     "landscape": "Querformat 16:9",
     "portrait": "Hochformat 9:16",
-    "square": "Quadrat 1:1"
+    "square": "Quadrat 1:1",
+    "feed": "Feed 4:5",
+    "classic": "Klassisch 4:3",
+    "cinema": "Kino 21:9",
+    "tall": "Hoch 2:3",
+    "resolution": "Exportauflösung",
+    "resolutionHelp": "720p rendert am schnellsten. 1080p ist schärfer, braucht aber mehr Zeit und Speicher.",
+    "customAspect": "Eigenes Verhältnis {{aspect}}. Wähle ein Format, um es zu ersetzen."
   },
   "sections": {
     "label": "Abschnitte — Reihenfolge von oben nach unten",
@@ -504,5 +511,9 @@
       "bottom-left": "Unten links",
       "bottom-right": "Unten rechts"
     }
+  },
+  "importClamped": {
+    "title": "Auflösung reduziert",
+    "description": "Diese Vorlage verlangte 4K, was dieses Gerät noch nicht rendern kann. Sie wurde auf 1080p gesetzt."
   }
 }

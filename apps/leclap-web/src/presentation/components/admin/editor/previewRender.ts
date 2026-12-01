@@ -140,6 +140,9 @@ export function previewTemplate(state: EditorState): Template {
   fillPreviewMusic(built);
   const descriptor = stripDanglingTransition(fillPreviewBackgrounds(clampPreviewDurations(built)));
 
+  // The draft stays quick: the format is kept, the export resolution is not (it applies to the saved film).
+  delete descriptor.global?.resolution;
+
   return {
     id: `${state.id}-preview`,
     name: state.name.trim() === '' ? 'Preview' : state.name.trim(),

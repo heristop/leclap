@@ -24,7 +24,11 @@
   "orientation": {
     "portrait": "Hochformat-Ausrichtung",
     "landscape": "Querformat-Ausrichtung",
-    "square": "Quadratische Ausrichtung"
+    "square": "Quadratische Ausrichtung",
+    "feed": "Feed 4:5",
+    "classic": "Klassisch 4:3",
+    "cinema": "Kino 21:9",
+    "tall": "Hoch 2:3"
   },
   "defaultDescription": "Erstelle ein Video mit dieser Vorlage",
   "sectionsTitle": "Abschnitte",

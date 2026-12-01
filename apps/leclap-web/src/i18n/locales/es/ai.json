@@ -27,7 +27,11 @@
     "landscape": "Horizontal",
     "portrait": "Vertical",
     "square": "Cuadrado",
-    "seconds": "{{count}} s"
+    "seconds": "{{count}} s",
+    "feed": "Feed",
+    "classic": "Clásico",
+    "cinema": "Cine",
+    "tall": "Alto"
   },
   "provider": {
     "section": "Proveedor y clave",

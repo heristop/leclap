@@ -4,7 +4,11 @@
   "orientation": {
     "portrait": "Vídeo vertical",
     "landscape": "Vídeo horizontal",
-    "square": "Vídeo cuadrado"
+    "square": "Vídeo cuadrado",
+    "feed": "Vídeo feed 4:5",
+    "classic": "Vídeo clásico 4:3",
+    "cinema": "Vídeo de cine 21:9",
+    "tall": "Vídeo alto 2:3"
   },
   "subtitle": "Elige un escenario para crear tu vídeo",
   "loadError": "No se pudieron cargar las plantillas",

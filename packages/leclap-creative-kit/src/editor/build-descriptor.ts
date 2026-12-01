@@ -5,6 +5,7 @@ import type { EditorSection, EditorState, FormField, AudioMix, MediaChoice } fro
 import { pruneEmpty } from './prune';
 import { metaFrom } from './template-meta';
 import { motionGlobalFrom } from './motion-passthrough';
+import { frameGlobalFrom } from './frame-format';
 import { formatsField } from './formats-passthrough';
 import { overlayFiltersFrom, videoFiltersFrom } from './overlay-filters';
 import {
@@ -296,7 +297,7 @@ export function buildDescriptor(state: EditorState): TemplateDescriptor {
   const palette = paletteFrom(state);
 
   const global: NonNullable<TemplateDescriptor['global']> = {
-    orientation: state.orientation,
+    ...frameGlobalFrom(state),
     musicEnabled: false,
     transition: {
       type: state.defaultTransition.type,

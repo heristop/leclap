@@ -1,0 +1,67 @@
+import {
+  EXPORT_RESOLUTIONS,
+  FORMAT_CHOICES,
+  FORMAT_ICON,
+  FORMAT_RATIO,
+  frameRatio,
+  parseOrientation,
+} from './orientationMeta';
+import { formatRatioLabel } from './model/templateEditorModel';
+import { templatePresentation } from './template-presentation';
+
+describe('format picker metadata', () => {
+  it('draws an icon and a ratio for every format the picker offers', () => {
+    expect(FORMAT_CHOICES).toHaveLength(7);
+
+    for (const format of FORMAT_CHOICES) {
+      expect(FORMAT_ICON[format]).toBeTruthy();
+      expect(FORMAT_RATIO[format]).toBeGreaterThan(0);
+    }
+  });
+
+  it('offers 720p and 1080p on device: 4K is refused there', () => {
+    expect(EXPORT_RESOLUTIONS).toEqual(['720p', '1080p']);
+  });
+});
+
+describe('every consumer of global.orientation understands the new formats', () => {
+  it('records feed and tall as portrait, classic and cinema as landscape', () => {
+    expect(parseOrientation('feed')).toBe('portrait');
+    expect(parseOrientation('tall')).toBe('portrait');
+    expect(parseOrientation('classic')).toBe('landscape');
+    expect(parseOrientation('cinema')).toBe('landscape');
+    expect(parseOrientation('square')).toBe('square');
+    expect(parseOrientation(undefined)).toBe('portrait');
+  });
+
+  it('draws the real ratio, not the base one', () => {
+    expect(FORMAT_RATIO.feed).toBeCloseTo(4 / 5);
+    expect(FORMAT_RATIO.cinema).toBeCloseTo(21 / 9);
+    expect(FORMAT_RATIO.tall).toBeCloseTo(2 / 3);
+    expect(FORMAT_RATIO.classic).toBeCloseTo(4 / 3);
+  });
+
+  it('gives the card and masthead the format and its ratio label', () => {
+    const template = (orientation: string) =>
+      ({ name: 't', content: { global: { orientation }, sections: [] } }) as never;
+
+    for (const [format, label] of [
+      ['feed', '4:5'],
+      ['cinema', '21:9'],
+    ] as const) {
+      const { orientation } = templatePresentation(template(format), 'en');
+
+      expect(orientation).toBe(format);
+      expect(formatRatioLabel(orientation)).toBe(label);
+      expect(FORMAT_ICON[orientation]).toBeTruthy();
+    }
+  });
+});
+
+describe('frameRatio', () => {
+  it('positions a 4:5 template on a 4:5 frame, and falls back to the base orientation', () => {
+    expect(frameRatio('feed', 'portrait')).toBeCloseTo(0.8);
+    expect(frameRatio(undefined, 'portrait')).toBeCloseTo(9 / 16);
+    expect(frameRatio('cinema', 'landscape')).toBeCloseTo(21 / 9);
+  });
+});

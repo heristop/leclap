@@ -61,7 +61,11 @@ export const PLATFORMS: Record<string, string | null> = {
 export const ORIENTATIONS: Record<string, string | null> = {
   portrait: 'Vertical 9:16, for phone-first platforms and stories',
   landscape: 'Horizontal 16:9, for YouTube, websites and presentations',
-  square: 'Square 1:1, for feed posts',
+  square: 'Square 1:1, for thumbnails and social squares',
+  feed: 'Feed 4:5, for Instagram and Facebook feed posts',
+  classic: 'Classic 4:3, for a retro or old-TV look',
+  cinema: 'Cinema 21:9, for widescreen trailers and film looks',
+  tall: 'Tall 2:3, for Pinterest and portrait photos',
 };
 
 export const ENERGY_RUBRIC = [

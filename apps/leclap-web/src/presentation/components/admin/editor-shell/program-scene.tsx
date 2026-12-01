@@ -15,6 +15,7 @@ import {
   type BackgroundLayer,
   type EditorSection,
   type ImageOverlay,
+  type FrameFormat,
   type Orientation,
   type TextOverlay,
 } from '../templateEditorModel';
@@ -23,6 +24,7 @@ import { cssLayerBackground } from '../editor/layerPreview';
 import { combinedLookGradeFilter, type LookGradeTreatment } from '../editor/lookFilters';
 import { useChoicePreviewUrl } from '../editor/useChoicePreviewUrl';
 import { resolveOverlayRect } from './imageAnimationDrag';
+import { useMediaNaturalSize } from './useMediaNaturalSize';
 import { boxStyle, OverlayAccentBar } from './sectionCanvasBox';
 import { previewScale } from './sugarPreviewGeometry';
 import { SugarPreviewLayer } from './SugarPreviewLayer';
@@ -130,14 +132,15 @@ const ProgramImageBox = ({
   previewH,
 }: {
   image: ImageOverlay;
-  orientation: Orientation;
+  orientation: FrameFormat;
   previewH: number;
 }) => {
   const url = useChoicePreviewUrl(image.choice);
+  const natural = useMediaNaturalSize(url);
 
   if (url === '') return null;
 
-  const rect = resolveOverlayRect(image.position, image.scale, null, orientation);
+  const rect = resolveOverlayRect(image.position, image.scale, natural, orientation);
   const k = previewScale(previewH, orientation);
   const transform = [image.rotation ? `rotate(${image.rotation}deg)` : '', flipCssTransform(image.flip)]
     .filter(Boolean)
@@ -161,6 +164,8 @@ const ProgramImageBox = ({
 interface ProgramSceneProps {
   section: VisualSection;
   orientation: Orientation;
+  // The frame when it is feed, classic, cinema or tall: text is sized against that format's frame.
+  format?: FrameFormat;
   frameRef: RefObject<HTMLDivElement | null>;
   previewH: number;
   // The whole-video look/grade (EditorState.globalLook/globalGrade), chained onto every scene's backdrop.
@@ -171,7 +176,8 @@ interface ProgramSceneProps {
 
 // Renders one scene; exposes the backdrop + per-overlay wrapper elements for the clock's paint loop.
 export const ProgramScene = forwardRef<ProgramSceneHandles, ProgramSceneProps>(
-  ({ section, orientation, frameRef, previewH, globalTreatment, fx }, ref) => {
+  ({ section, orientation: base, format, frameRef, previewH, globalTreatment, fx }, ref) => {
+    const orientation = format ?? base;
     const backdropRef = useRef<HTMLDivElement>(null);
     const overlayRefs = useRef<Array<HTMLDivElement | null>>([]);
     const imageRefs = useRef<Array<HTMLDivElement | null>>([]);

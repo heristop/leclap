@@ -4,7 +4,6 @@
 import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
-import type { EditorState } from '../templateEditorModel';
 import { PREVIEW_FPS } from './program-music.logic';
 
 const STORAGE_KEY = 'leclap.safeGuides';
@@ -45,14 +44,22 @@ export function useSafeGuides(): boolean {
   return useSyncExternalStore(subscribe, snapshot, () => false);
 }
 
-const ASPECT: Record<EditorState['orientation'], string> = { landscape: '16:9', portrait: '9:16', square: '1:1' };
+const ASPECT: Partial<Record<string, string>> = {
+  landscape: '16:9',
+  portrait: '9:16',
+  square: '1:1',
+  feed: '4:5',
+  classic: '4:3',
+  cinema: '21:9',
+  tall: '2:3',
+};
 
 // "16:9 · 30 fps": the frame shape and the rate the transport counts in.
-export function formatLabel(orientation: EditorState['orientation'], fpsLabel: string): string {
-  return `${ASPECT[orientation]} · ${fpsLabel}`;
+export function formatLabel(orientation: string, fpsLabel: string): string {
+  return `${ASPECT[orientation] ?? orientation} · ${fpsLabel}`;
 }
 
-export function SafeGuides({ orientation }: { orientation: EditorState['orientation'] }) {
+export function SafeGuides({ orientation }: { orientation: string }) {
   const { t } = useTranslation('admin');
   const on = useSafeGuides();
 

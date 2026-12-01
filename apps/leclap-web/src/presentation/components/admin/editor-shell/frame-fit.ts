@@ -1,4 +1,6 @@
-import type { EditorState } from '../templateEditorModel';
+import type { CSSProperties } from 'react';
+import { parseAspect } from 'ffmpeg-video-composer/src/core/aspect.ts';
+import type { FrameFormat } from '../templateEditorModel';
 
 // The monitor frame at the output's exact aspect, as large as the stage allows on BOTH axes: the stage is a
 // size container and the frame's width is min(stage width, stage height × aspect), its height following
@@ -8,9 +10,43 @@ import type { EditorState } from '../templateEditorModel';
 /** The stage around the frame: centres it and is the size container the frame measures against. */
 export const FRAME_STAGE_CLASS = 'grid h-full place-items-center p-4 sm:p-6 [container-type:size]';
 
-/** The frame's size classes per orientation (aspect + width fitted to the stage). */
-export const FRAME_FIT_CLASS: Record<EditorState['orientation'], string> = {
+/** The frame's size classes per format (aspect + width fitted to the stage). */
+export const FRAME_FIT_CLASS: Record<FrameFormat, string> = {
   landscape: 'aspect-video w-[min(100cqw,calc(100cqh*16/9))]',
   portrait: 'aspect-[9/16] w-[min(100cqw,calc(100cqh*9/16))]',
   square: 'aspect-square w-[min(100cqw,100cqh)]',
+  feed: 'aspect-[4/5] w-[min(100cqw,calc(100cqh*4/5))]',
+  classic: 'aspect-[4/3] w-[min(100cqw,calc(100cqh*4/3))]',
+  cinema: 'aspect-[21/9] w-[min(100cqw,calc(100cqh*21/9))]',
+  tall: 'aspect-[2/3] w-[min(100cqw,calc(100cqh*2/3))]',
 };
+
+/** A custom `global.aspect` as its reduced "W:H" label and the inline size that draws that ratio; undefined for none or a bad one. */
+export function customFrame(aspect: string | undefined): { label: string; style: CSSProperties } | undefined {
+  if (aspect === undefined) return undefined;
+
+  const parsed = parseAspect(aspect);
+
+  if (!('ratio' in parsed)) return undefined;
+
+  const { width, height } = parsed.ratio;
+
+  return {
+    label: `${String(width)}:${String(height)}`,
+    style: {
+      aspectRatio: `${String(width)} / ${String(height)}`,
+      width: `min(100cqw, calc(100cqh * ${String(width)} / ${String(height)}))`,
+    },
+  };
+}
+
+/** Size classes, inline style and monitor label of the frame: a custom aspect when there is one, else the format's. */
+export function frameFit(format: FrameFormat, aspect: string | undefined) {
+  const custom = customFrame(aspect);
+
+  return {
+    className: custom ? '' : FRAME_FIT_CLASS[format],
+    style: custom?.style,
+    label: custom?.label ?? format,
+  };
+}

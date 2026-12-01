@@ -4,6 +4,7 @@ import { Icon } from '@/src/components/ui/Icon';
 import type { Template } from '@/src/types';
 import { colors, spacing, typography, withAlpha } from '@/src/styles/theme';
 import { PressableScale } from '@/src/components/kinetic/pressable-scale';
+import { formatRatioLabel } from '../model/templateEditorModel';
 import { templatePresentation } from '../template-presentation';
 import { templatePosters } from '../template-posters';
 
@@ -16,7 +17,7 @@ export default function TemplateCard({ template, onPress }: TemplateCardProps) {
   const { t, i18n } = useTranslation('templates');
   const { title, description, orientation } = templatePresentation(template, i18n.resolvedLanguage ?? i18n.language);
   const poster = template.source === 'sample' && template.id ? templatePosters[template.id] : undefined;
-  const format = { portrait: '9:16', square: '1:1', landscape: '16:9' }[orientation];
+  const format = formatRatioLabel(orientation);
   const orientationLabel = t(`orientation.${orientation}`);
 
   return (

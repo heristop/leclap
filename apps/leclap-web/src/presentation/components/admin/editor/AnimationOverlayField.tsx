@@ -6,13 +6,13 @@
 // and their recipes are picked per scene, from the element inspector).
 import { useTranslation } from 'react-i18next';
 import type { AnimationAsset } from '@/data/mediaCatalog';
-import { makeTemplateId, type AnimationOverlay, type Orientation } from '../templateEditorModel';
+import { makeTemplateId, type AnimationOverlay, type FrameFormat } from '../templateEditorModel';
 import { AnimationGallery } from './AnimationGallery';
 import { OverlayLayer } from './OverlayLayer';
 
 interface AnimationOverlayFieldProps {
   value: AnimationOverlay[] | undefined;
-  orientation: Orientation;
+  orientation: FrameFormat;
   onChange: (value: AnimationOverlay[] | undefined) => void;
   /** Override the dynamic library with a curated list (config-driven). */
   library?: AnimationAsset[];

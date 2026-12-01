@@ -26,7 +26,7 @@ import {
   SECTION_LABELS,
   type EditorSection,
   type BackgroundLayer,
-  type Orientation,
+  type FrameFormat,
 } from '../model/templateEditorModel';
 
 const KIND_ICON: Record<EditorSection['kind'], IconName> = {
@@ -42,7 +42,7 @@ interface SceneCardProps {
   index: number;
   count: number;
   section: EditorSection;
-  orientation: Orientation;
+  orientation: FrameFormat;
   t: TFunction<'editor'>;
   defaultCountdownSeconds: (duration: number) => number;
   // Global variable names insertable as `{{ name }}` tokens into titleCard/lowerThird text lines.

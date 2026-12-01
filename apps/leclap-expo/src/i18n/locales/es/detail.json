@@ -24,7 +24,11 @@
   "orientation": {
     "portrait": "Orientación vertical",
     "landscape": "Orientación horizontal",
-    "square": "Orientación cuadrada"
+    "square": "Orientación cuadrada",
+    "feed": "Feed 4:5",
+    "classic": "Clásico 4:3",
+    "cinema": "Cine 21:9",
+    "tall": "Alto 2:3"
   },
   "defaultDescription": "Crea un vídeo con esta plantilla",
   "sectionsTitle": "Secciones",

@@ -7,8 +7,13 @@
 // (and editor-only fields such as upload labels), so only the changed scene cards re-render and glow.
 import { invalidTemplateText } from 'ffmpeg-video-composer/src/services/validation-format.ts';
 import type { ValidationError } from 'ffmpeg-video-composer/src/services/validation/types.ts';
-import { OrientationSchema } from 'ffmpeg-video-composer/src/schemas/global.schemas.ts';
-import { buildDescriptor, toEditorState, type EditorState, type TemplateDescriptor } from '@leclap/creative-kit/editor';
+import {
+  baseOrientationFor,
+  buildDescriptor,
+  toEditorState,
+  type EditorState,
+  type TemplateDescriptor,
+} from '@leclap/creative-kit/editor';
 import { listAvailablePartials } from '@/services/templatePartialService';
 import { runValidation } from '@/presentation/components/admin/editor/validationMapping';
 import { unsafeNewUrls } from './guard';
@@ -30,13 +35,11 @@ export function stableKey(value: unknown): string {
 
 /** Editor state for `descriptor`, keeping the draft's id and identity fallbacks. */
 export function rehydrate(descriptor: TemplateDescriptor, prev: EditorState): EditorState {
-  const orientation = OrientationSchema.safeParse(descriptor.global?.orientation);
-
   return toEditorState({
     id: prev.id,
     name: prev.name,
     description: prev.description,
-    orientation: orientation.success ? orientation.data : prev.orientation,
+    orientation: baseOrientationFor(descriptor.global?.orientation, prev.orientation),
     descriptor,
   });
 }

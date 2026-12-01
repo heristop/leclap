@@ -3,7 +3,7 @@
 // band colour/height, accent bar geometry, line positions/fonts and the right-aligned badge pill,
 // computed in engine px (with the engine's rounding) then rescaled to the preview frame. Reveals are
 // entrance animations — the preview renders the resting state.
-import type { LowerThird, Orientation } from '../templateEditorModel';
+import type { LowerThird, FrameFormat } from '../templateEditorModel';
 import {
   ENGINE_FRAME,
   previewScale,
@@ -101,7 +101,7 @@ function lowerThirdLines(parts: LowerThirdParts, geom: LowerThirdGeometry): Suga
 export function lowerThirdPreview(
   lowerThird: LowerThird | undefined,
   previewH: number,
-  orientation: Orientation
+  orientation: FrameFormat
 ): LowerThirdPreview | null {
   if (!lowerThird) return null;
 

@@ -33,7 +33,14 @@
     "label": "Orientation",
     "landscape": "Landscape 16:9",
     "portrait": "Portrait 9:16",
-    "square": "Square 1:1"
+    "square": "Square 1:1",
+    "feed": "Feed 4:5",
+    "classic": "Classic 4:3",
+    "cinema": "Cinema 21:9",
+    "tall": "Tall 2:3",
+    "resolution": "Export resolution",
+    "resolutionHelp": "720p renders fastest. 1080p is sharper, but takes longer and more memory.",
+    "customAspect": "Custom ratio {{aspect}}. Pick a format to replace it."
   },
   "sections": {
     "label": "Sections — order top to bottom",
@@ -504,5 +511,9 @@
       "bottom-left": "Bottom left",
       "bottom-right": "Bottom right"
     }
+  },
+  "importClamped": {
+    "title": "Resolution lowered",
+    "description": "This template asked for 4K, which this device can't render yet. It was set to 1080p."
   }
 }

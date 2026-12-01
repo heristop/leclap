@@ -3,7 +3,7 @@
 // text-blocks.ts): the same margins, y positions, font files and colours, computed in engine px
 // (with the engine's rounding) then rescaled to the preview frame. Reveal/fade are entrance
 // animations — the preview renders the resting (fully revealed) state.
-import type { TitleCard, Orientation } from '../templateEditorModel';
+import type { TitleCard, FrameFormat } from '../templateEditorModel';
 import {
   ENGINE_FRAME,
   previewScale,
@@ -41,7 +41,7 @@ type LineSpec = {
 export function titleCardPreview(
   card: TitleCard | undefined,
   previewH: number,
-  orientation: Orientation
+  orientation: FrameFormat
 ): TitleCardPreview | null {
   if (!card) return null;
 

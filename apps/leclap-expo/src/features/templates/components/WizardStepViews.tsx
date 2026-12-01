@@ -7,13 +7,18 @@ import type { TFunction } from 'i18next';
 import { Icon, type IconName } from '@/src/components/ui/Icon';
 import { colors, spacing, typography, withAlpha } from '@/src/styles/theme';
 import { SceneCard } from './SceneCard';
-import { ORIENTATION_ICON, ORIENTATION_ORDER } from '../orientationMeta';
+import { EXPORT_RESOLUTIONS } from '../orientationMeta';
+import { FormatPicker } from './FormatPicker';
+import { Segmented } from './EditorControls';
 // Re-exported so the create-template screen imports all scene-step views from one module (keeps its
 // dependency count in check).
 export { SceneTimeline } from './SceneTimeline';
 import { lastVisualIndex } from './wizardSteps';
 import {
   defaultCountdownFor,
+  formatOf,
+  formatPatch,
+  resolutionOf,
   SECTION_LABELS,
   SECTION_KINDS,
   type EditorSection,
@@ -65,27 +70,26 @@ export const InfoStep = ({ state, t, onPatch }: InfoStepProps) => (
       multiline
     />
 
-    <Text style={[styles.label, { marginTop: spacing.l }]}>{t('orientation.label')}</Text>
-    <View style={styles.segment}>
-      {ORIENTATION_ORDER.map((o) => {
-        const active = state.orientation === o;
+    <View style={{ marginTop: spacing.l }}>
+      <FormatPicker
+        label={t('orientation.label')}
+        value={formatOf(state)}
+        labelOf={(format) => t(`orientation.${format}`)}
+        onChange={(format) => {
+          onPatch(formatPatch(state, format));
+        }}
+      />
+      {state.aspect ? <Text style={styles.hint}>{t('orientation.customAspect', { aspect: state.aspect })}</Text> : null}
 
-        return (
-          <TouchableOpacity
-            key={o}
-            testID={`orient-${o}`}
-            onPress={() => {
-              onPatch({ orientation: o });
-            }}
-            style={[styles.segmentItem, active && styles.segmentItemActive]}
-            accessibilityRole="radio"
-            accessibilityState={{ selected: active }}
-          >
-            <Icon name={ORIENTATION_ICON[o]} size={16} color={active ? '#fff' : colors.textSecondary} />
-            <Text style={[styles.segmentText, active && styles.segmentTextActive]}>{t(`orientation.${o}`)}</Text>
-          </TouchableOpacity>
-        );
-      })}
+      <Segmented
+        label={t('orientation.resolution')}
+        value={resolutionOf(state)}
+        options={EXPORT_RESOLUTIONS.map((value) => ({ value, label: value }))}
+        onChange={(resolution) => {
+          onPatch({ resolution });
+        }}
+      />
+      <Text style={styles.hint}>{t('orientation.resolutionHelp')}</Text>
     </View>
 
     <VariablesEditor state={state} t={t} onPatch={onPatch} />
@@ -184,7 +188,7 @@ export const ScenesStep = (props: ScenesStepProps) => {
           }}
         >
           <SceneCard
-            orientation={state.orientation}
+            orientation={formatOf(state)}
             index={i}
             count={state.sections.length}
             section={section}

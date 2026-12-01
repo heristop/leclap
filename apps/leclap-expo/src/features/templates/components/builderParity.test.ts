@@ -7,6 +7,10 @@ import {
   patchSection,
   setTransitionAfter,
   patchLayers,
+  formatOf,
+  formatPatch,
+  resolutionOf,
+  FORMAT_CHOICES,
   DEFAULT_AUDIO_MIX,
   type EditorState,
   type EditorSection,
@@ -92,6 +96,31 @@ describe('expo builder parity → descriptor', () => {
     expect(color.options?.layers?.length).toBe(2);
     expect(image.motion?.[0]).toMatchObject({ type: 'kenburns', direction: 'in' });
     expect(d.global?.audio).toMatchObject({ normalize: 'loudnorm', ducking: true });
+  });
+
+  it('the format and export resolution picks land at global.orientation and global.resolution', () => {
+    let state = baseState();
+    state = { ...state, ...formatPatch(state, 'feed'), resolution: '1080p' };
+
+    const d = buildDescriptor(state);
+
+    expect(formatOf(state)).toBe('feed');
+    expect(state.orientation).toBe('portrait');
+    expect(d.global).toMatchObject({ orientation: 'feed', resolution: '1080p' });
+    expect(TemplateDescriptorSchema.safeParse(d).success).toBe(true);
+  });
+
+  it('every format the picker offers builds a schema-valid descriptor', () => {
+    for (const format of FORMAT_CHOICES) {
+      const state = { ...baseState(), ...formatPatch(baseState(), format) };
+
+      expect(TemplateDescriptorSchema.safeParse(buildDescriptor(state)).success).toBe(true);
+    }
+  });
+
+  it('shows the engine default resolution until one is chosen', () => {
+    expect(resolutionOf(baseState())).toBe('720p');
+    expect(buildDescriptor(baseState()).global).not.toHaveProperty('resolution');
   });
 
   it('clears a transition (no dangling) when set back to a cut', () => {

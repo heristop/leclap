@@ -45,6 +45,8 @@ import type { VisualAudio } from './visual-audio';
 import type { HtmlLayer } from './html-layer';
 import type { LookTune } from './look-tune';
 import type { PartialValue } from '../types';
+import type { NamedFormat } from 'ffmpeg-video-composer/src/core/aspect.ts';
+import type { Resolution } from 'ffmpeg-video-composer/src/core/resolution.ts';
 export type { AudioEffect, AudioFadeSide, SectionAudioFade, VisualAudio } from './visual-audio';
 import type {
   Orientation,
@@ -338,7 +340,15 @@ export interface EditorState extends EditorMeta {
   formats?: EditorFormats;
   name: string;
   description: string;
+  // The base geometry (landscape, portrait, square) the editor, camera and placeholders work in.
   orientation: Orientation;
+  // The frame itself when it is feed, classic, cinema or tall (global.orientation); orientation then holds its
+  // base format. Absent: the frame is `orientation`.
+  format?: Exclude<NamedFormat, Orientation>;
+  // global.resolution: the export's short side. Absent: the engine default (720p, 1080p for square).
+  resolution?: Resolution;
+  // A custom global.aspect "W:H", carried verbatim (no builder control); a named format pick drops it.
+  aspect?: string;
   sections: EditorSection[];
   globalVariables: { name: string; value: string }[];
   audio: AudioMix;

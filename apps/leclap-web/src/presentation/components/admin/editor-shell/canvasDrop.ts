@@ -9,7 +9,7 @@ import {
   type EditorSection,
   type ImageOverlay,
   type MediaChoice,
-  type Orientation,
+  type FrameFormat,
   type TextOverlay,
   type BackgroundLayer,
 } from '../templateEditorModel';
@@ -94,7 +94,7 @@ const mediaPosition = (
   items: ReadonlyArray<{ position?: string; scale?: string }>,
   index: number,
   point: DropPoint,
-  orientation: Orientation
+  orientation: FrameFormat
 ): string => {
   const item = items[index];
   const rect = resolveOverlayRect(item.position, item.scale, null, orientation);
@@ -116,7 +116,7 @@ const moveMedia = (
   field: 'images' | 'animations',
   index: number,
   point: DropPoint,
-  orientation: Orientation
+  orientation: FrameFormat
 ): CanvasDropResult => {
   const items = arrayFor(section, field) as Array<ImageOverlay | AnimationOverlay>;
   const position = mediaPosition(items, index, point, orientation);
@@ -143,7 +143,7 @@ const moveElement = (
   section: EditorSection,
   ref: ElementRef,
   point: DropPoint,
-  orientation: Orientation
+  orientation: FrameFormat
 ): CanvasDropResult | null => {
   if (ref.kind === 'text') return moveText(section, ref.index, point);
 
@@ -162,7 +162,7 @@ type LibraryPayload = Extract<DropPayload, { source: 'library' }>;
 interface LibraryDrop {
   payload: LibraryPayload;
   point: DropPoint;
-  orientation: Orientation;
+  orientation: FrameFormat;
 }
 
 const mediaField = (payload: LibraryPayload): 'images' | 'animations' =>
@@ -229,7 +229,7 @@ export const resolveCanvasDrop = (
   selection: SectionSelectionState,
   payload: DropPayload,
   point: DropPoint,
-  orientation: Orientation
+  orientation: FrameFormat
 ): CanvasDropResult | null => {
   if (payload.source === 'element-row') return moveElement(section, payload.ref, point, orientation);
 

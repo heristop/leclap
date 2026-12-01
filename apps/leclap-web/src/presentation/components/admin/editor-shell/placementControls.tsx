@@ -13,7 +13,7 @@ import {
   type AnimationOverlay,
   type EngineLibraryEntry,
   type ImageOverlay,
-  type Orientation,
+  type FrameFormat,
   type Reveal,
 } from '../templateEditorModel';
 import { Button } from '@/presentation/components/ui';
@@ -89,14 +89,14 @@ export function playbackSummary(t: TFunction<'admin'>, value: AnimationOverlay):
 
 interface ImageVariant {
   kind: 'image';
-  orientation: Orientation;
+  orientation: FrameFormat;
   value: ImageOverlay;
   onChange: (patch: Partial<ImageOverlay>) => void;
 }
 
 interface AnimationVariant {
   kind: 'animation';
-  orientation: Orientation;
+  orientation: FrameFormat;
   value: AnimationOverlay;
   onChange: (patch: Partial<AnimationOverlay>) => void;
   /** Replace this overlay with an engine primitive (the picker's engine cards, the sample upgrade). */
@@ -145,7 +145,7 @@ const PlacementDisclosure = ({
 
 interface ImagePlacementProps {
   value: ImageOverlay;
-  orientation: Orientation;
+  orientation: FrameFormat;
   onChange: (patch: Partial<ImageOverlay>) => void;
 }
 

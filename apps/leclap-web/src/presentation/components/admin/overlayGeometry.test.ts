@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest';
+import { resolutionFactor, resolutionScale } from 'ffmpeg-video-composer/src/core/resolution.ts';
+import { FORMAT_CHOICES } from './templateEditorModel';
 import {
   refVideoHeight,
   previewFontPx,
@@ -8,39 +10,44 @@ import {
 } from './overlayGeometry';
 
 describe('overlayGeometry — refVideoHeight', () => {
-  it('uses 1080 for landscape and 1920 for portrait', () => {
-    expect(refVideoHeight('landscape')).toBe(1080);
-    expect(refVideoHeight('portrait')).toBe(1920);
+  it('is the height of the frame the engine authors each format in', () => {
+    expect(refVideoHeight('landscape')).toBe(720);
+    expect(refVideoHeight('portrait')).toBe(1280);
+    expect(refVideoHeight('square')).toBe(1080);
+    expect(refVideoHeight('feed')).toBe(900);
+    expect(refVideoHeight('classic')).toBe(720);
+    expect(refVideoHeight('cinema')).toBe(720);
+    expect(refVideoHeight('tall')).toBe(1080);
   });
 });
 
 describe('overlayGeometry — previewFontPx', () => {
   it('scales a video-px fontsize to the preview box height', () => {
-    // 48 video-px at a 540px preview against a 1080 reference = half size.
-    expect(previewFontPx(48, 540, 'landscape')).toBe(24);
+    // 48 video-px at a 360px preview against a 720 reference = half size.
+    expect(previewFontPx(48, 360, 'landscape')).toBe(24);
   });
 
   it('scales against the portrait reference height', () => {
-    // 96 video-px at a 960px preview against a 1920 reference = half size.
-    expect(previewFontPx(96, 960, 'portrait')).toBe(48);
+    // 96 video-px at a 640px preview against a 1280 reference = half size.
+    expect(previewFontPx(96, 640, 'portrait')).toBe(48);
   });
 });
 
 describe('overlayGeometry — fontSizeFromPreview', () => {
   it('back-computes a video-px fontsize from a dragged preview height', () => {
-    expect(fontSizeFromPreview(24, 540, 'landscape')).toBe(48);
+    expect(fontSizeFromPreview(24, 360, 'landscape')).toBe(48);
   });
 
   it('clamps below 8 and above 300', () => {
-    expect(fontSizeFromPreview(0, 540, 'landscape')).toBe(8);
-    expect(fontSizeFromPreview(10_000, 540, 'landscape')).toBe(300);
+    expect(fontSizeFromPreview(0, 360, 'landscape')).toBe(8);
+    expect(fontSizeFromPreview(10_000, 360, 'landscape')).toBe(300);
   });
 
   it('is the inverse of previewFontPx for in-range values', () => {
     for (const fontsize of [8, 24, 48, 100, 240, 300]) {
-      const preview = previewFontPx(fontsize, 540, 'landscape');
+      const preview = previewFontPx(fontsize, 360, 'landscape');
 
-      expect(fontSizeFromPreview(preview, 540, 'landscape')).toBe(fontsize);
+      expect(fontSizeFromPreview(preview, 360, 'landscape')).toBe(fontsize);
     }
   });
 });
@@ -77,5 +84,23 @@ describe('overlayGeometry — clampFraction', () => {
   it('clamps below 0 and above 1', () => {
     expect(clampFraction(-20, 100)).toBe(0);
     expect(clampFraction(180, 100)).toBe(1);
+  });
+});
+
+describe('overlayGeometry — preview size equals export size, per format', () => {
+  it.each(FORMAT_CHOICES)("%s: the preview font fraction is the engine's at 720p and 1080p", (format) => {
+    for (const resolution of ['720p', '1080p'] as const) {
+      const [, frameH] = resolutionScale(format, resolution).split(':').map(Number);
+      const exported = (48 * resolutionFactor(format, resolution)) / frameH;
+      const previewH = 500;
+
+      expect(previewFontPx(48, previewH, format) / previewH).toBeCloseTo(exported, 6);
+    }
+  });
+
+  it.each(FORMAT_CHOICES)('%s: dragging back writes the authored fontsize', (format) => {
+    const preview = previewFontPx(60, 400, format);
+
+    expect(fontSizeFromPreview(preview, 400, format)).toBe(60);
   });
 });

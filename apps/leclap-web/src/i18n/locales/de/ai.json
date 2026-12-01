@@ -27,7 +27,11 @@
     "landscape": "Querformat",
     "portrait": "Hochformat",
     "square": "Quadrat",
-    "seconds": "{{count}} s"
+    "seconds": "{{count}} s",
+    "feed": "Feed",
+    "classic": "Klassisch",
+    "cinema": "Kino",
+    "tall": "Hoch"
   },
   "provider": {
     "section": "Anbieter & Schlüssel",

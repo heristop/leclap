@@ -33,7 +33,14 @@
     "label": "Orientamento",
     "landscape": "Orizzontale 16:9",
     "portrait": "Verticale 9:16",
-    "square": "Quadrato 1:1"
+    "square": "Quadrato 1:1",
+    "feed": "Feed 4:5",
+    "classic": "Classico 4:3",
+    "cinema": "Cinema 21:9",
+    "tall": "Alto 2:3",
+    "resolution": "Risoluzione di esportazione",
+    "resolutionHelp": "720p è il più veloce. 1080p è più nitido, ma richiede più tempo e memoria.",
+    "customAspect": "Rapporto personalizzato {{aspect}}. Scegli un formato per sostituirlo."
   },
   "sections": {
     "label": "Sezioni — ordine dall'alto in basso",
@@ -504,5 +511,9 @@
       "bottom-left": "Basso sinistra",
       "bottom-right": "Basso destra"
     }
+  },
+  "importClamped": {
+    "title": "Risoluzione ridotta",
+    "description": "Questo modello chiedeva il 4K, che questo dispositivo non sa ancora renderizzare. È stato impostato a 1080p."
   }
 }

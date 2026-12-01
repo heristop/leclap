@@ -3,7 +3,7 @@
 // the same path as edit_template — revision check, builder checks, no new validation errors, the round
 // trip with dropped-field reporting — and lands as one undo step.
 import { z } from 'zod';
-import { OrientationSchema } from 'ffmpeg-video-composer/src/schemas/global.schemas.ts';
+import { FormatOrientationSchema } from 'ffmpeg-video-composer/src/schemas/global.schemas.ts';
 import { PLATFORM_NAMES } from 'ffmpeg-video-composer/src/core/platforms.ts';
 import { BUILTIN_THEMES } from 'ffmpeg-video-composer/src/core/theme/themes.ts';
 import { buildDescriptor, type TemplateDescriptor } from '@leclap/creative-kit/editor';
@@ -58,23 +58,31 @@ const setFormat = defineTool({
   name: 'set_format',
   title: 'Set Format',
   description:
-    'Set the output format: `orientation` (landscape 1280x720, portrait 720x1280, square 1080x1080) and/or the ' +
-    'delivery `platform` (safe zones, duration and loudness targets; null removes it). Pick a platform whose ' +
-    'orientation matches, or validate_template reports the mismatch. One undo step.',
+    'Set the output format: `orientation` (landscape 16:9, portrait 9:16, square 1:1, feed 4:5, classic 4:3, ' +
+    'cinema 21:9, tall 2:3), the export `resolution` (720p or 1080p: the short side of the frame; 4k is not ' +
+    'available in the browser) and/or the delivery `platform` (safe zones, duration and loudness targets; null ' +
+    'removes it). Pick a platform whose orientation matches, or validate_template reports the mismatch. One undo step.',
   kind: 'edit',
   input: z.object({
     expectedRevision,
-    orientation: z.enum(OrientationSchema.options).optional(),
+    orientation: z.enum(FormatOrientationSchema.options).optional(),
+    resolution: z.enum(['720p', '1080p']).optional().describe('Export resolution: the short side of the frame.'),
     platform: z.enum(PLATFORM_NAMES).nullable().optional().describe('Delivery target, or null to clear it.'),
     note,
   }),
   run: (args, ctx) => {
-    if (args.orientation === undefined && args.platform === undefined) {
-      return fail('invalid_input', 'Pass orientation, platform, or both.');
+    if (args.orientation === undefined && args.resolution === undefined && args.platform === undefined) {
+      return fail('invalid_input', 'Pass orientation, resolution, platform, or any of them.');
     }
 
     return editGlobal(ctx, args.expectedRevision, (global) => {
-      if (args.orientation) global.orientation = args.orientation;
+      if (args.orientation) {
+        global.orientation = args.orientation;
+        // A custom aspect would win over the format that was just chosen.
+        delete global.aspect;
+      }
+
+      if (args.resolution) global.resolution = args.resolution;
 
       if (args.platform === null) delete global.platform;
 

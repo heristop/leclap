@@ -4,7 +4,7 @@
 //   - FINE (raw DOM writes at 60fps): overlay reveal/exit opacity+transform, Ken Burns backdrop
 //     transform, transition blend styles, all written straight to refs — zero re-renders per frame.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { EditorState } from '../templateEditorModel';
+import { formatOf, type EditorState } from '../templateEditorModel';
 import { editableExit, editableReveal } from './overlay-timing';
 import { sceneClockAt, transitionAt, kenburnsTransformAt, type Segment } from './program-timeline.logic';
 import { overlayVisibilityAt, type OverlayVisibility } from './overlay-visibility.logic';
@@ -15,7 +15,7 @@ import { useFrameHeight } from './SugarPreviewLayer';
 import { ProgramScene, sceneImages, sceneLayers, type ProgramSceneHandles, type VisualSection } from './program-scene';
 import type { ProgramClock } from './use-program-clock';
 import { previewEnvOf } from './fx-preview/preview-env';
-import { FRAME_FIT_CLASS, FRAME_STAGE_CLASS } from './frame-fit';
+import { frameFit, FRAME_STAGE_CLASS } from './frame-fit';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { SafeGuides } from './safe-guides';
 
@@ -192,11 +192,14 @@ export const ProgramPlayer = ({ state, clock, timeline }: ProgramPlayerProps) =>
 
   if (timeline.length === 0) return null;
 
+  const frame = frameFit(formatOf(state), state.aspect);
+
   return (
     <div className={`${FRAME_STAGE_CLASS} overflow-hidden`}>
       <div
         ref={frameRef}
-        className={`relative overflow-hidden rounded-xl border border-foreground/10 bg-black ${FRAME_FIT_CLASS[state.orientation]}`}
+        className={`relative overflow-hidden rounded-xl border border-foreground/10 bg-black ${frame.className}`}
+        style={frame.style}
       >
         {/* Incoming (second entry) stacks above the active scene for the blend window. */}
         {scenes.map(({ index, section }) => (
@@ -213,6 +216,7 @@ export const ProgramPlayer = ({ state, clock, timeline }: ProgramPlayerProps) =>
               }}
               section={section}
               orientation={state.orientation}
+              format={formatOf(state)}
               frameRef={frameRef}
               previewH={previewH}
               globalTreatment={{ look: state.globalLook, lookTune: state.globalLookTune, grade: state.globalGrade }}
@@ -220,7 +224,7 @@ export const ProgramPlayer = ({ state, clock, timeline }: ProgramPlayerProps) =>
             />
           </div>
         ))}
-        <SafeGuides orientation={state.orientation} />
+        <SafeGuides orientation={frame.label} />
       </div>
     </div>
   );

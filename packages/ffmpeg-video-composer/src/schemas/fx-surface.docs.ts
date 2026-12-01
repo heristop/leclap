@@ -1,6 +1,6 @@
-// The prose of the glass, resolve, chromatic, mosaic, zoom-blur, mirror and fisheye rows (fx-surface.schemas.ts): a row of FX_DOCS each (fx-docs.ts).
+// The prose of the glass, resolve, chromatic, mosaic, zoom-blur, mirror, fisheye and echo rows (fx-surface.schemas.ts): a row of FX_DOCS each (fx-docs.ts).
 import type { FxDoc } from './fx-primitives.schemas';
-import type { chromatic, fisheye, glass, mirror, mosaic, resolve, zoomBlur } from './fx-surface.schemas';
+import type { chromatic, echo, fisheye, glass, mirror, mosaic, resolve, zoomBlur } from './fx-surface.schemas';
 
 export const glassDoc = {
   params: {
@@ -138,3 +138,23 @@ export const fisheyeDoc = {
     reduced: 'unchanged (a still distortion does not move)',
   },
 } satisfies FxDoc<(typeof fisheye)['params']>;
+
+export const echoDoc = {
+  params: {
+    frames:
+      'How many frames the trail reaches back, the current one included (2–8, default 4). More frames make a longer trail and cost a little more per frame (the cost grows with the count, and a ghost reads twice as far back), so the count is capped for devices.',
+    decay:
+      'How much each older frame weighs against the next one, as a ratio (0.1–0.95, default 0.6): low = a short, quickly fading trail, high = old frames almost as bright as the new one, a long, dense smear.',
+    mode: 'trail (default): consecutive frames averaged with the newest heaviest, a smooth smear behind whatever moves. ghost: the same weights on every other frame, so the older copies stay separated from the subject and from each other like semi-transparent delayed copies, and reach twice as far back for the same `frames`.',
+  },
+  intent: {
+    summary:
+      'An echo: the moving parts of the target leave a fading trail of their own past frames behind them, while everything still stays sharp. Trail smears, ghost repeats; the rest frames between passes are the plain picture.',
+    useWhen:
+      'footage with a clear mover (a skate trick, a dance, a spin, a hand wave, a camera pan) needs a motion-trail hit; repeat + every ride the beat',
+    avoidWhen:
+      'static or talking-head shots (a trail needs motion to show; still pixels do not change); text-heavy frames; calm or elegant pieces; stacking it with a camera shake on the same beat',
+    vary: 'frames and decay set how long and how dense the trail is; mode picks a smooth smear or separated ghosts; intensity scales the older frames; duration sets how long a pass lasts; repeat + every pulse it on the beat; target a layer or a rectangle to trail only part of the frame.',
+    reduced: 'absent (a trail of past frames reads as motion; reduced motion drops it)',
+  },
+} satisfies FxDoc<(typeof echo)['params']>;

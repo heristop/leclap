@@ -52,6 +52,7 @@ The **Effects & editing** category (`effects`) demonstrates the native motion, c
 | `fx-zoom-blur`         | The zoom-blur primitive on footage: an impact punch-in, a pulse on the beat, and the zoom-blur transition                                         |
 | `fx-mirror`            | Café footage folded horizontally, vertically and as a quad kaleidoscope, then `side: end`, a moved `seam` and a beat flicker (`repeat` / `every`) |
 | `fx-fisheye`           | The fisheye primitive on footage: a gentle dome, an action-cam bulge and an off-centre lens                                                       |
+| `fx-echo`              | The echo primitive on footage: a smooth trail, separated ghost copies and a short trail that pulses on the beat                                   |
 | `fx-halation`          | Café footage three ways: the plain clip, a plain `bloom`, then `bloom` with `halation: true` (red-orange film glow)                               |
 | `fx-flare`             | A reveal flare on night footage, a drifting flare with a chain of ghosts, and a flare that repeats on the beat                                    |
 | `footage-cleanup`      | A soft, noisy low-light clip as shot, with `grade.denoise`, with `grade.sharpen` and with both, each labelled                                     |

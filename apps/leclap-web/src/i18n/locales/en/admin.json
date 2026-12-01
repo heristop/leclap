@@ -640,7 +640,18 @@
     },
     "adjustedCount_one": "{{count}} adjustment",
     "adjustedCount_other": "{{count}} adjustments",
-    "grain": "Film grain"
+    "grain": "Film grain",
+    "temperature": "Temperature",
+    "tint": "Tint",
+    "temperatureMin": "Cool",
+    "temperatureMax": "Warm",
+    "tintMin": "Green",
+    "temperatureCooler": "{{value}}, cooler",
+    "temperatureWarmer": "{{value}}, warmer",
+    "tintGreener": "{{value}}, greener",
+    "tintMagenta": "{{value}}, more magenta",
+    "neutralValue": "{{value}}, neutral",
+    "tintMax": "Magenta"
   },
   "letterbox": {
     "enable": "Cinemascope letterbox",

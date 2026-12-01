@@ -1,0 +1,11 @@
+{
+  "meta": { "name": "White balance", "description": "Real footage, graded from the builder." },
+  "global": { "orientation": "landscape", "musicEnabled": false },
+  "sections": [
+    {
+      "name": "footage",
+      "type": "video",
+      "options": { "videoUrl": "/videos/placeholder-landscape.mp4", "duration": 4 }
+    }
+  ]
+}

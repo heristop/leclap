@@ -48,7 +48,7 @@ type Tune = { strength?: number; options?: Record<string, unknown> };
 const num = (options: Record<string, unknown>, key: string, fallback: number): number =>
   typeof options[key] === 'number' ? options[key] : fallback;
 
-const fixed = (value: number): string => String(Math.round(value * 1000) / 1000);
+const fixed = (value: number): string => String(Math.round(value * 10000) / 10000);
 
 // A tuned retro look's preview: the same CSS stand-in, each amount scaled by strength and its options
 // (warmth → sepia, tone → sepia/hue, bleed → blur, halation → a touch of brightness).
@@ -95,9 +95,42 @@ export const GRADE_DEFAULTS = {
   blur: 0,
   // Film-grain strength (effects-pack) — lowered to the FFmpeg `noise` filter; 0 = no grain.
   grain: 0,
+  // White balance: -1 cool .. +1 warm, and -1 green .. +1 magenta; lowered to one colorchannelmixer.
+  temperature: 0,
+  tint: 0,
 } as const;
 
 export type GradeKey = keyof typeof GRADE_DEFAULTS;
+
+// The engine's white balance (looks.ts whiteBalanceGains): temperature and tint scale the RGB channels by gains,
+// with the green/red-blue gain that keeps a neutral's luma, so black stays black. Duplicated here (the web bundle
+// does not import the engine's lowering); lookFilters.test.ts checks the parity with the emitted colorchannelmixer.
+const TEMPERATURE_STRENGTH = 0.15;
+const TINT_STRENGTH = 0.1;
+
+/** The per-channel gains the engine's white balance applies (colorchannelmixer rr, gg, bb). */
+export function whiteBalanceGains(temperature: number, tint: number): [number, number, number] {
+  const t = temperature * TEMPERATURE_STRENGTH;
+  const n = tint * TINT_STRENGTH;
+  const cancel = (n * 0.587) / (0.299 + 0.114);
+
+  return [1 + t + cancel, 1 - ((t * (0.299 - 0.114)) / 0.587 + n), 1 - t + cancel];
+}
+
+// A CSS stand-in for grade.temperature / grade.tint: an SVG feColorMatrix (in a data URI, so the filter string
+// stays self-contained) that scales each channel by the engine's gain. Unlike hue-rotate or sepia it moves greys
+// and leaves other hues and black in place, as the engine does.
+function whiteBalancePreview(temperature: number, tint: number): string[] {
+  if (temperature === 0 && tint === 0) return [];
+
+  const [r, g, b] = whiteBalanceGains(temperature, tint);
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg"><filter id="wb" color-interpolation-filters="sRGB">` +
+    `<feColorMatrix type="matrix" values="${fixed(r)} 0 0 0 0 0 ${fixed(g)} 0 0 0 0 0 ${fixed(b)} 0 0 0 0 0 1 0"/>` +
+    `</filter></svg>`;
+
+  return [`url("data:image/svg+xml,${encodeURIComponent(svg)}#wb")`];
+}
 
 // A CSS `filter` string approximating a grade. gamma has no direct CSS analogue, so
 // it is folded into brightness (gamma<1 darkens, >1 brightens) for the preview only.
@@ -112,6 +145,7 @@ export function gradeFilter(grade: Grade | undefined): string {
     `saturate(${grade.saturation ?? 1})`,
     `hue-rotate(${grade.hue ?? 0}deg)`,
     `blur(${grade.blur ?? 0}px)`,
+    ...whiteBalancePreview(grade.temperature ?? 0, grade.tint ?? 0),
   ];
 
   return parts.join(' ');

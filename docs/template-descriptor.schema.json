@@ -1876,6 +1876,18 @@
               "minimum": 0,
               "maximum": 1
             },
+            "temperature": {
+              "description": "White balance, -1 (cool) to 1 (warm), default 0: warm lifts red and lowers blue, cool does the opposite (lowered to one colorchannelmixer of channel gains: black stays black, luma of neutrals kept; 0 emits nothing).",
+              "type": "number",
+              "minimum": -1,
+              "maximum": 1
+            },
+            "tint": {
+              "description": "White balance tint, -1 (green) to 1 (magenta), default 0: magenta lowers green and lifts red and blue (lowered to the same colorchannelmixer as temperature: black stays black, luma of neutrals kept; 0 emits nothing).",
+              "type": "number",
+              "minimum": -1,
+              "maximum": 1
+            },
             "denoise": {
               "description": "Noise reduction for grainy low-light footage, 0..1 (default 0; lowered to atadenoise, a temporal denoiser, then edge-preserving bilateral passes on luma and chroma, before every other grade step). Needs atadenoise and bilateral: a build without one skips that pass with a warning.",
               "type": "number",
@@ -4184,6 +4196,18 @@
                     "description": "Film-grain strength, 0..1 (default 0; lowered to the FFmpeg noise filter).",
                     "type": "number",
                     "minimum": 0,
+                    "maximum": 1
+                  },
+                  "temperature": {
+                    "description": "White balance, -1 (cool) to 1 (warm), default 0: warm lifts red and lowers blue, cool does the opposite (lowered to one colorchannelmixer of channel gains: black stays black, luma of neutrals kept; 0 emits nothing).",
+                    "type": "number",
+                    "minimum": -1,
+                    "maximum": 1
+                  },
+                  "tint": {
+                    "description": "White balance tint, -1 (green) to 1 (magenta), default 0: magenta lowers green and lifts red and blue (lowered to the same colorchannelmixer as temperature: black stays black, luma of neutrals kept; 0 emits nothing).",
+                    "type": "number",
+                    "minimum": -1,
                     "maximum": 1
                   },
                   "denoise": {
@@ -7292,6 +7316,18 @@
                     "description": "Film-grain strength, 0..1 (default 0; lowered to the FFmpeg noise filter).",
                     "type": "number",
                     "minimum": 0,
+                    "maximum": 1
+                  },
+                  "temperature": {
+                    "description": "White balance, -1 (cool) to 1 (warm), default 0: warm lifts red and lowers blue, cool does the opposite (lowered to one colorchannelmixer of channel gains: black stays black, luma of neutrals kept; 0 emits nothing).",
+                    "type": "number",
+                    "minimum": -1,
+                    "maximum": 1
+                  },
+                  "tint": {
+                    "description": "White balance tint, -1 (green) to 1 (magenta), default 0: magenta lowers green and lifts red and blue (lowered to the same colorchannelmixer as temperature: black stays black, luma of neutrals kept; 0 emits nothing).",
+                    "type": "number",
+                    "minimum": -1,
                     "maximum": 1
                   },
                   "denoise": {
@@ -10444,6 +10480,18 @@
                     "minimum": 0,
                     "maximum": 1
                   },
+                  "temperature": {
+                    "description": "White balance, -1 (cool) to 1 (warm), default 0: warm lifts red and lowers blue, cool does the opposite (lowered to one colorchannelmixer of channel gains: black stays black, luma of neutrals kept; 0 emits nothing).",
+                    "type": "number",
+                    "minimum": -1,
+                    "maximum": 1
+                  },
+                  "tint": {
+                    "description": "White balance tint, -1 (green) to 1 (magenta), default 0: magenta lowers green and lifts red and blue (lowered to the same colorchannelmixer as temperature: black stays black, luma of neutrals kept; 0 emits nothing).",
+                    "type": "number",
+                    "minimum": -1,
+                    "maximum": 1
+                  },
                   "denoise": {
                     "description": "Noise reduction for grainy low-light footage, 0..1 (default 0; lowered to atadenoise, a temporal denoiser, then edge-preserving bilateral passes on luma and chroma, before every other grade step). Needs atadenoise and bilateral: a build without one skips that pass with a warning.",
                     "type": "number",
@@ -13313,6 +13361,18 @@
                     "minimum": 0,
                     "maximum": 1
                   },
+                  "temperature": {
+                    "description": "White balance, -1 (cool) to 1 (warm), default 0: warm lifts red and lowers blue, cool does the opposite (lowered to one colorchannelmixer of channel gains: black stays black, luma of neutrals kept; 0 emits nothing).",
+                    "type": "number",
+                    "minimum": -1,
+                    "maximum": 1
+                  },
+                  "tint": {
+                    "description": "White balance tint, -1 (green) to 1 (magenta), default 0: magenta lowers green and lifts red and blue (lowered to the same colorchannelmixer as temperature: black stays black, luma of neutrals kept; 0 emits nothing).",
+                    "type": "number",
+                    "minimum": -1,
+                    "maximum": 1
+                  },
                   "denoise": {
                     "description": "Noise reduction for grainy low-light footage, 0..1 (default 0; lowered to atadenoise, a temporal denoiser, then edge-preserving bilateral passes on luma and chroma, before every other grade step). Needs atadenoise and bilateral: a build without one skips that pass with a warning.",
                     "type": "number",
@@ -16160,6 +16220,18 @@
                     "description": "Film-grain strength, 0..1 (default 0; lowered to the FFmpeg noise filter).",
                     "type": "number",
                     "minimum": 0,
+                    "maximum": 1
+                  },
+                  "temperature": {
+                    "description": "White balance, -1 (cool) to 1 (warm), default 0: warm lifts red and lowers blue, cool does the opposite (lowered to one colorchannelmixer of channel gains: black stays black, luma of neutrals kept; 0 emits nothing).",
+                    "type": "number",
+                    "minimum": -1,
+                    "maximum": 1
+                  },
+                  "tint": {
+                    "description": "White balance tint, -1 (green) to 1 (magenta), default 0: magenta lowers green and lifts red and blue (lowered to the same colorchannelmixer as temperature: black stays black, luma of neutrals kept; 0 emits nothing).",
+                    "type": "number",
+                    "minimum": -1,
                     "maximum": 1
                   },
                   "denoise": {
@@ -19497,6 +19569,18 @@
                     "minimum": 0,
                     "maximum": 1
                   },
+                  "temperature": {
+                    "description": "White balance, -1 (cool) to 1 (warm), default 0: warm lifts red and lowers blue, cool does the opposite (lowered to one colorchannelmixer of channel gains: black stays black, luma of neutrals kept; 0 emits nothing).",
+                    "type": "number",
+                    "minimum": -1,
+                    "maximum": 1
+                  },
+                  "tint": {
+                    "description": "White balance tint, -1 (green) to 1 (magenta), default 0: magenta lowers green and lifts red and blue (lowered to the same colorchannelmixer as temperature: black stays black, luma of neutrals kept; 0 emits nothing).",
+                    "type": "number",
+                    "minimum": -1,
+                    "maximum": 1
+                  },
                   "denoise": {
                     "description": "Noise reduction for grainy low-light footage, 0..1 (default 0; lowered to atadenoise, a temporal denoiser, then edge-preserving bilateral passes on luma and chroma, before every other grade step). Needs atadenoise and bilateral: a build without one skips that pass with a warning.",
                     "type": "number",
@@ -22346,6 +22430,18 @@
                     "minimum": 0,
                     "maximum": 1
                   },
+                  "temperature": {
+                    "description": "White balance, -1 (cool) to 1 (warm), default 0: warm lifts red and lowers blue, cool does the opposite (lowered to one colorchannelmixer of channel gains: black stays black, luma of neutrals kept; 0 emits nothing).",
+                    "type": "number",
+                    "minimum": -1,
+                    "maximum": 1
+                  },
+                  "tint": {
+                    "description": "White balance tint, -1 (green) to 1 (magenta), default 0: magenta lowers green and lifts red and blue (lowered to the same colorchannelmixer as temperature: black stays black, luma of neutrals kept; 0 emits nothing).",
+                    "type": "number",
+                    "minimum": -1,
+                    "maximum": 1
+                  },
                   "denoise": {
                     "description": "Noise reduction for grainy low-light footage, 0..1 (default 0; lowered to atadenoise, a temporal denoiser, then edge-preserving bilateral passes on luma and chroma, before every other grade step). Needs atadenoise and bilateral: a build without one skips that pass with a warning.",
                     "type": "number",
@@ -25192,6 +25288,18 @@
                     "description": "Film-grain strength, 0..1 (default 0; lowered to the FFmpeg noise filter).",
                     "type": "number",
                     "minimum": 0,
+                    "maximum": 1
+                  },
+                  "temperature": {
+                    "description": "White balance, -1 (cool) to 1 (warm), default 0: warm lifts red and lowers blue, cool does the opposite (lowered to one colorchannelmixer of channel gains: black stays black, luma of neutrals kept; 0 emits nothing).",
+                    "type": "number",
+                    "minimum": -1,
+                    "maximum": 1
+                  },
+                  "tint": {
+                    "description": "White balance tint, -1 (green) to 1 (magenta), default 0: magenta lowers green and lifts red and blue (lowered to the same colorchannelmixer as temperature: black stays black, luma of neutrals kept; 0 emits nothing).",
+                    "type": "number",
+                    "minimum": -1,
                     "maximum": 1
                   },
                   "denoise": {

@@ -47,7 +47,7 @@ const COUNTER_GLYPHS = '0123456789.';
 // lower is reported there, not here.
 function loweredSafely(template: TemplateDescriptor): LoweredSection[] {
   try {
-    return lowerTemplate(template, canvasFor(template.global?.orientation));
+    return lowerTemplate(template, canvasFor(template.global?.orientation, template.global?.resolution));
   } catch {
     return [];
   }

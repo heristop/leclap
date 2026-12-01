@@ -165,10 +165,11 @@ export interface MeasuredTemplate {
 export async function measureTemplate(raw: TemplateDescriptor, loadFont?: FontLoader): Promise<MeasuredTemplate> {
   const authored = expanded(raw);
   const orientation = effectiveOrientation(authored.global);
+  const resolution = typeof authored.global?.resolution === 'string' ? authored.global.resolution : undefined;
   // The pixels as they will render: an authored frame fitted inside another one (feed, cinema, an aspect).
-  const { factor, dx, dy } = pixelMap(orientation, undefined, authoredOrientation(authored.global));
+  const { factor, dx, dy } = pixelMap(orientation, resolution, authoredOrientation(authored.global));
   const template = scaleAuthoredPixels(authored, factor, dx === 0 && dy === 0 ? undefined : { x: dx, y: dy });
-  const canvas = canvasFor(orientation);
+  const canvas = canvasFor(orientation, resolution);
   const origins = authoredPaths(raw, Array.isArray(template.sections) ? template.sections.length : 0);
   const lowered = lowerTemplate(template, canvas, origins);
   const metrics = await loadMetrics(lowered, loadFont);

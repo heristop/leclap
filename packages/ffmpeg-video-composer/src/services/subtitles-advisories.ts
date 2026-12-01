@@ -25,7 +25,7 @@ interface LooseSection {
 }
 
 interface LooseTemplate {
-  global?: { orientation?: string; platform?: string; variables?: Record<string, unknown> };
+  global?: { orientation?: string; platform?: string; resolution?: string; variables?: Record<string, unknown> };
   sections?: LooseSection[];
 }
 
@@ -59,7 +59,7 @@ function sectionAdvisories(template: LooseTemplate, section: LooseSection, index
   const path = `sections[${index}].subtitles`;
   const resolve = textResolver(template.global?.variables);
   const plan = planSubtitles(subtitles, {
-    frame: canvasFor(effectiveOrientation(template.global)),
+    frame: canvasFor(effectiveOrientation(template.global), template.global?.resolution),
     platform: template.global?.platform,
     resolveText: resolve,
     sectionCase: (text) => sectionCase(section, text),

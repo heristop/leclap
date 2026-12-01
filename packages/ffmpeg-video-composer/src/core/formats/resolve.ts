@@ -17,6 +17,8 @@ import {
   joinPath,
   markerFormats,
   resolveMarkers,
+  tagLeaves,
+  untaggedMode,
   type FormatName,
   type MarkerMode,
 } from './marker';
@@ -61,9 +63,11 @@ export function baseFormat(descriptor: unknown): FormatName {
 
 /** The `formats` key an override is read from: the format's own, else its nearest base format's. */
 export function overrideKey(formats: unknown, format: FormatName, mode: MarkerMode = 'full'): FormatName | undefined {
-  if (!isPlainObject(formats) || mode === 'default') return undefined;
+  const answering = untaggedMode(mode);
 
-  const names = mode === 'exact' ? [format] : [format, FORMAT_FALLBACK[format]];
+  if (!isPlainObject(formats) || answering === 'default') return undefined;
+
+  const names = answering === 'exact' ? [format] : [format, FORMAT_FALLBACK[format]];
 
   return names.find((name) => Object.hasOwn(formats, name));
 }
@@ -224,16 +228,18 @@ export function resolveFormat<T>(descriptor: T, requested?: string): FormatResol
 
   const out = orient(resolved);
 
-  const rebased = rebase(out, descriptor as Loose, resolved, format);
+  const rebased = rebase(out, descriptor as Loose, format);
 
   return { descriptor: rebased ? orient(rebased) : out, format, issues };
 }
 
 // The descriptor for `format`, answering each marker and override from the branches `mode` allows.
+// A `-tagged` mode: the numbers an explicit branch wrote come back tagged (marker.ts tagLeaves), for provenance only.
 function resolveWith(descriptor: Loose, format: FormatName, mode: MarkerMode, issues: ValidationError[]): Loose {
   const { formats, ...authored } = descriptor;
   const base = resolveMarkers(authored, format, '', issues, mode) as Loose;
-  const override = overrideFor(formats, format, issues, mode);
+  const found = overrideFor(formats, format, issues, mode);
+  const override = found && mode.endsWith('-tagged') ? (tagLeaves(found) as Loose) : found;
   const merged = override ? applyOverride(base, override, format, issues) : base;
 
   return resolveMarkers(merged, format, `formats.${format}`, issues, mode) as Loose;
@@ -242,16 +248,17 @@ function resolveWith(descriptor: Loose, format: FormatName, mode: MarkerMode, is
 // Values that came from a format's own branch or its nearest base format's were written for that frame: when
 // the build maps the authored frame into another one (feed, an aspect…), they are rebased first (reframe.ts).
 // The rebased descriptor, or undefined when nothing maps (the frame is the authored base frame).
-function rebase(out: unknown, source: Loose, resolved: Loose, format: FormatName): Loose | undefined {
+function rebase(out: unknown, source: Loose, format: FormatName): Loose | undefined {
   const global = (out as Loose).global as Loose | undefined;
   const frame = effectiveOrientation(global);
   const authored = authoredOrientation(global);
 
   if (frame === undefined || (isBaseFormat(frame) && (authored === undefined || authored === frame))) return undefined;
 
+  // Tagged, so a branch that restates the default's number is still told from the default (it is in its own frame).
   return rebaseBranches(
-    resolved,
-    resolveWith(source, format, 'exact', []),
+    resolveWith(source, format, 'full-tagged', []),
+    resolveWith(source, format, 'exact-tagged', []),
     resolveWith(source, format, 'default', []),
     {
       frame,

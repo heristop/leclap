@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `baseFormatOf` no longer calls `Array.prototype.toSorted`, which Hermes lacks: a custom `global.aspect` threw "undefined is not a function" in the Release app on device.
 - A template with `global.aspect` and a `global.platform` is now written in the aspect's own frame, not the platform's orientation: an aspect wins over the platform default, as the docs say. Templates without an aspect keep their authored frame.
 
 ### Removed

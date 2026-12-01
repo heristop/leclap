@@ -124,6 +124,7 @@
       "cinemaHint": "21:9 widescreen, il look cinematografico.",
       "tallShort": "Alto",
       "tallHint": "2:3 per Pinterest e foto in verticale.",
+      "authoredNote": "Pensato per l'inquadratura {{frame}}. Un nuovo rapporto o formato ridispone il contenuto.",
       "customShort": "Altro",
       "customHint": "Due numeri interi, da 1:4 a 4:1.",
       "customWidth": "Larghezza",

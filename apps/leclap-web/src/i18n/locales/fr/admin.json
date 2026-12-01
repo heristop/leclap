@@ -124,6 +124,7 @@
       "cinemaHint": "21:9 grand écran, le look cinéma.",
       "tallShort": "Haut",
       "tallHint": "2:3 pour Pinterest et les photos en portrait.",
+      "authoredNote": "Conçu pour le cadre {{frame}}. Un nouveau ratio ou format réagence son contenu.",
       "customShort": "Perso",
       "customHint": "Deux nombres entiers, de 1:4 à 4:1.",
       "customWidth": "Largeur",

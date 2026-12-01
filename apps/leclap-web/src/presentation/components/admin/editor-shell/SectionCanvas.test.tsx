@@ -94,3 +94,36 @@ describe('SectionCanvas backdrop fit mirror', () => {
     expect(html).not.toContain('object-cover');
   });
 });
+
+describe('SectionCanvas with the pixels authored in another frame than the output', () => {
+  const letterboxed = () =>
+    render(
+      { element: { kind: 'layer', index: 1 }, editing: false },
+      {
+        format: '3:1',
+        aspect: '3:1',
+        authored: 'landscape',
+        layers: { items: [baseLayer, extraLayer], onChange: noop },
+        animations: [animation],
+        onChangeAnimations: noop,
+      }
+    );
+
+  it('letterboxes the authored content in a box of the engine fit', () => {
+    const html = letterboxed();
+
+    expect(html).toMatch(/left:20\.3\d*%;top:0%;width:59\.2\d*%;height:100%/);
+  });
+
+  it('draws background layers in the full output frame, where the engine resolves their fractions', () => {
+    const html = letterboxed();
+
+    const layerAt = html.indexOf('aria-pressed="true"');
+    const boxAt = html.search(/left:20\.3\d*%/);
+
+    expect(layerAt).toBeGreaterThan(-1);
+    expect(layerAt).toBeLessThan(boxAt);
+    // Media overlays are authored pixels: they sit inside the letterboxed box.
+    expect(html.indexOf(`aria-label="${admin.animation.dragHint}"`)).toBeGreaterThan(boxAt);
+  });
+});

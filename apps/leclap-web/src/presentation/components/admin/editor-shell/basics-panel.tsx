@@ -45,6 +45,20 @@ const TILE_OFF = 'border-foreground/15 bg-surface-inset text-muted-foreground ho
 // The browser refuses 4K (resolution_unsupported), so only what it renders is offered.
 const RESOLUTIONS = selectableResolutions('browser');
 
+// An imported template carries the frame its content is written for beside its aspect; a new ratio or format
+// lays that content out again, so say so while it still can be kept.
+const AuthoredNote = ({ base }: { base: string | undefined }) => {
+  const { t } = useTranslation('admin');
+
+  if (!base) return null;
+
+  return (
+    <p className="mt-1.5 text-xs text-muted-foreground">
+      {t('editor.basics.authoredNote', { frame: t(`editor.basics.${base}Short`, { defaultValue: base }) })}
+    </p>
+  );
+};
+
 export const BasicsPanel = ({ state, patch }: { state: EditorState; patch: (p: Partial<EditorState>) => void }) => {
   const { t } = useTranslation('admin');
   const nameId = useId();
@@ -143,6 +157,7 @@ export const BasicsPanel = ({ state, patch }: { state: EditorState; patch: (p: P
             <span className="text-[0.65rem] font-medium">{t('editor.basics.customShort')}</span>
           </button>
         </div>
+        {custom && <AuthoredNote base={state.authoredBase} />}
         {custom && <CustomAspectFields state={state} patch={patch} autoFocus={pickedCustom} />}
         {hintKey && !custom && (
           <p id={hintId} className="mt-1.5 text-xs text-muted-foreground">

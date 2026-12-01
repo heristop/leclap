@@ -275,6 +275,21 @@ const activeCanvasIndices = (selection: SectionSelectionState) => ({
 const hasCanvasBackground = (background: CanvasBackground | undefined, layers: SectionCanvasProps['layers']) =>
   Boolean(background?.imageUrl ?? background?.videoUrl ?? layers?.items.length);
 
+// Where the authored frame sits in the output frame: the box (fractions, and as inline style) of the engine's fit.
+function letterbox(output: FrameKey, authored: FrameKey) {
+  const authoredBox = authoredBoxOf(output, authored);
+
+  return { authoredBox, box: authoredBoxStyle(authoredBox) };
+}
+
+// The output frame itself: where background layers (full-canvas expressions) are drawn and dragged.
+function useOutputFrame() {
+  const outputRef = useRef<HTMLDivElement>(null);
+  const outputRect = (): DOMRect | undefined => outputRef.current?.getBoundingClientRect();
+
+  return { outputRef, outputRect };
+}
+
 export const SectionCanvas = ({
   overlays,
   orientation,
@@ -315,10 +330,11 @@ export const SectionCanvas = ({
   const output = format ?? orientation;
   const geo = authored ?? output;
   const frame = frameFit(output, aspect);
-  const box = authoredBoxStyle(authoredBoxOf(output, geo));
+  const { authoredBox, box } = letterbox(output, geo);
 
   const { t } = useTranslation('admin');
   const frameRef = useRef<HTMLDivElement>(null);
+  const { outputRef, outputRect } = useOutputFrame();
   const editRef = useRef<HTMLTextAreaElement>(null);
   const frameRect = (): DOMRect | undefined => frameRef.current?.getBoundingClientRect();
   // The media boxes read the frame's width when they render; this re-renders the canvas whenever the frame is
@@ -352,6 +368,7 @@ export const SectionCanvas = ({
 
   return (
     <div
+      ref={outputRef}
       onPointerDown={(e) => {
         if (e.target !== e.currentTarget) return;
         onSelectElement(null);
@@ -373,6 +390,22 @@ export const SectionCanvas = ({
           layer boxes re-enable their own pointer events. */}
       <div className="pointer-events-none absolute inset-0" style={backdropFilter}>
         <BackdropMedia background={background} hasBackground={hasBackground} fit={backgroundFit} />
+        {/* Background layers are frame-relative expressions (iw*0.25) the engine resolves against the full
+            output canvas, so their boxes live here, not in the letterboxed authored frame below. */}
+        {layers && (
+          <BackgroundLayerBoxes
+            layers={layers.items}
+            onChange={layers.onChange}
+            frameRect={outputRect}
+            frameRef={outputRef}
+            orientation={geo}
+            boxHeight={authoredBox.height}
+            selectedIndex={active.layer}
+            onSelect={(index) => {
+              onSelectElement({ kind: 'layer', index });
+            }}
+          />
+        )}
       </div>
       {/* The authored frame: the whole frame when the pixels are written in the output's own frame, else the
           letterboxed box the engine fits them into. Everything measured in authored px lives in it. */}
@@ -385,21 +418,6 @@ export const SectionCanvas = ({
         className="absolute"
         style={box}
       >
-        <div className="pointer-events-none absolute inset-0" style={backdropFilter}>
-          {layers && (
-            <BackgroundLayerBoxes
-              layers={layers.items}
-              onChange={layers.onChange}
-              frameRect={frameRect}
-              frameRef={frameRef}
-              orientation={geo}
-              selectedIndex={active.layer}
-              onSelect={(index) => {
-                onSelectElement({ kind: 'layer', index });
-              }}
-            />
-          )}
-        </div>
         {imageList.map((image, index) => (
           <ImageOverlayItem
             key={image.id}

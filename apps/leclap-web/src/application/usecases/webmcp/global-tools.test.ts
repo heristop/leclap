@@ -101,6 +101,23 @@ describe('set_format', () => {
     expect(buildDescriptor(port.getState()).global?.orientation).toBe('square');
   });
 
+  it('says so when a new ratio re-authors an imported template, and only then', async () => {
+    const port = createFakePort({ ...STARTER_PRESETS[0].build(), aspect: '3:1', authoredBase: 'landscape' });
+    const call = toolCaller(port);
+    const revision = (await call('get_template')).data.revision as string;
+
+    const kept = await call('set_format', { expectedRevision: revision, resolution: '1080p' });
+
+    expect(kept.data.warnings).toBeUndefined();
+
+    const changed = await call('set_format', { expectedRevision: kept.data.revision, aspect: '5:4' });
+    const warnings = changed.data.warnings as Array<{ code: string; message: string }>;
+
+    expect(warnings.map((warning) => warning.code)).toContain('authored_frame_changed');
+    expect(warnings[0].message).toContain('landscape');
+    expect(port.getState().authoredBase).toBeUndefined();
+  });
+
   it('refuses a custom aspect the engine would, with its code', async () => {
     const { call, revision } = await setup();
     const range = await call('set_format', { expectedRevision: revision, aspect: '9:1' });

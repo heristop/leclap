@@ -124,6 +124,7 @@
       "cinemaHint": "21:9 Breitbild, der Kino-Look.",
       "tallShort": "Hoch",
       "tallHint": "2:3 für Pinterest und Porträtfotos.",
+      "authoredNote": "Für den Rahmen {{frame}} gestaltet. Ein neues Verhältnis oder Format ordnet den Inhalt neu an.",
       "customShort": "Eigen",
       "customHint": "Zwei ganze Zahlen, von 1:4 bis 4:1.",
       "customWidth": "Breite",

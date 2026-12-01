@@ -110,4 +110,29 @@ describe('a custom aspect exported by the builder renders where the builder drew
     expect(isRed(pixel(output, 1490, 150))).toBe(true);
     expect(pixel(output, 1050, 150)[0]).toBeLessThan(30);
   }, 300000);
+
+  it('a colour layer given as a fraction of the frame resolves against the full output canvas, not the authored box', async () => {
+    const descriptor = {
+      global: { musicEnabled: false, transition: { type: 'cut' }, orientation: 'landscape', aspect: '3:1' },
+      sections: [
+        {
+          name: 'a',
+          type: 'color_background',
+          options: {
+            backgroundColor: '#000000',
+            duration: 1,
+            layers: [{ color: '#FF0000', opacity: 1, x: 'iw*0.5', y: '0', w: 'iw*0.25', h: 'ih*0.5' }],
+          },
+        },
+      ],
+    } as unknown as TemplateDescriptor;
+    const output = await render(descriptor);
+
+    expect(dims(output)).toBe('2160,720');
+    // iw*0.5 of the 2160 canvas is x=1080 (a box 540 wide), not 640 of the 1280 authored frame.
+    expect(isRed(pixel(output, 1300, 100))).toBe(true);
+    expect(isRed(pixel(output, 1700, 100))).toBe(false);
+    expect(isRed(pixel(output, 900, 100))).toBe(false);
+    expect(isRed(pixel(output, 1300, 500))).toBe(false);
+  }, 300000);
 });

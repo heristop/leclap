@@ -124,6 +124,7 @@
       "cinemaHint": "21:9 widescreen, the cinema look.",
       "tallShort": "Tall",
       "tallHint": "2:3 for Pinterest and portrait photos.",
+      "authoredNote": "Written for the {{frame}} frame. A new ratio or format lays its content out again.",
       "customShort": "Custom",
       "customHint": "Two whole numbers, from 1:4 to 4:1.",
       "customWidth": "Width",

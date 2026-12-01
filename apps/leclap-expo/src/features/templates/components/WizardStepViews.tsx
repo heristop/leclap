@@ -202,6 +202,10 @@ export const ScenesStep = (props: ScenesStepProps) => {
             props.onSectionLayout?.(i, e.nativeEvent.layout.y);
           }}
         >
+          {/* The frame the pixels are authored in (the engine's own authoredOrientation). For an imported template
+              with an orientation beside its aspect the engine letterboxes that frame into the aspect's; the phone
+              previews draw the authored frame without the letterbox. Acceptable: Expo has no JSON import path, so
+              the only way to such a state is a template shipped in the catalog, and positions stay exact. */}
           <SceneCard
             orientation={authoredKeyOf(state)}
             index={i}

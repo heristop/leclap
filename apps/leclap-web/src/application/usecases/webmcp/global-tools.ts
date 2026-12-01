@@ -12,7 +12,7 @@ import { MUSIC_LIBRARY } from '@leclap/creative-kit/media';
 import { applyDescriptor } from './apply-descriptor';
 import { expectedRevision, note, stale } from './edit-tools';
 import { sanitizeDeep } from './guard';
-import { fail, revisionConflict } from './results';
+import { fail, ok, revisionConflict } from './results';
 import { defineTool, type ToolContext, type ToolResult } from './types';
 
 type Global = NonNullable<TemplateDescriptor['global']>;
@@ -55,6 +55,49 @@ const setTheme = defineTool({
     }),
 });
 
+// An imported template carries the frame its pixels are authored in beside its aspect. A new ratio or format
+// re-authors it (positions and sizes are laid out again), which the caller should hear about.
+function withAuthoredNote(result: ToolResult, before: string | undefined, changesFrame: boolean): ToolResult {
+  if (result.isError || !changesFrame || before === undefined) return result;
+
+  const warnings = [
+    ...((result.structuredContent?.warnings as unknown[] | undefined) ?? []),
+    {
+      code: 'authored_frame_changed',
+      message: `The template was written for a ${before} frame; with the new frame its positions and sizes are laid out again.`,
+    },
+  ];
+
+  return ok({ ...result.structuredContent, warnings }, 'The authored frame changed.');
+}
+
+interface FormatArgs {
+  orientation?: string;
+  aspect?: string | null;
+  resolution?: string;
+  platform?: string | null;
+}
+
+// What set_format refuses before touching the draft: nothing to set, both frames at once, an aspect the engine refuses.
+function refusalOf(args: FormatArgs): ToolResult | undefined {
+  if (
+    args.orientation === undefined &&
+    args.aspect === undefined &&
+    args.resolution === undefined &&
+    args.platform === undefined
+  ) {
+    return fail('invalid_input', 'Pass orientation, aspect, resolution, platform, or any of them.');
+  }
+
+  if (args.orientation !== undefined && typeof args.aspect === 'string') {
+    return fail('invalid_input', 'Pass orientation or aspect, not both: a custom aspect wins over the orientation.');
+  }
+
+  const parsed = typeof args.aspect === 'string' ? parseAspect(args.aspect) : undefined;
+
+  return parsed && 'code' in parsed ? fail('invalid_input', `${parsed.code}: ${parsed.message}`) : undefined;
+}
+
 const setFormat = defineTool({
   name: 'set_format',
   title: 'Set Format',
@@ -78,24 +121,12 @@ const setFormat = defineTool({
     note,
   }),
   run: (args, ctx) => {
-    if (
-      args.orientation === undefined &&
-      args.aspect === undefined &&
-      args.resolution === undefined &&
-      args.platform === undefined
-    ) {
-      return fail('invalid_input', 'Pass orientation, aspect, resolution, platform, or any of them.');
-    }
+    const refused = refusalOf(args);
 
-    if (args.orientation !== undefined && typeof args.aspect === 'string') {
-      return fail('invalid_input', 'Pass orientation or aspect, not both: a custom aspect wins over the orientation.');
-    }
+    if (refused) return refused;
 
-    const parsed = typeof args.aspect === 'string' ? parseAspect(args.aspect) : undefined;
-
-    if (parsed && 'code' in parsed) return fail('invalid_input', `${parsed.code}: ${parsed.message}`);
-
-    return editGlobal(ctx, args.expectedRevision, (global) => {
+    const authoredBefore = ctx.port.getState().authoredBase;
+    const result = editGlobal(ctx, args.expectedRevision, (global) => {
       if (args.orientation) {
         global.orientation = args.orientation;
         // A custom aspect would win over the format that was just chosen.
@@ -122,6 +153,8 @@ const setFormat = defineTool({
 
       return null;
     });
+
+    return withAuthoredNote(result, authoredBefore, args.orientation !== undefined || typeof args.aspect === 'string');
   },
 });
 

@@ -71,6 +71,14 @@ describe('BasicsPanel format picker', () => {
     expect(html).toMatch(/name="aspect-height"[^>]*value="4"/);
     expect(html).toContain('Two whole numbers, from 1:4 to 4:1.');
   });
+  it('tells an imported template its content is laid out again by a new ratio', () => {
+    const html = render({ ...state, aspect: '3:1', authoredBase: 'landscape' });
+
+    expect(html).toContain('Written for the Landscape frame.');
+    expect(render({ ...state, aspect: '3:1' })).not.toContain('Written for');
+    expect(html).not.toContain('editor.basics');
+  });
+
   it('never leaks an untranslated key', () => {
     expect(render()).not.toContain('editor.basics');
   });

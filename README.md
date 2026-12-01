@@ -90,7 +90,7 @@ the sample.
 <table>
   <tr>
     <td width="25%" valign="top">
-      <a href="https://leclap.dev/showcase?sample=web-app-effect"><img src="apps/leclap-web/public/videos/showcase/web-app-effect.webp" alt="Product launches and promos: a frame of the web-app-effect sample" width="240" /></a><br />
+      <a href="https://leclap.dev/showcase?sample=web-app-promo"><img src="apps/leclap-web/public/videos/showcase/web-app-promo.webp" alt="Product launches and promos: a frame of the web-app-promo sample" width="240" /></a><br />
       <b>Product launches and promos</b><br />
       A screenshot, a headline and a camera tilt. Swap the screenshot, keep the launch.
     </td>

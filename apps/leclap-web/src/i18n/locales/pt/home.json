@@ -75,26 +75,66 @@
     "showcaseLink": "Ver a vitrine"
   },
   "determinism": {
+    "lead": "Seu agente escreve o template uma vez. O LeClap renderiza um vídeo para cada entrada: mesmas entradas, mesmo arquivo.",
     "title": "Um template, tantos vídeos quanto as suas entradas.",
     "subtitle": "Um template declara suas entradas: seu clipe, suas palavras, suas cores. Cada conjunto de entradas gera seu próprio vídeo; o mesmo conjunto gera de novo o mesmo arquivo, byte a byte, por plataforma.",
     "proof": {
-      "templateLabel": "O template e suas quatro entradas",
+      "templateLabel": "O template e suas seis entradas",
       "runsLabel": "Três renders do mesmo template",
       "run": "Render {{n}}",
-      "fingerprint": "Impressão digital",
-      "alt": "Render {{n}}: a legenda de {{name}} sobre o clipe",
-      "changed": "Render {{n}}: um valor novo",
-      "differs": "Diferente do render {{n}}",
-      "newVideo": "Um valor novo, um vídeo novo",
-      "newTag": "novo",
-      "was": "antes: {{value}}"
+      "alt": "Render {{n}}: {{name}} para {{show}}",
+      "was": "antes: {{value}}",
+      "showPicture": "Mostrar a linha que reproduz o clipe",
+      "showLowerThird": "Mostrar as linhas que desenham as barras de nome",
+      "again": "Renderizado duas vezes: o mesmo arquivo, byte a byte.",
+      "timeline": "O palco, passo a passo",
+      "stepsLabel": "O que acontece, passo a passo",
+      "changed": "Alterado: {{field}}",
+      "showBeat": "Mostrar: {{beat}}",
+      "locked": "Template bloqueado",
+      "playSound": "Reproduzir com som",
+      "stopSound": "Parar"
     },
     "steps": {
-      "template": "Um template declara quatro entradas: um clipe, um nome, uma função, uma cor.",
-      "run1": "Preencha-as: o LeClap renderiza o vídeo e calcula a impressão digital do arquivo.",
-      "run2": "Novas entradas, novo vídeo, com sua própria impressão digital.",
-      "run3": "Mude um valor: só ele muda, e a impressão digital com ele.",
-      "all": "Mesmas entradas, mesmo arquivo, byte a byte. Nenhum modelo no processo: zero tokens por render."
+      "intro": "Uma vinheta de abertura com o nome do seu programa, na sua cor.",
+      "transition": "As seções se fundem sozinhas. Basta uma linha.",
+      "clip": "Seu clipe entra. Sem linha do tempo de edição.",
+      "name": "Seu nome chega na barra do nome.",
+      "role": "Sua função e seu programa, na segunda barra.",
+      "accent": "Uma cor veste a barra e os dois cartões.",
+      "logo": "Seu logo, em cada vídeo.",
+      "music": "As legendas seguem a voz e a música abaixa por baixo. Sem edição.",
+      "outro": "Um cartão final fecha com o seu nome.",
+      "inputs": "Grave outra pessoa. Mesmo template, mesma marca, mesmo acabamento.",
+      "change": "Mude um valor. Todos os vídeos acompanham.",
+      "again": "Mesmas entradas, mesmo arquivo, byte a byte. Nenhum modelo no processo."
+    },
+    "beats": {
+      "intro": "Abertura",
+      "transition": "Transição",
+      "clip": "Clipe",
+      "name": "Nome",
+      "role": "Função",
+      "accent": "Cor",
+      "logo": "Logo",
+      "music": "Voz",
+      "outro": "Encerramento"
+    },
+    "chapters": {
+      "intro": "Abertura",
+      "clip": "Clipe",
+      "lowerThird": "Barras de nome",
+      "finish": "Logo e voz",
+      "outro": "Encerramento",
+      "runs": "Renders"
+    },
+    "fields": {
+      "clip": "clipe",
+      "name": "nome",
+      "role": "função",
+      "show": "programa",
+      "line": "fala",
+      "accent": "cor de destaque"
     }
   },
   "where": {

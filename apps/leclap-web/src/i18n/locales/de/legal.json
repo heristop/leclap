@@ -17,8 +17,8 @@
     },
     "ip": {
       "heading": "Geistiges Eigentum",
-      "body": "Der Quellcode von LeClap ist Open Source unter der Lizenz in seinem Repository. FFmpeg wird unter seiner eigenen Lizenz verwendet. Marken und alle von dir importierten Inhalte bleiben Eigentum ihrer jeweiligen Inhaber. Die beiden Face-Cam-Clips auf der Startseite sind aus Mixkit-Stockmaterial geschnitten („Therapist in his office talking to the camera“ und „Man speaking into the microphone at record studio“) und werden unter der Mixkit Stock Video Free License verwendet."
+      "body": "Der Quellcode von LeClap ist Open Source unter der Lizenz in seinem Repository. FFmpeg wird unter seiner eigenen Lizenz verwendet. Marken und alle von dir importierten Inhalte bleiben Eigentum ihrer jeweiligen Inhaber. Die beiden Face-Cam-Clips auf der Startseite sind aus Mixkit-Stockmaterial geschnitten („Female doctor in white coat in her office talking“ und „Man speaking into the microphone at record studio“) und werden unter der Mixkit Stock Video Free License verwendet. Die Stimmen der Sprecher sind mit Kokoro-82M (Apache-2.0) synthetisiert: Die gefilmten Personen sind Stock-Darsteller, die Stimme ist nicht ihre. Ihre Marke, Open Clinic, ist erfunden."
     }
   },
-  "updated": "Zuletzt aktualisiert: Juni 2026"
+  "updated": "Zuletzt aktualisiert: Dezember 2026"
 }

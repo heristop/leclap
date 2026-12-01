@@ -75,26 +75,66 @@
     "showcaseLink": "Zur Galerie"
   },
   "determinism": {
+    "lead": "Ihr Agent schreibt das Template einmal. LeClap rendert für jede Eingabe ein Video: gleiche Eingaben, gleiche Datei.",
     "title": "Ein Template, so viele Videos wie Sie Eingaben haben.",
     "subtitle": "Ein Template legt seine Eingaben fest: Ihren Clip, Ihre Worte, Ihre Farben. Jede Kombination ergibt ihr eigenes Video; dieselbe Kombination ergibt wieder dieselbe Datei, Byte für Byte, pro Plattform.",
     "proof": {
-      "templateLabel": "Das Template mit seinen vier Eingaben",
+      "templateLabel": "Das Template mit seinen sechs Eingaben",
       "runsLabel": "Drei Renders desselben Templates",
       "run": "Render {{n}}",
-      "fingerprint": "Fingerabdruck",
-      "alt": "Render {{n}}: die Bauchbinde von {{name}} über dem Clip",
-      "changed": "Render {{n}}: ein neuer Wert",
-      "differs": "Anders als Render {{n}}",
-      "newVideo": "Ein neuer Wert, ein neues Video",
-      "newTag": "neu",
-      "was": "vorher: {{value}}"
+      "alt": "Render {{n}}: {{name}} für {{show}}",
+      "was": "vorher: {{value}}",
+      "showPicture": "Die Zeile zeigen, die den Clip abspielt",
+      "showLowerThird": "Die Zeilen zeigen, die die Namensbalken zeichnen",
+      "again": "Zweimal gerendert: dieselbe Datei, Byte für Byte.",
+      "timeline": "Die Bühne, Schritt für Schritt",
+      "stepsLabel": "Was passiert, Schritt für Schritt",
+      "changed": "Geändert: {{field}}",
+      "showBeat": "Zeigen: {{beat}}",
+      "locked": "Template gesperrt",
+      "playSound": "Mit Ton abspielen",
+      "stopSound": "Stopp"
     },
     "steps": {
-      "template": "Ein Template legt vier Eingaben fest: einen Clip, einen Namen, eine Rolle, eine Farbe.",
-      "run1": "Füllen Sie sie aus: LeClap rendert das Video und berechnet den Fingerabdruck der Datei.",
-      "run2": "Neue Eingaben, neues Video, mit eigenem Fingerabdruck.",
-      "run3": "Ändern Sie einen Wert: Nur er ändert sich, und mit ihm der Fingerabdruck.",
-      "all": "Gleiche Eingaben, dieselbe Datei, Byte für Byte. Kein Modell im Spiel: null Tokens pro Rendering."
+      "intro": "Eine Titelkarte mit dem Namen Ihrer Sendung, in Ihrer Farbe.",
+      "transition": "Abschnitte blenden von selbst über. Eine Zeile genügt.",
+      "clip": "Ihr Clip kommt hinein. Ohne Schnitt-Timeline.",
+      "name": "Ihr Name landet auf dem Namensbalken.",
+      "role": "Ihre Rolle und Sendung, auf dem zweiten Balken.",
+      "accent": "Eine Farbe gestaltet Balken und beide Karten.",
+      "logo": "Ihr Logo, auf jedem Video.",
+      "music": "Untertitel folgen der Stimme, die Musik duckt sich darunter.",
+      "outro": "Eine Abschlusskarte endet mit Ihrem Namen.",
+      "inputs": "Filmen Sie jemand anderen. Gleiches Template, gleiche Marke.",
+      "change": "Ändern Sie einen Wert. Jedes Video folgt.",
+      "again": "Gleiche Eingaben, gleiche Datei, Byte für Byte. Kein Modell im Spiel."
+    },
+    "beats": {
+      "intro": "Intro",
+      "transition": "Übergang",
+      "clip": "Clip",
+      "name": "Name",
+      "role": "Rolle",
+      "accent": "Farbe",
+      "logo": "Logo",
+      "music": "Stimme",
+      "outro": "Outro"
+    },
+    "chapters": {
+      "intro": "Intro",
+      "clip": "Clip",
+      "lowerThird": "Namensbalken",
+      "finish": "Logo und Stimme",
+      "outro": "Outro",
+      "runs": "Renders"
+    },
+    "fields": {
+      "clip": "Clip",
+      "name": "Name",
+      "role": "Rolle",
+      "show": "Sendung",
+      "line": "Satz",
+      "accent": "Akzentfarbe"
     }
   },
   "where": {

@@ -64,6 +64,7 @@ export const CodeLines = ({
   ariaLabel,
   numbered = false,
   lineProps,
+  lineAfter,
   gutterClassName,
   className,
 }: {
@@ -73,6 +74,8 @@ export const CodeLines = ({
   numbered?: boolean;
   /** Extra attributes for one line, such as the concept moment's per-line scroll window. */
   lineProps?: (index: number) => LineProps | undefined;
+  /** Rendered after a line's tokens, inside its row: the value a run puts in a slot, beside the slot. */
+  lineAfter?: (index: number) => ReactNode;
   /** Widens the line-number gutter for a long file, whose numbers run to three or four digits. */
   gutterClassName?: string;
   className?: string;
@@ -116,6 +119,7 @@ export const CodeLines = ({
                 </span>
               )}
               <LineBody line={line} tokenize={tokenize} />
+              {lineAfter?.(index)}
             </span>
           );
         })}

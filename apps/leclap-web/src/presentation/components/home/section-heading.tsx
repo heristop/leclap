@@ -19,6 +19,7 @@ import { Settle } from './settle';
  */
 export const SectionHeading = ({
   eyebrow,
+  lead,
   title,
   subtitle,
   as: Heading = 'h2',
@@ -26,6 +27,8 @@ export const SectionHeading = ({
   className,
 }: {
   eyebrow?: string;
+  /** One plain sentence above the headline that states what the section proves, read before anything moves. */
+  lead?: string;
   title: string;
   subtitle?: string;
   /** `h3` for the sections nested under one of the landing's pillar headings. */
@@ -45,6 +48,11 @@ export const SectionHeading = ({
           )}
         >
           {eyebrow}
+        </p>
+      )}
+      {lead && (
+        <p className="mx-auto mb-5 max-w-2xl text-lg leading-snug font-medium text-foreground/85 text-balance sm:text-xl">
+          {lead}
         </p>
       )}
       <Heading

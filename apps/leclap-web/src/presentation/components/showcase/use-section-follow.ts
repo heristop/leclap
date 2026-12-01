@@ -17,8 +17,40 @@ export function scrollTarget(view: { scrollTop: number; height: number }, top: n
   return Math.max(0, tall ? top - room : top - (view.height - (bottom - top)) / 2);
 }
 
-/** Scrolls rows `first`..`last` into view; whether it had to. */
-function scrollToRows(region: HTMLElement, first: number, last: number, smooth: boolean): boolean {
+/**
+ * Where to scroll so rows `top`..`bottom` sit a third of the way down the window, the line above them in view, on
+ * every call (a stage that follows its lit lines, rather than a film that only scrolls when they leave). A block
+ * that fits stays whole on screen; one taller than the window shows its head. Never past either end.
+ */
+export function anchoredScrollTarget(
+  view: { height: number; scrollHeight: number; line: number },
+  top: number,
+  bottom: number
+): number {
+  const limit = Math.max(0, view.scrollHeight - view.height);
+  const clamp = (value: number) => Math.min(limit, Math.max(0, value));
+
+  if (bottom - top + view.line > view.height) return clamp(top - view.line);
+
+  return clamp(Math.max(top - view.height / 3, bottom - view.height + view.line));
+}
+
+type Aim = (
+  view: { scrollTop: number; height: number; scrollHeight: number; line: number },
+  top: number,
+  bottom: number
+) => number | null;
+
+const showcaseAim: Aim = (view, top, bottom) => scrollTarget(view, top, bottom);
+
+/** Scrolls rows `first`..`last` into view, aimed by `aim` (the showcase's by default); whether it had to. */
+export function scrollToRows(
+  region: HTMLElement,
+  first: number,
+  last: number,
+  smooth: boolean,
+  aim: Aim = showcaseAim
+): boolean {
   const rows = region.getElementsByTagName('code').item(0)?.children;
 
   if (!rows) return false;
@@ -31,9 +63,18 @@ function scrollToRows(region: HTMLElement, first: number, last: number, smooth: 
   const origin = region.getBoundingClientRect().top - region.scrollTop;
   const top = head.getBoundingClientRect().top - origin;
   const bottom = tail.getBoundingClientRect().bottom - origin;
-  const target = scrollTarget({ scrollTop: region.scrollTop, height: region.clientHeight }, top, bottom);
+  const target = aim(
+    {
+      scrollTop: region.scrollTop,
+      height: region.clientHeight,
+      scrollHeight: region.scrollHeight,
+      line: head.getBoundingClientRect().height,
+    },
+    top,
+    bottom
+  );
 
-  if (target === null) return false;
+  if (target === null || Math.abs(target - region.scrollTop) < 2) return false;
 
   region.scrollTo({ top: target, behavior: smooth ? 'smooth' : 'auto' });
 

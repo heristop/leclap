@@ -22,7 +22,15 @@ Third-party assets:
   apps/leclap-web/public/images/determinism/) are cut from free stock footage
   by Mixkit, used under the Mixkit Stock Video Free License
   (https://mixkit.co/license/#videoFree), which asks for no attribution:
-  "Therapist in his office talking to the camera"
-  (https://mixkit.co/free-stock-video/therapist-in-his-office-talking-to-the-camera-4834/)
+  "Female doctor in white coat in her office talking"
+  (https://mixkit.co/free-stock-video/female-doctor-in-white-coat-in-her-office-talking-4863/)
   and "Man speaking into the microphone at record studio"
   (https://mixkit.co/free-stock-video/man-speaking-into-the-microphone-at-record-studio-2955/).
+  The speakers' voices in those renders are synthesised with Kokoro-82M
+  (https://huggingface.co/hexgrad/Kokoro-82M, Apache-2.0), run locally: the
+  people filmed are stock actors and the voice is not theirs. The brand they
+  speak for, Open Clinic, and its logo
+  (examples/motion-design/your-clip/open-clinic-mark.svg) are fictional, drawn
+  for the demo. The music under them is "Lofi Study" by The_Mountain, bundled in
+  packages/leclap-creative-kit under the Pixabay License (no attribution
+  required).

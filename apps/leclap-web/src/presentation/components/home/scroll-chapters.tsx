@@ -5,9 +5,6 @@ import { cn } from '@/lib/utils';
 // product page keeps a device on screen while its display changes. On narrow screens nothing is pinned:
 // each chapter carries its own media inline, so the page simply scrolls.
 
-/** The breakpoint where the pinned visual takes over from the inline media (Tailwind's `lg`). */
-export const PINNED_QUERY = '(min-width: 64rem)';
-
 export interface Chapter {
   key: string;
   title: string;

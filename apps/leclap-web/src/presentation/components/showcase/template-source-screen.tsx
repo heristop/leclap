@@ -6,6 +6,7 @@ import { CodeLines } from '@/presentation/components/home/code-block';
 import { sourcePreview, splitSourcePath } from './template-source.logic';
 import { useSectionFollow } from './use-section-follow';
 import type { SectionSync } from './use-section-sync';
+import '../template-line.css';
 import './template-source.css';
 
 type CopyState = 'idle' | 'copied' | 'failed';

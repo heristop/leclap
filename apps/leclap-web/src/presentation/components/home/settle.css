@@ -19,7 +19,7 @@
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
     .settle {
-      animation: settle cubic-bezier(0.33, 1, 0.68, 1) both;
+      animation: settle var(--ease-scroll) both;
       animation-timeline: view();
       animation-range: entry calc(var(--settle-step, 0) * 2.5rem) entry calc(14rem + var(--settle-step, 0) * 2.5rem);
     }

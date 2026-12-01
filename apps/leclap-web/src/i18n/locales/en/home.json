@@ -75,26 +75,66 @@
     "showcaseLink": "See the showcase"
   },
   "determinism": {
+    "lead": "Your agent writes the template once. LeClap renders a video for every input: same inputs, same file.",
     "title": "One template, as many videos as you have inputs.",
     "subtitle": "A template declares its inputs: your clip, your words, your colours. Every set of inputs gives its own video; the same set gives the same file again, byte for byte, per platform.",
     "proof": {
-      "templateLabel": "The template, with its four inputs",
+      "templateLabel": "The template, with its six inputs",
       "runsLabel": "Three renders of the same template",
       "run": "Run {{n}}",
-      "fingerprint": "Fingerprint",
-      "alt": "Run {{n}}: {{name}}’s lower third over the clip",
-      "changed": "Run {{n}}: one new value",
-      "differs": "Differs from run {{n}}",
-      "newVideo": "One new value, new video",
-      "newTag": "new",
-      "was": "changed from {{value}}"
+      "alt": "Run {{n}}: {{name}} for {{show}}",
+      "was": "changed from {{value}}",
+      "showPicture": "Show the line that plays the clip",
+      "showLowerThird": "Show the lines that draw the name bars",
+      "again": "Rendered twice: the same file, byte for byte.",
+      "timeline": "The stage, beat by beat",
+      "stepsLabel": "What happens, step by step",
+      "changed": "Changed: {{field}}",
+      "showBeat": "Show: {{beat}}",
+      "locked": "Template locked",
+      "playSound": "Play with sound",
+      "stopSound": "Stop"
     },
     "steps": {
-      "template": "One template declares four inputs: a clip, a name, a role, a colour.",
-      "run1": "Fill them in: LeClap renders the video and fingerprints the file.",
-      "run2": "New inputs, new video, with its own fingerprint.",
-      "run3": "Change one value: only that changes, and so does the fingerprint.",
-      "all": "Same inputs, same file, byte for byte. No model in the loop: zero tokens per render."
+      "intro": "An intro card with your show's name, in your colour.",
+      "transition": "Sections cross-fade on their own. One line sets it.",
+      "clip": "Your clip goes in. No editing timeline.",
+      "name": "Your name lands on the name bar.",
+      "role": "Your role and show, on the second bar.",
+      "accent": "One colour styles the bar and both cards.",
+      "logo": "Your logo, on every video.",
+      "music": "Subtitles follow the voice, and the music ducks under it. No editing.",
+      "outro": "An outro card closes on your name.",
+      "inputs": "Film someone else. Same template, same brand, same finish.",
+      "change": "Change one value. Every video follows.",
+      "again": "Same inputs, same file, byte for byte. No model in the loop."
+    },
+    "beats": {
+      "intro": "Intro",
+      "transition": "Transition",
+      "clip": "Clip",
+      "name": "Name",
+      "role": "Role",
+      "accent": "Accent",
+      "logo": "Logo",
+      "music": "Voice",
+      "outro": "Outro"
+    },
+    "chapters": {
+      "intro": "Intro",
+      "clip": "Clip",
+      "lowerThird": "Name bars",
+      "finish": "Logo & voice",
+      "outro": "Outro",
+      "runs": "Runs"
+    },
+    "fields": {
+      "clip": "clip",
+      "name": "name",
+      "role": "role",
+      "show": "show",
+      "line": "line",
+      "accent": "accent colour"
     }
   },
   "where": {

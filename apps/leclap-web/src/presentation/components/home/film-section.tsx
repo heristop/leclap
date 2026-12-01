@@ -14,7 +14,13 @@ export const FilmSection = () => {
   const lang = filmLang(i18n.resolvedLanguage);
 
   return (
-    <section id="film" className="relative overflow-hidden bg-background py-24 text-foreground sm:py-32 lg:py-40">
+    // The frame's glow breathes past the frame (film-frame.tsx) and the section clips its overflow: the mask fades
+    // the section's last 6rem, its bottom padding, so on a phone the glow dies away before the edge instead of being
+    // cut there into a hard line above the FAQ. The page's own background shows through the fade, the same colour.
+    <section
+      id="film"
+      className="relative overflow-hidden bg-background py-24 text-foreground [mask-image:linear-gradient(to_bottom,black_calc(100%-6rem),transparent)] sm:py-32 lg:py-40"
+    >
       {/* In the dark, the light falls on the headline from above; the mask fades it in below the section's top
           edge, so the hero's dark foot flows into it instead of meeting a lit band. A lit page needs no
           projector, and a faint pool of lavender on it only shows its gradient bands, so light mode goes

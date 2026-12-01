@@ -75,26 +75,66 @@
     "showcaseLink": "Ver las muestras"
   },
   "determinism": {
+    "lead": "Tu agente escribe la plantilla una vez. LeClap renderiza un vídeo por cada entrada: mismas entradas, mismo archivo.",
     "title": "Una plantilla, tantos vídeos como conjuntos de entradas.",
     "subtitle": "Una plantilla declara sus entradas: tu clip, tus palabras, tus colores. Cada conjunto de entradas da su propio vídeo; el mismo conjunto vuelve a dar el mismo archivo, byte a byte, por plataforma.",
     "proof": {
-      "templateLabel": "La plantilla y sus cuatro entradas",
+      "templateLabel": "La plantilla y sus seis entradas",
       "runsLabel": "Tres renders de la misma plantilla",
       "run": "Render {{n}}",
-      "fingerprint": "Huella",
-      "alt": "Render {{n}}: el rótulo de {{name}} sobre el clip",
-      "changed": "Render {{n}}: un valor nuevo",
-      "differs": "Distinta del render {{n}}",
-      "newVideo": "Un valor nuevo, un vídeo nuevo",
-      "newTag": "nuevo",
-      "was": "antes: {{value}}"
+      "alt": "Render {{n}}: {{name}} para {{show}}",
+      "was": "antes: {{value}}",
+      "showPicture": "Mostrar la línea que reproduce el clip",
+      "showLowerThird": "Mostrar las líneas que dibujan las barras de nombre",
+      "again": "Renderizado dos veces: el mismo archivo, byte a byte.",
+      "timeline": "El escenario, paso a paso",
+      "stepsLabel": "Qué pasa, paso a paso",
+      "changed": "Cambiado: {{field}}",
+      "showBeat": "Mostrar: {{beat}}",
+      "locked": "Plantilla bloqueada",
+      "playSound": "Reproducir con sonido",
+      "stopSound": "Detener"
     },
     "steps": {
-      "template": "Una plantilla declara cuatro entradas: un clip, un nombre, un rol, un color.",
-      "run1": "Rellénalas: LeClap renderiza el vídeo y calcula la huella del archivo.",
-      "run2": "Nuevas entradas, nuevo vídeo, con su propia huella.",
-      "run3": "Cambia un valor: solo cambia eso, y la huella con él.",
-      "all": "Mismas entradas, mismo archivo, byte a byte. Ningún modelo en el proceso: cero tokens por render."
+      "intro": "Una cortinilla con el nombre de tu programa, en tu color.",
+      "transition": "Las secciones se funden solas. Basta una línea.",
+      "clip": "Tu clip entra. Sin línea de tiempo de edición.",
+      "name": "Tu nombre aparece en la barra del nombre.",
+      "role": "Tu rol y tu programa, en la segunda barra.",
+      "accent": "Un color viste la barra y las dos tarjetas.",
+      "logo": "Tu logo, en cada vídeo.",
+      "music": "Los subtítulos siguen la voz y la música baja debajo. Sin edición.",
+      "outro": "Una tarjeta final cierra con tu nombre.",
+      "inputs": "Graba a otra persona. Misma plantilla, misma marca, mismo acabado.",
+      "change": "Cambia un valor. Todos los vídeos lo siguen.",
+      "again": "Mismas entradas, mismo archivo, byte a byte. Ningún modelo en el proceso."
+    },
+    "beats": {
+      "intro": "Intro",
+      "transition": "Transición",
+      "clip": "Clip",
+      "name": "Nombre",
+      "role": "Rol",
+      "accent": "Color",
+      "logo": "Logo",
+      "music": "Voz",
+      "outro": "Cierre"
+    },
+    "chapters": {
+      "intro": "Intro",
+      "clip": "Clip",
+      "lowerThird": "Barras de nombre",
+      "finish": "Logo y voz",
+      "outro": "Cierre",
+      "runs": "Renders"
+    },
+    "fields": {
+      "clip": "clip",
+      "name": "nombre",
+      "role": "cargo",
+      "show": "programa",
+      "line": "frase",
+      "accent": "color de acento"
     }
   },
   "where": {

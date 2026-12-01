@@ -75,26 +75,66 @@
     "showcaseLink": "Vai alla galleria"
   },
   "determinism": {
+    "lead": "Il tuo agente scrive il template una volta. LeClap renderizza un video per ogni input: stessi input, stesso file.",
     "title": "Un template, tanti video quanti sono i tuoi input.",
     "subtitle": "Un template dichiara i suoi input: il tuo clip, le tue parole, i tuoi colori. Ogni combinazione di input dà il suo video; la stessa combinazione ridà lo stesso file, byte per byte, per piattaforma.",
     "proof": {
-      "templateLabel": "Il template e i suoi quattro input",
+      "templateLabel": "Il template e i suoi sei input",
       "runsLabel": "Tre render dello stesso template",
       "run": "Render {{n}}",
-      "fingerprint": "Impronta",
-      "alt": "Render {{n}}: il sottopancia di {{name}} sul clip",
-      "changed": "Render {{n}}: un valore nuovo",
-      "differs": "Diversa dal render {{n}}",
-      "newVideo": "Un valore nuovo, un video nuovo",
-      "newTag": "nuovo",
-      "was": "prima: {{value}}"
+      "alt": "Render {{n}}: {{name}} per {{show}}",
+      "was": "prima: {{value}}",
+      "showPicture": "Mostra la riga che riproduce il clip",
+      "showLowerThird": "Mostra le righe che disegnano le barre del nome",
+      "again": "Renderizzato due volte: lo stesso file, byte per byte.",
+      "timeline": "La scena, passo per passo",
+      "stepsLabel": "Cosa succede, passo per passo",
+      "changed": "Modificato: {{field}}",
+      "showBeat": "Mostra: {{beat}}",
+      "locked": "Template bloccato",
+      "playSound": "Riproduci con audio",
+      "stopSound": "Ferma"
     },
     "steps": {
-      "template": "Un template dichiara quattro input: un clip, un nome, un ruolo, un colore.",
-      "run1": "Compilali: LeClap renderizza il video e calcola l'impronta del file.",
-      "run2": "Nuovi input, nuovo video, con la sua impronta.",
-      "run3": "Cambia un valore: cambia solo quello, e l'impronta con lui.",
-      "all": "Stessi input, stesso file, byte per byte. Nessun modello nel processo: zero token per render."
+      "intro": "Un cartello d'apertura col nome del tuo programma, nel tuo colore.",
+      "transition": "Le sezioni si dissolvono da sole. Basta una riga.",
+      "clip": "Il tuo clip entra. Nessuna timeline di montaggio.",
+      "name": "Il tuo nome arriva sulla barra del nome.",
+      "role": "Il tuo ruolo e il programma, sulla seconda barra.",
+      "accent": "Un colore veste la barra e i due cartelli.",
+      "logo": "Il tuo logo, su ogni video.",
+      "music": "I sottotitoli seguono la voce, la musica si abbassa sotto. Senza montaggio.",
+      "outro": "Un cartello finale chiude sul tuo nome.",
+      "inputs": "Riprendi un'altra persona. Stesso template, stesso brand, stessa resa.",
+      "change": "Cambia un valore. Ogni video lo segue.",
+      "again": "Stessi input, stesso file, byte per byte. Nessun modello nel processo."
+    },
+    "beats": {
+      "intro": "Apertura",
+      "transition": "Transizione",
+      "clip": "Clip",
+      "name": "Nome",
+      "role": "Ruolo",
+      "accent": "Colore",
+      "logo": "Logo",
+      "music": "Voce",
+      "outro": "Chiusura"
+    },
+    "chapters": {
+      "intro": "Apertura",
+      "clip": "Clip",
+      "lowerThird": "Barre del nome",
+      "finish": "Logo e voce",
+      "outro": "Chiusura",
+      "runs": "Render"
+    },
+    "fields": {
+      "clip": "clip",
+      "name": "nome",
+      "role": "ruolo",
+      "show": "programma",
+      "line": "battuta",
+      "accent": "colore d'accento"
     }
   },
   "where": {

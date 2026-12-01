@@ -17,8 +17,8 @@
     },
     "ip": {
       "heading": "Propriété intellectuelle",
-      "body": "Le code source de LeClap est open source sous la licence indiquée dans son dépôt. FFmpeg est utilisé sous sa propre licence. Les marques et tout contenu que tu importes restent la propriété de leurs détenteurs respectifs. Les deux clips face caméra de la page d’accueil sont extraits de vidéos libres de Mixkit (« Therapist in his office talking to the camera » et « Man speaking into the microphone at record studio »), utilisées sous la Mixkit Stock Video Free License."
+      "body": "Le code source de LeClap est open source sous la licence indiquée dans son dépôt. FFmpeg est utilisé sous sa propre licence. Les marques et tout contenu que tu importes restent la propriété de leurs détenteurs respectifs. Les deux clips face caméra de la page d’accueil sont extraits de vidéos libres de Mixkit (« Female doctor in white coat in her office talking » et « Man speaking into the microphone at record studio »), utilisées sous la Mixkit Stock Video Free License. Les voix des intervenants sont synthétisées avec Kokoro-82M (Apache-2.0) : les personnes filmées sont des acteurs de banque d’images et la voix n’est pas la leur. Leur marque, Open Clinic, est fictive."
     }
   },
-  "updated": "Dernière mise à jour : juin 2026"
+  "updated": "Dernière mise à jour : décembre 2026"
 }

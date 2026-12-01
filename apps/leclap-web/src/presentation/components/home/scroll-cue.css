@@ -115,7 +115,7 @@
 
   /* Pinned: on a wide, tall viewport, at mid-screen (the stage is pinned at 4rem, so the screen's middle lies
      (100vh - 4rem) / 2 below its top). */
-  @media (min-width: 64rem) and (min-height: 44rem) {
+  @media (min-width: 64rem) and (min-height: 44rem) and (hover: hover) and (pointer: fine) {
     [data-scrub] .scroll-cue[data-variant='pinned'] {
       --cue: var(--p);
       display: block;
@@ -124,7 +124,8 @@
   }
 
   /* Track: a zero-size sticky point at the section's start, so it holds at mid-screen while the section crosses
-     it and takes no room. */
+     it and takes no room. A mouse rolling its wheel means nothing under a finger: on a touch screen the stage's
+     own timeline is the cue, so both placements show only to a fine, hovering pointer. */
   @supports (animation-timeline: view()) {
     .scroll-cue-track {
       view-timeline: --cue-track block;
@@ -132,13 +133,19 @@
 
     .scroll-cue[data-variant='track'] {
       --cue: var(--cue-p);
-      display: block;
+      display: none;
       position: sticky;
       inset-inline: auto;
       top: 50vh;
       animation: scroll-cue-track linear both;
       animation-timeline: --cue-track;
       animation-range: entry 60% exit 0%;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .scroll-cue[data-variant='track'] {
+        display: block;
+      }
     }
   }
 }

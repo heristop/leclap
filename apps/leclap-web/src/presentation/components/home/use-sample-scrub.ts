@@ -42,6 +42,20 @@ const readShare = (
   return box ? passProgress(box, viewport) : null;
 };
 
+/** The render's clock for a pinned stage that plays it across several beats, or null to fall back to its window. */
+const clockTime = (
+  root: HTMLElement,
+  clock: ((progress: number) => number) | undefined,
+  pin: PinnedWindow | undefined,
+  stickyTop: number
+): number | null => {
+  const track = clock && pin ? root.closest<HTMLElement>(pin.track)?.getBoundingClientRect() : undefined;
+
+  if (!clock || !track) return null;
+
+  return clock(pinnedProgress(track, globalThis.innerHeight, stickyTop));
+};
+
 /**
  * Scroll scrubs a render: each frame of scroll sets the clip's time and hands the page the video's cursor as
  * `--clip` (scroll-progress.logic.ts `clipCursor`), both ways, without a re-render. The clip is a short-GOP encode (a keyframe every half second,
@@ -57,6 +71,7 @@ export const useSampleScrub = ({
   fps,
   stickyTop,
   pin,
+  clock,
 }: {
   mode: ScrubMode | null;
   root: RefObject<HTMLElement | null>;
@@ -65,8 +80,11 @@ export const useSampleScrub = ({
   length: number;
   fps: number;
   stickyTop: number;
-  /** Pinned in a track of its own (the determinism pipeline), rather than the concept moment's. */
+  /** Pinned in a track of its own (the template stage), rather than the concept moment's. */
   pin?: PinnedWindow;
+  /** Pinned, the render's clock as a function of the track's progress, in place of its window (the template stage
+   * plays one render across several beats). */
+  clock?: (progress: number) => number;
 }) => {
   const pinTrack = pin?.track;
   const pinFrom = pin?.from;
@@ -88,6 +106,9 @@ export const useSampleScrub = ({
     let unsubscribe: (() => void) | null = null;
     let stale = true;
 
+    // A video shows its poster until it plays or seeks, so the first seek always happens, even to 0: otherwise a
+    // render whose poster is its last frame would stand finished while the scroll holds it on its first.
+    let primed = false;
     const seek = (time: number) => {
       if (clip.readyState < 1 || clip.seeking) {
         pending = time;
@@ -96,7 +117,10 @@ export const useSampleScrub = ({
       }
       pending = null;
 
-      if (Math.abs(clip.currentTime - time) > 0.01) clip.currentTime = time;
+      if (primed && Math.abs(clip.currentTime - time) <= 0.01) return;
+
+      primed = true;
+      clip.currentTime = time;
     };
     const flush = () => {
       if (pending !== null) seek(pending);
@@ -116,6 +140,14 @@ export const useSampleScrub = ({
         loaded = true;
         clip.preload = 'auto';
         clip.load();
+      }
+
+      const clocked = clockTime(element, clock, pinned, stickyTop);
+
+      if (clocked !== null) {
+        seek(Math.min(clocked, length - 1 / fps));
+
+        return;
       }
 
       const share = readShare(mode, element, screen.current, stickyTop, pinned);
@@ -145,5 +177,5 @@ export const useSampleScrub = ({
       globalThis.removeEventListener('resize', onScroll);
       element.style.removeProperty('--clip');
     };
-  }, [mode, root, screen, video, length, fps, stickyTop, pinTrack, pinFrom, pinTo]);
+  }, [mode, root, screen, video, length, fps, stickyTop, pinTrack, pinFrom, pinTo, clock]);
 };

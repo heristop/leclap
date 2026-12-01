@@ -151,31 +151,34 @@ describe('home page pillars', () => {
     }
   });
 
-  it('proves determinism with inputs: two clips, two videos, and one new value', () => {
+  it('tours one template: the brand locked, someone else filmed, one value changed, the same file again', () => {
     const html = pages.en['/'];
     const section = html.slice(html.indexOf('id="deterministic"'));
     const own = section.slice(0, section.indexOf('</section>'));
     const text = own.replace(/<[^>]+>/g, ' ');
-    // Each run shows its fingerprint once.
-    expect(text.split('48a05bb5f299').length - 1).toBe(1);
-    expect(text.split('228cc60de5bc').length - 1).toBe(1);
-    expect(text.split('eb7852b35945').length - 1).toBe(1);
+    // The stage states the repeat in words and shows each run's inputs; the digests stay in the recorded data and on
+    // the evidence page, so none is printed here.
+    for (const digest of ['0f75fcddc89a', '2ee13992b219', 'dcf18fa802f8']) expect(text).not.toContain(digest);
+    expect(text).toContain(escapeHtml(home.determinism.lead));
+    expect(text).toContain(escapeHtml(home.determinism.proof.again));
     for (const step of Object.values(home.determinism.steps)) expect(text).toContain(escapeHtml(step));
     expect(own).not.toContain(`href="/doc/engine"`);
     expect(text).toContain(home.determinism.proof.run.replace('{{n}}', '1'));
     expect(text).not.toContain('Run 2 again');
-    expect(text).toContain(home.determinism.proof.changed.replace('{{n}}', '3'));
-    expect(text).toContain(home.determinism.proof.differs.replace('{{n}}', '2'));
-    expect(text).toContain(home.determinism.proof.newVideo);
     expect(text).toContain('{{ clip }}');
     expect(text).toContain('&quot;media&quot;');
-    for (const clip of ['doctor-desk.mp4', 'podcast-host.mp4']) expect(text).toContain(clip);
-    for (const name of ['Mai Tran', 'Sam Rivera', 'Sam Rivera, live']) expect(text).toContain(name);
+    for (const clip of ['doctor-office-clinic.mp4', 'podcast-host-clinic.mp4']) expect(text).toContain(clip);
+    for (const name of ['Mai Tran', 'Sam Rivera']) expect(text).toContain(name);
+    expect(text).toContain('Health Minute');
     expect(text).toContain('{{ role }}');
-    for (const video of ['doctor-desk-render.mp4', 'podcast-host-render.mp4', 'podcast-host-live-render.mp4']) {
+    for (const video of [
+      'doctor-office-minute-1080p.mp4',
+      'podcast-host-minute-1080p.mp4',
+      'podcast-host-accent-minute-1080p.mp4',
+    ]) {
       expect(own).toContain(`/videos/home/determinism/${video}`);
     }
-    expect(own).toContain('poster="/images/determinism/podcast-host-live-render.webp"');
+    expect(own).toContain('poster="/images/determinism/podcast-host-accent-minute-1080p.webp"');
     expect(own).not.toMatch(/Mixkit/i);
     expect(html).not.toContain('Carrefour');
     expect(own).not.toMatch(/Blender|Sintel|podcast-guest|studio-vlogger/);

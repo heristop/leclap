@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from 'react';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
+import { STAGE_WIDE } from './stage-queries';
 
-/** Wide and tall enough to hold a pinned stage under the header (the determinism pipeline, the evidence pull request). */
-export const PINNED_QUERY = '(min-width: 64rem) and (min-height: 44rem)';
+/** Wide and tall enough to hold the evidence pull request pinned under the header: it is taller than the landing's stages. */
+export const PINNED_QUERY = `${STAGE_WIDE} and (min-height: 44rem)`;
 /** The header's height: a pinned stage sticks under it. */
 export const STICKY_TOP = 64;
 

@@ -75,26 +75,66 @@
     "showcaseLink": "Voir les inspirations"
   },
   "determinism": {
+    "lead": "Votre agent écrit le template une fois. LeClap rend une vidéo pour chaque entrée : mêmes entrées, même fichier.",
     "title": "Un template, autant de vidéos que de jeux d'entrées.",
     "subtitle": "Un template déclare ses entrées : votre clip, vos mots, vos couleurs. Chaque jeu d'entrées donne sa propre vidéo ; le même jeu redonne le même fichier, à l'octet près, par plateforme.",
     "proof": {
-      "templateLabel": "Le template et ses quatre entrées",
+      "templateLabel": "Le template et ses six entrées",
       "runsLabel": "Trois rendus du même template",
       "run": "Rendu {{n}}",
-      "fingerprint": "Empreinte",
-      "alt": "Rendu {{n}} : le bandeau de {{name}} sur le clip",
-      "changed": "Rendu {{n}} : une valeur change",
-      "differs": "Différente du rendu {{n}}",
-      "newVideo": "Une valeur change, nouvelle vidéo",
-      "newTag": "nouveau",
-      "was": "avant : {{value}}"
+      "alt": "Rendu {{n}} : {{name}} pour {{show}}",
+      "was": "avant : {{value}}",
+      "showPicture": "Montrer la ligne qui joue le clip",
+      "showLowerThird": "Montrer les lignes qui dessinent les barres de nom",
+      "again": "Rendu deux fois : le même fichier, octet pour octet.",
+      "timeline": "La scène, temps par temps",
+      "stepsLabel": "Ce qui se passe, étape par étape",
+      "changed": "Modifié : {{field}}",
+      "showBeat": "Montrer : {{beat}}",
+      "locked": "Template verrouillé",
+      "playSound": "Lire avec le son",
+      "stopSound": "Arrêter"
     },
     "steps": {
-      "template": "Un template déclare quatre entrées : un clip, un nom, un rôle, une couleur.",
-      "run1": "Remplissez-les : LeClap rend la vidéo et calcule l'empreinte du fichier.",
-      "run2": "Nouvelles entrées, nouvelle vidéo, avec sa propre empreinte.",
-      "run3": "Changez une valeur : seule elle change, et l'empreinte avec.",
-      "all": "Mêmes entrées, même fichier, octet pour octet. Aucun modèle dans la boucle : zéro token par rendu."
+      "intro": "Un carton d'ouverture au nom de votre émission, dans votre couleur.",
+      "transition": "Les sections s'enchaînent en fondu. Une ligne suffit.",
+      "clip": "Votre clip entre. Sans timeline de montage.",
+      "name": "Votre nom se pose sur la barre de nom.",
+      "role": "Votre rôle et votre émission, sur la deuxième barre.",
+      "accent": "Une couleur habille la barre et les deux cartons.",
+      "logo": "Votre logo, sur chaque vidéo.",
+      "music": "Les sous-titres suivent la voix, la musique s'efface dessous. Sans montage.",
+      "outro": "Un carton de fin conclut sur votre nom.",
+      "inputs": "Filmez quelqu'un d'autre. Même template, même marque, même finition.",
+      "change": "Changez une valeur. Toutes les vidéos suivent.",
+      "again": "Mêmes entrées, même fichier, octet pour octet. Aucun modèle dans la boucle."
+    },
+    "beats": {
+      "intro": "Ouverture",
+      "transition": "Transition",
+      "clip": "Clip",
+      "name": "Nom",
+      "role": "Rôle",
+      "accent": "Couleur",
+      "logo": "Logo",
+      "music": "Voix",
+      "outro": "Fin"
+    },
+    "chapters": {
+      "intro": "Ouverture",
+      "clip": "Clip",
+      "lowerThird": "Barres de nom",
+      "finish": "Logo et voix",
+      "outro": "Fin",
+      "runs": "Rendus"
+    },
+    "fields": {
+      "clip": "clip",
+      "name": "nom",
+      "role": "rôle",
+      "show": "émission",
+      "line": "réplique",
+      "accent": "couleur d'accent"
     }
   },
   "where": {

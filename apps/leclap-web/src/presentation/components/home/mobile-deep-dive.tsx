@@ -7,7 +7,8 @@ import { useMediaQuery } from '@/hooks/use-media-query';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { ArrowRight } from '@/presentation/components/icons';
 import { Button } from '@/presentation/components/ui';
-import { ChapterList, ChapterText, PINNED_QUERY, useActiveChapter, type Chapter } from './scroll-chapters';
+import { ChapterList, ChapterText, useActiveChapter, type Chapter } from './scroll-chapters';
+import { STAGE_WIDE } from './stage-queries';
 import { RenderScreen } from './render-screen';
 import { SCROLL_CUE_TRACK, ScrollCue } from './scroll-cue';
 import { SectionHeading } from './section-heading';
@@ -95,7 +96,7 @@ const PinnedStage = ({
 export const MobileDeepDive = () => {
   const { t } = useTranslation('home');
   const { active, register } = useActiveChapter(CLIPS.length);
-  const pinned = useMediaQuery(PINNED_QUERY);
+  const pinned = useMediaQuery(STAGE_WIDE);
   // The pinned phone's render follows its chapter's text down the page (render-screen.tsx).
   const renderText = useRef<HTMLElement | null>(null);
   const registerChapter = (index: number) => {

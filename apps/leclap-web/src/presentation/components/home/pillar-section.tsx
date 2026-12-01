@@ -12,6 +12,7 @@ import { SectionHeading } from './section-heading';
 export const PillarSection = ({
   id,
   eyebrow,
+  lead,
   title,
   subtitle,
   aside,
@@ -20,6 +21,7 @@ export const PillarSection = ({
 }: {
   id: string;
   eyebrow?: string;
+  lead?: string;
   title: string;
   subtitle: string;
   aside?: ReactNode;
@@ -28,7 +30,7 @@ export const PillarSection = ({
 }) => (
   <section id={id} className="scroll-mt-20 bg-background text-foreground">
     <div className="pt-28 sm:pt-40">
-      <SectionHeading eyebrow={eyebrow} title={title} subtitle={subtitle} aside={aside} />
+      <SectionHeading eyebrow={eyebrow} lead={lead} title={title} subtitle={subtitle} aside={aside} />
       {intro && <div className="mx-auto mt-12 w-full max-w-6xl px-4 sm:mt-16 sm:px-6">{intro}</div>}
     </div>
     {children ? (

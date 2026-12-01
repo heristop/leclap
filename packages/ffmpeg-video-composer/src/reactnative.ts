@@ -24,7 +24,6 @@ import Project from './core/models/Project';
 import Template, {
   assertEffectsResolved,
   clampResolution,
-  holdResolutions,
   oversizedFourKFrame,
   setResolutionPlatform,
   supportedResolutions,
@@ -93,13 +92,40 @@ function initializePlatform(engine: NativeEngine): void {
   isInitialized = true;
 }
 
-function validateTemplate(template: Template, templateDescriptor: TemplateDescriptor): void {
-  const validation = template.setDescriptor(templateDescriptor);
+/**
+ * What failed, as a typed kind a host can branch on instead of reading the message: `validation` (the template
+ * is refused: it would fail again at any size) or `engine` (the render itself failed: the encoder would not
+ * open, a filter or the FFmpeg run errored, a cancel). An error with no kind did not come from a render.
+ */
+export type CompileErrorKind = 'validation' | 'engine';
+
+export class CompileError extends Error {
+  constructor(
+    message: string,
+    readonly kind: CompileErrorKind
+  ) {
+    super(message);
+    this.name = 'CompileError';
+  }
+}
+
+function asEngineError(error: unknown): CompileError {
+  if (error instanceof CompileError) return error;
+
+  return new CompileError(error instanceof Error ? error.message : String(error), 'engine');
+}
+
+function validateTemplate(
+  template: Template,
+  templateDescriptor: TemplateDescriptor,
+  supported: ReadonlyArray<NonNullable<ProjectConfig['supportedResolutions']>[number]>
+): void {
+  const validation = template.setDescriptor(templateDescriptor, { supportedResolutions: supported });
 
   if (!validation.success) {
     const message = validation.errors?.map((e) => e.message).join(', ') ?? 'Invalid template descriptor';
 
-    throw new Error(`Template validation failed: ${message}`);
+    throw new CompileError(`Template validation failed: ${message}`, 'validation');
   }
 }
 
@@ -222,17 +248,7 @@ export async function compileReactNative(
   container.registerInstance('template', ctx.template);
   container.registerInstance('segment', new Segment());
 
-  // The device encoders render 1080p (square templates render 1080x1080 on device by default); 4K only when the
-  // host declared it for this compile, else it falls back to 1080p with a warning.
-  const release = projectConfig.supportedResolutions
-    ? holdResolutions('device', projectConfig.supportedResolutions)
-    : undefined;
-
-  try {
-    return await compileDeclared(ctx, projectConfig, templateDescriptor, onProgress);
-  } finally {
-    release?.();
-  }
+  return compileDeclared(ctx, projectConfig, templateDescriptor, onProgress);
 }
 
 // A 4K frame OpenH264 refuses (cinema 21:9, a 4:1 aspect) is lowered to 1080p like an undeclared 4K, with a
@@ -249,20 +265,21 @@ async function compileDeclared(
   templateDescriptor: TemplateDescriptor,
   onProgress?: (progress: number) => void
 ): Promise<string | null> {
-  const tooLarge = frameTooLarge(projectConfig, templateDescriptor);
-  const renders = tooLarge
-    ? supportedResolutions('device').filter((resolution) => resolution !== '4k')
-    : supportedResolutions('device');
+  // The device encoders render 1080p (square templates render 1080x1080 on device by default); 4K only when the
+  // host declared it for THIS compile (`projectConfig.supportedResolutions`, carried down to the build and the
+  // validation, never shared state), else it falls back to 1080p with a warning.
+  const supported = projectConfig.supportedResolutions ?? supportedResolutions('device');
+  const tooLarge = supported.includes('4k') ? frameTooLarge(projectConfig, templateDescriptor) : undefined;
   const { descriptor, warning } = clampResolution(
     templateDescriptor,
     'on device',
-    renders,
+    tooLarge ? supported.filter((resolution) => resolution !== '4k') : supported,
     tooLarge ? `makes a ${tooLarge} frame, over what the on-device encoder opens` : undefined
   );
 
   if (warning) ctx.logger.warn(warning);
 
-  validateTemplate(ctx.template, descriptor);
+  validateTemplate(ctx.template, descriptor, supported);
 
   const { getError, detach } = wireCompilationEvents(ctx.eventManager, onProgress);
 
@@ -277,6 +294,8 @@ async function compileDeclared(
     }
 
     return outputPath;
+  } catch (error) {
+    throw asEngineError(error);
   } finally {
     detach();
   }

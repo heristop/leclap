@@ -289,7 +289,20 @@ function afterRetry(retried: CompileResult, first: CompileResult, signal: AbortS
 
   if (signal?.aborted) return retried;
 
-  return { ...retried, error: `${retried.error ?? ''} (4K attempt: ${first.error ?? 'failed'})` };
+  // What the 4K attempt said goes to the log, not into the message the user reads.
+  console.warn(`[leclap] 4K attempt failed: ${first.error ?? 'unknown error'}`);
+
+  return retried;
+}
+
+// A thrown error as a result. The engine types what failed (`CompileError.kind`); staging errors have no kind.
+function failedResult(error: unknown): CompileResult {
+  const message = error instanceof Error ? error.message : String(error);
+  const kind = (error as { kind?: string } | null)?.kind;
+
+  return kind === 'engine'
+    ? { success: false, error: message, errorKind: 'engine' }
+    : { success: false, error: message };
 }
 
 // The engine's output, checked and moved to its own file.
@@ -298,14 +311,12 @@ async function publishChecked(outputPath: string | null): Promise<CompileResult>
 
   const info = await FileSystem.getInfoAsync(toUri(outputPath));
 
-  if (!info.exists || info.size === 0) return { success: false, error: 'Compilation produced an empty output file.' };
+  if (!info.exists || info.size === 0) {
+    return { success: false, error: 'Compilation produced an empty output file.', errorKind: 'engine' };
+  }
 
   return { success: true, outputUri: await publishOutput(outputPath) };
 }
-
-// Errors that would fail again at 1080p: a refused template, a missing asset, a cancel.
-const isRetryable = (error: string | undefined): boolean =>
-  !/validation failed|cancel|not found|no such file|enoent|missing|unknown asset/i.test(error ?? '');
 
 // Prepare the on-device build/asset dirs and the ProjectConfig the core compiles against.
 async function buildProjectConfig(input: CompileInput, resolutions?: Resolutions) {
@@ -391,18 +402,37 @@ export class CoreCompilationService implements CompileService {
 
   // A 4K render whose engine returns an error (an encoder that will not open, a failed filter) is tried once more
   // at 1080p, which the engine opens for the same phone; the result says so for the caller to tell the user.
-  // An out-of-memory kill is not caught: the OS ends the app, so there is nothing left to retry. Only errors of
-  // the render itself retry: a refused template or a missing asset would fail again at 1080p.
+  // An out-of-memory kill is not caught: the OS ends the app, so there is nothing left to retry.
   private async compileOrFallBack(input: CompileInput, options: CompileOptions): Promise<CompileResult> {
     if (!asks4k(input.descriptor)) return this.compileWithPage(input, options);
 
-    const result = await this.compileWithPage(input, options, FOUR_K_RESOLUTIONS);
+    // The bar never goes back: the retry's progress fills what the 4K attempt left of it.
+    let furthest = 0;
+    const first = await this.compileWithPage(
+      input,
+      {
+        ...options,
+        onProgress: (progress) => {
+          furthest = Math.max(furthest, progress.ratio);
+          options.onProgress?.(progress);
+        },
+      },
+      FOUR_K_RESOLUTIONS
+    );
 
-    if (result.success || options.signal?.aborted || !isRetryable(result.error)) return result;
+    // Only a failed render retries (a typed `engine` error): a refused template or a staging failure would fail
+    // again at 1080p, and the kind is read from the error, never from its message.
+    if (first.success || options.signal?.aborted || first.errorKind !== 'engine') return first;
 
-    options.onProgress?.({ ratio: 0, stage: i18n.t('compileRetry', { ns: 'detail' }) });
+    options.onProgress?.({ ratio: furthest, stage: i18n.t('compileRetry', { ns: 'detail' }) });
 
-    return afterRetry(await this.compileWithPage(lowerTo1080p(input), options), result, options.signal);
+    const retried = await this.compileWithPage(lowerTo1080p(input), {
+      ...options,
+      onProgress: (progress) =>
+        options.onProgress?.({ ...progress, ratio: furthest + progress.ratio * (1 - furthest) }),
+    });
+
+    return afterRetry(retried, first, options.signal);
   }
 
   private async compileWithPage(
@@ -438,7 +468,7 @@ export class CoreCompilationService implements CompileService {
 
       return published;
     } catch (error) {
-      return { success: false, error: error instanceof Error ? error.message : String(error) };
+      return failedResult(error);
     } finally {
       options.signal?.removeEventListener('abort', onAbort);
     }

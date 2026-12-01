@@ -129,7 +129,8 @@ class TemplateDirector {
     this.project.applyDefault();
     // Resolve orientation + resolution + fps ONCE, here — the single point where the descriptor and the project
     // config meet (director/build-frame.ts).
-    const frame = resolveBuildFrame(this.project.config.videoConfig, this.template.descriptor, hostScale);
+    const { supportedResolutions: supported } = projectConfig;
+    const frame = resolveBuildFrame(this.project.config.videoConfig, this.template.descriptor, hostScale, supported);
     this.project.config.videoConfig = frame.videoConfig;
 
     // Resolve $tokens, energy and time references once, before any lowering, against the resolved

@@ -1,7 +1,7 @@
 import { container, singleton } from 'tsyringe';
 import type { TemplateAssets } from '../types';
 import type { TemplateDescriptor } from '../../schemas/template.schemas';
-import type { BaseTemplateValidator, ValidationResult } from '../../services/BaseTemplateValidator';
+import type { BaseTemplateValidator, ValidateOptions, ValidationResult } from '../../services/BaseTemplateValidator';
 import { templateValidator } from './template-validation';
 import { HTML_RASTERISER } from '../html/html-rasteriser';
 
@@ -36,8 +36,8 @@ class Template {
     };
   };
 
-  setDescriptor = (descriptor: unknown): ValidationResult => {
-    const validation = this.validator.validateTemplate(descriptor);
+  setDescriptor = (descriptor: unknown, options: ValidateOptions = {}): ValidationResult => {
+    const validation = this.validator.validateTemplate(descriptor, options);
 
     if (validation.success && validation.data && isTemplateDescriptor(validation.data)) {
       this.descriptor = validation.data;

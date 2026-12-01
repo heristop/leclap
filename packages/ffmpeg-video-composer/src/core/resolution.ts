@@ -5,8 +5,9 @@
 // pixels grow by the short side over the short side of the base format the ratio is authored from
 // (core/aspect.ts). Pure: the director, the time-reference pass and the validator all read it.
 
+import { effectiveOrientation } from './platforms';
 import { frameFitsOpenH264 } from './openh264-limit';
-import { aspectOrientation, baseFormatOf, frameFromShortSide, isBaseFormat } from './aspect';
+import { baseFormatOf, frameFromShortSide, isBaseFormat } from './aspect';
 
 export const RESOLUTIONS = ['720p', '1080p', '4k'] as const;
 
@@ -14,7 +15,7 @@ export type Resolution = (typeof RESOLUTIONS)[number];
 
 /**
  * Where the build runs, for what it can render. Node (system FFmpeg or ffmpeg-static) renders every resolution;
- * the browser (WASM, MEMFS-bound) refuses `4k`, and so does the device until its host declares it (`holdResolutions`). The browser and React
+ * the browser (WASM, MEMFS-bound) refuses `4k`, and so does the device unless its host declares 4k for a compile (`ProjectConfig.supportedResolutions`, read per compile, never module state). The browser and React
  * Native entries set theirs on import; the default is Node.
  */
 export type ResolutionPlatform = 'node' | 'browser' | 'device';
@@ -25,31 +26,6 @@ const PLATFORM_RESOLUTIONS: Record<ResolutionPlatform, readonly Resolution[]> = 
   device: ['720p', '1080p'],
 };
 
-// What hosts declared on top of the defaults above (the React Native host opts a phone into 4K), newest last:
-// the compiles that declared something each hold an entry, so one that ends (or a concurrent compile that
-// declared nothing) never takes another's away.
-const declared: Record<ResolutionPlatform, Array<readonly Resolution[]>> = { node: [], browser: [], device: [] };
-
-/**
- * A host's own list of the resolutions its build renders, in place of the platform default (the device entry
- * refuses 4K until its host says the phone can carry it). Returns the release for this declaration: call it
- * when the compile ends.
- */
-export function holdResolutions(forPlatform: ResolutionPlatform, resolutions: readonly Resolution[]): () => void {
-  declared[forPlatform].push(resolutions);
-
-  return () => {
-    const at = declared[forPlatform].lastIndexOf(resolutions);
-
-    if (at >= 0) declared[forPlatform].splice(at, 1);
-  };
-}
-
-/** Replace every declaration of a platform with `resolutions`; none goes back to the platform default. */
-export function declareResolutions(forPlatform: ResolutionPlatform, resolutions?: readonly Resolution[]): void {
-  declared[forPlatform] = resolutions === undefined ? [] : [resolutions];
-}
-
 let platform: ResolutionPlatform = 'node';
 
 export function setResolutionPlatform(next: ResolutionPlatform): void {
@@ -58,7 +34,7 @@ export function setResolutionPlatform(next: ResolutionPlatform): void {
 
 /** The resolutions a platform's build renders (the current one by default); `4k` is accepted by the schema everywhere and refused elsewhere. */
 export function supportedResolutions(forPlatform: ResolutionPlatform = platform): readonly Resolution[] {
-  return declared[forPlatform].at(-1) ?? PLATFORM_RESOLUTIONS[forPlatform];
+  return PLATFORM_RESOLUTIONS[forPlatform];
 }
 
 const SHORT_SIDE: Record<Resolution, number> = { '720p': 720, '1080p': 1080, '4k': 2160 };
@@ -180,20 +156,17 @@ export function resolveBuildScale(
   };
 }
 
-/** The output frame "W:H" a descriptor's `global` asks for at `resolution`: `aspect` wins over `orientation`. */
+/** The output frame "W:H" a descriptor's `global` asks for at `resolution`: what renders (`effectiveOrientation`). */
 export function globalFrameAt(
-  global: { aspect?: unknown; orientation?: string } | undefined,
+  global: { aspect?: string; orientation?: string; platform?: string } | undefined,
   resolution: string
 ): string {
-  const orientation =
-    (global?.aspect === undefined ? undefined : aspectOrientation(global.aspect)) ?? global?.orientation;
-
-  return resolutionScale(orientation, resolution);
+  return resolutionScale(effectiveOrientation(global), resolution);
 }
 
 /** The "WxH" 4K frame a descriptor asks for when OpenH264 cannot open it (cinema 21:9, a 4:1 aspect), else undefined. */
 export function oversizedFourKFrame(
-  global: { resolution?: string; aspect?: unknown; orientation?: string } | undefined
+  global: { resolution?: string; aspect?: string; orientation?: string; platform?: string } | undefined
 ): string | undefined {
   if (global?.resolution !== '4k') return undefined;
 
@@ -203,8 +176,11 @@ export function oversizedFourKFrame(
 }
 
 /** The resolution, or a `resolution_unsupported` error for one the build cannot render yet. */
-export function assertResolutionSupported(resolution: string | undefined): string | undefined {
-  if (resolution === undefined || supportedResolutions().includes(resolution as Resolution)) return resolution;
+export function assertResolutionSupported(
+  resolution: string | undefined,
+  supported: readonly Resolution[] = supportedResolutions()
+): string | undefined {
+  if (resolution === undefined || supported.includes(resolution as Resolution)) return resolution;
 
   throw new Error(
     `resolution_unsupported: global.resolution "${resolution}" is not available on this platform; use "720p" or "1080p".`

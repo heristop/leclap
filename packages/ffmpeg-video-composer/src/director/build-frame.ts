@@ -1,5 +1,11 @@
 import type { TemplateDescriptor, VideoConfig } from '@/core/types';
-import { assertResolutionSupported, pixelMap, resolveBuildScale, type PixelMap } from '@/core/resolution';
+import {
+  assertResolutionSupported,
+  pixelMap,
+  resolveBuildScale,
+  type PixelMap,
+  type Resolution,
+} from '@/core/resolution';
 import type { PixelOffset } from '@/core/resolution-pixels';
 import { authoredOrientation, effectiveOrientation } from '@/core/platforms';
 import { resolveFps, resolveOrientationScale } from './resolve-video-config';
@@ -14,10 +20,15 @@ import { resolveFps, resolveOrientationScale } from './resolve-video-config';
 export function resolveBuildVideoConfig(
   videoConfig: VideoConfig | undefined,
   descriptor: Pick<TemplateDescriptor, 'global'>,
-  hostScale?: string
+  hostScale?: string,
+  supported?: readonly Resolution[]
 ): VideoConfig | undefined {
   const orientation = effectiveOrientation(descriptor.global);
-  const { scale } = resolveBuildScale(orientation, assertResolutionSupported(descriptor.global?.resolution), hostScale);
+  const { scale } = resolveBuildScale(
+    orientation,
+    assertResolutionSupported(descriptor.global?.resolution, supported),
+    hostScale
+  );
 
   return resolveFps(resolveOrientationScale(videoConfig, orientation, scale), descriptor.global?.fps);
 }
@@ -45,9 +56,10 @@ export function buildPixelMap(descriptor: Pick<TemplateDescriptor, 'global'>, ho
 export function resolveBuildFrame(
   videoConfig: VideoConfig | undefined,
   descriptor: Pick<TemplateDescriptor, 'global'>,
-  hostScale: string | undefined
+  hostScale: string | undefined,
+  supported?: readonly Resolution[]
 ): { videoConfig: VideoConfig | undefined; pixelFactor: number; pixelOffset?: PixelOffset } {
-  const resolved = resolveBuildVideoConfig(videoConfig, descriptor, hostScale);
+  const resolved = resolveBuildVideoConfig(videoConfig, descriptor, hostScale, supported);
   // The engine's own px defaults (strokes, insets, a watermark margin) read the factor from the build's video
   // config; at the default size it is absent, so nothing about that render changes.
   const { factor: pixelFactor, dx, dy } = buildPixelMap(descriptor, hostScale);

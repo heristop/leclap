@@ -29,7 +29,7 @@ import { frameFit } from './frame-fit';
 import { SafeGuides } from './safe-guides';
 import { OverlayBox } from './sectionCanvasBox';
 import { AnimationOverlayItem, ImageOverlayItem } from './sectionCanvasMediaItems';
-import { SugarPreviewLayer } from './SugarPreviewLayer';
+import { SugarPreviewLayer, useFrameHeight } from './SugarPreviewLayer';
 import type { DropPayload, DropPoint } from './canvasDrop';
 import { useCanvasDropTarget } from './useCanvasDropTarget';
 import { LazyFxPreview, type FxPreviewLayerProps } from './fx-preview/LazyFxPreview';
@@ -314,6 +314,9 @@ export const SectionCanvas = ({
   const frameRef = useRef<HTMLDivElement>(null);
   const editRef = useRef<HTMLTextAreaElement>(null);
   const frameRect = (): DOMRect | undefined => frameRef.current?.getBoundingClientRect();
+  // The media boxes read the frame's width when they render; this re-renders the canvas whenever the frame is
+  // laid out or resized (first paint, a hidden mobile tab shown, a window resize), so they never keep a stale scale.
+  useFrameHeight(frameRef);
   const drop = useCanvasDropTarget({ frameRect, onCanvasDrop });
 
   const active = activeCanvasIndices(selection);

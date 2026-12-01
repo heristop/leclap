@@ -91,3 +91,13 @@ describe('readNaturalSize', () => {
     expect(await readNaturalSize('/a.webm', class {} as unknown as typeof Image)).toBeNull();
   });
 });
+
+describe.each(FORMAT_CHOICES)('%s: the media box scale follows the measured frame', (format) => {
+  it('is display px per authored px, and 1 only while the frame is unmeasured', () => {
+    const { w } = FRAME_SIZE[format];
+
+    expect(scaleFactor(() => ({ width: w / 4 }) as DOMRect, format)).toBeCloseTo(0.25);
+    expect(scaleFactor(() => ({ width: 0 }) as DOMRect, format)).toBe(1);
+    expect(scaleFactor(() => undefined, format)).toBe(1);
+  });
+});

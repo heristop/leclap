@@ -32308,7 +32308,7 @@
               },
               "required": ["type", "effect"],
               "additionalProperties": false,
-              "description": "An echo: the moving parts of the target leave a fading trail of their own past frames behind them, while everything still stays sharp. Trail smears, ghost repeats; the rest frames between passes are the plain picture. Tune: frames and decay set how long and how dense the trail is; mode picks a smooth smear or separated ghosts; intensity scales the older frames; duration sets how long a pass lasts; repeat + every pulse it on the beat; target a layer or a rectangle to trail only part of the frame."
+              "description": "An echo: the moving parts of the target leave a fading trail of their own past frames behind them, while everything still stays sharp. Trail smears, ghost repeats; the rest frames between passes are the plain picture. Tune: frames and decay set how long and how dense the trail is; mode picks a smooth smear or separated ghosts; intensity scales the older frames (0 draws nothing); duration sets how long a pass lasts; repeat + every pulse it on the beat; target a layer or a rectangle to trail only part of the frame."
             },
             {
               "type": "object",

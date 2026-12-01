@@ -25,6 +25,8 @@ const DEFAULT_FRAMES = 4;
 const DEFAULT_DECAY = 0.6;
 /** A ghost takes every GHOST_STEP-th frame. */
 const GHOST_STEP = 2;
+/** Seconds the history's first frame is allowed to sit before the cut: far above print rounding, far below a frame. */
+const TRIM_MARGIN = 1e-5;
 /** The widest tmix window: a ghost of ECHO_MAX_FRAMES frames. */
 export const ECHO_MAX_WINDOW = GHOST_STEP * (ECHO_MAX_FRAMES - 1) + 1;
 
@@ -99,7 +101,9 @@ function lower(fx: FxContext<'echo'>): FxLayer[] | null {
   const source: FilterGraphChain = {
     inputs: [`${p}tap`],
     filters: [
-      { type: 'trim', value: `start=${fmt(start)}` },
+      // A hair early, not half a frame (trim keeps a frame whose END passes the cut, so half a frame lets the
+      // previous one in): `start` is printed rounded to 6 decimals and its frame must never fall just before the cut.
+      { type: 'trim', value: `start=${fmt(Math.max(0, start - TRIM_MARGIN))}` },
       { type: 'setpts', value: `N/(${fps}*TB)` },
       { type: 'split', value: '2' },
     ],

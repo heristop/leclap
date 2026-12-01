@@ -80,7 +80,7 @@ describe('fx echo', () => {
     expect(tmixChain).not.toContain('enable=');
     expect(tmixChain).not.toContain('between(');
     // The tap starts frames - 1 frames before the first pass, so the first ghost already has its history.
-    expect(text).toContain('trim=start=0.4');
+    expect(text).toContain('trim=start=0.39999');
     // The overlay of the trail on the plain picture carries every pass: one mod() gate, not a tmix per pass.
     const gated = text.split(';').filter((chain) => chain.includes('enable='));
 
@@ -179,6 +179,32 @@ describe.skipIf(!hasFfmpeg())('fx echo render', () => {
     for (const n of [15, 45, 46]) {
       expect(Math.abs(lumaAt(ramp[n], W, 100, 100) - mean(n)), `frame ${n}`).toBeLessThan(2);
     }
+  });
+
+  it('keeps the history aligned when the feed starts off the decimal grid (7 frames before 1.0 s = 23/30)', () => {
+    // 23/30 does not print exactly: a trim start rounded up would drop frame 23 and shift the whole trail a frame.
+    const base = `color=c=gray:s=${W}x${H}:r=30:d=2,format=yuv420p,geq=lum='16+T*100':cb=128:cr=128`;
+    const lowered = echo({ frames: 8, decay: 0.95, duration: 0.5 }, { scale: `${W}:${H}`, at: 1 });
+    const ramp = renderFrames({ ...SPEC, base, name: 'offgrid' }, lowered);
+    const level = (i: number): number => 16 + (100 * i) / 30;
+    const weights = Array.from({ length: 8 }, (_, k) => 0.95 ** k);
+    const mean = (n: number): number =>
+      weights.reduce((sum, weight, k) => sum + weight * level(n - k), 0) / weights.reduce((a, b) => a + b, 0);
+
+    for (const n of [30, 31, 40]) {
+      expect(Math.abs(lumaAt(ramp[n], W, 100, 100) - mean(n)), `frame ${n}`).toBeLessThan(1.2);
+    }
+  });
+
+  it('renders a pass that starts inside the history (at < lead) deterministically', () => {
+    const base = `testsrc2=s=${W}x${H}:r=30:d=1`;
+    const spec = { base, width: W, height: H, seconds: 1, dir, name: 'early' };
+    const lowered = echo({ frames: 8, duration: 0.5 }, { scale: `${W}:${H}`, at: 0.1 });
+    const [a, b] = [renderFrames(spec, lowered), renderFrames(spec, lowered)];
+
+    expect(a).toHaveLength(30);
+    for (let n = 0; n < a.length; n++) expect(a[n].equals(b[n]), `frame ${n}`).toBe(true);
+    expect(a[2].equals(renderFrames(spec, null)[2])).toBe(true);
   });
 
   it('ghost reaches twice as far back as trail for the same frames, separated by the frames in between', () => {

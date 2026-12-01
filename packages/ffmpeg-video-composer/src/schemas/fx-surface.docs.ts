@@ -154,7 +154,7 @@ export const echoDoc = {
       'footage with a clear mover (a skate trick, a dance, a spin, a hand wave, a camera pan) needs a motion-trail hit; repeat + every ride the beat',
     avoidWhen:
       'static or talking-head shots (a trail needs motion to show; still pixels do not change); text-heavy frames; calm or elegant pieces; stacking it with a camera shake on the same beat',
-    vary: 'frames and decay set how long and how dense the trail is; mode picks a smooth smear or separated ghosts; intensity scales the older frames; duration sets how long a pass lasts; repeat + every pulse it on the beat; target a layer or a rectangle to trail only part of the frame.',
+    vary: 'frames and decay set how long and how dense the trail is; mode picks a smooth smear or separated ghosts; intensity scales the older frames (0 draws nothing); duration sets how long a pass lasts; repeat + every pulse it on the beat; target a layer or a rectangle to trail only part of the frame.',
     reduced: 'absent (a trail of past frames reads as motion; reduced motion drops it)',
   },
 } satisfies FxDoc<(typeof echo)['params']>;

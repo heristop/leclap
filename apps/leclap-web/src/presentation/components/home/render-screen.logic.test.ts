@@ -4,7 +4,6 @@ import {
   READY_FRAME,
   milestoneReached,
   pinnedTrack,
-  inlineTrack,
   renderReadout,
   screenClappyFrame,
   settled,
@@ -36,17 +35,6 @@ describe('pinnedTrack', () => {
     expect(track.start).toBe(0.6);
     expect(track.distance).toBeLessThan(760);
     expect(trackProgress({ ...track, top: 600 - 760 })).toBe(1);
-  });
-});
-
-describe('inlineTrack', () => {
-  it('starts as the phone rises into view and finishes while the whole screen is still on show', () => {
-    const viewport = 844;
-    const track = inlineTrack({ top: 0, height: 452 }, viewport);
-
-    expect(trackProgress({ ...track, top: viewport * 0.9 })).toBe(0);
-    // Done by the time its top has climbed to a tenth of the screen, still entirely visible.
-    expect(trackProgress({ ...track, top: viewport * 0.1 })).toBe(1);
   });
 });
 

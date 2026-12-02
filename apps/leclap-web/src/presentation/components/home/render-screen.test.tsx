@@ -23,7 +23,7 @@ beforeAll(async () => {
 const render = (): string =>
   renderToStaticMarkup(
     <I18nextProvider i18n={i18n}>
-      <RenderScreen anchor={null} live={false} />
+      <RenderScreen anchor={{ current: null }} live={false} />
     </I18nextProvider>
   );
 

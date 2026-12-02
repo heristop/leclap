@@ -6,7 +6,6 @@ import { MobileDeepDive } from '@/presentation/components/home/mobile-deep-dive'
 import { QuickStartSection } from '@/presentation/components/home/quick-start-section';
 import { DeterminismSection } from '@/presentation/components/home/determinism-section';
 import { FaqSection } from '@/presentation/components/home/faq-section';
-import { RenderTrack } from '@/presentation/components/home/render-track';
 import { UseCasesSection } from '@/presentation/components/home/use-cases-section';
 import { WhereSection } from '@/presentation/components/home/where-section';
 
@@ -36,9 +35,6 @@ export const Home = () => (
       <QuickStartSection />
 
       <WhereSection>
-        {/* The render track: scrolling is the render, Clappy runs the loader's lane into the finished render. */}
-        <RenderTrack />
-
         <MobileDeepDive />
 
         {/* The film closes the tour, just before the FAQ: the long proof is there for whoever scrolled this far,

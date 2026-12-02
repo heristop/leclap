@@ -5,9 +5,11 @@ import { SectionHeading } from './section-heading';
  * One of the landing's pillar sections: the H2 that names the claim (title, one supporting line),
  * an optional intro of its own, then the existing deep-dive sections nested beneath it with their headings
  * demoted to H3. The pillars lead the page in this order: template engine, deterministic, agents, runtimes.
- * The rhythm has two steps: a pillar opens 240px under whatever came before it (on desktop), while the
- * sections nested in it sit 160px apart, so a chapter break always reads wider than a break inside one.
- * The nested sections keep their own padding when they stand alone; here it is set for them.
+ * The rhythm has two steps, named in index.css: a pillar opens `chapter` (10rem) under whatever came before it
+ * and closes flush, so the next one's opening is the whole break: with a closing band of its own the gap ran to
+ * 15rem, a third of a laptop screen left empty between two chapters. The sections nested in a pillar are padded
+ * by `scene`, so they sit two `scene`s apart. A heading stands `heading-gap` above
+ * what it introduces. The nested sections keep their own padding when they stand alone; here it is set for them.
  */
 export const PillarSection = ({
   id,
@@ -29,14 +31,10 @@ export const PillarSection = ({
   children?: ReactNode;
 }) => (
   <section id={id} className="scroll-mt-20 bg-background text-foreground">
-    <div className="pt-28 sm:pt-40">
+    <div className="pt-chapter">
       <SectionHeading eyebrow={eyebrow} lead={lead} title={title} subtitle={subtitle} aside={aside} />
-      {intro && <div className="mx-auto mt-12 w-full max-w-6xl px-4 sm:mt-16 sm:px-6">{intro}</div>}
+      {intro && <div className="mx-auto mt-heading-gap w-full max-w-6xl px-4 sm:px-6">{intro}</div>}
     </div>
-    {children ? (
-      <div className="[&>section]:py-16 sm:[&>section]:py-20">{children}</div>
-    ) : (
-      <div aria-hidden="true" className="h-16 sm:h-20" />
-    )}
+    {children && <div className="[&>section]:py-scene">{children}</div>}
   </section>
 );

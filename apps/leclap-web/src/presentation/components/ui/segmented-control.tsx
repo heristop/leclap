@@ -5,6 +5,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { SnakeBorder } from '@/presentation/components/kinetic';
+import { steppedIndex } from './segmented-control.logic';
 
 // Track padding (px): the thumb sits inside it, so the measured offset is shifted by this much.
 const TRACK_PAD = 2;
@@ -104,10 +105,22 @@ export const SegmentedControl = ({ value, options, onChange, ariaLabel, classNam
           type="button"
           role="tab"
           aria-selected={value === option.value}
+          // One tab stop for the whole control (the selected tab); the arrows, Home and End move between tabs.
+          tabIndex={index === activeIndex ? 0 : -1}
           aria-label={option.ariaLabel}
           title={option.ariaLabel}
           onClick={() => {
             onChange(option.value);
+          }}
+          onKeyDown={(event) => {
+            const next = steppedIndex(index, options.length, event.key);
+            const target = next === null ? undefined : options[next];
+
+            if (next === null || !target) return;
+
+            event.preventDefault();
+            onChange(target.value);
+            buttonsRef.current[next]?.focus();
           }}
           className={cn(
             'tap relative z-10 shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 font-medium transition-colors',

@@ -9,7 +9,8 @@ import { Settle } from './settle';
  * headline speaks for itself, and a label restating it ("FAQ" over "Questions, answered") was the noise that made
  * the page read as ten announcements. Other pages may still pass one; it is the one lavender line, brand-700 on the
  * light page, brand-300 on the dark one, its trailing tracking pulled back so the centred label sits on the axis.
- * The supporting line is balanced rather than left with a widow. The headline's tight 0.95 leading is the English cut: Oswald's accented
+ * The supporting line is balanced rather than left with a widow, and held to a measure of about 70 characters
+ * (34rem of Oswald): at the full 42rem it ran to 95 on a desktop, a line the eye loses its place on. The headline's tight 0.95 leading is the English cut: Oswald's accented
  * capitals rise to 1.075em against a 0.81em cap height, so in the other languages (É, À, Ä, Ñ…) a wrapped
  * line's accents would strike the letters above; there it opens to 1.16.
  * An `h3` is a sub-section inside one of the pillars, so it steps down a size (display-xl): only the pillar
@@ -64,7 +65,7 @@ export const SectionHeading = ({
         {title}
       </Heading>
       {subtitle && (
-        <p className="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-gray-400 text-balance">{subtitle}</p>
+        <p className="mx-auto mt-5 max-w-[34rem] text-lg leading-relaxed text-gray-400 text-balance">{subtitle}</p>
       )}
       {aside && <div className="mt-7">{aside}</div>}
     </Settle>

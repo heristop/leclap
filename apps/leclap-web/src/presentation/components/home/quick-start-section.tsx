@@ -8,7 +8,7 @@ import { Settle } from './settle';
 
 /**
  * The human path, right after the agents' one: the CLI's three commands in one terminal, the visitor's package
- * manager picked in its title bar. The commands are what you type, so they stay in English in every language;
+ * manager picked in its title bar, ending on the line the last one prints. The commands are what you type, so they stay in English in every language;
  * the step names and the section around them are translated.
  */
 export const QuickStartSection = () => {
@@ -21,7 +21,7 @@ export const QuickStartSection = () => {
       subtitle={t('subtitle')}
       intro={
         <Settle className="mx-auto max-w-2xl text-center">
-          <QuickStart />
+          <QuickStart outcome />
           <Button asChild variant="link" className="group mt-6 gap-1 px-3 [&_svg]:size-4">
             <Link to="/doc/cli">
               {t('docsLink')}

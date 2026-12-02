@@ -17,3 +17,23 @@
     animation: none;
   }
 }
+
+/* The outcome line is what the commands above it print, so it prints as the terminal comes up the screen: it
+   resolves from dim over a short stretch of scroll, both ways, once the block is well in view. It is never hidden
+   and never moves the layout; it stands finished under reduced motion and where view timelines are missing. */
+@keyframes terminal-outcome {
+  from {
+    opacity: 0.3;
+    translate: -0.375rem 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .terminal-outcome > span:last-child {
+      animation: terminal-outcome cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation-timeline: view();
+      animation-range: entry 100% cover 32%;
+    }
+  }
+}

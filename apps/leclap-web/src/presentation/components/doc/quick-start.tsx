@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { quickStartSteps } from './quick-start.logic';
+import { RENDER_OUTCOME, quickStartSteps } from './quick-start.logic';
 import { Terminal, type TerminalLabels, type TerminalRow } from './terminal';
 
 // The CLI quick start: scaffold, install, render, as the terminal's numbered lines. Install and run differ by more
@@ -8,7 +8,14 @@ import { Terminal, type TerminalLabels, type TerminalRow } from './terminal';
 
 const STEP_IDS = quickStartSteps('npm').map(({ id }) => id);
 
-export const QuickStart = ({ className }: { className?: string }) => {
+export const QuickStart = ({
+  className,
+  outcome = false,
+}: {
+  className?: string;
+  /** End the terminal on what the last command prints: the landing's promise of a first render, kept in view. */
+  outcome?: boolean;
+}) => {
   const { t } = useTranslation('common', { keyPrefix: 'quickStart' });
 
   const labels: TerminalLabels = {
@@ -23,5 +30,13 @@ export const QuickStart = ({ className }: { className?: string }) => {
     command: (pm) => quickStartSteps(pm).find((step) => step.id === id)?.command ?? '',
   }));
 
-  return <Terminal rows={rows} labels={labels} numbered className={className} />;
+  return (
+    <Terminal
+      rows={rows}
+      labels={labels}
+      numbered
+      outcome={outcome ? RENDER_OUTCOME : undefined}
+      className={className}
+    />
+  );
 };

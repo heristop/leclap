@@ -10,7 +10,7 @@ import {
   subscribe,
   type PackageManagerState,
 } from './package-manager.store';
-import { PACKAGE_MANAGERS, isPackageManager } from './quick-start.logic';
+import { PACKAGE_MANAGERS, isPackageManager, type PackageManager } from './quick-start.logic';
 import { runsPackage, terminalCommand, terminalScript, type TerminalCommand } from './terminal.logic';
 import { useCopyFlash } from './use-copy-flash';
 import './terminal.css';
@@ -25,6 +25,12 @@ export interface TerminalRow {
   command: TerminalCommand;
   /** What the command does, shown as the `# comment` line above it. */
   label?: string;
+}
+
+/** The line the last command prints when it succeeds: a status word and the file it wrote. */
+export interface TerminalOutcome {
+  status: string;
+  path: string;
 }
 
 export interface TerminalLabels {
@@ -105,16 +111,61 @@ const CopyAll = ({ script, labels }: { script: string; labels: TerminalLabels })
   );
 };
 
+/**
+ * The package-manager switch of the title bar. It is a tab list, so the arrows, Home and End move it and the focus
+ * follows the choice.
+ */
+const PackageManagerSwitch = ({ pm, label }: { pm: PackageManager; label: string }) => (
+  <SegmentedControl
+    value={pm}
+    ariaLabel={label}
+    onChange={(value) => {
+      if (isPackageManager(value)) setPackageManager(value);
+    }}
+    options={PACKAGE_MANAGERS.map((name) => ({ value: name, label: name }))}
+    classNames={{
+      track: 'bg-player-fg/[0.06]',
+      thumb: 'bg-player-fg/12 shadow-none ring-1 ring-player-fg/15',
+      button: 'min-h-11 px-3 font-mono text-xs sm:min-h-9',
+      active: 'text-player-fg',
+      inactive: 'text-player-fg/50 hover:text-player-fg/85',
+    }}
+  />
+);
+
+/** The terminal's last line: what the commands printed, under a rule, on the commands' own column. */
+const Outcome = ({ outcome, numbered }: { outcome: TerminalOutcome; numbered: boolean }) => (
+  <p
+    className={cn(
+      'terminal-outcome flex items-center border-t border-player-fg/10 py-3.5 pr-4 pl-4 font-mono text-[0.8125rem] leading-6 sm:pl-5 sm:text-sm',
+      numbered && 'gap-3'
+    )}
+  >
+    {numbered ? <span aria-hidden="true" className="w-4 shrink-0" /> : null}
+    <span className="flex min-w-0 flex-wrap items-center gap-x-2.5">
+      <Check aria-hidden="true" className="size-3.5 shrink-0 text-success" />
+      <span className="text-player-fg/70">{outcome.status}</span>
+      <span aria-hidden="true" className="text-player-fg/35">
+        →
+      </span>
+      <span className="font-semibold text-player-fg">{outcome.path}</span>
+    </span>
+  </p>
+);
+
 export const Terminal = ({
   rows,
   labels = ENGLISH_LABELS,
   numbered = false,
+  outcome,
   className,
 }: {
   rows: readonly TerminalRow[];
   labels?: TerminalLabels;
   /** Number the lines when they are steps to follow in order, not a list to pick from. */
   numbered?: boolean;
+  /** What running the lines ends on, printed under them as the terminal's output (not a command, so not copied). */
+  outcome?: TerminalOutcome;
   className?: string;
 }) => {
   const { pm, switched } = usePackageManager();
@@ -137,23 +188,7 @@ export const Terminal = ({
             hasSwitch ? 'justify-between' : 'justify-end'
           )}
         >
-          {hasSwitch ? (
-            <SegmentedControl
-              value={pm}
-              ariaLabel={labels.packageManager}
-              onChange={(value) => {
-                if (isPackageManager(value)) setPackageManager(value);
-              }}
-              options={PACKAGE_MANAGERS.map((name) => ({ value: name, label: name }))}
-              classNames={{
-                track: 'bg-player-fg/[0.06]',
-                thumb: 'bg-player-fg/12 shadow-none ring-1 ring-player-fg/15',
-                button: 'min-h-11 px-3 font-mono text-xs sm:min-h-9',
-                active: 'text-player-fg',
-                inactive: 'text-player-fg/50 hover:text-player-fg/85',
-              }}
-            />
-          ) : null}
+          {hasSwitch ? <PackageManagerSwitch pm={pm} label={labels.packageManager} /> : null}
           {hasCopyAll ? <CopyAll script={terminalScript(commands, pm)} labels={labels} /> : null}
         </div>
       ) : null}
@@ -173,7 +208,11 @@ export const Terminal = ({
               {numbered ? (
                 <span
                   aria-hidden="true"
-                  className="w-4 shrink-0 self-start pt-[1.375rem] font-mono text-xs tabular-nums text-player-fg/30 select-none"
+                  className={cn(
+                    'w-4 shrink-0 self-start font-mono text-xs leading-5 tabular-nums text-player-fg/45 select-none',
+                    // On the step's name when it has one, else on its command.
+                    label ? 'pt-1' : 'pt-1.5'
+                  )}
                 >
                   {index + 1}
                 </span>
@@ -205,6 +244,7 @@ export const Terminal = ({
           );
         })}
       </div>
+      {outcome ? <Outcome outcome={outcome} numbered={numbered} /> : null}
     </figure>
   );
 };

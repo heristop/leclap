@@ -32,5 +32,9 @@ export const quickStartSteps = (pm: PackageManager): readonly QuickStartStep[] =
   { id: 'render', command: RENDER[pm] },
 ];
 
+// What the third command prints when it is done: the CLI's own result line (`summaryLine` in @leclap/cli), less the
+// file size and the seconds, which are the reader's machine's to state. Terminal output, so never translated.
+export const RENDER_OUTCOME = { status: 'Rendered', path: 'build/output.mp4' } as const;
+
 export const isPackageManager = (value: string | null): value is PackageManager =>
   PACKAGE_MANAGERS.some((pm) => pm === value);

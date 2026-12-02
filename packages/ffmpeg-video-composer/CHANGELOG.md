@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.3.0] - 2026-12-02
+
 ### Added
 
 - The `film-burn` and `light-leak` designed transitions: warm light that peaks on the cut frame. `film-burn` is a cut on the beat under an orange burn blooming from an edge that whites the frame out and decays into the next scene; `light-leak` sweeps an amber and rose leak through a dissolve. Both reuse the `leak` effect's sprite on the frame grid, seeded per boundary, on on-device filters only.
@@ -17,26 +19,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A generated-image URL (`sprite:`, `panel:`, `trace:`, `shape:`, `mask:`) the engine cannot produce now fails with a clear error instead of being read as a file path; the same image staged by several graphics at once is produced once, and a failed one leaves nothing pending.
 - fx sprites are read once and held, not looped: the extra input is a plain `-i` and the graph repeats its frame with `loop=loop=-1:size=1`, and a sprite stream cuts its window from the start of the still and shifts it to section time. The endless `-loop 1` demuxer decoded full RGBA frames far ahead of the graph; on a six-fx feed template the peak fell from 1.68 GB to 0.91 GB at 1080p and from 3.59 GB to 2.17 GB at 4K (host measurements, identical frames). Goldens with fx, stroke or path sprites change accordingly.
 - `libopenh264`'s bitrate follows the output frame: `-b:v` of the quality tier (the 720p value) times 1 up to a 720 short side, 2 up to 1080 and 4 above (`bitrateFactorFor` in `core/encoding.ts`; standard: 4M, 8M, 16M). 720p arguments are unchanged; the 1080p of a device render (and the 1080x1080 default of a square one) now gets twice the bitrate it had. The hardware encoders (`h264_mediacodec`, `h264_videotoolbox`) keep their tier bitrates (4M / 8M / 12M): nothing is measured on them. `mpeg4` (quality based) is unchanged.
-
-### Fixed
-
-- The React Native entry no longer calls `Array.prototype.toSorted`, `toReversed`, `findLast`, `findLastIndex` or `Map.groupBy`, which Hermes lacks: caption planning, repeat scopes, partial variable guards, emoji fades, the echo, mosaic and comparison-focus effects and motion spans could throw "undefined is not a function" on device. A guard test scans the entry's import graph for them.
-- `baseFormatOf` no longer calls `Array.prototype.toSorted`, which Hermes lacks: a custom `global.aspect` threw "undefined is not a function" in the Release app on device.
-- A template with `global.aspect` and a `global.platform` is now written in the aspect's own frame, not the platform's orientation: an aspect wins over the platform default, as the docs say. Templates without an aspect keep their authored frame.
-
-### Removed
-
-- The `examples/llm-remotion-title` workspace package: no packaged sample is rendered by a separate backend any more.
-- The `house-evidence` showcase sample and its preview media: the packaged `evidence-house` template replaces it, and
-  the Python build script it rendered from is gone.
-
-### Deprecated
-
-- The sample `backend` notion: the `SAMPLE_BACKENDS` and `SampleBackend` exports, `SampleSummary.backend` (always
-  `native`) and the `backend` filter of `listSamples` (accepted and ignored). Every packaged sample renders natively.
-
-### Added
-
 - `grade.temperature` (-1 cool to +1 warm) and `grade.tint` (-1 green to +1 magenta): white balance for footage
   shot under warm indoor light, lowered to one `colorchannelmixer` of channel gains (black stays black) with the gains that
   keep a neutral's luma. Zero emits no filter; no new filter is needed on any backend.
@@ -63,7 +45,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   windowed camera shake, time-aligned on the frame grid, so the lowered graph is only existing primitives and the
   frames between hits stay byte-identical to the source. The shake follows the zoom-blur's timing at any motion
   energy, and a hit whose flash the strobe train drops warns `impact_flash_dropped`.
-
 - `global.cover { at }` replaces frame 0 of the video with the frame at `at` (seconds or a time reference such as
   `intro.end-0.6`), so an inline player shows a drawn frame before play; the frame count and the audio do not change.
   A cover selects the filter assembly even when every boundary is a cut. `cover_time_invalid` (error: not placeable), `cover_time_clamped` (advisory: past the end of the video or 10 s, the cover uses the last frame inside it) and `cover_needs_assembly` (advisory) report a bad time and a one-section template. The
@@ -206,7 +187,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and hyphens, 64 at most. A family with `_`, `.`, `/`, `\`, `(` or a quote that passed 3.2.0 now fails validation at
   its path.
 - A `$when` gate, in a partial and in scope defaults, reads an empty text as absent, like `null` and `false`.
-
 - Stricter content guard: in a partial with `escape: true`, and for every declared field, scope or repeat value, a
   value placed in `css`, a style element, a style attribute or an unquoted attribute is refused
   (`partial_variable_unsafe`, `scope_unsafe_value`) when it holds `{ } ; < > url( image-set( expression(
@@ -221,8 +201,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Packaging: `wawoff2` is a new runtime dependency (Node only; it stays out of `dist/browser.js` and
   `dist/reactnative.js`).
 
+### Deprecated
+
+- The sample `backend` notion: the `SAMPLE_BACKENDS` and `SampleBackend` exports, `SampleSummary.backend` (always
+  `native`) and the `backend` filter of `listSamples` (accepted and ignored). Every packaged sample renders natively.
+
+### Removed
+
+- The `examples/llm-remotion-title` workspace package: no packaged sample is rendered by a separate backend any more.
+- The `house-evidence` showcase sample and its preview media: the packaged `evidence-house` template replaces it, and
+  the Python build script it rendered from is gone.
+
 ### Fixed
 
+- The React Native entry no longer calls `Array.prototype.toSorted`, `toReversed`, `findLast`, `findLastIndex` or `Map.groupBy`, which Hermes lacks: caption planning, repeat scopes, partial variable guards, emoji fades, the echo, mosaic and comparison-focus effects and motion spans could throw "undefined is not a function" on device. A guard test scans the entry's import graph for them.
+- `baseFormatOf` no longer calls `Array.prototype.toSorted`, which Hermes lacks: a custom `global.aspect` threw "undefined is not a function" in the Release app on device.
+- A template with `global.aspect` and a `global.platform` is now written in the aspect's own frame, not the platform's orientation: an aspect wins over the platform default, as the docs say. Templates without an aspect keep their authored frame.
 - The geometry check (`text_out_of_frame`, overflow, collisions, subtitle and glyph checks) measures the frame
   `global.resolution` renders (1920x1080 at 1080p landscape) instead of always the 720p one, for every format.
 - A `$format` branch (or a `formats` override) that restates the default's value, such as
@@ -245,7 +239,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   padding and shadow) stays one width with it at any frame size.
 - `evidence_column_too_small` measures the column beside the phone the portrait layout gives (`layout.portrait.padding`,
   `gap`, `top`, `bottom` and the viewport size), not the default pane.
-
 - An `image` input that is a `.gif` (the evidence corner mark, for one) is stream-looped instead of given `-loop 1`,
   which the GIF demuxer rejects ("Option loop not found"); every other image is still held with `-loop 1`.
 - The audio of a video assembled with transitions ends with its picture. Each segment's AAC audio decodes up to
@@ -253,7 +246,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   evidence video ended its audio 0.044 s late and a five-section one failed QC (`av_drift`). Every audio leg is now
   cut to its probed video length (and padded to it, except on the on-device engine, which has no `apad`) before
   the crossfade or concat. Picture frames are unchanged.
-
 - Colours the engine draws decode as authored: the output is tagged BT.709, but drawbox, drawtext, pad, rotate,
   the color source, gradient backgrounds and fx lights, and the conversion of PNG/HTML layers encoded with BT.601,
   so `#f96f99` came out `#ff7f99`. Drawn colours (and colorkey/chromakey keys) are now pre-compensated, hex and the

@@ -1,0 +1,151 @@
+/* The phone tour (mobile-deep-dive.tsx): one phone pinned under the header while the scroll walks its four
+   screens, the way the template stage above it holds its frame. Two compositions of the same markup:
+   - a column (phones, tablets upright): the phone, the chapter timeline under it, the chapter's words centred
+     on the same axis;
+   - a row (from 64rem, and on a short wide viewport such as a phone on its side): the words and the timeline
+     beside the phone.
+   Everything is sized from the viewport before anything loads, and the chapters' words share one cell, so a
+   swap never moves the layout. The phone's height is what the stage can spare; its width follows (a 460:1000
+   screen inside a bezel of 2.94% of the width makes the device 0.475 as wide as it is tall). */
+
+.phone-tour-stage {
+  --phone-h: min(58vh, 100vh - 4rem - 14.5rem);
+  --phone-h: min(58svh, 100svh - 4rem - 14.5rem);
+
+  position: sticky;
+  top: 4rem;
+  display: grid;
+  grid-template:
+    'phone' auto
+    'timeline' auto
+    'captions' auto / minmax(0, 1fr);
+  align-content: center;
+  justify-items: center;
+  row-gap: 0.25rem;
+  height: calc(100vh - 4rem);
+  height: calc(100svh - 4rem);
+  padding: 0.75rem 1.25rem 1rem;
+  text-align: center;
+}
+
+.phone-tour-phone {
+  grid-area: phone;
+  width: calc(var(--phone-h) * 0.475);
+  border-radius: 13.5% / 6.4%;
+  container-type: inline-size;
+  box-shadow:
+    0 40px 100px -30px color-mix(in oklch, var(--color-secondary-400) 40%, transparent),
+    0 12px 28px -18px oklch(0 0 0 / 0.5),
+    inset 0 0 0 1px oklch(1 0 0 / 0.05);
+}
+
+.phone-tour-screen {
+  margin: 2.94cqw;
+  border-radius: 12% / 5.5%;
+}
+
+.phone-tour-timeline {
+  grid-area: timeline;
+  width: min(100%, 14rem);
+}
+
+.phone-tour-captions {
+  grid-area: captions;
+  display: grid;
+  width: 100%;
+}
+
+.phone-tour-captions > li {
+  grid-area: 1 / 1;
+}
+
+.phone-tour-step {
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+.phone-tour-title {
+  margin-top: 0.5rem;
+  font-size: clamp(1.5rem, 7.2vw, 2rem);
+}
+
+.phone-tour-body {
+  max-width: 24rem;
+  margin: 0.625rem auto 0;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+/* The glow behind the phone, in the brand's rose: centred on the device in the column, behind it on the right
+   in the row. */
+.phone-tour-glow {
+  background: radial-gradient(
+    70% 30% at 50% 45%,
+    color-mix(in oklch, var(--color-secondary-400) 13%, transparent),
+    transparent 70%
+  );
+}
+
+@media (min-width: 64rem), (min-width: 40rem) and (max-height: 37.4375rem) {
+  .phone-tour-stage {
+    --phone-h: min(40rem, 100vh - 4rem - 6rem);
+    --phone-h: min(40rem, 100svh - 4rem - 6rem);
+
+    grid-template:
+      '. phone' 1fr
+      'captions phone' auto
+      'timeline phone' auto
+      '. phone' 1fr / minmax(0, 1fr) auto;
+    align-content: stretch;
+    justify-items: start;
+    column-gap: clamp(2rem, 6vw, 5rem);
+    row-gap: 0;
+    max-width: 64rem;
+    margin-inline: auto;
+    padding: 0.75rem 1.5rem;
+    text-align: start;
+  }
+
+  .phone-tour-phone {
+    align-self: center;
+  }
+
+  .phone-tour-timeline {
+    width: 15rem;
+    margin-top: 1rem;
+  }
+
+  .phone-tour-step {
+    font-size: 0.875rem;
+  }
+
+  .phone-tour-title {
+    margin-top: 0.75rem;
+    font-size: clamp(1.75rem, min(4vw, 7vh), 2.5rem);
+  }
+
+  .phone-tour-body {
+    max-width: 28rem;
+    margin: 1rem 0 0;
+    font-size: clamp(1rem, 2.6vh, 1.25rem);
+    line-height: 1.6;
+  }
+
+  .phone-tour-glow {
+    background: radial-gradient(
+      45% 35% at 68% 45%,
+      color-mix(in oklch, var(--color-secondary-400) 13%, transparent),
+      transparent 70%
+    );
+  }
+}
+
+/* A phone on its side: the stage is short, so the pair closes up and the phone takes all the height there is. */
+@media (min-width: 40rem) and (max-height: 37.4375rem) {
+  .phone-tour-stage {
+    --phone-h: calc(100vh - 4rem - 1.5rem);
+    --phone-h: calc(100svh - 4rem - 1.5rem);
+
+    max-width: 44rem;
+  }
+}

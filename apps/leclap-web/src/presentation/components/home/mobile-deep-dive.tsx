@@ -1,25 +1,28 @@
-import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { useInView } from '@/hooks/useInView';
-import { useMediaQuery } from '@/hooks/use-media-query';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { ArrowRight } from '@/presentation/components/icons';
 import { Button } from '@/presentation/components/ui';
-import { ChapterList, ChapterText, useActiveChapter, type Chapter } from './scroll-chapters';
-import { STAGE_WIDE } from './stage-queries';
+import { ChapterText, useChapterTrack } from './scroll-chapters';
+import { chapterNotches } from './scroll-chapters.logic';
 import { RenderScreen } from './render-screen';
 import { SCROLL_CUE_TRACK, ScrollCue } from './scroll-cue';
 import { SectionHeading } from './section-heading';
+import { StageTimeline } from './stage-timeline';
+import './mobile-deep-dive.css';
 
-// The mobile deep dive: four chapters of the on-device story scroll past a pinned phone whose screen follows
-// them — the real app capture (pick), Alex's real take (shoot), the app's render screen live and scrubbed by
+// The mobile deep dive, a phone tour: one phone stays pinned under the header while the scroll walks its four
+// screens — the real app capture (pick), Alex's real take (shoot), the app's render screen live and scrubbed by
 // the scroll (render, render-screen.tsx), and the real on-device render of the take (result); the clips are
-// small muted loops under public/videos/home. 9:16 footage fits the screen's width over a
-// blurred copy of itself instead of being cropped; app captures fill the screen (see PhoneClip). Only the
-// layout on screen is mounted — the pinned phone from `lg`, one phone per chapter below it — so no clip is
-// fetched or decoded twice, and a phone only plays while it is in view.
+// small muted loops under public/videos/home. 9:16 footage fits the screen's width over a blurred copy of
+// itself instead of being cropped; app captures fill the screen (see PhoneClip). The chapter's words swap in
+// one cell beside the phone (under it on a narrow screen), and the stage's film-strip timeline (stage-timeline.tsx)
+// says where the tour is and steps it on a press. One markup at every size (mobile-deep-dive.css lays it out),
+// so the prerender and the page agree, one phone is mounted, no clip is decoded twice, and it only plays while
+// it is in view.
 
 interface PhoneClip {
   key: 'pick' | 'shoot' | 'render' | 'result';
@@ -44,71 +47,13 @@ const clipUrl = (clip: string, ext: 'webm' | 'mp4' | 'webp'): string => `/videos
 
 const RENDER_CHAPTER = CLIPS.findIndex(({ key }) => key === 'render');
 
-/**
- * Desktop: the chapter's words and the phone are pinned together, the text centred on the phone, and the
- * scroll swaps both in place. Invisible markers, one row per chapter, set the pace: a chapter turns active as
- * its marker reaches the reading band (useActiveChapter), and the render chapter's marker is the anchor the
- * phone's render follows (render-screen.tsx). Every chapter's text stays in the page for assistive tech; only
- * the active one is shown.
- */
-const PinnedStage = ({
-  chapters,
-  active,
-  register,
-  phone,
-}: {
-  chapters: readonly Chapter[];
-  active: number;
-  register: (index: number) => (node: HTMLElement | null) => void;
-  phone: ReactNode;
-}) => (
-  <div className={cn(SCROLL_CUE_TRACK, 'relative mx-auto mt-4 w-full max-w-6xl px-6')}>
-    <ScrollCue variant="track" />
-    <div aria-hidden="true">
-      {chapters.map(({ key }, index) => (
-        // Each marker sits in its own row, so the render reads the row's height from its parent.
-        <div key={key}>
-          <div ref={register(index)} className="h-[76vh]" />
-        </div>
-      ))}
-    </div>
-    <div className="absolute inset-0 px-6">
-      {/* The words and the phone are one pair, held together in the middle of the page: a narrower column than the
-          section's, so the eye does not cross an empty half-screen between them. */}
-      <div className="sticky top-[12vh] mx-auto grid max-w-4xl grid-cols-[minmax(0,1fr)_minmax(0,340px)] items-center gap-x-16 py-[6vh]">
-        <ol className="grid">
-          {chapters.map((chapter, index) => (
-            <li
-              key={chapter.key}
-              data-current={index === active ? '' : undefined}
-              className="translate-y-4 opacity-0 transition-[opacity,translate] duration-500 ease-[var(--ease-out-expo)] [grid-area:1/1] data-current:translate-y-0 data-current:opacity-100 motion-reduce:translate-y-0"
-            >
-              <ChapterText index={index} chapter={chapter} current />
-            </li>
-          ))}
-        </ol>
-        {phone}
-      </div>
-    </div>
-  </div>
-);
-
 export const MobileDeepDive = () => {
   const { t } = useTranslation('home');
-  const { active, register } = useActiveChapter(CLIPS.length);
-  const pinned = useMediaQuery(STAGE_WIDE);
-  // The pinned phone's render follows its chapter's text down the page (render-screen.tsx).
-  const renderText = useRef<HTMLElement | null>(null);
-  const registerChapter = (index: number) => {
-    const report = register(index);
-
-    if (index !== RENDER_CHAPTER) return report;
-
-    return (node: HTMLElement | null) => {
-      report(node);
-      renderText.current = node;
-    };
-  };
+  const root = useRef<HTMLDivElement>(null);
+  const rows = useRef<HTMLDivElement>(null);
+  // The phone's render follows its chapter's row up the page (render-screen.tsx).
+  const renderRow = useRef<HTMLDivElement>(null);
+  const { active, seek } = useChapterTrack({ root, rows, count: CLIPS.length });
   // Clips start loading as the section approaches, not with the page.
   const [nearRef, near] = useInView<HTMLElement>({ rootMargin: '600px 0px' });
   const chapters = CLIPS.map(({ key }) => ({
@@ -119,42 +64,51 @@ export const MobileDeepDive = () => {
 
   return (
     <section ref={nearRef} id="mobile" className="relative bg-background py-24 text-foreground sm:py-32">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(45%_35%_at_68%_45%,rgba(255,138,174,0.12),transparent_70%)]"
-      />
+      <div aria-hidden="true" className="phone-tour-glow pointer-events-none absolute inset-0" />
       <SectionHeading as="h3" title={t('mobile.title')} subtitle={t('mobile.subtitle')} />
 
-      {pinned ? (
-        <PinnedStage
-          chapters={chapters}
-          active={active}
-          register={registerChapter}
-          phone={
-            <Phone
-              clips={CLIPS}
-              active={active}
-              load={near}
-              label={t('mobile.phoneAria')}
-              anchor={renderText}
-              className="w-full max-w-[min(340px,calc(36.5vh_+_11px))]"
-            />
-          }
-        />
-      ) : (
-        // grid-cols-1: an implicit `auto` column would grow to its widest unbreakable line.
-        <div className="relative mx-auto mt-10 grid w-full max-w-6xl grid-cols-1 px-4 sm:px-6">
-          <ChapterList
-            chapters={chapters}
-            active={active}
-            register={registerChapter}
-            mediaAside
-            media={(index) => (
-              <Phone clips={[CLIPS[index]]} active={0} load={near} label={t('mobile.phoneAria')} className="w-52" />
-            )}
-          />
+      {/* Invisible rows, one per chapter, set the pace: a chapter turns active as its row's top reaches the
+          reading line (scroll-chapters.logic.ts), and the render chapter's row is what the phone's render
+          follows. Every chapter's words stay in the page for assistive tech; only the active one is shown. */}
+      <div ref={root} className={cn(SCROLL_CUE_TRACK, 'relative mt-4')}>
+        <ScrollCue variant="track" />
+        <div ref={rows} aria-hidden="true">
+          {CLIPS.map(({ key }, index) => (
+            // Each marker sits in its own row, so the render reads the row's height from its parent.
+            <div key={key}>
+              <div
+                ref={index === RENDER_CHAPTER ? renderRow : undefined}
+                className="h-[76vh] supports-[height:1svh]:h-[76svh]"
+              />
+            </div>
+          ))}
         </div>
-      )}
+        <div className="absolute inset-0">
+          <div className="phone-tour-stage">
+            <ol className="phone-tour-captions">
+              {chapters.map((chapter, index) => (
+                <li
+                  key={chapter.key}
+                  data-current={index === active ? '' : undefined}
+                  className="pointer-events-none translate-y-3 opacity-0 transition-[opacity,translate] duration-200 ease-out data-current:pointer-events-auto data-current:translate-y-0 data-current:opacity-100 data-current:delay-150 data-current:duration-500 data-current:ease-[var(--ease-out-expo)] motion-reduce:translate-y-0 motion-reduce:transition-none"
+                >
+                  <ChapterText index={index} count={chapters.length} chapter={chapter} />
+                </li>
+              ))}
+            </ol>
+            <StageTimeline
+              label={t('mobile.timelineAria')}
+              notches={chapterNotches(chapters)}
+              current={chapters[active]?.key ?? ''}
+              onSeek={(id) => {
+                seek(chapters.findIndex(({ key }) => key === id));
+              }}
+              className="phone-tour-timeline"
+            />
+            <Phone clips={CLIPS} active={active} load={near} label={t('mobile.phoneAria')} anchor={renderRow} />
+          </div>
+        </div>
+      </div>
 
       {/* The page's closing action. The on-device promise is the heading's, so no status badge repeats it here. */}
       <div className="relative mt-12 flex flex-col items-center px-4 text-center">
@@ -175,31 +129,22 @@ const Phone = ({
   active,
   load,
   label,
-  anchor = null,
-  className,
+  anchor,
 }: {
   clips: readonly PhoneClip[];
   active: number;
   load: boolean;
   label: string;
-  /** What the live render screen follows: the pinned phone's chapter text, or null for the phone itself. */
-  anchor?: RefObject<HTMLElement | null> | null;
-  className?: string;
+  /** What the live render screen follows: its chapter's row on the scroll track. */
+  anchor: RefObject<HTMLElement | null>;
 }) => {
   const [viewRef, inView] = useInView<HTMLElement>({ once: false, threshold: 0.2, rootMargin: '0px' });
 
   return (
-    <figure
-      ref={viewRef}
-      aria-label={label}
-      className={cn(
-        'relative mx-auto rounded-[2.9rem] bg-neutral-950 p-2.5 ring-1 ring-white/12',
-        'shadow-[0_40px_100px_-30px_rgba(255,138,174,0.35),inset_0_0_0_1px_rgba(255,255,255,0.04)]',
-        className
-      )}
-    >
-      {/* The app captures' own 460:1000, so they fill the screen uncropped. */}
-      <div className="relative aspect-[460/1000] w-full overflow-hidden rounded-[2.4rem] bg-black">
+    <figure ref={viewRef} aria-label={label} className="phone-tour-phone relative bg-neutral-950 ring-1 ring-white/12">
+      {/* The app captures' own 460:1000, so they fill the screen uncropped. Isolated, so a layer mid-fade never
+          paints past the rounded corners. */}
+      <div className="phone-tour-screen relative isolate aspect-[460/1000] overflow-hidden bg-black [transform:translateZ(0)]">
         {clips.map((clip, index) =>
           clip.clip === null ? (
             <LiveScreen key={clip.key} visible={index === active} live={inView} load={load} anchor={anchor} />
@@ -215,7 +160,7 @@ const Phone = ({
         )}
         <span
           aria-hidden="true"
-          className="absolute left-1/2 top-2.5 h-5 w-20 -translate-x-1/2 rounded-full bg-black"
+          className="absolute left-1/2 top-[1.45%] aspect-[4/1] w-1/4 -translate-x-1/2 rounded-full bg-black"
         />
       </div>
     </figure>
@@ -237,7 +182,7 @@ const LiveScreen = ({
   /** Whether the phone is on screen. */
   live: boolean;
   load: boolean;
-  anchor: RefObject<HTMLElement | null> | null;
+  anchor: RefObject<HTMLElement | null>;
 }) => (
   <div
     aria-hidden={!visible}
@@ -315,9 +260,15 @@ const PhoneScreen = ({
       {clip.key === 'shoot' && (
         <span
           aria-hidden="true"
-          className="absolute left-1/2 top-11 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-black/55 px-2.5 py-1 text-[0.65rem] font-semibold tracking-[0.18em] text-white backdrop-blur-md"
+          className="absolute left-1/2 top-[6.3%] flex -translate-x-1/2 items-center gap-[1.6cqw] rounded-full bg-black/55 px-[3cqw] py-[1.2cqw] text-[length:3.05cqw] font-semibold leading-[1.5] tracking-[0.18em] text-white backdrop-blur-md"
         >
-          <span className="size-1.5 animate-pulse rounded-full bg-red-500" />
+          {/* The light blinks only while its screen is the one showing and the phone is in view. */}
+          <span
+            className={cn(
+              'size-[1.8cqw] rounded-full bg-error motion-reduce:animate-none',
+              visible && playing && 'animate-pulse'
+            )}
+          />
           REC
         </span>
       )}
@@ -359,19 +310,19 @@ const StatusBar = ({ ink }: { ink: 'light' | 'dark' }) => (
   <div
     aria-hidden="true"
     className={cn(
-      'absolute inset-x-0 top-0 flex h-[6.8%] items-center justify-between px-[9%] pt-[1.2%] text-[0.6rem] font-semibold tabular-nums',
+      'absolute inset-x-0 top-0 flex h-[6.8%] items-center justify-between px-[9%] pt-[1.2%] text-[length:2.8cqw] font-semibold tabular-nums',
       ink === 'light' ? 'text-white' : 'text-neutral-900'
     )}
   >
     <span>9:41</span>
     <span className="flex items-center gap-1">
-      <svg viewBox="0 0 18 12" className="h-2 w-auto" fill="currentColor">
+      <svg viewBox="0 0 18 12" className="h-[2.4cqw] w-auto" fill="currentColor">
         <rect x="0" y="8" width="3" height="4" rx="1" />
         <rect x="5" y="5" width="3" height="7" rx="1" />
         <rect x="10" y="2" width="3" height="10" rx="1" />
         <rect x="15" y="0" width="3" height="12" rx="1" />
       </svg>
-      <svg viewBox="0 0 27 13" className="h-2 w-auto" fill="none" stroke="currentColor">
+      <svg viewBox="0 0 27 13" className="h-[2.4cqw] w-auto" fill="none" stroke="currentColor">
         <rect x="0.5" y="0.5" width="23" height="12" rx="3.5" opacity="0.5" />
         <rect x="2.5" y="2.5" width="17" height="8" rx="2" fill="currentColor" stroke="none" />
         <path d="M25.5 4.5v4" strokeLinecap="round" opacity="0.5" />

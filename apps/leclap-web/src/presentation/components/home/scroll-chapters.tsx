@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { cn } from '@/lib/utils';
+import { useEffect, useState, type RefObject } from 'react';
+import { subscribe } from '@/lib/ticker';
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
+import { chapterAt, chapterProgress, chapterScrollTop } from './scroll-chapters.logic';
 
-// The deep-dive sections tell their story in chapters that scroll past a pinned visual (desktop), the way a
-// product page keeps a device on screen while its display changes. On narrow screens nothing is pinned:
-// each chapter carries its own media inline, so the page simply scrolls.
+// The phone tour tells its story in chapters that swap beside (or under) a pinned device, the way a product
+// page keeps a device on screen while its display changes. A track of invisible rows, one per chapter, scrolls
+// behind the pinned stage and sets the pace (scroll-chapters.logic.ts).
 
 export interface Chapter {
   key: string;
@@ -12,170 +14,96 @@ export interface Chapter {
 }
 
 /**
- * Which chapter sits in the reading band — the middle fifth of the viewport. Each chapter reports itself via
- * IntersectionObserver; the one crossing the band becomes active. Landing between two chapters without
- * scrolling there — a reload's restored position, a hash link — crosses no band, so the observer's first
- * report and any jump of more than a screen pick the chapter nearest the middle instead.
+ * Which chapter is on show, from the scroll: each frame the page scrolls, the rows are read once, the tour's
+ * progress goes to the root as `--p` (the stage timeline fills with it) and React re-renders only when the
+ * chapter changes. On the landing's one frame loop, subscribed for the frame after a scroll and no longer.
+ * `seek` scrolls the page to a chapter, so a press on the timeline is a scroll: one source of truth, and a
+ * reload's restored position or a hash link lands on the right chapter by the same reading.
  */
-export const useActiveChapter = (
-  count: number
-): { active: number; register: (index: number) => (node: HTMLElement | null) => void } => {
-  const nodes = useRef<(HTMLElement | null)[]>([]);
+export const useChapterTrack = ({
+  root,
+  rows,
+  count,
+}: {
+  /** Takes `--p`. */
+  root: RefObject<HTMLElement | null>;
+  /** The chapters' rows, whose box is the track. */
+  rows: RefObject<HTMLElement | null>;
+  count: number;
+}): { active: number; seek: (index: number) => void } => {
+  const reduced = useReducedMotion();
   const [active, setActive] = useState(0);
 
   useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined') return () => {};
+    const element = root.current;
+    const track = rows.current;
 
-    const chapters = nodes.current.slice(0, count);
+    if (!element || !track) return () => {};
 
-    const activate = (node: Element) => {
-      const index = chapters.indexOf(node as HTMLElement);
+    let unsubscribe: (() => void) | null = null;
 
-      if (index >= 0) setActive(index);
+    const tick = () => {
+      unsubscribe?.();
+      unsubscribe = null;
+
+      const progress = chapterProgress(track.getBoundingClientRect(), globalThis.innerHeight);
+
+      element.style.setProperty('--p', progress.toFixed(4));
+      setActive(chapterAt(progress, count));
     };
 
-    const activateNearest = () => {
-      const middle = globalThis.innerHeight / 2;
-      let nearest: HTMLElement | null = null;
-      let best = Number.POSITIVE_INFINITY;
-
-      for (const node of chapters) {
-        if (!node) continue;
-
-        const rect = node.getBoundingClientRect();
-        const distance = Math.abs(rect.top + rect.height / 2 - middle);
-
-        if (distance >= best) continue;
-
-        best = distance;
-        nearest = node;
-      }
-
-      if (nearest) activate(nearest);
-    };
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entering = entries.find((entry) => entry.isIntersecting);
-
-        if (entering) {
-          activate(entering.target);
-
-          return;
-        }
-
-        // The first report covers every chapter at once.
-        if (entries.length >= count) activateNearest();
-      },
-      { rootMargin: '-40% 0px -40% 0px', threshold: 0 }
-    );
-
-    for (const node of chapters) {
-      if (node) observer.observe(node);
-    }
-
-    // Scroll restoration lands after the first report, in one jump; ordinary scrolling never moves a whole
-    // screen between two events.
-    let lastY = globalThis.scrollY;
     const onScroll = () => {
-      const y = globalThis.scrollY;
-      const jumped = Math.abs(y - lastY) > globalThis.innerHeight;
-      lastY = y;
-
-      if (jumped) activateNearest();
+      unsubscribe ??= subscribe(tick);
     };
+
     globalThis.addEventListener('scroll', onScroll, { passive: true });
+    globalThis.addEventListener('resize', onScroll, { passive: true });
+    onScroll();
 
     return () => {
-      observer.disconnect();
+      unsubscribe?.();
       globalThis.removeEventListener('scroll', onScroll);
+      globalThis.removeEventListener('resize', onScroll);
+      element.style.removeProperty('--p');
     };
-  }, [count]);
+  }, [root, rows, count]);
 
-  const register = (index: number) => (node: HTMLElement | null) => {
-    nodes.current[index] = node;
+  const seek = (index: number) => {
+    const track = rows.current;
+
+    if (!track) return;
+
+    const box = track.getBoundingClientRect();
+    const top = chapterScrollTop(
+      index,
+      count,
+      { top: box.top + globalThis.scrollY, height: box.height },
+      globalThis.innerHeight
+    );
+
+    globalThis.scrollTo({ top, behavior: reduced ? 'auto' : 'smooth' });
   };
 
-  return { active, register };
+  return { active, seek };
 };
 
 /**
- * The chapter column. On desktop each chapter is tall enough to hold the reading band for a while and the
- * inactive ones recede — dimmed, never below readable contrast (the titles stay above 3:1 as large text, the
- * bodies above 4.5:1), since they are the story, not disabled controls. Grey on the light page loses contrast
- * faster than on the dark one, so there the bodies recede less (85% against 70%). On narrow screens every chapter stays
- * fully readable with its media above it — or, with `mediaAside`, beside it from tablet width up, where a
- * narrow visual (the phone) would otherwise sit alone in a wide column. Nothing here is announced as
- * "current": the active chapter follows the scroll, not the reader.
+ * A chapter's number, title and body (sized in mobile-deep-dive.css). The number is the step of a sequence, in
+ * the slates' tabular figures. Solid leading in English; the other languages open it so a wrapped line's
+ * accented capitals (É, Ä, Ñ…) clear the letters above (see SectionHeading).
  */
-export const ChapterList = ({
-  chapters,
-  active,
-  register,
-  media,
-  mediaAside = false,
-}: {
-  chapters: readonly Chapter[];
-  active: number;
-  register: (index: number) => (node: HTMLElement | null) => void;
-  /** Inline media for narrow screens (hidden once the pinned visual takes over). */
-  media: (index: number) => ReactNode;
-  mediaAside?: boolean;
-}) => (
-  <ol className="relative">
-    {chapters.map((chapter, index) => {
-      const current = index === active;
-      const inline = media(index);
-
-      return (
-        <li
-          key={chapter.key}
-          className={cn(
-            'flex flex-col justify-center py-12 lg:min-h-[76vh] lg:py-0',
-            mediaAside &&
-              'md:flex-row md:items-center md:justify-start md:gap-12 lg:flex-col lg:items-stretch lg:justify-center lg:gap-0'
-          )}
-        >
-          {inline && <div className={cn('mb-8 lg:hidden', mediaAside && 'md:mb-0 md:shrink-0')}>{inline}</div>}
-          {/* The text block, not the tall row, is what enters the reading band: the pinned visual switches
-              as the words reach the middle of the screen. */}
-          <div ref={register(index)} className="min-w-0">
-            <ChapterText index={index} chapter={chapter} current={current} />
-          </div>
-        </li>
-      );
-    })}
-  </ol>
-);
-
-/** A chapter's number, title and body; the inactive ones recede on desktop (see ChapterList). */
-export const ChapterText = ({ index, chapter, current }: { index: number; chapter: Chapter; current: boolean }) => (
+export const ChapterText = ({ index, count, chapter }: { index: number; count: number; chapter: Chapter }) => (
   <>
-    <p
-      className={cn(
-        'font-display text-sm font-bold tabular-nums tracking-[0.2em] transition-colors duration-500',
-        current ? 'text-brand-700 dark:text-brand-300' : 'text-gray-500'
-      )}
-    >
+    <p className="phone-tour-step font-display font-bold tabular-nums tracking-[0.2em] text-brand-700 dark:text-brand-300">
       {String(index + 1).padStart(2, '0')}
+      <span aria-hidden="true" className="text-gray-500">
+        {' / '}
+        {String(count).padStart(2, '0')}
+      </span>
     </p>
-    {/* Solid leading in English; the other languages open it so a wrapped line's accented capitals
-        (É, Ä, Ñ…) clear the letters above (see SectionHeading). */}
-    <h4
-      className={cn(
-        'mt-3 font-display text-3xl font-bold uppercase leading-none tracking-[-0.01em] text-balance transition-opacity duration-500 sm:text-4xl [&:not(:lang(en))]:leading-[1.16]',
-        !current && 'lg:opacity-50'
-      )}
-    >
+    <h4 className="phone-tour-title font-display font-bold uppercase leading-none tracking-[-0.01em] text-balance [&:not(:lang(en))]:leading-[1.16]">
       {chapter.title}
     </h4>
-    <p
-      className={cn(
-        'mt-4 max-w-md text-lg leading-relaxed text-gray-400 text-pretty transition-opacity duration-500',
-        !current && 'lg:opacity-85 dark:lg:opacity-70'
-      )}
-    >
-      {chapter.body}
-    </p>
+    <p className="phone-tour-body leading-relaxed text-gray-400 text-pretty">{chapter.body}</p>
   </>
 );

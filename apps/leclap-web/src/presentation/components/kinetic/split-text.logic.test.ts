@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { headingGroups, splitWords, splitLines, splitPhrases, staggerDelay, revealDelay } from './split-text.logic';
+import {
+  emphasisWords,
+  headingGroups,
+  splitWords,
+  stripEmphasis,
+  splitLines,
+  splitPhrases,
+  staggerDelay,
+  revealDelay,
+} from './split-text.logic';
 
 describe('splitWords', () => {
   it('splits on whitespace and drops empties', () => {
@@ -95,5 +104,35 @@ describe('revealDelay', () => {
 
   it('treats a negative offset as zero', () => {
     expect(revealDelay(1, 0.06, -1)).toBeCloseTo(0.06, 5);
+  });
+});
+
+describe('emphasis', () => {
+  const headline = '*Same JSON*, same video. *No code.*';
+
+  it('reads the heading without its emphasis marks', () => {
+    expect(stripEmphasis(headline)).toBe('Same JSON, same video. No code.');
+    expect(stripEmphasis('Plain heading')).toBe('Plain heading');
+  });
+
+  it('splits each word into its emphasised and plain parts, punctuation outside the marks staying plain', () => {
+    expect(emphasisWords(headline)).toEqual([
+      [{ text: 'Same', accent: true }],
+      [
+        { text: 'JSON', accent: true },
+        { text: ',', accent: false },
+      ],
+      [{ text: 'same', accent: false }],
+      [{ text: 'video.', accent: false }],
+      [{ text: 'No', accent: true }],
+      [{ text: 'code.', accent: true }],
+    ]);
+  });
+
+  it('keeps a no-break space inside one word, as splitWords does', () => {
+    expect(emphasisWords('*à\u00a0chaque* fois')).toEqual([
+      [{ text: 'à\u00a0chaque', accent: true }],
+      [{ text: 'fois', accent: false }],
+    ]);
   });
 });

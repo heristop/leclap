@@ -5,6 +5,7 @@ import { LOCALE_CODES, LOCALIZED_ROUTES, type Language } from './site';
 import common from '@/i18n/locales/en/common.json';
 import home from '@/i18n/locales/en/home.json';
 import showcase from '@/i18n/locales/en/showcase.json';
+import { stripEmphasis } from '@/presentation/components/kinetic/split-text.logic';
 
 // renderToStaticMarkup escapes these five characters in text and attributes.
 const escapeHtml = (value: string) =>
@@ -112,7 +113,7 @@ describe('home page pillars', () => {
       expect(pages[language]['/'].match(/<h1\b[\s\S]*?<\/h1>/)?.[0], language).not.toContain('aria-hidden');
       expect(pages[language]['/'].match(/<h1\b[\s\S]*?<\/h1>/)?.[0], language).not.toContain('sr-only');
     }
-    expect(headingTexts(pages.en['/'], 'h1')).toEqual([home.hero.headlineA]);
+    expect(headingTexts(pages.en['/'], 'h1')).toEqual([stripEmphasis(home.hero.headlineA).replace(/\s+/g, ' ')]);
   });
 
   it('publishes the FAQ as visible text, in every language, in the order the JSON-LD lists it', () => {

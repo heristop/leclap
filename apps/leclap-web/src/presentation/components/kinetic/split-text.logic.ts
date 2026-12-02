@@ -44,3 +44,56 @@ export const splitPhrases = (text: string): string[][] => {
 // The groups a heading wraps by: its sentences with `phrases`, otherwise every word on its own.
 export const headingGroups = (text: string, phrases = false): string[][] =>
   phrases ? splitPhrases(text) : splitWords(text).map((word) => [word]);
+
+/** One run of a word, emphasised or not. */
+export interface EmphasisPart {
+  text: string;
+  accent: boolean;
+}
+
+// A heading marks the words it stresses with asterisks, as copy can carry it through every locale:
+// "*Same JSON*, same video. *No code.*". The marks never reach the page.
+const EMPHASIS = '*';
+
+/** The heading as it reads, without its emphasis marks. */
+export const stripEmphasis = (text: string): string => text.split(EMPHASIS).join('');
+
+/** Appends `char` to the last part when its emphasis matches, or starts a new part. */
+const pushChar = (parts: EmphasisPart[], char: string, accent: boolean): void => {
+  const last = parts.at(-1);
+
+  if (last?.accent === accent) {
+    last.text += char;
+
+    return;
+  }
+
+  parts.push({ text: char, accent });
+};
+
+/**
+ * The heading's words (split as splitWords splits them, so a no-break space keeps two words as one), each as its
+ * emphasised and plain parts: in "*JSON*," the word is "JSON" stressed and "," plain.
+ */
+export const emphasisWords = (text: string): EmphasisPart[][] => {
+  const words: EmphasisPart[][] = [];
+  let current: EmphasisPart[] = [];
+  let accent = false;
+
+  for (const char of text.trim()) {
+    if (char === EMPHASIS) {
+      accent = !accent;
+      continue;
+    }
+
+    if (/[^\S  ]/.test(char)) {
+      if (current.length > 0) words.push(current);
+      current = [];
+      continue;
+    }
+
+    pushChar(current, char, accent);
+  }
+
+  return current.length > 0 ? [...words, current] : words;
+};

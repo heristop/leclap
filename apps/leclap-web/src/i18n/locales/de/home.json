@@ -1,7 +1,7 @@
 {
   "hero": {
     "eyebrow": "Die Video-Engine für KI-Agenten",
-    "headlineA": "Kein Prompt-Roulette. Gleiches Video, jedes Mal.",
+    "headlineA": "*Gleiches\u00a0JSON*, gleiches\u00a0Video. *Kein\u00a0Code.*",
     "subtagline": "Eine JSON-Vorlagen-Engine ohne Modell im Render-Pfad. Dein Agent schreibt die Vorlage einmal; LeClap rendert auf derselben Plattform jedes Mal dasselbe Video, für null Tokens.",
     "tally": "LeClap · Auf dem Gerät",
     "scrubAria": "Durch den Hintergrundfilm scrubben",

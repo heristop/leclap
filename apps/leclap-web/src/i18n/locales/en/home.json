@@ -1,7 +1,7 @@
 {
   "hero": {
     "eyebrow": "The video engine for AI agents",
-    "headlineA": "No prompt roulette. Same video, every time.",
+    "headlineA": "*Same\u00a0JSON*, same\u00a0video. *No\u00a0code.*",
     "subtagline": "A JSON template engine with no model in the render path. Your agent writes the template once; LeClap renders the same video every time, per platform, for zero tokens.",
     "tally": "LeClap · On-device",
     "scrubAria": "Scrub the background film",

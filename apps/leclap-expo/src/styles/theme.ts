@@ -62,6 +62,10 @@ export const colors = {
   success: '#3FB27F',
   error: '#F4505A',
   warning: '#FF9800',
+  // The same hues taken deep enough that a white button label reads at 4.5:1 or more (contrast.test.ts).
+  successDeep: '#2F855F',
+  errorDeep: '#D1444D',
+  warningDeep: '#AA6500',
   info: '#2196F3',
 };
 

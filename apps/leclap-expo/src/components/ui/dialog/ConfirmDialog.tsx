@@ -18,13 +18,13 @@ interface ConfirmDialogProps {
 function getButtonColor(confirmType: ConfirmDialogProps['confirmType']): string {
   switch (confirmType) {
     case 'danger':
-      return colors.error;
+      return colors.errorDeep;
     case 'success':
-      return colors.success;
+      return colors.successDeep;
     case 'warning':
-      return colors.warning;
+      return colors.warningDeep;
     default:
-      return colors.primary;
+      return colors.primaryDeep;
   }
 }
 
@@ -125,7 +125,7 @@ export default function ConfirmDialog({
               accessibilityRole="button"
               accessibilityLabel={confirmText}
             >
-              <Icon name={confirmIconName} size={16} color="white" style={styles.icon} />
+              <Icon name={confirmIconName} size={16} color={colors.onPrimary} style={styles.icon} />
               <Text style={styles.confirmText}>{confirmText}</Text>
             </TouchableOpacity>
           </View>
@@ -188,21 +188,20 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     flexDirection: 'row',
   },
+  // Both buttons carry the same white label; their fills are deep enough to hold it at 4.5:1 (contrast.test.ts).
   cancelButton: {
-    backgroundColor: colors.surface,
-    borderRightWidth: 1,
-    borderRightColor: colors.divider,
+    backgroundColor: colors.textSecondary,
   },
   confirmButton: {
-    backgroundColor: colors.error,
+    backgroundColor: colors.errorDeep,
   },
   cancelText: {
     ...typography.button,
-    color: colors.textSecondary,
+    color: colors.onPrimary,
   },
   confirmText: {
     ...typography.button,
-    color: colors.surface,
+    color: colors.onPrimary,
   },
   icon: {
     marginRight: spacing.xs,

@@ -1,0 +1,53 @@
+{
+  "ticket": "PR 237",
+  "summary": "The quick start leads with pnpm and keeps the agent wiring",
+  "intro": { "headline": "pnpm dlx @leclap/cli init hello" },
+  "outro": {
+    "headline": "Scaffold with the agent wiring on",
+    "subtitle": "README, docs, llms.txt and the home page, in six locales"
+  },
+  "sides": {
+    "before": { "badge": "BEFORE", "chip": "npm, --no-mcp" },
+    "after": { "badge": "AFTER", "chip": "pnpm, with MCP" }
+  },
+  "viewports": [
+    {
+      "name": "home-quick-start",
+      "clipSeconds": 10,
+      "freeze": { "at": 2.5 },
+      "sides": [
+        {
+          "capture": "../../../build/pr-pnpm/raw/flow-before.webm",
+          "pane": { "title": "npm first", "desc": "The repo's own tool sits second." },
+          "highlight": { "x": 130, "y": 520, "w": 760, "h": 140 },
+          "callout": "npm tab first"
+        },
+        {
+          "capture": "../../../build/pr-pnpm/raw/flow-after.webm",
+          "pane": { "title": "pnpm first", "desc": "The tab the repo, docs and FAQ use." },
+          "highlight": { "x": 130, "y": 520, "w": 760, "h": 140 },
+          "callout": "pnpm tab first"
+        }
+      ]
+    },
+    {
+      "name": "faq-try",
+      "clipSeconds": 4,
+      "freeze": { "at": 1.5 },
+      "sides": [
+        {
+          "capture": "../../../build/pr-pnpm/raw/faq-desktop-before.png",
+          "pane": { "title": "Opt out of MCP", "desc": "--no-mcp drops the agent wiring." },
+          "highlight": { "x": 0, "y": 160, "w": 1622, "h": 250 },
+          "callout": "--no-mcp"
+        },
+        {
+          "capture": "../../../build/pr-pnpm/raw/faq-desktop-after.png",
+          "pane": { "title": "Wired for the agent", "desc": "pnpm first, npm still works." },
+          "highlight": { "x": 0, "y": 160, "w": 1622, "h": 250 },
+          "callout": "Agent wiring on"
+        }
+      ]
+    }
+  ]
+}

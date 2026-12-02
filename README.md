@@ -18,16 +18,17 @@
 
 ## ⏱ Try it in 30 seconds
 
-Node 24.11 or later. FFmpeg is optional: the CLI brings `ffmpeg-static` along and uses it when there is no
-`ffmpeg` on your PATH.
+Node 24.11 or later and [pnpm](https://pnpm.io). FFmpeg is optional: the CLI brings `ffmpeg-static` along and
+uses it when there is no `ffmpeg` on your PATH.
 
 ```bash
-npx @leclap/cli init hello --no-mcp
-cd hello && npm install && npm run render
+pnpm dlx @leclap/cli init hello
+cd hello && pnpm install && pnpm render
 ```
 
 That writes `build/output.mp4`: three seconds of "Hello, LeClap" on a navy card, from the
-`template.json` next to it. Edit the JSON, render again.
+`template.json` next to it. Edit the JSON, render again. The project also carries a `.mcp.json` that wires
+`@leclap/mcp` for your agent client. npm works too: `npx @leclap/cli init hello`, `npm install`, `npm run render`.
 
 If the title is missing, the `ffmpeg` on your PATH was built without `drawtext` (Homebrew's current build is
 one). `npx leclap diagnose` lists what your FFmpeg can and can't do.

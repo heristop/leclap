@@ -1,8 +1,8 @@
 {
   "hero": {
     "eyebrow": "The video engine for AI agents",
-    "headlineA": "Same template. Same video. Every time.",
-    "subtagline": "A JSON template engine with no model in the render path. Your agent writes the template once; LeClap renders it into real video, the same per platform, for zero tokens.",
+    "headlineA": "No prompt roulette. Same video, every time.",
+    "subtagline": "A JSON template engine with no model in the render path. Your agent writes the template once; LeClap renders the same video every time, per platform, for zero tokens.",
     "tally": "LeClap · On-device",
     "scrubAria": "Scrub the background film",
     "startCreating": "Connect your agent",
@@ -76,7 +76,7 @@
   },
   "determinism": {
     "lead": "Your agent writes the template once. LeClap renders a video for every input: same inputs, same file.",
-    "title": "One template, as many videos as you have inputs.",
+    "title": "Change the inputs, never the template.",
     "subtitle": "A template declares its inputs: your clip, your words, your colours. Every set of inputs gives its own video; the same set gives the same file again, byte for byte, per platform.",
     "proof": {
       "templateLabel": "The template, with its six inputs",
@@ -93,6 +93,7 @@
       "showBeat": "Show: {{beat}}",
       "locked": "Template locked",
       "playSound": "Play with sound",
+      "scrollHint": "Scroll to play",
       "stopSound": "Stop"
     },
     "steps": {
@@ -210,6 +211,7 @@
       }
     },
     "phoneAria": "A phone running the LeClap app",
+    "timelineAria": "The phone tour, step by step",
     "cta": "Try the templates in your browser",
     "screen": {
       "title": "Making your video",

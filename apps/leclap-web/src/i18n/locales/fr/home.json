@@ -1,8 +1,8 @@
 {
   "hero": {
     "eyebrow": "Le moteur vidéo pour agents IA",
-    "headlineA": "Même modèle. Même vidéo. À chaque fois.",
-    "subtagline": "Un moteur de modèles JSON, sans modèle d’IA dans le rendu. Votre agent écrit le modèle une fois ; LeClap en fait une vraie vidéo, identique sur une plateforme donnée, pour zéro token.",
+    "headlineA": "Fini la roulette des\u00a0prompts. Même vidéo, à\u00a0chaque fois.",
+    "subtagline": "Un moteur de modèles JSON, sans modèle d’IA dans le rendu. Votre agent écrit le modèle une fois ; LeClap rend à chaque fois la même vidéo sur une plateforme donnée, pour zéro token.",
     "tally": "LeClap · Sur l'appareil",
     "scrubAria": "Faire défiler le film d'arrière-plan",
     "startCreating": "Connecter votre agent",
@@ -76,7 +76,7 @@
   },
   "determinism": {
     "lead": "Votre agent écrit le template une fois. LeClap rend une vidéo pour chaque entrée : mêmes entrées, même fichier.",
-    "title": "Un template, autant de vidéos que de jeux d'entrées.",
+    "title": "Changez les entrées, jamais le template.",
     "subtitle": "Un template déclare ses entrées : votre clip, vos mots, vos couleurs. Chaque jeu d'entrées donne sa propre vidéo ; le même jeu redonne le même fichier, à l'octet près, par plateforme.",
     "proof": {
       "templateLabel": "Le template et ses six entrées",
@@ -93,6 +93,7 @@
       "showBeat": "Montrer : {{beat}}",
       "locked": "Template verrouillé",
       "playSound": "Lire avec le son",
+      "scrollHint": "Faites défiler pour lire",
       "stopSound": "Arrêter"
     },
     "steps": {
@@ -210,6 +211,7 @@
       }
     },
     "phoneAria": "Un téléphone qui fait tourner l’app LeClap",
+    "timelineAria": "La visite du téléphone, étape par étape",
     "cta": "Essaie les modèles dans ton navigateur",
     "screen": {
       "title": "Ta vidéo prend vie",

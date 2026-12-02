@@ -1,8 +1,8 @@
 {
   "hero": {
     "eyebrow": "O motor de vídeo para agentes de IA",
-    "headlineA": "Mesmo modelo. Mesmo vídeo. Sempre.",
-    "subtagline": "Um motor de modelos JSON sem modelo no caminho de renderização. Seu agente escreve o modelo uma vez; o LeClap o transforma em vídeo de verdade, idêntico em uma dada plataforma, sem gastar tokens.",
+    "headlineA": "Sem roleta de prompts. O mesmo vídeo, sempre.",
+    "subtagline": "Um motor de modelos JSON sem modelo no caminho de renderização. Seu agente escreve o modelo uma vez; o LeClap renderiza sempre o mesmo vídeo em uma dada plataforma, sem gastar tokens.",
     "tally": "LeClap · No dispositivo",
     "scrubAria": "Navegar pelo filme de fundo",
     "startCreating": "Conecte seu agente",
@@ -76,7 +76,7 @@
   },
   "determinism": {
     "lead": "Seu agente escreve o template uma vez. O LeClap renderiza um vídeo para cada entrada: mesmas entradas, mesmo arquivo.",
-    "title": "Um template, tantos vídeos quanto as suas entradas.",
+    "title": "Mude as entradas, nunca o template.",
     "subtitle": "Um template declara suas entradas: seu clipe, suas palavras, suas cores. Cada conjunto de entradas gera seu próprio vídeo; o mesmo conjunto gera de novo o mesmo arquivo, byte a byte, por plataforma.",
     "proof": {
       "templateLabel": "O template e suas seis entradas",
@@ -93,6 +93,7 @@
       "showBeat": "Mostrar: {{beat}}",
       "locked": "Template bloqueado",
       "playSound": "Reproduzir com som",
+      "scrollHint": "Role para reproduzir",
       "stopSound": "Parar"
     },
     "steps": {
@@ -210,6 +211,7 @@
       }
     },
     "phoneAria": "Um celular rodando o app LeClap",
+    "timelineAria": "O tour pelo celular, passo a passo",
     "cta": "Experimente os modelos no navegador",
     "screen": {
       "title": "Criando seu vídeo",

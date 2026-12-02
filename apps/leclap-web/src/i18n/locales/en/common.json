@@ -40,7 +40,8 @@
     "changeLanguage": "Change language",
     "viewSource": "View source code on GitHub",
     "github": "GitHub",
-    "toggleMenu": "Toggle menu"
+    "toggleMenu": "Toggle menu",
+    "menu": "Menu"
   },
   "skipToContent": "Skip to main content",
   "languageSuggestion": {

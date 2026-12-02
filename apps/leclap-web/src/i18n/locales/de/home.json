@@ -1,8 +1,8 @@
 {
   "hero": {
     "eyebrow": "Die Video-Engine für KI-Agenten",
-    "headlineA": "Gleiche Vorlage. Gleiches Video. Jedes Mal.",
-    "subtagline": "Eine JSON-Vorlagen-Engine ohne Modell im Render-Pfad. Dein Agent schreibt die Vorlage einmal; LeClap rendert daraus echtes Video, auf derselben Plattform immer gleich, für null Tokens.",
+    "headlineA": "Kein Prompt-Roulette. Gleiches Video, jedes Mal.",
+    "subtagline": "Eine JSON-Vorlagen-Engine ohne Modell im Render-Pfad. Dein Agent schreibt die Vorlage einmal; LeClap rendert auf derselben Plattform jedes Mal dasselbe Video, für null Tokens.",
     "tally": "LeClap · Auf dem Gerät",
     "scrubAria": "Durch den Hintergrundfilm scrubben",
     "startCreating": "Agent verbinden",
@@ -76,7 +76,7 @@
   },
   "determinism": {
     "lead": "Ihr Agent schreibt das Template einmal. LeClap rendert für jede Eingabe ein Video: gleiche Eingaben, gleiche Datei.",
-    "title": "Ein Template, so viele Videos wie Sie Eingaben haben.",
+    "title": "Ändern Sie die Eingaben, nie das Template.",
     "subtitle": "Ein Template legt seine Eingaben fest: Ihren Clip, Ihre Worte, Ihre Farben. Jede Kombination ergibt ihr eigenes Video; dieselbe Kombination ergibt wieder dieselbe Datei, Byte für Byte, pro Plattform.",
     "proof": {
       "templateLabel": "Das Template mit seinen sechs Eingaben",
@@ -93,6 +93,7 @@
       "showBeat": "Zeigen: {{beat}}",
       "locked": "Template gesperrt",
       "playSound": "Mit Ton abspielen",
+      "scrollHint": "Scrollen zum Abspielen",
       "stopSound": "Stopp"
     },
     "steps": {
@@ -210,6 +211,7 @@
       }
     },
     "phoneAria": "Ein Handy mit der LeClap-App",
+    "timelineAria": "Die Handy-Tour, Schritt für Schritt",
     "cta": "Probier die Vorlagen im Browser aus",
     "screen": {
       "title": "Dein Video entsteht",

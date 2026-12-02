@@ -1,0 +1,9 @@
+/* A stressed word in a kinetic heading (KineticHeading's "*marked*" words): the brand's lavender in the ink's
+   weight, never a gradient. A surface sets --kinetic-accent to the shade that keeps its contrast. */
+.kinetic-accent {
+  color: var(--kinetic-accent, var(--color-brand-600));
+}
+
+.dark .kinetic-accent {
+  color: var(--kinetic-accent, var(--color-brand-300));
+}

@@ -1,7 +1,7 @@
 {
   "hero": {
     "eyebrow": "El motor de vídeo para agentes de IA",
-    "headlineA": "Sin ruleta de prompts. El mismo vídeo, siempre.",
+    "headlineA": "*Mismo\u00a0JSON*, mismo\u00a0vídeo. *Sin\u00a0código.*",
     "subtagline": "Un motor de plantillas JSON sin modelo en el renderizado. Tu agente escribe la plantilla una vez; LeClap renderiza siempre el mismo vídeo en una plataforma dada, sin gastar ni un token.",
     "tally": "LeClap · En tu dispositivo",
     "scrubAria": "Desplazar la película de fondo",

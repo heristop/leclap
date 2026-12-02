@@ -22,4 +22,21 @@ describe('KineticHeading', () => {
     expect(textOf(html)).toBe('Design System');
     expect(html).not.toMatch(/class="[^"]*\bflex\b/);
   });
+
+  it('stresses the marked words in the accent and keeps the marks out of the text', () => {
+    const html = renderToStaticMarkup(
+      <KineticHeading as="h1" plainText phrases text="*Same JSON*, same video. *No code.*" />
+    );
+
+    expect(textOf(html)).toBe('Same JSON, same video. No code.');
+    expect(html).toContain('<span class="kinetic-accent">JSON</span>,');
+    expect(html).toContain('<span class="kinetic-accent">code.</span>');
+    expect(html).not.toContain('*');
+  });
+
+  it('labels a hidden-word heading with its text, marks removed', () => {
+    const html = renderToStaticMarkup(<KineticHeading as="h2" text="*Same* video" />);
+
+    expect(html).toContain('aria-label="Same video"');
+  });
 });

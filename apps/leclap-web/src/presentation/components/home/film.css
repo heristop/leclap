@@ -10,29 +10,29 @@
   view-timeline: --film-house block;
 }
 
+/* Only the dark page has house lights to take down. On a lit page any shade around the frame reads as a grey
+   smudge, never as a dimmed room: there the frame stands on its own shadow and the projector glow
+   (film-frame.tsx), and the lights stay up. */
 .film-lights {
-  --film-dim: 0.4;
+  display: none;
+}
 
+/* The dark page is nearly the player's ink already: there the whole house goes deeper than the page, from under
+   the headline down, as the frame crosses the middle of the viewport, and fades out again below it, so the wash
+   never ends on a visible step. */
+.dark .film-lights {
+  --film-dim: 0.75;
+
+  display: block;
   position: absolute;
   inset-block: 0 -10rem;
   left: 50%;
   width: 100vw;
   translate: -50% 0;
-  background: var(--color-player-ink);
   opacity: 0;
   pointer-events: none;
-  /* On a lit page a dark band would read as a slab: there the shade pools around the frame and is gone before
-     any edge, the headline above it left in the light. */
-  mask-image: radial-gradient(ellipse 62% 52% at 50% 42%, black 30%, transparent 78%);
-}
-
-/* The dark page is nearly the player's ink already: there the whole house goes deeper than the page, from under
-   the headline down. */
-.dark .film-lights {
-  --film-dim: 0.75;
-
   background: color-mix(in oklch, var(--color-player-ink), black 70%);
-  mask-image: linear-gradient(to bottom, transparent, black 9rem);
+  mask-image: linear-gradient(to bottom, transparent, black 9rem, black calc(100% - 16rem), transparent);
 }
 
 @keyframes film-lights {

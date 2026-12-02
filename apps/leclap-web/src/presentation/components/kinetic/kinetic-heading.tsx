@@ -3,7 +3,8 @@ import { motion, useReducedMotion } from 'motion/react';
 import { cn } from '@/lib/utils';
 import { kineticMotion } from './motion';
 import { alignText, type HeadingAlign } from './kinetic-heading.logic';
-import { headingGroups, revealDelay } from './split-text.logic';
+import { emphasisWords, headingGroups, revealDelay, stripEmphasis, type EmphasisPart } from './split-text.logic';
+import './kinetic-heading.css';
 
 type DisplayLevel = 'mega' | 'hero' | 'xl' | 'l' | 'm' | 's';
 
@@ -62,6 +63,7 @@ export interface KineticHeadingProps {
 // One word of the heading, rising on its place in the stagger (or settled under reduced motion).
 const KineticWord = ({
   word,
+  parts,
   index,
   plainText,
   reduced,
@@ -70,6 +72,8 @@ const KineticWord = ({
   delay,
 }: {
   word: string;
+  /** The word as its stressed and plain parts, when the heading marks any. */
+  parts: readonly EmphasisPart[] | undefined;
   index: number;
   plainText: boolean | undefined;
   reduced: boolean;
@@ -85,7 +89,17 @@ const KineticWord = ({
     viewport={revealOnView ? { once: true, amount: 0.5 } : undefined}
     transition={headingTransition(reduced, index, stagger, delay)}
   >
-    {word}
+    {parts?.some((part) => part.accent)
+      ? parts.map((part, offset) =>
+          part.accent ? (
+            <span key={offset} className="kinetic-accent">
+              {part.text}
+            </span>
+          ) : (
+            part.text
+          )
+        )
+      : word}
   </motion.span>
 );
 
@@ -106,14 +120,18 @@ export function KineticHeading({
   phrases,
   className,
 }: KineticHeadingProps) {
-  const groups = headingGroups(text, phrases);
+  // A heading may stress words with asterisks ("*Same JSON*, same video."): they read without the marks, and
+  // the marked parts take the accent.
+  const plain = stripEmphasis(text);
+  const groups = headingGroups(plain, phrases);
+  const parts = emphasisWords(text);
   const prefersReducedMotion = useReducedMotion();
   // Static guide HTML must remain readable before JavaScript starts.
   const reduced = typeof window === 'undefined' || Boolean(prefersReducedMotion);
 
   return (
     <Tag
-      {...labelProps(plainText, text)}
+      {...labelProps(plainText, plain)}
       className={cn(
         'block font-display font-bold tracking-tight text-foreground',
         alignText(align),
@@ -137,6 +155,7 @@ export function KineticHeading({
                   {wordGap(offset)}
                   <KineticWord
                     word={word}
+                    parts={parts[first + offset]}
                     index={first + offset}
                     plainText={plainText}
                     reduced={reduced}

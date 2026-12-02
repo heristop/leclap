@@ -1,7 +1,7 @@
 {
   "hero": {
     "eyebrow": "Le moteur vidéo pour agents IA",
-    "headlineA": "Fini la roulette des\u00a0prompts. Même vidéo, à\u00a0chaque fois.",
+    "headlineA": "*Même\u00a0JSON*, même\u00a0vidéo. *Zéro\u00a0code.*",
     "subtagline": "Un moteur de modèles JSON, sans modèle d’IA dans le rendu. Votre agent écrit le modèle une fois ; LeClap rend à chaque fois la même vidéo sur une plateforme donnée, pour zéro token.",
     "tally": "LeClap · Sur l'appareil",
     "scrubAria": "Faire défiler le film d'arrière-plan",

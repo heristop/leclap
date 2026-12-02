@@ -9,6 +9,7 @@ import { MemoryRouter } from 'react-router-dom';
 import i18n from 'i18next';
 import { FAQ_IDS } from '@/config/faq';
 import home from '@/i18n/locales/en/home.json';
+import { stripEmphasis } from '@/presentation/components/kinetic/split-text.logic';
 import { FaqSection } from './faq-section';
 
 beforeAll(async () => {
@@ -56,7 +57,10 @@ describe('FaqSection', () => {
     const html = render();
     const band = html.slice(html.indexOf('</section>'));
 
-    expect(band).toMatch(new RegExp(`<p[^>]*>${home.hero.headlineA}</p>`));
+    const claim = band.slice(band.indexOf('<p'), band.indexOf('</p>') + 4);
+
+    expect(text(claim).replace(/\s+/g, ' ').trim()).toBe(stripEmphasis(home.hero.headlineA).replace(/\s+/g, ' '));
+    expect(claim).toContain('class="kinetic-accent"');
     expect(band).not.toMatch(/<h[1-6]\b/);
     expect(band).not.toMatch(/<button\b/);
     expect(band).toMatch(/<a[^>]*href="\/doc\/agents"[^>]*>/);

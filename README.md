@@ -4,6 +4,8 @@
 
 **LeClap is the deterministic video engine for AI agents.** It is a JSON template engine: your agent writes the template once, LeClap compiles it to FFmpeg, and every render gives the same video per platform for zero tokens. Node, browser or phone.
 
+<img src=".github/media/concept.webp" alt="LeClap in one loop: a JSON template is written, compiled into an FFmpeg timeline, rendered, fanned out into landscape, portrait and square videos, then rendered again to the same digests." width="720" />
+
 [![CI](https://github.com/heristop/leclap/actions/workflows/ci.yml/badge.svg)](https://github.com/heristop/leclap/actions/workflows/ci.yml)
 [![npm: ffmpeg-video-composer](https://img.shields.io/npm/v/ffmpeg-video-composer.svg?label=ffmpeg-video-composer)](https://www.npmjs.com/package/ffmpeg-video-composer)
 [![npm: @leclap/cli](https://img.shields.io/npm/v/@leclap/cli.svg?label=%40leclap%2Fcli)](https://www.npmjs.com/package/@leclap/cli)
@@ -11,8 +13,6 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 [Try it](#-try-it-in-30-seconds) · [Why LeClap](#-why-leclap) · [Use cases](#-what-people-build-with-it) · [Examples](#-template-in-video-out) · [Connect an agent](#-connect-an-agent) · [Docs](https://leclap.dev/doc) · [Showcase](https://leclap.dev/showcase)
-
-<img src=".github/media/concept.webp" alt="LeClap in one loop: a JSON template is written, compiled into an FFmpeg timeline, rendered, fanned out into landscape, portrait and square videos, then rendered again to the same digests." width="720" />
 
 </div>
 

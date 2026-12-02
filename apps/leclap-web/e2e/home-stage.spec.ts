@@ -171,7 +171,7 @@ test('the beats still step when the clips never load', async ({ page }) => {
 
   for (const share of [BEATS.name, BEATS.inputs, BEATS.again]) await scrollToBeat(page, share);
   await expect(page.locator('.det')).toHaveAttribute('data-beat', 'again');
-  await expect(page.locator('.det-run[data-run="1"]')).toHaveAttribute('poster', /minute-1080p\.webp$/);
+  await expect(page.locator('.det-still[data-run="1"]')).toHaveAttribute('src', /minute-1080p\.webp$/);
 });
 
 test('reduced motion: no pin, every caption in the page', async ({ browser, baseURL }) => {

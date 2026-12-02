@@ -153,3 +153,35 @@ export const musicLevel = (line: string): number | null => {
 
   return match ? Number(match[1]) : null;
 };
+
+/** A lit row as the panel lays it out: its edges from the top of the file, in pixels, and how much it counts. */
+export interface LitRow {
+  top: number;
+  bottom: number;
+  weight: number;
+}
+
+/** A line a run's value lands in counts for three declarations: its value is what the frame shows. */
+export const litWeight = (index: number): number => ((LINES[index] ?? '').includes('{{') ? 3 : 1);
+
+/**
+ * The lit rows a panel `room` pixels tall should hold, as the first and last of them: every one when they fit, or
+ * the stretch that carries the most weight, the earliest on a tie, so a beat whose lines are spread through the file
+ * lands on the part that says the most rather than on whichever comes first.
+ */
+export const densestSpan = (rows: readonly LitRow[], room: number): { first: number; last: number } | null => {
+  const spans = rows.map((head, first) => {
+    const reach = rows.findIndex((row, index) => index > first && row.bottom - head.top > room);
+    const last = (reach === -1 ? rows.length : reach) - 1;
+    const weight = rows.slice(first, last + 1).reduce((sum, row) => sum + row.weight, 0);
+
+    return { first, last, weight };
+  });
+
+  const best = spans.reduce<(typeof spans)[number] | null>(
+    (held, span) => (held === null || span.weight > held.weight ? span : held),
+    null
+  );
+
+  return best && { first: best.first, last: best.last };
+};

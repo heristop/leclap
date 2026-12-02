@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { DETERMINISM_RUNS } from './determinism-runs.logic';
 import { BEATS } from './determinism-stage.logic';
-import { EXCERPT, LINES, litLines, musicLevel, slotChips } from './determinism-excerpt.logic';
+import { EXCERPT, LINES, densestSpan, litLines, musicLevel, slotChips } from './determinism-excerpt.logic';
 
 const template = JSON.parse(
   readFileSync(new URL('../../../../../../examples/motion-design/your-clip.json', import.meta.url), 'utf8')
@@ -129,5 +129,33 @@ describe('musicLevel', () => {
 
     expect(levels).toEqual([1, 1, 0.25, 1]);
     expect(musicLevel('"type": "video",')).toBeNull();
+  });
+});
+
+describe('densestSpan', () => {
+  const row = (line: number, weight = 1) => ({ top: line * 20, bottom: line * 20 + 20, weight });
+
+  it('keeps every lit row when they all fit the panel', () => {
+    expect(densestSpan([row(3), row(4), row(9)], 200)).toEqual({ first: 0, last: 2 });
+  });
+
+  it('picks the stretch of the panel that holds the most lit rows', () => {
+    expect(densestSpan([row(3), row(30), row(31), row(32), row(60)], 100)).toEqual({ first: 1, last: 3 });
+  });
+
+  it('counts a slot row for more than a declaration', () => {
+    expect(densestSpan([row(15), row(43, 3)], 100)).toEqual({ first: 1, last: 1 });
+  });
+
+  it('breaks a tie towards the earlier rows, the way the file reads', () => {
+    expect(densestSpan([row(16), row(17), row(44, 2)], 100)).toEqual({ first: 0, last: 1 });
+  });
+
+  it('shows the head of a block taller than the panel', () => {
+    expect(densestSpan([row(1), row(2), row(3), row(4)], 50)).toEqual({ first: 0, last: 1 });
+  });
+
+  it('has nothing to span without rows', () => {
+    expect(densestSpan([], 100)).toBeNull();
   });
 });

@@ -178,7 +178,8 @@ describe('home page pillars', () => {
     ]) {
       expect(own).toContain(`/videos/home/determinism/${video}`);
     }
-    expect(own).toContain('poster="/images/determinism/podcast-host-accent-minute-1080p.webp"');
+    // Each render's still is a lazy image under its video, not an eager poster (determinism-frame.tsx).
+    expect(own).toContain('src="/images/determinism/podcast-host-accent-minute-1080p.webp"');
     expect(own).not.toMatch(/Mixkit/i);
     expect(html).not.toContain('Carrefour');
     expect(own).not.toMatch(/Blender|Sintel|podcast-guest|studio-vlogger/);

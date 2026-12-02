@@ -52,6 +52,15 @@ const Captions = ({ beat }: { beat: Beat | null }) => {
  * takes over (determinism-runs.logic.ts records it). */
 const FLY = '/images/determinism/podcast-host-clip-960.webp';
 
+/** Where the stage is, as the readout under the timeline says it: the chapter on show and its place among them. */
+const chapterReadout = (beat: Beat | null, label: (id: string) => string) => {
+  if (beat === null) return null;
+
+  const id = chapterOf(beat);
+
+  return { label: label(id), index: CHAPTERS.findIndex((chapter) => chapter.id === id) + 1, count: CHAPTERS.length };
+};
+
 /** The custom properties of a beat's finished state, for a stage that stands still on it. */
 const restingVars = (beat: Beat) => stageFrame(beatWindow(beat).to - 1e-6) as CSSProperties;
 
@@ -126,7 +135,16 @@ export const DeterminismSection = () => {
                       go(beatForRegion(region));
                     }}
                   />
-                  <img src={FLY} alt="" aria-hidden="true" className="det-fly" />
+                  <img
+                    src={FLY}
+                    alt=""
+                    aria-hidden="true"
+                    width={960}
+                    height={540}
+                    loading="lazy"
+                    decoding="async"
+                    className="det-fly"
+                  />
                   <StageTimeline
                     label={t('determinism.proof.timeline')}
                     notches={CHAPTERS.map(({ id, at }) => ({ id, at, label: t(`determinism.chapters.${id}`) }))}
@@ -138,6 +156,7 @@ export const DeterminismSection = () => {
                   />
                   <DeterminismLedger
                     state={state}
+                    chapter={chapterReadout(beat, (id) => t(`determinism.chapters.${id}`))}
                     playing={playing}
                     onSound={() => {
                       setPlaying((value) => !value);

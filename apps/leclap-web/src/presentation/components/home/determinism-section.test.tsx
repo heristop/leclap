@@ -24,13 +24,15 @@ const escape = (value: string) => value.replace(/&/g, '&amp;').replace(/"/g, '&q
 const count = (html: string, needle: string) => html.split(needle).length - 1;
 
 describe('DeterminismSection at rest', () => {
-  it('names the three renders, with their posters', () => {
+  it('names the three renders, each with its still loaded lazily and no eager poster', () => {
     const html = render();
 
     for (const { video, poster } of DETERMINISM_RUNS) {
       expect(html).toContain(`src="${video}"`);
-      expect(html).toContain(`poster="${poster}"`);
+      expect(html).toContain(`src="${poster}"`);
     }
+    expect(html).not.toContain('poster=');
+    expect(count(html, 'loading="lazy"')).toBe(7);
   });
 
   it('shows no fingerprint: the runs show their inputs, and the repeat is stated in words', () => {
@@ -41,6 +43,15 @@ describe('DeterminismSection at rest', () => {
     for (const name of ['Mai Tran', 'Sam Rivera']) expect(text).toContain(name);
     expect(text).toContain('Health Minute');
     expect(text).toContain(home.determinism.proof.changed.replace('{{field}}', 'accent'));
+  });
+
+  it('ships the scroll hint beside the sound control, hidden from assistive tech (the timeline is their way)', () => {
+    const html = render();
+    const hint = html.slice(html.indexOf('class="det-hint"') - 40, html.indexOf('class="det-again"'));
+
+    expect(home.determinism.proof.scrollHint).toBe('Scroll to play');
+    expect(hint).toContain('aria-hidden="true"');
+    expect(hint).toContain(home.determinism.proof.scrollHint);
   });
 
   it('carries all twelve captions as one ordered list, in order', () => {

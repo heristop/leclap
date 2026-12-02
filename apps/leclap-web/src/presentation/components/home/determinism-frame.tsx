@@ -38,9 +38,10 @@ const captionsOf = (run: DeterminismRun) =>
   `data:text/vtt;charset=utf-8,${encodeURIComponent(`WEBVTT\n\n00:00:01.600 --> 00:00:04.400\n${run.inputs.line}\n`)}`;
 
 /**
- * One render of the three, stacked in the frame: a <video> with its poster, scrubbed by the scroll when the stage
- * pins (use-sample-scrub.ts), muted. Run 3 is never scrubbed: it is run 2 with one new accent, so its still is the
- * frame the wipe reveals.
+ * One render of the three, stacked in the frame: its still (the talk frame, an image the browser fetches only as the
+ * stage comes near, so the page's first load carries none of the three) under a <video> that paints nothing until
+ * the scroll scrubs it (use-sample-scrub.ts), muted. Run 3 is never scrubbed: it is run 2 with one new accent, so
+ * its still is the frame the wipe reveals.
  */
 const RunLayer = ({
   run,
@@ -68,19 +69,31 @@ const RunLayer = ({
   });
 
   return (
-    <video
-      ref={video}
-      muted
-      playsInline
-      disableRemotePlayback
-      preload="none"
-      poster={run.poster}
-      data-run={run.run}
-      aria-label={t('determinism.proof.alt', { n: run.run, name: run.inputs.name, show: run.inputs.show })}
-      className="det-run"
-    >
-      <source src={run.video} type="video/mp4" />
-    </video>
+    <>
+      <img
+        src={run.poster}
+        alt=""
+        aria-hidden="true"
+        width={1920}
+        height={1080}
+        loading="lazy"
+        decoding="async"
+        data-run={run.run}
+        className="det-still"
+      />
+      <video
+        ref={video}
+        muted
+        playsInline
+        disableRemotePlayback
+        preload="none"
+        data-run={run.run}
+        aria-label={t('determinism.proof.alt', { n: run.run, name: run.inputs.name, show: run.inputs.show })}
+        className="det-run"
+      >
+        <source src={run.video} type="video/mp4" />
+      </video>
+    </>
   );
 };
 
@@ -130,7 +143,6 @@ const SoundPlayer = ({ run, playing, onStop }: { run: DeterminismRun; playing: b
       disableRemotePlayback
       preload="none"
       src={playing ? run.video : undefined}
-      poster={run.poster}
       aria-hidden="true"
       tabIndex={-1}
       onEnded={onStop}
@@ -189,6 +201,30 @@ export const DeterminismFrame = ({
 }) => {
   const zoom = useRef<HTMLDivElement>(null);
   const onShow = DETERMINISM_RUNS.at((state?.run ?? 1) - 1);
+
+  // The stills load lazily, and a browser only fetches a lazy image it can see: run 3's is clipped away until the
+  // wipe reveals it. So once the stage is a screen away, every still is asked for, and the wipe never opens on ink.
+  useEffect(() => {
+    const frame = zoom.current;
+
+    if (!frame || !('IntersectionObserver' in globalThis)) return () => {};
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+
+        for (const still of frame.querySelectorAll<HTMLImageElement>('.det-still')) still.loading = 'eager';
+        observer.disconnect();
+      },
+      { rootMargin: '100% 0px' }
+    );
+
+    observer.observe(frame);
+
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
 
   return (
     <div className="det-frame">

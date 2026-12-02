@@ -1,0 +1,34 @@
+{
+  "ticket": "PR 238",
+  "summary": "FAQ commands and file names read as code chips",
+  "intro": { "headline": "Code that looks like code" },
+  "outro": {
+    "headline": "Commands as chips, on both themes",
+    "subtitle": "One rule on the text colour: a tint, a hairline, a radius"
+  },
+  "sides": {
+    "before": { "badge": "BEFORE", "chip": "Bare mono" },
+    "after": { "badge": "AFTER", "chip": "Code chips" }
+  },
+  "viewports": [
+    {
+      "name": "faq-try",
+      "clipSeconds": 9,
+      "freeze": { "at": 6 },
+      "sides": [
+        {
+          "capture": "../../../build/pr-faq/raw/flow-before.webm",
+          "pane": { "title": "A font slip", "desc": "Monospace dropped into the sentence." },
+          "highlight": { "x": 92, "y": 392, "w": 580, "h": 96 },
+          "callout": "Bare monospace"
+        },
+        {
+          "capture": "../../../build/pr-faq/raw/flow-after.webm",
+          "pane": { "title": "Code chips", "desc": "A tint and a hairline, light and dark." },
+          "highlight": { "x": 92, "y": 392, "w": 580, "h": 96 },
+          "callout": "Reads as code"
+        }
+      ]
+    }
+  ]
+}

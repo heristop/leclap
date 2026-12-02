@@ -1,4 +1,5 @@
 import { buildDescriptor, toEditorState } from '../model/templateEditorModel';
+import { exportResolutionsFor } from '../orientationMeta';
 import { draftDescriptor, importedEditorState } from './descriptor-io';
 
 const current = toEditorState(null);
@@ -24,6 +25,17 @@ describe('importedEditorState', () => {
     expect(result.state.resolution).toBe('1080p');
     expect(result.resolutionClamped).toBe(true);
     expect(buildDescriptor(result.state).global?.resolution).toBe('1080p');
+  });
+
+  it('keeps a 4k file at 4k where the device offers it (Android)', () => {
+    const result = importedEditorState(
+      file({ orientation: 'portrait', resolution: '4k' }),
+      current,
+      exportResolutionsFor('android')
+    );
+
+    expect(result.state.resolution).toBe('4k');
+    expect(result.resolutionClamped).toBe(false);
   });
 
   it('rejects a file that is not a descriptor', () => {

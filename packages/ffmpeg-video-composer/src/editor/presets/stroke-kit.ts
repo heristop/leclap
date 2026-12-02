@@ -2,7 +2,7 @@
 // resolved outline of a frame / corners graphic, even-pixel snapping, warnings and sprite registration.
 
 import type { CurveFn } from '@/core/motion/curves';
-import { spriteUrl, type SpriteSpec } from './fx-sprites';
+import { rasterSource, type SpriteSpec } from './fx-sprites';
 import type { Rect } from './graphics-spec';
 import type { StrokePhase } from './stroke-timeline';
 import type { StrokeRequest } from './sugar-context';
@@ -39,8 +39,7 @@ export function warn(request: StrokeRequest, code: string, message: string): voi
 
 /** Registers a compile-time sprite for graphic `index` as a looped still input; null when unavailable. */
 export function spriteInput(request: StrokeRequest): (key: string, spec: SpriteSpec) => string | null {
-  return (key, spec) =>
-    request.ctx.masks?.input(`gs${request.index}_${key}`, { url: spriteUrl(spec), still: true }) ?? null;
+  return (key, spec) => request.ctx.masks?.input(`gs${request.index}_${key}`, rasterSource(spec)) ?? null;
 }
 
 /** "#rrggbb@a" → its colour and alpha (default 1, clamped to 0..1). */

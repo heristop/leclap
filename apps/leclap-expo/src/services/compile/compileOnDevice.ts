@@ -10,6 +10,8 @@ export interface CompileVideoResult {
   success: boolean;
   outputUri?: string;
   error?: string;
+  /** The 4K render failed and the video was rendered at this resolution instead. */
+  resolutionFallback?: '1080p';
 }
 
 export interface CompileVideoOptions {

@@ -65,6 +65,8 @@
     "formCta": "Rellenar datos",
     "openCta": "Abrir sección"
   },
+  "compileRetry": "Reintentando en 1080p…",
+  "compilePreparing": "Preparando los efectos…",
   "alerts": {
     "incompleteForm": {
       "title": "Formulario incompleto",
@@ -85,6 +87,10 @@
     "compilationFailed": {
       "title": "Compilación fallida",
       "fallback": "Ocurrió un error durante la compilación del vídeo."
+    },
+    "resolutionFallback": {
+      "title": "4K falló, se usó 1080p",
+      "message": "Este móvil no pudo renderizar en 4K, así que el vídeo se renderizó en 1080p."
     },
     "compilationError": {
       "title": "Error de compilación",

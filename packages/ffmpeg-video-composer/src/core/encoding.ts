@@ -114,6 +114,33 @@ const HARDWARE_TIER_BITRATES: Record<QualityTier, string> = { draft: '4M', stand
 const OPENH264_TIER_BITRATES: Record<QualityTier, string> = { draft: '2M', standard: '4M', high: '6M' };
 const MPEG4_TIER_QSCALE: Record<QualityTier, number> = { draft: 8, standard: 4, high: 2 };
 
+/**
+ * What libopenh264's bitrate is multiplied by for the output frame, from its short side: 1 up to 720
+ * (every 720p format and below), 2 up to 1080, 4 above (4K). The tier table is the 720p values; a frame of
+ * unknown size (no `videoConfig.scale`) keeps them. The hardware encoders are not scaled: nothing is measured
+ * on them.
+ */
+export function bitrateFactorFor(scale: string | undefined): number {
+  const sides = (scale ?? '').split(':').map(Number);
+
+  if (sides.length !== 2 || sides.some((side) => !(side > 0))) return 1;
+
+  const shortSide = Math.min(...sides);
+
+  if (shortSide <= 720) return 1;
+
+  return shortSide <= 1080 ? 2 : 4;
+}
+
+// The frame limit lives in its own module (core/resolution.ts reads it; encoding.ts reads types that read it).
+export { OPENH264_MAX_FRAME_PIXELS, frameFitsOpenH264 } from './openh264-limit';
+
+function scaledBitrate(bitrate: string, config: ProjectConfig): string {
+  const megabits = Number.parseInt(bitrate, 10);
+
+  return `${megabits * bitrateFactorFor(config.videoConfig?.scale)}M`;
+}
+
 function isQualityTier(value: unknown): value is QualityTier {
   return typeof value === 'string' && Object.hasOwn(SOFTWARE_TIERS, value);
 }
@@ -200,9 +227,11 @@ export function buildVideoEncoderArgs(config: ProjectConfig): string {
   }
 
   // libopenh264 (Cisco's LGPL-OK software H.264, used on-device) — bitrate-based; no libx264 flags.
-  // OpenH264 only encodes Constrained Baseline, so no `-profile:v` (main/high is rejected or ignored).
+  // OpenH264 only encodes Constrained Baseline, so no `-profile:v` (main/high is rejected or ignored). It picks
+  // the level from the frame itself (5.1 at 4K 30 fps, checked with ffprobe) and ignores `-level`, so none is
+  // pinned here. It refuses frames over OPENH264_MAX_FRAME_PIXELS (a 21:9 4K): validation flags them on device, and the Expo host retries at 1080p.
   if (codec === 'libopenh264') {
-    return `-c:v libopenh264 -b:v ${OPENH264_TIER_BITRATES[tier]}`;
+    return `-c:v libopenh264 -b:v ${scaledBitrate(OPENH264_TIER_BITRATES[tier], config)}`;
   }
 
   const software = resolveSoftwareTier(config);

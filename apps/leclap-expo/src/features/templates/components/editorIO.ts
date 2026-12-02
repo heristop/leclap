@@ -1,10 +1,11 @@
 // Import / export a template as descriptor JSON — the same document the engine compiles, so a file
 // exported here loads on web/server/MCP too. Export shares the JSON via the OS share sheet; import
 // picks a .json file, validates it against the descriptor schema, and folds it into a fresh state.
-import { Share } from 'react-native';
+import { Platform, Share } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import { buildDescriptor, type EditorState } from '../model/templateEditorModel';
+import { exportResolutionsFor } from '../orientationMeta';
 import { importedEditorState, type ImportedTemplate } from './descriptor-io';
 
 export async function exportTemplate(state: EditorState): Promise<void> {
@@ -23,7 +24,7 @@ export async function importTemplate(current: EditorState): Promise<ImportedTemp
 
   const raw = await FileSystem.readAsStringAsync(asset.uri);
 
-  return importedEditorState(raw, current);
+  return importedEditorState(raw, current, exportResolutionsFor(Platform.OS));
 }
 
 export { previewRender } from './previewRender';

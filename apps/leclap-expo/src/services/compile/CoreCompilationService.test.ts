@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { CoreCompilationService } from './CoreCompilationService';
 import * as Leclap from '@/modules/leclap-ffmpeg';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -22,6 +23,8 @@ declare const jest: {
 jest.mock('react-native', () => ({
   Platform: { OS: 'ios' },
 }));
+
+jest.mock('@/src/i18n', () => ({ __esModule: true, default: { t: (key: string) => `t:${key}` } }));
 
 jest.mock('@/modules/leclap-ffmpeg', () => ({
   run: jest.fn(),
@@ -139,6 +142,19 @@ describe('CoreCompilationService HTML layers', () => {
     await new CoreCompilationService().compile(input);
 
     expect(htmlRasterHost.release).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('CoreCompilationService progress while staging', () => {
+  it('says it is preparing effects before the first render progress, so the bar is not a silent 0%', async () => {
+    (compileReactNative as unknown as MockFn).mockResolvedValue('/cache/out.mp4');
+    const stages: string[] = [];
+
+    await new CoreCompilationService().compile(input, {
+      onProgress: ({ stage }: { stage: string }) => stages.push(stage),
+    } as never);
+
+    expect(stages[0]).toBe('t:compilePreparing');
   });
 });
 
@@ -328,5 +344,331 @@ describe('CoreCompilationService output publishing', () => {
       from: 'file:///cache/build/output.mp4',
       to: expect.stringMatching(/^file:\/\/\/cache\/leclap-outputs\/.+\.mp4$/),
     });
+  });
+});
+
+// What compileReactNative throws for a failed render: typed, so the service never reads the message.
+const engineError = (message: string): Error => Object.assign(new Error(message), { kind: 'engine' });
+const validationError = (message: string): Error => Object.assign(new Error(message), { kind: 'validation' });
+
+describe('CoreCompilationService 4K on Android', () => {
+  const asked4k = (): CompileInput =>
+    ({ descriptor: { global: { resolution: '4k' }, sections: [] }, clips: {} }) as unknown as CompileInput;
+  const compiles = () => (compileReactNative as unknown as MockFn).mock.calls as unknown[][];
+  const setOs = (os: string) => {
+    (Platform as unknown as { OS: string }).OS = os;
+  };
+
+  afterEach(() => setOs('ios'));
+
+  it('declares 4K support for the compile when the user chose it on Android', async () => {
+    setOs('android');
+    (compileReactNative as unknown as MockFn).mockResolvedValue('/cache/out.mp4');
+
+    const result = await new CoreCompilationService().compile(asked4k());
+
+    const [config, descriptor] = compiles()[0] as [
+      { supportedResolutions?: string[] },
+      { global: { resolution: string } },
+    ];
+
+    expect(config.supportedResolutions).toEqual(['720p', '1080p', '4k']);
+    expect(descriptor.global.resolution).toBe('4k');
+    expect(result).toMatchObject({ success: true });
+    expect(result.resolutionFallback).toBeUndefined();
+  });
+
+  it('does not declare it for a frame OpenH264 refuses at 4K (cinema, a 4:1 aspect): 1080p without a doomed attempt', async () => {
+    setOs('android');
+    (compileReactNative as unknown as MockFn).mockResolvedValue('/cache/out.mp4');
+
+    for (const global of [{ orientation: 'cinema' }, { aspect: '4:1' }]) {
+      await new CoreCompilationService().compile({
+        descriptor: { global: { resolution: '4k', ...global }, sections: [] },
+        clips: {},
+      } as unknown as CompileInput);
+    }
+
+    expect(compiles()).toHaveLength(2);
+
+    for (const [config] of compiles() as [{ supportedResolutions?: string[] }][]) {
+      expect(config.supportedResolutions).toBeUndefined();
+    }
+  });
+
+  it('does not declare it for a 1080p template, nor on iOS', async () => {
+    (compileReactNative as unknown as MockFn).mockResolvedValue('/cache/out.mp4');
+
+    setOs('android');
+    await new CoreCompilationService().compile({
+      descriptor: { global: { resolution: '1080p' }, sections: [] },
+      clips: {},
+    } as unknown as CompileInput);
+    setOs('ios');
+    await new CoreCompilationService().compile(asked4k());
+
+    for (const [config] of compiles() as [{ supportedResolutions?: string[] }][]) {
+      expect(config.supportedResolutions).toBeUndefined();
+    }
+  });
+
+  it('retries a failed 4K render once at 1080p, and says so', async () => {
+    setOs('android');
+    let calls = 0;
+
+    (compileReactNative as unknown as MockFn).mockImplementation(async () => {
+      calls += 1;
+
+      if (calls === 1) throw engineError('encoder failed');
+
+      return '/cache/out.mp4';
+    });
+
+    const result = await new CoreCompilationService().compile(asked4k());
+
+    const [config, descriptor] = compiles()[1] as [
+      { supportedResolutions?: string[] },
+      { global: { resolution: string } },
+    ];
+
+    expect(compiles()).toHaveLength(2);
+    expect(config.supportedResolutions).toBeUndefined();
+    expect(descriptor.global.resolution).toBe('1080p');
+    expect(result).toMatchObject({ success: true, resolutionFallback: '1080p' });
+  });
+
+  it("reports the retry's error when the 1080p retry fails too (the 4K one goes to the log), without a third attempt", async () => {
+    setOs('android');
+    (compileReactNative as unknown as MockFn).mockImplementation(async () => {
+      throw engineError('out of memory');
+    });
+
+    const result = await new CoreCompilationService().compile(asked4k());
+
+    expect(compiles()).toHaveLength(2);
+    expect(result).toMatchObject({ success: false, error: 'out of memory' });
+  });
+
+  it('says it is retrying at 1080p, in the progress stage', async () => {
+    setOs('android');
+    const stages: string[] = [];
+    let calls = 0;
+
+    (compileReactNative as unknown as MockFn).mockImplementation(async () => {
+      calls += 1;
+
+      if (calls === 1) throw engineError('encoder failed');
+
+      return '/cache/out.mp4';
+    });
+
+    await new CoreCompilationService().compile(asked4k(), {
+      onProgress: ({ stage }: { stage: string }) => stages.push(stage),
+    } as never);
+
+    expect(stages).toContain('t:compileRetry');
+  });
+
+  it('retries a real encoder-init error whatever its wording ("not found", "missing")', async () => {
+    setOs('android');
+    let calls = 0;
+
+    (compileReactNative as unknown as MockFn).mockImplementation(async () => {
+      calls += 1;
+
+      if (calls === 1) {
+        throw engineError('[OpenH264] Error:WelsInitEncoderExt() failed: encoder not found, missing parameter set');
+      }
+
+      return '/cache/out.mp4';
+    });
+
+    const result = await new CoreCompilationService().compile(asked4k());
+
+    expect(compiles()).toHaveLength(2);
+    expect(result).toMatchObject({ success: true, resolutionFallback: '1080p' });
+  });
+
+  it('does not retry a refused template (typed validation), whatever its message says', async () => {
+    setOs('android');
+    (compileReactNative as unknown as MockFn).mockImplementation(async () => {
+      throw validationError('Template validation failed: encoder init failed');
+    });
+
+    const result = await new CoreCompilationService().compile(asked4k());
+
+    expect(compiles()).toHaveLength(1);
+    expect(result).toMatchObject({ success: false, error: 'Template validation failed: encoder init failed' });
+  });
+
+  it('does not retry an error that is not from a render (staging, an untyped throw)', async () => {
+    setOs('android');
+    (compileReactNative as unknown as MockFn).mockImplementation(async () => {
+      throw new Error('encoder failed');
+    });
+
+    await new CoreCompilationService().compile(asked4k());
+
+    expect(compiles()).toHaveLength(1);
+  });
+
+  it('keeps the progress bar from going back when it retries', async () => {
+    setOs('android');
+    const ratios: number[] = [];
+    let calls = 0;
+
+    (compileReactNative as unknown as MockFn).mockImplementation(async (...args: unknown[]) => {
+      calls += 1;
+      const report = args[3] as (fraction: number) => void;
+
+      report(calls === 1 ? 0.6 : 0.5);
+
+      if (calls === 1) throw engineError('encoder failed');
+
+      return '/cache/out.mp4';
+    });
+
+    await new CoreCompilationService().compile(asked4k(), {
+      onProgress: ({ ratio }: { ratio: number }) => ratios.push(ratio),
+    } as never);
+
+    expect(ratios.slice(0, 5)).toEqual([0, 0.6, 0.6, 0.6, 0.8]);
+    expect(ratios).toEqual([...ratios].sort((a, b) => a - b));
+  });
+
+  it('cancels a 4K render that makes no progress and renders at 1080p instead (stall watchdog)', async () => {
+    setOs('android');
+    let calls = 0;
+
+    (compileReactNative as unknown as MockFn).mockImplementation(async (...args: unknown[]) => {
+      calls += 1;
+
+      // The first (4K) run reports a tick, then hangs until the watchdog cancels it, like an ffmpeg thrashing
+      // the phone's memory.
+      if (calls === 1) {
+        (args[3] as (fraction: number) => void)(0.1);
+        await new Promise<void>((resolve) => {
+          (Leclap.cancel as unknown as MockFn).mockImplementation(() => resolve());
+        });
+
+        throw engineError('ffmpeg cancelled');
+      }
+
+      return '/cache/out.mp4';
+    });
+
+    const result = await new CoreCompilationService({ stallMs: 30 }).compile(asked4k());
+
+    expect(Leclap.cancel).toHaveBeenCalledTimes(1);
+    expect(compiles()).toHaveLength(2);
+    expect(result).toMatchObject({ success: true, resolutionFallback: '1080p' });
+    (Leclap.cancel as unknown as MockFn).mockImplementation(() => undefined);
+  });
+
+  it('never cancels a render that reports no progress at all (no signal is no evidence of a stall)', async () => {
+    setOs('android');
+    (compileReactNative as unknown as MockFn).mockImplementation(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 120));
+
+      return '/cache/out.mp4';
+    });
+
+    const result = await new CoreCompilationService({ stallMs: 20 }).compile(asked4k());
+
+    expect(Leclap.cancel).not.toHaveBeenCalled();
+    expect(compiles()).toHaveLength(1);
+    expect(result).toMatchObject({ success: true });
+    expect(result.resolutionFallback).toBeUndefined();
+  });
+
+  it('does not trip the watchdog while the render keeps advancing', async () => {
+    setOs('android');
+    (compileReactNative as unknown as MockFn).mockImplementation(async (...args: unknown[]) => {
+      const report = args[3] as (fraction: number) => void;
+
+      for (const fraction of [0.1, 0.3, 0.6, 0.9]) {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        report(fraction);
+      }
+
+      return '/cache/out.mp4';
+    });
+
+    const result = await new CoreCompilationService({ stallMs: 60 }).compile(asked4k());
+
+    expect(Leclap.cancel).not.toHaveBeenCalled();
+    expect(compiles()).toHaveLength(1);
+    expect(result).toMatchObject({ success: true });
+    expect(result.resolutionFallback).toBeUndefined();
+  });
+
+  it('does not watch a 1080p render: it is the fallback, nothing is left to fall back to', async () => {
+    setOs('android');
+    (compileReactNative as unknown as MockFn).mockImplementation(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 80));
+
+      return '/cache/out.mp4';
+    });
+
+    const result = await new CoreCompilationService({ stallMs: 20 }).compile({
+      descriptor: { global: { resolution: '1080p' }, sections: [] },
+      clips: {},
+    } as unknown as CompileInput);
+
+    expect(Leclap.cancel).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ success: true });
+  });
+
+  it('cancels when the abort comes while the retry stages its assets: no render runs', async () => {
+    setOs('android');
+    const controller = new AbortController();
+    let calls = 0;
+
+    (compileReactNative as unknown as MockFn).mockImplementation(async () => {
+      calls += 1;
+      throw engineError('encoder failed');
+    });
+    // Once the 4K attempt has failed, the retry's staging is where the abort lands.
+    (FileSystem.makeDirectoryAsync as unknown as MockFn).mockImplementation(async () => {
+      if (calls === 1) controller.abort();
+
+      return null;
+    });
+
+    const result = await new CoreCompilationService().compile(asked4k(), { signal: controller.signal });
+
+    expect(calls).toBe(1);
+    expect(Leclap.cancel).toHaveBeenCalled();
+    expect(result).toMatchObject({ success: false, error: 'Compilation cancelled.' });
+    (FileSystem.makeDirectoryAsync as unknown as MockFn).mockResolvedValue(null);
+  });
+
+  it('does not retry a cancelled render', async () => {
+    setOs('android');
+    const controller = new AbortController();
+
+    (compileReactNative as unknown as MockFn).mockImplementation(async () => {
+      controller.abort();
+      throw new Error('cancelled');
+    });
+
+    const result = await new CoreCompilationService().compile(asked4k(), { signal: controller.signal });
+
+    expect(compiles()).toHaveLength(1);
+    expect(result.success).toBe(false);
+  });
+
+  it('does not retry a failed 1080p render', async () => {
+    setOs('android');
+    (compileReactNative as unknown as MockFn).mockImplementation(async () => {
+      throw new Error('boom');
+    });
+
+    await new CoreCompilationService().compile({
+      descriptor: { global: { resolution: '1080p' }, sections: [] },
+      clips: {},
+    } as unknown as CompileInput);
+
+    expect(compiles()).toHaveLength(1);
   });
 });

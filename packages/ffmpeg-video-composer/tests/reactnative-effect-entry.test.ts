@@ -12,10 +12,11 @@ vi.mock('@/platform/filesystem/FilesystemExpoAdapter', () => ({
   },
 }));
 const directorConfig = vi.hoisted(() => vi.fn());
+const constructResult = vi.hoisted(() => ({ run: async (): Promise<string | null> => '/device/out.mp4' }));
 vi.mock('@/director/TemplateDirector', () => ({
   default: class {
     config = directorConfig;
-    construct = async () => '/device/out.mp4';
+    construct = () => constructResult.run();
   },
 }));
 vi.mock('@/platform/ffmpeg/FFmpegDeviceAdapter', () => ({
@@ -84,5 +85,146 @@ describe('React Native entry and the Node WOFF2 decoder', () => {
     const built = fs.readFileSync(fileURLToPath(new URL('../dist/reactnative.js', import.meta.url)), 'utf8');
 
     expect(built).not.toContain('wawoff2');
+  });
+
+  it('lowers a declared 4k to 1080p, with the warning, when libopenh264 cannot open the frame (cinema 21:9, 4:1)', async () => {
+    const engine = { run: vi.fn(), probe: vi.fn(), cancel: vi.fn() };
+    const config = {
+      supportedResolutions: ['720p', '1080p', '4k'],
+      codecConfig: { videoCodec: 'libopenh264' },
+    } as never;
+
+    for (const global of [{ orientation: 'cinema' }, { aspect: '4:1' }]) {
+      directorConfig.mockClear();
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+      await compileReactNative(config, { global: { resolution: '4k' as const, ...global }, sections: [] }, engine);
+
+      const [, sent] = directorConfig.mock.calls[0] as unknown as [unknown, { global: { resolution: string } }];
+
+      expect(sent.global.resolution).toBe('1080p');
+      expect(warn).toHaveBeenCalledWith(expect.stringMatching(/resolution_downgraded.*(5040x2160|8640x2160).*1080p/));
+      warn.mockRestore();
+    }
+  });
+
+  it('says 4k is not enabled (not that the encoder cannot open it) when 4k was not declared, even for a wide frame', async () => {
+    directorConfig.mockClear();
+    const engine = { run: vi.fn(), probe: vi.fn(), cancel: vi.fn() };
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    await compileReactNative(
+      { codecConfig: { videoCodec: 'libopenh264' } },
+      { global: { resolution: '4k' as const, orientation: 'cinema' }, sections: [] },
+      engine
+    );
+
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/not available on device yet; rendering at 1080p/));
+    expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('encoder opens'));
+    warn.mockRestore();
+  });
+
+  it('lowers a declared 4k for a custom 4:1 aspect, read as the frame renders (effectiveOrientation)', async () => {
+    directorConfig.mockClear();
+    const engine = { run: vi.fn(), probe: vi.fn(), cancel: vi.fn() };
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    await compileReactNative(
+      { supportedResolutions: ['720p', '1080p', '4k'], codecConfig: { videoCodec: 'libopenh264' } },
+      { global: { resolution: '4k' as const, aspect: '4:1' }, sections: [] },
+      engine
+    );
+
+    const [, sent] = directorConfig.mock.calls[0] as unknown as [unknown, { global: { resolution: string } }];
+
+    expect(sent.global.resolution).toBe('1080p');
+    warn.mockRestore();
+  });
+
+  it('keeps a declared 4k for a frame libopenh264 opens, and for another encoder', async () => {
+    const engine = { run: vi.fn(), probe: vi.fn(), cancel: vi.fn() };
+
+    for (const codec of ['libopenh264', 'h264_videotoolbox']) {
+      directorConfig.mockClear();
+      const global = { resolution: '4k' as const, orientation: codec === 'libopenh264' ? 'feed' : 'cinema' };
+
+      await compileReactNative(
+        { supportedResolutions: ['720p', '1080p', '4k'], codecConfig: { videoCodec: codec } } as never,
+        { global, sections: [] },
+        engine
+      );
+
+      const [, sent] = directorConfig.mock.calls[0] as unknown as [unknown, { global: { resolution: string } }];
+
+      expect(sent.global.resolution).toBe('4k');
+    }
+  });
+
+  it('keeps two overlapping compiles with different lists apart', async () => {
+    directorConfig.mockClear();
+    const engine = { run: vi.fn(), probe: vi.fn(), cancel: vi.fn() };
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const asked = { global: { resolution: '4k' as const }, sections: [] };
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+
+    // A (declares 4k) is held inside its render while B (declares nothing) compiles and ends.
+    constructResult.run = async () => {
+      await gate;
+
+      return '/device/a.mp4';
+    };
+    const a = compileReactNative({ supportedResolutions: ['720p', '1080p', '4k'] }, asked, engine);
+
+    constructResult.run = async () => '/device/b.mp4';
+    await compileReactNative({}, asked, engine);
+    release();
+    await a;
+    constructResult.run = async () => '/device/out.mp4';
+
+    const sent = directorConfig.mock.calls.map(
+      ([, forDirector]) => (forDirector as { global: { resolution: string } }).global.resolution
+    );
+
+    expect(sent).toEqual(['4k', '1080p']);
+    warn.mockRestore();
+  });
+
+  it('types its failures: a render error is an engine error, a refused template a validation one', async () => {
+    const engine = { run: vi.fn(), probe: vi.fn(), cancel: vi.fn() };
+
+    constructResult.run = async () => {
+      throw new Error('[OpenH264] Error:WelsInitEncoderExt() failed: encoder not found, missing params');
+    };
+    await expect(compileReactNative({}, { sections: [] }, engine)).rejects.toMatchObject({
+      kind: 'engine',
+      message: expect.stringContaining('WelsInitEncoderExt'),
+    });
+    constructResult.run = async () => '/device/out.mp4';
+
+    await expect(compileReactNative({}, { sections: 'nope' } as never, engine)).rejects.toMatchObject({
+      kind: 'validation',
+      message: expect.stringContaining('Template validation failed'),
+    });
+  });
+
+  it('renders a 4k template at 4k when the host declares it for that compile only', async () => {
+    directorConfig.mockClear();
+    const engine = { run: vi.fn(), probe: vi.fn(), cancel: vi.fn() };
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const descriptor = { global: { resolution: '4k' as const }, sections: [] };
+
+    await compileReactNative({ supportedResolutions: ['720p', '1080p', '4k'] }, descriptor, engine);
+    await compileReactNative({}, descriptor, engine);
+
+    const sent = directorConfig.mock.calls.map(
+      ([, forDirector]) => (forDirector as { global: { resolution: string } }).global.resolution
+    );
+
+    expect(sent).toEqual(['4k', '1080p']);
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
   });
 });

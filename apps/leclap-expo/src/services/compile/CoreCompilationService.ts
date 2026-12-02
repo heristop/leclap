@@ -17,6 +17,9 @@ import {
 import * as Leclap from '@/modules/leclap-ffmpeg';
 import type { CompileInput, CompileOptions, CompileResult, CompileService } from './CompileService';
 import { htmlRasterHost } from './html-raster/html-raster-host';
+import i18n from '@/src/i18n';
+import { fourKFitsGlobal } from './frame-limit';
+import { watchForStall } from './stall-watchdog';
 import { stageBundledAsset } from './bundled-asset';
 
 const toPath = (uri: string): string => uri.replace(/^file:\/\//, '');
@@ -24,6 +27,7 @@ const toUri = (p: string): string => (p.startsWith('file://') ? p : `file://${p}
 
 // A fresh `-progress` file per command so a poll never reads a previous run's stale tail.
 let progressCounter = 0;
+let progressReadWarned = false;
 
 // The native leclap-ffmpeg module IS the engine the reused core drives (run = ffmpeg, probe = ffprobe).
 const engine: NativeEngine = {
@@ -32,7 +36,15 @@ const engine: NativeEngine = {
   // M3 live progress: the core injects `-progress <path>` and polls it while the (blocking) native
   // run is in flight; ffmpeg writes the file at a real device path, we read it via expo-file-system.
   progressFilePath: () => `${toPath(FileSystem.cacheDirectory ?? '')}leclap-progress-${(progressCounter += 1)}.txt`,
-  readTextFile: (path) => FileSystem.readAsStringAsync(toUri(path)).catch(() => ''),
+  // The first unreadable progress file is logged: a bar stuck at 0% during a render means this read, not ffmpeg.
+  readTextFile: (path) =>
+    FileSystem.readAsStringAsync(toUri(path)).catch((error: unknown) => {
+      if (!progressReadWarned) console.warn(`[leclap] progress file unreadable: ${String(error).slice(0, 160)}`);
+
+      progressReadWarned = true;
+
+      return '';
+    }),
 };
 
 // Stage the template's default bundled music into the assets dir so the core resolves it offline.
@@ -255,8 +267,69 @@ async function stageBundledWatermark(descriptor: CompileInput['descriptor'], ass
   await stageBundledAsset(BACKGROUND_ASSETS[file], `${backgroundsDir}/${file}`);
 }
 
+type Resolutions = ['720p', '1080p', '4k'];
+
+// 4K on device is opt-in and Android only: the Android engine (libopenh264) was measured at 4K on one phone, on
+// a simple segment (Galaxy Note20: scale, crop, drawtext and fade; about 3x the 1080p render time, about 700 MB
+// peak; a template with fx or overlays uses more memory). iOS (h264_videotoolbox) is not measured,
+// so it stays on 720p/1080p until it is. The user's choice is the descriptor's own `global.resolution`.
+const FOUR_K_RESOLUTIONS: Resolutions = ['720p', '1080p', '4k'];
+
+// The app's descriptor type predates `global.resolution`; the engine's schema carries it.
+type WithResolution = { global?: { resolution?: string; aspect?: unknown; orientation?: string } };
+
+const asks4k = (descriptor: CompileInput['descriptor']): boolean =>
+  Platform.OS === 'android' &&
+  (descriptor as WithResolution).global?.resolution === '4k' &&
+  // A frame OpenH264 would refuse at init (cinema, 4:1) is not declared: the engine lowers it to 1080p.
+  fourKFitsGlobal((descriptor as WithResolution).global);
+
+// The same input at 1080p: a copy, since the asset staging edits the descriptor it is given.
+function lowerTo1080p(input: CompileInput): CompileInput {
+  const descriptor = input.descriptor as WithResolution;
+  const lowered = { ...input.descriptor, global: { ...descriptor.global, resolution: '1080p' } };
+
+  return { ...input, descriptor: lowered as CompileInput['descriptor'] };
+}
+
+// The retry's result: a success says it fell back; a failure keeps what the 4K attempt said (a cancel keeps its
+// own message, which the callers recognise).
+function afterRetry(retried: CompileResult, first: CompileResult, signal: AbortSignal | undefined): CompileResult {
+  if (retried.success) return { ...retried, resolutionFallback: '1080p' };
+
+  if (signal?.aborted) return retried;
+
+  // What the 4K attempt said goes to the log, not into the message the user reads.
+  console.warn(`[leclap] 4K attempt failed: ${first.error ?? 'unknown error'}`);
+
+  return retried;
+}
+
+// A thrown error as a result. The engine types what failed (`CompileError.kind`); staging errors have no kind.
+function failedResult(error: unknown): CompileResult {
+  const message = error instanceof Error ? error.message : String(error);
+  const kind = (error as { kind?: string } | null)?.kind;
+
+  return kind === 'engine'
+    ? { success: false, error: message, errorKind: 'engine' }
+    : { success: false, error: message };
+}
+
+// The engine's output, checked and moved to its own file.
+async function publishChecked(outputPath: string | null): Promise<CompileResult> {
+  if (!outputPath) return { success: false, error: 'Compilation produced no output.' };
+
+  const info = await FileSystem.getInfoAsync(toUri(outputPath));
+
+  if (!info.exists || info.size === 0) {
+    return { success: false, error: 'Compilation produced an empty output file.', errorKind: 'engine' };
+  }
+
+  return { success: true, outputUri: await publishOutput(outputPath) };
+}
+
 // Prepare the on-device build/asset dirs and the ProjectConfig the core compiles against.
-async function buildProjectConfig(input: CompileInput) {
+async function buildProjectConfig(input: CompileInput, resolutions?: Resolutions) {
   const { descriptor, clips, qualityTier } = input;
   const cache = toPath(FileSystem.cacheDirectory ?? '');
   const buildDir = `${cache}leclap-build`;
@@ -295,6 +368,7 @@ async function buildProjectConfig(input: CompileInput) {
     },
     hardwareConfig: { hwaccel: null, preset: 'medium' },
     ...(qualityTier ? { qualityTier } : {}),
+    ...(resolutions ? { supportedResolutions: resolutions } : {}),
   };
 }
 
@@ -317,7 +391,16 @@ function hasHtmlLayers(descriptor: CompileInput['descriptor']): boolean {
   return sections.some((section) => section.inputs?.some((item) => item.type === 'html'));
 }
 
+/** How long a 4K attempt may go without advancing before it is cancelled and rendered at 1080p instead. */
+const DEFAULT_STALL_MS = 120_000;
+
 export class CoreCompilationService implements CompileService {
+  private readonly stallMs: number;
+
+  constructor(options: { stallMs?: number } = {}) {
+    this.stallMs = options.stallMs ?? DEFAULT_STALL_MS;
+  }
+
   async compile(input: CompileInput, options: CompileOptions = {}): Promise<CompileResult> {
     if (options.signal?.aborted) {
       return { success: false, error: 'Compilation cancelled.' };
@@ -330,17 +413,67 @@ export class CoreCompilationService implements CompileService {
     if (hasHtmlLayers(input.descriptor)) htmlRasterHost.prepare();
 
     try {
-      return await this.compileWithPage(input, options);
+      return await this.compileOrFallBack(input, options);
     } finally {
       htmlRasterHost.release();
     }
   }
 
-  private async compileWithPage(input: CompileInput, options: CompileOptions): Promise<CompileResult> {
-    const projectConfig = await buildProjectConfig(input);
+  // A 4K render whose engine returns an error (an encoder that will not open, a failed filter) is tried once more
+  // at 1080p, which the engine opens for the same phone; the result says so for the caller to tell the user.
+  // An out-of-memory kill is not caught: the OS ends the app, so there is nothing left to retry.
+  private async compileOrFallBack(input: CompileInput, options: CompileOptions): Promise<CompileResult> {
+    if (!asks4k(input.descriptor)) return this.compileWithPage(input, options);
 
+    // The bar never goes back: the retry's progress fills what the 4K attempt left of it. A 4K attempt that stops
+    // advancing (memory thrash) is cancelled by the watchdog and falls back like an engine error.
+    let furthest = 0;
+    const watchdog = watchForStall(this.stallMs, () => {
+      Leclap.cancel();
+    });
+    const attempt = await this.compileWithPage(
+      input,
+      {
+        ...options,
+        onProgress: (progress) => {
+          furthest = Math.max(furthest, progress.ratio);
+          watchdog.touch(progress.ratio);
+          options.onProgress?.(progress);
+        },
+      },
+      FOUR_K_RESOLUTIONS
+    );
+
+    watchdog.stop();
+
+    const first: CompileResult = watchdog.stalled
+      ? { success: false, error: 'The 4K render stopped making progress.', errorKind: 'engine' }
+      : attempt;
+
+    // Only a failed render retries (a typed `engine` error): a refused template or a staging failure would fail
+    // again at 1080p, and the kind is read from the error, never from its message.
+    if (first.success || options.signal?.aborted || first.errorKind !== 'engine') return first;
+
+    options.onProgress?.({ ratio: furthest, stage: i18n.t('compileRetry', { ns: 'detail' }) });
+
+    const retried = await this.compileWithPage(lowerTo1080p(input), {
+      ...options,
+      onProgress: (progress) =>
+        options.onProgress?.({ ...progress, ratio: furthest + progress.ratio * (1 - furthest) }),
+    });
+
+    return afterRetry(retried, first, options.signal);
+  }
+
+  private async compileWithPage(
+    input: CompileInput,
+    options: CompileOptions,
+    resolutions?: Resolutions
+  ): Promise<CompileResult> {
     // Cooperative cancellation: ffmpeg exits as on SIGTERM, the failed run rejects inside
-    // compileReactNative, and the catch below surfaces it as a failed compile.
+    // compileReactNative, and the catch below surfaces it as a failed compile. The listener is attached before
+    // the assets stage, and the signal is read again after it: an abort during staging (of either attempt)
+    // would otherwise start a render nobody can cancel.
     const onAbort = () => {
       Leclap.cancel();
     };
@@ -348,6 +481,14 @@ export class CoreCompilationService implements CompileService {
     options.signal?.addEventListener('abort', onAbort);
 
     try {
+      const projectConfig = await buildProjectConfig(input, resolutions);
+
+      if (options.signal?.aborted) return { success: false, error: 'Compilation cancelled.' };
+
+      // Staging the section's assets and fx sprites comes before the first render progress: say so, or the bar
+      // sits at 0% looking frozen (50 s at 1080p on a Galaxy Note20, before sprites were capped).
+      options.onProgress?.({ ratio: 0, stage: i18n.t('compilePreparing', { ns: 'detail' }) });
+
       const outputPath = await compileReactNative(
         projectConfig,
         input.descriptor as Parameters<typeof compileReactNative>[1],
@@ -355,23 +496,13 @@ export class CoreCompilationService implements CompileService {
         (fraction) => options.onProgress?.({ ratio: fraction, stage: renderQuip(fraction) })
       );
 
-      if (!outputPath) {
-        return { success: false, error: 'Compilation produced no output.' };
-      }
+      const published = await publishChecked(outputPath);
 
-      const info = await FileSystem.getInfoAsync(toUri(outputPath));
+      if (published.success) options.onProgress?.({ ratio: 1, stage: 'Done' });
 
-      if (!info.exists || info.size === 0) {
-        return { success: false, error: 'Compilation produced an empty output file.' };
-      }
-
-      const outputUri = await publishOutput(outputPath);
-
-      options.onProgress?.({ ratio: 1, stage: 'Done' });
-
-      return { success: true, outputUri };
+      return published;
     } catch (error) {
-      return { success: false, error: error instanceof Error ? error.message : String(error) };
+      return failedResult(error);
     } finally {
       options.signal?.removeEventListener('abort', onAbort);
     }

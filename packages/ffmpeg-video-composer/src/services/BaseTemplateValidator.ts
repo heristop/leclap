@@ -26,7 +26,7 @@ import { validateEachFormat } from './validation/format-validation';
 import { renderValueFindings } from './validation/scope-validation';
 import { validateWithFields } from './validation/field-validation';
 import { expandForValidation, retimedForValidation } from './validation/expand-for-validation';
-import type { ResolutionPlatform } from '@/core/resolution';
+import type { Resolution, ResolutionPlatform } from '@/core/resolution';
 import { budgetIssues } from './validation/budget-issues';
 
 export type { ValidationError } from './template-validation-rules';
@@ -43,6 +43,8 @@ export interface ValidateOptions {
   project?: Readonly<Record<string, unknown>>;
   /** Trust the template's raw filters (deny-list only) instead of the authored-filter allow-list. */
   allowRawFilters?: boolean;
+  /** The resolutions this one validation accepts, in place of the platform's (a device host that declared 4k). */
+  supportedResolutions?: readonly Resolution[];
 }
 
 export interface ValidationResult {
@@ -193,6 +195,7 @@ export class BaseTemplateValidator {
     );
     const budget = budgetIssues(templateData, expansion.expanded, {
       resolutionPlatform: this.options.resolutionPlatform,
+      supportedResolutions: options.supportedResolutions,
       allowRawFilters: options.allowRawFilters,
     });
 

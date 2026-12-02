@@ -32,6 +32,10 @@ export interface CompileResult {
   /** `file://` URI of the finished video on success. */
   outputUri?: string;
   error?: string;
+  /** What failed, when the engine said: `engine` is a render failure (an encoder that would not open, an FFmpeg error). */
+  errorKind?: 'engine';
+  /** A 4K render failed on this phone and the video was rendered again at this resolution; tell the user. */
+  resolutionFallback?: '1080p';
 }
 
 export interface CompileOptions {

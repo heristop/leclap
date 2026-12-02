@@ -65,6 +65,8 @@
     "formCta": "Remplir les détails",
     "openCta": "Ouvrir la section"
   },
+  "compileRetry": "Nouvel essai en 1080p…",
+  "compilePreparing": "Préparation des effets…",
   "alerts": {
     "incompleteForm": {
       "title": "Formulaire incomplet",
@@ -85,6 +87,10 @@
     "compilationFailed": {
       "title": "Échec de la compilation",
       "fallback": "Une erreur est survenue pendant la compilation de la vidéo."
+    },
+    "resolutionFallback": {
+      "title": "La 4K a échoué, 1080p utilisée",
+      "message": "Ce téléphone n'a pas pu rendre la 4K : la vidéo a été rendue en 1080p."
     },
     "compilationError": {
       "title": "Erreur de compilation",

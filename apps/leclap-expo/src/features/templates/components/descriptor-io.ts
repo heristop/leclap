@@ -4,13 +4,8 @@
 // format is kept and the export resolution is not, so the preview stays quick (as on web).
 import { TemplateDescriptorSchema } from 'ffmpeg-video-composer/src/schemas/template.schemas.ts';
 import type { TemplateDescriptor } from '@/src/types';
-import {
-  buildDescriptor,
-  toEditorState,
-  selectableResolutions,
-  type EditableTemplate,
-  type EditorState,
-} from '../model/templateEditorModel';
+import { EXPORT_RESOLUTIONS } from '../orientationMeta';
+import { buildDescriptor, toEditorState, type EditableTemplate, type EditorState } from '../model/templateEditorModel';
 
 export interface ImportedTemplate {
   state: EditorState;
@@ -18,7 +13,11 @@ export interface ImportedTemplate {
   resolutionClamped: boolean;
 }
 
-export function importedEditorState(raw: string, current: EditorState): ImportedTemplate {
+export function importedEditorState(
+  raw: string,
+  current: EditorState,
+  offered: readonly string[] = EXPORT_RESOLUTIONS
+): ImportedTemplate {
   const parsed = TemplateDescriptorSchema.safeParse(JSON.parse(raw));
 
   if (!parsed.success) throw new Error('Not a valid template descriptor');
@@ -35,7 +34,7 @@ export function importedEditorState(raw: string, current: EditorState): Imported
   });
   const requested = state.resolution;
 
-  if (requested === undefined || selectableResolutions('device').includes(requested)) {
+  if (requested === undefined || offered.includes(requested)) {
     return { state, resolutionClamped: false };
   }
 

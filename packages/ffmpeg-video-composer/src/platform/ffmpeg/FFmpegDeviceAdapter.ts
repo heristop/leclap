@@ -45,6 +45,9 @@ function parseProgressMicros(text: string): number | null {
   return micros;
 }
 
+// Polls (500 ms apart) without a parseable position before the missing progress is reported.
+const NO_PROGRESS_POLLS = 20;
+
 interface ProbeStream {
   codec_type?: string;
   codec_name?: string;
@@ -130,13 +133,25 @@ class FFmpegDeviceAdapter extends AbstractFFmpeg {
     }
 
     let stopped = false;
+    let silentPolls = 0;
     const timer = setInterval(() => {
       read(path)
         .then((text) => {
           const micros = stopped ? null : parseProgressMicros(text);
 
           if (micros !== null) {
+            silentPolls = -Infinity;
             listener(Math.min(1, micros / 1_000_000 / durationSeconds));
+
+            return;
+          }
+
+          // Ten seconds of polls with no position: say what the file holds, once, so a bar stuck at 0% on a
+          // device is diagnosable from its log (a missing file reads as empty).
+          if (!stopped && (silentPolls += 1) === NO_PROGRESS_POLLS) {
+            console.warn(
+              `[FFmpeg Video Composer] no -progress position after 10 s; ${path} holds: ${JSON.stringify(text.slice(0, 160))}`
+            );
           }
         })
         .catch(() => {});

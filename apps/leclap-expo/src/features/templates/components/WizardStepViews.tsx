@@ -2,12 +2,12 @@
 // They take typed callbacks and never mutate EditorState — the screen applies edits through the
 // shared pure ops. The Style & Audio step lives in StyleAudioStep.tsx.
 import React from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, Platform } from 'react-native';
 import type { TFunction } from 'i18next';
 import { Icon, type IconName } from '@/src/components/ui/Icon';
 import { colors, spacing, typography, withAlpha } from '@/src/styles/theme';
 import { SceneCard } from './SceneCard';
-import { EXPORT_RESOLUTIONS } from '../orientationMeta';
+import { EXPERIMENTAL_RESOLUTIONS, resolutionControlModel } from '../orientationMeta';
 import { FormatPicker } from './FormatPicker';
 import { CustomAspectFields, clearAspectDraft } from './custom-aspect-fields';
 import { Segmented } from './EditorControls';
@@ -23,12 +23,40 @@ import {
   formatPatch,
   authoredKeyOf,
   resolutionOf,
+  frameKeyOf,
   SECTION_LABELS,
   SECTION_KINDS,
   type EditorSection,
   type EditorState,
   type BackgroundLayer,
 } from '../model/templateEditorModel';
+
+// The export resolution picker. 4K (Android) is offered only for a frame OpenH264 opens; a template already
+// at 4K whose frame is too wide shows, and renders at, 1080p, with the reason below.
+const ResolutionControl = ({ state, t, onPatch }: InfoStepProps) => {
+  const { offered, shown, hint } = resolutionControlModel(Platform.OS, frameKeyOf(state), resolutionOf(state));
+
+  return (
+    <>
+      <Segmented
+        label={t('orientation.resolution')}
+        value={shown}
+        options={offered.map((value) => ({ value, label: resolutionLabel(value, t) }))}
+        onChange={(resolution) => {
+          onPatch({ resolution });
+        }}
+      />
+      <Text style={styles.hint}>{t(`orientation.${hint}`)}</Text>
+    </>
+  );
+};
+
+const isExperimental = (resolution: string): boolean =>
+  (EXPERIMENTAL_RESOLUTIONS as readonly string[]).includes(resolution);
+
+// "4K" and "720p" are not words, so only the experimental choice carries a (translated) tag.
+const resolutionLabel = (resolution: string, t: TFunction): string =>
+  isExperimental(resolution) ? t('orientation.resolutionBeta', { resolution: resolution.toUpperCase() }) : resolution;
 
 type VideoSection = Extract<EditorSection, { kind: 'video' }>;
 
@@ -96,15 +124,7 @@ export const InfoStep = ({ state, t, onPatch }: InfoStepProps) => (
       />
       {state.aspect === undefined ? null : <CustomAspectFields state={state} t={t} onPatch={onPatch} />}
 
-      <Segmented
-        label={t('orientation.resolution')}
-        value={resolutionOf(state)}
-        options={EXPORT_RESOLUTIONS.map((value) => ({ value, label: value }))}
-        onChange={(resolution) => {
-          onPatch({ resolution });
-        }}
-      />
-      <Text style={styles.hint}>{t('orientation.resolutionHelp')}</Text>
+      <ResolutionControl state={state} t={t} onPatch={onPatch} />
     </View>
 
     <VariablesEditor state={state} t={t} onPatch={onPatch} />

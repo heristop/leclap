@@ -32,7 +32,7 @@ import { fxTiming, type FxTiming } from './fx-spec';
 import { strobePlan } from './fx-strobe';
 import { defaultLightColor, WARM_WHITE } from './fx-color';
 import { resolveFxTarget, type FxTargetRect } from './fx-target';
-import { spriteUrl } from './fx-sprites';
+import { rasterSource } from './fx-sprites';
 import { lightInTarget, type AnyFxContext, type FxContext, type FxEffect } from './fx-kit';
 import { FX_EFFECTS } from './fx-registry';
 import type { FxRequest } from './sugar-context';
@@ -83,7 +83,7 @@ function context(request: FxRequest, target: FxTargetRect, time: FxTiming): AnyF
     random: seededRandom(fnv1a32(`${seed}:defaults`)),
     prefix: `fx${index}_`,
     has: (filter) => masks?.has?.(filter) ?? true,
-    sprite: (key, spec) => masks?.input(`fx${index}_${key}`, { url: spriteUrl(spec), still: true }) ?? null,
+    sprite: (key, spec) => masks?.input(`fx${index}_${key}`, rasterSource(spec)) ?? null,
   };
 }
 

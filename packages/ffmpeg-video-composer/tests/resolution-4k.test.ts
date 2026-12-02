@@ -1,10 +1,16 @@
 import 'reflect-metadata';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { resolutionFactor, resolutionScale, setResolutionPlatform, supportedResolutions } from '@/core/resolution';
+import {
+  clampResolution,
+  resolutionFactor,
+  resolutionScale,
+  setResolutionPlatform,
+  supportedResolutions,
+} from '@/core/resolution';
 import { resolveBuildVideoConfig } from '@/director/prepare-build';
 import { TemplateValidator } from '@/services/TemplateValidator';
 import { spinZooms } from '@/core/motion/transition-spin';
-import { buildVideoEncoderArgs, h264LevelFor } from '@/core/encoding';
+import { OPENH264_MAX_FRAME_PIXELS, buildVideoEncoderArgs, frameFitsOpenH264, h264LevelFor } from '@/core/encoding';
 import { HTML_LAYER_DENSITY, htmlLayerDensity, htmlLayerKey } from '@/core/html/html-layer';
 import { stageHtmlLayer, type HtmlStageContext } from '@/editor/html/stage-html-layer';
 import type { HtmlRasteriser, HtmlRasterRequest } from '@/core/html/html-rasteriser';
@@ -14,7 +20,9 @@ import { graphicToFilters } from '@/editor/presets/graphics';
 import { blurFillGraph } from '@/editor/utils/reframe';
 import type { Graphic } from '@/schemas/graphics.schemas';
 
-afterEach(() => setResolutionPlatform('node'));
+afterEach(() => {
+  setResolutionPlatform('node');
+});
 
 describe('4k frames', () => {
   it.each([
@@ -53,6 +61,73 @@ describe('platform-dependent 4k', () => {
     expect(supportedResolutions()).toEqual(['720p', '1080p']);
     expect(() => resolveBuildVideoConfig(base, { global: { resolution: '4k' } })).toThrow(/resolution_unsupported/);
     expect(validate().map((error) => error.code)).toContain('resolution_unsupported');
+  });
+});
+
+describe('a host that declares 4k on device', () => {
+  const base = { scale: '1280:720', setsar: '1/1' };
+  it('keeps 4k refused until the host declares it', () => {
+    setResolutionPlatform('device');
+
+    expect(supportedResolutions('device')).toEqual(['720p', '1080p']);
+    expect(
+      clampResolution({ global: { resolution: '4k' } }, 'on device', supportedResolutions('device'))
+    ).toMatchObject({
+      descriptor: { global: { resolution: '1080p' } },
+      warning: expect.stringContaining('resolution_downgraded'),
+    });
+  });
+
+  const with4k = ['720p', '1080p', '4k'] as const;
+  const validateWith = (supported: readonly ('720p' | '1080p' | '4k')[]) =>
+    new TemplateValidator()
+      .validateTemplate({ global: { resolution: '4k' }, sections: [] }, { supportedResolutions: supported })
+      .errors?.map((error) => error.code) ?? [];
+
+  it('renders and validates 4k for the compile that declared it, and only there', () => {
+    setResolutionPlatform('device');
+
+    expect(supportedResolutions('device')).toEqual(['720p', '1080p']);
+    expect(resolveBuildVideoConfig(base, { global: { resolution: '4k' } }, undefined, with4k)?.scale).toBe('3840:2160');
+    expect(validateWith(with4k)).not.toContain('resolution_unsupported');
+    expect(clampResolution({ global: { resolution: '4k' } }, 'on device', with4k).warning).toBeUndefined();
+  });
+
+  it('keeps two overlapping compiles with different lists from affecting each other', () => {
+    setResolutionPlatform('device');
+    const asks = { global: { resolution: '4k' as const } };
+    const plain = ['720p', '1080p'] as const;
+
+    // Interleaved, as two live compiles are: A declared 4k, B did not (and B explicitly lists no 4k).
+    expect(resolveBuildVideoConfig(base, asks, undefined, with4k)?.scale).toBe('3840:2160');
+    expect(() => resolveBuildVideoConfig(base, asks, undefined, plain)).toThrow(/resolution_unsupported/);
+    expect(() => resolveBuildVideoConfig(base, asks)).toThrow(/resolution_unsupported/);
+    expect(resolveBuildVideoConfig(base, asks, undefined, with4k)?.scale).toBe('3840:2160');
+    expect(validateWith(plain)).toContain('resolution_unsupported');
+    expect(validateWith(with4k)).not.toContain('resolution_unsupported');
+  });
+});
+
+describe('the frame size OpenH264 accepts', () => {
+  const frame = (orientation: string) => resolutionScale(orientation, '4k');
+
+  it('names the limit', () => {
+    expect(OPENH264_MAX_FRAME_PIXELS).toBe(9_437_184);
+  });
+
+  it.each(['landscape', 'portrait', 'square', 'feed', 'tall', 'classic', '2:1'])(
+    'takes a 4k %s frame',
+    (orientation) => {
+      expect(frameFitsOpenH264(frame(orientation))).toBe(true);
+    }
+  );
+
+  it.each(['cinema', '4:1', '1:4'])('refuses a 4k %s frame', (orientation) => {
+    expect(frameFitsOpenH264(frame(orientation))).toBe(false);
+  });
+
+  it('takes a frame it cannot read', () => {
+    expect(frameFitsOpenH264('')).toBe(true);
   });
 });
 

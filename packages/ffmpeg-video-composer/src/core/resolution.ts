@@ -5,6 +5,8 @@
 // pixels grow by the short side over the short side of the base format the ratio is authored from
 // (core/aspect.ts). Pure: the director, the time-reference pass and the validator all read it.
 
+import { effectiveOrientation } from './platforms';
+import { frameFitsOpenH264 } from './openh264-limit';
 import { baseFormatOf, frameFromShortSide, isBaseFormat } from './aspect';
 
 export const RESOLUTIONS = ['720p', '1080p', '4k'] as const;
@@ -13,7 +15,7 @@ export type Resolution = (typeof RESOLUTIONS)[number];
 
 /**
  * Where the build runs, for what it can render. Node (system FFmpeg or ffmpeg-static) renders every resolution;
- * the browser (WASM, MEMFS-bound) and the device (encoder limits unprobed) refuse `4k`. The browser and React
+ * the browser (WASM, MEMFS-bound) refuses `4k`, and so does the device unless its host declares 4k for a compile (`ProjectConfig.supportedResolutions`, read per compile, never module state). The browser and React
  * Native entries set theirs on import; the default is Node.
  */
 export type ResolutionPlatform = 'node' | 'browser' | 'device';
@@ -154,9 +156,31 @@ export function resolveBuildScale(
   };
 }
 
+/** The output frame "W:H" a descriptor's `global` asks for at `resolution`: what renders (`effectiveOrientation`). */
+export function globalFrameAt(
+  global: { aspect?: string; orientation?: string; platform?: string } | undefined,
+  resolution: string
+): string {
+  return resolutionScale(effectiveOrientation(global), resolution);
+}
+
+/** The "WxH" 4K frame a descriptor asks for when OpenH264 cannot open it (cinema 21:9, a 4:1 aspect), else undefined. */
+export function oversizedFourKFrame(
+  global: { resolution?: string; aspect?: string; orientation?: string; platform?: string } | undefined
+): string | undefined {
+  if (global?.resolution !== '4k') return undefined;
+
+  const scale = globalFrameAt(global, '4k');
+
+  return frameFitsOpenH264(scale) ? undefined : scale.replace(':', 'x');
+}
+
 /** The resolution, or a `resolution_unsupported` error for one the build cannot render yet. */
-export function assertResolutionSupported(resolution: string | undefined): string | undefined {
-  if (resolution === undefined || supportedResolutions().includes(resolution as Resolution)) return resolution;
+export function assertResolutionSupported(
+  resolution: string | undefined,
+  supported: readonly Resolution[] = supportedResolutions()
+): string | undefined {
+  if (resolution === undefined || supported.includes(resolution as Resolution)) return resolution;
 
   throw new Error(
     `resolution_unsupported: global.resolution "${resolution}" is not available on this platform; use "720p" or "1080p".`
@@ -172,7 +196,8 @@ export function assertResolutionSupported(resolution: string | undefined): strin
 export function clampResolution<T extends { global?: { resolution?: string } }>(
   descriptor: T,
   platform: string,
-  renders: readonly Resolution[] = ['720p']
+  renders: readonly Resolution[] = ['720p'],
+  why?: string
 ): { descriptor: T; warning?: string } {
   const asked = descriptor.global?.resolution;
 
@@ -182,6 +207,6 @@ export function clampResolution<T extends { global?: { resolution?: string } }>(
 
   return {
     descriptor: { ...descriptor, global: { ...descriptor.global, resolution: fallback } },
-    warning: `resolution_downgraded: global.resolution "${asked}" is not available ${platform} yet; rendering at ${fallback}.`,
+    warning: `resolution_downgraded: global.resolution "${asked}" ${why ?? `is not available ${platform} yet`}; rendering at ${fallback}.`,
   };
 }

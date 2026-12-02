@@ -204,3 +204,45 @@ export function parseSpriteUrl(url: string): SpriteSpec | null {
 export function spriteFileName(spec: SpriteSpec): string {
   return `sprite-${spec.kind}-${fnv1a32(spriteUrl(spec)).toString(16).padStart(8, '0')}.png`;
 }
+
+// A sprite is drawn in JS on every platform (on a phone, in Hermes, one pixel at a time) and written as an
+// uncompressed PNG, so its cost grows with its pixels: a 2961 px ring at 1080p took 50 s on a Galaxy Note20
+// and a 5922 px one at 4K is past MAX_DIMENSION. Soft shapes (rings, glows, discs) are rasterised at most
+// RASTER_CAP_SOFT px on a side and scaled back up in the filtergraph, where blur hides it; crisp ones (masks,
+// strokes, rims) keep more pixels, up to RASTER_CAP_CRISP. A sprite under its cap is untouched.
+export const RASTER_CAP_SOFT = 1024;
+export const RASTER_CAP_CRISP = 2048;
+const CRISP_KINDS: readonly SpriteKind[] = ['mask', 'feather', 'stroke', 'rim'];
+// The lengths of a spec (px), which shrink with the raster; angles (tilt), ratios (bloom) and peaks do not.
+const LENGTHS = ['w', 'h', 'sigma', 'radius', 'stroke', 'halo', 'flare', 'width', 'inset'] as const;
+
+/** What a lowering registers as an input: the sprite URL, and the "W:H" to scale it back to when it was capped. */
+export interface RasterSource {
+  url: string;
+  still: true;
+  /** Read once as a plain `-i` and repeated by a `loop` filter in the graph, not an endless `-loop 1` demuxer. */
+  hold: true;
+  scaleTo?: string;
+}
+
+/** The input for a sprite: its own URL under the cap, else a smaller sprite of the same shape and the size to scale it to. */
+export function rasterSource(spec: SpriteSpec): RasterSource {
+  const cap = CRISP_KINDS.includes(spec.kind) ? RASTER_CAP_CRISP : RASTER_CAP_SOFT;
+  const side = Math.max(spec.w, spec.h);
+
+  if (side <= cap) return { url: spriteUrl(spec), still: true, hold: true };
+
+  const factor = cap / side;
+  const smaller: SpriteSpec = { ...spec };
+
+  for (const key of LENGTHS) {
+    const value = spec[key];
+
+    if (value !== undefined) smaller[key] = Number((value * factor).toFixed(3));
+  }
+
+  smaller.w = Math.max(1, Math.round(spec.w * factor));
+  smaller.h = Math.max(1, Math.round(spec.h * factor));
+
+  return { url: spriteUrl(smaller), still: true, hold: true, scaleTo: `${Math.round(spec.w)}:${Math.round(spec.h)}` };
+}

@@ -3,6 +3,7 @@
 // (`orientation.<value>`); the union itself is the shared `Orientation` (landscape | portrait | square).
 import type { IconName } from '@/src/components/ui/Icon';
 import type { Orientation } from '@/src/types';
+import { fourKFits } from '@/src/services/compile/frame-limit';
 import { FORMAT_RATIOS, isNamedFormat, ratioOf } from 'ffmpeg-video-composer/src/core/aspect.ts';
 import {
   FORMAT_CHOICES,
@@ -10,6 +11,7 @@ import {
   frameFormatFor,
   selectableResolutions,
   type FrameFormat,
+  type ResolutionChoice,
   type FrameKey,
 } from './model/templateEditorModel';
 
@@ -67,7 +69,44 @@ export const frameRatio = (format: FrameKey | undefined, orientation: Orientatio
 export const frameIcon = (key: FrameKey): IconName =>
   isNamedFormat(key) ? FORMAT_ICON[key] : ORIENTATION_ICON[baseOrientationFor(key)];
 
-// What the device renders: 4K is refused on device (resolution_unsupported), so it is not offered.
+// What the device renders by default: 4K is refused on device (resolution_unsupported) unless the host declares it.
 export const EXPORT_RESOLUTIONS = selectableResolutions('device');
 
+/** Resolutions offered but not yet proven across phones: the picker marks them and warns. */
+export const EXPERIMENTAL_RESOLUTIONS = ['4k'] as const;
+
+/**
+ * The export resolutions to offer on a platform (`Platform.OS`). Android adds 4K: measured on one phone
+ * (Galaxy Note20, libopenh264, about 3x the 1080p render time, about 700 MB peak). iOS is not measured (no
+ * device to test on), so it keeps 720p and 1080p until it is.
+ */
+export const exportResolutionsFor = (os: string, frame?: string): readonly ResolutionChoice[] =>
+  os === 'android' && fourKFits(frame) ? [...EXPORT_RESOLUTIONS, ...EXPERIMENTAL_RESOLUTIONS] : EXPORT_RESOLUTIONS;
+
+// OpenH264 refuses a frame over 9,437,184 pixels: a 4K cinema (21:9) or 4:1 frame is not offered.
+export { fourKFits };
+
 export { FORMAT_CHOICES };
+
+/**
+ * What the export resolution picker shows: the choices for the platform and frame, the one that is in effect
+ * (a 4K the frame cannot take shows, and renders, at 1080p) and the key of the hint under it.
+ */
+export function resolutionControlModel(
+  os: string,
+  frame: string,
+  chosen: ResolutionChoice
+): { offered: readonly ResolutionChoice[]; shown: ResolutionChoice; hint: ResolutionHintKey } {
+  const offered = exportResolutionsFor(os, frame);
+  const shown = offered.includes(chosen) ? chosen : '1080p';
+
+  if (os === 'android' && !fourKFits(frame)) return { offered, shown, hint: 'resolution4kTooWide' };
+
+  if ((EXPERIMENTAL_RESOLUTIONS as readonly string[]).includes(shown)) {
+    return { offered, shown, hint: 'resolutionExperimental' };
+  }
+
+  return { offered, shown, hint: 'resolutionHelp' };
+}
+
+export type ResolutionHintKey = 'resolution4kTooWide' | 'resolutionExperimental' | 'resolutionHelp';

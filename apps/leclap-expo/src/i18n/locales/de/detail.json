@@ -65,6 +65,8 @@
     "formCta": "Details ausfüllen",
     "openCta": "Abschnitt öffnen"
   },
+  "compileRetry": "Neuer Versuch in 1080p…",
+  "compilePreparing": "Effekte werden vorbereitet…",
   "alerts": {
     "incompleteForm": {
       "title": "Unvollständiges Formular",
@@ -85,6 +87,10 @@
     "compilationFailed": {
       "title": "Kompilierung fehlgeschlagen",
       "fallback": "Bei der Videokompilierung ist ein Fehler aufgetreten."
+    },
+    "resolutionFallback": {
+      "title": "4K hat nicht geklappt, 1080p verwendet",
+      "message": "Dieses Smartphone konnte 4K nicht rendern, das Video wurde stattdessen in 1080p gerendert."
     },
     "compilationError": {
       "title": "Kompilierungsfehler",

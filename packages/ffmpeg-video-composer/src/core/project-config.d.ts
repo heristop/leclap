@@ -45,6 +45,9 @@ export type ProjectConfig = {
   // Named render-quality tier resolved by core/encoding.ts (default 'standard'). Encoder numbers
   // (crf/preset/bitrate) stay an app concern — templates never carry them.
   qualityTier?: 'draft' | 'standard' | 'high';
+  // React Native only. The resolutions the host vouches for on this phone, in place of the device default
+  // (720p, 1080p): add '4k' to render it instead of lowering it to 1080p. Declared per compile.
+  supportedResolutions?: Array<'720p' | '1080p' | '4k'>;
   // Deterministic encoder profile (bit-exact muxing, fixed libx264 threads), applied to every FFmpeg
   // command of the build. Default: on; false opts out (faster local drafts).
   deterministic?: boolean;

@@ -15,6 +15,7 @@ import { HeroStage } from './hero-stage';
 import { HeroViewfinder } from './hero-viewfinder';
 import { HeroTimeline } from './hero-timeline';
 import { useHeroPlayhead } from './use-hero-playhead';
+import './hero.css';
 
 // The reference pages the hero points at, by the translation key of their anchor.
 const HERO_DOC_LINKS = [
@@ -24,7 +25,7 @@ const HERO_DOC_LINKS = [
   { id: 'cli', href: '/doc/cli' },
 ] as const;
 const HERO_LINK_CLASS =
-  'inline-flex min-h-11 items-center rounded px-1 text-gray-400 decoration-brand-300/60 underline-offset-4 transition-colors hover:text-white hover:underline focus-visible:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40';
+  'mx-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded px-1 text-gray-300 decoration-brand-300/60 underline-offset-4 transition-colors hover:text-white hover:underline focus-visible:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 sm:mx-3';
 
 // Each word lands on a beat; the gradient rule follows the final word.
 const BEAT_STAGGER = 0.065;
@@ -127,21 +128,24 @@ export const CinematicHero = () => {
       {/* On phones the copy is taller than the stage, so it can no longer be centred away from the
           chrome: the top padding has to clear the tally and transport row itself (viewfinder top-20 +
           the row's own top-4 + its height), and the bottom padding has to clear the timeline. The
-          chrome layers above this box (z-20), so its padding never covers the controls. */}
-      <div className="container relative z-10 mx-auto px-4 pb-24 pt-40 text-center sm:px-8 sm:pb-[clamp(6rem,12svh,8rem)] sm:pt-[clamp(6rem,14svh,10rem)]">
+          chrome layers above this box (z-20), so its padding never covers the controls. The same holds on
+          a desktop whenever the copy runs long (German, a short laptop): the top padding's floor is the
+          foot of the chrome row plus a line of air, so the kicker never rides up between the tally and the
+          timecode. */}
+      <div className="container relative z-10 mx-auto px-4 pb-24 pt-[9.25rem] text-center sm:px-8 sm:pb-[clamp(5.25rem,10svh,7rem)] sm:pt-[clamp(9.75rem,16svh,11rem)]">
         {/* The type follows the pointer a touch (opposite the footage) so the stage reads as depth.
             max-w-6xl keeps the longer localized lines (fr/es/it) on one row each at desktop widths. */}
         <div className="hero-parallax mx-auto max-w-6xl [--parallax:0.018]">
           {/* The kicker says who it is for, in one still lavender line: no gradient and no animated pan, so the
               claim under it is the only thing that moves as the hero opens. */}
-          <p className="fade-in mb-5 text-xs font-semibold uppercase tracking-[0.2em] text-brand-300 sm:text-[0.8125rem] sm:tracking-[0.3em]">
+          <p className="fade-in mb-4 text-xs font-semibold uppercase tracking-[0.18em] text-brand-200 sm:mb-5 sm:text-sm sm:tracking-[0.24em]">
             {t('hero.eyebrow')}
           </p>
           {/* Each word lands on the stagger, and the lines break between the claim's sentences only. The claim
               is real text (one copy, spaced) rather than an aria-label, so translation, reader mode, braille and
               plain-text extraction keep it, and read it once.
-              Where the call wraps, the other languages get a row gap on top of the heading's 0.98 leading, so a
-              cedilla (ÇA) or an accent (CÁMARA) clears the line beside it (see SectionHeading). */}
+              Where the call wraps, the other languages get looser leading than the heading's 0.98, so a cedilla
+              (ÇA) or an accent (CÁMARA) clears the line beside it (see SectionHeading). */}
           <h1>
             <KineticHeading
               as="span"
@@ -152,7 +156,7 @@ export const CinematicHero = () => {
               uppercase
               phrases
               stagger={BEAT_STAGGER}
-              className="[&:not(:lang(en))]:gap-y-[0.18em]"
+              className="[&:not(:lang(en))]:[--kinetic-leading:1.16]"
             />
           </h1>
 
@@ -160,29 +164,31 @@ export const CinematicHero = () => {
               center out to both edges (default transform origin) once the words have settled. */}
           <motion.span
             aria-hidden="true"
-            className="brand-gradient mx-auto mt-6 block h-[3px] w-40 rounded-full"
+            className="brand-gradient mx-auto mt-5 block h-[3px] w-40 rounded-full sm:mt-6"
             initial={reduced ? false : { scaleX: 0 }}
             animate={{ scaleX: 1 }}
             transition={{ duration: reduced ? 0 : 0.35, delay: reduced ? 0 : ruleDelay, ease: [0.16, 1, 0.3, 1] }}
           />
 
           <p
-            className="fade-in mx-auto mt-6 max-w-2xl text-lg leading-relaxed sm:text-xl"
-            style={{ animationDelay: '0.25s' }}
+            className="fade-in mx-auto mt-5 max-w-2xl text-pretty text-lg leading-relaxed sm:mt-6 sm:text-xl"
+            style={{ animationDelay: '0.12s' }}
           >
             {t('hero.subtagline')}
           </p>
         </div>
 
         <div
-          className="fade-in mx-auto mt-10 grid max-w-2xl gap-5 sm:grid-cols-2 sm:gap-8"
-          style={{ animationDelay: '0.3s' }}
+          className="fade-in mx-auto mt-8 grid max-w-2xl gap-4 sm:grid-cols-2 sm:gap-8"
+          style={{ animationDelay: '0.18s' }}
         >
-          <div className="flex flex-col items-center gap-3">
+          <div className="flex flex-col items-center gap-2.5">
+            {/* The transparent border matches the outline button's, so both actions are one height and their
+                hints share a baseline. */}
             <Button
               asChild
               size="lg"
-              className="group h-auto min-h-12 w-full whitespace-normal rounded-full py-3 text-balance"
+              className="group h-auto min-h-12 w-full whitespace-normal rounded-full border border-transparent py-3 text-balance"
             >
               <Link to="/doc/agents" onClick={clap} aria-describedby="agent-path-hint">
                 {t('hero.startCreating')}
@@ -193,7 +199,7 @@ export const CinematicHero = () => {
               {t('hero.agentHint')}
             </p>
           </div>
-          <div className="flex flex-col items-center gap-3">
+          <div className="flex flex-col items-center gap-2.5">
             <Button
               id="browser-demo"
               type="button"
@@ -221,8 +227,8 @@ export const CinematicHero = () => {
             router links that would prefix the visitor's language. */}
         <nav
           aria-label={t('hero.links.label')}
-          className="fade-in mx-auto mt-6 flex max-w-3xl flex-wrap items-center justify-center gap-x-4 text-[0.8125rem] sm:gap-x-6"
-          style={{ animationDelay: '0.35s' }}
+          className="fade-in hero-links mx-auto mt-4 max-w-3xl text-[0.8125rem] sm:mt-3"
+          style={{ animationDelay: '0.24s' }}
         >
           {HERO_DOC_LINKS.map(({ id, href }) => (
             <a key={id} href={href} className={HERO_LINK_CLASS}>

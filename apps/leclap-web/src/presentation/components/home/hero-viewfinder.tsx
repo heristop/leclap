@@ -58,7 +58,8 @@ export function HeroViewfinder({
   return (
     <div className="pointer-events-none absolute inset-x-4 bottom-4 top-20 z-20 sm:inset-x-7">
       {/* The monitor "powers on": brackets first, then the tally light, then the timecode. Plain
-          fade-in keyframes, so the global reduced-motion reset lands them instantly settled. */}
+          fade-in keyframes, so the global reduced-motion reset lands them instantly settled. The whole
+          hero is on screen inside a second: the last piece (the timeline) starts at 0.3s. */}
       <span aria-hidden="true" className="fade-in">
         <Bracket className="left-0 top-0 rounded-tl-lg border-l-2 border-t-2" />
         <Bracket className="right-0 top-0 rounded-tr-lg border-r-2 border-t-2" />
@@ -70,8 +71,8 @@ export function HeroViewfinder({
           buttons opposite, so both corners share one centre line. */}
       <div className="absolute left-5 top-4 flex h-8 items-center sm:left-7 sm:top-5">
         <p
-          className="fade-in inline-flex items-center gap-2 rounded-full bg-black/45 px-3 py-1.5 text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-white backdrop-blur-sm"
-          style={{ animationDelay: '0.35s' }}
+          className="fade-in inline-flex items-center gap-2 rounded-full bg-black/45 px-3 py-1.5 text-[0.6875rem] font-semibold uppercase tracking-[0.18em] text-white backdrop-blur-sm"
+          style={{ animationDelay: '0.1s' }}
         >
           <span aria-hidden="true" className="relative flex size-2">
             <span className="tally-ping absolute inset-0 rounded-full bg-[var(--color-error)]" />
@@ -85,10 +86,10 @@ export function HeroViewfinder({
         {/* Timecode — updated straight on the DOM by the playhead loop; decorative for AT. */}
         <p
           aria-hidden="true"
-          className="fade-in hidden items-center gap-2 rounded-full bg-black/45 px-3 py-1.5 text-[0.68rem] tracking-[0.08em] text-white/85 backdrop-blur-sm sm:inline-flex"
-          style={{ fontFamily: "'Roboto Mono', monospace", animationDelay: '0.5s' }}
+          className="fade-in hidden items-center gap-2 rounded-full bg-black/45 px-3 py-1.5 text-xs tracking-[0.06em] text-white backdrop-blur-sm sm:inline-flex"
+          style={{ fontFamily: "'Roboto Mono', monospace", animationDelay: '0.16s' }}
         >
-          <span className="text-white/45">TC</span>
+          <span className="text-white/60">TC</span>
           <span ref={timecodeRef} className="tabular-nums">
             00:00:00:00
           </span>
@@ -96,7 +97,7 @@ export function HeroViewfinder({
 
         {/* Transport — the film and its ambient loops hold until the visitor presses play again. The chrome
             is pointer-events-none, so the real controls opt back in. */}
-        <span className="fade-in pointer-events-auto" style={{ animationDelay: '0.55s' }}>
+        <span className="fade-in pointer-events-auto" style={{ animationDelay: '0.2s' }}>
           <MonitorButton label={t(paused ? 'hero.play' : 'hero.pause')} onClick={onTogglePause}>
             {paused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
           </MonitorButton>
@@ -105,7 +106,7 @@ export function HeroViewfinder({
         {/* The landing's one sound switch — every video on the page and the deck's synthesised clapper, all
             silent until it's asked for. The label names the action, so the button carries no pressed state
             that would contradict it. */}
-        <span className="fade-in pointer-events-auto" style={{ animationDelay: '0.6s' }}>
+        <span className="fade-in pointer-events-auto" style={{ animationDelay: '0.24s' }}>
           <MonitorButton label={t(soundEnabled ? 'sound.off' : 'sound.on')} onClick={onToggleSound}>
             <SoundIcon aria-hidden="true" />
           </MonitorButton>

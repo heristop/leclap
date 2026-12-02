@@ -37,13 +37,13 @@ export function HeroTimeline({ scrubRef, onScrub, onKeyDown, handlers }: HeroTim
     // where the track would otherwise run straight through them; sm+ has room for the wider gutter.
     // z-20 lifts it over the copy (z-10), whose bottom padding would otherwise cover the scrubber on
     // phones and take the taps meant for it.
-    <div className="fade-in absolute inset-x-11 bottom-7 z-20 sm:inset-x-16" style={{ animationDelay: '0.85s' }}>
+    <div className="fade-in absolute inset-x-11 bottom-7 z-20 sm:inset-x-16" style={{ animationDelay: '0.3s' }}>
       {/* items-end + the badges' bottom nudge keeps their centers on the track line, not the
           taller ruler+track column's center. */}
       <div className="flex items-end gap-3">
         <span
           aria-hidden="true"
-          className="mb-0.5 hidden rounded-md border border-white/15 bg-black/40 px-2 py-1 text-[0.6rem] font-semibold tracking-[0.14em] text-white/60 sm:inline-block"
+          className="mb-0.5 hidden rounded-md border border-white/15 bg-black/40 px-2 py-1 text-[0.625rem] font-semibold tracking-[0.14em] text-white/70 sm:inline-block"
           style={{ fontFamily: "'Roboto Mono', monospace" }}
         >
           V1
@@ -67,7 +67,7 @@ export function HeroTimeline({ scrubRef, onScrub, onKeyDown, handlers }: HeroTim
         </div>
         <span
           aria-hidden="true"
-          className="mb-0.5 hidden rounded-md border border-white/15 bg-black/40 px-2 py-1 text-[0.6rem] font-semibold tracking-[0.14em] text-white/60 sm:inline-block"
+          className="mb-0.5 hidden rounded-md border border-white/15 bg-black/40 px-2 py-1 text-[0.625rem] font-semibold tracking-[0.14em] text-white/70 sm:inline-block"
           style={{ fontFamily: "'Roboto Mono', monospace" }}
         >
           FFMPEG·WASM

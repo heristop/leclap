@@ -1,0 +1,97 @@
+{
+  "ticket": "PR 235",
+  "summary": "A stressed home headline, a cleaner film frame",
+  "intro": {
+    "headline": "Same JSON, same video. No code."
+  },
+  "outro": {
+    "headline": "Say what it does, in the accent",
+    "subtitle": "Hero and closing band in six locales, a cleaner film frame on the lit page"
+  },
+  "sides": {
+    "before": {
+      "badge": "BEFORE",
+      "chip": "Roulette line"
+    },
+    "after": {
+      "badge": "AFTER",
+      "chip": "Accented claim"
+    }
+  },
+  "viewports": [
+    {
+      "name": "hero-to-band",
+      "clipSeconds": 10,
+      "freeze": {
+        "at": 3
+      },
+      "sides": [
+        {
+          "capture": "../../../build/pr-headline/raw/flow-before.webm",
+          "pane": {
+            "title": "What it is not",
+            "desc": "A negation, in the hero and the closing band."
+          },
+          "highlight": {
+            "x": 88,
+            "y": 196,
+            "w": 848,
+            "h": 216
+          },
+          "callout": "A negation"
+        },
+        {
+          "capture": "../../../build/pr-headline/raw/flow-after.webm",
+          "pane": {
+            "title": "What it does",
+            "desc": "Same JSON and no code, in the brand accent."
+          },
+          "highlight": {
+            "x": 88,
+            "y": 196,
+            "w": 848,
+            "h": 216
+          },
+          "callout": "The claim, stressed"
+        }
+      ]
+    },
+    {
+      "name": "film-lit-page",
+      "clipSeconds": 4,
+      "freeze": {
+        "at": 1.5
+      },
+      "sides": [
+        {
+          "capture": "../../../build/pr-headline/raw/film-desktop-light-before.png",
+          "pane": {
+            "title": "A grey smudge",
+            "desc": "The lights-down wash reads as dirt on a lit page."
+          },
+          "highlight": {
+            "x": 80,
+            "y": 280,
+            "w": 2720,
+            "h": 1260
+          },
+          "callout": "Grey halo"
+        },
+        {
+          "capture": "../../../build/pr-headline/raw/film-desktop-light-after.png",
+          "pane": {
+            "title": "A clean frame",
+            "desc": "Its own shadow and glow, the page left lit."
+          },
+          "highlight": {
+            "x": 80,
+            "y": 280,
+            "w": 2720,
+            "h": 1260
+          },
+          "callout": "Clean edge"
+        }
+      ]
+    }
+  ]
+}

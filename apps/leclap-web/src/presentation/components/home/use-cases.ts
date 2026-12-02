@@ -20,6 +20,11 @@ export interface UseCase {
    * (use-case-previews.ts); the poster stays the image the page loads.
    */
   preview?: string;
+  /**
+   * The lead card plays the sample's whole render instead of a loop: it is shown large enough that the loop's
+   * 416 px would go soft, and the render is already on disk for the showcase. Fetched only once it plays.
+   */
+  film?: string;
   /** A page of the site that tells this use case in full; the card opens it instead of the sample. */
   page?: string;
 }
@@ -28,7 +33,15 @@ const poster = (sample: string): UseCasePoster[] => [{ src: `/videos/showcase/${
 
 const preview = (sample: string): string => `/images/use-cases/${sample}-loop.webp`;
 
+// The first is the lead: the hero sells the engine to agents, so the agent's own job is the one shown large.
 export const USE_CASES: readonly UseCase[] = [
+  {
+    id: 'evidence',
+    sample: 'pr-evidence',
+    posters: poster('pr-evidence'),
+    film: '/videos/showcase/pr-evidence.mp4',
+    page: '/evidence',
+  },
   { id: 'promo', sample: 'web-app-promo', posters: poster('web-app-promo'), preview: preview('web-app-promo') },
   {
     id: 'formats',
@@ -45,13 +58,6 @@ export const USE_CASES: readonly UseCase[] = [
   { id: 'listing', sample: 'html-card', posters: poster('html-card'), preview: preview('html-card') },
   { id: 'speaker', sample: 'html-speaker', posters: poster('html-speaker'), preview: preview('html-speaker') },
   { id: 'captions', sample: 'word-captions', posters: poster('word-captions'), preview: preview('word-captions') },
-  {
-    id: 'evidence',
-    sample: 'pr-evidence',
-    posters: poster('pr-evidence'),
-    preview: preview('pr-evidence'),
-    page: '/evidence',
-  },
   { id: 'data', sample: 'html-stats', posters: poster('html-stats'), preview: preview('html-stats') },
   {
     id: 'device',

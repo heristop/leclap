@@ -47,4 +47,19 @@ describe('UseCasesSection', () => {
     expect(card).toContain(home.useCases.items.evidence.title);
     expect(html).not.toContain('Open the sample');
   });
+
+  // One use case leads and carries the section's only written call to action; the grid ends on the showcase.
+  it('leads with the evidence card and ends on the way to the showcase', () => {
+    const html = render();
+    const cards = [...html.matchAll(/<li[^>]*data-card-id="([\w-]+)"/g)].map(([, id]) => id);
+
+    expect(cards[0]).toBe('evidence');
+    expect(cards.at(-1)).toBe('showcase');
+    expect(html.split(showcase.evidenceLinks.home).length - 1).toBe(1);
+    expect(html).toMatch(/<a[^>]*href="\/showcase"[^>]*>.*?See the showcase/s);
+  });
+
+  it('fetches nothing for the lead film until it plays', () => {
+    expect(render()).toMatch(/<video[^>]*preload="none"/);
+  });
 });

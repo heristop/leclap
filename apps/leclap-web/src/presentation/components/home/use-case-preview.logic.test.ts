@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mostlyVisible, nextPreview, previewMode, shownPreview } from './use-case-preview.logic';
+import { centredCard, mostlyVisible, nextPreview, previewMode, shownPreview } from './use-case-preview.logic';
 
 describe('previewMode', () => {
   const hovering = { reducedMotion: false, saveData: false, hover: true };
@@ -76,5 +76,41 @@ describe('shownPreview', () => {
     expect(shownPreview('listing', 'promo')).toBe('listing');
     expect(shownPreview(null, 'promo')).toBe('promo');
     expect(shownPreview(null, null)).toBeNull();
+  });
+});
+
+describe('centredCard', () => {
+  const strip = { left: 0, width: 390 };
+
+  it('names no card in an empty strip', () => {
+    expect(centredCard([], strip)).toBeNull();
+  });
+
+  it("names the card whose centre is nearest the strip's", () => {
+    const cards = [
+      { id: 'evidence', left: -324, width: 328 },
+      { id: 'promo', left: 16, width: 328 },
+      { id: 'formats', left: 356, width: 328 },
+    ];
+
+    expect(centredCard(cards, strip)).toBe('promo');
+  });
+
+  it("keeps the first card at the strip's start, where it cannot reach the centre", () => {
+    const cards = [
+      { id: 'evidence', left: 16, width: 328 },
+      { id: 'promo', left: 356, width: 328 },
+    ];
+
+    expect(centredCard(cards, strip)).toBe('evidence');
+  });
+
+  it('names the earlier of two equally near cards', () => {
+    const cards = [
+      { id: 'evidence', left: 0, width: 100 },
+      { id: 'promo', left: 290, width: 100 },
+    ];
+
+    expect(centredCard(cards, strip)).toBe('evidence');
   });
 });

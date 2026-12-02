@@ -70,6 +70,21 @@ describe('use cases', () => {
   });
 });
 
+describe('the lead use case', () => {
+  // The hero sells the engine to agents, so the agent's own job leads: first, and the only card with a film.
+  it('is the pull request evidence card, first in the list', () => {
+    expect(USE_CASES[0].id).toBe('evidence');
+    expect(USE_CASES.filter(({ film }) => film).map(({ id }) => id)).toEqual(['evidence']);
+  });
+
+  it("plays the sample's own render, already on disk", () => {
+    const [{ film, sample }] = USE_CASES;
+
+    expect(film).toBe(`/videos/showcase/${sample}.mp4`);
+    expect(existsSync(join(publicDir, film ?? '')), film).toBe(true);
+  });
+});
+
 describe('use case pages', () => {
   it('sends the pull request evidence card to its own page', () => {
     expect(USE_CASES.find(({ id }) => id === 'evidence')?.page).toBe('/evidence');

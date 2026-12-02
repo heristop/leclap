@@ -24,7 +24,9 @@
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
+/* The settle belongs to the grid. In the phone's strip the list is itself a scroller, so a card's view timeline
+   would read the strip instead of the page and hold the card half-arrived. */
+@media (prefers-reduced-motion: no-preference) and (min-width: 640px) {
   @supports (animation-timeline: view()) {
     .use-case {
       /* The landing's scroll curve (settle.css): ease-out cubic. */
@@ -38,6 +40,17 @@
       animation-timeline: view();
       animation-range: entry 0% cover 55%;
     }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* A press is answered at once, on touch as much as with a pointer: the screen gives a little. */
+  .use-case-screen {
+    transition: transform 150ms var(--ease-out-expo);
+  }
+
+  .use-case .group:active .use-case-screen {
+    transform: scale(0.985);
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -55,7 +68,7 @@
 }
 
 /* The animated preview over a card's poster (use-cases-section.tsx): it fades in once loaded and out as the card
-   stops playing. It only exists for visitors who get motion, so it needs no reduced-motion rule of its own. */
+   stops playing. It never plays for a visitor who asked for less motion, so it needs no reduced-motion rule of its own. */
 .use-case-preview {
   opacity: 0;
   transition: opacity 280ms var(--ease-out-expo);
@@ -63,4 +76,30 @@
 
 .use-case-preview.is-playing {
   opacity: 1;
+}
+
+/* The phone's strip scrolls by touch and by keyboard focus; its own scrollbar would only draw a second position
+   mark under the one the section draws. */
+.use-case-strip {
+  scrollbar-width: none;
+}
+
+.use-case-strip::-webkit-scrollbar {
+  display: none;
+}
+
+/* One mark per frame of the strip; the frame at the centre takes the brand colour. */
+.use-case-mark {
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 9999px;
+  background: color-mix(in oklch, var(--color-foreground) 22%, transparent);
+  transition:
+    background-color 200ms var(--ease-out-expo),
+    transform 200ms var(--ease-out-expo);
+}
+
+.use-case-mark.is-current {
+  background: var(--color-brand-500);
+  transform: scale(1.5);
 }

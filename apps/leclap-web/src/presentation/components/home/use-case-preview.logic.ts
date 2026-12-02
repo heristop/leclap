@@ -55,3 +55,27 @@ export const mostlyVisible = (
 
 /** The card that plays: the one the visitor holds (pointer resting on it, or keyboard focus), else the turn's. */
 export const shownPreview = (held: string | null, turn: string | null): string | null => held ?? turn;
+
+/**
+ * On a phone the cards run as one strip, and the card nearest the strip's centre is the one in front of the
+ * visitor: the earlier one on a tie, none for an empty strip. `left` is measured in the same frame for both.
+ */
+export const centredCard = (
+  cards: readonly { id: string; left: number; width: number }[],
+  strip: { left: number; width: number }
+): string | null => {
+  const centre = strip.left + strip.width / 2;
+  let nearest: string | null = null;
+  let distance = Infinity;
+
+  for (const { id, left, width } of cards) {
+    const away = Math.abs(left + width / 2 - centre);
+
+    if (away >= distance) continue;
+
+    nearest = id;
+    distance = away;
+  }
+
+  return nearest;
+};

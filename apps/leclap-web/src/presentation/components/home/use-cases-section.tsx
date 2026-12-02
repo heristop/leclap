@@ -1,12 +1,13 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { cn } from '@/lib/utils';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { samplePage } from '@/config/sample-pages';
 import { ArrowRight } from '@/presentation/components/icons';
 import { PillarSection } from './pillar-section';
 import { USE_CASES, sampleHref, type UseCase, type UseCasePoster } from './use-cases';
-import { useUseCasePreviews } from './use-case-previews';
+import { useLeadFilm, useUseCasePreviews } from './use-case-previews';
 import './use-cases.css';
 
 /** The one command a card quotes stays on one line: a break after `--` would read as a different flag. */
@@ -70,8 +71,20 @@ const CardLink = ({
   );
 };
 
-/** The cards with an animated preview, in the grid's order (use-case-previews.ts). */
-const PREVIEW_IDS = USE_CASES.filter(({ preview }) => preview).map(({ id }) => id);
+/** The lead use case, shown large with its film, and the supporting cards around it (use-cases.ts). */
+const [LEAD, ...SUPPORTING] = USE_CASES;
+
+/** The supporting cards with an animated preview, in the grid's order (use-case-previews.ts). */
+const PREVIEW_IDS = SUPPORTING.filter(({ preview }) => preview).map(({ id }) => id);
+
+/** The strip's last frame is the way on to every other sample, not a use case. */
+const SHOWCASE_CARD = 'showcase';
+
+/** One position mark per frame of the strip. */
+const STRIP_CARDS = [...USE_CASES.map(({ id }) => id), SHOWCASE_CARD];
+
+/** Under 640 px the cards run as one swipeable strip (use-cases.css); from there up they are a grid. */
+const STRIP_QUERY = '(max-width: 639.98px)';
 
 /** The preview fades over the poster once it has loaded, and fades back out before it leaves the page. */
 const FADE_MS = 280;
@@ -158,16 +171,57 @@ const Media = ({ posters, preview, playing }: Pick<UseCase, 'posters' | 'preview
   );
 };
 
+/** The lead's film over its poster: fetched and played only while the screen is in view (use-case-previews.ts). */
+const LeadFilm = ({ src }: { src: string }) => {
+  const video = useRef<HTMLVideoElement>(null);
+  const playing = useLeadFilm(video);
+
+  return (
+    <video
+      ref={video}
+      src={src}
+      width={960}
+      height={540}
+      preload="none"
+      muted
+      loop
+      playsInline
+      disablePictureInPicture
+      aria-hidden="true"
+      tabIndex={-1}
+      className={cn(
+        'use-case-poster use-case-preview pointer-events-none absolute inset-0 size-full object-cover',
+        playing && 'is-playing'
+      )}
+    />
+  );
+};
+
+/** A card's screen. It gives slightly under a press, so a touch is answered before the page changes. */
+const SCREEN =
+  'use-case-screen relative isolate aspect-video overflow-hidden rounded-xl bg-player-ink shadow-lg shadow-brand-900/10 ring-1 ring-foreground/10';
+
+const CARD_LINK =
+  'group block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary';
+
+/** One frame of the strip on a phone (84% wide, so the next one shows), a grid cell from 640 px. */
+const CARD = 'use-case w-[84%] shrink-0 snap-center sm:w-auto';
+
 // What people build with it: one card per job the showcase already renders, each showing that render and
-// opening it. The whole card is the link, so it carries no "open" line of its own: eight identical calls to action
-// in a grid read as noise, and the title taking the brand colour on hover already says it opens.
-// The cards settle as they cross into view (use-cases.css), a quieter echo of the concept moment above, and stand
-// finished at rest. Each shows its still poster; the one under the pointer, or in turn on a touch screen, plays a
-// short loop of the same render (use-case-previews.ts).
+// opening it. One leads: the agent's own job, set large with its whole film and the section's one written call to
+// action. The seven others support it at one size, and the whole card is their link: seven identical calls to
+// action in a grid read as noise, and the title taking the brand colour on hover already says it opens. The last
+// cell is the way on to the showcase.
+// On a phone the cards are one strip of film to swipe, the next frame always showing at the edge and the position
+// marked underneath, so each render is seen at nearly the screen's width. From 640 px they are a grid, and settle
+// as they cross into view (use-cases.css). Each supporting card shows its still poster; the one under the pointer,
+// at the strip's centre, or in turn in the grid, plays a short loop of the same render (use-case-previews.ts).
 export const UseCasesSection = () => {
   const { t } = useTranslation('home');
   const { t: links } = useTranslation('showcase');
-  const { listRef, active, rest, leave } = useUseCasePreviews(PREVIEW_IDS);
+  const strip = useMediaQuery(STRIP_QUERY);
+  const { listRef, active, centred, rest, leave } = useUseCasePreviews(PREVIEW_IDS, { strip });
+  const current = centred ?? LEAD.id;
 
   return (
     <PillarSection
@@ -176,12 +230,40 @@ export const UseCasesSection = () => {
       subtitle={t('useCases.subtitle')}
       intro={
         <>
-          <ul ref={listRef} className="grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 lg:grid-cols-4">
-            {USE_CASES.map(({ id, sample, posters, preview, page }, index) => (
+          <ul
+            ref={listRef}
+            className="use-case-strip -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain px-4 py-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-x-5 sm:gap-y-10 sm:overflow-visible sm:p-0 lg:grid-cols-4 lg:gap-y-12"
+          >
+            <li className={cn(CARD, 'sm:col-span-2 lg:col-span-4')} data-card-id={LEAD.id}>
+              <CardLink
+                sample={LEAD.sample}
+                page={LEAD.page}
+                className={cn(CARD_LINK, 'lg:grid lg:grid-cols-12 lg:items-center lg:gap-x-12')}
+              >
+                <div className={cn(SCREEN, 'lg:col-span-7')}>
+                  <Media posters={LEAD.posters} playing={false} />
+                  {LEAD.film && <LeadFilm src={LEAD.film} />}
+                </div>
+                <div className="lg:col-span-5">
+                  <h3 className="mt-3 font-display text-base font-bold uppercase leading-tight tracking-[0.02em] text-balance transition-colors group-hover:text-brand-700 sm:mt-5 sm:text-2xl lg:mt-0 lg:text-4xl lg:leading-[1.05] lg:tracking-normal dark:group-hover:text-brand-300">
+                    {t(`useCases.items.${LEAD.id}.title`)}
+                  </h3>
+                  <p className="mt-1.5 max-w-[46ch] text-sm leading-relaxed text-gray-400 text-pretty sm:mt-2 sm:text-base lg:mt-4 lg:text-lg">
+                    {withCommand(t(`useCases.items.${LEAD.id}.body`))}
+                  </p>
+                  <span className="mt-1 inline-flex min-h-11 items-center gap-1.5 font-medium text-brand-700 underline decoration-brand-700/30 underline-offset-4 transition-colors group-hover:decoration-current sm:mt-2 lg:mt-4 dark:text-brand-300 dark:decoration-brand-300/30 [&_svg]:size-4">
+                    {links('evidenceLinks.home')}
+                    <ArrowRight aria-hidden="true" className="transition-transform group-hover:translate-x-0.5" />
+                  </span>
+                </div>
+              </CardLink>
+            </li>
+            {SUPPORTING.map(({ id, sample, posters, preview, page }, index) => (
               <li
                 key={id}
-                className="use-case"
+                className={CARD}
                 style={{ '--column': index % 4 } as CSSProperties}
+                data-card-id={id}
                 data-preview-id={preview ? id : undefined}
                 onPointerEnter={() => {
                   rest(id);
@@ -192,17 +274,13 @@ export const UseCasesSection = () => {
                 }}
                 onBlur={leave}
               >
-                <CardLink
-                  sample={sample}
-                  page={page}
-                  className="group block rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
-                >
-                  <div className="relative isolate aspect-video overflow-hidden rounded-xl bg-player-ink shadow-lg shadow-brand-900/10 ring-1 ring-foreground/10">
+                <CardLink sample={sample} page={page} className={CARD_LINK}>
+                  <div className={SCREEN}>
                     <Media posters={posters} preview={preview} playing={active === id} />
                   </div>
                   {/* Two lines are held for every title, so a row's descriptions start on one line
                       whether its titles wrap or not. */}
-                  <h3 className="mt-3 font-display text-base font-bold uppercase leading-tight tracking-[0.02em] text-balance transition-colors group-hover:text-brand-700 sm:mt-4 sm:text-lg min-h-[2lh] dark:group-hover:text-brand-300">
+                  <h3 className="mt-3 font-display text-base font-bold uppercase leading-tight tracking-[0.02em] text-balance transition-colors group-hover:text-brand-700 sm:mt-4 sm:min-h-[2lh] sm:text-lg dark:group-hover:text-brand-300">
                     {t(`useCases.items.${id}.title`)}
                   </h3>
                   <p className="mt-1.5 text-sm leading-relaxed text-gray-400 text-pretty sm:text-[0.9375rem]">
@@ -211,23 +289,28 @@ export const UseCasesSection = () => {
                 </CardLink>
               </li>
             ))}
+            <li
+              className={CARD}
+              style={{ '--column': SUPPORTING.length % 4 } as CSSProperties}
+              data-card-id={SHOWCASE_CARD}
+            >
+              <Link to="/showcase" className={CARD_LINK}>
+                <span className="use-case-screen flex aspect-video items-center justify-center rounded-xl bg-surface px-4 text-center font-display text-base font-bold uppercase leading-tight tracking-[0.02em] text-brand-700 ring-1 ring-foreground/10 transition-colors group-hover:ring-brand-500/60 sm:text-lg dark:text-brand-300">
+                  {/* The arrow is set in the line, so a wrapped label carries it on its last word. */}
+                  <span className="text-balance [&_svg]:ml-2 [&_svg]:inline-block [&_svg]:size-5 [&_svg]:align-[-0.15em]">
+                    {t('useCases.showcaseLink')}
+                    <ArrowRight aria-hidden="true" className="transition-transform group-hover:translate-x-0.5" />
+                  </span>
+                </span>
+              </Link>
+            </li>
           </ul>
-          <p className="mt-12 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-center">
-            <Link
-              to="/evidence"
-              className="group inline-flex min-h-11 items-center gap-1.5 rounded px-2 font-medium text-brand-700 underline decoration-brand-700/30 underline-offset-4 transition-colors hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary dark:text-brand-300 dark:decoration-brand-300/30 [&_svg]:size-4"
-            >
-              {links('evidenceLinks.home')}
-              <ArrowRight aria-hidden="true" className="transition-transform group-hover:translate-x-0.5" />
-            </Link>
-            <Link
-              to="/showcase"
-              className="group inline-flex min-h-11 items-center gap-1.5 rounded px-2 font-medium text-brand-700 underline decoration-brand-700/30 underline-offset-4 transition-colors hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary dark:text-brand-300 dark:decoration-brand-300/30 [&_svg]:size-4"
-            >
-              {t('useCases.showcaseLink')}
-              <ArrowRight aria-hidden="true" className="transition-transform group-hover:translate-x-0.5" />
-            </Link>
-          </p>
+          {/* Where the strip stands, for the eye only: the links themselves are the way through it. */}
+          <div aria-hidden="true" className="mt-2 flex justify-center gap-1.5 sm:hidden">
+            {STRIP_CARDS.map((id) => (
+              <span key={id} className={cn('use-case-mark', id === current && 'is-current')} />
+            ))}
+          </div>
         </>
       }
     />

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filmPlayback, type FilmPlaybackState } from './film-playback.logic';
+import { awaitsVisitor, filmPlayback, type FilmPlaybackState } from './film-playback.logic';
 
 const playing: FilmPlaybackState = {
   inView: true,
@@ -28,5 +28,20 @@ describe('filmPlayback', () => {
     expect(filmPlayback({ ...playing, reduced: true, requested: false })).toBe('rest');
     expect(filmPlayback({ ...playing, reduced: true })).toBe('play');
     expect(filmPlayback({ ...playing, hidden: true })).toBe('rest');
+  });
+});
+
+describe('awaitsVisitor', () => {
+  it('waits while the visitor holds the film', () => {
+    expect(awaitsVisitor({ held: true, reduced: false, requested: false })).toBe(true);
+  });
+
+  it('waits under reduced motion, where the film never starts by itself', () => {
+    expect(awaitsVisitor({ held: false, reduced: true, requested: false })).toBe(true);
+  });
+
+  it('does not wait for a film the visitor asked for, nor for one that plays on view', () => {
+    expect(awaitsVisitor({ held: false, reduced: true, requested: true })).toBe(false);
+    expect(awaitsVisitor({ held: false, reduced: false, requested: false })).toBe(false);
   });
 });

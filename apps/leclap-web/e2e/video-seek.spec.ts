@@ -12,7 +12,7 @@ import { chromium, expect, test, type Page } from '@playwright/test';
 
 const FILMS = [
   { name: 'the 7:16 effects tour on the showcase', path: '/showcase', scope: '.showcase-player', length: 436.14 },
-  { name: 'the 1:18 film on the homepage', path: '/', scope: '#film', length: 78.02 },
+  { name: 'the 1:02 film on the homepage', path: '/', scope: '#film', length: 62.02 },
 ];
 
 const DOWNLOAD_MBPS = 10;

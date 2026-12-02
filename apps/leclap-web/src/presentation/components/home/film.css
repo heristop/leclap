@@ -1,0 +1,108 @@
+/* The film section's own layer (film-section.tsx, film-player.tsx): the house lights, the portrait frame's
+   height on a phone, and how the captions and the sound hint keep clear of the controls. */
+
+/* Lights down. As the film's frame crosses the middle of the viewport, the house around it goes dark, and comes
+   back up as it leaves: a wash on the player's ink behind the frame, which the section's own mask
+   (film-section.tsx) fades out before the FAQ. It rides the frame's view timeline, so it
+   follows the scroll both ways with no script and no layout; only opacity moves. Reduced motion, and a browser
+   without view timelines, keep the lights up. */
+.film-house {
+  view-timeline: --film-house block;
+}
+
+.film-lights {
+  --film-dim: 0.4;
+
+  position: absolute;
+  inset-block: 0 -10rem;
+  left: 50%;
+  width: 100vw;
+  translate: -50% 0;
+  background: var(--color-player-ink);
+  opacity: 0;
+  pointer-events: none;
+  /* On a lit page a dark band would read as a slab: there the shade pools around the frame and is gone before
+     any edge, the headline above it left in the light. */
+  mask-image: radial-gradient(ellipse 62% 52% at 50% 42%, black 30%, transparent 78%);
+}
+
+/* The dark page is nearly the player's ink already: there the whole house goes deeper than the page, from under
+   the headline down. */
+.dark .film-lights {
+  --film-dim: 0.75;
+
+  background: color-mix(in oklch, var(--color-player-ink), black 70%);
+  mask-image: linear-gradient(to bottom, transparent, black 9rem);
+}
+
+@keyframes film-lights {
+  0%,
+  16% {
+    opacity: 0;
+  }
+
+  42%,
+  58% {
+    opacity: var(--film-dim);
+  }
+
+  84%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .film-lights {
+      animation: film-lights linear both;
+      animation-timeline: --film-house;
+      animation-range: cover;
+    }
+  }
+}
+
+/* The 9:16 cut on a phone: the screen and its controls share one viewport under the header, down to the width
+   the controls need (18rem), instead of running the full column and pushing the controls off screen. */
+.film-stage-portrait {
+  max-width: max(18rem, calc((100svh - 10.5rem) * 9 / 16));
+}
+
+/* The captions sit over the screen's foot and rise clear of the controls only where the bar lies over the film
+   (index.css, `.film-bar`): a wide landscape frame under a pointer, or fullscreen. Under a phone's frame the bar
+   sits below the screen, and the captions stay put. */
+.film-cue {
+  transition: transform 0.2s var(--ease-smooth);
+}
+
+@media (hover: hover) {
+  @container film (width >= 640px) {
+    .film-frame[data-shape='landscape'][data-chrome='shown'] .film-cue {
+      transform: translateY(-4rem);
+    }
+  }
+
+  @container film (width >= 360px) {
+    .film-frame[data-shape='square'][data-chrome='shown'] .film-cue {
+      transform: translateY(-4rem);
+    }
+  }
+
+  @container film (width >= 203px) {
+    .film-frame[data-shape='portrait'][data-chrome='shown'] .film-cue {
+      transform: translateY(-4rem);
+    }
+  }
+}
+
+.film-frame:fullscreen[data-chrome='shown'] .film-cue {
+  transform: translateY(-4rem);
+}
+
+/* A narrow bar has no room to spell the sound hint out beside four more controls: there the speaker arrives lit,
+   with its ping, and the words stay in its accessible name. */
+@container player (width < 21.5rem) {
+  .film-bar [data-sound-hint] > span:last-child {
+    display: none;
+  }
+}

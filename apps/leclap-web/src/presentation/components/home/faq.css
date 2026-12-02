@@ -1,6 +1,62 @@
+/* The toggle is a plus drawn from two bars: opening lays the upright one down onto the other, so it reads as a
+   minus (fold) rather than the cross of a dismiss button. Only `rotate`, `scale` and colour move, as transitions,
+   so a second press mid-turn simply turns it back from where it is. */
+.faq-toggle {
+  transition:
+    background-color 200ms var(--ease-out-expo),
+    scale 120ms var(--ease-out-expo);
+}
+
+.faq-bar {
+  grid-area: 1 / 1;
+  inline-size: 0.75rem;
+  block-size: 1.5px;
+  border-radius: 1px;
+  background-color: currentColor;
+  transition: rotate 320ms var(--ease-out-expo);
+}
+
+.faq-bar-upright {
+  rotate: 90deg;
+}
+
+.faq-item[open] .faq-bar-upright {
+  rotate: 0deg;
+}
+
+.faq-item[open] .faq-toggle {
+  background-color: color-mix(in oklab, var(--color-brand-500) 12%, transparent);
+}
+
+/* The press answers on pointer-down, before the answer starts to move. */
+.faq-summary:active .faq-toggle {
+  scale: 0.92;
+}
+
+.faq-summary {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* A quoted command or identifier: the page's mono at the prose's optical size, in the text colour so it stands a
+   step above the grey answer without a chip around it. It breaks only at its spaces, never inside a word. */
+.faq-code {
+  font-family: var(--font-mono);
+  font-size: 0.8125em;
+  color: var(--color-foreground);
+  overflow-wrap: normal;
+}
+
+@media (min-width: 40rem) {
+  .faq-code {
+    white-space: nowrap;
+  }
+}
+
 /* An answer unfolds to its own height and folds back, where the browser can animate a native disclosure's content
    (::details-content with interpolate-size); elsewhere, and under reduced motion, it opens at once as before. The
-   fold is quicker than the unfold, on the landing's ease-out. */
+   fold is quicker than the unfold, on the landing's ease-out. With one answer open at a time the two run together:
+   the one above folds while the pressed one unfolds. */
 @media (prefers-reduced-motion: no-preference) {
   @supports selector(::details-content) and (interpolate-size: allow-keywords) {
     .faq-item {
@@ -12,9 +68,9 @@
       overflow-y: clip;
       opacity: 0;
       transition:
-        block-size 220ms var(--ease-out-expo),
-        opacity 180ms var(--ease-out-expo),
-        content-visibility 220ms allow-discrete;
+        block-size 240ms var(--ease-out-expo),
+        opacity 160ms var(--ease-out-expo),
+        content-visibility 240ms allow-discrete;
     }
 
     .faq-item[open]::details-content {
@@ -22,5 +78,12 @@
       opacity: 1;
       transition-duration: 360ms, 300ms, 360ms;
     }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .faq-toggle,
+  .faq-bar {
+    transition: none;
   }
 }

@@ -1,0 +1,20 @@
+/* The closing rule is the hero's: the one gradient stroke, growing from the centre. Here the scroll draws it as
+   the band rises into view, and it stands drawn wherever view timelines or motion are unavailable. */
+@keyframes closing-rule {
+  from {
+    scale: 0 1;
+  }
+  to {
+    scale: 1 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .closing-rule {
+      animation: closing-rule var(--ease-scroll) both;
+      animation-timeline: view();
+      animation-range: entry 100% cover 38%;
+    }
+  }
+}

@@ -1,7 +1,7 @@
 {
   "default": {
-    "title": "LeClap — Motor de vídeo e motion graphics com IA",
-    "description": "Crie motion graphics com agentes de IA, JSON editável e MCP. Renderize localmente com FFmpeg ou experimente um exemplo no navegador, sem envio."
+    "title": "LeClap: o motor de vídeo determinístico para agentes de IA",
+    "description": "Descreva um vídeo em JSON. O LeClap o compila com FFmpeg: mesma entrada, mesmo vídeo, zero tokens por render. Agentes o escrevem via MCP."
   },
   "studio": {
     "title": "Studio",
@@ -26,5 +26,9 @@
   "showcase": {
     "title": "Vitrine de movimento",
     "description": "Assista a todos os exemplos do LeClap, explore o movimento, leia a direção criativa e baixe modelos JSON editáveis."
+  },
+  "evidence": {
+    "title": "Vídeos de evidência para pull requests, renderizados pelo LeClap",
+    "description": "Um agente grava os dois lados de uma mudança de interface e escreve um modelo do LeClap. O LeClap renderiza um clipe de antes e depois no pull request."
   }
 }

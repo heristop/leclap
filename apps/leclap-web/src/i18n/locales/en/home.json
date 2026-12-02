@@ -1,9 +1,8 @@
 {
   "hero": {
     "eyebrow": "The video engine for AI agents",
-    "headlineA": "Your AI agent can make videos.",
-    "subtagline": "Create motion graphics and videos with AI agents. Compose, preview and refine editable JSON templates with your footage, typography and music.",
-    "privacy": "Render locally. Keep your template editable.",
+    "headlineA": "No prompt roulette. Same video, every time.",
+    "subtagline": "A JSON template engine with no model in the render path. Your agent writes the template once; LeClap renders the same video every time, per platform, for zero tokens.",
     "tally": "LeClap · On-device",
     "scrubAria": "Scrub the background film",
     "startCreating": "Connect your agent",
@@ -12,37 +11,185 @@
     "pause": "Pause the hero film",
     "scrubValue": "{{seconds}} of {{total}} seconds",
     "demoHint": "Render a sample template. No upload or camera needed.",
-    "agentHint": "MCP or CLI. Keep every composition editable."
-  },
-  "showcase": {
-    "eyebrow": "See it in action",
-    "title": "Every effect, one template away",
-    "subtitle": "Light leaks, glints, frames, camera moves and cuts on the beat: explore editable templates and inspect their rendered results.",
-    "videoAria": "A reel of LeClap motion effects, playing on a loop",
-    "play": "Play the render",
-    "pause": "Pause the render",
-    "cta": "Make your own",
-    "viewShowcase": "See the showcase",
-    "browseTemplates": "Browse templates",
-    "readDocs": "Read the docs"
+    "agentHint": "MCP or CLI. Keep every composition editable.",
+    "links": {
+      "label": "Read the reference",
+      "schema": "Template schema",
+      "engine": "Engine configuration",
+      "mcp": "MCP server",
+      "cli": "CLI",
+      "compare": "LeClap vs Remotion"
+    }
   },
   "sound": {
     "on": "Sound on",
     "off": "Mute"
   },
   "film": {
-    "eyebrow": "The film",
     "title": "One template. Every screen.",
-    "subtitle": "78 seconds, every shot rendered or recorded for real: the template, the engine, the browser, the phone and the agent.",
+    "subtitle": "62 seconds, every shot rendered or recorded for real: the template, the engine, the browser and the phone.",
     "name": "LeClap — the film",
-    "badge": "The trailer · 1:18",
+    "badge": "The trailer · 1:02",
     "play": "Play the film",
     "pause": "Pause the film",
     "captions": "English captions",
     "captionsToggle": "Captions"
   },
+  "useCases": {
+    "title": "What people build with it",
+    "subtitle": "Eight jobs the showcase already renders. One of them probably looks like your week.",
+    "items": {
+      "promo": {
+        "title": "Product launches and promos",
+        "body": "A screenshot, a headline and a camera tilt. Swap the screenshot, keep the launch."
+      },
+      "formats": {
+        "title": "Reels in three formats",
+        "body": "One template: a 16:9 film, a 9:16 cut and a square post. Recomposed, not cropped."
+      },
+      "listing": {
+        "title": "Real-estate listings",
+        "body": "Address, price and rooms are typed fields. One template lists every property."
+      },
+      "speaker": {
+        "title": "Conference openers and lower thirds",
+        "body": "Date, venue, speaker and talk title, laid out in HTML and CSS, rendered by FFmpeg."
+      },
+      "captions": {
+        "title": "Word-timed captions",
+        "body": "Speech-to-text timings in; a karaoke highlight or loud capitals out."
+      },
+      "evidence": {
+        "title": "Pull request evidence in CI",
+        "body": "An agent writes the template, LeClap renders the review clip. This repo does it on its own pull requests."
+      },
+      "data": {
+        "title": "Recaps and stat cards from data",
+        "body": "The numbers are typed fields. leclap render --set fills them, one render per row."
+      },
+      "device": {
+        "title": "Shot and rendered on a phone",
+        "body": "Film a clip, add effects and music, render it on the device. Nothing is uploaded."
+      }
+    },
+    "showcaseLink": "See the showcase"
+  },
+  "determinism": {
+    "lead": "Your agent writes the template once. LeClap renders a video for every input: same inputs, same file.",
+    "title": "Change the inputs, never the template.",
+    "subtitle": "A template declares its inputs: your clip, your words, your colours. Every set of inputs gives its own video; the same set gives the same file again, byte for byte, per platform.",
+    "proof": {
+      "templateLabel": "The template, with its six inputs",
+      "runsLabel": "Three renders of the same template",
+      "run": "Run {{n}}",
+      "alt": "Run {{n}}: {{name}} for {{show}}",
+      "was": "changed from {{value}}",
+      "showPicture": "Show the line that plays the clip",
+      "showLowerThird": "Show the lines that draw the name bars",
+      "again": "Rendered twice: the same file, byte for byte.",
+      "timeline": "The stage, beat by beat",
+      "stepsLabel": "What happens, step by step",
+      "changed": "Changed: {{field}}",
+      "showBeat": "Show: {{beat}}",
+      "locked": "Template locked",
+      "playSound": "Play with sound",
+      "scrollHint": "Scroll to play",
+      "stopSound": "Stop"
+    },
+    "steps": {
+      "intro": "An intro card with your show's name, in your colour.",
+      "transition": "Sections cross-fade on their own. One line sets it.",
+      "clip": "Your clip goes in. No editing timeline.",
+      "name": "Your name lands on the name bar.",
+      "role": "Your role and show, on the second bar.",
+      "accent": "One colour styles the bar and both cards.",
+      "logo": "Your logo, on every video.",
+      "music": "Subtitles follow the voice, and the music ducks under it. No editing.",
+      "outro": "An outro card closes on your name.",
+      "inputs": "Film someone else. Same template, same brand, same finish.",
+      "change": "Change one value. Every video follows.",
+      "again": "Same inputs, same file, byte for byte. No model in the loop."
+    },
+    "beats": {
+      "intro": "Intro",
+      "transition": "Transition",
+      "clip": "Clip",
+      "name": "Name",
+      "role": "Role",
+      "accent": "Accent",
+      "logo": "Logo",
+      "music": "Voice",
+      "outro": "Outro"
+    },
+    "chapters": {
+      "intro": "Intro",
+      "clip": "Clip",
+      "lowerThird": "Name bars",
+      "finish": "Logo & voice",
+      "outro": "Outro",
+      "runs": "Runs"
+    },
+    "fields": {
+      "clip": "clip",
+      "name": "name",
+      "role": "role",
+      "show": "show",
+      "line": "line",
+      "accent": "accent colour"
+    }
+  },
+  "where": {
+    "title": "Runs where you do",
+    "subtitle": "Node, the browser through WebAssembly and the phone, with no render server in between.",
+    "items": {
+      "node": {
+        "title": "Node.js",
+        "body": "Render from a script or CI with the engine library, on system FFmpeg or ffmpeg-static."
+      },
+      "browser": {
+        "title": "Browser",
+        "body": "FFmpeg compiled to WebAssembly renders in the tab. Nothing is uploaded."
+      },
+      "device": {
+        "title": "On-device",
+        "body": "An LGPL build of FFmpeg is linked into the iOS and Android app. Footage stays on the phone."
+      }
+    }
+  },
+  "faq": {
+    "title": "Questions, answered",
+    "items": {
+      "what": {
+        "q": "What is LeClap?",
+        "a": "LeClap is an open-source JSON template engine. One file describes a video’s sections, effects, music and transitions, and LeClap compiles it into a finished video with FFmpeg."
+      },
+      "deterministic": {
+        "q": "Is the render deterministic?",
+        "a": "Yes, per platform. The same template, assets, configuration and runtime give the same video, and leclap verify --rerender checks it against the render manifest. Platforms use different encoders (libx264 on Node and in the browser, libopenh264 on Android, h264_videotoolbox on iOS), so pixels can differ between them."
+      },
+      "ai": {
+        "q": "Does AI generate the video?",
+        "a": "No. There is no generative model in the render path. An agent can write the template over MCP; LeClap renders it locally with FFmpeg."
+      },
+      "tokens": {
+        "q": "Does rendering cost tokens?",
+        "a": "No. The agent spends tokens writing or editing the template; LeClap renders it locally with FFmpeg, with no model in the loop, so re-renders and variants are free of tokens."
+      },
+      "agent": {
+        "q": "How do I connect an agent?",
+        "a": "Add @leclap/mcp to your MCP client, then have the agent call get_capabilities and get_template_schema before it validates and composes a template."
+      },
+      "server": {
+        "q": "Does it need a server?",
+        "a": "No. LeClap renders on Node, in the browser with WebAssembly and on-device with an LGPL build of FFmpeg. Nothing is uploaded to render."
+      },
+      "try": {
+        "q": "How do I try it?",
+        "a": "Run npx @leclap/cli init hello --no-mcp, then npm install and npm run render inside the new folder. It writes build/output.mp4 from the template.json next to it."
+      }
+    }
+  },
   "mobile": {
-    "eyebrow": "On your phone",
     "title": "Shoot and render, right on the phone.",
     "subtitle": "The same templates run on the phone: FFmpeg is compiled into the app, so your footage never leaves your hands.",
     "chapters": {
@@ -63,8 +210,8 @@
         "body": "Titles, grade and lower third baked in, ready to post, and still on your phone."
       }
     },
-    "badge": "On-device · no upload",
     "phoneAria": "A phone running the LeClap app",
+    "timelineAria": "The phone tour, step by step",
     "cta": "Try the templates in your browser",
     "screen": {
       "title": "Making your video",
@@ -76,111 +223,9 @@
       "share": "Share"
     }
   },
-  "agentic": {
-    "eyebrow": "For agentic development",
-    "title": "Don’t describe the change. Show it.",
-    "subtitle": "Your coding agent records the change, LeClap renders a short before/after video, and your workflow attaches it to the pull request.",
-    "chapters": {
-      "implement": {
-        "title": "The agent implements",
-        "body": "It changes the product and states what the reviewer should look at."
-      },
-      "record": {
-        "title": "It records before and after",
-        "body": "Real screen recordings of the base branch and of the change, not generated footage."
-      },
-      "render": {
-        "title": "LeClap validates and renders",
-        "body": "The template is validated first, then composed into a deterministic video."
-      },
-      "attach": {
-        "title": "Your workflow attaches it",
-        "body": "The reviewer presses play on the pull request instead of imagining the change."
-      }
-    },
-    "steps": {
-      "implement": "Implement",
-      "record": "Record",
-      "render": "Render",
-      "attach": "Attach"
-    },
-    "cardAria": "A pull request with a rendered before/after video attached",
-    "evidencePlay": "Play the before/after video",
-    "evidencePause": "Pause the before/after video",
-    "filmTitle": "From user story to preview",
-    "filmName": "LeClap for agentic development — the film",
-    "filmBadge": "Agentic development · 0:50",
-    "cta": "Open the runnable example",
-    "ctaSecondary": "Use the MCP recipe"
-  },
-  "features": {
-    "badge": "Built for the authoring loop",
-    "title": "From instructions to a finished video",
-    "subtitle": "Give your agent structured tools, inspect the result and stay in control.",
-    "items": {
-      "templates": {
-        "title": "Structured authoring",
-        "description": "A schema, motion catalog and runnable samples give your agent concrete building blocks."
-      },
-      "forms": {
-        "title": "Human control",
-        "description": "Keep the editable JSON and open it in the visual builder to review and adjust the composition."
-      },
-      "processing": {
-        "title": "Precise revisions",
-        "description": "Validate the template, inspect rendered frames and change the scenes that need work."
-      },
-      "privacy": {
-        "title": "Local rendering",
-        "description": "FFmpeg renders on your device. Your external AI provider has its own data handling."
-      },
-      "wasm": {
-        "title": "MCP and CLI",
-        "description": "Connect an MCP client or let an agent use the command line to discover, preview and render."
-      },
-      "crossPlatform": {
-        "title": "One template, multiple platforms",
-        "description": "Compose on Node, in the browser or in a native app. Supported effects and encoded pixels vary by backend."
-      }
-    }
-  },
-  "workflow": {
-    "eyebrow": "Your brief, your next video",
-    "title": "A workflow you can inspect",
-    "subtitle": "Your agent makes the creative decisions. LeClap turns an editable template and your assets into a video.",
-    "steps": {
-      "compose": {
-        "title": "Compose",
-        "body": "Start with a brief and assets. Discover a sample and author against the schema."
-      },
-      "validate": {
-        "title": "Validate",
-        "body": "Check the template and inspect actual frames before rendering the full video."
-      },
-      "revise": {
-        "title": "Revise",
-        "body": "Ask for a shorter intro or a new closing line. Update the relevant scenes."
-      },
-      "render": {
-        "title": "Render",
-        "body": "Export the finished video and keep the template for the next revision."
-      }
-    },
-    "cases": {
-      "product": {
-        "title": "Product demos",
-        "body": "Turn real screen recordings into a clear product walkthrough."
-      },
-      "social": {
-        "title": "Branded social clips",
-        "body": "Reuse your copy, colors and assets across editable compositions."
-      },
-      "review": {
-        "title": "PR evidence",
-        "body": "Give reviewers a before/after video of the actual change."
-      }
-    },
-    "guide": "Follow the agent guide",
-    "studio": "Try the studio"
+  "quickStart": {
+    "title": "Three commands to a first render",
+    "subtitle": "Scaffold a project, install it, render it. The starter template renders as-is, on your machine.",
+    "docsLink": "Every command in the CLI docs"
   }
 }

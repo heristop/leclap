@@ -87,7 +87,7 @@ const StepIndicator = ({ stepNumber, currentStepIndex }: StepIndicatorProps) => 
             'relative w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold transition-all duration-300 ease-[cubic-bezier(0.34,1.2,0.64,1)] border',
             isCompleted &&
               'bg-success border-success text-success-foreground scale-105 shadow-[0_0_10px_oklch(0.84_0.065_160/0.45)]',
-            isCurrent && 'brand-gradient border-transparent text-white ring-4 ring-brand-500/25',
+            isCurrent && 'brand-gradient-button border-transparent text-white ring-4 ring-brand-500/25',
             isPending && 'bg-surface-2 border-foreground/15 text-gray-500'
           )}
         >

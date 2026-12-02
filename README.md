@@ -1,40 +1,20 @@
 <div align="center">
 
-<img src=".github/media/clappy.png" alt="Clappy, the LeClap mascot" width="126" height="120" />
+<img src=".github/media/clappy.png" alt="Clappy, the LeClap mascot" width="96" height="92" />
 
-# LeClap
+**LeClap is the deterministic video engine for AI agents.** It is a JSON template engine: your agent writes the template once, LeClap compiles it to FFmpeg, and every render gives the same video per platform for zero tokens. Node, browser or phone.
 
-**The video engine for AI agents.**
-
-Build programmatic motion graphics with your AI agent: compose, validate, preview and render editable JSON templates through MCP or CLI. Bring your footage, typography, motion and music; render locally with FFmpeg.
-
-[Connect your agent](https://leclap.dev/doc/agents) · [Try a browser sample — no upload](https://leclap.dev/#browser-demo) · [Watch a real workflow](https://leclap.dev/#agentic)
+<img src=".github/media/concept.webp" alt="LeClap in one loop: a JSON template is written, compiled into an FFmpeg timeline, rendered, fanned out into landscape, portrait and square videos, then rendered again to the same digests." width="720" />
 
 [![CI](https://github.com/heristop/leclap/actions/workflows/ci.yml/badge.svg)](https://github.com/heristop/leclap/actions/workflows/ci.yml)
-[![npm](https://img.shields.io/npm/v/ffmpeg-video-composer.svg?label=ffmpeg-video-composer)](https://www.npmjs.com/package/ffmpeg-video-composer)
+[![npm: ffmpeg-video-composer](https://img.shields.io/npm/v/ffmpeg-video-composer.svg?label=ffmpeg-video-composer)](https://www.npmjs.com/package/ffmpeg-video-composer)
+[![npm: @leclap/cli](https://img.shields.io/npm/v/@leclap/cli.svg?label=%40leclap%2Fcli)](https://www.npmjs.com/package/@leclap/cli)
+[![npm: @leclap/mcp](https://img.shields.io/npm/v/@leclap/mcp.svg?label=%40leclap%2Fmcp)](https://www.npmjs.com/package/@leclap/mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Trademark: LeClap](https://img.shields.io/badge/™-LeClap-blue.svg)](TRADEMARK.md)
 
-[Try it](#-try-it-in-30-seconds) · [Examples](#-template-in-video-out) · [Comparison](#-why-leclap) · [Docs](https://leclap.dev/doc) · [Showcase](https://leclap.dev/showcase)
+[Try it](#-try-it-in-30-seconds) · [Why LeClap](#-why-leclap) · [Use cases](#-what-people-build-with-it) · [Examples](#-template-in-video-out) · [Connect an agent](#-connect-an-agent) · [Docs](https://leclap.dev/doc) · [Showcase](https://leclap.dev/showcase)
 
 </div>
-
-## Built for the agent authoring loop
-
-- **Structured authoring:** discover samples and motion primitives, then write against the template schema.
-- **Precise revisions:** validate, inspect rendered frames, and patch the scenes that need work.
-- **Human control:** keep the editable JSON and open it in the visual builder.
-- **Local rendering:** use the CLI or MCP server on your computer; the same core also runs in browsers and native apps.
-
-Make product demos, branded social clips or before/after review videos. LeClap composes existing assets; your agent supplies the creative decisions. Reproducible renders require the same inputs, configuration and runtime. An external AI provider has its own data handling, separate from local rendering.
-
-Start with the [agent guide](docs/ai-agents.md): MCP setup, a first prompt, a CLI alternative and a revision workflow.
-
-## 🎥 Demo
-
-https://github.com/user-attachments/assets/eaaf6266-7549-41ba-ae27-bf08becc6637
-
-Watch the LeClap showcase above, or [watch with captions on leclap.dev](https://leclap.dev/#film).
 
 ## ⏱ Try it in 30 seconds
 
@@ -56,6 +36,110 @@ Rather not install anything? [Open the same template in the web builder](https:/
 where it renders in the tab through WebAssembly. The template travels in the URL fragment, which browsers
 don't send to servers. `leclap studio template.json` prints that link for any template.
 
+## 🧭 Why LeClap
+
+Three things, in this order.
+
+**1. A template engine.** One JSON file, validated against a schema, describes the whole video: sections, effects, music, transitions. One template, many videos: swap the footage and the copy, keep the structure. The [template schema](https://leclap.dev/doc/schema) and the [descriptor reference](https://leclap.dev/doc) list every field.
+
+**2. Deterministic.** There is no generative model in the render path. The same template, assets, configuration and runtime give the same video, and a manifest lets you prove it:
+
+```bash
+leclap render template.json --output out.mp4 --manifest
+leclap verify out.mp4.manifest.json --rerender
+```
+
+`--manifest` writes `out.mp4.manifest.json` next to the video, with the template, asset, filtergraph and output
+digests. `verify --rerender` renders the recorded template again and compares every digest. That holds **per
+platform, not across platforms**: Node and the browser encode with libx264, Android with `libopenh264`, iOS with
+`h264_videotoolbox`. Same composition, different pixels. Keep the template and its manifest in git and a changed
+effect shows up as a failing diff or a golden test.
+
+**3. AI-driven.** Agents author templates through [`@leclap/mcp`](https://leclap.dev/doc/mcp): `get_capabilities`,
+`get_template_schema`, `validate_template`, then `compose_video`. The agent writes the template; LeClap renders it
+locally. No AI generates the video. The agent spends tokens once, writing the template; every render after that,
+re-renders and variants included, calls no model and costs zero tokens.
+
+```json
+{
+  "mcpServers": {
+    "leclap": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@leclap/mcp",
+        "--media-dir",
+        "/absolute/path/to/video-assets",
+        "--output-dir",
+        "/absolute/path/to/video-renders"
+      ]
+    }
+  }
+}
+```
+
+It runs on Node, in the browser (WebAssembly) and on-device, with no server in between, and there is a CLI.
+
+## 🧰 What people build with it
+
+Eight jobs the [showcase](https://leclap.dev/showcase) already renders, each with its template. Click a frame to open
+the sample.
+
+<sub>USED AT &nbsp;—&nbsp; <b>Carrefour</b></sub>
+
+<table>
+  <tr>
+    <td width="25%" valign="top">
+      <a href="https://leclap.dev/showcase?sample=web-app-promo"><img src="apps/leclap-web/public/videos/showcase/web-app-promo.webp" alt="Product launches and promos: a frame of the web-app-promo sample" width="240" /></a><br />
+      <b>Product launches and promos</b><br />
+      A screenshot, a headline and a camera tilt. Swap the screenshot, keep the launch.
+    </td>
+    <td width="25%" valign="top">
+      <a href="https://leclap.dev/showcase?sample=formats"><img src="apps/leclap-web/public/videos/showcase/formats.webp" alt="Reels in three formats: a frame of the formats sample" width="240" /></a><br />
+      <b>Reels in three formats</b><br />
+      One template: a 16:9 film, a 9:16 cut and a square post. Recomposed, not cropped.
+    </td>
+    <td width="25%" valign="top">
+      <a href="https://leclap.dev/showcase?sample=html-card"><img src="apps/leclap-web/public/videos/showcase/html-card.webp" alt="Real-estate listings: a frame of the html-card sample" width="240" /></a><br />
+      <b>Real-estate listings</b><br />
+      Address, price and rooms are typed fields. One template lists every property.
+    </td>
+    <td width="25%" valign="top">
+      <a href="https://leclap.dev/showcase?sample=html-speaker"><img src="apps/leclap-web/public/videos/showcase/html-speaker.webp" alt="Conference openers and lower thirds: a frame of the html-speaker sample" width="240" /></a><br />
+      <b>Conference openers and lower thirds</b><br />
+      Date, venue, speaker and talk title, laid out in HTML and CSS, rendered by FFmpeg.
+    </td>
+  </tr>
+  <tr>
+    <td width="25%" valign="top">
+      <a href="https://leclap.dev/showcase?sample=word-captions"><img src="apps/leclap-web/public/videos/showcase/word-captions.webp" alt="Word-timed captions: a frame of the word-captions sample" width="240" /></a><br />
+      <b>Word-timed captions</b><br />
+      Speech-to-text timings in; a karaoke highlight or loud capitals out.
+    </td>
+    <td width="25%" valign="top">
+      <a href="https://leclap.dev/showcase/pr-evidence"><img src="apps/leclap-web/public/videos/showcase/pr-evidence.webp" alt="Pull request evidence in CI: a frame of the pr-evidence sample" width="240" /></a><br />
+      <b>Pull request evidence in CI</b><br />
+      An agent writes the template, LeClap renders the review clip. This repo does it on its own pull requests.
+    </td>
+    <td width="25%" valign="top">
+      <a href="https://leclap.dev/showcase?sample=html-stats"><img src="apps/leclap-web/public/videos/showcase/html-stats.webp" alt="Recaps and stat cards from data: a frame of the html-stats sample" width="240" /></a><br />
+      <b>Recaps and stat cards from data</b><br />
+      The numbers are typed fields. <code>leclap render --set</code> fills them, one render per row.
+    </td>
+    <td width="25%" valign="top">
+      <a href="https://leclap.dev/showcase?sample=present-yourself"><img src="apps/leclap-web/public/videos/showcase/present-yourself.webp" alt="Shot and rendered on a phone: a frame of the present-yourself sample" width="240" /></a><br />
+      <b>Shot and rendered on a phone</b><br />
+      Film a clip, add effects and music, render it on the device. Nothing is uploaded.
+    </td>
+  </tr>
+</table>
+
+## 🎥 Demo
+
+https://github.com/user-attachments/assets/eaaf6266-7549-41ba-ae27-bf08becc6637
+
+Watch the LeClap showcase above, or [watch with captions on leclap.dev](https://leclap.dev/#film).
+
 ## 🎞 Template in, video out
 
 Three templates from this repo and what they render to. Click a frame to play the render.
@@ -74,7 +158,31 @@ For a video, editable JSON and step-by-step rendering instructions, start with
 [HTML motion graphics](https://leclap.dev/showcase/html-motion), or
 [AI-agent PR evidence](https://leclap.dev/showcase/pr-evidence).
 
-## 🤔 Why LeClap?
+## 🤖 Connect an agent
+
+- **Structured authoring:** discover samples and motion primitives, then write against the template schema.
+- **Precise revisions:** validate, inspect rendered frames, and patch the scenes that need work.
+- **Human control:** keep the editable JSON and open it in the visual builder.
+- **Local rendering:** use the CLI or MCP server on your computer; the same core also runs in browsers and native apps.
+
+Make product demos, branded social clips or before/after review videos. LeClap composes existing assets; your agent writes the template. Reproducible renders require the same inputs, configuration and runtime. An external AI provider has its own data handling, separate from local rendering.
+
+Start with the [agent guide](docs/ai-agents.md): MCP setup, a first prompt, a CLI alternative and a revision workflow. The same tools are reachable from [browser agents in the builder](docs/webmcp.md) (WebMCP), and the [agent-made PR video](examples/agentic-pr-video) shows the loop end to end.
+
+## 🖥 Platforms and CLI
+
+| Where              | How it renders                                                  | Encoder             |
+| ------------------ | --------------------------------------------------------------- | ------------------- |
+| Node               | System FFmpeg, falling back to `ffmpeg-static`                  | `libx264`           |
+| Browser            | FFmpeg compiled to WebAssembly, in the tab; nothing is uploaded | `libx264`           |
+| Android, on-device | An LGPL build of FFmpeg linked into the app                     | `libopenh264`       |
+| iOS, on-device     | An LGPL build of FFmpeg linked into the app                     | `h264_videotoolbox` |
+
+The `leclap` command covers `init`, `render`, `validate`, `samples`, `verify`, `snapshot`, `compare`, `timeline`,
+`resolve`, `style`, `studio` and `diagnose`; see the [CLI reference](https://leclap.dev/doc/cli). Engine settings,
+environment variables and encoder tiers are in the [engine configuration](https://leclap.dev/doc/engine).
+
+## 🆚 How it compares
 
 Four ways to get a video out of JavaScript, and when each one is the right call. Claims about the others come
 from their own docs; a "—" means their docs don't say. The [full comparison](docs/comparison.md) has the

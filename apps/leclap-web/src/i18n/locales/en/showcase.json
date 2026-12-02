@@ -13,10 +13,15 @@
   "retrySource": "Retry source",
   "loadingSource": "Loading template…",
   "sourceError": "The template could not load. Try again.",
-  "directionAndSource": "Direction & source",
   "creativeDirection": "Creative direction",
   "copyJson": "Copy JSON",
   "copied": "Copied",
+  "sourceLabel": "Template source: {{file}}",
+  "lineCount_one": "{{count}} line",
+  "lineCount_other": "{{count}} lines",
+  "showAllLines": "Show all {{total}} lines",
+  "seekToSection": "Play from section {{label}}",
+  "showFewerLines": "Show fewer lines",
   "copyError": "Copy failed. You can download the JSON instead.",
   "useTemplate": "Use this template",
   "library": "The motion library",
@@ -43,5 +48,141 @@
     "landscape": "Landscape",
     "portrait": "Portrait",
     "square": "Square"
-  }
+  },
+  "evidencePage": {
+    "hero": {
+      "eyebrow": "Pull request evidence",
+      "title": "Don't describe the change. Show it.",
+      "tagline": "When a pull request changes the interface, an agent captures both sides and writes a LeClap template. LeClap renders a short before-and-after clip that plays right in the description. This repo does it on its own pull requests.",
+      "watch": "Watch real clips",
+      "recipe": "Get the template"
+    },
+    "film": {
+      "subtitle": "Fifty seconds, start to finish: the agent implements the change, collects the evidence, LeClap renders the clip, and the pull request shows it.",
+      "name": "LeClap for agentic development: the film",
+      "badge": "Agentic development · 0:50"
+    },
+    "flow": {
+      "eyebrow": "One pull request",
+      "title": "Scroll, and the description fills in",
+      "subtitle": "From a diff to a clip the reviewer watches before reading the code.",
+      "aria": "A pull request whose description fills in: the diff, both captures, the template, the render and the clip playing inline",
+      "steps": {
+        "diff": {
+          "title": "The diff touches the app",
+          "body": "A visible change needs evidence. Without one, the description says why in one line."
+        },
+        "capture": {
+          "title": "Both sides are captured",
+          "body": "The merge base and the branch: same screen, state, data and viewport."
+        },
+        "template": {
+          "title": "An agent writes the template",
+          "body": "The ticket, the change in one line, where each run starts, the frame to freeze, the area to ring."
+        },
+        "render": {
+          "title": "LeClap renders the clip",
+          "body": "Validated first, then rendered with a manifest and quality checks."
+        },
+        "play": {
+          "title": "It plays in the description",
+          "body": "Attached so it plays inline, committed with the scripts that remake it."
+        }
+      },
+      "pr": {
+        "open": "Open",
+        "required": "Visible change: evidence required",
+        "before": "Before",
+        "after": "After",
+        "beforeAlt": "Before: Add to cart is a small grey link under the product copy",
+        "afterAlt": "After: a primary Add to cart button, the cart drawer open",
+        "mergeBase": "merge base",
+        "branch": "branch",
+        "templateAria": "The content.json the agent writes for the evidence template",
+        "description": "Description",
+        "timelineLabel": "The clip's four parts: the slate, both runs side by side, the freeze on the change, the closing card",
+        "segments": {
+          "slate": "Slate",
+          "compare": "Side by side",
+          "freeze": "Freeze",
+          "card": "Closing card"
+        },
+        "clipLabel": "The review clip LeClap rendered for SHOP-123",
+        "validated": "Validated",
+        "inline": "Plays inline"
+      },
+      "caption": "This pull request is the repo's runnable demo: a shop page where Add to cart becomes a button.",
+      "exampleLink": "Open the example"
+    },
+    "clips": {
+      "eyebrow": "The reference",
+      "title": "Rendered from configuration",
+      "subtitle": "One config file and LeClap's packaged evidence template: the demo shop's change, on a desktop and a phone in a single render.",
+      "items": {
+        "phone": {
+          "title": "Desktop and phone in one clip",
+          "body": "The same change on a desktop, then on a phone with its copy in a column beside it. One render also writes the looping preview and the description block. 18 seconds."
+        }
+      }
+    },
+    "trust": {
+      "eyebrow": "Why reviewers can rely on it",
+      "title": "The same clip, every time",
+      "subtitle": "Explicit inputs, a validated template, a deterministic render.",
+      "items": {
+        "real": {
+          "title": "Real captures",
+          "body": "Both runs are recordings of the code under review. LeClap composes them; it never generates a frame."
+        },
+        "validated": {
+          "title": "Checked before it renders",
+          "body": "Every string is measured against its box and the resolved template is validated: copy that would overflow stops the build."
+        },
+        "deterministic": {
+          "title": "Same inputs, same video",
+          "body": "The render writes a digest manifest, and leclap verify proves a file is still that render, per platform."
+        },
+        "tokens": {
+          "title": "Zero tokens per render",
+          "body": "The agent writes the template once. Rendering it again calls no model: it is FFmpeg running a JSON file."
+        }
+      },
+      "proof": {
+        "real": {
+          "before": "Before",
+          "after": "After",
+          "beforeAlt": "The demo shop before the change: Add to cart is a faint grey link under the product copy",
+          "afterAlt": "The demo shop after the change: the cart drawer is open beside the product"
+        },
+        "validated": {
+          "box": "Pane description",
+          "shipped": "The shipped description, measured line by line",
+          "lines": "{{count}} of {{max}} lines",
+          "draft": "A longer draft, refused"
+        },
+        "deterministic": {
+          "manifest": "Digest in the manifest",
+          "file": "sha256 of {{file}}",
+          "match": "Same digest"
+        },
+        "tokens": {
+          "tokens": "Model tokens",
+          "frames": "Frames rendered",
+          "note": "FFmpeg runs the JSON template. No model is called."
+        }
+      },
+      "boundary": "LeClap renders the clip and returns its path. Attaching it to the pull request stays an explicit step of your workflow."
+    },
+    "cta": {
+      "title": "Put it on your own pull requests",
+      "body": "The demo shop, the evidence template and the script that composes the clip are in the repo, ready to run.",
+      "example": "Open the example on GitHub",
+      "agents": "Read the agent workflow"
+    }
+  },
+  "evidenceLinks": {
+    "home": "See pull request evidence"
+  },
+  "guidesTitle": "Guides",
+  "guidesBody": "Watch an example, then download its JSON and render it yourself."
 }

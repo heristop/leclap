@@ -1,0 +1,65 @@
+/* The stage timeline (stage-timeline.tsx): the player's film-strip bar, one segment per beat. Each segment fills
+   with its own share of the stage's --p, so a segment's width can grow to a 44 px target without the played part
+   drifting off the progress. With no --p (the prerender, reduced motion, no JavaScript) every segment is full. */
+
+.stage-timeline-row {
+  display: flex;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stage-timeline-cell {
+  flex-basis: 0;
+  min-width: 2.75rem;
+}
+
+.stage-timeline-notch {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 2.75rem;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.stage-timeline-track {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 0.25rem;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: color-mix(in oklch, var(--color-brand-400) 22%, transparent);
+  transition: transform 200ms var(--ease-out-expo);
+}
+
+.stage-timeline-played {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 50%;
+  transform: scaleX(clamp(0, (var(--p, 1) - var(--from)) / var(--span), 1));
+}
+
+/* The beat on show stands a little taller, the way the player's track swells under the pointer. */
+.stage-timeline-notch[aria-current='step'] .stage-timeline-track {
+  transform: scaleY(1.6);
+}
+
+.stage-timeline-notch:hover .stage-timeline-track {
+  transform: scaleY(1.6);
+}
+
+.stage-timeline-notch:active .stage-timeline-track {
+  transform: scaleY(2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage-timeline-track {
+    transition: none;
+  }
+}

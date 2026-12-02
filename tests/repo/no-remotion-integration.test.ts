@@ -44,6 +44,15 @@ const ALLOWED_FILES: Array<{ match: RegExp; why: string }> = [
 const ALLOWED_LINES: Array<{ file: RegExp; line: RegExp }> = [
   { file: /^README\.md$/, line: /^\||compare\/remotion|Remotion wins/ },
   { file: /^apps\/leclap-web\/public\/llms\.txt$/, line: /compare\/remotion|Instead of a React-based renderer/ },
+  // The home hero's and the footer's links to the comparison page, and their label.
+  {
+    file: /^apps\/leclap-web\/src\/presentation\/components\/(Footer|home\/cinematic-hero)\.tsx$/,
+    line: /to="\/compare\/remotion"/,
+  },
+  {
+    file: /^apps\/leclap-web\/src\/i18n\/locales\/[a-z]{2}\/(common|home)\.json$/,
+    line: /"compare": "LeClap vs Remotion"/,
+  },
 ];
 
 function trackedTextFiles(): string[] {

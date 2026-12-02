@@ -1,11 +1,9 @@
-import { useId, useState } from 'react';
 import { Check, Info, Lightbulb, Copy as CopyIcon } from '@/presentation/components/icons';
 import { cn } from '@/lib/utils';
-import { SegmentedControl } from '@/presentation/components/ui';
-import { commandSegments } from './command-wrap.logic';
 import { parseKicker } from './kicker.logic';
 import type { FieldRow } from './schemaFields';
 import { useCopyFlash } from './use-copy-flash';
+import { QuickStart } from './quick-start';
 
 // ── Shared rhythm ───────────────────────────────────────────────────────────────
 // Oswald is condensed: at the old 68ch a line carried ~90 characters, which the eye loses on the way
@@ -29,83 +27,6 @@ const CopyStatus = ({ copied }: { copied: boolean }) => (
   <span role="status" className="sr-only">
     {copied ? 'Copied to clipboard' : ''}
   </span>
-);
-
-// ── Copyable command pill ───────────────────────────────────────────────────────
-// A dark terminal chip: a `$` prompt + the command, with the (visible) label underneath explaining
-// what the command does. The whole pill copies the command on click and flashes a checkmark.
-//
-// It is a *block*: a row of these must stack, and a pill wide enough to overflow scrolls its own
-// command rather than pushing the page sideways. It used to be `inline-flex`, which turned every
-// `space-y-*` list of pills into an inline run that wrapped three-across.
-
-// About as many mono characters as a 320px-wide pill holds on one line: a token up to this long never
-// splits (see command-wrap.logic.ts), a longer one — a path — may.
-const WHOLE_TOKEN_MAX = 24;
-
-export const CommandPill = ({ command, label }: { command: string; label?: string }) => {
-  const { copied, copy } = useCopyFlash();
-  const labelId = useId();
-
-  return (
-    <>
-      <button
-        type="button"
-        onClick={() => {
-          copy(command);
-        }}
-        aria-label={`Copy: ${command}`}
-        aria-describedby={label ? labelId : undefined}
-        // The Copy-page export skips buttons; these hand it the pill's content (see docMarkdown).
-        data-md-command={command}
-        data-md-label={label ?? ''}
-        className="tap group flex w-full items-start gap-4 rounded-xl border border-white/10 bg-[oklch(0.2_0.01_280)] px-4 py-3 text-left shadow-lg shadow-black/20 transition-colors hover:border-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
-      >
-        {/* The pill is always dark, but the theme's gray scale is tuned for light surfaces — use fixed
-            light tones so the command isn't dark-on-dark. */}
-        <span className="min-w-0 flex-1">
-          {/* A long command wraps onto a second line with a hanging indent (continuations line up past
-              the `$` prompt) rather than scrolling sideways inside the pill — a scrollbar here hides
-              half the flags behind a gesture nobody thinks to try, and the pill copies the whole
-              command anyway. It wraps between tokens, never inside a flag; `anywhere` is the fallback
-              for a token too long for the line, e.g. a path. */}
-          <code className="block whitespace-pre-wrap pl-[1.4em] -indent-[1.4em] font-mono text-sm leading-6 text-[oklch(0.92_0.008_280)] [overflow-wrap:anywhere]">
-            <span aria-hidden className="select-none text-[oklch(0.62_0.01_280)]">
-              ${' '}
-            </span>
-            {commandSegments(command, WHOLE_TOKEN_MAX).map((segment, index) => (
-              <span key={index} className={segment.whole ? 'whitespace-nowrap' : undefined}>
-                {segment.text}
-              </span>
-            ))}
-          </code>
-          {label ? (
-            <span id={labelId} className="mt-1.5 block text-[0.78rem] leading-5 text-[oklch(0.68_0.01_280)]">
-              {label}
-            </span>
-          ) : null}
-        </span>
-        <span
-          className={cn(
-            'grid h-7 w-7 shrink-0 place-items-center rounded-md transition-colors',
-            copied
-              ? 'text-success'
-              : 'text-[oklch(0.68_0.01_280)] group-hover:bg-white/10 group-hover:text-[oklch(0.95_0.005_280)]'
-          )}
-        >
-          {copied ? <Check className="h-4 w-4 pop-in" /> : <CopyIcon size={16} />}
-        </span>
-      </button>
-      <CopyStatus copied={copied} />
-    </>
-  );
-};
-
-// A column of CommandPills. Explicit flex column so the stacking never depends on the pills' own
-// display mode, and capped so a terminal line doesn't run the full content width.
-
-export const CommandList = ({ children, className }: { children: React.ReactNode; className?: string }) => (
-  <div className={cn('flex max-w-2xl flex-col gap-2', className)}>{children}</div>
 );
 
 // ── Eyebrow + anchored headings ─────────────────────────────────────────────────
@@ -237,60 +158,18 @@ export const DefList = ({ rows }: { rows: readonly DefRow[] }) => (
   </dl>
 );
 
-// ── CLI quick-start with a package-manager switch ────────────────────────────────
-// The same three steps rendered for the reader's package manager. Each PM differs in its one-off
-// runner (npx / pnpm dlx / yarn dlx / bunx), its install verb, and how it runs a package script.
+// ── CLI quick-start ──────────────────────────────────────────────────────────────
+// The terminal (quick-start.tsx), then what init sets up besides and where to go next.
 
-const PACKAGE_MANAGERS = ['npm', 'pnpm', 'yarn', 'bun'] as const;
-type PackageManager = (typeof PACKAGE_MANAGERS)[number];
-
-const PM_DLX: Record<PackageManager, string> = { npm: 'npx', pnpm: 'pnpm dlx', yarn: 'yarn dlx', bun: 'bunx' };
-const PM_INSTALL: Record<PackageManager, string> = {
-  npm: 'npm install',
-  pnpm: 'pnpm install',
-  yarn: 'yarn',
-  bun: 'bun install',
-};
-const PM_RUN: Record<PackageManager, string> = {
-  npm: 'npm run render',
-  pnpm: 'pnpm render',
-  yarn: 'yarn render',
-  bun: 'bun run render',
-};
-
-export const CliGetStarted = () => {
-  const [pm, setPm] = useState<PackageManager>('pnpm');
-
-  return (
-    <div className="mt-7 flex max-w-xl flex-col gap-2.5">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gray-500">Get started with the CLI</p>
-        <SegmentedControl
-          value={pm}
-          ariaLabel="Package manager"
-          onChange={(value) => {
-            setPm(value as PackageManager);
-          }}
-          options={PACKAGE_MANAGERS.map((name) => ({ value: name, label: name }))}
-          classNames={{
-            track: 'bg-[oklch(0.2_0.01_280)]',
-            thumb: 'bg-brand-500/20 shadow-none ring-1 ring-brand-500/60',
-            button: 'px-2.5 py-1 font-mono text-xs',
-            active: 'text-[oklch(0.92_0.008_280)]',
-            inactive: 'text-[oklch(0.62_0.01_280)] hover:text-[oklch(0.85_0.008_280)]',
-          }}
-        />
-      </div>
-      <CommandPill command={`${PM_DLX[pm]} @leclap/cli init my-video`} />
-      <CommandPill command={`cd my-video && ${PM_INSTALL[pm]}`} />
-      <CommandPill command={PM_RUN[pm]} />
-      <p className="text-sm leading-6 text-gray-400">
-        <Code>init</Code> also offers to wire the <Code>@leclap/mcp</Code> server. Then <Code>leclap diagnose</Code> to
-        check your FFmpeg, or <Code>leclap --help</Code> for every command.
-      </p>
-    </div>
-  );
-};
+export const CliGetStarted = () => (
+  <div className="mt-7 flex max-w-2xl flex-col gap-4">
+    <QuickStart />
+    <p className="text-sm leading-6 text-gray-400">
+      <Code>init</Code> also offers to wire the <Code>@leclap/mcp</Code> server. Then <Code>leclap diagnose</Code> to
+      check your FFmpeg, or <Code>leclap --help</Code> for every command.
+    </p>
+  </div>
+);
 
 // ── Field table ─────────────────────────────────────────────────────────────────
 // Schema-driven: each row is one object property (name · type · constraints · meaning).
@@ -304,12 +183,12 @@ export const FieldTable = ({ rows }: { rows: FieldRow[] }) => {
   if (rows.length === 0) return null;
 
   return (
-    <div className="overflow-x-auto rounded-2xl border border-divider bg-surface/60">
+    <div className="overflow-x-auto rounded-2xl border border-divider bg-surface-2 shadow-sm shadow-brand-900/5">
       <table role="table" className="w-full border-collapse text-left text-sm max-sm:block">
         <thead role="rowgroup" className="max-sm:sr-only">
           <tr
             role="row"
-            className="border-b border-divider bg-foreground/[0.025] text-[0.7rem] uppercase tracking-wider text-gray-500"
+            className="border-b border-divider bg-foreground/[0.04] text-[0.7rem] uppercase tracking-wider text-gray-500"
           >
             <th role="columnheader" className="px-4 py-3 font-semibold">
               Field

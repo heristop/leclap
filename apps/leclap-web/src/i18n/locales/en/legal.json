@@ -17,8 +17,8 @@
     },
     "ip": {
       "heading": "Intellectual property",
-      "body": "LeClap's source code is open source under the license in its repository. FFmpeg is used under its own license. Trademarks and any content you import remain the property of their respective owners."
+      "body": "LeClap's source code is open source under the license in its repository. FFmpeg is used under its own license. Trademarks and any content you import remain the property of their respective owners. The two face-cam clips shown on the home page are cut from Mixkit stock footage (“Female doctor in white coat in her office talking” and “Man speaking into the microphone at record studio”), used under the Mixkit Stock Video Free License. The speakers' voices are synthesised with Kokoro-82M (Apache-2.0): the people filmed are stock actors and the voice is not theirs. Their brand, Open Clinic, is fictional."
     }
   },
-  "updated": "Last updated: June 2026"
+  "updated": "Last updated: December 2026"
 }

@@ -2,6 +2,35 @@
 User-agent: *
 Allow: /
 
+# AI crawlers are welcome: LeClap is open source and wants to be found and cited by answer engines.
+# Listed one by one so no later edit can read the wildcard group as a block for them.
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Claude-User
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: Applebot-Extended
+Allow: /
+
 # Private/utility routes carry a `noindex` robots meta (set per-route by the app), so they are
 # intentionally NOT disallowed here — a Disallow would block the crawl and the noindex would never
 # be seen. Listed for reference: /templates, /templates/*, /projects, /partials.

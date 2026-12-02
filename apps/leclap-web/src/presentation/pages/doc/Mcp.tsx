@@ -3,8 +3,6 @@ import { Seo } from '@/presentation/components/Seo';
 import {
   Callout,
   Code,
-  CommandList,
-  CommandPill,
   DefList,
   DocSection,
   JsonBlock,
@@ -13,6 +11,7 @@ import {
   Tip,
 } from '@/presentation/components/doc/DocBlocks';
 import { mcpDoc } from '@/presentation/components/doc/mcpDocs';
+import { Terminal } from '@/presentation/components/doc/terminal';
 import { DocPageHeader } from './DocLayout';
 
 // The MCP reference. The tool list, config table and sample configs live in `mcpDocs.ts`, which
@@ -130,17 +129,20 @@ export const DocMcp = () => (
     </DocSection>
 
     <DocSection id="run" title="Run it" kicker="stdio">
-      <CommandList>
-        <CommandPill command="npx -y @leclap/mcp" label="published — no checkout needed" />
-        <CommandPill
-          command="node packages/leclap-mcp/dist/index.js"
-          label="from a checkout, after building the engine and the server"
-        />
-        <CommandPill
-          command="npx @modelcontextprotocol/inspector node packages/leclap-mcp/dist/index.js"
-          label="poke the tool surface by hand in the MCP Inspector"
-        />
-      </CommandList>
+      <Terminal
+        className="max-w-2xl"
+        rows={[
+          { command: 'npx -y @leclap/mcp', label: 'published — no checkout needed' },
+          {
+            command: 'node packages/leclap-mcp/dist/index.js',
+            label: 'from a checkout, after building the engine and the server',
+          },
+          {
+            command: 'npx @modelcontextprotocol/inspector node packages/leclap-mcp/dist/index.js',
+            label: 'poke the tool surface by hand in the MCP Inspector',
+          },
+        ]}
+      />
       <Prose>
         <p>
           The published binary is <Code>leclap-mcp</Code>. It speaks MCP over stdio, where stdout is the protocol

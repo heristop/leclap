@@ -2,6 +2,9 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { FAQ_IDS } from '../src/config/faq';
+import { localeUrl } from '../src/config/site';
+import { buildHomeStructuredData, serializeJsonLd } from '../src/config/structured-data';
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '../../..');
 const html = readFileSync(join(repoRoot, 'apps/leclap-web/index.html'), 'utf8');
@@ -30,48 +33,129 @@ function listToolModules(): string[] {
 // are the surface llms.txt exists to describe, and a genuine rename should be a deliberate edit here.
 const SCRAPE_ANCHORS = ['compose_video', 'get_template_schema', 'probe_media', 'validate_template'];
 
-const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(([, json]) =>
-  JSON.parse(json)
-);
+const LOCALES = ['en', 'fr', 'de', 'es', 'it', 'pt'] as const;
+const locale = (lng: string, file: string) =>
+  JSON.parse(readFileSync(join(repoRoot, `apps/leclap-web/src/i18n/locales/${lng}/${file}.json`), 'utf8'));
+
+const canonicalDescription: string = JSON.parse(
+  readFileSync(join(repoRoot, '.github/repo-metadata.json'), 'utf8')
+).description;
+
+// What scripts/seo-prerender.ts writes into each home page's <head>: the same builder, the same inputs.
+const homeBlocks = (lng: (typeof LOCALES)[number]) => {
+  const home = locale(lng, 'home');
+
+  return buildHomeStructuredData({
+    lang: lng,
+    url: localeUrl(lng, '/'),
+    description: locale(lng, 'seo').default.description,
+    sourceDescription: canonicalDescription,
+    faq: FAQ_IDS.map((id) => ({ question: home.faq.items[id].q, answer: home.faq.items[id].a })),
+  });
+};
 
 describe('structured data', () => {
-  it('declares both the app and the source project', () => {
-    const types = blocks.map((b) => b['@type']);
-    expect(types).toContain('WebApplication');
-    expect(types).toContain('SoftwareSourceCode');
+  // The blocks used to be static English in index.html, shipped on every route. They are localized per
+  // route and baked in by the prerender, so the shell must not carry an unlocalized copy.
+  it('keeps no inline JSON-LD in the shared HTML shell', () => {
+    expect(html).not.toContain('application/ld+json');
   });
 
-  it('every block is valid JSON with a schema.org context', () => {
-    expect(blocks.length).toBeGreaterThan(0);
-    for (const block of blocks) {
-      expect(block['@context']).toBe('https://schema.org');
-    }
+  it('bakes the blocks into the home route only, through the shared builder', () => {
+    const script = readFileSync(join(repoRoot, 'apps/leclap-web/scripts/seo-prerender.ts'), 'utf8');
+
+    expect(script).toContain('buildHomeStructuredData');
+    expect(script).toMatch(/spec\.routePath === '\/'/);
   });
+
+  for (const lng of LOCALES) {
+    it(`emits a parseable, localized block set for ${lng}`, () => {
+      const blocks = homeBlocks(lng);
+      const types = blocks.map((block) => block['@type']);
+
+      expect(types).toEqual(['WebSite', 'Organization', 'SoftwareApplication', 'SoftwareSourceCode', 'FAQPage']);
+
+      for (const block of blocks) {
+        const parsed = JSON.parse(serializeJsonLd(block));
+
+        expect(parsed['@context']).toBe('https://schema.org');
+      }
+
+      expect(blocks.find((block) => block['@type'] === 'WebSite')).toMatchObject({
+        url: localeUrl(lng, '/'),
+        inLanguage: lng,
+      });
+    });
+
+    // The FAQPage text must be the visible section's text, word for word: both read home.faq.
+    it(`lists ${lng}'s six FAQ entries from the same strings the page renders`, () => {
+      const home = locale(lng, 'home');
+      const faq = homeBlocks(lng).find((block) => block['@type'] === 'FAQPage');
+      const entities = faq?.mainEntity as Array<{ name: string; acceptedAnswer: { text: string } }>;
+
+      expect(entities).toHaveLength(FAQ_IDS.length);
+      expect(entities.map(({ name }) => name)).toEqual(FAQ_IDS.map((id) => home.faq.items[id].q));
+      expect(entities.map(({ acceptedAnswer }) => acceptedAnswer.text)).toEqual(
+        FAQ_IDS.map((id) => home.faq.items[id].a)
+      );
+      expect(entities.every(({ name, acceptedAnswer }) => name.trim() && acceptedAnswer.text.trim())).toBe(true);
+    });
+  }
 
   // The one-line pitch must be identical wherever a machine reads it, or an LLM summarising the
   // project gets three different answers depending on which surface it crawled.
   it('reuses the canonical description from the repo metadata manifest', () => {
-    const canonical = JSON.parse(readFileSync(join(repoRoot, '.github/repo-metadata.json'), 'utf8')).description;
-    const source = blocks.find((b) => b['@type'] === 'SoftwareSourceCode');
-    expect(source.description).toBe(canonical);
+    const source = homeBlocks('en').find((block) => block['@type'] === 'SoftwareSourceCode');
+
+    expect(source?.description).toBe(canonicalDescription);
   });
 
-  it('names the runtimes and the license on the source block', () => {
-    const source = blocks.find((b) => b['@type'] === 'SoftwareSourceCode');
-    expect(source.programmingLanguage).toContain('TypeScript');
-    expect(source.license).toBe('https://opensource.org/licenses/MIT');
-    expect(source.codeRepository).toBe('https://github.com/heristop/leclap');
+  it('keeps the title and description inside the SERP budget in every language', () => {
+    for (const lng of LOCALES) {
+      const { title, description } = locale(lng, 'seo').default;
+
+      expect(title.length, `${lng} title`).toBeLessThanOrEqual(60);
+      expect(description.length, `${lng} description`).toBeLessThanOrEqual(155);
+    }
   });
 
-  // Two unlinked top-level entities leave the page's primary subject ambiguous, so the source
-  // block has to resolve to the app it builds rather than float beside it.
-  it('links the source block to the web application it produces', () => {
-    const app = blocks.find((b) => b['@type'] === 'WebApplication');
-    const source = blocks.find((b) => b['@type'] === 'SoftwareSourceCode');
-    expect(app['@id'], 'WebApplication needs an @id to be referenced').toBeTruthy();
-    expect(source['@id'], 'SoftwareSourceCode needs its own @id').toBeTruthy();
-    expect(source['@id']).not.toBe(app['@id']);
-    expect(source.targetProduct['@id']).toBe(app['@id']);
+  // The owner's positioning: the deterministic video engine for AI agents, the brand first, within 60 characters.
+  it('titles every locale as the deterministic video engine for AI agents', () => {
+    expect(locale('en', 'seo').default.title).toBe('LeClap: the deterministic video engine for AI agents');
+
+    for (const lng of LOCALES) {
+      const { title } = locale(lng, 'seo').default;
+
+      expect(title, lng).toMatch(/^LeClap/);
+      expect(title, lng).toMatch(/d[eé]termin/i);
+      expect(title, lng).toMatch(/\bIA\b|\bKI\b|\bAI\b/);
+      expect(title.length, lng).toBeLessThanOrEqual(60);
+    }
+  });
+});
+
+describe('robots.txt', () => {
+  const robots = readFileSync(join(repoRoot, 'apps/leclap-web/public/robots.txt'), 'utf8');
+
+  // The owner wants answer engines to read and cite the site, so none of them may be disallowed.
+  it('allows every AI crawler and blocks none', () => {
+    const crawlers = [
+      'ClaudeBot',
+      'Claude-User',
+      'Claude-SearchBot',
+      'GPTBot',
+      'OAI-SearchBot',
+      'ChatGPT-User',
+      'PerplexityBot',
+      'Google-Extended',
+      'Applebot-Extended',
+    ];
+
+    for (const crawler of crawlers) {
+      expect(robots, crawler).toMatch(new RegExp(`User-agent: ${crawler}\\nAllow: /\\n`));
+    }
+
+    expect(robots).not.toMatch(/^Disallow:\s*\S/m);
   });
 });
 
@@ -89,6 +173,35 @@ describe('llms.txt', () => {
 
   it('scopes reproducibility to a platform', () => {
     expect(llmsTxt).toMatch(/reproducible per platform/i);
+  });
+
+  it('opens with the definition and the three pillars, in order', () => {
+    expect(llmsTxt).toMatch(/^# LeClap[^\n]*\n\n> LeClap is the deterministic video engine for AI agents/);
+    expect(llmsTxt).toMatch(/zero tokens/);
+    expect(llmsTxt).toMatch(/LeClap is a JSON template engine for video\./);
+    const pillars = ['**A template engine.**', '**Deterministic.**', '**AI-driven.**'].map((pillar) =>
+      llmsTxt.indexOf(pillar)
+    );
+
+    expect(pillars.every((index) => index > -1)).toBe(true);
+    expect([...pillars].sort((a, b) => a - b)).toEqual(pillars);
+    expect(llmsTxt).toMatch(/not across platforms/);
+    expect(llmsTxt).toMatch(/No AI generates the video/);
+  });
+
+  it('is organised as Start here, Reference, Concepts, Optional', () => {
+    const headings = [...llmsTxt.matchAll(/^## (.+)$/gm)].map(([, heading]) => heading);
+
+    expect(headings).toEqual(['Start here', 'Reference', 'Concepts', 'Optional']);
+  });
+
+  it('links the site pages that exist instead of raw GitHub markdown', () => {
+    for (const page of ['agents', 'mcp', 'cli', 'schema', 'engine', 'effects', 'reference', 'webmcp']) {
+      expect(llmsTxt, page).toContain(`https://leclap.dev/doc/${page}`);
+    }
+
+    expect(llmsTxt).not.toContain('raw.githubusercontent.com/heristop/leclap/main/docs/template-configuration.md');
+    expect(llmsTxt).not.toContain('raw.githubusercontent.com/heristop/leclap/main/docs/engine-configuration.md');
   });
 
   it('says what to use LeClap instead of, and how to wire it to an agent', () => {

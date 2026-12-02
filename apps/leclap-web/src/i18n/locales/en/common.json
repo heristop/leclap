@@ -40,7 +40,8 @@
     "changeLanguage": "Change language",
     "viewSource": "View source code on GitHub",
     "github": "GitHub",
-    "toggleMenu": "Toggle menu"
+    "toggleMenu": "Toggle menu",
+    "menu": "Menu"
   },
   "skipToContent": "Skip to main content",
   "languageSuggestion": {
@@ -109,5 +110,25 @@
     "reload": "Reload",
     "stopped": "The render was stopped.",
     "unknown": "The render engine reported an error."
+  },
+  "footerDocs": {
+    "label": "Documentation",
+    "schema": "Template schema",
+    "engine": "Engine configuration",
+    "mcp": "MCP server",
+    "cli": "CLI",
+    "compare": "LeClap vs Remotion"
+  },
+  "quickStart": {
+    "label": "Quick start in a terminal",
+    "packageManager": "Package manager",
+    "copyAll": "Copy all",
+    "copied": "Copied",
+    "copy": "Copy: {{command}}",
+    "steps": {
+      "scaffold": "Scaffold a project",
+      "install": "Install it",
+      "render": "Render the starter video"
+    }
   }
 }

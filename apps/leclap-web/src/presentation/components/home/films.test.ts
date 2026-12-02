@@ -13,21 +13,29 @@ describe('filmLang', () => {
 describe('filmAsset', () => {
   it('serves the landscape cut by default', () => {
     expect(filmAsset('showcase', 'en')).toEqual({
-      mp4: '/videos/films/leclap-showcase.en.mp4',
-      poster: '/videos/films/leclap-showcase.en.webp',
-      captions: '/videos/films/leclap-showcase.en.vtt',
+      mp4: '/videos/films/leclap-showcase-short.en.mp4',
+      poster: '/videos/films/leclap-showcase-short.en.webp',
+      captions: '/videos/films/leclap-showcase-short.en.vtt',
     });
   });
 
   it('serves the portrait cut and its poster to a portrait screen', () => {
-    expect(filmAsset('agentic', 'fr', 'portrait')).toEqual({
-      mp4: '/videos/films/leclap-agentic-portrait.fr.mp4',
-      poster: '/videos/films/leclap-agentic-portrait.fr.webp',
-      captions: '/videos/films/leclap-agentic.fr.vtt',
+    expect(filmAsset('showcase', 'fr', 'portrait')).toEqual({
+      mp4: '/videos/films/leclap-showcase-short-portrait.fr.mp4',
+      poster: '/videos/films/leclap-showcase-short-portrait.fr.webp',
+      captions: '/videos/films/leclap-showcase-short.fr.vtt',
     });
   });
 
   it('keeps one captions track per language: both cuts run on the same clock', () => {
     expect(filmAsset('showcase', 'en', 'portrait').captions).toBe(filmAsset('showcase', 'en').captions);
+  });
+
+  it('serves the agentic development film the same way', () => {
+    expect(filmAsset('agentic', 'fr')).toEqual({
+      mp4: '/videos/films/leclap-agentic.fr.mp4',
+      poster: '/videos/films/leclap-agentic.fr.webp',
+      captions: '/videos/films/leclap-agentic.fr.vtt',
+    });
   });
 });

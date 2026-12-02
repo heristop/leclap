@@ -54,7 +54,7 @@ const DialogContent = React.forwardRef<React.ComponentRef<typeof DialogPrimitive
             ref={ref}
             onCloseAutoFocus={returnFocus}
             className={cn(
-              'rise-in pointer-events-auto relative grid w-full max-w-lg gap-1 rounded-2xl border border-divider bg-surface p-6 shadow-[var(--shadow-lg)] focus:outline-none',
+              'rise-in pointer-events-auto relative grid w-full max-w-lg gap-1 rounded-2xl border border-divider bg-surface p-6 text-foreground shadow-[var(--shadow-lg)] focus:outline-none',
               className
             )}
             {...props}

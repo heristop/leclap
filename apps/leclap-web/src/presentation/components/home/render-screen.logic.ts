@@ -39,9 +39,9 @@ export const trackProgress = ({ top, viewport, start, distance }: ScrollTrack): 
 const PINNED_SPAN = 0.8;
 
 /**
- * The pinned phone (desktop): the anchor is the chapter's text. The chapter turns active as that text enters
- * the reading band from below (scroll-chapters.tsx: the band is the viewport's middle fifth, so 60% down),
- * and the next one takes over about a row later, so the render runs from the first to most of the second.
+ * The pinned phone: the anchor is the chapter's row on the scroll track. The chapter turns active as that row's
+ * top rises past the reading line (scroll-chapters.logic.ts, READING_LINE: 60% down the viewport), and the next
+ * one takes over a row later, so the render runs from the first to most of the second.
  */
 export const pinnedTrack = (anchor: { top: number; row: number }, viewport: number): ScrollTrack => ({
   top: anchor.top,
@@ -49,16 +49,6 @@ export const pinnedTrack = (anchor: { top: number; row: number }, viewport: numb
   start: 0.6,
   distance: anchor.row * PINNED_SPAN,
 });
-
-/**
- * A phone in the chapter itself (narrow screens): the anchor is the phone. The render starts once a quarter
- * of it has risen into view and is done as its top reaches 15% down the viewport, the whole screen still on show.
- */
-export const inlineTrack = (anchor: { top: number; height: number }, viewport: number): ScrollTrack => {
-  const start = Math.min(1, (viewport - anchor.height * 0.25) / viewport);
-
-  return { top: anchor.top, viewport, start, distance: (start - 0.15) * viewport };
-};
 
 export type RenderStage = 'preparing' | (typeof QUIP_KEYS)[number] | 'ready';
 

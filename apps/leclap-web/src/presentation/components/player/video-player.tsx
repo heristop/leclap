@@ -3,12 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { PlayerOverlays, PlayerTransportBar } from './player-chrome';
 import { PlayerVolume } from './player-controls';
-import { sceneShares } from './timeline.logic';
+import { sceneShares, type TemplateScenes } from './timeline.logic';
 import { usePip } from './use-pip';
 import { useMediaState } from './use-media-state';
 import { useFullscreen, usePlaybackRate, useTransport, useVolume } from './use-player';
 import { usePlayerUi } from './use-player-chrome';
-import type { TemplateScenes } from './use-template-scenes';
 
 export interface VideoPlayerProps {
   src: string;

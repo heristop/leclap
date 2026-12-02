@@ -19,6 +19,75 @@
 .showcase-page summary {
   list-style: none;
 }
+/* The featured film (pages/Showcase.tsx). One column by default: the film, what it is, then its template and the
+   download, in reading order. From 80rem the film and its template are a pair at one height: the template's screen
+   takes the film's height and scrolls inside it (it adds nothing to the row's height, `contain: size`), so the
+   film never stands beside a taller column. Under the film, its title and description; under the template, its
+   kind, the creative direction and the download. */
+.showcase-feature-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 1.25rem;
+}
+.showcase-feature-grid > .showcase-source {
+  display: contents;
+}
+.showcase-feature-about {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.25rem;
+}
+
+@media (min-width: 80rem) {
+  .showcase-feature-grid {
+    grid-template-columns: minmax(0, 1.9fr) minmax(27rem, 1fr);
+    grid-template-rows: auto repeat(4, auto) 1fr;
+    column-gap: 1.75rem;
+    row-gap: 0;
+  }
+  .showcase-feature-grid > *,
+  .showcase-feature-grid > .showcase-source > * {
+    grid-column: 2;
+  }
+  .showcase-feature-film {
+    grid-area: 1 / 1;
+  }
+  .showcase-feature-about {
+    grid-area: 2 / 1 / -1 / 1;
+    grid-template-columns: minmax(12rem, 1fr) minmax(0, 2.4fr);
+    column-gap: 2rem;
+    align-items: baseline;
+    align-self: start;
+    margin-top: 1.75rem;
+  }
+  /* The lines under the template, a tight group hung from the screen's foot. */
+  .showcase-feature-grid > :not(.showcase-feature-film, .showcase-feature-about, .showcase-source),
+  .showcase-feature-grid > .showcase-source > :not(.template-source) {
+    margin-top: 0.5rem;
+  }
+  .showcase-feature-grid > .showcase-feature-film + .showcase-feature-about + * {
+    margin-top: 1.75rem;
+  }
+  .showcase-feature-grid > .showcase-source > details {
+    border-top: 0;
+    padding-top: 0;
+  }
+  .showcase-feature-grid .template-source {
+    grid-row: 1;
+    display: flex;
+    flex-direction: column;
+    contain: size;
+  }
+  .showcase-feature-grid .template-source > .relative {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  .showcase-feature-grid .template-source-scroll {
+    height: 100%;
+    max-height: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .showcase-page *,
   .showcase-page *::before,
@@ -69,9 +138,16 @@
 
 @media (min-width: 64rem) {
   .showcase-dialog {
-    --frame-x: calc(2 * var(--dialog-gap) + 2 * var(--screen-gap) + 20rem);
+    --frame-x: calc(2 * var(--dialog-gap) + 2 * var(--screen-gap) + 22rem);
     --frame-y: calc(2 * var(--dialog-gap) + 2 * var(--screen-gap) + var(--film-bar));
     max-height: calc(100dvh - 2 * var(--dialog-gap));
+  }
+}
+
+/* A wide screen gives the side column room for the template's lines (sample-dialog.tsx). */
+@media (min-width: 80rem) {
+  .showcase-dialog {
+    --frame-x: calc(2 * var(--dialog-gap) + 2 * var(--screen-gap) + 26rem);
   }
 }
 

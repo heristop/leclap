@@ -40,7 +40,7 @@ export const playerButtonVariants = cva(
         md: 'size-11 [&_svg]:size-5 group-data-[fullscreen]/player:size-12',
         wide: 'h-11 min-w-11 px-1 group-data-[fullscreen]/player:h-12',
         hero: [
-          'brand-gradient size-16 text-white shadow-[var(--shadow-glow)] ring-4 ring-brand-300/25 sm:size-[4.5rem]',
+          'brand-gradient-button size-16 text-white shadow-[var(--shadow-glow)] ring-4 ring-brand-300/25 sm:size-[4.5rem]',
           'hover:scale-105 hover:bg-transparent hover:text-white hover:ring-brand-300/45 focus-visible:ring-4 focus-visible:ring-player-fg/80',
           '[&_svg]:size-7 @max-[24rem]/player:size-12 @max-[24rem]/player:[&_svg]:size-5',
         ],

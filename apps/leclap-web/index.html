@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
     <!-- Primary meta -->
-    <title>LeClap — AI Motion Graphics &amp; Video Engine</title>
+    <title>LeClap: JSON template engine for deterministic video</title>
     <meta
       name="description"
-      content="Build motion graphics with AI agents, editable JSON and MCP. Render locally with FFmpeg, or try a browser sample now with no upload."
+      content="Describe a video as JSON. LeClap compiles it with FFmpeg, same input, same video. Agents author it over MCP; render on Node, browser or phone."
     />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <meta name="theme-color" content="#0b0b0f" />
@@ -30,10 +30,10 @@
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="LeClap" />
-    <meta property="og:title" content="LeClap — AI Motion Graphics &amp; Video Engine" />
+    <meta property="og:title" content="LeClap: JSON template engine for deterministic video" />
     <meta
       property="og:description"
-      content="Build motion graphics with AI agents, editable JSON and MCP. Render locally with FFmpeg, or try a browser sample now with no upload."
+      content="Describe a video as JSON. LeClap compiles it with FFmpeg, same input, same video. Agents author it over MCP; render on Node, browser or phone."
     />
     <meta property="og:url" content="https://leclap.dev/" />
     <meta property="og:image" content="https://leclap.dev/og-image.jpg" />
@@ -48,10 +48,10 @@
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="LeClap — AI Motion Graphics &amp; Video Engine" />
+    <meta name="twitter:title" content="LeClap: JSON template engine for deterministic video" />
     <meta
       name="twitter:description"
-      content="Build motion graphics with AI agents, editable JSON and MCP. Render locally with FFmpeg, or try a browser sample now with no upload."
+      content="Describe a video as JSON. LeClap compiles it with FFmpeg, same input, same video. Agents author it over MCP; render on Node, browser or phone."
     />
     <meta name="twitter:image" content="https://leclap.dev/og-image.jpg" />
     <meta
@@ -94,50 +94,9 @@
       })();
     </script>
 
-    <!-- Structured data: the web app itself. It carries an @id so the SoftwareSourceCode block
-         below can point at it (targetProduct) instead of leaving two unlinked top-level entities,
-         which would make the page's primary subject ambiguous to a consumer. -->
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "WebApplication",
-        "@id": "https://leclap.dev/#webapp",
-        "name": "LeClap",
-        "applicationCategory": "MultimediaApplication",
-        "operatingSystem": "Any (modern web browser)",
-        "url": "https://leclap.dev/",
-        "description": "A visual studio for editable JSON video templates, with local browser rendering and tools for compatible browser agents. Review and revise compositions authored through LeClap MCP or CLI.",
-        "featureList": [
-          "Motion graphics and video composition from editable JSON templates",
-          "In-browser rendering with WebAssembly and FFmpeg",
-          "Try a sample template in the browser without uploading media",
-          "Editable templates and frame previews for AI agent workflows through MCP and CLI"
-        ],
-        "keywords": "video composer, JSON video template, FFmpeg, WebAssembly, on-device video rendering, agentic development, pull request video, MCP",
-        "browserRequirements": "Requires a browser with WebAssembly support",
-        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
-      }
-    </script>
-    <!-- Structured data: the open-source project behind the app. The description is the canonical
-         one-liner from .github/repo-metadata.json — same pitch on GitHub, on npm and here, so a
-         crawler that reads any one of them summarises the project the same way. It names
-         the agent workflow and runtimes; it does not claim identical bytes
-         across them (the encoder differs per platform — see the caveat table in README.md). -->
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "SoftwareSourceCode",
-        "@id": "https://leclap.dev/#source",
-        "name": "LeClap",
-        "targetProduct": { "@id": "https://leclap.dev/#webapp" },
-        "description": "The video engine for AI agents. Compose, validate, preview and render editable JSON templates through MCP or CLI. Local FFmpeg rendering on Node, in browsers and on-device.",
-        "codeRepository": "https://github.com/heristop/leclap",
-        "programmingLanguage": ["TypeScript", "Rust"],
-        "runtimePlatform": ["Node.js", "WebAssembly", "React Native"],
-        "license": "https://opensource.org/licenses/MIT",
-        "author": { "@type": "Person", "name": "Alexandre Mogère" }
-      }
-    </script>
+    <!-- Structured data (WebSite, Organization, SoftwareApplication, SoftwareSourceCode, FAQPage) is not
+         written here: it is localized per language, so scripts/seo-prerender.ts bakes it into each home
+         page from src/config/structured-data.ts. -->
 
     <!-- Apply the theme before paint to avoid a flash of the wrong one. Default is the OS color
          scheme; a saved choice (only written when the user toggles) overrides it. -->

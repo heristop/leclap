@@ -1,7 +1,7 @@
 {
   "default": {
-    "title": "LeClap — Motion Graphics und Video-Engine für KI",
-    "description": "Erstelle Motion Graphics mit KI-Agenten, editierbarem JSON und MCP. Lokal mit FFmpeg rendern oder ein Browser-Beispiel ohne Upload testen."
+    "title": "LeClap: die deterministische Video-Engine für KI-Agenten",
+    "description": "Beschreibe ein Video als JSON. LeClap kompiliert es mit FFmpeg: gleiche Eingabe, gleiches Video, null Tokens pro Render. Agenten schreiben es per MCP."
   },
   "studio": {
     "title": "Studio",
@@ -26,5 +26,9 @@
   "showcase": {
     "title": "Bewegungsgalerie",
     "description": "Alle LeClap-Beispiele ansehen, die Animationen entdecken, kreative Anweisungen lesen und JSON-Vorlagen herunterladen."
+  },
+  "evidence": {
+    "title": "Nachweis-Videos für Pull Requests, gerendert von LeClap",
+    "description": "Ein Agent nimmt beide Seiten einer UI-Änderung auf und schreibt eine LeClap-Vorlage. LeClap rendert einen kurzen Vorher-nachher-Clip im Pull Request."
   }
 }

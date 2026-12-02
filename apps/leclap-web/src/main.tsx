@@ -8,6 +8,7 @@ import App from '@/App';
 import { isBot } from '@/lib/isBot';
 import { watchSystemTheme } from '@/lib/theme';
 import { watchPageScrollbar } from '@/lib/page-scrollbar';
+import { watchUnseekableVideos } from '@/lib/seekable-video';
 import { cameraDebugRequested, installCameraDebug } from '@/lib/camera-debug';
 
 const rootElement = document.getElementById('root');
@@ -21,6 +22,9 @@ watchSystemTheme();
 
 // A modal hides the page scrollbar without moving the page behind it (index.css reads this width).
 watchPageScrollbar();
+
+// A host that ignores byte ranges leaves videos unseekable; those get played from memory (seekable-video.ts).
+watchUnseekableVideos();
 
 // `?debugCamera=1` times the camera's record start on the visitor's own hardware (see camera-debug.ts).
 if (cameraDebugRequested(window.location.search)) installCameraDebug();

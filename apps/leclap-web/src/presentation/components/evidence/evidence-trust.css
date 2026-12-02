@@ -1,0 +1,181 @@
+/* The trust instruments, scrubbed by the scroll both ways. Each card is its own view timeline (--tr-card, the
+   nearest one wins), and its proof plays as the card rises, on lengths from the moment its top edge enters (the `cover` range, long
+   enough for every offset), so a tall phone card times like a short desktop one, and the proof completes with the
+   card in the lower half of the screen, where the eye is:
+   - the two recordings develop from a blurred, washed-out still, one after the other, then their hashes print;
+   - each measured line fills its share of the 592 px box, the line count checks, then the longer draft's
+     refusal slides in;
+   - the file's digest locks in group by group under the manifest's, then both turn green and the badge lands;
+   - the frame meter runs to 369 while the token figure beside it never moves: that stillness is the proof.
+   Only opacity, translate, scale, filter, colour and one registered integer move. At rest (the prerender, reduced
+   motion, browsers without view timelines) every instrument stands finished: sharp captures, full bars, green
+   digests, the badge in place, the meter at 369. The image frames clip with `overflow: clip`, never `hidden`,
+   which would make each a scroll container. */
+
+@property --frames {
+  syntax: '<integer>';
+  inherits: false;
+  initial-value: 0;
+}
+
+.tr-bar {
+  scale: var(--share) 1;
+}
+
+.tr-agree {
+  color: var(--color-success);
+}
+
+.tr-count {
+  --frames: var(--frames-total);
+  counter-reset: frames var(--frames);
+}
+
+.tr-count::after {
+  content: counter(frames);
+}
+
+/* One hairline per frame-ish step over the meter, so the bar reads as a strip of frames, not a progress bar. */
+.tr-strip {
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0 5px,
+    color-mix(in oklch, var(--color-player-ink) 55%, transparent) 5px 6px
+  );
+}
+
+@keyframes tr-develop {
+  from {
+    opacity: 0.5;
+    filter: blur(6px) saturate(0.2) brightness(0.75);
+    scale: 1.05;
+  }
+}
+
+@keyframes tr-print {
+  from {
+    opacity: 0;
+    translate: 0 0.3em;
+  }
+}
+
+@keyframes tr-measure {
+  from {
+    scale: 0 1;
+  }
+}
+
+@keyframes tr-refuse {
+  from {
+    opacity: 0;
+    translate: 0.75rem 0;
+  }
+}
+
+@keyframes tr-lock {
+  from {
+    opacity: 0.15;
+    filter: blur(3px);
+    translate: 0 -0.35em;
+  }
+}
+
+@keyframes tr-agree {
+  from {
+    color: var(--color-player-fg);
+  }
+}
+
+@keyframes tr-land {
+  from {
+    opacity: 0;
+    scale: 0.7;
+  }
+}
+
+@keyframes tr-run {
+  from {
+    scale: 0 1;
+  }
+}
+
+@keyframes tr-count {
+  from {
+    --frames: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .tr-card {
+      view-timeline-name: --tr-card;
+    }
+
+    .tr-develop,
+    .tr-hash,
+    .tr-bar,
+    .tr-verdict,
+    .tr-refuse,
+    .tr-lock,
+    .tr-agree,
+    .tr-match,
+    .tr-fill,
+    .tr-count {
+      animation-timeline: --tr-card;
+      animation-fill-mode: both;
+      animation-timing-function: var(--ease-scroll);
+    }
+
+    .tr-develop {
+      animation-name: tr-develop;
+      animation-range: cover calc(8rem + var(--i) * 3rem) cover calc(18rem + var(--i) * 3rem);
+    }
+
+    .tr-hash {
+      animation-name: tr-print;
+      animation-range: cover calc(19rem + var(--i) * 1.5rem) cover calc(21.5rem + var(--i) * 1.5rem);
+    }
+
+    .tr-bar {
+      animation-name: tr-measure;
+      animation-range: cover calc(9rem + var(--i) * 3.5rem) cover calc(17rem + var(--i) * 3.5rem);
+    }
+
+    .tr-verdict {
+      animation-name: tr-print;
+      animation-range: cover 17.5rem cover 19.5rem;
+    }
+
+    .tr-refuse {
+      animation-name: tr-refuse;
+      animation-range: cover 21rem cover 24rem;
+    }
+
+    .tr-lock {
+      animation-name: tr-lock;
+      animation-range: cover calc(9rem + var(--i) * 1.2rem) cover calc(12rem + var(--i) * 1.2rem);
+    }
+
+    .tr-agree {
+      animation-name: tr-agree;
+      animation-range: cover 20rem cover 22rem;
+    }
+
+    .tr-match {
+      animation-name: tr-land;
+      animation-range: cover 21rem cover 23rem;
+    }
+
+    .tr-fill {
+      animation-name: tr-run;
+      animation-timing-function: linear;
+      animation-range: cover 8rem cover 24rem;
+    }
+
+    .tr-count {
+      animation-name: tr-count;
+      animation-timing-function: linear;
+      animation-range: cover 8rem cover 24rem;
+    }
+  }
+}

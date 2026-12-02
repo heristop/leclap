@@ -13,6 +13,8 @@ type ScreenStyle = CSSProperties & { '--sample-ratio': number };
 // Focus goes to the panel, so a screen reader starts at its title, and comes back to the sample's card.
 export function SampleDialog({ sample, onClose }: { sample: ShowcaseSample | undefined; onClose: () => void }) {
   const panelRef = useRef<HTMLDivElement>(null);
+  // The player's own box: the source finds its film there, to light the section it is in.
+  const screenRef = useRef<HTMLDivElement>(null);
   // The last sample shown stays on screen while the dialog plays its way out.
   const [shown, setShown] = useState(sample);
 
@@ -34,7 +36,7 @@ export function SampleDialog({ sample, onClose }: { sample: ShowcaseSample | und
         ref={panelRef}
         overlayClassName="showcase-dialog-overlay bg-black/70"
         containerClassName="showcase-dialog-viewport"
-        className="showcase-dialog my-auto w-auto max-w-none gap-0 self-start overflow-hidden p-0 grid-cols-[min-content] lg:grid-cols-[min-content_20rem] lg:grid-rows-[auto_minmax(0,1fr)]"
+        className="showcase-dialog my-auto w-auto max-w-none gap-0 self-start overflow-hidden p-0 grid-cols-[min-content] lg:grid-cols-[min-content_22rem] xl:grid-cols-[min-content_26rem] lg:grid-rows-[auto_minmax(0,1fr)]"
         style={style}
         onOpenAutoFocus={(event) => {
           event.preventDefault();
@@ -53,7 +55,7 @@ export function SampleDialog({ sample, onClose }: { sample: ShowcaseSample | und
           <DialogTitle className="font-sans text-xl font-medium leading-snug sm:text-2xl">{shown.title}</DialogTitle>
         </header>
         <div className="p-3 sm:p-4 lg:col-start-1 lg:row-span-2 lg:row-start-1">
-          <div className="showcase-dialog-screen mx-auto">
+          <div ref={screenRef} className="showcase-dialog-screen mx-auto">
             <ShowcasePlayer key={shown.id} sample={shown} requested suspended={!open} still />
           </div>
         </div>
@@ -61,7 +63,7 @@ export function SampleDialog({ sample, onClose }: { sample: ShowcaseSample | und
           <DialogDescription className="text-base leading-relaxed text-muted-foreground">
             {shown.description}
           </DialogDescription>
-          <SampleFacts sample={shown} />
+          <SampleFacts sample={shown} followFilm={screenRef} />
         </div>
       </DialogContent>
     </Dialog>

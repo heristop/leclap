@@ -6,7 +6,7 @@ import { KineticHeading } from '@/presentation/components/kinetic';
 import { Button, Reveal } from '@/presentation/components/ui';
 import { cn } from '@/lib/utils';
 
-// The comparison rows are the ones in the repo README's "Why LeClap?" table, kept deliberately
+// The comparison rows are the ones in the repo README's "How it compares" table, kept deliberately
 // identical: two surfaces claiming different things about the same competitor is worse than not
 // publishing either. Every Remotion claim was checked against Remotion's own docs (linked at the
 // bottom of the page) — most importantly that Remotion *does* render client-side with no server
@@ -50,7 +50,7 @@ const SOURCES = [
   { id: 'systemPrompt', href: 'https://www.remotion.dev/docs/ai/system-prompt' },
   { id: 'player', href: 'https://www.remotion.dev/docs/player' },
   { id: 'lambda', href: 'https://www.remotion.dev/docs/lambda' },
-  { id: 'readme', href: 'https://github.com/heristop/leclap#-why-leclap' },
+  { id: 'readme', href: 'https://github.com/heristop/leclap#-how-it-compares' },
 ] as const;
 
 // One title style for every section, so the page reads as one argument rather than a stack of widgets.

@@ -1,0 +1,135 @@
+{
+  "meta": {
+    "name": "Your clip",
+    "description": "A short show sting around your own face-cam or interview clip: an intro card with the brand's logo over the show's name, the clip with a speaker lower third and word-lit subtitles, an outro card on the speaker, over one music bed that ducks under the voice. Six typed inputs: the clip, the speaker's name, their role, their show, their line and the accent. Each set of inputs gives its own video, and the same inputs always give the same file (leclap render --set clip=… --set name=… --set role=… --set show=… --set line=… --set accent=… --manifest). The logo ships at your-clip/open-clinic-mark.png; stage it under the assets' pictures/ (see README.md).",
+    "creativeDirection": "Audience: people who film someone talking and want it branded the same way every time. Direction: the speaker is the star; a stacked-bar lower third names them and says who they are, in the accent the inputs choose, with a gentle push-in so the frame breathes. Review: the face stays in frame, the name and role read at 640 px wide, and the bar's accent is the one passed in."
+  },
+  "global": {
+    "orientation": "landscape",
+    "fps": 30,
+    "seed": 3,
+    "transition": { "type": "fade", "duration": 0.4 },
+    "musicEnabled": true,
+    "music": { "name": "lofi-study.mp3" },
+    "audio": { "musicVolume": 1, "musicFade": 0.4, "ducking": true },
+    "watermark": {
+      "url": "pictures/open-clinic-mark.png",
+      "position": "top-right",
+      "scale": 0.155,
+      "opacity": 1,
+      "margin": 36
+    },
+    "fields": {
+      "clip": {
+        "type": "media",
+        "required": true,
+        "label": { "en": "Your clip" },
+        "description": "The video to play, a path under --assets or a URL."
+      },
+      "name": {
+        "type": "text",
+        "default": "Your name",
+        "maxLength": 28,
+        "label": { "en": "Name" },
+        "description": "Who is speaking: on the lower third's first bar and the outro card."
+      },
+      "role": {
+        "type": "text",
+        "default": "Your role",
+        "maxLength": 24,
+        "label": { "en": "Role" },
+        "description": "What they do, on the lower third's second bar."
+      },
+      "show": {
+        "type": "text",
+        "default": "Your show",
+        "maxLength": 24,
+        "label": { "en": "Show" },
+        "description": "The show's name: on the intro card, after the role, and on the outro card."
+      },
+      "line": {
+        "type": "text",
+        "default": "Hi, I'm your name. Welcome to your show.",
+        "maxLength": 64,
+        "label": { "en": "Line" },
+        "description": "What the speaker says, burned in as subtitles under the voice."
+      },
+      "accent": {
+        "type": "color",
+        "default": "#7C83FD",
+        "label": { "en": "Accent" },
+        "description": "The colour of the name bar and of the cards' underline."
+      }
+    }
+  },
+  "sections": [
+    {
+      "name": "intro",
+      "type": "color_background",
+      "purpose": "Open on the show's name in the run's accent, with the music up.",
+      "options": { "backgroundColor": "#141416", "duration": 1.6, "musicVolume": 1 },
+      "inputs": [
+        {
+          "name": "logo",
+          "url": "pictures/open-clinic-mark.png",
+          "type": "image",
+          "options": { "position": "500:214", "scale": "280:-1", "motion": "fade" }
+        }
+      ],
+      "titleCard": {
+        "headline": { "en": "{{ show }}" },
+        "accent": "{{ accent }}",
+        "align": "center",
+        "reveal": "rise",
+        "effect": { "shadow": true }
+      }
+    },
+    {
+      "name": "clip",
+      "type": "video",
+      "purpose": "Play the clip passed in, its voice over the music, with the speaker's name and role over it.",
+      "options": { "videoUrl": "{{ clip }}", "duration": 3.6, "muteSection": false, "musicVolume": 0.25 },
+      "camera": { "preset": "push-in", "amount": 0.04 },
+      "lowerThird": {
+        "title": { "en": "{{ name }}" },
+        "subtitle": { "en": "{{ role }}, {{ show }}" },
+        "accent": "{{ accent }}",
+        "style": "stack-bars",
+        "position": "top",
+        "reveal": { "type": "slide-right", "delay": 0.8 }
+      },
+      "subtitles": {
+        "cues": [{ "at": 0.4, "end": 3.2, "text": "{{ line }}" }],
+        "timing": "even",
+        "style": "boxed",
+        "karaoke": "word",
+        "activeColor": "{{ accent }}",
+        "renderer": "drawbox",
+        "maxLines": 2
+      }
+    },
+    {
+      "name": "outro",
+      "type": "color_background",
+      "purpose": "Close on the speaker's name and the show, with the music back up.",
+      "options": { "backgroundColor": "#141416", "duration": 1.8, "musicVolume": 1 },
+      "inputs": [
+        {
+          "name": "logo",
+          "url": "pictures/open-clinic-mark.png",
+          "type": "image",
+          "options": { "position": "500:214", "scale": "280:-1", "motion": "fade" }
+        }
+      ],
+      "titleCard": {
+        "headline": { "en": "{{ name }}" },
+        "subtitle": { "en": "{{ show }}" },
+        "accent": "{{ accent }}",
+        "align": "center",
+        "reveal": "rise",
+        "effect": { "shadow": true },
+        "fade": { "out": false }
+      }
+    }
+  ]
+}

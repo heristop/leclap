@@ -1,7 +1,7 @@
 {
   "default": {
-    "title": "LeClap — AI Motion Graphics & Video Engine",
-    "description": "Build motion graphics with AI agents, editable JSON and MCP. Render locally with FFmpeg, or try a browser sample now with no upload."
+    "title": "LeClap: the deterministic video engine for AI agents",
+    "description": "Describe a video as JSON. LeClap compiles it with FFmpeg: same input, same video, zero tokens per render. Agents write it over MCP."
   },
   "studio": {
     "title": "Studio",
@@ -26,5 +26,9 @@
   "showcase": {
     "title": "Motion showcase",
     "description": "Watch every LeClap sample, explore the motion, read the creative direction and download editable JSON templates."
+  },
+  "evidence": {
+    "title": "Pull request evidence videos, rendered by LeClap",
+    "description": "An agent captures both sides of a UI change and writes a LeClap template. LeClap renders a short before-and-after clip that plays in the pull request."
   }
 }

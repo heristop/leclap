@@ -23,3 +23,15 @@ export function filmPlayback({ inView, held, suspended, reduced, requested, hidd
 
   return 'play';
 }
+
+/**
+ * Whether the film is waiting on the visitor, and so shows the centre play button over its poster: they hold it
+ * (their pause, its end, a request not made yet), or reduced motion keeps it from starting by itself.
+ */
+export function awaitsVisitor({
+  held,
+  reduced,
+  requested,
+}: Pick<FilmPlaybackState, 'held' | 'reduced' | 'requested'>): boolean {
+  return held || (reduced && !requested);
+}

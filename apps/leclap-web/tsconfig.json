@@ -6,6 +6,7 @@
     "module": "ESNext",
     "paths": {
       "@/core/*": ["../../packages/ffmpeg-video-composer/src/core/*"],
+      "@/platform/*": ["../../packages/ffmpeg-video-composer/src/platform/*"],
       "@/*": ["./src/*"],
       // The Expo app stays on React Native's pinned @types/react, and pnpm hoists that copy for
       // libraries without an @types/react peer (motion, react-router…). Pin every `react` type

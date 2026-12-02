@@ -1,9 +1,8 @@
 {
   "hero": {
     "eyebrow": "Die Video-Engine für KI-Agenten",
-    "headlineA": "Dein KI-Agent erstellt Videos.",
-    "subtagline": "Erstelle Motion Graphics und Videos mit KI-Agenten. Komponiere, prüfe und verfeinere bearbeitbare JSON-Vorlagen mit deinem Material, Text und Musik.",
-    "privacy": "Lokal rendern. Vorlagen weiter bearbeiten.",
+    "headlineA": "Kein Prompt-Roulette. Gleiches Video, jedes Mal.",
+    "subtagline": "Eine JSON-Vorlagen-Engine ohne Modell im Render-Pfad. Dein Agent schreibt die Vorlage einmal; LeClap rendert auf derselben Plattform jedes Mal dasselbe Video, für null Tokens.",
     "tally": "LeClap · Auf dem Gerät",
     "scrubAria": "Durch den Hintergrundfilm scrubben",
     "startCreating": "Agent verbinden",
@@ -12,37 +11,185 @@
     "pause": "Hero-Film pausieren",
     "scrubValue": "{{seconds}} von {{total}} Sekunden",
     "demoHint": "Rendere eine Beispielvorlage. Ohne Upload oder Kamera.",
-    "agentHint": "MCP oder CLI. Jede Komposition bleibt bearbeitbar."
-  },
-  "showcase": {
-    "eyebrow": "In Aktion sehen",
-    "title": "Jeder Effekt steckt in einer Vorlage",
-    "subtitle": "Lichtlecks, Glanzlichter, Rahmen, Kamerafahrten und Schnitte im Takt: Entdecke bearbeitbare Vorlagen und ihre gerenderten Ergebnisse.",
-    "videoAria": "Ein Reel mit LeClap-Bewegungseffekten, läuft in Schleife",
-    "play": "Render abspielen",
-    "pause": "Render pausieren",
-    "cta": "Mach dein eigenes",
-    "viewShowcase": "Zur Galerie",
-    "browseTemplates": "Vorlagen durchstöbern",
-    "readDocs": "Docs lesen"
+    "agentHint": "MCP oder CLI. Jede Komposition bleibt bearbeitbar.",
+    "links": {
+      "label": "Zur Referenz",
+      "schema": "Vorlagen-Schema",
+      "engine": "Engine-Konfiguration",
+      "mcp": "MCP-Server",
+      "cli": "CLI",
+      "compare": "LeClap vs Remotion"
+    }
   },
   "sound": {
     "on": "Ton an",
     "off": "Ton aus"
   },
   "film": {
-    "eyebrow": "Der Film",
     "title": "Eine Vorlage. Jeder Bildschirm.",
-    "subtitle": "78 Sekunden, jede Einstellung echt gerendert oder gefilmt: die Vorlage, die Engine, der Browser, das Handy und der Agent.",
+    "subtitle": "62 Sekunden, jede Einstellung echt gerendert oder gefilmt: die Vorlage, die Engine, der Browser und das Handy.",
     "name": "LeClap — der Film",
-    "badge": "Der Trailer · 1:18",
+    "badge": "Der Trailer · 1:02",
     "play": "Film abspielen",
     "pause": "Film pausieren",
     "captions": "Englische Untertitel",
     "captionsToggle": "Untertitel"
   },
+  "useCases": {
+    "title": "Was damit gebaut wird",
+    "subtitle": "Acht Aufgaben, die der Showcase schon rendert. Eine davon sieht vermutlich aus wie deine Woche.",
+    "items": {
+      "promo": {
+        "title": "Produkt-Launches und Promos",
+        "body": "Ein Screenshot, eine Headline und eine leichte Kameraneigung. Screenshot tauschen, Launch behalten."
+      },
+      "formats": {
+        "title": "Reels in drei Formaten",
+        "body": "Eine Vorlage: ein 16:9-Film, ein 9:16-Schnitt und ein quadratischer Post. Neu komponiert, nicht beschnitten."
+      },
+      "listing": {
+        "title": "Immobilienanzeigen",
+        "body": "Adresse, Preis und Zimmer sind typisierte Felder. Eine Vorlage für jedes Objekt."
+      },
+      "speaker": {
+        "title": "Konferenz-Opener und Bauchbinden",
+        "body": "Datum, Ort, Speaker und Talk-Titel, in HTML und CSS gesetzt, von FFmpeg gerendert."
+      },
+      "captions": {
+        "title": "Wortgenaue Untertitel",
+        "body": "Speech-to-Text-Timings rein; Karaoke-Highlight oder laute Versalien raus."
+      },
+      "evidence": {
+        "title": "Pull-Request-Belege in der CI",
+        "body": "Ein Agent schreibt die Vorlage, LeClap rendert den Review-Clip. Dieses Repo macht das bei den eigenen Pull Requests."
+      },
+      "data": {
+        "title": "Rückblicke und Kennzahlen aus Daten",
+        "body": "Die Zahlen sind typisierte Felder. leclap render --set füllt sie, ein Render pro Zeile."
+      },
+      "device": {
+        "title": "Auf dem Handy gedreht und gerendert",
+        "body": "Clip filmen, Effekte und Musik dazu, auf dem Gerät rendern. Nichts wird hochgeladen."
+      }
+    },
+    "showcaseLink": "Zur Galerie"
+  },
+  "determinism": {
+    "lead": "Ihr Agent schreibt das Template einmal. LeClap rendert für jede Eingabe ein Video: gleiche Eingaben, gleiche Datei.",
+    "title": "Ändern Sie die Eingaben, nie das Template.",
+    "subtitle": "Ein Template legt seine Eingaben fest: Ihren Clip, Ihre Worte, Ihre Farben. Jede Kombination ergibt ihr eigenes Video; dieselbe Kombination ergibt wieder dieselbe Datei, Byte für Byte, pro Plattform.",
+    "proof": {
+      "templateLabel": "Das Template mit seinen sechs Eingaben",
+      "runsLabel": "Drei Renders desselben Templates",
+      "run": "Render {{n}}",
+      "alt": "Render {{n}}: {{name}} für {{show}}",
+      "was": "vorher: {{value}}",
+      "showPicture": "Die Zeile zeigen, die den Clip abspielt",
+      "showLowerThird": "Die Zeilen zeigen, die die Namensbalken zeichnen",
+      "again": "Zweimal gerendert: dieselbe Datei, Byte für Byte.",
+      "timeline": "Die Bühne, Schritt für Schritt",
+      "stepsLabel": "Was passiert, Schritt für Schritt",
+      "changed": "Geändert: {{field}}",
+      "showBeat": "Zeigen: {{beat}}",
+      "locked": "Template gesperrt",
+      "playSound": "Mit Ton abspielen",
+      "scrollHint": "Scrollen zum Abspielen",
+      "stopSound": "Stopp"
+    },
+    "steps": {
+      "intro": "Eine Titelkarte mit dem Namen Ihrer Sendung, in Ihrer Farbe.",
+      "transition": "Abschnitte blenden von selbst über. Eine Zeile genügt.",
+      "clip": "Ihr Clip kommt hinein. Ohne Schnitt-Timeline.",
+      "name": "Ihr Name landet auf dem Namensbalken.",
+      "role": "Ihre Rolle und Sendung, auf dem zweiten Balken.",
+      "accent": "Eine Farbe gestaltet Balken und beide Karten.",
+      "logo": "Ihr Logo, auf jedem Video.",
+      "music": "Untertitel folgen der Stimme, die Musik duckt sich darunter.",
+      "outro": "Eine Abschlusskarte endet mit Ihrem Namen.",
+      "inputs": "Filmen Sie jemand anderen. Gleiches Template, gleiche Marke.",
+      "change": "Ändern Sie einen Wert. Jedes Video folgt.",
+      "again": "Gleiche Eingaben, gleiche Datei, Byte für Byte. Kein Modell im Spiel."
+    },
+    "beats": {
+      "intro": "Intro",
+      "transition": "Übergang",
+      "clip": "Clip",
+      "name": "Name",
+      "role": "Rolle",
+      "accent": "Farbe",
+      "logo": "Logo",
+      "music": "Stimme",
+      "outro": "Outro"
+    },
+    "chapters": {
+      "intro": "Intro",
+      "clip": "Clip",
+      "lowerThird": "Namensbalken",
+      "finish": "Logo und Stimme",
+      "outro": "Outro",
+      "runs": "Renders"
+    },
+    "fields": {
+      "clip": "Clip",
+      "name": "Name",
+      "role": "Rolle",
+      "show": "Sendung",
+      "line": "Satz",
+      "accent": "Akzentfarbe"
+    }
+  },
+  "where": {
+    "title": "Läuft, wo du läufst",
+    "subtitle": "Node, der Browser über WebAssembly und das Handy, ohne Render-Server dazwischen.",
+    "items": {
+      "node": {
+        "title": "Node.js",
+        "body": "Rendere aus einem Skript oder der CI mit der Engine-Bibliothek, auf System-FFmpeg oder ffmpeg-static."
+      },
+      "browser": {
+        "title": "Browser",
+        "body": "FFmpeg, zu WebAssembly kompiliert, rendert im Tab. Nichts wird hochgeladen."
+      },
+      "device": {
+        "title": "Auf dem Gerät",
+        "body": "Ein LGPL-Build von FFmpeg ist in die iOS- und Android-App eingebunden. Das Material bleibt auf dem Handy."
+      }
+    }
+  },
+  "faq": {
+    "title": "Fragen, beantwortet",
+    "items": {
+      "what": {
+        "q": "Was ist LeClap?",
+        "a": "LeClap ist eine quelloffene JSON-Vorlagen-Engine. Eine Datei beschreibt Sektionen, Effekte, Musik und Übergänge eines Videos, und LeClap kompiliert sie mit FFmpeg zu einem fertigen Video."
+      },
+      "deterministic": {
+        "q": "Ist das Rendering deterministisch?",
+        "a": "Ja, pro Plattform. Gleiche Vorlage, Assets, Konfiguration und Laufzeit ergeben dasselbe Video, und leclap verify --rerender prüft das gegen das Render-Manifest. Die Plattformen nutzen verschiedene Encoder (libx264 auf Node und im Browser, libopenh264 auf Android, h264_videotoolbox auf iOS), daher können die Pixel zwischen ihnen abweichen."
+      },
+      "ai": {
+        "q": "Erzeugt KI das Video?",
+        "a": "Nein. Im Render-Pfad gibt es kein generatives Modell. Ein Agent kann die Vorlage per MCP schreiben; LeClap rendert sie lokal mit FFmpeg."
+      },
+      "tokens": {
+        "q": "Kostet das Rendern Tokens?",
+        "a": "Nein. Der Agent verbraucht Tokens, wenn er die Vorlage schreibt oder ändert; LeClap rendert sie lokal mit FFmpeg, ohne Modell in der Schleife, also kosten erneute Renders und Varianten keine Tokens."
+      },
+      "agent": {
+        "q": "Wie verbinde ich einen Agenten?",
+        "a": "Füge @leclap/mcp zu deinem MCP-Client hinzu und lass den Agenten get_capabilities und get_template_schema aufrufen, bevor er eine Vorlage validiert und komponiert."
+      },
+      "server": {
+        "q": "Braucht es einen Server?",
+        "a": "Nein. LeClap rendert auf Node, im Browser mit WebAssembly und auf dem Gerät mit einem LGPL-Build von FFmpeg. Zum Rendern wird nichts hochgeladen."
+      },
+      "try": {
+        "q": "Wie probiere ich es aus?",
+        "a": "Führe npx @leclap/cli init hello --no-mcp aus, dann npm install und npm run render im neuen Ordner. Es schreibt build/output.mp4 aus der danebenliegenden template.json."
+      }
+    }
+  },
   "mobile": {
-    "eyebrow": "Auf deinem Handy",
     "title": "Filmen und rendern, direkt auf dem Handy.",
     "subtitle": "Dieselben Vorlagen laufen auf dem Handy: FFmpeg ist in die App kompiliert, dein Material verlässt nie deine Hände.",
     "chapters": {
@@ -63,8 +210,8 @@
         "body": "Titel, Farblook und Bauchbinde inklusive: bereit zum Posten, und noch immer auf deinem Handy."
       }
     },
-    "badge": "Auf dem Gerät · kein Upload",
     "phoneAria": "Ein Handy mit der LeClap-App",
+    "timelineAria": "Die Handy-Tour, Schritt für Schritt",
     "cta": "Probier die Vorlagen im Browser aus",
     "screen": {
       "title": "Dein Video entsteht",
@@ -76,111 +223,9 @@
       "share": "Teilen"
     }
   },
-  "agentic": {
-    "eyebrow": "Für agentische Entwicklung",
-    "title": "Beschreib die Änderung nicht. Zeig sie.",
-    "subtitle": "Dein Coding-Agent nimmt die Änderung auf, LeClap rendert ein kurzes Vorher-nachher-Video, und dein Workflow hängt es an den Pull Request.",
-    "chapters": {
-      "implement": {
-        "title": "Der Agent implementiert",
-        "body": "Er ändert das Produkt und sagt, worauf der Reviewer achten soll."
-      },
-      "record": {
-        "title": "Er nimmt vorher und nachher auf",
-        "body": "Echte Bildschirmaufnahmen vom Basis-Branch und von der Änderung, kein generiertes Material."
-      },
-      "render": {
-        "title": "LeClap validiert und rendert",
-        "body": "Die Vorlage wird zuerst validiert, dann zu einem deterministischen Video komponiert."
-      },
-      "attach": {
-        "title": "Dein Workflow hängt es an",
-        "body": "Der Reviewer drückt im Pull Request auf Play, statt sich die Änderung vorzustellen."
-      }
-    },
-    "steps": {
-      "implement": "Implementieren",
-      "record": "Aufnehmen",
-      "render": "Rendern",
-      "attach": "Anhängen"
-    },
-    "cardAria": "Ein Pull Request mit angehängtem, gerendertem Vorher-nachher-Video",
-    "evidencePlay": "Vorher-nachher-Video abspielen",
-    "evidencePause": "Vorher-nachher-Video pausieren",
-    "filmTitle": "Von der User Story zur Vorschau",
-    "filmName": "LeClap für agentische Entwicklung — der Film",
-    "filmBadge": "Agentische Entwicklung · 0:50",
-    "cta": "Ausführbares Beispiel öffnen",
-    "ctaSecondary": "MCP-Rezept verwenden"
-  },
-  "features": {
-    "badge": "Für den kreativen Workflow",
-    "title": "Von der Anweisung zum Video",
-    "subtitle": "Gib deinem Agenten strukturierte Werkzeuge, prüfe das Ergebnis und behalte die Kontrolle.",
-    "items": {
-      "templates": {
-        "title": "Strukturierte Erstellung",
-        "description": "Schema, Bewegungskatalog und ausführbare Beispiele geben deinem Agenten konkrete Bausteine."
-      },
-      "forms": {
-        "title": "Du behältst die Kontrolle",
-        "description": "Behalte das bearbeitbare JSON und öffne es im visuellen Editor, um die Komposition anzupassen."
-      },
-      "processing": {
-        "title": "Gezielte Änderungen",
-        "description": "Validiere die Vorlage, prüfe gerenderte Bilder und ändere die betroffenen Szenen."
-      },
-      "privacy": {
-        "title": "Lokales Rendering",
-        "description": "FFmpeg rendert auf deinem Gerät. Dein externer KI-Anbieter hat eigene Regeln zur Datenverarbeitung."
-      },
-      "wasm": {
-        "title": "MCP und CLI",
-        "description": "Verbinde einen MCP-Client oder lass einen Agenten Vorlagen über die Kommandozeile erkunden, prüfen und rendern."
-      },
-      "crossPlatform": {
-        "title": "Eine Vorlage, mehrere Plattformen",
-        "description": "Komponiere auf Node, im Browser oder in einer nativen App. Unterstützte Effekte und codierte Pixel variieren je nach Backend."
-      }
-    }
-  },
-  "workflow": {
-    "eyebrow": "Dein Briefing, dein nächstes Video",
-    "title": "Ein nachvollziehbarer Workflow",
-    "subtitle": "Dein Agent trifft die kreativen Entscheidungen. LeClap macht aus einer bearbeitbaren Vorlage und deinen Medien ein Video.",
-    "steps": {
-      "compose": {
-        "title": "Komponieren",
-        "body": "Starte mit Briefing und Medien. Wähle ein Beispiel und arbeite mit dem Schema."
-      },
-      "validate": {
-        "title": "Validieren",
-        "body": "Prüfe die Vorlage und echte Vorschaubilder vor dem vollständigen Rendering."
-      },
-      "revise": {
-        "title": "Überarbeiten",
-        "body": "Bitte um ein kürzeres Intro oder einen neuen Abschluss. Ändere die betreffenden Szenen."
-      },
-      "render": {
-        "title": "Rendern",
-        "body": "Exportiere das fertige Video und behalte die Vorlage für die nächste Überarbeitung."
-      }
-    },
-    "cases": {
-      "product": {
-        "title": "Produktdemos",
-        "body": "Mache aus echten Bildschirmaufnahmen eine verständliche Produktvorstellung."
-      },
-      "social": {
-        "title": "Social-Media-Clips",
-        "body": "Verwende Texte, Farben und Medien in bearbeitbaren Kompositionen erneut."
-      },
-      "review": {
-        "title": "PR-Nachweise",
-        "body": "Zeige Reviewern die tatsächliche Änderung im Vorher-Nachher-Video."
-      }
-    },
-    "guide": "Zum Agenten-Leitfaden",
-    "studio": "Studio ausprobieren"
+  "quickStart": {
+    "title": "Drei Befehle bis zum ersten Render",
+    "subtitle": "Projekt anlegen, installieren, rendern. Die Startvorlage rendert unverändert, auf Ihrem Rechner.",
+    "docsLink": "Alle Befehle in der CLI-Dokumentation"
   }
 }

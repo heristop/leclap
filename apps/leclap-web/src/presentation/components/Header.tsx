@@ -21,6 +21,12 @@ import { useDarkSurface } from '@/hooks/use-dark-surface';
 import { getTheme, toggleTheme, watchSystemTheme, type Theme, type ToggleOrigin } from '../../lib/theme';
 import { localePath, setStoredLanguage, LANGUAGES, type Language } from '../../lib/language';
 
+// The header's action cluster (language, theme, GitHub, menu) shares one height, so the row reads as one set
+// of controls and every one of them clears the 44 px touch floor: 2.75rem on the phone's 16 px root, 2.5rem
+// from `lg`, where the root is 18 px (45 px).
+const CHROME_PILL =
+  'rounded-full bg-foreground/5 hover:bg-foreground/10 border border-foreground/5 hover:border-foreground/10';
+
 type ThemeToggleProps = {
   theme: Theme;
   onToggle: (origin: ToggleOrigin) => void;
@@ -38,10 +44,7 @@ const ThemeToggle = ({ theme, onToggle, className }: ThemeToggleProps) => {
       onClick={(e) => {
         onToggle({ x: e.clientX, y: e.clientY });
       }}
-      className={clsx(
-        'rounded-full bg-foreground/5 hover:bg-foreground/10 border border-foreground/5 hover:border-foreground/10',
-        className
-      )}
+      className={clsx('size-11 p-0 lg:size-10', CHROME_PILL, className)}
       aria-label={theme === 'dark' ? t('header.switchToLight') : t('header.switchToDark')}
       title={t('header.toggleTheme')}
       {...hoverProps}
@@ -115,7 +118,7 @@ const LanguagePicker = ({ language, onSelect, className }: LanguagePickerProps) 
           choose(code);
         }}
         className={clsx(
-          'tap flex w-full items-center justify-between gap-3 rounded-xl px-3 py-3 text-left text-sm transition-colors sm:py-2',
+          'tap flex min-h-11 w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-sm transition-colors',
           isActive
             ? 'bg-brand-500/15 font-semibold text-foreground'
             : 'text-gray-400 hover:bg-foreground/5 hover:text-foreground'
@@ -136,7 +139,7 @@ const LanguagePicker = ({ language, onSelect, className }: LanguagePickerProps) 
         onClick={() => {
           setOpen((v) => !v);
         }}
-        className="gap-1.5 rounded-full bg-foreground/5 hover:bg-foreground/10 border border-foreground/5 hover:border-foreground/10"
+        className={clsx('h-11 gap-1.5 px-3 py-0 lg:h-10', CHROME_PILL)}
         aria-label={t('header.changeLanguage')}
         title={t('header.changeLanguage')}
         aria-haspopup="menu"
@@ -188,12 +191,15 @@ type NavLinkProps = {
   onClick?: () => void;
 };
 
-// Brand-tinted focus ring shared by the header's link-based controls (Buttons carry their own).
-const NAV_FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/50';
+// Focus ring shared by the header's link-based controls (Buttons carry their own): a solid brand line, the
+// deeper step on a light bar and the paler one on a dark bar, so it holds 3:1 against either.
+const NAV_FOCUS =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 dark:focus-visible:ring-brand-300';
 
 const getNavLinkClass = (mobile: boolean | undefined, isActive: boolean): string => {
   if (mobile) {
-    const base = 'tap relative block px-4 py-3 text-sm font-medium rounded-xl transition-all duration-200';
+    const base =
+      'tap relative flex min-h-11 items-center rounded-xl px-4 py-2 text-sm font-medium transition-colors duration-200';
     const state = isActive
       ? 'text-foreground bg-brand-500/20 border border-brand-500/25'
       : 'text-gray-400 hover:text-foreground hover:bg-foreground/5';
@@ -213,7 +219,13 @@ const NavLink = ({ item, isActive, mobile, onClick }: NavLinkProps) => {
   const { t } = useTranslation();
 
   return (
-    <Link to={item.href} viewTransition className={getNavLinkClass(mobile, isActive)} onClick={onClick}>
+    <Link
+      to={item.href}
+      viewTransition
+      aria-current={isActive ? 'page' : undefined}
+      className={getNavLinkClass(mobile, isActive)}
+      onClick={onClick}
+    >
       {isActive && <SnakeBorder />}
       {t(item.labelKey)}
     </Link>
@@ -304,11 +316,12 @@ const DesktopNav = ({ pathname, items }: { pathname: string; items: readonly Nav
             to={item.href}
             viewTransition
             data-active={isActive}
+            aria-current={isActive ? 'page' : undefined}
             onMouseEnter={(e) => {
               moveTo(e.currentTarget);
             }}
             className={clsx(
-              'relative z-10 rounded-full px-4 py-2 text-sm font-medium transition-colors duration-200',
+              'relative z-10 inline-flex min-h-10 items-center rounded-full px-4 text-sm font-medium transition-colors duration-200',
               NAV_FOCUS,
               isActive ? 'text-foreground' : 'text-gray-400 hover:text-foreground'
             )}
@@ -338,14 +351,22 @@ const MobileMenu = ({ isOpen, currentPath, items, onClose }: MobileMenuProps) =>
       open={isOpen}
       onClose={onClose}
       hideClassName="lg:hidden"
-      role="menu"
-      ariaLabel={t('header.toggleMenu')}
-      panelClassName="space-y-1"
+      ariaLabel={t('header.menu')}
       id="mobile-menu"
     >
-      {items.map((item) => (
-        <NavLink key={item.href} item={item} isActive={isNavActive(currentPath, item.href)} mobile onClick={onClose} />
-      ))}
+      {/* A dialog holding the site's navigation, not a `menu`: its entries are links, read as links, with the
+          current page announced. */}
+      <nav aria-label={t('nav.primaryLabel')} className="space-y-1">
+        {items.map((item) => (
+          <NavLink
+            key={item.href}
+            item={item}
+            isActive={isNavActive(currentPath, item.href)}
+            mobile
+            onClick={onClose}
+          />
+        ))}
+      </nav>
 
       {/* GitHub is an external, secondary action — separated from the in-app nav by a divider so it
           reads as "leave the app", and surfaced here because the header's GitHub button is sm-only. */}
@@ -355,7 +376,10 @@ const MobileMenu = ({ isOpen, currentPath, items, onClose }: MobileMenuProps) =>
           target="_blank"
           rel="noopener noreferrer"
           onClick={onClose}
-          className="flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-medium text-gray-400 transition-all duration-200 hover:bg-foreground/5 hover:text-foreground"
+          className={clsx(
+            'tap flex min-h-11 items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium text-gray-400 transition-colors duration-200 hover:bg-foreground/5 hover:text-foreground',
+            NAV_FOCUS
+          )}
         >
           <GithubIcon size={16} />
           {t('header.github')}
@@ -410,7 +434,7 @@ export const Header = () => {
       setPastHero(heroBottom() <= HEADER_CLEARANCE);
     };
     handleScroll();
-    window.addEventListener('scroll', handleScroll);
+    window.addEventListener('scroll', handleScroll, { passive: true });
 
     return () => {
       window.removeEventListener('scroll', handleScroll);
@@ -434,14 +458,18 @@ export const Header = () => {
       style={{ paddingRight: 'var(--removed-body-scroll-bar-size, 0px)' }}
       className={clsx(
         // The hairline is ALWAYS a border-b that only changes color. Without the class in the
-        // resting state, preflight leaves border-color at currentColor (white in dark mode), and
-        // `transition-all` animates from that — a white seam flashing in on every scroll toggle.
-        'fixed top-0 left-0 right-0 z-50 border-b transition-all duration-300',
+        // resting state, preflight leaves border-color at currentColor (white in dark mode), and the
+        // transition animates from that — a white seam flashing in on every scroll toggle.
+        // Only what condensing changes is transitioned (the bar's padding, surface, hairline and blur), on the
+        // house ease-out, so the bar settles instead of easing in and out of every scroll toggle.
+        'fixed top-0 left-0 right-0 z-50 border-b transition-[padding,background-color,border-color,backdrop-filter] duration-300 ease-[var(--ease-out-expo)]',
         (overHero || onDarkSurface) && 'dark',
         // The scrolled hairline: full divider on light, softened in dark mode — at full opacity a
         // light-on-dark line reads as a glowing seam over the dark surfaces.
+        // Condensed, the bar is 4rem tall around its controls (2.75rem, 2.5rem from `lg`) and its hairline: the
+        // height the pinned stages and the anchor offset (scroll-padding-top) are set against.
         scrolled
-          ? 'bg-background/80 backdrop-blur-md border-divider dark:border-divider/40 py-2'
+          ? 'chrome-material border-divider dark:border-divider/40 py-[calc(0.625rem-0.5px)] lg:py-[calc(0.75rem-0.5px)]'
           : 'bg-transparent border-transparent py-4'
       )}
     >
@@ -451,7 +479,7 @@ export const Header = () => {
           <Link
             to="/"
             viewTransition
-            className="group flex items-center space-x-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/50"
+            className={clsx('group flex min-h-11 items-center space-x-3 rounded-lg lg:min-h-10', NAV_FOCUS)}
             onMouseEnter={() => logoRef.current?.clap()}
           >
             <LogoMark
@@ -466,7 +494,7 @@ export const Header = () => {
           <DesktopNav pathname={location.pathname} items={navItems} />
 
           {/* Action Buttons */}
-          <div className="flex items-center space-x-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             {/* Language Picker */}
             <LanguagePicker language={language} onSelect={onSelectLanguage} />
 
@@ -478,7 +506,7 @@ export const Header = () => {
               asChild
               variant="ghost"
               size="sm"
-              className="hidden sm:flex rounded-full bg-foreground/5 hover:bg-foreground/10 border border-foreground/5 hover:border-foreground/10"
+              className={clsx('hidden h-11 px-4 py-0 sm:flex lg:h-10', CHROME_PILL)}
             >
               <a
                 href="https://github.com/heristop/leclap"
@@ -506,7 +534,7 @@ export const Header = () => {
               onClick={() => {
                 setIsMenuOpen(!isMenuOpen);
               }}
-              className="lg:hidden"
+              className="size-11 p-0 lg:hidden"
               aria-label={t('header.toggleMenu')}
               aria-expanded={isMenuOpen}
               aria-controls="mobile-menu"

@@ -1,9 +1,9 @@
-import { type ElementType } from 'react';
+import { Fragment, type ElementType } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { cn } from '@/lib/utils';
 import { kineticMotion } from './motion';
-import { alignJustify, type HeadingAlign } from './kinetic-heading.logic';
-import { revealDelay, splitWords } from './split-text.logic';
+import { alignText, type HeadingAlign } from './kinetic-heading.logic';
+import { headingGroups, revealDelay } from './split-text.logic';
 
 type DisplayLevel = 'mega' | 'hero' | 'xl' | 'l' | 'm' | 's';
 
@@ -29,6 +29,13 @@ function headingTransition(reduced: boolean, index: number, stagger: number, del
   };
 }
 
+// `plainText` keeps the words as the heading's real text: no aria-label over hidden spans.
+const labelProps = (plainText: boolean | undefined, text: string) => (plainText ? {} : { 'aria-label': text });
+const wordProps = (plainText: boolean | undefined) => (plainText ? {} : ({ 'aria-hidden': true } as const));
+// The words flow inline with real spaces between them, so a copied or extracted heading reads as its sentence
+// (flex items would come out one word per line).
+const wordGap = (index: number) => (index > 0 ? ' ' : null);
+
 export interface KineticHeadingProps {
   text: string;
   level?: DisplayLevel;
@@ -43,13 +50,49 @@ export interface KineticHeadingProps {
   /** Play the word-by-word reveal when the heading scrolls into view (once) instead of on mount.
       Use for below-the-fold section titles so the staggered entrance is actually seen. */
   revealOnView?: boolean;
+  /** Keep the words as the heading's own readable text, spaced, instead of an aria-label over hidden
+      spans: the page's one H1 then reads once to a screen reader, a crawler or reader mode. */
+  plainText?: boolean;
+  /** Wrap between sentences, never inside one: each sentence is held together on its line (and only breaks
+      when it alone is wider than the measure), so "Same template. / Same video." never splits as "Same / video.". */
+  phrases?: boolean;
   className?: string;
 }
+
+// One word of the heading, rising on its place in the stagger (or settled under reduced motion).
+const KineticWord = ({
+  word,
+  index,
+  plainText,
+  reduced,
+  revealOnView,
+  stagger,
+  delay,
+}: {
+  word: string;
+  index: number;
+  plainText: boolean | undefined;
+  reduced: boolean;
+  revealOnView: boolean;
+  stagger: number;
+  delay: number;
+}) => (
+  <motion.span
+    {...wordProps(plainText)}
+    className="inline-block"
+    initial={reduced ? false : { opacity: 0, y: '0.5em' }}
+    {...headingReveal(reduced, revealOnView)}
+    viewport={revealOnView ? { once: true, amount: 0.5 } : undefined}
+    transition={headingTransition(reduced, index, stagger, delay)}
+  >
+    {word}
+  </motion.span>
+);
 
 // The oversized Oswald hero type, revealed word-by-word on mount — each word rises in staggered, the
 // signature "kinetic" entrance. Near-black ink on light (foreground); brand/gradient is reserved for
 // fills/edges/meters, not big type. Honours reduced-motion (renders settled). The `as` prop keeps the
-// heading semantic (h1/h2/…) while the words animate as inline-block spans.
+// heading semantic (h1/h2/…) while the words animate as inline-block spans in the text's own flow.
 export function KineticHeading({
   text,
   level = 'l',
@@ -59,40 +102,54 @@ export function KineticHeading({
   stagger = kineticMotion.stagger,
   delay = 0,
   revealOnView = false,
+  plainText,
+  phrases,
   className,
 }: KineticHeadingProps) {
-  const words = splitWords(text);
+  const groups = headingGroups(text, phrases);
   const prefersReducedMotion = useReducedMotion();
   // Static guide HTML must remain readable before JavaScript starts.
   const reduced = typeof window === 'undefined' || Boolean(prefersReducedMotion);
-  // Reduced motion renders settled; otherwise reveal either on mount (`animate`) or once the heading
-  // scrolls into view (`whileInView`) for below-the-fold section titles.
-  const revealProps = headingReveal(reduced, revealOnView);
 
   return (
     <Tag
-      aria-label={text}
+      {...labelProps(plainText, text)}
       className={cn(
-        'flex flex-wrap font-display font-bold tracking-tight text-foreground',
-        alignJustify(align),
+        'block font-display font-bold tracking-tight text-foreground',
+        alignText(align),
         uppercase && 'uppercase',
         className
       )}
-      style={{ fontSize: LEVEL_SIZE[level], lineHeight: 0.98, columnGap: '0.24em' }}
+      // --kinetic-leading lets a caller open the lines up (accented capitals) without restyling the scale.
+      style={{ fontSize: LEVEL_SIZE[level], lineHeight: 'var(--kinetic-leading, 0.98)' }}
     >
-      {words.map((word, index) => (
-        <motion.span
-          key={`${word}-${index}`}
-          aria-hidden="true"
-          className="inline-block"
-          initial={reduced ? false : { opacity: 0, y: '0.5em' }}
-          {...revealProps}
-          viewport={revealOnView ? { once: true, amount: 0.5 } : undefined}
-          transition={headingTransition(reduced, index, stagger, delay)}
-        >
-          {word}
-        </motion.span>
-      ))}
+      {groups.map((group, groupIndex) => {
+        // The stagger counts words across the whole heading, not within a group.
+        const first = groups.slice(0, groupIndex).reduce((count, previous) => count + previous.length, 0);
+
+        return (
+          <Fragment key={`${group.join(' ')}-${groupIndex}`}>
+            {wordGap(first)}
+            {/* A sentence stays on one line together and only wraps inside itself when it alone is too wide. */}
+            <span className="inline-block max-w-full">
+              {group.map((word, offset) => (
+                <Fragment key={`${word}-${offset}`}>
+                  {wordGap(offset)}
+                  <KineticWord
+                    word={word}
+                    index={first + offset}
+                    plainText={plainText}
+                    reduced={reduced}
+                    revealOnView={revealOnView}
+                    stagger={stagger}
+                    delay={delay}
+                  />
+                </Fragment>
+              ))}
+            </span>
+          </Fragment>
+        );
+      })}
     </Tag>
   );
 }

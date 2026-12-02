@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { FilmPlayer } from '@/presentation/components/home/film-player';
-import { useTemplateScenes } from '@/presentation/components/player/use-template-scenes';
+import { useShowcaseScenes } from './use-showcase-scenes';
 import { SHAPE_ASPECT, mediaPath, sampleDuration, sampleShape, type ShowcaseSample } from './catalog';
 
 export function ShowcasePlayer({
@@ -19,7 +19,7 @@ export function ShowcasePlayer({
   const { t } = useTranslation('showcase');
   const { t: home } = useTranslation('home');
   const shape = sampleShape(sample);
-  const scenes = useTemplateScenes(mediaPath(sample, 'json'));
+  const scenes = useShowcaseScenes(sample.id, mediaPath(sample, 'json'), sampleDuration(sample));
 
   return (
     <FilmPlayer

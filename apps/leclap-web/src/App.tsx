@@ -36,6 +36,7 @@ const PartialsPage = lazyPage(() => import('@/presentation/pages/PartialsPage'),
 const Design = lazyPage(() => import('@/presentation/pages/Design'), 'Design');
 const About = lazyPage(() => import('@/presentation/pages/static-pages'), 'About');
 const CompareRemotion = lazyPage(() => import('@/presentation/pages/compare-remotion'), 'CompareRemotion');
+const Evidence = lazyPage(() => import('@/presentation/pages/evidence'), 'Evidence');
 const Legal = lazyPage(() => import('@/presentation/pages/static-pages'), 'Legal');
 const Privacy = lazyPage(() => import('@/presentation/pages/static-pages'), 'Privacy');
 const NotFound = lazyPage(() => import('@/presentation/pages/NotFound'), 'NotFound');
@@ -131,6 +132,7 @@ const router = createBrowserRouter(
       </Route>
       <Route path="/about" element={<About />} />
       <Route path="/compare/remotion" element={<CompareRemotion />} />
+      <Route path="/evidence" element={<Evidence />} />
       {/* Retired page: its story is the home page's agentic section now; old links land there. */}
       <Route path="/use-cases/agentic-development" element={<Navigate to="/#agentic" replace />} />
       <Route path="/legal" element={<Legal />} />

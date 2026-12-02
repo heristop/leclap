@@ -16,7 +16,7 @@ function CtaVisuals({ isDisabled, isPending, color }: { isDisabled: boolean; isP
   return (
     <>
       {isDisabled ? null : (
-        <LinearGradient colors={[...gradients.brand]} {...gradientDir.horizontal} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={[...gradients.button]} {...gradientDir.horizontal} style={StyleSheet.absoluteFill} />
       )}
       {isPending ? <ActivityIndicator size="small" color={color} /> : <Icon name="play" size={18} color={color} />}
     </>

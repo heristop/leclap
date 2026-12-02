@@ -1,0 +1,1052 @@
+/* The template stage (determinism-section.tsx): one render beside its file. The scroll hook writes the state on
+   .det as custom properties (use-determinism-stage.ts); a press at rest writes the same ones inline. This sheet
+   turns them into transforms, opacity and a clip-path only, so every moving part stays on the compositor:
+     --p        the stage's progress, 0..1 (absent at rest: everything finished)
+     --zoom     the push-in, from --ox/--oy: closer on the lower third, the speaker's face still in frame
+     --bx --by --bw --bh   where the one bracket set sits, as fractions of the frame
+     --run2     run 2's opacity over run 1
+     --wipe     how far run 3 has wiped over run 2, 0..1
+   Nothing here overshoots: whatever the scroll drives eases out inside its window (determinism-stage.logic.ts),
+   and the few transitions (a press at rest, a lit line) are 200 ms on --ease-out-expo. */
+
+.det {
+  --stage-ink: var(--color-player-ink);
+  --det-bracket: var(--color-brand-300);
+  --det-gap: 0.75rem;
+  --det-move: 200ms;
+}
+
+/* ---------------------------------------------------------------- layout */
+
+.det-grid {
+  display: grid;
+  gap: var(--det-gap);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.det-picture {
+  position: relative;
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+@media (min-width: 64rem) {
+  .det {
+    --det-gap: 1.25rem 2.5rem;
+  }
+
+  .det-grid {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-items: center;
+  }
+
+  .det-captions {
+    grid-column: 1;
+  }
+
+  .det-picture {
+    grid-column: 1;
+  }
+
+  .det-file {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}
+
+/* Pinned: the track is the scroll the stage plays over; the stage holds under the header for all of it, at the
+   small viewport height so Safari's collapsing toolbar never moves it. */
+.det[data-pinned] .det-track {
+  height: 360svh;
+}
+
+.det[data-pinned] .det-stage {
+  position: sticky;
+  top: 4rem;
+  display: grid;
+  align-content: center;
+  height: calc(100svh - 4rem);
+  padding-block: 0.5rem;
+}
+
+@media (min-width: 64rem) {
+  .det[data-pinned] .det-track {
+    height: 400vh;
+  }
+
+  /* A short laptop keeps the whole stage on screen: the frame gives up width before anything leaves. */
+  .det[data-pinned] .det-picture {
+    width: 100%;
+    max-width: calc((100svh - 4rem - 15rem) * 16 / 9);
+    justify-self: center;
+  }
+}
+
+/* Unpinned and wide (reduced motion, the prerender), the file runs its whole length beside the story: the captions
+   and the frame start at its top instead of floating in the middle of it, and where the screen is tall enough the
+   frame stays in view while the file scrolls by. */
+@media (min-width: 64rem) {
+  .det:not([data-pinned]) .det-grid {
+    grid-template-rows: auto 1fr;
+    align-items: start;
+  }
+}
+
+@media (min-width: 64rem) and (min-height: 44rem) {
+  .det:not([data-pinned]) .det-picture {
+    position: sticky;
+    top: 5.5rem;
+  }
+}
+
+/* Unpinned on a short screen (a phone on its side, a split window), the frame still fits the screen whole. */
+.det:not([data-pinned]) .det-picture {
+  width: 100%;
+  max-width: max(20rem, calc((100svh - 8rem) * 16 / 9));
+  justify-self: center;
+}
+
+/* ---------------------------------------------------------------- captions */
+
+.det-captions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+  color: var(--color-foreground);
+  text-wrap: balance;
+}
+
+/* At rest the captions are the story in order, a numbered list; the beat pressed stands out. */
+.det:not([data-pinned]) .det-captions {
+  display: grid;
+  gap: 0.375rem;
+  counter-reset: det-step;
+  color: var(--color-muted-foreground);
+}
+
+.det:not([data-pinned]) .det-caption {
+  counter-increment: det-step;
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+  transition: color 200ms var(--ease-out-expo);
+}
+
+.det:not([data-pinned]) .det-caption::before {
+  content: counter(det-step);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.6rem;
+  color: var(--color-brand-600);
+}
+
+.dark .det:not([data-pinned]) .det-caption::before {
+  color: var(--color-brand-300);
+}
+
+.det:not([data-pinned]) .det-caption[aria-current='step'] {
+  color: var(--color-foreground);
+}
+
+/* Pinned, one caption at a time: all share one cell (so the longest sets the height and nothing shifts). The one
+   leaving fades fast and the one arriving rises in just after it, so two lines never read through each other. */
+.det[data-pinned] .det-captions {
+  display: grid;
+  min-height: 2.7em;
+  align-items: end;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.det[data-pinned] .det-caption {
+  grid-area: 1 / 1;
+  opacity: 0;
+  transform: translateY(0.25rem);
+  transition:
+    opacity 120ms ease-out,
+    transform 0s 120ms;
+}
+
+.det[data-pinned] .det-caption[aria-current='step'] {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 260ms var(--ease-out-expo) 100ms,
+    transform 320ms var(--ease-out-expo) 100ms;
+}
+
+@media (min-width: 64rem) {
+  .det[data-pinned] .det-captions {
+    font-size: 1.125rem;
+    min-height: 1.5em;
+  }
+}
+
+/* ---------------------------------------------------------------- the frame */
+
+.det-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background: var(--stage-ink);
+  box-shadow:
+    0 1px 0 color-mix(in oklch, var(--color-player-fg) 6%, transparent) inset,
+    0 18px 40px -18px color-mix(in oklch, var(--color-brand-900) 45%, transparent);
+  outline: 1px solid color-mix(in oklch, var(--color-foreground) 10%, transparent);
+  outline-offset: -1px;
+  justify-self: center;
+}
+
+/* On the dark page the cards' ink meets the page's: a lifted hairline and a soft lavender glow keep the frame's edge. */
+.dark .det-frame {
+  outline-color: color-mix(in oklch, var(--color-foreground) 22%, transparent);
+  box-shadow:
+    0 1px 0 color-mix(in oklch, var(--color-player-fg) 10%, transparent) inset,
+    0 0 0 1px color-mix(in oklch, var(--color-brand-400) 18%, transparent),
+    0 22px 48px -20px color-mix(in oklch, var(--color-brand-500) 45%, transparent);
+}
+
+.det-zoom {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  transform-origin: calc(var(--ox, 0) * 100%) calc(var(--oy, 1) * 100%);
+  transform: scale(var(--zoom, 1));
+}
+
+/* Each render is its still under its video: the video paints nothing until the scroll scrubs it. */
+.det-run,
+.det-still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.det-run[data-run='2'],
+.det-still[data-run='2'] {
+  opacity: var(--run2, 0);
+}
+
+/* Run 3 is the same footage as run 2 with one new name: it wipes in over the lower third, from the left, the way
+   the new name reads. Past the lower third the two frames are the same pixels, so the wipe stops there. */
+.det-run[data-run='3'],
+.det-still[data-run='3'] {
+  clip-path: inset(0 calc(100% - var(--wipe, 0) * 30%) 0 0);
+}
+
+.det-wipe-edge {
+  position: absolute;
+  top: 55%;
+  bottom: 0;
+  left: 0;
+  width: 2px;
+  background: var(--color-secondary-300);
+  box-shadow: 0 0 12px var(--color-secondary-400);
+  transform-origin: 0 0;
+  translate: calc(var(--wipe, 0) * 30cqw - 1px) 0;
+  scale: calc(1 / var(--zoom, 1)) 1;
+  opacity: calc(min(var(--wipe, 0), 1 - var(--wipe, 0)) * 8);
+}
+
+/* The bracket set: the hero's viewfinder corners, one object that travels between regions. Each corner is moved by
+   translate in container units of the zoom layer and scaled back by the zoom, so its stroke stays 2 px at any
+   push-in; each sits its stroke's width outside the region, so the stroke frames the bar without covering it. The
+   brackets live inside the zoom layer, so they share its origin and scale and track the push-in exactly. */
+.det-brackets,
+.det-marks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.det-corner {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 0 solid var(--det-bracket);
+  filter: drop-shadow(0 0 2px oklch(0 0 0 / 0.6));
+  scale: calc(1 / var(--zoom, 1));
+}
+
+.det-brackets .det-corner {
+  --x0: calc(var(--bx, 0) * 100cqw - 2px / var(--zoom, 1));
+  --y0: calc(var(--by, 0) * 100cqh - 2px / var(--zoom, 1));
+  --x1: calc((var(--bx, 0) + var(--bw, 1)) * 100cqw + 2px / var(--zoom, 1));
+  --y1: calc((var(--by, 0) + var(--bh, 1)) * 100cqh + 2px / var(--zoom, 1));
+}
+
+.det-mark .det-corner {
+  --x0: calc(var(--rx) * 100cqw - 2px);
+  --y0: calc(var(--ry) * 100cqh - 2px);
+  --x1: calc((var(--rx) + var(--rw)) * 100cqw + 2px);
+  --y1: calc((var(--ry) + var(--rh)) * 100cqh + 2px);
+}
+
+.det-corner[data-corner='tl'] {
+  border-top-width: 2px;
+  border-left-width: 2px;
+  border-top-left-radius: 0.25rem;
+  transform-origin: 0 0;
+  translate: var(--x0) var(--y0);
+}
+
+.det-corner[data-corner='tr'] {
+  border-top-width: 2px;
+  border-right-width: 2px;
+  border-top-right-radius: 0.25rem;
+  transform-origin: 100% 0;
+  translate: calc(var(--x1) - 100%) var(--y0);
+}
+
+.det-corner[data-corner='bl'] {
+  border-bottom-width: 2px;
+  border-left-width: 2px;
+  border-bottom-left-radius: 0.25rem;
+  transform-origin: 0 100%;
+  translate: var(--x0) calc(var(--y1) - 100%);
+}
+
+.det-corner[data-corner='br'] {
+  border-bottom-width: 2px;
+  border-right-width: 2px;
+  border-bottom-right-radius: 0.25rem;
+  transform-origin: 100% 100%;
+  translate: calc(var(--x1) - 100%) calc(var(--y1) - 100%);
+}
+
+/* At rest the three regions stand bracketed and tagged; once a beat is on show, the one travelling set takes over. */
+.det-brackets {
+  opacity: 0;
+}
+
+.det:not([data-rest]) .det-brackets {
+  opacity: 1;
+}
+
+.det:not([data-rest]) .det-marks {
+  opacity: 0;
+}
+
+.det-brackets,
+.det-marks {
+  transition: opacity 200ms var(--ease-out-expo);
+}
+
+.det-mark-tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  translate: calc((var(--rx) + var(--rw)) * 100cqw + 0.5rem) calc((var(--ry) + var(--rh) / 2) * 100cqh - 50%);
+  padding: 0.0625rem 0.375rem;
+  border-radius: 0.25rem;
+  background: color-mix(in oklch, var(--stage-ink) 82%, transparent);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+  white-space: nowrap;
+  color: var(--color-brand-200);
+}
+
+/* The picture's own tag sits inside its bottom-right corner, the one the name bars, the logo and the subtitles
+   leave free, rather than past its right edge. */
+.det-mark:first-child .det-mark-tag {
+  translate: calc((var(--rx) + var(--rw)) * 100cqw - 100% - 0.5rem)
+    calc((var(--ry) + var(--rh)) * 100cqh - 100% - 0.5rem);
+}
+
+/* A press at rest moves the brackets and the push-in in 200 ms; pinned, the scroll moves them, so no transition
+   lags behind it. */
+.det:not([data-pinned]) .det-zoom,
+.det:not([data-pinned]) .det-corner,
+.det:not([data-pinned]) .det-run,
+.det:not([data-pinned]) .det-still {
+  transition:
+    transform var(--det-move) var(--ease-out-expo),
+    translate var(--det-move) var(--ease-out-expo),
+    opacity 200ms var(--ease-out-expo),
+    clip-path var(--det-move) var(--ease-out-expo);
+}
+
+.det-hotspot {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  border-radius: inherit;
+}
+
+.det-hotspot[data-hotspot='lower-third'] {
+  inset: auto;
+  top: 0;
+  left: 0;
+  width: calc(var(--rw) * 100cqw);
+  height: calc(var(--rh) * 100cqh);
+  translate: calc(var(--rx) * 100cqw) calc(var(--ry) * 100cqh);
+  border-radius: 0.25rem;
+}
+
+.det-hotspot:focus-visible {
+  outline-offset: -3px;
+}
+
+/* The person swap (new inputs): run 2's clip flies from its card into the frame as run 2's footage fades in,
+   both on --swap, so scrolling back flies it home. It is seen only while it travels. */
+.det-fly {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: var(--radius-xl);
+  pointer-events: none;
+  opacity: 0;
+  transform-origin: 50% 50%;
+}
+
+.det[data-pinned] .det-fly {
+  --t: var(--swap, 0);
+  /* A FLIP: the card's clip flies and grows until it covers the frame exactly (over the first 75% of the swap), then
+     fades as run 2's footage takes over beneath it; run 1 stands untouched until it is covered. */
+  --l: clamp(0, var(--t) / 0.75, 1);
+  --e: calc(1 - (1 - var(--l)) * (1 - var(--l)) * (1 - var(--l)));
+  opacity: clamp(0, min(var(--t) * 40, (0.97 - var(--t)) / 0.07), 1);
+  transform: translate(calc(var(--fly-dx, 0px) * (1 - var(--e))), calc(var(--fly-dy, 0px) * (1 - var(--e))))
+    scale(calc(var(--fly-s, 0.2) + (1 - var(--fly-s, 0.2)) * var(--e)));
+  border-radius: calc(var(--radius-xl) / max(var(--fly-s, 0.2) + (1 - var(--fly-s, 0.2)) * var(--e), 0.2));
+  box-shadow: 0 18px 40px -16px oklch(0 0 0 / 0.45);
+}
+
+/* "Play with sound" plays in its own player over the frame; its button sits under the frame, so it never covers the
+   name bars, the subtitles, the logo or a bracket. */
+.det-sound {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms var(--ease-out-expo);
+}
+
+.det-sound[data-playing] {
+  opacity: 1;
+}
+
+/* A secondary control, tinted rather than filled: the page's actions are the hero's, and the stage's playhead is the
+   scroll. Playing, it takes the brand tint so the state reads at a glance. */
+.det-sound-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.75rem;
+  padding: 0 0.875rem;
+  border-radius: 9999px;
+  background: color-mix(in oklch, var(--color-foreground) 6%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--color-foreground) 10%, transparent);
+  color: var(--color-foreground);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    transform 160ms var(--ease-out-expo),
+    background-color 200ms var(--ease-out-expo),
+    box-shadow 200ms var(--ease-out-expo);
+}
+
+.det-sound-button:hover {
+  background: color-mix(in oklch, var(--color-foreground) 10%, transparent);
+}
+
+.det-sound-button[data-playing='true'] {
+  background: color-mix(in oklch, var(--color-brand-500) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--color-brand-500) 50%, transparent);
+}
+
+.det-sound-button:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
+}
+
+.det-sound-button:active {
+  transform: scale(0.97);
+}
+
+.det-sound-button[data-playing='true'] [data-when='idle'],
+.det-sound-button[data-playing='false'] [data-when='playing'] {
+  display: none;
+}
+
+.det-sound-button svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+/* ---------------------------------------------------------------- timeline and runs */
+
+.det-timeline {
+  margin-block: -0.25rem;
+}
+
+.det-ledger {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.det-runs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.det-run-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.3125rem;
+  border-radius: var(--radius-md);
+  text-align: left;
+  cursor: pointer;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--color-foreground) 8%, transparent);
+  transition:
+    background-color 200ms var(--ease-out-expo),
+    box-shadow 200ms var(--ease-out-expo);
+}
+
+.det-run-cell:hover {
+  background: color-mix(in oklch, var(--color-foreground) 4%, transparent);
+}
+
+.det-run-cell:focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
+}
+
+.det-run-cell[aria-current='step'] {
+  background: color-mix(in oklch, var(--color-brand-500) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--color-brand-500) 55%, transparent);
+}
+
+.det-run-thumb {
+  flex: none;
+  width: 3.25rem;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 0.25rem;
+}
+
+.det-run-text {
+  display: grid;
+  min-width: 0;
+}
+
+.det-run-label {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--color-muted-foreground);
+}
+
+.det-run-inputs {
+  display: flex;
+  align-items: center;
+  gap: 0.3125rem;
+  min-width: 0;
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  color: var(--color-foreground);
+  white-space: nowrap;
+}
+
+/* Name · role · swatch on one line: the role gives way first, with an ellipsis; the name of a changed value does
+   too, before its swatches leave the card. */
+.det-run-inputs > span:not([aria-hidden='true']).det-run-role,
+.det-run-change {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.det-run-name:not(.det-run-change) {
+  flex: none;
+}
+
+.det-run-swatches {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.3125rem;
+}
+
+/* Beside its thumbnail, the changed card names the value on its second line and shows the two colours beside its
+   run number, so neither is cut short. */
+@media (min-width: 40.001rem) {
+  .det-run-text {
+    position: relative;
+    flex: 1;
+  }
+
+  .det-run-cell-changed .det-run-swatches {
+    position: absolute;
+    top: 0;
+    right: 0.1875rem;
+    height: 1rem;
+  }
+}
+
+.det-run-arrow {
+  width: 0.75rem;
+  height: 0.75rem;
+  color: var(--color-muted-foreground);
+}
+
+.det-swatch {
+  flex: none;
+  display: inline-block;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 9999px;
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--color-foreground) 25%, transparent);
+}
+
+/* A phone keeps the run cards to their thumbnail and run number: three of them share 328 px. */
+@media (max-width: 40rem) {
+  .det-run-cell {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.25rem;
+  }
+
+  .det-run-thumb {
+    width: 100%;
+  }
+
+  .det-run-inputs {
+    font-size: 0.75rem;
+  }
+
+  /* A phone keeps the card to the person and the colour. */
+  .det-run-role,
+  .det-run-change {
+    display: none;
+  }
+}
+
+/* Under the runs: "Play with sound", then the repeat, stated in words as the stage holds. The row keeps its room at
+   every beat, so nothing moves when the line lands. */
+.det-under {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* The hint and the repeat share one slot, at the row's end beside the sound: the hint while the scroll plays the
+   stage, the repeat once it has. */
+.det-hint,
+.det-again {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+  text-align: right;
+  justify-content: flex-end;
+}
+
+.det-sound-button {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+/* The chapter on show names the timeline's segment above it; a new chapter rises in, and its place among them is
+   counted in tabular figures so the row never shifts. */
+.det-chapter {
+  display: flex;
+  align-items: baseline;
+  gap: 0.375rem;
+  min-height: 1.25rem;
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  color: var(--color-foreground);
+  white-space: nowrap;
+}
+
+.det-chapter-name {
+  animation: det-chapter-in 280ms var(--ease-out-expo);
+}
+
+.det-chapter-count {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  color: var(--color-muted-foreground);
+}
+
+@keyframes det-chapter-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.25rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .det-chapter-name {
+    animation: none;
+  }
+}
+
+/* A phone keeps the sound to its icon (the button still names itself), so the row holds the chapter and the slot. */
+@media (max-width: 40rem) {
+  .det-sound-button {
+    justify-content: center;
+    width: 2.75rem;
+    padding: 0;
+  }
+
+  .det-sound-label {
+    display: none;
+  }
+}
+
+/* "Scroll to play": only where the scroll is the playhead. Full at the start, its chevron nudging down; quieter and
+   still once the stage moves, so it reads as a reminder, not a call; gone before the repeat lands. */
+.det-hint {
+  display: none;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-muted-foreground);
+  opacity: clamp(0, (0.88 - var(--p, 1)) / 0.04, 1);
+  transition: color 300ms var(--ease-out-expo);
+}
+
+.det[data-pinned] .det-hint {
+  display: flex;
+}
+
+.det-hint-chevron {
+  width: 1rem;
+  height: 1rem;
+  animation: det-hint-nudge 1.6s var(--ease-out-expo) infinite;
+}
+
+.det[data-pinned][data-beat='intro'] .det-hint {
+  color: var(--color-foreground);
+}
+
+.det[data-pinned]:not([data-beat='intro']) .det-hint-chevron {
+  animation: none;
+}
+
+@keyframes det-hint-nudge {
+  0%,
+  100% {
+    transform: translateY(-0.125rem);
+  }
+
+  50% {
+    transform: translateY(0.1875rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .det-hint-chevron {
+    animation: none;
+  }
+}
+
+.det-again {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 1.5rem;
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  font-weight: 600;
+  color: var(--color-foreground);
+  text-wrap: balance;
+  opacity: clamp(0, (var(--p, 1) - 0.92) / 0.03, 1);
+}
+
+/* Beside the button on a phone, the line stays within the button's height in every language, so the row it keeps
+   never grows the stage. */
+@media (max-width: 40rem) {
+  .det-again {
+    font-size: 0.75rem;
+  }
+}
+
+.det:not([data-pinned]):not([data-rest]):not([data-beat='again']) .det-again {
+  opacity: 0;
+}
+
+.det-again-check {
+  width: 1rem;
+  height: 1rem;
+  color: var(--color-success);
+}
+
+/* ---------------------------------------------------------------- the file */
+
+.det-file {
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--radius-2xl);
+  background: var(--stage-ink);
+  box-shadow: 0 18px 40px -22px color-mix(in oklch, var(--color-brand-900) 40%, transparent);
+  outline: 1px solid color-mix(in oklch, var(--color-foreground) 10%, transparent);
+  outline-offset: -1px;
+}
+
+/* The cards' ink meets the dark page's: the same lifted hairline as the frame keeps the file's edge. */
+.dark .det-file {
+  outline-color: color-mix(in oklch, var(--color-foreground) 22%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in oklch, var(--color-brand-400) 18%, transparent),
+    0 22px 48px -20px color-mix(in oklch, var(--color-brand-500) 35%, transparent);
+}
+
+.det-code {
+  padding-block: 0.5rem;
+  font-size: 0.75rem;
+}
+
+/* Every line takes the panel's width, never its longest neighbour's: a long line wraps instead of pushing the rest
+   (and the values and levels at their ends) past the panel's edge. */
+.det-code > code {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.det-code [data-line] {
+  flex-wrap: wrap;
+}
+
+/* A line keeps its gutter and wraps inside itself; the values a run puts in it take the row under it, right-aligned,
+   and a music level sits at its end. */
+.det-code [data-line] > :nth-child(3) {
+  flex: 1 1 0;
+}
+
+/* Pinned, the file holds a fixed, readable height and follows the lit lines (determinism-template.tsx), its edges
+   fading out where there is more. It is not a scroll area of its own: the page's scroll is the stage's playhead, so a
+   wheel or a swipe over the file keeps playing the stage instead of stopping it to scroll the panel. A press on a
+   line still jumps to its beat; the whole file reads at rest. */
+.det[data-pinned] .det-scroller {
+  height: min(30rem, calc(100svh - 4rem - 7rem));
+  overflow-y: hidden;
+  mask-image: linear-gradient(to bottom, transparent, black 1.5rem, black calc(100% - 1.5rem), transparent);
+}
+
+/* A phone gives the file what the screen has left under the runs, and a shorter fade so more of it reads. */
+@media (max-width: 63.999rem) {
+  .det[data-pinned] .det-scroller {
+    height: clamp(7.5rem, calc(100svh - 4rem - 32rem), 13.5rem);
+    mask-image: linear-gradient(to bottom, transparent, black 0.75rem, black calc(100% - 0.75rem), transparent);
+  }
+}
+
+/* The structure locks while the inputs swap: only the values change. */
+.det-locked {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  opacity: 0;
+  transition: opacity 200ms var(--ease-out-expo);
+}
+
+.det[data-beat='inputs'] .det-locked,
+.det[data-beat='change'] .det-locked,
+.det[data-beat='again'] .det-locked {
+  opacity: 1;
+}
+
+.det[data-beat='inputs'] .det-code [data-line]:not(.template-source-line-lit),
+.det[data-beat='change'] .det-code [data-line]:not(.template-source-line-lit),
+.det[data-beat='again'] .det-code [data-line]:not(.template-source-line-lit) {
+  opacity: 0.6;
+}
+
+/* The values a run puts in a slot, after the slot's line: a debugger's inline values. */
+.det-value {
+  display: inline-flex;
+  margin-inline-start: auto;
+  padding-inline-start: 0.625rem;
+  color: var(--color-player-fg);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  align-self: center;
+}
+
+.det-value {
+  flex-basis: 100%;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+@media (max-width: 63.999rem) {
+  .det-code [data-line] {
+    padding-inline: 0.75rem;
+  }
+
+  .det-code [data-gutter] {
+    width: 1.75rem;
+    padding-right: 0.625rem;
+  }
+
+  .det-code [data-line] > :nth-child(2) {
+    margin-inline-start: -2ch;
+  }
+
+  .det-file-bar {
+    height: 2.25rem;
+  }
+}
+
+.det-value-run {
+  display: none;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+/* The run on show: run 1 at rest and through the tour, then the run the stage names. Each set of values flips in. */
+.det:not([data-run]) .det-value-run[data-run='1'],
+.det[data-run='1'] .det-value-run[data-run='1'],
+.det[data-run='2'] .det-value-run[data-run='2'],
+.det[data-run='3'] .det-value-run[data-run='3'] {
+  display: inline-flex;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .det-value-run {
+    animation: det-flip 260ms var(--ease-out-expo) both;
+  }
+}
+
+@keyframes det-flip {
+  from {
+    opacity: 0;
+    transform: perspective(20rem) rotateX(70deg);
+  }
+}
+
+.det-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding-inline: 0.375rem;
+  border-radius: 0.25rem;
+  background: color-mix(in oklch, var(--color-player-fg) 8%, transparent);
+  /* A sentence (the speaker's line) wraps inside its chip on a narrow phone rather than running past the panel. */
+  min-width: 0;
+  white-space: normal;
+  text-align: end;
+}
+
+.template-source-line-lit .det-chip {
+  background: color-mix(in oklch, var(--color-brand-300) 22%, transparent);
+}
+
+/* A music level: full on the cards, a quarter under the talk. While the music beat is on show, the talk's meter dips
+   further, the way ducking pulls the music under the voice. */
+.det-level {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 1.75rem;
+  height: 0.375rem;
+  margin-inline-start: auto;
+  align-self: center;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: color-mix(in oklch, var(--color-player-fg) 14%, transparent);
+}
+
+.det-level + .det-value {
+  margin-inline-start: 0;
+}
+
+.det-level-fill {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 50%;
+  transform: scaleX(var(--level));
+  background: linear-gradient(90deg, var(--color-brand-400), var(--color-secondary-400));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .det[data-beat='music'] .det-level[style*='0.25'] .det-level-fill {
+    animation: det-duck 2.4s var(--ease-out-expo) infinite;
+  }
+}
+
+@keyframes det-duck {
+  0%,
+  100% {
+    transform: scaleX(var(--level));
+  }
+  40%,
+  70% {
+    transform: scaleX(calc(var(--level) * 0.4));
+  }
+}
+
+/* A short phone keeps the stage under the header: a little tighter. */
+@media (max-width: 63.999rem) and (max-height: 44rem) {
+  .det {
+    --det-gap: 0.5rem;
+  }
+
+  .det[data-pinned] .det-stage {
+    padding-block: 0.25rem;
+  }
+
+  .det[data-pinned] .det-frame {
+    max-width: calc((100svh - 4rem - 26rem) * 16 / 9);
+  }
+
+  /* The run cards drop their thumbnails: the frame above already shows the footage. */
+  .det-run-thumb {
+    display: none;
+  }
+
+  .det-file-bar {
+    height: 2rem;
+  }
+
+  /* The room the thumbnails gave up goes to the file: the watermark's block, the tallest a beat lights first,
+     reads whole. */
+  .det[data-pinned] .det-scroller {
+    height: 10.25rem;
+  }
+}
+
+/* ---------------------------------------------------------------- reduced motion */
+
+/* Under reduced motion a press changes the state in place: the brackets and the push-in jump, only opacity fades. */
+@media (prefers-reduced-motion: reduce) {
+  .det {
+    --det-move: 0ms;
+  }
+}

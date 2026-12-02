@@ -8,12 +8,13 @@ import type { CardMeta } from '@/presentation/components/player/player-card';
 import { useMediaState, type MediaState } from '@/presentation/components/player/use-media-state';
 import { useFullscreen, usePlaybackRate } from '@/presentation/components/player/use-player';
 import { usePlayerUi, type PlayerUi } from '@/presentation/components/player/use-player-chrome';
-import { sceneShares } from '@/presentation/components/player/timeline.logic';
-import type { TemplateScenes } from '@/presentation/components/player/use-template-scenes';
+import { sceneShares, type TemplateScenes } from '@/presentation/components/player/timeline.logic';
 import { usePip, type PlayerPip } from '@/presentation/components/player/use-pip';
+import { awaitsVisitor } from './film-playback.logic';
 import { useFilmCaptions, useFilmVisibility } from './use-film-captions';
 import { useFilmPlayer } from './use-film-player';
 import type { FilmAsset } from './films';
+import './film.css';
 
 export interface FilmPlayerLabels {
   play: string;
@@ -113,14 +114,15 @@ function FilmVideo({
   );
 }
 
-// The narration's captions, over the screen's foot; they rise clear of the controls while those show.
+// The narration's captions, over the screen's foot, sized to the frame; they rise clear of the controls where
+// those lie over the film (film.css, `.film-cue`).
 function FilmCue({ cue }: { cue: string }) {
   return (
     <p
       aria-hidden="true"
-      className="pointer-events-none absolute inset-x-0 bottom-6 flex justify-center px-6 transition-transform duration-200 ease-[var(--ease-smooth)] group-data-[chrome=shown]/player:-translate-y-16"
+      className="film-cue pointer-events-none absolute inset-x-0 bottom-6 flex justify-center px-4 @min-[40rem]/player:px-6"
     >
-      <span className="max-w-3xl rounded-lg bg-player-ink/65 px-3 py-1.5 text-center text-sm font-medium leading-snug text-balance text-player-fg backdrop-blur-sm sm:text-base">
+      <span className="max-w-3xl rounded-lg bg-player-ink/65 px-3 py-1.5 text-center text-sm font-medium leading-snug text-balance text-player-fg backdrop-blur-sm @min-[40rem]/player:text-base @min-[56rem]/player:px-4 @min-[56rem]/player:py-2 @min-[56rem]/player:text-lg">
         {cue}
       </span>
     </p>
@@ -242,6 +244,7 @@ function FilmMedia({
   setVideoEl,
   media,
   player,
+  waiting,
   ui,
   fullscreen,
   floating,
@@ -253,6 +256,8 @@ function FilmMedia({
   setVideoEl: (node: HTMLVideoElement | null) => void;
   media: MediaState;
   player: FilmControls;
+  /** The film waits on the visitor: the centre play button shows over its poster. */
+  waiting: boolean;
   ui: PlayerUi;
   fullscreen: ReturnType<typeof useFullscreen>;
   /** The film floats in its picture-in-picture window. */
@@ -290,7 +295,7 @@ function FilmMedia({
         title={props.cardTitle ?? props.title}
         meta={props.cardMeta}
         posterCard={props.cardTitle !== undefined}
-        waitingForVisitor={player.held}
+        waitingForVisitor={waiting}
         fullscreen={fullscreen.active}
         floating={floating}
         clap={ui.clap}
@@ -385,6 +390,7 @@ export const FilmPlayer = (props: FilmPlayerProps) => {
           setVideoEl={setVideoEl}
           media={media}
           player={player}
+          waiting={awaitsVisitor({ held: player.held, reduced, requested: startRequested })}
           ui={ui}
           fullscreen={fullscreen}
           floating={pip.active}

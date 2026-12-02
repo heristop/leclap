@@ -24,7 +24,7 @@ const u = (value: number): string => `calc(var(--u) * ${value})`;
 
 export interface RenderScreenProps {
   /** The pinned phone's chapter text, which the render follows; null follows the phone itself. */
-  anchor: RefObject<HTMLElement | null> | null;
+  anchor: RefObject<HTMLElement | null>;
   /** The screen is the one showing and its phone is on screen. */
   live: boolean;
 }

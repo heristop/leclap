@@ -1,6 +1,6 @@
 # @leclap/cli
 
-The command-line interface to LeClap, the video engine for AI agents. People and agents can discover samples, validate templates, inspect frames and render locally with FFmpeg. Keep the JSON editable and iterate on individual scenes.
+The command-line interface to LeClap, the JSON template engine for video. People and agents can discover samples, validate templates, inspect frames and render locally with FFmpeg. Keep the JSON editable and iterate on individual scenes.
 
 Start with the [agent guide](../../docs/ai-agents.md) for a complete author, preview, revise and render workflow, or scaffold your first project below.
 

@@ -40,7 +40,8 @@
     "changeLanguage": "Sprache ändern",
     "viewSource": "Quellcode auf GitHub ansehen",
     "github": "GitHub",
-    "toggleMenu": "Menü umschalten"
+    "toggleMenu": "Menü umschalten",
+    "menu": "Menü"
   },
   "skipToContent": "Zum Hauptinhalt springen",
   "languageSuggestion": {
@@ -109,5 +110,25 @@
     "reload": "Neu laden",
     "stopped": "Das Rendern wurde gestoppt.",
     "unknown": "Die Render-Engine hat einen Fehler gemeldet."
+  },
+  "footerDocs": {
+    "label": "Dokumentation",
+    "schema": "Vorlagen-Schema",
+    "engine": "Engine-Konfiguration",
+    "mcp": "MCP-Server",
+    "cli": "CLI",
+    "compare": "LeClap vs Remotion"
+  },
+  "quickStart": {
+    "label": "Schnellstart im Terminal",
+    "packageManager": "Paketmanager",
+    "copyAll": "Alles kopieren",
+    "copied": "Kopiert",
+    "copy": "Kopieren: {{command}}",
+    "steps": {
+      "scaffold": "Projekt anlegen",
+      "install": "Installieren",
+      "render": "Startvideo rendern"
+    }
   }
 }

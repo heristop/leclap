@@ -1,75 +1,25 @@
 # LeClap (ffmpeg-video-composer)
 
-> The video engine for AI agents and programmatic motion graphics. Compose, validate, preview, revise and render editable JSON templates through MCP or CLI. LeClap composes existing assets with FFmpeg; the connected agent supplies the creative decisions.
+> LeClap is the deterministic video engine for AI agents: the agent writes a JSON template once, and every render after that is the same video per platform and costs zero tokens. LeClap is a JSON template engine for video. One file describes sections, effects, music and transitions, and LeClap compiles it to FFmpeg, on Node, in the browser through WebAssembly and on-device, with no render server.
 
-Render locally on Node, in the browser through WebAssembly, or in React Native on-device. Output is reproducible per platform when the template, assets, configuration and runtime are preserved. Encoders and supported effects vary by platform. Local rendering does not determine an external AI provider's data handling. An `effect` section needs a host-supplied renderer.
+Three pillars, in this order:
 
-Start with the [AI motion graphics guide](https://leclap.dev/doc/agents): MCP setup, a first prompt, motion direction, CLI commands, frame inspection, revision and builder handoff. Visitors can also [try a prepared browser sample without uploading footage](https://leclap.dev/#browser-demo). The browser demo downloads its renderer and supplied assets; MCP and CLI sample catalogs provide templates and requirements rather than bundled media.
+1. **A template engine.** One JSON file, validated against a schema, describes the whole video. One template, many videos: the inputs change, the structure stays.
+2. **Deterministic.** There is no generative model in the render path. The same template, assets, configuration and runtime give the same video, reproducible per platform and not across platforms: Node and the browser encode with libx264, Android with libopenh264 and iOS with h264_videotoolbox. `leclap verify <manifest> --rerender` renders the recorded template again and compares every digest.
+3. **AI-driven.** Agents author templates through `@leclap/mcp`: `get_capabilities`, `get_template_schema`, `validate_template`, then `compose_video`. The agent writes the template; LeClap renders it. No AI generates the video.
 
-## Documentation
+It runs on Node, in the browser (WebAssembly) and on-device (iOS and Android, LGPL FFmpeg), with no server in between, and ships a CLI (`leclap`). Local rendering does not determine an external AI provider's data handling. An `effect` section needs a host-supplied renderer.
 
-- [README — overview & quick start](https://raw.githubusercontent.com/heristop/leclap/main/README.md): what LeClap is, the monorepo layout, and how to get running.
-- [Template configuration reference](https://raw.githubusercontent.com/heristop/leclap/main/docs/template-configuration.md): the template JSON reference — global config, sections, the FFmpeg pipeline, and `{{ placeholders }}`.
-- [Effect sections](https://raw.githubusercontent.com/heristop/leclap/main/docs/effects-configuration.md): the `effect` section contract and the host `EffectRenderer` hook.
-- [Engine configuration reference](https://raw.githubusercontent.com/heristop/leclap/main/docs/engine-configuration.md): `ProjectConfig`, output precedence, encoder tiers, CLI bindings, MCP startup settings, deadlines.
-- [Architecture](https://raw.githubusercontent.com/heristop/leclap/main/docs/architecture.md): system architecture and design patterns.
-- [FFmpeg fallback strategy](https://raw.githubusercontent.com/heristop/leclap/main/docs/architecture.md): how automatic FFmpeg detection (native / WASM) chooses a backend.
-- [On-device compilation](https://raw.githubusercontent.com/heristop/leclap/main/docs/on-device-compilation.md): the serverless Expo / React Native compile pipeline.
-- [AGENTS.md — repo conventions](https://raw.githubusercontent.com/heristop/leclap/main/AGENTS.md): repo layout, commands, and conventions for contributors and AI agents.
-- [LeClap vs Remotion](https://leclap.dev/compare/remotion): the side-by-side against the closest neighbour — where each one wins, the per-platform determinism caveats, and when to pick Remotion instead. Every claim is sourced to Remotion's own docs.
-- [Browser agents (WebMCP)](https://leclap.dev/doc/webmcp): the web template builder registers 23 tools with the agent built into the browser — 9 read (inspect, validate, timeline, samples), 9 undoable edits (JSON Patch `edit_template`, scenes, texts, theme/format/music, `undo`) and 5 consequential actions (replace the draft, load a sample, render a preview and its frames, save) confirmed in the page; names shared with `@leclap/mcp` mean the same; repo copy in [docs/webmcp.md](https://raw.githubusercontent.com/heristop/leclap/main/docs/webmcp.md).
-- [Agentic development](https://leclap.dev/#agentic): turn implementation evidence into a deterministic review video and attach it to a pull or merge request.
-- [Agentic PR video example](https://raw.githubusercontent.com/heristop/leclap/main/examples/agentic-pr-video/README.md): a reusable template and commands for rendering a review-ready artifact.
+## Start here
 
-## Template descriptor reference (web)
-
-The descriptor field tables come from the engine's Zod schema. Runtime requirements and configuration are documented separately. One page per topic.
-
-- [Overview](https://leclap.dev/doc): the two keys (`global`, `sections[]`), the structured-sugar vs raw-filters layers, how rendering picks cut vs xfade, and project-wide config.
-- [Sections & types](https://leclap.dev/doc/sections): the eight section types (`video`, `project_video`, `form`, `color_background`, `image_background`, `music`, `partial`, `effect`), base fields, and options. Registered `effect` sections require the configured backend.
-- [Transitions](https://leclap.dev/doc/transitions): every xfade transition name plus `cut`, and the `transition` fields.
-- [Looks](https://leclap.dev/doc/looks): the named colour-grade presets applied via `look`.
-- [Colour grade](https://leclap.dev/doc/grade): manual `grade` controls — brightness, contrast, saturation, gamma, hue, per-range colour balance, blur, curves.
-- [Motion & layers](https://leclap.dev/doc/motion): `motion[]` effects (Ken Burns, rotate, crop, flip, shake, pulse), the recording `framingGuide`, and background `layers[]`.
-- [Audio](https://leclap.dev/doc/audio): final-mix volumes, normalisation, ducking, and per-section `audioFade` curves.
-- [Captions](https://leclap.dev/doc/captions): the `caption` sugar with its style, position and alignment options.
-- [Filters & maps](https://leclap.dev/doc/filters): the raw FFmpeg escape hatch — `filters[]`, filter values, and explicit `maps[]`.
-- [Complete template configuration](https://leclap.dev/doc/reference): every native feature and example, plus an exhaustive nested schema field index.
-- [Effect sections](https://leclap.dev/doc/effects): the `effect` section contract and the host `EffectRenderer` hook.
-- [Creative direction](https://leclap.dev/doc/creative-direction): implement a visual brief with explicit native settings (HTML layers and motion tracks).
-- [Engine configuration](https://leclap.dev/doc/engine): host configuration, encoder tiers, platform requirements and MCP runtime settings.
-- [Animations & images](https://leclap.dev/doc/animations): overlay playback/placement, whole-video animation and the six effect recipes, each two engine primitives (`graphics[]` fx and v2 strokes) anchored to the scene's card. The bundled APNGs are samples: compose motion with the motion engine instead.
+- [Agent guide](https://leclap.dev/doc/agents): MCP setup, a first prompt, motion direction, CLI commands, frame inspection, revision and builder handoff.
+- [@leclap/mcp — agent-callable MCP server](https://leclap.dev/doc/mcp): the engine as MCP tools (schema / validate / compose / probe) — the agent authors and revises JSON; FFmpeg renders the video.
+- [@leclap/cli — command line](https://leclap.dev/doc/cli): scaffold (`npx @leclap/cli init hello`), discover samples, validate, bind media and fields, render, verify and diagnose.
+- [JSON Schema](https://leclap.dev/doc/schema): the full machine-readable template schema for tooling and validation.
 - [Examples](https://leclap.dev/doc/examples): copy-paste descriptors that render with `leclap render`.
-- [JSON Schema](https://leclap.dev/doc/schema): the full machine-readable schema for tooling and validation.
+- [Try a prepared browser sample](https://leclap.dev/#browser-demo): no footage upload; the browser demo downloads its renderer and supplied assets.
 
-## Watch and customize examples
-
-Each page includes a rendered video, downloadable JSON, customization guidance and runtime requirements. The templates compose supplied assets; they do not generate footage from a prompt.
-
-- [Animated titles with JSON and FFmpeg](https://leclap.dev/showcase/type-impact): kinetic typography without source footage; requires the referenced fonts and FFmpeg drawtext support.
-- [HTML motion graphics](https://leclap.dev/showcase/html-motion): animated listing cards and stat tiles; requires HTML-layer rendering and the declared assets.
-- [AI-agent PR evidence](https://leclap.dev/showcase/pr-evidence): compose a review video through MCP or CLI using your own screen recording.
-
-## Packages
-
-- [ffmpeg-video-composer — the library](https://raw.githubusercontent.com/heristop/leclap/main/packages/ffmpeg-video-composer/README.md): install, the `compile()` API, entry points (Node / browser / RN), and FFmpeg detection.
-- [@leclap/cli — command line](https://raw.githubusercontent.com/heristop/leclap/main/packages/leclap-cli/README.md): scaffold, discover samples, validate, bind media and fields, render and diagnose.
-- [@leclap/mcp — agent-callable MCP server](https://raw.githubusercontent.com/heristop/leclap/main/packages/leclap-mcp/README.md): the engine as MCP tools (schema / validate / compose / probe) — the agent authors and revises JSON; FFmpeg renders the video.
-- [@leclap/creative-kit — templates & assets](https://raw.githubusercontent.com/heristop/leclap/main/packages/leclap-creative-kit/README.md): bundled premium templates, partials, fonts, and media.
-- [ffmpeg-engine — on-device Rust engine](https://raw.githubusercontent.com/heristop/leclap/main/packages/ffmpeg-engine/README.md): the Rust engine embedding FFmpeg fftools for native on-device compiles.
-
-## When to choose LeClap
-
-- **Instead of a cloud render API** when the video must not leave the device, or when there is no budget for per-render costs.
-- **Instead of a React-based renderer** when the target is a native app with no browser engine to lean on — Remotion renders without a server too, but only inside a WebCodecs-capable browser; LeClap links FFmpeg into the app and renders on-device on iOS and Android.
-- **Instead of a generative video model** when the same input must produce the same output on every run of a given platform.
-- **Not** a replacement for generative video: LeClap composes footage you already have, it does not synthesize new footage.
-
-## Sample discovery
-
-Start with `get_samples` to discover packaged showcase templates, then `get_samples` with an `id` for the descriptor, creative direction, input requirements and backend setup. The CLI also provides `leclap samples list`, `show` and `export`. Media and preview videos are not bundled in the sample catalog. In the web builder, a browser agent reaches the same catalog through WebMCP and can open an `openable` sample with `load_sample` once the user allows it.
-
-## Use it from an AI agent
+### Use it from an AI agent
 
 Add the MCP server to any MCP-capable client:
 
@@ -81,13 +31,50 @@ Fifteen tools are always registered: `get_samples`, `get_template_schema`, `get_
 
 `validate_template` also returns the resolved descriptor for given fields (`include: ["resolved"]`) and the whole-video timeline (`include: ["timeline"]`); `edit_template` takes JSON Patch `operations`.
 
-Compose motion, don't pick it. Derive the motion from the creative direction (audience, brand, energy), write a motion intent per section, and build it from the motion engine: kinetic typography, `animate` tracks with ease tokens or springs, the camera, designed transitions, `graphics`, and the parametric `type: "fx"` light primitives. The fx primitives come in five families, each anchored to a `target` (the frame, a pane, a layer, a kinetic block or a rectangle) and clipped to it: light (`sheen`, `leak`, `edge-glow`, `bloom`), marks (`ripple`, `glint`, `confetti`, `burst`), ambient textures (`bokeh`, `dust`, `vignette-breathe`, `grain`), surfaces (`glass`, `resolve`, `zoom-blur`, `echo`) and liquid (`goo`); `get_motion_catalog` with `kind: "fx"` lists their parameters and design intent ([reference](https://raw.githubusercontent.com/heristop/leclap/main/docs/template-configuration.md)). Tune their parameters, because untuned defaults look the same in every video. Keep one or two signature moves per video. The library animation overlays (`animations/*.apng`) are samples: use one only as a last resort. `get_motion_catalog` lists them under `samples`, together with the primitives that replace each one. `validate_template` flags stock motion as `fx_untuned`, `effect_repeated`, `library_animation_sample`, `effect_off_theme` and `decor_overload`.
+Compose motion, don't pick it. Derive the motion from the creative direction (audience, brand, energy), write a motion intent per section, and build it from the motion engine: kinetic typography, `animate` tracks with ease tokens or springs, the camera, designed transitions, `graphics`, and the parametric `type: "fx"` light primitives. The fx primitives come in five families, each anchored to a `target` (the frame, a pane, a layer, a kinetic block or a rectangle) and clipped to it: light (`sheen`, `leak`, `edge-glow`, `bloom`), marks (`ripple`, `glint`, `confetti`, `burst`), ambient textures (`bokeh`, `dust`, `vignette-breathe`, `grain`), surfaces (`glass`, `resolve`, `zoom-blur`, `echo`) and liquid (`goo`); `get_motion_catalog` with `kind: "fx"` lists their parameters and design intent ([reference](https://leclap.dev/doc/reference)). Tune their parameters, because untuned defaults look the same in every video. Keep one or two signature moves per video. The library animation overlays (`animations/*.apng`) are samples: use one only as a last resort. `get_motion_catalog` lists them under `samples`, together with the primitives that replace each one. `validate_template` flags stock motion as `fx_untuned`, `effect_repeated`, `library_animation_sample`, `effect_off_theme` and `decor_overload`.
 
 For per-element choreography, use an HTML layer (`inputs[].type "html"`) with a `motion` map: each element can carry `x`, `y`, `scale`, `scaleX`, `scaleY`, `rotate`, `opacity`, `blur` and `stagger` tracks, and the layer renders on Node, in the browser and on-device. The six editorial samples (`editorial-masked-rise`, `editorial-word-stagger`, `editorial-highlight`, `editorial-blur-rise`, `editorial-split-slide`, `editorial-elastic-stagger`) show it.
 
 For PR or MR evidence: collect a real walkthrough and review focus, author the template, validate it, render it, and attach the returned local file. LeClap renders the artifact; it does not upload to GitHub or GitLab.
 
-## Configuration boundaries
+### Sample discovery
+
+Start with `get_samples` to discover packaged showcase templates, then `get_samples` with an `id` for the descriptor, creative direction, input requirements and backend setup. The CLI also provides `leclap samples list`, `show` and `export`. Media and preview videos are not bundled in the sample catalog. In the web builder, a browser agent reaches the same catalog through WebMCP and can open an `openable` sample with `load_sample` once the user allows it.
+
+## Reference
+
+- [Template descriptor overview](https://leclap.dev/doc): the two keys (`global`, `sections[]`), the structured-sugar vs raw-filters layers, how rendering picks cut vs xfade, and project-wide config.
+- [Complete template configuration](https://leclap.dev/doc/reference): every native feature and example, plus an exhaustive nested schema field index.
+- [Effect sections](https://leclap.dev/doc/effects): the `effect` section contract and the host `EffectRenderer` hook.
+- [Engine configuration](https://leclap.dev/doc/engine): `ProjectConfig`, output precedence, encoder tiers, platform requirements, CLI bindings, MCP startup settings and deadlines.
+- [Creative direction](https://leclap.dev/doc/creative-direction): implement a visual brief with explicit native settings (HTML layers and motion tracks).
+- [Browser agents (WebMCP)](https://leclap.dev/doc/webmcp): the web template builder registers 23 tools with the agent built into the browser — 9 read (inspect, validate, timeline, samples), 9 undoable edits (JSON Patch `edit_template`, scenes, texts, theme/format/music, `undo`) and 5 consequential actions (replace the draft, load a sample, render a preview and its frames, save) confirmed in the page; names shared with `@leclap/mcp` mean the same.
+- [README — overview & quick start](https://github.com/heristop/leclap/blob/main/README.md): what LeClap is, the monorepo layout, and how to get running.
+- [AGENTS.md — repo conventions](https://github.com/heristop/leclap/blob/main/AGENTS.md): repo layout, commands, and conventions for contributors and AI agents.
+
+### Template descriptor pages (web)
+
+The descriptor field tables come from the engine's Zod schema. Runtime requirements and configuration are documented separately. One page per topic.
+
+- [Sections & types](https://leclap.dev/doc/sections): the eight section types (`video`, `project_video`, `form`, `color_background`, `image_background`, `music`, `partial`, `effect`), base fields, and options. Registered `effect` sections require the configured backend.
+- [Transitions](https://leclap.dev/doc/transitions): every xfade transition name plus `cut`, and the `transition` fields.
+- [Looks](https://leclap.dev/doc/looks): the named colour-grade presets applied via `look`.
+- [Colour grade](https://leclap.dev/doc/grade): manual `grade` controls — brightness, contrast, saturation, gamma, hue, per-range colour balance, blur, curves.
+- [Motion & layers](https://leclap.dev/doc/motion): `motion[]` effects (Ken Burns, rotate, crop, flip, shake, pulse), the recording `framingGuide`, and background `layers[]`.
+- [Audio](https://leclap.dev/doc/audio): final-mix volumes, normalisation, ducking, and per-section `audioFade` curves.
+- [Captions](https://leclap.dev/doc/captions): the `caption` sugar with its style, position and alignment options.
+- [Filters & maps](https://leclap.dev/doc/filters): the raw FFmpeg escape hatch — `filters[]`, filter values, and explicit `maps[]`.
+- [Animations & images](https://leclap.dev/doc/animations): overlay playback/placement, whole-video animation and the six effect recipes, each two engine primitives (`graphics[]` fx and v2 strokes) anchored to the scene's card. The bundled APNGs are samples: compose motion with the motion engine instead.
+
+### Packages
+
+- [ffmpeg-video-composer — the library](https://github.com/heristop/leclap/blob/main/packages/ffmpeg-video-composer/README.md): install, the `compile()` API, entry points (Node / browser / RN), and FFmpeg detection.
+- [@leclap/cli — command line](https://leclap.dev/doc/cli): scaffold, discover samples, validate, bind media and fields, render and diagnose.
+- [@leclap/mcp — agent-callable MCP server](https://leclap.dev/doc/mcp): the engine as MCP tools (schema / validate / compose / probe) — the agent authors and revises JSON; FFmpeg renders the video.
+- [@leclap/creative-kit — templates & assets](https://github.com/heristop/leclap/blob/main/packages/leclap-creative-kit/README.md): bundled premium templates, partials, fonts, and media.
+- [ffmpeg-engine — on-device Rust engine](https://github.com/heristop/leclap/blob/main/packages/ffmpeg-engine/README.md): the Rust engine embedding FFmpeg fftools for native on-device compiles.
+
+### Configuration boundaries
 
 1. Template JSON controls scenes, effects, `global.orientation`, `global.fps` and reusable partials. `meta.creativeDirection` is an authoring brief; it does not select effects automatically. Native timing fields use seconds; an `effect` section's props follow whatever contract your own renderer defines.
 2. The host's `ProjectConfig` controls assets/build paths, fields, clip bindings, locale, codec, quality, audio/video settings and FFmpeg segment concurrency. Defaults include a 1280:720 base scale, 30 fps, 44100 Hz stereo and the `standard` quality tier. The merged preset defaults to `ultrafast`; changing quality alone does not change it. Descriptor fps overrides host fps. Descriptor portrait swaps the base dimensions; square forces 1080:1080. Node/static adapters default to up to three concurrent segments; WASM/native are serial.
@@ -100,17 +87,42 @@ For PR or MR evidence: collect a real walkthrough and review focus, author the t
 | `--fonts-dir` | `LECLAP_MCP_FONTS_DIR` | Unset; `global.fonts` read from the media dir |
 | `--render-timeout-ms` | `LECLAP_MCP_RENDER_TIMEOUT_MS` | `600000` ms |
 | `--allow-network` | `LECLAP_MCP_ALLOW_NETWORK` | Off |
+
 | `--catalog-gap-log` | `LECLAP_MCP_CATALOG_GAP_LOG` | `catalog-gaps.jsonl` under the output dir |
 | `--allow-raw-filters` | `LECLAP_MCP_ALLOW_RAW_FILTERS` | Off |
 
 The CLI supports repeatable `--video section=path` and `--field key=value`, plus `--assets`, `--build`, `--locale`, `--orientation` and `--output`. Codec, quality and concurrency overrides use the library API. `FVC_RENDER_CONCURRENCY` belongs to the monorepo dev script. Node detects system FFmpeg, then `ffmpeg-static`; it has no pure-Node WASM fallback. Probing requires a separate ffprobe binary on the static path.
 
-## Effect sections
+## Concepts
+
+### Determinism and verify
+
+Renders use the deterministic encoder profile by default (bit-exact muxing, pinned encoder threads). `leclap render template.json --output out.mp4 --manifest` writes `out.mp4.manifest.json` next to the video, with the template, asset, filtergraph and output digests. `leclap verify out.mp4.manifest.json` checks that the video is still that render; `--rerender` renders the recorded template again and compares every digest. The guarantee is per platform: the encoders differ between Node and the browser (libx264), Android (libopenh264) and iOS (h264_videotoolbox), and the on-device build drops `boxblur` and rewrites `eq` to `lutyuv`. See [engine configuration](https://leclap.dev/doc/engine) for the encoder tiers and the [comparison with Remotion](https://leclap.dev/compare/remotion) for where each platform's caveats are spelled out.
+
+### Effect sections
 
 An `effect` section names a versioned effect with JSON props and assets. The engine renders nothing for it: a host passes an `EffectRenderer` to `resolveTemplateEffects`, which lowers each effect to an ordinary clip before the FFmpeg engine runs. An unresolved effect cannot go directly to `compile`, including with skipValidation enabled, and `@leclap/mcp` ships no renderer, so an `effect` section sent to it fails with `effect_backend_unavailable`. See the [effects reference](https://raw.githubusercontent.com/heristop/leclap/main/docs/effects-configuration.md).
 
 The MCP process runs one render at a time under the `--render-timeout-ms` deadline. Cancellation kills active probes and waits for cleanup before releasing the slot. `probe_media` has a fixed 30-second process timeout.
 
+### On-device
+
+The Expo / React Native app links an LGPL build of FFmpeg and compiles templates on the phone, with no compile server. Details: [On-device compilation](https://github.com/heristop/leclap/blob/main/docs/on-device-compilation.md), [architecture](https://github.com/heristop/leclap/blob/main/docs/architecture.md) and the FFmpeg detection / fallback strategy it describes.
+
+### When to choose LeClap
+
+- **Instead of a cloud render API** when the video must not leave the device, or when there is no budget for per-render costs.
+- **Instead of a React-based renderer** when the target is a native app with no browser engine to lean on — Remotion renders without a server too, but only inside a WebCodecs-capable browser; LeClap links FFmpeg into the app and renders on-device on iOS and Android.
+- **Instead of a generative video model** when the same input must produce the same output on every run of a given platform.
+- **Not** a replacement for generative video: LeClap composes footage you already have, it does not synthesize new footage.
+
 ## Optional
 
+- [Showcase](https://leclap.dev/showcase): every sample with its render and downloadable JSON. The templates compose supplied assets; they do not generate footage from a prompt.
+- [Animated titles with JSON and FFmpeg](https://leclap.dev/showcase/type-impact): kinetic typography without source footage; requires the referenced fonts and FFmpeg drawtext support.
+- [HTML motion graphics](https://leclap.dev/showcase/html-motion): animated listing cards and stat tiles; requires HTML-layer rendering and the declared assets.
+- [AI-agent PR evidence](https://leclap.dev/showcase/pr-evidence): compose a review video through MCP or CLI using your own screen recording.
+- [Pull request evidence](https://leclap.dev/evidence): how this repo's pull requests get their review clip. An agent captures the merge base and the branch and writes the template; LeClap validates it and renders the before/after clip that plays in the description. With real clips from the repo's own pull requests.
+- [Agentic development](https://leclap.dev/#agentic): turn implementation evidence into a deterministic review video and attach it to a pull or merge request.
+- [LeClap vs Remotion](https://leclap.dev/compare/remotion): the side-by-side against the closest neighbour — where each one wins, the per-platform determinism caveats, and when to pick Remotion instead. Every claim is sourced to Remotion's own docs.
 - [GitHub repository](https://github.com/heristop/leclap): full source, issues, and CI.

@@ -189,7 +189,7 @@ const EditorTopBar = ({
         editor morph. Clipped horizontally so long names never wrap the compact titlebar — use
         `overflow-x-clip`, not `-hidden`, so it doesn't force overflow-y to `auto` and crop descenders. */}
     <span style={{ viewTransitionName: 'studio-title' }} className="min-w-0 flex-1 overflow-x-clip">
-      <KineticHeading text={template.name} level="s" as="span" className="flex-nowrap whitespace-nowrap" />
+      <KineticHeading text={template.name} level="s" as="span" className="whitespace-nowrap" />
     </span>
 
     {phase === 'edit' && <SaveStatusIndicator status={saveStatus} lastSavedAt={lastSavedAt} />}
@@ -214,7 +214,7 @@ const EditorTopBar = ({
           hoverLift
           haptic="success"
           aria-label={t('hub.createCta')}
-          className="brand-gradient group inline-flex shrink-0 items-center gap-2 rounded-full px-3 py-2.5 text-sm font-semibold text-white shadow-lg shadow-brand-900/30 transition-shadow hover:shadow-brand-500/40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30 disabled:pointer-events-none disabled:bg-surface-2 disabled:[background-image:none] disabled:text-muted-foreground disabled:shadow-none disabled:ring-1 disabled:ring-foreground/10 sm:px-5 [&_svg]:size-4"
+          className="brand-gradient-button group inline-flex shrink-0 items-center gap-2 rounded-full px-3 py-2.5 text-sm font-semibold text-white shadow-lg shadow-brand-900/30 transition-shadow hover:shadow-brand-500/40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30 disabled:pointer-events-none disabled:bg-surface-2 disabled:[background-image:none] disabled:text-muted-foreground disabled:shadow-none disabled:ring-1 disabled:ring-foreground/10 sm:px-5 [&_svg]:size-4"
         >
           <Sparkles size={16} /> <span className="hidden sm:inline">{t('hub.createCta')}</span>
         </PressableScale>

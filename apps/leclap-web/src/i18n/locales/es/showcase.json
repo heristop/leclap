@@ -13,10 +13,15 @@
   "retrySource": "Recargar fuente",
   "loadingSource": "Cargando plantilla…",
   "sourceError": "No se pudo cargar la plantilla. Inténtalo de nuevo.",
-  "directionAndSource": "Dirección y fuente",
   "creativeDirection": "Dirección creativa",
   "copyJson": "Copiar JSON",
   "copied": "Copiado",
+  "sourceLabel": "Código de la plantilla: {{file}}",
+  "lineCount_one": "{{count}} línea",
+  "lineCount_other": "{{count}} líneas",
+  "showAllLines": "Mostrar las {{total}} líneas",
+  "seekToSection": "Reproducir desde la sección {{label}}",
+  "showFewerLines": "Mostrar menos líneas",
   "copyError": "No se pudo copiar. Puedes descargar el JSON.",
   "useTemplate": "Usar esta plantilla",
   "library": "Biblioteca de movimiento",
@@ -43,5 +48,141 @@
     "landscape": "Horizontal",
     "portrait": "Vertical",
     "square": "Cuadrado"
-  }
+  },
+  "evidencePage": {
+    "hero": {
+      "eyebrow": "Evidencias de pull request",
+      "title": "No describas el cambio. Muéstralo.",
+      "tagline": "Cuando una pull request cambia la interfaz, un agente graba las dos versiones y escribe una plantilla de LeClap. LeClap renderiza un clip corto de antes y después que se reproduce en la propia descripción. Este repositorio lo hace en sus propias pull requests.",
+      "watch": "Ver clips reales",
+      "recipe": "Obtener la plantilla"
+    },
+    "film": {
+      "subtitle": "Cincuenta segundos de principio a fin: el agente implementa el cambio, reúne la evidencia, LeClap renderiza el clip y la pull request lo muestra.",
+      "name": "LeClap para el desarrollo agéntico: la película",
+      "badge": "Desarrollo agéntico · 0:50"
+    },
+    "flow": {
+      "eyebrow": "Una pull request",
+      "title": "Desplázate y la descripción se completa",
+      "subtitle": "De un diff a un clip que la revisión ve antes de leer el código.",
+      "aria": "Una pull request cuya descripción se completa: el diff, las dos capturas, la plantilla, el render y el clip reproduciéndose en línea",
+      "steps": {
+        "diff": {
+          "title": "El diff toca la aplicación",
+          "body": "Un cambio visible necesita evidencia. Sin ella, la descripción dice por qué en una línea."
+        },
+        "capture": {
+          "title": "Se graban las dos versiones",
+          "body": "La base de fusión y la rama: misma pantalla, mismo estado, mismos datos, mismo viewport."
+        },
+        "template": {
+          "title": "Un agente escribe la plantilla",
+          "body": "El ticket, el cambio en una línea, dónde empieza cada toma, el fotograma que se congela, la zona que se marca."
+        },
+        "render": {
+          "title": "LeClap renderiza el clip",
+          "body": "Primero se valida, luego se renderiza con un manifiesto y controles de calidad."
+        },
+        "play": {
+          "title": "Se reproduce en la descripción",
+          "body": "Adjunto para reproducirse en línea, versionado con los scripts que lo rehacen."
+        }
+      },
+      "pr": {
+        "open": "Abierta",
+        "required": "Cambio visible: evidencia necesaria",
+        "before": "Antes",
+        "after": "Después",
+        "beforeAlt": "Antes: Añadir al carrito es un pequeño enlace gris bajo el texto del producto",
+        "afterAlt": "Después: un botón principal Añadir al carrito, con el carrito abierto",
+        "mergeBase": "base de fusión",
+        "branch": "rama",
+        "templateAria": "El content.json que el agente escribe para la plantilla de evidencia",
+        "description": "Descripción",
+        "timelineLabel": "Las cuatro partes del clip: la claqueta, las dos tomas lado a lado, la congelación del cambio, la tarjeta final",
+        "segments": {
+          "slate": "Claqueta",
+          "compare": "Lado a lado",
+          "freeze": "Congelado",
+          "card": "Tarjeta final"
+        },
+        "clipLabel": "El clip de revisión que LeClap renderizó para SHOP-123",
+        "validated": "Validado",
+        "inline": "Se ve en línea"
+      },
+      "caption": "Esta pull request es la demo ejecutable del repositorio: una página de tienda donde Añadir al carrito se convierte en un botón.",
+      "exampleLink": "Abrir el ejemplo"
+    },
+    "clips": {
+      "eyebrow": "La referencia",
+      "title": "Renderizados desde una configuración",
+      "subtitle": "Un archivo de configuración y la plantilla de evidencia incluida en LeClap: el cambio de la tienda de demostración, en escritorio y móvil en un solo render.",
+      "items": {
+        "phone": {
+          "title": "Escritorio y móvil en un solo clip",
+          "body": "El mismo cambio en escritorio y luego en móvil, con el texto en una columna al lado. El mismo render escribe también la vista previa en bucle y el bloque de descripción. 18 segundos."
+        }
+      }
+    },
+    "trust": {
+      "eyebrow": "Por qué la revisión puede confiar en él",
+      "title": "El mismo clip, cada vez",
+      "subtitle": "Entradas explícitas, una plantilla validada, un render determinista.",
+      "items": {
+        "real": {
+          "title": "Capturas reales",
+          "body": "Las dos tomas son grabaciones del código en revisión. LeClap las compone; nunca genera un fotograma."
+        },
+        "validated": {
+          "title": "Comprobado antes de renderizar",
+          "body": "Cada texto se mide contra su caja y la plantilla resuelta se valida: un texto que desbordaría detiene la generación."
+        },
+        "deterministic": {
+          "title": "Mismas entradas, mismo vídeo",
+          "body": "El render escribe un manifiesto de huellas, y leclap verify demuestra que un archivo sigue siendo ese render, por plataforma."
+        },
+        "tokens": {
+          "title": "Cero tokens por render",
+          "body": "El agente escribe la plantilla una vez. Volver a renderizarla no llama a ningún modelo: es FFmpeg ejecutando un archivo JSON."
+        }
+      },
+      "proof": {
+        "real": {
+          "before": "Antes",
+          "after": "Después",
+          "beforeAlt": "La tienda de demostración antes del cambio: Añadir al carrito es un enlace gris apagado bajo la descripción",
+          "afterAlt": "La tienda de demostración después del cambio: el cajón del carrito está abierto junto al producto"
+        },
+        "validated": {
+          "box": "Descripción del panel",
+          "shipped": "La descripción publicada, medida línea a línea",
+          "lines": "{{count}} de {{max}} líneas",
+          "draft": "Un borrador más largo, rechazado"
+        },
+        "deterministic": {
+          "manifest": "Digest en el manifiesto",
+          "file": "sha256 de {{file}}",
+          "match": "Mismo digest"
+        },
+        "tokens": {
+          "tokens": "Tokens de modelo",
+          "frames": "Fotogramas renderizados",
+          "note": "FFmpeg ejecuta la plantilla JSON. No se llama a ningún modelo."
+        }
+      },
+      "boundary": "LeClap renderiza el clip y devuelve su ruta. Adjuntarlo a la pull request sigue siendo un paso explícito de tu flujo de trabajo."
+    },
+    "cta": {
+      "title": "Llévalo a tus propias pull requests",
+      "body": "La tienda de demostración, la plantilla de evidencia y el script que compone el clip están en el repositorio, listos para usar.",
+      "example": "Abrir el ejemplo en GitHub",
+      "agents": "Leer el flujo de los agentes"
+    }
+  },
+  "evidenceLinks": {
+    "home": "Ver la evidencia en pull requests"
+  },
+  "guidesTitle": "Guías",
+  "guidesBody": "Mira un ejemplo, descarga su JSON y renderízalo tú mismo."
 }

@@ -43,10 +43,10 @@ export const DocSections = () => (
           <Code>form</Code>).
         </p>
       </Prose>
-      <div className="overflow-x-auto rounded-2xl border border-divider bg-surface/60">
+      <div className="overflow-x-auto rounded-2xl border border-divider bg-surface-2 shadow-sm shadow-brand-900/5">
         <table className="w-full border-collapse text-left text-sm">
           <thead>
-            <tr className="border-b border-divider bg-foreground/[0.025] text-[0.7rem] uppercase tracking-wider text-gray-500">
+            <tr className="border-b border-divider bg-foreground/[0.04] text-[0.7rem] uppercase tracking-wider text-gray-500">
               <th className="px-4 py-3 font-semibold">type</th>
               <th className="px-4 py-3 font-semibold">Use</th>
             </tr>

@@ -2,7 +2,6 @@ import { useEffect, useRef, type RefObject } from 'react';
 import { subscribe } from '@/lib/ticker';
 import { CHEER_SECONDS } from '@/presentation/components/clappy/clappy.logic';
 import {
-  inlineTrack,
   milestoneReached,
   pinnedTrack,
   renderReadout,
@@ -92,19 +91,13 @@ const setText = (element: HTMLElement | null, text: string): void => {
   element?.replaceChildren(text);
 };
 
-const measure = (root: HTMLElement, anchor: HTMLElement | null): number => {
-  const viewport = globalThis.innerHeight;
+const measure = (anchor: HTMLElement | null): number => {
+  if (!anchor) return 0;
 
-  if (anchor) {
-    const { top } = anchor.getBoundingClientRect();
-    const row = anchor.parentElement?.offsetHeight ?? anchor.offsetHeight;
+  const { top } = anchor.getBoundingClientRect();
+  const row = anchor.parentElement?.offsetHeight ?? anchor.offsetHeight;
 
-    return trackProgress(pinnedTrack({ top, row }, viewport));
-  }
-
-  const { top, height } = root.getBoundingClientRect();
-
-  return trackProgress(inlineTrack({ top, height }, viewport));
+  return trackProgress(pinnedTrack({ top, row }, globalThis.innerHeight));
 };
 
 const write = (parts: Parts, lines: ScreenLines, readout: RenderReadout, shown: RenderReadout): void => {
@@ -144,7 +137,7 @@ const since = (clock: number, moment: number | null): number | null =>
 export interface RenderScrubOptions {
   screen: RefObject<HTMLElement | null>;
   /** The pinned phone's chapter text; null measures the screen itself (a phone inside the chapter). */
-  anchor: RefObject<HTMLElement | null> | null;
+  anchor: RefObject<HTMLElement | null>;
   running: boolean;
   lines: ScreenLines;
   store: FrameStore;
@@ -194,7 +187,7 @@ export const useRenderScrub = ({ screen, anchor, running, lines, store, initial 
 
       if (stale) {
         stale = false;
-        advance(current, parts, lines, measure(root, anchor?.current ?? null));
+        advance(current, parts, lines, measure(anchor.current));
       }
 
       publish();

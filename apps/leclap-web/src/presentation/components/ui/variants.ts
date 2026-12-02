@@ -10,7 +10,8 @@ const BUTTON_BASE =
   'tap inline-flex items-center justify-center gap-2 font-semibold rounded-xl transition-all duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] focus:outline-none focus:ring-4 focus:ring-brand-500/30 disabled:opacity-50 disabled:pointer-events-none';
 
 const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
-  primary: 'brand-gradient text-white shadow-lg shadow-brand-900/30 hover:-translate-y-0.5 hover:shadow-brand-500/40',
+  primary:
+    'brand-gradient-button text-white shadow-lg shadow-brand-900/30 hover:-translate-y-0.5 hover:shadow-brand-500/40',
   secondary: 'bg-surface-2 text-foreground border border-divider hover:bg-surface-2/70 hover:-translate-y-0.5',
   ghost: 'text-gray-300 hover:text-foreground hover:bg-foreground/10',
   accent: 'bg-accent-400 text-gray-900 shadow-lg shadow-accent-500/20 hover:-translate-y-0.5',

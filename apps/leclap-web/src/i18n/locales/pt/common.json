@@ -40,7 +40,8 @@
     "changeLanguage": "Mudar idioma",
     "viewSource": "Ver o código-fonte no GitHub",
     "github": "GitHub",
-    "toggleMenu": "Abrir ou fechar o menu"
+    "toggleMenu": "Abrir ou fechar o menu",
+    "menu": "Menu"
   },
   "skipToContent": "Pular para o conteúdo principal",
   "languageSuggestion": {
@@ -109,5 +110,25 @@
     "reload": "Recarregar",
     "stopped": "A renderização foi interrompida.",
     "unknown": "O motor de renderização relatou um erro."
+  },
+  "footerDocs": {
+    "label": "Documentação",
+    "schema": "Esquema do modelo",
+    "engine": "Configuração do motor",
+    "mcp": "Servidor MCP",
+    "cli": "CLI",
+    "compare": "LeClap vs Remotion"
+  },
+  "quickStart": {
+    "label": "Início rápido num terminal",
+    "packageManager": "Gerenciador de pacotes",
+    "copyAll": "Copiar tudo",
+    "copied": "Copiado",
+    "copy": "Copiar: {{command}}",
+    "steps": {
+      "scaffold": "Criar um projeto",
+      "install": "Instalar",
+      "render": "Renderizar o vídeo inicial"
+    }
   }
 }

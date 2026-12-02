@@ -14,7 +14,7 @@ It runs on Node, in the browser (WebAssembly) and on-device (iOS and Android, LG
 
 - [Agent guide](https://leclap.dev/doc/agents): MCP setup, a first prompt, motion direction, CLI commands, frame inspection, revision and builder handoff.
 - [@leclap/mcp — agent-callable MCP server](https://leclap.dev/doc/mcp): the engine as MCP tools (schema / validate / compose / probe) — the agent authors and revises JSON; FFmpeg renders the video.
-- [@leclap/cli — command line](https://leclap.dev/doc/cli): scaffold (`npx @leclap/cli init hello`), discover samples, validate, bind media and fields, render, verify and diagnose.
+- [@leclap/cli — command line](https://leclap.dev/doc/cli): scaffold (`pnpm dlx @leclap/cli init hello`), discover samples, validate, bind media and fields, render, verify and diagnose.
 - [JSON Schema](https://leclap.dev/doc/schema): the full machine-readable template schema for tooling and validation.
 - [Examples](https://leclap.dev/doc/examples): copy-paste descriptors that render with `leclap render`.
 - [Try a prepared browser sample](https://leclap.dev/#browser-demo): no footage upload; the browser demo downloads its renderer and supplied assets.

@@ -56,9 +56,9 @@ the MCP server ships no renderer. To animate a look without a host renderer, use
 Prefer the command line? Use [`@leclap/cli`](https://github.com/heristop/leclap/tree/main/packages/leclap-cli):
 
 ```bash
-npx @leclap/cli init my-video             # scaffold a starter project
-npx @leclap/cli render my-template.json   # compile a template
-npx @leclap/cli diagnose                  # check your FFmpeg setup
+pnpm dlx @leclap/cli init my-video             # scaffold a starter project
+pnpm dlx @leclap/cli render my-template.json   # compile a template
+pnpm dlx @leclap/cli diagnose                  # check your FFmpeg setup
 ```
 
 ## Entry points

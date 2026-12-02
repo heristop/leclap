@@ -69,13 +69,13 @@ Use `edit_template` with the current revision from validation for targeted patch
 An agent with terminal access can use the same engine without MCP. The starter provides a template and bundled font assets:
 
 ```bash
-npx @leclap/cli init hello --no-mcp
+pnpm dlx @leclap/cli init hello --no-mcp
 cd hello
-npm install
-npx leclap diagnose
-npx leclap validate template.json
-npx leclap snapshot template.json --at 1 --out frames/
-npm run render
+pnpm install
+pnpm exec leclap diagnose
+pnpm exec leclap validate template.json
+pnpm exec leclap snapshot template.json --at 1 --out frames/
+pnpm render
 ```
 
 The output is `build/output.mp4`. Open `frames/` to inspect the title card before reviewing the complete render. If text is absent, check `diagnose`: the selected FFmpeg must support `drawtext`.

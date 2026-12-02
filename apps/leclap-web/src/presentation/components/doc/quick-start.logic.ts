@@ -2,7 +2,7 @@
 // one-off runner (npx / pnpm dlx / yarn dlx / bunx), its install verb and how it runs a package script. Commands are
 // what you type, so they are never translated.
 
-export const PACKAGE_MANAGERS = ['npm', 'pnpm', 'yarn', 'bun'] as const;
+export const PACKAGE_MANAGERS = ['pnpm', 'npm', 'yarn', 'bun'] as const;
 export type PackageManager = (typeof PACKAGE_MANAGERS)[number];
 
 export type QuickStartStepId = 'scaffold' | 'install' | 'render';

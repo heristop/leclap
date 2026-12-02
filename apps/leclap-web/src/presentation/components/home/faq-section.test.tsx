@@ -50,7 +50,7 @@ describe('FaqSection', () => {
   });
 
   it('sets the quoted command as code', () => {
-    expect(render()).toMatch(/<code[^>]*>npx @leclap\/cli init hello --no-mcp<\/code>/);
+    expect(render()).toMatch(/<code[^>]*>pnpm dlx @leclap\/cli init hello<\/code>/);
   });
 
   it('closes on the claim as a paragraph with the two actions and no extra heading or button', () => {

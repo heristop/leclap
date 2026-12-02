@@ -4,8 +4,6 @@
 
 **LeClap is the deterministic video engine for AI agents.** It is a JSON template engine: your agent writes the template once, LeClap compiles it to FFmpeg, and every render gives the same video per platform for zero tokens. Node, browser or phone.
 
-<img src=".github/media/concept.webp" alt="LeClap in one loop: a JSON template is written, compiled into an FFmpeg timeline, rendered, fanned out into landscape, portrait and square videos, then rendered again to the same digests." width="720" />
-
 [![CI](https://github.com/heristop/leclap/actions/workflows/ci.yml/badge.svg)](https://github.com/heristop/leclap/actions/workflows/ci.yml)
 [![npm: ffmpeg-video-composer](https://img.shields.io/npm/v/ffmpeg-video-composer.svg?label=ffmpeg-video-composer)](https://www.npmjs.com/package/ffmpeg-video-composer)
 [![npm: @leclap/cli](https://img.shields.io/npm/v/@leclap/cli.svg?label=%40leclap%2Fcli)](https://www.npmjs.com/package/@leclap/cli)
@@ -14,20 +12,23 @@
 
 [Try it](#-try-it-in-30-seconds) · [Why LeClap](#-why-leclap) · [Use cases](#-what-people-build-with-it) · [Examples](#-template-in-video-out) · [Connect an agent](#-connect-an-agent) · [Docs](https://leclap.dev/doc) · [Showcase](https://leclap.dev/showcase)
 
+<img src=".github/media/concept.webp" alt="LeClap in one loop: a JSON template is written, compiled into an FFmpeg timeline, rendered, fanned out into landscape, portrait and square videos, then rendered again to the same digests." width="720" />
+
 </div>
 
 ## ⏱ Try it in 30 seconds
 
-Node 24.11 or later. FFmpeg is optional: the CLI brings `ffmpeg-static` along and uses it when there is no
-`ffmpeg` on your PATH.
+Node 24.11 or later and [pnpm](https://pnpm.io). FFmpeg is optional: the CLI brings `ffmpeg-static` along and
+uses it when there is no `ffmpeg` on your PATH.
 
 ```bash
-npx @leclap/cli init hello --no-mcp
-cd hello && npm install && npm run render
+pnpm dlx @leclap/cli init hello
+cd hello && pnpm install && pnpm render
 ```
 
 That writes `build/output.mp4`: three seconds of "Hello, LeClap" on a navy card, from the
-`template.json` next to it. Edit the JSON, render again.
+`template.json` next to it. Edit the JSON, render again. The project also carries a `.mcp.json` that wires
+`@leclap/mcp` for your agent client. npm works too: `npx @leclap/cli init hello`, `npm install`, `npm run render`.
 
 If the title is missing, the `ffmpeg` on your PATH was built without `drawtext` (Homebrew's current build is
 one). `npx leclap diagnose` lists what your FFmpeg can and can't do.

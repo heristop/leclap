@@ -11,5 +11,5 @@ export type FaqId = (typeof FAQ_IDS)[number];
 export const FAQ_CODE: Partial<Record<FaqId, readonly string[]>> = {
   deterministic: ['leclap verify --rerender', 'libx264', 'libopenh264', 'h264_videotoolbox'],
   agent: ['@leclap/mcp', 'get_capabilities', 'get_template_schema'],
-  try: ['npx @leclap/cli init hello --no-mcp', 'npm install', 'npm run render', 'build/output.mp4', 'template.json'],
+  try: ['pnpm dlx @leclap/cli init hello', 'pnpm install', 'pnpm render', 'build/output.mp4', 'template.json'],
 };

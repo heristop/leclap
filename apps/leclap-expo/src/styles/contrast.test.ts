@@ -40,3 +40,15 @@ describe('the button gradient', () => {
     expect(colors.onPrimary).toBe('#FFFFFF');
   });
 });
+
+describe('the confirm dialog buttons', () => {
+  it('fill every confirm kind deep enough for a white label at 4.5:1 or more', () => {
+    for (const fill of [colors.errorDeep, colors.successDeep, colors.warningDeep, colors.primaryDeep]) {
+      expect(contrastOnWhite(fill)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('fills cancel with the secondary ink so its label is white too', () => {
+    expect(contrastOnWhite(colors.textSecondary)).toBeGreaterThanOrEqual(4.5);
+  });
+});

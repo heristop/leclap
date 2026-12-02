@@ -16,5 +16,21 @@
       "title": "Fehler",
       "message": "Projekte konnten nicht gelöscht werden. Bitte versuche es erneut."
     }
-  }
+  },
+  "deleteItem": {
+    "title": "Video löschen",
+    "message": "Möchtest du „{{name}}“ wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.",
+    "confirm": "Löschen",
+    "accessibilityLabel": "{{name}} löschen",
+    "error": {
+      "title": "Fehler",
+      "message": "Das Video konnte nicht gelöscht werden. Bitte versuche es erneut."
+    }
+  },
+  "status": {
+    "completed": "Bereit zum Ansehen",
+    "processing": "Wird verarbeitet...",
+    "draft": "Weiterbearbeiten"
+  },
+  "swipeDelete": "Löschen"
 }

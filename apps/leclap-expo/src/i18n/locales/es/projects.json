@@ -16,5 +16,21 @@
       "title": "Error",
       "message": "No se pudieron eliminar todos los proyectos. Inténtalo de nuevo."
     }
-  }
+  },
+  "deleteItem": {
+    "title": "Eliminar vídeo",
+    "message": "¿Seguro que quieres eliminar «{{name}}»? Esta acción no se puede deshacer.",
+    "confirm": "Eliminar",
+    "accessibilityLabel": "Eliminar {{name}}",
+    "error": {
+      "title": "Error",
+      "message": "No se pudo eliminar el vídeo. Inténtalo de nuevo."
+    }
+  },
+  "status": {
+    "completed": "Listo para ver",
+    "processing": "Procesando...",
+    "draft": "Seguir editando"
+  },
+  "swipeDelete": "Eliminar"
 }

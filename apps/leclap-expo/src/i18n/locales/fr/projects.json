@@ -16,5 +16,21 @@
       "title": "Erreur",
       "message": "Échec de la suppression des projets. Réessaie."
     }
-  }
+  },
+  "deleteItem": {
+    "title": "Supprimer la vidéo",
+    "message": "Tu es sûr de vouloir supprimer « {{name}} » ? Cette action est irréversible.",
+    "confirm": "Supprimer",
+    "accessibilityLabel": "Supprimer {{name}}",
+    "error": {
+      "title": "Erreur",
+      "message": "Échec de la suppression de la vidéo. Réessaie."
+    }
+  },
+  "status": {
+    "completed": "Prête à regarder",
+    "processing": "Traitement en cours...",
+    "draft": "Continuer l’édition"
+  },
+  "swipeDelete": "Supprimer"
 }

@@ -16,5 +16,21 @@
       "title": "Errore",
       "message": "Impossibile eliminare tutti i progetti. Riprova."
     }
-  }
+  },
+  "deleteItem": {
+    "title": "Elimina video",
+    "message": "Vuoi davvero eliminare «{{name}}»? Questa azione non può essere annullata.",
+    "confirm": "Elimina",
+    "accessibilityLabel": "Elimina {{name}}",
+    "error": {
+      "title": "Errore",
+      "message": "Impossibile eliminare il video. Riprova."
+    }
+  },
+  "status": {
+    "completed": "Pronto da guardare",
+    "processing": "Elaborazione...",
+    "draft": "Continua a modificare"
+  },
+  "swipeDelete": "Elimina"
 }

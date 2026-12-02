@@ -15,6 +15,7 @@ import { colors, spacing, typography } from '@/src/styles/theme';
 import type { Project } from '@/src/types';
 import ConfirmDialog from './dialog/ConfirmDialog';
 import * as Haptics from 'expo-haptics';
+import { useTranslation } from 'react-i18next';
 
 interface SwipeableProjectItemProps {
   project: Project;
@@ -46,16 +47,16 @@ function getStatusIcon(status: Project['status']): IconName {
   }
 }
 
-function getSubtitleText(status: Project['status']): string {
+function getSubtitleKey(status: Project['status']): string {
   if (status === 'completed') {
-    return 'Ready to view';
+    return 'status.completed';
   }
 
   if (status === 'processing') {
-    return 'Processing...';
+    return 'status.processing';
   }
 
-  return 'Continue editing';
+  return 'status.draft';
 }
 
 function useSwipePan() {
@@ -149,13 +150,21 @@ function ProjectThumbnail({ project }: ProjectThumbnailProps) {
 }
 
 interface ProjectActionsProps {
+  name: string;
   onDeletePress: (e: { stopPropagation: () => void }) => void;
 }
 
-function ProjectActions({ onDeletePress }: ProjectActionsProps) {
+function ProjectActions({ name, onDeletePress }: ProjectActionsProps) {
+  const { t } = useTranslation('projects');
+
   return (
     <View style={styles.actions}>
-      <TouchableOpacity style={styles.actionButton} onPress={onDeletePress}>
+      <TouchableOpacity
+        style={styles.actionButton}
+        onPress={onDeletePress}
+        accessibilityRole="button"
+        accessibilityLabel={t('deleteItem.accessibilityLabel', { name })}
+      >
         <Icon name="trash" size={20} color={colors.error} />
       </TouchableOpacity>
       <View style={styles.chevron}>
@@ -172,6 +181,8 @@ interface SwipeDeleteButtonProps {
 }
 
 function SwipeDeleteButton({ deleteButtonTranslateX, onPress, isDeleting }: SwipeDeleteButtonProps) {
+  const { t } = useTranslation('projects');
+
   return (
     <Animated.View style={[styles.deleteButton, { transform: [{ translateX: deleteButtonTranslateX }] }]}>
       <TouchableOpacity style={styles.deleteButtonTouchable} onPress={onPress} disabled={isDeleting}>
@@ -180,7 +191,7 @@ function SwipeDeleteButton({ deleteButtonTranslateX, onPress, isDeleting }: Swip
         ) : (
           <>
             <Icon name="trash" size={24} color="white" />
-            <Text style={styles.deleteText}>Delete</Text>
+            <Text style={styles.deleteText}>{t('swipeDelete')}</Text>
           </>
         )}
       </TouchableOpacity>
@@ -193,6 +204,7 @@ const SwipeableProjectItem = React.memo(function SwipeableProjectItem({
   onPress,
   onDelete,
 }: SwipeableProjectItemProps) {
+  const { t } = useTranslation('projects');
   const [_isPressed, setIsPressed] = useState(false);
   const [showDialog, setShowDialog] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -228,7 +240,7 @@ const SwipeableProjectItem = React.memo(function SwipeableProjectItem({
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (error) {
       console.error('Error deleting project:', error);
-      Alert.alert('Error', 'Failed to delete the project. Please try again.');
+      Alert.alert(t('deleteItem.error.title'), t('deleteItem.error.message'));
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     } finally {
       setIsDeleting(false);
@@ -265,23 +277,23 @@ const SwipeableProjectItem = React.memo(function SwipeableProjectItem({
                 {project.name}
               </Text>
               <Text style={styles.subtitle} numberOfLines={1}>
-                {getSubtitleText(project.status)}
+                {t(getSubtitleKey(project.status))}
               </Text>
               <View style={styles.dateContainer}>
                 <Icon name="calendar" size={14} color={colors.textSecondary} />
                 <Text style={styles.date}>{new Date(project.updatedAt).toLocaleDateString()}</Text>
               </View>
             </View>
-            <ProjectActions onDeletePress={handleDeleteButtonPress} />
+            <ProjectActions name={project.name} onDeletePress={handleDeleteButtonPress} />
           </View>
         </TouchableOpacity>
       </Animated.View>
       <ConfirmDialog
         visible={showDialog}
-        title="Delete Project"
-        message={`Are you sure you want to delete "${project.name}"? This action cannot be undone.`}
-        confirmText="Delete"
-        cancelText="Cancel"
+        title={t('deleteItem.title')}
+        message={t('deleteItem.message', { name: project.name })}
+        confirmText={t('deleteItem.confirm')}
+        cancelText={t('actions.cancel', { ns: 'common' })}
         confirmIconName="trash"
         confirmType="danger"
         onConfirm={handleConfirm}

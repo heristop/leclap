@@ -18,13 +18,13 @@ interface ConfirmDialogProps {
 function getButtonColor(confirmType: ConfirmDialogProps['confirmType']): string {
   switch (confirmType) {
     case 'danger':
-      return colors.error;
+      return colors.errorDeep;
     case 'success':
-      return colors.success;
+      return colors.successDeep;
     case 'warning':
-      return colors.warning;
+      return colors.warningDeep;
     default:
-      return colors.primary;
+      return colors.primaryDeep;
   }
 }
 
@@ -42,6 +42,12 @@ export default function ConfirmDialog({
   const [showModal, setShowModal] = useState(visible);
   const [scaleAnim] = useState(() => new Animated.Value(0.9));
   const [opacityAnim] = useState(() => new Animated.Value(0));
+
+  // Derive the mounted flag during render (not in an effect) so the Modal opens as soon as `visible`
+  // flips on; the effect below only clears it once the hide animation has finished.
+  if (visible && !showModal) {
+    setShowModal(true);
+  }
 
   useEffect(() => {
     if (visible) {
@@ -102,7 +108,13 @@ export default function ConfirmDialog({
           </View>
 
           <View style={styles.buttonContainer}>
-            <TouchableOpacity style={[styles.button, styles.cancelButton]} onPress={onCancel} activeOpacity={0.7}>
+            <TouchableOpacity
+              style={[styles.button, styles.cancelButton]}
+              onPress={onCancel}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel={cancelText}
+            >
               <Text style={styles.cancelText}>{cancelText}</Text>
             </TouchableOpacity>
 
@@ -110,8 +122,10 @@ export default function ConfirmDialog({
               style={[styles.button, styles.confirmButton, { backgroundColor: getButtonColor(confirmType) }]}
               onPress={onConfirm}
               activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel={confirmText}
             >
-              <Icon name={confirmIconName} size={16} color="white" style={styles.icon} />
+              <Icon name={confirmIconName} size={16} color={colors.onPrimary} style={styles.icon} />
               <Text style={styles.confirmText}>{confirmText}</Text>
             </TouchableOpacity>
           </View>
@@ -174,21 +188,20 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     flexDirection: 'row',
   },
+  // Both buttons carry the same white label; their fills are deep enough to hold it at 4.5:1 (contrast.test.ts).
   cancelButton: {
-    backgroundColor: colors.surface,
-    borderRightWidth: 1,
-    borderRightColor: colors.divider,
+    backgroundColor: colors.textSecondary,
   },
   confirmButton: {
-    backgroundColor: colors.error,
+    backgroundColor: colors.errorDeep,
   },
   cancelText: {
     ...typography.button,
-    color: colors.textSecondary,
+    color: colors.onPrimary,
   },
   confirmText: {
     ...typography.button,
-    color: colors.surface,
+    color: colors.onPrimary,
   },
   icon: {
     marginRight: spacing.xs,

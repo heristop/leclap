@@ -57,6 +57,12 @@ describe('splitPhrases', () => {
   });
 });
 
+describe('splitWords and no-break spaces', () => {
+  it('keeps words joined by a no-break space as one, so they never part across lines', () => {
+    expect(splitWords('Même vidéo, à\u00a0chaque fois.')).toEqual(['Même', 'vidéo,', 'à\u00a0chaque', 'fois.']);
+  });
+});
+
 describe('headingGroups', () => {
   it('holds each sentence together when asked to wrap by phrase', () => {
     expect(headingGroups('Same template. Same video.', true)).toEqual([

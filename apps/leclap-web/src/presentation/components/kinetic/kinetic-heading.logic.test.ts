@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { alignJustify } from './kinetic-heading.logic';
+import { alignText } from './kinetic-heading.logic';
 
-describe('alignJustify', () => {
-  it('maps left to justify-start', () => {
-    expect(alignJustify('left')).toBe('justify-start');
+describe('alignText', () => {
+  it('maps left to text-left', () => {
+    expect(alignText('left')).toBe('text-left');
   });
 
-  it('maps center to justify-center', () => {
-    expect(alignJustify('center')).toBe('justify-center');
+  it('maps center to text-center', () => {
+    expect(alignText('center')).toBe('text-center');
   });
 
   it('maps responsive to centered on mobile, left at lg+', () => {
-    expect(alignJustify('responsive')).toBe('justify-center lg:justify-start');
+    expect(alignText('responsive')).toBe('text-center lg:text-left');
   });
 });

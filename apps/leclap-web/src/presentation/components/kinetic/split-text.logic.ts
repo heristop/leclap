@@ -1,7 +1,12 @@
 // Pure helpers for KineticHeading's staggered reveal — no React, so they unit-test cleanly.
 
-// Split a heading into words, collapsing runs of whitespace and dropping empties.
-export const splitWords = (text: string): string[] => text.trim().split(/\s+/).filter(Boolean);
+// Split a heading into words, collapsing runs of whitespace and dropping empties. A no-break space (U+00A0,
+// U+202F) joins its two words into one, so French typography's "à\u00a0chaque" never parts across lines.
+export const splitWords = (text: string): string[] =>
+  text
+    .trim()
+    .split(/[^\S\u00a0\u202f]+/)
+    .filter(Boolean);
 
 // Split a heading into explicit lines (author-controlled line breaks).
 export const splitLines = (text: string): string[] => text.split('\n');

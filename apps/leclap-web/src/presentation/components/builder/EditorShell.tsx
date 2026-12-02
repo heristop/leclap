@@ -189,7 +189,7 @@ const EditorTopBar = ({
         editor morph. Clipped horizontally so long names never wrap the compact titlebar — use
         `overflow-x-clip`, not `-hidden`, so it doesn't force overflow-y to `auto` and crop descenders. */}
     <span style={{ viewTransitionName: 'studio-title' }} className="min-w-0 flex-1 overflow-x-clip">
-      <KineticHeading text={template.name} level="s" as="span" className="flex-nowrap whitespace-nowrap" />
+      <KineticHeading text={template.name} level="s" as="span" className="whitespace-nowrap" />
     </span>
 
     {phase === 'edit' && <SaveStatusIndicator status={saveStatus} lastSavedAt={lastSavedAt} />}

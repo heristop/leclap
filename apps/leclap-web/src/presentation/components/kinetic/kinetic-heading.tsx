@@ -2,7 +2,7 @@ import { Fragment, type ElementType } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { cn } from '@/lib/utils';
 import { kineticMotion } from './motion';
-import { alignJustify, type HeadingAlign } from './kinetic-heading.logic';
+import { alignText, type HeadingAlign } from './kinetic-heading.logic';
 import { headingGroups, revealDelay } from './split-text.logic';
 
 type DisplayLevel = 'mega' | 'hero' | 'xl' | 'l' | 'm' | 's';
@@ -29,11 +29,12 @@ function headingTransition(reduced: boolean, index: number, stagger: number, del
   };
 }
 
-// `plainText` keeps the words as the heading's real text: no aria-label over hidden spans, and a space
-// between words so plain-text extraction reads them apart.
+// `plainText` keeps the words as the heading's real text: no aria-label over hidden spans.
 const labelProps = (plainText: boolean | undefined, text: string) => (plainText ? {} : { 'aria-label': text });
 const wordProps = (plainText: boolean | undefined) => (plainText ? {} : ({ 'aria-hidden': true } as const));
-const wordGap = (plainText: boolean | undefined, index: number) => (plainText && index > 0 ? ' ' : null);
+// The words flow inline with real spaces between them, so a copied or extracted heading reads as its sentence
+// (flex items would come out one word per line).
+const wordGap = (index: number) => (index > 0 ? ' ' : null);
 
 export interface KineticHeadingProps {
   text: string;
@@ -91,7 +92,7 @@ const KineticWord = ({
 // The oversized Oswald hero type, revealed word-by-word on mount — each word rises in staggered, the
 // signature "kinetic" entrance. Near-black ink on light (foreground); brand/gradient is reserved for
 // fills/edges/meters, not big type. Honours reduced-motion (renders settled). The `as` prop keeps the
-// heading semantic (h1/h2/…) while the words animate as inline-block spans.
+// heading semantic (h1/h2/…) while the words animate as inline-block spans in the text's own flow.
 export function KineticHeading({
   text,
   level = 'l',
@@ -114,12 +115,13 @@ export function KineticHeading({
     <Tag
       {...labelProps(plainText, text)}
       className={cn(
-        'flex flex-wrap font-display font-bold tracking-tight text-foreground',
-        alignJustify(align),
+        'block font-display font-bold tracking-tight text-foreground',
+        alignText(align),
         uppercase && 'uppercase',
         className
       )}
-      style={{ fontSize: LEVEL_SIZE[level], lineHeight: 0.98, columnGap: '0.24em' }}
+      // --kinetic-leading lets a caller open the lines up (accented capitals) without restyling the scale.
+      style={{ fontSize: LEVEL_SIZE[level], lineHeight: 'var(--kinetic-leading, 0.98)' }}
     >
       {groups.map((group, groupIndex) => {
         // The stagger counts words across the whole heading, not within a group.
@@ -127,15 +129,12 @@ export function KineticHeading({
 
         return (
           <Fragment key={`${group.join(' ')}-${groupIndex}`}>
-            {/* Between flex items a bare space is not rendered; it only lets plain-text extraction read words apart. */}
-            {wordGap(plainText, first)}
-            <span
-              className={cn('flex max-w-full flex-wrap [row-gap:inherit]', alignJustify(align))}
-              style={{ columnGap: '0.24em' }}
-            >
+            {wordGap(first)}
+            {/* A sentence stays on one line together and only wraps inside itself when it alone is too wide. */}
+            <span className="inline-block max-w-full">
               {group.map((word, offset) => (
                 <Fragment key={`${word}-${offset}`}>
-                  {wordGap(plainText, offset)}
+                  {wordGap(offset)}
                   <KineticWord
                     word={word}
                     index={first + offset}

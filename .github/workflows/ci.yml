@@ -114,8 +114,43 @@ jobs:
       - name: Run Integration Tests
         run: pnpm test:integration
 
+  # Decides whether the Rust engine job has anything to test. A pull request that leaves the engine and its
+  # build scripts alone skips it: macOS arm64 runners are capacity-constrained, and a job no runner picks up
+  # is cancelled after about 15 minutes, which turned unrelated PRs red. Pushes to main always run it.
+  rust-changes:
+    name: Rust engine changes
+    runs-on: ubuntu-latest
+    outputs:
+      engine: ${{ steps.diff.outputs.engine }}
+    steps:
+      - name: Checkout Repository
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Diff against the base branch
+        id: diff
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != "pull_request" ]; then
+            echo "engine=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          changed=$(git diff --name-only "$BASE_SHA"...HEAD | grep -E '^(packages/ffmpeg-engine/|scripts/ffmpeg/)' || true)
+          echo "$changed"
+          if [ -n "$changed" ]; then
+            echo "engine=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "engine=false" >> "$GITHUB_OUTPUT"
+
   rust-engine:
     name: Rust engine (host FFmpeg + cargo test)
+    needs: rust-changes
+    # Skipped (which satisfies the required check) when the PR does not touch the engine.
+    if: needs.rust-changes.outputs.engine == 'true'
     # macOS runner: the engine build scripts target macOS (sysctl/DYLD, system pkg-config), and
     # macOS minutes are free on this public repo.
     runs-on: macos-latest

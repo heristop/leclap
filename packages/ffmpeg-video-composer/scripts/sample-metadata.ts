@@ -1,4 +1,5 @@
 import { sampleFontAssets } from './sample-font-assets';
+import { contentBound, type ContentBound } from './sample-content-bound';
 import { findFont } from '../src/core/fonts';
 import type { Section, TemplateDescriptor } from '../src/schemas/template.schemas';
 import type {
@@ -116,16 +117,16 @@ function declaredFieldNames(content: Content): string[] {
 
 // Values the engine fills itself, never global.variables: `{{ project.* }}` (leclap.config.json), `{{ poster.* }}`
 // (the poster footer), a declared field, a scope's own keys, and every token of a scope default.
-function engineFilled(content: Content): (name: string, path: string) => boolean {
-  const roots = new Set([...declaredFieldNames(content), ...Object.keys(content.global?.scopes ?? {})]);
+function engineFilled(content: Content, bound: ContentBound): (name: string, path: string) => boolean {
+  const roots = new Set([...declaredFieldNames(content), ...Object.keys(content.global?.scopes ?? {}), ...bound.names]);
 
   return (name, path) =>
     path.startsWith('global.scopes.') || /^(?:project|poster)\./.test(name) || roots.has(name.split('.')[0]);
 }
 
-function variables(content: Content, fields: SampleFormField[]): SampleVariable[] {
+function variables(content: Content, fields: SampleFormField[], bound: ContentBound): SampleVariable[] {
   const names = new Set(fields.map(({ name }) => name));
-  const filled = engineFilled(content);
+  const filled = engineFilled(content, bound);
   const result = new Map<string, SampleVariable>(
     Object.entries(content.global?.variables ?? {}).map(([name, value]) => [
       name,
@@ -189,11 +190,16 @@ function assetKind(
   return undefined;
 }
 
-function assets(content: Content): SampleAsset[] {
+// A scope default names its file through the project or the content (`{{ project.brand.logo }}`); the default of a
+// partial variable bound to content (the capture of a viewport) is a stand-in, not an asset.
+function engineNamed(reference: string, path: string, bound: ContentBound): boolean {
+  return path.startsWith('global.scopes.') || bound.defaults.has(reference);
+}
+
+function assets(content: Content, bound: ContentBound): SampleAsset[] {
   const result: SampleAsset[] = [];
   walk(content, (reference, path, key, parent) => {
-    // A scope default names its file through the project or the content (`{{ project.brand.logo }}`).
-    if (path.startsWith('global.scopes.')) return;
+    if (engineNamed(reference, path, bound)) return;
 
     const matches = tokens(reference);
     const defaultValue =
@@ -264,15 +270,22 @@ function setup(requirements: Omit<SampleRequirements, 'setup'>, declared: string
   return result;
 }
 
-/** Derive input requirements from validated, expanded sections without modifying the export descriptor. */
-export function sampleRequirements(template: TemplateDescriptor): SampleRequirements {
+/**
+ * Derive input requirements from validated, expanded sections without modifying the export descriptor. `authored`
+ * is the descriptor before expansion, which tells what a repeat item or a field fills (default: `template`).
+ */
+export function sampleRequirements(
+  template: TemplateDescriptor,
+  authored: TemplateDescriptor = template
+): SampleRequirements {
+  const bound = contentBound(authored);
   const content = { global: template.global, sections: template.sections };
   const fields = formFields(content);
   const requirements = {
     projectVideos: projectVideos(template.sections ?? []),
     formFields: fields,
-    variables: variables(content, fields),
-    assets: [...assets(content), ...sampleFontAssets(template)],
+    variables: variables(content, fields, bound),
+    assets: [...assets(content, bound), ...sampleFontAssets(template)],
     effects: effects(template.sections ?? []),
   };
 

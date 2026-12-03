@@ -24302,26 +24302,11 @@
     "requirements": {
       "projectVideos": [],
       "formFields": [],
-      "variables": [
-        {
-          "name": "steps.0.text",
-          "placeholders": [
-            "{{ steps.0.text }}"
-          ],
-          "source": "placeholder"
-        }
-      ],
-      "assets": [
-        {
-          "kind": "video",
-          "reference": "captures/capture.webm",
-          "path": "sections[1].options.videoUrl"
-        }
-      ],
+      "variables": [],
+      "assets": [],
       "effects": [],
       "setup": [
         "Supply the declared fields (global.fields) as field values, in a content file for the CLI (leclap render <id> --content content.json) or as fields: ticket, summary, viewports, synthesis. The {{ project.* }} values come from leclap.config.json (project). Validate them with the template before rendering.",
-        "Preview media is not included. Supply or replace the listed authored asset references; relative references remain unchanged and must resolve in your configured assets/media directory.",
         "Render with an available FFmpeg backend: Node/system FFmpeg, browser/WASM, or the on-device engine. Provide the fonts and media used by the descriptor."
       ]
     },
@@ -29928,26 +29913,11 @@
     "requirements": {
       "projectVideos": [],
       "formFields": [],
-      "variables": [
-        {
-          "name": "steps.0.text",
-          "placeholders": [
-            "{{ steps.0.text }}"
-          ],
-          "source": "placeholder"
-        }
-      ],
-      "assets": [
-        {
-          "kind": "video",
-          "reference": "captures/capture.webm",
-          "path": "sections[1].options.videoUrl"
-        }
-      ],
+      "variables": [],
+      "assets": [],
       "effects": [],
       "setup": [
         "Supply the declared fields (global.fields) as field values, in a content file for the CLI (leclap render <id> --content content.json) or as fields: ticket, summary, viewports, synthesis. The {{ project.* }} values come from leclap.config.json (project). Validate them with the template before rendering.",
-        "Preview media is not included. Supply or replace the listed authored asset references; relative references remain unchanged and must resolve in your configured assets/media directory.",
         "Render with an available FFmpeg backend: Node/system FFmpeg, browser/WASM, or the on-device engine. Provide the fonts and media used by the descriptor."
       ]
     },
@@ -35553,21 +35523,8 @@
     "requirements": {
       "projectVideos": [],
       "formFields": [],
-      "variables": [
-        {
-          "name": "steps.0.text",
-          "placeholders": [
-            "{{ steps.0.text }}"
-          ],
-          "source": "placeholder"
-        }
-      ],
+      "variables": [],
       "assets": [
-        {
-          "kind": "video",
-          "reference": "captures/capture.webm",
-          "path": "sections[1].options.videoUrl"
-        },
         {
           "kind": "font",
           "reference": "Oswald",

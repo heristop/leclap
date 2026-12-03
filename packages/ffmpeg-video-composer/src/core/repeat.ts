@@ -23,6 +23,8 @@ interface Scope {
   value: FieldValue;
   /** Where the item sits in the content (`rows[1]`). */
   at: string;
+  /** The item is, or comes from, a lenient stand-in: a gate that reads it cannot drop a branch unseen. */
+  standIn?: boolean;
 }
 
 interface Walk {
@@ -30,8 +32,6 @@ interface Walk {
   values: Record<string, FieldValue>;
   /** Names of every declared field: what a section gate may name besides a repeat scope. */
   declared: ReadonlySet<string>;
-  /** Stand-in items of a lenient pass: a gate that reads one cannot drop a branch unseen. */
-  standIns: WeakSet<object>;
   /** False inside registered partial definitions, whose `$when` is a partial variable. */
   gating: boolean;
   listNames: string[];
@@ -98,7 +98,7 @@ function emptyList(over: string, path: string): ValidationError {
   });
 }
 
-type Resolved = { kind: 'items'; items: FieldValue[] } | { kind: 'error'; error: ValidationError };
+type Resolved = { kind: 'items'; items: FieldValue[]; standIn: boolean } | { kind: 'error'; error: ValidationError };
 
 // One item shaped like the list's, for validating a template on its own (no values, no default): the
 // stand-ins of the numeric, time, colour and enum slots, so `duration: "{{ item.seconds }}"` stays a number.
@@ -124,20 +124,16 @@ function standIn(over: string, walk: Walk): FieldValue {
   return listed ? (standInOf(listed) as FieldValue) : {};
 }
 
-function marked(item: FieldValue, walk: Walk): FieldValue {
-  if (typeof item === 'object') walk.standIns.add(item);
-
-  return item;
-}
-
 function itemsOf(repeat: Repeat, scopes: Scope[], path: string, walk: Walk): Resolved {
   const over = `${path}.repeat.over`;
   const found = resolveList(repeat.over, scopes, walk);
+  const first = repeat.over.split('.')[0];
+  const derived = scopes.some((scope) => scope.name === first && scope.standIn === true);
 
   if (Array.isArray(found)) {
     return found.length === 0
       ? { kind: 'error', error: emptyList(repeat.over, over) }
-      : { kind: 'items', items: found };
+      : { kind: 'items', items: found, standIn: derived };
   }
 
   const head = repeat.over.split('.')[0];
@@ -146,7 +142,7 @@ function itemsOf(repeat: Repeat, scopes: Scope[], path: string, walk: Walk): Res
 
   if (found === undefined && declared) {
     return walk.lenient
-      ? { kind: 'items', items: [marked(standIn(repeat.over, walk), walk)] }
+      ? { kind: 'items', items: [standIn(repeat.over, walk)], standIn: true }
       : { kind: 'error', error: emptyList(repeat.over, over) };
   }
 
@@ -166,9 +162,9 @@ function suffixed(value: unknown, scope: string, index: number, fallback = ''): 
   return mentionsScope(value, scope) ? text : `${text}_${index}`;
 }
 
-function copyOf(section: Bag, fill: ItemFill, scopes: Scope[], walk: Walk): Bag {
+function copyOf(section: Bag, fill: ItemFill, scopes: Scope[], walk: Walk, standIn: boolean): Bag {
   const { scope, index } = fill;
-  const inner = [...scopes, { name: scope, value: fill.item as FieldValue, at: fill.at }];
+  const inner = [...scopes, { name: scope, value: fill.item as FieldValue, at: fill.at, standIn }];
   const base = pruneSections(strip(section), inner, fill.path, walk);
 
   if (section.type === 'partial') {
@@ -246,7 +242,7 @@ function expandOne(section: Bag, scopes: Scope[], path: string, walk: Walk): Bag
     budget: walk.budget,
     errors: walk.errors,
   }));
-  const copies = fills.map((fill) => copyOf(section, fill, scopes, walk));
+  const copies = fills.map((fill) => copyOf(section, fill, scopes, walk, resolved.standIn));
 
   if (walk.errors.length > before) return [];
 
@@ -265,7 +261,7 @@ function expandOne(section: Bag, scopes: Scope[], path: string, walk: Walk): Bag
   return copies.flatMap((copy, index) =>
     walkSections(
       [copy],
-      [...scopes, { name: scope, value: resolved.items[index], at: fills[index].at }],
+      [...scopes, { name: scope, value: resolved.items[index], at: fills[index].at, standIn: resolved.standIn }],
       path,
       walk,
       'copy'
@@ -323,7 +319,6 @@ function walkOf(descriptor: TemplateDescriptor, values: Record<string, FieldValu
   return {
     values,
     declared: new Set(declaredFields(descriptor.global).map((field) => field.name)),
-    standIns: new WeakSet(),
     gating: true,
     listNames: structured.filter((field) => field.type === 'list').map((field) => field.name),
     rootNames: structured.map((field) => field.name),

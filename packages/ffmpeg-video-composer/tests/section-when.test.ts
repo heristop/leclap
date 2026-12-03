@@ -118,6 +118,38 @@ describe('section $when', () => {
     expect(JSON.stringify(descriptor)).not.toContain('$when');
   });
 
+  it('keeps a gate on a nested repeat scope derived from a stand-in item', () => {
+    const inner = {
+      type: 'partial',
+      prefix: 's_{{ side.capture }}',
+      repeat: { over: 'item.sides', as: 'side' },
+      sections: [{ name: 'only_x', type: 'color_background', $when: ['side.capture=x'] }],
+    };
+    const outer = { type: 'partial', prefix: 'v', repeat: { over: 'viewports' }, sections: [inner] };
+    const { descriptor, errors } = expandRepeats(template([outer]), {}, { lenient: true });
+
+    expect(errors).toEqual([]);
+    expect(JSON.stringify(descriptor)).toContain('only_x');
+    expect(JSON.stringify(descriptor)).not.toContain('$when');
+  });
+
+  it('keeps a gate on a primitive stand-in item', () => {
+    const partial = {
+      type: 'partial',
+      prefix: 'n',
+      repeat: { over: 'nums' },
+      sections: [{ name: 'three', type: 'color_background', $when: ['item=3'] }],
+    };
+    const descriptor = {
+      global: { fields: { nums: { type: 'list', items: { type: 'number' } } } },
+      sections: [partial],
+    } as unknown as TemplateDescriptor;
+    const result = expandRepeats(descriptor, {}, { lenient: true });
+
+    expect(result.errors).toEqual([]);
+    expect(JSON.stringify(result.descriptor)).toContain('three');
+  });
+
   it('reports an unknown name on a top-level gate with a suggestion', () => {
     const { errors } = expandRepeats(
       template([{ name: 'synth', type: 'color_background', $when: ['synthesys'] }]),

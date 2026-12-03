@@ -11,6 +11,8 @@ type Bag = Record<string, unknown>;
 export interface GateScope {
   name: string;
   value: FieldValue;
+  /** The item is, or comes from, a lenient stand-in. */
+  standIn?: boolean;
 }
 
 export interface GateWalk {
@@ -18,8 +20,6 @@ export interface GateWalk {
   values: Record<string, FieldValue>;
   /** Names of every declared field: what a gate may name besides a repeat scope. */
   declared: ReadonlySet<string>;
-  /** Stand-in items of a lenient pass: a gate that reads one cannot drop a branch unseen. */
-  standIns: WeakSet<object>;
   /** False inside registered partial definitions, whose `$when` is a partial variable. */
   gating: boolean;
   lenient: boolean;
@@ -45,7 +45,7 @@ function evaluate(section: Bag, scopes: GateScope[], walk: GateWalk): { result: 
     const scope = findLast(scopes, (candidate) => candidate.name === head);
 
     if (scope) {
-      seen.standIn = seen.standIn || walk.standIns.has(scope.value as object);
+      seen.standIn = seen.standIn || scope.standIn === true;
 
       return { kind: 'value', value: valueAtPath({ [head]: scope.value }, name) };
     }

@@ -2068,7 +2068,7 @@
                     "title": {
                       "type": "string",
                       "maxLength": 60,
-                      "description": "The title under the pane."
+                      "description": "The title under the pane. Each compared side needs one; a walkthrough draws no pane and ignores it."
                     },
                     "desc": {
                       "type": "string",
@@ -2077,11 +2077,10 @@
                       "default": ""
                     }
                   },
-                  "required": ["title"],
                   "additionalProperties": false
                 }
               },
-              "required": ["capture", "pane"],
+              "required": ["capture"],
               "additionalProperties": false
             },
             "minItems": 1,

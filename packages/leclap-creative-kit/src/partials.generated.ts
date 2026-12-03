@@ -15,7 +15,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
   {
     id: 'evidence-cards',
     description:
-      'The intro and outro cards of an evidence video: an intro with the headline, the summary and the BEFORE and AFTER rows, and an outro with a headline, a subtitle and a signature. Every look and timing choice is a variable with a default, and the values are escaped. intro or outro false leaves that card out, so one ref can open the video and another close it. kindLine, rows, beforeRow, afterRow, badges and chips take false, and a piece of copy (kind, ticket, headline, summary, a badge, a chip, the signature) takes null: the element goes with it. Colours default to the theme (global.theme). A ref lays the card out for a 720x1280 video with "variant": "portrait". signatureAlign is flex-start, center or flex-end. cardStyle slate draws a still page (mark, wordmark and its accent end, kind, a dashed rule, the headline, a brush mark in marker, the summary, a footer and a tag in accent); slate true with a slateTitle adds a title slate of slateDuration seconds with that title over the summary.',
+      'The intro and outro cards of an evidence video: an intro with the headline, the summary and the BEFORE and AFTER rows, and an outro with a headline, a subtitle and a signature. Every look and timing choice is a variable with a default, and the values are escaped. intro or outro false leaves that card out, so one ref can open the video and another close it. kindLine, rows, beforeRow, afterRow, badges and chips take false, and a piece of copy (kind, ticket, headline, summary, a badge, a chip, the signature) takes null: the element goes with it. Colours default to the theme (global.theme). A ref lays the card out for a 720x1280 video with "variant": "portrait". signatureAlign is flex-start, center or flex-end. cardStyle slate draws a still page (mark, wordmark and its accent end, kind, a dashed rule, the headline, a brush mark in marker, the summary, a footer and a tag in accent); slate true with a slateTitle adds a title slate of slateDuration seconds with that title over the summary. legend is { on: false } to draw no BEFORE/AFTER row at all (a video with nothing to compare).',
     variables: {
       intro: true,
       outro: true,
@@ -35,6 +35,24 @@ export const APP_PARTIALS: TemplatePartial[] = [
       beforeChip: 'Merge base',
       afterChip: 'This branch',
       badges: true,
+      viewName0: null,
+      viewMode0: null,
+      viewName1: null,
+      viewMode1: null,
+      viewName2: null,
+      viewMode2: null,
+      viewName3: null,
+      viewMode3: null,
+      legend: {
+        $first: [
+          { $when: ['!viewName0'], on: true },
+          { $when: ['viewName0', '!viewMode0=walkthrough'], on: true },
+          { $when: ['viewName1', '!viewMode1=walkthrough'], on: true },
+          { $when: ['viewName2', '!viewMode2=walkthrough'], on: true },
+          { $when: ['viewName3', '!viewMode3=walkthrough'], on: true },
+          { on: false },
+        ],
+      },
       chips: true,
       outroHeadline: 'REVIEW THE CHANGE',
       outroSubtitle: 'Where to look first',
@@ -170,16 +188,22 @@ export const APP_PARTIALS: TemplatePartial[] = [
       headlineItem: { $when: 'headline', html: '<p class="headline">{{ headline }}</p>' },
       summaryItem: { $when: 'summary', html: '<p class="summary">{{ summary }}</p>' },
       beforeBadgeItem: {
-        $when: ['beforeBadge', 'badges'],
+        $when: ['beforeBadge', 'badges', 'legend.on'],
         html: '<span class="badge before">{{ beforeBadge }}</span>',
       },
-      beforeChipItem: { $when: ['beforeChip', 'chips'], html: '<span class="copy">{{ beforeChip }}</span>' },
+      beforeChipItem: {
+        $when: ['beforeChip', 'chips', 'legend.on'],
+        html: '<span class="copy">{{ beforeChip }}</span>',
+      },
       beforeRowItem: {
         $when: 'beforeRow',
         html: '<div class="row">{{ beforeBadgeItem.html }}{{ beforeChipItem.html }}</div>',
       },
-      afterBadgeItem: { $when: ['afterBadge', 'badges'], html: '<span class="badge after">{{ afterBadge }}</span>' },
-      afterChipItem: { $when: ['afterChip', 'chips'], html: '<span class="copy">{{ afterChip }}</span>' },
+      afterBadgeItem: {
+        $when: ['afterBadge', 'badges', 'legend.on'],
+        html: '<span class="badge after">{{ afterBadge }}</span>',
+      },
+      afterChipItem: { $when: ['afterChip', 'chips', 'legend.on'], html: '<span class="copy">{{ afterChip }}</span>' },
       afterRowItem: {
         $when: 'afterRow',
         html: '<div class="row">{{ afterBadgeItem.html }}{{ afterChipItem.html }}</div>',
@@ -344,19 +368,19 @@ export const APP_PARTIALS: TemplatePartial[] = [
       flatRowsHeight: 93,
       flatSummaryShown: { $when: ['summary', 'outroSummary'], on: true },
       flatBeforeBadge: {
-        $when: ['beforeBadge', 'badges', 'beforeRow'],
+        $when: ['beforeBadge', 'badges', 'beforeRow', 'legend.on'],
         html: '<span class="badge before" data-motion="b0">{{ beforeBadge }}</span>',
       },
       flatBeforeChip: {
-        $when: ['beforeChip', 'chips', 'beforeRow'],
+        $when: ['beforeChip', 'chips', 'beforeRow', 'legend.on'],
         html: '<span class="copy" data-motion="c0">{{ beforeChip }}</span>',
       },
       flatAfterBadge: {
-        $when: ['afterBadge', 'badges', 'afterRow'],
+        $when: ['afterBadge', 'badges', 'afterRow', 'legend.on'],
         html: '<span class="badge after" data-motion="b1">{{ afterBadge }}</span>',
       },
       flatAfterChip: {
-        $when: ['afterChip', 'chips', 'afterRow'],
+        $when: ['afterChip', 'chips', 'afterRow', 'legend.on'],
         html: '<span class="copy" data-motion="c1">{{ afterChip }}</span>',
       },
       logoMediaHeld: {
@@ -1463,11 +1487,11 @@ export const APP_PARTIALS: TemplatePartial[] = [
       captionDirection: 'row',
       captionJustify: 'flex-start',
       captionGap: 20,
-      captionTextSize: 24,
-      captionLeading: 32,
+      captionTextSize: 28,
+      captionLeading: 36,
       captionLines: 3,
       captionWeight: 400,
-      counterSize: 16,
+      counterSize: 18,
       counterWidth: 56,
       counterPad: 6,
       header: true,
@@ -1524,7 +1548,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
           '.h { display: flex; flex-direction: {{ headerDirection }}; align-items: {{ headerAlign }}; justify-content: {{ headerJustify }}; gap: {{ headerGap }}px; width: {{ headerSize.0 }}px; height: {{ headerSize.1 }}px } .p { font: {{ productWeight }} {{ productSize }}px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: {{ productSpacing }}px; color: {{ ink }} } .k { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ neutral }} } .v { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ inkSubtle }} }',
         band: '.hb { display: flex; align-items: baseline; width: {{ frameSize.0 }}px; height: 57px; padding: {{ bandTop }}px {{ bandInset }}px 0; border-bottom: 1px solid {{ paneBorderColor }} } .i { width: {{ iconSize }}px; margin-right: 12px } .p { font: 700 18px {{ displayFont }}{{ fallbackStack.css }}; color: {{ ink }} } .k { margin-left: 16px; font: 500 14px {{ monoFont }}{{ fallbackStack.css }}; color: {{ neutral }} } .g { flex-grow: 1 } .m { font: 500 12px {{ monoFont }}{{ fallbackStack.css }}; color: {{ inkFaint }}; text-transform: uppercase } .d { margin: 0 5px }',
         caption:
-          '.cap { display: flex; flex-direction: {{ captionDirection }}; justify-content: {{ captionJustify }}; gap: {{ captionGap }}px; width: {{ captionSize.0 }}px; height: {{ captionSize.1 }}px } .n { width: {{ counterWidth }}px; padding-top: {{ counterPad }}px; font: {{ metaWeight }} {{ counterSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ neutral }} } .t { margin: 0; font: {{ captionWeight }} {{ captionTextSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ captionLeading }}px; color: {{ ink }}; line-clamp: {{ captionLines }} }',
+          '.cap { display: flex; flex-direction: {{ captionDirection }}; justify-content: {{ captionJustify }}; gap: {{ captionGap }}px; width: {{ captionSize.0 }}px; height: {{ captionSize.1 }}px } .n { width: {{ counterWidth }}px; padding-top: {{ counterPad }}px; font: {{ metaWeight }} {{ counterSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ inkSubtle }} } .t { margin: 0; font: {{ captionWeight }} {{ captionTextSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ captionLeading }}px; color: {{ ink }}; line-clamp: {{ captionLines }} }',
       },
       fallbackStack: { $when: 'fallbackFont', css: ', "{{ fallbackFont }}"' },
       productItem: { $when: 'product', html: '<span class="p">{{ product }}</span>' },

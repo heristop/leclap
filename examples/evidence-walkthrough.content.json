@@ -16,14 +16,22 @@
       "mode": "walkthrough",
       "clipSeconds": 7,
       "steps": [
-        { "at": 0.5, "text": "Add to cart is now one obvious button" },
-        { "at": 2.5, "text": "The cart drawer opens in place" },
-        { "at": 5, "text": "Check out is a single click away" }
+        {
+          "at": 0.5,
+          "text": "Add to cart is now one obvious button"
+        },
+        {
+          "at": 2.5,
+          "text": "The cart drawer opens in place"
+        },
+        {
+          "at": 5,
+          "text": "Check out is a single click away"
+        }
       ],
       "sides": [
         {
-          "capture": "../build/evidence-walkthrough-captures/tour.mp4",
-          "pane": { "title": "Cart drawer" }
+          "capture": "../build/evidence-walkthrough-captures/tour.mp4"
         }
       ]
     }

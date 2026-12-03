@@ -85,11 +85,11 @@
     "captionDirection": "row",
     "captionJustify": "flex-start",
     "captionGap": 20,
-    "captionTextSize": 24,
-    "captionLeading": 32,
+    "captionTextSize": 28,
+    "captionLeading": 36,
     "captionLines": 3,
     "captionWeight": 400,
-    "counterSize": 16,
+    "counterSize": 18,
     "counterWidth": 56,
     "counterPad": 6,
     "header": true,
@@ -155,7 +155,7 @@
     "styles": {
       "header": ".h { display: flex; flex-direction: {{ headerDirection }}; align-items: {{ headerAlign }}; justify-content: {{ headerJustify }}; gap: {{ headerGap }}px; width: {{ headerSize.0 }}px; height: {{ headerSize.1 }}px } .p { font: {{ productWeight }} {{ productSize }}px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: {{ productSpacing }}px; color: {{ ink }} } .k { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ neutral }} } .v { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ inkSubtle }} }",
       "band": ".hb { display: flex; align-items: baseline; width: {{ frameSize.0 }}px; height: 57px; padding: {{ bandTop }}px {{ bandInset }}px 0; border-bottom: 1px solid {{ paneBorderColor }} } .i { width: {{ iconSize }}px; margin-right: 12px } .p { font: 700 18px {{ displayFont }}{{ fallbackStack.css }}; color: {{ ink }} } .k { margin-left: 16px; font: 500 14px {{ monoFont }}{{ fallbackStack.css }}; color: {{ neutral }} } .g { flex-grow: 1 } .m { font: 500 12px {{ monoFont }}{{ fallbackStack.css }}; color: {{ inkFaint }}; text-transform: uppercase } .d { margin: 0 5px }",
-      "caption": ".cap { display: flex; flex-direction: {{ captionDirection }}; justify-content: {{ captionJustify }}; gap: {{ captionGap }}px; width: {{ captionSize.0 }}px; height: {{ captionSize.1 }}px } .n { width: {{ counterWidth }}px; padding-top: {{ counterPad }}px; font: {{ metaWeight }} {{ counterSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ neutral }} } .t { margin: 0; font: {{ captionWeight }} {{ captionTextSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ captionLeading }}px; color: {{ ink }}; line-clamp: {{ captionLines }} }"
+      "caption": ".cap { display: flex; flex-direction: {{ captionDirection }}; justify-content: {{ captionJustify }}; gap: {{ captionGap }}px; width: {{ captionSize.0 }}px; height: {{ captionSize.1 }}px } .n { width: {{ counterWidth }}px; padding-top: {{ counterPad }}px; font: {{ metaWeight }} {{ counterSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ inkSubtle }} } .t { margin: 0; font: {{ captionWeight }} {{ captionTextSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ captionLeading }}px; color: {{ ink }}; line-clamp: {{ captionLines }} }"
     },
     "fallbackStack": {
       "$when": "fallbackFont",

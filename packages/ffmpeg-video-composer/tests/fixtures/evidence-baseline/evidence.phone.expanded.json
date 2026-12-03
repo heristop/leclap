@@ -1,8 +1,8 @@
 {
   "meta": {
     "name": "Evidence",
-    "description": "Before / after evidence of a UI change on a light canvas: an intro card, one held and highlighted comparison per viewport, an outro card. Rendered with `leclap render evidence --content content.json`; the house style comes from the evidence block of leclap.config.json.",
-    "creativeDirection": "Audience: a reviewer reading a pull request. Hierarchy: the headline, the one-line summary, then the before and after of each viewport, held on the change. Motion: fades only between sections, one hold per comparison with the changed region framed and a callout on each side; nothing moves under text that is being read. No look and no grade: a colour grade would shift the very UI colours the video is there to prove. Every choice is a key of the evidence block of leclap.config.json, overridable from the content file of one render."
+    "description": "Before / after evidence of a UI change on a light canvas: an intro card, one held and highlighted comparison per viewport, an outro card. Rendered with `leclap render evidence --content content.json`; the house style comes from the evidence block of leclap.config.json. A viewport with `mode: \"walkthrough\"` explains one capture with timed step captions instead, and a `synthesis` field adds a closing card before the outro.",
+    "creativeDirection": "Audience: a reviewer reading a pull request. Hierarchy: the headline, the one-line summary, then the before and after of each viewport, held on the change. Motion: fades only between sections, one hold per comparison with the changed region framed and a callout on each side; nothing moves under text that is being read. No look and no grade: a colour grade would shift the very UI colours the video is there to prove. A walkthrough viewport shows its one capture whole, with a short caption per step that fades in at its moment; the synthesis card sums the change up in up to three points. Every choice is a key of the evidence block of leclap.config.json, overridable from the content file of one render."
   },
   "sections": [
     {

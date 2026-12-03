@@ -1,5 +1,5 @@
 {
-  "description": "The intro and outro cards of an evidence video: an intro with the headline, the summary and the BEFORE and AFTER rows, and an outro with a headline, a subtitle and a signature. Every look and timing choice is a variable with a default, and the values are escaped. intro or outro false leaves that card out, so one ref can open the video and another close it. kindLine, rows, beforeRow, afterRow, badges and chips take false, and a piece of copy (kind, ticket, headline, summary, a badge, a chip, the signature) takes null: the element goes with it. Colours default to the theme (global.theme). A ref lays the card out for a 720x1280 video with \"variant\": \"portrait\". signatureAlign is flex-start, center or flex-end. cardStyle slate draws a still page (mark, wordmark and its accent end, kind, a dashed rule, the headline, a brush mark in marker, the summary, a footer and a tag in accent); slate true with a slateTitle adds a title slate of slateDuration seconds with that title over the summary.",
+  "description": "The intro and outro cards of an evidence video: an intro with the headline, the summary and the BEFORE and AFTER rows, and an outro with a headline, a subtitle and a signature. Every look and timing choice is a variable with a default, and the values are escaped. intro or outro false leaves that card out, so one ref can open the video and another close it. kindLine, rows, beforeRow, afterRow, badges and chips take false, and a piece of copy (kind, ticket, headline, summary, a badge, a chip, the signature) takes null: the element goes with it. Colours default to the theme (global.theme). A ref lays the card out for a 720x1280 video with \"variant\": \"portrait\". signatureAlign is flex-start, center or flex-end. cardStyle slate draws a still page (mark, wordmark and its accent end, kind, a dashed rule, the headline, a brush mark in marker, the summary, a footer and a tag in accent); slate true with a slateTitle adds a title slate of slateDuration seconds with that title over the summary. legend is { on: false } to draw no BEFORE/AFTER row at all (a video with nothing to compare).",
   "escape": true,
   "variables": {
     "intro": true,
@@ -20,6 +20,41 @@
     "beforeChip": "Merge base",
     "afterChip": "This branch",
     "badges": true,
+    "viewName0": null,
+    "viewMode0": null,
+    "viewName1": null,
+    "viewMode1": null,
+    "viewName2": null,
+    "viewMode2": null,
+    "viewName3": null,
+    "viewMode3": null,
+    "legend": {
+      "$first": [
+        {
+          "$when": ["!viewName0"],
+          "on": true
+        },
+        {
+          "$when": ["viewName0", "!viewMode0=walkthrough"],
+          "on": true
+        },
+        {
+          "$when": ["viewName1", "!viewMode1=walkthrough"],
+          "on": true
+        },
+        {
+          "$when": ["viewName2", "!viewMode2=walkthrough"],
+          "on": true
+        },
+        {
+          "$when": ["viewName3", "!viewMode3=walkthrough"],
+          "on": true
+        },
+        {
+          "on": false
+        }
+      ]
+    },
     "chips": true,
     "outroHeadline": "REVIEW THE CHANGE",
     "outroSubtitle": "Where to look first",
@@ -198,11 +233,11 @@
       "html": "<p class=\"summary\">{{ summary }}</p>"
     },
     "beforeBadgeItem": {
-      "$when": ["beforeBadge", "badges"],
+      "$when": ["beforeBadge", "badges", "legend.on"],
       "html": "<span class=\"badge before\">{{ beforeBadge }}</span>"
     },
     "beforeChipItem": {
-      "$when": ["beforeChip", "chips"],
+      "$when": ["beforeChip", "chips", "legend.on"],
       "html": "<span class=\"copy\">{{ beforeChip }}</span>"
     },
     "beforeRowItem": {
@@ -210,11 +245,11 @@
       "html": "<div class=\"row\">{{ beforeBadgeItem.html }}{{ beforeChipItem.html }}</div>"
     },
     "afterBadgeItem": {
-      "$when": ["afterBadge", "badges"],
+      "$when": ["afterBadge", "badges", "legend.on"],
       "html": "<span class=\"badge after\">{{ afterBadge }}</span>"
     },
     "afterChipItem": {
-      "$when": ["afterChip", "chips"],
+      "$when": ["afterChip", "chips", "legend.on"],
       "html": "<span class=\"copy\">{{ afterChip }}</span>"
     },
     "afterRowItem": {
@@ -459,19 +494,19 @@
       "on": true
     },
     "flatBeforeBadge": {
-      "$when": ["beforeBadge", "badges", "beforeRow"],
+      "$when": ["beforeBadge", "badges", "beforeRow", "legend.on"],
       "html": "<span class=\"badge before\" data-motion=\"b0\">{{ beforeBadge }}</span>"
     },
     "flatBeforeChip": {
-      "$when": ["beforeChip", "chips", "beforeRow"],
+      "$when": ["beforeChip", "chips", "beforeRow", "legend.on"],
       "html": "<span class=\"copy\" data-motion=\"c0\">{{ beforeChip }}</span>"
     },
     "flatAfterBadge": {
-      "$when": ["afterBadge", "badges", "afterRow"],
+      "$when": ["afterBadge", "badges", "afterRow", "legend.on"],
       "html": "<span class=\"badge after\" data-motion=\"b1\">{{ afterBadge }}</span>"
     },
     "flatAfterChip": {
-      "$when": ["afterChip", "chips", "afterRow"],
+      "$when": ["afterChip", "chips", "afterRow", "legend.on"],
       "html": "<span class=\"copy\" data-motion=\"c1\">{{ afterChip }}</span>"
     },
     "logoMediaHeld": {

@@ -332,4 +332,28 @@ describe('evidence shells: the walkthrough and synthesis branches', () => {
     expect(given.length).toBe(without.length + 1);
     expect(given.at(at(given) + 1)?.name).toBe(without.at(-1)?.name);
   });
+
+  it.each(['evidence', 'evidence-dark', 'evidence-house'])(
+    '%s draws the before and after legend only when some viewport compares',
+    (shell) => {
+      const legend = (viewports: Bag[]): boolean => {
+        const sections = sectionsOf(expandShell({ ...BRANCH_CONTENT, viewports }, shell));
+        const intro = sections.find((entry) => String(entry.name).includes('intro'));
+
+        return JSON.stringify(intro).includes('Merge base');
+      };
+
+      expect(legend([COMPARE_VIEWPORT])).toBe(true);
+      expect(legend([WALK_VIEWPORT])).toBe(false);
+      expect(legend([WALK_VIEWPORT, { ...WALK_VIEWPORT, name: 'tour2' }])).toBe(false);
+      expect(legend([WALK_VIEWPORT, COMPARE_VIEWPORT])).toBe(true);
+      expect(legend([COMPARE_VIEWPORT, WALK_VIEWPORT])).toBe(true);
+    }
+  );
+
+  it('does not ask a walkthrough side for a pane title', () => {
+    const { pane: _pane, ...bare } = WALK_VIEWPORT.sides[0];
+
+    expect(() => expandShell({ ...BRANCH_CONTENT, viewports: [{ ...WALK_VIEWPORT, sides: [bare] }] })).not.toThrow();
+  });
 });

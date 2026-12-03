@@ -242,13 +242,11 @@
                   },
                   "pane": {
                     "type": "object",
-                    "required": true,
                     "properties": {
                       "title": {
                         "type": "text",
                         "maxLength": 60,
-                        "required": true,
-                        "description": "The title under the pane."
+                        "description": "The title under the pane. Each compared side needs one; a walkthrough draws no pane and ignores it."
                       },
                       "desc": {
                         "type": "text",
@@ -436,6 +434,14 @@
       "type": "partial",
       "ref": "evidence-cards",
       "variables": {
+        "viewName0": "{{ viewports.0.name }}",
+        "viewMode0": "{{ viewports.0.mode }}",
+        "viewName1": "{{ viewports.1.name }}",
+        "viewMode1": "{{ viewports.1.mode }}",
+        "viewName2": "{{ viewports.2.name }}",
+        "viewMode2": "{{ viewports.2.mode }}",
+        "viewName3": "{{ viewports.3.name }}",
+        "viewMode3": "{{ viewports.3.mode }}",
         "outro": false,
         "intro": "{{ evidence.cards.intro }}",
         "introDuration": "{{ evidence.cards.introDuration }}",

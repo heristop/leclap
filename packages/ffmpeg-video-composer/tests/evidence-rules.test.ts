@@ -253,9 +253,15 @@ describe('evidence rules: lineage C', () => {
     const merged = { motion: { zoom: { target: 'highlight' }, spotlight: { target: 'highlight' } } };
     const lit = {
       name: 'lit',
-      sides: [{ highlight: { x: 0, y: 0, w: 1, h: 1 } }, { highlight: { x: 0, y: 0, w: 1, h: 1 } }],
+      sides: [
+        { pane: { title: 'a' }, highlight: { x: 0, y: 0, w: 1, h: 1 } },
+        { pane: { title: 'b' }, highlight: { x: 0, y: 0, w: 1, h: 1 } },
+      ],
     };
-    const half = { name: 'half', sides: [{ highlight: { x: 0, y: 0, w: 1, h: 1 } }, {}] };
+    const half = {
+      name: 'half',
+      sides: [{ pane: { title: 'a' }, highlight: { x: 0, y: 0, w: 1, h: 1 } }, { pane: { title: 'b' } }],
+    };
 
     expect(codes(merged, {}, [lit])).toEqual([]);
     expect(codes(merged, {}, [half])).toEqual(['warn evidence_highlight_missing viewports[0].sides']);
@@ -342,7 +348,8 @@ describe('evidence rules: the label position per orientation', () => {
 });
 
 describe('evidence rules: viewport mode and its sides', () => {
-  const capture = (name: string) => ({ capture: `raw/${name}.webm` });
+  const bare = (name: string) => ({ capture: `raw/${name}.webm` });
+  const capture = (name: string) => ({ ...bare(name), pane: { title: name } });
   const rule = (viewports: object[]) =>
     evidenceScopeRule({}, {}, template, { viewports }).map((found) => `${found.severity} ${found.code} ${found.path}`);
 
@@ -357,6 +364,14 @@ describe('evidence rules: viewport mode and its sides', () => {
       message: 'viewport "desktop" compares two captures but has one',
       hint: 'Add the before capture first, or set "mode": "walkthrough" to explain this one capture',
     });
+  });
+
+  it('asks a compared side for a pane title but not a walkthrough side', () => {
+    const missing = rule([{ name: 'desktop', sides: [capture('a'), bare('b')] }]);
+
+    expect(missing).toEqual(['error evidence_pane_title viewports[0].sides[1].pane.title']);
+    expect(rule([{ name: 'desktop', sides: [capture('a'), capture('b')] }])).toEqual([]);
+    expect(rule([{ name: 'tour', mode: 'walkthrough', sides: [bare('a')] }])).toEqual([]);
   });
 
   it('refuses a walkthrough viewport with two captures', () => {

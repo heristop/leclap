@@ -14,6 +14,8 @@ describe('the packaged evidence templates', () => {
     expect(embedded.map((partial) => partial.id).sort()).toEqual([
       'evidence-cards',
       'evidence-comparison',
+      'evidence-synthesis',
+      'evidence-walkthrough',
       'logo-bumper',
     ]);
     expect(found.template.global).toMatchObject({ scopes: { evidence: { project: 'evidence' } } });

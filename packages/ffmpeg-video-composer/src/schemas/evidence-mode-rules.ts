@@ -13,6 +13,7 @@ interface ViewportView {
   name: string;
   base: string;
   sideCount: number | undefined;
+  sides: unknown[];
   steps: unknown;
   clipSeconds: number;
   keys: Record<string, unknown>;
@@ -26,6 +27,7 @@ function viewOf(viewport: unknown, index: number): ViewportView {
     name: typeof keys.name === 'string' ? keys.name : '',
     base: `viewports[${index}]`,
     sideCount: Array.isArray(keys.sides) ? keys.sides.length : undefined,
+    sides: Array.isArray(keys.sides) ? keys.sides : [],
     steps: keys.steps,
     clipSeconds: typeof keys.clipSeconds === 'number' ? keys.clipSeconds : DEFAULT_CLIP_SECONDS,
     keys,
@@ -61,6 +63,28 @@ function sidesFindings(view: ViewportView): ScopeRuleFinding[] {
   }
 
   return [];
+}
+
+// A compared side is named under its pane; a walkthrough draws no pane, so its sides need no title.
+function paneTitleFindings(view: ViewportView): ScopeRuleFinding[] {
+  if (view.walkthrough || view.sideCount !== 2) return [];
+
+  return view.sides.flatMap((side: unknown, index: number): ScopeRuleFinding[] => {
+    const pane = typeof side === 'object' && side !== null ? (side as Record<string, unknown>).pane : undefined;
+    const title = typeof pane === 'object' && pane !== null ? (pane as Record<string, unknown>).title : undefined;
+
+    if (typeof title === 'string' && title !== '') return [];
+
+    return [
+      {
+        path: `${view.base}.sides[${index}].pane.title`,
+        code: 'evidence_pane_title',
+        message: `side ${index + 1} of viewport ${JSON.stringify(view.name)} has no pane title`,
+        hint: 'Give each compared side a pane.title, or set "mode": "walkthrough" to explain one capture.',
+        severity: 'error',
+      },
+    ];
+  });
 }
 
 function stepsUnusedFindings(view: ViewportView): ScopeRuleFinding[] {
@@ -120,6 +144,7 @@ export function modeSideFindings(values: unknown): ScopeRuleFinding[] {
 
     return [
       ...sidesFindings(view),
+      ...paneTitleFindings(view),
       ...stepsUnusedFindings(view),
       ...stepAfterClipFindings(view),
       ...walkthroughKeysFindings(view),

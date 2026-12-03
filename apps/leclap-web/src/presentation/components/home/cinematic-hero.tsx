@@ -146,7 +146,7 @@ export const CinematicHero = () => {
               plain-text extraction keep it, and read it once.
               Where the call wraps, the other languages get looser leading than the heading's 0.98, so a cedilla
               (ÇA) or an accent (CÁMARA) clears the line beside it (see SectionHeading). */}
-          <h1>
+          <h1 className="[--text-display-mega:clamp(3.1rem,1.5rem_+_6vw,5.25rem)]">
             <KineticHeading
               as="span"
               plainText

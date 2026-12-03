@@ -36,6 +36,7 @@ export const TrimSilenceSchema = z
       .describe('Also cut long pauses inside the take; {} enables it with the defaults.'),
   })
   .strict()
+  .or(z.literal(true).describe('Trim both edges and internal pauses with the default settings.'))
   .describe(
     'Cut silence out of a recorded take (Node: one silencedetect pass per clip). The section gets shorter, so ' +
       'its length is only known once the clip is analysed. Hosts without the analysis (browser, on-device) ' +

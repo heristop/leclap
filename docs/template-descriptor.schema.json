@@ -4980,39 +4980,48 @@
                     }
                   },
                   "trimSilence": {
-                    "type": "object",
-                    "properties": {
-                      "edges": {
-                        "description": "Trim the silence before the first word and after the last one (default true).",
-                        "type": "boolean"
-                      },
-                      "gaps": {
-                        "description": "Also cut long pauses inside the take; {} enables it with the defaults.",
+                    "anyOf": [
+                      {
                         "type": "object",
                         "properties": {
-                          "minSilence": {
-                            "description": "Shortest pause in seconds that is cut, 0.1..10 (default 0.6); shorter pauses are kept.",
-                            "type": "number",
-                            "minimum": 0.1,
-                            "maximum": 10
+                          "edges": {
+                            "description": "Trim the silence before the first word and after the last one (default true).",
+                            "type": "boolean"
                           },
-                          "margin": {
-                            "description": "Seconds of each pause kept next to the speech around it, 0..2 (default 0.15).",
-                            "type": "number",
-                            "minimum": 0,
-                            "maximum": 2
-                          },
-                          "threshold": {
-                            "description": "Level in dBFS below which audio counts as silence, -90..-10 (default -35).",
-                            "type": "number",
-                            "minimum": -90,
-                            "maximum": -10
+                          "gaps": {
+                            "description": "Also cut long pauses inside the take; {} enables it with the defaults.",
+                            "type": "object",
+                            "properties": {
+                              "minSilence": {
+                                "description": "Shortest pause in seconds that is cut, 0.1..10 (default 0.6); shorter pauses are kept.",
+                                "type": "number",
+                                "minimum": 0.1,
+                                "maximum": 10
+                              },
+                              "margin": {
+                                "description": "Seconds of each pause kept next to the speech around it, 0..2 (default 0.15).",
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 2
+                              },
+                              "threshold": {
+                                "description": "Level in dBFS below which audio counts as silence, -90..-10 (default -35).",
+                                "type": "number",
+                                "minimum": -90,
+                                "maximum": -10
+                              }
+                            },
+                            "additionalProperties": false
                           }
                         },
                         "additionalProperties": false
+                      },
+                      {
+                        "type": "boolean",
+                        "const": true,
+                        "description": "Trim both edges and internal pauses with the default settings."
                       }
-                    },
-                    "additionalProperties": false,
+                    ],
                     "description": "Cut silence out of a recorded take (Node: one silencedetect pass per clip). The section gets shorter, so its length is only known once the clip is analysed. Hosts without the analysis (browser, on-device) pass precomputed windows as options.keep instead."
                   },
                   "keep": {
@@ -8148,39 +8157,48 @@
                     }
                   },
                   "trimSilence": {
-                    "type": "object",
-                    "properties": {
-                      "edges": {
-                        "description": "Trim the silence before the first word and after the last one (default true).",
-                        "type": "boolean"
-                      },
-                      "gaps": {
-                        "description": "Also cut long pauses inside the take; {} enables it with the defaults.",
+                    "anyOf": [
+                      {
                         "type": "object",
                         "properties": {
-                          "minSilence": {
-                            "description": "Shortest pause in seconds that is cut, 0.1..10 (default 0.6); shorter pauses are kept.",
-                            "type": "number",
-                            "minimum": 0.1,
-                            "maximum": 10
+                          "edges": {
+                            "description": "Trim the silence before the first word and after the last one (default true).",
+                            "type": "boolean"
                           },
-                          "margin": {
-                            "description": "Seconds of each pause kept next to the speech around it, 0..2 (default 0.15).",
-                            "type": "number",
-                            "minimum": 0,
-                            "maximum": 2
-                          },
-                          "threshold": {
-                            "description": "Level in dBFS below which audio counts as silence, -90..-10 (default -35).",
-                            "type": "number",
-                            "minimum": -90,
-                            "maximum": -10
+                          "gaps": {
+                            "description": "Also cut long pauses inside the take; {} enables it with the defaults.",
+                            "type": "object",
+                            "properties": {
+                              "minSilence": {
+                                "description": "Shortest pause in seconds that is cut, 0.1..10 (default 0.6); shorter pauses are kept.",
+                                "type": "number",
+                                "minimum": 0.1,
+                                "maximum": 10
+                              },
+                              "margin": {
+                                "description": "Seconds of each pause kept next to the speech around it, 0..2 (default 0.15).",
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 2
+                              },
+                              "threshold": {
+                                "description": "Level in dBFS below which audio counts as silence, -90..-10 (default -35).",
+                                "type": "number",
+                                "minimum": -90,
+                                "maximum": -10
+                              }
+                            },
+                            "additionalProperties": false
                           }
                         },
                         "additionalProperties": false
+                      },
+                      {
+                        "type": "boolean",
+                        "const": true,
+                        "description": "Trim both edges and internal pauses with the default settings."
                       }
-                    },
-                    "additionalProperties": false,
+                    ],
                     "description": "Cut silence out of a recorded take (Node: one silencedetect pass per clip). The section gets shorter, so its length is only known once the clip is analysed. Hosts without the analysis (browser, on-device) pass precomputed windows as options.keep instead."
                   },
                   "keep": {

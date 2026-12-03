@@ -146,7 +146,7 @@ async function keptWindows(
   trimSilence: unknown,
   options: TranscribeTemplateOptions
 ): Promise<Array<[number, number]> | undefined> {
-  if (!file || !trimSilence) return undefined;
+  if (!file || (trimSilence !== true && (typeof trimSilence !== 'object' || trimSilence === null))) return undefined;
 
   const sourceLength = await probedLength(file, options.ffprobe ?? 'ffprobe');
 

@@ -1,5 +1,6 @@
 {
   "hero": {
+    "reuseHeadline": "Crie *um modelo de vídeo*. Reutilize-o com diferentes *agentes de código*.",
     "eyebrow": "O motor de vídeo para agentes de IA",
     "headlineA": "*Mesmo JSON*, mesmo vídeo. *Sem código.*",
     "subtagline": "O LeClap é um motor de modelos JSON. Seu agente de IA usa tokens para escrever o modelo. Reutilize-o para renderizar o vídeo de novo ou troque os dados de entrada para criar variações. Cada renderização usa zero tokens.",

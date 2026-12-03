@@ -90,8 +90,8 @@ export const CinematicHero = () => {
     glowRef.current?.style.setProperty('--my', '50%');
   };
 
-  const headline = t('hero.headlineA');
-  const ruleDelay = Math.min(wordCount(headline) * BEAT_STAGGER, 0.5) + 0.1;
+  const headline = t('hero.reuseHeadline');
+  const ruleDelay = (wordCount(headline) - 1) * BEAT_STAGGER + 0.1;
 
   return (
     <section
@@ -151,7 +151,7 @@ export const CinematicHero = () => {
               as="span"
               plainText
               text={headline}
-              level="mega"
+              level="hero"
               align="center"
               uppercase
               phrases

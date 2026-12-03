@@ -1,5 +1,6 @@
 {
   "hero": {
+    "reuseHeadline": "Build *one video template*. Reuse it across *coding agents*.",
     "eyebrow": "The video engine for AI agents",
     "headlineA": "*Same JSON*, same video. *No code.*",
     "subtagline": "LeClap is a JSON template engine. Your AI agent uses tokens to write the template. Reuse it to rerender a video or swap inputs to make variations. Every render uses zero tokens.",

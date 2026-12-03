@@ -113,7 +113,11 @@ describe('home page pillars', () => {
       expect(pages[language]['/'].match(/<h1\b[\s\S]*?<\/h1>/)?.[0], language).not.toContain('aria-hidden');
       expect(pages[language]['/'].match(/<h1\b[\s\S]*?<\/h1>/)?.[0], language).not.toContain('sr-only');
     }
-    expect(headingTexts(pages.en['/'], 'h1')).toEqual([stripEmphasis(home.hero.headlineA).replace(/\s+/g, ' ')]);
+    expect(headingTexts(pages.en['/'], 'h1')).toEqual([stripEmphasis(home.hero.reuseHeadline).replace(/\s+/g, ' ')]);
+  });
+
+  it('leads with the same reusable template across coding agents', () => {
+    expect(headingTexts(pages.en['/'], 'h1')).toEqual(['Build one video template. Reuse it across coding agents.']);
   });
 
   it('publishes the FAQ as visible text, in every language, in the order the JSON-LD lists it', () => {

@@ -1,9 +1,16 @@
+import { coerceScalar } from '../core/fields/coerce';
 import type { ScopeRuleFinding } from '../core/scopes';
 
 // The cross-key rules of the `evidence` block for a viewport's mode: its sides, its steps and the keys a walkthrough
 // does not read. Part of evidenceScopeRule (schemas/evidence-rules.ts), Node only.
 
 const DEFAULT_CLIP_SECONDS = 6;
+// The partial's `captionFade` (evidence-walkthrough.json, pinned by a test). A caption's opacity keys are at,
+// at + fade, next - fade, next (the last one ends at clipSeconds), and the engine needs them strictly increasing:
+// a step lasts more than two fades, and the last one more than one before the clip ends.
+export const CAPTION_FADE = 0.3;
+const MIN_STEP_SPACING = 2 * CAPTION_FADE;
+const EPSILON = 1e-9;
 // Keys the walkthrough partial does not read: it explains one capture by its steps, with no hold to freeze, slow or
 // zoom.
 const WALKTHROUGH_UNUSED = ['freeze', 'slowmo', 'zoom'];
@@ -19,6 +26,15 @@ interface ViewportView {
   keys: Record<string, unknown>;
 }
 
+// Seconds or m:ss, read as the `time` field type does; null when it is neither.
+function timeOf(raw: unknown): number | null {
+  if (raw === undefined) return null;
+
+  const coerced = coerceScalar({ name: 'time', type: 'time' }, raw);
+
+  return coerced.ok && typeof coerced.value === 'number' ? coerced.value : null;
+}
+
 function viewOf(viewport: unknown, index: number): ViewportView {
   const keys = typeof viewport === 'object' && viewport !== null ? (viewport as Record<string, unknown>) : {};
 
@@ -29,7 +45,7 @@ function viewOf(viewport: unknown, index: number): ViewportView {
     sideCount: Array.isArray(keys.sides) ? keys.sides.length : undefined,
     sides: Array.isArray(keys.sides) ? keys.sides : [],
     steps: keys.steps,
-    clipSeconds: typeof keys.clipSeconds === 'number' ? keys.clipSeconds : DEFAULT_CLIP_SECONDS,
+    clipSeconds: timeOf(keys.clipSeconds) ?? DEFAULT_CLIP_SECONDS,
     keys,
   };
 }
@@ -101,24 +117,89 @@ function stepsUnusedFindings(view: ViewportView): ScopeRuleFinding[] {
   ];
 }
 
-function stepAfterClipFindings(view: ViewportView): ScopeRuleFinding[] {
+interface Step {
+  index: number;
+  at: number;
+}
+
+// The steps whose `at` reads as a time, in the order written.
+function stepsOf(view: ViewportView): Step[] {
   if (!view.walkthrough || !Array.isArray(view.steps)) return [];
 
-  return view.steps.flatMap((step: unknown, index: number): ScopeRuleFinding[] => {
-    const when = typeof step === 'object' && step !== null ? (step as Record<string, unknown>).at : undefined;
+  return view.steps.flatMap((step: unknown, index: number): Step[] => {
+    const at = timeOf(typeof step === 'object' && step !== null ? (step as Record<string, unknown>).at : undefined);
 
-    if (typeof when !== 'number' || when < view.clipSeconds) return [];
-
-    return [
-      {
-        path: `${view.base}.steps[${index}].at`,
-        code: 'evidence_step_after_clip',
-        message: `step ${index + 1} of viewport ${JSON.stringify(view.name)} sits at ${when}s, and the clip lasts ${view.clipSeconds}s`,
-        hint: 'Move the step before the end of the clip, or raise clipSeconds.',
-        severity: 'error',
-      },
-    ];
+    return at === null ? [] : [{ index, at }];
   });
+}
+
+function stepFinding(view: ViewportView, step: Step, code: string, message: string, hint: string): ScopeRuleFinding {
+  return {
+    path: `${view.base}.steps[${step.index}].at`,
+    code,
+    message: `step ${step.index + 1} of viewport ${JSON.stringify(view.name)} ${message}`,
+    hint,
+    severity: 'error',
+  };
+}
+
+function stepEndFindings(view: ViewportView, step: Step): ScopeRuleFinding[] {
+  if (step.at >= view.clipSeconds) {
+    return [
+      stepFinding(
+        view,
+        step,
+        'evidence_step_after_clip',
+        `sits at ${step.at}s, and the clip lasts ${view.clipSeconds}s`,
+        'Move the step before the end of the clip, or raise clipSeconds.'
+      ),
+    ];
+  }
+
+  if (view.clipSeconds - step.at > CAPTION_FADE + EPSILON) return [];
+
+  return [
+    stepFinding(
+      view,
+      step,
+      'evidence_step_near_end',
+      `sits at ${step.at}s, too close to the end of a ${view.clipSeconds}s clip for its ${CAPTION_FADE}s fade`,
+      `Move the step at least ${CAPTION_FADE}s before the end of the clip, or raise clipSeconds.`
+    ),
+  ];
+}
+
+function spacingWord(previous: Step, step: Step): string {
+  if (step.at < previous.at) return 'comes before';
+
+  if (step.at === previous.at) return 'is at the same time as';
+
+  return 'is too close to';
+}
+
+function stepSpacingFindings(view: ViewportView, previous: Step | undefined, step: Step): ScopeRuleFinding[] {
+  if (previous === undefined || step.at - previous.at > MIN_STEP_SPACING + EPSILON) return [];
+
+  const how = spacingWord(previous, step);
+
+  return [
+    stepFinding(
+      view,
+      step,
+      'evidence_steps_order',
+      `(${step.at}s) ${how} step ${previous.index + 1} (${previous.at}s): a caption needs ${MIN_STEP_SPACING}s to fade in and out`,
+      `List the steps in time order, each more than ${MIN_STEP_SPACING}s after the previous one.`
+    ),
+  ];
+}
+
+function stepTimingFindings(view: ViewportView): ScopeRuleFinding[] {
+  const steps = stepsOf(view);
+
+  return steps.flatMap((step, position) => [
+    ...stepSpacingFindings(view, steps[position - 1], step),
+    ...stepEndFindings(view, step),
+  ]);
 }
 
 function walkthroughKeysFindings(view: ViewportView): ScopeRuleFinding[] {
@@ -146,7 +227,7 @@ export function modeSideFindings(values: unknown): ScopeRuleFinding[] {
       ...sidesFindings(view),
       ...paneTitleFindings(view),
       ...stepsUnusedFindings(view),
-      ...stepAfterClipFindings(view),
+      ...stepTimingFindings(view),
       ...walkthroughKeysFindings(view),
     ];
   });

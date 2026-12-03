@@ -364,7 +364,7 @@ export function evidenceScopeRule(
   template: unknown,
   values?: unknown
 ): ScopeRuleFinding[] {
-  return [
+  const findings = [
     ...rowFindings(merged, given, values),
     ...columnFindings(merged, given, values),
     ...columnLayoutFindings(merged, values),
@@ -379,4 +379,9 @@ export function evidenceScopeRule(
     ...fallbackFontFindings(merged),
     ...modeSideFindings(values),
   ];
+
+  // A path into the viewports is the content's (`viewports[0].sides`); `evidence.viewports` is a config key.
+  return findings.map((found) =>
+    found.path.startsWith('viewports[') ? { ...found, root: 'content' as const } : found
+  );
 }

@@ -202,6 +202,7 @@ const GUIDE = [
     '`repeat: { over: "<list field>", as?: "item" }` renders once per list item, `{{ item.<path> }}` and ' +
     '`{{ item.index }}` filled per copy; an empty or unknown list is repeat_empty / repeat_unknown_list. Partial ref ' +
     '`variables` may be typed: a number, boolean, list or object alone in a whole-string placeholder keeps its type, null leaves the slot out. ' +
+    'A template section (or partial ref) takes "$when" too: it is kept only when every test holds ("name", "!name" or "name=value", or a list of up to 8) on the declared fields, and one naming nothing known is section_when_unknown. ' +
     'In a partial definition an object with "$when":"name" (or a list of names) is dropped while a named variable is null, false or an empty text ' +
     '("name=value" also needs that value, a leading ! negates: "!style=kinetic"), a variable { "$first": [cases] } takes the first case whose $when holds (a given value or content carrying $first is content_structure), and ' +
     '"escape":true treats every variable as untrusted copy: escaped in an html layer `html`, refused (partial_variable_unsafe) in `css`, ' +

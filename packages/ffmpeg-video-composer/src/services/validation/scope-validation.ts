@@ -170,7 +170,9 @@ export function scopeRuleFindings(
 
   const content = contentScopes(template, given, { ...project });
   const findings = rules.flatMap(({ scope, rule }) =>
-    rule(merged[scope], content[scope], template, values).map((found) => ({ ...found, path: `${scope}.${found.path}` }))
+    rule(merged[scope], content[scope], template, values).map((found) =>
+      found.root === 'content' ? found : { ...found, path: `${scope}.${found.path}` }
+    )
   );
 
   return {

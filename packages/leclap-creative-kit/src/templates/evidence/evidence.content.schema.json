@@ -1890,6 +1890,30 @@
             "maxLength": 24,
             "description": "The viewport name, shown in the header and used in the section name (letters, digits, - and _)."
           },
+          "mode": {
+            "enum": ["compare", "walkthrough"],
+            "description": "compare: before and after side by side (2 sides). walkthrough: one capture explained by its steps (1 side).",
+            "default": "compare"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": ["number", "string"]
+                },
+                "text": {
+                  "type": "string",
+                  "maxLength": 90
+                }
+              },
+              "required": ["at", "text"],
+              "additionalProperties": false
+            },
+            "maxItems": 4,
+            "description": "Walkthrough only: what to look at, and when."
+          },
           "orientation": {
             "enum": ["landscape", "portrait"],
             "description": "The shape of its captures: portrait lays tall captures out in the landscape frame.",
@@ -2060,9 +2084,9 @@
               "required": ["capture", "pane"],
               "additionalProperties": false
             },
-            "minItems": 2,
+            "minItems": 1,
             "maxItems": 2,
-            "description": "Before, then after."
+            "description": "Before, then after (compare); the one capture (walkthrough)"
           }
         },
         "required": ["name", "sides"],

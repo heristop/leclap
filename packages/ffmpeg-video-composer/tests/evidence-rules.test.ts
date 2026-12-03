@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { resolveFields } from '@/core/fields';
 import { evidenceScopeRule } from '@/schemas/evidence-rules';
 import { labelPositionFor } from '@/schemas/evidence-slate.schemas';
 
@@ -335,5 +338,121 @@ describe('evidence rules: the label position per orientation', () => {
     const merged = { labels: { position: { landscape: 'row' } }, layout: { orientation: 'auto' } };
 
     expect(codes(merged, {}, [desktop])).toEqual(['warn evidence_row_layout layout.orientation']);
+  });
+});
+
+describe('evidence rules: viewport mode and its sides', () => {
+  const capture = (name: string) => ({ capture: `raw/${name}.webm` });
+  const rule = (viewports: object[]) =>
+    evidenceScopeRule({}, {}, template, { viewports }).map((found) => `${found.severity} ${found.code} ${found.path}`);
+
+  it('refuses a compare viewport with one capture and says how to fix it', () => {
+    const found = evidenceScopeRule({}, {}, template, { viewports: [{ name: 'desktop', sides: [capture('a')] }] });
+
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatchObject({
+      severity: 'error',
+      code: 'evidence_mode_sides',
+      path: 'viewports[0].sides',
+      message: 'viewport "desktop" compares two captures but has one',
+      hint: 'Add the before capture first, or set "mode": "walkthrough" to explain this one capture',
+    });
+  });
+
+  it('refuses a walkthrough viewport with two captures', () => {
+    const found = evidenceScopeRule({}, {}, template, {
+      viewports: [{ name: 'tour', mode: 'walkthrough', sides: [capture('a'), capture('b')] }],
+    });
+
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatchObject({
+      severity: 'error',
+      code: 'evidence_mode_sides',
+      path: 'viewports[0].sides',
+      message: 'viewport "tour" is a walkthrough of one capture but has two',
+      hint: 'Keep only the capture to explain, or set "mode": "compare"',
+    });
+  });
+
+  it('accepts a walkthrough of one capture and a compare of two', () => {
+    expect(rule([{ name: 'tour', mode: 'walkthrough', sides: [capture('a')] }])).toEqual([]);
+    expect(rule([{ name: 'desktop', sides: [capture('a'), capture('b')] }])).toEqual([]);
+  });
+
+  it('refuses a walkthrough step at or after clipSeconds', () => {
+    const tour = {
+      name: 'tour',
+      mode: 'walkthrough',
+      clipSeconds: 6,
+      sides: [capture('a')],
+      steps: [
+        { at: 1, text: 'Open the menu' },
+        { at: 6, text: 'Too late' },
+      ],
+    };
+
+    expect(rule([tour])).toEqual(['error evidence_step_after_clip viewports[0].steps[1].at']);
+  });
+
+  it('advises when steps sit on a compare viewport', () => {
+    const found = rule([
+      { name: 'desktop', sides: [capture('a'), capture('b')], steps: [{ at: 1, text: 'Look here' }] },
+    ]);
+
+    expect(found).toEqual(['warn evidence_steps_unused viewports[0].steps']);
+  });
+
+  it('advises when a walkthrough sets freeze, slowmo or zoom', () => {
+    const found = rule([
+      {
+        name: 'tour',
+        mode: 'walkthrough',
+        sides: [capture('a')],
+        freeze: { at: 2 },
+        slowmo: { at: 1, span: 1 },
+        zoom: { x: 0, y: 0, w: 10, h: 10 },
+      },
+    ]);
+
+    expect(found).toEqual([
+      'warn evidence_walkthrough_keys_unused viewports[0].freeze',
+      'warn evidence_walkthrough_keys_unused viewports[0].slowmo',
+      'warn evidence_walkthrough_keys_unused viewports[0].zoom',
+    ]);
+  });
+
+  it('accepts compare content written before mode existed', () => {
+    const example = JSON.parse(
+      readFileSync(
+        path.resolve(
+          import.meta.dirname,
+          '../../leclap-creative-kit/src/templates/evidence/evidence.content.example.json'
+        ),
+        'utf8'
+      )
+    ) as { viewports: object[] };
+
+    expect(rule(example.viewports)).toEqual([]);
+  });
+
+  it('refuses a fifth walkthrough step in content validation', () => {
+    const evidence = JSON.parse(
+      readFileSync(
+        path.resolve(import.meta.dirname, '../../leclap-creative-kit/src/templates/evidence/evidence.json'),
+        'utf8'
+      )
+    ) as { global: { fields: object } };
+    const steps = [1, 2, 3, 4, 5].map((at) => ({ at, text: `Step ${at}` }));
+    const out = resolveFields(
+      { global: { fields: evidence.global.fields }, sections: [] },
+      {
+        summary: 'x',
+        viewports: [{ name: 'tour', mode: 'walkthrough', clipSeconds: 8, sides: [{ capture: 'a.webm' }], steps }],
+      }
+    );
+
+    expect(out.issues.map((issue) => `${issue.code} ${issue.path}`)).toContain(
+      'field_list_too_long viewports[0].steps'
+    );
   });
 });

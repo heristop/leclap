@@ -97,6 +97,24 @@ describe('capture size', () => {
     expect(found.errors).toEqual([]);
   });
 
+  it('accepts one side, and checks a highlight on it like any other', async () => {
+    const tour = {
+      name: 'tour',
+      width: 1280,
+      height: 720,
+      sides: [{ capture: 'raw/tour.webm', highlight: { x: 1200, y: 0, w: 200, h: 80 } }],
+    };
+    const found = await captureChecks([tour], [], sized(1280, 720));
+
+    expect(found.errors).toEqual([]);
+    expect(found.warnings.map((warning) => [warning.code, warning.path])).toEqual([
+      ['evidence_rect_outside_capture', 'viewports[0].sides[0].highlight'],
+    ]);
+    expect((await captureChecks([tour], [], sized(640, 480))).errors.map((error) => error.path)).toEqual([
+      'viewports[0].sides[0].capture',
+    ]);
+  });
+
   it('checks the zoom and the spotlight of a viewport too', async () => {
     const viewport = item(
       'desktop',

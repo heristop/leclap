@@ -40,3 +40,20 @@ describe('evidence JSON Schemas in the published package', () => {
     expect(ignore.split('\n')).toContain('packages/leclap-cli/schemas/');
   });
 });
+
+interface SchemaNode {
+  properties?: Record<string, SchemaNode | undefined>;
+  items?: SchemaNode;
+  [key: string]: unknown;
+}
+
+describe('evidence content schema: viewport mode', () => {
+  it('accepts one side and a mode in the generated content schema', () => {
+    const schema: SchemaNode = JSON.parse(read(path.join(SOURCE, 'evidence.content.schema.json')) ?? '{}');
+    const viewport = schema.properties?.viewports?.items?.properties;
+
+    expect(viewport?.sides).toMatchObject({ minItems: 1, maxItems: 2 });
+    expect(viewport?.mode).toMatchObject({ enum: ['compare', 'walkthrough'] });
+    expect(viewport?.steps).toMatchObject({ maxItems: 4 });
+  });
+});

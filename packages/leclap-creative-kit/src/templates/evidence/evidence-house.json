@@ -55,6 +55,24 @@
               "required": true,
               "description": "The viewport name, shown in the header and used in the section name (letters, digits, - and _)."
             },
+            "mode": {
+              "type": "enum",
+              "options": ["compare", "walkthrough"],
+              "default": "compare",
+              "description": "compare: before and after side by side (2 sides). walkthrough: one capture explained by its steps (1 side)."
+            },
+            "steps": {
+              "type": "list",
+              "maxItems": 4,
+              "description": "Walkthrough only: what to look at, and when.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "at": { "type": "time", "required": true, "min": 0 },
+                  "text": { "type": "text", "required": true, "maxLength": 90 }
+                }
+              }
+            },
             "orientation": {
               "type": "enum",
               "options": ["landscape", "portrait"],
@@ -174,9 +192,9 @@
             "sides": {
               "type": "list",
               "required": true,
-              "minItems": 2,
+              "minItems": 1,
               "maxItems": 2,
-              "description": "Before, then after.",
+              "description": "Before, then after (compare); the one capture (walkthrough)",
               "items": {
                 "type": "object",
                 "properties": {

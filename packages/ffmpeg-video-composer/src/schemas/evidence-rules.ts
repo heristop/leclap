@@ -2,6 +2,7 @@ import type { ScopeRuleFinding } from '../core/scopes';
 import { columnSideFindings, portraitFitFindings } from './evidence-column-rules';
 import { fallbackFontFindings } from './evidence-font-rules';
 import { slateScopeFindings } from './evidence-slate-rules';
+import { modeSideFindings } from './evidence-mode-rules';
 import { labelPositionFor } from './evidence-slate.schemas';
 
 // The cross-key rules of the `evidence` block (registered by schemas/project-file.schemas.ts, Node only): what a
@@ -376,5 +377,6 @@ export function evidenceScopeRule(
     ...kineticFindings(merged, given, template),
     ...slateScopeFindings(merged, given, values),
     ...fallbackFontFindings(merged),
+    ...modeSideFindings(values),
   ];
 }

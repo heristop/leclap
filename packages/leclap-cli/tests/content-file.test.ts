@@ -32,6 +32,34 @@ describe('loadContentFile', () => {
     expect(await loadContentFile('content.json', tmp)).toEqual({ intro: { headline: 'Hi' }, list: [{ a: 2 }] });
   });
 
+  it('resolves the one capture of a walkthrough viewport and keeps its mode and steps', async () => {
+    await write('raw/tour.webm', 'x');
+    await write(
+      'content.json',
+      JSON.stringify({
+        viewports: [
+          {
+            name: 'tour',
+            mode: 'walkthrough',
+            steps: [{ at: 1, text: 'Open' }],
+            sides: [{ capture: 'raw/tour.webm' }],
+          },
+        ],
+      })
+    );
+
+    expect(await loadContentFile('content.json', tmp)).toEqual({
+      viewports: [
+        {
+          name: 'tour',
+          mode: 'walkthrough',
+          steps: [{ at: 1, text: 'Open' }],
+          sides: [{ capture: path.join(tmp, 'raw/tour.webm') }],
+        },
+      ],
+    });
+  });
+
   it('resolves an existing relative file against the content file directory', async () => {
     await write('raw/before.webm', 'x');
     await write('content.json', JSON.stringify({ before: 'raw/before.webm' }));

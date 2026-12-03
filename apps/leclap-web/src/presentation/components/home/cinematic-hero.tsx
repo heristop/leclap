@@ -151,7 +151,7 @@ export const CinematicHero = () => {
               as="span"
               plainText
               text={headline}
-              level="hero"
+              level="mega"
               align="center"
               uppercase
               phrases

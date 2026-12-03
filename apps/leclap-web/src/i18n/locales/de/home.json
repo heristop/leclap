@@ -1,9 +1,9 @@
 {
   "hero": {
-    "reuseHeadline": "Erstelle *eine Videovorlage*. Nutze sie mit mehreren *Coding-Agenten*.",
+    "reuseHeadline": "Eine *Vorlage*. Viele *Videos*.",
     "eyebrow": "Die Video-Engine für KI-Agenten",
     "headlineA": "*Gleiches JSON*, gleiches Video. *Kein Code.*",
-    "subtagline": "LeClap ist eine Engine für JSON-Vorlagen. Dein KI-Agent verbraucht Tokens, um die Vorlage zu erstellen. Verwende sie erneut, um ein Video noch einmal zu rendern, oder ändere die Eingaben für Varianten. Jeder Rendervorgang verbraucht null Tokens.",
+    "subtagline": "Nutze dieselbe JSON-Vorlage mit verschiedenen Coding-Agenten. Dein KI-Agent verbraucht Tokens, um sie zu erstellen. Rendere ein Video erneut oder ändere die Eingaben für Varianten. Jeder Rendervorgang verbraucht null Tokens.",
     "tally": "LeClap · Auf dem Gerät",
     "scrubAria": "Durch den Hintergrundfilm scrubben",
     "startCreating": "Agent verbinden",

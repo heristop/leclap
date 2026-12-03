@@ -1,9 +1,9 @@
 {
   "hero": {
-    "reuseHeadline": "Build *one video template*. Reuse it across *coding agents*.",
+    "reuseHeadline": "One *template*. Many *videos*.",
     "eyebrow": "The video engine for AI agents",
     "headlineA": "*Same JSON*, same video. *No code.*",
-    "subtagline": "LeClap is a JSON template engine. Your AI agent uses tokens to write the template. Reuse it to rerender a video or swap inputs to make variations. Every render uses zero tokens.",
+    "subtagline": "Use the same JSON template with different coding agents. Your AI agent uses tokens to write it. Rerender a video or swap inputs to make variations, with zero tokens per render.",
     "tally": "LeClap · On-device",
     "scrubAria": "Scrub the background film",
     "startCreating": "Connect your agent",

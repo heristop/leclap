@@ -116,8 +116,9 @@ describe('home page pillars', () => {
     expect(headingTexts(pages.en['/'], 'h1')).toEqual([stripEmphasis(home.hero.reuseHeadline).replace(/\s+/g, ' ')]);
   });
 
-  it('leads with the same reusable template across coding agents', () => {
-    expect(headingTexts(pages.en['/'], 'h1')).toEqual(['Build one video template. Reuse it across coding agents.']);
+  it('leads with one template producing many videos and explains how coding agents can reuse it', () => {
+    expect(headingTexts(pages.en['/'], 'h1')).toEqual(['One template. Many videos.']);
+    expect(home.hero.subtagline).toContain('same JSON template with different coding agents');
   });
 
   it('publishes the FAQ as visible text, in every language, in the order the JSON-LD lists it', () => {
@@ -198,8 +199,7 @@ describe('home page pillars', () => {
   });
 
   it('distinguishes AI template authoring from token-free rerenders and input variations', () => {
-    expect(home.hero.subtagline).toContain('JSON template engine');
-    expect(home.hero.subtagline).toMatch(/uses tokens to write the template.*rerender.*swap inputs.*zero tokens/i);
+    expect(home.hero.subtagline).toMatch(/uses tokens to write it.*rerender.*swap inputs.*zero tokens/i);
     expect(home.faq.items.tokens.a).toMatch(
       /uses tokens.*write or edit.*same inputs.*change the inputs.*without tokens/i
     );

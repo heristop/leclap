@@ -1,9 +1,9 @@
 {
   "hero": {
-    "reuseHeadline": "Crea *una plantilla de vídeo*. Reutilízala con distintos *agentes de código*.",
+    "reuseHeadline": "Una *plantilla*. Muchos *vídeos*.",
     "eyebrow": "El motor de vídeo para agentes de IA",
     "headlineA": "*Mismo JSON*, mismo vídeo. *Sin código.*",
-    "subtagline": "LeClap es un motor de plantillas JSON. Tu agente de IA usa tokens para escribir la plantilla. Reutilízala para volver a renderizar un vídeo o cambia los datos de entrada para crear variantes. Cada renderizado usa cero tokens.",
+    "subtagline": "Usa la misma plantilla JSON con distintos agentes de programación. Tu agente de IA usa tokens para escribirla. Vuelve a renderizar un vídeo o cambia los datos de entrada para crear variantes. Cada renderizado usa cero tokens.",
     "tally": "LeClap · En tu dispositivo",
     "scrubAria": "Desplazar la película de fondo",
     "startCreating": "Conecta tu agente",

@@ -1,0 +1,611 @@
+{
+  "description": "Walkthrough evidence: one capture, shown whole, with a short caption for each step that fades in at its moment and out at the next. Each caption carries a step counter (\"1/3\"). It takes the house look of the comparison (theme, fonts, padding, header, cornerMark) and fades only: nothing moves under the text being read. source is a media path; trim.from skips the head of the capture; clipSeconds is how much of it is shown; steps is up to 4 { at, text } entries, in time order, each at seconds from the start of the clip. The section cue \"walkthrough\" marks the first step. A ref picks the frame with \"variant\": \"landscapeCaptures\" (the default), \"portraitCaptures\" (a tall capture in a 1280x720 video, the captions beside it) or \"portrait\" (a 720x1280 video), plus the \"House\" spellings of the first two. One variable switches a feature off with what depends on it: header, showIcon, showTicket, showViewport take false; product, signature and cornerMark take null. A fifth step is refused.",
+  "escape": true,
+  "variables": {
+    "source": "captures/capture.webm",
+    "trim": {
+      "from": 0
+    },
+    "sectionName": "walkthrough",
+    "clipSeconds": 6,
+    "steps": [
+      {
+        "at": 1,
+        "text": "What to look at"
+      }
+    ],
+    "orientation": "landscape",
+    "muteSection": true,
+    "captionFade": 0.3,
+    "stepTotal": {
+      "$first": [
+        {
+          "$when": "steps.3",
+          "n": 4
+        },
+        {
+          "$when": "steps.2",
+          "n": 3
+        },
+        {
+          "$when": "steps.1",
+          "n": 2
+        },
+        {
+          "n": 1
+        }
+      ]
+    },
+    "cueFirst": {
+      "$when": "steps.0",
+      "at": "{{ steps.0.at }}"
+    },
+    "cueSecond": {
+      "$when": "steps.1",
+      "at": "{{ steps.1.at }}"
+    },
+    "cueThird": {
+      "$when": "steps.2",
+      "at": "{{ steps.2.at }}"
+    },
+    "cueFourth": {
+      "$when": "steps.3",
+      "at": "{{ steps.3.at }}"
+    },
+    "stepsLimit": {
+      "$when": ["steps.4", "steps_take_at_most_4"],
+      "name": "too_many_steps"
+    },
+    "frameSize": [1280, 720],
+    "padding": 32,
+    "top": 152,
+    "bottom": 124,
+    "pane": null,
+    "paneWidth": {
+      "$first": [
+        {
+          "$when": "pane",
+          "value": "{{ pane.0 }}"
+        },
+        {
+          "value": "{{ frameSize.0 }}-2*{{ padding }}"
+        }
+      ]
+    },
+    "paneHeight": {
+      "$first": [
+        {
+          "$when": "pane",
+          "value": "{{ pane.1 }}"
+        },
+        {
+          "value": "{{ frameSize.1 }}-{{ top }}-{{ bottom }}"
+        }
+      ]
+    },
+    "letterbox": "#0c0d11",
+    "captionPosition": "32:604",
+    "captionSize": [1216, 112],
+    "captionDirection": "row",
+    "captionJustify": "flex-start",
+    "captionGap": 20,
+    "captionTextSize": 24,
+    "captionLeading": 32,
+    "captionLines": 3,
+    "captionWeight": 400,
+    "counterSize": 16,
+    "counterWidth": 56,
+    "counterPad": 6,
+    "header": true,
+    "icon": "pictures/logo.png",
+    "showIcon": true,
+    "iconSize": 32,
+    "iconPosition": "32:26",
+    "product": "PRODUCT",
+    "ticket": "TICKET-123",
+    "viewportName": "Desktop",
+    "showTicket": true,
+    "showViewport": true,
+    "productSize": 22,
+    "productWeight": 500,
+    "productSpacing": 0,
+    "productColor": null,
+    "headerXY": null,
+    "headerPlace": {
+      "$first": [
+        {
+          "$when": "headerXY",
+          "at": "{{ headerXY.0 }}:{{ headerXY.1 }}"
+        },
+        {
+          "at": "{{ headerPosition }}"
+        }
+      ]
+    },
+    "productColorStyle": {
+      "$when": "productColor",
+      "css": " .p { color: {{ productColor }} }"
+    },
+    "metaSize": 16,
+    "metaWeight": 400,
+    "metaSpacing": 0,
+    "headerSize": [1172, 40],
+    "headerPosition": "76:22",
+    "headerDirection": "row",
+    "headerAlign": "center",
+    "headerJustify": "space-between",
+    "headerGap": 0,
+    "surface": "$color.bg",
+    "ink": "$color.fg",
+    "inkSubtle": "$color.muted",
+    "neutral": "$color.brand",
+    "onAccent": "$color.bg",
+    "displayFont": "Oswald",
+    "bodyFont": "Rubik",
+    "monoFont": "Roboto Mono",
+    "fallbackFont": null,
+    "paneBorderColor": "#323337",
+    "signature": null,
+    "signatureSize": 14,
+    "cornerMark": null,
+    "headerBand": false,
+    "headerMeta": false,
+    "inkFaint": "$color.muted",
+    "viewportWidth": null,
+    "viewportHeight": null,
+    "bandIconPosition": "24:12",
+    "bandTop": 17,
+    "bandInset": 24,
+    "styles": {
+      "header": ".h { display: flex; flex-direction: {{ headerDirection }}; align-items: {{ headerAlign }}; justify-content: {{ headerJustify }}; gap: {{ headerGap }}px; width: {{ headerSize.0 }}px; height: {{ headerSize.1 }}px } .p { font: {{ productWeight }} {{ productSize }}px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: {{ productSpacing }}px; color: {{ ink }} } .k { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ neutral }} } .v { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ inkSubtle }} }",
+      "band": ".hb { display: flex; align-items: baseline; width: {{ frameSize.0 }}px; height: 57px; padding: {{ bandTop }}px {{ bandInset }}px 0; border-bottom: 1px solid {{ paneBorderColor }} } .i { width: {{ iconSize }}px; margin-right: 12px } .p { font: 700 18px {{ displayFont }}{{ fallbackStack.css }}; color: {{ ink }} } .k { margin-left: 16px; font: 500 14px {{ monoFont }}{{ fallbackStack.css }}; color: {{ neutral }} } .g { flex-grow: 1 } .m { font: 500 12px {{ monoFont }}{{ fallbackStack.css }}; color: {{ inkFaint }}; text-transform: uppercase } .d { margin: 0 5px }",
+      "caption": ".cap { display: flex; flex-direction: {{ captionDirection }}; justify-content: {{ captionJustify }}; gap: {{ captionGap }}px; width: {{ captionSize.0 }}px; height: {{ captionSize.1 }}px } .n { width: {{ counterWidth }}px; padding-top: {{ counterPad }}px; font: {{ metaWeight }} {{ counterSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ neutral }} } .t { margin: 0; font: {{ captionWeight }} {{ captionTextSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ captionLeading }}px; color: {{ ink }}; line-clamp: {{ captionLines }} }"
+    },
+    "fallbackStack": {
+      "$when": "fallbackFont",
+      "css": ", \"{{ fallbackFont }}\""
+    },
+    "productItem": {
+      "$when": "product",
+      "html": "<span class=\"p\">{{ product }}</span>"
+    },
+    "ticketItem": {
+      "$when": ["ticket", "showTicket"],
+      "html": "<span class=\"k\">{{ ticket }}</span>"
+    },
+    "viewportItem": {
+      "$when": ["viewportName", "showViewport"],
+      "html": "<span class=\"v\">{{ viewportName }}</span>"
+    },
+    "signatureItem": {
+      "$when": "signature",
+      "html": "<span class=\"s\">{{ signature }}</span>"
+    },
+    "signatureStyle": {
+      "$when": "signature",
+      "css": " .s { font: {{ metaWeight }} {{ signatureSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ inkSubtle }} }"
+    },
+    "metaSizeItem": {
+      "$when": ["viewportWidth", "viewportHeight"],
+      "text": " {{ viewportWidth }}×{{ viewportHeight }}"
+    },
+    "metaItem": {
+      "$when": "headerMeta",
+      "html": "<span class=\"m\">{{ viewportName }}{{ metaSizeItem.text }}<span class=\"d\">·</span>{{ beforeBadge }} / {{ afterBadge }}</span>"
+    },
+    "metaStyle": {
+      "$when": "headerMeta",
+      "css": " .m { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ inkFaint }}; text-transform: uppercase } .d { margin: 0 5px }"
+    },
+    "bandIconSpace": {
+      "$when": ["icon", "showIcon"],
+      "html": "<span class=\"i\"></span>"
+    },
+    "headerIcon": {
+      "$when": ["header", "icon", "showIcon", "!headerBand"],
+      "name": "header_icon",
+      "type": "image",
+      "url": "{{ icon }}",
+      "options": {
+        "position": "{{ iconPosition }}",
+        "scale": "{{ iconSize }}:-1"
+      }
+    },
+    "headerText": {
+      "$when": ["header", "!headerBand"],
+      "name": "header",
+      "type": "html",
+      "width": "{{ headerSize.0 }}",
+      "height": "{{ headerSize.1 }}",
+      "html": "<div class=\"h\">{{ productItem.html }}{{ ticketItem.html }}{{ viewportItem.html }}{{ metaItem.html }}{{ signatureItem.html }}</div>",
+      "css": "{{ styles.header }}{{ signatureStyle.css }}{{ metaStyle.css }}{{ productColorStyle.css }}",
+      "options": {
+        "position": "{{ headerPlace.at }}"
+      }
+    },
+    "bandIcon": {
+      "$when": ["header", "headerBand", "icon", "showIcon"],
+      "name": "band_icon",
+      "type": "image",
+      "url": "{{ icon }}",
+      "options": {
+        "position": "{{ bandIconPosition }}",
+        "scale": "{{ iconSize }}:-1"
+      }
+    },
+    "headerBandText": {
+      "$when": ["header", "headerBand"],
+      "name": "header_band",
+      "type": "html",
+      "width": "{{ frameSize.0 }}",
+      "height": 57,
+      "html": "<div class=\"hb\">{{ bandIconSpace.html }}{{ productItem.html }}{{ ticketItem.html }}<span class=\"g\"></span>{{ metaItem.html }}{{ signatureItem.html }}</div>",
+      "css": "{{ styles.band }}{{ signatureStyle.css }}",
+      "options": {
+        "position": "0:0"
+      }
+    },
+    "cornerMarkLayer": {
+      "$when": "cornerMark",
+      "name": "corner_mark",
+      "type": "image",
+      "url": "{{ cornerMark.url }}",
+      "options": {
+        "position": "{{ cornerMark.position.0 }}:{{ cornerMark.position.1 }}",
+        "scale": "{{ cornerMark.width }}:-1",
+        "opacity": "{{ cornerMark.opacity }}"
+      }
+    },
+    "captionFade1": {
+      "$first": [
+        {
+          "$when": "steps.1",
+          "keys": [
+            {
+              "t": "{{ steps.0.at }}",
+              "v": 0
+            },
+            {
+              "t": "+{{ captionFade }}",
+              "v": 1
+            },
+            {
+              "t": "cue:step2 - {{ captionFade }}",
+              "v": 1
+            },
+            {
+              "t": "cue:step2",
+              "v": 0
+            }
+          ]
+        },
+        {
+          "keys": [
+            {
+              "t": "{{ steps.0.at }}",
+              "v": 0
+            },
+            {
+              "t": "+{{ captionFade }}",
+              "v": 1
+            },
+            {
+              "t": "{{ clipSeconds }}",
+              "v": 1
+            }
+          ]
+        }
+      ]
+    },
+    "captionFade2": {
+      "$first": [
+        {
+          "$when": "steps.2",
+          "keys": [
+            {
+              "t": "{{ steps.1.at }}",
+              "v": 0
+            },
+            {
+              "t": "+{{ captionFade }}",
+              "v": 1
+            },
+            {
+              "t": "cue:step3 - {{ captionFade }}",
+              "v": 1
+            },
+            {
+              "t": "cue:step3",
+              "v": 0
+            }
+          ]
+        },
+        {
+          "keys": [
+            {
+              "t": "{{ steps.1.at }}",
+              "v": 0
+            },
+            {
+              "t": "+{{ captionFade }}",
+              "v": 1
+            },
+            {
+              "t": "{{ clipSeconds }}",
+              "v": 1
+            }
+          ]
+        }
+      ]
+    },
+    "captionFade3": {
+      "$first": [
+        {
+          "$when": "steps.3",
+          "keys": [
+            {
+              "t": "{{ steps.2.at }}",
+              "v": 0
+            },
+            {
+              "t": "+{{ captionFade }}",
+              "v": 1
+            },
+            {
+              "t": "cue:step4 - {{ captionFade }}",
+              "v": 1
+            },
+            {
+              "t": "cue:step4",
+              "v": 0
+            }
+          ]
+        },
+        {
+          "keys": [
+            {
+              "t": "{{ steps.2.at }}",
+              "v": 0
+            },
+            {
+              "t": "+{{ captionFade }}",
+              "v": 1
+            },
+            {
+              "t": "{{ clipSeconds }}",
+              "v": 1
+            }
+          ]
+        }
+      ]
+    },
+    "captionFade4": {
+      "$first": [
+        {
+          "keys": [
+            {
+              "t": "{{ steps.3.at }}",
+              "v": 0
+            },
+            {
+              "t": "+{{ captionFade }}",
+              "v": 1
+            },
+            {
+              "t": "{{ clipSeconds }}",
+              "v": 1
+            }
+          ]
+        }
+      ]
+    },
+    "caption1": {
+      "$when": "steps.0",
+      "name": "caption_1",
+      "type": "html",
+      "width": "{{ captionSize.0 }}",
+      "height": "{{ captionSize.1 }}",
+      "html": "<div class=\"cap\"><span class=\"n\">1/{{ stepTotal.n }}</span><p class=\"t\">{{ steps.0.text }}</p></div>",
+      "css": "{{ styles.caption }}",
+      "options": {
+        "position": "{{ captionPosition }}",
+        "animate": {
+          "opacity": "{{ captionFade1.keys }}"
+        }
+      }
+    },
+    "caption2": {
+      "$when": "steps.1",
+      "name": "caption_2",
+      "type": "html",
+      "width": "{{ captionSize.0 }}",
+      "height": "{{ captionSize.1 }}",
+      "html": "<div class=\"cap\"><span class=\"n\">2/{{ stepTotal.n }}</span><p class=\"t\">{{ steps.1.text }}</p></div>",
+      "css": "{{ styles.caption }}",
+      "options": {
+        "position": "{{ captionPosition }}",
+        "animate": {
+          "opacity": "{{ captionFade2.keys }}"
+        }
+      }
+    },
+    "caption3": {
+      "$when": "steps.2",
+      "name": "caption_3",
+      "type": "html",
+      "width": "{{ captionSize.0 }}",
+      "height": "{{ captionSize.1 }}",
+      "html": "<div class=\"cap\"><span class=\"n\">3/{{ stepTotal.n }}</span><p class=\"t\">{{ steps.2.text }}</p></div>",
+      "css": "{{ styles.caption }}",
+      "options": {
+        "position": "{{ captionPosition }}",
+        "animate": {
+          "opacity": "{{ captionFade3.keys }}"
+        }
+      }
+    },
+    "caption4": {
+      "$when": "steps.3",
+      "name": "caption_4",
+      "type": "html",
+      "width": "{{ captionSize.0 }}",
+      "height": "{{ captionSize.1 }}",
+      "html": "<div class=\"cap\"><span class=\"n\">4/{{ stepTotal.n }}</span><p class=\"t\">{{ steps.3.text }}</p></div>",
+      "css": "{{ styles.caption }}",
+      "options": {
+        "position": "{{ captionPosition }}",
+        "animate": {
+          "opacity": "{{ captionFade4.keys }}"
+        }
+      }
+    }
+  },
+  "variants": {
+    "landscapeCaptures": {},
+    "landscapeCapturesHouse": {
+      "headerPosition": "76:28",
+      "iconPosition": "32:32"
+    },
+    "portraitCaptures": {
+      "orientation": "portrait",
+      "top": 84,
+      "bottom": 20,
+      "pane": [288, 616],
+      "iconPosition": "32:12",
+      "headerSize": [236, 72],
+      "headerPosition": "76:8",
+      "headerDirection": "column",
+      "headerAlign": "flex-start",
+      "headerJustify": "flex-start",
+      "captionPosition": "360:84",
+      "captionSize": [888, 616],
+      "captionDirection": "column",
+      "captionJustify": "center",
+      "captionGap": 12,
+      "captionTextSize": 32,
+      "captionLeading": 44,
+      "captionLines": 8,
+      "counterSize": 20,
+      "counterWidth": 96,
+      "counterPad": 0
+    },
+    "portrait": {
+      "orientation": "portrait",
+      "frameSize": [720, 1280],
+      "top": 168,
+      "bottom": 436,
+      "iconPosition": "32:36",
+      "headerSize": [612, 40],
+      "headerPosition": "76:32",
+      "captionPosition": "32:868",
+      "captionSize": [656, 380],
+      "captionTextSize": 28,
+      "captionLeading": 38,
+      "captionLines": 8,
+      "captionDirection": "column",
+      "captionGap": 8,
+      "counterWidth": 96,
+      "counterPad": 0
+    },
+    "portraitCapturesHouse": {
+      "orientation": "portrait",
+      "top": 84,
+      "bottom": 20,
+      "pane": [288, 616],
+      "iconPosition": "32:12",
+      "headerSize": [236, 72],
+      "headerPosition": "76:8",
+      "headerDirection": "column",
+      "headerAlign": "flex-start",
+      "headerJustify": "flex-start",
+      "captionPosition": "360:84",
+      "captionSize": [888, 616],
+      "captionDirection": "column",
+      "captionJustify": "center",
+      "captionGap": 12,
+      "captionTextSize": 32,
+      "captionLeading": 44,
+      "captionLines": 8,
+      "counterSize": 20,
+      "counterWidth": 96,
+      "counterPad": 0
+    }
+  },
+  "jobs": ["prove"],
+  "useWhen": "one capture to explain, nothing to compare",
+  "avoidWhen": "There is an old and a new behaviour to put side by side; use the comparison.",
+  "sections": [
+    {
+      "name": "{{ sectionName }}",
+      "type": "video",
+      "options": {
+        "videoUrl": "{{ source }}",
+        "duration": "{{ clipSeconds }}",
+        "muteSection": "{{ muteSection }}",
+        "clip": "{{ trim }}",
+        "fit": "off"
+      },
+      "cues": {
+        "walkthrough": "{{ cueFirst.at }}",
+        "step2": "{{ cueSecond.at }}",
+        "step3": "{{ cueThird.at }}",
+        "step4": "{{ cueFourth.at }}"
+      },
+      "filters": [
+        {
+          "type": "setsar",
+          "value": "1"
+        },
+        {
+          "type": "scale",
+          "values": {
+            "w": "{{ paneWidth.value }}",
+            "h": "{{ paneHeight.value }}",
+            "force_original_aspect_ratio": "decrease",
+            "force_divisible_by": 2
+          }
+        },
+        {
+          "type": "pad",
+          "values": {
+            "w": "{{ paneWidth.value }}",
+            "h": "{{ paneHeight.value }}",
+            "x": "(ow-iw)/2",
+            "y": "(oh-ih)/2",
+            "color": "{{ letterbox }}"
+          }
+        },
+        {
+          "type": "pad",
+          "values": {
+            "w": "{{ frameSize.0 }}",
+            "h": "{{ frameSize.1 }}",
+            "x": "{{ padding }}",
+            "y": "{{ top }}",
+            "color": "{{ surface }}"
+          }
+        },
+        {
+          "type": "setsar",
+          "value": "1"
+        },
+        {
+          "type": "scale",
+          "value": "output"
+        }
+      ],
+      "inputs": [
+        "{{ headerIcon }}",
+        "{{ headerText }}",
+        "{{ bandIcon }}",
+        "{{ headerBandText }}",
+        "{{ cornerMarkLayer }}",
+        "{{ caption1 }}",
+        "{{ caption2 }}",
+        "{{ caption3 }}",
+        "{{ caption4 }}",
+        "{{ stepsLimit }}"
+      ]
+    }
+  ]
+}

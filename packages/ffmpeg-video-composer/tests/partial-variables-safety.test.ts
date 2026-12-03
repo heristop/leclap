@@ -359,6 +359,28 @@ describe('partial variables: $when', () => {
     expect(out.text).toBe('x ');
   });
 
+  it('reads a list index past the end as absent in a $when, and leaves its placeholder as written', () => {
+    const partial: Bag = {
+      variables: { steps: ['a'] },
+      sections: [
+        {
+          name: 's',
+          inputs: [
+            { $when: 'steps.0', name: 'first' },
+            { $when: 'steps.1', name: 'second' },
+            { $when: '!steps.1', name: 'noSecond' },
+          ],
+          text: 'x {{ steps.3 }}',
+        },
+      ],
+    };
+    const names = (section: Bag) => (section.inputs as Bag[]).map((input) => input.name);
+
+    expect(names(expand(partial))).toEqual(['first', 'noSecond']);
+    expect(names(expand(partial, { steps: ['a', 'b'] }))).toEqual(['first', 'second']);
+    expect(expand(partial).text).toBe('x {{ steps.3 }}');
+  });
+
   it('refuses a $when that names no variable or is not a name', () => {
     const unknown = refusal({ variables: { a: 1 }, sections: [{ name: 's', box: { $when: 'nope', x: 1 } }] });
     const invalid = refusal({ variables: { a: 1 }, sections: [{ name: 's', box: { $when: 3, x: 1 } }] });

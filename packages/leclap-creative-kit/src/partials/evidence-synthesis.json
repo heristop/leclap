@@ -1,0 +1,195 @@
+{
+  "description": "Synthesis card: closes an evidence video with its title (\"In short\") and up to 3 points as a numbered list, each fading in 0.4 s after the one before. One card in the house card style of the cards partial (card, hairline, theme, fonts, cornerMark); it lasts max(3, 1.5 + 1.2 × points) seconds. title is 40 characters at most and each point 90. variant \"portrait\" is the 720x1280 frame. cornerMark takes null. A fourth point is refused.",
+  "escape": true,
+  "variables": {
+    "title": "In short",
+    "points": ["The change in one sentence", "What to check first"],
+    "pointAt": [0.6, 1, 1.4],
+    "pointFade": 0.3,
+    "duration": {
+      "$first": [
+        {
+          "$when": "points.2",
+          "value": 5.1
+        },
+        {
+          "$when": "points.1",
+          "value": 3.9
+        },
+        {
+          "value": 3
+        }
+      ]
+    },
+    "pointsLimit": {
+      "$when": ["points.3", "points_take_at_most_3"],
+      "name": "too_many_points"
+    },
+    "muteSection": true,
+    "cardPosition": "160:132",
+    "cardSize": [960, 456],
+    "cardPadding": [40, 48],
+    "cardRadius": 20,
+    "cardBorder": 2,
+    "ruleHeight": 2,
+    "cardMotion": {
+      "type": "fade",
+      "delay": 0,
+      "duration": 0.3
+    },
+    "cardCamera": {
+      "preset": "push-in",
+      "amount": 0.04
+    },
+    "titleSize": 44,
+    "titleLeading": 52,
+    "titleLines": 1,
+    "pointSize": 28,
+    "pointLeading": 36,
+    "pointLines": 2,
+    "pointGap": 18,
+    "numberWidth": 44,
+    "numberSize": 20,
+    "headlineWeight": 500,
+    "headlineSpacing": 0,
+    "summaryWeight": 400,
+    "metaWeight": 400,
+    "card": "$color.surface",
+    "hairline": "#323337",
+    "surface": "$color.bg",
+    "ink": "$color.fg",
+    "inkSubtle": "$color.muted",
+    "neutral": "$color.brand",
+    "onAccent": "$color.bg",
+    "fallbackFont": null,
+    "displayFont": "Oswald",
+    "bodyFont": "Rubik",
+    "monoFont": "Roboto Mono",
+    "frameSize": [1280, 720],
+    "cornerMark": null,
+    "fallbackStack": {
+      "$when": "fallbackFont",
+      "css": ", \"{{ fallbackFont }}\""
+    },
+    "cornerMarkLayer": {
+      "$when": "cornerMark",
+      "name": "corner_mark",
+      "type": "image",
+      "url": "{{ cornerMark.url }}",
+      "options": {
+        "position": "{{ cornerMark.position.0 }}:{{ cornerMark.position.1 }}",
+        "scale": "{{ cornerMark.width }}:-1",
+        "opacity": "{{ cornerMark.opacity }}"
+      }
+    },
+    "styles": {
+      "card": ".card { display: flex; flex-direction: column; justify-content: space-between; width: {{ cardSize.0 }}px; height: {{ cardSize.1 }}px; padding: {{ cardPadding.0 }}px {{ cardPadding.1 }}px; background-color: {{ card }}; border: {{ cardBorder }}px solid {{ hairline }}; border-radius: {{ cardRadius }}px } .title { margin: 0 0 20px; font: {{ headlineWeight }} {{ titleSize }}px {{ displayFont }}{{ fallbackStack.css }}; line-height: {{ titleLeading }}px; letter-spacing: {{ headlineSpacing }}px; color: {{ ink }}; line-clamp: {{ titleLines }} } .rule { height: {{ ruleHeight }}px; background-color: {{ hairline }} } .list { display: flex; flex-direction: column; justify-content: center; flex-grow: 1; gap: {{ pointGap }}px } .pt { display: flex; align-items: flex-start; gap: 16px } .nm { width: {{ numberWidth }}px; padding-top: 8px; font: {{ metaWeight }} {{ numberSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ neutral }} } .tx { margin: 0; font: {{ summaryWeight }} {{ pointSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ pointLeading }}px; color: {{ ink }}; line-clamp: {{ pointLines }} }"
+    },
+    "titleItem": {
+      "$when": "title",
+      "html": "<p class=\"title\">{{ title }}</p>"
+    },
+    "pointItem1": {
+      "$when": "points.0",
+      "html": "<div class=\"pt\" data-motion=\"p1\"><span class=\"nm\">1</span><p class=\"tx\">{{ points.0 }}</p></div>"
+    },
+    "pointItem2": {
+      "$when": "points.1",
+      "html": "<div class=\"pt\" data-motion=\"p2\"><span class=\"nm\">2</span><p class=\"tx\">{{ points.1 }}</p></div>"
+    },
+    "pointItem3": {
+      "$when": "points.2",
+      "html": "<div class=\"pt\" data-motion=\"p3\"><span class=\"nm\">3</span><p class=\"tx\">{{ points.2 }}</p></div>"
+    },
+    "pointMotion1": {
+      "$when": "points.0",
+      "opacity": [
+        {
+          "t": "{{ pointAt.0 }}",
+          "v": 0
+        },
+        {
+          "t": "+{{ pointFade }}",
+          "v": 1
+        }
+      ]
+    },
+    "pointMotion2": {
+      "$when": "points.1",
+      "opacity": [
+        {
+          "t": "{{ pointAt.1 }}",
+          "v": 0
+        },
+        {
+          "t": "+{{ pointFade }}",
+          "v": 1
+        }
+      ]
+    },
+    "pointMotion3": {
+      "$when": "points.2",
+      "opacity": [
+        {
+          "t": "{{ pointAt.2 }}",
+          "v": 0
+        },
+        {
+          "t": "+{{ pointFade }}",
+          "v": 1
+        }
+      ]
+    }
+  },
+  "variants": {
+    "portrait": {
+      "cardPosition": "40:320",
+      "cardSize": [640, 640],
+      "cardPadding": [36, 40],
+      "titleSize": 40,
+      "titleLeading": 48,
+      "titleLines": 2,
+      "pointSize": 26,
+      "pointLeading": 34,
+      "pointLines": 3,
+      "numberWidth": 40,
+      "frameSize": [720, 1280]
+    }
+  },
+  "jobs": ["close"],
+  "useWhen": "Sum the change up in a few points before the outro of an evidence video.",
+  "avoidWhen": "There is nothing to add to the headline and the summary of the cards.",
+  "sections": [
+    {
+      "name": "evidence_synthesis",
+      "type": "color_background",
+      "options": {
+        "duration": "{{ duration.value }}",
+        "backgroundColor": "{{ surface }}",
+        "muteSection": "{{ muteSection }}"
+      },
+      "inputs": [
+        "{{ cornerMarkLayer }}",
+        {
+          "name": "card",
+          "type": "html",
+          "width": "{{ cardSize.0 }}",
+          "height": "{{ cardSize.1 }}",
+          "html": "<div class=\"card\">{{ titleItem.html }}<div class=\"rule\"></div><div class=\"list\">{{ pointItem1.html }}{{ pointItem2.html }}{{ pointItem3.html }}</div></div>",
+          "css": "{{ styles.card }}",
+          "options": {
+            "position": "{{ cardPosition }}",
+            "motion": "{{ cardMotion }}"
+          },
+          "motion": {
+            "p1": "{{ pointMotion1 }}",
+            "p2": "{{ pointMotion2 }}",
+            "p3": "{{ pointMotion3 }}"
+          }
+        },
+        "{{ pointsLimit }}"
+      ],
+      "camera": "{{ cardCamera }}"
+    }
+  ]
+}

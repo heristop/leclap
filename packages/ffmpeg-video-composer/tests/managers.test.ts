@@ -1173,6 +1173,24 @@ describe('MapManager', () => {
       );
     });
 
+    it('leaves the main video leg unscaled under an overlay when the section sets fit off', () => {
+      const { manager, segment } = build({
+        section: {
+          name: 's',
+          type: 'video',
+          filters: [{ type: 'pad', values: { w: 1280, h: 720, x: 32, y: 152 } }],
+          options: { duration: 10, fit: 'off' },
+        } as unknown as Section,
+      });
+      manager.addAnimationOverlay(makeAnimInput(), 2, '1280:720');
+      // fit off promises no scaling: the section's own filters conform the clip, so it is not cover-cropped first
+      expect(segment.filtersMapList.some((chain) => chain.includes('[anim_norm]'))).toBe(false);
+      expect(segment.filtersMapList.some((chain) => chain.includes('crop=1280:720'))).toBe(false);
+      const background = segment.filtersMapList.find((chain) => chain.includes('[anim_bg]'));
+      expect(background).toContain('[1:v]');
+      expect(background).toContain('F(pad)');
+    });
+
     it('bakes the section filters into the background so the animation overlays ON TOP (not blurred)', () => {
       const { manager, segment } = build({
         section: {

@@ -5,6 +5,7 @@ import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { compile } from '@/index';
+import { BaseTemplateValidator } from '@/services/BaseTemplateValidator';
 import { contrastRatio, parseColor, type Rgb } from '@/core/color-contrast';
 import { expandSectionsSafe } from '@/core/expand-sections';
 import { resolveThemeDescriptor } from '@/core/theme/resolve';
@@ -29,7 +30,7 @@ const library = path.join(kit, 'library');
 
 type Bag = Record<string, any>;
 
-const partials = ['evidence-comparison', 'evidence-cards'].map((id) => ({
+const partials = ['evidence-comparison', 'evidence-cards', 'evidence-walkthrough', 'evidence-synthesis'].map((id) => ({
   id,
   ...(JSON.parse(fs.readFileSync(path.join(kit, 'partials', `${id}.json`), 'utf8')) as Bag),
 }));
@@ -356,4 +357,123 @@ describe('evidence partials: a real 720x1280 render', () => {
     expect(green).toBeLessThan(170);
     expect(blue).toBeGreaterThan(140);
   }, 300_000);
+});
+
+describe('evidence partials: the walkthrough and the synthesis card', () => {
+  const STEPS = [
+    { at: 0.5, text: 'The cart icon gains a count' },
+    { at: 2, text: 'The drawer opens from the right' },
+    { at: 4, text: 'The total updates in place' },
+  ];
+
+  function single(ref: string, variables: Bag, variant?: string): Bag {
+    return {
+      partials,
+      global: { orientation: 'landscape', musicEnabled: false, fps: 30, transition: { type: 'cut' } },
+      sections: [{ type: 'partial', ref, prefix: 'x_', ...(variant && { variant }), variables }],
+    };
+  }
+
+  const captions = (section: Bag): Bag[] =>
+    (section.inputs as Bag[]).filter((input) => /^caption_\d$/.test(String(input.name)));
+  const opacity = (layer: Bag): Array<{ t: number | string; v: number }> =>
+    (layer.options as Bag).animate.opacity as Array<{ t: number | string; v: number }>;
+
+  it('expands the walkthrough partial to one video section of clipSeconds with one caption per step', () => {
+    const sections = expanded(single('evidence-walkthrough', { steps: STEPS, clipSeconds: 6 })).sections as Bag[];
+    const layers = captions(sections[0]);
+
+    expect(sections).toHaveLength(1);
+    expect(sections[0].type).toBe('video');
+    expect((sections[0].options as Bag).duration).toBe(6);
+    expect(layers).toHaveLength(3);
+    expect(layers.map((layer) => opacity(layer)[0].t)).toEqual([0.5, 2, 4]);
+    // A caption leaves where the next one arrives; the cues name those moments.
+    expect(sections[0].cues).toEqual({ walkthrough: 0.5, step2: 2, step3: 4 });
+    expect(opacity(layers[0]).at(-1)).toEqual({ t: 'cue:step2', v: 0 });
+    expect(opacity(layers[1]).at(-1)).toEqual({ t: 'cue:step3', v: 0 });
+  });
+
+  it('holds the last walkthrough caption to the end of the clip', () => {
+    const sections = expanded(single('evidence-walkthrough', { steps: STEPS, clipSeconds: 6 })).sections as Bag[];
+    const last = captions(sections[0]).at(-1) as Bag;
+
+    expect(opacity(last).at(-1)).toEqual({ t: 6, v: 1 });
+  });
+
+  it('counts the steps in each caption and keeps the text escaped', () => {
+    const steps = [
+      { at: 1, text: 'One <b>bold</b> claim' },
+      { at: 3, text: 'Two' },
+    ];
+    const sections = expanded(single('evidence-walkthrough', { steps, clipSeconds: 6 })).sections as Bag[];
+    const [first, second] = captions(sections[0]);
+
+    expect(first.html).toContain('1/2');
+    expect(second.html).toContain('2/2');
+    expect(first.html).toContain('One &lt;b&gt;bold&lt;/b&gt; claim');
+  });
+
+  it('refuses a fifth walkthrough step', () => {
+    const steps = [...STEPS, { at: 4.5, text: 'Four' }, { at: 5, text: 'Five' }];
+    const result = expandSectionsSafe(single('evidence-walkthrough', { steps, clipSeconds: 6 }) as never);
+
+    expect(result.ok).toBe(false);
+    expect(result.ok ? '' : result.error.code).toBe('partial_when_unknown');
+    expect(result.ok ? '' : result.error.message).toContain('steps');
+    expect(expandSectionsSafe(single('evidence-walkthrough', { steps: STEPS.slice(0, 1) }) as never).ok).toBe(true);
+  });
+
+  it.each([
+    ['landscapeCaptures', 'landscape'],
+    ['portraitCaptures', 'landscape'],
+    ['landscapeCapturesHouse', 'landscape'],
+    ['portraitCapturesHouse', 'landscape'],
+    ['portrait', 'portrait'],
+  ])('expands in the %s variant', (variant, orientation) => {
+    const template = single('evidence-walkthrough', { steps: STEPS, clipSeconds: 6 }, variant);
+
+    (template.global as Bag).orientation = orientation;
+
+    const sections = expanded(template).sections as Bag[];
+
+    expect(sections[0].type).toBe('video');
+    expect(captions(sections[0])).toHaveLength(3);
+  });
+
+  it('expands the synthesis partial to one card of max(3, 1.5 + 1.2 × points) seconds', () => {
+    const duration = (points: string[]): number => {
+      const sections = expanded(single('evidence-synthesis', { points })).sections as Bag[];
+
+      expect(sections).toHaveLength(1);
+
+      return (sections[0].options as Bag).duration as number;
+    };
+
+    expect(duration(['One', 'Two'])).toBeCloseTo(3.9, 5);
+    expect(duration(['One'])).toBe(3);
+    expect(duration(['One', 'Two', 'Three'])).toBeCloseTo(5.1, 5);
+  });
+
+  it('numbers the points of the synthesis, one after the other, and refuses a fourth', () => {
+    const sections = expanded(single('evidence-synthesis', { title: 'In short', points: ['A', 'B'] }))
+      .sections as Bag[];
+    const card = (sections[0].inputs as Bag[]).find((input) => input.name === 'card') as Bag;
+    const motion = card.motion as Bag;
+    const starts = ['p1', 'p2'].map((key) => (motion[key] as Bag).opacity[0].t as number);
+
+    expect(card.html).toContain('In short');
+    expect(Object.keys(motion).filter((key) => key.startsWith('p'))).toEqual(['p1', 'p2']);
+    expect(starts[1] - starts[0]).toBeCloseTo(0.4, 5);
+    expect(expandSectionsSafe(single('evidence-synthesis', { points: ['A', 'B', 'C', 'D'] }) as never).ok).toBe(false);
+  });
+
+  it('validates both new partials with no content (lenient)', () => {
+    for (const ref of ['evidence-walkthrough', 'evidence-synthesis']) {
+      const result = new BaseTemplateValidator().validateTemplate(single(ref, {}) as never);
+
+      expect(result.errors ?? [], ref).toEqual([]);
+      expect(result.success, ref).toBe(true);
+    }
+  });
 });

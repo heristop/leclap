@@ -107,11 +107,14 @@ class MapManager {
     // unshift keeps the normalize pad defined before the background map that consumes it. COVER (scale up
     // to fill, then crop the overflow) preserves the clip's aspect — a bare `scale=W:H` would stretch a
     // source whose ratio differs from the output (e.g. a portrait clip under a 1:1 square template). A
-    // letterboxed section keeps the whole frame with bars instead, as it does without overlays.
-    if (videoScale) {
+    // letterboxed section keeps the whole frame with bars instead, as it does without overlays. Fit "off" promises
+    // no scaling: the section's own filters conform the clip, so the raw leg goes through untouched.
+    const sectionFit = resolveFit(this.currentSection.options);
+
+    if (videoScale && sectionFit !== 'off') {
       const normalizedPad = assertSafePadLabel(`${name}_norm`);
       const fit =
-        resolveFit(this.currentSection.options) === 'letterbox'
+        sectionFit === 'letterbox'
           ? `force_original_aspect_ratio=decrease,pad=${videoScale}:(ow-iw)/2:(oh-ih)/2`
           : `force_original_aspect_ratio=increase,crop=${videoScale}`;
       this.segment.filtersMapList.unshift(`[${videoStream}]scale=${videoScale}:${fit},setsar=1[${normalizedPad}]`);

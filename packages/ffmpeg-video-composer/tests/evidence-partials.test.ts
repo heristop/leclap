@@ -414,14 +414,15 @@ describe('evidence partials: the walkthrough and the synthesis card', () => {
     expect(first.html).toContain('One &lt;b&gt;bold&lt;/b&gt; claim');
   });
 
-  it('refuses a fifth walkthrough step', () => {
+  it('renders at most 4 captions: a fifth step is not drawn', () => {
     const steps = [...STEPS, { at: 4.5, text: 'Four' }, { at: 5, text: 'Five' }];
-    const result = expandSectionsSafe(single('evidence-walkthrough', { steps, clipSeconds: 6 }) as never);
+    const sections = expanded(single('evidence-walkthrough', { steps, clipSeconds: 6 })).sections as Bag[];
+    const layers = captions(sections[0]);
 
-    expect(result.ok).toBe(false);
-    expect(result.ok ? '' : result.error.code).toBe('partial_when_unknown');
-    expect(result.ok ? '' : result.error.message).toContain('steps');
-    expect(expandSectionsSafe(single('evidence-walkthrough', { steps: STEPS.slice(0, 1) }) as never).ok).toBe(true);
+    expect(layers).toHaveLength(4);
+    expect(layers.map((layer) => opacity(layer)[0].t)).toEqual([0.5, 2, 4, 4.5]);
+    expect(JSON.stringify(sections[0])).not.toContain('Five');
+    expect(sections[0].cues).toEqual({ walkthrough: 0.5, step2: 2, step3: 4, step4: 4.5 });
   });
 
   it.each([
@@ -455,7 +456,7 @@ describe('evidence partials: the walkthrough and the synthesis card', () => {
     expect(duration(['One', 'Two', 'Three'])).toBeCloseTo(5.1, 5);
   });
 
-  it('numbers the points of the synthesis, one after the other, and refuses a fourth', () => {
+  it('numbers the points of the synthesis, one after the other, and draws at most three', () => {
     const sections = expanded(single('evidence-synthesis', { title: 'In short', points: ['A', 'B'] }))
       .sections as Bag[];
     const card = (sections[0].inputs as Bag[]).find((input) => input.name === 'card') as Bag;
@@ -465,7 +466,10 @@ describe('evidence partials: the walkthrough and the synthesis card', () => {
     expect(card.html).toContain('In short');
     expect(Object.keys(motion).filter((key) => key.startsWith('p'))).toEqual(['p1', 'p2']);
     expect(starts[1] - starts[0]).toBeCloseTo(0.4, 5);
-    expect(expandSectionsSafe(single('evidence-synthesis', { points: ['A', 'B', 'C', 'D'] }) as never).ok).toBe(false);
+    const four = expanded(single('evidence-synthesis', { points: ['A', 'B', 'C', 'D'] })).sections as Bag[];
+
+    expect(JSON.stringify(four[0])).not.toContain('"D"');
+    expect((four[0].options as Bag).duration as number).toBeCloseTo(5.1, 5);
   });
 
   it('validates both new partials with no content (lenient)', () => {

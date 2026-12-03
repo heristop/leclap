@@ -1191,6 +1191,21 @@ describe('MapManager', () => {
       expect(background).toContain('F(pad)');
     });
 
+    it('still cover-crops the main video leg under an overlay for the legacy forceAspectRatio: false', () => {
+      const { manager, segment } = build({
+        section: {
+          name: 's',
+          type: 'project_video',
+          filters: [],
+          options: { duration: 10, forceAspectRatio: false },
+        } as unknown as Section,
+      });
+      manager.addAnimationOverlay(makeAnimInput(), 2, '1280:720');
+      expect(segment.filtersMapList).toContain(
+        '[0:v]scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,setsar=1[anim_norm]'
+      );
+    });
+
     it('bakes the section filters into the background so the animation overlays ON TOP (not blurred)', () => {
       const { manager, segment } = build({
         section: {

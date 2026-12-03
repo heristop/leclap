@@ -1,5 +1,5 @@
 {
-  "description": "Synthesis card: closes an evidence video with its title (\"In short\") and up to 3 points as a numbered list, each fading in 0.4 s after the one before. One card in the house card style of the cards partial (card, hairline, theme, fonts, cornerMark); it lasts max(3, 1.5 + 1.2 × points) seconds. title is 40 characters at most and each point 90. variant \"portrait\" is the 720x1280 frame. cornerMark takes null. A fourth point is refused.",
+  "description": "Synthesis card: closes an evidence video with its title (\"In short\") and up to 3 points as a numbered list, each fading in 0.4 s after the one before. One card in the house card style of the cards partial (card, hairline, theme, fonts, cornerMark); it lasts max(3, 1.5 + 1.2 × points) seconds. title is 40 characters at most and each point 90. variant \"portrait\" is the 720x1280 frame. cornerMark takes null. Only the first three points are drawn; the template field caps the list.",
   "escape": true,
   "variables": {
     "title": "In short",
@@ -20,10 +20,6 @@
           "value": 3
         }
       ]
-    },
-    "pointsLimit": {
-      "$when": ["points.3", "points_take_at_most_3"],
-      "name": "too_many_points"
     },
     "muteSection": true,
     "cardPosition": "160:132",
@@ -186,8 +182,7 @@
             "p2": "{{ pointMotion2 }}",
             "p3": "{{ pointMotion3 }}"
           }
-        },
-        "{{ pointsLimit }}"
+        }
       ],
       "camera": "{{ cardCamera }}"
     }

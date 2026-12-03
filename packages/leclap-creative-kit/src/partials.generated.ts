@@ -1315,14 +1315,13 @@ export const APP_PARTIALS: TemplatePartial[] = [
   {
     id: 'evidence-synthesis',
     description:
-      'Synthesis card: closes an evidence video with its title ("In short") and up to 3 points as a numbered list, each fading in 0.4 s after the one before. One card in the house card style of the cards partial (card, hairline, theme, fonts, cornerMark); it lasts max(3, 1.5 + 1.2 × points) seconds. title is 40 characters at most and each point 90. variant "portrait" is the 720x1280 frame. cornerMark takes null. A fourth point is refused.',
+      'Synthesis card: closes an evidence video with its title ("In short") and up to 3 points as a numbered list, each fading in 0.4 s after the one before. One card in the house card style of the cards partial (card, hairline, theme, fonts, cornerMark); it lasts max(3, 1.5 + 1.2 × points) seconds. title is 40 characters at most and each point 90. variant "portrait" is the 720x1280 frame. cornerMark takes null. Only the first three points are drawn; the template field caps the list.',
     variables: {
       title: 'In short',
       points: ['The change in one sentence', 'What to check first'],
       pointAt: [0.6, 1, 1.4],
       pointFade: 0.3,
       duration: { $first: [{ $when: 'points.2', value: 5.1 }, { $when: 'points.1', value: 3.9 }, { value: 3 }] },
-      pointsLimit: { $when: ['points.3', 'points_take_at_most_3'], name: 'too_many_points' },
       muteSection: true,
       cardPosition: '160:132',
       cardSize: [960, 456],
@@ -1432,7 +1431,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
   {
     id: 'evidence-walkthrough',
     description:
-      'Walkthrough evidence: one capture, shown whole, with a short caption for each step that fades in at its moment and out at the next. Each caption carries a step counter ("1/3"). It takes the house look of the comparison (theme, fonts, padding, header, cornerMark) and fades only: nothing moves under the text being read. source is a media path; trim.from skips the head of the capture; clipSeconds is how much of it is shown; steps is up to 4 { at, text } entries, in time order, each at seconds from the start of the clip. The section cue "walkthrough" marks the first step. A ref picks the frame with "variant": "landscapeCaptures" (the default), "portraitCaptures" (a tall capture in a 1280x720 video, the captions beside it) or "portrait" (a 720x1280 video), plus the "House" spellings of the first two. One variable switches a feature off with what depends on it: header, showIcon, showTicket, showViewport take false; product, signature and cornerMark take null. A fifth step is refused.',
+      'Walkthrough evidence: one capture, shown whole, with a short caption for each step that fades in at its moment and out at the next. Each caption carries a step counter ("1/3"). It takes the house look of the comparison (theme, fonts, padding, header, cornerMark) and fades only: nothing moves under the text being read. source is a media path; trim.from skips the head of the capture; clipSeconds is how much of it is shown; steps is up to 4 { at, text } entries, in time order, each at seconds from the start of the clip. The section cue "walkthrough" marks the first step. A ref picks the frame with "variant": "landscapeCaptures" (the default), "portraitCaptures" (a tall capture in a 1280x720 video, the captions beside it) or "portrait" (a 720x1280 video), plus the "House" spellings of the first two. One variable switches a feature off with what depends on it: header, showIcon, showTicket, showViewport take false; product, signature and cornerMark take null. Only the first four steps are drawn; the template field caps the list.',
     variables: {
       source: 'captures/capture.webm',
       trim: { from: 0 },
@@ -1449,7 +1448,6 @@ export const APP_PARTIALS: TemplatePartial[] = [
       cueSecond: { $when: 'steps.1', at: '{{ steps.1.at }}' },
       cueThird: { $when: 'steps.2', at: '{{ steps.2.at }}' },
       cueFourth: { $when: 'steps.3', at: '{{ steps.3.at }}' },
-      stepsLimit: { $when: ['steps.4', 'steps_take_at_most_4'], name: 'too_many_steps' },
       frameSize: [1280, 720],
       padding: 32,
       top: 152,

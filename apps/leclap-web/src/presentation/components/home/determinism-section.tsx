@@ -19,6 +19,7 @@ import {
   type StageState,
 } from './determinism-stage.logic';
 import { PillarSection } from './pillar-section';
+import { ScrollCue } from './scroll-cue';
 import { STAGE_TALL } from './stage-queries';
 import { StageTimeline } from './stage-timeline';
 import { useDeterminismStage } from './use-determinism-stage';
@@ -123,6 +124,7 @@ export const DeterminismSection = () => {
         <div ref={root} className="det" {...stageAttributes(pinned, state)}>
           <div className="det-track">
             <div className="det-stage">
+              <ScrollCue />
               <div className="det-grid">
                 <Captions beat={beat} />
                 <div className="det-picture">

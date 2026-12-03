@@ -1,8 +1,9 @@
 {
   "hero": {
+    "reuseHeadline": "Un *template*. Tanti *video*.",
     "eyebrow": "Il motore video per agenti IA",
-    "headlineA": "*Stesso\u00a0JSON*, stesso\u00a0video. *Zero\u00a0codice.*",
-    "subtagline": "Un motore di modelli JSON senza modelli nel rendering. Il tuo agente scrive il modello una volta; LeClap rende sempre lo stesso video su una data piattaforma, a zero token.",
+    "headlineA": "*Stesso JSON*, stesso video. *Zero codice.*",
+    "subtagline": "Usa lo stesso template JSON con diversi agenti di programmazione. Il tuo agente IA usa token per scriverlo. Esegui di nuovo il rendering di un video o cambia i dati di input per creare varianti. Ogni rendering usa zero token.",
     "tally": "LeClap · Sul dispositivo",
     "scrubAria": "Scorri il film di sfondo",
     "startCreating": "Collega il tuo agente",
@@ -173,7 +174,7 @@
       },
       "tokens": {
         "q": "Il rendering costa token?",
-        "a": "No. L’agente spende token per scrivere o modificare il modello; LeClap lo renderizza in locale con FFmpeg, senza modelli nel ciclo, quindi nuovi rendering e varianti non costano token."
+        "a": "Il tuo agente IA usa token quando gli chiedi di scrivere o modificare un modello. Quando il modello è pronto, LeClap lo renderizza in locale con FFmpeg. Usa gli stessi dati di input per eseguire di nuovo il rendering del video oppure cambiali per creare varianti, senza usare token."
       },
       "agent": {
         "q": "Come collego un agente?",
@@ -223,9 +224,25 @@
       "share": "Condividi"
     }
   },
-  "quickStart": {
-    "title": "Tre comandi fino al primo render",
-    "subtitle": "Crea un progetto, installalo, renderizzalo. Il template iniziale si renderizza così com'è, sulla tua macchina.",
-    "docsLink": "Tutti i comandi nella documentazione della CLI"
+  "agentTerminal": {
+    "title": "Da una cartella vuota a un render, con il tuo agente",
+    "subtitle": "Due comandi preparano il progetto. Poi chiedi un video al tuo client di agente: legge lo schema, scrive il template, corregge ciò che il validatore segnala, e LeClap lo renderizza.",
+    "label": "Una sessione di agente, dall'installazione al render",
+    "copy": "Copia i comandi",
+    "copied": "Copiato",
+    "docsLink": "Tutti i comandi nella documentazione della CLI",
+    "preview": {
+      "video": "Il teaser renderizzato dalla sessione",
+      "waiting": "In attesa di un render",
+      "rendering": "Rendering in corso"
+    },
+    "words": {
+      "prompt": "Fai un teaser di lancio verticale di 6 secondi, con il logo alla fine.",
+      "schema": "Leggo lo schema del template.",
+      "draft": "Scrivo template.json: 3 scene, in verticale.",
+      "fixFont": "Correggo l'id del font.",
+      "holdLonger": "Tengo ogni titolo più a lungo.",
+      "done": "Fatto: un teaser verticale di 6 secondi, con il logo nell'ultima scena."
+    }
   }
 }

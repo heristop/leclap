@@ -2,9 +2,7 @@
 
 <img src=".github/media/clappy.png" alt="Clappy, the LeClap mascot" width="96" height="92" />
 
-**LeClap is the deterministic video engine for AI agents.** It is a JSON template engine: your agent writes the template once, LeClap compiles it to FFmpeg, and every render gives the same video per platform for zero tokens. Node, browser or phone.
-
-<img src=".github/media/concept.webp" alt="LeClap in one loop: a JSON template is written, compiled into an FFmpeg timeline, rendered, fanned out into landscape, portrait and square videos, then rendered again to the same digests." width="720" />
+**Build one video template. Reuse it across coding agents.** LeClap renders editable JSON templates with FFmpeg on Node, in the browser or on your phone. Give the same template to another MCP client, or swap inputs and render new videos without spending tokens.
 
 [![CI](https://github.com/heristop/leclap/actions/workflows/ci.yml/badge.svg)](https://github.com/heristop/leclap/actions/workflows/ci.yml)
 [![npm: ffmpeg-video-composer](https://img.shields.io/npm/v/ffmpeg-video-composer.svg?label=ffmpeg-video-composer)](https://www.npmjs.com/package/ffmpeg-video-composer)
@@ -39,9 +37,11 @@ don't send to servers. `leclap studio template.json` prints that link for any te
 
 ## 🧭 Why LeClap
 
-Three things, in this order.
-
 **1. A template engine.** One JSON file, validated against a schema, describes the whole video: sections, effects, music, transitions. One template, many videos: swap the footage and the copy, keep the structure. The [template schema](https://leclap.dev/doc/schema) and the [descriptor reference](https://leclap.dev/doc) list every field.
+
+<div align="center">
+  <img src=".github/media/concept.webp" alt="LeClap in one loop: a JSON template is written, compiled into an FFmpeg timeline, rendered, fanned out into landscape, portrait and square videos, then rendered again to the same digests." width="720" />
+</div>
 
 **2. Deterministic.** There is no generative model in the render path. The same template, assets, configuration and runtime give the same video, and a manifest lets you prove it:
 
@@ -57,9 +57,9 @@ platform, not across platforms**: Node and the browser encode with libx264, Andr
 effect shows up as a failing diff or a golden test.
 
 **3. AI-driven.** Agents author templates through [`@leclap/mcp`](https://leclap.dev/doc/mcp): `get_capabilities`,
-`get_template_schema`, `validate_template`, then `compose_video`. The agent writes the template; LeClap renders it
-locally. No AI generates the video. The agent spends tokens once, writing the template; every render after that,
-re-renders and variants included, calls no model and costs zero tokens.
+`get_template_schema`, `validate_template`, then `compose_video`. Coding agents can share the same JSON template
+through MCP or use the CLI. An AI agent uses tokens when it writes or edits a template. LeClap renders the
+template locally, including repeat renders and variations with different inputs, with zero tokens per render.
 
 ```json
 {

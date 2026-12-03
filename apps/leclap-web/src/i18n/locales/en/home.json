@@ -1,8 +1,9 @@
 {
   "hero": {
+    "reuseHeadline": "One *template*. Many *videos*.",
     "eyebrow": "The video engine for AI agents",
-    "headlineA": "*Same\u00a0JSON*, same\u00a0video. *No\u00a0code.*",
-    "subtagline": "A JSON template engine with no model in the render path. Your agent writes the template once; LeClap renders the same video every time, per platform, for zero tokens.",
+    "headlineA": "*Same JSON*, same video. *No code.*",
+    "subtagline": "Use the same JSON template with different coding agents. Your AI agent uses tokens to write it. Rerender a video or swap inputs to make variations, with zero tokens per render.",
     "tally": "LeClap · On-device",
     "scrubAria": "Scrub the background film",
     "startCreating": "Connect your agent",
@@ -173,7 +174,7 @@
       },
       "tokens": {
         "q": "Does rendering cost tokens?",
-        "a": "No. The agent spends tokens writing or editing the template; LeClap renders it locally with FFmpeg, with no model in the loop, so re-renders and variants are free of tokens."
+        "a": "Your AI agent uses tokens when you ask it to write or edit a template. Once you have the template, LeClap renders it locally with FFmpeg. Use the same inputs to rerender the video or change the inputs to make variations, all without tokens."
       },
       "agent": {
         "q": "How do I connect an agent?",
@@ -223,9 +224,25 @@
       "share": "Share"
     }
   },
-  "quickStart": {
-    "title": "Three commands to a first render",
-    "subtitle": "Scaffold a project, install it, render it. The starter template renders as-is, on your machine.",
-    "docsLink": "Every command in the CLI docs"
+  "agentTerminal": {
+    "title": "From an empty folder to a render, with your agent",
+    "subtitle": "Two commands set the project up. Then ask your agent client for a video: it reads the schema, writes the template, fixes what the validator flags, and LeClap renders it.",
+    "label": "An agent session, from install to render",
+    "copy": "Copy commands",
+    "copied": "Copied",
+    "docsLink": "Every command in the CLI docs",
+    "preview": {
+      "video": "The teaser the session rendered",
+      "waiting": "Waiting for a render",
+      "rendering": "Rendering"
+    },
+    "words": {
+      "prompt": "Make a 6-second vertical launch teaser, with the logo at the end.",
+      "schema": "Reading the template schema.",
+      "draft": "Drafting template.json: 3 scenes, portrait.",
+      "fixFont": "Fixing the font id.",
+      "holdLonger": "Holding each headline longer.",
+      "done": "Done: a 6-second vertical teaser, logo on the last scene."
+    }
   }
 }

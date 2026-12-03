@@ -1,0 +1,161 @@
+{
+  "meta": {
+    "name": "LeClap 3.3 launch teaser",
+    "description": "A 6-second vertical launch teaser for LeClap 3.3, logo at the end."
+  },
+  "global": {
+    "orientation": "portrait",
+    "platform": "reels",
+    "fps": 30,
+    "musicEnabled": false,
+    "seed": 33,
+    "transition": {
+      "type": "push-up",
+      "duration": 0.4
+    }
+  },
+  "sections": [
+    {
+      "name": "hook",
+      "type": "color_background",
+      "options": {
+        "backgroundColor": "#141416",
+        "duration": 2.6
+      },
+      "camera": {
+        "preset": "push-in",
+        "amount": 0.05
+      },
+      "graphics": [
+        {
+          "type": "underline",
+          "at": 0.9,
+          "x": 160,
+          "y": 850,
+          "width": 400,
+          "color": "#B8ADFF"
+        }
+      ],
+      "kinetic": [
+        {
+          "id": "kicker",
+          "text": {
+            "en": "LECLAP 3.3"
+          },
+          "preset": "fade",
+          "font": "oswald",
+          "size": 40,
+          "x": 360,
+          "y": 440,
+          "color": "#B8ADFF"
+        },
+        {
+          "id": "headline",
+          "text": {
+            "en": "Same JSON. Same video."
+          },
+          "preset": "cascade",
+          "font": "oswald",
+          "size": 108,
+          "maxWidth": 600,
+          "x": 360,
+          "y": 600,
+          "color": "#F5F3F7",
+          "accent": {
+            "words": "last",
+            "color": "#FF8AAE"
+          }
+        }
+      ]
+    },
+    {
+      "name": "proof",
+      "type": "color_background",
+      "options": {
+        "backgroundColor": "#1C1B22",
+        "duration": 2.4
+      },
+      "graphics": [
+        {
+          "type": "corners",
+          "at": 0.3,
+          "color": "#B8ADFF",
+          "inset": 110
+        }
+      ],
+      "kinetic": [
+        {
+          "id": "stat",
+          "text": {
+            "en": "0 tokens\nper render"
+          },
+          "preset": "fade",
+          "font": "oswald",
+          "size": 112,
+          "maxWidth": 550,
+          "x": 360,
+          "y": 560,
+          "color": "#B8ADFF"
+        },
+        {
+          "text": {
+            "en": "Reuse your template"
+          },
+          "preset": "rise",
+          "font": "oswald",
+          "size": 44,
+          "x": 360,
+          "y": 805,
+          "color": "#F5F3F7",
+          "delay": 0.25
+        }
+      ]
+    },
+    {
+      "name": "logo",
+      "type": "color_background",
+      "options": {
+        "backgroundColor": "#141416",
+        "duration": 1.8
+      },
+      "kinetic": [
+        {
+          "id": "mark",
+          "text": {
+            "en": "LeClap"
+          },
+          "preset": "rise",
+          "font": "oswald",
+          "size": 120,
+          "x": 360,
+          "y": 740,
+          "color": "#F5F3F7"
+        },
+        {
+          "text": {
+            "en": "leclap.dev"
+          },
+          "preset": "fade",
+          "font": "oswald",
+          "size": 40,
+          "x": 360,
+          "y": 880,
+          "color": "#B8ADFF",
+          "delay": "mark.end + 0.1"
+        }
+      ],
+      "inputs": [
+        {
+          "name": "mark",
+          "type": "image",
+          "url": "favicon.svg",
+          "options": {
+            "position": "(W-w)/2:470",
+            "scale": "200:200",
+            "fit": "contain"
+          }
+        }
+      ]
+    }
+  ]
+}

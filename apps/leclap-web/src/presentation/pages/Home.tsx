@@ -3,7 +3,7 @@ import { Seo } from '@/presentation/components/Seo';
 import { CinematicHero } from '@/presentation/components/home/cinematic-hero';
 import { FilmSection } from '@/presentation/components/home/film-section';
 import { MobileDeepDive } from '@/presentation/components/home/mobile-deep-dive';
-import { QuickStartSection } from '@/presentation/components/home/quick-start-section';
+import { AgentTerminalSection } from '@/presentation/components/home/agent-terminal-section';
 import { DeterminismSection } from '@/presentation/components/home/determinism-section';
 import { FaqSection } from '@/presentation/components/home/faq-section';
 import { UseCasesSection } from '@/presentation/components/home/use-cases-section';
@@ -26,13 +26,13 @@ export const Home = () => (
 
       {/* Straight to the point: what it is (the hero), then the whole idea read one screen at a time (one template,
           its inputs, three real renders and their digests), then what people build with it. The other pillars
-          follow, each kept to its one proof: the CLI's three commands, and where it runs with the phone and the film. The
+          follow, each kept to its one proof: an agent session from install to render, and where it runs with the phone and the film. The
           longer tours live on /showcase and in the docs. */}
       <DeterminismSection />
       <UseCasesSection />
 
-      {/* The human path: the CLI's three commands, copyable, for the visitor's manager. */}
-      <QuickStartSection />
+      {/* The quick start as an agent session: two commands, a prompt, the tool calls, the render it plays. */}
+      <AgentTerminalSection />
 
       <WhereSection>
         <MobileDeepDive />

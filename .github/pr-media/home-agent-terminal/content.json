@@ -1,0 +1,50 @@
+{
+  "ticket": "PR 240",
+  "summary": "Show the agent quick start from prompt to rendered video",
+  "intro": { "headline": "From prompt to video" },
+  "outro": {
+    "headline": "Write once, render again",
+    "subtitle": "The agent writes the template. LeClap renders each variation."
+  },
+  "sides": {
+    "before": { "chip": "CLI commands" },
+    "after": { "chip": "Agent session" }
+  },
+  "viewports": [
+    {
+      "name": "Desktop",
+      "clipSeconds": 8,
+      "freeze": { "at": 5.3 },
+      "sides": [
+        {
+          "capture": "../../../build/pr-home-agent-terminal/raw/desktop-before.webm",
+          "trim": 2,
+          "pane": { "title": "CLI quick start", "desc": "The setup commands and output path." }
+        },
+        {
+          "capture": "../../../build/pr-home-agent-terminal/raw/desktop-after.webm",
+          "trim": 2,
+          "pane": { "title": "Scroll through a real run", "desc": "The agent writes, checks and renders the template." }
+        }
+      ]
+    },
+    {
+      "name": "Phone",
+      "orientation": "portrait",
+      "clipSeconds": 5,
+      "freeze": { "at": 3 },
+      "sides": [
+        {
+          "capture": "../../../build/pr-home-agent-terminal/raw/phone-before.webm",
+          "trim": 2,
+          "pane": { "title": "CLI quick start" }
+        },
+        {
+          "capture": "../../../build/pr-home-agent-terminal/raw/phone-after.webm",
+          "trim": 2,
+          "pane": { "title": "Completed session" }
+        }
+      ]
+    }
+  ]
+}

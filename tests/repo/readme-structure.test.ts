@@ -61,7 +61,7 @@ describe('README structure', () => {
       .replace(/<[^>]+>/g, '')
       .split('\n')
       .find((line) => /\w/.test(line));
-    expect(firstText).toMatch(/^\*\*LeClap is the deterministic video engine for AI agents\.\*\*/);
+    expect(firstText).toMatch(/^\*\*Build one video template\. Reuse it across coding agents\.\*\*/);
 
     const why = readme.indexOf('## 🧭 Why LeClap');
     const comparison = readme.indexOf('## 🆚 How it compares');
@@ -77,15 +77,15 @@ describe('README structure', () => {
     expect(readme).toContain('"--media-dir"');
   });
 
-  // The concept loop sits right under the definition, inline (animated WebP, no GIF), stored outside LFS so
-  // GitHub renders it without an attachment upload.
-  it('shows the concept loop right after the definition, with alt text that states it', () => {
-    const definition = readme.indexOf('**LeClap is the deterministic video engine for AI agents.**');
+  it('illustrates the template engine below the header badges, with descriptive alt text', () => {
     const loop = readme.indexOf('<img src=".github/media/concept.webp"');
     const badges = readme.indexOf('[![CI]');
+    const templateEngine = readme.indexOf('**1. A template engine.**');
+    const determinism = readme.indexOf('**2. Deterministic.**');
 
-    expect(loop).toBeGreaterThan(definition);
-    expect(loop).toBeLessThan(badges);
+    expect(loop).toBeGreaterThan(badges);
+    expect(loop).toBeGreaterThan(templateEngine);
+    expect(loop).toBeLessThan(determinism);
     expect(readme.slice(loop).split('\n')[0]).toMatch(/alt="[^"]*template[^"]*timeline[^"]*portrait[^"]*digest/);
     expect(existsSync(join(repoRoot, '.github/media/concept.webp'))).toBe(true);
     expect(readFileSync(join(repoRoot, '.gitattributes'), 'utf8')).toContain('.github/media/** -filter');

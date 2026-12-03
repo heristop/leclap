@@ -6,7 +6,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import type { TemplateDescriptor } from '@/core/types';
-import { WEBP_MISSING, WEBP_UNAVAILABLE_HINT, firstHold } from './poster-node';
+import { WEBP_MISSING, WEBP_UNAVAILABLE_HINT, firstHold, firstWalkthroughSpan } from './poster-node';
 
 const run = promisify(execFile);
 const LEAD_IN_SECONDS = 1;
@@ -43,11 +43,23 @@ export interface PreviewResult {
   warnings: string[];
 }
 
-/** The window `--preview` shows: 1 s before the first comparison hold to its end, at most `seconds` long. */
+// A walkthrough-only video has no hold: the preview runs from its first step, at most `seconds` long.
+function walkthroughWindow(descriptor: TemplateDescriptor, seconds: number): { from: number; to: number } {
+  const step = firstWalkthroughSpan(descriptor);
+
+  if (!step) return { from: 0, to: seconds };
+
+  return { from: step.start, to: Number(Math.min(step.end, step.start + seconds).toFixed(6)) };
+}
+
+/**
+ * The window `--preview` shows: 1 s before the first comparison hold to its end, at most `seconds` long; else
+ * the first walkthrough step; else the first seconds.
+ */
 export function previewWindow(descriptor: TemplateDescriptor, seconds: number): { from: number; to: number } {
   const hold = firstHold(descriptor);
 
-  if (!hold) return { from: 0, to: seconds };
+  if (!hold) return walkthroughWindow(descriptor, seconds);
 
   const from = Math.max(0, hold.from - LEAD_IN_SECONDS);
 

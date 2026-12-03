@@ -58,6 +58,17 @@ describe('previewWindow', () => {
     expect(previewWindow(evidenceWith({ at: 0, for: 1 }), 4).from).toBeGreaterThanOrEqual(0);
   });
 
+  it('cuts the preview from the first walkthrough step', () => {
+    const result = expandSectionsSafe({
+      global: { fps: 30 },
+      sections: [section('intro', 4), section('walkthrough', 10, { cues: { walkthrough: 1, step2: 8 } })],
+    });
+    const descriptor = (result.ok ? result.data : {}) as TemplateDescriptor;
+
+    expect(previewWindow(descriptor, 4)).toEqual({ from: 5, to: 9 });
+    expect(previewWindow(descriptor, 10)).toEqual({ from: 5, to: 12 });
+  });
+
   it('uses the first seconds of a video without a comparison', () => {
     const result = expandSectionsSafe({ global: { fps: 30 }, sections: [section('a', 10)] });
 

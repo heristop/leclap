@@ -45,6 +45,17 @@ describe('pr block', () => {
     expect(line([])).toBe('Before and after.');
   });
 
+  it('marks walkthrough viewports in the PR block', () => {
+    const input = prBlockInputFrom('github', {
+      ticket: 'T-1',
+      viewports: [{ name: 'desktop', mode: 'walkthrough' }, { name: 'mobile', mode: 'compare' }, { name: 'tablet' }],
+    });
+
+    expect(prBlock(input).split('\n')[2]).toBe(
+      String.raw`Before and after on desktop \(walkthrough\), mobile and tablet.`
+    );
+  });
+
   it('stays between three and five lines, with no table and no task list', () => {
     const inputs: PrBlockInput[] = [
       { host: 'github', ticket: 'T-1', viewports: ['desktop'] },

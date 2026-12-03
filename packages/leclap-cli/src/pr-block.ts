@@ -13,7 +13,8 @@ export interface PrBlockInput {
   host: PrHost;
   ticket: string;
   summary?: string;
-  viewports: string[];
+  /** Viewport names; a walkthrough viewport is `{ name, walkthrough: true }` and reads "name (walkthrough)". */
+  viewports: Array<string | { name: string; walkthrough?: boolean }>;
   /** A preview was written: its line sits above the video. */
   preview?: boolean;
 }
@@ -49,6 +50,14 @@ function prose(names: string[]): string {
   return `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 }
 
+function viewportLabel(viewport: PrBlockInput['viewports'][number]): string {
+  if (typeof viewport === 'string') return markdownText(viewport);
+
+  const name = markdownText(viewport.name);
+
+  return viewport.walkthrough ? `${name} ${markdownText('(walkthrough)')}` : name;
+}
+
 function videoLine(host: PrHost, ticket: string): string {
   // GitHub plays only a bare attachment URL on its own line; a poster linked to the mp4 is downloaded instead.
   if (host === 'github') return '{{VIDEO_URL}}';
@@ -59,7 +68,7 @@ function videoLine(host: PrHost, ticket: string): string {
 /** The description block: heading, summary, viewports, preview (when written), video. */
 export function prBlock(input: PrBlockInput): string {
   const ticket = markdownText(input.ticket);
-  const names = input.viewports.map(markdownText);
+  const names = input.viewports.map(viewportLabel);
   const parts = [
     `### Evidence: ${ticket}`,
     input.summary ? markdownText(input.summary) : '',
@@ -93,10 +102,17 @@ function text(value: unknown): string | undefined {
   return typeof value === 'string' && value.trim() !== '' ? value : undefined;
 }
 
-function viewportNames(listed: unknown): string[] {
+function viewportNames(listed: unknown): PrBlockInput['viewports'] {
   if (!Array.isArray(listed)) return [];
 
-  return listed.flatMap((item) => text((item as { name?: unknown } | null)?.name) ?? []);
+  return listed.flatMap((item) => {
+    const viewport = item as { name?: unknown; mode?: unknown } | null;
+    const name = text(viewport?.name);
+
+    if (!name) return [];
+
+    return [viewport?.mode === 'walkthrough' ? { name, walkthrough: true } : name];
+  });
 }
 
 function ticketMessage(given: unknown): string {

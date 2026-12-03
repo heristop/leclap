@@ -4516,6 +4516,22 @@
                 "additionalProperties": false,
                 "description": "Repeat this section once per item of a list field. `{{ item.<path> }}` takes the item value, `{{ item.index }}` its zero-based position. A copy of section `n` is named `n_<index>` unless the name holds an item placeholder."
               },
+              "$when": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "minItems": 1,
+                    "maxItems": 8,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                ],
+                "description": "Keep this section only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.mode`)."
+              },
               "type": {
                 "type": "string",
                 "const": "video",
@@ -7641,6 +7657,22 @@
                 "required": ["over"],
                 "additionalProperties": false,
                 "description": "Repeat this section once per item of a list field. `{{ item.<path> }}` takes the item value, `{{ item.index }}` its zero-based position. A copy of section `n` is named `n_<index>` unless the name holds an item placeholder."
+              },
+              "$when": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "minItems": 1,
+                    "maxItems": 8,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                ],
+                "description": "Keep this section only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.mode`)."
               },
               "type": {
                 "type": "string",
@@ -10810,6 +10842,22 @@
                 "additionalProperties": false,
                 "description": "Repeat this section once per item of a list field. `{{ item.<path> }}` takes the item value, `{{ item.index }}` its zero-based position. A copy of section `n` is named `n_<index>` unless the name holds an item placeholder."
               },
+              "$when": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "minItems": 1,
+                    "maxItems": 8,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                ],
+                "description": "Keep this section only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.mode`)."
+              },
               "type": {
                 "type": "string",
                 "const": "effect",
@@ -13697,6 +13745,22 @@
                 "additionalProperties": false,
                 "description": "Repeat this section once per item of a list field. `{{ item.<path> }}` takes the item value, `{{ item.index }}` its zero-based position. A copy of section `n` is named `n_<index>` unless the name holds an item placeholder."
               },
+              "$when": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "minItems": 1,
+                    "maxItems": 8,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                ],
+                "description": "Keep this section only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.mode`)."
+              },
               "type": {
                 "type": "string",
                 "const": "form",
@@ -16563,6 +16627,22 @@
                 "required": ["over"],
                 "additionalProperties": false,
                 "description": "Repeat this section once per item of a list field. `{{ item.<path> }}` takes the item value, `{{ item.index }}` its zero-based position. A copy of section `n` is named `n_<index>` unless the name holds an item placeholder."
+              },
+              "$when": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "minItems": 1,
+                    "maxItems": 8,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                ],
+                "description": "Keep this section only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.mode`)."
               },
               "type": {
                 "type": "string",
@@ -19917,6 +19997,22 @@
                 "additionalProperties": false,
                 "description": "Repeat this section once per item of a list field. `{{ item.<path> }}` takes the item value, `{{ item.index }}` its zero-based position. A copy of section `n` is named `n_<index>` unless the name holds an item placeholder."
               },
+              "$when": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "minItems": 1,
+                    "maxItems": 8,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                ],
+                "description": "Keep this section only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.mode`)."
+              },
               "type": {
                 "type": "string",
                 "const": "image_background",
@@ -22784,6 +22880,22 @@
                 "additionalProperties": false,
                 "description": "Repeat this section once per item of a list field. `{{ item.<path> }}` takes the item value, `{{ item.index }}` its zero-based position. A copy of section `n` is named `n_<index>` unless the name holds an item placeholder."
               },
+              "$when": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "minItems": 1,
+                    "maxItems": 8,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                ],
+                "description": "Keep this section only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.mode`)."
+              },
               "type": {
                 "type": "string",
                 "const": "music",
@@ -25649,6 +25761,22 @@
                 "required": ["over"],
                 "additionalProperties": false,
                 "description": "Repeat this section once per item of a list field. `{{ item.<path> }}` takes the item value, `{{ item.index }}` its zero-based position. A copy of section `n` is named `n_<index>` unless the name holds an item placeholder."
+              },
+              "$when": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "minItems": 1,
+                    "maxItems": 8,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                ],
+                "description": "Keep this section only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.mode`)."
               },
               "type": {
                 "type": "string",

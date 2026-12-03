@@ -3,6 +3,7 @@ import { declaredFields, nearestKey, probeValue, valueAtPath, type FieldValue } 
 import { specAtPath } from './fields/structured';
 import { mentionsScope, replaceScope } from './fields/scopes';
 import { fillItem, type ItemFill } from './repeat-fill';
+import { gate, pruneSections } from './repeat-gate';
 import { RepeatSchema, type Repeat } from '../schemas/repeat.schemas';
 import type { TemplateDescriptor } from '../schemas/template.schemas';
 import type { FieldSpec } from '../schemas/fields.schemas';
@@ -25,7 +26,14 @@ interface Scope {
 }
 
 interface Walk {
+  /** Every declared field's value (the section gates and the repeat lists read it). */
   values: Record<string, FieldValue>;
+  /** Names of every declared field: what a section gate may name besides a repeat scope. */
+  declared: ReadonlySet<string>;
+  /** Stand-in items of a lenient pass: a gate that reads one cannot drop a branch unseen. */
+  standIns: WeakSet<object>;
+  /** False inside registered partial definitions, whose `$when` is a partial variable. */
+  gating: boolean;
   listNames: string[];
   rootNames: string[];
   specs: Record<string, FieldSpec>;
@@ -116,6 +124,12 @@ function standIn(over: string, walk: Walk): FieldValue {
   return listed ? (standInOf(listed) as FieldValue) : {};
 }
 
+function marked(item: FieldValue, walk: Walk): FieldValue {
+  if (typeof item === 'object') walk.standIns.add(item);
+
+  return item;
+}
+
 function itemsOf(repeat: Repeat, scopes: Scope[], path: string, walk: Walk): Resolved {
   const over = `${path}.repeat.over`;
   const found = resolveList(repeat.over, scopes, walk);
@@ -132,7 +146,7 @@ function itemsOf(repeat: Repeat, scopes: Scope[], path: string, walk: Walk): Res
 
   if (found === undefined && declared) {
     return walk.lenient
-      ? { kind: 'items', items: [standIn(repeat.over, walk)] }
+      ? { kind: 'items', items: [marked(standIn(repeat.over, walk), walk)] }
       : { kind: 'error', error: emptyList(repeat.over, over) };
   }
 
@@ -152,9 +166,10 @@ function suffixed(value: unknown, scope: string, index: number, fallback = ''): 
   return mentionsScope(value, scope) ? text : `${text}_${index}`;
 }
 
-function copyOf(section: Bag, fill: ItemFill): Bag {
+function copyOf(section: Bag, fill: ItemFill, scopes: Scope[], walk: Walk): Bag {
   const { scope, index } = fill;
-  const base = strip(section);
+  const inner = [...scopes, { name: scope, value: fill.item as FieldValue, at: fill.at }];
+  const base = pruneSections(strip(section), inner, fill.path, walk);
 
   if (section.type === 'partial') {
     const authored = typeof section.prefix === 'string' ? section.prefix : '';
@@ -231,7 +246,7 @@ function expandOne(section: Bag, scopes: Scope[], path: string, walk: Walk): Bag
     budget: walk.budget,
     errors: walk.errors,
   }));
-  const copies = fills.map((fill) => copyOf(section, fill));
+  const copies = fills.map((fill) => copyOf(section, fill, scopes, walk));
 
   if (walk.errors.length > before) return [];
 
@@ -253,7 +268,7 @@ function expandOne(section: Bag, scopes: Scope[], path: string, walk: Walk): Bag
       [...scopes, { name: scope, value: resolved.items[index], at: fills[index].at }],
       path,
       walk,
-      true
+      'copy'
     )
   );
 }
@@ -268,11 +283,23 @@ function withSections(holder: Bag, inner: Bag[]): Bag {
 }
 
 // Sections of one list, in order. Inline partial `sections` are walked too, so a repeat inside one expands.
-function walkSections(sections: unknown[], scopes: Scope[], path: string, walk: Walk, nested = false): Bag[] {
-  return sections.flatMap((entry, index): Bag[] => {
-    const at = nested ? path : `${path}[${index}]`;
+function walkSections(
+  sections: unknown[],
+  scopes: Scope[],
+  path: string,
+  walk: Walk,
+  kind: 'top' | 'inline' | 'copy' = 'inline'
+): Bag[] {
+  return sections.flatMap((authored, index): Bag[] => {
+    const at = kind === 'copy' ? path : `${path}[${index}]`;
 
-    if (!isBag(entry)) return [entry as Bag];
+    if (!isBag(authored)) return [authored as Bag];
+
+    const outcome = gate(authored, scopes, at, kind === 'top', walk);
+
+    if (outcome.kind === 'drop') return [];
+
+    const entry = outcome.kind === 'keep' ? outcome.section : authored;
 
     if (entry.repeat !== undefined) {
       const expanded = expandOne(entry, scopes, at, walk);
@@ -295,6 +322,9 @@ function walkOf(descriptor: TemplateDescriptor, values: Record<string, FieldValu
 
   return {
     values,
+    declared: new Set(declaredFields(descriptor.global).map((field) => field.name)),
+    standIns: new WeakSet(),
+    gating: true,
     listNames: structured.filter((field) => field.type === 'list').map((field) => field.name),
     rootNames: structured.map((field) => field.name),
     specs: Object.fromEntries(structured.map((field) => [field.name, field])),
@@ -317,11 +347,12 @@ export function expandRepeats(
 ): { descriptor: TemplateDescriptor; errors: ValidationError[] } {
   const walk = walkOf(descriptor, values, options);
   const authored = Array.isArray(descriptor.sections) ? (descriptor.sections as unknown[]) : [];
-  const sections = walkSections(authored, [], 'sections', walk);
+  const sections = walkSections(authored, [], 'sections', walk, 'top');
+  const definitions = { ...walk, gating: false };
   const partials = Array.isArray(descriptor.partials) ? descriptor.partials : [];
   const expandedPartials = partials.map((partial, at) =>
     isBag(partial) && Array.isArray(partial.sections)
-      ? withSections(partial, walkSections(partial.sections, [], `partials[${at}].sections`, walk))
+      ? withSections(partial, walkSections(partial.sections, [], `partials[${at}].sections`, definitions))
       : partial
   );
   const changed =

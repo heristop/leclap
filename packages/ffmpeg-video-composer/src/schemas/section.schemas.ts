@@ -28,7 +28,7 @@ import { SECTION_MASK_FIELDS } from './mask.schemas';
 import { CutawaysSchema, FIT_OPTION_FIELDS, FOOTAGE_OPTION_FIELDS } from './footage.schemas';
 import { BeatDurationSchema } from './time.schemas';
 import { SECTION_NAME } from './section-name.schemas';
-import { RepeatSchema } from './repeat.schemas';
+import { RepeatSchema, SectionWhenSchema } from './repeat.schemas';
 
 export {
   CAPTION_STYLES,
@@ -186,6 +186,7 @@ export const BaseSectionSchema = z
     ),
     layout: SectionLayoutSchema.optional(),
     repeat: RepeatSchema.optional(),
+    $when: SectionWhenSchema.optional(),
   })
   .describe('Base fields shared by all section variants.');
 

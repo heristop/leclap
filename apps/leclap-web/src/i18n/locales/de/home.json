@@ -1,8 +1,8 @@
 {
   "hero": {
     "eyebrow": "Die Video-Engine für KI-Agenten",
-    "headlineA": "*Gleiches\u00a0JSON*, gleiches\u00a0Video. *Kein\u00a0Code.*",
-    "subtagline": "Eine JSON-Vorlagen-Engine ohne Modell im Render-Pfad. Dein Agent schreibt die Vorlage einmal; LeClap rendert auf derselben Plattform jedes Mal dasselbe Video, für null Tokens.",
+    "headlineA": "*Gleiches JSON*, gleiches Video. *Kein Code.*",
+    "subtagline": "LeClap ist eine Engine für JSON-Vorlagen. Dein KI-Agent verbraucht Tokens, um die Vorlage zu erstellen. Verwende sie erneut, um ein Video noch einmal zu rendern, oder ändere die Eingaben für Varianten. Jeder Rendervorgang verbraucht null Tokens.",
     "tally": "LeClap · Auf dem Gerät",
     "scrubAria": "Durch den Hintergrundfilm scrubben",
     "startCreating": "Agent verbinden",
@@ -173,7 +173,7 @@
       },
       "tokens": {
         "q": "Kostet das Rendern Tokens?",
-        "a": "Nein. Der Agent verbraucht Tokens, wenn er die Vorlage schreibt oder ändert; LeClap rendert sie lokal mit FFmpeg, ohne Modell in der Schleife, also kosten erneute Renders und Varianten keine Tokens."
+        "a": "Dein KI-Agent verbraucht Tokens, wenn du ihn bittest, eine Vorlage zu erstellen oder zu bearbeiten. Sobald die Vorlage fertig ist, rendert LeClap sie lokal mit FFmpeg. Mit denselben Eingaben renderst du das Video erneut, mit anderen Eingaben erstellst du Varianten. Beides geht ohne Tokens."
       },
       "agent": {
         "q": "Wie verbinde ich einen Agenten?",
@@ -223,9 +223,25 @@
       "share": "Teilen"
     }
   },
-  "quickStart": {
-    "title": "Drei Befehle bis zum ersten Render",
-    "subtitle": "Projekt anlegen, installieren, rendern. Die Startvorlage rendert unverändert, auf Ihrem Rechner.",
-    "docsLink": "Alle Befehle in der CLI-Dokumentation"
+  "agentTerminal": {
+    "title": "Vom leeren Ordner zum Render, mit Ihrem Agenten",
+    "subtitle": "Zwei Befehle richten das Projekt ein. Dann bitten Sie Ihren Agent-Client um ein Video: Er liest das Schema, schreibt die Vorlage, behebt, was der Validator meldet, und LeClap rendert sie.",
+    "label": "Eine Agent-Sitzung, von der Installation bis zum Render",
+    "copy": "Befehle kopieren",
+    "copied": "Kopiert",
+    "docsLink": "Alle Befehle in der CLI-Dokumentation",
+    "preview": {
+      "video": "Der Teaser, den die Sitzung gerendert hat",
+      "waiting": "Wartet auf einen Render",
+      "rendering": "Rendert"
+    },
+    "words": {
+      "prompt": "Mach einen 6-sekündigen vertikalen Launch-Teaser, mit dem Logo am Ende.",
+      "schema": "Ich lese das Vorlagenschema.",
+      "draft": "Ich entwerfe template.json: 3 Szenen, Hochformat.",
+      "fixFont": "Ich korrigiere die Schrift-ID.",
+      "holdLonger": "Ich halte jede Schlagzeile länger.",
+      "done": "Fertig: ein 6-sekündiger vertikaler Teaser, das Logo in der letzten Szene."
+    }
   }
 }

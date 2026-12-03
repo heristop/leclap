@@ -113,13 +113,33 @@
     translate: calc((1 - var(--in, 1) + var(--out, 0)) * 0.75rem) -50%;
   }
 
-  /* Pinned: on a wide, tall viewport, at mid-screen (the stage is pinned at 4rem, so the screen's middle lies
-     (100vh - 4rem) / 2 below its top). */
-  @media (min-width: 64rem) and (min-height: 44rem) and (hover: hover) and (pointer: fine) {
-    [data-scrub] .scroll-cue[data-variant='pinned'] {
-      --cue: var(--p);
-      display: block;
+  @media (min-width: 64rem) and (hover: hover) and (pointer: fine) {
+    .scroll-cue[data-variant='pinned'] {
+      --cue: var(--p, 0);
       top: calc((100vh - 4rem) / 2);
+    }
+
+    /* Show the homepage cue before the visitor scrolls through the pinned stage. */
+    [data-pinned] .scroll-cue[data-variant='pinned'] {
+      --in: 1;
+      display: block;
+    }
+
+    /* Fit the indicator in the homepage's 1.5rem gutter on compact desktops. */
+    @media (width < 74rem) {
+      [data-pinned] .scroll-cue[data-variant='pinned'] .scroll-cue-body {
+        right: -1.3125rem;
+      }
+
+      [data-pinned] .scroll-cue[data-variant='pinned'] .scroll-cue-rail {
+        width: 1.125rem;
+      }
+    }
+
+    @media (min-height: 44rem) {
+      [data-scrub] .scroll-cue[data-variant='pinned'] {
+        display: block;
+      }
     }
   }
 

@@ -1,8 +1,8 @@
 {
   "hero": {
     "eyebrow": "El motor de vídeo para agentes de IA",
-    "headlineA": "*Mismo\u00a0JSON*, mismo\u00a0vídeo. *Sin\u00a0código.*",
-    "subtagline": "Un motor de plantillas JSON sin modelo en el renderizado. Tu agente escribe la plantilla una vez; LeClap renderiza siempre el mismo vídeo en una plataforma dada, sin gastar ni un token.",
+    "headlineA": "*Mismo JSON*, mismo vídeo. *Sin código.*",
+    "subtagline": "LeClap es un motor de plantillas JSON. Tu agente de IA usa tokens para escribir la plantilla. Reutilízala para volver a renderizar un vídeo o cambia los datos de entrada para crear variantes. Cada renderizado usa cero tokens.",
     "tally": "LeClap · En tu dispositivo",
     "scrubAria": "Desplazar la película de fondo",
     "startCreating": "Conecta tu agente",
@@ -173,7 +173,7 @@
       },
       "tokens": {
         "q": "¿Renderizar cuesta tokens?",
-        "a": "No. El agente gasta tokens al escribir o editar la plantilla; LeClap la renderiza en local con FFmpeg, sin ningún modelo de por medio, así que los nuevos renders y las variantes no cuestan tokens."
+        "a": "Tu agente de IA usa tokens cuando le pides que escriba o edite una plantilla. Una vez lista, LeClap la renderiza localmente con FFmpeg. Usa los mismos datos de entrada para volver a renderizar el vídeo o cámbialos para crear variantes, todo sin usar tokens."
       },
       "agent": {
         "q": "¿Cómo conecto un agente?",
@@ -223,9 +223,25 @@
       "share": "Compartir"
     }
   },
-  "quickStart": {
-    "title": "Tres comandos hasta el primer render",
-    "subtitle": "Crea un proyecto, instálalo y renderízalo. La plantilla inicial se renderiza tal cual, en tu máquina.",
-    "docsLink": "Todos los comandos en la documentación de la CLI"
+  "agentTerminal": {
+    "title": "De una carpeta vacía a un render, con tu agente",
+    "subtitle": "Dos comandos preparan el proyecto. Después pide un vídeo a tu cliente de agente: lee el esquema, escribe la plantilla, corrige lo que señala el validador y LeClap la renderiza.",
+    "label": "Una sesión de agente, de la instalación al render",
+    "copy": "Copiar comandos",
+    "copied": "Copiado",
+    "docsLink": "Todos los comandos en la documentación de la CLI",
+    "preview": {
+      "video": "El teaser que renderizó la sesión",
+      "waiting": "Esperando un render",
+      "rendering": "Renderizando"
+    },
+    "words": {
+      "prompt": "Haz un teaser de lanzamiento vertical de 6 segundos, con el logo al final.",
+      "schema": "Leo el esquema de la plantilla.",
+      "draft": "Escribo template.json: 3 escenas, en vertical.",
+      "fixFont": "Corrijo el id de la fuente.",
+      "holdLonger": "Mantengo cada titular más tiempo.",
+      "done": "Listo: un teaser vertical de 6 segundos, con el logo en la última escena."
+    }
   }
 }

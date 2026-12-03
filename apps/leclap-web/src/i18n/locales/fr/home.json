@@ -1,8 +1,8 @@
 {
   "hero": {
     "eyebrow": "Le moteur vidéo pour agents IA",
-    "headlineA": "*Même\u00a0JSON*, même\u00a0vidéo. *Zéro\u00a0code.*",
-    "subtagline": "Un moteur de modèles JSON, sans modèle d’IA dans le rendu. Votre agent écrit le modèle une fois ; LeClap rend à chaque fois la même vidéo sur une plateforme donnée, pour zéro token.",
+    "headlineA": "*Même JSON*, même vidéo. *Zéro code.*",
+    "subtagline": "LeClap est un moteur de modèles JSON. Votre agent IA utilise des tokens pour écrire le modèle. Réutilisez-le pour refaire le rendu d’une vidéo ou changez les données d’entrée pour créer des variantes. Chaque rendu utilise zéro token.",
     "tally": "LeClap · Sur l'appareil",
     "scrubAria": "Faire défiler le film d'arrière-plan",
     "startCreating": "Connecter votre agent",
@@ -173,7 +173,7 @@
       },
       "tokens": {
         "q": "Le rendu coûte-t-il des tokens ?",
-        "a": "Non. L’agent dépense des tokens pour écrire ou modifier le modèle ; LeClap le rend en local avec FFmpeg, sans modèle dans la boucle, donc les nouveaux rendus et les variantes ne coûtent aucun token."
+        "a": "Votre agent IA utilise des tokens lorsque vous lui demandez d’écrire ou de modifier un modèle. Une fois le modèle prêt, LeClap effectue le rendu en local avec FFmpeg. Gardez les mêmes données d’entrée pour refaire le rendu ou changez-les pour créer des variantes, sans utiliser de tokens."
       },
       "agent": {
         "q": "Comment connecter un agent ?",
@@ -223,9 +223,25 @@
       "share": "Partager"
     }
   },
-  "quickStart": {
-    "title": "Trois commandes jusqu'au premier rendu",
-    "subtitle": "Créez un projet, installez-le, rendez-le. Le modèle de départ se rend tel quel, sur votre machine.",
-    "docsLink": "Toutes les commandes dans la doc de la CLI"
+  "agentTerminal": {
+    "title": "D'un dossier vide à un rendu, avec votre agent",
+    "subtitle": "Deux commandes installent le projet. Demandez ensuite une vidéo à votre client d'agent : il lit le schéma, écrit le modèle, corrige ce que le validateur signale, et LeClap le rend.",
+    "label": "Une session d'agent, de l'installation au rendu",
+    "copy": "Copier les commandes",
+    "copied": "Copié",
+    "docsLink": "Toutes les commandes dans la doc de la CLI",
+    "preview": {
+      "video": "Le teaser rendu par la session",
+      "waiting": "En attente d'un rendu",
+      "rendering": "Rendu en cours"
+    },
+    "words": {
+      "prompt": "Fais un teaser de lancement vertical de 6 secondes, avec le logo à la fin.",
+      "schema": "Je lis le schéma du modèle.",
+      "draft": "J'écris template.json : 3 scènes, en portrait.",
+      "fixFont": "Je corrige l'identifiant de la police.",
+      "holdLonger": "Je laisse chaque titre affiché plus longtemps.",
+      "done": "C'est fait : un teaser vertical de 6 secondes, le logo sur la dernière scène."
+    }
   }
 }

@@ -95,7 +95,7 @@ describe('home page pillars', () => {
     expect(h2).toEqual([
       home.determinism.title,
       home.useCases.title,
-      home.quickStart.title,
+      home.agentTerminal.title,
       home.where.title,
       home.faq.title,
     ]);
@@ -189,12 +189,16 @@ describe('home page pillars', () => {
   });
 
   it('says "per platform" wherever the page claims the same video', () => {
-    expect(home.hero.subtagline).toMatch(/per platform/);
-    expect(home.hero.subtagline).toMatch(/zero tokens/);
-    expect(home.faq.items.tokens.a).toMatch(/free of tokens/);
     expect(home.determinism.subtitle).toMatch(/per platform/);
     expect(home.faq.items.deterministic.a).toMatch(/per platform/);
+  });
+
+  it('distinguishes AI template authoring from token-free rerenders and input variations', () => {
     expect(home.hero.subtagline).toContain('JSON template engine');
+    expect(home.hero.subtagline).toMatch(/uses tokens to write the template.*rerender.*swap inputs.*zero tokens/i);
+    expect(home.faq.items.tokens.a).toMatch(
+      /uses tokens.*write or edit.*same inputs.*change the inputs.*without tokens/i
+    );
   });
 });
 
@@ -257,18 +261,14 @@ describe('evidence page', () => {
     );
   });
 
-  it('carries the CLI quick start on the home page, commands untranslated, steps translated', () => {
-    for (const command of [
-      'pnpm dlx @leclap/cli init my-video',
-      'cd my-video &amp;&amp; pnpm install',
-      'pnpm render',
-    ]) {
+  it('carries the agent session on the home page, commands untranslated, the prompt translated', () => {
+    for (const command of ['pnpm dlx @leclap/cli init hello', 'cd hello &amp;&amp; pnpm install', 'compose_video']) {
       expect(pages.en['/']).toContain(command);
       expect(pages.fr['/']).toContain(command);
     }
 
-    expect(pages.en['/']).toContain('Scaffold a project');
-    expect(pages.fr['/']).toContain('Créer un projet');
+    expect(pages.en['/']).toContain('Make a 6-second vertical launch teaser');
+    expect(pages.fr['/']).toContain('Fais un teaser de lancement vertical');
     expect(pages.fr['/']).toContain('href="/fr/doc/cli"');
   });
 

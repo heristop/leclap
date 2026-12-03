@@ -1,8 +1,8 @@
 // The session the agent terminal plays, recorded rather than written: `pnpm dlx @leclap/cli@0.7.0 init hello` and
 // `pnpm install` in an empty folder, then an agent client on the project's .mcp.json driving the published
 // @leclap/mcp 0.8.0 over stdio. The tool names, findings, timings, render id and file size are that run's own
-// (its template is the preview's: /videos/home/agent-teaser.json). Commands and tool output stay in English in
-// every language, like any terminal; what the person types and what the agent says are translated.
+// The preview template at /videos/home/agent-teaser.json includes a later copy edit to clarify token use.
+// Commands and tool output stay in English in every language; the prompt and agent narration are translated.
 import type { ScriptLine } from './agent-terminal.logic';
 
 export interface AgentWords {

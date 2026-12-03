@@ -87,29 +87,25 @@
         {
           "id": "stat",
           "text": {
-            "en": ""
+            "en": "0 tokens\nper render"
           },
-          "preset": "counter",
-          "counter": {
-            "from": 0,
-            "to": 0,
-            "suffix": " tokens"
-          },
+          "preset": "fade",
           "font": "oswald",
-          "size": 150,
+          "size": 112,
+          "maxWidth": 550,
           "x": 360,
           "y": 560,
           "color": "#B8ADFF"
         },
         {
           "text": {
-            "en": "on any machine"
+            "en": "Reuse your template"
           },
           "preset": "rise",
           "font": "oswald",
           "size": 44,
           "x": 360,
-          "y": 760,
+          "y": 805,
           "color": "#F5F3F7",
           "delay": 0.25
         }

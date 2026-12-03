@@ -1,8 +1,8 @@
 {
   "meta": {
     "name": "Evidence (dark)",
-    "description": "Before / after evidence of a UI change on a dark canvas: an intro card, one held and highlighted comparison per viewport, an outro card. Rendered with `leclap render evidence-dark --content content.json`; the house style comes from the evidence block of leclap.config.json.",
-    "creativeDirection": "Audience: a reviewer reading a pull request. Hierarchy: the headline, the one-line summary, then the before and after of each viewport, held on the change. Motion: fades only between sections, one hold per comparison with the changed region framed and a callout on each side; nothing moves under text that is being read. No look and no grade: a colour grade would shift the very UI colours the video is there to prove. Every choice is a key of the evidence block of leclap.config.json, overridable from the content file of one render."
+    "description": "Before / after evidence of a UI change on a dark canvas: an intro card, one held and highlighted comparison per viewport, an outro card. Rendered with `leclap render evidence-dark --content content.json`; the house style comes from the evidence block of leclap.config.json. A viewport with `mode: \"walkthrough\"` explains one capture with timed step captions instead, and a `synthesis` field adds a closing card before the outro.",
+    "creativeDirection": "Audience: a reviewer reading a pull request. Hierarchy: the headline, the one-line summary, then the before and after of each viewport, held on the change. Motion: fades only between sections, one hold per comparison with the changed region framed and a callout on each side; nothing moves under text that is being read. No look and no grade: a colour grade would shift the very UI colours the video is there to prove. A walkthrough viewport shows its one capture whole, with a short caption per step that fades in at its moment; the synthesis card sums the change up in up to three points. Every choice is a key of the evidence block of leclap.config.json, overridable from the content file of one render."
   },
   "global": {
     "orientation": "landscape",
@@ -263,6 +263,20 @@
             }
           }
         }
+      },
+      "synthesis": {
+        "type": "object",
+        "description": "A closing card that sums the change up, before the outro.",
+        "properties": {
+          "title": { "type": "text", "maxLength": 40 },
+          "points": {
+            "type": "list",
+            "minItems": 1,
+            "maxItems": 3,
+            "required": true,
+            "items": { "type": "text", "maxLength": 90 }
+          }
+        }
       }
     },
     "scopes": {
@@ -521,6 +535,52 @@
           }
         },
         {
+          "$when": ["item.mode=walkthrough"],
+          "type": "partial",
+          "ref": "evidence-walkthrough",
+          "variant": "{{ item.orientation }}Captures",
+          "variables": {
+            "source": "{{ item.sides.0.capture }}",
+            "trim": {
+              "from": "{{ item.sides.0.trim }}"
+            },
+            "sectionName": "",
+            "clipSeconds": "{{ item.clipSeconds }}",
+            "steps": "{{ item.steps }}",
+            "viewportName": "{{ item.name }}",
+            "viewportWidth": "{{ item.width }}",
+            "viewportHeight": "{{ item.height }}",
+            "letterbox": "{{ evidence.theme.letterbox }}",
+            "paneBorderColor": "{{ evidence.theme.hairline }}",
+            "header": "{{ evidence.header.show }}",
+            "icon": "{{ evidence.header.icon }}",
+            "iconSize": "{{ evidence.header.iconSize }}",
+            "product": "{{ evidence.header.product }}",
+            "ticket": "{{ evidence.ticket }}",
+            "showTicket": "{{ evidence.header.ticket }}",
+            "showViewport": "{{ evidence.header.viewport }}",
+            "signature": "{{ evidence.header.signature }}",
+            "headerBand": "{{ evidence.header.band }}",
+            "headerMeta": "{{ evidence.header.meta }}",
+            "productSize": "{{ evidence.header.productSize }}",
+            "productWeight": "{{ evidence.header.productWeight }}",
+            "productColor": "{{ evidence.header.productColor }}",
+            "headerXY": "{{ evidence.header.position }}",
+            "surface": "{{ evidence.theme.surface }}",
+            "ink": "{{ evidence.theme.ink }}",
+            "inkSubtle": "{{ evidence.theme.inkSubtle }}",
+            "inkFaint": "{{ evidence.theme.inkFaint }}",
+            "neutral": "{{ evidence.theme.neutral }}",
+            "onAccent": "{{ evidence.theme.onAccent }}",
+            "displayFont": "{{ evidence.theme.displayFont }}",
+            "bodyFont": "{{ evidence.theme.bodyFont }}",
+            "monoFont": "{{ evidence.theme.monoFont }}",
+            "fallbackFont": "{{ evidence.theme.fallbackFont }}",
+            "cornerMark": "{{ evidence.cornerMark }}"
+          }
+        },
+        {
+          "$when": ["!item.mode=walkthrough"],
           "type": "partial",
           "ref": "evidence-comparison",
           "variant": "{{ item.orientation }}Captures",
@@ -685,6 +745,27 @@
           }
         }
       ]
+    },
+    {
+      "$when": ["synthesis"],
+      "type": "partial",
+      "ref": "evidence-synthesis",
+      "variables": {
+        "title": "{{ synthesis.title }}",
+        "points": "{{ synthesis.points }}",
+        "card": "{{ evidence.theme.card }}",
+        "hairline": "{{ evidence.theme.hairline }}",
+        "surface": "{{ evidence.theme.surface }}",
+        "ink": "{{ evidence.theme.ink }}",
+        "inkSubtle": "{{ evidence.theme.inkSubtle }}",
+        "neutral": "{{ evidence.theme.neutral }}",
+        "onAccent": "{{ evidence.theme.onAccent }}",
+        "displayFont": "{{ evidence.theme.displayFont }}",
+        "bodyFont": "{{ evidence.theme.bodyFont }}",
+        "monoFont": "{{ evidence.theme.monoFont }}",
+        "fallbackFont": "{{ evidence.theme.fallbackFont }}",
+        "cornerMark": "{{ evidence.cornerMark }}"
+      }
     },
     {
       "type": "partial",

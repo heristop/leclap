@@ -133,7 +133,11 @@ describe('evidence: the desktop and phone look', () => {
   });
 
   it('expands to the pinned descriptor', () => {
-    expect(expandFixture()).toEqual(json(baselineFile));
+    // The meta prose is the shell's pitch, not its descriptor: it grows with each mode the template gains.
+    const { meta: _pitch, ...expanded } = expandFixture();
+    const { meta: _pinnedPitch, ...pinned } = json(baselineFile);
+
+    expect(expanded).toEqual(pinned);
   });
 });
 

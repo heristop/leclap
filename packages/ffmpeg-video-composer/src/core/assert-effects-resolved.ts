@@ -11,11 +11,26 @@ interface PartialLike {
   variants?: Record<string, Variables>;
 }
 
+const WHOLE_PLACEHOLDER = /^\{\{[^{}]*\}\}$/;
+
+// What the ref gives, without the variables a registered partial has a default for that the ref leaves to a
+// placeholder (`"{{ item.steps }}"`): the walk reads the authored template, where such a value is no list or object a
+// gate could look into, so the partial's own default stands for it.
+function givenBy(partial: PartialLike | undefined, ref: { variables?: Variables }): Variables {
+  const defaults = partial?.variables ?? {};
+
+  return Object.fromEntries(
+    Object.entries(ref.variables ?? {}).filter(
+      ([name, value]) => !(name in defaults && typeof value === 'string' && WHOLE_PLACEHOLDER.test(value))
+    )
+  );
+}
+
 // The partial's defaults, the variant the ref asks for, then the ref's own variables (as core/partials.ts).
 function variablesOf(partial: PartialLike | undefined, ref: { variant?: string; variables?: Variables }): Variables {
   const variant = Object.entries(partial?.variants ?? {}).find(([name]) => name === ref.variant)?.[1];
 
-  return { ...partial?.variables, ...variant, ...ref.variables };
+  return { ...partial?.variables, ...variant, ...givenBy(partial, ref) };
 }
 
 /** Fail before composition if an active section (including a nested partial) still needs an effect backend. */
@@ -58,6 +73,7 @@ export function assertEffectsResolved(descriptor: unknown): TemplateDescriptor {
       name?: string;
       ref?: string;
       sections?: unknown;
+      repeat?: unknown;
       variables?: Record<string, PartialValue>;
       variant?: string;
     };
@@ -69,6 +85,15 @@ export function assertEffectsResolved(descriptor: unknown): TemplateDescriptor {
     }
 
     if (candidate.type !== 'partial') return;
+
+    // The sections of a repeat are its template: the gates and slots in them name the item, which the expansion
+    // reads per copy, so they are walked as authored.
+    if (candidate.repeat !== undefined) {
+      check(candidate.sections);
+
+      return;
+    }
+
     const ref = typeof candidate.ref === 'string' ? candidate.ref.trim() : '';
     const partial = registry.get(ref) as PartialLike | undefined;
 

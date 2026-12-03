@@ -2095,6 +2095,27 @@
       "minItems": 1,
       "maxItems": 4,
       "description": "One comparison per viewport, in order."
+    },
+    "synthesis": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 90
+          },
+          "minItems": 1,
+          "maxItems": 3
+        }
+      },
+      "required": ["points"],
+      "additionalProperties": false,
+      "description": "A closing card that sums the change up, before the outro."
     }
   },
   "patternProperties": {

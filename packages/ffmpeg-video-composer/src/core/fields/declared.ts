@@ -28,7 +28,8 @@ export function declaresFields(descriptor: unknown): boolean {
   return isBag(descriptor) && isBag(descriptor.global) && descriptor.global.fields !== undefined;
 }
 
-// Only text has a natural empty value; every other type needs a value or a default.
+// Text and an object have a natural empty value (an optional group a template gates on with `$when`); every
+// other type needs a value or a default.
 export function hasEmptyValue(field: TemplateField): boolean {
-  return field.type === 'text';
+  return field.type === 'text' || field.type === 'object';
 }

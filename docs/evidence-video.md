@@ -10,12 +10,13 @@ leclap render evidence --content content.json --poster --manifest -o out/evidenc
 - **`content.json`** holds one pull request: the ticket, the copy and the captures. It may override any key of the house style for that one video.
 - **`evidence`** (light), **`evidence-dark`** and **`evidence-house`** are templates packaged with the engine. They are rendered by id; there is no template file in your repository. `evidence-house` is LeClap's own look (see [The LeClap house look](#the-leclap-house-look)).
 
-The video is an intro card, one side-by-side comparison per viewport (both captures in step, an optional freeze on the change with highlights, callouts, zoom, slow motion and spotlight), and an outro card.
+The video is an intro card, one comparison **or one walkthrough** per viewport, an optional synthesis card, and an outro card. A comparison plays both captures side by side and in step, with an optional freeze on the change (highlights, callouts, zoom, slow motion and spotlight). A [walkthrough](#walkthrough-viewports) explains one capture with timed step captions, for a change that has nothing to compare. A [synthesis card](#synthesis-card) sums the change up in up to three points before the outro.
 
 - [Quick start](#quick-start)
 - [Record the captures](#record-the-captures), [Highlight from the page](#highlight-from-the-page), [In CI](#in-ci), [Attach](#attach)
 - [The three layers](#the-three-layers)
 - [The content file](#the-content-file)
+- [Walkthrough viewports](#walkthrough-viewports), [Synthesis card](#synthesis-card)
 - [Customization reference](#customization-reference)
 - [The LeClap house look](#the-leclap-house-look)
 - [Worked examples](#worked-examples)
@@ -139,28 +140,33 @@ The full reference of the project file is in [engine configuration](./engine-con
 
 Declared fields: they exist only in `content.json`. Paths are relative to the content file. Keys starting with `_` are notes and never reach the template.
 
-| Key                              | Type                        | Default              | Effect                                                                                                                                                                                                                                             |
-| -------------------------------- | --------------------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ticket`                         | text, 32 max, required      | none                 | The ticket or pull request. Shown on the intro, the outro and the header                                                                                                                                                                           |
-| `summary`                        | text, 90 max                | none (line left out) | One line under the intro headline                                                                                                                                                                                                                  |
-| `viewports`                      | list of 1 to 4, required    | none                 | One comparison per item, in order                                                                                                                                                                                                                  |
-| `viewports[].name`               | text, 24 max, required      | none                 | Shown in the header; names the section `compare_<name>` (and its title slate `compare_<name>_evidence_slate`) (letters, digits, `-`, `_`, `.`)                                                                                                     |
-| `viewports[].orientation`        | `landscape` \| `portrait`   | `landscape`          | `portrait` lays two tall captures out side by side in the landscape frame, with the copy in the margins                                                                                                                                            |
-| `viewports[].title`              | text, 40 max                | none                 | The headline of the title slate that opens this comparison (`cards.slates`); a viewport without one gets no slate                                                                                                                                  |
-| `viewports[].width`, `.height`   | number, 1 min               | probed from the file | The size the viewport is recorded at (CSS pixels). Declared here, or by `name` in `leclap.config.json` `viewports`, each capture must be that size times one factor from 1 to 4 (a HiDPI capture, no key), else `capture_size_mismatch` refuses it |
-| `viewports[].clipSeconds`        | seconds, 1 to 60            | `6`                  | Seconds of each capture shown                                                                                                                                                                                                                      |
-| `viewports[].freeze.at`          | seconds, 0.5 min            | `1.7`                | Where the picture holds, in seconds from the start of the clip (after `trim`). How long it holds is `motion.hold`                                                                                                                                  |
-| `viewports[].hold`               | seconds, 0.1 to 10          | `motion.hold`        | Seconds this comparison holds on the change: one viewport may hold longer than the others                                                                                                                                                          |
-| `viewports[].zoom`               | `{ x, y, w, h }`            | none (no zoom)       | A region to zoom on during the hold, in capture pixels; with `"motion": { "hold": null }`, over the whole clip (in after one ramp, out one ramp before the end). Its look is `motion.zoom`                                                         |
-| `viewports[].slowmo`             | `{ at, span }`              | none                 | A passage played slowly: where it begins and how many seconds of capture it covers. Its speed is `motion.slowmo.factor`                                                                                                                            |
-| `viewports[].spotlight`          | `{ x, y, w, h }`            | none                 | A region kept bright while the rest dims, in capture pixels: during the hold, or the whole clip with `"motion": { "hold": null }`. Its look is `motion.spotlight`                                                                                  |
-| `viewports[].sides`              | list of exactly 2, required | none                 | Before, then after                                                                                                                                                                                                                                 |
-| `viewports[].sides[].capture`    | video file, required        | none                 | The capture of this side: an image or a video inside the project. Both captures of a viewport have the same size                                                                                                                                   |
-| `viewports[].sides[].trim`       | seconds, 0 min              | `0`                  | Seconds skipped at the start of the capture: a start offset, not a length. Set it so both sides reach the change together                                                                                                                          |
-| `viewports[].sides[].highlight`  | `{ x, y, w, h }`            | none (no frame)      | The changed region in capture pixels, framed during the hold. Its look is `highlight.*`                                                                                                                                                            |
-| `viewports[].sides[].callout`    | text, 44 max                | none (no pill)       | A short label shown during the hold. Its look is `callout.*`                                                                                                                                                                                       |
-| `viewports[].sides[].pane.title` | text, 60 max, required      | none                 | The title under the pane                                                                                                                                                                                                                           |
-| `viewports[].sides[].pane.desc`  | text, 200 max               | none                 | The description under the title. Left out, no description is drawn                                                                                                                                                                                 |
+| Key                              | Type                              | Default                         | Effect                                                                                                                                                                                                                                             |
+| -------------------------------- | --------------------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ticket`                         | text, 32 max, required            | none                            | The ticket or pull request. Shown on the intro, the outro and the header                                                                                                                                                                           |
+| `summary`                        | text, 90 max                      | none (line left out)            | One line under the intro headline                                                                                                                                                                                                                  |
+| `viewports`                      | list of 1 to 4, required          | none                            | One comparison per item, in order                                                                                                                                                                                                                  |
+| `viewports[].name`               | text, 24 max, required            | none                            | Shown in the header; names the section `compare_<name>` (and its title slate `compare_<name>_evidence_slate`) (letters, digits, `-`, `_`, `.`)                                                                                                     |
+| `viewports[].mode`               | `compare` \| `walkthrough`        | `compare`                       | `compare`: two sides, before and after side by side. `walkthrough`: one side, explained by `steps`. See [Walkthrough viewports](#walkthrough-viewports)                                                                                            |
+| `viewports[].steps`              | list of 4 max of `{ at, text }`   | none                            | Walkthrough only: what to look at and when. `at` is seconds from the start of the clip, `text` is 90 max. A fifth step is refused (`field_list_too_long`, at `viewports[i].steps`)                                                                 |
+| `viewports[].orientation`        | `landscape` \| `portrait`         | `landscape`                     | `portrait` lays two tall captures out side by side in the landscape frame, with the copy in the margins                                                                                                                                            |
+| `viewports[].title`              | text, 40 max                      | none                            | The headline of the title slate that opens this comparison (`cards.slates`); a viewport without one gets no slate                                                                                                                                  |
+| `viewports[].width`, `.height`   | number, 1 min                     | probed from the file            | The size the viewport is recorded at (CSS pixels). Declared here, or by `name` in `leclap.config.json` `viewports`, each capture must be that size times one factor from 1 to 4 (a HiDPI capture, no key), else `capture_size_mismatch` refuses it |
+| `viewports[].clipSeconds`        | seconds, 1 to 60                  | `6`                             | Seconds of each capture shown                                                                                                                                                                                                                      |
+| `viewports[].freeze.at`          | seconds, 0.5 min                  | `1.7`                           | Where the picture holds, in seconds from the start of the clip (after `trim`). How long it holds is `motion.hold`                                                                                                                                  |
+| `viewports[].hold`               | seconds, 0.1 to 10                | `motion.hold`                   | Seconds this comparison holds on the change: one viewport may hold longer than the others                                                                                                                                                          |
+| `viewports[].zoom`               | `{ x, y, w, h }`                  | none (no zoom)                  | A region to zoom on during the hold, in capture pixels; with `"motion": { "hold": null }`, over the whole clip (in after one ramp, out one ramp before the end). Its look is `motion.zoom`                                                         |
+| `viewports[].slowmo`             | `{ at, span }`                    | none                            | A passage played slowly: where it begins and how many seconds of capture it covers. Its speed is `motion.slowmo.factor`                                                                                                                            |
+| `viewports[].spotlight`          | `{ x, y, w, h }`                  | none                            | A region kept bright while the rest dims, in capture pixels: during the hold, or the whole clip with `"motion": { "hold": null }`. Its look is `motion.spotlight`                                                                                  |
+| `viewports[].sides`              | list of 1 or 2, required          | none                            | Compare: exactly 2, before then after. Walkthrough: exactly 1, the capture to explain (`evidence_mode_sides` otherwise)                                                                                                                            |
+| `viewports[].sides[].capture`    | video file, required              | none                            | The capture of this side: an image or a video inside the project. Both captures of a viewport have the same size                                                                                                                                   |
+| `viewports[].sides[].trim`       | seconds, 0 min                    | `0`                             | Seconds skipped at the start of the capture: a start offset, not a length. Set it so both sides reach the change together                                                                                                                          |
+| `viewports[].sides[].highlight`  | `{ x, y, w, h }`                  | none (no frame)                 | The changed region in capture pixels, framed during the hold. Its look is `highlight.*`                                                                                                                                                            |
+| `viewports[].sides[].callout`    | text, 44 max                      | none (no pill)                  | A short label shown during the hold. Its look is `callout.*`                                                                                                                                                                                       |
+| `viewports[].sides[].pane.title` | text, 60 max                      | none                            | The title under the pane. Required on both sides of a compare (`evidence_pane_title`); optional on a walkthrough                                                                                                                                   |
+| `viewports[].sides[].pane.desc`  | text, 200 max                     | none                            | The description under the title. Left out, no description is drawn                                                                                                                                                                                 |
+| `synthesis`                      | `{ title?, points }`              | none (no card)                  | A closing card before the outro. See [Synthesis card](#synthesis-card)                                                                                                                                                                             |
+| `synthesis.title`                | text, 40 max                      | `"In short"`                    | The headline of the card                                                                                                                                                                                                                           |
+| `synthesis.points`               | list of 1 to 3 texts, 90 max each | none, required with `synthesis` | The review points, one numbered line each                                                                                                                                                                                                          |
 
 Two shapes are easy to get wrong:
 
@@ -168,6 +174,64 @@ Two shapes are easy to get wrong:
 - **`freeze` is `{ at }` only.** A `freeze.hold` is refused with a pointer to `motion.hold`, which sets the hold for every viewport.
 
 A capture shorter than `trim + clipSeconds`, or two captures of different sizes in one viewport, stop the render with an error naming the file and the missing seconds or the two sizes.
+
+## Walkthrough viewports
+
+A comparison needs a before. When there is nothing meaningful to compare (a brand-new screen or section, motion that a side-by-side cannot show, a change whose before is empty), set `"mode": "walkthrough"` on the viewport and give it one capture and up to four timed steps. Every other viewport stays a comparison, and one video can mix both.
+
+```json
+{
+  "ticket": "SHOP-482",
+  "summary": "Add to cart opens a cart drawer you can check out from",
+  "viewports": [
+    {
+      "name": "desktop",
+      "mode": "walkthrough",
+      "clipSeconds": 7,
+      "steps": [
+        { "at": 0.5, "text": "Add to cart is now one obvious button" },
+        { "at": 2.5, "text": "The cart drawer opens in place" },
+        { "at": 5, "text": "Check out is a single click away" }
+      ],
+      "sides": [{ "capture": "captures/tour.mp4" }]
+    }
+  ],
+  "synthesis": {
+    "title": "In short",
+    "points": ["Add to cart is a real button", "It opens the drawer", "Check out takes one click"]
+  }
+}
+```
+
+The same file ships as [`examples/evidence-walkthrough.content.json`](../examples/evidence-walkthrough.content.json).
+
+The capture plays alone for `clipSeconds`. Each step's caption fades in at its `at`, with a counter such as `1/3`. The captions are 28 px and the counter 18 px; at most four are drawn, and they only fade. A walkthrough has no hold, so it ignores `freeze`, `slowmo` and `zoom`.
+
+The mode is checked against the rest of the viewport. Errors stop the render; warnings are printed and the render goes on.
+
+| Code                               | Level | When                                                                                                                                      |
+| ---------------------------------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `evidence_mode_sides`              | error | A compare has one side (add the before capture, or set `mode: "walkthrough"`), or a walkthrough has two. Reported at `viewports[i].sides` |
+| `evidence_pane_title`              | error | A compare side has no `pane.title`. Reported at `viewports[i].sides[j].pane.title`                                                        |
+| `evidence_step_after_clip`         | error | A step's `at` is at or past `clipSeconds`, so it would never show. Reported at `viewports[i].steps[j].at`                                 |
+| `evidence_steps_unused`            | warn  | A compare carries `steps`, which only a walkthrough draws                                                                                 |
+| `evidence_walkthrough_keys_unused` | warn  | A walkthrough carries `freeze`, `slowmo` or `zoom`, which it ignores                                                                      |
+
+A fifth step is refused by the content field itself (`steps` takes four at most, `field_list_too_long`).
+
+When no viewport compares, the intro card drops its BEFORE and AFTER legend, and the poster and the preview come from the first step of the first walkthrough (the poster one second after the step starts, not past its end). The `--pr-block` line reads `Walkthrough of desktop.` when nothing is compared, `Before and after on desktop, and a walkthrough of phone.` when both appear, and keeps its usual wording for compare-only videos.
+
+The template gates the two branches with `$when` on the sections of each viewport; see [Conditional sections](./template-configuration.md#conditional-sections-when).
+
+## Synthesis card
+
+`synthesis` adds a card between the last viewport and the outro: a title and one to three numbered points that say what to check in the change. Use it whenever the change is not obvious from the frames alone. Without `synthesis` the video is unchanged.
+
+```json
+"synthesis": { "title": "In short", "points": ["Add to cart is a real button", "It opens the drawer"] }
+```
+
+`title` defaults to `In short` and takes 40 characters; each point takes 90 and wraps to two lines. The points appear one after another. The card lasts 3 s with one point, 3.9 s with two and 5.1 s with three, and it joins the others with the usual transition (see [Duration](#duration)). It takes the theme of the cards (`evidence.theme.*`), so it matches the intro and the outro.
 
 ## Customization reference
 
@@ -725,7 +789,9 @@ The path is relative to the file that carries it: a content file in `pr/` writes
 - **Document cards are laid out for 1280 × 720** at the fixed baselines of the earlier build script's left-aligned cards (band at 40, ticket at 236, headline at 272, rule at 360, summary at 384, rows at 460 and 516): long copy is cut to one line, not wrapped.
 - **Slate cards are laid out for 1280 × 720** (padding 56/76, an 80 px mark, a 38 px wordmark, a 58 px headline, a 27 px summary): a long headline wraps, nothing clamps it; keep it to two lines. A zoom or a spotlight on the highlights needs a highlight on both sides of the viewport (`evidence_highlight_missing`); `highlight.follow` draws a square frame, ignoring `highlight.radius`, `clearance`, `delay`, `trace` and `exit`.
 - **A logo beat's sound is the video's only sound.** `cards.logoBeat.audio` plays as the video's music, at full volume on the beat and silent after it; it fades in over the transition length at the very start.
-- **Exactly two panes.** Before and after; no third state.
+- **Exactly two panes in a comparison.** Before and after; no third state. A walkthrough has one capture and no panes.
+- **A walkthrough does not read `freeze`, `slowmo` or `zoom`.** It draws at most four captions (28 px, counter 18 px) that only fade in; a viewport that needs a highlight, a callout or a zoom is a comparison.
+- **One synthesis card of at most three points**, 90 characters each.
 - **Fonts are never downloaded.** A family named in `theme.*Font` is either bundled (Oswald, Rubik, Roboto Mono and the other [bundled families](./template-configuration.md#fonts)) or declared in `fonts` with a file found in the font directories. `theme.fallbackFont` follows the same rule and only reaches the HTML layers (cards and comparison text); a badge or chip glyph its `labelFont` lacks is still reported as `glyph_missing`.
 
 ## Migrating from a build script

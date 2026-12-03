@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `get_template_schema` carries `$when` on sections (the engine's conditional sections), and `validate_template` checks them with no content: both branches of a gated section are validated, and a gate naming nothing declared is reported as `section_when_unknown` with a suggestion (`section_when_invalid` for a malformed one).
+
 ## [0.8.0] - 2026-12-02
 
 ### Removed

@@ -425,11 +425,30 @@ describe('evidence partials: the walkthrough and the synthesis card', () => {
     expect(sections[0].type).toBe('color_background');
     expect(layout.type).toBe('walkthrough');
     expect(layout.source).toBe('captures/capture.webm');
-    expect(layout.focus.style).toBe('highlight');
+    expect(layout.focus.style).toBe('spotlight');
+    expect(layout.focus.dim).toBe(0.5);
+    expect(layout.focus.color).toBe('#000000');
     expect(layout.focus.steps).toEqual([{ at: 0.5, rect: focus }, { at: 2 }]);
     expect((sections[0].options as Bag).duration).toBe(6);
     expect(sections[0].cues).toEqual({ walkthrough: 0.5, step2: 2 });
     expect(captions(sections[0])).toHaveLength(2);
+  });
+
+  it('a walkthrough takes the highlight look when the style says so', () => {
+    const focus = { x: 40, y: 40, w: 200, h: 100 };
+    const steps = [{ ...STEPS[0], focus }, STEPS[1]];
+    const variables = { steps, clipSeconds: 6, focusStyle: 'highlight', focusColor: '#112233', focusThickness: 5 };
+    const layout = (expanded(single('evidence-walkthrough', variables)).sections as Bag[])[0].layout as Bag;
+
+    expect(layout.focus).toMatchObject({ style: 'highlight', color: '#112233', thickness: 5 });
+  });
+
+  it('a spotlight walkthrough takes its dim and colour', () => {
+    const steps = [{ ...STEPS[0], focus: { x: 40, y: 40, w: 200, h: 100 } }, STEPS[1]];
+    const variables = { steps, clipSeconds: 6, focusDim: 0.7, focusDimColor: '#101010' };
+    const layout = (expanded(single('evidence-walkthrough', variables)).sections as Bag[])[0].layout as Bag;
+
+    expect(layout.focus).toMatchObject({ style: 'spotlight', dim: 0.7, color: '#101010' });
   });
 
   // The expansion of a walkthrough with no focus anywhere, written from the partial as it was before focus existed.

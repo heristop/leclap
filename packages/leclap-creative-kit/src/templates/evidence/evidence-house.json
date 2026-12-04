@@ -621,6 +621,8 @@
             "focusStyle": "{{ evidence.motion.focus }}",
             "focusColor": "{{ evidence.highlight.afterColor }}",
             "focusThickness": "{{ evidence.highlight.thickness }}",
+            "focusDim": "{{ evidence.motion.spotlight.dim }}",
+            "focusDimColor": "{{ evidence.motion.spotlight.color }}",
             "redact": "{{ item.sides.0.redact }}",
             "redactBlock": "{{ evidence.redact.block }}",
             "viewportName": "{{ item.name }}",

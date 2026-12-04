@@ -15,7 +15,7 @@ import { fmt } from '../../core/motion/hermite';
 import { RedactError } from './redact-chain';
 import { redactedSourceLegs } from './layout-comparison-redact';
 import type { LayoutEnv } from './layout-env';
-import { highlightMarks } from './layout-walkthrough-marks';
+import { highlightMarks, spotlightMarks } from './layout-walkthrough-marks';
 
 const P = 'wlk_';
 const LETTERBOX = '#000000';
@@ -94,7 +94,8 @@ export function walkthroughGraph(layout: WalkthroughLayout, env: LayoutEnv): Fil
 
   // Built after the redaction legs: a redaction that cannot be applied stops the render before any focus advisory.
   const legs = redactedSourceLegs(site, raw, body);
-  const marks = highlightMarks(layout, place, env, (message) => env.warn?.(message));
+  const draw = layout.focus?.style === 'spotlight' ? spotlightMarks : highlightMarks;
+  const marks = draw(layout, place, env, (message) => env.warn?.(message));
 
   return [
     { filters: [{ type: 'null' }], outputs: [`${P}c`] },

@@ -73,8 +73,9 @@ export interface BuiltPrompt {
 // about 1,000 of margin. Element `$when` (197,000; 196,750 truncates) and the redact options (196,750; 196,500
 // truncates) each take that margin; 198,500 fits both with about 1,000 to spare. The walkthrough layout
 // (2026-12-04: 198,000; 197,750 truncates) halves it; 199,000 keeps about 1,000. The walkthrough focus (2026-12-04:
-// 198,250; 198,000 truncates) takes 250 of it; 199,250 keeps about 1,000.
-export const DEFAULT_PROMPT_BUDGET = 199_250;
+// 198,250; 198,000 truncates) takes 250 of it; 199,250 keeps about 1,000. The spotlight style and its dim
+// (2026-12-04: 198,500; 198,250 truncates) take 250 more; 199,500 keeps about 1,000.
+export const DEFAULT_PROMPT_BUDGET = 199_500;
 // The schema never takes more than this, even with room to spare: past it the model reads noise.
 const SCHEMA_CAP = 96_000;
 const MIN_SCHEMA = 12_000;

@@ -29,12 +29,12 @@ const WalkthroughFocusRectSchema = z
   })
   .strict();
 
-/** The longest a focus box takes to ease in, glide or fade out at a step (CAPTION_FADE by default). */
+/** The longest a focus mark takes to ease in, glide or fade out at a step (CAPTION_FADE by default). */
 export const WALKTHROUGH_FOCUS_RAMP = 0.3;
 
 const WalkthroughFocusSchema = z
   .object({
-    style: z.enum(['highlight']),
+    style: z.enum(['highlight', 'spotlight']),
     steps: z
       .array(z.object({ at: z.number().min(0), rect: WalkthroughFocusRectSchema.optional() }).strict())
       .min(1)
@@ -42,6 +42,7 @@ const WalkthroughFocusSchema = z
     ramp: z.number().gt(0).max(2).optional(),
     color: ColorToken.optional(),
     thickness: z.number().min(1).max(32).optional(),
+    dim: z.number().gt(0).lt(1).optional(),
   })
   .strict();
 

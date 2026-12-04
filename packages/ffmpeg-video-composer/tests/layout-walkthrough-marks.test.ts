@@ -1,10 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Filter } from '@/core/types';
 import type { LayoutEnv } from '@/editor/presets/layout-env';
-import { glideSamples, highlightMarks } from '@/editor/presets/layout-walkthrough-marks';
+import { glideSamples, highlightMarks, spotlightMarks } from '@/editor/presets/layout-walkthrough-marks';
 import { walkthroughFocusTransitions } from '@/core/layout/walkthrough-timeline';
 import { walkthroughPlace } from '@/core/layout/walkthrough-geometry';
 import { mapSourceRect } from '@/core/layout/comparison-geometry';
+import { veils } from '@/editor/presets/layout-comparison-focus';
+import { withAlpha } from '@/editor/presets/graphics-spec';
 import { WalkthroughLayoutSchema } from '@/schemas/layout-walkthrough.schemas';
 
 // The highlight style of a walkthrough focus: a box that eases in with each step's caption, glides between the
@@ -124,6 +126,111 @@ describe('walkthrough highlight', () => {
     const note = vi.fn();
 
     expect(marks(TWO, env({ missing: new Set(['drawbox']) }), note)).toEqual([]);
+    expect(note).toHaveBeenCalledWith(expect.stringMatching(/walkthrough_focus_unavailable/));
+  });
+});
+
+// The spotlight style: the pane dimmed around each step's region by four drawbox veils, the hole easing in with the
+// caption and gliding from one region to the next, the dim lifting around a step that names no region.
+
+const SPOT = (steps: Array<{ at: number; rect?: typeof A }>, focus: Record<string, unknown> = {}) =>
+  layout(steps, { style: 'spotlight', ...focus });
+
+function spots(target: ReturnType<typeof layout>, environment = env(), note = vi.fn()): Filter[] {
+  return spotlightMarks(target, walkthroughPlace(target, environment), environment, note);
+}
+
+describe('walkthrough spotlight', () => {
+  it("the spotlight dims around the step's region inside the pane", () => {
+    const target = SPOT([
+      { at: 0.5, rect: A },
+      { at: 2.5, rect: B },
+    ]);
+    const place = walkthroughPlace(target, env());
+    const hole = mapSourceRect(A, place.fit as NonNullable<typeof place.fit>, place.rect);
+    const held = spots(target).filter((f) => values(f).enable === "'gte(t,0.8)*lt(t,2.5)'");
+    const color = withAlpha('0x000000', 0.5);
+
+    expect(held).toHaveLength(4);
+    expect(held.every((f) => f.type === 'drawbox' && values(f).t === 'fill' && values(f).color === color)).toBe(true);
+    expect(held.map((f) => [values(f).x, values(f).y, values(f).w, values(f).h])).toEqual(
+      veils(place.rect, hole)
+        .filter((r) => r.w >= 1 && r.h >= 1)
+        .map((r) => [String(r.x), String(r.y), String(r.w), String(r.h)])
+    );
+  });
+
+  it('the hole glides between regions', () => {
+    const target = SPOT([
+      { at: 0.5, rect: A },
+      { at: 2.5, rect: B },
+    ]);
+    const place = walkthroughPlace(target, env());
+    const fit = place.fit as NonNullable<typeof place.fit>;
+    const a = mapSourceRect(A, fit, place.rect);
+    const b = mapSourceRect(B, fit, place.rect);
+    const gliding = spots(target).filter((f) => {
+      const { enable } = values(f);
+
+      return /^'gte\(t,2\.\d+\)\*lt\(t,2\.\d+\)'$/.test(enable) && Number(/lt\(t,([\d.]+)\)/.exec(enable)?.[1]) <= 2.8;
+    });
+    const tops = gliding.filter((f) => values(f).x === String(place.rect.x) && values(f).w === String(place.rect.w));
+
+    expect(gliding.length).toBeGreaterThan(8);
+    // The top veil ends at the hole's top edge, which moves from A's to B's, never leaving them.
+    const edges = tops.filter((f) => Number(values(f).y) === place.rect.y).map((f) => Number(values(f).h));
+
+    expect(edges.every((h) => h > a.y - place.rect.y && h < b.y - place.rect.y)).toBe(true);
+    expect(gliding.every((f) => values(f).color === withAlpha('0x000000', 0.5))).toBe(true);
+  });
+
+  it('a step without focus lifts the dim', () => {
+    const target = SPOT([{ at: 0.5, rect: A }, { at: 2 }, { at: 4, rect: B }]);
+    const drawn = spots(target);
+    const lifting = drawn.filter((f) => /^'gte\(t,2\.\d+\)/.test(values(f).enable));
+    const alphas = [...new Set(lifting.map((f) => Number(/@([\d.]+)$/.exec(values(f).color)?.[1])))];
+
+    expect(alphas.length).toBeGreaterThan(1);
+    expect(alphas.every((alpha, i) => i === 0 || alpha < alphas[i - 1])).toBe(true);
+    expect(Math.max(...alphas)).toBeLessThan(0.5);
+    // Nothing holds while the step without focus plays.
+    expect(drawn.some((f) => values(f).enable === "'gte(t,2.3)*lt(t,4)'")).toBe(false);
+  });
+
+  it('dims by the layout dim, in its colour', () => {
+    const drawn = spots(SPOT([{ at: 0.5, rect: A }], { dim: 0.7, color: '#101010' }));
+
+    expect(values(drawn.at(-1) as Filter).color).toBe(withAlpha('0x101010', 0.7));
+  });
+
+  it('the veils stay inside the pane', () => {
+    const target = SPOT([
+      { at: 0.5, rect: A },
+      { at: 2.5, rect: B },
+    ]);
+    const { rect } = walkthroughPlace(target, env());
+
+    for (const f of spots(target)) {
+      const v = Object.fromEntries(['x', 'y', 'w', 'h'].map((k) => [k, Number(values(f)[k])]));
+
+      expect(v.x).toBeGreaterThanOrEqual(rect.x);
+      expect(v.y).toBeGreaterThanOrEqual(rect.y);
+      expect(v.x + v.w).toBeLessThanOrEqual(rect.x + rect.w + 1e-6);
+      expect(v.y + v.h).toBeLessThanOrEqual(rect.y + rect.h + 1e-6);
+    }
+  });
+
+  it('without a known capture size it warns and draws nothing', () => {
+    const note = vi.fn();
+
+    expect(spots(SPOT([{ at: 0.5, rect: A }]), env({ sizes: undefined }), note)).toEqual([]);
+    expect(note).toHaveBeenCalledWith(expect.stringMatching(/walkthrough_focus_unavailable/));
+  });
+
+  it('no drawbox in the build draws nothing', () => {
+    const note = vi.fn();
+
+    expect(spots(SPOT([{ at: 0.5, rect: A }]), env({ missing: new Set(['drawbox']) }), note)).toEqual([]);
     expect(note).toHaveBeenCalledWith(expect.stringMatching(/walkthrough_focus_unavailable/));
   });
 });

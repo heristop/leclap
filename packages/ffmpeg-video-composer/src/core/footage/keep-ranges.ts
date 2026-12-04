@@ -27,7 +27,9 @@ export const MIN_KEEP_SECONDS = 0.2;
 // A silence starting/ending this close to the clip bounds is a leading/trailing edge, not a gap.
 const EDGE_EPSILON = 0.05;
 
-export function resolveTrimSilence(option: TrimSilence): TrimSilenceParams {
+export function resolveTrimSilence(input: true | TrimSilence): TrimSilenceParams {
+  const option = input === true ? { gaps: {} } : input;
+
   return {
     edges: option.edges ?? true,
     gaps: option.gaps !== undefined,

@@ -59,7 +59,9 @@ function keepErrors(keep: Array<[number, number]>, path: string): ValidationErro
 }
 
 function trimErrors(section: Section, path: string): ValidationError[] {
-  const options = section.options as { trimSilence?: { edges?: boolean; gaps?: unknown }; keep?: unknown } | undefined;
+  const options = section.options as
+    | { trimSilence?: true | { edges?: boolean; gaps?: unknown }; keep?: unknown }
+    | undefined;
   const trim = options?.trimSilence;
 
   if (trim && options.keep !== undefined) {
@@ -69,7 +71,7 @@ function trimErrors(section: Section, path: string): ValidationError[] {
     return [{ path: `${path}.options.trimSilence`, message, code: 'keep_and_trim_silence', hint, kind: 'judgement' }];
   }
 
-  if (trim?.edges === false && trim.gaps === undefined) {
+  if (trim !== true && trim?.edges === false && trim.gaps === undefined) {
     const message = `Section "${section.name}": trimSilence with edges false and no gaps cuts nothing`;
 
     return [

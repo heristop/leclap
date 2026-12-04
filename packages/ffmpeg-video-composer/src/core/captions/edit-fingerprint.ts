@@ -3,6 +3,8 @@
 // and hashed, so `transcript_edit_changed` can tell a section re-cut since its words were pinned. Pure and
 // dependency-free, so the on-device app fingerprints its pins the same way.
 
+import { TRIM_SILENCE_DEFAULTS } from '../footage/keep-ranges';
+
 /** The section options a transcript's source-to-section mapping reads (core/captions/transcript-time.ts). */
 const EDIT_FIELDS = ['clip', 'keep', 'trimSilence', 'speedRamp', 'freeze', 'speed', 'duration'] as const;
 
@@ -33,10 +35,51 @@ function fnv1a(text: string): string {
   return (hash >>> 0).toString(16).padStart(8, '0');
 }
 
-/** Deterministic fingerprint of a section's transcript edits (clip, keep, trimSilence, ramp, freeze, speed, duration). */
-export function editFingerprint(options: unknown): string {
-  const source = (options && typeof options === 'object' ? options : {}) as Record<string, unknown>;
-  const picked = Object.fromEntries(EDIT_FIELDS.map((field) => [field, source[field]]));
+// Existing pins hash the authored object. Enumerate the equivalent legacy forms once:
+// each default may have been spelled out or omitted, including edges: true.
+function defaultTrimForms(): Record<string, unknown>[] {
+  let gaps: Record<string, number>[] = [{}];
 
-  return `fnv1a:${fnv1a(canonical(picked))}`;
+  for (const [key, value] of Object.entries(TRIM_SILENCE_DEFAULTS)) {
+    gaps = [...gaps, ...gaps.map((gap) => ({ ...gap, [key]: value }))];
+  }
+
+  return gaps.flatMap((gap) => [{ gaps: gap }, { edges: true, gaps: gap }]);
+}
+
+const DEFAULT_TRIMS = defaultTrimForms();
+const DEFAULT_TRIM_KEYS = new Set(DEFAULT_TRIMS.map(canonical));
+
+function editFields(options: unknown): Record<string, unknown> {
+  const source = (options && typeof options === 'object' ? options : {}) as Record<string, unknown>;
+
+  return Object.fromEntries(EDIT_FIELDS.map((field) => [field, source[field]]));
+}
+
+function usesDefaultTrim(trim: unknown): boolean {
+  return trim === true || (typeof trim === 'object' && trim !== null && DEFAULT_TRIM_KEYS.has(canonical(trim)));
+}
+
+function fingerprint(fields: Record<string, unknown>): string {
+  return `fnv1a:${fnv1a(canonical(fields))}`;
+}
+
+/** Deterministic fingerprint of the edits that map source words to section time. */
+export function editFingerprint(options: unknown): string {
+  const fields = editFields(options);
+
+  if (usesDefaultTrim(fields.trimSilence)) fields.trimSilence = { gaps: {} };
+
+  return fingerprint(fields);
+}
+
+export function matchesEditFingerprint(options: unknown, saved: string): boolean {
+  if (editFingerprint(options) === saved) return true;
+
+  const fields = editFields(options);
+
+  return (
+    usesDefaultTrim(fields.trimSilence) &&
+    DEFAULT_TRIMS.some((trimSilence) => fingerprint({ ...fields, trimSilence }) === saved)
+  );
 }

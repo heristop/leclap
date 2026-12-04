@@ -161,7 +161,7 @@ describe('footage edits on real renders', () => {
       {
         meta: { name: 'trim-silence' },
         global: { musicEnabled: false },
-        sections: [{ type: 'project_video', name: 'take', options: { trimSilence: { gaps: {} } } }],
+        sections: [{ type: 'project_video', name: 'take', options: { trimSilence: true } }],
       } as unknown as TemplateDescriptor,
       { userVideoPaths: { take: clips.take } }
     );
@@ -170,6 +170,8 @@ describe('footage edits on real renders', () => {
     expect(duration(output)).toBeGreaterThan(2.45);
     expect(duration(output)).toBeLessThan(2.8);
     expect(check(qc, 'duration')?.status).toBe('pass');
+    expect(check(qc, 'audio_present')?.status).toBe('pass');
+    expect(check(qc, 'av_drift')?.status).toBe('pass');
     expect(manifest.graph.commands.some((command) => command.includes('concat=n=2:v=1:a=1'))).toBe(true);
   }, 240000);
 

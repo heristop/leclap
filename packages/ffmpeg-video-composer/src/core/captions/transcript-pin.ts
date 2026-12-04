@@ -7,7 +7,7 @@
 import type { TranscriptRecord } from '../../schemas/transcribe.schemas';
 import type { MotionWarning } from '../../services/motion-lint';
 import type { TranscriptWord } from './transcript-time';
-import { editFingerprint } from './edit-fingerprint';
+import { matchesEditFingerprint } from './edit-fingerprint';
 
 export { editFingerprint } from './edit-fingerprint';
 
@@ -68,7 +68,7 @@ function staleClip(section: string, record: TranscriptRecord, now: string | unde
 function changedEdit(descriptor: unknown, section: string, record: TranscriptRecord): MotionWarning[] {
   const source = sectionOptions(descriptor, record.from);
 
-  if (!record.edit || !source.found || editFingerprint(source.options) === record.edit) return [];
+  if (!record.edit || !source.found || matchesEditFingerprint(source.options, record.edit)) return [];
 
   return [
     {

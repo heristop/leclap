@@ -185,6 +185,7 @@ describe('silence keep ranges', () => {
 
   it('resolves defaults and the silencedetect filter', () => {
     expect(params).toEqual({ edges: true, gaps: true, minSilence: 0.6, margin: 0.15, threshold: -35 });
+    expect(resolveTrimSilence(true)).toEqual(params);
     expect(resolveTrimSilence({}).gaps).toBe(false);
     expect(silencedetectFilter(params)).toBe('silencedetect=noise=-35dB:d=0.6');
   });
@@ -410,6 +411,7 @@ describe('footage validation', () => {
           cues: { b: 1 },
           cutaways: [{ url: 'videos/broll.mp4', at: 'cue:b', duration: 1, audio: 'mix', fit: 'contain' }],
         }),
+        clip({ options: { duration: 4, trimSilence: true } }),
         { type: 'project_video', name: 'take', options: { trimSilence: { gaps: { minSilence: 0.8 } } } },
       ])
     ).toEqual([]);
@@ -418,7 +420,7 @@ describe('footage validation', () => {
   it('flags strength on a non-LUT look, conflicting or empty trims, bad windows and cutaways', () => {
     expect(codes([clip({ look: { preset: 'warm', strength: 0.5 } })])).toContain('look_strength_unsupported');
     expect(codes([clip({})], { look: { preset: 'cinematic', strength: 0.2 } })).toContain('look_strength_unsupported');
-    expect(codes([clip({ options: { duration: 4, keep: [[0, 1]], trimSilence: {} } })])).toContain(
+    expect(codes([clip({ options: { duration: 4, keep: [[0, 1]], trimSilence: true } })])).toContain(
       'keep_and_trim_silence'
     );
     expect(codes([clip({ options: { duration: 4, trimSilence: { edges: false } } })])).toContain('trim_silence_noop');

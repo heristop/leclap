@@ -85,6 +85,22 @@ describe('staleTranscripts', () => {
     ]);
   });
 
+  it('recognises earlier default silence trims when switching to the shorthand', () => {
+    const defaults = { edges: true, gaps: { threshold: -35, margin: 0.15, minSilence: 0.6 } };
+
+    expect(editFingerprint({ trimSilence: defaults })).toBe(editFingerprint({ trimSilence: true }));
+    // Legacy pins for {edges:true,gaps:{}} and {gaps:{}} respectively.
+    for (const edit of ['fnv1a:4b727c91', 'fnv1a:a2a625bd']) {
+      const meta = { resolved: { transcripts: { talk: { ...RECORD, edit } } } };
+      const warnings = (options: unknown) => staleTranscripts({ meta, sections: [{ name: 'talk', options }] }, {});
+
+      expect(warnings({ trimSilence: true })).toEqual([]);
+      expect(warnings({ trimSilence: {} })).toMatchObject([{ code: 'transcript_edit_changed' }]);
+      expect(warnings({ trimSilence: { gaps: { threshold: -50 } } })).toHaveLength(1);
+      expect(warnings({ trimSilence: true, speed: 2 })).toHaveLength(1);
+    }
+  });
+
   it('cannot tell for older pins without an edit fingerprint', () => {
     const pinned = pinTranscript(descriptor(), 1, [], RECORD);
     const retrimmed = { ...pinned, sections: [pinned.sections[0], { ...pinned.sections[1], options: { speed: 2 } }] };

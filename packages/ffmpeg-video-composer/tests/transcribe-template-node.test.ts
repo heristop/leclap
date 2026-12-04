@@ -78,6 +78,26 @@ describe('transcribeTemplate', () => {
     expect(result.pins.map((pin) => pin.section)).toEqual(['talk']);
   });
 
+  it.each([true, { edges: true, gaps: {} }])('maps words across a silent pause with %j', async (trimSilence) => {
+    const ffmpeg = path.join(assets, 'ffmpeg');
+    fs.writeFileSync(ffmpeg, '#!/bin/sh\necho "silence_start: 1" >&2\necho "silence_end: 3" >&2\n', { mode: 0o755 });
+    const host = service();
+    host.transcribe.mockResolvedValue({
+      engine: 'test',
+      words: [
+        { text: 'removed', start: 2, end: 2.2 },
+        { text: 'after', start: 4, end: 4.2 },
+      ],
+    });
+
+    const input = descriptor([
+      { name: 'talk', type: 'video', options: { trimSilence }, subtitles: { transcribe: {} } },
+    ]);
+    const result = await transcribeTemplate(input, { assetsDir: assets, ffprobe: fakeProbe(), ffmpeg, service: host });
+
+    expect(result.descriptor.sections[0].subtitles?.words).toEqual([{ text: 'after', start: 2.3, end: 2.5 }]);
+  });
+
   it('re-transcribes a pinned section only with force', async () => {
     const pinned = descriptor(
       [{ name: 'talk', type: 'video', subtitles: { words: [{ text: 'Old', start: 0, end: 0.2 }] } }],

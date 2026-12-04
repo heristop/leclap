@@ -59,7 +59,8 @@ export interface SectionFootage {
 
 /** Take-editing options of video / project_video sections (merged into SectionOptions). */
 export interface TakeOptions {
-  trimSilence?: TrimSilence;
+  /** true trims both edges and internal pauses with the default settings. */
+  trimSilence?: true | TrimSilence;
   keep?: KeepRange[];
 }
 

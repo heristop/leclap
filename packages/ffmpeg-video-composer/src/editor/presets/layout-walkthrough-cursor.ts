@@ -42,8 +42,14 @@ const BRAND = '#7C83FD';
 const DEFAULT_IDLE = { after: 1.5, fade: 0.25 };
 /** The arrow's height at size 1 on a 1× capture, before the fit scales it: a little over an OS pointer. */
 const BASE = 28;
-/** The smallest the cursor is drawn on the output, whatever the fit. */
+/** The smallest the cursor is drawn on the output, whatever the fit, and the largest (its sprite's scale cap, 8). */
 const MIN_HEIGHT = 18;
+const MAX_HEIGHT = 192;
+/**
+ * Presses drawn per clip at most: each pins two keys of the path (2 x 24 + 2 stays under KEY_MAX), adds two terms to
+ * the per-frame press expression and one ripple. Later presses still move the cursor, with no press or ripple.
+ */
+const MAX_PRESSES = 24;
 /** The sprites' design height (cursor-sprite.ts: the arrow is about 24 design px with its rim). */
 const DESIGN = 24;
 /** Seconds of the press (down) and of the release back to full size. */
@@ -56,7 +62,8 @@ const KEY_MAX = 96;
 const SIZE_TOLERANCE = 2;
 // The segment is encoded yuv420p: the pane is pinned to it before the RGBA marks land, so the composite is the same
 // bytes however the overlay slices it (fx-kit.ts OPAQUE).
-const OPAQUE: Filter = { type: 'format', value: 'yuv420p' };
+// Full chroma, so the overlay can place the cursor on any whole pixel (on yuv420p it aligns x and y to even ones).
+const OPAQUE: Filter = { type: 'format', value: 'yuv444p' };
 const NEEDS = ['overlay', 'scale', 'loop'];
 
 export type CursorCode = 'cursor_track_size_mismatch' | 'cursor_track_unreadable';
@@ -74,7 +81,7 @@ export class CursorTrackError extends BaseError {
 function trackOf(cursor: WalkthroughCursor, env: LayoutEnv): CursorTrack | null {
   if (typeof cursor.track !== 'string') return cursor.track;
 
-  const loaded = env.tracks?.[cursor.track];
+  const loaded = env.tracks && Object.hasOwn(env.tracks, cursor.track) ? env.tracks[cursor.track] : undefined;
 
   if (loaded) return loaded;
 
@@ -163,7 +170,7 @@ function spriteOf(
   env: LayoutEnv,
   scale: number
 ): { spec: CursorSpriteSpec; height: number } {
-  const height = Math.max(MIN_HEIGHT, BASE * (cursor.size ?? 1) * scale);
+  const height = Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, BASE * (cursor.size ?? 1) * scale));
 
   return {
     height,
@@ -221,9 +228,10 @@ function planOf(
     duration: env.duration,
     smoothing: smoothing === 'off' ? null : CURSOR_SMOOTHING_LEVELS[smoothing],
   }).map((sample) => ({ t: sample.t, x: fit.x + sample.x * fit.scale, y: fit.y + sample.y * fit.scale }));
-  const presses = pressWindows(events)
-    .filter((press) => press.up >= 0 && press.down <= env.duration)
-    .map((press) => ({ ...press, x: fit.x + press.x * fit.scale, y: fit.y + press.y * fit.scale }));
+  const presses = cappedPresses(
+    pressWindows(events).filter((press) => press.up >= 0 && press.down <= env.duration),
+    env
+  ).map((press) => ({ ...press, x: fit.x + press.x * fit.scale, y: fit.y + press.y * fit.scale }));
   const keep = presses.flatMap((press) => [frameAt(press.down, env.fps), frameAt(press.up, env.fps)]);
   const idle = cursor.idle === false ? null : { ...DEFAULT_IDLE, ...cursor.idle };
   const { spec, height } = spriteOf(cursor, env, fit.scale);
@@ -235,6 +243,16 @@ function planOf(
     sprite: spec,
     height,
   };
+}
+
+function cappedPresses(presses: PressWindow[], env: LayoutEnv): PressWindow[] {
+  if (presses.length <= MAX_PRESSES) return presses;
+
+  env.warn?.(
+    `[cursor_presses_capped] walkthrough pane: ${presses.length} clicks in the clip, the first ${MAX_PRESSES} press and ripple; the cursor still moves through the rest`
+  );
+
+  return presses.slice(0, MAX_PRESSES);
 }
 
 // The first frame at or after `t`.
@@ -293,7 +311,8 @@ function cursorOverlay(plan: Plan, cursor: WalkthroughCursor): Filter {
       ]
     : [linearExpr(plan.keys, 'x', layout.hx), linearExpr(plan.keys, 'y', layout.hy)];
 
-  return { type: 'overlay', value: `x='${x}':y='${y}'` };
+  // The overlay truncates: rounded here, so the cursor sits on the nearest pixel (no sub-pixel overlay on the device).
+  return { type: 'overlay', value: `x='floor(${x}+0.5)':y='floor(${y}+0.5)':format=yuv444` };
 }
 
 function ripplesOf(plan: Plan, cursor: WalkthroughCursor, env: LayoutEnv, picture: string) {

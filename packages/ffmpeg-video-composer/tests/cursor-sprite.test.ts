@@ -99,4 +99,20 @@ describe('cursor sprite', () => {
     expect(generated?.name).toMatch(/^cursor-arrow-[0-9a-f]{8}\.png$/);
     expect(Array.from(generated?.produce().subarray(1, 4) ?? [])).toEqual([0x50, 0x4e, 0x47]);
   });
+
+  it('keeps the ripple ring a fine line at any scale: its visible band stays a few pixels wide', () => {
+    for (const scale of [1, 3, 6]) {
+      const spec: CursorSpriteSpec = { skin: 'ring', scale, color: '7c83fd', outline: 'ffffff', shadow: false };
+      const image = cursorSpriteImage(spec);
+      const layout = cursorSpriteLayout(spec);
+      // Along the row through the centre, from the centre out to the right edge.
+      const band = Array.from(
+        { length: image.width - layout.hx },
+        (_, i) => image.data[(layout.hy * image.width + layout.hx + i) * 4 + 3]
+      ).filter((alpha) => alpha > 64).length;
+
+      expect(band, `scale ${scale}`).toBeLessThanOrEqual(6);
+      expect(band).toBeGreaterThanOrEqual(2);
+    }
+  });
 });

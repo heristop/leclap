@@ -64,16 +64,28 @@ function inside(root: string, file: string): boolean {
 
 type Read = { track: CursorTrack } | { problem: string };
 
-async function readTrack(file: string, root: string): Promise<Read> {
+interface Roots {
+  /** The project root as given, for the path as written; and its real path, for the file's real path. */
+  given: string;
+  real: string;
+}
+
+async function readTrack(file: string, roots: Roots): Promise<Read> {
+  const root = roots.real;
+  const outside: Read = { problem: `${file} is outside the project (${root}): move the track into it` };
+
+  // Confined first, by its path and then by its real path: nothing is said about a file outside the project.
+  if (!inside(roots.given, file) && !inside(root, file)) return outside;
+
   const real = await fs.realpath(file).catch(() => null);
 
   if (real === null) return { problem: `${file} does not exist` };
 
+  if (!inside(root, real)) return outside;
+
   const stats = await fs.stat(real);
 
   if (!stats.isFile()) return { problem: `${file} is not a regular file` };
-
-  if (!inside(root, real)) return { problem: `${file} is outside the project (${root}): move the track into it` };
 
   if (stats.size > MAX_BYTES) return { problem: `${file} is too large to be a pointer track (${stats.size} bytes)` };
 
@@ -99,8 +111,8 @@ export async function loadCursorTracks(
 
   if (named.length === 0) return { tracks: {}, refusals: [] };
 
-  const realRoot = await fs.realpath(root).catch(() => path.resolve(root));
-  const read = await Promise.all(named.map(async (entry) => ({ entry, read: await readTrack(entry.file, realRoot) })));
+  const roots = { given: path.resolve(root), real: await fs.realpath(root).catch(() => path.resolve(root)) };
+  const read = await Promise.all(named.map(async (entry) => ({ entry, read: await readTrack(entry.file, roots) })));
 
   return {
     tracks: Object.fromEntries(read.flatMap(({ entry, read: r }) => ('track' in r ? [[entry.value, r.track]] : []))),

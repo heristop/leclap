@@ -68,18 +68,35 @@ describe('capture-cursor', () => {
     const { page, calls } = fakePage(clock);
     const cursor = recordCursor(page, { size: { width: 800, height: 600 }, now: () => clock.now });
 
+    await cursor.move(0, 0);
     await cursor.move(100, 50, { steps: 2 });
     await cursor.click({ x: 100, y: 50 }, { hold: 80 });
 
     const { events, size } = cursor.track();
 
     expect(size).toEqual([800, 600]);
-    expect(calls).toEqual([['move', 50, 25], ['move', 100, 50], ['down'], ['up']]);
+    expect(calls).toEqual([['move', 0, 0], ['move', 50, 25], ['move', 100, 50], ['down'], ['up']]);
     expect(events).toEqual([
-      { t: 0.01, x: 50, y: 25, type: 'move' },
-      { t: 0.02, x: 100, y: 50, type: 'move' },
-      { t: 0.03, x: 100, y: 50, type: 'down' },
-      { t: 0.12, x: 100, y: 50, type: 'up' },
+      { t: 0.01, x: 0, y: 0, type: 'move' },
+      { t: 0.02, x: 50, y: 25, type: 'move' },
+      { t: 0.03, x: 100, y: 50, type: 'move' },
+      { t: 0.04, x: 100, y: 50, type: 'down' },
+      { t: 0.13, x: 100, y: 50, type: 'up' },
+    ]);
+  });
+
+  it('starts where the flow first points: the first position is set, not glided to from the corner', async () => {
+    const clock = { now: 0 };
+    const { page, calls } = fakePage(clock);
+    const cursor = recordCursor(page, { size: { width: 800, height: 600 }, now: () => clock.now });
+
+    await cursor.move(300, 200, { steps: 8 });
+    await cursor.move(400, 200, { steps: 2 });
+
+    expect(calls).toEqual([
+      ['move', 300, 200],
+      ['move', 350, 200],
+      ['move', 400, 200],
     ]);
   });
 

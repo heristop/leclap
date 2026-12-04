@@ -23,7 +23,7 @@ export const CURSOR_SHAPE = {
     {
       effect: z.enum(['ripple', 'none']).describe('ripple (default): a ring at the hotspot; none: no ring.'),
       pressScale: z.number().min(0.5).max(1).describe('How small the pointer gets while pressed (default 0.85).'),
-      color: ColorToken.describe('Colour of the ripple ring (default: the theme accent).'),
+      color: ColorToken.describe('Colour of the ripple ring (default #7C83FD, the LeClap lavender).'),
     },
     'What a click shows.'
   ),

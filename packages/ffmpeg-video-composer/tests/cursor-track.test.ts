@@ -94,4 +94,9 @@ describe('cursor track', () => {
       }),
     ]);
   });
+
+  it('refuses an event past a day of capture: a time that large only overflows the expressions', () => {
+    expect(problem(track([move(0.1), move(1e308)]))).toMatch(/events\[1\]\.t/);
+    expect(problem(track([move(0.1), move(86_400)]))).toBe('');
+  });
 });

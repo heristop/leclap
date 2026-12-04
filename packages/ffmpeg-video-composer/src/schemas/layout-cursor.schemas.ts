@@ -9,13 +9,16 @@ export const CURSOR_MAX_EVENTS = 5000;
 export const CURSOR_SKINS = ['arrow', 'hand', 'dot'] as const;
 export const CURSOR_SMOOTHING = ['off', 'low', 'medium', 'high'] as const;
 
-const Dimension = z.number().positive();
+const Dimension = z.number().positive().max(16_384);
+/** A day of capture: anything later only overflows the per-frame expressions. */
+const CURSOR_MAX_T = 86_400;
+const Coordinate = z.number().min(-100_000).max(100_000);
 
 const CursorEventSchema = z
   .object({
-    t: z.number().min(0),
-    x: z.number(),
-    y: z.number(),
+    t: z.number().min(0).max(CURSOR_MAX_T),
+    x: Coordinate,
+    y: Coordinate,
     type: z.enum(['move', 'down', 'up']),
   })
   .strict();

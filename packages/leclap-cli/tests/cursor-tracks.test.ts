@@ -100,4 +100,13 @@ describe('cursor tracks', () => {
       bindChecked({ fields: fieldsWith(path.join(root, 'none.json')) }, template, { root, base: root })
     ).rejects.toThrow(/viewports\[0\]\.sides\[0\]\.cursor: .*does not exist/);
   });
+
+  it('says a path outside the project is outside before anything else, never whether it exists or what it is', async () => {
+    for (const file of [path.join(tmp, 'missing.json'), tmp]) {
+      const refusals = await cursorTrackRefusals(fieldsWith(file), root, root);
+
+      expect(refusals).toEqual([expect.objectContaining({ message: expect.stringMatching(/outside the project/) })]);
+      expect(refusals[0].message).not.toMatch(/does not exist|not a regular file/);
+    }
+  });
 });

@@ -1364,7 +1364,7 @@ describe('evidence template: the walkthrough and synthesis branches', () => {
           idle: { after: 1.5, fade: 0.25 },
         });
         // A theme token, resolved with the theme at render time.
-        expect(cursor?.click.color).toBe('$color.accent');
+        expect(cursor?.click.color).toBe('#7C83FD');
       }
     );
 

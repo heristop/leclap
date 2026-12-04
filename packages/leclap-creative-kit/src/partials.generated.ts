@@ -1497,7 +1497,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
       cursorSmoothing: 'medium',
       cursorClickEffect: 'ripple',
       cursorPressScale: 0.85,
-      cursorClickColor: '$color.accent',
+      cursorClickColor: '#7C83FD',
       cursorIdle: { after: 1.5, fade: 0.25 },
       focusPaint: {
         $first: [{ $when: 'focusStyle=spotlight', value: '{{ focusDimColor }}' }, { value: '{{ focusColor }}' }],

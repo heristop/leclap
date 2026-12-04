@@ -200,12 +200,17 @@ export function cursorSamples(events: readonly CursorEvent[], options: SampleOpt
     target: { x: first.x, y: first.y },
   };
 
+  const held = pressWindows(events);
+
   return Array.from({ length: frames + 1 }, (_, n) => {
     const t = round6(n / options.fps);
 
-    if (!options.smoothing) return { t, ...linearAt(events, t) };
-
     advance(spring, events, t, omega);
+
+    // Without smoothing, and while the button is held (a drag moves the page with the real pointer), the recording.
+    if (!options.smoothing || held.some((press) => t >= press.down && t <= press.up)) {
+      return { t, ...linearAt(events, t) };
+    }
 
     const raw = { x: spring.x.x, y: spring.y.x };
     const ease = t < first.t ? null : pinned(pins, t);
@@ -284,12 +289,26 @@ export interface KeyBudget {
   keep?: readonly number[];
 }
 
-/** simplifyTrack with a tolerance loosened until the keys fit the budget. */
+// Loosening rounds at most: 1.5^40 takes half a pixel past any frame size.
+const MAX_LOOSENING = 40;
+
+function overBudget(count: number, tolerance: number, budget: KeyBudget): boolean {
+  return count > budget.max || (count > budget.target && tolerance < budget.tolerance * 8);
+}
+
+/**
+ * simplifyTrack with a tolerance loosened until the keys fit the budget. It stops, over budget, when only the forced
+ * keys (the ends and `keep`) are left, when a round drops nothing at a tolerance past the frame, on a non-finite
+ * tolerance, and after MAX_LOOSENING rounds: the caller bounds `keep`, never this loop.
+ */
 export function boundedKeys(samples: readonly CursorSample[], budget: KeyBudget): CursorSample[] {
   let tolerance = budget.tolerance;
-  let keys = simplifyTrack(samples, tolerance, budget.keep);
+  let keys = simplifyTrack(samples, Number.isFinite(tolerance) ? tolerance : 0, budget.keep);
+  const forced = simplifyTrack(samples, Number.POSITIVE_INFINITY, budget.keep).length;
 
-  while (keys.length > budget.max || (keys.length > budget.target && tolerance < budget.tolerance * 8)) {
+  for (let round = 0; round < MAX_LOOSENING && Number.isFinite(tolerance); round++) {
+    if (!overBudget(keys.length, tolerance, budget) || keys.length <= forced) break;
+
     tolerance *= 1.5;
     keys = simplifyTrack(samples, tolerance, budget.keep);
   }

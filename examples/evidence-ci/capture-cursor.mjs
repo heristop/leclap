@@ -45,21 +45,22 @@ async function centreOf(target) {
 
 /**
  * Drives the page's mouse and logs it. `move(x, y, { steps })` glides in `steps` straight moves from the last position
- * (Playwright starts at 0, 0), `click(target, { steps, hold })` glides to a point or to the centre of a locator, then
+ * (the first call sets the position in one move: the cursor appears there instead of flying in from 0, 0), `click(target, { steps, hold })` glides to a point or to the centre of a locator, then
  * presses for `hold` ms. `track()` is the file body. Positions are CSS px; `scale` is capture px per CSS px.
  */
 export function recordCursor(page, { size, scale = 1, now = () => performance.now() }) {
   const start = now();
   const events = [];
-  let at = { x: 0, y: 0 };
+  // Unknown until the flow first points somewhere: that first position is set, not glided to from the corner.
+  let at = null;
 
   function log(type) {
     events.push(cursorEvent((now() - start) / 1000, at.x, at.y, type, scale));
   }
 
   async function move(x, y, { steps = DEFAULT_STEPS } = {}) {
-    const from = at;
-    const count = Math.max(1, Math.round(steps));
+    const from = at ?? { x, y };
+    const count = at ? Math.max(1, Math.round(steps)) : 1;
 
     const points = Array.from({ length: count }, (_, i) => ({
       x: from.x + ((x - from.x) * (i + 1)) / count,
@@ -78,7 +79,7 @@ export function recordCursor(page, { size, scale = 1, now = () => performance.no
   async function click(target, { steps = DEFAULT_STEPS, hold = DEFAULT_HOLD } = {}) {
     const point = await centreOf(target);
 
-    if (point.x !== at.x || point.y !== at.y) await move(point.x, point.y, { steps });
+    if (point.x !== at?.x || point.y !== at?.y) await move(point.x, point.y, { steps });
 
     await page.mouse.down();
     log('down');

@@ -39,6 +39,11 @@ interface Skin {
   distance: (x: number, y: number) => number;
   bounds: { x0: number; y0: number; x1: number; y1: number };
   hotspot: Point;
+  /**
+   * A line, not a body: `distance` is to its centre line and it is drawn this many design px either side, but never
+   * wider than `max` sprite px, with a rim of at most `rim` px; so a ring scaled up stays a fine line.
+   */
+  stroke?: { half: number; max: number; rim: number };
 }
 
 const SCHEME = 'cursor:';
@@ -122,11 +127,12 @@ const SKIN_SHAPES: Record<CursorSkin, Skin> = {
   },
   hand: { distance: handDistance, bounds: { x0: 0.4, y0: 0, x1: 18.6, y1: 21 }, hotspot: [6.5, 0] },
   dot: { distance: (x, y) => Math.hypot(x - 6, y - 6) - 6, bounds: { x0: 0, y0: 0, x1: 12, y1: 12 }, hotspot: [6, 6] },
-  // The ripple: an annulus of radius 12 (2 thick) centred on the hotspot.
+  // The ripple: a circle of radius 12 centred on the hotspot, a fine line at any scale (1.5 design px, 2.5 px at most).
   ring: {
-    distance: (x, y) => Math.abs(Math.hypot(x - 13, y - 13) - 12) - 1,
+    distance: (x, y) => Math.abs(Math.hypot(x - 13, y - 13) - 12),
     bounds: { x0: 0, y0: 0, x1: 26, y1: 26 },
     hotspot: [13, 13],
+    stroke: { half: 0.75, max: 1.25, rim: 1 },
   },
 };
 
@@ -138,7 +144,8 @@ interface Metrics {
 }
 
 function metricsOf(spec: CursorSpriteSpec): Metrics {
-  const rim = Math.max(1, RIM * spec.scale);
+  const stroke = SKIN_SHAPES[spec.skin].stroke;
+  const rim = Math.min(stroke?.rim ?? Number.POSITIVE_INFINITY, Math.max(1, RIM * spec.scale));
   const offset = spec.shadow ? SHADOW_OFFSET * spec.scale : 0;
   const soft = spec.shadow ? SHADOW_SOFT * spec.scale : 0;
 
@@ -175,6 +182,14 @@ function smoothstep(edge0: number, edge1: number, value: number): number {
   return p * p * (3 - 2 * p);
 }
 
+// Sprite pixels to design pixels around the hotspot; distances back in sprite pixels, less a stroke's half width.
+function spriteDistance(skin: Skin, layout: CursorSpriteLayout, scale: number): (x: number, y: number) => number {
+  const half = skin.stroke ? Math.min(skin.stroke.half * scale, skin.stroke.max) : 0;
+
+  return (x, y) =>
+    skin.distance(skin.hotspot[0] + (x - layout.hx) / scale, skin.hotspot[1] + (y - layout.hy) / scale) * scale - half;
+}
+
 /** The sprite's RGBA pixels (straight alpha). */
 export function cursorSpriteImage(spec: CursorSpriteSpec): PngImage {
   const skin = SKIN_SHAPES[spec.skin];
@@ -183,13 +198,7 @@ export function cursorSpriteImage(spec: CursorSpriteSpec): PngImage {
   const [fill, edge] = [hexRgb(spec.color), hexRgb(spec.outline)];
   const ground: [number, number, number] = spec.shadow ? [0, 0, 0] : edge;
   const data = new Uint8Array(layout.w * layout.h * 4);
-  // Sprite pixels to design pixels around the hotspot; distances back in sprite pixels.
-  function distanceAt(x: number, y: number): number {
-    return (
-      skin.distance(skin.hotspot[0] + (x - layout.hx) / spec.scale, skin.hotspot[1] + (y - layout.hy) / spec.scale) *
-      spec.scale
-    );
-  }
+  const distanceAt = spriteDistance(skin, layout, spec.scale);
 
   for (let py = 0; py < layout.h; py++) {
     for (let px = 0; px < layout.w; px++) {

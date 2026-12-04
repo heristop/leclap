@@ -164,4 +164,29 @@ describe('cursor path', () => {
       { t: 5.75, v: 0 },
     ]);
   });
+
+  it('stops loosening when the forced keys alone exceed the budget, and on a non-finite tolerance', () => {
+    const samples = Array.from({ length: 301 }, (_, n) => ({ t: n / FPS, x: (n * 37) % 101, y: 0 }));
+    const keep = samples.filter((_, n) => n % 2 === 0).map((sample) => sample.t);
+    const started = performance.now();
+    const keys = boundedKeys(samples, { tolerance: 0.5, target: 48, max: 96, keep });
+
+    expect(performance.now() - started).toBeLessThan(2000);
+    expect(keys.length).toBeGreaterThanOrEqual(keep.length);
+    expect(boundedKeys(samples, { tolerance: Number.POSITIVE_INFINITY, target: 2, max: 2 }).length).toBeGreaterThan(0);
+    expect(boundedKeys(samples, { tolerance: Number.NaN, target: 2, max: 2 }).length).toBeGreaterThan(0);
+  });
+
+  it('follows the recorded path while the button is held: a drag is not smoothed', () => {
+    const events = [move(0, 0), down(0.5, 100), move(0.75, 200), move(1, 300), up(1.25, 400)];
+    const samples = cursorSamples(events, { fps: FPS, duration: 2, smoothing: medium });
+    const at = (t: number) => samples[Math.round(t * FPS)];
+
+    expect(at(0.5).x).toBeCloseTo(100, 6);
+    expect(at(0.8).x).toBeCloseTo(220, 6);
+    expect(at(1.2).x).toBeCloseTo(380, 6);
+    expect(at(1.25).x).toBeCloseTo(400, 6);
+    // At rest on the release afterwards: no jump back to a lagging spring.
+    expect(at(1.4).x).toBeCloseTo(400, 6);
+  });
 });

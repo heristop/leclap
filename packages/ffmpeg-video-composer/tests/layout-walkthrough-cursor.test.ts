@@ -6,6 +6,7 @@ import { cursorSpriteLayout, parseCursorSpriteUrl } from '@/editor/presets/curso
 import { walkthroughPlace } from '@/core/layout/walkthrough-geometry';
 import { WalkthroughLayoutSchema } from '@/schemas/layout-walkthrough.schemas';
 import { evaluateExpr } from '@/services/geometry/drawtext-expr';
+import { generatedImage } from '@/editor/presets/generated-images';
 
 // The walkthrough cursor: drawn on the pane picture (so a later zoom of the pane carries it), under the step focus,
 // from a recorded track mapped through the pane fit. A press scales the sprite about its hotspot and a ripple ring
@@ -221,5 +222,90 @@ describe('walkthrough cursor', () => {
         'drawbox',
       ]).toContain(type);
     }
+  });
+
+  describe('fix round 1', () => {
+    function clicks(count: number, every = 0.05) {
+      const events: unknown[] = [move(0.1, 10, 10)];
+
+      for (let i = 0; i < count; i++) {
+        const t = 0.2 + i * every;
+        events.push(
+          { t, x: 20 + (i % 50) * 10, y: 300, type: 'down' },
+          { t: t + every / 2, x: 20 + (i % 50) * 10, y: 300, type: 'up' }
+        );
+      }
+
+      return { version: 1, size: [1024, 768], events };
+    }
+
+    it('caps the presses it draws, with an advisory, and returns fast on a track full of clicks', () => {
+      for (const count of [60, 1000]) {
+        const warn = vi.fn();
+        const e = env({ warn, duration: count === 60 ? 4 : 60 });
+        const started = performance.now();
+        const chains = walkthroughGraph(layout({ track: clicks(count, count === 60 ? 0.05 : 0.05) }), e);
+        const scale = filters(chains).find(
+          (f) =>
+            f.type === 'scale' &&
+            String(f.value).includes('eval=frame') &&
+            chains.some((c) => c.outputs?.includes('wlk_cur') && c.filters.some((g) => g === f))
+        );
+
+        expect(performance.now() - started).toBeLessThan(3000);
+        expect(chains.filter((c) => c.inputs?.some((label) => label.startsWith('wlk_rg')))).toHaveLength(24);
+        expect((String(scale?.value).match(/clip\(\(t-/g) ?? []).length).toBeLessThanOrEqual(2 * 24 * 2);
+        expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^\[cursor_presses_capped\].*first 24/));
+      }
+    });
+
+    it('renders any in-range size: the sprites stay within what the generator produces', () => {
+      const cases: Array<[number, Partial<LayoutEnv>]> = [
+        [4, {}],
+        [2, { width: 720, height: 1280, sizes: [{ w: 390, h: 844 }] }],
+      ];
+
+      for (const [size, overrides] of cases) {
+        const e = env(overrides);
+        const track = { ...TRACK, size: [overrides.sizes?.[0]?.w ?? 1024, overrides.sizes?.[0]?.h ?? 768] };
+
+        walkthroughGraph(layout({ track, size }, { geometry: { padding: 0 } }), e);
+
+        for (const source of e.inputs.values()) {
+          const url = (source as { url?: string }).url;
+
+          if (url?.startsWith('cursor:')) expect(generatedImage(url)?.produce().length ?? 0, url).toBeGreaterThan(0);
+        }
+      }
+    });
+
+    it('reads a host track by its own name only, never an inherited property', () => {
+      const warn = vi.fn();
+
+      expect(() => walkthroughGraph(layout({ track: 'constructor' }), env({ warn, tracks: {} }))).not.toThrow();
+      expect(warn).toHaveBeenLastCalledWith(expect.stringMatching(/^\[cursor_unavailable\]/));
+    });
+
+    it('starts the ripple at the release, when the page reacts, lighter than the cursor', () => {
+      const e = env();
+      const chains = walkthroughGraph(layout({ track: TRACK }), e);
+      const leg = chains.find((c) => c.outputs?.includes('wlk_rg0')) as FilterGraphChain;
+      const fadeIn = leg.filters.find((f) => f.type === 'fade' && String(f.value).startsWith('t=in'));
+      const prep = chains.find((c) => c.outputs?.includes('wlk_rs0')) as FilterGraphChain;
+      const peak = Number(
+        /aa=([0-9.]+)/.exec(String(prep.filters.find((f) => f.type === 'colorchannelmixer')?.value))?.[1]
+      );
+
+      expect(String(fadeIn?.value)).toContain('st=1.7:');
+      expect(peak).toBeLessThanOrEqual(0.7);
+    });
+
+    it('places the cursor on whole pixels of a full-chroma picture, rounded rather than truncated', () => {
+      const chains = walkthroughGraph(layout({ track: TRACK, idle: false }), env());
+      const overlay = chains.find((c) => c.inputs?.includes('wlk_cur'))?.filters.find((f) => f.type === 'overlay');
+
+      expect(chains.find((c) => c.outputs?.includes('wlk_o'))?.filters).toEqual([{ type: 'format', value: 'yuv444p' }]);
+      expect(String(overlay?.value)).toMatch(/^x='floor\(.*\+0\.5\)':y='floor\(.*\+0\.5\)'.*format=yuv444/);
+    });
   });
 });

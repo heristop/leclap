@@ -495,7 +495,7 @@ describe('evidence partials: the walkthrough and the synthesis card', () => {
       outline: '#ffffff',
       shadow: true,
       smoothing: 'medium',
-      click: { effect: 'ripple', pressScale: 0.85, color: '$color.accent' },
+      click: { effect: 'ripple', pressScale: 0.85, color: '#7C83FD' },
       idle: { after: 1.5, fade: 0.25 },
     });
   });

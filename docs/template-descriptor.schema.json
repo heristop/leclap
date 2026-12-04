@@ -36110,11 +36110,13 @@
                           "prefixItems": [
                             {
                               "type": "number",
-                              "exclusiveMinimum": 0
+                              "exclusiveMinimum": 0,
+                              "maximum": 16384
                             },
                             {
                               "type": "number",
-                              "exclusiveMinimum": 0
+                              "exclusiveMinimum": 0,
+                              "maximum": 16384
                             }
                           ],
                           "items": false,
@@ -36129,13 +36131,18 @@
                             "properties": {
                               "t": {
                                 "type": "number",
-                                "minimum": 0
+                                "minimum": 0,
+                                "maximum": 86400
                               },
                               "x": {
-                                "type": "number"
+                                "type": "number",
+                                "minimum": -100000,
+                                "maximum": 100000
                               },
                               "y": {
-                                "type": "number"
+                                "type": "number",
+                                "minimum": -100000,
+                                "maximum": 100000
                               },
                               "type": {
                                 "type": "string",

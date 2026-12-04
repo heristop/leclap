@@ -13,7 +13,7 @@ leclap render evidence --content content.json --poster --manifest -o out/evidenc
 The video is an intro card, one comparison **or one walkthrough** per viewport, an optional synthesis card, and an outro card. A comparison plays both captures side by side and in step, with an optional freeze on the change (highlights, callouts, zoom, slow motion and spotlight). A [walkthrough](#walkthrough-viewports) explains one capture with timed step captions, for a change that has nothing to compare. A [synthesis card](#synthesis-card) sums the change up in up to three points before the outro.
 
 - [Quick start](#quick-start)
-- [Record the captures](#record-the-captures), [Highlight from the page](#highlight-from-the-page), [In CI](#in-ci), [Attach](#attach)
+- [Record the captures](#record-the-captures), [Highlight from the page](#highlight-from-the-page), [Redact](#redact), [In CI](#in-ci), [Attach](#attach)
 - [The three layers](#the-three-layers)
 - [The content file](#the-content-file)
 - [Walkthrough viewports](#walkthrough-viewports), [Synthesis card](#synthesis-card)
@@ -80,6 +80,8 @@ The captures are recorded in your repository, not by the CLI. [`examples/evidenc
 ## Highlight from the page
 
 With `EVIDENCE_HIGHLIGHT=<css selector>`, the spec reads `locator(selector).boundingBox()` once the flow reaches the change, converts it with `captureRect(box, scale)` (`scale = recordVideo.size.width / viewport.width`, 1 in this recipe: Playwright records at `recordVideo.size`, not at the device pixel ratio) and writes it with `withCapturedRect` into `pr/content.json` as `viewports[].sides[].highlight` for the viewport and side being recorded. `EVIDENCE_FOCUS=zoom|spotlight` also writes it as the viewport's `zoom` or `spotlight`, from the after side. The rect is exact, with no heuristic; each run names its own selector, so the before side may frame another element than the after side, or none (run it without `EVIDENCE_HIGHLIGHT`: that side's rect is cleared). A spotlight is per viewport and also brightens that region on the before pane. The rect is in capture pixels, so it avoids the CSS-pixel mistake that `evidence_rect_outside_capture` reports. On a phone viewport the page must be responsive: an element past the right edge of the capture is refused (`comparison_rect_outside_source`). To adopt the recipes, copy `examples/evidence-ci/` to `evidence/`, install `@leclap/cli` and Playwright with its browsers, and follow its README.
+
+With `EVIDENCE_REDACT='<selector>[,<selector>…]'` the spec does the same for what must not be seen: every node each selector matches (`locator(selector).all()`, not only the first) is converted with `captureRect(box, scale)`, clamped to the capture and written, at most 8, as `viewports[].sides[].redact` of the side being recorded. A box fully off the capture, or past the eighth, is dropped with a warning; a run where the variable names selectors but nothing is on screen fails instead of recording an unredacted capture. A run without `EVIDENCE_REDACT` clears that side's list. See [Redact](#redact).
 
 ## In CI
 
@@ -161,6 +163,7 @@ Declared fields: they exist only in `content.json`. Paths are relative to the co
 | `viewports[].sides[].capture`    | video file, required              | none                            | The capture of this side: an image or a video inside the project. Both captures of a viewport have the same size                                                                                                                                                                                                   |
 | `viewports[].sides[].trim`       | seconds, 0 min                    | `0`                             | Seconds skipped at the start of the capture: a start offset, not a length. Set it so both sides reach the change together                                                                                                                                                                                          |
 | `viewports[].sides[].highlight`  | `{ x, y, w, h }`                  | none (no frame)                 | The changed region in capture pixels, framed during the hold. Its look is `highlight.*`                                                                                                                                                                                                                            |
+| `viewports[].sides[].redact`     | list of up to 8 `{ x, y, w, h }`  | none (nothing hidden)           | Regions of the capture shown pixelated, in capture pixels (integers). Works on comparisons and walkthroughs. See [Redact](#redact)                                                                                                                                                                                 |
 | `viewports[].sides[].callout`    | text, 44 max                      | none (no pill)                  | A short label shown during the hold. Its look is `callout.*`                                                                                                                                                                                                                                                       |
 | `viewports[].sides[].pane.title` | text, 60 max                      | none                            | The title under the pane. Required on both sides of a compare (`evidence_pane_title`); optional on a walkthrough                                                                                                                                                                                                   |
 | `viewports[].sides[].pane.desc`  | text, 200 max                     | none                            | The description under the title. Left out, no description is drawn                                                                                                                                                                                                                                                 |
@@ -174,6 +177,20 @@ Two shapes are easy to get wrong:
 - **`freeze` is `{ at }` only.** A `freeze.hold` is refused with a pointer to `motion.hold`, which sets the hold for every viewport.
 
 A capture shorter than `trim + clipSeconds`, or two captures of different sizes in one viewport, stop the render with an error naming the file and the missing seconds or the two sizes.
+
+## Redact
+
+A real capture may show an email, a token or a customer name. `viewports[].sides[].redact` lists up to 8 regions that the video shows pixelated, on comparisons and on walkthroughs:
+
+```json
+{ "sides": [{ "capture": "raw/after.webm", "redact": [{ "x": 820, "y": 96, "w": 300, "h": 28 }] }] }
+```
+
+- **Capture pixels.** The rects are in the pixels of the capture itself (integers, `w` and `h` at least 1), whatever size the pane or the frame draws it at, so a letterboxed capture is redacted where the pixels are.
+- **Rounding goes outward.** `x` and `y` are floored to an even pixel, `x + w` and `y + h` ceiled to an even pixel, then clamped to the capture, so an odd edge never leaves a strip showing.
+- **The block size** is `evidence.redact.block` in `leclap.config.json`: pixels of the capture per block, `16` by default, from `4` to `64`, one value for the whole video. A thin line such as an email address (200 × 20) is two blocks tall at the default.
+- **It happens first.** The region is pixelated before the fit, the zoom, the hold and the freeze, so the overview pass, the zoom ramp, the hold and the frames after it never show the source pixels, and a `zoom` or `spotlight` on a redacted region shows the mosaic.
+- **Refused, never skipped.** The engine stops the render with `redact_unavailable` when it cannot apply the redaction: no probed capture size, a pane that is not a video or image capture, or any section that would bypass it (a section with cutaways, a map that reads the clip twice); and with `redact_outside_capture` when a rect lies fully outside the capture. The engine clamps a rect that only partly overlaps the capture, so `leclap validate` and `leclap render` refuse any rect that is not fully inside the probed capture, as the error `evidence_redact_outside_capture` at `viewports[i].sides[j].redact[k]`, before anything renders. This is the one rect check that is an error: a `highlight`, `zoom` or `spotlight` past the capture stays the `evidence_rect_outside_capture` warning.
 
 ## Walkthrough viewports
 
@@ -217,7 +234,7 @@ The mode is checked against the rest of the viewport. Errors stop the render; wa
 | `evidence_steps_order`             | error | A step is out of order, at the same time as the previous one, or within 0.6 s of it (a caption needs 0.3 s to fade in and 0.3 s to fade out). Reported at `viewports[i].steps[j].at` |
 | `evidence_step_near_end`           | error | A step is within 0.3 s of the end of the clip, too late for its fade. Reported at `viewports[i].steps[j].at`                                                                         |
 | `evidence_steps_unused`            | warn  | A compare carries `steps`, which only a walkthrough draws                                                                                                                            |
-| `evidence_walkthrough_keys_unused` | warn  | A walkthrough carries `freeze`, `slowmo` or `zoom`, which it ignores                                                                                                                 |
+| `evidence_walkthrough_keys_unused` | warn  | A walkthrough carries `freeze`, `slowmo`, `zoom` or `spotlight`, which it ignores                                                                                                    |
 
 A fifth step is refused by the content field itself (`steps` takes four at most, `field_list_too_long`).
 
@@ -754,7 +771,7 @@ leclap timeline evidence --content content.json                      # each sect
 
 `snapshot`, `compare` and `timeline` need `--content`, like `render`: the template repeats one section per viewport, and without the list there is nothing to draw (the commands stop with `repeat_empty`). `validate` without `--content` checks the template alone. All five commands read the project as `render` does: the template by file or packaged id, then `leclap.config.json` (`--config`, or the nearest one above): its fonts, brand and `evidence` block. So `validate` opens the declared font files and measures the badges and chips in them, and a snapshot draws with the same faces as the render.
 
-`render` prints the same advisories as `validate` (the evidence rules, geometry findings, `glyph_missing`, `evidence_rect_outside_capture`) before it compiles, one `! <path>: <message>` line each with its `  → <hint>`, on stderr, so a render log shows them too. `evidence_rect_outside_capture` says a `highlight`, `zoom` or `spotlight` rect passes the capture, written in CSS pixels instead of capture pixels: multiply by the device pixel ratio. `capture_not_probed` (severity `info`) says a capture could not be read (no `ffprobe` on PATH, or a file FFmpeg cannot open), so its size and its rects were not checked against the viewport: run `leclap diagnose`. They never stop a render, `--quiet` keeps them, and `render --json` leaves stdout one JSON document and carries them in its `warnings` array (absent when there are none).
+`render` prints the same advisories as `validate` (the evidence rules, geometry findings, `glyph_missing`, `evidence_rect_outside_capture`) before it compiles (a redact rect past the capture is the error `evidence_redact_outside_capture`, which stops the render), one `! <path>: <message>` line each with its `  → <hint>`, on stderr, so a render log shows them too. `evidence_rect_outside_capture` says a `highlight`, `zoom` or `spotlight` rect passes the capture, written in CSS pixels instead of capture pixels: multiply by the device pixel ratio. `capture_not_probed` (severity `info`) says a capture could not be read (no `ffprobe` on PATH, or a file FFmpeg cannot open), so its size and its rects were not checked against the viewport: run `leclap diagnose`. They never stop a render, `--quiet` keeps them, and `render --json` leaves stdout one JSON document and carries them in its `warnings` array (absent when there are none).
 
 The two templates are packaged to be rendered by id. They appear in `leclap samples list`, but they are not showcase samples: they have no preview and do not open in the web builder, because they cannot render without a content file. A file named `evidence` in the working directory wins over the packaged id.
 

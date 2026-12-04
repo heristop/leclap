@@ -6,15 +6,21 @@
 // Writes pr/raw/<viewport>-<side>.webm. With EVIDENCE_HIGHLIGHT=<css selector> it also writes that element's rect
 // into pr/content.json (the copy of the comparison, committed beside it) as the highlight of the side being recorded;
 // EVIDENCE_FOCUS=zoom|spotlight writes it as the viewport's zoom or spotlight too (from the after side).
+// EVIDENCE_REDACT='#email,.card-number' writes every matching node's rect as the side's `redact` list (up to 8):
+// the video shows those areas pixelated. Unset, the side's list is cleared. Redact anything private in a capture.
 // Edit `walkThrough` to drive your own change. `leclap.config.json` lists the viewports: { name, width, height }.
 import { test, type Browser, type Page } from '@playwright/test';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { captureRect, withCapturedRect } from './capture-rects.mjs';
+import { captureRect, redactRects, withCapturedRect, withCapturedRedact } from './capture-rects.mjs';
 
 const SIDES = ['before', 'after'] as const;
 const side = process.env.EVIDENCE_SIDE as (typeof SIDES)[number];
 const highlight = process.env.EVIDENCE_HIGHLIGHT;
+const redact =
+  process.env.EVIDENCE_REDACT?.split(',')
+    .map((selector) => selector.trim())
+    .filter(Boolean) ?? [];
 const focus = process.env.EVIDENCE_FOCUS as 'zoom' | 'spotlight' | undefined;
 const baseUrl = process.env.BASE_URL ?? 'http://localhost:4173';
 const rawDir = path.resolve('pr/raw');
@@ -55,7 +61,25 @@ for (const viewport of viewports) {
       focus: side === 'after' ? focus : undefined,
     });
 
-    writeFileSync(contentFile, `${JSON.stringify(withRect, null, 2)}\n`);
+    // Every node a selector matches, not only the first: a repeated card number is as private as the first one.
+    const boxes = (
+      await Promise.all(
+        redact.map(async (selector) =>
+          Promise.all((await page.locator(selector).all()).map((node) => node.boundingBox()))
+        )
+      )
+    )
+      .flat()
+      .filter((found) => found !== null);
+    const { rects, warnings } = redactRects(boxes, size.width / viewport.width, size);
+    const redacted = withCapturedRedact(withRect, { viewport: viewport.name, side: SIDES.indexOf(side), rects });
+
+    for (const warning of warnings) console.warn(`${viewport.name} ${side}: ${warning}`);
+
+    if (redact.length > 0 && rects.length === 0)
+      throw new Error(`EVIDENCE_REDACT matched nothing on screen at ${viewport.name}`);
+
+    writeFileSync(contentFile, `${JSON.stringify(redacted, null, 2)}\n`);
 
     await page.waitForTimeout(1500);
     await context.close();

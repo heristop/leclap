@@ -19,3 +19,12 @@ export function withCapturedRect(
   content: EvidenceContent,
   options: { viewport: string; side: number; rect: CaptureRect | null; focus?: 'zoom' | 'spotlight' }
 ): EvidenceContent;
+export function redactRects(
+  boxes: BoundingBox[],
+  scale: number,
+  capture: { width: number; height: number }
+): { rects: CaptureRect[]; warnings: string[] };
+export function withCapturedRedact(
+  content: EvidenceContent,
+  options: { viewport: string; side: number; rects: CaptureRect[] }
+): EvidenceContent;

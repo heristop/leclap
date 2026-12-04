@@ -5,7 +5,11 @@ import { declaresViewports } from './evidence-template.js';
 
 export interface CaptureFinding {
   path: string;
-  code: 'capture_size_mismatch' | 'evidence_rect_outside_capture' | 'capture_not_probed';
+  code:
+    | 'capture_size_mismatch'
+    | 'evidence_rect_outside_capture'
+    | 'evidence_redact_outside_capture'
+    | 'capture_not_probed';
   /** Absent for a warning; `info` for a capture whose size could not be read. */
   severity?: 'info';
   message: string;
@@ -29,6 +33,7 @@ interface Size {
 interface ViewportSide {
   capture?: unknown;
   highlight?: unknown;
+  redact?: unknown;
 }
 
 /** A `viewports[]` item of the content, as far as these checks read it. */
@@ -49,6 +54,7 @@ export interface ProjectViewport {
 }
 
 const MAX_SCALE = 4;
+const ERROR_CODES: readonly CaptureFinding['code'][] = ['capture_size_mismatch', 'evidence_redact_outside_capture'];
 // Encoders round an odd size to even: a pixel or two either way is the same capture.
 const ROUNDING = 2;
 
@@ -93,6 +99,26 @@ function rectFinding(path: string, rect: Rect, capture: Size): CaptureFinding[] 
       hint: `The capture is ${capture.width}×${capture.height}: rects are in capture pixels, not CSS pixels (multiply by the device pixel ratio).`,
     },
   ];
+}
+
+// A redact rect the engine would clamp is a half-covered secret: every rect must lie fully inside the capture.
+function redactFindings(path: string, rects: unknown, capture: Size): CaptureFinding[] {
+  if (!Array.isArray(rects)) return [];
+
+  return rects.flatMap((rect, index) => {
+    if (!isRect(rect)) return [];
+
+    if (rect.x >= 0 && rect.y >= 0 && rect.x + rect.w <= capture.width && rect.y + rect.h <= capture.height) return [];
+
+    return [
+      {
+        path: `${path}[${index}]`,
+        code: 'evidence_redact_outside_capture' as const,
+        message: `the redact rect ends at ${rect.x + rect.w}×${rect.y + rect.h}, past the ${capture.width}×${capture.height} capture`,
+        hint: `The capture is ${capture.width}×${capture.height}: redact rects are in capture pixels and must lie fully inside it, or part of what they hide would show.`,
+      },
+    ];
+  });
 }
 
 function notProbed(path: string, file: string): CaptureFinding {
@@ -175,6 +201,7 @@ async function viewportFindings(
       ...(sizeFound.length === 0 && isRect(side.highlight)
         ? rectFinding(`${at}.sides[${index}].highlight`, side.highlight, size)
         : []),
+      ...(sizeFound.length === 0 ? redactFindings(`${at}.sides[${index}].redact`, side.redact, size) : []),
     ];
   });
   const probed = sizes.flatMap((size, index) => (size && !wrong.has(index) ? [size] : []));
@@ -190,7 +217,7 @@ async function viewportFindings(
 
 /**
  * The findings on the captures of the content's viewports: a capture that is not its declared size times one
- * factor is an error, a rect past the capture is a warning. A capture that cannot be probed is not checked.
+ * factor is an error, and so is a redact rect not fully inside it; any other rect past the capture is a warning. A capture that cannot be probed is not checked.
  */
 export async function captureChecks(
   viewports: readonly ViewportItem[],
@@ -205,8 +232,8 @@ export async function captureChecks(
   ).flat();
 
   return {
-    errors: found.filter((finding) => finding.code === 'capture_size_mismatch'),
-    warnings: found.filter((finding) => finding.code !== 'capture_size_mismatch'),
+    errors: found.filter((finding) => ERROR_CODES.includes(finding.code)),
+    warnings: found.filter((finding) => !ERROR_CODES.includes(finding.code)),
   };
 }
 

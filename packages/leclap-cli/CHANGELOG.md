@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `leclap validate` and `leclap render` refuse a `viewports[].sides[].redact` rect that is not fully inside its probed capture: the error `evidence_redact_outside_capture`, at `viewports[i].sides[j].redact[k]` (the engine would clamp it and leave part of a secret showing). A `highlight`, `zoom` or `spotlight` past the capture stays the `evidence_rect_outside_capture` warning.
+- The `examples/evidence-ci` recipe takes `EVIDENCE_REDACT='<selector>,…'`: every node a selector matches is written, clamped to the capture, as the side's `redact` list (up to 8; a ninth or an off-capture box is dropped with a warning, selectors matching nothing fail the run, and a run without the variable clears the list). See `docs/evidence-video.md#redact`.
 - `leclap render evidence`: the poster and the preview of a video with no comparison come from the first step of its first walkthrough (the poster one second after the step starts), instead of looking for a comparison hold. The `--pr-block` text says `Walkthrough of <viewport>.` for a walkthrough-only video and `Before and after on <a>, and a walkthrough of <b>.` for a mix; compare-only videos read as before.
 
 ## [0.7.0] - 2026-12-02

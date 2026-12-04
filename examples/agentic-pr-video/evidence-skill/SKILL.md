@@ -199,6 +199,10 @@ Measure `highlight` on a full-resolution frame of the capture at the freeze seco
 (`ffmpeg -ss <trim+at> -i raw/before.webm -frames:v 1 f.png`), and check it by drawing it
 (`-vf drawbox=x=…:y=…:w=…:h=…:c=red`) before you render.
 
+**Redact what is private.** An email, a token, a customer name or a card number in a real capture is listed
+as `viewports[].sides[].redact` (up to 8 `{ x, y, w, h }` in capture pixels, integers, fully inside the capture);
+the video shows them pixelated, in every frame, whatever the zoom. Look at the rendered frames before you attach it.
+
 **Trim hard.** Every second that is not the change or its immediate aftermath is a second the reviewer
 spends not seeing the point.
 

@@ -1,5 +1,7 @@
 // Pure helpers that turn a Playwright bounding box into the rect `pr/content.json` takes.
 
+const MAX_REDACT = 8;
+
 /** A Playwright bounding box (CSS px) as a capture rect: x, y floored, right and bottom edges ceiled, times scale. */
 export function captureRect(box, scale) {
   const x = Math.floor(box.x * scale);
@@ -27,6 +29,54 @@ export function withCapturedRect(content, { viewport, side, rect, focus }) {
   target.sides[side].highlight = rect;
 
   if (focus) target[focus] = rect;
+
+  return copy;
+}
+
+/**
+ * The redact rects of the boxes, in capture pixels and clamped to the capture, at most 8. A box fully off the
+ * capture, and any past the eighth, is dropped with a warning: a clamped rect still covers what it can see.
+ */
+export function redactRects(boxes, scale, capture) {
+  const warnings = [];
+  const inside = [];
+
+  for (const box of boxes) {
+    const rect = captureRect(box, scale);
+    const x = Math.max(0, rect.x);
+    const y = Math.max(0, rect.y);
+    const w = Math.min(capture.width, rect.x + rect.w) - x;
+    const h = Math.min(capture.height, rect.y + rect.h) - y;
+
+    if (w > 0 && h > 0) inside.push({ x, y, w, h });
+
+    if (w <= 0 || h <= 0) warnings.push(`a redact box is off the ${capture.width}×${capture.height} capture: dropped`);
+  }
+
+  const extra = inside.length - MAX_REDACT;
+
+  if (extra > 0) warnings.push(`redact is limited to ${MAX_REDACT} rects: ${extra} dropped`);
+
+  return { rects: inside.slice(0, MAX_REDACT), warnings };
+}
+
+/** A copy of the content with the rects as viewports[name].sides[side].redact. No rects clears that side's list,
+ * so a run without EVIDENCE_REDACT leaves nothing from an earlier run. */
+export function withCapturedRedact(content, { viewport, side, rects }) {
+  const index = content.viewports.findIndex((item) => item.name === viewport);
+
+  if (index === -1) throw new Error(`pr/content.json has no viewport named ${viewport}`);
+
+  const copy = structuredClone(content);
+  const target = copy.viewports[index].sides[side];
+
+  if (rects.length === 0) {
+    delete target.redact;
+
+    return copy;
+  }
+
+  target.redact = rects;
 
   return copy;
 }

@@ -425,6 +425,13 @@ class MapManager {
 
   private readonly sourceStream = (stream: string): string => (this.sourceTap ? this.sourceTap(stream) : stream);
 
+  // `N:v` (or `[N:v]`, `N:v:0`) with N the section's clip input: the raw clip stream, by index.
+  private readonly namesClipStream = (value: string): boolean => {
+    const index = /^\[?(\d+):v(?::0)?\]?$/.exec(value)?.[1];
+
+    return index !== undefined && Number(index) === this.getVideoInputIncrement();
+  };
+
   getVideoInputIncrement = (): number => {
     let increment = 0;
 
@@ -458,6 +465,9 @@ class MapManager {
   mapInputsVariables = (value: string): string => {
     const section = this.currentSection;
     const inputs = section.inputs as unknown as SectionInputsCache | undefined;
+
+    // An authored map naming the clip's raw video stream by index reads it through the redaction tap too.
+    if (this.sourceTap && this.namesClipStream(value)) return this.sourceStream(value.replace(/[[\]]/g, ''));
 
     let result = value;
 

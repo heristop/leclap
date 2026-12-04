@@ -33,6 +33,22 @@ const SHAPES: Record<string, { section: Record<string, unknown>; options?: Recor
   'unmuted clip': { section: {}, options: { muteSection: false } },
   'clip range': { section: {}, options: { clip: { from: 0.2, to: 1.2 } } },
   'kept windows': { section: {}, options: { keep: [[0, 0.6]] } },
+  'authored map on the raw clip (muted: 1:v)': {
+    section: { maps: [{ inputs: ['1:v'], filters: [{ type: 'scale', value: '100:100' }], outputs: ['leak'] }] },
+  },
+  'authored map on the raw clip (unmuted: 0:v)': {
+    section: { maps: [{ inputs: ['0:v'], filters: [{ type: 'scale', value: '100:100' }], outputs: ['leak'] }] },
+    options: { muteSection: false },
+  },
+  'authored maps mixing @video and the raw index': {
+    section: {
+      inputs: [image],
+      maps: [
+        { inputs: ['@video'], filters: [{ type: 'scale', value: '100:100' }], outputs: ['one'] },
+        { inputs: ['1:v'], filters: [{ type: 'scale', value: '100:100' }], outputs: ['two'] },
+      ],
+    },
+  },
   cutaway: { section: { cutaways: [{ url: still, at: 0.2, duration: 0.3 }] } },
   project_video: { section: { type: 'project_video' } },
   'project_video with input': { section: { type: 'project_video', inputs: [image] }, options: { fit: 'off' } },
@@ -83,6 +99,11 @@ async function build(shape: { section: Record<string, unknown>; options?: Record
   return { output, failure, commands: manifest?.graph.commands.join('\n') ?? '' };
 }
 
+// Shapes that must render (redacted), and shapes that must refuse: a cutaway frames the clip before the redact
+// could see capture pixels, and two legs cannot share one redacted pad.
+const RENDERS = ['plain', 'image input', 'chromaKey', 'authored map on the raw clip (muted: 1:v)'];
+const REFUSED = ['cutaway', 'authored maps mixing @video and the raw index'];
+
 describe('options.redact is never silently dropped', () => {
   for (const [name, shape] of Object.entries(SHAPES)) {
     it(
@@ -90,13 +111,32 @@ describe('options.redact is never silently dropped', () => {
       async () => {
         const { output, failure, commands } = await build(shape);
 
+        if (RENDERS.includes(name)) expect(output, 'renders').not.toBeNull();
+
+        if (REFUSED.includes(name)) expect(failure?.message ?? '', 'refused').toMatch(/\[redact_unavailable\]/);
+
         if (!output) {
-          expect(failure?.message ?? '').toMatch(/redact_unavailable/);
+          expect(failure?.message ?? '').toMatch(/\[redact_unavailable\]/);
 
           return;
         }
 
         expect(commands).toContain('flags=neighbor');
+        // The raw clip stream feeds the redact chain only (the clip is input 1 when muted: anullsrc leads).
+        const raw = shape.options?.muteSection === false || shape.section.type === 'project_video' ? '0:v' : '1:v';
+        const command = commands.split('\n').find((line) => line.includes('rd_base')) ?? '';
+        const graph = /-filter_complex "([^"]*)"/.exec(command)?.[1] ?? '';
+        const statements = graph.split(';');
+        // The colour normalisation pass renames the raw clip (`[N:v]setparams…[bt709.K]`): the alias is the raw clip too.
+        const rename = statements.find((statement) => statement.startsWith(`[${raw}]setparams=colorspace=unknown[`));
+        const labels = [`[${raw}]`, ...(rename ? [`[${/\[([^\]]+)\]$/.exec(rename)?.[1]}]`] : [])];
+        // Engine nodes of a footage edit (trim windows, tone-map) keep the pixels: they may read the raw clip.
+        const timing = /\[(fk\d+v|ftm)\]/;
+        const readers = statements
+          .filter((statement) => labels.some((label) => statement.startsWith(label)))
+          .filter((statement) => statement !== rename && !timing.test(statement));
+
+        for (const statement of readers) expect(statement, 'a reader of the raw clip').toMatch(/\[rd_base\]/);
       },
       60000
     );

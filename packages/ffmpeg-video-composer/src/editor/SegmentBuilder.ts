@@ -59,7 +59,7 @@ import {
   reframeFilters,
   redactFilter,
   redactLeg,
-  RedactError,
+  assertRedactedGraph,
   sectionFootageHead,
 } from './presets/motion-chain';
 
@@ -931,12 +931,9 @@ class SegmentBuilder {
 
   // The command a redacting section built must carry the redact chain: a redaction is never silently dropped.
   private readonly assertRedacted = (): void => {
-    if (!this.section.options?.redact?.length || this.command.includes('rd_base')) return;
+    if (!this.section.options?.redact?.length) return;
 
-    throw new RedactError(
-      'redact_unavailable',
-      `section "${this.section.name}": options.redact did not reach the render command; the render stops rather than skip it`
-    );
+    assertRedactedGraph(this.command, `${this.videoInputIndex()}:v`, this.section.name);
   };
 
   /**

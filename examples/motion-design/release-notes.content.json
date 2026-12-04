@@ -1,0 +1,36 @@
+{
+  "product": "LeClap engine",
+  "version": "3.4.0",
+  "codename": "Gated elements",
+  "changes": [
+    {
+      "kind": "added",
+      "title": "$when on sections",
+      "detail": "One template, many variants, picked by a field"
+    },
+    {
+      "kind": "added",
+      "title": "Evidence walkthrough",
+      "detail": "A synthesis card closes the explained capture"
+    },
+    {
+      "kind": "added",
+      "title": "trimSilence: true",
+      "detail": "One option cuts dead air from a clip"
+    },
+    {
+      "kind": "added",
+      "title": "$when on elements",
+      "detail": "Graphics, inputs and filters gate on a field"
+    },
+    {
+      "kind": "fixed",
+      "title": "Walkthrough poster",
+      "detail": "Stays on the first caption"
+    },
+    {
+      "kind": "fixed",
+      "title": "Gates, captions and poster"
+    }
+  ]
+}

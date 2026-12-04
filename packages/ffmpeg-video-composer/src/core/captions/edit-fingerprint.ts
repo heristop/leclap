@@ -1,7 +1,8 @@
 // The fingerprint a transcript pin records of its source section's edits (meta.resolved.transcripts[].edit):
-// the options the source-to-section mapping reads (core/captions/transcript-time.ts), printed canonically
-// and hashed, so `transcript_edit_changed` can tell a section re-cut since its words were pinned. Pure and
-// dependency-free, so the on-device app fingerprints its pins the same way.
+// the options the source-to-section mapping reads (core/captions/transcript-time.ts), with every spelling of
+// the default silence trim folded into one, printed canonically and hashed, so `transcript_edit_changed` can
+// tell a section re-cut since its words were pinned. Pure, and its only import (the trim defaults of
+// core/footage/keep-ranges.ts) is pure too, so the on-device app fingerprints its pins the same way.
 
 import { TRIM_SILENCE_DEFAULTS } from '../footage/keep-ranges';
 

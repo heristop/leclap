@@ -199,4 +199,21 @@ describe('cursor path', () => {
     // Between two late moves, past the cap, nothing fades.
     expect(keys.some((key) => key.t > 50 && key.t < 197 && key.v < 1)).toBe(false);
   });
+
+  it('keeps the budget of a track too busy for it, in a bounded number of rounds and without collapsing it', () => {
+    // 300 reversals across the frame in 18,000 frames: no tolerance under the frame fits them in 96 keys.
+    const zigzag = Array.from({ length: 18_001 }, (_, n) => {
+      const p = (n % 60) / 60;
+
+      return { t: n / FPS, x: 1000 * (Math.floor(n / 60) % 2 ? 1 - p : p), y: 0 };
+    });
+    const started = performance.now();
+    const keys = boundedKeys(zigzag, { tolerance: 0.5, target: 48, max: 96 });
+
+    expect(performance.now() - started).toBeLessThan(1000);
+    expect(keys.length).toBeLessThanOrEqual(96);
+    expect(keys.length).toBeGreaterThanOrEqual(48);
+    expect(keys[0]).toEqual(zigzag[0]);
+    expect(keys.at(-1)).toEqual(zigzag.at(-1));
+  });
 });

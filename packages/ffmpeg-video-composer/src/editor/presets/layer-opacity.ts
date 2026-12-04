@@ -11,7 +11,8 @@ import { resolveKeyTimes, trackExpr, type TrackKey } from '@/core/motion/tracks'
 import { evaluateExpr } from '../../services/geometry/drawtext-expr';
 
 const LEVELS = 50;
-const MAX_FRAMES = 18_000;
+/** Frames sampled at most (10 minutes at 30 fps): later frames hold the last level. */
+export const MAX_FRAMES = 18_000;
 
 interface Run {
   level: number;

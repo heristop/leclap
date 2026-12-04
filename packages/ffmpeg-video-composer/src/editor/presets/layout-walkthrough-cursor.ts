@@ -32,7 +32,7 @@ import { fmt } from '../../core/motion/hermite';
 import { BaseError } from '../../core/errors/BaseError';
 import { cursorHex, cursorSpriteLayout, cursorSpriteUrl, evenSize, type CursorSpriteSpec } from './cursor-sprite';
 import { rippleChains } from './layout-walkthrough-ripple';
-import { linearOpacitySteps } from './layer-opacity';
+import { MAX_FRAMES, linearOpacitySteps } from './layer-opacity';
 import type { LayoutEnv } from './layout-env';
 
 const P = 'wlk_';
@@ -224,22 +224,25 @@ function planOf(
   env: LayoutEnv
 ): Plan | null {
   const fit = place.fit as NonNullable<WalkthroughPlace['fit']>;
-  const events = clipTrack(layout, cursor, track, place.size as Size, env);
+  const idle = cursor.idle === false ? null : { ...DEFAULT_IDLE, ...cursor.idle };
+  const span = followedSpan(env.fps, idle);
+  const clipped = clipTrack(layout, cursor, track, place.size as Size, env);
+  const events = clipped && withinSpan(clipped, span, env);
 
   if (!events) return null;
 
+  const covered = Math.min(env.duration, span);
   const smoothing = cursor.smoothing ?? 'medium';
   const samples = cursorSamples(events, {
     fps: env.fps,
-    duration: env.duration,
+    duration: covered,
     smoothing: smoothing === 'off' ? null : CURSOR_SMOOTHING_LEVELS[smoothing],
   }).map((sample) => ({ t: sample.t, x: fit.x + sample.x * fit.scale, y: fit.y + sample.y * fit.scale }));
   const presses = cappedPresses(
-    pressWindows(events).filter((press) => press.up >= 0 && press.down <= env.duration),
+    pressWindows(events).filter((press) => press.up >= 0 && press.down <= covered),
     env
   ).map((press) => ({ ...press, x: fit.x + press.x * fit.scale, y: fit.y + press.y * fit.scale }));
   const keep = presses.flatMap((press) => [frameAt(press.down, env.fps), frameAt(press.up, env.fps)]);
-  const idle = cursor.idle === false ? null : { ...DEFAULT_IDLE, ...cursor.idle };
   const { spec, height } = spriteOf(cursor, env, fit.scale);
 
   return {
@@ -249,6 +252,28 @@ function planOf(
     sprite: spec,
     height,
   };
+}
+
+// The clip time the cursor follows its track over: as many frames as an opacity track samples (layer-opacity.ts),
+// less the idle fade after the last event, so that fade still lands inside them.
+function followedSpan(fps: number, idle: VisibilityIdle): number {
+  const tail = idle ? idle.after + idle.fade : 0;
+
+  return Math.floor(((MAX_FRAMES - 1) / fps - tail) * fps) / fps;
+}
+
+// The events within the followed span. Past it the cursor rests where it stopped (and fades as at any rest when the
+// idle fade is on); later events, presses included, are left out, with an advisory.
+function withinSpan(events: CursorEvent[], span: number, env: LayoutEnv): CursorEvent[] | null {
+  const kept = events.filter((event) => event.t <= span);
+
+  if (kept.length === events.length) return events;
+
+  env.warn?.(
+    `[cursor_track_capped] walkthrough pane: the cursor follows its track for the first ${fmt(span)} s (${MAX_FRAMES} frames at ${env.fps} fps); ${events.length - kept.length} later events are left out and it rests where it stopped`
+  );
+
+  return kept.length > 0 ? kept : null;
 }
 
 // The idle fades kept: each is two enable windows per opacity level. Past the cap the cursor stays on.

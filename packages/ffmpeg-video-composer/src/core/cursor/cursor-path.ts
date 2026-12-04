@@ -290,31 +290,75 @@ export interface KeyBudget {
   keep?: readonly number[];
 }
 
-// Loosening rounds at most: 1.5^40 takes half a pixel past any frame size.
-const MAX_LOOSENING = 40;
+// The tolerance ladder: start × 1.5^k for k up to LADDER_TOP (about 130×, 65 px from half a pixel). The rung is
+// bisected, so a budget costs at most 2 + log2(LADDER_TOP) simplifications however busy the track.
+const LADDER_TOP = 12;
 
 function overBudget(count: number, tolerance: number, budget: KeyBudget): boolean {
   return count > budget.max || (count > budget.target && tolerance < budget.tolerance * 8);
 }
 
-/**
- * simplifyTrack with a tolerance loosened until the keys fit the budget. It stops, over budget, when only the forced
- * keys (the ends and `keep`) are left, when a round drops nothing at a tolerance past the frame, on a non-finite
- * tolerance, and after MAX_LOOSENING rounds: the caller bounds `keep`, never this loop.
- */
-export function boundedKeys(samples: readonly CursorSample[], budget: KeyBudget): CursorSample[] {
-  let tolerance = budget.tolerance;
-  let keys = simplifyTrack(samples, Number.isFinite(tolerance) ? tolerance : 0, budget.keep);
-  const forced = simplifyTrack(samples, Number.POSITIVE_INFINITY, budget.keep).length;
+// Splitting the worst segment until `max` keys: the busiest track keeps its largest moves, never collapsing to its ends.
+function worstFirst(samples: readonly CursorSample[], max: number, keep: readonly number[]): CursorSample[] {
+  const anchors = simplifyTrack(samples, Number.POSITIVE_INFINITY, keep).map((sample) => samples.indexOf(sample));
+  const segments = anchors
+    .slice(1)
+    .map((to, i) => ({ from: anchors[i], to, worst: deviation(samples, anchors[i], to) }));
+  const kept = new Set(anchors);
 
-  for (let round = 0; round < MAX_LOOSENING && Number.isFinite(tolerance); round++) {
-    if (!overBudget(keys.length, tolerance, budget) || keys.length <= forced) break;
+  while (kept.size < max) {
+    const segment = segments.reduce((a, b) => (b.worst.error > a.worst.error ? b : a));
 
-    tolerance *= 1.5;
-    keys = simplifyTrack(samples, tolerance, budget.keep);
+    if (segment.worst.index === -1 || segment.worst.error === 0) break;
+
+    const middle = segment.worst.index;
+    kept.add(middle);
+    segments.splice(
+      segments.indexOf(segment),
+      1,
+      { from: segment.from, to: middle, worst: deviation(samples, segment.from, middle) },
+      { from: middle, to: segment.to, worst: deviation(samples, middle, segment.to) }
+    );
   }
 
-  return keys;
+  return [...kept].sort((a, b) => a - b).map((index) => samples[index]);
+}
+
+// The keys at one tolerance, and whether they fit the budget (or are the forced keys alone).
+function atRung(samples: readonly CursorSample[], budget: KeyBudget, tolerance: number, forced: number) {
+  const keys = simplifyTrack(samples, tolerance, budget.keep);
+
+  return { keys, fits: !overBudget(keys.length, tolerance, budget) || keys.length <= forced };
+}
+
+/**
+ * simplifyTrack at the first rung of the tolerance ladder whose keys fit the budget (bisected: the key count falls
+ * as the tolerance grows). A track no rung fits keeps `max` keys, its worst errors first. The forced keys (the ends
+ * and `keep`) always stay: the caller bounds `keep`, never this function.
+ */
+export function boundedKeys(samples: readonly CursorSample[], budget: KeyBudget): CursorSample[] {
+  const start = Number.isFinite(budget.tolerance) ? budget.tolerance : 0;
+  const forced = simplifyTrack(samples, Number.POSITIVE_INFINITY, budget.keep).length;
+  const first = atRung(samples, budget, start, forced);
+
+  if (first.fits || start === 0) return first.keys;
+
+  const top = atRung(samples, budget, start * 1.5 ** LADDER_TOP, forced);
+
+  if (!top.fits) return worstFirst(samples, Math.max(budget.max, forced), budget.keep ?? []);
+
+  let [low, high, best] = [0, LADDER_TOP, top.keys];
+
+  while (high - low > 1) {
+    const rung = Math.floor((low + high) / 2);
+    const tried = atRung(samples, budget, start * 1.5 ** rung, forced);
+
+    if (tried.fits) [high, best] = [rung, tried.keys];
+
+    if (!tried.fits) low = rung;
+  }
+
+  return best;
 }
 
 /** Each press with its release (a validated track pairs them). */

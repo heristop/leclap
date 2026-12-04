@@ -368,4 +368,25 @@ describe('walkthrough cursor', () => {
       expect(grow).toContain(`trunc(${cursorSpriteLayout(ring as NonNullable<typeof ring>).w / 2}*`);
     });
   });
+
+  describe('fix round 3', () => {
+    it('follows a long busy track for the first 18,000 frames only, fast, with a sensible key count', () => {
+      const zigzag = Array.from({ length: 5000 }, (_, i) => move(i * 0.72, i % 2 ? 0 : 1024, i % 2 ? 0 : 768));
+
+      for (const smoothing of ['off', 'medium'] as const) {
+        const warn = vi.fn();
+        const started = performance.now();
+        const chains = walkthroughGraph(
+          layout({ track: { version: 1, size: [1024, 768], events: zigzag }, smoothing }),
+          env({ warn, duration: 3600, fps: 60 })
+        );
+        const keys = (cursorOverlay(chains).x.match(/clip\(\(t-/g) ?? []).length + 1;
+
+        expect(performance.now() - started).toBeLessThan(2000);
+        expect(keys).toBeGreaterThanOrEqual(48);
+        expect(keys).toBeLessThanOrEqual(96);
+        expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^\[cursor_track_capped\].*18000 frames/));
+      }
+    });
+  });
 });

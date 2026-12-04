@@ -164,11 +164,18 @@ describe('on/off toggles', () => {
     ).toBe('select');
   });
 
-  it('reads an empty answer as the default, and no default as on', () => {
+  it('reads an empty answer as the default', () => {
     expect(toggleChecked(field, '')).toBe(true);
     expect(toggleChecked(field, 'off')).toBe(false);
     expect(toggleChecked({ ...field, contract: { ...field.contract, default: 'off' } }, '')).toBe(false);
-    expect(toggleChecked({ ...field, contract: { ...field.contract, default: undefined } }, '')).toBe(true);
+  });
+
+  it('keeps an on/off enum with no default a required select: the engine drops its part when unanswered', () => {
+    const bare = { ...field, contract: { ...field.contract, default: undefined } };
+
+    expect(fieldControl(bare)).toBe('select');
+    expect(fieldProblem(bare, '')).toEqual({ kind: 'required' });
+    expect(toggleChecked(bare, '')).toBe(false);
   });
 
   it('writes on and off', () => {

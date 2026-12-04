@@ -83,9 +83,16 @@ describe('field gates', () => {
   });
 
   it('is not a toggle when the enum has other options', () => {
-    expect(isToggleField({ name: 'x', type: 'enum', options: ['a', 'b'] })).toBe(false);
-    expect(isToggleField({ name: 'x', type: 'enum', options: ['off', 'on'] })).toBe(true);
+    expect(isToggleField({ name: 'x', type: 'enum', options: ['a', 'b'], default: 'a' })).toBe(false);
+    expect(isToggleField({ name: 'x', type: 'enum', options: ['off', 'on'], default: 'on' })).toBe(true);
+    expect(isToggleField({ name: 'x', type: 'enum', options: ['on', 'off'], default: 'off' })).toBe(true);
+    expect(isToggleField({ name: 'x', type: 'enum', options: ['on', 'off', 'on'], default: 'on' })).toBe(false);
     expect(isToggleField({ name: 'x', type: 'text' })).toBe(false);
+  });
+
+  it('is not a toggle without an on or off default: the engine reads no answer there as a failed `x=on`', () => {
+    expect(isToggleField({ name: 'x', type: 'enum', options: ['on', 'off'] })).toBe(false);
+    expect(isToggleField({ name: 'x', type: 'enum', options: ['on', 'off'], default: 'maybe' })).toBe(false);
   });
 });
 

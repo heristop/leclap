@@ -5,9 +5,9 @@ import type { TemplateField } from 'ffmpeg-video-composer/src/schemas/fields.sch
 import type { TemplateDescriptor } from 'ffmpeg-video-composer/src/core/types.d.ts';
 import { declaredFields } from 'ffmpeg-video-composer/src/core/fields/declared.ts';
 import { whenTests } from 'ffmpeg-video-composer/src/core/section-when.ts';
+import { isToggleSpec, TOGGLE_OFF, TOGGLE_ON } from 'ffmpeg-video-composer/src/core/fields/toggle-field.ts';
 
-export const TOGGLE_ON = 'on';
-export const TOGGLE_OFF = 'off';
+export { TOGGLE_OFF, TOGGLE_ON };
 
 type ElementList = 'graphics' | 'inputs' | 'filters';
 
@@ -95,13 +95,13 @@ function allTargets(descriptor: TemplateDescriptor): [string, GateTarget][] {
   return [...fromSections, ...listTargets(global.animations, animationTarget)];
 }
 
-/** A toggle is an enum field whose options are exactly `on` and `off`; with no answer and no default it counts as on. */
+/**
+ * A toggle is an enum field whose options are exactly `on` and `off` with a default of `on` or `off` (the engine's
+ * own predicate, core/fields/toggle-field.ts). An on/off enum with no default is not one: the engine reads no answer
+ * as a failed `x=on` and drops the part, so the builders show it as the ordinary required select.
+ */
 export function isToggleField(field: TemplateField): boolean {
-  if (field.type !== 'enum' || !Array.isArray(field.options)) return false;
-
-  const options = field.options.map(String);
-
-  return options.length === 2 && options.includes(TOGGLE_ON) && options.includes(TOGGLE_OFF);
+  return isToggleSpec(field);
 }
 
 /**
@@ -133,7 +133,12 @@ function onlyToggle(section: Bag, toggles: ReadonlySet<string>): string | undefi
   return !test.not && test.expected === TOGGLE_ON && toggles.has(test.name) ? test.name : undefined;
 }
 
-/** The `project_video` sections whose own `$when` is the single test `<toggle>=on`: clip name to toggle field. */
+/**
+ * The `project_video` sections whose own `$when` is the single test `<toggle>=on`: clip name to toggle field. Only
+ * these count as optional clips in the builders (no footage needed, left out with their toggle). A clip behind any
+ * other gate (`!x`, `x=off`, several tests, a field that is not a toggle) stays required to film; the web compile
+ * still aligns its clips to the sections the engine keeps.
+ */
 export function optionalClipSections(descriptor: TemplateDescriptor): Map<string, string> {
   const toggles = new Set(toggleGates(descriptor).map((gate) => gate.field.name));
   const sections = Array.isArray(descriptor.sections) ? (descriptor.sections as unknown[]) : [];

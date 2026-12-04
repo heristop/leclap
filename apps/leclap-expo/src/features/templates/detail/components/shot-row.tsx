@@ -5,7 +5,12 @@ import type { Section, Project, Template } from '@/src/types';
 import { resolveTranslation, resolveVariables } from '@/src/utils/i18nText';
 import { colors } from '@/src/styles/theme';
 import { PressableScale } from '@/src/components/kinetic/pressable-scale';
-import { clipLeftOut, clipOptional, isSectionCompleted } from '@/src/features/templates/detail/section-status';
+import {
+  clipLeftOut,
+  clipOptional,
+  clipRecorded,
+  isSectionCompleted,
+} from '@/src/features/templates/detail/section-status';
 import { getSectionIcon } from '@/src/features/templates/detail/section-icons';
 import { KeyframeDot } from '@/src/features/templates/detail/components/keyframe-dot';
 import { styles } from '@/src/features/templates/detail/detail.styles';
@@ -40,7 +45,7 @@ function optionalState(section: Section, template: Template, project: Project) {
 
 // A left-out clip counts as done without footage, so the preview chip asks for the clip itself.
 const recorded = (section: Section, project: Project): boolean =>
-  (section.type === 'project_video' || section.type === 'picture') && section.name in project.recordedVideos;
+  (section.type === 'project_video' || section.type === 'picture') && clipRecorded(project, section.name);
 
 // One shot in the list: a keyframe status dot on the filmstrip spine, the shot number + interpolated
 // title/description, and — for a recorded clip/picture — a monitor "clip loaded" chip that previews it.

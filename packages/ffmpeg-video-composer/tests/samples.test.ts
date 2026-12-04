@@ -168,6 +168,23 @@ describe('packaged sample catalog', () => {
     expect(requirements.setup.join(' ')).toMatch(/optional.*end_card/i);
   });
 
+  it('reads a toggle as an on/off enum with an on or off default, the options in any order', () => {
+    const steps = (end_card: Record<string, unknown>) =>
+      sampleRequirements({
+        global: { fields: { end_card } },
+        sections: [{ name: 'outro', type: 'color_background', $when: 'end_card=on', options: { duration: 1 } }],
+      } as unknown as TemplateDescriptor).setup.join(' ');
+
+    expect(steps({ type: 'enum', options: ['off', 'on'], default: 'on' })).toMatch(
+      /optional.*on by default.*end_card/i
+    );
+    expect(steps({ type: 'enum', options: ['on', 'off'], default: 'off' })).toMatch(
+      /optional.*off by default.*end_card/i
+    );
+    expect(steps({ type: 'enum', options: ['on', 'off'] })).toMatch(/Supply the declared fields.*end_card/);
+    expect(steps({ type: 'enum', options: ['on', 'off'] })).not.toMatch(/optional/i);
+  });
+
   it('filters categories and case-insensitive search together', async () => {
     expect(SAMPLE_CATEGORIES).toContain('evidence');
     const catalog = await readJson('examples/showcase/catalog.json');

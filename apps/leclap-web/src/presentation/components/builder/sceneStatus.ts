@@ -36,8 +36,9 @@ const clipComplete = (template: Template, name: string, model: SceneModel): bool
   Boolean(model.clipsBySection[name]) || clipLeftOut(template, name, model);
 
 // A clip scene is done once a clip exists, or when it is optional and its toggle resolves off (turned off, or
-// none of its clips filmed: an unfilmed sibling of a filmed optional clip still needs footage); a form scene once every one of its fields has a value that fits (a field bound to a declared
-// `global.fields` entry with a default may stay empty).
+// none of its clips filmed: an unfilmed sibling of a filmed optional clip still needs footage); a form scene once
+// every one of its fields has a value that fits (a field bound to a declared `global.fields` entry with a default
+// may stay empty).
 export const sectionComplete = (template: Template, section: InputSection, model: SceneModel): boolean => {
   if (section.kind === 'clip') return clipComplete(template, section.name, model);
 

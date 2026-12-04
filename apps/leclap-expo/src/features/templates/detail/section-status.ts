@@ -18,8 +18,11 @@ type KitDescriptor = Parameters<typeof optionalClipSections>[0];
 const gatedDescriptor = (template: Template): KitDescriptor =>
   (template.authored ?? template.content) as unknown as KitDescriptor;
 
+/** Whether the clip (or picture) named `name` is recorded: an entry that holds something, not just a key. */
+export const clipRecorded = (project: Project, name: string): boolean => Boolean(project.recordedVideos[name]);
+
 const filmedClips = (project: Project): Set<string> =>
-  new Set(Object.keys(project.recordedVideos).filter((name) => Boolean(project.recordedVideos[name])));
+  new Set(Object.keys(project.recordedVideos).filter((name) => clipRecorded(project, name)));
 
 const textAnswers = (formData: Project['formData']): Record<string, string> =>
   Object.fromEntries(

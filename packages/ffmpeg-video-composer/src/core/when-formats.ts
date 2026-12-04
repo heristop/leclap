@@ -3,7 +3,7 @@
 // (`formats.<f>.sections.<name>`) of a section a gate dropped, including the sections a gated partial ref would have
 // expanded to.
 
-import { spendBudget, type VariableBudget } from './partial-budget';
+import { spendBudget, variableBudget, type VariableBudget } from './partial-budget';
 
 type Bag = Record<string, unknown>;
 
@@ -111,12 +111,23 @@ function prunedPatch(patch: unknown, lost: ReadonlySet<string>): unknown {
   return entries.every(([key, value]) => value === patch[key]) ? patch : Object.fromEntries(entries);
 }
 
+// The names a dropped section would have rendered under that no kept section renders under: gated alternatives may
+// share a name (`outro` under `style=a`, `outro` under `style=b`), and the kept one keeps its patch.
+function goneNames(dropped: DroppedId[], kept: () => ReadonlySet<string>): Set<string> {
+  const names = dropped.flatMap((entry) => (entry.id === undefined ? [entry.section] : []));
+
+  if (names.length === 0) return new Set();
+
+  const rendered = kept();
+
+  return new Set(names.filter((name) => !rendered.has(name)));
+}
+
 // One format override without the patches of dropped sections, and without the byId patches of dropped elements.
-function prunedOverride(override: unknown, dropped: DroppedId[]): unknown {
+function prunedOverride(override: unknown, dropped: DroppedId[], gone: ReadonlySet<string>): unknown {
   if (!isBag(override) || !isBag(override.sections)) return override;
 
   const sections = override.sections;
-  const gone = new Set(dropped.flatMap((entry) => (entry.id === undefined ? [entry.section] : [])));
   const entries = Object.entries(sections)
     .filter(([name]) => !gone.has(name))
     .map(([name, patch]) => {
@@ -131,23 +142,50 @@ function prunedOverride(override: unknown, dropped: DroppedId[]): unknown {
 }
 
 /**
- * `formats` without the section patches of a section a gate dropped on this render, and without the byId patches
- * that name an element a gate dropped: the variant patches what exists. A section or an id that never existed is
- * left, and still refused by the formats pass. Untouched (same object) when nothing was dropped.
+ * The names the kept `sections` render under, partial refs expanded through `registry` behind their prefix. Walked
+ * on a budget of its own: the partials pass expands (and charges) these refs anyway.
  */
-export function prunedFormats(formats: unknown, dropped: DroppedId[]): unknown {
+export function keptNames(sections: unknown, registry: Record<string, Bag>): Set<string> {
+  const walk: DropWalk = { droppedIds: [], registry, budget: variableBudget() };
+  const list = Array.isArray(sections) ? sections : [];
+
+  return new Set(
+    list.flatMap((section, index) => (isBag(section) ? renderedNames(section, walk, `sections[${index}]`, []) : []))
+  );
+}
+
+/**
+ * `formats` without the section patches of a section a gate dropped on this render (unless a kept section renders
+ * under the same name, `kept`), and without the byId patches that name an element a gate dropped: the variant patches
+ * what exists. A section or an id that never existed is left, and still refused by the formats pass. Untouched (same
+ * object) when nothing was dropped.
+ */
+export function prunedFormats(
+  formats: unknown,
+  dropped: DroppedId[],
+  kept: () => ReadonlySet<string> = () => new Set()
+): unknown {
   if (dropped.length === 0 || !isBag(formats)) return formats;
 
+  const gone = goneNames(dropped, kept);
   const pruned = Object.fromEntries(
-    Object.entries(formats).map(([name, override]) => [name, prunedOverride(override, dropped)])
+    Object.entries(formats).map(([name, override]) => [name, prunedOverride(override, dropped, gone)])
   );
 
   return Object.keys(formats).every((name) => pruned[name] === formats[name]) ? formats : pruned;
 }
 
-/** The descriptor with `formats` pruned as above (same object when nothing changes). */
-export function withPrunedFormats<T extends { formats?: unknown }>(descriptor: T, dropped: DroppedId[]): T {
-  const formats = prunedFormats(descriptor.formats, dropped);
+/**
+ * The descriptor with `formats` pruned as above, for what the walk dropped; its own (kept) `sections` are read
+ * through the walk's partials (same object when nothing changes).
+ */
+export function withPrunedFormats<T extends { formats?: unknown; sections?: unknown }>(
+  descriptor: T,
+  walk: Pick<DropWalk, 'droppedIds' | 'registry'>
+): T {
+  const formats = prunedFormats(descriptor.formats, walk.droppedIds, () =>
+    keptNames(descriptor.sections, walk.registry)
+  );
 
   return formats === descriptor.formats ? descriptor : { ...descriptor, formats };
 }

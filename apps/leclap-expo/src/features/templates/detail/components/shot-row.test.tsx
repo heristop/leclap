@@ -78,6 +78,21 @@ describe('ShotRow optional tag', () => {
     expect(out).not.toContain('Left out');
   });
 
+  it('offers no preview for a clip whose recording entry is empty, like the shot status', async () => {
+    const out = await render(sectionOf('video_2'), project({ recordedVideos: { video_2: null } as never }));
+
+    expect(out).not.toContain('Preview');
+  });
+
+  it('offers a preview for a recorded clip', async () => {
+    const out = await render(
+      sectionOf('video_2'),
+      project({ recordedVideos: { video_2: { path: '/c.mp4' } } as never })
+    );
+
+    expect(out).toContain('Preview');
+  });
+
   it('leaves a required clip untagged', async () => {
     const out = await render(sectionOf('video_2'), project());
 

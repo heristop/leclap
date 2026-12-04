@@ -88,6 +88,32 @@ describe('compileTemplate', () => {
     expect(out.sections.map((section) => section.caption.text.en)).toEqual(['x', 'y']);
   });
 
+  it('reads a blank answer as the field default, as the engine does, instead of writing it empty', () => {
+    const authored = content({
+      global: {
+        orientation: 'landscape',
+        fields: {
+          headline: { type: 'text', default: 'Hello' },
+          count: { type: 'number', default: 3 },
+          note: { type: 'text', required: false },
+        },
+      },
+      sections: [
+        {
+          name: 'card',
+          type: 'color_background',
+          caption: { text: { en: '{{ headline }} / {{ count }} / {{ note }}' } },
+          options: { duration: 1, backgroundColor: '#000000' },
+        },
+      ],
+    });
+    const out = compileTemplate(content({}), formData({ headline: '  ', count: '', note: '' }), authored) as {
+      sections: Array<{ caption: { text: { en: string } } }>;
+    };
+
+    expect(out.sections[0].caption.text.en).toBe('Hello / 3 / ');
+  });
+
   it('refuses to compile when the authored template cannot expand, naming the cause', () => {
     const authored = content({ global: { orientation: 'landscape' }, sections: [{ type: 'partial', ref: 'gone' }] });
 

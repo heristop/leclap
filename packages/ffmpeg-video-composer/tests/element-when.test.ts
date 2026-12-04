@@ -637,6 +637,25 @@ describe('formats and gated elements', () => {
     expect(built(gated, { price: '' }).map((section) => section.name)).toEqual(['intro']);
   });
 
+  it('keeps the patch of a section named like a dropped alternative', () => {
+    const branches = [card({ $when: 'tier=a' }), card({ $when: 'tier=b' })];
+    const gated = descriptor(patchOf('card'), branches);
+
+    expect(built(gated, { tier: 'a' })[1]).toMatchObject({ name: 'card', options: { duration: 3 } });
+    expect(built(gated, { tier: 'b' })[1]).toMatchObject({ name: 'card', options: { duration: 3 } });
+    expect(built(gated, { tier: 'c' }).map((section) => section.name)).toEqual(['intro']);
+  });
+
+  it('keeps the patch of a partial section a second, kept ref still renders', () => {
+    const refs = [
+      { type: 'partial', ref: 'sting', $when: 'price' },
+      { type: 'partial', ref: 'sting' },
+    ];
+    const gated = { ...descriptor(patchOf('sting_clip'), refs), partials: [sting] } as unknown as TemplateDescriptor;
+
+    expect(built(gated, { price: '' })[1]).toMatchObject({ name: 'sting_clip', options: { duration: 3 } });
+  });
+
   it('charges the expansion budget for the sections a dropped partial ref would have expanded to', () => {
     // Ten levels of ten refs each: 10^10 sections if walked in full, never expanded since the gate drops the ref.
     const fanOut = Array.from({ length: 10 }, (_, level) => ({

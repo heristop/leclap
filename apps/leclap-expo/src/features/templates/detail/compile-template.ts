@@ -1,6 +1,24 @@
 import type { Template, Project } from '@/src/types';
 import { fieldInputValues } from '@leclap/creative-kit/editor';
+import { declaredFields } from 'ffmpeg-video-composer/src/core/fields/declared.ts';
 import { expandCatalogPartials } from '@/src/templates/catalog';
+
+// What a placeholder reads for each answer: a blank one means the declared field's default (the engine's
+// givenOrDefault), not an empty text; an answer with no default to fall back on is written as given.
+function answerTexts(formData: Project['formData'], global: unknown): [string, string][] {
+  const defaults = new Map(
+    declaredFields(global).flatMap((field) => (field.default === undefined ? [] : [[field.name, field.default]]))
+  );
+
+  return Object.entries(formData).map(([key, value]): [string, string] => {
+    const text = String(value);
+    const fallback = text.trim() === '' ? defaults.get(key) : undefined;
+
+    if (fallback === undefined) return [key, text];
+
+    return [key, typeof fallback === 'string' ? fallback : JSON.stringify(fallback)];
+  });
+}
 
 // Substitute every `{{ key }}` placeholder in the template JSON with the viewer's answer. The
 // substitution runs over the serialized template. The key is regex-escaped so a field name with
@@ -19,9 +37,9 @@ export function compileTemplate(
     authored ? expandCatalogPartials(authored, fieldInputValues(authored.global, formData)) : content
   );
 
-  for (const [key, value] of Object.entries(formData)) {
+  for (const [key, value] of answerTexts(formData, (authored ?? content).global)) {
     const pattern = new RegExp(`{{ ${key} }}`.replace(/[-\\^$*+?.()|[\]{}]/g, String.raw`\$&`), 'g');
-    const escaped = JSON.stringify(String(value)).slice(1, -1);
+    const escaped = JSON.stringify(value).slice(1, -1);
     str = str.replace(pattern, () => escaped);
   }
 

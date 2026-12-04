@@ -93,11 +93,11 @@ export function fieldControl(field: FormFieldModel): FieldControl {
   return 'text';
 }
 
-/** Whether a toggle shows on: its answer, else its default; with neither it counts as on. */
+/** Whether a toggle shows on: its answer, else its default (a toggle always declares one, see isToggleField). */
 export function toggleChecked(field: FormFieldModel, value: string): boolean {
   const answer = value === '' ? field.contract?.default : value;
 
-  return answer !== TOGGLE_OFF;
+  return answer === TOGGLE_ON;
 }
 
 export function toggleAnswer(checked: boolean): string {

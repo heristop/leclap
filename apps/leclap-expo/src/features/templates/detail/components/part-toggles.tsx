@@ -1,4 +1,4 @@
-import { View, Text, Switch } from 'react-native';
+import { View, Text, Switch, Pressable } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { toggleGates, TOGGLE_OFF, TOGGLE_ON } from '@leclap/creative-kit/editor';
 import type { TemplateField } from 'ffmpeg-video-composer/src/schemas/fields.schemas.ts';
@@ -16,12 +16,12 @@ interface PartTogglesProps {
 
 type KitDescriptor = Parameters<typeof toggleGates>[0];
 
-// The answer the render reads: a blank answer means the field's default, and a toggle with neither is on.
+// The answer the render reads: a blank answer means the field's default (a toggle always declares one, see the
+// kit's isToggleField), and the part is in only when that reads `on`.
 function toggleOn(field: TemplateField, answer: string | undefined): boolean {
   const given = answer?.trim() ? answer : undefined;
-  const value = given ?? (typeof field.default === 'string' ? field.default : TOGGLE_ON);
 
-  return value !== TOGGLE_OFF;
+  return (given ?? field.default) === TOGGLE_ON;
 }
 
 const answerOf = (project: Project, name: string): string | undefined => {
@@ -38,9 +38,10 @@ interface PartRowProps {
 }
 
 // One part: the template's own label ("Include round 3") beside the switch, its state in a quiet line under it.
-// A toggle forced off (none of its optional clips filmed) shows off and disabled, with the reason, as the web does:
-// a switch that cannot take effect does not pretend to. The switch carries the label, state and reason for
-// VoiceOver/TalkBack, so the visible text is hidden from them rather than read twice.
+// The whole row is the press target (well past 44pt) and the one switch element VoiceOver/TalkBack meet: it carries
+// the label and the state (accessibilityState), the hint only the cue; the text and the Switch inside are hidden
+// from them and take no touch. A toggle forced off (none of its optional clips filmed) shows off and is not
+// pressable, with the reason, as the web does: a switch that cannot take effect does not pretend to.
 function PartRow({ field, answer, forcedOff, onChange }: PartRowProps) {
   const { t, i18n } = useTranslation('detail');
   const label = resolveTranslation(field.label, i18n.language) ?? field.name;
@@ -49,27 +50,32 @@ function PartRow({ field, answer, forcedOff, onChange }: PartRowProps) {
   const cue = forcedOff ? t('parts.needsClip') : '';
 
   return (
-    <View style={styles.partRow}>
+    <Pressable
+      style={styles.partRow}
+      accessibilityRole="switch"
+      accessibilityLabel={label}
+      accessibilityHint={cue || undefined}
+      accessibilityState={{ checked: on, disabled: forcedOff }}
+      disabled={forcedOff}
+      onPress={() => {
+        onChange(field.name, on ? TOGGLE_OFF : TOGGLE_ON);
+      }}
+    >
       <View style={styles.partText} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <Text style={styles.partLabel}>{label}</Text>
         <Text style={styles.partState}>{state}</Text>
         {cue ? <Text style={styles.partCue}>{cue}</Text> : null}
       </View>
-      <Switch
-        accessibilityRole="switch"
-        accessibilityLabel={label}
-        accessibilityHint={cue ? `${state}. ${cue}` : state}
-        accessibilityState={{ checked: on, disabled: forcedOff }}
-        value={on}
-        disabled={forcedOff}
-        onValueChange={(next) => {
-          onChange(field.name, next ? TOGGLE_ON : TOGGLE_OFF);
-        }}
-        trackColor={{ true: colors.primary, false: colors.divider }}
-        ios_backgroundColor={colors.divider}
-        thumbColor={colors.surfaceRaised}
-      />
-    </View>
+      <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Switch
+          value={on}
+          disabled={forcedOff}
+          trackColor={{ true: colors.primary, false: colors.divider }}
+          ios_backgroundColor={colors.divider}
+          thumbColor={colors.surfaceRaised}
+        />
+      </View>
+    </Pressable>
   );
 }
 

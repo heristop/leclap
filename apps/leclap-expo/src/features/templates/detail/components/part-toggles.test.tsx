@@ -29,9 +29,13 @@ const filmed = (...names: string[]) =>
   Object.fromEntries(names.map((name) => [name, { path: `/${name}.mp4` }])) as unknown as Project['recordedVideos'];
 
 const texts = (tree: Tree): string => JSON.stringify(tree.toJSON());
-const switches = (tree: Tree) =>
-  tree.root.findAll((n) => n.props.accessibilityRole === 'switch' && typeof n.props.onValueChange === 'function');
-const switchLabelled = (tree: Tree, label: string) => switches(tree).find((n) => n.props.accessibilityLabel === label)!;
+// The press target of a part is its whole row, which carries the switch role; the Switch inside is decoration.
+const rows = (tree: Tree) =>
+  tree.root.findAll((n) => n.props.accessibilityRole === 'switch' && typeof n.props.onPress === 'function');
+const rowLabelled = (tree: Tree, label: string) => rows(tree).find((n) => n.props.accessibilityLabel === label)!;
+const checked = (row: TestNode) => row.props.accessibilityState.checked;
+const flat = (style: unknown): Record<string, unknown> =>
+  Array.isArray(style) ? Object.assign({}, ...style.map(flat)) : Object.assign({}, style);
 
 const recorder = () => {
   const calls: string[][] = [];
@@ -60,21 +64,24 @@ describe('PartToggles', () => {
     });
   });
 
-  it('renders one switch per toggle, labelled by the template, and writes off', async () => {
+  it('renders one switch row per toggle, labelled by the template, and writes off on a press anywhere on it', async () => {
     const { calls, onChange } = recorder();
     const tree = await render(project({ recordedVideos: filmed('video_3') }), onChange);
 
     expect(texts(tree)).toContain('Parts');
     expect(texts(tree)).toContain('Include round 3');
-    expect(switches(tree)).toHaveLength(3);
+    expect(rows(tree)).toHaveLength(3);
 
-    const round3 = switchLabelled(tree, 'Include round 3');
-    expect(round3.props.value).toBe(true);
+    const round3 = rowLabelled(tree, 'Include round 3');
+    expect(checked(round3)).toBe(true);
     expect(round3.props.disabled).toBeFalsy();
-    expect(round3.props.accessibilityHint).toBe('Included');
+    // The state is announced through accessibilityState; the hint carries only a cue, and there is none here.
+    expect(round3.props.accessibilityHint).toBeUndefined();
+    expect(Number(flat(round3.props.style).minHeight)).toBeGreaterThanOrEqual(44);
+    expect(tree.root.findAll((n) => typeof n.props.onValueChange === 'function')).toHaveLength(0);
 
     await act(async () => {
-      round3.props.onValueChange(false);
+      round3.props.onPress();
     });
     expect(calls).toEqual([['round_3', 'off']]);
   });
@@ -82,29 +89,30 @@ describe('PartToggles', () => {
   it('writes on when a part is switched back on', async () => {
     const { calls, onChange } = recorder();
     const tree = await render(project({ formData: { end_card: 'off' } }), onChange);
-    const endCard = switchLabelled(tree, 'Include the end card');
+    const endCard = rowLabelled(tree, 'Include the end card');
 
-    expect(endCard.props.value).toBe(false);
+    expect(checked(endCard)).toBe(false);
     await act(async () => {
-      endCard.props.onValueChange(true);
+      endCard.props.onPress();
     });
     expect(calls).toEqual([['end_card', 'on']]);
   });
 
   it('shows a toggle whose optional clip is unfilmed as left out and disabled, with the cue', async () => {
     const tree = await render(project());
-    const round3 = switchLabelled(tree, 'Include round 3');
+    const round3 = rowLabelled(tree, 'Include round 3');
 
-    expect(round3.props.value).toBe(false);
+    expect(checked(round3)).toBe(false);
     expect(round3.props.disabled).toBe(true);
-    expect(round3.props.accessibilityHint).toBe('Left out. Film its clip to include it');
+    expect(round3.props.accessibilityState.disabled).toBe(true);
+    expect(round3.props.accessibilityHint).toBe('Film its clip to include it');
     expect(texts(tree)).toContain('Film its clip to include it');
   });
 
   it('reads a blank answer as the default', async () => {
     const tree = await render(project({ formData: { end_card: '' } }));
 
-    expect(switchLabelled(tree, 'Include the end card').props.value).toBe(true);
+    expect(checked(rowLabelled(tree, 'Include the end card'))).toBe(true);
   });
 
   it('labels the switches in the app language', async () => {
@@ -113,8 +121,24 @@ describe('PartToggles', () => {
     });
     const tree = await render(project({ recordedVideos: filmed('video_3') }));
 
-    expect(switchLabelled(tree, 'Inclure la manche 3').props.accessibilityHint).toBe('Inclus');
+    expect(rowLabelled(tree, 'Inclure la manche 3')).toBeDefined();
     expect(texts(tree)).toContain('Parties');
+    expect(texts(tree)).toContain('Inclus');
+  });
+
+  it('shows no switch for an on/off field without a default: the render would leave its part out unanswered', async () => {
+    const descriptor = structuredClone(fc.authored ?? fc.content) as unknown as {
+      global: { fields: Record<string, Record<string, unknown>> };
+    };
+    delete descriptor.global.fields.end_card.default;
+    const bare = { ...fc, authored: descriptor, content: descriptor } as unknown as typeof fc;
+    let tree!: Tree;
+    await act(async () => {
+      tree = create(<PartToggles template={bare} project={project()} onChange={recorder().onChange} />);
+    });
+
+    expect(rows(tree)).toHaveLength(2);
+    expect(rowLabelled(tree, 'Include the end card')).toBeUndefined();
   });
 
   it('renders nothing for a template without toggles', async () => {

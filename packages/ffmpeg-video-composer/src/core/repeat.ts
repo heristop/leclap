@@ -412,7 +412,7 @@ export function expandRepeats(
         sections: sections as unknown as TemplateDescriptor['sections'],
         ...(partials.length > 0 && { partials: expandedPartials as unknown as TemplateDescriptor['partials'] }),
       },
-      walk.droppedIds
+      walk
     ),
     errors: walk.errors,
   };

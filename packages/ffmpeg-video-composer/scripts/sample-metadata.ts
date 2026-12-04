@@ -1,6 +1,7 @@
 import { sampleFontAssets } from './sample-font-assets';
 import { contentBound, type ContentBound } from './sample-content-bound';
 import { findFont } from '../src/core/fonts';
+import { isToggleSpec, TOGGLE_OFF, TOGGLE_ON } from '../src/core/fields/toggle-field';
 import type { Section, TemplateDescriptor } from '../src/schemas/template.schemas';
 import type {
   SampleAsset,
@@ -219,26 +220,18 @@ function assets(content: Content, bound: ContentBound): SampleAsset[] {
   return result;
 }
 
-// A toggle field (an `on`/`off` enum defaulting to `on`, read by `"$when": "<field>=on"`) gates an optional part:
-// it has a value already, so a content file need not supply it.
-function isToggle(spec: unknown): boolean {
-  if (typeof spec !== 'object' || spec === null) return false;
-
-  const { type, options, default: fallback } = spec as { type?: unknown; options?: unknown; default?: unknown };
-
-  return type === 'enum' && JSON.stringify(options) === '["on","off"]' && fallback === 'on';
-}
-
-function declaredToggles(content: Content): Set<string> {
+// A toggle field (src/core/fields/toggle-field.ts: an `on`/`off` enum with an `on` or `off` default, read by
+// `"$when": "<field>=on"`) gates an optional part: it has a value already, so a content file need not supply it.
+// Toggle name to its default.
+function declaredToggles(content: Content): Map<string, string> {
   const fields: unknown = content.global?.fields;
+  const entries: [string, unknown][] = Array.isArray(fields)
+    ? fields.filter(isToggleSpec).map((field: { name: string }) => [field.name, field])
+    : Object.entries(fields && typeof fields === 'object' ? fields : {});
 
-  if (Array.isArray(fields)) {
-    return new Set(fields.filter(isToggle).map((field: { name: string }) => field.name));
-  }
-
-  if (!fields || typeof fields !== 'object') return new Set();
-
-  return new Set(Object.entries(fields).flatMap(([name, spec]) => (isToggle(spec) ? [name] : [])));
+  return new Map(
+    entries.flatMap(([name, spec]) => (isToggleSpec(spec) ? [[name, (spec as { default: string }).default]] : []))
+  );
 }
 
 const GENERIC_SETUP =
@@ -257,7 +250,7 @@ function asksForForm(requirements: Omit<SampleRequirements, 'setup'>): boolean {
 function inputSteps(
   requirements: Omit<SampleRequirements, 'setup'>,
   declared: string[],
-  toggles: Set<string>
+  toggles: ReadonlyMap<string, string>
 ): string[] {
   if (declared.length === 0) return [GENERIC_SETUP];
 
@@ -278,9 +271,18 @@ function inputSteps(
     steps.push('Customize form fields (fields) and global.variables, then validate the descriptor before rendering.');
   }
 
-  if (optional.length > 0) {
+  const included = optional.filter((name) => toggles.get(name) === TOGGLE_ON);
+  const left = optional.filter((name) => toggles.get(name) === TOGGLE_OFF);
+
+  if (included.length > 0) {
     steps.push(
-      `Optional parts are toggle fields, on by default: ${optional.join(', ')}. Set one to off (leclap render <id> --field ${optional[0]}=off) to leave its part out.`
+      `Optional parts are toggle fields, on by default: ${included.join(', ')}. Set one to off (leclap render <id> --field ${included[0]}=off) to leave its part out.`
+    );
+  }
+
+  if (left.length > 0) {
+    steps.push(
+      `Optional parts are toggle fields, off by default: ${left.join(', ')}. Set one to on (leclap render <id> --field ${left[0]}=on) to include its part.`
     );
   }
 
@@ -297,7 +299,7 @@ function inputSteps(
 function setup(
   requirements: Omit<SampleRequirements, 'setup'>,
   declared: string[],
-  toggles: Set<string> = new Set()
+  toggles: ReadonlyMap<string, string> = new Map()
 ): string[] {
   const result = inputSteps(requirements, declared, toggles);
 

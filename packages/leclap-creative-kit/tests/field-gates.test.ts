@@ -7,6 +7,7 @@ import {
   droppedClipSections,
   fieldGates,
   fieldMayStayEmpty,
+  forcedOffToggles,
   isToggleField,
   optionalClipSections,
   resolveToggleAnswers,
@@ -104,6 +105,56 @@ describe('optional clips', () => {
     expect(droppedClipSections(fastCurious, { round_3: 'off' })).toEqual(new Set(['video_3']));
     expect(droppedClipSections(fastCurious, { round_3: 'on' })).toEqual(new Set());
     expect(droppedClipSections(fastCurious, {})).toEqual(new Set());
+  });
+});
+
+// Two clips on one toggle: filmed footage is never silently discarded.
+const pairedClips = {
+  global: { fields: { extras: { type: 'enum', options: ['on', 'off'], default: 'on' } } },
+  sections: [
+    { name: 'main', type: 'project_video' },
+    { name: 'extra_a', type: 'project_video', $when: 'extras=on' },
+    { name: 'extra_b', type: 'project_video', $when: 'extras=on' },
+  ],
+} as unknown as TemplateDescriptor;
+
+describe('optional clips sharing a toggle', () => {
+  it('forces the toggle off only when none of its clips is filmed', () => {
+    expect(resolveToggleAnswers(pairedClips, {}, filmed('main'))).toEqual({ extras: 'off' });
+    expect(resolveToggleAnswers(pairedClips, {}, filmed('main', 'extra_a'))).toEqual({});
+    expect(resolveToggleAnswers(pairedClips, { extras: 'on' }, filmed('main', 'extra_b'))).toEqual({ extras: 'on' });
+  });
+
+  it('keeps the unfilmed sibling of a filmed clip, so it still needs footage', () => {
+    const answers = resolveToggleAnswers(pairedClips, {}, filmed('main', 'extra_a'));
+
+    expect(droppedClipSections(pairedClips, answers)).toEqual(new Set());
+  });
+
+  it('names the toggles it forces off', () => {
+    expect(forcedOffToggles(fastCurious, filmed('video_1', 'video_2'))).toEqual(new Set(['round_3']));
+    expect(forcedOffToggles(fastCurious, filmed('video_1', 'video_2', 'video_3'))).toEqual(new Set());
+    expect(forcedOffToggles(pairedClips, filmed('extra_b'))).toEqual(new Set());
+  });
+});
+
+describe('blank toggle answers', () => {
+  it('reads a blank answer as the default, like the engine', () => {
+    expect(droppedClipSections(fastCurious, { round_3: '' })).toEqual(new Set());
+    expect(droppedClipSections(fastCurious, { round_3: '  ' })).toEqual(new Set());
+
+    const offByDefault = {
+      ...pairedClips,
+      global: { fields: { extras: { type: 'enum', options: ['on', 'off'], default: 'off' } } },
+    } as unknown as TemplateDescriptor;
+
+    expect(droppedClipSections(offByDefault, { extras: '' })).toEqual(new Set(['extra_a', 'extra_b']));
+  });
+
+  it('forces a blank answer off when the clip is not filmed', () => {
+    expect(resolveToggleAnswers(fastCurious, { round_3: '' }, filmed('video_1', 'video_2'))).toEqual({
+      round_3: 'off',
+    });
   });
 });
 

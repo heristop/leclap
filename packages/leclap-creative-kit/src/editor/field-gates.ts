@@ -149,30 +149,45 @@ export function optionalClipSections(descriptor: TemplateDescriptor): Map<string
   return clips;
 }
 
-/** The answers with every unfilmed optional clip's toggle forced off; a toggle with no answer and no default counts as on. */
+/**
+ * The toggles of optional clips none of which is filmed. A toggle with one of its clips filmed is not forced:
+ * filmed footage is never dropped silently, and its unfilmed siblings still need a clip like required ones.
+ */
+export function forcedOffToggles(descriptor: TemplateDescriptor, filmed: ReadonlySet<string>): Set<string> {
+  const clips = [...optionalClipSections(descriptor)];
+  const kept = new Set(clips.filter(([clip]) => filmed.has(clip)).map(([, toggle]) => toggle));
+
+  return new Set(clips.map(([, toggle]) => toggle).filter((toggle) => !kept.has(toggle)));
+}
+
+/** The answers with the toggle of every optional clip group with nothing filmed forced off. */
 export function resolveToggleAnswers(
   descriptor: TemplateDescriptor,
   answers: Readonly<Record<string, string>>,
   filmed: ReadonlySet<string>
 ): Record<string, string> {
-  const forced = [...optionalClipSections(descriptor)]
-    .filter(([clip]) => !filmed.has(clip))
-    .map(([, toggle]): [string, string] => [toggle, TOGGLE_OFF]);
+  const forced = [...forcedOffToggles(descriptor, filmed)].map((toggle): [string, string] => [toggle, TOGGLE_OFF]);
 
   return { ...answers, ...Object.fromEntries(forced) };
 }
 
-/** The optional clips whose toggle answer (or default) is off. */
+// The answer the engine reads (expand-sections givenOrDefault): a blank answer means the default.
+function answerOrDefault(answers: Readonly<Record<string, string>>, field: TemplateField | undefined, name: string) {
+  const given = Object.prototype.hasOwnProperty.call(answers, name) ? answers[name] : undefined;
+  const blank = given === undefined || given.trim() === '';
+
+  return blank ? field?.default : given;
+}
+
+/** The optional clips whose toggle answer (or default, when blank) is off. */
 export function droppedClipSections(
   descriptor: TemplateDescriptor,
   answers: Readonly<Record<string, string>>
 ): Set<string> {
   const fields = new Map(declaredFields(descriptor.global).map((field) => [field.name, field]));
-  const dropped = [...optionalClipSections(descriptor)].filter(([, toggle]) => {
-    const answer = answers[toggle] ?? fields.get(toggle)?.default;
-
-    return answer === TOGGLE_OFF;
-  });
+  const dropped = [...optionalClipSections(descriptor)].filter(
+    ([, toggle]) => answerOrDefault(answers, fields.get(toggle), toggle) === TOGGLE_OFF
+  );
 
   return new Set(dropped.map(([clip]) => clip));
 }

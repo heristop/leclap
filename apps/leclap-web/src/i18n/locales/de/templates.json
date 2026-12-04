@@ -70,7 +70,8 @@
     },
     "toggle": {
       "on": "Enthalten",
-      "off": "Weggelassen"
+      "off": "Weggelassen",
+      "needsClip": "Erst den Clip dazu aufnehmen"
     }
   }
 }

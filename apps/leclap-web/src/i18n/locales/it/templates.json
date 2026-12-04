@@ -70,7 +70,8 @@
     },
     "toggle": {
       "on": "Incluso",
-      "off": "Escluso"
+      "off": "Escluso",
+      "needsClip": "Registra la sua clip per includerlo"
     }
   }
 }

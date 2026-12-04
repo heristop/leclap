@@ -70,7 +70,8 @@
     },
     "toggle": {
       "on": "Inclus",
-      "off": "Retiré"
+      "off": "Retiré",
+      "needsClip": "Filme son clip pour l’inclure"
     }
   }
 }

@@ -38,10 +38,21 @@ function template(global: Record<string, unknown>): Template {
   } as unknown as Template;
 }
 
-function render(t: Template, formData: Record<string, string> = {}, sectionName?: string): string {
+function render(
+  t: Template,
+  formData: Record<string, string> = {},
+  sectionName?: string,
+  filmed?: ReadonlySet<string>
+): string {
   return renderToStaticMarkup(
     <I18nextProvider i18n={i18n}>
-      <TemplateForm template={t} formData={formData} onFormDataChange={() => {}} sectionName={sectionName} />
+      <TemplateForm
+        template={t}
+        formData={formData}
+        onFormDataChange={() => {}}
+        sectionName={sectionName}
+        filmed={filmed}
+      />
     </I18nextProvider>
   );
 }
@@ -201,5 +212,37 @@ describe('TemplateForm on/off toggles', () => {
     expect(html).not.toContain('aria-label="required"');
     expect(html).not.toMatch(/>\d+\/\d+</);
     expect(html).not.toContain('role="combobox"');
+  });
+
+  describe('when an optional clip is not filmed', () => {
+    const twoFilmed = new Set(['video_1', 'video_2']);
+
+    it('shows its toggle as the render takes it: off, "Left out", and why', () => {
+      const html = render(fastCurious, {}, TEMPLATE_INPUTS_SECTION, twoFilmed);
+
+      expect(switchNamed(html, 'Include round 3')).toContain('aria-checked="false"');
+      expect(html).toContain('Left out');
+      expect(html).toContain('Film its clip to include it');
+    });
+
+    it('keeps it off when the viewer turned it on', () => {
+      const html = render(fastCurious, { round_3: 'on' }, TEMPLATE_INPUTS_SECTION, twoFilmed);
+
+      expect(switchNamed(html, 'Include round 3')).toContain('aria-checked="false"');
+      expect(html).toContain('Film its clip to include it');
+    });
+
+    it('lets it go once the clip is filmed', () => {
+      const html = render(fastCurious, {}, TEMPLATE_INPUTS_SECTION, new Set(['video_1', 'video_2', 'video_3']));
+
+      expect(switchNamed(html, 'Include round 3')).toContain('aria-checked="true"');
+      expect(html).not.toContain('Film its clip to include it');
+    });
+
+    it('leaves the toggles that gate no clip alone', () => {
+      const html = render(fastCurious, {}, TEMPLATE_INPUTS_SECTION, twoFilmed);
+
+      expect(switchNamed(html, 'Include the end card')).toContain('aria-checked="true"');
+    });
   });
 });

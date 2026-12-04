@@ -26,9 +26,11 @@ const fastCurious = {
   descriptor: APP_TEMPLATES_BY_ID['fast-curious']?.descriptor,
 } as unknown as Template;
 
-function render(formData: Record<string, string>): string {
+const clip = new File(['x'], 'clip.mp4');
+
+function render(formData: Record<string, string>, clipsBySection: Record<string, File> = {}): string {
   const model: SceneModel = {
-    clipsBySection: {},
+    clipsBySection,
     rushesBySection: {},
     editsBySection: {},
     formData,
@@ -51,8 +53,10 @@ function render(formData: Record<string, string>): string {
 }
 
 describe('SceneFilmstrip optional clips', () => {
-  it('marks the optional clip scene "Optional"', () => {
-    const html = render({});
+  const allFilmed = { video_1: clip, video_2: clip, video_3: clip };
+
+  it('marks a filmed optional clip scene "Optional"', () => {
+    const html = render({}, allFilmed);
     const titles = templateService
       .orderedInputSections(fastCurious.descriptor)
       .filter((section) => section.kind === 'clip');
@@ -63,13 +67,20 @@ describe('SceneFilmstrip optional clips', () => {
   });
 
   it('marks it "Left out" once its toggle is off', () => {
-    const html = render({ round_3: 'off' });
+    const html = render({ round_3: 'off' }, allFilmed);
 
     expect(html).toContain('>Left out<');
     expect(html).not.toContain('>Optional<');
   });
 
+  it('marks it "Left out" while it is not filmed, as the render takes it', () => {
+    const html = render({ round_3: 'on' }, { video_1: clip, video_2: clip });
+
+    expect(html.match(/>Left out</g)).toHaveLength(1);
+    expect(html).not.toContain('>Optional<');
+  });
+
   it('names the badge in the scene label', () => {
-    expect(render({})).toMatch(/aria-label="[^"]*, Optional"/);
+    expect(render({}, allFilmed)).toMatch(/aria-label="[^"]*, Optional"/);
   });
 });

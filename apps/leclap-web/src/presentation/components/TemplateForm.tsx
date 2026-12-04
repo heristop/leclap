@@ -30,6 +30,7 @@ import {
   type FormFieldModel,
 } from './template-form-fields.logic';
 import type { TemplateField } from 'ffmpeg-video-composer/src/schemas/fields.schemas.ts';
+import { forcedOffToggles, TOGGLE_OFF } from '@leclap/creative-kit/editor';
 
 type FormField = FormFieldModel;
 
@@ -41,6 +42,9 @@ interface TemplateFormProps {
   // legacy all-fields-at-once form, which also lists the declared fields no form section asks for.
   // When scoped, the generic header is hidden (the step supplies one).
   sectionName?: string;
+  // The clip scenes that have footage. When given, a toggle whose optional clips are all unfilmed shows as the
+  // render takes it: off, with a cue to film the clip.
+  filmed?: ReadonlySet<string>;
 }
 
 // A typed field shows its type's icon; a plain text field keeps the name-based one.
@@ -151,18 +155,21 @@ interface FormFieldItemProps {
   index: number;
   formData: Record<string, string>;
   touched: boolean;
+  // Forced off because none of the toggle's optional clips is filmed, whatever the answer says.
+  forcedOff: boolean;
   onFieldChange: (fieldName: string, value: string) => void;
 }
 
 // A toggle includes or leaves out a part of the template, which its own label names ("Include the end card"):
 // the label sits beside the switch, a quiet line under it says the state, and there is nothing to count or
-// require (the toggle always has an answer).
-const ToggleFieldItem = ({ field, index, formData, onFieldChange }: Omit<FormFieldItemProps, 'touched'>) => {
+// require (the toggle always has an answer). A toggle forced off shows off whatever the viewer picks, with
+// the reason under the state: turning it on is kept and takes effect once the clip is filmed.
+const ToggleFieldItem = ({ field, index, formData, forcedOff, onFieldChange }: Omit<FormFieldItemProps, 'touched'>) => {
   const { t, i18n } = useTranslation('templates');
   const fieldId = useId();
   const stateId = useId();
   const label = resolveTranslation(field.label, i18n.language) ?? field.name;
-  const value = formData[field.name] || '';
+  const value = forcedOff ? TOGGLE_OFF : formData[field.name] || '';
 
   return (
     <div
@@ -182,6 +189,7 @@ const ToggleFieldItem = ({ field, index, formData, onFieldChange }: Omit<FormFie
         ) : null}
         <p id={stateId} className="pl-6 text-xs text-muted-foreground">
           {toggleChecked(field, value) ? t('form.toggle.on') : t('form.toggle.off')}
+          {forcedOff ? <span className="block text-foreground/80">{t('form.toggle.needsClip')}</span> : null}
         </p>
       </div>
       <FieldInput
@@ -294,9 +302,10 @@ const formFieldsFor = (template: Template, sectionName: string | undefined): For
   return [...asked, ...unboundDeclaredFields(template.descriptor, asked)];
 };
 
-export const TemplateForm = ({ template, onFormDataChange, formData, sectionName }: TemplateFormProps) => {
+export const TemplateForm = ({ template, onFormDataChange, formData, sectionName, filmed }: TemplateFormProps) => {
   const { t } = useTranslation('templates');
   const fields = formFieldsFor(template, sectionName);
+  const forced = filmed ? forcedOffToggles(template.descriptor, filmed) : new Set<string>();
   const [touched, setTouched] = useState<ReadonlySet<string>>(() => new Set());
 
   const handleFieldChange = (fieldName: string, value: string) => {
@@ -332,6 +341,7 @@ export const TemplateForm = ({ template, onFormDataChange, formData, sectionName
             index={index}
             formData={formData}
             touched={touched.has(field.name)}
+            forcedOff={forced.has(field.name)}
             onFieldChange={handleFieldChange}
           />
         ))}

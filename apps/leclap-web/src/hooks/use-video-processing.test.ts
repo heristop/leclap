@@ -46,3 +46,48 @@ describe('buildCompilationConfig', () => {
     expect(config.files).toEqual([c1, c2]);
   });
 });
+
+// Clips go to the render by position against the `project_video` sections it keeps, so every gate the engine
+// applies has to drop its clip here too, not only the `<toggle>=on` ones.
+function gated(sections: unknown[], fields: Record<string, unknown>): Template {
+  return { id: 'g', descriptor: { global: { fields }, sections } } as unknown as Template;
+}
+
+const toggle = { type: 'enum', options: ['on', 'off'], default: 'on' };
+
+describe('buildCompilationConfig with gates the engine applies', () => {
+  const a = new File(['a'], 'a.mp4');
+  const b = new File(['b'], 'b.mp4');
+  const c = new File(['c'], 'c.mp4');
+  const d = new File(['d'], 'd.mp4');
+
+  it('lines the later clips up behind an optional clip in the middle that was not filmed', () => {
+    const template = gated(
+      [
+        { name: 'a', type: 'project_video' },
+        { name: 'b', type: 'project_video', $when: 'extra=on' },
+        { name: 'c', type: 'project_video' },
+      ],
+      { extra: toggle }
+    );
+
+    expect(buildCompilationConfig({ a, c }, { ...template, formData: {} }).files).toEqual([a, c]);
+  });
+
+  it('drops the clip of an inverse or enum gate that does not hold, and keeps the rest in order', () => {
+    const template = gated(
+      [
+        { name: 'a', type: 'project_video' },
+        { name: 'b', type: 'project_video', $when: 'cut=off' },
+        { name: 'c', type: 'project_video' },
+        { name: 'd', type: 'project_video', $when: 'mood=loud' },
+      ],
+      { cut: toggle, mood: { type: 'enum', options: ['calm', 'loud'], default: 'calm' } }
+    );
+
+    expect(buildCompilationConfig({ a, b, c, d }, { ...template, formData: {} }).files).toEqual([a, c]);
+    expect(
+      buildCompilationConfig({ a, b, c, d }, { ...template, formData: { cut: 'off', mood: 'loud' } }).files
+    ).toEqual([a, b, c, d]);
+  });
+});

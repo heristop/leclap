@@ -70,7 +70,8 @@
     },
     "toggle": {
       "on": "Included",
-      "off": "Left out"
+      "off": "Left out",
+      "needsClip": "Film its clip to include it"
     }
   }
 }

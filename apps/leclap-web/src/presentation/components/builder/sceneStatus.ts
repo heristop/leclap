@@ -16,28 +16,27 @@ export interface SceneModel {
   backgroundChoice: MediaChoice | null;
 }
 
-/** The answers the render will take: an optional clip left unfilmed turns its toggle off. */
-export const resolvedAnswers = (template: Template, model: SceneModel): Record<string, string> =>
-  resolveToggleAnswers(
-    template.descriptor,
-    model.formData,
-    new Set(Object.keys(model.clipsBySection).filter((name) => Boolean(model.clipsBySection[name])))
-  );
+/** The clip scenes that have footage. */
+export const filmedClips = (model: SceneModel): Set<string> =>
+  new Set(Object.keys(model.clipsBySection).filter((name) => Boolean(model.clipsBySection[name])));
 
-// An optional clip (a `project_video` gated on a toggle) whose toggle the viewer turned off. Unfilmed is not
-// "left out": the render drops it, but the strip still offers it as optional.
+/** The answers the render will take: a toggle whose optional clips are all unfilmed is forced off. */
+export const resolvedAnswers = (template: Template, model: SceneModel): Record<string, string> =>
+  resolveToggleAnswers(template.descriptor, model.formData, filmedClips(model));
+
+// An optional clip (a `project_video` gated on a toggle) the render leaves out: its toggle is off, as answered
+// or because none of its clips is filmed. The strip says so rather than "Optional", as the switch does.
 export const clipLeftOut = (template: Template, name: string, model: SceneModel): boolean =>
-  droppedClipSections(template.descriptor, model.formData).has(name);
+  droppedClipSections(template.descriptor, resolvedAnswers(template, model)).has(name);
 
 export const clipOptional = (template: Template, name: string): boolean =>
   optionalClipSections(template.descriptor).has(name);
 
 const clipComplete = (template: Template, name: string, model: SceneModel): boolean =>
-  Boolean(model.clipsBySection[name]) ||
-  droppedClipSections(template.descriptor, resolvedAnswers(template, model)).has(name);
+  Boolean(model.clipsBySection[name]) || clipLeftOut(template, name, model);
 
-// A clip scene is done once a clip exists, or when it is optional and its toggle resolves off (left out, or
-// not filmed); a form scene once every one of its fields has a value that fits (a field bound to a declared
+// A clip scene is done once a clip exists, or when it is optional and its toggle resolves off (turned off, or
+// none of its clips filmed: an unfilmed sibling of a filmed optional clip still needs footage); a form scene once every one of its fields has a value that fits (a field bound to a declared
 // `global.fields` entry with a default may stay empty).
 export const sectionComplete = (template: Template, section: InputSection, model: SceneModel): boolean => {
   if (section.kind === 'clip') return clipComplete(template, section.name, model);

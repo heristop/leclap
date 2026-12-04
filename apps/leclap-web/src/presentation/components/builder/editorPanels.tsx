@@ -8,7 +8,7 @@ import type { Template, InputSection, QualityTier } from '@/services/templateSer
 import type { VideoEdit } from '@/domain/valueObjects/videoEdits';
 import { baseOrientationOfGlobal, type MediaChoice } from '@/presentation/components/admin/templateEditorModel';
 import { buildDescriptionVars } from '@/lib/i18nText';
-import type { SceneModel } from './sceneStatus';
+import { filmedClips, type SceneModel } from './sceneStatus';
 
 type Orientation = 'portrait' | 'landscape' | 'square';
 
@@ -57,6 +57,7 @@ export const ScenePanel = ({
         template={template}
         sectionName={section.name}
         formData={model.formData}
+        filmed={filmedClips(model)}
         onFormDataChange={onFormDataChange}
       />
     );

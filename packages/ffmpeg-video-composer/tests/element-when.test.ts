@@ -606,6 +606,43 @@ describe('formats and gated elements', () => {
     expect(sections.map((section) => section.graphics)).toEqual([undefined, [{ type: 'flash', id: 'badge' }], []]);
   });
 
+  const patchOf = (section: string) => ({ portrait: { sections: { [section]: { options: { duration: 3 } } } } });
+  const sting = {
+    id: 'sting',
+    sections: [{ name: 'sting_clip', type: 'color_background', options: { duration: 1 } }],
+  };
+
+  it('skips a section patch of a section its gate dropped, and patches it when kept', () => {
+    const gated = descriptor(patchOf('card'), [card({ $when: 'price' })]);
+
+    expect(built(gated, { price: '' }).map((section) => section.name)).toEqual(['intro']);
+    expect(built(gated, { price: '9' })[1].options).toEqual({ duration: 3 });
+  });
+
+  it('skips a section patch of a section a gated partial ref would have expanded to', () => {
+    const ref = { type: 'partial', ref: 'sting', $when: 'price' };
+    const gated = { ...descriptor(patchOf('sting_clip'), [ref]), partials: [sting] } as unknown as TemplateDescriptor;
+
+    expect(built(gated, { price: '' }).map((section) => section.name)).toEqual(['intro']);
+    expect(built(gated, { price: '9' })[1]).toMatchObject({ name: 'sting_clip', options: { duration: 3 } });
+  });
+
+  it('skips the patch under the prefix a gated partial ref gives its sections', () => {
+    const ref = { type: 'partial', ref: 'sting', prefix: 'end_', $when: 'price' };
+    const gated = {
+      ...descriptor(patchOf('end_sting_clip'), [ref]),
+      partials: [sting],
+    } as unknown as TemplateDescriptor;
+
+    expect(built(gated, { price: '' }).map((section) => section.name)).toEqual(['intro']);
+  });
+
+  it('still refuses a section patch naming a section that never existed', () => {
+    const gated = descriptor(patchOf('ghost'), [card({ $when: 'price' })]);
+
+    expect(() => built(gated, { price: '' })).toThrow(/No section "ghost"/);
+  });
+
   it('refuses $when inside a format override', () => {
     const replaced = descriptor({
       portrait: { sections: { card: { graphics: [{ type: 'flash', $when: 'price' }] } } },

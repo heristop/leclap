@@ -19,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - `field_unused` no longer flags a declared field that only a `$when` reads (a section, partial ref, element or animation gate).
+- A `formats` section patch (`formats.<f>.sections.<name>`) of a section a gate dropped on this render, including the sections a gated partial ref would have expanded to, is skipped instead of failing with `format_unknown_section`; a section that never existed is still refused.
+- `field_undefined` no longer flags `{{ transitionDuration }}` and `{{ transitionStartTime }}` in a raw `fade` (the engine fills them), in the exact spellings it replaces.
 
 ## [3.3.0] - 2026-12-02
 

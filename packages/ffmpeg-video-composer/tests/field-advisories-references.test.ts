@@ -44,6 +44,17 @@ describe('field advisories', () => {
     ).toEqual([]);
   });
 
+  it('know the transition placeholders only as the engine spells them', () => {
+    const fade = { type: 'fade', values: { t: 'out', d: '{{transitionDuration}}', color: '#000000' } };
+    const findings = fieldAdvisories({
+      global: { fields: { intro } },
+      sections: [section({ title: '{{ intro.headline }} {{ introo }}', filters: [fade] })],
+    });
+
+    expect(findings.map((finding) => finding.path)).toEqual(['sections[0].title', 'sections[0].filters[0].values.d']);
+    expect(JSON.stringify(findings)).not.toMatch(/transitionStartTime/);
+  });
+
   it('know the item of a repeat (default scope name)', () => {
     expect(
       codes({ global: { fields: { rows } }, sections: [section({ repeat: { over: 'rows' }, title: '{{ item }}' })] })

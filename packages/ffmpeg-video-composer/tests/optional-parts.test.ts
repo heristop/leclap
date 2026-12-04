@@ -19,9 +19,6 @@ import {
 // graph before the gates; switched off, the part is gone and the template still compiles. Every
 // compile here carries the creative-kit partials, as the apps do (the goldens do not, so they never expand the
 // logo sting or the flash cards).
-//
-// present-yourself keeps its logo sting ungated: its portrait format patches the `logo_bumper` section, and a
-// format's section patch of a section its gate dropped is refused ("No section to patch"), unlike a byId patch.
 
 withDryRunFFmpeg('optional-parts');
 
@@ -29,6 +26,7 @@ const GATES = [
   { id: 'fast-curious', field: 'logo_sting', gone: 'logo_bumper' },
   { id: 'interview', field: 'logo_sting', gone: 'logo_bumper' },
   { id: 'photo-backdrop', field: 'logo_sting', gone: 'logo_bumper' },
+  { id: 'present-yourself', field: 'logo_sting', gone: 'logo_bumper' },
   { id: 'fast-curious', field: 'end_card', gone: 'outro' },
   { id: 'product-launch', field: 'end_card', gone: 'outro' },
   { id: 'square-promo', field: 'end_card', gone: 'outro' },
@@ -40,6 +38,7 @@ const GATED_TEMPLATES = [
   'fast-curious',
   'interview',
   'photo-backdrop',
+  'present-yourself',
   'product-launch',
   'square-promo',
   'web-app-promo',
@@ -89,10 +88,15 @@ function graph(
   return compiledDescriptorGraph(kit(id), profile, { ...FIELDS, ...fields }, id, overrides);
 }
 
-function todayGraph(id: string, fields: Answers = {}, profile: GoldenProfile = 'node') {
+function todayGraph(
+  id: string,
+  fields: Answers = {},
+  profile: GoldenProfile = 'node',
+  overrides: Record<string, unknown> = {}
+) {
   const today = withKitPartials(ungated(withoutFields(readTemplate(id))) as TemplateDescriptor);
 
-  return compiledDescriptorGraph(today, profile, { ...FIELDS, ...fields }, `${id} (ungated)`);
+  return compiledDescriptorGraph(today, profile, { ...FIELDS, ...fields }, `${id} (ungated)`, overrides);
 }
 
 describe('optional parts of the bundled templates', () => {
@@ -136,20 +140,39 @@ describe('optional parts of the bundled templates', () => {
     expect(sectionNames('fast-curious', FIELDS).some((name) => name.startsWith('q3_'))).toBe(true);
   });
 
-  it.each(GATES)(
+  // The gates of templates composed for several formats (present-yourself: its portrait format patches the
+  // logo_bumper section, a patch skipped when the sting is off).
+  const FORMAT_GATES = GATES.filter(({ id }) => readTemplate(id).formats !== undefined);
+
+  it('a gated template composed for several formats is covered', () => {
+    expect(FORMAT_GATES.map(({ id }) => id)).toContain('present-yourself');
+  });
+
+  it.each(FORMAT_GATES)(
     '$id compiles every format it declares with $field=off',
     async ({ id, field }) => {
-      for (const format of declaredFormats(readTemplate(id))) {
+      const formats = declaredFormats(readTemplate(id));
+
+      expect(formats.length).toBeGreaterThan(1);
+
+      for (const format of formats) {
         expect(await graph(id, { [field]: 'off' }, { format })).not.toBe(await graph(id, {}, { format }));
       }
     },
     120000
   );
 
-  it('present-yourself declares no fields (its portrait format patches the logo sting section)', () => {
-    expect(declaredFields(readTemplate('present-yourself').global)).toEqual([]);
-    expect(Object.keys(readTemplate('present-yourself').formats?.portrait?.sections ?? {})).toContain('logo_bumper');
-  });
+  it.each(FORMAT_GATES)(
+    '$id: the default graph of every format equals the graph before the gates',
+    async ({ id }) => {
+      for (const format of declaredFormats(readTemplate(id))) {
+        for (const profile of ['node', 'device'] as const) {
+          expect(await graph(id, {}, { format }, profile)).toBe(await todayGraph(id, {}, profile, { format }));
+        }
+      }
+    },
+    120000
+  );
 
   it('square-promo: an empty subtitle drops the subtitle drawtext', async () => {
     const subtitle = `drawtext=text='${FIELDS.form_1_subtitle}':fontfile='$BUILD/fonts/Oswald.ttf':fontsize=32`;

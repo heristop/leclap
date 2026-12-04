@@ -18,7 +18,7 @@ type Bag = Record<string, unknown>;
 
 interface Scan {
   /** Every placeholder: its name, its dotted reference and where it sits (`sections[0].filters[0].values.text.en`). */
-  references: Array<{ name: string; ref: string; path: string }>;
+  references: Array<{ name: string; ref: string; path: string; token: string }>;
   /** Names a placeholder may legitimately use besides the declared fields. */
   known: Set<string>;
   /** Form field names (each one binds the declared field of the same name). */
@@ -56,8 +56,9 @@ function collectRepeat(node: Bag, scan: Scan): void {
 }
 
 // Placeholders the engine fills itself in a fade filter (FilterManager writes them for `fadein`/`fadeout`,
-// FormatterManager resolves them), so a template may write them in a raw `fade` too.
-const ENGINE_PLACEHOLDERS = ['transitionDuration', 'transitionStartTime'];
+// FormatterManager replaces them), so a template may write them in a raw `fade` too: only in these exact spellings,
+// the ones FormatterManager replaces.
+const ENGINE_PLACEHOLDERS = new Set(['{{ transitionDuration }}', '{{ transitionStartTime }}']);
 
 const REFERENCE = /\{\{\s*(\w+(?:\.\w+)*)\s*\}\}/g;
 
@@ -69,7 +70,9 @@ function childPath(path: string, key: string | number): string {
 
 function walk(node: unknown, path: string, scan: Scan): void {
   if (typeof node === 'string') {
-    for (const [, ref] of node.matchAll(REFERENCE)) scan.references.push({ name: ref.split('.')[0], ref, path });
+    for (const [token, ref] of node.matchAll(REFERENCE)) {
+      scan.references.push({ name: ref.split('.')[0], ref, path, token });
+    }
 
     return;
   }
@@ -103,11 +106,12 @@ function scanTemplate(template: unknown): Scan {
 }
 
 function undefinedFindings(scan: Scan, declared: Set<string>): ValidationError[] {
-  const known = new Set([...declared, ...scan.known, ...scan.formFields, ...ENGINE_PLACEHOLDERS]);
+  const known = new Set([...declared, ...scan.known, ...scan.formFields]);
 
   // A dotted reference whose head nothing declares belongs to another pass (a scope, the project, the poster).
   return scan.references
     .filter((reference) => !reference.ref.includes('.') && !known.has(reference.name))
+    .filter((reference) => !ENGINE_PLACEHOLDERS.has(reference.token))
     .map((reference) =>
       referenceFinding(reference.path, `{{ ${reference.name} }} names no declared field`, 'field_undefined', {
         name: reference.name,

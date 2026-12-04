@@ -219,20 +219,87 @@ function assets(content: Content, bound: ContentBound): SampleAsset[] {
   return result;
 }
 
-function setup(requirements: Omit<SampleRequirements, 'setup'>, declared: string[]): string[] {
-  const result = [
-    declared.length > 0
-      ? `Supply the declared fields (global.fields) as field values, in a content file for the CLI (leclap render <id> --content content.json) or as fields: ${declared.join(', ')}. The {{ project.* }} values come from leclap.config.json (project). Validate them with the template before rendering.`
-      : 'Supply project_video clips by section name (userVideoPaths), customize form fields (fields) and global.variables, then validate the descriptor before rendering.',
-  ];
+// A toggle field (an `on`/`off` enum defaulting to `on`, read by `"$when": "<field>=on"`) gates an optional part:
+// it has a value already, so a content file need not supply it.
+function isToggle(spec: unknown): boolean {
+  if (typeof spec !== 'object' || spec === null) return false;
+
+  const { type, options, default: fallback } = spec as { type?: unknown; options?: unknown; default?: unknown };
+
+  return type === 'enum' && JSON.stringify(options) === '["on","off"]' && fallback === 'on';
+}
+
+function declaredToggles(content: Content): Set<string> {
+  const fields: unknown = content.global?.fields;
+
+  if (Array.isArray(fields)) {
+    return new Set(fields.filter(isToggle).map((field: { name: string }) => field.name));
+  }
+
+  if (!fields || typeof fields !== 'object') return new Set();
+
+  return new Set(Object.entries(fields).flatMap(([name, spec]) => (isToggle(spec) ? [name] : [])));
+}
+
+const GENERIC_SETUP =
+  'Supply project_video clips by section name (userVideoPaths), customize form fields (fields) and global.variables, then validate the descriptor before rendering.';
+
+// What a template asks for besides its declared fields: form fields, or variables a form or a placeholder fills.
+function asksForForm(requirements: Omit<SampleRequirements, 'setup'>): boolean {
+  return (
+    requirements.formFields.length > 0 ||
+    requirements.variables.some(({ source }) => source === 'form' || source === 'placeholder')
+  );
+}
+
+// The steps that say which inputs to supply: the declared fields that need a value, the form fields and
+// variables, the optional toggles, and the clips.
+function inputSteps(
+  requirements: Omit<SampleRequirements, 'setup'>,
+  declared: string[],
+  toggles: Set<string>
+): string[] {
+  if (declared.length === 0) return [GENERIC_SETUP];
+
+  // A declared field a form section also asks for is filled through the form step below.
+  const asked = new Set(requirements.formFields.map(({ name }) => name));
+  const needed = declared.filter((name) => !toggles.has(name) && !asked.has(name));
+  const optional = declared.filter((name) => toggles.has(name));
   const clips = requirements.projectVideos.map((clip) => clip.name);
+  const steps: string[] = [];
+
+  if (needed.length > 0) {
+    steps.push(
+      `Supply the declared fields (global.fields) as field values, in a content file for the CLI (leclap render <id> --content content.json) or as fields: ${needed.join(', ')}. The {{ project.* }} values come from leclap.config.json (project). Validate them with the template before rendering.`
+    );
+  }
+
+  if (asksForForm(requirements)) {
+    steps.push('Customize form fields (fields) and global.variables, then validate the descriptor before rendering.');
+  }
+
+  if (optional.length > 0) {
+    steps.push(
+      `Optional parts are toggle fields, on by default: ${optional.join(', ')}. Set one to off (leclap render <id> --field ${optional[0]}=off) to leave its part out.`
+    );
+  }
 
   // The field step replaces the generic one; a template that also records clips still needs them.
-  if (declared.length > 0 && clips.length > 0) {
-    result.push(
+  if (clips.length > 0) {
+    steps.push(
       `Supply the project_video clips by section name (userVideoPaths; leclap render <id> --video <name>=<file>): ${clips.join(', ')}.`
     );
   }
+
+  return steps;
+}
+
+function setup(
+  requirements: Omit<SampleRequirements, 'setup'>,
+  declared: string[],
+  toggles: Set<string> = new Set()
+): string[] {
+  const result = inputSteps(requirements, declared, toggles);
 
   if (requirements.assets.length > 0) {
     result.push(
@@ -289,5 +356,5 @@ export function sampleRequirements(
     effects: effects(template.sections ?? []),
   };
 
-  return { ...requirements, setup: setup(requirements, declaredFieldNames(content)) };
+  return { ...requirements, setup: setup(requirements, declaredFieldNames(content), declaredToggles(content)) };
 }

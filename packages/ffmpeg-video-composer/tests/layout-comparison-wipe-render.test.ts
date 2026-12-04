@@ -116,4 +116,18 @@ describe('comparison wipe, real render', () => {
     expect(isBlue(pixel(2.1, right, y))).toBe(true);
     expect(isBlue(pixel(2.1, left, y))).toBe(true);
   });
+
+  // Mid-sweep (1.0 to 1.8 s, so 1.4 s is half way) the edge sits at the middle of the pane: the before is to its
+  // left and the after to its right, whatever the divider's width or the frame rounding.
+  it('shows the before left of the edge and the after right of it half way through the sweep', () => {
+    const [place] = comparisonPlaces(layout(), env(layout()));
+    const fit = place.fit ?? { x: 0, y: 0, w: place.rect.w, h: place.rect.h };
+    const y = place.rect.y + fit.y + Math.floor(fit.h / 2);
+    const edge = place.rect.x + Math.floor(place.rect.w / 2);
+
+    expect(isRed(pixel(1.4, edge - 200, y))).toBe(true);
+    expect(isRed(pixel(1.4, edge - 12, y))).toBe(true);
+    expect(isBlue(pixel(1.4, edge + 12, y))).toBe(true);
+    expect(isBlue(pixel(1.4, edge + 200, y))).toBe(true);
+  });
 });

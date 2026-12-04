@@ -114,6 +114,24 @@ export function redactChain(
 }
 
 /**
+ * The raw filtergraph statement redacting `options.redact` of the stream `from` into the pad `to`, or null when
+ * there is nothing to redact. Throws like redactFilter. For the legs that read the source outside the linear chain.
+ */
+export function redactLeg(
+  options: Pick<SectionOptions, 'redact' | 'redactBlock'> | undefined,
+  capture: CaptureSize | undefined,
+  label: { in: string; out: string }
+): string | null {
+  const filter = redactFilter(options, capture);
+
+  if (!filter?.graph) return null;
+
+  return chains(options?.redact ?? [], capture as CaptureSize, options?.redactBlock ?? REDACT_DEFAULT_BLOCK, label)
+    .map(text)
+    .join(';');
+}
+
+/**
  * The section-chain filter that redacts `options.redact` (a sub-graph spliced where the filter stands), or null
  * when there is nothing to redact. Throws `redact_unavailable` when the capture's size is unknown.
  */

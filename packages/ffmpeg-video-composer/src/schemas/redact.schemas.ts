@@ -19,8 +19,9 @@ export const RedactListSchema = z
   .array(RedactRectSchema)
   .max(REDACT_MAX_RECTS)
   .describe(
-    'Rects of the capture to pixelate, in capture pixels (at most 8). Rounded outward to even pixels. A rect past ' +
-      'the capture, or a capture of unknown size, stops the render.'
+    'Rects of the capture to pixelate, in capture pixels (at most 8). Rounded outward to even pixels. A rect that ' +
+      'only partly overlaps the capture is clamped to it; only a rect fully outside the capture, or a capture of ' +
+      'unknown size, stops the render.'
   );
 
 export const RedactBlockSchema = z

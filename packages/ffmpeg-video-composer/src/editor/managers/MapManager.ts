@@ -189,7 +189,7 @@ class MapManager {
   };
 
   addAnimationOverlay = (input: MapAnimationInput, inputIndex: number, videoScale = '', matte?: MatteLeg): void => {
-    const videoStream = `${this.getVideoInputIncrement()}:v`;
+    const videoStream = this.sourceStream(`${this.getVideoInputIncrement()}:v`);
     // The position lands unquoted in `overlay=<x:y>`: two expression terms only (core/arg-guard.ts).
     const position = assertSafeExpression(input.options.position || '0:0', 'overlay position', 2);
 
@@ -279,7 +279,7 @@ class MapManager {
   /** The section clip through its track matte (options.mask.layer): the base every later layer draws on. */
   addSectionMatte = (matte: MatteLeg, videoScale: string): void => {
     const mask = this.currentSection.options?.mask;
-    const videoStream = `${this.getVideoInputIncrement()}:v`;
+    const videoStream = this.sourceStream(`${this.getVideoInputIncrement()}:v`);
     // Gradient layers already drawn are the base, not rebuilt: the clip's own background only comes first.
     const base = this.overlayBase('sm.s.mk', videoStream, videoScale);
     const color = this.formattersManager.formatColor(mask?.background ?? 'black');
@@ -340,7 +340,7 @@ class MapManager {
 
   addGradientOverlay = (layer: BackgroundLayer, gradientIndex: number, outputName: string, position?: string): void => {
     const useSectionFilters = this.segment.inputsMapCount === 0;
-    const videoStream = `${this.getVideoInputIncrement()}:v`;
+    const videoStream = this.sourceStream(`${this.getVideoInputIncrement()}:v`);
     const baseStream = useSectionFilters ? videoStream : (this.segment.mapsList.at(-1) ?? videoStream);
 
     // SegmentBuilder passes the layer x/y resolved to pixels (overlay expressions have no iw/ih,
@@ -389,7 +389,7 @@ class MapManager {
     videoScale = '',
     head: string[] = []
   ): void => {
-    const videoStream = `${videoInputIndex}:v`;
+    const videoStream = this.sourceStream(`${videoInputIndex}:v`);
     // Both colours land unquoted in the graph (`colorkey=<c>`, `drawbox=…color=<c>`): one colour token each.
     const color = assertSafeColorToken(this.formattersManager.formatColor(chromaKey.color), 'chromaKey.color');
     const similarity = chromaKey.similarity ?? 0.3;
@@ -416,6 +416,14 @@ class MapManager {
     this.segment.mapsList.push('ck_out');
     this.segment.inputsMapCount++;
   };
+
+  /**
+   * Hands the section's raw clip stream to a consumer through the redaction tap when the section redacts: the
+   * tap emits the redact statement once and returns the pad every graph leg must read instead. Null otherwise.
+   */
+  sourceTap: ((stream: string) => string) | null = null;
+
+  private readonly sourceStream = (stream: string): string => (this.sourceTap ? this.sourceTap(stream) : stream);
 
   getVideoInputIncrement = (): number => {
     let increment = 0;
@@ -456,7 +464,7 @@ class MapManager {
     if (inputs && Object.keys(inputs).length > 0) {
       // `@video` is anchored to the whole string, so it can only ever match once.
       // Resolve it a single time instead of re-scanning on every input.
-      result = result.replace(/^@video$/g, `${this.getVideoInputIncrement()}:v`);
+      result = result.replace(/^@video$/g, () => this.sourceStream(`${this.getVideoInputIncrement()}:v`));
 
       // The input name is author-chosen free text, so it is escaped (metacharacters like `(` would
       // otherwise build an invalid or wrong RegExp), matched longest-first (so `logo` can never

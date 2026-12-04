@@ -397,12 +397,13 @@ describe('Build Output', () => {
       expect(code).not.toContain('Animated graphics: flash, bars');
     });
 
-    // Headroom under the 340 KB cap above. The resolution and aspect-ratio work (core/resolution.ts, core/aspect.ts)
-    // brought the eager load to about 335 KB; 336 KB keeps 4 KB for the next keys.
+    // Headroom under the 360 KB cap above. The resolution and aspect-ratio work (core/resolution.ts, core/aspect.ts)
+    // brought the eager load to about 335 KB; conditional sections and element gates (`$when`), the evidence
+    // walkthrough and the redact options then took it to 336.2 KB (344 303 bytes); 340 KB keeps 4 KB for the next keys.
     it('browser entry eager load leaves room for new keys', async () => {
       const total = [...(await browserEagerFiles()).values()].reduce((sum, file) => sum + Buffer.byteLength(file), 0);
 
-      expect(total).toBeLessThan(336 * 1024);
+      expect(total).toBeLessThan(340 * 1024);
     });
 
     // HTML layers render with Satori + resvg (WebAssembly, megabytes): never part of the eager load.

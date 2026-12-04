@@ -1,6 +1,7 @@
 import { applyVariables, spendBudget, type PartialValue } from './partial-variables';
 import { requestBudget } from './request-budget';
 import { expansionBudget } from './partial-budget';
+import { ELEMENT_LISTS } from './section-when';
 import type { TemplateDescriptor } from '../schemas/template.schemas';
 
 type Variables = Record<string, PartialValue>;
@@ -58,15 +59,36 @@ function gatedByVariables(section: Bag, names: ReadonlySet<string>): boolean {
   return tests.every((test) => typeof test === 'string' && names.has(GATE_NAME.exec(test)?.[1] ?? ''));
 }
 
-// The sections of an inline partial as this guard reads them before the repeat pass: a `$when` on content (a
-// declared field, a repeat scope) is decided per content there (core/repeat-gate.ts), so its section is walked as
+// A section or element of an inline partial as this guard reads it before the repeat pass: a `$when` on content
+// (a declared field, a repeat scope) is decided per content there (core/repeat-gate.ts), so it is walked as
 // authored, without it; a gate on the partial's own variables stays for applyVariables.
+function ungated(node: Bag, names: ReadonlySet<string>): Bag {
+  const { $when: when, ...rest } = node;
+
+  return when === undefined || gatedByVariables(node, names) ? node : rest;
+}
+
+// The section with the content gates of its elements (graphics, inputs, filters) read as authored.
+function withAuthoredElements(section: Bag, names: ReadonlySet<string>): Bag {
+  const lists = ELEMENT_LISTS.filter((key) => Array.isArray(section[key]));
+
+  if (lists.length === 0) return section;
+
+  const elements: Bag = {};
+
+  for (const key of lists) {
+    elements[key] = (section[key] as unknown[]).map((entry) => (isBag(entry) ? ungated(entry, names) : entry));
+  }
+
+  return { ...section, ...elements };
+}
+
+// The sections of an inline partial as this guard reads them before the repeat pass (see `ungated`).
 function asAuthored(sections: unknown[], names: ReadonlySet<string>): unknown[] {
   return sections.map((section) => {
     if (!isBag(section)) return section;
 
-    const { $when: when, ...ungated } = section;
-    const kept = when === undefined || gatedByVariables(section, names) ? section : ungated;
+    const kept = withAuthoredElements(ungated(section, names), names);
     const ref = typeof kept.ref === 'string' ? kept.ref.trim() : '';
 
     if (kept.type !== 'partial' || ref !== '' || !Array.isArray(kept.sections)) return kept;

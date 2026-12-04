@@ -25,6 +25,7 @@ import { FilterExpressionPair } from './filter-expression.schemas';
 import { PosterSchema } from './poster.schemas';
 import { RemoveBlackSchema } from './layer-composite.schemas';
 import { ScopesSchema } from './scopes.schemas';
+import { ELEMENT_WHEN } from './repeat.schemas';
 
 // The moment of the video shown as its first frame (prose: config.docs.ts).
 export const CoverSchema = z.object({ at: z.union([z.number().min(0), z.string().min(1).max(80)]) }).strict();
@@ -159,6 +160,7 @@ export const GlobalAnimationSchema = z
     motion: RevealSchema.optional().describe(
       'Animated entrance for the overlay: rise/slide in via overlay x/y expressions, or an alpha fade-in on the overlay leg.'
     ),
+    ...ELEMENT_WHEN,
   })
   .strict()
   .describe('A single whole-video animation overlay composited over the final joined video.');

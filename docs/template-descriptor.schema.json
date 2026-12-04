@@ -1205,6 +1205,22 @@
                     "description": "Animated entrance for sugar text, with optional timing overrides."
                   }
                 ]
+              },
+              "$when": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "minItems": 1,
+                    "maxItems": 8,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                ],
+                "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
               }
             },
             "required": ["url"],
@@ -2507,6 +2523,22 @@
                         "additionalProperties": false,
                         "description": "A single FFmpeg filter applied to the section or input stream."
                       }
+                    },
+                    "$when": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "minItems": 1,
+                          "maxItems": 8,
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ],
+                      "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
                     }
                   },
                   "required": ["name"],
@@ -3020,11 +3052,26 @@
                       "description": "Motion role of a drawtext filter: fills reveal/exit easing (and duration) and animate key eases it leaves unset.",
                       "type": "string",
                       "enum": ["micro", "panel", "camera", "headline", "accent", "mascot"]
+                    },
+                    "$when": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "minItems": 1,
+                          "maxItems": 8,
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ],
+                      "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
                     }
                   },
                   "required": ["type"],
-                  "additionalProperties": false,
-                  "description": "A single FFmpeg filter applied to the section or input stream."
+                  "additionalProperties": false
                 }
               },
               "title": {
@@ -5658,6 +5705,22 @@
                         "additionalProperties": false,
                         "description": "A single FFmpeg filter applied to the section or input stream."
                       }
+                    },
+                    "$when": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "minItems": 1,
+                          "maxItems": 8,
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ],
+                      "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
                     }
                   },
                   "required": ["name"],
@@ -6171,11 +6234,26 @@
                       "description": "Motion role of a drawtext filter: fills reveal/exit easing (and duration) and animate key eases it leaves unset.",
                       "type": "string",
                       "enum": ["micro", "panel", "camera", "headline", "accent", "mascot"]
+                    },
+                    "$when": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "minItems": 1,
+                          "maxItems": 8,
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ],
+                      "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
                     }
                   },
                   "required": ["type"],
-                  "additionalProperties": false,
-                  "description": "A single FFmpeg filter applied to the section or input stream."
+                  "additionalProperties": false
                 }
               },
               "title": {
@@ -8851,6 +8929,22 @@
                         "additionalProperties": false,
                         "description": "A single FFmpeg filter applied to the section or input stream."
                       }
+                    },
+                    "$when": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "minItems": 1,
+                          "maxItems": 8,
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ],
+                      "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
                     }
                   },
                   "required": ["name"],
@@ -9364,11 +9458,26 @@
                       "description": "Motion role of a drawtext filter: fills reveal/exit easing (and duration) and animate key eases it leaves unset.",
                       "type": "string",
                       "enum": ["micro", "panel", "camera", "headline", "accent", "mascot"]
+                    },
+                    "$when": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "minItems": 1,
+                          "maxItems": 8,
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ],
+                      "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
                     }
                   },
                   "required": ["type"],
-                  "additionalProperties": false,
-                  "description": "A single FFmpeg filter applied to the section or input stream."
+                  "additionalProperties": false
                 }
               },
               "title": {
@@ -11754,6 +11863,22 @@
                         "additionalProperties": false,
                         "description": "A single FFmpeg filter applied to the section or input stream."
                       }
+                    },
+                    "$when": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "minItems": 1,
+                          "maxItems": 8,
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ],
+                      "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
                     }
                   },
                   "required": ["name"],
@@ -12267,11 +12392,26 @@
                       "description": "Motion role of a drawtext filter: fills reveal/exit easing (and duration) and animate key eases it leaves unset.",
                       "type": "string",
                       "enum": ["micro", "panel", "camera", "headline", "accent", "mascot"]
+                    },
+                    "$when": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "minItems": 1,
+                          "maxItems": 8,
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ],
+                      "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
                     }
                   },
                   "required": ["type"],
-                  "additionalProperties": false,
-                  "description": "A single FFmpeg filter applied to the section or input stream."
+                  "additionalProperties": false
                 }
               },
               "title": {
@@ -14637,6 +14777,22 @@
                         "additionalProperties": false,
                         "description": "A single FFmpeg filter applied to the section or input stream."
                       }
+                    },
+                    "$when": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "minItems": 1,
+                          "maxItems": 8,
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ],
+                      "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
                     }
                   },
                   "required": ["name"],
@@ -15150,11 +15306,26 @@
                       "description": "Motion role of a drawtext filter: fills reveal/exit easing (and duration) and animate key eases it leaves unset.",
                       "type": "string",
                       "enum": ["micro", "panel", "camera", "headline", "accent", "mascot"]
+                    },
+                    "$when": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "minItems": 1,
+                          "maxItems": 8,
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ],
+                      "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
                     }
                   },
                   "required": ["type"],
-                  "additionalProperties": false,
-                  "description": "A single FFmpeg filter applied to the section or input stream."
+                  "additionalProperties": false
                 }
               },
               "title": {
@@ -18006,6 +18177,22 @@
                         "additionalProperties": false,
                         "description": "A single FFmpeg filter applied to the section or input stream."
                       }
+                    },
+                    "$when": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "minItems": 1,
+                          "maxItems": 8,
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ],
+                      "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
                     }
                   },
                   "required": ["name"],
@@ -18519,11 +18706,26 @@
                       "description": "Motion role of a drawtext filter: fills reveal/exit easing (and duration) and animate key eases it leaves unset.",
                       "type": "string",
                       "enum": ["micro", "panel", "camera", "headline", "accent", "mascot"]
+                    },
+                    "$when": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "minItems": 1,
+                          "maxItems": 8,
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ],
+                      "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
                     }
                   },
                   "required": ["type"],
-                  "additionalProperties": false,
-                  "description": "A single FFmpeg filter applied to the section or input stream."
+                  "additionalProperties": false
                 }
               },
               "title": {
@@ -20889,6 +21091,22 @@
                         "additionalProperties": false,
                         "description": "A single FFmpeg filter applied to the section or input stream."
                       }
+                    },
+                    "$when": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "minItems": 1,
+                          "maxItems": 8,
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ],
+                      "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
                     }
                   },
                   "required": ["name"],
@@ -21402,11 +21620,26 @@
                       "description": "Motion role of a drawtext filter: fills reveal/exit easing (and duration) and animate key eases it leaves unset.",
                       "type": "string",
                       "enum": ["micro", "panel", "camera", "headline", "accent", "mascot"]
+                    },
+                    "$when": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "minItems": 1,
+                          "maxItems": 8,
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ],
+                      "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
                     }
                   },
                   "required": ["type"],
-                  "additionalProperties": false,
-                  "description": "A single FFmpeg filter applied to the section or input stream."
+                  "additionalProperties": false
                 }
               },
               "title": {
@@ -23771,6 +24004,22 @@
                         "additionalProperties": false,
                         "description": "A single FFmpeg filter applied to the section or input stream."
                       }
+                    },
+                    "$when": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "minItems": 1,
+                          "maxItems": 8,
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ],
+                      "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
                     }
                   },
                   "required": ["name"],
@@ -24284,11 +24533,26 @@
                       "description": "Motion role of a drawtext filter: fills reveal/exit easing (and duration) and animate key eases it leaves unset.",
                       "type": "string",
                       "enum": ["micro", "panel", "camera", "headline", "accent", "mascot"]
+                    },
+                    "$when": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "minItems": 1,
+                          "maxItems": 8,
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      ],
+                      "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
                     }
                   },
                   "required": ["type"],
-                  "additionalProperties": false,
-                  "description": "A single FFmpeg filter applied to the section or input stream."
+                  "additionalProperties": false
                 }
               },
               "title": {
@@ -28525,6 +28789,22 @@
               "description": "Draw above text (default: true for flash, wipe, glitch, focus and underline; false otherwise).",
               "type": "boolean"
             },
+            "$when": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "minItems": 1,
+                  "maxItems": 8,
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ],
+              "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
+            },
             "intensity": {
               "description": "Peak opacity (default 0.85).",
               "type": "number",
@@ -28597,6 +28877,22 @@
               "description": "Draw above text (default: true for flash, wipe, glitch, focus and underline; false otherwise).",
               "type": "boolean"
             },
+            "$when": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "minItems": 1,
+                  "maxItems": 8,
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ],
+              "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
+            },
             "aspect": {
               "description": "Cinema aspect the bars frame (default 2.39).",
               "type": "number",
@@ -28668,6 +28964,22 @@
             "above": {
               "description": "Draw above text (default: true for flash, wipe, glitch, focus and underline; false otherwise).",
               "type": "boolean"
+            },
+            "$when": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "minItems": 1,
+                  "maxItems": 8,
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ],
+              "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
             },
             "x": {
               "description": "Left edge in px.",
@@ -28780,6 +29092,22 @@
             "above": {
               "description": "Draw above text (default: true for flash, wipe, glitch, focus and underline; false otherwise).",
               "type": "boolean"
+            },
+            "$when": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "minItems": 1,
+                  "maxItems": 8,
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ],
+              "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
             },
             "inset": {
               "description": "Distance from the frame edge in px (default 48; ignored with a target).",
@@ -28925,6 +29253,22 @@
             "above": {
               "description": "Draw above text (default: true for flash, wipe, glitch, focus and underline; false otherwise).",
               "type": "boolean"
+            },
+            "$when": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "minItems": 1,
+                  "maxItems": 8,
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ],
+              "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
             },
             "inset": {
               "description": "Distance from the frame edge in px (default 56; ignored with a target).",
@@ -29081,6 +29425,22 @@
             "above": {
               "description": "Draw above text (default: true for flash, wipe, glitch, focus and underline; false otherwise).",
               "type": "boolean"
+            },
+            "$when": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "minItems": 1,
+                  "maxItems": 8,
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ],
+              "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
             },
             "target": {
               "description": "Coordinates are 0..1 fractions of this box (default: px).",
@@ -29387,6 +29747,22 @@
             "above": {
               "description": "Draw above text (default: true for flash, wipe, glitch, focus and underline; false otherwise).",
               "type": "boolean"
+            },
+            "$when": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "minItems": 1,
+                  "maxItems": 8,
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ],
+              "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
             },
             "target": {
               "description": "x, y, width, height (and `d` without viewBox) are fractions of this box.",
@@ -29714,6 +30090,22 @@
               "description": "Draw above text (default: true for flash, wipe, glitch, focus and underline; false otherwise).",
               "type": "boolean"
             },
+            "$when": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "minItems": 1,
+                  "maxItems": 8,
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ],
+              "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
+            },
             "direction": {
               "description": "Travel direction (default left).",
               "type": "string",
@@ -29784,6 +30176,22 @@
             "above": {
               "description": "Draw above text (default: true for flash, wipe, glitch, focus and underline; false otherwise).",
               "type": "boolean"
+            },
+            "$when": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "minItems": 1,
+                  "maxItems": 8,
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ],
+              "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
             },
             "x": {
               "description": "Left edge in px.",
@@ -29874,6 +30282,22 @@
               "description": "Draw above text (default: true for flash, wipe, glitch, focus and underline; false otherwise).",
               "type": "boolean"
             },
+            "$when": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "minItems": 1,
+                  "maxItems": 8,
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ],
+              "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
+            },
             "intensity": {
               "description": "How hard the frame tears: channel split, jitter and grain (default 0.6).",
               "type": "number",
@@ -29958,6 +30382,22 @@
               "description": "Draw above text (default: true for flash, wipe, glitch, focus and underline; false otherwise).",
               "type": "boolean"
             },
+            "$when": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "minItems": 1,
+                  "maxItems": 8,
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ],
+              "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
+            },
             "direction": {
               "description": "in: blurred → sharp (rack focus in, default); out: sharp → blurred.",
               "type": "string",
@@ -30034,6 +30474,22 @@
             "above": {
               "description": "Draw above text (default: true for flash, wipe, glitch, focus and underline; false otherwise).",
               "type": "boolean"
+            },
+            "$when": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "minItems": 1,
+                  "maxItems": 8,
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ],
+              "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
             },
             "position": {
               "description": "Frame edge the bar sits on (default bottom).",
@@ -30129,6 +30585,22 @@
             "above": {
               "description": "Draw above text (default: true for flash, wipe, glitch, focus and underline; false otherwise).",
               "type": "boolean"
+            },
+            "$when": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "minItems": 1,
+                  "maxItems": 8,
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ],
+              "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
             },
             "text": {
               "type": "object",
@@ -30238,6 +30710,22 @@
               "description": "Draw above text (default: true for flash, wipe, glitch, focus and underline; false otherwise).",
               "type": "boolean"
             },
+            "$when": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "minItems": 1,
+                  "maxItems": 8,
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ],
+              "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
+            },
             "values": {
               "minItems": 1,
               "maxItems": 12,
@@ -30332,6 +30820,22 @@
             "type": {
               "type": "string",
               "const": "impact"
+            },
+            "$when": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "minItems": 1,
+                  "maxItems": 8,
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ],
+              "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
             },
             "id": {
               "type": "string",
@@ -30495,6 +30999,22 @@
                   "description": "Draw above the section text (default: true on a text target, else false).",
                   "type": "boolean"
                 },
+                "$when": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "minItems": 1,
+                      "maxItems": 8,
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  ],
+                  "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
+                },
                 "profile": {
                   "description": "Light profile across the band: specular (tight gaussian core + a bloom twice as wide, default: glass, metal, screens), soft (one wide gaussian wash: paper, fabric, matte cards), twin (two thin parallel glints: chrome, lenses, techy UI), gloss (a broad flat sheet for badges, pills, buttons: ceiling 0.7 on a layer, text or rectangle target).",
                   "type": "string",
@@ -30619,6 +31139,22 @@
                 "above": {
                   "description": "Draw above the section text (default: true on a text target, else false).",
                   "type": "boolean"
+                },
+                "$when": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "minItems": 1,
+                      "maxItems": 8,
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  ],
+                  "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
                 },
                 "variant": {
                   "description": "ring (default): anti-aliased rings expanding from the origin and fading out (a pulse, a radar, a \"look here\"). tap: a filled dot pressed in and released, then one ring (a UI tap on a button).",
@@ -30790,6 +31326,22 @@
                   "description": "Draw above the section text (default: true on a text target, else false).",
                   "type": "boolean"
                 },
+                "$when": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "minItems": 1,
+                      "maxItems": 8,
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  ],
+                  "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
+                },
                 "path": {
                   "description": "Where the light sits: scatter (default: seeded points on the target, biased to its upper half and corners, like specular highlights), corners (just inside its corners), orbit (lights travelling around the target's edge with a short trail: a spec orbit for product shots).",
                   "type": "string",
@@ -30952,6 +31504,22 @@
                 "above": {
                   "description": "Draw above the section text (default: true on a text target, else false).",
                   "type": "boolean"
+                },
+                "$when": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "minItems": 1,
+                      "maxItems": 8,
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  ],
+                  "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
                 },
                 "count": {
                   "description": "Pieces in the burst (default 28–36, from the seed). Repeated passes share 36.",
@@ -31152,6 +31720,22 @@
                   "description": "Draw above the section text (default: true on a text target, else false).",
                   "type": "boolean"
                 },
+                "$when": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "minItems": 1,
+                      "maxItems": 8,
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  ],
+                  "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
+                },
                 "origin": {
                   "description": "Where the rays shoot from, as fractions of the target ({x, y}; default the target centre).",
                   "type": "object",
@@ -31337,6 +31921,22 @@
                   "description": "Draw above the section text (default: true on a text target, else false).",
                   "type": "boolean"
                 },
+                "$when": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "minItems": 1,
+                      "maxItems": 8,
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  ],
+                  "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
+                },
                 "count": {
                   "description": "Number of out-of-focus discs (default 6–10 from the seed). Fewer, larger discs read calmer.",
                   "type": "integer",
@@ -31476,6 +32076,22 @@
                   "description": "Draw above the section text (default: true on a text target, else false).",
                   "type": "boolean"
                 },
+                "$when": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "minItems": 1,
+                      "maxItems": 8,
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  ],
+                  "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
+                },
                 "count": {
                   "description": "Motes visible at once on average (default 16–24 from the seed).",
                   "type": "integer",
@@ -31609,6 +32225,22 @@
                   "description": "Draw above the section text (default: true on a text target, else false).",
                   "type": "boolean"
                 },
+                "$when": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "minItems": 1,
+                      "maxItems": 8,
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  ],
+                  "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
+                },
                 "tone": {
                   "description": "dark: smoked glass for light text (its brightest point stays dark enough for white text at ≥ 4.5:1); light: milk glass for dark text (its darkest point stays light enough for #1A1A1A text at ≥ 4.5:1). Default dark.",
                   "type": "string",
@@ -31735,6 +32367,22 @@
                   "description": "Draw above the section text (default: true on a text target, else false).",
                   "type": "boolean"
                 },
+                "$when": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "minItems": 1,
+                      "maxItems": 8,
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  ],
+                  "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
+                },
                 "blur": {
                   "description": "Starting defocus σ as a share of the target's short side (default ~0.035–0.055, e.g. 8 px on a 180 px logo box), eased to 0 frame by frame.",
                   "type": "number",
@@ -31849,6 +32497,22 @@
                 "above": {
                   "description": "Draw above the section text (default: true on a text target, else false).",
                   "type": "boolean"
+                },
+                "$when": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "minItems": 1,
+                      "maxItems": 8,
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  ],
+                  "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
                 },
                 "shift": {
                   "description": "Red/blue offset at the hit as a share of the target's short side (default ~0.008–0.014, e.g. 7 px on 720p; at least 1 px at the hit whenever intensity > 0), each plane pushed the opposite way; it settles to 0 over the pass on the ease.",
@@ -31965,6 +32629,22 @@
                   "description": "Draw above the section text (default: true on a text target, else false).",
                   "type": "boolean"
                 },
+                "$when": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "minItems": 1,
+                      "maxItems": 8,
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  ],
+                  "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
+                },
                 "block": {
                   "description": "Block edge at the start of a pass as a share of the target's short side (0.005–0.5; default a seeded 0.06–0.1, e.g. 58 px on 720p). Blocks are never under 2 px.",
                   "type": "number",
@@ -32078,6 +32758,22 @@
                 "above": {
                   "description": "Draw above the section text (default: true on a text target, else false).",
                   "type": "boolean"
+                },
+                "$when": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "minItems": 1,
+                      "maxItems": 8,
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  ],
+                  "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
                 },
                 "strength": {
                   "description": "How far the outermost copy is upscaled at the hit, as a share of the frame (0.01–0.4; default a seeded 0.09–0.13, so edges streak by about 9–13 % of their distance from `center`). It holds at that peak for the first fifth of the pass, then settles to 0 on the ease. Intensity scales it.",
@@ -32212,6 +32908,22 @@
                   "description": "Draw above the section text (default: true on a text target, else false).",
                   "type": "boolean"
                 },
+                "$when": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "minItems": 1,
+                      "maxItems": 8,
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  ],
+                  "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
+                },
                 "mode": {
                   "description": "horizontal: one side reflected across a vertical seam; vertical: top or bottom reflected across a horizontal seam; quad: both, a four-way kaleidoscope. Default horizontal on a wide target, vertical on a tall one.",
                   "type": "string",
@@ -32324,6 +33036,22 @@
                 "above": {
                   "description": "Draw above the section text (default: true on a text target, else false).",
                   "type": "boolean"
+                },
+                "$when": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "minItems": 1,
+                      "maxItems": 8,
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  ],
+                  "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
                 },
                 "strength": {
                   "description": "How hard the lens bulges, 0.05 (a hint of curve) to 1 (a wide-angle action-cam look). Default a seeded 0.45–0.65. The picture is zoomed in just enough that no empty corner ever shows, so a stronger bulge also crops more of the edges.",
@@ -32452,6 +33180,22 @@
                   "description": "Draw above the section text (default: true on a text target, else false).",
                   "type": "boolean"
                 },
+                "$when": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "minItems": 1,
+                      "maxItems": 8,
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  ],
+                  "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
+                },
                 "frames": {
                   "description": "How many frames the trail reaches back, the current one included (2–8, default 4). More frames make a longer trail and cost a little more per frame (the cost grows with the count, and a ghost reads twice as far back), so the count is capped for devices.",
                   "type": "integer",
@@ -32565,6 +33309,22 @@
                 "above": {
                   "description": "Draw above the section text (default: true on a text target, else false).",
                   "type": "boolean"
+                },
+                "$when": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "minItems": 1,
+                      "maxItems": 8,
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  ],
+                  "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
                 },
                 "edge": {
                   "description": "Where the off-frame source sits (default from the seed: a side or a top corner, top corners on tall targets). The light pours in from there and never reaches the far side.",
@@ -32721,6 +33481,22 @@
                   "description": "Draw above the section text (default: true on a text target, else false).",
                   "type": "boolean"
                 },
+                "$when": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "minItems": 1,
+                      "maxItems": 8,
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  ],
+                  "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
+                },
                 "origin": {
                   "description": "Where the light source sits, as a share of the target (x across, y down; default a seeded spot in the upper third). The ghosts sit on the line from it through the target centre.",
                   "type": "object",
@@ -32872,6 +33648,22 @@
                   "description": "Draw above the section text (default: true on a text target, else false).",
                   "type": "boolean"
                 },
+                "$when": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "minItems": 1,
+                      "maxItems": 8,
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  ],
+                  "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
+                },
                 "line": {
                   "description": "Opacity of the inner hairline (default 0.55; 0 = glow only).",
                   "type": "number",
@@ -33004,6 +33796,22 @@
                   "description": "Draw above the section text (default: true on a text target, else false).",
                   "type": "boolean"
                 },
+                "$when": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "minItems": 1,
+                      "maxItems": 8,
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  ],
+                  "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
+                },
                 "threshold": {
                   "description": "Luma (0..1 of the video range) above which highlights halate (default 0.68–0.78 from the seed). Lower = more of the picture glows; 0.9 = only speculars and skies.",
                   "type": "number",
@@ -33128,6 +33936,22 @@
                 "above": {
                   "description": "Draw above the section text (default: true on a text target, else false).",
                   "type": "boolean"
+                },
+                "$when": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "minItems": 1,
+                      "maxItems": 8,
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  ],
+                  "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
                 },
                 "angle": {
                   "description": "Lens angle in radians: how far in the falloff reaches (default 0.55–0.7 from the seed; PI/5 ≈ 0.63).",
@@ -33264,6 +34088,22 @@
                   "description": "Draw above the section text (default: true on a text target, else false).",
                   "type": "boolean"
                 },
+                "$when": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "minItems": 1,
+                      "maxItems": 8,
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  ],
+                  "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
+                },
                 "size": {
                   "description": "Grain size in px at 1080p, scaled with the frame (default 1: fine; 2–3 = 16 mm-like).",
                   "type": "number",
@@ -33376,6 +34216,22 @@
                 "above": {
                   "description": "Draw above the section text (default: true on a text target, else false).",
                   "type": "boolean"
+                },
+                "$when": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "minItems": 1,
+                      "maxItems": 8,
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  ],
+                  "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
                 },
                 "blobs": {
                   "description": "The blobs, placed and keyframed by hand (up to 8): {x, y, r, animate: {x, y, r}} in target fractions, times in section seconds; overrides the choreography (droplets, spread, angle, size, pop). Blobs closer than about 2.7 radii fuse with a neck; key r to 0 to absorb one.",
@@ -33557,6 +34413,22 @@
                 "above": {
                   "description": "Draw above the section text (default: true on a text target, else false).",
                   "type": "boolean"
+                },
+                "$when": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "minItems": 1,
+                      "maxItems": 8,
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  ],
+                  "description": "Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`)."
                 },
                 "mode": {
                   "description": "flash: brightness spikes toward the light colour (default). flicker: irregular, seeded dips toward black, like an old projector. rgb: tints cycling red, green and blue (the colour is ignored).",

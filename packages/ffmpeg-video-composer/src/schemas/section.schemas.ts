@@ -28,7 +28,7 @@ import { SECTION_MASK_FIELDS } from './mask.schemas';
 import { CutawaysSchema, FIT_OPTION_FIELDS, FOOTAGE_OPTION_FIELDS } from './footage.schemas';
 import { BeatDurationSchema } from './time.schemas';
 import { SECTION_NAME } from './section-name.schemas';
-import { RepeatSchema, SectionWhenSchema } from './repeat.schemas';
+import { ELEMENT_WHEN, RepeatSchema, SectionWhenSchema } from './repeat.schemas';
 
 export {
   CAPTION_STYLES,
@@ -153,7 +153,10 @@ export const BaseSectionSchema = z
       .array(MapSchema)
       .optional()
       .describe('Custom FFmpeg filtergraph maps overriding the default compositing pipeline.'),
-    filters: z.array(FilterSchema).optional().describe('Filter chain applied to the section output stream.'),
+    filters: z
+      .array(FilterSchema.extend(ELEMENT_WHEN))
+      .optional()
+      .describe('Filter chain applied to the section output stream.'),
     title: TranslationSchema.optional().describe('Localised display title shown to the user for this section.'),
     description: TranslationSchema.optional().describe(
       'Localised description shown to the user to explain what to record or fill in.'

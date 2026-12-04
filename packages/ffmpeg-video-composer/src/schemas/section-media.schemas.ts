@@ -9,6 +9,7 @@ import { ClipBoxSchema } from './clip.schemas';
 import { BlendModeSchema, MotionBlurSchema, RemoveBlackSchema, layerCompositeIssues } from './layer-composite.schemas';
 import { LayerMaskSchema } from './mask.schemas';
 import { FilterExpressionPair } from './filter-expression.schemas';
+import { ELEMENT_WHEN } from './repeat.schemas';
 
 // Input/shape/field media primitives — the animation input options, the editor-only shape recipe, the
 // input schema and the form-field schema — live here to keep `section.schemas` under the max-lines
@@ -123,6 +124,7 @@ const InputObjectSchema = z
     ...HtmlInputShape,
     options: InputOptionsSchema.optional().describe('Playback and compositing options for this input.'),
     filters: z.array(FilterSchema).optional().describe('Filter chain applied to this input stream before compositing.'),
+    ...ELEMENT_WHEN,
   })
   .superRefine(htmlInputIssues)
   .superRefine(layerCompositeIssues)

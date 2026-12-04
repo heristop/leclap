@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `get_template_schema` carries `$when` on sections (the engine's conditional sections), and `validate_template` checks them with no content: both branches of a gated section are validated, and a gate naming nothing declared is reported as `section_when_unknown` with a suggestion (`section_when_invalid` for a malformed one).
+- `get_template_schema` carries `$when` on the elements of a section (`graphics`, `inputs`, `filters`) and on `global.animations`, gated like sections, and teaches variants as one template with gated branches; `validate_template` keeps both branches with no content and reports `when_reference_dropped` when a time reference names an element its gate dropped.
 
 ## [0.8.0] - 2026-12-02
 

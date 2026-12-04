@@ -3,6 +3,7 @@ import { ColorToken } from './color-token.schemas';
 import { EasingSpecSchema, MotionRoleSchema } from './motion.schemas';
 import { ElementIdSchema, timeValue } from './time.schemas';
 import { FX_PRIMITIVES, type FxEffectName } from './fx-primitives.schemas';
+import { ELEMENT_WHEN } from './repeat.schemas';
 
 // The prose of these schemas lives in fx-target.docs.ts, attached by describeSchemaDocs() (schema-docs.ts)
 // where a JSON schema is built: the browser validates with the schemas alone.
@@ -92,7 +93,9 @@ function fxObject<N extends FxEffectName>(effect: N) {
   const primitive = FX_PRIMITIVES[effect];
 
   // Described by describeFxPrimitives (fx-docs.ts): its summary and tuning note, like every field of the row.
-  return z.object({ type: z.literal('fx'), effect: z.literal(effect), ...FX_COMMON, ...primitive.params }).strict();
+  return z
+    .object({ type: z.literal('fx'), effect: z.literal(effect), ...FX_COMMON, ...ELEMENT_WHEN, ...primitive.params })
+    .strict();
 }
 
 type FxObject = ReturnType<typeof fxObject<FxEffectName>>;

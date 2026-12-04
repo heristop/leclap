@@ -1,7 +1,9 @@
 import { findLast } from './array-compat';
 import { nearestKey, valueAtPath, type FieldValue } from './fields';
 import { lookup as scopeValue } from './fields/scopes';
-import { hasGate, sectionGate, withoutGate, type GateLookup, type GateResult } from './section-when';
+import { ELEMENT_LISTS, hasGate, sectionGate, withoutGate, type GateLookup, type GateResult } from './section-when';
+import type { DroppedId } from './when-formats';
+import { elementIds, gatedIn, rawRefFindings, referable, referenceFindings, type Dropped } from './when-references';
 import type { ValidationError } from '../services/validation/types';
 
 // The `$when` of a section inside the repeat walk (core/repeat.ts): which names it reads, and what becomes of a
@@ -27,8 +29,15 @@ export interface GateWalk {
   shadowed: ReadonlySet<string>;
   /** False inside registered partial definitions, whose `$when` is a partial variable. */
   gating: boolean;
+  /** Inside an inline partial's `sections`: an element gate naming something unknown is left to the partial pass. */
+  nested?: boolean;
   lenient: boolean;
   errors: ValidationError[];
+  /**
+   * The ids each section lost to an element gate on this render, by the name the section renders under: a
+   * `formats` byId patch of one is skipped (core/formats/merge.ts) rather than refused as an unknown id.
+   */
+  droppedIds?: DroppedId[];
 }
 
 export type Gated = { kind: 'keep'; section: Bag } | { kind: 'drop' } | { kind: 'leave' };
@@ -132,7 +141,9 @@ export function pruneSections(node: Bag, scopes: GateScope[], at: string, walk: 
 
     const section = outcome.kind === 'keep' ? outcome.section : entry;
 
-    return [section.repeat === undefined ? pruneSections(section, scopes, here, inner) : section];
+    if (section.repeat !== undefined) return [section];
+
+    return [pruneSections(gateElements(section, scopes, here, inner), scopes, here, inner)];
   });
 
   return { ...node, sections: kept };
@@ -142,5 +153,80 @@ export function pruneSections(node: Bag, scopes: GateScope[], at: string, walk: 
 export function within<W extends GateWalk>(partial: Bag, walk: W): W {
   const names = isBag(partial.variables) ? Object.keys(partial.variables) : [];
 
-  return names.length === 0 ? walk : { ...walk, shadowed: new Set([...walk.shadowed, ...names]) };
+  return {
+    ...walk,
+    nested: true,
+    shadowed: names.length === 0 ? walk.shadowed : new Set([...walk.shadowed, ...names]),
+  };
+}
+
+// The `$when` of the elements of a section (graphics, inputs, filters) and of `global.animations`: the gate of a
+// section, read against the same scopes and fields, with the element's path in its findings. A time reference
+// naming an element its gate dropped is refused here, at the authored path, rather than later as an unknown id at
+// an index the pruning shifted.
+
+/** Where a list of elements sits: on the top level or not, and, for a section's list, its key and the dropped log. */
+export interface ListPlace {
+  top: boolean;
+  key?: string;
+  dropped?: Dropped[];
+}
+
+/**
+ * The entries of `list` whose gate holds (without their `$when`), those naming something unknown below the top
+ * level as written; the dropped ones are appended to `place.dropped`. `at` is the list's path (`global.animations`).
+ */
+export function gateList(list: unknown, scopes: GateScope[], at: string, walk: GateWalk, place: ListPlace): unknown {
+  if (!walk.gating || !gatedIn(list)) return list;
+
+  const { top, key = '', dropped = [] } = place;
+
+  return list.flatMap((entry, index): unknown[] => {
+    if (!isBag(entry) || !hasGate(entry)) return [entry];
+
+    const outcome = gate(entry, scopes, `${at}[${index}]`, top, walk);
+
+    if (outcome.kind === 'leave') return [entry];
+
+    if (outcome.kind === 'keep') return [outcome.section];
+
+    dropped.push({ at: `${key}[${index}]`, ...referable(key, entry), when: entry.$when });
+
+    return [];
+  });
+}
+
+/**
+ * The section with every gated element settled: kept without its `$when`, dropped, or (inside an inline partial,
+ * naming something unknown) left for the partial pass. A section with no gated element is returned as is.
+ */
+export function gateElements(section: Bag, scopes: GateScope[], at: string, walk: GateWalk): Bag {
+  if (!walk.gating || !ELEMENT_LISTS.some((key) => gatedIn(section[key]))) return section;
+
+  const top = walk.nested !== true;
+  const dropped: Dropped[] = [];
+  const gated: Bag = { ...section };
+
+  for (const key of ELEMENT_LISTS.filter((name) => gatedIn(section[name]))) {
+    gated[key] = gateList(section[key], scopes, `${at}.${key}`, walk, { top, key, dropped });
+  }
+
+  // Once per section: a copy whose first gating reports a finding is abandoned (core/repeat.ts copyOf), so the
+  // walk never gates it a second time.
+  walk.errors.push(...rawRefFindings(section, at), ...referenceFindings(section, gated, dropped, at));
+  logDroppedIds(section, gated, dropped, walk);
+
+  return gated;
+}
+
+// The ids the section lost (none of its kept elements still carries them), for the `formats` byId patches.
+function logDroppedIds(section: Bag, gated: Bag, dropped: Dropped[], walk: GateWalk): void {
+  if (walk.droppedIds === undefined || typeof section.name !== 'string') return;
+
+  const kept = elementIds(gated);
+  const lost = new Set(
+    dropped.flatMap((element) => (element.id === undefined || kept.has(element.id) ? [] : [element.id]))
+  );
+
+  walk.droppedIds.push(...[...lost].map((id) => ({ section: section.name as string, id })));
 }

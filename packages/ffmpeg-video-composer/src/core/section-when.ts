@@ -11,6 +11,9 @@ export type GateResult = 'keep' | 'drop' | 'unresolved' | { error: string };
 const WHEN = '$when';
 const TEST = /^(!?)(\w+(?:\.\w+)*)(?:=(.+))?$/;
 
+/** The element lists of a section whose entries may carry a `$when` of their own (core/repeat-gate.ts `gateElements`). */
+export const ELEMENT_LISTS = ['graphics', 'inputs', 'filters'] as const;
+
 function isBag(value: unknown): value is Bag {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -42,6 +45,24 @@ export function gatesSections(sections: unknown): boolean {
   if (!Array.isArray(sections)) return false;
 
   return sections.some((entry) => hasGate(entry) || (isBag(entry) && gatesSections(entry.sections)));
+}
+
+function anyGate(list: unknown): boolean {
+  return Array.isArray(list) && list.some(hasGate);
+}
+
+/** True when an element (graphics, inputs, filters) of a section in the list, or of an inline partial's, carries a `$when`. */
+export function gatesElements(sections: unknown): boolean {
+  if (!Array.isArray(sections)) return false;
+
+  return sections.some(
+    (entry) => isBag(entry) && (ELEMENT_LISTS.some((key) => anyGate(entry[key])) || gatesElements(entry.sections))
+  );
+}
+
+/** True when an entry of the list (`global.animations`) carries a `$when`. */
+export function gatesEntries(list: unknown): boolean {
+  return anyGate(list);
 }
 
 /** Evaluates the `$when` of one section (absent: keep). `unresolved`: a test names something the lookup does not know. */

@@ -78,6 +78,18 @@ Set `global.motion.energy` to `0` for the reduced-motion cut (fades only) or `1.
 
 It is asset-free (bundled fonts), deterministic, and renders on every backend. See [kinetic typography](../../docs/template-configuration.md#kinetic-typography).
 
+## Release notes
+
+[`release-notes.json`](./release-notes.json) renders a release-notes video from declared fields (`product`, `version`, an optional `codename` and a list of `changes`, each `{ kind, title, detail? }`). One `repeat` over `changes` writes three cards, `added`, `fixed` and `breaking`, each gated on the item with a section-level `$when` (`item.kind=added`), so a change draws the card of its kind and a kind with no change draws none. The codename line on the title card and each card's `detail` line are single elements gated with an element-level `$when` (`codename`, `item.detail`). It is asset-free (bundled Oswald and Roboto Mono). [`release-notes.content.json`](./release-notes.content.json) fills it for LeClap engine 3.4.0 and has no `breaking` entry, so that card is absent from the render:
+
+```bash
+leclap render examples/motion-design/release-notes.json \
+  --content examples/motion-design/release-notes.content.json \
+  --assets packages/leclap-creative-kit/src/library --output build/release-notes.mp4 --qc
+```
+
+See [conditional sections](../../docs/template-configuration.md#conditional-sections-when).
+
 ## Word captions
 
 [`word-captions.json`](./word-captions.json) turns speech-to-text word timings into designed captions, in two scenes:

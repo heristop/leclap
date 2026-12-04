@@ -257,6 +257,27 @@ A name is a declared field (`synthesis`, `synthesis.points.0`) or a scope of an 
 
 Errors: `section_when_invalid` (`$when` is not a test or a non-empty list of tests, or a test is not `name`, `!name` or `name=value`) and `section_when_unknown` (a top-level gate names something undeclared).
 
+**Elements.** An entry of a section's `graphics`, `inputs` or `filters`, and of `global.animations`, takes the same `$when`, evaluated in the same pass with the same names: the repeat scopes in reach (each copy reads its own item), then the declared fields. A gate that holds strips `$when` from the element; one that does not removes the element from its list. Here a price badge is drawn only when `price` has a value:
+
+```json
+"global": { "fields": { "price": { "type": "text" } } },
+"sections": [
+  {
+    "name": "offer",
+    "type": "color_background",
+    "options": { "duration": 3 },
+    "graphics": [{ "type": "panel", "id": "badge", "$when": "price" }],
+    "filters": [{ "type": "drawtext", "values": { "text": "{{ price }}" }, "$when": "price" }]
+  }
+]
+```
+
+The section rules carry over, with the element's path in the finding (`sections[2].graphics[1].$when`, `global.animations[0].$when`): an unknown name on an element outside any partial (a top-level section, a copy of one, `global.animations`) is `section_when_unknown`, with a `suggestion`, and the element is dropped; inside an inline partial's `sections` it is left as written for the partial pass. Inside a registered partial definition, an element's `$when` is the partial-variable gate, so a declared field's name there is `partial_when_unknown`. A finding raised in a copy of a repeated section is at the authored path and names its item (`(item rows[1])`). Lenient validation keeps an element whose gate reads a stand-in item or a field with no value, so both branches are validated: alternative elements (a badge on `price`, another on `!price`) need distinct ids, or validation reports `duplicate_time_id`. A time field that names an element only a dropped one carried (`"at": "badge.end"` once `badge` is gone) is `when_reference_dropped`, at the referencing key: gate it with the same `$when`, or use seconds. So is an assertion target (`visibleBy.target`, `before`, `inFrame`) naming such an id; a target by position (`graphics[1]`) in a list with a gated entry is `when_index_ref`, kept or not: target the element by its id. Variants of a template are one template with gated branches, not one template per variant.
+
+Gated inputs and maps: a dropped input shifts the position of every input after it, so in a section where any input carries `$when` (kept or not, and in lenient validation too), a map that names an input by its raw index (`2:v`, `1:a`, `2` in `maps[].inputs`, or a `[2:v]` pad in a map filter) is `when_input_raw_ref`. In `maps[].inputs`, name the gated inputs, and the inputs after them, by `@name`, and the main clip by `@video` (its audio has no alias: gate the whole section). A map filter's `value` and `values` are passed to FFmpeg as written, with no `@name` resolved, so there route the input through `maps[].inputs` by `@name` and read the pad that map outputs, or gate the whole section instead of the input. Sections without a gated input keep their raw indexes. An `@name` in `maps[].inputs`, or a track matte's `mask.layer`, that names an input only a dropped one carried is `when_reference_dropped`, at the referencing key, naming the input and its gate.
+
+Formats: the gates are read before `formats` applies. A `byId` patch of an element its gate dropped on this render is skipped (the variant patches the element where it exists); an id the section never had is still `format_unknown_id`. A `$when` written inside `formats` would never be read, so it is refused with `when_in_format`, at its path: put the `$when` on the element in the template itself.
+
 ### Pre-filled ref variables and merged scopes (`global.scopes`)
 
 Fields, `{{ project.* }}` and the scopes below are resolved after the partials expand. So that a partial gets the value itself (and an [escaping](#partial-sections) partial can guard it), the `variables` of every authored partial ref, and nothing else, are filled **before** the partials expand:

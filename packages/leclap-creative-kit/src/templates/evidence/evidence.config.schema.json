@@ -1945,7 +1945,7 @@
                     }
                   },
                   "additionalProperties": false,
-                  "description": "The spotlight of a viewport that gives a spotlight region."
+                  "description": "The spotlight of a viewport that gives a spotlight region. null switches off that comparison spotlight only: the walkthrough spotlight (motion.focus) keeps its dim and colour; set motion.focus to highlight to avoid it."
                 },
                 {
                   "type": "null"

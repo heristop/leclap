@@ -1248,6 +1248,49 @@ describe('the phone layout: layout.portrait and layout.ringColor', () => {
 });
 
 describe('evidence template: the walkthrough and synthesis branches', () => {
+  // `motion.spotlight: null` switches the comparison spotlight off only: the walkthrough keeps its own dim, and a
+  // partial `motion.spotlight` falls back per key, so the layout's focus never carries a null.
+  describe('the walkthrough spotlight under motion.spotlight', () => {
+    const focused = {
+      ...CONTENT,
+      viewports: [
+        {
+          name: 'tour',
+          mode: 'walkthrough',
+          clipSeconds: 6,
+          steps: [{ at: 1, text: 'Open the cart', focus: { x: 10, y: 10, w: 100, h: 50 } }],
+          sides: [{ capture: 'raw/tour.webm' }],
+        },
+      ],
+    };
+    const focusOf = (project?: Bag, values: Bag = focused): Bag => {
+      const out = expanded(values, project);
+
+      return out.sections.find((entry: Bag) => entry.layout?.type === 'walkthrough').layout.focus;
+    };
+    const valid = (project?: Bag) =>
+      new TemplateValidator().validateTemplate(template(), { fields: focused, project }).errors ?? [];
+
+    it('keeps the spotlight with motion.spotlight null, dim and colour left to the layout defaults (0.5, black)', () => {
+      const project = { evidence: { motion: { spotlight: null } } };
+      const focus = focusOf(project);
+
+      // The null switch drops the keys rather than writing a null the layout would refuse.
+      expect(focus.style).toBe('spotlight');
+      expect(focus.dim ?? 0.5).toBe(0.5);
+      expect(focus.color ?? '#000000').toBe('#000000');
+      expect(valid(project)).toEqual([]);
+    });
+
+    it('takes the colour given and the default dim when dim is left out', () => {
+      const project = { evidence: { motion: { spotlight: { color: '#ff0000' } } } };
+      const focus = focusOf(project);
+
+      expect(focus).toMatchObject({ style: 'spotlight', dim: 0.5, color: '#ff0000' });
+      expect(valid(project)).toEqual([]);
+    });
+  });
+
   const fieldsOf = (id: ShellId): Bag => TEMPLATE_DESCRIPTORS[id].global.fields;
   const refs = (node: unknown, ref: string): number => {
     if (Array.isArray(node)) return node.reduce((sum: number, item) => sum + refs(item, ref), 0);

@@ -36,9 +36,9 @@ export const WALKTHROUGH_DOCS: Record<string, string> = {
   'geometry.letterbox': 'Colour behind a capture that does not fill its pane (default #000000).',
   focus:
     'Points at a region of the capture at each step, drawn on the composed frame. A step without a rect shows the ' +
-    'whole capture: the mark fades out (the dim lifts), then back in at the next region. Needs the capture size (probed, or the ' +
-    'declared `size`); without it, or without drawbox in the FFmpeg build, the pane renders plain with a ' +
-    '[walkthrough_focus_unavailable] warning.',
+    'whole capture: the mark fades out (the dim lifts), then back in at the next region. Needs the capture size ' +
+    '(probed, or the declared `size`); without it, or without drawbox in the FFmpeg build, the pane renders ' +
+    'plain with a [walkthrough_focus_unavailable] warning.',
   'focus.style':
     'highlight: a box around the region that eases in with the step and glides to the next region. spotlight: the ' +
     'pane dimmed around the region, the lit hole easing in with the step and gliding to the next region.',

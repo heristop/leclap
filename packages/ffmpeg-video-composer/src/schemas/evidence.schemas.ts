@@ -266,7 +266,8 @@ export const EvidenceConfigSchema = group(
             color: ColorToken.describe('Colour of the dimming.'),
             ...SPOTLIGHT_PANE_KEYS,
           },
-          'The spotlight of a viewport that gives a spotlight region.'
+          'The spotlight of a viewport that gives a spotlight region. null switches off that comparison spotlight only: ' +
+            'the walkthrough spotlight (motion.focus) keeps its dim and colour; set motion.focus to highlight to avoid it.'
         ).nullable(),
         focus: z
           .enum(['highlight', 'spotlight'])

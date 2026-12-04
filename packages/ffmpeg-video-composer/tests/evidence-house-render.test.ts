@@ -8,6 +8,7 @@ import { compile } from '@/index';
 import { prepareHtmlLayer } from '@/core/html/html-layer';
 import { renderPoster } from '@/services/poster-node';
 import { expandSectionsSafe } from '@/core/expand-sections';
+import { sectionLayoutFilters } from '@/editor/presets/layout';
 import type { ProjectConfig, TemplateDescriptor } from '@/core/types';
 import { testBuildDir } from './fixtures/build-dir';
 
@@ -157,6 +158,61 @@ describe('evidence house: the label row follows the panes', () => {
     expect(rose(oldBadge)).toBeLessThan(20);
     expect(bright(movedDesc)).toBeGreaterThan(90);
   }, 300_000);
+});
+
+describe('evidence house: a wipe viewport', () => {
+  it('compiles one pane with the after label', () => {
+    const comparison = { ...read('partials/evidence-comparison.json') };
+    const result = expandSectionsSafe({
+      partials: [{ id: 'evidence-comparison', ...comparison }],
+      global: { orientation: 'landscape', musicEnabled: false, fps: 30 },
+      sections: [
+        {
+          type: 'partial',
+          ref: 'evidence-comparison',
+          variables: {
+            reveal: 'wipe',
+            beforeChip: 'Slow',
+            afterChip: 'Fast',
+            beforeBadge: 'Before',
+            afterBadge: 'After',
+          },
+        },
+      ],
+    });
+
+    if (!result.ok) throw new Error(`${result.error.code}: ${result.error.message}`);
+
+    const section = (result.data as { sections: unknown[] }).sections[0];
+    const ctx = {
+      duration: 8,
+      scale: '1280:720',
+      fps: 30,
+      isVideo: false,
+      layout: {
+        sizes: [
+          { w: 1280, h: 800 },
+          { w: 1280, h: 800 },
+        ],
+      },
+      masks: {
+        available: true,
+        input: (key: string) => `input:${key}`,
+        color: (c: string) => c,
+        warn: () => undefined,
+        has: () => true,
+      },
+    };
+    type Node = { type?: string; value?: string; values?: unknown; graph?: Array<{ filters: Node[] }> };
+    const flat = (filters: Node[]): Node[] =>
+      filters.flatMap((f) => (f.graph ? f.graph.flatMap((c) => flat(c.filters)) : [f]));
+    const filters = flat(sectionLayoutFilters(section as never, ctx as never) as Node[]);
+    const args = (type: string) =>
+      filters.filter((f) => f.type === type).map((f) => f.value ?? JSON.stringify(f.values));
+
+    expect(args('overlay').filter((v) => /^\d+:\d+:eof_action=repeat$/.test(v))).toHaveLength(1);
+    expect(args('crop').some((v) => v.includes("x='2*floor"))).toBe(true);
+  });
 });
 
 // The poster bar a shell's scope gives for these values, its scopes filled as a render fills them (the player rule

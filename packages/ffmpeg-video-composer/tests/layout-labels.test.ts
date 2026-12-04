@@ -81,13 +81,29 @@ describe('labelFilters on a wipe', () => {
   it('the before label is unchanged', () => {
     const l = wiped();
     const side = layout({ reveal: 'side-by-side' });
-    const [a] = rects(side);
+    const pair = rects(l);
     const first = (ls: ComparisonLayout) =>
-      labelFilters(ls, [a, a], env()).filter(
+      labelFilters(ls, pair, env()).filter(
         (f) => JSON.stringify(f).includes('f96f99') || /Avant|v1\.0/.test(JSON.stringify(f))
       );
 
     expect(first(l)).toEqual(first(side));
+  });
+
+  it('a chip with no pill keeps the margin from the pane edge', () => {
+    const l = layout({ reveal: 'wipe' }, [
+      { source: 'a.webm', label: 'Avant' },
+      { source: 'b.webm', chip: 'v2.0' },
+    ]);
+    const [, R] = rects(l);
+    const { margin, size } = paneLabelGeometry(l, FRAME);
+    const chip = of(labelFilters(l, rects(l), env()), 'drawtext')
+      .map(values)
+      .find((v) => v.textExpr === 'v2.0');
+    const right = Number(chip?.x) + Math.round(4 * size.chip * 0.62);
+
+    expect(right).toBeLessThanOrEqual(R.x + R.w - margin);
+    expect(right).toBeGreaterThan(R.x + R.w - margin - 2);
   });
 });
 

@@ -1,5 +1,5 @@
 {
-  "description": "Before / after evidence: two captures side by side, held and highlighted on the change, with a header, a title and a description for each pane and a callout that shows during the hold. Every look and timing choice is a variable with a default, and the values are escaped. beforeSource and afterSource take a media path or a --video binding name (a binding is probed, so focus, the highlights and the fit follow the real capture size). The hold is holdAt for holdFor seconds; a zoom, a slow passage and a spotlight appear once focusRect, slowmoAt and slowmoSpan, or spotlightRect are given (their look is focusRamp, focusScale, focusMode, slowmoFactor, spotlightDim, spotlightColor). One variable switches a feature off with everything that depends on it: hold, focus, slowmo and spotlight take null (or holdFor null, zoom false, dim false); badges, chips, showIcon, showTicket and showViewport take false; highlight, callout, header and text take false; a piece of copy, a badge, a chip, a highlight rect or the icon takes null and leaves no empty element; the highlight rects and the callout texts are null until a ref gives them. Colours default to the theme (global.theme), so one palette serves the whole video. A ref picks another frame with \"variant\": \"portrait\" (a 720x1280 video of tall captures) \"portraitCaptures\" (tall captures in a 1280x720 video) or \"landscapeCaptures\" (the default frame, by name); keep the chips short there, or give them null. holdLength replaces holdFor for one ref. zoomTarget and spotlightTarget \"highlight\" zoom and light each pane on its own highlight rect; focusDelay, focusPadding and focusFrame (\"pane\") wait inside the hold, keep a margin and zoom the letterbox too; spotlightFollow and highlightFollow draw the dimming and the frame on the capture for the whole hold. labelPosition \"caption\" puts the badge as text above each pane and the title under it; headerXY places the header line and productColor colours the product.",
+  "description": "Before / after evidence: two captures side by side, held and highlighted on the change, with a header, a title and a description for each pane and a callout that shows during the hold. Every look and timing choice is a variable with a default, and the values are escaped. beforeSource and afterSource take a media path or a --video binding name (a binding is probed, so focus, the highlights and the fit follow the real capture size). The hold is holdAt for holdFor seconds; a zoom, a slow passage and a spotlight appear once focusRect, slowmoAt and slowmoSpan, or spotlightRect are given (their look is focusRamp, focusScale, focusMode, slowmoFactor, spotlightDim, spotlightColor). One variable switches a feature off with everything that depends on it: hold, focus, slowmo and spotlight take null (or holdFor null, zoom false, dim false); badges, chips, showIcon, showTicket and showViewport take false; highlight, callout, header and text take false; a piece of copy, a badge, a chip, a highlight rect or the icon takes null and leaves no empty element; the highlight rects and the callout texts are null until a ref gives them. Colours default to the theme (global.theme), so one palette serves the whole video. A ref picks another frame with \"variant\": \"portrait\" (a 720x1280 video of tall captures) \"portraitCaptures\" (tall captures in a 1280x720 video) or \"landscapeCaptures\" (the default frame, by name); keep the chips short there, or give them null. holdLength replaces holdFor for one ref. zoomTarget and spotlightTarget \"highlight\" zoom and light each pane on its own highlight rect; focusDelay, focusPadding and focusFrame (\"pane\") wait inside the hold, keep a margin and zoom the letterbox too; spotlightFollow and highlightFollow draw the dimming and the frame on the capture for the whole hold. labelPosition \"caption\" puts the badge as text above each pane and the title under it; headerXY places the header line and productColor colours the product. reveal \"wipe\" shows one pane where a divider sweeps right to left across the hold and shows the after; it keeps the after side only, and needs both captures at the same size, with no rect for each side (a highlight on both sides).",
   "escape": true,
   "variables": {
     "beforeSource": "captures/before.webm",
@@ -43,6 +43,11 @@
       "frame": "{{ focusFrame }}"
     },
     "zoom": true,
+    "reveal": null,
+    "revealMode": {
+      "$when": "reveal=wipe",
+      "value": "wipe"
+    },
     "focusRect": null,
     "focusRamp": null,
     "focusScale": null,
@@ -487,7 +492,7 @@
       "html": "<p class=\"desc\">{{ beforeDescription }}</p>"
     },
     "beforeText": {
-      "$when": ["text", "!rowLabels", "!columnLabels", "!captionLabels"],
+      "$when": ["text", "!rowLabels", "!columnLabels", "!captionLabels", "!reveal=wipe"],
       "name": "before_text",
       "type": "html",
       "width": "{{ textSize.0 }}",
@@ -499,7 +504,7 @@
       }
     },
     "beforeFrame": {
-      "$when": ["hold", "highlight", "beforeRect", "!highlightFollow"],
+      "$when": ["hold", "highlight", "beforeRect", "!highlightFollow", "!reveal=wipe"],
       "type": "frame",
       "target": "pane:0",
       "frame": "{{ beforeRect }}",
@@ -515,7 +520,7 @@
       "color": "{{ beforeHighlightColor }}"
     },
     "beforeCallout": {
-      "$when": ["hold", "callout", "beforeCalloutText", "!rowLabels", "!columnLabels"],
+      "$when": ["hold", "callout", "beforeCalloutText", "!rowLabels", "!columnLabels", "!reveal=wipe"],
       "name": "before_callout",
       "type": "html",
       "width": "{{ calloutSize.0 }}",
@@ -660,7 +665,7 @@
       }
     },
     "beforeRow": {
-      "$when": "rowLabels",
+      "$when": ["rowLabels", "!reveal=wipe"],
       "name": "before_row",
       "type": "html",
       "width": 592,
@@ -677,7 +682,7 @@
       "motion": "{{ beforeRowMotion.map }}"
     },
     "beforeRowText": {
-      "$when": ["text", "rowLabels", "beforeDescription"],
+      "$when": ["text", "rowLabels", "beforeDescription", "!reveal=wipe"],
       "name": "before_text",
       "type": "html",
       "width": 592,
@@ -824,7 +829,7 @@
       }
     },
     "beforeRingBeside": {
-      "$when": ["ringDrawn.on", "ringOver"],
+      "$when": ["ringDrawn.on", "ringOver", "!reveal=wipe"],
       "name": "ring_before",
       "type": "html",
       "width": 10,
@@ -864,7 +869,7 @@
       "html": "{{ afterTitleItem.html }}{{ afterDescriptionItem.html }}"
     },
     "beforeColumn": {
-      "$when": ["columnLabels", "!columnBeside"],
+      "$when": ["columnLabels", "!columnBeside", "!reveal=wipe"],
       "name": "before_column",
       "type": "html",
       "width": "{{ columnSize.0 }}",
@@ -890,7 +895,7 @@
       "motion": "{{ afterRowMotion.map }}"
     },
     "beforeColumnBeside": {
-      "$when": "columnBeside",
+      "$when": ["columnBeside", "!reveal=wipe"],
       "name": "before_column",
       "type": "html",
       "width": "{{ columnSize.0 }}",
@@ -944,7 +949,7 @@
       "css": " .f { align-items: stretch } .p { flex-grow: 1 }"
     },
     "beforeCaptionBadge": {
-      "$when": ["captionLabels", "badges", "beforeBadge"],
+      "$when": ["captionLabels", "badges", "beforeBadge", "!reveal=wipe"],
       "name": "before_label",
       "type": "html",
       "width": 592,
@@ -960,7 +965,7 @@
       }
     },
     "beforeCaptionText": {
-      "$when": ["captionLabels", "text"],
+      "$when": ["captionLabels", "text", "!reveal=wipe"],
       "name": "before_text",
       "type": "html",
       "width": 592,
@@ -1092,6 +1097,7 @@
       "cues": {},
       "layout": {
         "type": "comparison",
+        "reveal": "{{ revealMode.value }}",
         "orientation": "{{ orientation }}",
         "duration": "{{ duration }}",
         "hold": "{{ hold }}",

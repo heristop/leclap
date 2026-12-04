@@ -502,6 +502,12 @@ describe('evidence rules: viewport mode and its sides', () => {
     ]);
   });
 
+  it('advises when a walkthrough sets reveal', () => {
+    const found = rule([{ name: 'tour', mode: 'walkthrough', sides: [capture('a')], reveal: 'wipe' }]);
+
+    expect(found).toEqual(['warn evidence_walkthrough_keys_unused viewports[0].reveal']);
+  });
+
   it('accepts compare content written before mode existed', () => {
     const example = JSON.parse(
       readFileSync(

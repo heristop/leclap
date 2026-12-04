@@ -157,20 +157,23 @@ function chipLeft(chip: string, edge: number, band: Band, mirrored: boolean): nu
 
 interface Placed {
   filters: Filter[];
-  /** Where the chip is anchored: the pill's far edge, or the pane edge when there is no pill. */
+  /** Where the chip is anchored: the pill's far edge, or the pane edge (less the margin) when there is no pill. */
   edge: number;
+  /** The after pane of a wipe: its copy is mirrored to the right edge. */
+  mirrored: boolean;
+  /** One baseline for the label and the chip, set by the label size. */
+  baseline: number;
 }
 
 function labelPart(layout: ComparisonLayout, env: LabelEnv, index: number, rect: Rect, band: Band): Placed {
   const pane = layout.panes[index];
   const mirrored = index === 1 && layout.reveal === 'wipe';
+  const baseline = band.top + band.height / 2 + band.size.label * CAP_RATIO;
 
-  if (!pane.label) return { filters: [], edge: mirrored ? rect.x + rect.w : rect.x };
+  if (!pane.label) return { filters: [], edge: mirrored ? rect.x + rect.w - band.margin : rect.x, mirrored, baseline };
 
   const { width } = paneLabelGeometry(layout, band.frame, pane.label);
   const x = pillX(rect, width, mirrored);
-  // One baseline for the label and the chip, set by the label size.
-  const baseline = band.top + band.height / 2 + band.size.label * CAP_RATIO;
   const filters = [
     ...pill(env, x, band, width, pane.accent ?? ACCENTS[index]),
     drawText(layout, env, {
@@ -182,18 +185,17 @@ function labelPart(layout: ComparisonLayout, env: LabelEnv, index: number, rect:
     }),
   ];
 
-  return { filters, edge: mirrored ? x - band.margin : x + width + band.margin };
+  return { filters, edge: mirrored ? x - band.margin : x + width + band.margin, mirrored, baseline };
 }
 
 function paneLabels(layout: ComparisonLayout, env: LabelEnv, index: number, rect: Rect, band: Band): Filter[] {
-  const { filters, edge } = labelPart(layout, env, index, rect, band);
+  const { filters, edge, mirrored, baseline } = labelPart(layout, env, index, rect, band);
   const chip = layout.panes[index].chip;
 
   if (!chip) return filters;
 
-  const baseline = band.top + band.height / 2 + band.size.label * CAP_RATIO;
   const color = layout.labels?.chipColor ?? CHIP_COLOR;
-  const x = chipLeft(chip, edge, band, index === 1 && layout.reveal === 'wipe');
+  const x = chipLeft(chip, edge, band, mirrored);
 
   return [...filters, drawText(layout, env, { text: chip, x: String(x), baseline, size: band.size.chip, color })];
 }

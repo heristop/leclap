@@ -156,24 +156,28 @@ describe('probe traits of synthesized clips', () => {
 });
 
 describe('footage edits on real renders', () => {
-  it('trims leading, trailing and long silences out of a take', async () => {
-    const { output, qc, manifest } = await render(
-      {
-        meta: { name: 'trim-silence' },
-        global: { musicEnabled: false },
-        sections: [{ type: 'project_video', name: 'take', options: { trimSilence: true } }],
-      } as unknown as TemplateDescriptor,
-      { userVideoPaths: { take: clips.take } }
-    );
+  it.each([true, { gaps: {} }])(
+    'trims leading, trailing and long silences out of a take (%j)',
+    async (trimSilence) => {
+      const { output, qc, manifest } = await render(
+        {
+          meta: { name: 'trim-silence' },
+          global: { musicEnabled: false },
+          sections: [{ type: 'project_video', name: 'take', options: { trimSilence } }],
+        } as unknown as TemplateDescriptor,
+        { userVideoPaths: { take: clips.take } }
+      );
 
-    // Kept: [0.65, 1.95] and [3.15, 4.45] (0.15 s margins around the speech) = 2.6 s of the 5.5 s take.
-    expect(duration(output)).toBeGreaterThan(2.45);
-    expect(duration(output)).toBeLessThan(2.8);
-    expect(check(qc, 'duration')?.status).toBe('pass');
-    expect(check(qc, 'audio_present')?.status).toBe('pass');
-    expect(check(qc, 'av_drift')?.status).toBe('pass');
-    expect(manifest.graph.commands.some((command) => command.includes('concat=n=2:v=1:a=1'))).toBe(true);
-  }, 240000);
+      // Kept: [0.65, 1.95] and [3.15, 4.45] (0.15 s margins around the speech) = 2.6 s of the 5.5 s take.
+      expect(duration(output)).toBeGreaterThan(2.45);
+      expect(duration(output)).toBeLessThan(2.8);
+      expect(check(qc, 'duration')?.status).toBe('pass');
+      expect(check(qc, 'audio_present')?.status).toBe('pass');
+      expect(check(qc, 'av_drift')?.status).toBe('pass');
+      expect(manifest.graph.commands.some((command) => command.includes('concat=n=2:v=1:a=1'))).toBe(true);
+    },
+    240000
+  );
 
   it('cuts explicit keep windows on every backend (no analysis needed)', async () => {
     const { output, qc } = await render(

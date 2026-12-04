@@ -420,9 +420,11 @@ describe('footage validation', () => {
   it('flags strength on a non-LUT look, conflicting or empty trims, bad windows and cutaways', () => {
     expect(codes([clip({ look: { preset: 'warm', strength: 0.5 } })])).toContain('look_strength_unsupported');
     expect(codes([clip({})], { look: { preset: 'cinematic', strength: 0.2 } })).toContain('look_strength_unsupported');
-    expect(codes([clip({ options: { duration: 4, keep: [[0, 1]], trimSilence: true } })])).toContain(
-      'keep_and_trim_silence'
-    );
+    for (const trimSilence of [true, {}]) {
+      expect(codes([clip({ options: { duration: 4, keep: [[0, 1]], trimSilence } })])).toContain(
+        'keep_and_trim_silence'
+      );
+    }
     expect(codes([clip({ options: { duration: 4, trimSilence: { edges: false } } })])).toContain('trim_silence_noop');
     expect(codes([clip({ options: { duration: 4, keep: [[2, 1]] } })])).toContain('keep_range_invalid');
     expect(

@@ -23,7 +23,8 @@ export const FOOTAGE_GUIDE = {
   trimSilence: {
     example: { options: { trimSilence: { gaps: { minSilence: 0.6, margin: 0.15, threshold: -35 } } } },
     rules: [
-      'true trims silent edges and long pauses. {} trims only edges. Use gaps:{} to trim internal pauses.',
+      'true (= gaps:{}) trims silent edges and long pauses. {} trims only edges; edges:false keeps them. ' +
+        'gaps:{} adds pause cutting; its minSilence/margin/threshold also set where the edges are cut.',
       'Pauses shorter than minSilence are never cut; margin seconds of each pause stay next to the speech.',
       'Node only (silencedetect). The section length then depends on the analysis: section-relative and beat ' +
         'references after it cannot resolve. On browser/device pass the windows as options.keep.',

@@ -104,27 +104,28 @@ export function comparisonHoldSpan(layout: ComparisonLayout, fps: number): { fro
   return frameHold(layout, fps);
 }
 
-/** Seconds the wipe divider takes to cross the pane, at most half the hold. */
+/** Seconds the wipe divider takes to cross the pane by default (`wipe.duration`), at most half the hold. */
 export const WIPE_SECONDS = 0.8;
 
 /**
  * The wipe sweep in section time: it starts on the hold's first frame (after the overview pass) and lasts
- * WIPE_SECONDS, at most half the hold and at least one frame; without a hold it is centred in the focus pass.
- * Null unless `reveal` is `wipe`.
+ * `wipe.duration` (default WIPE_SECONDS), at most half the hold and at least one frame; without a hold it is
+ * centred in the focus pass, at most half of it. Null unless `reveal` is `wipe`.
  */
 export function comparisonWipe(layout: ComparisonLayout, fps: number): { at: number; duration: number } | null {
   if (layout.reveal !== 'wipe') return null;
 
   const timeline = comparisonTimeline(layout, fps);
   const frame = 1 / fps;
+  const asked = layout.wipe?.duration ?? WIPE_SECONDS;
 
   if (layout.hold) {
-    const duration = round(Math.max(frame, Math.min(WIPE_SECONDS, timeline.holdFrames / fps / 2)));
+    const duration = round(Math.max(frame, Math.min(asked, timeline.holdFrames / fps / 2)));
 
     return { at: frameHold(layout, fps).from, duration };
   }
 
-  const duration = round(Math.max(frame, Math.min(WIPE_SECONDS, timeline.focus / 2)));
+  const duration = round(Math.max(frame, Math.min(asked, timeline.focus / 2)));
 
   return { at: round(timeline.overview + (timeline.focus - duration) / 2), duration };
 }

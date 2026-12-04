@@ -84,13 +84,14 @@ describe('comparison wipe lowering', () => {
     const chains = comparisonGraph(layout(), env());
     const pads = filtersOf(chains, 'pad');
     const crops = filtersOf(chains, 'crop');
-    const composite = chains.find((c) => c.inputs?.[0] === 'cmp_p0' && c.filters[0]?.type === 'overlay');
+    const composite = chains.find((c) => c.inputs?.[1] === 'cmp_wa' && c.filters[0]?.type === 'overlay');
     const canvas = filtersOf(chains, 'overlay').filter((v) => v === `${R.x}:${R.y}:eof_action=repeat`);
 
     expect(pads).toContain(`w=${2 * R.w}:h=${R.h}:x=0:y=0`);
     expect(writer(chains, 'cmp_p1')).toBeDefined();
     expect(crops.some((v) => v.startsWith(`w=${R.w}:h=${R.h}:x='2*floor(`))).toBe(true);
     expect(composite).toBeDefined();
+    expect(ancestors(chains, composite?.inputs?.[0] ?? '').has('cmp_p0')).toBe(true);
     expect(ancestors(chains, composite?.inputs?.[1] ?? '').has('cmp_p1')).toBe(true);
     expect(canvas).toHaveLength(1);
   });
@@ -104,17 +105,17 @@ describe('comparison wipe lowering', () => {
     expect(wipe).toEqual({ at: 1.5, duration: 0.8 });
     expect(crop).toContain(`lt(t,${fmt(wipe?.at ?? 0)})`);
     expect(crop).toContain(`lt(t,${fmt((wipe?.at ?? 0) + (wipe?.duration ?? 0))})`);
-    // Half-open: the divider is gone on the sweep's last instant, the poster time of a short hold.
-    expect(filtersOf(chains, 'overlay').filter((v) => v.endsWith(`enable='gte(t,1.5)*lt(t,2.3)'`))).toHaveLength(1);
+    // Half-open: the divider and its shadow are gone on the sweep's last instant, the poster time of a short hold.
+    expect(filtersOf(chains, 'overlay').filter((v) => v.endsWith(`enable='gte(t,1.5)*lt(t,2.3)'`))).toHaveLength(2);
     expect(filtersOf(chains, 'overlay').some((v) => v.includes('between('))).toBe(false);
-    expect(filtersOf(chains, 'color').some((v) => v.startsWith(`c=0xFFFFFF:s=4x${R.h}`))).toBe(true);
+    expect(filtersOf(chains, 'color').some((v) => v.startsWith(`c=0xFFFFFF@0.9:s=2x${R.h}`))).toBe(true);
   });
 
   it("wipe keeps each pane's redact chain first", () => {
     const rect = { x: 100, y: 60, w: 200, h: 120 };
     const chains = comparisonGraph(layout({}, [{ redact: [rect] }, {}]), env());
     const raw = chains.filter((c) => c.inputs?.includes('input:cmp_0'));
-    const composite = chains.find((c) => c.inputs?.[0] === 'cmp_p0' && c.filters[0]?.type === 'overlay');
+    const composite = chains.find((c) => c.inputs?.[1] === 'cmp_wa' && c.filters[0]?.type === 'overlay');
     const before = ancestors(chains, 'cmp_p0');
 
     expect(() => assertPaneRedacted(chains, 'input:cmp_0', 0)).not.toThrow();
@@ -131,7 +132,7 @@ describe('comparison wipe lowering', () => {
   it('rounded corners mask the composed pane once', () => {
     const chains = comparisonGraph(layout({}, [{ radius: 12 }, { radius: 12 }]), env());
     const merges = chains.filter((c) => c.filters.some((f) => f.type === 'alphamerge'));
-    const composite = chains.find((c) => c.inputs?.[0] === 'cmp_p0' && c.filters[0]?.type === 'overlay');
+    const composite = chains.find((c) => c.inputs?.[1] === 'cmp_wa' && c.filters[0]?.type === 'overlay');
     const out = composite?.outputs?.[0] ?? '';
 
     expect(merges).toHaveLength(1);

@@ -172,6 +172,35 @@ describe('evidence partials on the engine', () => {
     expect(section.graphics).toHaveLength(1);
   });
 
+  it('a wipe comparison hands its look to layout.wipe, the viewport direction first', () => {
+    const wipeOf = (vars: Bag) =>
+      (expanded(shell({ comparison: { ...COPY, ...vars } })).sections[1] as Bag).layout.wipe;
+    const house = {
+      wipeDirection: 'top',
+      wipeDuration: 1.2,
+      wipeEase: 'linear',
+      wipeHandle: false,
+      wipeColor: '#000000',
+    };
+
+    expect(wipeOf({ reveal: 'wipe' })).toEqual({
+      from: 'right',
+      duration: 0.8,
+      ease: 'in-out',
+      handle: true,
+      divider: { color: '#FFFFFF' },
+    });
+    expect(wipeOf({ reveal: 'wipe', ...house })).toEqual({
+      from: 'top',
+      duration: 1.2,
+      ease: 'linear',
+      handle: false,
+      divider: { color: '#000000' },
+    });
+    expect(wipeOf({ reveal: 'wipe', ...house, wipeFrom: 'left' }).from).toBe('left');
+    expect(wipeOf({ wipeFrom: 'left' })).toBeUndefined();
+  });
+
   it('a comparison without reveal expands as before', () => {
     const plain = expanded(shell({ comparison: COPY })).sections[1] as Bag;
     const explicit = expanded(shell({ comparison: { ...COPY, reveal: null } })).sections[1] as Bag;

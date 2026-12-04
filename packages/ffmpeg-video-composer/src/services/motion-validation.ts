@@ -49,11 +49,15 @@ function elementMotionUses(key: string, motion: unknown, path: string, owner: Re
   }));
 }
 
+// A comparison wipe's `ease` is its own enum (in-out, out, linear), checked by the layout schema.
+const OWN_EASE = /\.layout\.wipe$/;
+
 function collectRecord(record: Record<string, unknown>, path: string, uses: Use[]): void {
   for (const [key, child] of Object.entries(record)) {
     const childPath = `${path}.${key}`;
+    const easing = key === 'easing' || (key === 'ease' && !OWN_EASE.test(path));
 
-    if (key === 'easing' || key === 'ease') uses.push({ path: childPath, kind: 'easing', value: child, owner: record });
+    if (easing) uses.push({ path: childPath, kind: 'easing', value: child, owner: record });
 
     if (key === 'animate') uses.push({ path: childPath, kind: 'animate', value: child, owner: record });
 

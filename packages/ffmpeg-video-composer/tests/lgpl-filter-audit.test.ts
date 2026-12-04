@@ -311,12 +311,28 @@ describe('LGPL device filter audit', () => {
         input: (key: string) => `input:${key}`,
       }
     );
+    // A wipe from the top with its shadow, a coloured divider and the handle: generated images faded and overlaid.
+    const chrome = layoutToFilters(
+      {
+        type: 'comparison',
+        reveal: 'wipe',
+        wipe: { from: 'top', duration: 1, ease: 'out', handle: true, divider: { color: '#ff0000', width: 3 } },
+        duration: 2,
+        hold: { at: 1, for: 2 },
+        panes: [
+          { source: 'a.webm', radius: 12 },
+          { source: 'b.webm', radius: 12 },
+        ],
+      } as never,
+      { ...env, self: 'x', sections: [], input: (key: string) => `input:${key}` }
+    );
     const types = (filters: Filter[]): string[] =>
       filters.flatMap((f) => (f.graph ? f.graph.flatMap((chain) => types(chain.filters)) : [f.type]));
 
     expect(types(wipe)).toContain('crop');
+    expect(types(chrome)).toEqual(expect.arrayContaining(['fade', 'fps', 'format', 'color', 'overlay']));
 
-    for (const type of types([...fill, ...layouts, ...wipe])) {
+    for (const type of types([...fill, ...layouts, ...wipe, ...chrome])) {
       expect(enabled.has(type), `mask/layout emits "${type}"`).toBe(true);
       expect(ENGINE_EMITTED_FILTERS as readonly string[], type).toContain(type);
     }

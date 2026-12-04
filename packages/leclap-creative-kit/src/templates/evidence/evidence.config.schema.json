@@ -1951,6 +1951,38 @@
                   "type": "null"
                 }
               ]
+            },
+            "wipe": {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "type": "string",
+                  "enum": ["right", "left", "top", "bottom"],
+                  "description": "The edge the after enters from (default right); a viewport may turn it with wipeFrom."
+                },
+                "duration": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 10,
+                  "description": "Seconds the edge takes to cross the pane (default 0.8), at most half the hold."
+                },
+                "ease": {
+                  "type": "string",
+                  "enum": ["in-out", "out", "linear"],
+                  "description": "How the edge moves: in-out (default), out or linear."
+                },
+                "handle": {
+                  "type": "boolean",
+                  "description": "A round knob with two chevrons on the divider (default true)."
+                },
+                "color": {
+                  "type": "string",
+                  "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$",
+                  "description": "Colour of the divider and the knob (default #FFFFFF)."
+                }
+              },
+              "additionalProperties": false,
+              "description": "The wipe of a viewport with reveal \"wipe\": a shadow always rides its edge."
             }
           },
           "additionalProperties": false,

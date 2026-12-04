@@ -115,12 +115,39 @@ export const SlowmoFactorSchema = z.union([z.number().gt(0).lt(1), z.number().gt
   error: 'between 0 and 4, not 1 (normal speed)',
 });
 
+// The look and timing of a comparison wipe (`reveal: "wipe"`); read only on a wipe. The divider is an object of its
+// own (not DividerSchema): its prose is the comparison's.
+export const WIPE_FROM = ['right', 'left', 'top', 'bottom'] as const;
+export const WIPE_EASES = ['in-out', 'out', 'linear'] as const;
+
+const ComparisonWipeSchema = z
+  .object({
+    from: z.enum(WIPE_FROM).optional(),
+    duration: z.number().gt(0).max(10).optional(),
+    ease: z.enum(WIPE_EASES).optional(),
+    divider: z
+      .union([
+        z.literal(false),
+        z
+          .object({
+            color: ColorToken.optional(),
+            width: z.number().gt(0).max(16).optional(),
+          })
+          .strict(),
+      ])
+      .optional(),
+    shadow: z.boolean().optional(),
+    handle: z.boolean().optional(),
+  })
+  .strict();
+
 export const ComparisonLayoutSchema = z
   .object({
     type: z.literal('comparison'),
     panes: z.array(ComparisonPaneSchema).length(2),
     orientation: z.enum(['auto', 'landscape', 'portrait']).optional(),
     reveal: z.enum(['side-by-side', 'wipe']).optional(),
+    wipe: ComparisonWipeSchema.optional(),
     duration: z.number().gt(0).max(60),
     hold: z
       .object({

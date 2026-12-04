@@ -455,6 +455,40 @@ describe('comparison wipe timing', () => {
     expect(comparisonWipe(layout({ reveal: 'wipe', duration: 1 }), 30)).toEqual({ at: 0.25, duration: 0.5 });
   });
 
+  it('comparisonWipe takes wipe.duration, clamped to half the hold and floored at one frame', () => {
+    const held = (duration: number, hold = { at: 1.5, for: 2.4 }) =>
+      comparisonWipe(layout({ reveal: 'wipe', hold, wipe: { duration } }), 30);
+
+    expect(held(0.5)).toEqual({ at: 1.5, duration: 0.5 });
+    expect(held(3)).toEqual({ at: 1.5, duration: 1.2 });
+    expect(held(0.001)?.duration).toBe(0.033333);
+    expect(comparisonWipe(layout({ reveal: 'wipe', duration: 1, wipe: { duration: 2 } }), 30)).toEqual({
+      at: 0.25,
+      duration: 0.5,
+    });
+  });
+
+  it('a template takes every wipe ease and direction: the wipe ease is its own enum, not a motion easing', () => {
+    for (const ease of ['in-out', 'out', 'linear'] as const) {
+      const template = descriptor(undefined, { reveal: 'wipe', wipe: { ease, from: 'top', handle: true } });
+      const result = new TemplateValidator().validateTemplate(template);
+
+      expect(result.errors ?? []).toEqual([]);
+    }
+  });
+
+  it('a wipe key without reveal wipe is comparison_wipe_unused at layout.wipe', () => {
+    const errors = (extra: Partial<ComparisonLayout>) =>
+      validateLayouts(descriptor(undefined, extra) as unknown as TemplateDescriptor)
+        .filter((e) => e.code === 'comparison_wipe_unused')
+        .map((e) => e.path);
+
+    expect(errors({ wipe: { from: 'left' } })).toEqual(['sections[0].layout.wipe']);
+    expect(errors({ reveal: 'side-by-side', wipe: { from: 'left' } })).toEqual(['sections[0].layout.wipe']);
+    expect(errors({ reveal: 'wipe', wipe: { from: 'left' } })).toEqual([]);
+    expect(errors({ reveal: 'wipe' })).toEqual([]);
+  });
+
   it('comparisonWipe is null side by side', () => {
     expect(comparisonWipe(layout({ hold: { at: 1.5, for: 2.4 } }), 30)).toBeNull();
     expect(comparisonWipe(layout({ reveal: 'side-by-side', hold: { at: 1.5, for: 2.4 } }), 30)).toBeNull();

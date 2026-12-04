@@ -65,7 +65,12 @@
               "type": "enum",
               "options": ["side-by-side", "wipe"],
               "default": "side-by-side",
-              "description": "side-by-side: the two captures next to each other. wipe: one pane where a divider sweeps right to left and shows the after; needs both sides the same size, and refuses a highlight rect for each side."
+              "description": "side-by-side: the two captures next to each other. wipe: one pane where a divider sweeps across and shows the after (from the right by default: motion.wipe.from, or wipeFrom); needs both sides the same size, and refuses a highlight rect for each side."
+            },
+            "wipeFrom": {
+              "type": "enum",
+              "options": ["right", "left", "top", "bottom"],
+              "description": "With reveal wipe: the edge the after enters from for this viewport; default motion.wipe.from (right)."
             },
             "steps": {
               "type": "list",
@@ -649,6 +654,12 @@
           "variant": "{{ item.orientation }}CapturesHouse",
           "variables": {
             "reveal": "{{ item.reveal }}",
+            "wipeFrom": "{{ item.wipeFrom }}",
+            "wipeDirection": "{{ evidence.motion.wipe.from }}",
+            "wipeDuration": "{{ evidence.motion.wipe.duration }}",
+            "wipeEase": "{{ evidence.motion.wipe.ease }}",
+            "wipeHandle": "{{ evidence.motion.wipe.handle }}",
+            "wipeColor": "{{ evidence.motion.wipe.color }}",
             "sectionName": "",
             "beforeSource": "{{ item.sides.0.capture }}",
             "afterSource": "{{ item.sides.1.capture }}",

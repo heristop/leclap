@@ -1,0 +1,96 @@
+// The look of a comparison wipe (`layout.wipe`), resolved against the frame: the edge the after enters from, the
+// ease of the sweep, and the divider, shadow and handle that ride the edge. Sizes are px at a 1280-wide reference
+// and scale with the frame, like the comparison geometry. Pure: shared by the lowering and its tests.
+
+import type { ComparisonLayout } from '../../schemas/layout.schemas';
+import type { Size } from './comparison-geometry';
+
+export type WipeFrom = 'right' | 'left' | 'top' | 'bottom';
+
+const REFERENCE_WIDTH = 1280;
+
+/** The divider: white at 0.9 alpha, 2 px at 1280 wide (3 px at 1080p). */
+export const WIPE_DIVIDER = { color: '#FFFFFF', alpha: 0.9, width: 2 };
+/** The shadow the after casts on the before: a gaussian falloff reaching `reach` px, `peak` alpha at the edge. */
+export const WIPE_SHADOW = { reach: 30, peak: 0.16 };
+/** The handle: a knob of `diameter` px with a soft halo of `halo` px, and chevrons `stroke` px thick. */
+export const WIPE_HANDLE = { diameter: 40, halo: 6, stroke: 2.5, color: '#FFFFFF', chevrons: '#1D1D1F' };
+
+// The curves trackExpr reads for each ease; in-out is the cubic ease the wipe has always used.
+const CURVES = { 'in-out': 'ease-in-out-cubic', out: 'ease-out-cubic', linear: 'linear' } as const;
+const FADE_IN_FRAMES = 3;
+const FADE_OUT_FRAMES = 4;
+
+export interface WipeLook {
+  from: WipeFrom;
+  /** The trackExpr curve of the edge. */
+  curve: (typeof CURVES)[keyof typeof CURVES];
+  /** The edge moves along x (from right or left), else along y. */
+  horizontal: boolean;
+  /** The after enters from the low edge (left or top): the edge moves from 0 to the pane size. */
+  rising: boolean;
+  divider: { color: string; width: number } | null;
+  shadow: { reach: number; peak: number } | null;
+  handle: { diameter: number; halo: number; stroke: number; color: string; chevrons: string } | null;
+}
+
+function even(n: number): number {
+  return Math.max(2, 2 * Math.round(n / 2));
+}
+
+type WipeOptions = NonNullable<ComparisonLayout['wipe']>;
+
+function dividerOf(wipe: WipeOptions, k: number): WipeLook['divider'] {
+  if (wipe.divider === false) return null;
+
+  const divider = wipe.divider ?? {};
+
+  return {
+    color: divider.color ?? WIPE_DIVIDER.color,
+    width: Math.max(1, Math.round((divider.width ?? WIPE_DIVIDER.width) * k)),
+  };
+}
+
+function handleOf(wipe: WipeOptions, k: number, divider: WipeLook['divider']): WipeLook['handle'] {
+  if (wipe.handle !== true) return null;
+
+  return {
+    diameter: even(WIPE_HANDLE.diameter * k),
+    halo: even(WIPE_HANDLE.halo * k),
+    stroke: Number((WIPE_HANDLE.stroke * k).toFixed(2)),
+    color: divider?.color ?? WIPE_HANDLE.color,
+    chevrons: WIPE_HANDLE.chevrons,
+  };
+}
+
+/** The resolved wipe look on a frame. */
+export function wipeLook(layout: Pick<ComparisonLayout, 'wipe'>, frame: Size): WipeLook {
+  const wipe = layout.wipe ?? {};
+  const k = Math.max(frame.w, frame.h) / REFERENCE_WIDTH;
+  const from = wipe.from ?? 'right';
+  const divider = dividerOf(wipe, k);
+
+  return {
+    from,
+    curve: CURVES[wipe.ease ?? 'in-out'],
+    horizontal: from === 'right' || from === 'left',
+    rising: from === 'left' || from === 'top',
+    divider,
+    shadow: wipe.shadow === false ? null : { reach: even(WIPE_SHADOW.reach * k), peak: WIPE_SHADOW.peak },
+    handle: handleOf(wipe, k, divider),
+  };
+}
+
+function round(value: number): number {
+  return Number(value.toFixed(6));
+}
+
+/**
+ * Seconds the divider, shadow and handle take to fade in (from the sweep start) and out (to its end): 3 and 4
+ * frames, or the same 3:4 share of a sweep shorter than 7 frames.
+ */
+export function wipeFades(sweep: { duration: number }, fps: number): { in: number; out: number } {
+  const share = Math.min(1, (sweep.duration * fps) / (FADE_IN_FRAMES + FADE_OUT_FRAMES));
+
+  return { in: round((FADE_IN_FRAMES / fps) * share), out: round((FADE_OUT_FRAMES / fps) * share) };
+}

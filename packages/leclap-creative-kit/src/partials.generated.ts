@@ -533,7 +533,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
   {
     id: 'evidence-comparison',
     description:
-      'Before / after evidence: two captures side by side, held and highlighted on the change, with a header, a title and a description for each pane and a callout that shows during the hold. Every look and timing choice is a variable with a default, and the values are escaped. beforeSource and afterSource take a media path or a --video binding name (a binding is probed, so focus, the highlights and the fit follow the real capture size). The hold is holdAt for holdFor seconds; a zoom, a slow passage and a spotlight appear once focusRect, slowmoAt and slowmoSpan, or spotlightRect are given (their look is focusRamp, focusScale, focusMode, slowmoFactor, spotlightDim, spotlightColor). One variable switches a feature off with everything that depends on it: hold, focus, slowmo and spotlight take null (or holdFor null, zoom false, dim false); badges, chips, showIcon, showTicket and showViewport take false; highlight, callout, header and text take false; a piece of copy, a badge, a chip, a highlight rect or the icon takes null and leaves no empty element; the highlight rects and the callout texts are null until a ref gives them. Colours default to the theme (global.theme), so one palette serves the whole video. A ref picks another frame with "variant": "portrait" (a 720x1280 video of tall captures) "portraitCaptures" (tall captures in a 1280x720 video) or "landscapeCaptures" (the default frame, by name); keep the chips short there, or give them null. holdLength replaces holdFor for one ref. zoomTarget and spotlightTarget "highlight" zoom and light each pane on its own highlight rect; focusDelay, focusPadding and focusFrame ("pane") wait inside the hold, keep a margin and zoom the letterbox too; spotlightFollow and highlightFollow draw the dimming and the frame on the capture for the whole hold. labelPosition "caption" puts the badge as text above each pane and the title under it; headerXY places the header line and productColor colours the product. reveal "wipe" shows one pane where a divider sweeps right to left across the hold and shows the after; it keeps the after side\'s title, description and callout only, labels both sides with the pane pills whatever labelPosition says, needs both captures at the same size, and refuses a separate highlight, zoom or spotlight rect for each side.',
+      'Before / after evidence: two captures side by side, held and highlighted on the change, with a header, a title and a description for each pane and a callout that shows during the hold. Every look and timing choice is a variable with a default, and the values are escaped. beforeSource and afterSource take a media path or a --video binding name (a binding is probed, so focus, the highlights and the fit follow the real capture size). The hold is holdAt for holdFor seconds; a zoom, a slow passage and a spotlight appear once focusRect, slowmoAt and slowmoSpan, or spotlightRect are given (their look is focusRamp, focusScale, focusMode, slowmoFactor, spotlightDim, spotlightColor). One variable switches a feature off with everything that depends on it: hold, focus, slowmo and spotlight take null (or holdFor null, zoom false, dim false); badges, chips, showIcon, showTicket and showViewport take false; highlight, callout, header and text take false; a piece of copy, a badge, a chip, a highlight rect or the icon takes null and leaves no empty element; the highlight rects and the callout texts are null until a ref gives them. Colours default to the theme (global.theme), so one palette serves the whole video. A ref picks another frame with "variant": "portrait" (a 720x1280 video of tall captures) "portraitCaptures" (tall captures in a 1280x720 video) or "landscapeCaptures" (the default frame, by name); keep the chips short there, or give them null. holdLength replaces holdFor for one ref. zoomTarget and spotlightTarget "highlight" zoom and light each pane on its own highlight rect; focusDelay, focusPadding and focusFrame ("pane") wait inside the hold, keep a margin and zoom the letterbox too; spotlightFollow and highlightFollow draw the dimming and the frame on the capture for the whole hold. labelPosition "caption" puts the badge as text above each pane and the title under it; headerXY places the header line and productColor colours the product. reveal "wipe" shows one pane where a divider sweeps across the hold and shows the after: it enters from wipeDirection (right, left, top or bottom; wipeFrom turns it for one ref) in wipeDuration seconds with the wipeEase ease, a shadow, a wipeColor divider and, with wipeHandle, a knob on it; it keeps the after side\'s title, description and callout only, labels both sides with the pane pills whatever labelPosition says, needs both captures at the same size, and refuses a separate highlight, zoom or spotlight rect for each side.',
     variables: {
       beforeSource: 'captures/before.webm',
       afterSource: 'captures/after.webm',
@@ -566,6 +566,21 @@ export const APP_PARTIALS: TemplatePartial[] = [
       zoom: true,
       reveal: null,
       revealMode: { $when: 'reveal=wipe', value: 'wipe' },
+      wipeFrom: null,
+      wipeDirection: 'right',
+      wipeDuration: 0.8,
+      wipeEase: 'in-out',
+      wipeHandle: true,
+      wipeColor: '#FFFFFF',
+      wipeSide: { $first: [{ $when: 'wipeFrom', value: '{{ wipeFrom }}' }, { value: '{{ wipeDirection }}' }] },
+      wipe: {
+        $when: 'reveal=wipe',
+        from: '{{ wipeSide.value }}',
+        duration: '{{ wipeDuration }}',
+        ease: '{{ wipeEase }}',
+        handle: '{{ wipeHandle }}',
+        divider: { color: '{{ wipeColor }}' },
+      },
       focusRect: null,
       focusRamp: null,
       focusScale: null,

@@ -13,6 +13,7 @@ import { FALLBACK_FONT_NOTE, FontFamily } from './evidence-font.schemas';
 import { EvidencePosterSchema } from './evidence-poster.schemas';
 import { LABELS_SHAPE } from './evidence-labels.schemas';
 import { LAYOUT_SHAPE } from './evidence-layout.schemas';
+import { WIPE_MOTION_KEYS } from './evidence-wipe.schemas';
 import {
   CARD_STYLES,
   CARD_STYLE_NOTE,
@@ -268,6 +269,7 @@ export const EvidenceConfigSchema = group(
           },
           'The spotlight of a viewport that gives a spotlight region.'
         ).nullable(),
+        wipe: group(WIPE_MOTION_KEYS, 'The wipe of a viewport with reveal "wipe": a shadow always rides its edge.'),
       },
       'Timing defaults: a viewport says where, the house says how. null switches one off everywhere.'
     ),

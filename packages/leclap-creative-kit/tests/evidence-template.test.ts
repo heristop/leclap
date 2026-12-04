@@ -1247,6 +1247,50 @@ describe('the phone layout: layout.portrait and layout.ringColor', () => {
   });
 });
 
+describe('evidence template: the wipe look', () => {
+  const [desktop] = CONTENT.viewports as Bag[];
+  const wipeOf = (viewport: Bag, project?: Bag, id: ShellId = 'evidence'): Bag | undefined =>
+    section(expanded(with_({ viewports: [viewport] }), project, id), 'compare_desktop').layout.wipe;
+
+  it.each(['evidence', 'evidence-dark', 'evidence-house'] as const)(
+    '%s wipes from the right in 0.8 s with a handle by default, and takes wipeFrom per viewport',
+    (id) => {
+      expect(TEMPLATE_DESCRIPTORS[id].global.fields.viewports.items.properties.wipeFrom).toMatchObject({
+        type: 'enum',
+        options: ['right', 'left', 'top', 'bottom'],
+      });
+      expect(wipeOf({ ...desktop, reveal: 'wipe' }, undefined, id)).toEqual({
+        from: 'right',
+        duration: 0.8,
+        ease: 'in-out',
+        handle: true,
+        divider: { color: '#FFFFFF' },
+      });
+      expect(wipeOf({ ...desktop, reveal: 'wipe', wipeFrom: 'bottom' }, undefined, id)?.from).toBe('bottom');
+    }
+  );
+
+  it('takes the house wipe from motion.wipe, and the viewport still turns it', () => {
+    const house = {
+      evidence: { motion: { wipe: { from: 'left', duration: 1.2, ease: 'out', handle: false, color: '#000000' } } },
+    };
+
+    expect(wipeOf({ ...desktop, reveal: 'wipe' }, house)).toEqual({
+      from: 'left',
+      duration: 1.2,
+      ease: 'out',
+      handle: false,
+      divider: { color: '#000000' },
+    });
+    expect(wipeOf({ ...desktop, reveal: 'wipe', wipeFrom: 'top' }, house)?.from).toBe('top');
+  });
+
+  it('hands no wipe to a side-by-side comparison', () => {
+    expect(wipeOf({ ...desktop, wipeFrom: 'top' })).toBeUndefined();
+    expect(wipeOf(desktop)).toBeUndefined();
+  });
+});
+
 describe('evidence template: the walkthrough and synthesis branches', () => {
   const fieldsOf = (id: ShellId): Bag => TEMPLATE_DESCRIPTORS[id].global.fields;
   const refs = (node: unknown, ref: string): number => {

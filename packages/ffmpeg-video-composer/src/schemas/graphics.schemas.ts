@@ -12,6 +12,7 @@ import {
 } from './graphics-stroke.schemas';
 import { pathGeometryError, pathStrokeFields } from './graphics-path.schemas';
 import { shapeFields, shapeGraphicError } from './graphics-shape.schemas';
+import { ELEMENT_WHEN } from './repeat.schemas';
 
 // ── animated graphics (docs/plans/motion-system.md §4.4) ──────────────────────
 //
@@ -43,6 +44,7 @@ const GraphicUnionSchema = z
       .object({
         type: z.literal('flash'),
         ...GRAPHIC_TIMING,
+        ...ELEMENT_WHEN,
         intensity: z.number().min(0).max(1).optional(),
       })
       .strict(),
@@ -50,6 +52,7 @@ const GraphicUnionSchema = z
       .object({
         type: z.literal('bars'),
         ...GRAPHIC_TIMING,
+        ...ELEMENT_WHEN,
         aspect: z.number().min(1).max(4).optional(),
       })
       .strict(),
@@ -57,6 +60,7 @@ const GraphicUnionSchema = z
       .object({
         type: z.literal('underline'),
         ...GRAPHIC_TIMING,
+        ...ELEMENT_WHEN,
         ...GRAPHIC_PLACEMENT,
         thickness: z.number().positive().max(80).optional(),
         origin: z.enum(['left', 'center', 'right']).optional(),
@@ -67,6 +71,7 @@ const GraphicUnionSchema = z
       .object({
         type: z.literal('frame'),
         ...GRAPHIC_TIMING,
+        ...ELEMENT_WHEN,
         inset: z.number().min(0).optional(),
         thickness: z.number().positive().max(40).optional(),
         ...frameStrokeFields,
@@ -81,6 +86,7 @@ const GraphicUnionSchema = z
       .object({
         type: z.literal('corners'),
         ...GRAPHIC_TIMING,
+        ...ELEMENT_WHEN,
         inset: z.number().min(0).optional(),
         length: z.number().positive().optional(),
         thickness: z.number().positive().max(40).optional(),
@@ -96,6 +102,7 @@ const GraphicUnionSchema = z
       .object({
         type: z.literal('path'),
         ...GRAPHIC_TIMING,
+        ...ELEMENT_WHEN,
         duration: z.number().positive().max(10).optional(),
         ...pathStrokeFields,
       })
@@ -109,6 +116,7 @@ const GraphicUnionSchema = z
       .object({
         type: z.literal('shape'),
         ...GRAPHIC_TIMING,
+        ...ELEMENT_WHEN,
         ...shapeFields,
       })
       .strict()
@@ -121,6 +129,7 @@ const GraphicUnionSchema = z
       .object({
         type: z.literal('wipe'),
         ...GRAPHIC_TIMING,
+        ...ELEMENT_WHEN,
         direction: z.enum(['left', 'right', 'up', 'down']).optional(),
       })
       .strict(),
@@ -128,6 +137,7 @@ const GraphicUnionSchema = z
       .object({
         type: z.literal('panel'),
         ...GRAPHIC_TIMING,
+        ...ELEMENT_WHEN,
         ...GRAPHIC_PLACEMENT,
         height: z.number().positive().optional(),
         from: z.enum(['left', 'right', 'top', 'bottom']).optional(),
@@ -137,6 +147,7 @@ const GraphicUnionSchema = z
       .object({
         type: z.literal('glitch'),
         ...GRAPHIC_TIMING,
+        ...ELEMENT_WHEN,
         intensity: z.number().min(0).max(1).optional(),
         tear: z.number().int().min(2).max(24).optional(),
         hold: z.number().int().min(1).max(6).optional(),
@@ -146,6 +157,7 @@ const GraphicUnionSchema = z
       .object({
         type: z.literal('focus'),
         ...GRAPHIC_TIMING,
+        ...ELEMENT_WHEN,
         direction: z.enum(['in', 'out']).optional(),
         amount: z.number().min(1).max(80).optional(),
       })
@@ -154,6 +166,7 @@ const GraphicUnionSchema = z
       .object({
         type: z.literal('progress'),
         ...GRAPHIC_TIMING,
+        ...ELEMENT_WHEN,
         duration: z.number().positive().max(600).optional(),
         position: z.enum(['top', 'bottom']).optional(),
         thickness: z.number().positive().max(80).optional(),
@@ -166,6 +179,7 @@ const GraphicUnionSchema = z
       .object({
         type: z.literal('ticker'),
         ...GRAPHIC_TIMING,
+        ...ELEMENT_WHEN,
         text: TranslationSchema.describe('The scrolling copy, per locale. {{ variables }} resolve first.'),
         speed: z.number().positive().max(2000).optional(),
         position: z.enum(['top', 'bottom']).optional(),
@@ -179,6 +193,7 @@ const GraphicUnionSchema = z
       .object({
         type: z.literal('bars-chart'),
         ...GRAPHIC_TIMING,
+        ...ELEMENT_WHEN,
         values: z.array(z.number().min(0)).min(1).max(12),
         labels: z.array(z.string().max(24)).max(12).optional(),
         max: z.number().positive().optional(),
@@ -197,6 +212,7 @@ const GraphicUnionSchema = z
     z
       .object({
         type: z.literal('impact'),
+        ...ELEMENT_WHEN,
         id: ElementIdSchema.optional(),
         at: timeValue(z.number().min(0)).optional(),
         until: timeValue(z.number().min(0)).optional(),

@@ -257,6 +257,23 @@ A name is a declared field (`synthesis`, `synthesis.points.0`) or a scope of an 
 
 Errors: `section_when_invalid` (`$when` is not a test or a non-empty list of tests, or a test is not `name`, `!name` or `name=value`) and `section_when_unknown` (a top-level gate names something undeclared).
 
+**Elements.** An entry of a section's `graphics`, `inputs` or `filters`, and of `global.animations`, takes the same `$when`, evaluated in the same pass with the same names: the repeat scopes in reach (each copy reads its own item), then the declared fields. A gate that holds strips `$when` from the element; one that does not removes the element from its list. Here a price badge is drawn only when `price` has a value:
+
+```json
+"global": { "fields": { "price": { "type": "text" } } },
+"sections": [
+  {
+    "name": "offer",
+    "type": "color_background",
+    "options": { "duration": 3 },
+    "graphics": [{ "type": "panel", "id": "badge", "$when": "price" }],
+    "filters": [{ "type": "drawtext", "values": { "text": "{{ price }}" }, "$when": "price" }]
+  }
+]
+```
+
+The section rules carry over, with the element's path in the finding (`sections[2].graphics[1].$when`, `global.animations[0].$when`): an unknown name on an element outside any partial (a top-level section, a copy of one, `global.animations`) is `section_when_unknown`, with a `suggestion`, and the element is dropped; inside an inline partial's `sections` it is left as written for the partial pass. Lenient validation keeps an element whose gate reads a stand-in item or a field with no value, so both branches are validated. A time field that names an element only a dropped one carried (`"at": "badge.end"` once `badge` is gone) is `when_reference_dropped`, at the referencing key: gate it with the same `$when`, or use seconds. Variants of a template are one template with gated branches, not one template per variant.
+
 ### Pre-filled ref variables and merged scopes (`global.scopes`)
 
 Fields, `{{ project.* }}` and the scopes below are resolved after the partials expand. So that a partial gets the value itself (and an [escaping](#partial-sections) partial can guard it), the `variables` of every authored partial ref, and nothing else, are filled **before** the partials expand:

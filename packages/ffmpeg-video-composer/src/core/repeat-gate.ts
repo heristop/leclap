@@ -1,7 +1,9 @@
 import { findLast } from './array-compat';
 import { nearestKey, valueAtPath, type FieldValue } from './fields';
 import { lookup as scopeValue } from './fields/scopes';
-import { hasGate, sectionGate, withoutGate, type GateLookup, type GateResult } from './section-when';
+import { ELEMENT_LISTS, hasGate, sectionGate, withoutGate, type GateLookup, type GateResult } from './section-when';
+import { sectionElements, timeSlots } from './timing/fields';
+import { parseTimeRef } from './timing/grammar';
 import type { ValidationError } from '../services/validation/types';
 
 // The `$when` of a section inside the repeat walk (core/repeat.ts): which names it reads, and what becomes of a
@@ -27,6 +29,8 @@ export interface GateWalk {
   shadowed: ReadonlySet<string>;
   /** False inside registered partial definitions, whose `$when` is a partial variable. */
   gating: boolean;
+  /** Inside an inline partial's `sections`: an element gate naming something unknown is left to the partial pass. */
+  nested?: boolean;
   lenient: boolean;
   errors: ValidationError[];
 }
@@ -132,7 +136,9 @@ export function pruneSections(node: Bag, scopes: GateScope[], at: string, walk: 
 
     const section = outcome.kind === 'keep' ? outcome.section : entry;
 
-    return [section.repeat === undefined ? pruneSections(section, scopes, here, inner) : section];
+    if (section.repeat !== undefined) return [section];
+
+    return [pruneSections(gateElements(section, scopes, here, inner), scopes, here, inner)];
   });
 
   return { ...node, sections: kept };
@@ -142,5 +148,108 @@ export function pruneSections(node: Bag, scopes: GateScope[], at: string, walk: 
 export function within<W extends GateWalk>(partial: Bag, walk: W): W {
   const names = isBag(partial.variables) ? Object.keys(partial.variables) : [];
 
-  return names.length === 0 ? walk : { ...walk, shadowed: new Set([...walk.shadowed, ...names]) };
+  return {
+    ...walk,
+    nested: true,
+    shadowed: names.length === 0 ? walk.shadowed : new Set([...walk.shadowed, ...names]),
+  };
+}
+
+// The `$when` of the elements of a section (graphics, inputs, filters) and of `global.animations`: the gate of a
+// section, read against the same scopes and fields, with the element's path in its findings. A time reference
+// naming an element its gate dropped is refused here, at the authored path, rather than later as an unknown id at
+// an index the pruning shifted.
+
+interface Dropped {
+  /** Where the element is authored in its section (`graphics[1]`). */
+  at: string;
+  id?: string;
+  when: unknown;
+}
+
+function gatedIn(list: unknown): list is unknown[] {
+  return Array.isArray(list) && list.some(hasGate);
+}
+
+// The id a time reference may name it by (core/timing/fields.ts: a graphic, a drawtext filter).
+function referable(key: string, entry: Bag): string | undefined {
+  const named = key === 'graphics' || (key === 'filters' && entry.type === 'drawtext');
+
+  return named && typeof entry.id === 'string' ? entry.id : undefined;
+}
+
+/** Where a list of elements sits: on the top level or not, and, for a section's list, its key and the dropped log. */
+export interface ListPlace {
+  top: boolean;
+  key?: string;
+  dropped?: Dropped[];
+}
+
+/**
+ * The entries of `list` whose gate holds (without their `$when`), those naming something unknown below the top
+ * level as written; the dropped ones are appended to `place.dropped`. `at` is the list's path (`global.animations`).
+ */
+export function gateList(list: unknown, scopes: GateScope[], at: string, walk: GateWalk, place: ListPlace): unknown {
+  if (!walk.gating || !gatedIn(list)) return list;
+
+  const { top, key = '', dropped = [] } = place;
+
+  return list.flatMap((entry, index): unknown[] => {
+    if (!isBag(entry) || !hasGate(entry)) return [entry];
+
+    const outcome = gate(entry, scopes, `${at}[${index}]`, top, walk);
+
+    if (outcome.kind === 'leave') return [entry];
+
+    if (outcome.kind === 'keep') return [outcome.section];
+
+    dropped.push({ at: `${key}[${index}]`, id: referable(key, entry), when: entry.$when });
+
+    return [];
+  });
+}
+
+function droppedReference(path: string, value: string, element: Dropped): ValidationError {
+  const message = `"${value}" names "${element.id}" (${element.at}), which its $when ${JSON.stringify(element.when)} dropped`;
+
+  return finding(path, 'when_reference_dropped', message, {
+    hint: 'Gate this element with the same $when as the one it names, or use seconds.',
+  });
+}
+
+// Every time field of the kept elements that names an id only dropped elements carried.
+function referenceFindings(authored: Bag, gated: Bag, dropped: Dropped[], at: string): ValidationError[] {
+  const named = dropped.filter((element) => element.id !== undefined);
+
+  if (named.length === 0) return [];
+
+  const kept = new Set(sectionElements(gated).map((element) => element.id));
+
+  return timeSlots(authored).flatMap((slot) => {
+    const own = dropped.some((element) => slot.path.startsWith(`${element.at}.`));
+    const ref = own ? null : parseTimeRef(slot.value);
+    const element = ref?.kind === 'element' && !kept.has(ref.id) ? named.find((e) => e.id === ref.id) : undefined;
+
+    return element ? [droppedReference(`${at}.${slot.path}`, slot.value, element)] : [];
+  });
+}
+
+/**
+ * The section with every gated element settled: kept without its `$when`, dropped, or (inside an inline partial,
+ * naming something unknown) left for the partial pass. A section with no gated element is returned as is.
+ */
+export function gateElements(section: Bag, scopes: GateScope[], at: string, walk: GateWalk): Bag {
+  if (!walk.gating || !ELEMENT_LISTS.some((key) => gatedIn(section[key]))) return section;
+
+  const top = walk.nested !== true;
+  const dropped: Dropped[] = [];
+  const gated: Bag = { ...section };
+
+  for (const key of ELEMENT_LISTS.filter((name) => gatedIn(section[name]))) {
+    gated[key] = gateList(section[key], scopes, `${at}.${key}`, walk, { top, key, dropped });
+  }
+
+  walk.errors.push(...referenceFindings(section, gated, dropped, at));
+
+  return gated;
 }

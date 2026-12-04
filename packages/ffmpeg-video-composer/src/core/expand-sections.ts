@@ -1,6 +1,6 @@
 import { declaredFields, coerceFieldValue, type FieldValue } from './fields';
 import { expandRepeats } from './repeat';
-import { gatesSections } from './section-when';
+import { gatesElements, gatesEntries, gatesSections } from './section-when';
 import { expandPartialsSafe, type PartialExpansion } from './partials';
 import { applyComparisonDurations } from './layout/comparison-timeline';
 import { contentScopes, mergedScopes, type Scopes } from './scopes';
@@ -185,7 +185,12 @@ function repeated(
   scopes: Scopes,
   budget: VariableBudget
 ): PartialExpansion {
-  if (!(usesRepeat(template.sections) || usesRepeat(template.partials) || gatesSections(template.sections))) {
+  const gates =
+    gatesSections(template.sections) ||
+    gatesElements(template.sections) ||
+    gatesEntries(isBag(template.global) ? template.global.animations : undefined);
+
+  if (!(usesRepeat(template.sections) || usesRepeat(template.partials) || gates)) {
     return { ok: true, data: template };
   }
 

@@ -3,7 +3,7 @@ import { declaredFields, nearestKey, probeValue, valueAtPath, type FieldValue } 
 import { specAtPath } from './fields/structured';
 import { mentionsScope, replaceScope } from './fields/scopes';
 import { fillItem, type ItemFill } from './repeat-fill';
-import { gate, pruneSections, within } from './repeat-gate';
+import { gate, gateElements, gateList, pruneSections, within } from './repeat-gate';
 import { RepeatSchema, type Repeat } from '../schemas/repeat.schemas';
 import type { TemplateDescriptor } from '../schemas/template.schemas';
 import type { FieldSpec } from '../schemas/fields.schemas';
@@ -38,6 +38,8 @@ interface Walk {
   shadowed: ReadonlySet<string>;
   /** False inside registered partial definitions, whose `$when` is a partial variable. */
   gating: boolean;
+  /** Inside an inline partial's `sections` (core/repeat-gate.ts `within`). */
+  nested?: boolean;
   listNames: string[];
   rootNames: string[];
   specs: Record<string, FieldSpec>;
@@ -169,7 +171,8 @@ function suffixed(value: unknown, scope: string, index: number, fallback = ''): 
 function copyOf(section: Bag, fill: ItemFill, scopes: Scope[], walk: Walk, standIn: boolean): Bag {
   const { scope, index } = fill;
   const inner = [...scopes, { name: scope, value: fill.item as FieldValue, at: fill.at, index, standIn }];
-  const base = pruneSections(strip(section), inner, fill.path, walk);
+  // Gated before any placeholder is filled, as the sections of an inline partial copy are.
+  const base = gateElements(pruneSections(strip(section), inner, fill.path, walk), inner, fill.path, walk);
 
   if (section.type === 'partial') {
     const authored = typeof section.prefix === 'string' ? section.prefix : '';
@@ -307,12 +310,23 @@ function walkSections(
       return expanded ?? [entry];
     }
 
-    if (entry.type === 'partial' && Array.isArray(entry.sections)) {
-      return [withSections(entry, walkSections(entry.sections, scopes, `${at}.sections`, within(entry, walk)))];
+    const gated = gateElements(entry, scopes, at, walk);
+
+    if (gated.type === 'partial' && Array.isArray(gated.sections)) {
+      return [withSections(gated, walkSections(gated.sections, scopes, `${at}.sections`, within(gated, walk)))];
     }
 
-    return [entry];
+    return [gated];
   });
+}
+
+// `global.animations` with their gates settled, against the declared fields alone (no repeat scope reaches them).
+function gatedGlobal(global: TemplateDescriptor['global'], walk: Walk): unknown {
+  if (!isBag(global)) return global;
+
+  const animations = gateList(global.animations, [], 'global.animations', walk, { top: true });
+
+  return animations === global.animations ? global : { ...global, animations };
 }
 
 function walkOf(descriptor: TemplateDescriptor, values: Record<string, FieldValue>, options: RepeatOptions): Walk {
@@ -348,6 +362,7 @@ export function expandRepeats(
   const walk = walkOf(descriptor, values, options);
   const authored = Array.isArray(descriptor.sections) ? (descriptor.sections as unknown[]) : [];
   const sections = walkSections(authored, [], 'sections', walk, 'top');
+  const global = gatedGlobal(descriptor.global, walk);
   const definitions = { ...walk, gating: false };
   const partials = Array.isArray(descriptor.partials) ? descriptor.partials : [];
   const expandedPartials = partials.map((partial, at) =>
@@ -356,6 +371,7 @@ export function expandRepeats(
       : partial
   );
   const changed =
+    global !== descriptor.global ||
     sections.length !== authored.length ||
     sections.some((section, index) => section !== authored[index]) ||
     expandedPartials.some((partial, index) => partial !== partials[index]);
@@ -365,6 +381,7 @@ export function expandRepeats(
   return {
     descriptor: {
       ...descriptor,
+      ...(global !== descriptor.global && { global: global as TemplateDescriptor['global'] }),
       sections: sections as unknown as TemplateDescriptor['sections'],
       ...(partials.length > 0 && { partials: expandedPartials as unknown as TemplateDescriptor['partials'] }),
     },

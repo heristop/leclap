@@ -28,3 +28,14 @@ export const SectionWhenSchema = z
   .describe(
     'Keep this section only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.mode`).'
   );
+
+// `$when` on an element of a section (graphics, inputs, filters) or of `global.animations`: the section gate, one
+// element at a time (core/repeat-gate.ts `gateElements`).
+export const ElementWhenSchema = z
+  .union([z.string(), z.array(z.string()).min(1).max(8)])
+  .describe(
+    'Keep this element only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.price`).'
+  );
+
+/** The `$when` field an element schema spreads in. */
+export const ELEMENT_WHEN = { $when: ElementWhenSchema.optional() };

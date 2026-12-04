@@ -1,0 +1,176 @@
+// Which declared fields gate a template's parts with `$when` (a section, a partial reference, or an element of
+// one), and the on/off toggles among them. Reads the authored top level only: names that are not declared fields
+// (repeat scopes, partial variables) are ignored. Pure, shared by both apps' forms and renders.
+import type { TemplateField } from 'ffmpeg-video-composer/src/schemas/fields.schemas.ts';
+import type { TemplateDescriptor } from 'ffmpeg-video-composer/src/core/types.d.ts';
+import { declaredFields } from 'ffmpeg-video-composer/src/core/fields/declared.ts';
+import { whenTests } from 'ffmpeg-video-composer/src/core/section-when.ts';
+
+export const TOGGLE_ON = 'on';
+export const TOGGLE_OFF = 'off';
+
+export type GateTarget =
+  | { kind: 'section'; index: number; type: string; name?: string; ref?: string }
+  | {
+      kind: 'element';
+      /** The section's index; -1 for `global.animations`. */
+      section: number;
+      list: 'graphics' | 'inputs' | 'filters' | 'animations';
+      index: number;
+      id?: string;
+    };
+
+export interface FieldGate {
+  field: TemplateField;
+  targets: GateTarget[];
+}
+
+type Bag = Record<string, unknown>;
+
+const ELEMENT_LISTS = ['graphics', 'inputs', 'filters'] as const;
+const GLOBAL_SECTION = -1;
+
+function isBag(value: unknown): value is Bag {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function text(value: unknown): string | undefined {
+  return typeof value === 'string' ? value : undefined;
+}
+
+function headsOf(gate: unknown): string[] {
+  return [...new Set((whenTests(gate) ?? []).map((test) => test.name.split('.')[0]))];
+}
+
+function sectionTarget(section: Bag, index: number): GateTarget {
+  const target: GateTarget = { kind: 'section', index, type: text(section.type) ?? '' };
+  const name = text(section.name);
+  const ref = text(section.ref);
+
+  if (name !== undefined) target.name = name;
+
+  if (ref !== undefined) target.ref = ref;
+
+  return target;
+}
+
+function elementTarget(
+  entry: Bag,
+  section: number,
+  list: 'graphics' | 'inputs' | 'filters' | 'animations',
+  index: number
+): GateTarget {
+  const target: GateTarget = { kind: 'element', section, list, index };
+  const id = text(entry.id);
+
+  if (id !== undefined) target.id = id;
+
+  return target;
+}
+
+function listTargets(
+  entries: unknown,
+  section: number,
+  list: 'graphics' | 'inputs' | 'filters' | 'animations'
+): [string, GateTarget][] {
+  if (!Array.isArray(entries)) return [];
+
+  return entries.flatMap((entry, index) =>
+    isBag(entry)
+      ? headsOf(entry.$when).map((head): [string, GateTarget] => [head, elementTarget(entry, section, list, index)])
+      : []
+  );
+}
+
+function allTargets(descriptor: TemplateDescriptor): [string, GateTarget][] {
+  const sections = Array.isArray(descriptor.sections) ? (descriptor.sections as unknown[]) : [];
+  const fromSections = sections.flatMap((section, index) => {
+    if (!isBag(section)) return [];
+
+    const own = headsOf(section.$when).map((head): [string, GateTarget] => [head, sectionTarget(section, index)]);
+
+    return [...own, ...ELEMENT_LISTS.flatMap((list) => listTargets(section[list], index, list))];
+  });
+  const global = isBag(descriptor.global) ? descriptor.global : {};
+
+  return [...fromSections, ...listTargets(global.animations, GLOBAL_SECTION, 'animations')];
+}
+
+/** A toggle is an enum field whose options are exactly `on` and `off`. */
+export function isToggleField(field: TemplateField): boolean {
+  if (field.type !== 'enum' || !Array.isArray(field.options)) return false;
+
+  const options = field.options.map(String);
+
+  return options.length === 2 && options.includes(TOGGLE_ON) && options.includes(TOGGLE_OFF);
+}
+
+/** The declared fields that gate at least one part of the template, in declaration order, with what they gate. */
+export function fieldGates(descriptor: TemplateDescriptor): FieldGate[] {
+  const targets = allTargets(descriptor);
+
+  return declaredFields(descriptor.global).flatMap((field) => {
+    const gated = targets.filter(([head]) => head === field.name).map(([, target]) => target);
+
+    return gated.length > 0 ? [{ field, targets: gated }] : [];
+  });
+}
+
+export function toggleGates(descriptor: TemplateDescriptor): FieldGate[] {
+  return fieldGates(descriptor).filter((gate) => isToggleField(gate.field));
+}
+
+/** The toggle a section is gated on by the single test `<toggle>=on`, if it is. */
+function onlyToggle(section: Bag, toggles: ReadonlySet<string>): string | undefined {
+  const tests = whenTests(section.$when);
+
+  if (tests?.length !== 1) return undefined;
+
+  const [test] = tests;
+
+  return !test.not && test.expected === TOGGLE_ON && toggles.has(test.name) ? test.name : undefined;
+}
+
+/** The `project_video` sections whose own `$when` is the single test `<toggle>=on`: clip name to toggle field. */
+export function optionalClipSections(descriptor: TemplateDescriptor): Map<string, string> {
+  const toggles = new Set(toggleGates(descriptor).map((gate) => gate.field.name));
+  const sections = Array.isArray(descriptor.sections) ? (descriptor.sections as unknown[]) : [];
+  const clips = new Map<string, string>();
+
+  for (const section of sections) {
+    const name = isBag(section) && section.type === 'project_video' ? text(section.name) : undefined;
+    const toggle = name !== undefined && isBag(section) ? onlyToggle(section, toggles) : undefined;
+
+    if (name !== undefined && toggle !== undefined) clips.set(name, toggle);
+  }
+
+  return clips;
+}
+
+/** The answers with every unfilmed optional clip's toggle forced off. */
+export function resolveToggleAnswers(
+  descriptor: TemplateDescriptor,
+  answers: Readonly<Record<string, string>>,
+  filmed: ReadonlySet<string>
+): Record<string, string> {
+  const forced = [...optionalClipSections(descriptor)]
+    .filter(([clip]) => !filmed.has(clip))
+    .map(([, toggle]): [string, string] => [toggle, TOGGLE_OFF]);
+
+  return { ...answers, ...Object.fromEntries(forced) };
+}
+
+/** The optional clips whose toggle answer (or default) is off. */
+export function droppedClipSections(
+  descriptor: TemplateDescriptor,
+  answers: Readonly<Record<string, string>>
+): Set<string> {
+  const fields = new Map(declaredFields(descriptor.global).map((field) => [field.name, field]));
+  const dropped = [...optionalClipSections(descriptor)].filter(([, toggle]) => {
+    const answer = answers[toggle] ?? fields.get(toggle)?.default;
+
+    return answer === TOGGLE_OFF;
+  });
+
+  return new Set(dropped.map(([clip]) => clip));
+}

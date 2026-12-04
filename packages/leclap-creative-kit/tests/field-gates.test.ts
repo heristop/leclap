@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest';
+import type { TemplateDescriptor } from 'ffmpeg-video-composer/src/core/types.d.ts';
+import fastCuriousJson from '../src/templates/fast-curious.json';
+import squarePromoJson from '../src/templates/square-promo.json';
+import presentYourselfJson from '../src/templates/present-yourself.json';
+import {
+  droppedClipSections,
+  fieldGates,
+  fieldMayStayEmpty,
+  isToggleField,
+  optionalClipSections,
+  resolveToggleAnswers,
+  toggleGates,
+} from '../src/editor';
+
+const fastCurious = fastCuriousJson as unknown as TemplateDescriptor;
+const squarePromo = squarePromoJson as unknown as TemplateDescriptor;
+const presentYourself = presentYourselfJson as unknown as TemplateDescriptor;
+const filmed = (...names: string[]) => new Set(names);
+
+describe('field gates', () => {
+  it('lists the toggles of fast-curious with what they gate, in declaration order', () => {
+    expect(toggleGates(fastCurious).map((g) => [g.field.name, g.targets.length])).toEqual([
+      ['round_3', 2],
+      ['end_card', 1],
+      ['logo_sting', 1],
+    ]);
+  });
+
+  it('describes a gated section by index, type, name and ref', () => {
+    const [round3] = toggleGates(fastCurious);
+
+    expect(round3.targets).toEqual([
+      { kind: 'section', index: 6, type: 'partial', ref: 'flash-card' },
+      { kind: 'section', index: 7, type: 'project_video', name: 'video_3' },
+    ]);
+  });
+
+  it('gates present-yourself on its logo sting', () => {
+    expect(toggleGates(presentYourself).map((g) => [g.field.name, g.targets.length])).toEqual([['logo_sting', 1]]);
+  });
+
+  it('reports a gated element with its list and index', () => {
+    const gates = fieldGates(squarePromo);
+
+    expect(gates.map((g) => g.field.name)).toEqual(['end_card', 'form_1_subtitle']);
+    expect(gates[1].targets).toEqual([{ kind: 'element', section: 1, list: 'filters', index: 2 }]);
+    expect(toggleGates(squarePromo).map((g) => g.field.name)).toEqual(['end_card']);
+  });
+
+  it('ignores gate names that are not declared fields', () => {
+    const descriptor = {
+      global: { fields: { a: { type: 'text' } } },
+      sections: [{ type: 'color_background', $when: 'nope' }],
+    } as unknown as TemplateDescriptor;
+
+    expect(fieldGates(descriptor)).toEqual([]);
+  });
+
+  it('is not a toggle when the enum has other options', () => {
+    expect(isToggleField({ name: 'x', type: 'enum', options: ['a', 'b'] })).toBe(false);
+    expect(isToggleField({ name: 'x', type: 'enum', options: ['off', 'on'] })).toBe(true);
+    expect(isToggleField({ name: 'x', type: 'text' })).toBe(false);
+  });
+});
+
+describe('optional clips', () => {
+  it('maps video_3 to round_3 as an optional clip', () => {
+    expect(optionalClipSections(fastCurious)).toEqual(new Map([['video_3', 'round_3']]));
+  });
+
+  it('forces round_3 off when video_3 is not filmed, and keeps an explicit answer otherwise', () => {
+    expect(resolveToggleAnswers(fastCurious, {}, filmed('video_1', 'video_2'))).toEqual({ round_3: 'off' });
+    expect(resolveToggleAnswers(fastCurious, { end_card: 'off' }, filmed('video_1', 'video_2', 'video_3'))).toEqual({
+      end_card: 'off',
+    });
+  });
+
+  it('drops video_3 only when round_3 is off', () => {
+    expect(droppedClipSections(fastCurious, { round_3: 'off' })).toEqual(new Set(['video_3']));
+    expect(droppedClipSections(fastCurious, { round_3: 'on' })).toEqual(new Set());
+    expect(droppedClipSections(fastCurious, {})).toEqual(new Set());
+  });
+});
+
+describe('fieldMayStayEmpty', () => {
+  it('accepts a default or an optional text field and refuses a required one', () => {
+    expect(fieldMayStayEmpty({ name: 'a', type: 'number', default: 1 })).toBe(true);
+    expect(fieldMayStayEmpty({ name: 'a', type: 'text', required: false })).toBe(true);
+    expect(fieldMayStayEmpty({ name: 'a', type: 'text', required: true })).toBe(false);
+    expect(fieldMayStayEmpty(undefined)).toBe(false);
+  });
+});

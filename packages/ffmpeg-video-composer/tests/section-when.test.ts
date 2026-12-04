@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import type { TemplateDescriptor } from '@/schemas/template.schemas';
 import { expandRepeats } from '@/core/repeat';
 import { expandSectionsSafe } from '@/core/expand-sections';
-import { sectionGate, withoutGate, type GateLookup } from '@/core/section-when';
+import { sectionGate, whenTests, withoutGate, type GateLookup } from '@/core/section-when';
 import { BaseTemplateValidator } from '@/services/BaseTemplateValidator';
 
 type Bag = Record<string, unknown>;
@@ -245,5 +245,16 @@ describe('sectionGate', () => {
     expect(sectionGate({ $when: ['nope'] }, lookup)).toBe('unresolved');
     expect(sectionGate({ $when: 'a b' }, lookup)).toHaveProperty('error');
     expect(withoutGate({ name: 'n', $when: 'a' })).toEqual({ name: 'n' });
+  });
+});
+
+describe('whenTests', () => {
+  it('parses name, !name and name=value, and refuses a malformed gate', () => {
+    expect(whenTests(['end_card=on', '!price'])).toEqual([
+      { not: false, name: 'end_card', expected: 'on' },
+      { not: true, name: 'price', expected: undefined },
+    ]);
+    expect(whenTests('a b')).toBeUndefined();
+    expect(whenTests([])).toBeUndefined();
   });
 });

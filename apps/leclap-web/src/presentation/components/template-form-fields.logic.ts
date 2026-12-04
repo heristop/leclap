@@ -4,7 +4,12 @@
 import { coerceFieldValue, declaredFields } from '@/core/fields';
 import type { TemplateField } from 'ffmpeg-video-composer/src/schemas/fields.schemas.ts';
 import type { TemplateDescriptor } from '@/core/types';
-import { fieldInputValue, fieldInputValues as answersAsInputs, isStructuredField } from '@leclap/creative-kit/editor';
+import {
+  fieldInputValue,
+  fieldInputValues as answersAsInputs,
+  fieldMayStayEmpty,
+  isStructuredField,
+} from '@leclap/creative-kit/editor';
 
 export interface FormFieldModel {
   name: string;
@@ -82,15 +87,6 @@ export function fieldControl(field: FormFieldModel): FieldControl {
   return 'text';
 }
 
-// Empty is fine when the template has something to fall back on: a default, or an optional text field.
-function mayStayEmpty(contract: TemplateField | undefined): boolean {
-  if (!contract) return false;
-
-  if (contract.default !== undefined) return true;
-
-  return contract.type === 'text' && contract.required !== true;
-}
-
 // A filled answer against its contract.
 function contractProblem(contract: TemplateField, value: string): FieldProblem | null {
   const input = fieldInputValue(contract, value);
@@ -107,7 +103,7 @@ export function fieldProblem(field: FormFieldModel, value: string): FieldProblem
 
   if (budget !== undefined && value.length > budget) return { kind: 'maxChars', max: budget };
 
-  if (value.trim() === '') return mayStayEmpty(field.contract) ? null : { kind: 'required' };
+  if (value.trim() === '') return fieldMayStayEmpty(field.contract) ? null : { kind: 'required' };
 
   return field.contract ? contractProblem(field.contract, value) : null;
 }

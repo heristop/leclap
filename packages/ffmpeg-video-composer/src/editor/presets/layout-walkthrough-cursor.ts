@@ -98,7 +98,11 @@ function trackOf(cursor: WalkthroughCursor, env: LayoutEnv): CursorTrack | null 
   return null;
 }
 
-function unavailable(place: WalkthroughPlace, env: LayoutEnv): string | null {
+function unavailable(layout: WalkthroughLayout, place: WalkthroughPlace, env: LayoutEnv): string | null {
+  // The zoom's camera films the capture before the pad, and the cursor is mapped through the plain fit: it would
+  // land off the filmed region. Not supported with the zoom yet.
+  if (layout.focus?.style === 'zoom') return 'the zoom focus does not carry a cursor yet';
+
   const missing = NEEDS.find((filter) => env.missing?.has(filter));
 
   if (missing) return `this FFmpeg build has no ${missing}`;
@@ -401,7 +405,7 @@ export function cursorChains(
 
   if (problem) throw new CursorTrackError('cursor_track_unreadable', `walkthrough pane: ${problem}`);
 
-  const reason = unavailable(place, env);
+  const reason = unavailable(layout, place, env);
 
   if (reason) {
     env.warn?.(`[cursor_unavailable] walkthrough pane: ${reason}, so the cursor is not drawn`);

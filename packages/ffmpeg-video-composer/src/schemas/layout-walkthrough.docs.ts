@@ -66,8 +66,8 @@ export const WALKTHROUGH_DOCS: Record<string, string> = {
     'pane, and `scale` becomes its most. The other styles ignore it.',
   cursor:
     'A pointer drawn over the capture from a recorded track, under the focus marks: it glides (smoothed, never ' +
-    'overshooting), presses and ripples on each click, and fades when idle. Needs the capture size; without it the ' +
-    'pane renders plain with a [cursor_unavailable] warning.',
+    'overshooting), presses and ripples on each click, and fades when idle. Needs the capture size; without it, and ' +
+    'under the zoom focus style (not supported yet), the pane renders plain with a [cursor_unavailable] warning.',
   'cursor.track':
     'The track { version: 1, size: [w, h], events: [{ t, x, y, type: move|down|up }] }: seconds from the capture ' +
     'start, capture pixels. Or the name of a track the host loaded (the CLI: the track file a content file names).',

@@ -415,5 +415,16 @@ describe('walkthrough cursor', () => {
 
       expect(cursorOverlay(chains).x).toContain('clip((t-');
     });
+
+    it('draws no cursor under the zoom focus yet, and says so, rather than one off the filmed region', () => {
+      const warn = vi.fn();
+      const e = env({ warn });
+      const zoom = { style: 'zoom', steps: [{ at: 0.5, rect: { x: 100, y: 100, w: 300, h: 200 } }] };
+      const chains = walkthroughGraph(layout({ track: TRACK }, { focus: zoom }), e);
+
+      expect(JSON.stringify(chains)).not.toMatch(/wlk_cur|wlk_ring/);
+      expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^\[cursor_unavailable\].*zoom/));
+      expect(filters(chains).some((f) => f.type === 'zoompan')).toBe(true);
+    });
   });
 });

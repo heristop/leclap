@@ -29,6 +29,8 @@ function refsOf(layout: SectionLayout): Array<{ ref: string; path: string }> {
     return layout.panes.map((pane, index) => ({ ref: pane.source, path: `panes[${index}].source` }));
   }
 
+  if (layout.type === 'walkthrough') return [{ ref: layout.source, path: 'source' }];
+
   return [
     { ref: layout.before, path: 'before' },
     { ref: layout.after, path: 'after' },

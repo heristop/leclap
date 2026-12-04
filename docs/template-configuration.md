@@ -758,7 +758,7 @@ A native visual section (`video`, `project_video`, `image_background`, `color_ba
 
 ## Layouts
 
-A `color_background`, `image_background`, `video` or `project_video` section can take a `layout`: a split screen, a before/after wipe or a two-capture comparison.
+A `color_background`, `image_background`, `video` or `project_video` section can take a `layout`: a split screen, a before/after wipe, a two-capture comparison or a one-capture walkthrough.
 
 ![Split screens and before/after wipes](./media/gallery/layouts.webp)
 
@@ -771,6 +771,7 @@ More in the [gallery](./gallery.md#layouts).
 
 - `split`: 2–4 `sources`, `direction` `horizontal` or `vertical`, `ratio`, `gap` and an optional `divider { color?, width? }`. Each pane is cover-fitted.
 - `comparison`: two captures side by side, with a hold, a focus zoom, slow motion and a spotlight (see [Comparison layout](#comparison-layout)).
+- `walkthrough`: one capture shown whole in a pane of the frame (see [Walkthrough layout](#walkthrough-layout)).
 - `before-after`: `before` is shown full frame, then `after` is uncovered by `wipe { at, duration?, direction?: right | left | down | up, ease? }`, with an optional `divider`. The picture stays still while the edge moves.
 
 A source is another section's name (its `backgroundColor`, `pictureUrl`, `videoUrl` or recorded clip), this section's own name (its own background), a media URL or path (`.png`/`.jpg`/`.webp`/`.bmp` are stills) or a `#RRGGBB` colour. Layouts are crop/pad/overlay only, so they run on device. Errors: `unknown_layout_source` (with the nearest section name), `layout_unsupported_section`, `layout_wipe_out_of_range`. Agents find the vocabulary in `motionCatalog().compositing.layouts`.
@@ -855,6 +856,35 @@ Timing and behaviour:
 - An input of the comparison section can sit beside a pane instead of at a fixed `position`: `options.anchor: { pane: 0 | 1, edge: "above" | "below" | "right" | "over", gap?: 16, offset?: 0 }` places it `gap` px (at 1280 wide) above or below that pane and makes it as wide as the pane, wherever `geometry` puts the panes: on the frame the render draws (the `global.platform` orientation when none is set) and, with `orientation: auto`, on the panes the probed captures give. `edge: "right"` (with `geometry.columns: "right"` and fixed panes) puts it in the column at the right of the pane, `offset` px below its top, as wide as the room up to the next pane or the frame edge less `padding`, down to the bottom of the pane (`comparison_column_too_small` under 120 x 200 px). `edge: "over"` covers the pane grown by `gap` output px on every side (a ring; unlike the other edges the gap is not scaled with the frame, since the layer draws its ring in output px). Only an html layer is anchored (it is placed by its own height); an anchor on another input, or on a section with no comparison, is reported (`comparison_anchor_not_html`, `comparison_anchor_unused`). Geometry that puts a pane past the frame edge (a large `top` with the fixed portrait panes) is reported as `comparison_pane_off_frame`; geometry that leaves a pane no width or height (a `top` and `bottom` that meet) is refused as `comparison_pane_collapsed`.
 - A pane that has no usable capture input is left empty with a `comparison_pane_skipped` warning; with none the compile fails.
 - Builds without a filter degrade instead of failing: no `zoompan` keeps the panes unzoomed (spotlight still lands on the right pixels), no `loop` holds the last frame instead, no `split`/`concat` plays the focus pass only, no `alphamerge` drops the rounded corners, no `drawbox` drops the spotlight. Each warns once (`comparison_focus_unavailable`, `comparison_hold_unavailable`, `comparison_spotlight_unavailable`).
+
+### Walkthrough layout
+
+```jsonc
+"layout": {
+  "type": "walkthrough",
+  "source": "capture",
+  "trim": { "from": 1.2 },
+  "redact": [{ "x": 40, "y": 600, "w": 420, "h": 60 }],
+  "geometry": { "padding": 32, "top": 152, "bottom": 124, "letterbox": "#0c0d11" }
+}
+```
+
+`walkthrough` lays one capture, shown whole, in a pane of the section's own frame (colour, image, video and project_video sections), as the evidence walkthrough shows it. The capture is redacted first, then trimmed, brought to the section frame rate, contain-fitted into the pane with a letterbox, and laid on the section background at the pane origin. The layout has no `duration`: it plays for the section's `options.duration`.
+
+| Field                | Default    | Description                                                                                                                                                                                                                     |
+| -------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `source`             | (required) | A media path or URL, or a `--video` binding name. Anything else (a colour, a section name) is refused at render.                                                                                                                |
+| `trim.from`          | `0`        | Seconds skipped at the start of the capture.                                                                                                                                                                                    |
+| `size`               | probed     | Capture size `[w, h]`, for hosts that cannot probe the file: the fit reads it. Never used to redact.                                                                                                                            |
+| `redact`             | none       | Up to 8 `{ x, y, w, h }` capture-pixel rects pixelated before the capture is trimmed or fitted. Needs the probed capture size, so `source` must be a `--video` binding; a declared `size` is never used (`redact_unavailable`). |
+| `redactBlock`        | `16`       | Pixelation block size of `redact`, in capture pixels, 4..64.                                                                                                                                                                    |
+| `geometry.padding`   | `0`        | Px between each side of the frame and the pane.                                                                                                                                                                                 |
+| `geometry.top`       | `0`        | Px between the frame top and the pane.                                                                                                                                                                                          |
+| `geometry.bottom`    | `0`        | Px between the pane and the frame foot.                                                                                                                                                                                         |
+| `geometry.pane`      | none       | A fixed pane size `[w, h]`, placed at `padding`, `top`, instead of the room the three margins leave.                                                                                                                            |
+| `geometry.letterbox` | `#000000`  | Colour behind a capture that does not fill its pane.                                                                                                                                                                            |
+
+Geometry is in output-frame pixels and is not scaled with the frame, unlike a comparison's: the pane is `{ x: padding, y: top, w: frame width - 2 × padding, h: frame height - top - bottom }`, or `pane` when set. With no geometry the pane fills the frame. The director probes the capture of a `--video` binding before anything encodes, as for a comparison pane; a path written in the template is never probed. Without a known size the capture is scaled down to fit and centred on the letterbox.
 
 ## Captions
 

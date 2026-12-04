@@ -35861,9 +35861,146 @@
           "required": ["type", "panes", "duration"],
           "additionalProperties": false,
           "description": "Two captures side by side, before then after, with an optional hold (a freeze), a focus zoom, slow motion, a spotlight and an outline. Both panes run the same chain, so they stay in step; the section duration is derived from the layout."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "walkthrough",
+              "description": "Selects the walkthrough layout: one capture in a single pane on the section frame."
+            },
+            "source": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The capture: a media URL or path (.png/.jpg/.webp = still image, anything else = video) or a `--video` binding name. Only a binding is probed for its size."
+            },
+            "trim": {
+              "description": "Where the pane starts reading its capture: `from` seconds are skipped first.",
+              "type": "object",
+              "properties": {
+                "from": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Seconds skipped at the start of the capture before the pane plays it (default 0)."
+                }
+              },
+              "required": ["from"],
+              "additionalProperties": false
+            },
+            "size": {
+              "description": "Capture size [w, h] in pixels, used to fit the capture only when the host cannot probe the source. Never used to redact: a `redact` needs the probed size.",
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
+              ],
+              "items": false,
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "redact": {
+              "description": "Rects of the capture to pixelate, in capture pixels (at most 8). They are pixelated before the capture is trimmed or fitted, so no frame shows the pixels under them. Needs the probed capture size: the source must be a `--video` binding the host can probe; without one the render stops (`redact_unavailable`).",
+              "maxItems": 8,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "Left edge of the rect, in capture pixels (an integer, 0 or more)."
+                  },
+                  "y": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991,
+                    "description": "Top edge of the rect, in capture pixels (an integer, 0 or more)."
+                  },
+                  "w": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991,
+                    "description": "Width of the rect, in capture pixels, at least 1 (rounded outward to even pixels)."
+                  },
+                  "h": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991,
+                    "description": "Height of the rect, in capture pixels, at least 1 (rounded outward to even pixels)."
+                  }
+                },
+                "required": ["x", "y", "w", "h"],
+                "additionalProperties": false
+              }
+            },
+            "redactBlock": {
+              "description": "Pixelation block size of the `redact` rects, in capture pixels, 4 to 64 (default 16).",
+              "type": "integer",
+              "minimum": 4,
+              "maximum": 64
+            },
+            "geometry": {
+              "description": "Where the pane sits, in output-frame pixels (not scaled with the frame). Unset keys default to 0, so with no geometry the pane fills the frame.",
+              "type": "object",
+              "properties": {
+                "padding": {
+                  "description": "Px between each side of the frame and the pane (default 0).",
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 400
+                },
+                "top": {
+                  "description": "Px between the frame top and the pane, room for a header (default 0).",
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1000
+                },
+                "bottom": {
+                  "description": "Px between the pane and the frame foot, room for a caption (default 0).",
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1000
+                },
+                "pane": {
+                  "description": "A fixed pane size [w, h] in px, placed at padding, top; replaces the size the padding, top and bottom leave.",
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    }
+                  ],
+                  "items": false,
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "letterbox": {
+                  "description": "Colour behind a capture that does not fill its pane (default #000000).",
+                  "type": "string",
+                  "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "required": ["type", "source"],
+          "additionalProperties": false,
+          "description": "One capture shown whole in a pane of the section frame, as the evidence walkthrough shows it: redacted first, trimmed, fitted with a letterbox and laid on the section background. It plays for the section options.duration."
         }
       ],
-      "description": "Several media in one frame, composited over the section background: a split screen or a before/after wipe. color_background, image_background, video and project_video sections only."
+      "description": "Several media in one frame, composited over the section background: a split screen, a before/after wipe, a comparison of two captures or a walkthrough of one. color_background, image_background, video and project_video sections only."
     },
     "ComparisonPaneRects": {
       "type": "array",

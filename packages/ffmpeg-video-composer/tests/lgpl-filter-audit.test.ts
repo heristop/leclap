@@ -311,12 +311,26 @@ describe('LGPL device filter audit', () => {
         input: (key: string) => `input:${key}`,
       }
     );
+    // The single-pane walkthrough with a redact, a trim and the fallback fit (no declared size): both fits.
+    const walkthrough = [{ w: 640, h: 480 }, null].flatMap((size) =>
+      layoutToFilters(
+        {
+          type: 'walkthrough',
+          source: 'a.webm',
+          trim: { from: 0.5 },
+          redact: size ? [{ x: 10, y: 10, w: 100, h: 40 }] : undefined,
+          geometry: { padding: 16, top: 40, bottom: 40, letterbox: '#0c0d11' },
+        } as never,
+        { ...env, self: 'x', sections: [], sizes: [size], input: (key: string) => `input:${key}` }
+      )
+    );
     const types = (filters: Filter[]): string[] =>
       filters.flatMap((f) => (f.graph ? f.graph.flatMap((chain) => types(chain.filters)) : [f.type]));
 
     expect(types(wipe)).toContain('crop');
+    expect(types(walkthrough)).toContain('trim');
 
-    for (const type of types([...fill, ...layouts, ...wipe])) {
+    for (const type of types([...fill, ...layouts, ...wipe, ...walkthrough])) {
       expect(enabled.has(type), `mask/layout emits "${type}"`).toBe(true);
       expect(ENGINE_EMITTED_FILTERS as readonly string[], type).toContain(type);
     }

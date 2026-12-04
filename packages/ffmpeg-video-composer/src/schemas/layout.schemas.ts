@@ -3,6 +3,7 @@ import { ColorToken } from './color-token.schemas';
 import { EasingSpecSchema } from './motion.schemas';
 import { FontInputSchema } from './global.schemas';
 import { REDACT_MAX_RECTS, RedactBlockSchema } from './redact.schemas';
+import { WalkthroughLayoutSchema } from './layout-walkthrough.schemas';
 
 // The prose of these schemas lives in layout.docs.ts and layout-comparison.docs.ts, attached by describeSchemaDocs() (schema-docs.ts)
 // where a JSON schema is built: the browser validates with the schemas alone.
@@ -188,10 +189,16 @@ export const ComparisonLayoutSchema = z
   .strict();
 
 export const SectionLayoutSchema = z
-  .discriminatedUnion('type', [SplitLayoutSchema, BeforeAfterLayoutSchema, ComparisonLayoutSchema])
+  .discriminatedUnion('type', [
+    SplitLayoutSchema,
+    BeforeAfterLayoutSchema,
+    ComparisonLayoutSchema,
+    WalkthroughLayoutSchema,
+  ])
   .meta({ id: 'SectionLayout' });
 
 export type SectionLayout = z.infer<typeof SectionLayoutSchema>;
 export type SplitLayout = z.infer<typeof SplitLayoutSchema>;
 export type BeforeAfterLayout = z.infer<typeof BeforeAfterLayoutSchema>;
 export type ComparisonLayout = z.infer<typeof ComparisonLayoutSchema>;
+export { WalkthroughLayoutSchema, type WalkthroughLayout } from './layout-walkthrough.schemas';

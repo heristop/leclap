@@ -8,9 +8,11 @@
 import { z } from 'zod';
 import { AUTHORING_DOCS, AUTHORING_ROOTS } from './authoring.docs';
 import { COMPARISON_DOCS } from './layout-comparison.docs';
+import { WALKTHROUGH_DOCS } from './layout-walkthrough.docs';
 import { LAYER_COMPOSITE_DOCS } from './layer-composite.docs';
 import { RemoveBlackSchema } from './layer-composite.schemas';
 import { ComparisonLayoutSchema } from './layout.schemas';
+import { WalkthroughLayoutSchema } from './layout-walkthrough.schemas';
 import { schemaAtPath, type DocRoot } from './schema-doc-paths';
 
 export { innerSchema, schemaMembers } from './schema-doc-paths';
@@ -20,12 +22,14 @@ export type DocTarget = { path: string; schema: z.ZodType | undefined; descripti
 const ROOTS: Readonly<Record<string, DocRoot | undefined>> = {
   ...AUTHORING_ROOTS,
   ComparisonLayoutSchema,
+  WalkthroughLayoutSchema,
   RemoveBlackSchema,
 };
 
 const DOCS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   ...AUTHORING_DOCS,
   ComparisonLayoutSchema: COMPARISON_DOCS,
+  WalkthroughLayoutSchema: WALKTHROUGH_DOCS,
   ...LAYER_COMPOSITE_DOCS,
 };
 

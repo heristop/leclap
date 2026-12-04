@@ -273,4 +273,46 @@ describe('probeComparisonSources', () => {
 
     expect(result.cmp[0]).toEqual(DESKTOP);
   });
+
+  it("a walkthrough layout's binding is probed into one size", async () => {
+    const walkthrough = (source: string, name: string) =>
+      ({
+        name,
+        type: 'color_background',
+        options: { duration: 6 },
+        layout: { type: 'walkthrough', source, trim: { from: 1 } },
+      }) as unknown as Section;
+    const probed: string[] = [];
+    const result = await probeComparisonSources(
+      [walkthrough('before-desktop', 'wlk'), walkthrough('captures/raw.webm', 'raw')],
+      {
+        ...deps({ '/w/before.webm': DESKTOP }),
+        sourceInfos: async (url: string) => {
+          probed.push(url);
+
+          return infos(DESKTOP);
+        },
+      }
+    );
+
+    expect(result.wlk).toEqual([DESKTOP]);
+    // A path written in the template is never probed: only a --video binding is.
+    expect(result.raw).toEqual([null]);
+    expect(probed).toEqual(['/w/before.webm']);
+  });
+
+  it('records null for a walkthrough when the adapter cannot probe', async () => {
+    const result = await probeComparisonSources(
+      [
+        {
+          name: 'wlk',
+          type: 'color_background',
+          layout: { type: 'walkthrough', source: 'before-desktop' },
+        } as unknown as Section,
+      ],
+      deps({}, { ffmpeg: { probeUnavailableReason: 'no ffprobe' } as unknown as AbstractFFmpeg })
+    );
+
+    expect(result.wlk).toEqual([null]);
+  });
 });

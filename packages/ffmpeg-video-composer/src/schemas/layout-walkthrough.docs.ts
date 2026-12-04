@@ -1,0 +1,37 @@
+// The prose of the walkthrough layout (layout-walkthrough.schemas.ts), keyed by the dotted path of each key inside
+// it ('trim.from'). Attached by describeSchemaDocs() (schema-docs.ts) where a JSON schema is built, so it stays
+// out of the browser's eager load.
+
+export const WALKTHROUGH_DOCS: Record<string, string> = {
+  '':
+    'One capture shown whole in a pane of the section frame, as the evidence walkthrough shows it: redacted ' +
+    'first, trimmed, fitted with a letterbox and laid on the section background. It plays for the section ' +
+    'options.duration.',
+  type: 'Selects the walkthrough layout: one capture in a single pane on the section frame.',
+  source:
+    'The capture: a media URL or path (.png/.jpg/.webp = still image, anything else = video) or a `--video` ' +
+    'binding name. Only a binding is probed for its size.',
+  trim: 'Where the pane starts reading its capture: `from` seconds are skipped first.',
+  'trim.from': 'Seconds skipped at the start of the capture before the pane plays it (default 0).',
+  size:
+    'Capture size [w, h] in pixels, used to fit the capture only when the host cannot probe the source. Never ' +
+    'used to redact: a `redact` needs the probed size.',
+  redact:
+    'Rects of the capture to pixelate, in capture pixels (at most 8). They are pixelated before the capture is ' +
+    'trimmed or fitted, so no frame shows the pixels under them. Needs the probed capture size: the source must ' +
+    'be a `--video` binding the host can probe; without one the render stops (`redact_unavailable`).',
+  'redact.x': 'Left edge of the rect, in capture pixels (an integer, 0 or more).',
+  'redact.y': 'Top edge of the rect, in capture pixels (an integer, 0 or more).',
+  'redact.w': 'Width of the rect, in capture pixels, at least 1 (rounded outward to even pixels).',
+  'redact.h': 'Height of the rect, in capture pixels, at least 1 (rounded outward to even pixels).',
+  redactBlock: 'Pixelation block size of the `redact` rects, in capture pixels, 4 to 64 (default 16).',
+  geometry:
+    'Where the pane sits, in output-frame pixels (not scaled with the frame). Unset keys default to 0, so with ' +
+    'no geometry the pane fills the frame.',
+  'geometry.padding': 'Px between each side of the frame and the pane (default 0).',
+  'geometry.top': 'Px between the frame top and the pane, room for a header (default 0).',
+  'geometry.bottom': 'Px between the pane and the frame foot, room for a caption (default 0).',
+  'geometry.pane':
+    'A fixed pane size [w, h] in px, placed at padding, top; replaces the size the padding, top and bottom leave.',
+  'geometry.letterbox': 'Colour behind a capture that does not fill its pane (default #000000).',
+};

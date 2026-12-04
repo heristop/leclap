@@ -71,8 +71,9 @@ export interface BuiltPrompt {
 // for longer shot lines. The impact graphic's schema and catalog text then take that margin; 195,000 restores it.
 // The echo fx and the film-burn and light-leak transitions then need 195,500 (195,250 truncates); 196,500 keeps
 // about 1,000 of margin. Element `$when` (197,000; 196,750 truncates) and the redact options (196,750; 196,500
-// truncates) each take that margin; 198,500 fits both with about 1,000 to spare.
-export const DEFAULT_PROMPT_BUDGET = 198_500;
+// truncates) each take that margin; 198,500 fits both with about 1,000 to spare. The walkthrough layout
+// (2026-12-04: 198,000; 197,750 truncates) halves it; 199,000 keeps about 1,000.
+export const DEFAULT_PROMPT_BUDGET = 199_000;
 // The schema never takes more than this, even with room to spare: past it the model reads noise.
 const SCHEMA_CAP = 96_000;
 const MIN_SCHEMA = 12_000;

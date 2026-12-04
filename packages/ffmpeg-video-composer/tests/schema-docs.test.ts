@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 import { ComparisonLayoutSchema } from '@/schemas/layout.schemas';
 import { COMPARISON_DOCS } from '@/schemas/layout-comparison.docs';
+import { WalkthroughLayoutSchema } from '@/schemas/layout-walkthrough.schemas';
+import { WALKTHROUGH_DOCS } from '@/schemas/layout-walkthrough.docs';
 import { docTargets, innerSchema, schemaMembers } from '@/schemas/schema-docs';
 
-// Every key of the comparison layout, by dotted path ('panes.trim.from'), each schema once: the geometry
+// Every key of a layout, by dotted path ('panes.trim.from'), each schema once: the comparison's geometry
 // overrides reuse the geometry keys, so they are listed under `geometry` only.
-function comparisonKeyPaths(): string[] {
+function keyPaths(root: z.ZodType): string[] {
   const seen = new Set<z.ZodType>();
   const paths: string[] = [];
   const walk = (schema: z.ZodType, prefix: string): void => {
@@ -25,14 +27,20 @@ function comparisonKeyPaths(): string[] {
     }
   };
 
-  walk(ComparisonLayoutSchema, '');
+  walk(root, '');
 
   return paths;
 }
 
 describe('schema docs', () => {
   it('every key of the comparison layout has prose of its own', () => {
-    const missing = comparisonKeyPaths().filter((path) => (COMPARISON_DOCS[path] ?? '').length < 40);
+    const missing = keyPaths(ComparisonLayoutSchema).filter((path) => (COMPARISON_DOCS[path] ?? '').length < 40);
+
+    expect(missing).toEqual([]);
+  });
+
+  it('every key of the walkthrough layout has prose of its own', () => {
+    const missing = keyPaths(WalkthroughLayoutSchema).filter((path) => (WALKTHROUGH_DOCS[path] ?? '').length < 40);
 
     expect(missing).toEqual([]);
   });

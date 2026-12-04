@@ -2,10 +2,10 @@
 // fit, orientation, the focus zoom) and their length. A capture that is too short, or that does not match its
 // partner, stops the render with a message naming the numbers, never a pane frozen on its last frame or a
 // distorted one. A host that cannot probe, or a capture that fails to, yields null: the pane falls back to
-// the authored `panes[i].size`.
+// the authored `panes[i].size`. A `walkthrough` layout's one capture is probed the same way, into a one-size list.
 
 import type { FFMpegInfos, Section } from '@/core/types';
-import type { ComparisonLayout } from '../schemas/layout.schemas';
+import type { ComparisonLayout, WalkthroughLayout } from '../schemas/layout.schemas';
 import { BaseError } from '../core/errors/BaseError';
 import { classifyLayoutSource, type LayoutSectionRef } from '@/core/layout/sources';
 import type AbstractFFmpeg from '../platform/ffmpeg/AbstractFFmpeg';
@@ -86,8 +86,15 @@ async function probeSource(url: string, deps: ComparisonProbeDeps): Promise<Comp
   }
 }
 
+/** A probed layout's captures in pane order: a comparison's two panes, a walkthrough's one source. */
+type ProbedLayout = ComparisonLayout | WalkthroughLayout;
+
+function probedPanes(layout: ProbedLayout): ReadonlyArray<{ source: string }> {
+  return layout.type === 'walkthrough' ? [{ source: layout.source }] : layout.panes;
+}
+
 function captureOf(
-  pane: ComparisonLayout['panes'][number],
+  pane: { source: string },
   owner: string,
   sections: readonly LayoutSectionRef[],
   deps: ComparisonProbeDeps
@@ -173,20 +180,28 @@ function assertRectsInside(section: string, layout: ComparisonLayout, captures: 
   }
 }
 
-/** The probed `{ w, h, duration }` of each pane, by section name, for every section with a comparison layout. */
+/**
+ * The probed `{ w, h, duration }` of each pane, by section name, for every section with a comparison layout (two
+ * panes) or a walkthrough layout (one).
+ */
 export async function probeComparisonSources(
   sections: readonly Section[],
   deps: ComparisonProbeDeps
 ): Promise<Record<string, Array<ComparisonSource | null>>> {
   const refs = sections as unknown as readonly LayoutSectionRef[];
   const cannotProbe = deps.ffmpeg.probeUnavailableReason !== null;
-  const owners = sections.filter((section) => (section as { layout?: { type: string } }).layout?.type === 'comparison');
+  const owners = sections.filter((section) => {
+    const type = (section as { layout?: { type: string } }).layout?.type;
+
+    return type === 'comparison' || type === 'walkthrough';
+  });
   const probed = await Promise.all(
     owners.map(async (section) => {
-      const layout = (section as unknown as { layout: ComparisonLayout }).layout;
+      const layout = (section as unknown as { layout: ProbedLayout }).layout;
+      const panes = probedPanes(layout);
       const captures = cannotProbe
-        ? layout.panes.map(() => null)
-        : await Promise.all(layout.panes.map((pane) => captureOf(pane, section.name, refs, deps)));
+        ? panes.map(() => null)
+        : await Promise.all(panes.map((pane) => captureOf(pane, section.name, refs, deps)));
 
       return { section, layout, captures };
     })
@@ -194,6 +209,8 @@ export async function probeComparisonSources(
 
   // Checked in section order, so the first failing section is the one reported.
   for (const { section, layout, captures } of probed) {
+    if (layout.type !== 'comparison') continue;
+
     assertLongEnough(section.name, layout, captures);
     assertMatching(section.name, captures);
     assertRectsInside(section.name, layout, captures);

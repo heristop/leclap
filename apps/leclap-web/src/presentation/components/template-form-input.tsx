@@ -24,6 +24,8 @@ export interface FieldInputProps {
   fieldId: string;
   errorId: string;
   onChange: (value: string) => void;
+  /** Only a switch reads it: a toggle forced off by its unfilmed clip cannot be turned on. */
+  disabled?: boolean;
 }
 
 const ERROR_CLASS =
@@ -116,10 +118,11 @@ const PlainInput = ({ field, value, hasError, placeholder, fieldId, errorId, onC
 );
 
 // The line under a switch says its state ("Included" / "Left out"), so the switch is described by it.
-const ToggleSwitch = ({ field, value, fieldId, errorId, onChange }: FieldInputProps) => (
+const ToggleSwitch = ({ field, value, fieldId, errorId, disabled, onChange }: FieldInputProps) => (
   <Switch
     id={fieldId}
     checked={toggleChecked(field, value)}
+    disabled={disabled}
     aria-describedby={errorId}
     onCheckedChange={(checked) => {
       onChange(toggleAnswer(checked));

@@ -162,8 +162,8 @@ interface FormFieldItemProps {
 
 // A toggle includes or leaves out a part of the template, which its own label names ("Include the end card"):
 // the label sits beside the switch, a quiet line under it says the state, and there is nothing to count or
-// require (the toggle always has an answer). A toggle forced off shows off whatever the viewer picks, with
-// the reason under the state: turning it on is kept and takes effect once the clip is filmed.
+// require (the toggle always has an answer). A toggle forced off (none of its optional clips filmed) shows
+// off and disabled, with the reason under the state: a switch that cannot take effect does not pretend to.
 const ToggleFieldItem = ({ field, index, formData, forcedOff, onFieldChange }: Omit<FormFieldItemProps, 'touched'>) => {
   const { t, i18n } = useTranslation('templates');
   const fieldId = useId();
@@ -199,6 +199,7 @@ const ToggleFieldItem = ({ field, index, formData, forcedOff, onFieldChange }: O
         placeholder=""
         fieldId={fieldId}
         errorId={stateId}
+        disabled={forcedOff}
         onChange={(val) => {
           onFieldChange(field.name, val);
         }}

@@ -239,6 +239,21 @@ describe('TemplateForm on/off toggles', () => {
       expect(html).not.toContain('Film its clip to include it');
     });
 
+    it('disables the forced switch, and only that one', () => {
+      const html = render(fastCurious, {}, TEMPLATE_INPUTS_SECTION, twoFilmed);
+
+      expect(switchNamed(html, 'Include round 3')).toContain('data-disabled');
+      expect(switchNamed(html, 'Include round 3')).toMatch(/ disabled=""/);
+      expect(switchNamed(html, 'Include the end card')).not.toContain('data-disabled');
+      expect(switchNamed(html, 'Include the end card')).not.toMatch(/ disabled=""/);
+
+      const describedBy = /aria-describedby="([^"]+)"/.exec(switchNamed(html, 'Include round 3'))?.[1] ?? '';
+      const description = new RegExp(`<p[^>]*id="${describedBy}"[^>]*>(.*?)</p>`).exec(html)?.[1] ?? '';
+
+      expect(description).toContain('Left out');
+      expect(description).toContain('Film its clip to include it');
+    });
+
     it('leaves the toggles that gate no clip alone', () => {
       const html = render(fastCurious, {}, TEMPLATE_INPUTS_SECTION, twoFilmed);
 

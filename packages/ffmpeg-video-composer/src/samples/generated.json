@@ -24627,6 +24627,11 @@
                           }
                         }
                       },
+                      "cursor": {
+                        "type": "text",
+                        "maxLength": 1024,
+                        "description": "The pointer track of this capture (a .cursor.json file, relative to the content file): a walkthrough draws the cursor from it. The look is evidence.cursor."
+                      },
                       "callout": {
                         "type": "text",
                         "maxLength": 44,
@@ -25009,6 +25014,18 @@
                 "focusScale": "{{ evidence.motion.zoom.scale }}",
                 "redact": "{{ item.sides.0.redact }}",
                 "redactBlock": "{{ evidence.redact.block }}",
+                "cursor": "{{ item.sides.0.cursor }}",
+                "cursorOffset": "{{ evidence.cursor.offset }}",
+                "cursorSkin": "{{ evidence.cursor.skin }}",
+                "cursorSize": "{{ evidence.cursor.size }}",
+                "cursorColor": "{{ evidence.cursor.color }}",
+                "cursorOutline": "{{ evidence.cursor.outline }}",
+                "cursorShadow": "{{ evidence.cursor.shadow }}",
+                "cursorSmoothing": "{{ evidence.cursor.smoothing }}",
+                "cursorClickEffect": "{{ evidence.cursor.click.effect }}",
+                "cursorPressScale": "{{ evidence.cursor.click.pressScale }}",
+                "cursorClickColor": "{{ evidence.cursor.click.color }}",
+                "cursorIdle": "{{ evidence.cursor.idle }}",
                 "viewportName": "{{ item.name }}",
                 "viewportWidth": "{{ item.width }}",
                 "viewportHeight": "{{ item.height }}",
@@ -29270,7 +29287,7 @@
         },
         {
           "id": "evidence-walkthrough",
-          "description": "Walkthrough evidence: one capture, shown whole, with a short caption for each step that fades in at its moment and out at the next. Each caption carries a step counter (\"1/3\"). It takes the house look of the comparison (theme, fonts, padding, header, cornerMark) and fades only: nothing moves under the text being read. source is a media path; trim.from skips the head of the capture; clipSeconds is how much of it is shown; steps is up to 4 { at, text } entries, in time order, each at seconds from the start of the clip. The section cue \"walkthrough\" marks the first step. A ref picks the frame with \"variant\": \"landscapeCaptures\" (the default), \"portraitCaptures\" (a tall capture in a 1280x720 video, the captions beside it) or \"portrait\" (a 720x1280 video), plus the \"House\" spellings of the first two. One variable switches a feature off with what depends on it: header, showIcon, showTicket, showViewport take false; product, signature and cornerMark take null. Only the first four steps are drawn; the template field caps the list. A step may give a focus { x, y, w, h } in capture pixels: the section then lays the capture out with the engine walkthrough layout and points at each region in focusStyle (spotlight, the default: the rest dimmed by focusDim in focusDimColor around a lit hole; or highlight: a box in focusColor and focusThickness), easing in with its caption and gliding to the next region; a step without one shows the whole capture. focusStyle zoom moves a camera onto each region instead, over focusRamp seconds (default 0.4) at focusScale (null fits the region), and back to the whole capture at a step without one.",
+          "description": "Walkthrough evidence: one capture, shown whole, with a short caption for each step that fades in at its moment and out at the next. Each caption carries a step counter (\"1/3\"). It takes the house look of the comparison (theme, fonts, padding, header, cornerMark) and fades only: nothing moves under the text being read. source is a media path; trim.from skips the head of the capture; clipSeconds is how much of it is shown; steps is up to 4 { at, text } entries, in time order, each at seconds from the start of the clip. The section cue \"walkthrough\" marks the first step. A ref picks the frame with \"variant\": \"landscapeCaptures\" (the default), \"portraitCaptures\" (a tall capture in a 1280x720 video, the captions beside it) or \"portrait\" (a 720x1280 video), plus the \"House\" spellings of the first two. One variable switches a feature off with what depends on it: header, showIcon, showTicket, showViewport take false; product, signature and cornerMark take null. Only the first four steps are drawn; the template field caps the list. A step may give a focus { x, y, w, h } in capture pixels: the section then lays the capture out with the engine walkthrough layout and points at each region in focusStyle (spotlight, the default: the rest dimmed by focusDim in focusDimColor around a lit hole; or highlight: a box in focusColor and focusThickness), easing in with its caption and gliding to the next region; a step without one shows the whole capture. focusStyle zoom moves a camera onto each region instead, over focusRamp seconds (default 0.4) at focusScale (null fits the region), and back to the whole capture at a step without one. A cursor names a pointer track (the file examples/evidence-ci/capture-cursor.mjs writes): the section then draws the recorded pointer over the capture, under the focus, in cursorSkin (arrow, hand, dot), cursorSize, cursorColor and cursorOutline with cursorShadow, smoothed by cursorSmoothing, pressed to cursorPressScale with a cursorClickEffect ring in cursorClickColor on each click, hidden after cursorIdle.after seconds still (false keeps it on); cursorOffset lines the track up with the capture (-0.04 s for that recorder).",
           "escape": true,
           "variables": {
             "source": "captures/capture.webm",
@@ -29307,6 +29324,21 @@
               "$when": "focusStyle=zoom",
               "scale": "{{ focusScale }}"
             },
+            "cursor": null,
+            "cursorOffset": -0.04,
+            "cursorSkin": "arrow",
+            "cursorSize": 1,
+            "cursorColor": "#111111",
+            "cursorOutline": "#ffffff",
+            "cursorShadow": true,
+            "cursorSmoothing": "medium",
+            "cursorClickEffect": "ripple",
+            "cursorPressScale": 0.85,
+            "cursorClickColor": "$color.accent",
+            "cursorIdle": {
+              "after": 1.5,
+              "fade": 0.25
+            },
             "focusPaint": {
               "$first": [
                 {
@@ -29334,6 +29366,18 @@
                 },
                 {
                   "$when": "steps.3.focus",
+                  "on": true
+                }
+              ]
+            },
+            "layoutOn": {
+              "$first": [
+                {
+                  "$when": "focusOn",
+                  "on": true
+                },
+                {
+                  "$when": "cursor",
                   "on": true
                 }
               ]
@@ -29973,7 +30017,7 @@
           "avoidWhen": "There is an old and a new behaviour to put side by side; use the comparison.",
           "sections": [
             {
-              "$when": "!focusOn",
+              "$when": "!layoutOn",
               "name": "{{ sectionName }}",
               "type": "video",
               "options": {
@@ -30047,7 +30091,7 @@
               ]
             },
             {
-              "$when": "focusOn",
+              "$when": "layoutOn",
               "name": "{{ sectionName }}",
               "type": "color_background",
               "options": {
@@ -30075,6 +30119,7 @@
                   "letterbox": "{{ letterbox }}"
                 },
                 "focus": {
+                  "$when": "focusOn",
                   "style": "{{ focusStyle }}",
                   "steps": "{{ stepFocus }}",
                   "ramp": "{{ focusTravel.value }}",
@@ -30082,6 +30127,23 @@
                   "color": "{{ focusPaint.value }}",
                   "thickness": "{{ focusThickness }}",
                   "dim": "{{ focusDim }}"
+                },
+                "cursor": {
+                  "$when": "cursor",
+                  "track": "{{ cursor }}",
+                  "offset": "{{ cursorOffset }}",
+                  "skin": "{{ cursorSkin }}",
+                  "size": "{{ cursorSize }}",
+                  "color": "{{ cursorColor }}",
+                  "outline": "{{ cursorOutline }}",
+                  "shadow": "{{ cursorShadow }}",
+                  "smoothing": "{{ cursorSmoothing }}",
+                  "click": {
+                    "effect": "{{ cursorClickEffect }}",
+                    "pressScale": "{{ cursorPressScale }}",
+                    "color": "{{ cursorClickColor }}"
+                  },
+                  "idle": "{{ cursorIdle }}"
                 }
               },
               "inputs": [
@@ -30504,6 +30566,11 @@
                           }
                         }
                       },
+                      "cursor": {
+                        "type": "text",
+                        "maxLength": 1024,
+                        "description": "The pointer track of this capture (a .cursor.json file, relative to the content file): a walkthrough draws the cursor from it. The look is evidence.cursor."
+                      },
                       "callout": {
                         "type": "text",
                         "maxLength": 44,
@@ -30886,6 +30953,18 @@
                 "focusScale": "{{ evidence.motion.zoom.scale }}",
                 "redact": "{{ item.sides.0.redact }}",
                 "redactBlock": "{{ evidence.redact.block }}",
+                "cursor": "{{ item.sides.0.cursor }}",
+                "cursorOffset": "{{ evidence.cursor.offset }}",
+                "cursorSkin": "{{ evidence.cursor.skin }}",
+                "cursorSize": "{{ evidence.cursor.size }}",
+                "cursorColor": "{{ evidence.cursor.color }}",
+                "cursorOutline": "{{ evidence.cursor.outline }}",
+                "cursorShadow": "{{ evidence.cursor.shadow }}",
+                "cursorSmoothing": "{{ evidence.cursor.smoothing }}",
+                "cursorClickEffect": "{{ evidence.cursor.click.effect }}",
+                "cursorPressScale": "{{ evidence.cursor.click.pressScale }}",
+                "cursorClickColor": "{{ evidence.cursor.click.color }}",
+                "cursorIdle": "{{ evidence.cursor.idle }}",
                 "viewportName": "{{ item.name }}",
                 "viewportWidth": "{{ item.width }}",
                 "viewportHeight": "{{ item.height }}",
@@ -35147,7 +35226,7 @@
         },
         {
           "id": "evidence-walkthrough",
-          "description": "Walkthrough evidence: one capture, shown whole, with a short caption for each step that fades in at its moment and out at the next. Each caption carries a step counter (\"1/3\"). It takes the house look of the comparison (theme, fonts, padding, header, cornerMark) and fades only: nothing moves under the text being read. source is a media path; trim.from skips the head of the capture; clipSeconds is how much of it is shown; steps is up to 4 { at, text } entries, in time order, each at seconds from the start of the clip. The section cue \"walkthrough\" marks the first step. A ref picks the frame with \"variant\": \"landscapeCaptures\" (the default), \"portraitCaptures\" (a tall capture in a 1280x720 video, the captions beside it) or \"portrait\" (a 720x1280 video), plus the \"House\" spellings of the first two. One variable switches a feature off with what depends on it: header, showIcon, showTicket, showViewport take false; product, signature and cornerMark take null. Only the first four steps are drawn; the template field caps the list. A step may give a focus { x, y, w, h } in capture pixels: the section then lays the capture out with the engine walkthrough layout and points at each region in focusStyle (spotlight, the default: the rest dimmed by focusDim in focusDimColor around a lit hole; or highlight: a box in focusColor and focusThickness), easing in with its caption and gliding to the next region; a step without one shows the whole capture. focusStyle zoom moves a camera onto each region instead, over focusRamp seconds (default 0.4) at focusScale (null fits the region), and back to the whole capture at a step without one.",
+          "description": "Walkthrough evidence: one capture, shown whole, with a short caption for each step that fades in at its moment and out at the next. Each caption carries a step counter (\"1/3\"). It takes the house look of the comparison (theme, fonts, padding, header, cornerMark) and fades only: nothing moves under the text being read. source is a media path; trim.from skips the head of the capture; clipSeconds is how much of it is shown; steps is up to 4 { at, text } entries, in time order, each at seconds from the start of the clip. The section cue \"walkthrough\" marks the first step. A ref picks the frame with \"variant\": \"landscapeCaptures\" (the default), \"portraitCaptures\" (a tall capture in a 1280x720 video, the captions beside it) or \"portrait\" (a 720x1280 video), plus the \"House\" spellings of the first two. One variable switches a feature off with what depends on it: header, showIcon, showTicket, showViewport take false; product, signature and cornerMark take null. Only the first four steps are drawn; the template field caps the list. A step may give a focus { x, y, w, h } in capture pixels: the section then lays the capture out with the engine walkthrough layout and points at each region in focusStyle (spotlight, the default: the rest dimmed by focusDim in focusDimColor around a lit hole; or highlight: a box in focusColor and focusThickness), easing in with its caption and gliding to the next region; a step without one shows the whole capture. focusStyle zoom moves a camera onto each region instead, over focusRamp seconds (default 0.4) at focusScale (null fits the region), and back to the whole capture at a step without one. A cursor names a pointer track (the file examples/evidence-ci/capture-cursor.mjs writes): the section then draws the recorded pointer over the capture, under the focus, in cursorSkin (arrow, hand, dot), cursorSize, cursorColor and cursorOutline with cursorShadow, smoothed by cursorSmoothing, pressed to cursorPressScale with a cursorClickEffect ring in cursorClickColor on each click, hidden after cursorIdle.after seconds still (false keeps it on); cursorOffset lines the track up with the capture (-0.04 s for that recorder).",
           "escape": true,
           "variables": {
             "source": "captures/capture.webm",
@@ -35184,6 +35263,21 @@
               "$when": "focusStyle=zoom",
               "scale": "{{ focusScale }}"
             },
+            "cursor": null,
+            "cursorOffset": -0.04,
+            "cursorSkin": "arrow",
+            "cursorSize": 1,
+            "cursorColor": "#111111",
+            "cursorOutline": "#ffffff",
+            "cursorShadow": true,
+            "cursorSmoothing": "medium",
+            "cursorClickEffect": "ripple",
+            "cursorPressScale": 0.85,
+            "cursorClickColor": "$color.accent",
+            "cursorIdle": {
+              "after": 1.5,
+              "fade": 0.25
+            },
             "focusPaint": {
               "$first": [
                 {
@@ -35211,6 +35305,18 @@
                 },
                 {
                   "$when": "steps.3.focus",
+                  "on": true
+                }
+              ]
+            },
+            "layoutOn": {
+              "$first": [
+                {
+                  "$when": "focusOn",
+                  "on": true
+                },
+                {
+                  "$when": "cursor",
                   "on": true
                 }
               ]
@@ -35850,7 +35956,7 @@
           "avoidWhen": "There is an old and a new behaviour to put side by side; use the comparison.",
           "sections": [
             {
-              "$when": "!focusOn",
+              "$when": "!layoutOn",
               "name": "{{ sectionName }}",
               "type": "video",
               "options": {
@@ -35924,7 +36030,7 @@
               ]
             },
             {
-              "$when": "focusOn",
+              "$when": "layoutOn",
               "name": "{{ sectionName }}",
               "type": "color_background",
               "options": {
@@ -35952,6 +36058,7 @@
                   "letterbox": "{{ letterbox }}"
                 },
                 "focus": {
+                  "$when": "focusOn",
                   "style": "{{ focusStyle }}",
                   "steps": "{{ stepFocus }}",
                   "ramp": "{{ focusTravel.value }}",
@@ -35959,6 +36066,23 @@
                   "color": "{{ focusPaint.value }}",
                   "thickness": "{{ focusThickness }}",
                   "dim": "{{ focusDim }}"
+                },
+                "cursor": {
+                  "$when": "cursor",
+                  "track": "{{ cursor }}",
+                  "offset": "{{ cursorOffset }}",
+                  "skin": "{{ cursorSkin }}",
+                  "size": "{{ cursorSize }}",
+                  "color": "{{ cursorColor }}",
+                  "outline": "{{ cursorOutline }}",
+                  "shadow": "{{ cursorShadow }}",
+                  "smoothing": "{{ cursorSmoothing }}",
+                  "click": {
+                    "effect": "{{ cursorClickEffect }}",
+                    "pressScale": "{{ cursorPressScale }}",
+                    "color": "{{ cursorClickColor }}"
+                  },
+                  "idle": "{{ cursorIdle }}"
                 }
               },
               "inputs": [
@@ -36388,6 +36512,11 @@
                           }
                         }
                       },
+                      "cursor": {
+                        "type": "text",
+                        "maxLength": 1024,
+                        "description": "The pointer track of this capture (a .cursor.json file, relative to the content file): a walkthrough draws the cursor from it. The look is evidence.cursor."
+                      },
                       "callout": {
                         "type": "text",
                         "maxLength": 44,
@@ -36809,6 +36938,18 @@
                 "focusScale": "{{ evidence.motion.zoom.scale }}",
                 "redact": "{{ item.sides.0.redact }}",
                 "redactBlock": "{{ evidence.redact.block }}",
+                "cursor": "{{ item.sides.0.cursor }}",
+                "cursorOffset": "{{ evidence.cursor.offset }}",
+                "cursorSkin": "{{ evidence.cursor.skin }}",
+                "cursorSize": "{{ evidence.cursor.size }}",
+                "cursorColor": "{{ evidence.cursor.color }}",
+                "cursorOutline": "{{ evidence.cursor.outline }}",
+                "cursorShadow": "{{ evidence.cursor.shadow }}",
+                "cursorSmoothing": "{{ evidence.cursor.smoothing }}",
+                "cursorClickEffect": "{{ evidence.cursor.click.effect }}",
+                "cursorPressScale": "{{ evidence.cursor.click.pressScale }}",
+                "cursorClickColor": "{{ evidence.cursor.click.color }}",
+                "cursorIdle": "{{ evidence.cursor.idle }}",
                 "viewportName": "{{ item.name }}",
                 "viewportWidth": "{{ item.width }}",
                 "viewportHeight": "{{ item.height }}",
@@ -41070,7 +41211,7 @@
         },
         {
           "id": "evidence-walkthrough",
-          "description": "Walkthrough evidence: one capture, shown whole, with a short caption for each step that fades in at its moment and out at the next. Each caption carries a step counter (\"1/3\"). It takes the house look of the comparison (theme, fonts, padding, header, cornerMark) and fades only: nothing moves under the text being read. source is a media path; trim.from skips the head of the capture; clipSeconds is how much of it is shown; steps is up to 4 { at, text } entries, in time order, each at seconds from the start of the clip. The section cue \"walkthrough\" marks the first step. A ref picks the frame with \"variant\": \"landscapeCaptures\" (the default), \"portraitCaptures\" (a tall capture in a 1280x720 video, the captions beside it) or \"portrait\" (a 720x1280 video), plus the \"House\" spellings of the first two. One variable switches a feature off with what depends on it: header, showIcon, showTicket, showViewport take false; product, signature and cornerMark take null. Only the first four steps are drawn; the template field caps the list. A step may give a focus { x, y, w, h } in capture pixels: the section then lays the capture out with the engine walkthrough layout and points at each region in focusStyle (spotlight, the default: the rest dimmed by focusDim in focusDimColor around a lit hole; or highlight: a box in focusColor and focusThickness), easing in with its caption and gliding to the next region; a step without one shows the whole capture. focusStyle zoom moves a camera onto each region instead, over focusRamp seconds (default 0.4) at focusScale (null fits the region), and back to the whole capture at a step without one.",
+          "description": "Walkthrough evidence: one capture, shown whole, with a short caption for each step that fades in at its moment and out at the next. Each caption carries a step counter (\"1/3\"). It takes the house look of the comparison (theme, fonts, padding, header, cornerMark) and fades only: nothing moves under the text being read. source is a media path; trim.from skips the head of the capture; clipSeconds is how much of it is shown; steps is up to 4 { at, text } entries, in time order, each at seconds from the start of the clip. The section cue \"walkthrough\" marks the first step. A ref picks the frame with \"variant\": \"landscapeCaptures\" (the default), \"portraitCaptures\" (a tall capture in a 1280x720 video, the captions beside it) or \"portrait\" (a 720x1280 video), plus the \"House\" spellings of the first two. One variable switches a feature off with what depends on it: header, showIcon, showTicket, showViewport take false; product, signature and cornerMark take null. Only the first four steps are drawn; the template field caps the list. A step may give a focus { x, y, w, h } in capture pixels: the section then lays the capture out with the engine walkthrough layout and points at each region in focusStyle (spotlight, the default: the rest dimmed by focusDim in focusDimColor around a lit hole; or highlight: a box in focusColor and focusThickness), easing in with its caption and gliding to the next region; a step without one shows the whole capture. focusStyle zoom moves a camera onto each region instead, over focusRamp seconds (default 0.4) at focusScale (null fits the region), and back to the whole capture at a step without one. A cursor names a pointer track (the file examples/evidence-ci/capture-cursor.mjs writes): the section then draws the recorded pointer over the capture, under the focus, in cursorSkin (arrow, hand, dot), cursorSize, cursorColor and cursorOutline with cursorShadow, smoothed by cursorSmoothing, pressed to cursorPressScale with a cursorClickEffect ring in cursorClickColor on each click, hidden after cursorIdle.after seconds still (false keeps it on); cursorOffset lines the track up with the capture (-0.04 s for that recorder).",
           "escape": true,
           "variables": {
             "source": "captures/capture.webm",
@@ -41107,6 +41248,21 @@
               "$when": "focusStyle=zoom",
               "scale": "{{ focusScale }}"
             },
+            "cursor": null,
+            "cursorOffset": -0.04,
+            "cursorSkin": "arrow",
+            "cursorSize": 1,
+            "cursorColor": "#111111",
+            "cursorOutline": "#ffffff",
+            "cursorShadow": true,
+            "cursorSmoothing": "medium",
+            "cursorClickEffect": "ripple",
+            "cursorPressScale": 0.85,
+            "cursorClickColor": "$color.accent",
+            "cursorIdle": {
+              "after": 1.5,
+              "fade": 0.25
+            },
             "focusPaint": {
               "$first": [
                 {
@@ -41134,6 +41290,18 @@
                 },
                 {
                   "$when": "steps.3.focus",
+                  "on": true
+                }
+              ]
+            },
+            "layoutOn": {
+              "$first": [
+                {
+                  "$when": "focusOn",
+                  "on": true
+                },
+                {
+                  "$when": "cursor",
                   "on": true
                 }
               ]
@@ -41773,7 +41941,7 @@
           "avoidWhen": "There is an old and a new behaviour to put side by side; use the comparison.",
           "sections": [
             {
-              "$when": "!focusOn",
+              "$when": "!layoutOn",
               "name": "{{ sectionName }}",
               "type": "video",
               "options": {
@@ -41847,7 +42015,7 @@
               ]
             },
             {
-              "$when": "focusOn",
+              "$when": "layoutOn",
               "name": "{{ sectionName }}",
               "type": "color_background",
               "options": {
@@ -41875,6 +42043,7 @@
                   "letterbox": "{{ letterbox }}"
                 },
                 "focus": {
+                  "$when": "focusOn",
                   "style": "{{ focusStyle }}",
                   "steps": "{{ stepFocus }}",
                   "ramp": "{{ focusTravel.value }}",
@@ -41882,6 +42051,23 @@
                   "color": "{{ focusPaint.value }}",
                   "thickness": "{{ focusThickness }}",
                   "dim": "{{ focusDim }}"
+                },
+                "cursor": {
+                  "$when": "cursor",
+                  "track": "{{ cursor }}",
+                  "offset": "{{ cursorOffset }}",
+                  "skin": "{{ cursorSkin }}",
+                  "size": "{{ cursorSize }}",
+                  "color": "{{ cursorColor }}",
+                  "outline": "{{ cursorOutline }}",
+                  "shadow": "{{ cursorShadow }}",
+                  "smoothing": "{{ cursorSmoothing }}",
+                  "click": {
+                    "effect": "{{ cursorClickEffect }}",
+                    "pressScale": "{{ cursorPressScale }}",
+                    "color": "{{ cursorClickColor }}"
+                  },
+                  "idle": "{{ cursorIdle }}"
                 }
               },
               "inputs": [

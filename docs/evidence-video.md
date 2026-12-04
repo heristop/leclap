@@ -16,7 +16,7 @@ The video is an intro card, one comparison **or one walkthrough** per viewport, 
 - [Record the captures](#record-the-captures), [Highlight from the page](#highlight-from-the-page), [Redact](#redact), [In CI](#in-ci), [Attach](#attach)
 - [The three layers](#the-three-layers)
 - [The content file](#the-content-file)
-- [Walkthrough viewports](#walkthrough-viewports), [Synthesis card](#synthesis-card)
+- [Walkthrough viewports](#walkthrough-viewports), [Draw the cursor](#draw-the-cursor), [Synthesis card](#synthesis-card)
 - [Customization reference](#customization-reference)
 - [The LeClap house look](#the-leclap-house-look)
 - [Worked examples](#worked-examples)
@@ -166,6 +166,7 @@ Declared fields: they exist only in `content.json`. Paths are relative to the co
 | `viewports[].sides[].trim`       | seconds, 0 min                    | `0`                             | Seconds skipped at the start of the capture: a start offset, not a length. Set it so both sides reach the change together                                                                                                                                                                                          |
 | `viewports[].sides[].highlight`  | `{ x, y, w, h }`                  | none (no frame)                 | The changed region in capture pixels, framed during the hold. Its look is `highlight.*`                                                                                                                                                                                                                            |
 | `viewports[].sides[].redact`     | list of up to 8 `{ x, y, w, h }`  | none (nothing hidden)           | Regions of the capture shown pixelated, in capture pixels (integers). Works on comparisons and walkthroughs. See [Redact](#redact)                                                                                                                                                                                 |
+| `viewports[].sides[].cursor`     | path to a `.cursor.json`          | none (no cursor)                | Walkthrough only: the recorded pointer track of the capture, a file inside the project. The walkthrough draws a styled cursor from it, with a ripple on each click. See [Draw the cursor](#draw-the-cursor)                                                                                                        |
 | `viewports[].sides[].callout`    | text, 44 max                      | none (no pill)                  | A short label shown during the hold. Its look is `callout.*`                                                                                                                                                                                                                                                       |
 | `viewports[].sides[].pane.title` | text, 60 max                      | none                            | The title under the pane. Required on both sides of a compare (`evidence_pane_title`); optional on a walkthrough                                                                                                                                                                                                   |
 | `viewports[].sides[].pane.desc`  | text, 200 max                     | none                            | The description under the title. Left out, no description is drawn                                                                                                                                                                                                                                                 |
@@ -258,6 +259,9 @@ The mode is checked against the rest of the viewport. Errors stop the render; wa
 | `evidence_redact_outside_capture`  | error | A `redact` rect is not fully inside its probed capture (the engine would clamp it and leave part of a secret showing). Reported at `viewports[i].sides[j].redact[k]` by `leclap validate` and `leclap render`                                                                                                                                                                                                                                           |
 | `evidence_rect_outside_capture`    | warn  | A `highlight`, `zoom`, `spotlight` or step `focus` rect runs past its probed capture (written in CSS pixels instead of capture pixels). A step focus is reported at `viewports[i].steps[j].focus`                                                                                                                                                                                                                                                       |
 | `walkthrough_rect_outside_source`  | error | At render: a step `focus` leaves the probed capture of the walkthrough. The render stops with the step and the capture size                                                                                                                                                                                                                                                                                                                             |
+| `evidence_cursor_unused`           | warn  | A compare side carries a `cursor`, which only a walkthrough draws. Reported at `viewports[i].sides[j].cursor`                                                                                                                                                                                                                                                                                                                                           |
+| `cursor_track_unreadable`          | error | A side's `cursor` track is missing, outside the project, not a regular file, larger than 2 MB, not JSON, or not a version 1 track (events out of time order, a press never released, more than 5000 events). Reported at `viewports[i].sides[j].cursor` by `leclap validate` and `leclap render`                                                                                                                                                        |
+| `cursor_track_size_mismatch`       | error | The track was recorded at another size than its probed capture (more than 2 px apart on an axis): its points would land in the wrong place. Reported at `viewports[i].sides[j].cursor`                                                                                                                                                                                                                                                                  |
 
 ### Point at each step
 
@@ -289,7 +293,35 @@ When no viewport compares, the intro card drops its BEFORE and AFTER legend, and
 
 The template gates the two branches with `$when` on the sections of each viewport; see [Conditional sections](./template-configuration.md#conditional-sections-when).
 
-## Synthesis card
+## Draw the cursor
+
+A screen recording made by Playwright never shows the mouse pointer, so a walkthrough that clicks through a flow looks like it runs on its own. A walkthrough side can name the pointer track recorded with the capture, and the video draws a styled cursor from it:
+
+```json
+{
+  "name": "desktop",
+  "mode": "walkthrough",
+  "steps": [{ "at": 0.8, "text": "Add a clip from the project card" }],
+  "sides": [{ "capture": "raw/desktop-after.webm", "cursor": "raw/desktop-after.cursor.json" }]
+}
+```
+
+The track is a JSON file in capture pixels, written by the capture recipe (`EVIDENCE_CURSOR=1`, see [`examples/evidence-ci/README.md`](../examples/evidence-ci/README.md#draw-the-cursor)) or by any tool that writes the same format:
+
+```json
+{ "version": 1, "size": [1024, 768], "events": [{ "t": 0.62, "x": 512.5, "y": 300, "type": "move" }] }
+```
+
+`t` is seconds from the start of the capture, `x` and `y` capture pixels, `type` is `move`, `down` or `up`. Events go in time order, every `down` is released by an `up`, and a track holds at most 5000 events. `size` must be the capture's size.
+
+The cursor is drawn on the capture, under the step spotlight, so the dim covers it like the rest of the page:
+
+- **It moves like a hand, not like a log.** The track is resampled at the video's frame rate and smoothed by a critically damped spring (`evidence.cursor.smoothing`): no jitter, no overshoot. On each press the path eases into the exact point of the click, so it never snaps there.
+- **A click reads.** The cursor shrinks on the press (`click.pressScale`) and springs back on release, and a ring grows and fades around the point of the click (`click.effect: ripple`), in the accent colour with a white rim and a soft shadow, readable on light and dark interfaces.
+- **It appears and rests.** The cursor fades in just before its first move and fades out after `idle.after` seconds without a move, then comes back when the track moves again.
+- **It follows the clip.** The clip's `trim` shifts the track with the capture. `evidence.cursor.offset` shifts it further: the recipe logs each move after the browser applied it, about 40 ms behind the frame that shows it, so the default is `-0.04` s.
+
+The cursor reads its track from the side's file through the CLI, which checks it like a capture (inside the project, a regular file) and refuses one it cannot read (`cursor_track_unreadable`) or one recorded at another size (`cursor_track_size_mismatch`). A point outside the capture is clamped to its edge with a `[cursor_point_outside_capture]` warning; a track with no event in the clip draws no cursor (`[cursor_track_empty_in_clip]`); a host that cannot probe the capture draws the plain capture (`[cursor_unavailable]`). A compare side ignores its `cursor` (`evidence_cursor_unused`). The look is `evidence.cursor` in `leclap.config.json`; see [Cursor](#cursor).
 
 `synthesis` adds a card between the last viewport and the outro: a title and one to three numbered points that say what to check in the change. Use it whenever the change is not obvious from the frames alone. Without `synthesis` the video is unchanged.
 
@@ -526,6 +558,24 @@ Frame 0 of the video is the drawn intro card, which inline players show before p
 | Key            | Type             | Default | Effect                                                                                                          |
 | -------------- | ---------------- | ------- | --------------------------------------------------------------------------------------------------------------- |
 | `redact.block` | integer, 4 to 64 | `16`    | Side in capture pixels of a block of the pixelation of every `viewports[].sides[].redact` region, for the video |
+
+### Cursor
+
+The look of the cursor a walkthrough draws from a side's `cursor` track (see [Draw the cursor](#draw-the-cursor)); one look for the whole video.
+
+| Key                       | Type                                 | Default                          | Effect                                                                                                                                                    |
+| ------------------------- | ------------------------------------ | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cursor.skin`             | `arrow` \| `hand` \| `dot`           | `arrow`                          | The sprite: a pointer arrow, a pointing hand, or a round dot. Each is drawn at render time, never loaded from a file                                      |
+| `cursor.size`             | number, 0.5 to 4                     | `1`                              | The size against the default: 28 capture pixels tall, scaled with the capture like the page it points at, and never under 18 px in the video              |
+| `cursor.color`            | colour                               | `#111111`                        | The fill of the sprite                                                                                                                                    |
+| `cursor.outline`          | colour                               | `#ffffff`                        | The rim around it, so it reads on a dark interface                                                                                                        |
+| `cursor.shadow`           | boolean                              | `true`                           | A soft drop shadow under the sprite and the ripple                                                                                                        |
+| `cursor.smoothing`        | `off` \| `low` \| `medium` \| `high` | `medium`                         | How much the spring smooths the recorded path: `off` follows the track as recorded, `high` glides the most                                                |
+| `cursor.click.effect`     | `ripple` \| `none`                   | `ripple`                         | The ring that grows and fades around each click; `none` keeps only the press                                                                              |
+| `cursor.click.pressScale` | number, 0.5 to 1                     | `0.85`                           | How small the cursor gets on a press; `1` switches the press off                                                                                          |
+| `cursor.click.color`      | colour                               | `$color.accent`                  | The colour of the ripple ring                                                                                                                             |
+| `cursor.idle`             | `{ after, fade }` \| `false`         | `{ "after": 1.5, "fade": 0.25 }` | The cursor fades out over `fade` seconds once it has not moved for `after` seconds; `false` keeps it on screen                                            |
+| `cursor.offset`           | seconds, -2 to 2                     | `-0.04`                          | Shifts the track against the capture: negative draws each event earlier. The default makes up for the recipe logging a move after the frame that shows it |
 
 ## The LeClap house look
 
@@ -863,6 +913,7 @@ The path is relative to the file that carries it: a content file in `pr/` writes
 - **Slate cards are laid out for 1280 × 720** (padding 56/76, an 80 px mark, a 38 px wordmark, a 58 px headline, a 27 px summary): a long headline wraps, nothing clamps it; keep it to two lines. A zoom or a spotlight on the highlights needs a highlight on both sides of the viewport (`evidence_highlight_missing`); `highlight.follow` draws a square frame, ignoring `highlight.radius`, `clearance`, `delay`, `trace` and `exit`.
 - **A logo beat's sound is the video's only sound.** `cards.logoBeat.audio` plays as the video's music, at full volume on the beat and silent after it; it fades in over the transition length at the very start.
 - **Exactly two panes in a comparison.** Before and after; no third state. A walkthrough has one capture and no panes.
+- **The cursor is drawn from a recorded track only.** A walkthrough without a `cursor` track draws no pointer; the video never invents one from the steps. Only the built-in `arrow`, `hand` and `dot` sprites exist, there is no click sound, and the cursor moves on whole pixels.
 - **A walkthrough does not read `freeze`, `slowmo` or `zoom`.** It draws at most four captions (28 px, counter 18 px) that only fade in; a viewport that needs a highlight, a callout or a zoom is a comparison.
 - **One synthesis card of at most three points**, 90 characters each.
 - **Fonts are never downloaded.** A family named in `theme.*Font` is either bundled (Oswald, Rubik, Roboto Mono and the other [bundled families](./template-configuration.md#fonts)) or declared in `fonts` with a file found in the font directories. `theme.fallbackFont` follows the same rule and only reaches the HTML layers (cards and comparison text); a badge or chip glyph its `labelFont` lacks is still reported as `glyph_missing`.

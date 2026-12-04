@@ -1888,6 +1888,100 @@
       "additionalProperties": false,
       "description": "The pixelation of the regions a viewport side gives in redact: the house says how coarse."
     },
+    "cursor": {
+      "type": "object",
+      "properties": {
+        "skin": {
+          "type": "string",
+          "enum": ["arrow", "hand", "dot"],
+          "description": "The pointer drawn: arrow (default), hand or dot."
+        },
+        "size": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 4,
+          "description": "Size factor (default 1: a little over an OS pointer)."
+        },
+        "color": {
+          "type": "string",
+          "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$",
+          "description": "Body colour of the pointer (default #111111)."
+        },
+        "outline": {
+          "type": "string",
+          "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$",
+          "description": "Rim colour around the pointer and the ripple (default #ffffff)."
+        },
+        "shadow": {
+          "type": "boolean",
+          "description": "A soft drop shadow under the pointer and the ripple (default true)."
+        },
+        "smoothing": {
+          "type": "string",
+          "enum": ["off", "low", "medium", "high"],
+          "description": "How softly the pointer glides: off (the recording as is), low, medium (default) or high."
+        },
+        "click": {
+          "type": "object",
+          "properties": {
+            "effect": {
+              "type": "string",
+              "enum": ["ripple", "none"],
+              "description": "ripple (default): a ring at the hotspot; none: no ring."
+            },
+            "pressScale": {
+              "type": "number",
+              "minimum": 0.5,
+              "maximum": 1,
+              "description": "How small the pointer gets while pressed (default 0.85)."
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$",
+              "description": "Colour of the ripple ring (default: the theme accent)."
+            }
+          },
+          "additionalProperties": false,
+          "description": "What a click shows."
+        },
+        "idle": {
+          "anyOf": [
+            {
+              "type": "boolean",
+              "const": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "after": {
+                  "type": "number",
+                  "minimum": 0.2,
+                  "maximum": 30,
+                  "description": "Seconds without an event before it fades (default 1.5)."
+                },
+                "fade": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 2,
+                  "description": "Seconds of the fade (default 0.25)."
+                }
+              },
+              "additionalProperties": false,
+              "description": "When the pointer hides."
+            }
+          ],
+          "description": "Hide the pointer when it stops moving; false keeps it on."
+        },
+        "offset": {
+          "type": "number",
+          "minimum": -2,
+          "maximum": 2,
+          "description": "Seconds added to every track event to line it up with the capture (default -0.04, measured for capture-cursor.mjs recordings)."
+        }
+      },
+      "additionalProperties": false,
+      "description": "The pointer a walkthrough draws from the track a viewport side gives in cursor: the house says how it looks."
+    },
     "ticket": {
       "type": "string",
       "maxLength": 32,
@@ -2131,6 +2225,11 @@
                   },
                   "maxItems": 8,
                   "description": "Regions of this capture to pixelate in every frame, in capture pixels (at most 8): emails, names, tokens. The block size is evidence.redact.block."
+                },
+                "cursor": {
+                  "type": "string",
+                  "maxLength": 1024,
+                  "description": "The pointer track of this capture (a .cursor.json file, relative to the content file): a walkthrough draws the cursor from it. The look is evidence.cursor."
                 },
                 "callout": {
                   "type": "string",

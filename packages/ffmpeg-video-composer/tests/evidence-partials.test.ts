@@ -477,6 +477,63 @@ describe('evidence partials: the walkthrough and the synthesis card', () => {
     expect(layout.focus.scale).toBeUndefined();
   });
 
+  it('a walkthrough with a cursor track expands to a walkthrough layout that draws it, offset for the recorder', () => {
+    const variables = { steps: STEPS, clipSeconds: 6, cursor: '/repo/pr/raw/desktop-after.cursor.json' };
+    const sections = expanded(single('evidence-walkthrough', variables)).sections as Bag[];
+    const layout = sections[0].layout as Bag;
+
+    expect(sections).toHaveLength(1);
+    expect(sections[0].type).toBe('color_background');
+    expect(layout.type).toBe('walkthrough');
+    expect(layout.focus).toBeUndefined();
+    expect(layout.cursor).toEqual({
+      track: '/repo/pr/raw/desktop-after.cursor.json',
+      offset: -0.04,
+      skin: 'arrow',
+      size: 1,
+      color: '#111111',
+      outline: '#ffffff',
+      shadow: true,
+      smoothing: 'medium',
+      click: { effect: 'ripple', pressScale: 0.85, color: '$color.accent' },
+      idle: { after: 1.5, fade: 0.25 },
+    });
+  });
+
+  it('a walkthrough cursor takes the house look, and idle false keeps it on', () => {
+    const variables = {
+      steps: [{ ...STEPS[0], focus: { x: 40, y: 40, w: 200, h: 100 } }, STEPS[1]],
+      clipSeconds: 6,
+      cursor: 'raw/a.cursor.json',
+      cursorSkin: 'hand',
+      cursorSize: 1.5,
+      cursorSmoothing: 'high',
+      cursorClickEffect: 'none',
+      cursorPressScale: 1,
+      cursorIdle: false,
+      cursorOffset: 0,
+    };
+    const layout = (expanded(single('evidence-walkthrough', variables)).sections as Bag[])[0].layout as Bag;
+
+    expect(layout.focus.style).toBe('spotlight');
+    expect(layout.cursor).toMatchObject({
+      skin: 'hand',
+      size: 1.5,
+      smoothing: 'high',
+      click: { effect: 'none', pressScale: 1 },
+      idle: false,
+      offset: 0,
+    });
+  });
+
+  it('a walkthrough with a focus and no cursor gives its layout no cursor', () => {
+    const steps = [{ ...STEPS[0], focus: { x: 40, y: 40, w: 200, h: 100 } }, STEPS[1]];
+    const layout = (expanded(single('evidence-walkthrough', { steps, clipSeconds: 6 })).sections as Bag[])[0]
+      .layout as Bag;
+
+    expect(Object.keys(layout)).toEqual(['type', 'source', 'trim', 'geometry', 'focus']);
+  });
+
   // The expansion of a walkthrough with no focus anywhere, written from the partial as it was before focus existed.
   it('a walkthrough without focus expands exactly as before', () => {
     const sections = expanded(single('evidence-walkthrough', { steps: STEPS, clipSeconds: 6 })).sections as Bag[];

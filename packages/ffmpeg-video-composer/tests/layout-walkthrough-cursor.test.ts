@@ -1,0 +1,225 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { FilterGraphChain } from '@/core/types';
+import type { LayoutEnv } from '@/editor/presets/layout-env';
+import { walkthroughGraph } from '@/editor/presets/layout-walkthrough';
+import { cursorSpriteLayout, parseCursorSpriteUrl } from '@/editor/presets/cursor-sprite';
+import { walkthroughPlace } from '@/core/layout/walkthrough-geometry';
+import { WalkthroughLayoutSchema } from '@/schemas/layout-walkthrough.schemas';
+import { evaluateExpr } from '@/services/geometry/drawtext-expr';
+
+// The walkthrough cursor: drawn on the pane picture (so a later zoom of the pane carries it), under the step focus,
+// from a recorded track mapped through the pane fit. A press scales the sprite about its hotspot and a ripple ring
+// grows at the hotspot; an idle cursor fades out.
+
+const FRAME = { w: 1280, h: 720 };
+const GEOMETRY = { padding: 32, top: 152, bottom: 124, letterbox: '#0c0d11' };
+const SIZE = { w: 1024, h: 768 };
+const move = (t: number, x: number, y: number) => ({ t, x, y, type: 'move' });
+const TRACK = {
+  version: 1,
+  size: [1024, 768],
+  events: [
+    move(0.2, 100, 100),
+    move(1, 500, 300),
+    { t: 1.6, x: 500, y: 300, type: 'down' },
+    { t: 1.7, x: 500, y: 300, type: 'up' },
+  ],
+};
+
+function layout(cursor: Record<string, unknown> | undefined, overrides: Record<string, unknown> = {}) {
+  return WalkthroughLayoutSchema.parse({
+    type: 'walkthrough',
+    source: 'capture.webm',
+    geometry: GEOMETRY,
+    ...(cursor && { cursor }),
+    ...overrides,
+  });
+}
+
+function env(overrides: Partial<LayoutEnv> = {}): LayoutEnv & { inputs: Map<string, unknown> } {
+  const inputs = new Map<string, unknown>();
+
+  return {
+    width: FRAME.w,
+    height: FRAME.h,
+    fps: 30,
+    duration: 4,
+    self: 'walkthrough',
+    sections: [],
+    sizes: [SIZE],
+    input: (key, source) => {
+      inputs.set(key, source);
+
+      return `input:${key}`;
+    },
+    color: (c) => c,
+    inputs,
+    ...overrides,
+  };
+}
+
+const filters = (chains: FilterGraphChain[]) => chains.flatMap((chain) => chain.filters);
+const typesOf = (chains: FilterGraphChain[]) => new Set(filters(chains).map((f) => f.type));
+
+function cursorOverlay(chains: FilterGraphChain[]): { x: string; y: string } {
+  const chain = chains.find((c) => c.inputs?.includes('wlk_cur')) as FilterGraphChain;
+  const value = String(chain.filters.find((f) => f.type === 'overlay')?.value);
+  const [, x, y] = /^x='([^']*)':y='([^']*)'/.exec(value) as RegExpExecArray;
+
+  return { x, y };
+}
+
+function spriteOf(e: ReturnType<typeof env>) {
+  const source = e.inputs.get('wlk_cursor') as { url: string; still: boolean; hold: boolean };
+
+  return { source, spec: parseCursorSpriteUrl(source.url) };
+}
+
+describe('walkthrough cursor', () => {
+  it('leaves the graph byte-identical without a cursor', () => {
+    const e = env();
+
+    expect(walkthroughGraph(layout(undefined), e)).toEqual(walkthroughGraph(layout(undefined), env()));
+    expect(JSON.stringify(walkthroughGraph(layout(undefined), e))).not.toMatch(/cursor|wlk_cur/);
+  });
+
+  it('draws a compile-time sprite on the pane picture, before the pane is laid on the frame', () => {
+    const e = env();
+    const chains = walkthroughGraph(layout({ track: TRACK }), e);
+    const { source, spec } = spriteOf(e);
+    const last = chains.at(-1) as FilterGraphChain;
+
+    expect(source).toMatchObject({ still: true, hold: true });
+    expect(spec).toMatchObject({ skin: 'arrow', color: '111111', outline: 'ffffff', shadow: true });
+    // The pane picture the frame overlay reads is the one the cursor was drawn on.
+    expect(last.inputs).toEqual(['wlk_c', 'wlk_p']);
+    expect(chains.find((c) => c.outputs?.includes('wlk_p'))?.inputs).toContain('wlk_cur');
+  });
+
+  it('places the hotspot on the mapped track position, at rest and after the glide', () => {
+    const e = env();
+    const l = layout({ track: TRACK, idle: false });
+    const { x, y } = cursorOverlay(walkthroughGraph(l, e));
+    const fit = walkthroughPlace(l, e).fit as NonNullable<ReturnType<typeof walkthroughPlace>['fit']>;
+    const sprite = cursorSpriteLayout(spriteOf(e).spec as NonNullable<ReturnType<typeof spriteOf>['spec']>);
+    const at = (t: number) => ({
+      x: (evaluateExpr(x, { t, w: sprite.w }) as number) + sprite.hx,
+      y: (evaluateExpr(y, { t, w: sprite.w, h: sprite.h }) as number) + sprite.hy,
+    });
+
+    expect(at(0.1).x).toBeCloseTo(fit.x + 100 * fit.scale, 0);
+    expect(at(0.1).y).toBeCloseTo(fit.y + 100 * fit.scale, 0);
+    expect(at(1.6).x).toBeCloseTo(fit.x + 500 * fit.scale, 0);
+    expect(at(1.6).y).toBeCloseTo(fit.y + 300 * fit.scale, 0);
+    // Half way through the glide it is between the two, not snapped to either end.
+    expect(at(1.1).x).toBeGreaterThan(fit.x + 110 * fit.scale);
+    expect(at(1.1).x).toBeLessThan(fit.x + 490 * fit.scale);
+  });
+
+  it('shifts the track by the trim and the offset', () => {
+    const e = env();
+    const { x } = cursorOverlay(walkthroughGraph(layout({ track: TRACK, offset: -0.2, idle: false }), e));
+    const shifted = cursorOverlay(
+      walkthroughGraph(layout({ track: TRACK, idle: false }, { trim: { from: 0.2 } }), env())
+    ).x;
+
+    for (const t of [0.5, 1, 1.3, 2]) {
+      expect(evaluateExpr(x, { t, w: 0 })).toBeCloseTo(evaluateExpr(shifted, { t, w: 0 }) as number, 6);
+    }
+  });
+
+  it('presses the sprite about its hotspot, and draws one ripple ring per click', () => {
+    const e = env();
+    const chains = walkthroughGraph(layout({ track: TRACK }), e);
+    const scale = filters(chains).find((f) => f.type === 'scale' && String(f.value).includes('eval=frame'));
+    const { x } = cursorOverlay(chains);
+
+    expect(scale).toBeDefined();
+    expect(x).toContain('*w/');
+    expect([...e.inputs.keys()]).toContain('wlk_ring');
+    expect(chains.filter((c) => c.inputs?.some((label) => label.startsWith('wlk_rg')))).toHaveLength(1);
+  });
+
+  it('skips the press and the ripple when switched off', () => {
+    const e = env();
+    const chains = walkthroughGraph(layout({ track: TRACK, click: { effect: 'none', pressScale: 1 } }), e);
+
+    expect(filters(chains).some((f) => f.type === 'scale' && String(f.value).includes('eval=frame'))).toBe(false);
+    expect([...e.inputs.keys()]).not.toContain('wlk_ring');
+  });
+
+  it('fades the cursor in before its first move and out once idle, and keeps it on with idle false', () => {
+    const fading = filters(walkthroughGraph(layout({ track: TRACK }), env()));
+    const steady = filters(walkthroughGraph(layout({ track: TRACK, idle: false }), env()));
+    const mixers = (list: typeof fading) => list.filter((f) => f.type === 'colorchannelmixer');
+
+    expect(mixers(fading).length).toBeGreaterThan(mixers(steady).length);
+    expect(mixers(steady).length).toBeGreaterThan(0);
+  });
+
+  it('reads a track the host loaded, by its name', () => {
+    const e = env({ tracks: { 'raw/desktop-after.cursor.json': TRACK as never } });
+
+    expect(walkthroughGraph(layout({ track: 'raw/desktop-after.cursor.json' }), e)).toEqual(
+      walkthroughGraph(layout({ track: TRACK }), env())
+    );
+  });
+
+  it('draws the plain capture, with an advisory, when the host loaded no such track or cannot probe the capture', () => {
+    const warn = vi.fn();
+    const plain = walkthroughGraph(layout(undefined), env());
+
+    expect(walkthroughGraph(layout({ track: 'missing.json' }), env({ warn }))).toEqual(plain);
+    expect(warn).toHaveBeenLastCalledWith(expect.stringMatching(/^\[cursor_unavailable\].*missing\.json/));
+    expect(walkthroughGraph(layout({ track: TRACK }), env({ warn, sizes: [null] }))).toEqual(
+      walkthroughGraph(layout(undefined), env({ sizes: [null] }))
+    );
+    expect(warn).toHaveBeenLastCalledWith(expect.stringMatching(/^\[cursor_unavailable\].*size/));
+  });
+
+  it('refuses a track recorded at another size than the capture', () => {
+    expect(() => walkthroughGraph(layout({ track: { ...TRACK, size: [800, 600] } }), env())).toThrow(
+      /cursor_track_size_mismatch.*800x600.*1024x768/
+    );
+  });
+
+  it('clamps a point outside the capture, and skips a track with nothing in the clip, each with a warning', () => {
+    const warn = vi.fn();
+    const outside = { ...TRACK, events: [move(0.2, -40, 100), move(1, 2000, 300)] };
+
+    walkthroughGraph(layout({ track: outside }), env({ warn }));
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^\[cursor_point_outside_capture\].*2 points/));
+
+    const late = { ...TRACK, events: [move(9, 10, 10)] };
+
+    expect(walkthroughGraph(layout({ track: late }), env({ warn }))).toEqual(
+      walkthroughGraph(layout(undefined), env())
+    );
+    expect(warn).toHaveBeenLastCalledWith(expect.stringMatching(/^\[cursor_track_empty_in_clip\]/));
+  });
+
+  it('uses on-device filters only', () => {
+    const chains = walkthroughGraph(
+      layout({ track: TRACK }, { focus: { style: 'spotlight', steps: [{ at: 0, rect: { x: 1, y: 1, w: 9, h: 9 } }] } }),
+      env()
+    );
+
+    for (const type of typesOf(chains)) {
+      expect([
+        'null',
+        'trim',
+        'setpts',
+        'fps',
+        'scale',
+        'setsar',
+        'pad',
+        'overlay',
+        'format',
+        'colorchannelmixer',
+        'fade',
+        'split',
+        'drawbox',
+      ]).toContain(type);
+    }
+  });
+});

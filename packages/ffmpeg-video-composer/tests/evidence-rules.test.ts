@@ -562,6 +562,18 @@ describe('evidence rules: viewport mode and its sides', () => {
     ]);
   });
 
+  it('a cursor on a compare side warns evidence_cursor_unused; on a walkthrough it is drawn', () => {
+    const compare = rule([
+      { name: 'desktop', sides: [capture('a'), { ...capture('b'), cursor: 'raw/desktop-after.cursor.json' }] },
+    ]);
+    const walkthrough = rule([
+      { name: 'tour', mode: 'walkthrough', sides: [{ ...capture('a'), cursor: 'raw/tour.cursor.json' }] },
+    ]);
+
+    expect(compare).toEqual(['warn evidence_cursor_unused viewports[0].sides[1].cursor']);
+    expect(walkthrough).toEqual([]);
+  });
+
   it('advises when a walkthrough sets freeze, slowmo, zoom or spotlight', () => {
     const found = rule([
       {

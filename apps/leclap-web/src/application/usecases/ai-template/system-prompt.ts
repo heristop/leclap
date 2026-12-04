@@ -74,8 +74,9 @@ export interface BuiltPrompt {
 // truncates) each take that margin; 198,500 fits both with about 1,000 to spare. The walkthrough layout
 // (2026-12-04: 198,000; 197,750 truncates) halves it; 199,000 keeps about 1,000. The walkthrough focus (2026-12-04:
 // 198,250; 198,000 truncates) takes 250 of it; 199,250 keeps about 1,000. The spotlight style and its dim
-// (2026-12-04: 198,500; 198,250 truncates) take 250 more; 199,500 keeps about 1,000.
-export const DEFAULT_PROMPT_BUDGET = 199_500;
+// (2026-12-04: 198,500; 198,250 truncates) take 250 more; 199,500 keeps about 1,000. The walkthrough cursor
+// (2026-12-04: 199,750; 199,500 truncates) takes 1,250 of it; 200,750 keeps about 1,000.
+export const DEFAULT_PROMPT_BUDGET = 200_750;
 // The schema never takes more than this, even with room to spare: past it the model reads noise.
 const SCHEMA_CAP = 96_000;
 const MIN_SCHEMA = 12_000;

@@ -406,10 +406,12 @@ describe('Build Output', () => {
     // (345 921 bytes); 342 KB still keeps 4 KB.
     // 2026-12-04: the zoom focus style (its enum value and scale / padding keys) brought it to 338.0 KB (346 095
     // bytes); 342 KB still keeps 4 KB.
+    // 2026-12-04: the walkthrough cursor (its layout and evidence schemas, the track schema) brought it to 339.9 KB;
+    // 344 KB keeps 4 KB.
     it('browser entry eager load leaves room for new keys', async () => {
       const total = [...(await browserEagerFiles()).values()].reduce((sum, file) => sum + Buffer.byteLength(file), 0);
 
-      expect(total).toBeLessThan(342 * 1024);
+      expect(total).toBeLessThan(344 * 1024);
     });
 
     // HTML layers render with Satori + resvg (WebAssembly, megabytes): never part of the eager load.

@@ -1,0 +1,89 @@
+import { z } from 'zod';
+import { ColorToken } from './color-token.schemas';
+
+// The `cursor` of a `walkthrough` layout: a pointer drawn over the capture from a recorded track. Its prose lives in
+// layout-walkthrough.docs.ts, attached by describeSchemaDocs() (schema-docs.ts) where a JSON schema is built.
+
+export const CURSOR_TRACK_VERSION = 1;
+export const CURSOR_MAX_EVENTS = 5000;
+export const CURSOR_SKINS = ['arrow', 'hand', 'dot'] as const;
+export const CURSOR_SMOOTHING = ['off', 'low', 'medium', 'high'] as const;
+
+const Dimension = z.number().positive();
+
+const CursorEventSchema = z
+  .object({
+    t: z.number().min(0),
+    x: z.number(),
+    y: z.number(),
+    type: z.enum(['move', 'down', 'up']),
+  })
+  .strict();
+
+export type CursorEvent = z.infer<typeof CursorEventSchema>;
+
+/** Why well-shaped events cannot be drawn (time going back, an unpaired press), or null. */
+export function cursorEventsProblem(events: readonly CursorEvent[]): string | null {
+  let pressed = false;
+
+  for (const [index, event] of events.entries()) {
+    if (index > 0 && event.t < events[index - 1].t) {
+      return `events[${index}] (t=${event.t}) comes before events[${index - 1}] (t=${events[index - 1].t})`;
+    }
+
+    if (event.type === 'down' && pressed) return `events[${index}] is a down while the button is already down`;
+
+    if (event.type === 'up' && !pressed) return `events[${index}] is an up with no down before it`;
+
+    if (event.type !== 'move') pressed = event.type === 'down';
+  }
+
+  return pressed ? 'the last down is never released' : null;
+}
+
+/** The track file a capture script writes: seconds from the start of the capture, capture pixels. */
+export const CursorTrackSchema = z
+  .object({
+    version: z.literal(CURSOR_TRACK_VERSION),
+    size: z.tuple([Dimension, Dimension]),
+    events: z.array(CursorEventSchema).max(CURSOR_MAX_EVENTS),
+  })
+  .strict()
+  .superRefine((track, ctx) => {
+    const problem = cursorEventsProblem(track.events);
+
+    // The finding's own code (services/validation/zod-findings.ts reads `params.code`).
+    if (problem) ctx.addIssue({ code: 'custom', message: problem, params: { code: 'cursor_track_unreadable' } });
+  });
+
+export type CursorTrack = z.infer<typeof CursorTrackSchema>;
+
+export const WalkthroughCursorSchema = z
+  .object({
+    // A track the host loaded, by the string it is known by (ProjectConfig.cursorTracks), or the track itself.
+    track: z.union([z.string().min(1), CursorTrackSchema]),
+    offset: z.number().min(-2).max(2).optional(),
+    skin: z.enum(CURSOR_SKINS).optional(),
+    size: z.number().min(0.5).max(4).optional(),
+    color: ColorToken.optional(),
+    outline: ColorToken.optional(),
+    shadow: z.boolean().optional(),
+    smoothing: z.enum(CURSOR_SMOOTHING).optional(),
+    click: z
+      .object({
+        effect: z.enum(['ripple', 'none']).optional(),
+        pressScale: z.number().min(0.5).max(1).optional(),
+        color: ColorToken.optional(),
+      })
+      .strict()
+      .optional(),
+    idle: z
+      .union([
+        z.literal(false),
+        z.object({ after: z.number().min(0.2).max(30).optional(), fade: z.number().min(0).max(2).optional() }).strict(),
+      ])
+      .optional(),
+  })
+  .strict();
+
+export type WalkthroughCursor = z.infer<typeof WalkthroughCursorSchema>;

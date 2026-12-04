@@ -36087,6 +36087,159 @@
               },
               "required": ["style", "steps"],
               "additionalProperties": false
+            },
+            "cursor": {
+              "description": "A pointer drawn over the capture from a recorded track, under the focus marks: it glides (smoothed, never overshooting), presses and ripples on each click, and fades when idle. Needs the capture size; without it the pane renders plain with a [cursor_unavailable] warning.",
+              "type": "object",
+              "properties": {
+                "track": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "version": {
+                          "type": "number",
+                          "const": 1
+                        },
+                        "size": {
+                          "type": "array",
+                          "prefixItems": [
+                            {
+                              "type": "number",
+                              "exclusiveMinimum": 0
+                            },
+                            {
+                              "type": "number",
+                              "exclusiveMinimum": 0
+                            }
+                          ],
+                          "items": false,
+                          "minItems": 2,
+                          "maxItems": 2
+                        },
+                        "events": {
+                          "maxItems": 5000,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "t": {
+                                "type": "number",
+                                "minimum": 0
+                              },
+                              "x": {
+                                "type": "number"
+                              },
+                              "y": {
+                                "type": "number"
+                              },
+                              "type": {
+                                "type": "string",
+                                "enum": ["move", "down", "up"]
+                              }
+                            },
+                            "required": ["t", "x", "y", "type"],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": ["version", "size", "events"],
+                      "additionalProperties": false
+                    }
+                  ],
+                  "description": "The track { version: 1, size: [w, h], events: [{ t, x, y, type: move|down|up }] }: seconds from the capture start, capture pixels. Or the name of a track the host loaded (the CLI: the track file a content file names)."
+                },
+                "offset": {
+                  "description": "Seconds added to every event time, -2 to 2 (default 0), to line the track up with the capture.",
+                  "type": "number",
+                  "minimum": -2,
+                  "maximum": 2
+                },
+                "skin": {
+                  "description": "The pointer drawn: arrow (default), hand (a pointing hand) or dot (a touch point).",
+                  "type": "string",
+                  "enum": ["arrow", "hand", "dot"]
+                },
+                "size": {
+                  "description": "Size factor, 0.5 to 4 (default 1: a little over an OS pointer at the capture scale, 18 px at least).",
+                  "type": "number",
+                  "minimum": 0.5,
+                  "maximum": 4
+                },
+                "color": {
+                  "description": "Body colour of the skin (default #111111).",
+                  "type": "string",
+                  "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$"
+                },
+                "outline": {
+                  "description": "Rim colour around the skin and the ripple (default #ffffff).",
+                  "type": "string",
+                  "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$"
+                },
+                "shadow": {
+                  "description": "A soft drop shadow under the skin and the ripple (default true).",
+                  "type": "boolean"
+                },
+                "smoothing": {
+                  "description": "off (the recording as is), low, medium (default) or high: how softly the cursor glides.",
+                  "type": "string",
+                  "enum": ["off", "low", "medium", "high"]
+                },
+                "click": {
+                  "description": "What a click shows: the press of the sprite and a ripple ring at the hotspot.",
+                  "type": "object",
+                  "properties": {
+                    "effect": {
+                      "description": "ripple (default): a ring grows and fades at the hotspot; none: no ring.",
+                      "type": "string",
+                      "enum": ["ripple", "none"]
+                    },
+                    "pressScale": {
+                      "description": "How small the sprite gets while pressed, 0.5 to 1 (default 0.85; 1: no press).",
+                      "type": "number",
+                      "minimum": 0.5,
+                      "maximum": 1
+                    },
+                    "color": {
+                      "description": "Colour of the ripple ring (default #7C83FD).",
+                      "type": "string",
+                      "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$"
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "idle": {
+                  "description": "Fades the cursor out after `after` seconds without an event (default 1.5) over `fade` seconds (default 0.25), back in before the next one; false keeps it on.",
+                  "anyOf": [
+                    {
+                      "type": "boolean",
+                      "const": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "after": {
+                          "type": "number",
+                          "minimum": 0.2,
+                          "maximum": 30
+                        },
+                        "fade": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 2
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              },
+              "required": ["track"],
+              "additionalProperties": false
             }
           },
           "required": ["type", "source"],

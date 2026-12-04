@@ -335,15 +335,41 @@ describe('LGPL device filter audit', () => {
         )
       )
     );
+    // CURSOR_AUDIT: a walkthrough cursor with every effect on (press scale, ripple, idle fade) and with them off, each
+    // skin: the sprite leg, the rings and the overlays.
+    const track = {
+      version: 1,
+      size: [640, 480],
+      events: [
+        { t: 0.1, x: 10, y: 10, type: 'move' },
+        { t: 0.6, x: 300, y: 200, type: 'move' },
+        { t: 0.8, x: 300, y: 200, type: 'down' },
+        { t: 0.9, x: 300, y: 200, type: 'up' },
+      ],
+    };
+    const cursors = [
+      { track, skin: 'arrow' },
+      { track, skin: 'hand', smoothing: 'off', idle: false, click: { effect: 'none', pressScale: 1 } },
+      { track, skin: 'dot', shadow: false, smoothing: 'high' },
+    ].flatMap((cursor) =>
+      layoutToFilters({ type: 'walkthrough', source: 'a.webm', trim: { from: 0.05 }, cursor } as never, {
+        ...env,
+        self: 'x',
+        sections: [],
+        sizes: [{ w: 640, h: 480 }],
+        input: (key: string) => `input:${key}`,
+      })
+    );
     const types = (filters: Filter[]): string[] =>
       filters.flatMap((f) => (f.graph ? f.graph.flatMap((chain) => types(chain.filters)) : [f.type]));
 
+    expect(types(cursors)).toEqual(expect.arrayContaining(['overlay', 'scale', 'colorchannelmixer', 'fade']));
     expect(types(wipe)).toContain('crop');
     expect(types(walkthrough)).toContain('trim');
     expect(types(walkthrough)).toContain('drawbox');
     expect(types(walkthrough)).toContain('zoompan');
 
-    for (const type of types([...fill, ...layouts, ...wipe, ...walkthrough])) {
+    for (const type of types([...fill, ...layouts, ...wipe, ...walkthrough, ...cursors])) {
       expect(enabled.has(type), `mask/layout emits "${type}"`).toBe(true);
       expect(ENGINE_EMITTED_FILTERS as readonly string[], type).toContain(type);
     }

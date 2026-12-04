@@ -1,5 +1,6 @@
 import type { VideoConfig } from './descriptor-global';
 import type { QcOption } from './qc/types';
+import type { CursorTrack } from '../schemas/layout-cursor.schemas';
 
 export type FieldInput = string | number | boolean | FieldInput[] | { [key: string]: FieldInput };
 
@@ -35,6 +36,11 @@ export type ProjectConfig = {
    * outside the assets, build and temp directories. Matched after resolving symlinks; never a directory.
    */
   trustedFiles?: string[];
+  /**
+   * Pointer tracks the host loaded, by the name a walkthrough `layout.cursor.track` gives (the CLI: the track files a
+   * content file names, by their path). A track named and not given here leaves the capture without a cursor.
+   */
+  cursorTracks?: Record<string, CursorTrack>;
   // Skip descriptor validation before compiling (trusted callers only; validation is on by default).
   // Applies to the Node `compile()` path only — the browser and React Native paths always validate.
   skipValidation?: boolean;

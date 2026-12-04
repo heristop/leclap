@@ -1,0 +1,103 @@
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { TemplateDescriptor } from 'ffmpeg-video-composer';
+import { cursorTrackRefusals, loadCursorTracks } from '../src/cursor-tracks';
+import { bindChecked } from '../src/render-args';
+
+// A walkthrough side names its recorded pointer track by path; the CLI reads it, as it reads the captures, from
+// inside the project only, and hands the engine the parsed track under the very string the content wrote.
+
+const TRACK = {
+  version: 1,
+  size: [1024, 768],
+  events: [
+    { t: 0.2, x: 10, y: 10, type: 'move' },
+    { t: 1, x: 500, y: 300, type: 'down' },
+    { t: 1.1, x: 500, y: 300, type: 'up' },
+  ],
+};
+
+const template = { global: { fields: {} }, sections: [] } as unknown as TemplateDescriptor;
+const fieldsWith = (cursor: unknown) => ({ viewports: [{ name: 'desktop', sides: [{ capture: 'x.webm', cursor }] }] });
+
+describe('cursor tracks', () => {
+  let tmp: string;
+  let root: string;
+
+  beforeEach(async () => {
+    tmp = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'cursor-tracks-')));
+    root = path.join(tmp, 'project');
+    await fs.mkdir(path.join(root, 'raw'), { recursive: true });
+  });
+
+  afterEach(async () => {
+    await fs.rm(tmp, { recursive: true, force: true });
+  });
+
+  const write = async (file: string, text: string) => {
+    await fs.writeFile(file, text);
+
+    return file;
+  };
+
+  it('loads a track under the string the content wrote, relative or absolute', async () => {
+    const file = await write(path.join(root, 'raw', 'a.cursor.json'), JSON.stringify(TRACK));
+
+    expect(await loadCursorTracks(fieldsWith(file), root, root)).toEqual({ tracks: { [file]: TRACK }, refusals: [] });
+    expect((await loadCursorTracks(fieldsWith('raw/a.cursor.json'), root, root)).tracks).toEqual({
+      'raw/a.cursor.json': TRACK,
+    });
+  });
+
+  it('has nothing to load without a cursor', async () => {
+    expect(await loadCursorTracks({ viewports: [{ sides: [{ capture: 'x' }] }] }, root, root)).toEqual({
+      tracks: {},
+      refusals: [],
+    });
+    expect(await loadCursorTracks(undefined, root, root)).toEqual({ tracks: {}, refusals: [] });
+  });
+
+  it('refuses a missing, outside, unparsable or malformed track, by its path in the content', async () => {
+    const outside = await write(path.join(tmp, 'b.cursor.json'), JSON.stringify(TRACK));
+    const broken = await write(path.join(root, 'raw', 'c.cursor.json'), '{ nope');
+    const wrong = await write(path.join(root, 'raw', 'd.cursor.json'), JSON.stringify({ ...TRACK, version: 2 }));
+    const at = 'viewports[0].sides[0].cursor';
+
+    for (const [file, message] of [
+      [path.join(root, 'raw', 'none.json'), /does not exist/],
+      [outside, /outside the project/],
+      [broken, /not JSON/],
+      [wrong, /version/],
+      [path.join(root, 'raw'), /not a regular file/],
+    ] as const) {
+      const refusals = await cursorTrackRefusals(fieldsWith(file), root, root);
+
+      expect(refusals).toEqual([
+        { path: at, code: 'cursor_track_unreadable', message: expect.stringMatching(message) },
+      ]);
+    }
+  });
+
+  it('refuses a track file too large to be a recording', async () => {
+    const big = await write(path.join(root, 'raw', 'big.cursor.json'), ' '.repeat(3 * 1024 * 1024));
+
+    expect(await cursorTrackRefusals(fieldsWith(big), root, root)).toEqual([
+      expect.objectContaining({ code: 'cursor_track_unreadable', message: expect.stringMatching(/too large/) }),
+    ]);
+  });
+
+  it('binds the loaded tracks into the render config, and fails the render on a refusal', async () => {
+    const file = await write(path.join(root, 'raw', 'a.cursor.json'), JSON.stringify(TRACK));
+    const bound = await bindChecked({ fields: fieldsWith(file) }, template, { root, base: root });
+
+    expect((bound as { cursorTracks?: unknown }).cursorTracks).toEqual({ [file]: TRACK });
+    expect(await bindChecked({ fields: { viewports: [] } }, template, { root, base: root })).not.toHaveProperty(
+      'cursorTracks'
+    );
+    await expect(
+      bindChecked({ fields: fieldsWith(path.join(root, 'none.json')) }, template, { root, base: root })
+    ).rejects.toThrow(/viewports\[0\]\.sides\[0\]\.cursor: .*does not exist/);
+  });
+});

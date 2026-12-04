@@ -2,7 +2,8 @@
 // trimmed, brought to the section's frame rate, contain-fitted into its pane with a letterbox and overlaid on the
 // section's own frame at the pane origin. It reproduces the walkthrough partial's scale + pad on a section of its
 // own, so the per-step focus is drawn on the composed frame (layout-walkthrough-marks.ts), or, for the zoom style,
-// filmed by a camera on the redacted capture before the pad (layout-walkthrough-camera.ts).
+// filmed by a camera on the redacted capture before the pad (layout-walkthrough-camera.ts). A cursor is drawn on the
+// pane picture before the marks (layout-walkthrough-cursor.ts), so the focus dims it like the rest of the capture.
 //
 // The capture path never appears in a filter string: it is registered as an extra input (`-i`).
 
@@ -18,6 +19,7 @@ import { redactedSourceLegs } from './layout-comparison-redact';
 import type { LayoutEnv } from './layout-env';
 import { highlightMarks, spotlightMarks } from './layout-walkthrough-marks';
 import { cameraFilters } from './layout-walkthrough-camera';
+import { cursorChains } from './layout-walkthrough-cursor';
 
 const P = 'wlk_';
 const LETTERBOX = '#000000';
@@ -97,6 +99,10 @@ function frameMarks(layout: WalkthroughLayout, place: WalkthroughPlace, env: Lay
   return draw(layout, place, env, warnOf(env));
 }
 
+function paneLabel(label: string): string {
+  return label === `${P}p` ? `${P}q` : label;
+}
+
 /** The walkthrough layout as a sub-graph: the section frame in, the frame with the capture in its pane out. */
 export function walkthroughGraph(layout: WalkthroughLayout, env: LayoutEnv): FilterGraphChain[] {
   const raw = captureInput(layout, env);
@@ -123,11 +129,16 @@ export function walkthroughGraph(layout: WalkthroughLayout, env: LayoutEnv): Fil
 
   // Built after the redaction legs: a redaction that cannot be applied stops the render before any focus advisory.
   const legs = redactedSourceLegs(site, raw, body);
+  // The cursor reads the fitted pane and hands the frame overlay the same label, so without one nothing changes.
+  const cursor = cursorChains(layout, place, env, `${P}q`, `${P}p`);
+  const pane = cursor
+    ? [...legs.map((chain) => ({ ...chain, outputs: chain.outputs?.map(paneLabel) })), ...cursor]
+    : legs;
   const marks = frameMarks(layout, place, env);
 
   return [
     { filters: [{ type: 'null' }], outputs: [`${P}c`] },
-    ...legs,
+    ...pane,
     { inputs: [`${P}c`, `${P}p`], filters: [{ type: 'overlay', value: `${rect.x}:${rect.y}` }, ...marks] },
   ];
 }

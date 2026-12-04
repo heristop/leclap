@@ -1,0 +1,50 @@
+import { z } from 'zod';
+import { ColorToken } from './color-token.schemas';
+import { CURSOR_SKINS, CURSOR_SMOOTHING } from './layout-cursor.schemas';
+
+// The keys of the `evidence.cursor` group: how the pointer a walkthrough draws from a side's recorded track looks.
+// The template maps each one onto the walkthrough layout's `cursor`. Spread into the group of
+// schemas/evidence.schemas.ts.
+
+function group<T extends z.ZodRawShape>(shape: T, description: string) {
+  return z.object(shape).partial().strict().describe(description);
+}
+
+export const CURSOR_SHAPE = {
+  skin: z.enum(CURSOR_SKINS).describe('The pointer drawn: arrow (default), hand or dot.'),
+  size: z.number().min(0.5).max(4).describe('Size factor (default 1: a little over an OS pointer).'),
+  color: ColorToken.describe('Body colour of the pointer (default #111111).'),
+  outline: ColorToken.describe('Rim colour around the pointer and the ripple (default #ffffff).'),
+  shadow: z.boolean().describe('A soft drop shadow under the pointer and the ripple (default true).'),
+  smoothing: z
+    .enum(CURSOR_SMOOTHING)
+    .describe('How softly the pointer glides: off (the recording as is), low, medium (default) or high.'),
+  click: group(
+    {
+      effect: z.enum(['ripple', 'none']).describe('ripple (default): a ring at the hotspot; none: no ring.'),
+      pressScale: z.number().min(0.5).max(1).describe('How small the pointer gets while pressed (default 0.85).'),
+      color: ColorToken.describe('Colour of the ripple ring (default: the theme accent).'),
+    },
+    'What a click shows.'
+  ),
+  idle: z
+    .union([
+      z.literal(false),
+      group(
+        {
+          after: z.number().min(0.2).max(30).describe('Seconds without an event before it fades (default 1.5).'),
+          fade: z.number().min(0).max(2).describe('Seconds of the fade (default 0.25).'),
+        },
+        'When the pointer hides.'
+      ),
+    ])
+    .describe('Hide the pointer when it stops moving; false keeps it on.'),
+  offset: z
+    .number()
+    .min(-2)
+    .max(2)
+    .describe(
+      'Seconds added to every track event to line it up with the capture (default -0.04, measured for ' +
+        'capture-cursor.mjs recordings).'
+    ),
+};

@@ -148,6 +148,25 @@ function focusUnusedFindings(view: ViewportView): ScopeRuleFinding[] {
   });
 }
 
+// A cursor track draws the pointer of a walkthrough's one capture; a compare does not draw it (yet).
+function cursorUnusedFindings(view: ViewportView): ScopeRuleFinding[] {
+  if (view.walkthrough) return [];
+
+  return view.sides.flatMap((side: unknown, index: number): ScopeRuleFinding[] => {
+    if (valueAt(side, 'cursor') === undefined) return [];
+
+    return [
+      {
+        path: `${view.base}.sides[${index}].cursor`,
+        code: 'evidence_cursor_unused',
+        message: `side ${index + 1} of viewport ${JSON.stringify(view.name)} gives a cursor track, and a compare draws no cursor`,
+        hint: 'Set "mode": "walkthrough" with one capture, or remove the cursor.',
+        severity: 'warn',
+      },
+    ];
+  });
+}
+
 interface Step {
   index: number;
   at: number;
@@ -359,6 +378,7 @@ export function modeSideFindings(values: unknown, merged?: unknown): ScopeRuleFi
       ...paneTitleFindings(view),
       ...stepsUnusedFindings(view),
       ...focusUnusedFindings(view),
+      ...cursorUnusedFindings(view),
       ...stepTimingFindings(view),
       ...zoomRampFindings(merged, view),
       ...walkthroughKeysFindings(view),

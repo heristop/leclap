@@ -1,3 +1,4 @@
+import type { CursorTrack } from '../../core/cursor/cursor-track';
 import type { Size } from '../../core/layout/comparison-geometry';
 import type { LayoutSectionRef } from '../../core/layout/sources';
 import type { Filter, Section } from '../../core/types';
@@ -65,6 +66,8 @@ export type SugarContext = {
     sizes?: readonly (Size | null)[];
     /** `--video` bindings a pane `source` may name. */
     bindings?: Readonly<Record<string, string>>;
+    /** Pointer tracks the host loaded, by the name a walkthrough `cursor.track` gives. */
+    tracks?: Readonly<Record<string, CursorTrack>>;
   };
 };
 

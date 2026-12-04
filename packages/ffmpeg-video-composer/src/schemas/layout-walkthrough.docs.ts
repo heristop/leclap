@@ -64,4 +64,25 @@ export const WALKTHROUGH_DOCS: Record<string, string> = {
   'focus.padding':
     'Pane px the zoom keeps around the region, 0 to 400: it stops where the region and this margin fill the ' +
     'pane, and `scale` becomes its most. The other styles ignore it.',
+  cursor:
+    'A pointer drawn over the capture from a recorded track, under the focus marks: it glides (smoothed, never ' +
+    'overshooting), presses and ripples on each click, and fades when idle. Needs the capture size; without it the ' +
+    'pane renders plain with a [cursor_unavailable] warning.',
+  'cursor.track':
+    'The track { version: 1, size: [w, h], events: [{ t, x, y, type: move|down|up }] }: seconds from the capture ' +
+    'start, capture pixels. Or the name of a track the host loaded (the CLI: the track file a content file names).',
+  'cursor.offset': 'Seconds added to every event time, -2 to 2 (default 0), to line the track up with the capture.',
+  'cursor.skin': 'The pointer drawn: arrow (default), hand (a pointing hand) or dot (a touch point).',
+  'cursor.size': 'Size factor, 0.5 to 4 (default 1: a little over an OS pointer at the capture scale, 18 px at least).',
+  'cursor.color': 'Body colour of the skin (default #111111).',
+  'cursor.outline': 'Rim colour around the skin and the ripple (default #ffffff).',
+  'cursor.shadow': 'A soft drop shadow under the skin and the ripple (default true).',
+  'cursor.smoothing': 'off (the recording as is), low, medium (default) or high: how softly the cursor glides.',
+  'cursor.click': 'What a click shows: the press of the sprite and a ripple ring at the hotspot.',
+  'cursor.click.effect': 'ripple (default): a ring grows and fades at the hotspot; none: no ring.',
+  'cursor.click.pressScale': 'How small the sprite gets while pressed, 0.5 to 1 (default 0.85; 1: no press).',
+  'cursor.click.color': 'Colour of the ripple ring (default #7C83FD).',
+  'cursor.idle':
+    'Fades the cursor out after `after` seconds without an event (default 1.5) over `fade` seconds (default 0.25), ' +
+    'back in before the next one; false keeps it on.',
 };

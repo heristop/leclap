@@ -5,6 +5,7 @@ import { TransitionSchema } from './effects.schemas';
 import { WatermarkSchema } from './global.schemas';
 import { SlowmoFactorSchema } from './layout.schemas';
 import { RedactBlockSchema } from './redact.schemas';
+import { CURSOR_SHAPE } from './evidence-cursor.schemas';
 import { FRAME_TRACES, STROKE_CONTRASTS, STROKE_EXITS } from './graphics-stroke.schemas';
 import { TemplateFontsSchema } from './template-fonts.schemas';
 import { timeValue } from './time.schemas';
@@ -285,6 +286,10 @@ export const EvidenceConfigSchema = group(
     redact: group(
       { block: RedactBlockSchema },
       'The pixelation of the regions a viewport side gives in redact: the house says how coarse.'
+    ),
+    cursor: group(
+      CURSOR_SHAPE,
+      'The pointer a walkthrough draws from the track a viewport side gives in cursor: the house says how it looks.'
     ),
   },
   'The house style of the evidence videos of a project.'

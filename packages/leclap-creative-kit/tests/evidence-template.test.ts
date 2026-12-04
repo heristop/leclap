@@ -1339,6 +1339,56 @@ describe('evidence template: the walkthrough and synthesis branches', () => {
     });
   });
 
+  // A side's cursor names its pointer track; the house says how it looks (evidence.cursor).
+  describe('the walkthrough cursor', () => {
+    const walk = (side: Bag): Bag => ({
+      ...CONTENT,
+      viewports: [
+        { name: 'tour', mode: 'walkthrough', clipSeconds: 6, steps: [{ at: 1, text: 'Open the cart' }], sides: [side] },
+      ],
+    });
+    const cursorOf = (values: Bag, project?: Bag, id: ShellId = 'evidence'): Bag | undefined =>
+      expanded(values, project, id).sections.find((entry: Bag) => entry.layout?.type === 'walkthrough')?.layout.cursor;
+
+    it.each(['evidence', 'evidence-dark', 'evidence-house'] as const)(
+      '%s draws the side cursor with the house defaults, offset for the recorder',
+      (id) => {
+        const cursor = cursorOf(walk({ capture: 'raw/tour.webm', cursor: 'raw/tour.cursor.json' }), undefined, id);
+
+        expect(cursor).toMatchObject({
+          track: 'raw/tour.cursor.json',
+          offset: -0.04,
+          skin: 'arrow',
+          smoothing: 'medium',
+          click: { effect: 'ripple', pressScale: 0.85 },
+          idle: { after: 1.5, fade: 0.25 },
+        });
+        // A theme token, resolved with the theme at render time.
+        expect(cursor?.click.color).toBe('$color.accent');
+      }
+    );
+
+    it('takes the look from evidence.cursor, key by key', () => {
+      const project = { evidence: { cursor: { skin: 'hand', size: 1.4, click: { pressScale: 0.9 }, idle: false } } };
+      const values = walk({ capture: 'raw/tour.webm', cursor: 'raw/tour.cursor.json' });
+      const cursor = cursorOf(values, project);
+
+      expect(cursor).toMatchObject({
+        skin: 'hand',
+        size: 1.4,
+        click: { effect: 'ripple', pressScale: 0.9 },
+        idle: false,
+      });
+      const errors = new TemplateValidator().validateTemplate(template(), { fields: values, project }).errors ?? [];
+
+      expect(errors).toEqual([]);
+    });
+
+    it('leaves a walkthrough without a cursor as it was', () => {
+      expect(cursorOf(walk({ capture: 'raw/tour.webm' }))).toBeUndefined();
+    });
+  });
+
   const fieldsOf = (id: ShellId): Bag => TEMPLATE_DESCRIPTORS[id].global.fields;
   const refs = (node: unknown, ref: string): number => {
     if (Array.isArray(node)) return node.reduce((sum: number, item) => sum + refs(item, ref), 0);

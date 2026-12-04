@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ColorToken } from './color-token.schemas';
 import { REDACT_MAX_RECTS, RedactBlockSchema } from './redact.schemas';
+import { WalkthroughCursorSchema } from './layout-cursor.schemas';
 
 // The `walkthrough` section layout: one capture, shown whole in a pane of the section frame, as the evidence
 // walkthrough shows it. Its prose lives in layout-walkthrough.docs.ts, attached by describeSchemaDocs()
@@ -73,6 +74,7 @@ export const WalkthroughLayoutSchema = z
       .strict()
       .optional(),
     focus: WalkthroughFocusSchema.optional(),
+    cursor: WalkthroughCursorSchema.optional(),
   })
   .strict();
 

@@ -1,0 +1,356 @@
+// The cursor of a walkthrough, drawn on the pane picture (the fitted capture, before it is laid on the section frame):
+// it reads as part of the capture, so the spotlight veils dim it like the rest and the highlight box sits above it,
+// and a later transform of the pane (a zoom) carries it along.
+//
+// - The track is shifted into clip time (trim, offset), clamped to the capture, smoothed, pinned on each press and
+//   simplified (core/cursor/cursor-path.ts), mapped through the pane fit, then placed by one overlay whose x/y are
+//   piecewise-linear expressions in t over those keys.
+// - The skin is one compile-time sprite (cursor-sprite.ts) with its rim and shadow baked in; a press scales it about
+//   its hotspot (scale eval=frame), and a rimmed ring sprite grows and fades at the hotspot (layout-walkthrough-ripple.ts).
+// - An idle cursor fades: colorchannelmixer steps gated per frame (layer-opacity.ts).
+// Filters: format, fps, trim, setpts, split, colorchannelmixer, fade, scale, overlay: all on the device allowlist.
+
+import type { Filter, FilterGraphChain } from '../../core/types';
+import type { Size } from '../../core/layout/comparison-geometry';
+import type { WalkthroughPlace } from '../../core/layout/walkthrough-geometry';
+import type { WalkthroughLayout } from '../../schemas/layout-walkthrough.schemas';
+import type { WalkthroughCursor } from '../../schemas/layout-cursor.schemas';
+import { cursorEventsProblem, type CursorEvent, type CursorTrack } from '../../core/cursor/cursor-track';
+import {
+  CURSOR_SMOOTHING_LEVELS,
+  boundedKeys,
+  clipEvents,
+  cursorSamples,
+  pressWindows,
+  visibilityKeys,
+  type CursorSample,
+  type PressWindow,
+} from '../../core/cursor/cursor-path';
+import { fmt } from '../../core/motion/hermite';
+import { BaseError } from '../../core/errors/BaseError';
+import { cursorHex, cursorSpriteLayout, cursorSpriteUrl, evenSize, type CursorSpriteSpec } from './cursor-sprite';
+import { rippleChains } from './layout-walkthrough-ripple';
+import { opacitySteps } from './layer-opacity';
+import type { LayoutEnv } from './layout-env';
+
+const P = 'wlk_';
+const DEFAULT_COLOR = '#111111';
+const DEFAULT_OUTLINE = '#ffffff';
+const DEFAULT_PRESS = 0.85;
+/** The ripple's default colour: the brand lavender (graphics-spec.ts BRAND). */
+const BRAND = '#7C83FD';
+const DEFAULT_IDLE = { after: 1.5, fade: 0.25 };
+/** The arrow's height at size 1 on a 1× capture, before the fit scales it: a little over an OS pointer. */
+const BASE = 28;
+/** The smallest the cursor is drawn on the output, whatever the fit. */
+const MIN_HEIGHT = 18;
+/** The sprites' design height (cursor-sprite.ts: the arrow is about 24 design px with its rim). */
+const DESIGN = 24;
+/** Seconds of the press (down) and of the release back to full size. */
+const PRESS_IN = 0.06;
+const PRESS_OUT = 0.16;
+/** Simplification: half an output pixel, about 48 keys a clip, never more than 96. */
+const TOLERANCE = 0.5;
+const KEY_TARGET = 48;
+const KEY_MAX = 96;
+const SIZE_TOLERANCE = 2;
+// The segment is encoded yuv420p: the pane is pinned to it before the RGBA marks land, so the composite is the same
+// bytes however the overlay slices it (fx-kit.ts OPAQUE).
+const OPAQUE: Filter = { type: 'format', value: 'yuv420p' };
+const NEEDS = ['overlay', 'scale', 'loop'];
+
+export type CursorCode = 'cursor_track_size_mismatch' | 'cursor_track_unreadable';
+
+export class CursorTrackError extends BaseError {
+  constructor(
+    public readonly code: CursorCode,
+    message: string
+  ) {
+    super(`[${code}] ${message}`);
+  }
+}
+
+// The track the layout names: inline, or one the host loaded by that name; null (with an advisory) when absent.
+function trackOf(cursor: WalkthroughCursor, env: LayoutEnv): CursorTrack | null {
+  if (typeof cursor.track !== 'string') return cursor.track;
+
+  const loaded = env.tracks?.[cursor.track];
+
+  if (loaded) return loaded;
+
+  env.warn?.(
+    `[cursor_unavailable] walkthrough pane: the host loaded no cursor track named "${cursor.track}", so the cursor is not drawn`
+  );
+
+  return null;
+}
+
+function unavailable(place: WalkthroughPlace, env: LayoutEnv): string | null {
+  const missing = NEEDS.find((filter) => env.missing?.has(filter));
+
+  if (missing) return `this FFmpeg build has no ${missing}`;
+
+  if (!place.fit) return 'the capture size is unknown (the host cannot probe it, and no size is declared)';
+
+  return null;
+}
+
+function assertSameSize(track: CursorTrack, size: Size): void {
+  const [w, h] = track.size;
+
+  if (Math.abs(w - size.w) <= SIZE_TOLERANCE && Math.abs(h - size.h) <= SIZE_TOLERANCE) return;
+
+  throw new CursorTrackError(
+    'cursor_track_size_mismatch',
+    `walkthrough pane: the cursor track was recorded at ${w}x${h}, the capture is ${size.w}x${size.h}`
+  );
+}
+
+function clamp(value: number, max: number): number {
+  return Math.min(max, Math.max(0, value));
+}
+
+// The events clamped into the capture, and how many had to be.
+function clamped(events: readonly CursorEvent[], size: Size): { events: CursorEvent[]; outside: number } {
+  let outside = 0;
+  const inside = events.map((event) => {
+    const [x, y] = [clamp(event.x, size.w), clamp(event.y, size.h)];
+
+    if (x !== event.x || y !== event.y) outside += 1;
+
+    return { ...event, x, y };
+  });
+
+  return { events: inside, outside };
+}
+
+function round2(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+// A piecewise-linear expression in t through the keys: the first value, plus each segment's change as t crosses it.
+function linearExpr(keys: readonly CursorSample[], axis: 'x' | 'y', shift: number): string {
+  let expr = fmt(round2(keys[0][axis] - shift));
+
+  for (let i = 1; i < keys.length; i++) {
+    const delta = round2(keys[i][axis] - keys[i - 1][axis]);
+    const span = keys[i].t - keys[i - 1].t;
+
+    if (delta === 0 || span <= 0) continue;
+
+    const sign = delta < 0 ? '-' : '+';
+    expr += `${sign}${fmt(Math.abs(delta))}*clip((t-${fmt(keys[i - 1].t)})/${fmt(span)},0,1)`;
+  }
+
+  return expr;
+}
+
+interface Plan {
+  keys: CursorSample[];
+  presses: PressWindow[];
+  visible: Array<{ t: number; v: number }>;
+  sprite: CursorSpriteSpec;
+  /** The cursor height on the output (px). */
+  height: number;
+}
+
+function hexOf(env: LayoutEnv, token: string | undefined, fallback: string): string {
+  return cursorHex(env.color(token ?? fallback)) ?? (cursorHex(fallback) as string);
+}
+
+function spriteOf(
+  cursor: WalkthroughCursor,
+  env: LayoutEnv,
+  scale: number
+): { spec: CursorSpriteSpec; height: number } {
+  const height = Math.max(MIN_HEIGHT, BASE * (cursor.size ?? 1) * scale);
+
+  return {
+    height,
+    spec: {
+      skin: cursor.skin ?? 'arrow',
+      scale: Number((height / DESIGN).toFixed(3)),
+      color: hexOf(env, cursor.color, DEFAULT_COLOR),
+      outline: hexOf(env, cursor.outline, DEFAULT_OUTLINE),
+      shadow: cursor.shadow ?? true,
+    },
+  };
+}
+
+// The track in clip time, clamped into the capture; null (with an advisory) when nothing of it falls in the clip.
+function clipTrack(
+  layout: WalkthroughLayout,
+  cursor: WalkthroughCursor,
+  track: CursorTrack,
+  size: Size,
+  env: LayoutEnv
+): CursorEvent[] | null {
+  const shifted = clipEvents(track.events, layout.trim?.from ?? 0, cursor.offset ?? 0);
+  const { events, outside } = clamped(shifted, size);
+
+  if (outside > 0) {
+    env.warn?.(
+      `[cursor_point_outside_capture] walkthrough pane: ${outside} points of the cursor track leave the ${size.w}x${size.h} capture, clamped to its edge`
+    );
+  }
+
+  if (events.some((event) => event.t >= 0 && event.t <= env.duration)) return events;
+
+  env.warn?.(
+    '[cursor_track_empty_in_clip] walkthrough pane: no event of the cursor track falls inside the clip, so the cursor is not drawn'
+  );
+
+  return null;
+}
+
+function planOf(
+  layout: WalkthroughLayout,
+  cursor: WalkthroughCursor,
+  track: CursorTrack,
+  place: WalkthroughPlace,
+  env: LayoutEnv
+): Plan | null {
+  const fit = place.fit as NonNullable<WalkthroughPlace['fit']>;
+  const events = clipTrack(layout, cursor, track, place.size as Size, env);
+
+  if (!events) return null;
+
+  const smoothing = cursor.smoothing ?? 'medium';
+  const samples = cursorSamples(events, {
+    fps: env.fps,
+    duration: env.duration,
+    smoothing: smoothing === 'off' ? null : CURSOR_SMOOTHING_LEVELS[smoothing],
+  }).map((sample) => ({ t: sample.t, x: fit.x + sample.x * fit.scale, y: fit.y + sample.y * fit.scale }));
+  const presses = pressWindows(events)
+    .filter((press) => press.up >= 0 && press.down <= env.duration)
+    .map((press) => ({ ...press, x: fit.x + press.x * fit.scale, y: fit.y + press.y * fit.scale }));
+  const keep = presses.flatMap((press) => [frameAt(press.down, env.fps), frameAt(press.up, env.fps)]);
+  const idle = cursor.idle === false ? null : { ...DEFAULT_IDLE, ...cursor.idle };
+  const { spec, height } = spriteOf(cursor, env, fit.scale);
+
+  return {
+    keys: boundedKeys(samples, { tolerance: TOLERANCE, target: KEY_TARGET, max: KEY_MAX, keep }),
+    presses,
+    visible: visibilityKeys(events, { duration: env.duration, idle }),
+    sprite: spec,
+    height,
+  };
+}
+
+// The first frame at or after `t`.
+function frameAt(t: number, fps: number): number {
+  return Math.max(0, Math.ceil(t * fps - 1e-6)) / fps;
+}
+
+// 1 at rest, the press scale while the button is down: in over PRESS_IN (two frames: linear reads the same), out over
+// PRESS_OUT with a cubic ease-out, so the release springs back. Short on purpose: it is evaluated per frame.
+function pressFactor(presses: readonly PressWindow[], depth: number): string {
+  const terms = presses.map((press) => {
+    const up = Math.max(press.up, press.down + PRESS_IN);
+    const release = `pow(1-clip((t-${fmt(up)})/${fmt(PRESS_OUT)},0,1),3)`;
+
+    return `clip((t-${fmt(press.down)})/${fmt(PRESS_IN)},0,1)-1+${release}`;
+  });
+
+  return `1-${fmt(1 - depth)}*(${terms.join('+')})`;
+}
+
+function cursorLeg(plan: Plan, cursor: WalkthroughCursor, env: LayoutEnv, input: string): FilterGraphChain {
+  const layout = cursorSpriteLayout(plan.sprite);
+  const depth = cursor.click?.pressScale ?? DEFAULT_PRESS;
+  const pressed = depth < 1 && plan.presses.length > 0;
+  const factor = pressFactor(plan.presses, depth);
+  const scale: Filter[] = pressed
+    ? [{ type: 'scale', value: `w='${evenSize(layout.w, factor)}':h='${evenSize(layout.h, factor)}':eval=frame` }]
+    : [];
+  const opacity = opacitySteps(plan.visible, env.fps).map((step): Filter => {
+    const [type, value] = [step.slice(0, step.indexOf('=')), step.slice(step.indexOf('=') + 1)];
+
+    return { type, value };
+  });
+
+  return {
+    inputs: [input],
+    filters: [
+      { type: 'format', value: 'rgba' },
+      { type: 'fps', value: String(env.fps) },
+      { type: 'trim', value: `end=${fmt(env.duration)}` },
+      ...opacity,
+      ...scale,
+    ],
+    outputs: [`${P}cur`],
+  };
+}
+
+// The overlay that puts the hotspot on the track: a pressed sprite is smaller, so its hotspot offset scales with it.
+function cursorOverlay(plan: Plan, cursor: WalkthroughCursor): Filter {
+  const layout = cursorSpriteLayout(plan.sprite);
+  const pressed = (cursor.click?.pressScale ?? DEFAULT_PRESS) < 1 && plan.presses.length > 0;
+  const [x, y] = pressed
+    ? [
+        `${linearExpr(plan.keys, 'x', 0)}-${fmt(layout.hx)}*w/${layout.w}`,
+        `${linearExpr(plan.keys, 'y', 0)}-${fmt(layout.hy)}*h/${layout.h}`,
+      ]
+    : [linearExpr(plan.keys, 'x', layout.hx), linearExpr(plan.keys, 'y', layout.hy)];
+
+  return { type: 'overlay', value: `x='${x}':y='${y}'` };
+}
+
+function ripplesOf(plan: Plan, cursor: WalkthroughCursor, env: LayoutEnv, picture: string) {
+  const click = cursor.click ?? {};
+
+  if (click.effect === 'none') return { chains: [], out: picture };
+
+  const look = { presses: plan.presses, height: plan.height, outline: plan.sprite.outline };
+
+  return rippleChains({ ...look, color: hexOf(env, click.color, BRAND) }, env, picture);
+}
+
+/**
+ * The chains that draw the cursor on the pane picture `picture`, ending on `out`; null when the layout has no cursor
+ * or it cannot be drawn here (an advisory says why, and the pane is left as it is).
+ */
+export function cursorChains(
+  layout: WalkthroughLayout,
+  place: WalkthroughPlace,
+  env: LayoutEnv,
+  picture: string,
+  out: string
+): FilterGraphChain[] | null {
+  const cursor = layout.cursor;
+
+  if (!cursor) return null;
+
+  const track = trackOf(cursor, env);
+
+  if (!track) return null;
+
+  const problem = cursorEventsProblem(track.events);
+
+  if (problem) throw new CursorTrackError('cursor_track_unreadable', `walkthrough pane: ${problem}`);
+
+  const reason = unavailable(place, env);
+
+  if (reason) {
+    env.warn?.(`[cursor_unavailable] walkthrough pane: ${reason}, so the cursor is not drawn`);
+
+    return null;
+  }
+
+  assertSameSize(track, place.size as Size);
+
+  const plan = planOf(layout, cursor, track, place, env);
+  const sprite = plan ? env.input(`${P}cursor`, { url: cursorSpriteUrl(plan.sprite), still: true, hold: true }) : null;
+
+  if (!plan || !sprite) return null;
+
+  const opaque: FilterGraphChain = { inputs: [picture], filters: [OPAQUE], outputs: [`${P}o`] };
+  const rings = ripplesOf(plan, cursor, env, `${P}o`);
+
+  return [
+    opaque,
+    ...rings.chains,
+    cursorLeg(plan, cursor, env, sprite),
+    { inputs: [rings.out, `${P}cur`], filters: [cursorOverlay(plan, cursor)], outputs: [out] },
+  ];
+}

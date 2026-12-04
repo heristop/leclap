@@ -723,7 +723,7 @@ importers:
         specifier: ^0.2.2
         version: 0.2.2
       ffmpeg-video-composer:
-        specifier: ^3.3.0
+        specifier: ^3.4.0
         version: link:../ffmpeg-video-composer
       picocolors:
         specifier: ^1.1.1
@@ -775,7 +775,7 @@ importers:
         specifier: ^2.4.0
         version: 2.4.0
       ffmpeg-video-composer:
-        specifier: ^3.3.0
+        specifier: ^3.4.0
         version: link:../ffmpeg-video-composer
       reflect-metadata:
         specifier: ^0.2.2

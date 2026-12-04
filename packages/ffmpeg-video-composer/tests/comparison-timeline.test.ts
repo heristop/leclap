@@ -3,6 +3,7 @@ import { TemplateValidator } from '@/services/TemplateValidator';
 import { describe, expect, it } from 'vitest';
 import {
   applyComparisonDurations,
+  comparisonHoldSpan,
   comparisonTimeline,
   comparisonWipe,
   WIPE_SECONDS,
@@ -434,6 +435,24 @@ describe('comparison wipe timing', () => {
         30
       )?.at
     ).toBe(5.5);
+  });
+
+  it('comparisonWipe starts on the frame the hold freezes, as the hold span and cue do', () => {
+    const l = layout({ reveal: 'wipe', hold: { at: 1.51, for: 2.4 } });
+    const wipe = comparisonWipe(l, 30);
+
+    expect(wipe?.at).toBe(1.5);
+    expect(comparisonHoldSpan(l, 30)?.from).toBe(wipe?.at);
+    expect(comparisonHoldSpan(l, 30)?.to).toBe(3.9);
+  });
+
+  it('comparisonWipe sweeps for at least one frame on a hold shorter than a frame', () => {
+    expect(comparisonWipe(layout({ reveal: 'wipe', hold: { at: 1.5, for: 0.01 } }), 30)?.duration).toBe(0.033333);
+    expect(comparisonWipe(layout({ reveal: 'wipe', hold: { at: 1.5, for: 0.034 } }), 30)?.duration).toBe(0.033333);
+  });
+
+  it('comparisonWipe takes half a short pass without a hold', () => {
+    expect(comparisonWipe(layout({ reveal: 'wipe', duration: 1 }), 30)).toEqual({ at: 0.25, duration: 0.5 });
   });
 
   it('comparisonWipe is null side by side', () => {

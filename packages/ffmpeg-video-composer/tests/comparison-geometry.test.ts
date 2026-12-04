@@ -218,6 +218,15 @@ describe('comparison geometry', () => {
     ).toEqual({ x: 32, y: 150, w: 1216, h: 400 });
   });
 
+  it('revealRect spans panes of differing y and h and evens an odd far edge', () => {
+    expect(
+      revealRect([
+        { x: 32, y: 150, w: 600, h: 400 },
+        { x: 648, y: 120, w: 601, h: 451 },
+      ])
+    ).toEqual({ x: 32, y: 120, w: 1216, h: 450 });
+  });
+
   it('comparisonRects gives the reveal rect to both panes on a wipe', () => {
     const frame = { w: 1280, h: 720 };
     const rects = comparisonRects(layout({ reveal: 'wipe' }), frame, 'landscape');

@@ -5,6 +5,16 @@ import type { TemplateDescriptor } from '../schemas/template.schemas';
 
 type Variables = Record<string, PartialValue>;
 
+interface SectionLike {
+  type?: string;
+  name?: string;
+  ref?: string;
+  sections?: unknown;
+  repeat?: unknown;
+  variables?: Record<string, PartialValue>;
+  variant?: string;
+}
+
 interface PartialLike {
   sections?: unknown;
   variables?: Variables;
@@ -31,6 +41,40 @@ function variablesOf(partial: PartialLike | undefined, ref: { variant?: string; 
   const variant = Object.entries(partial?.variants ?? {}).find(([name]) => name === ref.variant)?.[1];
 
   return { ...partial?.variables, ...variant, ...givenBy(partial, ref) };
+}
+
+type Bag = Record<string, unknown>;
+
+const GATE_NAME = /^!?(\w+)/;
+
+function isBag(value: unknown): value is Bag {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+// Whether every test of the section's `$when` names a variable of the enclosing inline partials.
+function gatedByVariables(section: Bag, names: ReadonlySet<string>): boolean {
+  const tests = Array.isArray(section.$when) ? section.$when : [section.$when];
+
+  return tests.every((test) => typeof test === 'string' && names.has(GATE_NAME.exec(test)?.[1] ?? ''));
+}
+
+// The sections of an inline partial as this guard reads them before the repeat pass: a `$when` on content (a
+// declared field, a repeat scope) is decided per content there (core/repeat-gate.ts), so its section is walked as
+// authored, without it; a gate on the partial's own variables stays for applyVariables.
+function asAuthored(sections: unknown[], names: ReadonlySet<string>): unknown[] {
+  return sections.map((section) => {
+    if (!isBag(section)) return section;
+
+    const { $when: when, ...ungated } = section;
+    const kept = when === undefined || gatedByVariables(section, names) ? section : ungated;
+    const ref = typeof kept.ref === 'string' ? kept.ref.trim() : '';
+
+    if (kept.type !== 'partial' || ref !== '' || !Array.isArray(kept.sections)) return kept;
+
+    const inner = new Set([...names, ...Object.keys(isBag(kept.variables) ? kept.variables : {})]);
+
+    return { ...kept, sections: asAuthored(kept.sections, inner) };
+  });
 }
 
 /** Fail before composition if an active section (including a nested partial) still needs an effect backend. */
@@ -68,15 +112,7 @@ export function assertEffectsResolved(descriptor: unknown): TemplateDescriptor {
 
   function checkSection(section: unknown): void {
     if (!section || typeof section !== 'object') return;
-    const candidate = section as {
-      type?: string;
-      name?: string;
-      ref?: string;
-      sections?: unknown;
-      repeat?: unknown;
-      variables?: Record<string, PartialValue>;
-      variant?: string;
-    };
+    const candidate = section as SectionLike;
 
     if (candidate.type === 'effect') {
       throw new Error(
@@ -84,11 +120,13 @@ export function assertEffectsResolved(descriptor: unknown): TemplateDescriptor {
       );
     }
 
-    if (candidate.type !== 'partial') return;
+    if (candidate.type === 'partial') checkPartial(candidate);
+  }
 
-    // The sections of a repeat are its template: the gates and slots in them name the item, which the expansion
-    // reads per copy, so they are walked as authored.
-    if (candidate.repeat !== undefined) {
+  function checkPartial(candidate: SectionLike): void {
+    // The sections of an inline repeat are its template: the gates and slots in them name the item, which the
+    // expansion reads per copy, so they are walked as authored. A repeated ref still reads its partial below.
+    if (candidate.repeat !== undefined && Array.isArray(candidate.sections)) {
       check(candidate.sections);
 
       return;
@@ -96,8 +134,15 @@ export function assertEffectsResolved(descriptor: unknown): TemplateDescriptor {
 
     const ref = typeof candidate.ref === 'string' ? candidate.ref.trim() : '';
     const partial = registry.get(ref) as PartialLike | undefined;
+    const variables = variablesOf(partial, candidate);
 
-    check(partial?.sections ?? candidate.sections, variablesOf(partial, candidate));
+    if (ref === '' && Array.isArray(candidate.sections)) {
+      check(asAuthored(candidate.sections, new Set(Object.keys(variables))), variables);
+
+      return;
+    }
+
+    check(partial?.sections ?? candidate.sections, variables);
   }
 
   check(template.sections);

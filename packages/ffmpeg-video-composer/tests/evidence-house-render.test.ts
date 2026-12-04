@@ -351,6 +351,26 @@ describe('evidence shells: the walkthrough and synthesis branches', () => {
     }
   );
 
+  it.each(['evidence', 'evidence-dark', 'evidence-house'])(
+    '%s leaves the rule and the empty rows out of the intro when nothing compares',
+    (shell) => {
+      const intro = (viewports: Bag[]): string => {
+        const sections = sectionsOf(expandShell({ ...BRANCH_CONTENT, viewports }, shell));
+
+        return JSON.stringify(sections.find((entry) => String(entry.name).includes('intro')));
+      };
+      // The card style writes the rows into its html; the kinetic one draws two fields and wipes a rule above them.
+      const scaffold = /class=\\"rows\\"|"name":"(before|after)_field"/;
+      const panels = (text: string): number => (text.match(/"type":"panel"/g) ?? []).length;
+      const compared = intro([COMPARE_VIEWPORT]);
+      const walked = intro([WALK_VIEWPORT]);
+
+      expect(compared).toMatch(scaffold);
+      expect(walked).not.toMatch(scaffold);
+      expect(panels(walked)).toBe(Math.max(0, panels(compared) - 1));
+    }
+  );
+
   it('does not ask a walkthrough side for a pane title', () => {
     const { pane: _pane, ...bare } = WALK_VIEWPORT.sides[0];
 

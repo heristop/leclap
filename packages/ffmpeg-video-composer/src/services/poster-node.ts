@@ -12,6 +12,7 @@ import { escapeHtml } from '@/core/html/html-entities';
 import { HTML_LAYER_DENSITY, inlineImages, prepareHtmlLayer } from '@/core/html/html-layer';
 import type { HtmlRasteriser, RasterFont } from '@/core/html/html-rasteriser';
 import type { Poster } from '@/schemas/poster.schemas';
+import { CAPTION_FADE } from '@/schemas/evidence-mode-rules';
 import { fpsOf, sectionHolds } from '@/core/timing/section-holds';
 import { snapshotMoments } from '@/core/timing/snapshot-times';
 import { resolveThemeDescriptor } from '@/core/theme/resolve';
@@ -60,8 +61,8 @@ const WALKTHROUGH_STEP_CUES = /^step[2-9]$/;
 const WALKTHROUGH_POSTER_DELAY = 1;
 
 /**
- * The first walkthrough step in output time: the `walkthrough` cue to the next step's cue (`step2`..), or the
- * section's end for the last step. Undefined without the cue.
+ * The first walkthrough step in output time: the `walkthrough` cue to the next step's cue (`step2`..), or, for the
+ * last step, where the next section starts to show (a transition overlaps the two). Undefined without the cue.
  */
 export function firstWalkthroughSpan(descriptor: TemplateDescriptor): { start: number; end: number } | undefined {
   const { cues, sections } = videoTimeline(descriptor);
@@ -73,14 +74,16 @@ export function firstWalkthroughSpan(descriptor: TemplateDescriptor): { start: n
   const next = cues
     .filter((cue) => cue.section === first.section && WALKTHROUGH_STEP_CUES.test(cue.name) && cue.time > first.time)
     .map((cue) => cue.time);
-  const end = Math.min(...next, section?.end ?? first.time);
+  const following = section === undefined ? undefined : sections[sections.indexOf(section) + 1];
+  const shown = Math.min(section?.end ?? first.time, following?.start ?? Infinity);
+  const end = Math.max(first.time, Math.min(...next, shown));
 
   return { start: first.time, end: Number(end.toFixed(6)) };
 }
 
 /**
- * The middle of the first comparison hold, in output time; else one second into the first walkthrough step
- * (capped at its end); without either, the middle of the video.
+ * The middle of the first comparison hold, in output time; else one second into the first walkthrough step, held
+ * on its caption at full opacity (faded in, not yet fading out); without either, the middle of the video.
  */
 export function defaultPosterTime(descriptor: TemplateDescriptor): number {
   const hold = firstHold(descriptor);
@@ -89,7 +92,11 @@ export function defaultPosterTime(descriptor: TemplateDescriptor): number {
 
   const step = firstWalkthroughSpan(descriptor);
 
-  if (step) return Number(Math.min(step.start + WALKTHROUGH_POSTER_DELAY, step.end).toFixed(6));
+  if (step) {
+    const latest = Math.max(step.start + CAPTION_FADE, step.end - CAPTION_FADE);
+
+    return Number(Math.min(step.start + WALKTHROUGH_POSTER_DELAY, latest).toFixed(6));
+  }
 
   return Number((videoTimeline(descriptor).duration / 2).toFixed(6));
 }

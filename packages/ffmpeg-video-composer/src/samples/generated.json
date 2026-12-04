@@ -25575,7 +25575,10 @@
               "html": "<div class=\"row\">{{ afterBadgeItem.html }}{{ afterChipItem.html }}</div>"
             },
             "rowsItem": {
-              "$when": "rows",
+              "$when": [
+                "rows",
+                "legend.on"
+              ],
               "html": "<div class=\"rule\"></div><div class=\"rows\">{{ beforeRowItem.html }}{{ afterRowItem.html }}</div>"
             },
             "outroHeadlineItem": {
@@ -25767,7 +25770,8 @@
             "beforeField": {
               "$when": [
                 "rows",
-                "beforeRow"
+                "beforeRow",
+                "legend.on"
               ],
               "name": "before_field",
               "type": "html",
@@ -25790,7 +25794,8 @@
             "afterField": {
               "$when": [
                 "rows",
-                "afterRow"
+                "afterRow",
+                "legend.on"
               ],
               "name": "after_field",
               "type": "html",
@@ -26337,7 +26342,10 @@
                   "ease": "linear"
                 },
                 {
-                  "$when": "rows",
+                  "$when": [
+                    "rows",
+                    "legend.on"
+                  ],
                   "type": "panel",
                   "at": 1.35,
                   "duration": 0.5,
@@ -26503,7 +26511,10 @@
                   }
                 },
                 {
-                  "$when": "rows",
+                  "$when": [
+                    "rows",
+                    "legend.on"
+                  ],
                   "name": "rows",
                   "type": "html",
                   "width": "{{ frameSize.0 }}",
@@ -26670,7 +26681,8 @@
                 {
                   "$when": [
                     "rows",
-                    "beforeRow"
+                    "beforeRow",
+                    "legend.on"
                   ],
                   "name": "before_field",
                   "type": "html",
@@ -26693,7 +26705,8 @@
                 {
                   "$when": [
                     "rows",
-                    "afterRow"
+                    "afterRow",
+                    "legend.on"
                   ],
                   "name": "after_field",
                   "type": "html",
@@ -29169,12 +29182,7 @@
             },
             "sectionName": "walkthrough",
             "clipSeconds": 6,
-            "steps": [
-              {
-                "at": 1,
-                "text": "What to look at"
-              }
-            ],
+            "steps": [],
             "orientation": "landscape",
             "muteSection": true,
             "captionFade": 0.3,
@@ -29366,11 +29374,11 @@
             },
             "metaItem": {
               "$when": "headerMeta",
-              "html": "<span class=\"m\">{{ viewportName }}{{ metaSizeItem.text }}<span class=\"d\">·</span>{{ beforeBadge }} / {{ afterBadge }}</span>"
+              "html": "<span class=\"m\">{{ viewportName }}{{ metaSizeItem.text }}</span>"
             },
             "metaStyle": {
               "$when": "headerMeta",
-              "css": " .m { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ inkFaint }}; text-transform: uppercase } .d { margin: 0 5px }"
+              "css": " .m { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ inkFaint }}; text-transform: uppercase }"
             },
             "bandIconSpace": {
               "$when": [
@@ -31185,7 +31193,10 @@
               "html": "<div class=\"row\">{{ afterBadgeItem.html }}{{ afterChipItem.html }}</div>"
             },
             "rowsItem": {
-              "$when": "rows",
+              "$when": [
+                "rows",
+                "legend.on"
+              ],
               "html": "<div class=\"rule\"></div><div class=\"rows\">{{ beforeRowItem.html }}{{ afterRowItem.html }}</div>"
             },
             "outroHeadlineItem": {
@@ -31377,7 +31388,8 @@
             "beforeField": {
               "$when": [
                 "rows",
-                "beforeRow"
+                "beforeRow",
+                "legend.on"
               ],
               "name": "before_field",
               "type": "html",
@@ -31400,7 +31412,8 @@
             "afterField": {
               "$when": [
                 "rows",
-                "afterRow"
+                "afterRow",
+                "legend.on"
               ],
               "name": "after_field",
               "type": "html",
@@ -31947,7 +31960,10 @@
                   "ease": "linear"
                 },
                 {
-                  "$when": "rows",
+                  "$when": [
+                    "rows",
+                    "legend.on"
+                  ],
                   "type": "panel",
                   "at": 1.35,
                   "duration": 0.5,
@@ -32113,7 +32129,10 @@
                   }
                 },
                 {
-                  "$when": "rows",
+                  "$when": [
+                    "rows",
+                    "legend.on"
+                  ],
                   "name": "rows",
                   "type": "html",
                   "width": "{{ frameSize.0 }}",
@@ -32280,7 +32299,8 @@
                 {
                   "$when": [
                     "rows",
-                    "beforeRow"
+                    "beforeRow",
+                    "legend.on"
                   ],
                   "name": "before_field",
                   "type": "html",
@@ -32303,7 +32323,8 @@
                 {
                   "$when": [
                     "rows",
-                    "afterRow"
+                    "afterRow",
+                    "legend.on"
                   ],
                   "name": "after_field",
                   "type": "html",
@@ -34779,12 +34800,7 @@
             },
             "sectionName": "walkthrough",
             "clipSeconds": 6,
-            "steps": [
-              {
-                "at": 1,
-                "text": "What to look at"
-              }
-            ],
+            "steps": [],
             "orientation": "landscape",
             "muteSection": true,
             "captionFade": 0.3,
@@ -34976,11 +34992,11 @@
             },
             "metaItem": {
               "$when": "headerMeta",
-              "html": "<span class=\"m\">{{ viewportName }}{{ metaSizeItem.text }}<span class=\"d\">·</span>{{ beforeBadge }} / {{ afterBadge }}</span>"
+              "html": "<span class=\"m\">{{ viewportName }}{{ metaSizeItem.text }}</span>"
             },
             "metaStyle": {
               "$when": "headerMeta",
-              "css": " .m { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ inkFaint }}; text-transform: uppercase } .d { margin: 0 5px }"
+              "css": " .m { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ inkFaint }}; text-transform: uppercase }"
             },
             "bandIconSpace": {
               "$when": [
@@ -36841,7 +36857,10 @@
               "html": "<div class=\"row\">{{ afterBadgeItem.html }}{{ afterChipItem.html }}</div>"
             },
             "rowsItem": {
-              "$when": "rows",
+              "$when": [
+                "rows",
+                "legend.on"
+              ],
               "html": "<div class=\"rule\"></div><div class=\"rows\">{{ beforeRowItem.html }}{{ afterRowItem.html }}</div>"
             },
             "outroHeadlineItem": {
@@ -37033,7 +37052,8 @@
             "beforeField": {
               "$when": [
                 "rows",
-                "beforeRow"
+                "beforeRow",
+                "legend.on"
               ],
               "name": "before_field",
               "type": "html",
@@ -37056,7 +37076,8 @@
             "afterField": {
               "$when": [
                 "rows",
-                "afterRow"
+                "afterRow",
+                "legend.on"
               ],
               "name": "after_field",
               "type": "html",
@@ -37603,7 +37624,10 @@
                   "ease": "linear"
                 },
                 {
-                  "$when": "rows",
+                  "$when": [
+                    "rows",
+                    "legend.on"
+                  ],
                   "type": "panel",
                   "at": 1.35,
                   "duration": 0.5,
@@ -37769,7 +37793,10 @@
                   }
                 },
                 {
-                  "$when": "rows",
+                  "$when": [
+                    "rows",
+                    "legend.on"
+                  ],
                   "name": "rows",
                   "type": "html",
                   "width": "{{ frameSize.0 }}",
@@ -37936,7 +37963,8 @@
                 {
                   "$when": [
                     "rows",
-                    "beforeRow"
+                    "beforeRow",
+                    "legend.on"
                   ],
                   "name": "before_field",
                   "type": "html",
@@ -37959,7 +37987,8 @@
                 {
                   "$when": [
                     "rows",
-                    "afterRow"
+                    "afterRow",
+                    "legend.on"
                   ],
                   "name": "after_field",
                   "type": "html",
@@ -40435,12 +40464,7 @@
             },
             "sectionName": "walkthrough",
             "clipSeconds": 6,
-            "steps": [
-              {
-                "at": 1,
-                "text": "What to look at"
-              }
-            ],
+            "steps": [],
             "orientation": "landscape",
             "muteSection": true,
             "captionFade": 0.3,
@@ -40632,11 +40656,11 @@
             },
             "metaItem": {
               "$when": "headerMeta",
-              "html": "<span class=\"m\">{{ viewportName }}{{ metaSizeItem.text }}<span class=\"d\">·</span>{{ beforeBadge }} / {{ afterBadge }}</span>"
+              "html": "<span class=\"m\">{{ viewportName }}{{ metaSizeItem.text }}</span>"
             },
             "metaStyle": {
               "$when": "headerMeta",
-              "css": " .m { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ inkFaint }}; text-transform: uppercase } .d { margin: 0 5px }"
+              "css": " .m { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ inkFaint }}; text-transform: uppercase }"
             },
             "bandIconSpace": {
               "$when": [

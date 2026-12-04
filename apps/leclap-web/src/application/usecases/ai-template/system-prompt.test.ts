@@ -83,10 +83,10 @@ function primitiveLike(sheen: Node, own: string[], index: number): Node {
 
 // Absolute character budgets for the digest, not a ratio to the raw schema: a documented key adds about as many
 // characters to the digest as to the raw schema, so a ratio drifts towards 1 with every new key and ends up
-// asking for shorter engine descriptions. Each budget is the digest measured on 2026-11-28 (192 581 characters,
-// 207 369 with the 12 extra fx primitives) plus 15% headroom; raise it with a measurement when the schema grows.
-const DIGEST_BUDGET = 221_500;
-const GROWN_DIGEST_BUDGET = 238_500;
+// asking for shorter engine descriptions. Each budget is the digest measured on 2026-12-04 (221 660 characters,
+// 236 448 with the 12 extra fx primitives) plus 15% headroom; raise it with a measurement when the schema grows.
+const DIGEST_BUDGET = 255_000;
+const GROWN_DIGEST_BUDGET = 272_000;
 
 describe('schema digest', () => {
   it('stays within its character budget and valid JSON', () => {

@@ -257,7 +257,7 @@
       "html": "<div class=\"row\">{{ afterBadgeItem.html }}{{ afterChipItem.html }}</div>"
     },
     "rowsItem": {
-      "$when": "rows",
+      "$when": ["rows", "legend.on"],
       "html": "<div class=\"rule\"></div><div class=\"rows\">{{ beforeRowItem.html }}{{ afterRowItem.html }}</div>"
     },
     "outroHeadlineItem": {
@@ -438,7 +438,7 @@
       }
     },
     "beforeField": {
-      "$when": ["rows", "beforeRow"],
+      "$when": ["rows", "beforeRow", "legend.on"],
       "name": "before_field",
       "type": "html",
       "width": "{{ rowWidth }}",
@@ -458,7 +458,7 @@
       }
     },
     "afterField": {
-      "$when": ["rows", "afterRow"],
+      "$when": ["rows", "afterRow", "legend.on"],
       "name": "after_field",
       "type": "html",
       "width": "{{ rowWidth }}",
@@ -908,7 +908,7 @@
           "ease": "linear"
         },
         {
-          "$when": "rows",
+          "$when": ["rows", "legend.on"],
           "type": "panel",
           "at": 1.35,
           "duration": 0.5,
@@ -1068,7 +1068,7 @@
           }
         },
         {
-          "$when": "rows",
+          "$when": ["rows", "legend.on"],
           "name": "rows",
           "type": "html",
           "width": "{{ frameSize.0 }}",
@@ -1225,7 +1225,7 @@
           }
         },
         {
-          "$when": ["rows", "beforeRow"],
+          "$when": ["rows", "beforeRow", "legend.on"],
           "name": "before_field",
           "type": "html",
           "width": 1088,
@@ -1245,7 +1245,7 @@
           }
         },
         {
-          "$when": ["rows", "afterRow"],
+          "$when": ["rows", "afterRow", "legend.on"],
           "name": "after_field",
           "type": "html",
           "width": 1088,

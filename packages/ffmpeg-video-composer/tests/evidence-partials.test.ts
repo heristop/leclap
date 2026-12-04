@@ -472,6 +472,23 @@ describe('evidence partials: the walkthrough and the synthesis card', () => {
     expect((four[0].options as Bag).duration as number).toBeCloseTo(5.1, 5);
   });
 
+  it('draws no caption and no step cue when the ref gives no steps', () => {
+    const sections = expanded(single('evidence-walkthrough', { clipSeconds: 6 })).sections as Bag[];
+
+    expect(captions(sections[0])).toEqual([]);
+    expect(sections[0].cues ?? {}).toEqual({});
+    expect(JSON.stringify(sections[0])).not.toContain('What to look at');
+  });
+
+  it('writes no before or after badge into the walkthrough meta line', () => {
+    const sections = expanded(single('evidence-walkthrough', { steps: STEPS, clipSeconds: 6, headerMeta: true }))
+      .sections as Bag[];
+    const header = JSON.stringify(sections[0].inputs);
+
+    expect(header).toContain(String.raw`class=\"m\"`);
+    expect(header).not.toMatch(/beforeBadge|afterBadge/);
+  });
+
   it('validates both new partials with no content (lenient)', () => {
     for (const ref of ['evidence-walkthrough', 'evidence-synthesis']) {
       const result = new BaseTemplateValidator().validateTemplate(single(ref, {}) as never);

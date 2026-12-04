@@ -377,6 +377,16 @@ describe('evidence rules: viewport mode and its sides', () => {
     expect(rule([{ name: 'tour', mode: 'walkthrough', sides: [bare('a')] }])).toEqual([]);
   });
 
+  it('reads the pane title as its text field does: blank text is missing, a number is a title', () => {
+    const blank = { ...bare('b'), pane: { title: '  ' } };
+    const numbered = { ...bare('b'), pane: { title: 2024 } };
+
+    expect(rule([{ name: 'desktop', sides: [capture('a'), blank] }])).toEqual([
+      'error evidence_pane_title viewports[0].sides[1].pane.title',
+    ]);
+    expect(rule([{ name: 'desktop', sides: [capture('a'), numbered] }])).toEqual([]);
+  });
+
   it('refuses a walkthrough viewport with two captures', () => {
     const found = evidenceScopeRule({}, {}, template, {
       viewports: [{ name: 'tour', mode: 'walkthrough', sides: [capture('a'), capture('b')] }],

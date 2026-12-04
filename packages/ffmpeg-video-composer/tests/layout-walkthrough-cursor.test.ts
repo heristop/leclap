@@ -388,5 +388,32 @@ describe('walkthrough cursor', () => {
         expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^\[cursor_track_capped\].*18000 frames/));
       }
     });
+
+    it('neither warns nor changes the path of a short clip cut from a long recording', () => {
+      const early = [move(0.2, 100, 100), move(1, 500, 300), move(2.5, 200, 600), move(6, 900, 100)];
+      const late = Array.from({ length: 50 }, (_, i) => move(700 + i * 20, (i * 37) % 1024, 300));
+      const warn = vi.fn();
+      const long = walkthroughGraph(
+        layout({ track: { version: 1, size: [1024, 768], events: [...early, ...late] }, idle: false }),
+        env({ warn })
+      );
+      const short = walkthroughGraph(
+        layout({ track: { version: 1, size: [1024, 768], events: early }, idle: false }),
+        env()
+      );
+
+      expect(warn).not.toHaveBeenCalledWith(expect.stringMatching(/cursor_track_capped/));
+      expect(cursorOverlay(long)).toEqual(cursorOverlay(short));
+    });
+
+    it('heads for the first event past the span, so the cursor rests partway rather than snapping back', () => {
+      const events = [move(0.2, 0, 300), move(1000, 1000, 300)];
+      const chains = walkthroughGraph(
+        layout({ track: { version: 1, size: [1024, 768], events }, smoothing: 'off', idle: false }),
+        env({ duration: 1200, fps: 30 })
+      );
+
+      expect(cursorOverlay(chains).x).toContain('clip((t-');
+    });
   });
 });

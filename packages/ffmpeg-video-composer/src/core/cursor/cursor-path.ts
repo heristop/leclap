@@ -337,11 +337,14 @@ function atRung(samples: readonly CursorSample[], budget: KeyBudget, tolerance: 
  * and `keep`) always stay: the caller bounds `keep`, never this function.
  */
 export function boundedKeys(samples: readonly CursorSample[], budget: KeyBudget): CursorSample[] {
-  const start = Number.isFinite(budget.tolerance) ? budget.tolerance : 0;
+  const start = Number.isNaN(budget.tolerance) ? 0 : Math.max(0, budget.tolerance);
   const forced = simplifyTrack(samples, Number.POSITIVE_INFINITY, budget.keep).length;
   const first = atRung(samples, budget, start, forced);
 
-  if (first.fits || start === 0) return first.keys;
+  if (first.fits) return first.keys;
+
+  // No ladder above a zero tolerance: straight to the largest moves.
+  if (start === 0) return worstFirst(samples, Math.max(budget.max, forced), budget.keep ?? []);
 
   const top = atRung(samples, budget, start * 1.5 ** LADDER_TOP, forced);
 

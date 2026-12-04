@@ -216,4 +216,16 @@ describe('cursor path', () => {
     expect(keys[0]).toEqual(zigzag[0]);
     expect(keys.at(-1)).toEqual(zigzag.at(-1));
   });
+
+  it('keeps the budget at a zero, NaN or infinite tolerance', () => {
+    const wobble = Array.from({ length: 301 }, (_, n) => ({ t: n / FPS, x: (n % 7) * 3, y: (n % 5) * 3 }));
+
+    for (const tolerance of [0, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const keys = boundedKeys(wobble, { tolerance, target: 48, max: 96 });
+
+      expect(keys.length).toBeLessThanOrEqual(96);
+      expect(keys[0]).toEqual(wobble[0]);
+      expect(keys.at(-1)).toEqual(wobble.at(-1));
+    }
+  });
 });

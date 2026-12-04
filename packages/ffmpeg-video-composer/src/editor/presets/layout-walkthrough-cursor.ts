@@ -227,9 +227,13 @@ function planOf(
   const idle = cursor.idle === false ? null : { ...DEFAULT_IDLE, ...cursor.idle };
   const span = followedSpan(env.fps, idle);
   const clipped = clipTrack(layout, cursor, track, place.size as Size, env);
-  const events = clipped && withinSpan(clipped, span, env);
 
-  if (!events) return null;
+  if (!clipped) return null;
+
+  // `events` heads the path; `shown` (none past the span) sets when the cursor is on.
+  const { events, shown } = withinSpan(clipped, span, env);
+
+  if (shown.length === 0) return null;
 
   const covered = Math.min(env.duration, span);
   const smoothing = cursor.smoothing ?? 'medium';
@@ -248,7 +252,7 @@ function planOf(
   return {
     keys: boundedKeys(samples, { tolerance: TOLERANCE, target: KEY_TARGET, max: KEY_MAX, keep }),
     presses,
-    visible: visibilityKeys(events, { duration: env.duration, idle, maxCycles: idleCycles(events, idle, env) }),
+    visible: visibilityKeys(shown, { duration: env.duration, idle, maxCycles: idleCycles(shown, idle, env) }),
     sprite: spec,
     height,
   };
@@ -262,18 +266,23 @@ function followedSpan(fps: number, idle: VisibilityIdle): number {
   return Math.floor(((MAX_FRAMES - 1) / fps - tail) * fps) / fps;
 }
 
-// The events within the followed span. Past it the cursor rests where it stopped (and fades as at any rest when the
-// idle fade is on); later events, presses included, are left out, with an advisory.
-function withinSpan(events: CursorEvent[], span: number, env: LayoutEnv): CursorEvent[] | null {
-  const kept = events.filter((event) => event.t <= span);
+// The events a clip longer than the followed span keeps: those within it, plus the first one past it so the path
+// still heads there. Past the span the cursor rests where it stopped (and fades as at any rest when the idle fade is
+// on); later events, presses included, are left out, with an advisory. A clip within the span keeps every event.
+function withinSpan(
+  events: CursorEvent[],
+  span: number,
+  env: LayoutEnv
+): { events: CursorEvent[]; shown: CursorEvent[] } {
+  const shown = events.filter((event) => event.t <= span);
 
-  if (kept.length === events.length) return events;
+  if (env.duration <= span || shown.length === events.length) return { events, shown: events };
 
   env.warn?.(
-    `[cursor_track_capped] walkthrough pane: the cursor follows its track for the first ${fmt(span)} s (${MAX_FRAMES} frames at ${env.fps} fps); ${events.length - kept.length} later events are left out and it rests where it stopped`
+    `[cursor_track_capped] walkthrough pane: the cursor follows its track for the first ${fmt(span)} s (${MAX_FRAMES} frames at ${env.fps} fps); ${events.length - shown.length} later events are left out and it rests where it stopped`
   );
 
-  return kept.length > 0 ? kept : null;
+  return { events: events.slice(0, shown.length + 1), shown };
 }
 
 // The idle fades kept: each is two enable windows per opacity level. Past the cap the cursor stays on.

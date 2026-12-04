@@ -27,6 +27,7 @@ import {
 import { audioFrom, colorsListFrom, defaultTransitionFrom, globalVariablesFrom } from './to-editor-global';
 import { motionBlocksOf, type MotionBlocks } from './motion-passthrough';
 import { overlaysFromFilters, videoFilterStateFrom } from './overlay-parsing';
+import { isPartialSection, isRenderableSection, withStoredGate } from './section-gate';
 import { pruneEmpty } from './prune';
 import { editorIdentityFrom, renameTranscripts } from './template-meta';
 import { emittedSectionNames } from './build-descriptor';
@@ -50,12 +51,6 @@ function formSectionFrom(s: Section): EditorSection {
     kind: 'form',
     fields: fields.map((f) => ({ name: f.name, label: f.label?.en ?? f.name, maxLength: f.maxLength ?? 40 })),
   };
-}
-
-type StoredDescriptorSection = NonNullable<TemplateDescriptor['sections']>[number];
-
-function isPartialSection(s: StoredDescriptorSection): s is PartialSection {
-  return s.type === 'partial';
 }
 
 function isTextRow(value: unknown): value is string {
@@ -286,12 +281,7 @@ function storedSectionToEditor(
   return videoSectionFrom(s);
 }
 
-function isRenderableSection(s: NonNullable<TemplateDescriptor['sections']>[number]): s is Section {
-  return s.type !== 'partial' && typeof s.name === 'string';
-}
-
-// Recover whole-video overlays from global.animations, carrying only explicit non-default options back
-// (loop/persistent default true; opacity defaults opaque; rotation defaults upright), like animationsFrom.
+// Recover whole-video overlays from global.animations, carrying only explicit non-default options back.
 function globalAnimationsFrom(global: TemplateDescriptor['global']): AnimationOverlay[] {
   return (global?.animations ?? []).map((animation, index) => ({
     id: `global_animation_${index}`,
@@ -324,11 +314,11 @@ function editorSectionsFrom(descriptor: TemplateDescriptor): ImportedSection[] {
   const allowUploadBackground = Boolean(g?.allowUploadBackground);
 
   const positional = storedSections.flatMap((s): ImportedSection[] => {
-    if (isPartialSection(s)) return [{ section: partialSectionFrom(s), origin: s.name }];
+    if (isPartialSection(s)) return [{ section: withStoredGate(partialSectionFrom(s), s), origin: s.name }];
 
     const section = isRenderableSection(s) ? storedSectionToEditor(s, allowedBackgrounds, allowUploadBackground) : null;
 
-    return section ? [{ section, origin: s.name }] : [];
+    return section ? [{ section: withStoredGate(section, s), origin: s.name }] : [];
   });
 
   const sections = [...musicSectionsFrom(g).map((section) => ({ section })), ...positional];

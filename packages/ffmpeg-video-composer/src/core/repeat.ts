@@ -318,7 +318,7 @@ function walkSections(
 
     const outcome = gate(authored, scopes, at, kind === 'top', walk);
 
-    if (outcome.kind === 'drop') return dropSection(authored, walk);
+    if (outcome.kind === 'drop') return dropSection(authored, walk, at);
 
     const entry = outcome.kind === 'keep' ? outcome.section : authored;
 

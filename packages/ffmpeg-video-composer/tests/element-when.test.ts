@@ -637,6 +637,23 @@ describe('formats and gated elements', () => {
     expect(built(gated, { price: '' }).map((section) => section.name)).toEqual(['intro']);
   });
 
+  it('charges the expansion budget for the sections a dropped partial ref would have expanded to', () => {
+    // Ten levels of ten refs each: 10^10 sections if walked in full, never expanded since the gate drops the ref.
+    const fanOut = Array.from({ length: 10 }, (_, level) => ({
+      id: `p${level}`,
+      sections:
+        level === 9
+          ? [{ name: 'leaf', type: 'color_background', options: { duration: 1 } }]
+          : Array.from({ length: 10 }, () => ({ type: 'partial', ref: `p${level + 1}` })),
+    }));
+    const gated = {
+      ...descriptor(patchOf('leaf'), [{ type: 'partial', ref: 'p0', $when: 'price' }]),
+      partials: fanOut,
+    } as unknown as TemplateDescriptor;
+
+    expect(failure(gated, { price: '' })).toMatchObject({ code: 'partial_variables_too_large', path: 'sections[1]' });
+  });
+
   it('still refuses a section patch naming a section that never existed', () => {
     const gated = descriptor(patchOf('ghost'), [card({ $when: 'price' })]);
 

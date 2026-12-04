@@ -3,7 +3,16 @@
 // (`formats.<f>.sections.<name>`) of a section a gate dropped, including the sections a gated partial ref would have
 // expanded to.
 
+import { spendBudget, type VariableBudget } from './partial-budget';
+
 type Bag = Record<string, unknown>;
+
+/** What the walk over a dropped section reads: the partials by id, and the budget each section it visits is charged. */
+interface DropWalk {
+  droppedIds: DroppedId[];
+  registry: Record<string, Bag>;
+  budget: VariableBudget;
+}
 
 /**
  * An element id a gate dropped from the section named `section`, or, with no `id`, the whole section a gate dropped
@@ -54,8 +63,12 @@ function partialSections(section: Bag, ref: string, registry: Record<string, Bag
 }
 
 // The names the sections of `section` render under: its own, or for a partial ref the names its partial yields
-// behind its prefix.
-function renderedNames(section: Bag, registry: Record<string, Bag>, stack: string[]): string[] {
+// behind its prefix. The dropped section is never expanded, so each section visited here is charged to the expansion
+// budget: a registry whose partials name each other many times over is refused (`partial_variables_too_large`, at
+// `path`) instead of walked in full.
+function renderedNames(section: Bag, walk: DropWalk, path: string, stack: string[]): string[] {
+  spendBudget(walk.budget, path, 1);
+
   if (section.type !== 'partial') return typeof section.name === 'string' ? [section.name] : [];
 
   const ref = text(section.ref).trim();
@@ -63,19 +76,19 @@ function renderedNames(section: Bag, registry: Record<string, Bag>, stack: strin
   if (ref && stack.includes(ref)) return [];
 
   const inner = ref ? [...stack, ref] : stack;
-  const names = partialSections(section, ref, registry).flatMap((entry) =>
-    isBag(entry) ? renderedNames(entry, registry, inner) : []
+  const names = partialSections(section, ref, walk.registry).flatMap((entry) =>
+    isBag(entry) ? renderedNames(entry, walk, path, inner) : []
   );
 
   return names.map((name) => `${text(section.prefix)}${name}`);
 }
 
 /**
- * Logs the sections a gate dropped with `section`, by the names they would have rendered under, in `walk`; returns
- * what the section leaves in its list (nothing).
+ * Logs the sections a gate dropped with `section` (authored at `path`), by the names they would have rendered under,
+ * in `walk`; returns what the section leaves in its list (nothing).
  */
-export function dropSection(section: Bag, walk: { droppedIds: DroppedId[]; registry: Record<string, Bag> }): never[] {
-  walk.droppedIds.push(...renderedNames(section, walk.registry, []).map((name) => ({ section: name })));
+export function dropSection(section: Bag, walk: DropWalk, path: string): never[] {
+  walk.droppedIds.push(...renderedNames(section, walk, path, []).map((name) => ({ section: name })));
 
   return [];
 }

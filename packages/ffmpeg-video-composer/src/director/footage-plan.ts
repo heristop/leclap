@@ -8,6 +8,7 @@ import { TONEMAP_FILTERS, type FootageAnalyzer } from '@/core/footage/analyzer';
 import { clipKeepRanges, computeKeepRanges, keptDuration, resolveTrimSilence } from '@/core/footage/keep-ranges';
 import type { IEventEmitter } from '../platform/AbstractEventManager';
 import { footageSource, probeFootage, type FootageSourceDeps } from './footage-source';
+import { recordRedactSources } from './redact-probe';
 
 export interface FootagePlanDeps extends FootageSourceDeps {
   analyzer: FootageAnalyzer | null;
@@ -169,4 +170,6 @@ export async function applyTakePlans(
   for (const [index, section] of sections.entries()) buildInfos.durations[section.name] = durations[index];
 
   buildInfos.totalLength += durations.reduce((sum, value) => sum + value, 0) - before;
+
+  await recordRedactSources(deps, sections, buildInfos);
 }

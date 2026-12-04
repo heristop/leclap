@@ -4890,6 +4890,48 @@
                       "additionalProperties": false
                     }
                   },
+                  "redact": {
+                    "maxItems": 8,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "x": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991,
+                          "description": "Left edge, in capture pixels."
+                        },
+                        "y": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991,
+                          "description": "Top edge, in capture pixels."
+                        },
+                        "w": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991,
+                          "description": "Width, in capture pixels."
+                        },
+                        "h": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991,
+                          "description": "Height, in capture pixels."
+                        }
+                      },
+                      "required": ["x", "y", "w", "h"],
+                      "additionalProperties": false
+                    },
+                    "description": "Rects of the capture to pixelate, in capture pixels (at most 8). Rounded outward to even pixels. A rect past the capture, or a capture of unknown size, stops the render."
+                  },
+                  "redactBlock": {
+                    "type": "integer",
+                    "minimum": 4,
+                    "maximum": 64,
+                    "description": "Pixelation block size in capture pixels (default 16)."
+                  },
                   "clip": {
                     "type": "object",
                     "properties": {
@@ -8082,6 +8124,48 @@
                       "type": "string",
                       "enum": ["front", "back", "screen", "upload"]
                     }
+                  },
+                  "redact": {
+                    "maxItems": 8,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "x": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991,
+                          "description": "Left edge, in capture pixels."
+                        },
+                        "y": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991,
+                          "description": "Top edge, in capture pixels."
+                        },
+                        "w": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991,
+                          "description": "Width, in capture pixels."
+                        },
+                        "h": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991,
+                          "description": "Height, in capture pixels."
+                        }
+                      },
+                      "required": ["x", "y", "w", "h"],
+                      "additionalProperties": false
+                    },
+                    "description": "Rects of the capture to pixelate, in capture pixels (at most 8). Rounded outward to even pixels. A rect past the capture, or a capture of unknown size, stops the render."
+                  },
+                  "redactBlock": {
+                    "type": "integer",
+                    "minimum": 4,
+                    "maximum": 64,
+                    "description": "Pixelation block size in capture pixels (default 16)."
                   },
                   "clip": {
                     "type": "object",

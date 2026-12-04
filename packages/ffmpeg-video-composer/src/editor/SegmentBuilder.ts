@@ -57,6 +57,7 @@ import {
   conformMotionChain,
   motionSugarContext,
   reframeFilters,
+  redactFilter,
   sectionFootageHead,
 } from './presets/motion-chain';
 
@@ -887,6 +888,12 @@ class SegmentBuilder {
 
     this.section.filters ??= [];
     this.section.filters.splice(this.footageHeadCount, 0, ...reframe);
+
+    // Redaction runs on the source's own pixels, ahead of the reframe (and every later filter).
+    const size = this.project.buildInfos.redactSources?.[this.section.name];
+    const redact = redactFilter(opts, size && { width: size.w, height: size.h });
+
+    if (redact) this.section.filters.splice(this.footageHeadCount, 0, redact);
   };
 
   /**

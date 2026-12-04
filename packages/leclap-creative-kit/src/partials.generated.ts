@@ -533,7 +533,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
   {
     id: 'evidence-comparison',
     description:
-      'Before / after evidence: two captures side by side, held and highlighted on the change, with a header, a title and a description for each pane and a callout that shows during the hold. Every look and timing choice is a variable with a default, and the values are escaped. beforeSource and afterSource take a media path or a --video binding name (a binding is probed, so focus, the highlights and the fit follow the real capture size). The hold is holdAt for holdFor seconds; a zoom, a slow passage and a spotlight appear once focusRect, slowmoAt and slowmoSpan, or spotlightRect are given (their look is focusRamp, focusScale, focusMode, slowmoFactor, spotlightDim, spotlightColor). One variable switches a feature off with everything that depends on it: hold, focus, slowmo and spotlight take null (or holdFor null, zoom false, dim false); badges, chips, showIcon, showTicket and showViewport take false; highlight, callout, header and text take false; a piece of copy, a badge, a chip, a highlight rect or the icon takes null and leaves no empty element; the highlight rects and the callout texts are null until a ref gives them. Colours default to the theme (global.theme), so one palette serves the whole video. A ref picks another frame with "variant": "portrait" (a 720x1280 video of tall captures) "portraitCaptures" (tall captures in a 1280x720 video) or "landscapeCaptures" (the default frame, by name); keep the chips short there, or give them null. holdLength replaces holdFor for one ref. zoomTarget and spotlightTarget "highlight" zoom and light each pane on its own highlight rect; focusDelay, focusPadding and focusFrame ("pane") wait inside the hold, keep a margin and zoom the letterbox too; spotlightFollow and highlightFollow draw the dimming and the frame on the capture for the whole hold. labelPosition "caption" puts the badge as text above each pane and the title under it; headerXY places the header line and productColor colours the product.',
+      'Before / after evidence: two captures side by side, held and highlighted on the change, with a header, a title and a description for each pane and a callout that shows during the hold. Every look and timing choice is a variable with a default, and the values are escaped. beforeSource and afterSource take a media path or a --video binding name (a binding is probed, so focus, the highlights and the fit follow the real capture size). The hold is holdAt for holdFor seconds; a zoom, a slow passage and a spotlight appear once focusRect, slowmoAt and slowmoSpan, or spotlightRect are given (their look is focusRamp, focusScale, focusMode, slowmoFactor, spotlightDim, spotlightColor). One variable switches a feature off with everything that depends on it: hold, focus, slowmo and spotlight take null (or holdFor null, zoom false, dim false); badges, chips, showIcon, showTicket and showViewport take false; highlight, callout, header and text take false; a piece of copy, a badge, a chip, a highlight rect or the icon takes null and leaves no empty element; the highlight rects and the callout texts are null until a ref gives them. Colours default to the theme (global.theme), so one palette serves the whole video. A ref picks another frame with "variant": "portrait" (a 720x1280 video of tall captures) "portraitCaptures" (tall captures in a 1280x720 video) or "landscapeCaptures" (the default frame, by name); keep the chips short there, or give them null. holdLength replaces holdFor for one ref. zoomTarget and spotlightTarget "highlight" zoom and light each pane on its own highlight rect; focusDelay, focusPadding and focusFrame ("pane") wait inside the hold, keep a margin and zoom the letterbox too; spotlightFollow and highlightFollow draw the dimming and the frame on the capture for the whole hold. labelPosition "caption" puts the badge as text above each pane and the title under it; headerXY places the header line and productColor colours the product. reveal "wipe" shows one pane where a divider sweeps right to left across the hold and shows the after; it keeps the after side\'s title, description and callout only, labels both sides with the pane pills whatever labelPosition says, needs both captures at the same size, and refuses a separate highlight, zoom or spotlight rect for each side.',
     variables: {
       beforeSource: 'captures/before.webm',
       afterSource: 'captures/after.webm',
@@ -564,6 +564,8 @@ export const APP_PARTIALS: TemplatePartial[] = [
         frame: '{{ focusFrame }}',
       },
       zoom: true,
+      reveal: null,
+      revealMode: { $when: 'reveal=wipe', value: 'wipe' },
       focusRect: null,
       focusRamp: null,
       focusScale: null,
@@ -739,7 +741,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
       monoFont: 'Roboto Mono',
       labelPosition: 'pane',
       rowCapable: true,
-      rowLabels: { $when: ['labelPosition=row', 'rowCapable', 'orientation=landscape'], on: true },
+      rowLabels: { $when: ['labelPosition=row', 'rowCapable', 'orientation=landscape', '!reveal=wipe'], on: true },
       paneBorder: 0,
       paneBorderColor: '#323337',
       signature: null,
@@ -760,11 +762,17 @@ export const APP_PARTIALS: TemplatePartial[] = [
       rowTextHeight: 100,
       rowTextGap: 11,
       columnCapable: false,
-      columnLabels: { $when: ['labelPosition=column', 'columnCapable', '!orientation=landscape'], on: true },
+      columnLabels: {
+        $when: ['labelPosition=column', 'columnCapable', '!orientation=landscape', '!reveal=wipe'],
+        on: true,
+      },
       columnSide: 'outer',
       columnBeside: { $when: ['columnLabels', 'columnSide=right'], on: true },
       columnsGeometry: { $when: 'columnBeside', value: 'right' },
-      captionLabels: { $when: ['labelPosition=caption', 'rowCapable', 'orientation=landscape'], on: true },
+      captionLabels: {
+        $when: ['labelPosition=caption', 'rowCapable', 'orientation=landscape', '!reveal=wipe'],
+        on: true,
+      },
       columnSize: [280, 600],
       beforeColumnPosition: '24:100',
       afterColumnPosition: '976:100',
@@ -919,7 +927,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
       beforeTitleItem: { $when: 'beforeTitle', html: '<p class="title">{{ beforeTitle }}</p>' },
       beforeDescriptionItem: { $when: 'beforeDescription', html: '<p class="desc">{{ beforeDescription }}</p>' },
       beforeText: {
-        $when: ['text', '!rowLabels', '!columnLabels', '!captionLabels'],
+        $when: ['text', '!rowLabels', '!columnLabels', '!captionLabels', '!reveal=wipe'],
         name: 'before_text',
         type: 'html',
         width: '{{ textSize.0 }}',
@@ -929,7 +937,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
         options: { position: '{{ beforeTextPosition }}' },
       },
       beforeFrame: {
-        $when: ['hold', 'highlight', 'beforeRect', '!highlightFollow'],
+        $when: ['hold', 'highlight', 'beforeRect', '!highlightFollow', '!reveal=wipe'],
         type: 'frame',
         target: 'pane:0',
         frame: '{{ beforeRect }}',
@@ -945,7 +953,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
         color: '{{ beforeHighlightColor }}',
       },
       beforeCallout: {
-        $when: ['hold', 'callout', 'beforeCalloutText', '!rowLabels', '!columnLabels'],
+        $when: ['hold', 'callout', 'beforeCalloutText', '!rowLabels', '!columnLabels', '!reveal=wipe'],
         name: 'before_callout',
         type: 'html',
         width: '{{ calloutSize.0 }}',
@@ -1146,7 +1154,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
         options: { position: '0:0' },
       },
       beforeRingBeside: {
-        $when: ['ringDrawn.on', 'ringOver'],
+        $when: ['ringDrawn.on', 'ringOver', '!reveal=wipe'],
         name: 'ring_before',
         type: 'html',
         width: 10,

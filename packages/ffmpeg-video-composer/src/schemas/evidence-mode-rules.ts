@@ -13,7 +13,7 @@ const MIN_STEP_SPACING = 2 * CAPTION_FADE;
 const EPSILON = 1e-9;
 // Keys the walkthrough partial does not read: it explains one capture by its steps, with no hold to freeze, slow or
 // zoom.
-const WALKTHROUGH_UNUSED = ['freeze', 'slowmo', 'zoom', 'spotlight'];
+const WALKTHROUGH_UNUSED = ['freeze', 'slowmo', 'zoom', 'spotlight', 'reveal'];
 
 interface ViewportView {
   walkthrough: boolean;
@@ -221,8 +221,45 @@ function walkthroughKeysFindings(view: ViewportView): ScopeRuleFinding[] {
   }));
 }
 
+function valueAt(holder: unknown, dotted: string): unknown {
+  return dotted
+    .split('.')
+    .reduce<unknown>(
+      (current, key) =>
+        typeof current === 'object' && current !== null ? (current as Record<string, unknown>)[key] : undefined,
+      holder
+    );
+}
+
+// The partial hands the engine a rect for each pane (focus.rects, spotlight.rects, outline.rects) when both sides
+// have a highlight and the zoom or the spotlight targets the highlights, or the highlights follow the zoom. A wipe
+// has one pane, and the engine refuses those rects (`comparison_wipe_rects`).
+function perPaneRects(merged: unknown, view: ViewportView): boolean {
+  if (view.sides.length !== 2 || !view.sides.every((side) => valueAt(side, 'highlight') !== undefined)) return false;
+
+  return (
+    valueAt(merged, 'motion.zoom.target') === 'highlight' ||
+    valueAt(merged, 'motion.spotlight.target') === 'highlight' ||
+    (valueAt(merged, 'highlight.follow') === true && valueAt(merged, 'highlight.show') !== false)
+  );
+}
+
+function wipeHighlightFindings(merged: unknown, view: ViewportView): ScopeRuleFinding[] {
+  if (view.walkthrough || view.keys.reveal !== 'wipe' || !perPaneRects(merged, view)) return [];
+
+  return [
+    {
+      path: `${view.base}.reveal`,
+      code: 'evidence_wipe_highlight',
+      message: `viewport ${JSON.stringify(view.name)} wipes between the captures in one pane, but a highlight on each side would give each pane its own rect, which a wipe refuses`,
+      hint: 'Drop "reveal": "wipe", or drop the highlight of a side (or the zoom, spotlight or highlight.follow that targets the highlights).',
+      severity: 'error',
+    },
+  ];
+}
+
 /** The mode of each viewport against its sides and steps, and the keys a walkthrough ignores. */
-export function modeSideFindings(values: unknown): ScopeRuleFinding[] {
+export function modeSideFindings(values: unknown, merged?: unknown): ScopeRuleFinding[] {
   const viewports = typeof values === 'object' && values !== null ? (values as Record<string, unknown>).viewports : [];
 
   if (!Array.isArray(viewports)) return [];
@@ -236,6 +273,7 @@ export function modeSideFindings(values: unknown): ScopeRuleFinding[] {
       ...stepsUnusedFindings(view),
       ...stepTimingFindings(view),
       ...walkthroughKeysFindings(view),
+      ...wipeHighlightFindings(merged, view),
     ];
   });
 }

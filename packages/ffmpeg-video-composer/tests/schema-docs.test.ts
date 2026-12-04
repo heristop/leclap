@@ -55,6 +55,12 @@ describe('schema docs', () => {
     expect(described).toEqual([]);
   });
 
+  // validate_template reports these before a render; get_template_schema says so where reveal is described.
+  it('the reveal prose names the wipe refusals', () => {
+    expect(COMPARISON_DOCS.reveal).toContain('comparison_wipe_rects');
+    expect(COMPARISON_DOCS.reveal).toContain('comparison_wipe_sizes');
+  });
+
   it('the generated schema says a pane rect is in capture pixels', async () => {
     const { templateDescriptorJsonSchema } = await import('@/schemas/template.schemas');
     const schema = JSON.stringify(templateDescriptorJsonSchema);

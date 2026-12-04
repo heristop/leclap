@@ -86,16 +86,47 @@ export function comparisonTimeline(layout: ComparisonLayout, fps: number): Compa
   };
 }
 
+// The hold in section time, on the frames the freeze starts and stops on (hold.at and hold.for round to whole
+// frames): the one source for the hold span, the hold cues and the wipe start.
+function frameHold(layout: ComparisonLayout, fps: number): { from: number; to: number } {
+  const { overview, holdStartFrame, holdFrames } = comparisonTimeline(layout, fps);
+
+  return { from: round(overview + holdStartFrame / fps), to: round(overview + (holdStartFrame + holdFrames) / fps) };
+}
+
 /**
- * The hold in section time, overview pass included: `from = overview + hold.at`, `to = from + hold.for`. The
- * poster, the preview and the per-section snapshot all place a hold with it. Null without a hold.
+ * The hold in section time, overview pass included, on the frames the freeze starts and stops on. The poster, the
+ * preview and the per-section snapshot all place a hold with it. Null without a hold.
  */
 export function comparisonHoldSpan(layout: ComparisonLayout, fps: number): { from: number; to: number } | null {
   if (!layout.hold) return null;
 
-  const from = round(comparisonTimeline(layout, fps).overview + layout.hold.at);
+  return frameHold(layout, fps);
+}
 
-  return { from, to: round(from + layout.hold.for) };
+/** Seconds the wipe divider takes to cross the pane, at most half the hold. */
+export const WIPE_SECONDS = 0.8;
+
+/**
+ * The wipe sweep in section time: it starts on the hold's first frame (after the overview pass) and lasts
+ * WIPE_SECONDS, at most half the hold and at least one frame; without a hold it is centred in the focus pass.
+ * Null unless `reveal` is `wipe`.
+ */
+export function comparisonWipe(layout: ComparisonLayout, fps: number): { at: number; duration: number } | null {
+  if (layout.reveal !== 'wipe') return null;
+
+  const timeline = comparisonTimeline(layout, fps);
+  const frame = 1 / fps;
+
+  if (layout.hold) {
+    const duration = round(Math.max(frame, Math.min(WIPE_SECONDS, timeline.holdFrames / fps / 2)));
+
+    return { at: frameHold(layout, fps).from, duration };
+  }
+
+  const duration = round(Math.max(frame, Math.min(WIPE_SECONDS, timeline.focus / 2)));
+
+  return { at: round(timeline.overview + (timeline.focus - duration) / 2), duration };
 }
 
 function isBag(value: unknown): value is Record<string, unknown> {
@@ -104,20 +135,14 @@ function isBag(value: unknown): value is Record<string, unknown> {
 
 // The cues `hold` and `hold-end`: where the hold starts and ends in section time, after the overview pass, on the
 // frames the freeze starts and stops on (hold.at rounds to a whole frame). Each one the section names wins.
-function holdCue(
-  section: Record<string, unknown>,
-  layout: ComparisonLayout,
-  timeline: ComparisonTimeline,
-  fps: number
-): Record<string, unknown> {
+function holdCue(section: Record<string, unknown>, layout: ComparisonLayout, fps: number): Record<string, unknown> {
   const cues = isBag(section.cues) ? section.cues : {};
 
   if (!layout.hold) return section;
 
-  const hold = round(timeline.overview + timeline.holdStartFrame / fps);
-  const end = round(timeline.overview + (timeline.holdStartFrame + timeline.holdFrames) / fps);
+  const { from, to } = frameHold(layout, fps);
 
-  return { ...section, cues: { hold, 'hold-end': end, ...cues } };
+  return { ...section, cues: { hold: from, 'hold-end': to, ...cues } };
 }
 
 // Geometry that puts a pane past the frame edge (a large top for the fixed portrait panes): the overflow is cut off.
@@ -162,8 +187,7 @@ export function applyComparisonDurations<T extends { sections?: unknown }>(
     if (!ComparisonLayoutSchema.safeParse(section.layout).success) return section;
 
     const layout = section.layout as unknown as ComparisonLayout;
-    const timeline = comparisonTimeline(layout, fps);
-    const { total } = timeline;
+    const { total } = comparisonTimeline(layout, fps);
     const options = isBag(section.options) ? section.options : {};
     const authored = options.duration;
 
@@ -179,7 +203,7 @@ export function applyComparisonDurations<T extends { sections?: unknown }>(
     findings.push(...offFrame(layout, frame, index));
     const placed = withAnchors(section, layout, { frame, index, findings });
 
-    return { ...holdCue(placed, layout, timeline, fps), options: { ...options, duration: total } };
+    return { ...holdCue(placed, layout, fps), options: { ...options, duration: total } };
   });
 
   return { descriptor: { ...descriptor, sections }, findings };

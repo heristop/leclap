@@ -1,0 +1,40 @@
+{
+  "$schema": "../../../packages/leclap-creative-kit/src/templates/evidence/evidence.content.schema.json",
+  "ticket": "EVIDENCE",
+  "summary": "Spot a one-button change with a wipe",
+  "intro": { "headline": "A WIPE FOR SMALL CHANGES" },
+  "outro": { "headline": "REVEAL: WIPE", "subtitle": "one pane, one divider, one change" },
+  "viewports": [
+    {
+      "name": "wipe",
+      "title": "Wipe reveal",
+      "reveal": "wipe",
+      "clipSeconds": 6,
+      "freeze": { "at": 1.5 },
+      "zoom": { "x": 780, "y": 240, "w": 440, "h": 248 },
+      "sides": [
+        { "capture": "../../../build/evidence-self/wipe-captures/before.mp4", "pane": { "title": "Before: blue button" } },
+        {
+          "capture": "../../../build/evidence-self/wipe-captures/after.mp4",
+          "highlight": { "x": 840, "y": 280, "w": 320, "h": 124 },
+          "callout": "The button is green",
+          "pane": { "title": "After: green button" }
+        }
+      ]
+    },
+    {
+      "name": "side-by-side",
+      "title": "Side by side",
+      "clipSeconds": 6,
+      "freeze": { "at": 1.5 },
+      "sides": [
+        { "capture": "../../../build/evidence-self/wipe-captures/before.mp4", "pane": { "title": "Before: blue button" } },
+        { "capture": "../../../build/evidence-self/wipe-captures/after.mp4", "pane": { "title": "After: green button" } }
+      ]
+    }
+  ],
+  "synthesis": {
+    "title": "In short",
+    "points": ["A divider sweeps over one pane", "The change shows where it sits", "Side by side still works"]
+  }
+}

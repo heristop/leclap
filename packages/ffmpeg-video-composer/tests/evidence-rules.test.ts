@@ -502,6 +502,68 @@ describe('evidence rules: viewport mode and its sides', () => {
     ]);
   });
 
+  it('advises when a walkthrough sets reveal', () => {
+    const found = rule([{ name: 'tour', mode: 'walkthrough', sides: [capture('a')], reveal: 'wipe' }]);
+
+    expect(found).toEqual(['warn evidence_walkthrough_keys_unused viewports[0].reveal']);
+  });
+
+  describe('a wipe with a highlight on each side', () => {
+    const box = { x: 0, y: 0, w: 4, h: 4 };
+    const lit = (reveal?: string) => ({
+      name: 'desktop',
+      ...(reveal && { reveal }),
+      sides: [
+        { capture: 'a', pane: { title: 'a' }, highlight: box },
+        { capture: 'b', pane: { title: 'b' }, highlight: box },
+      ],
+    });
+    const found = (merged: object, viewport: object) =>
+      evidenceScopeRule(merged, {}, template, { viewports: [viewport] }).map(
+        (item) => `${item.severity} ${item.code} ${item.path}`
+      );
+    const refused = ['error evidence_wipe_highlight viewports[0].reveal'];
+
+    it('refuses highlights that follow the zoom (highlight.follow), naming the fix', () => {
+      const [finding] = evidenceScopeRule({ highlight: { follow: true } }, {}, template, {
+        viewports: [lit('wipe')],
+      });
+
+      expect(finding).toMatchObject({
+        severity: 'error',
+        code: 'evidence_wipe_highlight',
+        path: 'viewports[0].reveal',
+      });
+      expect(finding.hint).toContain('reveal');
+      expect(finding.hint).toContain('highlight');
+    });
+
+    it('refuses a zoom on the highlights', () => {
+      expect(found({ motion: { zoom: { target: 'highlight' } } }, lit('wipe'))).toEqual(refused);
+    });
+
+    it('refuses a spotlight on the highlights', () => {
+      expect(found({ motion: { spotlight: { target: 'highlight' } } }, lit('wipe'))).toEqual(refused);
+    });
+
+    it('keeps a wipe valid with no highlight, one highlight, or highlights drawn as plain frames', () => {
+      const plain = { name: 'desktop', reveal: 'wipe', sides: [capture('a'), capture('b')] };
+      const one = { ...lit('wipe'), sides: [lit().sides[0], capture('b')] };
+
+      expect(found({ highlight: { follow: true }, motion: { zoom: { target: 'highlight' } } }, plain)).toEqual([
+        'warn evidence_highlight_missing viewports[0].sides',
+      ]);
+      expect(found({ motion: { zoom: { target: 'highlight' } } }, one)).toEqual([
+        'warn evidence_highlight_missing viewports[0].sides',
+      ]);
+      expect(found({}, lit('wipe'))).toEqual([]);
+    });
+
+    it('does not apply to a side-by-side viewport', () => {
+      expect(found({ motion: { zoom: { target: 'highlight' } } }, lit('side-by-side'))).toEqual([]);
+    });
+  });
+
   it('accepts compare content written before mode existed', () => {
     const example = JSON.parse(
       readFileSync(

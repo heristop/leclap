@@ -120,6 +120,7 @@ export const ComparisonLayoutSchema = z
     type: z.literal('comparison'),
     panes: z.array(ComparisonPaneSchema).length(2),
     orientation: z.enum(['auto', 'landscape', 'portrait']).optional(),
+    reveal: z.enum(['side-by-side', 'wipe']).optional(),
     duration: z.number().gt(0).max(60),
     hold: z
       .object({

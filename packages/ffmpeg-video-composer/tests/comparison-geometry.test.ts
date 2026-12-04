@@ -6,6 +6,7 @@ import {
   containFit,
   focusView,
   mapSourceRect,
+  revealRect,
 } from '@/core/layout/comparison-geometry';
 import { ComparisonLayoutSchema, type ComparisonLayout } from '@/schemas/layout.schemas';
 
@@ -206,5 +207,41 @@ describe('comparison geometry', () => {
     expect(comparisonOrientation(layout({}), [null, null], frame)).toBe('landscape');
     expect(comparisonOrientation(layout({}), [null, null], { w: 720, h: 1280 })).toBe('portrait');
     expect(comparisonOrientation(layout({ orientation: 'landscape' }), [{ w: 393, h: 851 }], frame)).toBe('landscape');
+  });
+
+  it('revealRect is the even bounding box of both panes', () => {
+    expect(
+      revealRect([
+        { x: 32, y: 150, w: 600, h: 400 },
+        { x: 648, y: 150, w: 600, h: 400 },
+      ])
+    ).toEqual({ x: 32, y: 150, w: 1216, h: 400 });
+  });
+
+  it('revealRect spans panes of differing y and h and evens an odd far edge', () => {
+    expect(
+      revealRect([
+        { x: 32, y: 150, w: 600, h: 400 },
+        { x: 648, y: 120, w: 601, h: 451 },
+      ])
+    ).toEqual({ x: 32, y: 120, w: 1216, h: 450 });
+  });
+
+  it('comparisonRects gives the reveal rect to both panes on a wipe', () => {
+    const frame = { w: 1280, h: 720 };
+    const rects = comparisonRects(layout({ reveal: 'wipe' }), frame, 'landscape');
+
+    expect(rects[0]).toEqual(rects[1]);
+    expect(rects[0]).toEqual(revealRect(comparisonRects(layout({}), frame, 'landscape')));
+  });
+
+  it('comparisonRects without reveal is unchanged', () => {
+    const frame = { w: 1280, h: 720 };
+
+    for (const orientation of ['landscape', 'portrait'] as const) {
+      expect(comparisonRects(layout({ reveal: 'side-by-side' }), frame, orientation)).toEqual(
+        comparisonRects(layout({}), frame, orientation)
+      );
+    }
   });
 });

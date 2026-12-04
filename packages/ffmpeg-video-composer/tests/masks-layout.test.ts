@@ -11,6 +11,7 @@ import { engineCapabilities, hasFilter } from '@/editor/utils/filter-compat';
 import { compositingContext, createExtraInputs } from '@/editor/presets/registry';
 import { TemplateValidator } from '@/services/TemplateValidator';
 import { validateLayouts } from '@/services/layout-validation';
+import { assertWipeable } from '@/editor/presets/layout-comparison-wipe';
 import type { TemplateDescriptor } from '@/schemas/template.schemas';
 
 const FRAME = { width: 1280, height: 720, fps: 30, duration: 3, seed: 7, energy: 1 };
@@ -367,6 +368,52 @@ describe('comparison layout validation', () => {
     expect(errors.map((error) => error.code)).toEqual(['comparison_pane_collapsed']);
     expect(errors[0]).toMatchObject({ path: 'sections[0].layout.geometry', kind: 'judgement' });
     expect(errors[0].message).toMatch(/\d+x-?\d+/);
+  });
+
+  const RECTS = [
+    [0, 0, 10, 10],
+    [0, 0, 20, 20],
+  ];
+
+  it.each<[string, string, Record<string, unknown>]>([
+    ['comparison_wipe_rects', 'focus.rects', { focus: { rects: RECTS, space: 'source' } }],
+    ['comparison_wipe_rects', 'spotlight.rects', { spotlight: { rects: RECTS, space: 'source' } }],
+    ['comparison_wipe_rects', 'outline.rects', { outline: { rects: RECTS } }],
+    [
+      'comparison_wipe_sizes',
+      'declared sizes that differ',
+      {
+        panes: [
+          { source: '#111111', size: [1280, 720] },
+          { source: '#222222', size: [1280, 800] },
+        ],
+      },
+    ],
+  ])('reports %s on a wipe (%s), with the message the render throws', (code, _label, extra) => {
+    const descriptor = template({ duration: 3, hold: { at: 1, for: 1 }, reveal: 'wipe', ...extra });
+    const layout = (descriptor.sections as unknown as Array<{ layout: unknown }>)[0].layout;
+
+    const errors = validateLayouts(descriptor);
+    const found = errors.find((error) => error.code === code);
+    const parsed = SectionLayoutSchema.parse(layout) as Extract<SectionLayout, { type: 'comparison' }>;
+
+    expect(found).toMatchObject({ path: 'sections[0].layout', kind: 'judgement' });
+    expect(found?.hint).toBeTruthy();
+    expect(() => assertWipeable(parsed)).toThrow(`[${code}] ${found?.message}`);
+  });
+
+  it('keeps per-pane rects and differing declared sizes valid side by side', () => {
+    const descriptor = template({
+      duration: 3,
+      hold: { at: 1, for: 1 },
+      focus: { rects: RECTS, space: 'source' },
+      panes: [
+        { source: '#111111', size: [1280, 720] },
+        { source: '#222222', size: [1280, 800] },
+      ],
+    });
+
+    expect(validateLayouts(descriptor).map((error) => error.code)).toEqual([]);
   });
 
   it('accepts a zoom with no hold: it fills the pass, in after one ramp and out one ramp before the end', () => {

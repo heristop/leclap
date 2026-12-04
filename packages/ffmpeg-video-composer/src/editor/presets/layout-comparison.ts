@@ -33,6 +33,8 @@ import {
 } from './layout-comparison-focus';
 import { followMarks } from './layout-comparison-marks';
 import { redactedLegs, skippedPane } from './layout-comparison-redact';
+import { roundedChains, type PaneBuild } from './layout-comparison-corners';
+import { assertWipeable, wipePlaced } from './layout-comparison-wipe';
 
 const P = 'cmp_';
 const LETTERBOX = '#000000';
@@ -96,12 +98,6 @@ function holdFilters(layout: ComparisonLayout, env: LayoutEnv): Filter[] {
   ];
 }
 
-interface PaneBuild {
-  chains: FilterGraphChain[];
-  /** Pad the overlay reads. */
-  pad: string;
-}
-
 interface PaneContext {
   layout: ComparisonLayout;
   index: number;
@@ -156,48 +152,6 @@ function bodyFilters(ctx: PaneContext, motion: boolean, note: (message: string) 
   return [...held, supersample, ...marks, ...push, pad];
 }
 
-// The rounded-corner mask of a pane: a black canvas with the generated white plate laid on it, as alpha.
-function roundedChains(
-  pane: { radius: number; rect: Rect; index: number },
-  inner: FilterGraphChain[],
-  env: LayoutEnv
-): PaneBuild {
-  const { radius, rect, index } = pane;
-  const mask = env.input(`cmp_mask_${index}`, {
-    url: `panel:w=${rect.w},h=${rect.h},r=${radius},c=ffffff,o=1`,
-    still: true,
-  });
-  const out = `${P}p${index}`;
-  const picture = `${P}q${index}`;
-
-  // Without the plate the picture stream is the pane itself.
-  if (!mask) return { chains: inner.map((chain) => relabel(chain, picture, out)), pad: out };
-
-  return {
-    chains: [
-      ...inner,
-      {
-        filters: [{ type: 'color', value: `c=black:s=${rect.w}x${rect.h}:r=${env.fps}` }],
-        outputs: [`${P}z${index}`],
-      },
-      {
-        inputs: [`${P}z${index}`, mask],
-        filters: [
-          { type: 'overlay', value: '0:0:format=rgb' },
-          { type: 'format', value: 'gray' },
-        ],
-        outputs: [`${P}m${index}`],
-      },
-      { inputs: [picture, `${P}m${index}`], filters: [{ type: 'alphamerge' }], outputs: [out] },
-    ],
-    pad: out,
-  };
-}
-
-function relabel(chain: FilterGraphChain, from: string, to: string): FilterGraphChain {
-  return { ...chain, outputs: chain.outputs?.map((output) => (output === from ? to : output)) };
-}
-
 function overviewWanted(ctx: PaneContext): boolean {
   const { layout, env } = ctx;
 
@@ -232,7 +186,8 @@ function bodyLegs(ctx: PaneContext, label: string, out: string): FilterGraphChai
   ];
 }
 
-function paneChains(ctx: PaneContext): PaneBuild | null {
+// `round` is off on a wipe, which rounds the composed pane once (overlay drops alpha).
+function paneChains(ctx: PaneContext, round: boolean): PaneBuild | null {
   const { layout, index, rect, env } = ctx;
   const pane = layout.panes[index];
   const source = classifyLayoutSource(pane.source, env.sections, env.self, env.bindings);
@@ -242,8 +197,8 @@ function paneChains(ctx: PaneContext): PaneBuild | null {
 
   const radius = pane.radius ?? 0;
 
-  if (radius > 0 && env.missing?.has('alphamerge') !== true) {
-    return roundedChains({ radius, rect, index }, paneLegs(ctx, label, `${P}q${index}`), env);
+  if (round && radius > 0 && env.missing?.has('alphamerge') !== true) {
+    return roundedChains({ radius, rect, tag: index }, paneLegs(ctx, label, `${P}q${index}`), env);
   }
 
   return { chains: paneLegs(ctx, label, `${P}p${index}`), pad: `${P}p${index}` };
@@ -288,8 +243,10 @@ function borderFilters(layout: ComparisonLayout, rects: Rect[], env: LayoutEnv):
 
   const t = Math.max(1, Math.round((border * Math.max(env.width, env.height)) / 1280));
   const color = env.color(layout.geometry?.borderColor ?? BORDER);
+  // A wipe's two panes share one rect: one border.
+  const framed = layout.reveal === 'wipe' ? rects.slice(0, 1) : rects;
 
-  return rects.map((rect) => ({
+  return framed.map((rect) => ({
     type: 'drawbox',
     value: `x=${rect.x - t}:y=${rect.y - t}:w=${rect.w + 2 * t}:h=${rect.h + 2 * t}:color=${color}:t=${t}`,
   }));
@@ -345,6 +302,28 @@ function keepOutOfGap(rect: Rect, pane: Rect, other: Rect, clearance: number): R
   return { x: left, y: top, w: Math.max(0, right - left), h: Math.max(0, bottom - top) };
 }
 
+// Each pane's build at its place; a wipe composes both panes into one, placed once (one spotlight, one border).
+function placedPanes(layout: ComparisonLayout, contexts: PaneContext[], env: LayoutEnv) {
+  const wipe = layout.reveal === 'wipe';
+
+  if (wipe) assertWipeable(layout, env.sizes);
+
+  const builds = contexts.map((ctx) => paneChains(ctx, !wipe));
+  const missingPanes = builds.flatMap((build, index) => (build ? [] : [index]));
+
+  if (missingPanes.length === builds.length) {
+    throw new Error('[comparison] neither pane resolves to a capture: name two media paths or --video bindings');
+  }
+
+  if (missingPanes.length > 0) {
+    env.warn?.(`[comparison_pane_skipped] pane ${missingPanes.join(', ')} has no usable capture input; left empty`);
+  }
+
+  if (wipe) return wipePlaced(builds, contexts, { layout, rect: contexts[0].rect, env });
+
+  return builds.flatMap((build, index) => (build ? [{ build, ctx: contexts[index] }] : []));
+}
+
 /** The comparison layout as a sub-graph: the section frame in, the composed frame out. */
 export function comparisonGraph(layout: ComparisonLayout, env: LayoutEnv): FilterGraphChain[] {
   const frame = { w: env.width, h: env.height };
@@ -357,19 +336,7 @@ export function comparisonGraph(layout: ComparisonLayout, env: LayoutEnv): Filte
   const sizes = layout.panes.map((pane, index) => knownSize(pane, index, env));
   const orientation = comparisonOrientation(layout, sizes, frame);
   const rects = comparisonRects(layout, frame, orientation);
-  const contexts = paneContexts(layout, rects, env, notes);
-  const builds = contexts.map((ctx) => paneChains(ctx));
-  const missingPanes = builds.flatMap((build, index) => (build ? [] : [index]));
-
-  if (missingPanes.length === builds.length) {
-    throw new Error('[comparison] neither pane resolves to a capture: name two media paths or --video bindings');
-  }
-
-  if (missingPanes.length > 0) {
-    env.warn?.(`[comparison_pane_skipped] pane ${missingPanes.join(', ')} has no usable capture input; left empty`);
-  }
-
-  const placed = builds.flatMap((build, index) => (build ? [{ build, ctx: contexts[index] }] : []));
+  const placed = placedPanes(layout, paneContexts(layout, rects, env, notes), env);
   const veils = spotlightFilters(
     layout,
     placed.map(({ ctx }) => ctx.place),

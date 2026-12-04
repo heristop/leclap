@@ -161,6 +161,27 @@ describe('evidence partials on the engine', () => {
     90_000
   );
 
+  it('a wipe comparison expands to reveal wipe with one label set', () => {
+    const section = expanded(shell({ comparison: { ...COPY, reveal: 'wipe' } })).sections[1] as Bag;
+    const named = (list: Bag[]) => list.map((item) => String(item.name ?? ''));
+
+    expect((section.layout as Bag).reveal).toBe('wipe');
+    expect(named(section.inputs as Bag[]).filter((name) => name.startsWith('before'))).toEqual([]);
+    expect(named(section.inputs as Bag[])).toContain('after_text');
+    expect(named(section.inputs as Bag[])).toContain('after_callout');
+    expect(section.graphics).toHaveLength(1);
+  });
+
+  it('a comparison without reveal expands as before', () => {
+    const plain = expanded(shell({ comparison: COPY })).sections[1] as Bag;
+    const explicit = expanded(shell({ comparison: { ...COPY, reveal: null } })).sections[1] as Bag;
+    const sideBySide = expanded(shell({ comparison: { ...COPY, reveal: 'side-by-side' } })).sections[1] as Bag;
+
+    expect(explicit).toEqual(plain);
+    expect(sideBySide).toEqual(plain);
+    expect('reveal' in (plain.layout as Bag)).toBe(false);
+  });
+
   it('draws the callout as on-accent text on an opaque accent, at 4.5:1 or better', () => {
     const resolved = resolveThemeDescriptor(expanded(shell({ comparison: COPY }))) as Bag;
     const layers = (resolved.sections[1].inputs as Bag[]).filter((input) => String(input.name).endsWith('_callout'));

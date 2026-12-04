@@ -10,6 +10,7 @@ import {
   type ComparisonTimeline,
 } from '@/core/layout/comparison-timeline';
 import type { Size } from '@/core/layout/comparison-geometry';
+import { wipeRegionRefusal, wipeSizeRefusal } from '../core/layout/comparison-wipe-refusal';
 import { classifyLayoutSource, type LayoutSectionRef } from '@/core/layout/sources';
 import { nearest } from './validation/suggest';
 import type { ValidationError } from './validation/types';
@@ -156,6 +157,9 @@ const comparisonChecks: Array<[string, Check]> = [
           }
         : undefined,
   ],
+  // The wipe refusals the lowering throws (core/layout/comparison-wipe-refusal.ts), reported before the render.
+  ['comparison_wipe_rects', (layout) => (layout.reveal === 'wipe' ? wipeRegionRefusal(layout) : undefined)],
+  ['comparison_wipe_sizes', (layout) => (layout.reveal === 'wipe' ? wipeSizeRefusal(layout) : undefined)],
 ];
 
 // Padding, gap, top and bottom that leave a pane no width or height: FFmpeg cannot pad or scale to it. A fit pane

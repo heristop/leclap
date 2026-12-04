@@ -1265,6 +1265,7 @@ describe('evidence template: the walkthrough and synthesis branches', () => {
       const properties = fieldsOf(id).viewports.items.properties;
 
       expect(properties.mode.options).toEqual(['compare', 'walkthrough']);
+      expect(properties.reveal).toMatchObject({ options: ['side-by-side', 'wipe'], default: 'side-by-side' });
       expect(properties.steps.maxItems).toBe(4);
       expect(fieldsOf(id).synthesis.properties.points).toMatchObject({ minItems: 1, maxItems: 3, required: true });
       expect(refs(TEMPLATE_DESCRIPTORS[id].sections, 'evidence-walkthrough')).toBe(1);

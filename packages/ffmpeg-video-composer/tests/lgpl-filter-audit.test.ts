@@ -286,10 +286,37 @@ describe('LGPL device filter audit', () => {
         input: (key: string) => `input:${key}`,
       })
     );
+    // The wipe reveal with a redact, rounded corners, a hold, a focus zoom and a spotlight (redact needs probed sizes).
+    const wipe = layoutToFilters(
+      {
+        type: 'comparison',
+        reveal: 'wipe',
+        duration: 2,
+        hold: { at: 1, for: 0.5 },
+        focus: { rect: [40, 60, 200, 120], mode: 'overview-then-focus' },
+        spotlight: { rect: [40, 60, 200, 120] },
+        panes: [
+          { source: 'a.webm', radius: 12, redact: [{ x: 10, y: 10, w: 100, h: 40 }] },
+          { source: 'b.webm', radius: 12 },
+        ],
+      } as never,
+      {
+        ...env,
+        self: 'x',
+        sections: [],
+        sizes: [
+          { w: 640, h: 480 },
+          { w: 640, h: 480 },
+        ],
+        input: (key: string) => `input:${key}`,
+      }
+    );
     const types = (filters: Filter[]): string[] =>
       filters.flatMap((f) => (f.graph ? f.graph.flatMap((chain) => types(chain.filters)) : [f.type]));
 
-    for (const type of types([...fill, ...layouts])) {
+    expect(types(wipe)).toContain('crop');
+
+    for (const type of types([...fill, ...layouts, ...wipe])) {
       expect(enabled.has(type), `mask/layout emits "${type}"`).toBe(true);
       expect(ENGINE_EMITTED_FILTERS as readonly string[], type).toContain(type);
     }

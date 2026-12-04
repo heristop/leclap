@@ -1,7 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { TemplateValidator } from '@/services/TemplateValidator';
 import { describe, expect, it } from 'vitest';
-import { applyComparisonDurations, comparisonTimeline } from '@/core/layout/comparison-timeline';
+import {
+  applyComparisonDurations,
+  comparisonHoldSpan,
+  comparisonTimeline,
+  comparisonWipe,
+  WIPE_SECONDS,
+} from '@/core/layout/comparison-timeline';
 import { comparisonRects } from '@/core/layout/comparison-geometry';
 import { expandSectionsSafe } from '@/core/expand-sections';
 import { validateLayouts } from '@/services/layout-validation';
@@ -400,5 +406,57 @@ describe('expandSectionsSafe comparison durations', () => {
     const out = expandSectionsSafe(descriptor(5));
 
     expect(out.ok && out.warnings?.map((w) => w.code)).toEqual(['comparison_duration_conflict']);
+  });
+});
+
+describe('comparison wipe timing', () => {
+  it('comparisonWipe starts on the hold', () => {
+    expect(WIPE_SECONDS).toBe(0.8);
+    expect(comparisonWipe(layout({ reveal: 'wipe', hold: { at: 1.5, for: 2.4 } }), 30)).toEqual({
+      at: 1.5,
+      duration: 0.8,
+    });
+    expect(comparisonWipe(layout({ reveal: 'wipe', hold: { at: 1.5, for: 1 } }), 30)).toEqual({
+      at: 1.5,
+      duration: 0.5,
+    });
+  });
+
+  it('comparisonWipe times the sweep without a hold and after the overview', () => {
+    expect(comparisonWipe(layout({ reveal: 'wipe', duration: 4 }), 30)).toEqual({ at: 1.6, duration: 0.8 });
+    expect(
+      comparisonWipe(
+        layout({
+          reveal: 'wipe',
+          duration: 4,
+          hold: { at: 1.5, for: 2.4 },
+          focus: { mode: 'overview-then-focus', rect: [0, 0, 100, 100] },
+        }),
+        30
+      )?.at
+    ).toBe(5.5);
+  });
+
+  it('comparisonWipe starts on the frame the hold freezes, as the hold span and cue do', () => {
+    const l = layout({ reveal: 'wipe', hold: { at: 1.51, for: 2.4 } });
+    const wipe = comparisonWipe(l, 30);
+
+    expect(wipe?.at).toBe(1.5);
+    expect(comparisonHoldSpan(l, 30)?.from).toBe(wipe?.at);
+    expect(comparisonHoldSpan(l, 30)?.to).toBe(3.9);
+  });
+
+  it('comparisonWipe sweeps for at least one frame on a hold shorter than a frame', () => {
+    expect(comparisonWipe(layout({ reveal: 'wipe', hold: { at: 1.5, for: 0.01 } }), 30)?.duration).toBe(0.033333);
+    expect(comparisonWipe(layout({ reveal: 'wipe', hold: { at: 1.5, for: 0.034 } }), 30)?.duration).toBe(0.033333);
+  });
+
+  it('comparisonWipe takes half a short pass without a hold', () => {
+    expect(comparisonWipe(layout({ reveal: 'wipe', duration: 1 }), 30)).toEqual({ at: 0.25, duration: 0.5 });
+  });
+
+  it('comparisonWipe is null side by side', () => {
+    expect(comparisonWipe(layout({ hold: { at: 1.5, for: 2.4 } }), 30)).toBeNull();
+    expect(comparisonWipe(layout({ reveal: 'side-by-side', hold: { at: 1.5, for: 2.4 } }), 30)).toBeNull();
   });
 });

@@ -377,7 +377,7 @@ export function evidenceScopeRule(
     ...kineticFindings(merged, given, template),
     ...slateScopeFindings(merged, given, values),
     ...fallbackFontFindings(merged),
-    ...modeSideFindings(values),
+    ...modeSideFindings(values, merged),
   ];
 
   // A path into the viewports is the content's (`viewports[0].sides`); `evidence.viewports` is a config key.

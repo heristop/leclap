@@ -1285,6 +1285,20 @@ describe('evidence template: the wipe look', () => {
     expect(wipeOf({ ...desktop, reveal: 'wipe', wipeFrom: 'top' }, house)?.from).toBe('top');
   });
 
+  it('shows the after highlight once the wipe has uncovered the after, not over the before', () => {
+    const frames = (viewport: Bag, project?: Bag) =>
+      section(expanded(with_({ viewports: [viewport] }), project), 'compare_desktop').graphics.map((g: Bag) => g.at);
+    const afterOnly = {
+      ...desktop,
+      reveal: 'wipe',
+      sides: [{ ...desktop.sides[0], highlight: undefined }, desktop.sides[1]],
+    };
+
+    expect(frames(afterOnly)).toEqual(['cue:hold + 0.8']);
+    expect(frames(afterOnly, { evidence: { motion: { wipe: { duration: 1.2 } } } })).toEqual(['cue:hold + 1.2']);
+    expect(frames(desktop)).toEqual(['cue:hold + 0.15', 'cue:hold + 0.15']);
+  });
+
   it('hands no wipe to a side-by-side comparison', () => {
     expect(wipeOf({ ...desktop, wipeFrom: 'top' })).toBeUndefined();
     expect(wipeOf(desktop)).toBeUndefined();

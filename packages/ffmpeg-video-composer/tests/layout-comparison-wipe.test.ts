@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Filter, FilterGraphChain } from '@/core/types';
 import type { LayoutEnv } from '@/editor/presets/layout';
 import { ComparisonLayoutSchema, type ComparisonLayout } from '@/schemas/layout.schemas';
-import { comparisonRects, revealRect, type Size } from '@/core/layout/comparison-geometry';
+import { comparisonRects, revealRect } from '@/core/layout/comparison-geometry';
 import { comparisonWipe } from '@/core/layout/comparison-timeline';
 import { fmt } from '@/core/motion/hermite';
 import { comparisonGraph } from '@/editor/presets/layout-comparison';
@@ -13,10 +13,6 @@ import { renderFilterGraph } from '@/editor/utils/filter-graph';
 // (padded to twice its width, cropped at the edge, overlaid at pane size), and one overlay places the result.
 
 const FRAME = { w: 1280, h: 720 };
-const SIZES: Size[] = [
-  { w: 1280, h: 720 },
-  { w: 1280, h: 720 },
-];
 
 function layout(
   overrides: Record<string, unknown> = {},
@@ -44,7 +40,8 @@ function env(overrides: Partial<LayoutEnv> = {}): LayoutEnv {
     duration: 6.4,
     self: 'cmp',
     sections: [],
-    sizes: SIZES,
+    // Captures the size of the wipe pane: the wipe runs on the whole pane (the fitted area is its own test).
+    sizes: [R, R].map(({ w, h }) => ({ w, h })),
     input: (key) => `input:${key}`,
     color: (c) => c.replace('#', '0x'),
     ...overrides,
@@ -105,8 +102,9 @@ describe('comparison wipe lowering', () => {
     expect(wipe).toEqual({ at: 1.5, duration: 0.8 });
     expect(crop).toContain(`lt(t,${fmt(wipe?.at ?? 0)})`);
     expect(crop).toContain(`lt(t,${fmt((wipe?.at ?? 0) + (wipe?.duration ?? 0))})`);
-    // Half-open: the divider and its shadow are gone on the sweep's last instant, the poster time of a short hold.
-    expect(filtersOf(chains, 'overlay').filter((v) => v.endsWith(`enable='gte(t,1.5)*lt(t,2.3)'`))).toHaveLength(2);
+    // Half-open: the divider, its keyline and the shadow are gone on the sweep's last instant, the poster time of a
+    // short hold.
+    expect(filtersOf(chains, 'overlay').filter((v) => v.endsWith(`enable='gte(t,1.5)*lt(t,2.3)'`))).toHaveLength(3);
     expect(filtersOf(chains, 'overlay').some((v) => v.includes('between('))).toBe(false);
     expect(filtersOf(chains, 'color').some((v) => v.startsWith(`c=0xFFFFFF@0.9:s=2x${R.h}`))).toBe(true);
   });

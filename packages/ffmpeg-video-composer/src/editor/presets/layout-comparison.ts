@@ -19,6 +19,7 @@ import {
   type Size,
 } from '@/core/layout/comparison-geometry';
 import { comparisonTimeline } from '@/core/layout/comparison-timeline';
+import { wipeBox } from '@/core/layout/comparison-wipe-options';
 import { classifyLayoutSource } from '@/core/layout/sources';
 import { fmt } from '@/core/motion/hermite';
 import { cover, type LayoutEnv } from './layout-env';
@@ -302,6 +303,17 @@ function keepOutOfGap(rect: Rect, pane: Rect, other: Rect, clearance: number): R
   return { x: left, y: top, w: Math.max(0, right - left), h: Math.max(0, bottom - top) };
 }
 
+// Where a wipe runs: the fitted capture both panes share, or the whole pane when a pane covers it, has no known
+// fit, or zooms its letterbox with the capture (focus frame "pane").
+function wipeArea(contexts: PaneContext[]): Rect {
+  const [first, second] = contexts.map((ctx) => ctx.place);
+  const fit = first.fit;
+  const shared = fit !== null && JSON.stringify(fit) === JSON.stringify(second.fit);
+  const whole = !shared || contexts.some((ctx) => ctx.place.cover || ctx.plan?.frame === 'pane');
+
+  return wipeBox(contexts[0].rect, fit, whole);
+}
+
 // Each pane's build at its place; a wipe composes both panes into one, placed once (one spotlight, one border).
 function placedPanes(layout: ComparisonLayout, contexts: PaneContext[], env: LayoutEnv) {
   const wipe = layout.reveal === 'wipe';
@@ -319,9 +331,11 @@ function placedPanes(layout: ComparisonLayout, contexts: PaneContext[], env: Lay
     env.warn?.(`[comparison_pane_skipped] pane ${missingPanes.join(', ')} has no usable capture input; left empty`);
   }
 
-  if (wipe) return wipePlaced(builds, contexts, { layout, rect: contexts[0].rect, env });
+  if (!wipe) return builds.flatMap((build, index) => (build ? [{ build, ctx: contexts[index] }] : []));
 
-  return builds.flatMap((build, index) => (build ? [{ build, ctx: contexts[index] }] : []));
+  const letterbox = env.color(layout.geometry?.letterbox ?? LETTERBOX);
+
+  return wipePlaced(builds, contexts, { layout, rect: contexts[0].rect, box: wipeArea(contexts), env, letterbox });
 }
 
 /** The comparison layout as a sub-graph: the section frame in, the composed frame out. */

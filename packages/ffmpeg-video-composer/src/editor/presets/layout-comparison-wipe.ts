@@ -114,8 +114,41 @@ export function wipeChains(args: {
   return chains.map((chain, index) => (index === last ? relabel(chain, chain.outputs?.[0] ?? '', out) : chain));
 }
 
+interface WipeArea {
+  layout: ComparisonLayout;
+  /** The pane both captures share. */
+  rect: Rect;
+  /** Where the wipe runs inside the pane (wipeBox): the fitted capture, or the whole pane. */
+  box: Rect;
+  /** The pane's letterbox colour, to pad the wiped box back to the pane. */
+  letterbox: string;
+  env: LayoutEnv;
+}
+
+// The wipe on the box: both panes cropped to it, wiped at its size, then padded back into the pane with the
+// letterbox. A box that is the whole pane wipes the pane as it is.
+function boxedWipe(area: WipeArea, before: string, after: string, out: string): FilterGraphChain[] {
+  const { layout, rect, box, letterbox, env } = area;
+
+  if (box.w === rect.w && box.h === rect.h) return wipeChains({ layout, rect, env, before, after, out });
+
+  const crop = { type: 'crop', value: `w=${box.w}:h=${box.h}:x=${box.x}:y=${box.y}` };
+
+  return [
+    { inputs: [before], filters: [crop], outputs: ['cmp_wcb'] },
+    { inputs: [after], filters: [crop], outputs: ['cmp_wca'] },
+    ...wipeChains({ layout, rect: { ...box, x: 0, y: 0 }, env, before: 'cmp_wcb', after: 'cmp_wca', out: 'cmp_wbx' }),
+    {
+      inputs: ['cmp_wbx'],
+      filters: [{ type: 'pad', value: `${rect.w}:${rect.h}:${box.x}:${box.y}:${letterbox}` }],
+      outputs: [out],
+    },
+  ];
+}
+
 // The composed pane: both panes wiped, or the one that resolved, rounded once when a pane asks for corners.
-function composedPane(builds: ReadonlyArray<PaneBuild | null>, layout: ComparisonLayout, rect: Rect, env: LayoutEnv) {
+function composedPane(builds: ReadonlyArray<PaneBuild | null>, area: WipeArea) {
+  const { layout, rect, env } = area;
   const [before, after] = builds;
   const radius = Math.max(...layout.panes.map((pane) => pane.radius ?? 0));
   const rounded = radius > 0 && env.missing?.has('alphamerge') !== true;
@@ -123,11 +156,7 @@ function composedPane(builds: ReadonlyArray<PaneBuild | null>, layout: Compariso
   const only = before ?? after;
   const inner =
     before && after
-      ? [
-          ...before.chains,
-          ...after.chains,
-          ...wipeChains({ layout, rect, env, before: before.pad, after: after.pad, out }),
-        ]
+      ? [...before.chains, ...after.chains, ...boxedWipe(area, before.pad, after.pad, out)]
       : (only?.chains ?? []).map((chain) => relabel(chain, only?.pad ?? '', out));
 
   if (!rounded) return { chains: inner, pad: out };
@@ -139,9 +168,9 @@ function composedPane(builds: ReadonlyArray<PaneBuild | null>, layout: Compariso
 export function wipePlaced<C>(
   builds: ReadonlyArray<PaneBuild | null>,
   contexts: readonly C[],
-  args: { layout: ComparisonLayout; rect: Rect; env: LayoutEnv }
+  area: WipeArea
 ): Array<{ build: PaneBuild; ctx: C }> {
-  const build = composedPane(builds, args.layout, args.rect, args.env);
+  const build = composedPane(builds, area);
 
   return [{ build, ctx: contexts[builds[1] ? 1 : 0] }];
 }

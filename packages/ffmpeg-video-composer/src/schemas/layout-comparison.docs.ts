@@ -50,27 +50,31 @@ export const COMPARISON_DOCS: Record<string, string> = {
     'panes declare different sizes is refused with comparison_wipe_sizes: both captures must be the same size.',
   wipe:
     'The look and timing of a wipe, read only with reveal "wipe" (on a side-by-side comparison it is refused with ' +
-    'comparison_wipe_unused): the edge the after enters from, how long and how the edge moves, and what rides it.',
+    'comparison_wipe_unused): the edge the after enters from, how long and how the edge moves, and what rides it. ' +
+    'The wipe runs on the fitted capture, never over the letterbox (on the whole pane for a cover, or with focus ' +
+    'frame "pane").',
   'wipe.from':
     'The edge the after enters from: right (default, the edge sweeps right to left), left, top or bottom (the edge ' +
-    'sweeps along the height). The labels stay above the pane whatever the direction.',
+    "sweeps along the height). The labels stay above the pane; from the left, the after's pill moves to the left " +
+    "and the before's to the right.",
   'wipe.duration':
-    'Seconds the edge takes to cross the pane (default 0.8), above 0: always at most half the hold (half the ' +
+    'Seconds the edge takes to cross the capture (default 0.8), above 0: always at most half the hold (half the ' +
     'focus pass without a hold) and at least one frame.',
   'wipe.ease':
     'How the edge moves: in-out (default, a cubic ease in and out: slow, fast, soft), out (fast, then settles) ' +
     'or linear (even speed).',
   'wipe.divider':
-    'The line on the edge, or false for none. Default white at 0.9 opacity, 2 px at 1280 wide (3 px at 1080p); ' +
-    'it fades in over the first 3 frames of the sweep and out over the last 4.',
+    'The line on the edge, or false for none. Default white at 0.9 opacity, 2 px at 1280 wide (3 px at 1080p), ' +
+    'with a dark keyline (black at 0.25, 1 px at 1280 wide) on either side so it reads on a light capture; it ' +
+    'fades in over the first 3 frames of the sweep and out over the last 4.',
   'wipe.divider.1.color': 'Colour of the divider (default #FFFFFF), drawn at 0.9 opacity; also the handle knob.',
   'wipe.divider.1.width': 'Width of the divider in px at 1280 wide, above 0 and at most 16 (default 2).',
   'wipe.shadow':
     'A soft shadow the after casts on the before along the edge (default true): black at 0.16 opacity on the ' +
     'edge falling off over about 30 px at 1280 wide, faded with the divider. false draws none.',
   'wipe.handle':
-    'A round knob centred on the divider with two chevrons pointing along the sweep (default false), faded with ' +
-    'the divider. Drawn from generated images: a segment that takes no extra input, or a build without fade, ' +
+    'A round knob on the divider, a third of the way across the capture, with two chevrons pointing along the ' +
+    "sweep (default false), faded with the divider; it stops short of the capture's ends so it is never cut. Drawn from generated images: a segment that takes no extra input, or a build without fade, " +
     'draws a plain divider with no shadow or handle and reports comparison_wipe_degraded.',
   duration: 'Seconds of each capture shown, above 0 and at most 60, before the slow motion and the hold are added.',
   hold: 'Freezes both panes on one source frame for a while: `at` picks the frame, `for` sets how long it holds.',

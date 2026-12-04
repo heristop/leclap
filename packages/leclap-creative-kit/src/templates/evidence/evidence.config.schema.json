@@ -1964,7 +1964,7 @@
                   "type": "number",
                   "exclusiveMinimum": 0,
                   "maximum": 10,
-                  "description": "Seconds the edge takes to cross the pane (default 0.8), at most half the hold."
+                  "description": "Seconds the edge takes to cross the capture (default 0.8), at most half the hold."
                 },
                 "ease": {
                   "type": "string",

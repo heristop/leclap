@@ -9,6 +9,7 @@ import { comparisonTimeline } from '@/core/layout/comparison-timeline';
 import type { Size } from '@/core/layout/comparison-geometry';
 import { layoutToFilters, type LayoutEnv } from '@/editor/presets/layout';
 import { comparisonPlaces } from '@/editor/presets/layout-comparison';
+import { wipeBox } from '@/core/layout/comparison-wipe-options';
 import { renderFilterGraph } from '@/editor/utils/filter-graph';
 import { generatedImage } from '@/editor/presets/generated-images';
 import type { ExtraInputSource } from '@/editor/presets/sugar-context';
@@ -179,11 +180,13 @@ describe('comparison wipe, real render', () => {
     expect(isRed(pixel(1.1, x, place.rect.y + fit.y + 4, l))).toBe(true);
   });
 
-  // The handle: a white knob centred on the edge, and around it the picture, not a box of black.
+  // The handle: a white knob on the edge a third of the way down the capture, and around it the picture, not a box
+  // of black.
   it('draws the handle knob on the edge and keeps its corners transparent', () => {
     const l = layout({ handle: true });
     const [place] = comparisonPlaces(l, env(l));
-    const centre = { x: place.rect.x + place.rect.w / 2, y: place.rect.y + place.rect.h / 2 };
+    const box = wipeBox(place.rect, place.fit, false);
+    const centre = { x: place.rect.x + box.x + box.w / 2, y: place.rect.y + box.y + Math.round(box.h / 3) };
     const isWhite = ([r, g, b]: Rgb) => r > 220 && g > 220 && b > 220;
 
     // Off the edge along the knob's diameter, clear of the chevrons and the divider.
@@ -191,5 +194,18 @@ describe('comparison wipe, real render', () => {
     // The corners of the handle's box show the captures on either side.
     expect(isRed(pixel(1.4, centre.x - 22, centre.y - 22, l))).toBe(true);
     expect(isBlue(pixel(1.4, centre.x + 22, centre.y + 22, l))).toBe(true);
+  });
+
+  // The wipe runs on the capture, not on the pillarbox: mid-sweep, the bars either side keep the letterbox.
+  it('leaves the letterbox untouched while the edge crosses the capture', () => {
+    const l = layout();
+    const [place] = comparisonPlaces(l, env(l));
+    const box = wipeBox(place.rect, place.fit, false);
+    const y = place.rect.y + place.rect.h / 2;
+    const isDark = ([r, g, b]: Rgb) => r < 40 && g < 40 && b < 40;
+
+    expect(box.x).toBeGreaterThan(0);
+    expect(isDark(pixel(1.4, place.rect.x + box.x / 2, y, l))).toBe(true);
+    expect(isDark(pixel(1.4, place.rect.x + box.x + box.w + box.x / 2, y, l))).toBe(true);
   });
 });

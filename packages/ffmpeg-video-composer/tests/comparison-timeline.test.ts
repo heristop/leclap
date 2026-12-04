@@ -477,6 +477,23 @@ describe('comparison wipe timing', () => {
     }
   });
 
+  it("the before-after layout's wipe ease is still a motion easing: an unknown token is reported", () => {
+    const template = {
+      sections: [
+        {
+          name: 'ba',
+          type: 'color_background',
+          options: { backgroundColor: '#000000', duration: 3 },
+          layout: { type: 'before-after', before: 'a.mp4', after: 'b.mp4', wipe: { at: 1, ease: '$snapy' } },
+        },
+      ],
+    };
+    const result = new TemplateValidator().validateTemplate(template);
+    const found = (result.errors ?? []).map((e) => `${e.code} ${e.path}`);
+
+    expect(found).toContain('unknown_motion_token sections[0].layout.wipe.ease');
+  });
+
   it('a wipe key without reveal wipe is comparison_wipe_unused at layout.wipe', () => {
     const errors = (extra: Partial<ComparisonLayout>) =>
       validateLayouts(descriptor(undefined, extra) as unknown as TemplateDescriptor)

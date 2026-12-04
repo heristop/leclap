@@ -14,7 +14,7 @@ export const WIPE_MOTION_KEYS = {
     .number()
     .gt(0)
     .max(10)
-    .describe('Seconds the edge takes to cross the pane (default 0.8), at most half the hold.'),
+    .describe('Seconds the edge takes to cross the capture (default 0.8), at most half the hold.'),
   ease: z.enum(WIPE_EASES).describe('How the edge moves: in-out (default), out or linear.'),
   handle: z.boolean().describe('A round knob with two chevrons on the divider (default true).'),
   color: ColorToken.describe('Colour of the divider and the knob (default #FFFFFF).'),

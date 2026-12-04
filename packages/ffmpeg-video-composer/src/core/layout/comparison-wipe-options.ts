@@ -3,7 +3,7 @@
 // and scale with the frame, like the comparison geometry. Pure: shared by the lowering and its tests.
 
 import type { ComparisonLayout } from '../../schemas/layout.schemas';
-import type { Size } from './comparison-geometry';
+import type { Fit, Rect, Size } from './comparison-geometry';
 
 export type WipeFrom = 'right' | 'left' | 'top' | 'bottom';
 
@@ -11,6 +11,8 @@ const REFERENCE_WIDTH = 1280;
 
 /** The divider: white at 0.9 alpha, 2 px at 1280 wide (3 px at 1080p). */
 export const WIPE_DIVIDER = { color: '#FFFFFF', alpha: 0.9, width: 2 };
+/** A dark keyline `width` px wide on either side of the divider, so a light divider reads on a light capture. */
+export const WIPE_KEYLINE = { color: '#000000', alpha: 0.25, width: 1 };
 /** The shadow the after casts on the before: a gaussian falloff reaching `reach` px, `peak` alpha at the edge. */
 export const WIPE_SHADOW = { reach: 30, peak: 0.16 };
 /** The handle: a knob of `diameter` px with a soft halo of `halo` px, and chevrons `stroke` px thick. */
@@ -29,7 +31,7 @@ export interface WipeLook {
   horizontal: boolean;
   /** The after enters from the low edge (left or top): the edge moves from 0 to the pane size. */
   rising: boolean;
-  divider: { color: string; width: number } | null;
+  divider: { color: string; width: number; keyline: number } | null;
   shadow: { reach: number; peak: number } | null;
   handle: { diameter: number; halo: number; stroke: number; color: string; chevrons: string } | null;
 }
@@ -48,6 +50,7 @@ function dividerOf(wipe: WipeOptions, k: number): WipeLook['divider'] {
   return {
     color: divider.color ?? WIPE_DIVIDER.color,
     width: Math.max(1, Math.round((divider.width ?? WIPE_DIVIDER.width) * k)),
+    keyline: Math.max(1, Math.round(WIPE_KEYLINE.width * k)),
   };
 }
 
@@ -93,4 +96,20 @@ export function wipeFades(sweep: { duration: number }, fps: number): { in: numbe
   const share = Math.min(1, (sweep.duration * fps) / (FADE_IN_FRAMES + FADE_OUT_FRAMES));
 
   return { in: round((FADE_IN_FRAMES / fps) * share), out: round((FADE_OUT_FRAMES / fps) * share) };
+}
+
+/**
+ * Where the wipe runs inside its pane: the capture's fitted area rounded out to even pixels, so the sweep, the
+ * divider and the handle never cross the letterbox. The whole pane when the fit is unknown, or `whole` (a cover, or
+ * a zoom that moves the letterbox with the capture).
+ */
+export function wipeBox(pane: Size, fit: Fit | null, whole: boolean): Rect {
+  if (!fit || whole) return { x: 0, y: 0, w: pane.w, h: pane.h };
+
+  const x = 2 * Math.floor(fit.x / 2);
+  const y = 2 * Math.floor(fit.y / 2);
+  const right = Math.min(pane.w, 2 * Math.ceil((fit.x + fit.w) / 2));
+  const bottom = Math.min(pane.h, 2 * Math.ceil((fit.y + fit.h) / 2));
+
+  return { x, y, w: right - x, h: bottom - y };
 }

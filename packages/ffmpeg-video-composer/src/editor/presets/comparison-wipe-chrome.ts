@@ -5,7 +5,7 @@
 
 import type { Filter, FilterGraphChain } from '../../core/types';
 import type { Rect } from '../../core/layout/comparison-geometry';
-import { wipeFades, type WipeLook } from '../../core/layout/comparison-wipe-options';
+import { WIPE_KEYLINE, wipeFades, type WipeLook } from '../../core/layout/comparison-wipe-options';
 import { fmt } from '../../core/motion/hermite';
 import { rasterSource } from './fx-sprites';
 import { windowExpr } from './graphics-spec';
@@ -44,12 +44,18 @@ export function fadeFilters(sweep: Sweep, fps: number): Filter[] {
   ];
 }
 
-// The overlay that puts a layer of `size` px across the edge, centred on it (and on the pane across the sweep).
-function rideOverlay(edge: Edge, size: { w: number; h: number }): string {
+// The overlay that puts a layer of `size` px across the edge, centred on it and on the pane across the sweep. A
+// knob sits a third of the way across instead (clear of the callouts at the foot of the pane and of the middle,
+// where the change usually is), and its centre stops short of the ends so it is never cut by the pane.
+function rideOverlay(edge: Edge, size: { w: number; h: number }, knob = false): string {
   const { look, rect } = edge;
+  const [along, across] = look.horizontal ? [size.w, size.h] : [size.h, size.w];
+  const [span, room] = look.horizontal ? [rect.w, rect.h] : [rect.h, rect.w];
+  const centre = knob ? `clip(${edge.expr},${along / 2},${span - along / 2})` : edge.expr;
+  const offset = knob ? Math.round(room / 3 - across / 2) : (room - across) / 2;
   const position = look.horizontal
-    ? `x='${edge.expr}-${size.w / 2}':y=${(rect.h - size.h) / 2}`
-    : `x=${(rect.w - size.w) / 2}:y='${edge.expr}-${size.h / 2}'`;
+    ? `x='${centre}-${along / 2}':y=${offset}`
+    : `x=${offset}:y='${centre}-${along / 2}'`;
 
   return `${position}:${sweepWindow(edge.sweep)}`;
 }
@@ -61,33 +67,56 @@ function hex(color: string, env: ChromeEnv): string {
   return (match?.[1] ?? 'ffffff').toLowerCase();
 }
 
-/** The divider on the edge: `width` px of its colour at 0.9 alpha, faded in and out unless `fade` is off. */
-export function dividerChains(edge: Edge, env: ChromeEnv & { total: number; fade: boolean }, io: string[]) {
-  const divider = edge.look.divider;
-
-  if (!divider) return [];
-
+// A strip `thickness` px thick along the edge, of a colour (with its alpha), laid on `io[0]` centred on the edge.
+function stripChains(
+  edge: Edge,
+  env: ChromeEnv & { total: number; fade: boolean },
+  strip: { color: string; thickness: number; label: string },
+  io: string[]
+): FilterGraphChain[] {
   const { rect } = edge;
-  const [w, h] = edge.look.horizontal ? [divider.width, rect.h] : [rect.w, divider.width];
-  const color = env.color(divider.color);
-  const tinted = color.includes('@') ? color : `${color}@0.9`;
-  const half = Math.floor(divider.width / 2);
+  const [w, h] = edge.look.horizontal ? [strip.thickness, rect.h] : [rect.w, strip.thickness];
+  const half = Math.floor(strip.thickness / 2);
   const position = edge.look.horizontal ? `x='${edge.expr}-${half}':y=0` : `x=0:y='${edge.expr}-${half}'`;
 
   return [
     {
       filters: [
-        { type: 'color', value: `c=${tinted}:s=${w}x${h}:r=${env.fps}:d=${fmt(env.total)}` },
+        { type: 'color', value: `c=${strip.color}:s=${w}x${h}:r=${env.fps}:d=${fmt(env.total)}` },
         { type: 'format', value: 'rgba' },
         ...(env.fade ? fadeFilters(edge.sweep, env.fps) : []),
       ],
-      outputs: ['cmp_wd'],
+      outputs: [strip.label],
     },
     {
-      inputs: [io[0], 'cmp_wd'],
+      inputs: [io[0], strip.label],
       filters: [{ type: 'overlay', value: `${position}:${sweepWindow(edge.sweep)}` }],
       outputs: [io[1]],
     },
+  ];
+}
+
+/**
+ * The divider on the edge: `width` px of its colour at 0.9 alpha over a dark keyline on either side, faded in and
+ * out unless `fade` is off.
+ */
+export function dividerChains(edge: Edge, env: ChromeEnv & { total: number; fade: boolean }, io: string[]) {
+  const divider = edge.look.divider;
+
+  if (!divider) return [];
+
+  const color = env.color(divider.color);
+  const keyline = `${env.color(WIPE_KEYLINE.color)}@${WIPE_KEYLINE.alpha}`;
+  const thickness = divider.width + 2 * divider.keyline;
+
+  return [
+    ...stripChains(edge, env, { color: keyline, thickness, label: 'cmp_wk' }, [io[0], 'cmp_wkv']),
+    ...stripChains(
+      edge,
+      env,
+      { color: color.includes('@') ? color : `${color}@0.9`, thickness: divider.width, label: 'cmp_wd' },
+      ['cmp_wkv', io[1]]
+    ),
   ];
 }
 
@@ -211,7 +240,7 @@ export function handleChains(edge: Edge, env: ChromeEnv, io: string[]): FilterGr
     },
     {
       inputs: [io[0], 'cmp_wh'],
-      filters: [{ type: 'overlay', value: rideOverlay(edge, { w: box, h: box }) }],
+      filters: [{ type: 'overlay', value: rideOverlay(edge, { w: box, h: box }, true) }],
       outputs: [io[1]],
     },
   ];

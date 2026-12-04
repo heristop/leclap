@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { FilterGraphChain } from '@/core/types';
 import type { LayoutEnv } from '@/editor/presets/layout';
 import { ComparisonLayoutSchema, type ComparisonLayout } from '@/schemas/layout.schemas';
-import { comparisonRects, revealRect, type Size } from '@/core/layout/comparison-geometry';
+import { comparisonRects, revealRect } from '@/core/layout/comparison-geometry';
 import { wipeFades, wipeLook } from '@/core/layout/comparison-wipe-options';
 import { comparisonGraph } from '@/editor/presets/layout-comparison';
 import { parseSpriteUrl } from '@/editor/presets/fx-sprites';
@@ -14,10 +14,6 @@ import { evaluateExpr } from '@/services/geometry/drawtext-expr';
 // the shadow and the handle that ride the edge, each fading in and out with the sweep.
 
 const FRAME = { w: 1280, h: 720 };
-const SIZES: Size[] = [
-  { w: 1280, h: 720 },
-  { w: 1280, h: 720 },
-];
 const AT = 1.5;
 const SWEEP = 0.8;
 
@@ -49,7 +45,8 @@ function env(overrides: Partial<LayoutEnv> = {}): TestEnv {
     duration: 6.4,
     self: 'cmp',
     sections: [],
-    sizes: SIZES,
+    // Captures the size of the wipe pane: the wipe runs on the whole pane (the fitted area is its own test).
+    sizes: [R, R].map(({ w, h }) => ({ w, h })),
     input: (key, source) => {
       inputs[key] = 'url' in source ? source.url : '';
       scales[key] = 'url' in source ? (source.scaleTo ?? '') : '';
@@ -153,8 +150,8 @@ describe('comparison wipe divider, shadow and handle', () => {
       .map((f) => f.value);
 
     expect(fades).toEqual([`t=in:st=1.5:d=0.1:alpha=1`, `t=out:st=2.166667:d=0.133333:alpha=1`]);
-    // The divider and the shadow (the handle is off by default).
-    expect(values(chains, 'overlay').filter((v) => v.endsWith(`enable='gte(t,1.5)*lt(t,2.3)'`)).length).toBe(2);
+    // The keyline, the divider and the shadow (the handle is off by default).
+    expect(values(chains, 'overlay').filter((v) => v.endsWith(`enable='gte(t,1.5)*lt(t,2.3)'`)).length).toBe(3);
   });
 
   it('a short sweep shares its frames between the fades', () => {
@@ -265,10 +262,10 @@ describe('comparison wipe divider, shadow and handle', () => {
       `t=in:st=1.5:d=0.1:alpha=1`,
       `t=out:st=2.166667:d=0.133333:alpha=1`,
     ]);
-    // Centred on the edge at mid-sweep, and on the pane's height.
+    // Centred on the edge at mid-sweep, a third of the way down the pane.
     const size = parseTraceUrl(e.inputs.cmp_wipe_handle_chevrons ?? '')?.w ?? 0;
 
     expect((at(x, AT + SWEEP / 2) ?? 0) + size / 2).toBe(R.w / 2);
-    expect(value).toContain(`:y=${(R.h - size) / 2}:`);
+    expect(value).toContain(`:y=${Math.round(R.h / 3 - size / 2)}:`);
   });
 });

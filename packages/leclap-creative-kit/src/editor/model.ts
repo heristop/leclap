@@ -199,9 +199,9 @@ export interface VisualAnimation extends MotionBlocks {
 }
 
 // The section's `$when` gate (a `field=value` test or a list of them), carried as loaded: no editor control yet.
-export interface SectionGate {
+export type SectionGate = {
   when?: string | string[];
-}
+};
 
 export type EditorSection = SectionGate &
   (

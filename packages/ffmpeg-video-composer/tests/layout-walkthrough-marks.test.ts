@@ -106,6 +106,18 @@ describe('walkthrough highlight', () => {
     expect(marks(three).some((f) => values(f).enable === "'gte(t,2.3)*lt(t,4)'")).toBe(false);
   });
 
+  it('a step skipped for sharing its time leaves no rect to glide from', () => {
+    const shared = layout([
+      { at: 1, rect: A },
+      { at: 1, rect: B },
+    ]);
+
+    expect(marks(shared)).toEqual(marks(layout([{ at: 1, rect: B }])));
+    expect(spotlightMarks(shared, walkthroughPlace(shared, env()), env(), vi.fn())).toEqual(
+      spotlightMarks(layout([{ at: 1, rect: B }]), walkthroughPlace(shared, env()), env(), vi.fn())
+    );
+  });
+
   it('draws in the focus colour and thickness, faded through its alpha', () => {
     const drawn = marks(layout([{ at: 0.5, rect: A }], { color: '#ff0000', thickness: 5 }));
 

@@ -27,7 +27,8 @@ export const WALKTHROUGH_DOCS: Record<string, string> = {
   redactBlock: 'Pixelation block size of the `redact` rects, in capture pixels, 4 to 64 (default 16).',
   geometry:
     'Where the pane sits, in output-frame pixels (not scaled with the frame). Unset keys default to 0, so with ' +
-    'no geometry the pane fills the frame.',
+    'no geometry the pane fills the frame. A pane left 2 px or less either way is refused ' +
+    '(walkthrough_pane_collapsed).',
   'geometry.padding': 'Px between each side of the frame and the pane (default 0).',
   'geometry.top': 'Px between the frame top and the pane, room for a header (default 0).',
   'geometry.bottom': 'Px between the pane and the frame foot, room for a caption (default 0).',

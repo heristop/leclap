@@ -13,6 +13,7 @@ import {
 import type { Size } from '@/core/layout/comparison-geometry';
 import { wipeRegionRefusal, wipeSizeRefusal } from '../core/layout/comparison-wipe-refusal';
 import { classifyLayoutSource, type LayoutSectionRef } from '@/core/layout/sources';
+import { walkthroughRect } from '../core/layout/walkthrough-geometry';
 import { nearest } from './validation/suggest';
 import type { ValidationError } from './validation/types';
 
@@ -230,6 +231,28 @@ function comparisonErrors(owner: LayoutOwner, path: string, fps: number, frame: 
   return [...checked, ...collapsedPane(layout, frame, path)];
 }
 
+// The walkthrough pane is frame pixels (core/layout/walkthrough-geometry.ts): a padding, top and bottom, or a fixed
+// pane, that leave it 2 px or less has nothing to scale or pad to, and FFmpeg would fail on it.
+function walkthroughPaneErrors(owner: LayoutOwner, path: string, frame: Size): ValidationError[] {
+  const layout = owner.layout;
+
+  if (layout?.type !== 'walkthrough') return [];
+
+  const rect = walkthroughRect(layout, frame);
+
+  if (rect.w > 2 && rect.h > 2) return [];
+
+  return [
+    {
+      path: `${path}.layout.geometry`,
+      message: `the geometry leaves the walkthrough pane ${rect.w}x${rect.h} on the ${frame.w}x${frame.h} frame: there is nothing to draw`,
+      code: 'walkthrough_pane_collapsed',
+      hint: 'Lower geometry.padding, top or bottom (output-frame px), or give geometry.pane more than 2 px each way.',
+      kind: 'judgement',
+    },
+  ];
+}
+
 export function validateLayouts(
   template: TemplateDescriptor,
   bindings?: Readonly<Record<string, string>>
@@ -260,6 +283,7 @@ export function validateLayouts(
       ...walkthroughSourceErrors(section, sections as LayoutSectionRef[], path, bindings),
       ...wipeErrors(section, path),
       ...comparisonErrors(section, path, fps, frame),
+      ...walkthroughPaneErrors(section, path, frame),
     ];
   });
 }

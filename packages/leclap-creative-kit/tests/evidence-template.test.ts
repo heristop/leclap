@@ -1321,8 +1321,9 @@ describe('evidence template: the walkthrough and synthesis branches', () => {
       for (const ramp of [0, 2.5]) {
         const errors = valid({ evidence: { motion: { focus: 'zoom', zoom: { ramp } } } });
 
+        // The path docs/evidence-video.md names: the config key, under its `evidence` block.
         expect(errors.map((error: Bag) => `${error.code} ${error.path}`)).toEqual([
-          expect.stringMatching(/^evidence_focus_ramp .*motion\.zoom\.ramp$/),
+          'evidence_focus_ramp evidence.motion.zoom.ramp',
         ]);
       }
     });

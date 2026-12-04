@@ -35948,7 +35948,7 @@
               "maximum": 64
             },
             "geometry": {
-              "description": "Where the pane sits, in output-frame pixels (not scaled with the frame). Unset keys default to 0, so with no geometry the pane fills the frame.",
+              "description": "Where the pane sits, in output-frame pixels (not scaled with the frame). Unset keys default to 0, so with no geometry the pane fills the frame. A pane left 2 px or less either way is refused (walkthrough_pane_collapsed).",
               "type": "object",
               "properties": {
                 "padding": {

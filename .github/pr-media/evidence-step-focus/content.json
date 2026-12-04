@@ -10,7 +10,11 @@
       "mode": "walkthrough",
       "clipSeconds": 8,
       "steps": [
-        { "at": 0.5, "text": "STYLE: step 1 points at the top left", "focus": { "x": 120, "y": 100, "w": 300, "h": 180 } },
+        {
+          "at": 0.5,
+          "text": "STYLE: step 1 points at the top left",
+          "focus": { "x": 120, "y": 100, "w": 300, "h": 180 }
+        },
         { "at": 3, "text": "Step 2 has no focus: the whole capture" },
         { "at": 5, "text": "Step 3 points at a redacted region", "focus": { "x": 780, "y": 360, "w": 340, "h": 200 } }
       ],
@@ -24,6 +28,10 @@
   ],
   "synthesis": {
     "title": "What changed",
-    "points": ["A step focus points at a region", "Spotlight, highlight or zoom set the look", "A redacted region stays a mosaic"]
+    "points": [
+      "A step focus points at a region",
+      "Spotlight, highlight or zoom set the look",
+      "A redacted region stays a mosaic"
+    ]
   }
 }

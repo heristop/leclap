@@ -170,6 +170,47 @@ describe('walkthrough layout', () => {
     expect(codes('captures/capture.webm')).toEqual([]);
   });
 
+  it.each([
+    ['padding wider than a portrait frame', { orientation: 'portrait' }, { padding: 400 }],
+    ['a top and bottom that meet', {}, { top: 400, bottom: 400 }],
+    ['a fixed pane of no width', {}, { pane: [2, 200] }],
+  ])('refuses geometry that leaves the pane no room: %s', (_label, global, geometry) => {
+    const template = {
+      global,
+      sections: [
+        {
+          name: 'walk',
+          type: 'color_background',
+          options: { duration: 2 },
+          layout: { type: 'walkthrough', source: 'captures/capture.webm', geometry },
+        },
+      ],
+    } as unknown as TemplateDescriptor;
+    const errors = validateLayouts(template);
+
+    expect(errors.map((e) => `${e.code}@${e.path}`)).toEqual([
+      'walkthrough_pane_collapsed@sections[0].layout.geometry',
+    ]);
+    expect(errors[0]).toMatchObject({ kind: 'judgement' });
+    expect(errors[0].message).toMatch(/-?\d+x-?\d+/);
+    expect(errors[0].hint).toContain('padding');
+  });
+
+  it('accepts the geometry the evidence partial gives', () => {
+    const template = {
+      sections: [
+        {
+          name: 'walk',
+          type: 'color_background',
+          options: { duration: 2 },
+          layout: { type: 'walkthrough', source: 'captures/capture.webm', geometry: GEOMETRY },
+        },
+      ],
+    } as unknown as TemplateDescriptor;
+
+    expect(validateLayouts(template)).toEqual([]);
+  });
+
   it('draws the step highlight on the composed frame, after the overlay', () => {
     const focus = { style: 'highlight', steps: [{ at: 0.5, rect: RECT }] };
     const chains = walkthroughGraph(layout({ focus }), env({ sizes: [{ w: 1280, h: 720 }] }));

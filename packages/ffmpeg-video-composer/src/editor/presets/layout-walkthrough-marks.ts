@@ -118,7 +118,17 @@ function focusMarks(
     return mapSourceRect(rect, fit, place.rect);
   }
 
-  return walkthroughFocusTransitions(layout, env.duration).flatMap((transition) => {
+  // The rect the mark last reached: a step skipped for lasting no time never draws, so the next step starts from
+  // what is on screen, not from the skipped step's rect (as the zoom camera does).
+  let shown: Rect | null = null;
+
+  return walkthroughFocusTransitions(layout, env.duration).flatMap((step) => {
+    if (Math.min(ramp, step.until - step.at) <= 0) return [];
+
+    const transition = { ...step, from: shown };
+
+    shown = step.to;
+
     const samples = glideSamples(transition, ramp, env.fps).map((sample) => ({ ...sample, rect: mapped(sample.rect) }));
     const runs = mergeRuns(samples, (s) => `${s.rect.x},${s.rect.y},${s.rect.w},${s.rect.h}@${fmt(s.alpha)}`);
     const moving = runs.flatMap((run) => draw(run.rect, run.alpha, windowExpr(run.from, run.to)));

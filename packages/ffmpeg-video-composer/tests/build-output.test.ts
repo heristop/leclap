@@ -400,7 +400,7 @@ describe('Build Output', () => {
     // Headroom under the 360 KB cap above. The resolution and aspect-ratio work (core/resolution.ts, core/aspect.ts)
     // brought the eager load to about 335 KB; conditional sections and element gates (`$when`), the evidence
     // walkthrough and the redact options then took it to 336.2 KB (344 303 bytes); 340 KB kept 4 KB for the next keys.
-    // 2026-12-04: the wipe reveal, the walkthrough layout and its per-step focus schemas brought it to 337.8 KB
+    // 2026-12-04: the walkthrough layout and its per-step focus schemas brought it to 337.8 KB
     // (345 867 bytes); 342 KB keeps 4 KB.
     // 2026-12-04: the spotlight focus style (its schema keys only: the prose loads on demand) left it at 337.8 KB
     // (345 921 bytes); 342 KB still keeps 4 KB.

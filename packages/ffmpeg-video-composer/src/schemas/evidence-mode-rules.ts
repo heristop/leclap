@@ -10,6 +10,8 @@ const DEFAULT_CLIP_SECONDS = 6;
 // a step lasts more than two fades, and the last one more than one before the clip ends.
 export const CAPTION_FADE = 0.3;
 const MIN_STEP_SPACING = 2 * CAPTION_FADE;
+// motion.zoom.ramp's default for a zoom focus (WALKTHROUGH_ZOOM_RAMP in layout-walkthrough.schemas.ts).
+const ZOOM_RAMP = 0.4;
 const EPSILON = 1e-9;
 // Keys the walkthrough partial does not read: it explains one capture by its steps, with no hold to freeze, slow or
 // zoom.
@@ -228,6 +230,36 @@ function stepTimingFindings(view: ViewportView): ScopeRuleFinding[] {
   ]);
 }
 
+// A zoom focus travels from one region to the next over motion.zoom.ramp: each step needs the whole ramp before the
+// next step, or the end of the clip, or the camera never settles on its region.
+function zoomRampFindings(merged: unknown, view: ViewportView): ScopeRuleFinding[] {
+  const focused = Array.isArray(view.steps) && view.steps.some((step) => valueAt(step, 'focus') !== undefined);
+
+  if (valueAt(merged, 'motion.focus') !== 'zoom' || !focused) return [];
+
+  const given = valueAt(merged, 'motion.zoom.ramp');
+  const ramp = typeof given === 'number' ? given : ZOOM_RAMP;
+  const steps = stepsOf(view);
+  const hint = `Space the steps more than motion.zoom.ramp (${ramp}s) apart and from the end of the clip, or lower motion.zoom.ramp.`;
+
+  return steps.flatMap((step, position) => {
+    const following = steps.at(position + 1);
+    const end = following?.at ?? view.clipSeconds;
+
+    if (end - step.at > ramp + EPSILON) return [];
+
+    if (following) {
+      const message = `(${following.at}s) comes ${ramp}s or less after step ${step.index + 1} (${step.at}s): the zoom needs its ${ramp}s ramp to reach a region`;
+
+      return [stepFinding(view, following, 'evidence_focus_ramp', message, hint)];
+    }
+
+    const message = `sits at ${step.at}s, ${ramp}s or less before the end of the ${view.clipSeconds}s clip: the zoom needs its ${ramp}s ramp to reach the region`;
+
+    return [stepFinding(view, step, 'evidence_focus_ramp', message, hint)];
+  });
+}
+
 function walkthroughKeysFindings(view: ViewportView): ScopeRuleFinding[] {
   if (!view.walkthrough) return [];
 
@@ -292,6 +324,7 @@ export function modeSideFindings(values: unknown, merged?: unknown): ScopeRuleFi
       ...stepsUnusedFindings(view),
       ...focusUnusedFindings(view),
       ...stepTimingFindings(view),
+      ...zoomRampFindings(merged, view),
       ...walkthroughKeysFindings(view),
       ...wipeHighlightFindings(merged, view),
     ];

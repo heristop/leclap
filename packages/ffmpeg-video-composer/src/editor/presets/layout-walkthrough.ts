@@ -1,7 +1,8 @@
 // The `walkthrough` section layout as one sub-graph: one capture, redacted first (before any trim or fit),
 // trimmed, brought to the section's frame rate, contain-fitted into its pane with a letterbox and overlaid on the
 // section's own frame at the pane origin. It reproduces the walkthrough partial's scale + pad on a section of its
-// own, so the per-step focus is drawn on the composed frame (layout-walkthrough-marks.ts).
+// own, so the per-step focus is drawn on the composed frame (layout-walkthrough-marks.ts), or, for the zoom style,
+// filmed by a camera on the redacted capture before the pad (layout-walkthrough-camera.ts).
 //
 // The capture path never appears in a filter string: it is registered as an extra input (`-i`).
 
@@ -9,16 +10,22 @@ import type { Filter, FilterGraphChain } from '@/core/types';
 import type { Fit, Rect } from '@/core/layout/comparison-geometry';
 import type { WalkthroughLayout } from '../../schemas/layout-walkthrough.schemas';
 import { REDACT_DEFAULT_BLOCK } from '../../schemas/redact.schemas';
-import { walkthroughPlace } from '../../core/layout/walkthrough-geometry';
+import { walkthroughPlace, type WalkthroughPlace } from '../../core/layout/walkthrough-geometry';
 import { classifyLayoutSource } from '../../core/layout/sources';
 import { fmt } from '../../core/motion/hermite';
 import { RedactError } from './redact-chain';
 import { redactedSourceLegs } from './layout-comparison-redact';
 import type { LayoutEnv } from './layout-env';
 import { highlightMarks, spotlightMarks } from './layout-walkthrough-marks';
+import { cameraFilters } from './layout-walkthrough-camera';
 
 const P = 'wlk_';
 const LETTERBOX = '#000000';
+
+// After the camera's zoompan, already at the fitted size: only the pad into the pane.
+function padFilter(rect: Rect, fit: Fit, letterbox: string): Filter {
+  return { type: 'pad', value: `${rect.w}:${rect.h}:${fit.x}:${fit.y}:${letterbox}` };
+}
 
 // The fit: lanczos to the contain size at its offset when the capture size is known, else the decrease scale and
 // a centred pad (the partial's own filters).
@@ -65,20 +72,42 @@ function captureInput(layout: WalkthroughLayout, env: LayoutEnv): string {
   throw new Error(`[walkthrough] "${layout.source}" is not a capture: name a media path or a --video binding`);
 }
 
+// The pane's picture after the trim and the section rate: the zoom style's camera (supersample + zoompan) then the
+// pad, or the plain fit, which is also where a camera that cannot run degrades to.
+function paneFilters(layout: WalkthroughLayout, place: WalkthroughPlace, env: LayoutEnv, letterbox: string): Filter[] {
+  const { rect, fit } = place;
+  const camera = layout.focus?.style === 'zoom' ? cameraFilters(layout, place, env, warnOf(env)) : null;
+  const framed = camera && fit ? [...camera, padFilter(rect, fit, letterbox)] : fitFilters(rect, fit, letterbox);
+
+  return [...trimFilters(layout, env), { type: 'fps', value: String(env.fps) }, ...framed];
+}
+
+function warnOf(env: LayoutEnv): (message: string) => void {
+  return (message) => env.warn?.(message);
+}
+
+// The marks drawn on the composed frame: a highlight box or spotlight veils; the zoom draws none.
+function frameMarks(layout: WalkthroughLayout, place: WalkthroughPlace, env: LayoutEnv): Filter[] {
+  const style = layout.focus?.style;
+
+  if (style === 'zoom') return [];
+
+  const draw = style === 'spotlight' ? spotlightMarks : highlightMarks;
+
+  return draw(layout, place, env, warnOf(env));
+}
+
 /** The walkthrough layout as a sub-graph: the section frame in, the frame with the capture in its pane out. */
 export function walkthroughGraph(layout: WalkthroughLayout, env: LayoutEnv): FilterGraphChain[] {
   const raw = captureInput(layout, env);
   const place = walkthroughPlace(layout, env);
-  const { rect, fit } = place;
+  const { rect } = place;
   const letterbox = env.color(layout.geometry?.letterbox ?? LETTERBOX);
-  const filters = [
-    ...trimFilters(layout, env),
-    { type: 'fps', value: String(env.fps) },
-    ...fitFilters(rect, fit, letterbox),
-  ];
 
+  // Built inside the redaction's legs: the zoom reads the redacted capture, and a redaction that cannot be applied
+  // stops the render before any focus advisory.
   function body(picture: string): FilterGraphChain[] {
-    return [{ inputs: [picture], filters, outputs: [`${P}p`] }];
+    return [{ inputs: [picture], filters: paneFilters(layout, place, env, letterbox), outputs: [`${P}p`] }];
   }
 
   // A redaction clamps to the probed capture, never to the declared `size`.
@@ -94,8 +123,7 @@ export function walkthroughGraph(layout: WalkthroughLayout, env: LayoutEnv): Fil
 
   // Built after the redaction legs: a redaction that cannot be applied stops the render before any focus advisory.
   const legs = redactedSourceLegs(site, raw, body);
-  const draw = layout.focus?.style === 'spotlight' ? spotlightMarks : highlightMarks;
-  const marks = draw(layout, place, env, (message) => env.warn?.(message));
+  const marks = frameMarks(layout, place, env);
 
   return [
     { filters: [{ type: 'null' }], outputs: [`${P}c`] },

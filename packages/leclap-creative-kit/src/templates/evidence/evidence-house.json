@@ -623,6 +623,8 @@
             "focusThickness": "{{ evidence.highlight.thickness }}",
             "focusDim": "{{ evidence.motion.spotlight.dim }}",
             "focusDimColor": "{{ evidence.motion.spotlight.color }}",
+            "focusRamp": "{{ evidence.motion.zoom.ramp }}",
+            "focusScale": "{{ evidence.motion.zoom.scale }}",
             "redact": "{{ item.sides.0.redact }}",
             "redactBlock": "{{ evidence.redact.block }}",
             "viewportName": "{{ item.name }}",

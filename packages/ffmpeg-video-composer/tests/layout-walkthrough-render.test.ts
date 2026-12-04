@@ -29,6 +29,7 @@ type Rgb = [number, number, number];
 describe('walkthrough layout, real render', () => {
   let dir = '';
   const capture = () => join(dir, 'capture.mp4');
+  const quadrants = () => join(dir, 'quadrants.mp4');
   const kitPartial = fileURLToPath(
     new URL('../../leclap-creative-kit/src/partials/evidence-walkthrough.json', import.meta.url)
   );
@@ -46,6 +47,21 @@ describe('walkthrough layout, real render', () => {
       '-pix_fmt',
       'yuv420p',
       capture(),
+    ]);
+    // Four colours, red top-left, and a magenta square on the centre where the quadrants meet.
+    execFileSync(ffmpeg, [
+      '-v',
+      'error',
+      '-y',
+      '-f',
+      'lavfi',
+      '-i',
+      `color=c=blue:s=${FRAME.w}x${FRAME.h}:r=${FPS}:d=3,` +
+        'drawbox=x=0:y=0:w=640:h=360:color=red:t=fill,drawbox=x=640:y=0:w=640:h=360:color=green:t=fill,' +
+        'drawbox=x=640:y=360:w=640:h=360:color=yellow:t=fill,drawbox=x=540:y=260:w=200:h=200:color=magenta:t=fill',
+      '-pix_fmt',
+      'yuv420p',
+      quadrants(),
     ]);
   });
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -72,11 +88,12 @@ describe('walkthrough layout, real render', () => {
     ].join(',');
   }
 
-  function layoutChain(): string {
+  function layoutChain(extra: Record<string, unknown> = {}): string {
     const layout = WalkthroughLayoutSchema.parse({
       type: 'walkthrough',
       source: capture(),
       geometry: { ...PANE, letterbox: '#0c0d11' },
+      ...extra,
     });
     const env: LayoutEnv = {
       width: FRAME.w,
@@ -150,5 +167,26 @@ describe('walkthrough layout, real render', () => {
     for (const sample of [today(40, 160), layout(40, 160)]) {
       expect(near(sample, letterbox) || near(sample, surface), sample.join(',')).toBe(true);
     }
+  });
+
+  // A zoom on the red top-left quadrant: the whole capture first (the magenta centre), then, once the step's ramp
+  // has run, the quadrant fills the pane and its centre reads red.
+  it('zooms on the step region once its ramp has run', () => {
+    const at = 0.5;
+    const focus = { style: 'zoom', ramp: 0.4, steps: [{ at, rect: { x: 0, y: 0, w: 640, h: 360 } }] };
+    const chain = layoutChain({ source: quadrants(), focus });
+    const centre: [number, number] = [PANE.padding + PANE_SIZE.w / 2, PANE.top + PANE_SIZE.h / 2];
+    const sample = (t: number) =>
+      pixel(
+        ['-f', 'lavfi', '-i', `color=c=${SURFACE}:s=${FRAME.w}x${FRAME.h}:r=${FPS}:d=3`, '-i', quadrants()],
+        `[0:v]${chain}`,
+        t,
+        ...centre
+      );
+    const near = (a: Rgb, b: Rgb) => a.every((value, channel) => Math.abs(value - b[channel]) <= 40);
+
+    expect(chain).toContain('zoompan');
+    expect(near(sample(0.2), [255, 0, 255]), sample(0.2).join(',')).toBe(true);
+    expect(near(sample(at + 0.4 + 0.1), [255, 0, 0]), sample(at + 0.5).join(',')).toBe(true);
   });
 });

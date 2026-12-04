@@ -404,6 +404,8 @@ describe('Build Output', () => {
     // (345 867 bytes); 342 KB keeps 4 KB.
     // 2026-12-04: the spotlight focus style (its schema keys only: the prose loads on demand) left it at 337.8 KB
     // (345 921 bytes); 342 KB still keeps 4 KB.
+    // 2026-12-04: the zoom focus style (its enum value and scale / padding keys) brought it to 338.0 KB (346 095
+    // bytes); 342 KB still keeps 4 KB.
     it('browser entry eager load leaves room for new keys', async () => {
       const total = [...(await browserEagerFiles()).values()].reduce((sum, file) => sum + Buffer.byteLength(file), 0);
 

@@ -17,7 +17,7 @@ import { veils } from './layout-comparison-focus';
 const THICKNESS = 3;
 const DIM = 0.5;
 const DIM_COLOR = '#000000';
-const UNAVAILABLE = '[walkthrough_focus_unavailable]';
+export const UNAVAILABLE = '[walkthrough_focus_unavailable]';
 
 export interface GlideSample {
   from: number;

@@ -270,12 +270,14 @@ export const EvidenceConfigSchema = group(
             'the walkthrough spotlight (motion.focus) keeps its dim and colour; set motion.focus to highlight to avoid it.'
         ).nullable(),
         focus: z
-          .enum(['highlight', 'spotlight'])
+          .enum(['highlight', 'spotlight', 'zoom'])
           .describe(
             'How a walkthrough points at the region of each step that gives a focus: spotlight (the default) dims the ' +
               'rest of the capture, by motion.spotlight.dim in motion.spotlight.color, around a hole that eases in with ' +
               'the caption and glides to the next region; highlight frames it with a box in highlight.afterColor and ' +
-              'highlight.thickness that does the same.'
+              'highlight.thickness that does the same; zoom moves a camera onto the region over motion.zoom.ramp ' +
+              '(default 0.4 s) at motion.zoom.scale, then on to the next region, back to the whole capture at a step ' +
+              'without one.'
           ),
       },
       'Timing defaults: a viewport says where, the house says how. null switches one off everywhere.'

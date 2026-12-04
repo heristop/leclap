@@ -31,10 +31,12 @@ const WalkthroughFocusRectSchema = z
 
 /** The longest a focus mark takes to ease in, glide or fade out at a step (CAPTION_FADE by default). */
 export const WALKTHROUGH_FOCUS_RAMP = 0.3;
+/** The zoom's own default: the camera takes a little longer than a mark to travel. */
+export const WALKTHROUGH_ZOOM_RAMP = 0.4;
 
 const WalkthroughFocusSchema = z
   .object({
-    style: z.enum(['highlight', 'spotlight']),
+    style: z.enum(['highlight', 'spotlight', 'zoom']),
     steps: z
       .array(z.object({ at: z.number().min(0), rect: WalkthroughFocusRectSchema.optional() }).strict())
       .min(1)
@@ -43,6 +45,8 @@ const WalkthroughFocusSchema = z
     color: ColorToken.optional(),
     thickness: z.number().min(1).max(32).optional(),
     dim: z.number().gt(0).lt(1).optional(),
+    scale: z.number().min(1).max(4).optional(),
+    padding: z.number().min(0).max(400).optional(),
   })
   .strict();
 

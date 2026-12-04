@@ -451,6 +451,32 @@ describe('evidence partials: the walkthrough and the synthesis card', () => {
     expect(layout.focus).toMatchObject({ style: 'spotlight', dim: 0.7, color: '#101010' });
   });
 
+  it('a zoom walkthrough takes its ramp and scale', () => {
+    const steps = [{ ...STEPS[0], focus: { x: 40, y: 40, w: 200, h: 100 } }, STEPS[1]];
+    const variables = { steps, clipSeconds: 6, focusStyle: 'zoom', focusRamp: 0.6, focusScale: 2 };
+    const layout = (expanded(single('evidence-walkthrough', variables)).sections as Bag[])[0].layout as Bag;
+
+    expect(layout.focus).toMatchObject({ style: 'zoom', ramp: 0.6, scale: 2 });
+  });
+
+  it('a zoom walkthrough defaults to a 0.4 s ramp and fits the region', () => {
+    const steps = [{ ...STEPS[0], focus: { x: 40, y: 40, w: 200, h: 100 } }, STEPS[1]];
+    const variables = { steps, clipSeconds: 6, focusStyle: 'zoom' };
+    const layout = (expanded(single('evidence-walkthrough', variables)).sections as Bag[])[0].layout as Bag;
+
+    expect(layout.focus.ramp).toBe(0.4);
+    expect(layout.focus.scale).toBeUndefined();
+  });
+
+  it('a spotlight walkthrough keeps the caption fade as its ramp and takes no zoom scale', () => {
+    const steps = [{ ...STEPS[0], focus: { x: 40, y: 40, w: 200, h: 100 } }, STEPS[1]];
+    const variables = { steps, clipSeconds: 6, focusRamp: 0.6, focusScale: 2 };
+    const layout = (expanded(single('evidence-walkthrough', variables)).sections as Bag[])[0].layout as Bag;
+
+    expect(layout.focus.ramp).toBe(0.3);
+    expect(layout.focus.scale).toBeUndefined();
+  });
+
   // The expansion of a walkthrough with no focus anywhere, written from the partial as it was before focus existed.
   it('a walkthrough without focus expands exactly as before', () => {
     const sections = expanded(single('evidence-walkthrough', { steps: STEPS, clipSeconds: 6 })).sections as Bag[];

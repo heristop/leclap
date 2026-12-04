@@ -1291,6 +1291,43 @@ describe('evidence template: the walkthrough and synthesis branches', () => {
     });
   });
 
+  // `motion.focus: zoom` reads its look from motion.zoom; `motion.zoom: null` leaves the layout's own defaults.
+  describe('the walkthrough zoom under motion.zoom', () => {
+    const focused = {
+      ...CONTENT,
+      viewports: [
+        {
+          name: 'tour',
+          mode: 'walkthrough',
+          clipSeconds: 6,
+          steps: [{ at: 1, text: 'Open the cart', focus: { x: 10, y: 10, w: 100, h: 50 } }],
+          sides: [{ capture: 'raw/tour.webm' }],
+        },
+      ],
+    };
+    const focusOf = (project?: Bag): Bag =>
+      expanded(focused, project).sections.find((entry: Bag) => entry.layout?.type === 'walkthrough').layout.focus;
+    const valid = (project?: Bag) =>
+      new TemplateValidator().validateTemplate(template(), { fields: focused, project }).errors ?? [];
+
+    it('takes motion.zoom.ramp and motion.zoom.scale', () => {
+      const project = { evidence: { motion: { focus: 'zoom', zoom: { ramp: 0.5, scale: 2 } } } };
+
+      expect(focusOf(project)).toMatchObject({ style: 'zoom', ramp: 0.5, scale: 2 });
+      expect(valid(project)).toEqual([]);
+    });
+
+    it('fits the region with the default ramp when motion.zoom is null', () => {
+      const project = { evidence: { motion: { focus: 'zoom', zoom: null } } };
+      const focus = focusOf(project);
+
+      expect(focus.style).toBe('zoom');
+      expect(focus.ramp ?? 0.4).toBe(0.4);
+      expect(focus.scale).toBeUndefined();
+      expect(valid(project)).toEqual([]);
+    });
+  });
+
   const fieldsOf = (id: ShellId): Bag => TEMPLATE_DESCRIPTORS[id].global.fields;
   const refs = (node: unknown, ref: string): number => {
     if (Array.isArray(node)) return node.reduce((sum: number, item) => sum + refs(item, ref), 0);

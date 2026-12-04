@@ -57,6 +57,30 @@ describe('field gates', () => {
     expect(fieldGates(descriptor)).toEqual([]);
   });
 
+  it('describes a gated global animation as its own target, with its id when it has one', () => {
+    const descriptor = {
+      global: {
+        fields: { glow: { type: 'enum', options: ['on', 'off'], default: 'on' } },
+        animations: [{ id: 'a1', $when: 'glow=on' }, { $when: 'glow=on' }],
+      },
+      sections: [],
+    } as unknown as TemplateDescriptor;
+
+    expect(toggleGates(descriptor)[0].targets).toEqual([
+      { kind: 'global-animation', index: 0, id: 'a1' },
+      { kind: 'global-animation', index: 1 },
+    ]);
+  });
+
+  it('does not read sections nested inside an inline partial', () => {
+    const descriptor = {
+      global: { fields: { x: { type: 'text' } } },
+      sections: [{ type: 'partial', sections: [{ type: 'color_background', filters: [{ $when: 'x' }] }] }],
+    } as unknown as TemplateDescriptor;
+
+    expect(fieldGates(descriptor)).toEqual([]);
+  });
+
   it('is not a toggle when the enum has other options', () => {
     expect(isToggleField({ name: 'x', type: 'enum', options: ['a', 'b'] })).toBe(false);
     expect(isToggleField({ name: 'x', type: 'enum', options: ['off', 'on'] })).toBe(true);

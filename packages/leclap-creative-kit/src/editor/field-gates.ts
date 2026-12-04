@@ -9,16 +9,12 @@ import { whenTests } from 'ffmpeg-video-composer/src/core/section-when.ts';
 export const TOGGLE_ON = 'on';
 export const TOGGLE_OFF = 'off';
 
+type ElementList = 'graphics' | 'inputs' | 'filters';
+
 export type GateTarget =
   | { kind: 'section'; index: number; type: string; name?: string; ref?: string }
-  | {
-      kind: 'element';
-      /** The section's index; -1 for `global.animations`. */
-      section: number;
-      list: 'graphics' | 'inputs' | 'filters' | 'animations';
-      index: number;
-      id?: string;
-    };
+  | { kind: 'element'; section: number; list: ElementList; index: number; id?: string }
+  | { kind: 'global-animation'; index: number; id?: string };
 
 export interface FieldGate {
   field: TemplateField;
@@ -28,7 +24,6 @@ export interface FieldGate {
 type Bag = Record<string, unknown>;
 
 const ELEMENT_LISTS = ['graphics', 'inputs', 'filters'] as const;
-const GLOBAL_SECTION = -1;
 
 function isBag(value: unknown): value is Bag {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -54,12 +49,7 @@ function sectionTarget(section: Bag, index: number): GateTarget {
   return target;
 }
 
-function elementTarget(
-  entry: Bag,
-  section: number,
-  list: 'graphics' | 'inputs' | 'filters' | 'animations',
-  index: number
-): GateTarget {
+function elementTarget(entry: Bag, section: number, list: ElementList, index: number): GateTarget {
   const target: GateTarget = { kind: 'element', section, list, index };
   const id = text(entry.id);
 
@@ -68,20 +58,24 @@ function elementTarget(
   return target;
 }
 
-function listTargets(
-  entries: unknown,
-  section: number,
-  list: 'graphics' | 'inputs' | 'filters' | 'animations'
-): [string, GateTarget][] {
+function animationTarget(entry: Bag, index: number): GateTarget {
+  const target: GateTarget = { kind: 'global-animation', index };
+  const id = text(entry.id);
+
+  if (id !== undefined) target.id = id;
+
+  return target;
+}
+
+function listTargets(entries: unknown, make: (entry: Bag, index: number) => GateTarget): [string, GateTarget][] {
   if (!Array.isArray(entries)) return [];
 
   return entries.flatMap((entry, index) =>
-    isBag(entry)
-      ? headsOf(entry.$when).map((head): [string, GateTarget] => [head, elementTarget(entry, section, list, index)])
-      : []
+    isBag(entry) ? headsOf(entry.$when).map((head): [string, GateTarget] => [head, make(entry, index)]) : []
   );
 }
 
+// Authored top level only, by decision: sections nested inside an inline partial are not read.
 function allTargets(descriptor: TemplateDescriptor): [string, GateTarget][] {
   const sections = Array.isArray(descriptor.sections) ? (descriptor.sections as unknown[]) : [];
   const fromSections = sections.flatMap((section, index) => {
@@ -89,14 +83,19 @@ function allTargets(descriptor: TemplateDescriptor): [string, GateTarget][] {
 
     const own = headsOf(section.$when).map((head): [string, GateTarget] => [head, sectionTarget(section, index)]);
 
-    return [...own, ...ELEMENT_LISTS.flatMap((list) => listTargets(section[list], index, list))];
+    return [
+      ...own,
+      ...ELEMENT_LISTS.flatMap((list) =>
+        listTargets(section[list], (entry, at) => elementTarget(entry, index, list, at))
+      ),
+    ];
   });
   const global = isBag(descriptor.global) ? descriptor.global : {};
 
-  return [...fromSections, ...listTargets(global.animations, GLOBAL_SECTION, 'animations')];
+  return [...fromSections, ...listTargets(global.animations, animationTarget)];
 }
 
-/** A toggle is an enum field whose options are exactly `on` and `off`. */
+/** A toggle is an enum field whose options are exactly `on` and `off`; with no answer and no default it counts as on. */
 export function isToggleField(field: TemplateField): boolean {
   if (field.type !== 'enum' || !Array.isArray(field.options)) return false;
 
@@ -105,7 +104,10 @@ export function isToggleField(field: TemplateField): boolean {
   return options.length === 2 && options.includes(TOGGLE_ON) && options.includes(TOGGLE_OFF);
 }
 
-/** The declared fields that gate at least one part of the template, in declaration order, with what they gate. */
+/**
+ * The declared fields that gate at least one part of the template, in declaration order, with what they gate.
+ * Inverse gates (`!x`, `x=off`) are listed too; only `optionalClipSections` requires the single `<toggle>=on` test.
+ */
 export function fieldGates(descriptor: TemplateDescriptor): FieldGate[] {
   const targets = allTargets(descriptor);
 
@@ -147,7 +149,7 @@ export function optionalClipSections(descriptor: TemplateDescriptor): Map<string
   return clips;
 }
 
-/** The answers with every unfilmed optional clip's toggle forced off. */
+/** The answers with every unfilmed optional clip's toggle forced off; a toggle with no answer and no default counts as on. */
 export function resolveToggleAnswers(
   descriptor: TemplateDescriptor,
   answers: Readonly<Record<string, string>>,

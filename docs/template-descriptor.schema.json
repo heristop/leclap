@@ -36188,7 +36188,7 @@
                   "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$"
                 },
                 "shadow": {
-                  "description": "A soft drop shadow under the skin and the ripple (default true).",
+                  "description": "A soft drop shadow under the skin, not the ripple ring (default true).",
                   "type": "boolean"
                 },
                 "smoothing": {

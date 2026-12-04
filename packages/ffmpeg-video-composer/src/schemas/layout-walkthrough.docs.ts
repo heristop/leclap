@@ -76,7 +76,7 @@ export const WALKTHROUGH_DOCS: Record<string, string> = {
   'cursor.size': 'Size factor, 0.5 to 4 (default 1: a little over an OS pointer at the capture scale, 18 px at least).',
   'cursor.color': 'Body colour of the skin (default #111111).',
   'cursor.outline': 'Rim colour around the skin and the ripple (default #ffffff).',
-  'cursor.shadow': 'A soft drop shadow under the skin and the ripple (default true).',
+  'cursor.shadow': 'A soft drop shadow under the skin, not the ripple ring (default true).',
   'cursor.smoothing': 'off (the recording as is), low, medium (default) or high: how softly the cursor glides.',
   'cursor.click': 'What a click shows: the press of the sprite and a ripple ring at the hotspot.',
   'cursor.click.effect': 'ripple (default): a ring grows and fades at the hotspot; none: no ring.',

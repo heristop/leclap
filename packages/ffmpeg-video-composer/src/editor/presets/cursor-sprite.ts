@@ -54,6 +54,11 @@ const SHADOW_OFFSET = 1.5;
 const SHADOW_SOFT = 1.6;
 const MIN_SCALE = 0.25;
 const MAX_SCALE = 8;
+/**
+ * The ring goes larger: the ripple around the largest cursor (192 px, layout-walkthrough-cursor.ts) is 24× its design,
+ * and drawing it at that size keeps its stroke a fine line where scaling a smaller sprite up would thicken it.
+ */
+export const RING_MAX_SCALE = 24;
 const HEX = /^[0-9a-f]{6}$/;
 
 // The classic pointer: tip at the origin, the left edge straight down, the tail out to the lower right.
@@ -245,13 +250,13 @@ export function parseCursorSpriteUrl(url: string): CursorSpriteSpec | null {
   const scale = Number(pairs.get('s'));
   const [color, outline, shadow] = [pairs.get('c') ?? '', pairs.get('o') ?? '', pairs.get('sh') ?? ''];
 
-  if (!SKINS.includes(skin) || !validScale(scale) || !validColors(color, outline, shadow)) return null;
+  if (!SKINS.includes(skin) || !validScale(scale, skin) || !validColors(color, outline, shadow)) return null;
 
   return { skin, scale, color, outline, shadow: shadow === '1' };
 }
 
-function validScale(scale: number): boolean {
-  return scale >= MIN_SCALE && scale <= MAX_SCALE;
+function validScale(scale: number, skin: CursorSkin): boolean {
+  return scale >= MIN_SCALE && scale <= (skin === 'ring' ? RING_MAX_SCALE : MAX_SCALE);
 }
 
 function validColors(color: string, outline: string, shadow: string): boolean {

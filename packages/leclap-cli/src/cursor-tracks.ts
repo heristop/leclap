@@ -59,7 +59,7 @@ function namedTracks(fields: unknown, base: string): Named[] {
 function inside(root: string, file: string): boolean {
   const relative = path.relative(root, file);
 
-  return relative !== '' && !relative.startsWith('..') && !path.isAbsolute(relative);
+  return relative !== '' && relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
 }
 
 type Read = { track: CursorTrack } | { problem: string };
@@ -72,16 +72,15 @@ interface Roots {
 
 async function readTrack(file: string, roots: Roots): Promise<Read> {
   const root = roots.real;
-  const outside: Read = { problem: `${file} is outside the project (${root}): move the track into it` };
+  // One message for a missing file and one outside the project, through a link or not: whether a file exists
+  // outside the project is never said.
+  const absent: Read = { problem: `${file} does not exist inside the project (${roots.given})` };
 
-  // Confined first, by its path and then by its real path: nothing is said about a file outside the project.
-  if (!inside(roots.given, file) && !inside(root, file)) return outside;
+  if (!inside(roots.given, file) && !inside(root, file)) return absent;
 
   const real = await fs.realpath(file).catch(() => null);
 
-  if (real === null) return { problem: `${file} does not exist` };
-
-  if (!inside(root, real)) return outside;
+  if (real === null || !inside(root, real)) return absent;
 
   const stats = await fs.stat(real);
 

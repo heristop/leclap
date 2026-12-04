@@ -15,7 +15,7 @@ export const CURSOR_SHAPE = {
   size: z.number().min(0.5).max(4).describe('Size factor (default 1: a little over an OS pointer).'),
   color: ColorToken.describe('Body colour of the pointer (default #111111).'),
   outline: ColorToken.describe('Rim colour around the pointer and the ripple (default #ffffff).'),
-  shadow: z.boolean().describe('A soft drop shadow under the pointer and the ripple (default true).'),
+  shadow: z.boolean().describe('A soft drop shadow under the pointer, not the ripple ring (default true).'),
   smoothing: z
     .enum(CURSOR_SMOOTHING)
     .describe('How softly the pointer glides: off (the recording as is), low, medium (default) or high.'),

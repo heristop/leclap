@@ -2000,7 +2000,7 @@
             },
             "shadow": {
               "type": "boolean",
-              "description": "A soft drop shadow under the pointer and the ripple (default true)."
+              "description": "A soft drop shadow under the pointer, not the ripple ring (default true)."
             },
             "smoothing": {
               "type": "string",

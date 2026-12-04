@@ -244,7 +244,7 @@ describe('walkthrough cursor', () => {
         const warn = vi.fn();
         const e = env({ warn, duration: count === 60 ? 4 : 60 });
         const started = performance.now();
-        const chains = walkthroughGraph(layout({ track: clicks(count, count === 60 ? 0.05 : 0.05) }), e);
+        const chains = walkthroughGraph(layout({ track: clicks(count, 0.05) }), e);
         const scale = filters(chains).find(
           (f) =>
             f.type === 'scale' &&
@@ -306,6 +306,66 @@ describe('walkthrough cursor', () => {
 
       expect(chains.find((c) => c.outputs?.includes('wlk_o'))?.filters).toEqual([{ type: 'format', value: 'yuv444p' }]);
       expect(String(overlay?.value)).toMatch(/^x='floor\(.*\+0\.5\)':y='floor\(.*\+0\.5\)'.*format=yuv444/);
+    });
+  });
+
+  describe('fix round 2', () => {
+    it('fades a sparse track out and in for at most 24 idle cycles, then keeps it on, fast and small', () => {
+      const events = Array.from({ length: 5000 }, (_, i) => move(i * 2, (i * 37) % 1024, 300));
+      const warn = vi.fn();
+      const started = performance.now();
+      const chains = walkthroughGraph(
+        layout({ track: { version: 1, size: [1024, 768], events } }),
+        env({ warn, duration: 10_000, fps: 30 })
+      );
+      const leg = chains.find((c) => c.outputs?.includes('wlk_cur')) as FilterGraphChain;
+      const opacity = leg.filters.filter((f) => f.type === 'colorchannelmixer');
+
+      expect(performance.now() - started).toBeLessThan(2000);
+      expect(opacity.map((f) => String(f.value)).join(',').length).toBeLessThan(64 * 1024);
+      expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^\[cursor_idle_capped\].*first 24/));
+    });
+
+    it('grows a drag ripple from where the button came up, under the cursor', () => {
+      const drag = {
+        version: 1,
+        size: [1024, 768],
+        events: [
+          move(0.2, 100, 100),
+          { t: 1, x: 100, y: 100, type: 'down' },
+          move(1.3, 400, 100),
+          { t: 1.6, x: 600, y: 100, type: 'up' },
+        ],
+      };
+      const e = env();
+      const chains = walkthroughGraph(layout({ track: drag }), e);
+      const fit = walkthroughPlace(layout({ track: drag }), e).fit as NonNullable<
+        ReturnType<typeof walkthroughPlace>['fit']
+      >;
+      const overlay = String(chains.find((c) => c.outputs?.includes('wlk_ro0'))?.filters[0].value);
+      const x = Number(/^x='floor\(([-0-9.]+)-w\/2/.exec(overlay)?.[1]);
+
+      expect(x).toBeCloseTo(fit.x + 600 * fit.scale, 1);
+    });
+
+    it('draws the ring of the largest cursor at its size, so its line stays fine instead of being scaled up', () => {
+      const click = {
+        version: 1,
+        size: [1024, 768],
+        events: [
+          { t: 1, x: 300, y: 300, type: 'down' },
+          { t: 1.1, x: 300, y: 300, type: 'up' },
+        ],
+      };
+      const e = env();
+      const chains = walkthroughGraph(layout({ track: click, size: 4 }), e);
+      const ring = parseCursorSpriteUrl((e.inputs.get('wlk_ring') as { url: string }).url);
+      const grow = String(
+        chains.find((c) => c.outputs?.includes('wlk_rg0'))?.filters.find((f) => f.type === 'scale')?.value
+      );
+
+      expect(ring?.scale).toBeGreaterThan(8);
+      expect(grow).toContain(`trunc(${cursorSpriteLayout(ring as NonNullable<typeof ring>).w / 2}*`);
     });
   });
 });

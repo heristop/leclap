@@ -6,8 +6,8 @@
 //   simplified (core/cursor/cursor-path.ts), mapped through the pane fit, then placed by one overlay whose x/y are
 //   piecewise-linear expressions in t over those keys.
 // - The skin is one compile-time sprite (cursor-sprite.ts) with its rim and shadow baked in; a press scales it about
-//   its hotspot (scale eval=frame), and a rimmed ring sprite grows and fades at the hotspot (layout-walkthrough-ripple.ts).
-// - An idle cursor fades: colorchannelmixer steps gated per frame (layer-opacity.ts).
+//   its hotspot (scale eval=frame), and on the release a fine ring sprite grows and fades where the button came up (layout-walkthrough-ripple.ts).
+// - An idle cursor fades: colorchannelmixer steps gated per frame (layer-opacity.ts), for at most 24 rests a clip.
 // Filters: format, fps, trim, setpts, split, colorchannelmixer, fade, scale, overlay: all on the device allowlist.
 
 import type { Filter, FilterGraphChain } from '../../core/types';
@@ -22,7 +22,9 @@ import {
   clipEvents,
   cursorSamples,
   pressWindows,
+  visibilityCycles,
   visibilityKeys,
+  type VisibilityOptions,
   type CursorSample,
   type PressWindow,
 } from '../../core/cursor/cursor-path';
@@ -30,7 +32,7 @@ import { fmt } from '../../core/motion/hermite';
 import { BaseError } from '../../core/errors/BaseError';
 import { cursorHex, cursorSpriteLayout, cursorSpriteUrl, evenSize, type CursorSpriteSpec } from './cursor-sprite';
 import { rippleChains } from './layout-walkthrough-ripple';
-import { opacitySteps } from './layer-opacity';
+import { linearOpacitySteps } from './layer-opacity';
 import type { LayoutEnv } from './layout-env';
 
 const P = 'wlk_';
@@ -39,6 +41,8 @@ const DEFAULT_OUTLINE = '#ffffff';
 const DEFAULT_PRESS = 0.85;
 /** The ripple's default colour: the brand lavender (graphics-spec.ts BRAND). */
 const BRAND = '#7C83FD';
+
+type VisibilityIdle = VisibilityOptions['idle'];
 const DEFAULT_IDLE = { after: 1.5, fade: 0.25 };
 /** The arrow's height at size 1 on a 1× capture, before the fit scales it: a little over an OS pointer. */
 const BASE = 28;
@@ -50,6 +54,8 @@ const MAX_HEIGHT = 192;
  * the per-frame press expression and one ripple. Later presses still move the cursor, with no press or ripple.
  */
 const MAX_PRESSES = 24;
+/** Idle fades drawn per clip at most (each adds enable windows to every opacity level of the cursor). */
+const MAX_IDLE_CYCLES = 24;
 /** The sprites' design height (cursor-sprite.ts: the arrow is about 24 design px with its rim). */
 const DESIGN = 24;
 /** Seconds of the press (down) and of the release back to full size. */
@@ -60,9 +66,9 @@ const TOLERANCE = 0.5;
 const KEY_TARGET = 48;
 const KEY_MAX = 96;
 const SIZE_TOLERANCE = 2;
-// The segment is encoded yuv420p: the pane is pinned to it before the RGBA marks land, so the composite is the same
-// bytes however the overlay slices it (fx-kit.ts OPAQUE).
-// Full chroma, so the overlay can place the cursor on any whole pixel (on yuv420p it aligns x and y to even ones).
+// The pane is pinned to an opaque format before the RGBA marks land, so the composite is the same bytes however the
+// overlay slices it (fx-kit.ts OPAQUE); full chroma (yuv444p, not the segment's yuv420p), so the overlay can place the
+// cursor on any whole pixel (on yuv420p it aligns x and y to even ones).
 const OPAQUE: Filter = { type: 'format', value: 'yuv444p' };
 const NEEDS = ['overlay', 'scale', 'loop'];
 
@@ -239,10 +245,23 @@ function planOf(
   return {
     keys: boundedKeys(samples, { tolerance: TOLERANCE, target: KEY_TARGET, max: KEY_MAX, keep }),
     presses,
-    visible: visibilityKeys(events, { duration: env.duration, idle }),
+    visible: visibilityKeys(events, { duration: env.duration, idle, maxCycles: idleCycles(events, idle, env) }),
     sprite: spec,
     height,
   };
+}
+
+// The idle fades kept: each is two enable windows per opacity level. Past the cap the cursor stays on.
+function idleCycles(events: readonly CursorEvent[], idle: VisibilityIdle, env: LayoutEnv): number {
+  const cycles = visibilityCycles(events, idle);
+
+  if (cycles > MAX_IDLE_CYCLES) {
+    env.warn?.(
+      `[cursor_idle_capped] walkthrough pane: the cursor rests ${cycles} times in the clip, the first ${MAX_IDLE_CYCLES} fade out; it stays on after them`
+    );
+  }
+
+  return MAX_IDLE_CYCLES;
 }
 
 function cappedPresses(presses: PressWindow[], env: LayoutEnv): PressWindow[] {
@@ -281,7 +300,7 @@ function cursorLeg(plan: Plan, cursor: WalkthroughCursor, env: LayoutEnv, input:
   const scale: Filter[] = pressed
     ? [{ type: 'scale', value: `w='${evenSize(layout.w, factor)}':h='${evenSize(layout.h, factor)}':eval=frame` }]
     : [];
-  const opacity = opacitySteps(plan.visible, env.fps).map((step): Filter => {
+  const opacity = linearOpacitySteps(plan.visible, env.fps).map((step): Filter => {
     const [type, value] = [step.slice(0, step.indexOf('=')), step.slice(step.indexOf('=') + 1)];
 
     return { type, value };

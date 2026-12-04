@@ -66,8 +66,8 @@ describe('cursor tracks', () => {
     const at = 'viewports[0].sides[0].cursor';
 
     for (const [file, message] of [
-      [path.join(root, 'raw', 'none.json'), /does not exist/],
-      [outside, /outside the project/],
+      [path.join(root, 'raw', 'none.json'), /does not exist inside the project/],
+      [outside, /does not exist inside the project/],
       [broken, /not JSON/],
       [wrong, /version/],
       [path.join(root, 'raw'), /not a regular file/],
@@ -98,15 +98,34 @@ describe('cursor tracks', () => {
     );
     await expect(
       bindChecked({ fields: fieldsWith(path.join(root, 'none.json')) }, template, { root, base: root })
-    ).rejects.toThrow(/viewports\[0\]\.sides\[0\]\.cursor: .*does not exist/);
+    ).rejects.toThrow(/viewports\[0\]\.sides\[0\]\.cursor: .*does not exist inside the project/);
   });
 
-  it('says a path outside the project is outside before anything else, never whether it exists or what it is', async () => {
+  it('says a path outside the project is not in it before anything else, never whether it exists or what it is', async () => {
     for (const file of [path.join(tmp, 'missing.json'), tmp]) {
       const refusals = await cursorTrackRefusals(fieldsWith(file), root, root);
 
-      expect(refusals).toEqual([expect.objectContaining({ message: expect.stringMatching(/outside the project/) })]);
-      expect(refusals[0].message).not.toMatch(/does not exist|not a regular file/);
+      expect(refusals).toEqual([
+        expect.objectContaining({ message: `${file} does not exist inside the project (${root})` }),
+      ]);
     }
+  });
+
+  it('says the same of a missing file and an outside one reached through a link inside the project', async () => {
+    await fs.mkdir(path.join(tmp, 'elsewhere'));
+    await write(path.join(tmp, 'elsewhere', 'there.json'), JSON.stringify(TRACK));
+    await fs.symlink(path.join(tmp, 'elsewhere'), path.join(root, 'linked'));
+
+    for (const file of [path.join(root, 'linked', 'there.json'), path.join(root, 'linked', 'missing.json')]) {
+      expect(await cursorTrackRefusals(fieldsWith(file), root, root)).toEqual([
+        expect.objectContaining({ message: `${file} does not exist inside the project (${root})` }),
+      ]);
+    }
+  });
+
+  it('accepts a file named like a parent folder, inside the project', async () => {
+    const file = await write(path.join(root, '..dots.json'), JSON.stringify(TRACK));
+
+    expect(await cursorTrackRefusals(fieldsWith(file), root, root)).toEqual([]);
   });
 });

@@ -128,10 +128,10 @@ describe('cursor path', () => {
     expect(keys.at(-1)).toEqual(wobble.at(-1));
   });
 
-  it('pairs each press with its release', () => {
+  it('pairs each press with its release, at the release point', () => {
     expect(pressWindows([move(0, 1), down(1, 5, 6), up(1.1, 5, 6), down(2, 7, 8), up(2.3, 9, 9)])).toEqual([
       { down: 1, up: 1.1, x: 5, y: 6 },
-      { down: 2, up: 2.3, x: 7, y: 8 },
+      { down: 2, up: 2.3, x: 9, y: 9 },
     ]);
   });
 
@@ -188,5 +188,15 @@ describe('cursor path', () => {
     expect(at(1.25).x).toBeCloseTo(400, 6);
     // At rest on the release afterwards: no jump back to a lagging spring.
     expect(at(1.4).x).toBeCloseTo(400, 6);
+  });
+
+  it('keeps at most the given idle cycles: past the last one the cursor stays on to the end of its events', () => {
+    const events = Array.from({ length: 100 }, (_, i) => move(i * 2, 10));
+    const keys = visibilityKeys(events, { duration: 200, idle: { after: 1.5, fade: 0.25 }, maxCycles: 24 });
+
+    expect(keys.length).toBeLessThanOrEqual(24 * 4 + 1);
+    expect(keys.at(-1)?.v).toBe(0);
+    // Between two late moves, past the cap, nothing fades.
+    expect(keys.some((key) => key.t > 50 && key.t < 197 && key.v < 1)).toBe(false);
   });
 });

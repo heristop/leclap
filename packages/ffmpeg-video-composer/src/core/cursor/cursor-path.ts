@@ -42,6 +42,7 @@ export interface CursorSample {
 export interface PressWindow {
   down: number;
   up: number;
+  /** Where the button came up (the end of a drag), where the click ripple grows from. */
   x: number;
   y: number;
 }
@@ -326,7 +327,7 @@ export function pressWindows(events: readonly CursorEvent[]): PressWindow[] {
 
     if (event.type !== 'up' || !open) continue;
 
-    windows.push({ down: open.t, up: event.t, x: open.x, y: open.y });
+    windows.push({ down: open.t, up: event.t, x: event.x, y: event.y });
     open = null;
   }
 
@@ -337,6 +338,8 @@ export interface VisibilityOptions {
   duration: number;
   /** null: visible from the first event to the end. */
   idle: { after: number; fade: number } | null;
+  /** Idle cycles (a fade out and back in) kept at most: the last one kept runs to the last event. */
+  maxCycles?: number;
 }
 
 interface Run {
@@ -374,12 +377,28 @@ function valueAt(keys: readonly OpacityKey[], t: number): number {
   return a.v + ((b.v - a.v) * (t - a.t)) / (b.t - a.t);
 }
 
+// The first `max` runs, the last of them stretched to the end of the rest: past the cap the cursor stays on.
+function cappedRuns(runs: Run[], max: number): Run[] {
+  if (runs.length <= max) return runs;
+
+  return [...runs.slice(0, max - 1), { start: runs[max - 1].start, last: (runs.at(-1) as Run).last }];
+}
+
+/** How many times the cursor would show (once, plus once per idle fade it comes back from). */
+export function visibilityCycles(events: readonly CursorEvent[], idle: VisibilityOptions['idle']): number {
+  return runsOf(
+    events.map((event) => event.t),
+    idle
+  ).length;
+}
+
 /** The cursor's opacity keys from the clip start (linear between keys, the last one held). */
 export function visibilityKeys(events: readonly CursorEvent[], options: VisibilityOptions): OpacityKey[] {
-  const keys = runsOf(
+  const runs = runsOf(
     events.map((event) => event.t),
     options.idle
-  ).flatMap((run): OpacityKey[] => {
+  );
+  const keys = cappedRuns(runs, options.maxCycles ?? Number.POSITIVE_INFINITY).flatMap((run): OpacityKey[] => {
     const shown = [
       { t: run.start - CURSOR_FADE_IN, v: 0 },
       { t: run.start, v: 1 },

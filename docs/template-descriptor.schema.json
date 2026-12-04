@@ -35360,7 +35360,7 @@
                   "type": "boolean"
                 },
                 "handle": {
-                  "description": "A round knob on the divider, a third of the way across the capture, with two chevrons pointing along the sweep (default false), faded with the divider; it stops short of the capture's ends so it is never cut. Drawn from generated images: a segment that takes no extra input, or a build without fade, draws a plain divider with no shadow or handle and reports comparison_wipe_degraded.",
+                  "description": "A round knob on the divider, a third of the way across the capture, with two chevrons pointing along the sweep (default false); it fades in once the edge has left the capture's end and out before it reaches the other, so it is never cut and never leaves the line. Drawn from generated images: a segment that takes no extra input, or a build without fade, draws a plain divider with no shadow or handle and reports comparison_wipe_degraded.",
                   "type": "boolean"
                 }
               },

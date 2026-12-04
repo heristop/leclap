@@ -139,6 +139,28 @@ describe('applyComparisonDurations', () => {
     expect(cues({ hold: undefined })).toBeUndefined();
   });
 
+  it('names the end of a wipe\'s sweep "wipe-end", from the clamped sweep the lowering draws', () => {
+    const cues = (extra: Partial<ComparisonLayout>) =>
+      (applyComparisonDurations(descriptor(undefined, extra), 30).descriptor.sections[0] as { cues?: unknown }).cues;
+    const end = (extra: Partial<ComparisonLayout>) => {
+      const wipe = comparisonWipe(layout({ hold: { at: 4.2, for: 1.5 }, ...extra }), 30);
+
+      return (wipe?.at ?? 0) + (wipe?.duration ?? 0);
+    };
+
+    expect(cues({ reveal: 'wipe', hold: { at: 4.2, for: 2.4 } })).toEqual({
+      hold: 4.2,
+      'hold-end': 6.6,
+      'wipe-end': 5,
+    });
+    // 3 s asked on a 1.5 s hold: the sweep is clamped to half the hold, and so is the cue, inside the hold.
+    expect(cues({ reveal: 'wipe', wipe: { duration: 3 } })).toMatchObject({ 'wipe-end': 4.95 });
+    expect(end({ reveal: 'wipe', wipe: { duration: 3 } })).toBeCloseTo(4.95, 6);
+    expect(cues({ reveal: 'wipe', hold: undefined })).toEqual({ 'wipe-end': 3.4 });
+    expect(end({ reveal: 'wipe', hold: undefined })).toBeCloseTo(3.4, 6);
+    expect(cues({})).not.toHaveProperty('wipe-end');
+  });
+
   it('puts the hold cue on the frame the freeze starts on, not half a frame early', () => {
     const cues = (fps: number, extra: Partial<ComparisonLayout> = {}) =>
       (

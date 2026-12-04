@@ -250,7 +250,7 @@ describe('comparison wipe divider, shadow and handle', () => {
     expect(down.tips[1][1]).toBeGreaterThan(centre);
   });
 
-  it('the handle rides the edge and fades with the divider', () => {
+  it('the handle rides the edge and fades 3 and 4 frames, inside the part of the sweep it stays on the line', () => {
     const e = env();
     const chains = comparisonGraph(layout({ handle: true }), e);
     const handle = writer(chains, 'cmp_wh');
@@ -258,10 +258,10 @@ describe('comparison wipe divider, shadow and handle', () => {
     const value = String(ride?.filters[0].value ?? '');
     const x = quoted(value, 'x');
 
-    expect(handle?.filters.filter((f) => f.type === 'fade').map((f) => f.value)).toEqual([
-      `t=in:st=1.5:d=0.1:alpha=1`,
-      `t=out:st=2.166667:d=0.133333:alpha=1`,
-    ]);
+    const fades = handle?.filters.filter((f) => f.type === 'fade').map((f) => String(f.value)) ?? [];
+
+    expect(fades[0]).toMatch(/^t=in:st=1\.(\d+):d=0\.1:alpha=1$/);
+    expect(fades[1]).toMatch(/^t=out:st=2\.\d+:d=0\.133333:alpha=1$/);
     // Centred on the edge at mid-sweep, a third of the way down the pane.
     const size = parseTraceUrl(e.inputs.cmp_wipe_handle_chevrons ?? '')?.w ?? 0;
 

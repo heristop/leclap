@@ -5,7 +5,7 @@
 
 import type { Filter, FilterGraphChain } from '../../core/types';
 import type { Rect } from '../../core/layout/comparison-geometry';
-import { WIPE_KEYLINE, wipeFades, type WipeLook } from '../../core/layout/comparison-wipe-options';
+import { WIPE_KEYLINE, knobSweep, wipeFades, type WipeLook } from '../../core/layout/comparison-wipe-options';
 import { fmt } from '../../core/motion/hermite';
 import { rasterSource } from './fx-sprites';
 import { windowExpr } from './graphics-spec';
@@ -191,6 +191,7 @@ export function handleChains(edge: Edge, env: ChromeEnv, io: string[]): FilterGr
 
   const { diameter, halo } = handle;
   const box = diameter + 2 * halo;
+  const span = edge.look.horizontal ? edge.rect.w : edge.rect.h;
   const knob = env.input(
     'cmp_wipe_handle_knob',
     rasterSource({ kind: 'piece', shape: 'disc', w: diameter, h: diameter, color: hex(handle.color, env) })
@@ -234,7 +235,7 @@ export function handleChains(edge: Edge, env: ChromeEnv, io: string[]): FilterGr
       filters: [
         { type: 'overlay', value: '0:0:format=rgb' },
         { type: 'fps', value: String(env.fps) },
-        ...fadeFilters(edge.sweep, env.fps),
+        ...fadeFilters(knobSweep(edge.sweep, edge.look.curve, span, box / 2), env.fps),
       ],
       outputs: ['cmp_wh'],
     },

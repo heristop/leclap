@@ -148,6 +148,30 @@ describe('the wipe chrome on the box', () => {
   });
 });
 
+describe('the knob stays on the line', () => {
+  it('fades in once the edge is clear of the start and out before it reaches the end, attached in between', () => {
+    for (const ease of ['in-out', 'out', 'linear']) {
+      const e = env();
+      const chains = comparisonGraph(layout({ handle: true, ease }), e);
+      const box = parseTraceUrl(e.inputs.cmp_wipe_handle_chevrons ?? '')?.w ?? 0;
+      const ride = String(chains.find((c) => c.inputs?.[1] === 'cmp_wh')?.filters[0].value ?? '');
+      const fades = (chains.find((c) => c.outputs?.includes('cmp_wh'))?.filters ?? [])
+        .filter((f) => f.type === 'fade')
+        .map((f) => String(f.value));
+      const field = (fade: string, key: string) => Number(new RegExp(`${key}=([\\d.]+)`).exec(fade)?.[1]);
+      const shown = field(fades[0], 'st');
+      const gone = field(fades[1], 'st') + field(fades[1], 'd');
+      const edge = quoted(edgeCrop(chains), 'x');
+      const knob = quoted(ride, 'x');
+
+      expect(shown).toBeGreaterThan(AT);
+      expect(gone).toBeLessThan(AT + SWEEP);
+
+      for (let t = shown; t <= gone; t += 1 / 60) expect(at(knob, t) + box / 2).toBe(at(edge, t));
+    }
+  });
+});
+
 describe('the wipe pills', () => {
   const pillX = (from: string, label: string) => {
     const l = layout(

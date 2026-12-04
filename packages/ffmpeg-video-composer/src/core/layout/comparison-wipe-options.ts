@@ -3,6 +3,7 @@
 // and scale with the frame, like the comparison geometry. Pure: shared by the lowering and its tests.
 
 import type { ComparisonLayout } from '../../schemas/layout.schemas';
+import { parseEasing } from '../motion/easing';
 import type { Fit, Rect, Size } from './comparison-geometry';
 
 export type WipeFrom = 'right' | 'left' | 'top' | 'bottom';
@@ -112,4 +113,39 @@ export function wipeBox(pane: Size, fit: Fit | null, whole: boolean): Rect {
   const bottom = Math.min(pane.h, 2 * Math.ceil((fit.y + fit.h) / 2));
 
   return { x, y, w: right - x, h: bottom - y };
+}
+
+// The share of the sweep's time at which the eased progress reaches `share` of the travel (the curve rises).
+function timeAt(curve: WipeLook['curve'], share: number): number {
+  const fn = parseEasing(curve).fn;
+  let [low, high] = [0, 1];
+
+  for (let step = 0; step < 40; step += 1) {
+    const mid = (low + high) / 2;
+
+    if (fn(mid) < share) low = mid;
+
+    if (fn(mid) >= share) high = mid;
+  }
+
+  return high;
+}
+
+/**
+ * The part of the sweep the knob shows in: from when the edge is `half` px (the knob's half size) clear of where it
+ * starts to when it is `half` px short of where it ends, so the knob fades in and out on the line, never against
+ * the pane's end. The whole sweep when that leaves nothing.
+ */
+export function knobSweep(
+  sweep: { at: number; duration: number },
+  curve: WipeLook['curve'],
+  span: number,
+  half: number
+): { at: number; duration: number } {
+  const share = Math.min(0.5, (half + 2) / span);
+  const [from, to] = [timeAt(curve, share), timeAt(curve, 1 - share)];
+
+  if (to <= from) return sweep;
+
+  return { at: round(sweep.at + from * sweep.duration), duration: round((to - from) * sweep.duration) };
 }

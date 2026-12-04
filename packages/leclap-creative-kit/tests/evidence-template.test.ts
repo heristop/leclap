@@ -1285,18 +1285,27 @@ describe('evidence template: the wipe look', () => {
     expect(wipeOf({ ...desktop, reveal: 'wipe', wipeFrom: 'top' }, house)?.from).toBe('top');
   });
 
-  it('shows the after highlight once the wipe has uncovered the after, not over the before', () => {
-    const frames = (viewport: Bag, project?: Bag) =>
-      section(expanded(with_({ viewports: [viewport] }), project), 'compare_desktop').graphics.map((g: Bag) => g.at);
+  it('shows the after highlight and callout once the sweep the engine draws has ended, never after the hold', () => {
+    const compare = (viewport: Bag, project?: Bag) =>
+      section(expanded(with_({ viewports: [viewport] }), project), 'compare_desktop');
     const afterOnly = {
       ...desktop,
       reveal: 'wipe',
       sides: [{ ...desktop.sides[0], highlight: undefined }, desktop.sides[1]],
     };
+    const opacity = (cmp: Bag) => layer(cmp, 'after_callout').options.animate.opacity.map((key: Bag) => key.t);
+    const wiped = compare(afterOnly);
+    // 3 s asked on the 2.4 s hold: the sweep (and the cue) is clamped to half the hold.
+    const long = compare(afterOnly, { evidence: { motion: { wipe: { duration: 3 } } } });
 
-    expect(frames(afterOnly)).toEqual(['cue:hold + 0.8']);
-    expect(frames(afterOnly, { evidence: { motion: { wipe: { duration: 1.2 } } } })).toEqual(['cue:hold + 1.2']);
-    expect(frames(desktop)).toEqual(['cue:hold + 0.15', 'cue:hold + 0.15']);
+    expect(wiped.graphics.map((g: Bag) => g.at)).toEqual(['cue:wipe-end']);
+    expect(wiped.cues['wipe-end']).toBeCloseTo(wiped.cues.hold + 0.8, 6);
+    expect(long.cues['wipe-end']).toBeCloseTo(long.cues.hold + 1.2, 6);
+    expect(long.cues['wipe-end']).toBeLessThan(long.cues['hold-end']);
+    expect(opacity(wiped)?.slice(0, 2)).toEqual(['cue:wipe-end', 'cue:wipe-end + 0.2']);
+    // Side by side, unchanged.
+    expect(compare(desktop).graphics.map((g: Bag) => g.at)).toEqual(['cue:hold + 0.15', 'cue:hold + 0.15']);
+    expect(opacity(compare(desktop))?.slice(0, 2)).toEqual(['cue:hold - 0.2', 'cue:hold']);
   });
 
   it('hands no wipe to a side-by-side comparison', () => {

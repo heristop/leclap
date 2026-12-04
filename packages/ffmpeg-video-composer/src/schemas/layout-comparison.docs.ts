@@ -74,7 +74,7 @@ export const COMPARISON_DOCS: Record<string, string> = {
     'edge falling off over about 30 px at 1280 wide, faded with the divider. false draws none.',
   'wipe.handle':
     'A round knob on the divider, a third of the way across the capture, with two chevrons pointing along the ' +
-    "sweep (default false), faded with the divider; it stops short of the capture's ends so it is never cut. Drawn from generated images: a segment that takes no extra input, or a build without fade, " +
+    "sweep (default false); it fades in once the edge has left the capture's end and out before it reaches the other, so it is never cut and never leaves the line. Drawn from generated images: a segment that takes no extra input, or a build without fade, " +
     'draws a plain divider with no shadow or handle and reports comparison_wipe_degraded.',
   duration: 'Seconds of each capture shown, above 0 and at most 60, before the slow motion and the hold are added.',
   hold: 'Freezes both panes on one source frame for a while: `at` picks the frame, `for` sets how long it holds.',

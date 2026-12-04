@@ -1,0 +1,31 @@
+{
+  "$schema": "../../../packages/leclap-creative-kit/src/templates/evidence/evidence.content.schema.json",
+  "ticket": "EVIDENCE",
+  "summary": "Nothing to compare? Explain one capture instead",
+  "intro": { "headline": "ONE CAPTURE, EXPLAINED" },
+  "outro": { "headline": "WALKTHROUGH MODE", "subtitle": "mode, steps and synthesis in the content file" },
+  "viewports": [
+    {
+      "name": "evidence",
+      "mode": "walkthrough",
+      "clipSeconds": 18,
+      "steps": [
+        { "at": 0.5, "text": "Nothing compares, so the intro drops the before/after legend" },
+        { "at": 4.5, "text": "One capture, with captions at the times you set" },
+        { "at": 11, "text": "A synthesis card sums up the change" },
+        { "at": 14.5, "text": "Then the outro, as before" }
+      ],
+      "sides": [
+        { "capture": "../../../build/evidence-self/capture.mp4", "pane": { "title": "leclap render evidence-house" } }
+      ]
+    }
+  ],
+  "synthesis": {
+    "title": "What changed",
+    "points": [
+      "mode: walkthrough explains one capture",
+      "Bad step timings are refused before rendering",
+      "Compare-only content renders exactly as before"
+    ]
+  }
+}

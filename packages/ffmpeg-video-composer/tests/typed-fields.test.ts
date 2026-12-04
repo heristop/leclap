@@ -112,6 +112,16 @@ describe('resolveFields', () => {
     ]);
   });
 
+  it('leaves an optional object field empty when no value is given, and still reports a required one', () => {
+    const optional = { NOTE: { type: 'object', properties: { text: { type: 'text', required: true } } } };
+    const required = { NOTE: { ...optional.NOTE, required: true } };
+
+    expect(resolveFields(template({ ...FIELDS, ...optional }), {}).issues).toEqual([]);
+    expect(resolveFields(template({ ...FIELDS, ...required }), {}).issues.map((i) => i.code)).toEqual([
+      'field_missing_required',
+    ]);
+  });
+
   it('fills a missing value with a probe of its type in probe mode', () => {
     const fields = { HOLD: { type: 'number', min: 2 } };
     const { descriptor } = resolveFields(template(fields), {}, { probe: true });

@@ -1,0 +1,82 @@
+// `$when` on a template section: keep it only when every test holds. The tests are the ones of a partial's
+// gates (core/scopes.ts): `name` (has a value), `!name`, `name=value`. Which names resolve is the caller's
+// business (core/repeat.ts: repeat scopes, then the declared fields); this module only evaluates one gate.
+
+type Bag = Record<string, unknown>;
+
+export type GateLookup = (name: string) => { kind: 'value'; value: unknown } | { kind: 'unknown' };
+
+export type GateResult = 'keep' | 'drop' | 'unresolved' | { error: string };
+
+const WHEN = '$when';
+const TEST = /^(!?)(\w+(?:\.\w+)*)(?:=(.+))?$/;
+
+function isBag(value: unknown): value is Bag {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function testsOf(gate: unknown): string[] | undefined {
+  const tests = typeof gate === 'string' ? [gate] : gate;
+
+  if (!Array.isArray(tests) || tests.length === 0) return undefined;
+
+  return tests.every((test) => typeof test === 'string') ? tests : undefined;
+}
+
+function holds(not: string, found: unknown, expected: string | undefined): boolean {
+  const present = found !== undefined && found !== null && found !== false && found !== '';
+  const scalar =
+    typeof found === 'string' || typeof found === 'number' || typeof found === 'boolean' ? String(found) : undefined;
+  const equal = expected === undefined || scalar === expected;
+
+  return (present && equal) !== (not === '!');
+}
+
+/** Whether the section has a `$when` at all. */
+export function hasGate(section: unknown): boolean {
+  return isBag(section) && section[WHEN] !== undefined;
+}
+
+/** True when a list of sections, or the inline partials inside it, carries a `$when`. */
+export function gatesSections(sections: unknown): boolean {
+  if (!Array.isArray(sections)) return false;
+
+  return sections.some((entry) => hasGate(entry) || (isBag(entry) && gatesSections(entry.sections)));
+}
+
+/** Evaluates the `$when` of one section (absent: keep). `unresolved`: a test names something the lookup does not know. */
+export function sectionGate(section: Bag, lookup: GateLookup): GateResult {
+  const gate = section[WHEN];
+
+  if (gate === undefined) return 'keep';
+
+  const tests = testsOf(gate);
+
+  if (!tests) return { error: '$when must be a test or a non-empty list of tests' };
+
+  const parsed = tests.map((test) => TEST.exec(test));
+  const bad = tests.find((_test, index) => parsed[index] === null);
+
+  if (bad !== undefined) return { error: `$when test "${bad}" is not name, !name or name=value` };
+
+  const found = parsed.map((match) => {
+    const [, not, name, expected] = match as RegExpExecArray;
+
+    return { not, expected, result: lookup(name) };
+  });
+
+  if (found.some((entry) => entry.result.kind === 'unknown')) return 'unresolved';
+
+  const open = found.every((entry) =>
+    entry.result.kind === 'value' ? holds(entry.not, entry.result.value, entry.expected) : false
+  );
+
+  return open ? 'keep' : 'drop';
+}
+
+/** The section minus `$when`. */
+export function withoutGate(section: Bag): Bag {
+  const { [WHEN]: _when, ...rest } = section;
+
+  return rest;
+}

@@ -24298,7 +24298,7 @@
     "source": "packages/leclap-creative-kit/src/templates/evidence/evidence.json",
     "orientation": "landscape",
     "backend": "native",
-    "creativeDirection": "Audience: a reviewer reading a pull request. Hierarchy: the headline, the one-line summary, then the before and after of each viewport, held on the change. Motion: fades only between sections, one hold per comparison with the changed region framed and a callout on each side; nothing moves under text that is being read. No look and no grade: a colour grade would shift the very UI colours the video is there to prove. Every choice is a key of the evidence block of leclap.config.json, overridable from the content file of one render.",
+    "creativeDirection": "Audience: a reviewer reading a pull request. Hierarchy: the headline, the one-line summary, then the before and after of each viewport, held on the change. Motion: fades only between sections, one hold per comparison with the changed region framed and a callout on each side; nothing moves under text that is being read. No look and no grade: a colour grade would shift the very UI colours the video is there to prove. A walkthrough viewport shows its one capture whole, with a short caption per step that fades in at its moment; the synthesis card sums the change up in up to three points. Every choice is a key of the evidence block of leclap.config.json, overridable from the content file of one render.",
     "requirements": {
       "projectVideos": [],
       "formFields": [],
@@ -24306,15 +24306,15 @@
       "assets": [],
       "effects": [],
       "setup": [
-        "Supply the declared fields (global.fields) as field values, in a content file for the CLI (leclap render <id> --content content.json) or as fields: ticket, summary, viewports. The {{ project.* }} values come from leclap.config.json (project). Validate them with the template before rendering.",
+        "Supply the declared fields (global.fields) as field values, in a content file for the CLI (leclap render <id> --content content.json) or as fields: ticket, summary, viewports, synthesis. The {{ project.* }} values come from leclap.config.json (project). Validate them with the template before rendering.",
         "Render with an available FFmpeg backend: Node/system FFmpeg, browser/WASM, or the on-device engine. Provide the fonts and media used by the descriptor."
       ]
     },
     "template": {
       "meta": {
         "name": "Evidence",
-        "description": "Before / after evidence of a UI change on a light canvas: an intro card, one held and highlighted comparison per viewport, an outro card. Rendered with `leclap render evidence --content content.json`; the house style comes from the evidence block of leclap.config.json.",
-        "creativeDirection": "Audience: a reviewer reading a pull request. Hierarchy: the headline, the one-line summary, then the before and after of each viewport, held on the change. Motion: fades only between sections, one hold per comparison with the changed region framed and a callout on each side; nothing moves under text that is being read. No look and no grade: a colour grade would shift the very UI colours the video is there to prove. Every choice is a key of the evidence block of leclap.config.json, overridable from the content file of one render."
+        "description": "Before / after evidence of a UI change on a light canvas: an intro card, one held and highlighted comparison per viewport, an outro card. Rendered with `leclap render evidence --content content.json`; the house style comes from the evidence block of leclap.config.json. A viewport with `mode: \"walkthrough\"` explains one capture with timed step captions instead, and a `synthesis` field adds a closing card before the outro.",
+        "creativeDirection": "Audience: a reviewer reading a pull request. Hierarchy: the headline, the one-line summary, then the before and after of each viewport, held on the change. Motion: fades only between sections, one hold per comparison with the changed region framed and a callout on each side; nothing moves under text that is being read. No look and no grade: a colour grade would shift the very UI colours the video is there to prove. A walkthrough viewport shows its one capture whole, with a short caption per step that fades in at its moment; the synthesis card sums the change up in up to three points. Every choice is a key of the evidence block of leclap.config.json, overridable from the content file of one render."
       },
       "global": {
         "orientation": "landscape",
@@ -24367,6 +24367,35 @@
                   "maxLength": 24,
                   "required": true,
                   "description": "The viewport name, shown in the header and used in the section name (letters, digits, - and _)."
+                },
+                "mode": {
+                  "type": "enum",
+                  "options": [
+                    "compare",
+                    "walkthrough"
+                  ],
+                  "default": "compare",
+                  "description": "compare: before and after side by side (2 sides). walkthrough: one capture explained by its steps (1 side)."
+                },
+                "steps": {
+                  "type": "list",
+                  "maxItems": 4,
+                  "description": "Walkthrough only: what to look at, and when.",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "at": {
+                        "type": "time",
+                        "required": true,
+                        "min": 0
+                      },
+                      "text": {
+                        "type": "text",
+                        "required": true,
+                        "maxLength": 90
+                      }
+                    }
+                  }
                 },
                 "orientation": {
                   "type": "enum",
@@ -24490,9 +24519,9 @@
                 "sides": {
                   "type": "list",
                   "required": true,
-                  "minItems": 2,
+                  "minItems": 1,
                   "maxItems": 2,
-                  "description": "Before, then after.",
+                  "description": "Before, then after (compare); the one capture (walkthrough)",
                   "items": {
                     "type": "object",
                     "properties": {
@@ -24540,13 +24569,11 @@
                       },
                       "pane": {
                         "type": "object",
-                        "required": true,
                         "properties": {
                           "title": {
                             "type": "text",
                             "maxLength": 60,
-                            "required": true,
-                            "description": "The title under the pane."
+                            "description": "The title under the pane. Each compared side needs one; a walkthrough draws no pane and ignores it."
                           },
                           "desc": {
                             "type": "text",
@@ -24558,6 +24585,26 @@
                       }
                     }
                   }
+                }
+              }
+            }
+          },
+          "synthesis": {
+            "type": "object",
+            "description": "A closing card that sums the change up, before the outro.",
+            "properties": {
+              "title": {
+                "type": "text",
+                "maxLength": 40
+              },
+              "points": {
+                "type": "list",
+                "minItems": 1,
+                "maxItems": 3,
+                "required": true,
+                "items": {
+                  "type": "text",
+                  "maxLength": 90
                 }
               }
             }
@@ -24767,6 +24814,14 @@
           "type": "partial",
           "ref": "evidence-cards",
           "variables": {
+            "viewName0": "{{ viewports.0.name }}",
+            "viewMode0": "{{ viewports.0.mode }}",
+            "viewName1": "{{ viewports.1.name }}",
+            "viewMode1": "{{ viewports.1.mode }}",
+            "viewName2": "{{ viewports.2.name }}",
+            "viewMode2": "{{ viewports.2.mode }}",
+            "viewName3": "{{ viewports.3.name }}",
+            "viewMode3": "{{ viewports.3.mode }}",
             "outro": false,
             "intro": "{{ evidence.cards.intro }}",
             "introDuration": "{{ evidence.cards.introDuration }}",
@@ -24866,6 +24921,56 @@
               }
             },
             {
+              "$when": [
+                "item.mode=walkthrough"
+              ],
+              "type": "partial",
+              "ref": "evidence-walkthrough",
+              "variant": "{{ item.orientation }}Captures",
+              "variables": {
+                "source": "{{ item.sides.0.capture }}",
+                "trim": {
+                  "from": "{{ item.sides.0.trim }}"
+                },
+                "sectionName": "",
+                "clipSeconds": "{{ item.clipSeconds }}",
+                "steps": "{{ item.steps }}",
+                "viewportName": "{{ item.name }}",
+                "viewportWidth": "{{ item.width }}",
+                "viewportHeight": "{{ item.height }}",
+                "letterbox": "{{ evidence.theme.letterbox }}",
+                "paneBorderColor": "{{ evidence.theme.hairline }}",
+                "header": "{{ evidence.header.show }}",
+                "icon": "{{ evidence.header.icon }}",
+                "iconSize": "{{ evidence.header.iconSize }}",
+                "product": "{{ evidence.header.product }}",
+                "ticket": "{{ evidence.ticket }}",
+                "showTicket": "{{ evidence.header.ticket }}",
+                "showViewport": "{{ evidence.header.viewport }}",
+                "signature": "{{ evidence.header.signature }}",
+                "headerBand": "{{ evidence.header.band }}",
+                "headerMeta": "{{ evidence.header.meta }}",
+                "productSize": "{{ evidence.header.productSize }}",
+                "productWeight": "{{ evidence.header.productWeight }}",
+                "productColor": "{{ evidence.header.productColor }}",
+                "headerXY": "{{ evidence.header.position }}",
+                "surface": "{{ evidence.theme.surface }}",
+                "ink": "{{ evidence.theme.ink }}",
+                "inkSubtle": "{{ evidence.theme.inkSubtle }}",
+                "inkFaint": "{{ evidence.theme.inkFaint }}",
+                "neutral": "{{ evidence.theme.neutral }}",
+                "onAccent": "{{ evidence.theme.onAccent }}",
+                "displayFont": "{{ evidence.theme.displayFont }}",
+                "bodyFont": "{{ evidence.theme.bodyFont }}",
+                "monoFont": "{{ evidence.theme.monoFont }}",
+                "fallbackFont": "{{ evidence.theme.fallbackFont }}",
+                "cornerMark": "{{ evidence.cornerMark }}"
+              }
+            },
+            {
+              "$when": [
+                "!item.mode=walkthrough"
+              ],
               "type": "partial",
               "ref": "evidence-comparison",
               "variant": "{{ item.orientation }}Captures",
@@ -25043,6 +25148,29 @@
           ]
         },
         {
+          "$when": [
+            "synthesis"
+          ],
+          "type": "partial",
+          "ref": "evidence-synthesis",
+          "variables": {
+            "title": "{{ synthesis.title }}",
+            "points": "{{ synthesis.points }}",
+            "card": "{{ evidence.theme.card }}",
+            "hairline": "{{ evidence.theme.hairline }}",
+            "surface": "{{ evidence.theme.surface }}",
+            "ink": "{{ evidence.theme.ink }}",
+            "inkSubtle": "{{ evidence.theme.inkSubtle }}",
+            "neutral": "{{ evidence.theme.neutral }}",
+            "onAccent": "{{ evidence.theme.onAccent }}",
+            "displayFont": "{{ evidence.theme.displayFont }}",
+            "bodyFont": "{{ evidence.theme.bodyFont }}",
+            "monoFont": "{{ evidence.theme.monoFont }}",
+            "fallbackFont": "{{ evidence.theme.fallbackFont }}",
+            "cornerMark": "{{ evidence.cornerMark }}"
+          }
+        },
+        {
           "type": "partial",
           "ref": "evidence-cards",
           "variables": {
@@ -25110,7 +25238,7 @@
       "partials": [
         {
           "id": "evidence-cards",
-          "description": "The intro and outro cards of an evidence video: an intro with the headline, the summary and the BEFORE and AFTER rows, and an outro with a headline, a subtitle and a signature. Every look and timing choice is a variable with a default, and the values are escaped. intro or outro false leaves that card out, so one ref can open the video and another close it. kindLine, rows, beforeRow, afterRow, badges and chips take false, and a piece of copy (kind, ticket, headline, summary, a badge, a chip, the signature) takes null: the element goes with it. Colours default to the theme (global.theme). A ref lays the card out for a 720x1280 video with \"variant\": \"portrait\". signatureAlign is flex-start, center or flex-end. cardStyle slate draws a still page (mark, wordmark and its accent end, kind, a dashed rule, the headline, a brush mark in marker, the summary, a footer and a tag in accent); slate true with a slateTitle adds a title slate of slateDuration seconds with that title over the summary.",
+          "description": "The intro and outro cards of an evidence video: an intro with the headline, the summary and the BEFORE and AFTER rows, and an outro with a headline, a subtitle and a signature. Every look and timing choice is a variable with a default, and the values are escaped. intro or outro false leaves that card out, so one ref can open the video and another close it. kindLine, rows, beforeRow, afterRow, badges and chips take false, and a piece of copy (kind, ticket, headline, summary, a badge, a chip, the signature) takes null: the element goes with it. Colours default to the theme (global.theme). A ref lays the card out for a 720x1280 video with \"variant\": \"portrait\". signatureAlign is flex-start, center or flex-end. cardStyle slate draws a still page (mark, wordmark and its accent end, kind, a dashed rule, the headline, a brush mark in marker, the summary, a footer and a tag in accent); slate true with a slateTitle adds a title slate of slateDuration seconds with that title over the summary. legend is { on: false } to draw no BEFORE/AFTER row at all (a video with nothing to compare).",
           "escape": true,
           "variables": {
             "intro": true,
@@ -25131,6 +25259,55 @@
             "beforeChip": "Merge base",
             "afterChip": "This branch",
             "badges": true,
+            "viewName0": null,
+            "viewMode0": null,
+            "viewName1": null,
+            "viewMode1": null,
+            "viewName2": null,
+            "viewMode2": null,
+            "viewName3": null,
+            "viewMode3": null,
+            "legend": {
+              "$first": [
+                {
+                  "$when": [
+                    "!viewName0"
+                  ],
+                  "on": true
+                },
+                {
+                  "$when": [
+                    "viewName0",
+                    "!viewMode0=walkthrough"
+                  ],
+                  "on": true
+                },
+                {
+                  "$when": [
+                    "viewName1",
+                    "!viewMode1=walkthrough"
+                  ],
+                  "on": true
+                },
+                {
+                  "$when": [
+                    "viewName2",
+                    "!viewMode2=walkthrough"
+                  ],
+                  "on": true
+                },
+                {
+                  "$when": [
+                    "viewName3",
+                    "!viewMode3=walkthrough"
+                  ],
+                  "on": true
+                },
+                {
+                  "on": false
+                }
+              ]
+            },
             "chips": true,
             "outroHeadline": "REVIEW THE CHANGE",
             "outroSubtitle": "Where to look first",
@@ -25360,14 +25537,16 @@
             "beforeBadgeItem": {
               "$when": [
                 "beforeBadge",
-                "badges"
+                "badges",
+                "legend.on"
               ],
               "html": "<span class=\"badge before\">{{ beforeBadge }}</span>"
             },
             "beforeChipItem": {
               "$when": [
                 "beforeChip",
-                "chips"
+                "chips",
+                "legend.on"
               ],
               "html": "<span class=\"copy\">{{ beforeChip }}</span>"
             },
@@ -25378,14 +25557,16 @@
             "afterBadgeItem": {
               "$when": [
                 "afterBadge",
-                "badges"
+                "badges",
+                "legend.on"
               ],
               "html": "<span class=\"badge after\">{{ afterBadge }}</span>"
             },
             "afterChipItem": {
               "$when": [
                 "afterChip",
-                "chips"
+                "chips",
+                "legend.on"
               ],
               "html": "<span class=\"copy\">{{ afterChip }}</span>"
             },
@@ -25652,7 +25833,8 @@
               "$when": [
                 "beforeBadge",
                 "badges",
-                "beforeRow"
+                "beforeRow",
+                "legend.on"
               ],
               "html": "<span class=\"badge before\" data-motion=\"b0\">{{ beforeBadge }}</span>"
             },
@@ -25660,7 +25842,8 @@
               "$when": [
                 "beforeChip",
                 "chips",
-                "beforeRow"
+                "beforeRow",
+                "legend.on"
               ],
               "html": "<span class=\"copy\" data-motion=\"c0\">{{ beforeChip }}</span>"
             },
@@ -25668,7 +25851,8 @@
               "$when": [
                 "afterBadge",
                 "badges",
-                "afterRow"
+                "afterRow",
+                "legend.on"
               ],
               "html": "<span class=\"badge after\" data-motion=\"b1\">{{ afterBadge }}</span>"
             },
@@ -25676,7 +25860,8 @@
               "$when": [
                 "afterChip",
                 "chips",
-                "afterRow"
+                "afterRow",
+                "legend.on"
               ],
               "html": "<span class=\"copy\" data-motion=\"c1\">{{ afterChip }}</span>"
             },
@@ -28756,6 +28941,897 @@
           ]
         },
         {
+          "id": "evidence-synthesis",
+          "description": "Synthesis card: closes an evidence video with its title (\"In short\") and up to 3 points as a numbered list, each fading in 0.4 s after the one before. One card in the house card style of the cards partial (card, hairline, theme, fonts, cornerMark); it lasts max(3, 1.5 + 1.2 × points) seconds. title is 40 characters at most and each point 90. variant \"portrait\" is the 720x1280 frame. cornerMark takes null. Only the first three points are drawn; the template field caps the list.",
+          "escape": true,
+          "variables": {
+            "title": "In short",
+            "points": [
+              "The change in one sentence",
+              "What to check first"
+            ],
+            "pointAt": [
+              0.6,
+              1,
+              1.4
+            ],
+            "pointFade": 0.3,
+            "duration": {
+              "$first": [
+                {
+                  "$when": "points.2",
+                  "value": 5.1
+                },
+                {
+                  "$when": "points.1",
+                  "value": 3.9
+                },
+                {
+                  "value": 3
+                }
+              ]
+            },
+            "muteSection": true,
+            "cardPosition": "160:132",
+            "cardSize": [
+              960,
+              456
+            ],
+            "cardPadding": [
+              40,
+              48
+            ],
+            "cardRadius": 20,
+            "cardBorder": 2,
+            "ruleHeight": 2,
+            "cardMotion": {
+              "type": "fade",
+              "delay": 0,
+              "duration": 0.3
+            },
+            "cardCamera": {
+              "preset": "push-in",
+              "amount": 0.04
+            },
+            "titleSize": 44,
+            "titleLeading": 52,
+            "titleLines": 1,
+            "pointSize": 28,
+            "pointLeading": 36,
+            "pointLines": 2,
+            "pointGap": 18,
+            "numberWidth": 44,
+            "numberSize": 20,
+            "headlineWeight": 500,
+            "headlineSpacing": 0,
+            "summaryWeight": 400,
+            "metaWeight": 400,
+            "card": "$color.surface",
+            "hairline": "#323337",
+            "surface": "$color.bg",
+            "ink": "$color.fg",
+            "inkSubtle": "$color.muted",
+            "neutral": "$color.brand",
+            "onAccent": "$color.bg",
+            "fallbackFont": null,
+            "displayFont": "Oswald",
+            "bodyFont": "Rubik",
+            "monoFont": "Roboto Mono",
+            "frameSize": [
+              1280,
+              720
+            ],
+            "cornerMark": null,
+            "fallbackStack": {
+              "$when": "fallbackFont",
+              "css": ", \"{{ fallbackFont }}\""
+            },
+            "cornerMarkLayer": {
+              "$when": "cornerMark",
+              "name": "corner_mark",
+              "type": "image",
+              "url": "{{ cornerMark.url }}",
+              "options": {
+                "position": "{{ cornerMark.position.0 }}:{{ cornerMark.position.1 }}",
+                "scale": "{{ cornerMark.width }}:-1",
+                "opacity": "{{ cornerMark.opacity }}"
+              }
+            },
+            "styles": {
+              "card": ".card { display: flex; flex-direction: column; justify-content: space-between; width: {{ cardSize.0 }}px; height: {{ cardSize.1 }}px; padding: {{ cardPadding.0 }}px {{ cardPadding.1 }}px; background-color: {{ card }}; border: {{ cardBorder }}px solid {{ hairline }}; border-radius: {{ cardRadius }}px } .title { margin: 0 0 20px; font: {{ headlineWeight }} {{ titleSize }}px {{ displayFont }}{{ fallbackStack.css }}; line-height: {{ titleLeading }}px; letter-spacing: {{ headlineSpacing }}px; color: {{ ink }}; line-clamp: {{ titleLines }} } .rule { height: {{ ruleHeight }}px; background-color: {{ hairline }} } .list { display: flex; flex-direction: column; justify-content: center; flex-grow: 1; gap: {{ pointGap }}px } .pt { display: flex; align-items: flex-start; gap: 16px } .nm { width: {{ numberWidth }}px; padding-top: 8px; font: {{ metaWeight }} {{ numberSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ neutral }} } .tx { margin: 0; font: {{ summaryWeight }} {{ pointSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ pointLeading }}px; color: {{ ink }}; line-clamp: {{ pointLines }} }"
+            },
+            "titleItem": {
+              "$when": "title",
+              "html": "<p class=\"title\">{{ title }}</p>"
+            },
+            "pointItem1": {
+              "$when": "points.0",
+              "html": "<div class=\"pt\" data-motion=\"p1\"><span class=\"nm\">1</span><p class=\"tx\">{{ points.0 }}</p></div>"
+            },
+            "pointItem2": {
+              "$when": "points.1",
+              "html": "<div class=\"pt\" data-motion=\"p2\"><span class=\"nm\">2</span><p class=\"tx\">{{ points.1 }}</p></div>"
+            },
+            "pointItem3": {
+              "$when": "points.2",
+              "html": "<div class=\"pt\" data-motion=\"p3\"><span class=\"nm\">3</span><p class=\"tx\">{{ points.2 }}</p></div>"
+            },
+            "pointMotion1": {
+              "$when": "points.0",
+              "opacity": [
+                {
+                  "t": "{{ pointAt.0 }}",
+                  "v": 0
+                },
+                {
+                  "t": "+{{ pointFade }}",
+                  "v": 1
+                }
+              ]
+            },
+            "pointMotion2": {
+              "$when": "points.1",
+              "opacity": [
+                {
+                  "t": "{{ pointAt.1 }}",
+                  "v": 0
+                },
+                {
+                  "t": "+{{ pointFade }}",
+                  "v": 1
+                }
+              ]
+            },
+            "pointMotion3": {
+              "$when": "points.2",
+              "opacity": [
+                {
+                  "t": "{{ pointAt.2 }}",
+                  "v": 0
+                },
+                {
+                  "t": "+{{ pointFade }}",
+                  "v": 1
+                }
+              ]
+            }
+          },
+          "variants": {
+            "portrait": {
+              "cardPosition": "40:320",
+              "cardSize": [
+                640,
+                640
+              ],
+              "cardPadding": [
+                36,
+                40
+              ],
+              "titleSize": 40,
+              "titleLeading": 48,
+              "titleLines": 2,
+              "pointSize": 26,
+              "pointLeading": 34,
+              "pointLines": 3,
+              "numberWidth": 40,
+              "frameSize": [
+                720,
+                1280
+              ]
+            }
+          },
+          "jobs": [
+            "close"
+          ],
+          "useWhen": "Sum the change up in a few points before the outro of an evidence video.",
+          "avoidWhen": "There is nothing to add to the headline and the summary of the cards.",
+          "sections": [
+            {
+              "name": "evidence_synthesis",
+              "type": "color_background",
+              "options": {
+                "duration": "{{ duration.value }}",
+                "backgroundColor": "{{ surface }}",
+                "muteSection": "{{ muteSection }}"
+              },
+              "inputs": [
+                "{{ cornerMarkLayer }}",
+                {
+                  "name": "card",
+                  "type": "html",
+                  "width": "{{ cardSize.0 }}",
+                  "height": "{{ cardSize.1 }}",
+                  "html": "<div class=\"card\">{{ titleItem.html }}<div class=\"rule\"></div><div class=\"list\">{{ pointItem1.html }}{{ pointItem2.html }}{{ pointItem3.html }}</div></div>",
+                  "css": "{{ styles.card }}",
+                  "options": {
+                    "position": "{{ cardPosition }}",
+                    "motion": "{{ cardMotion }}"
+                  },
+                  "motion": {
+                    "p1": "{{ pointMotion1 }}",
+                    "p2": "{{ pointMotion2 }}",
+                    "p3": "{{ pointMotion3 }}"
+                  }
+                }
+              ],
+              "camera": "{{ cardCamera }}"
+            }
+          ]
+        },
+        {
+          "id": "evidence-walkthrough",
+          "description": "Walkthrough evidence: one capture, shown whole, with a short caption for each step that fades in at its moment and out at the next. Each caption carries a step counter (\"1/3\"). It takes the house look of the comparison (theme, fonts, padding, header, cornerMark) and fades only: nothing moves under the text being read. source is a media path; trim.from skips the head of the capture; clipSeconds is how much of it is shown; steps is up to 4 { at, text } entries, in time order, each at seconds from the start of the clip. The section cue \"walkthrough\" marks the first step. A ref picks the frame with \"variant\": \"landscapeCaptures\" (the default), \"portraitCaptures\" (a tall capture in a 1280x720 video, the captions beside it) or \"portrait\" (a 720x1280 video), plus the \"House\" spellings of the first two. One variable switches a feature off with what depends on it: header, showIcon, showTicket, showViewport take false; product, signature and cornerMark take null. Only the first four steps are drawn; the template field caps the list.",
+          "escape": true,
+          "variables": {
+            "source": "captures/capture.webm",
+            "trim": {
+              "from": 0
+            },
+            "sectionName": "walkthrough",
+            "clipSeconds": 6,
+            "steps": [
+              {
+                "at": 1,
+                "text": "What to look at"
+              }
+            ],
+            "orientation": "landscape",
+            "muteSection": true,
+            "captionFade": 0.3,
+            "stepTotal": {
+              "$first": [
+                {
+                  "$when": "steps.3",
+                  "n": 4
+                },
+                {
+                  "$when": "steps.2",
+                  "n": 3
+                },
+                {
+                  "$when": "steps.1",
+                  "n": 2
+                },
+                {
+                  "n": 1
+                }
+              ]
+            },
+            "cueFirst": {
+              "$when": "steps.0",
+              "at": "{{ steps.0.at }}"
+            },
+            "cueSecond": {
+              "$when": "steps.1",
+              "at": "{{ steps.1.at }}"
+            },
+            "cueThird": {
+              "$when": "steps.2",
+              "at": "{{ steps.2.at }}"
+            },
+            "cueFourth": {
+              "$when": "steps.3",
+              "at": "{{ steps.3.at }}"
+            },
+            "frameSize": [
+              1280,
+              720
+            ],
+            "padding": 32,
+            "top": 152,
+            "bottom": 124,
+            "pane": null,
+            "paneWidth": {
+              "$first": [
+                {
+                  "$when": "pane",
+                  "value": "{{ pane.0 }}"
+                },
+                {
+                  "value": "{{ frameSize.0 }}-2*{{ padding }}"
+                }
+              ]
+            },
+            "paneHeight": {
+              "$first": [
+                {
+                  "$when": "pane",
+                  "value": "{{ pane.1 }}"
+                },
+                {
+                  "value": "{{ frameSize.1 }}-{{ top }}-{{ bottom }}"
+                }
+              ]
+            },
+            "letterbox": "#0c0d11",
+            "captionPosition": "32:604",
+            "captionSize": [
+              1216,
+              112
+            ],
+            "captionDirection": "row",
+            "captionJustify": "flex-start",
+            "captionGap": 20,
+            "captionTextSize": 28,
+            "captionLeading": 36,
+            "captionLines": 3,
+            "captionWeight": 400,
+            "counterSize": 18,
+            "counterWidth": 56,
+            "counterPad": 6,
+            "header": true,
+            "icon": "pictures/logo.png",
+            "showIcon": true,
+            "iconSize": 32,
+            "iconPosition": "32:26",
+            "product": "PRODUCT",
+            "ticket": "TICKET-123",
+            "viewportName": "Desktop",
+            "showTicket": true,
+            "showViewport": true,
+            "productSize": 22,
+            "productWeight": 500,
+            "productSpacing": 0,
+            "productColor": null,
+            "headerXY": null,
+            "headerPlace": {
+              "$first": [
+                {
+                  "$when": "headerXY",
+                  "at": "{{ headerXY.0 }}:{{ headerXY.1 }}"
+                },
+                {
+                  "at": "{{ headerPosition }}"
+                }
+              ]
+            },
+            "productColorStyle": {
+              "$when": "productColor",
+              "css": " .p { color: {{ productColor }} }"
+            },
+            "metaSize": 16,
+            "metaWeight": 400,
+            "metaSpacing": 0,
+            "headerSize": [
+              1172,
+              40
+            ],
+            "headerPosition": "76:22",
+            "headerDirection": "row",
+            "headerAlign": "center",
+            "headerJustify": "space-between",
+            "headerGap": 0,
+            "surface": "$color.bg",
+            "ink": "$color.fg",
+            "inkSubtle": "$color.muted",
+            "neutral": "$color.brand",
+            "onAccent": "$color.bg",
+            "displayFont": "Oswald",
+            "bodyFont": "Rubik",
+            "monoFont": "Roboto Mono",
+            "fallbackFont": null,
+            "paneBorderColor": "#323337",
+            "signature": null,
+            "signatureSize": 14,
+            "cornerMark": null,
+            "headerBand": false,
+            "headerMeta": false,
+            "inkFaint": "$color.muted",
+            "viewportWidth": null,
+            "viewportHeight": null,
+            "bandIconPosition": "24:12",
+            "bandTop": 17,
+            "bandInset": 24,
+            "styles": {
+              "header": ".h { display: flex; flex-direction: {{ headerDirection }}; align-items: {{ headerAlign }}; justify-content: {{ headerJustify }}; gap: {{ headerGap }}px; width: {{ headerSize.0 }}px; height: {{ headerSize.1 }}px } .p { font: {{ productWeight }} {{ productSize }}px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: {{ productSpacing }}px; color: {{ ink }} } .k { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ neutral }} } .v { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ inkSubtle }} }",
+              "band": ".hb { display: flex; align-items: baseline; width: {{ frameSize.0 }}px; height: 57px; padding: {{ bandTop }}px {{ bandInset }}px 0; border-bottom: 1px solid {{ paneBorderColor }} } .i { width: {{ iconSize }}px; margin-right: 12px } .p { font: 700 18px {{ displayFont }}{{ fallbackStack.css }}; color: {{ ink }} } .k { margin-left: 16px; font: 500 14px {{ monoFont }}{{ fallbackStack.css }}; color: {{ neutral }} } .g { flex-grow: 1 } .m { font: 500 12px {{ monoFont }}{{ fallbackStack.css }}; color: {{ inkFaint }}; text-transform: uppercase } .d { margin: 0 5px }",
+              "caption": ".cap { display: flex; flex-direction: {{ captionDirection }}; justify-content: {{ captionJustify }}; gap: {{ captionGap }}px; width: {{ captionSize.0 }}px; height: {{ captionSize.1 }}px } .n { width: {{ counterWidth }}px; padding-top: {{ counterPad }}px; font: {{ metaWeight }} {{ counterSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ inkSubtle }} } .t { margin: 0; font: {{ captionWeight }} {{ captionTextSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ captionLeading }}px; color: {{ ink }}; line-clamp: {{ captionLines }} }"
+            },
+            "fallbackStack": {
+              "$when": "fallbackFont",
+              "css": ", \"{{ fallbackFont }}\""
+            },
+            "productItem": {
+              "$when": "product",
+              "html": "<span class=\"p\">{{ product }}</span>"
+            },
+            "ticketItem": {
+              "$when": [
+                "ticket",
+                "showTicket"
+              ],
+              "html": "<span class=\"k\">{{ ticket }}</span>"
+            },
+            "viewportItem": {
+              "$when": [
+                "viewportName",
+                "showViewport"
+              ],
+              "html": "<span class=\"v\">{{ viewportName }}</span>"
+            },
+            "signatureItem": {
+              "$when": "signature",
+              "html": "<span class=\"s\">{{ signature }}</span>"
+            },
+            "signatureStyle": {
+              "$when": "signature",
+              "css": " .s { font: {{ metaWeight }} {{ signatureSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ inkSubtle }} }"
+            },
+            "metaSizeItem": {
+              "$when": [
+                "viewportWidth",
+                "viewportHeight"
+              ],
+              "text": " {{ viewportWidth }}×{{ viewportHeight }}"
+            },
+            "metaItem": {
+              "$when": "headerMeta",
+              "html": "<span class=\"m\">{{ viewportName }}{{ metaSizeItem.text }}<span class=\"d\">·</span>{{ beforeBadge }} / {{ afterBadge }}</span>"
+            },
+            "metaStyle": {
+              "$when": "headerMeta",
+              "css": " .m { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ inkFaint }}; text-transform: uppercase } .d { margin: 0 5px }"
+            },
+            "bandIconSpace": {
+              "$when": [
+                "icon",
+                "showIcon"
+              ],
+              "html": "<span class=\"i\"></span>"
+            },
+            "headerIcon": {
+              "$when": [
+                "header",
+                "icon",
+                "showIcon",
+                "!headerBand"
+              ],
+              "name": "header_icon",
+              "type": "image",
+              "url": "{{ icon }}",
+              "options": {
+                "position": "{{ iconPosition }}",
+                "scale": "{{ iconSize }}:-1"
+              }
+            },
+            "headerText": {
+              "$when": [
+                "header",
+                "!headerBand"
+              ],
+              "name": "header",
+              "type": "html",
+              "width": "{{ headerSize.0 }}",
+              "height": "{{ headerSize.1 }}",
+              "html": "<div class=\"h\">{{ productItem.html }}{{ ticketItem.html }}{{ viewportItem.html }}{{ metaItem.html }}{{ signatureItem.html }}</div>",
+              "css": "{{ styles.header }}{{ signatureStyle.css }}{{ metaStyle.css }}{{ productColorStyle.css }}",
+              "options": {
+                "position": "{{ headerPlace.at }}"
+              }
+            },
+            "bandIcon": {
+              "$when": [
+                "header",
+                "headerBand",
+                "icon",
+                "showIcon"
+              ],
+              "name": "band_icon",
+              "type": "image",
+              "url": "{{ icon }}",
+              "options": {
+                "position": "{{ bandIconPosition }}",
+                "scale": "{{ iconSize }}:-1"
+              }
+            },
+            "headerBandText": {
+              "$when": [
+                "header",
+                "headerBand"
+              ],
+              "name": "header_band",
+              "type": "html",
+              "width": "{{ frameSize.0 }}",
+              "height": 57,
+              "html": "<div class=\"hb\">{{ bandIconSpace.html }}{{ productItem.html }}{{ ticketItem.html }}<span class=\"g\"></span>{{ metaItem.html }}{{ signatureItem.html }}</div>",
+              "css": "{{ styles.band }}{{ signatureStyle.css }}",
+              "options": {
+                "position": "0:0"
+              }
+            },
+            "cornerMarkLayer": {
+              "$when": "cornerMark",
+              "name": "corner_mark",
+              "type": "image",
+              "url": "{{ cornerMark.url }}",
+              "options": {
+                "position": "{{ cornerMark.position.0 }}:{{ cornerMark.position.1 }}",
+                "scale": "{{ cornerMark.width }}:-1",
+                "opacity": "{{ cornerMark.opacity }}"
+              }
+            },
+            "captionFade1": {
+              "$first": [
+                {
+                  "$when": "steps.1",
+                  "keys": [
+                    {
+                      "t": "{{ steps.0.at }}",
+                      "v": 0
+                    },
+                    {
+                      "t": "+{{ captionFade }}",
+                      "v": 1
+                    },
+                    {
+                      "t": "cue:step2 - {{ captionFade }}",
+                      "v": 1
+                    },
+                    {
+                      "t": "cue:step2",
+                      "v": 0
+                    }
+                  ]
+                },
+                {
+                  "keys": [
+                    {
+                      "t": "{{ steps.0.at }}",
+                      "v": 0
+                    },
+                    {
+                      "t": "+{{ captionFade }}",
+                      "v": 1
+                    },
+                    {
+                      "t": "{{ clipSeconds }}",
+                      "v": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            "captionFade2": {
+              "$first": [
+                {
+                  "$when": "steps.2",
+                  "keys": [
+                    {
+                      "t": "{{ steps.1.at }}",
+                      "v": 0
+                    },
+                    {
+                      "t": "+{{ captionFade }}",
+                      "v": 1
+                    },
+                    {
+                      "t": "cue:step3 - {{ captionFade }}",
+                      "v": 1
+                    },
+                    {
+                      "t": "cue:step3",
+                      "v": 0
+                    }
+                  ]
+                },
+                {
+                  "keys": [
+                    {
+                      "t": "{{ steps.1.at }}",
+                      "v": 0
+                    },
+                    {
+                      "t": "+{{ captionFade }}",
+                      "v": 1
+                    },
+                    {
+                      "t": "{{ clipSeconds }}",
+                      "v": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            "captionFade3": {
+              "$first": [
+                {
+                  "$when": "steps.3",
+                  "keys": [
+                    {
+                      "t": "{{ steps.2.at }}",
+                      "v": 0
+                    },
+                    {
+                      "t": "+{{ captionFade }}",
+                      "v": 1
+                    },
+                    {
+                      "t": "cue:step4 - {{ captionFade }}",
+                      "v": 1
+                    },
+                    {
+                      "t": "cue:step4",
+                      "v": 0
+                    }
+                  ]
+                },
+                {
+                  "keys": [
+                    {
+                      "t": "{{ steps.2.at }}",
+                      "v": 0
+                    },
+                    {
+                      "t": "+{{ captionFade }}",
+                      "v": 1
+                    },
+                    {
+                      "t": "{{ clipSeconds }}",
+                      "v": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            "captionFade4": {
+              "$first": [
+                {
+                  "keys": [
+                    {
+                      "t": "{{ steps.3.at }}",
+                      "v": 0
+                    },
+                    {
+                      "t": "+{{ captionFade }}",
+                      "v": 1
+                    },
+                    {
+                      "t": "{{ clipSeconds }}",
+                      "v": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            "caption1": {
+              "$when": "steps.0",
+              "name": "caption_1",
+              "type": "html",
+              "width": "{{ captionSize.0 }}",
+              "height": "{{ captionSize.1 }}",
+              "html": "<div class=\"cap\"><span class=\"n\">1/{{ stepTotal.n }}</span><p class=\"t\">{{ steps.0.text }}</p></div>",
+              "css": "{{ styles.caption }}",
+              "options": {
+                "position": "{{ captionPosition }}",
+                "animate": {
+                  "opacity": "{{ captionFade1.keys }}"
+                }
+              }
+            },
+            "caption2": {
+              "$when": "steps.1",
+              "name": "caption_2",
+              "type": "html",
+              "width": "{{ captionSize.0 }}",
+              "height": "{{ captionSize.1 }}",
+              "html": "<div class=\"cap\"><span class=\"n\">2/{{ stepTotal.n }}</span><p class=\"t\">{{ steps.1.text }}</p></div>",
+              "css": "{{ styles.caption }}",
+              "options": {
+                "position": "{{ captionPosition }}",
+                "animate": {
+                  "opacity": "{{ captionFade2.keys }}"
+                }
+              }
+            },
+            "caption3": {
+              "$when": "steps.2",
+              "name": "caption_3",
+              "type": "html",
+              "width": "{{ captionSize.0 }}",
+              "height": "{{ captionSize.1 }}",
+              "html": "<div class=\"cap\"><span class=\"n\">3/{{ stepTotal.n }}</span><p class=\"t\">{{ steps.2.text }}</p></div>",
+              "css": "{{ styles.caption }}",
+              "options": {
+                "position": "{{ captionPosition }}",
+                "animate": {
+                  "opacity": "{{ captionFade3.keys }}"
+                }
+              }
+            },
+            "caption4": {
+              "$when": "steps.3",
+              "name": "caption_4",
+              "type": "html",
+              "width": "{{ captionSize.0 }}",
+              "height": "{{ captionSize.1 }}",
+              "html": "<div class=\"cap\"><span class=\"n\">4/{{ stepTotal.n }}</span><p class=\"t\">{{ steps.3.text }}</p></div>",
+              "css": "{{ styles.caption }}",
+              "options": {
+                "position": "{{ captionPosition }}",
+                "animate": {
+                  "opacity": "{{ captionFade4.keys }}"
+                }
+              }
+            }
+          },
+          "variants": {
+            "landscapeCaptures": {},
+            "landscapeCapturesHouse": {
+              "headerPosition": "76:28",
+              "iconPosition": "32:32"
+            },
+            "portraitCaptures": {
+              "orientation": "portrait",
+              "top": 84,
+              "bottom": 20,
+              "pane": [
+                288,
+                616
+              ],
+              "iconPosition": "32:12",
+              "headerSize": [
+                236,
+                72
+              ],
+              "headerPosition": "76:8",
+              "headerDirection": "column",
+              "headerAlign": "flex-start",
+              "headerJustify": "flex-start",
+              "captionPosition": "360:84",
+              "captionSize": [
+                888,
+                616
+              ],
+              "captionDirection": "column",
+              "captionJustify": "center",
+              "captionGap": 12,
+              "captionTextSize": 32,
+              "captionLeading": 44,
+              "captionLines": 8,
+              "counterSize": 20,
+              "counterWidth": 96,
+              "counterPad": 0
+            },
+            "portrait": {
+              "orientation": "portrait",
+              "frameSize": [
+                720,
+                1280
+              ],
+              "top": 168,
+              "bottom": 436,
+              "iconPosition": "32:36",
+              "headerSize": [
+                612,
+                40
+              ],
+              "headerPosition": "76:32",
+              "captionPosition": "32:868",
+              "captionSize": [
+                656,
+                380
+              ],
+              "captionTextSize": 28,
+              "captionLeading": 38,
+              "captionLines": 8,
+              "captionDirection": "column",
+              "captionGap": 8,
+              "counterWidth": 96,
+              "counterPad": 0
+            },
+            "portraitCapturesHouse": {
+              "orientation": "portrait",
+              "top": 84,
+              "bottom": 20,
+              "pane": [
+                288,
+                616
+              ],
+              "iconPosition": "32:12",
+              "headerSize": [
+                236,
+                72
+              ],
+              "headerPosition": "76:8",
+              "headerDirection": "column",
+              "headerAlign": "flex-start",
+              "headerJustify": "flex-start",
+              "captionPosition": "360:84",
+              "captionSize": [
+                888,
+                616
+              ],
+              "captionDirection": "column",
+              "captionJustify": "center",
+              "captionGap": 12,
+              "captionTextSize": 32,
+              "captionLeading": 44,
+              "captionLines": 8,
+              "counterSize": 20,
+              "counterWidth": 96,
+              "counterPad": 0
+            }
+          },
+          "jobs": [
+            "prove"
+          ],
+          "useWhen": "one capture to explain, nothing to compare",
+          "avoidWhen": "There is an old and a new behaviour to put side by side; use the comparison.",
+          "sections": [
+            {
+              "name": "{{ sectionName }}",
+              "type": "video",
+              "options": {
+                "videoUrl": "{{ source }}",
+                "duration": "{{ clipSeconds }}",
+                "muteSection": "{{ muteSection }}",
+                "clip": "{{ trim }}",
+                "fit": "off"
+              },
+              "cues": {
+                "walkthrough": "{{ cueFirst.at }}",
+                "step2": "{{ cueSecond.at }}",
+                "step3": "{{ cueThird.at }}",
+                "step4": "{{ cueFourth.at }}"
+              },
+              "filters": [
+                {
+                  "type": "setsar",
+                  "value": "1"
+                },
+                {
+                  "type": "scale",
+                  "values": {
+                    "w": "{{ paneWidth.value }}",
+                    "h": "{{ paneHeight.value }}",
+                    "force_original_aspect_ratio": "decrease",
+                    "force_divisible_by": 2
+                  }
+                },
+                {
+                  "type": "pad",
+                  "values": {
+                    "w": "{{ paneWidth.value }}",
+                    "h": "{{ paneHeight.value }}",
+                    "x": "(ow-iw)/2",
+                    "y": "(oh-ih)/2",
+                    "color": "{{ letterbox }}"
+                  }
+                },
+                {
+                  "type": "pad",
+                  "values": {
+                    "w": "{{ frameSize.0 }}",
+                    "h": "{{ frameSize.1 }}",
+                    "x": "{{ padding }}",
+                    "y": "{{ top }}",
+                    "color": "{{ surface }}"
+                  }
+                },
+                {
+                  "type": "setsar",
+                  "value": "1"
+                },
+                {
+                  "type": "scale",
+                  "value": "output"
+                }
+              ],
+              "inputs": [
+                "{{ headerIcon }}",
+                "{{ headerText }}",
+                "{{ bandIcon }}",
+                "{{ headerBandText }}",
+                "{{ cornerMarkLayer }}",
+                "{{ caption1 }}",
+                "{{ caption2 }}",
+                "{{ caption3 }}",
+                "{{ caption4 }}"
+              ]
+            }
+          ]
+        },
+        {
           "id": "logo-bumper",
           "description": "LeClap logo sting (landscape): the 2.4 s bumper clip framed by brand-coloured rules, faded in and out.",
           "envelope": {
@@ -28833,7 +29909,7 @@
     "source": "packages/leclap-creative-kit/src/templates/evidence/evidence-dark.json",
     "orientation": "landscape",
     "backend": "native",
-    "creativeDirection": "Audience: a reviewer reading a pull request. Hierarchy: the headline, the one-line summary, then the before and after of each viewport, held on the change. Motion: fades only between sections, one hold per comparison with the changed region framed and a callout on each side; nothing moves under text that is being read. No look and no grade: a colour grade would shift the very UI colours the video is there to prove. Every choice is a key of the evidence block of leclap.config.json, overridable from the content file of one render.",
+    "creativeDirection": "Audience: a reviewer reading a pull request. Hierarchy: the headline, the one-line summary, then the before and after of each viewport, held on the change. Motion: fades only between sections, one hold per comparison with the changed region framed and a callout on each side; nothing moves under text that is being read. No look and no grade: a colour grade would shift the very UI colours the video is there to prove. A walkthrough viewport shows its one capture whole, with a short caption per step that fades in at its moment; the synthesis card sums the change up in up to three points. Every choice is a key of the evidence block of leclap.config.json, overridable from the content file of one render.",
     "requirements": {
       "projectVideos": [],
       "formFields": [],
@@ -28841,15 +29917,15 @@
       "assets": [],
       "effects": [],
       "setup": [
-        "Supply the declared fields (global.fields) as field values, in a content file for the CLI (leclap render <id> --content content.json) or as fields: ticket, summary, viewports. The {{ project.* }} values come from leclap.config.json (project). Validate them with the template before rendering.",
+        "Supply the declared fields (global.fields) as field values, in a content file for the CLI (leclap render <id> --content content.json) or as fields: ticket, summary, viewports, synthesis. The {{ project.* }} values come from leclap.config.json (project). Validate them with the template before rendering.",
         "Render with an available FFmpeg backend: Node/system FFmpeg, browser/WASM, or the on-device engine. Provide the fonts and media used by the descriptor."
       ]
     },
     "template": {
       "meta": {
         "name": "Evidence (dark)",
-        "description": "Before / after evidence of a UI change on a dark canvas: an intro card, one held and highlighted comparison per viewport, an outro card. Rendered with `leclap render evidence-dark --content content.json`; the house style comes from the evidence block of leclap.config.json.",
-        "creativeDirection": "Audience: a reviewer reading a pull request. Hierarchy: the headline, the one-line summary, then the before and after of each viewport, held on the change. Motion: fades only between sections, one hold per comparison with the changed region framed and a callout on each side; nothing moves under text that is being read. No look and no grade: a colour grade would shift the very UI colours the video is there to prove. Every choice is a key of the evidence block of leclap.config.json, overridable from the content file of one render."
+        "description": "Before / after evidence of a UI change on a dark canvas: an intro card, one held and highlighted comparison per viewport, an outro card. Rendered with `leclap render evidence-dark --content content.json`; the house style comes from the evidence block of leclap.config.json. A viewport with `mode: \"walkthrough\"` explains one capture with timed step captions instead, and a `synthesis` field adds a closing card before the outro.",
+        "creativeDirection": "Audience: a reviewer reading a pull request. Hierarchy: the headline, the one-line summary, then the before and after of each viewport, held on the change. Motion: fades only between sections, one hold per comparison with the changed region framed and a callout on each side; nothing moves under text that is being read. No look and no grade: a colour grade would shift the very UI colours the video is there to prove. A walkthrough viewport shows its one capture whole, with a short caption per step that fades in at its moment; the synthesis card sums the change up in up to three points. Every choice is a key of the evidence block of leclap.config.json, overridable from the content file of one render."
       },
       "global": {
         "orientation": "landscape",
@@ -28901,6 +29977,35 @@
                   "maxLength": 24,
                   "required": true,
                   "description": "The viewport name, shown in the header and used in the section name (letters, digits, - and _)."
+                },
+                "mode": {
+                  "type": "enum",
+                  "options": [
+                    "compare",
+                    "walkthrough"
+                  ],
+                  "default": "compare",
+                  "description": "compare: before and after side by side (2 sides). walkthrough: one capture explained by its steps (1 side)."
+                },
+                "steps": {
+                  "type": "list",
+                  "maxItems": 4,
+                  "description": "Walkthrough only: what to look at, and when.",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "at": {
+                        "type": "time",
+                        "required": true,
+                        "min": 0
+                      },
+                      "text": {
+                        "type": "text",
+                        "required": true,
+                        "maxLength": 90
+                      }
+                    }
+                  }
                 },
                 "orientation": {
                   "type": "enum",
@@ -29024,9 +30129,9 @@
                 "sides": {
                   "type": "list",
                   "required": true,
-                  "minItems": 2,
+                  "minItems": 1,
                   "maxItems": 2,
-                  "description": "Before, then after.",
+                  "description": "Before, then after (compare); the one capture (walkthrough)",
                   "items": {
                     "type": "object",
                     "properties": {
@@ -29074,13 +30179,11 @@
                       },
                       "pane": {
                         "type": "object",
-                        "required": true,
                         "properties": {
                           "title": {
                             "type": "text",
                             "maxLength": 60,
-                            "required": true,
-                            "description": "The title under the pane."
+                            "description": "The title under the pane. Each compared side needs one; a walkthrough draws no pane and ignores it."
                           },
                           "desc": {
                             "type": "text",
@@ -29092,6 +30195,26 @@
                       }
                     }
                   }
+                }
+              }
+            }
+          },
+          "synthesis": {
+            "type": "object",
+            "description": "A closing card that sums the change up, before the outro.",
+            "properties": {
+              "title": {
+                "type": "text",
+                "maxLength": 40
+              },
+              "points": {
+                "type": "list",
+                "minItems": 1,
+                "maxItems": 3,
+                "required": true,
+                "items": {
+                  "type": "text",
+                  "maxLength": 90
                 }
               }
             }
@@ -29301,6 +30424,14 @@
           "type": "partial",
           "ref": "evidence-cards",
           "variables": {
+            "viewName0": "{{ viewports.0.name }}",
+            "viewMode0": "{{ viewports.0.mode }}",
+            "viewName1": "{{ viewports.1.name }}",
+            "viewMode1": "{{ viewports.1.mode }}",
+            "viewName2": "{{ viewports.2.name }}",
+            "viewMode2": "{{ viewports.2.mode }}",
+            "viewName3": "{{ viewports.3.name }}",
+            "viewMode3": "{{ viewports.3.mode }}",
             "outro": false,
             "intro": "{{ evidence.cards.intro }}",
             "introDuration": "{{ evidence.cards.introDuration }}",
@@ -29400,6 +30531,56 @@
               }
             },
             {
+              "$when": [
+                "item.mode=walkthrough"
+              ],
+              "type": "partial",
+              "ref": "evidence-walkthrough",
+              "variant": "{{ item.orientation }}Captures",
+              "variables": {
+                "source": "{{ item.sides.0.capture }}",
+                "trim": {
+                  "from": "{{ item.sides.0.trim }}"
+                },
+                "sectionName": "",
+                "clipSeconds": "{{ item.clipSeconds }}",
+                "steps": "{{ item.steps }}",
+                "viewportName": "{{ item.name }}",
+                "viewportWidth": "{{ item.width }}",
+                "viewportHeight": "{{ item.height }}",
+                "letterbox": "{{ evidence.theme.letterbox }}",
+                "paneBorderColor": "{{ evidence.theme.hairline }}",
+                "header": "{{ evidence.header.show }}",
+                "icon": "{{ evidence.header.icon }}",
+                "iconSize": "{{ evidence.header.iconSize }}",
+                "product": "{{ evidence.header.product }}",
+                "ticket": "{{ evidence.ticket }}",
+                "showTicket": "{{ evidence.header.ticket }}",
+                "showViewport": "{{ evidence.header.viewport }}",
+                "signature": "{{ evidence.header.signature }}",
+                "headerBand": "{{ evidence.header.band }}",
+                "headerMeta": "{{ evidence.header.meta }}",
+                "productSize": "{{ evidence.header.productSize }}",
+                "productWeight": "{{ evidence.header.productWeight }}",
+                "productColor": "{{ evidence.header.productColor }}",
+                "headerXY": "{{ evidence.header.position }}",
+                "surface": "{{ evidence.theme.surface }}",
+                "ink": "{{ evidence.theme.ink }}",
+                "inkSubtle": "{{ evidence.theme.inkSubtle }}",
+                "inkFaint": "{{ evidence.theme.inkFaint }}",
+                "neutral": "{{ evidence.theme.neutral }}",
+                "onAccent": "{{ evidence.theme.onAccent }}",
+                "displayFont": "{{ evidence.theme.displayFont }}",
+                "bodyFont": "{{ evidence.theme.bodyFont }}",
+                "monoFont": "{{ evidence.theme.monoFont }}",
+                "fallbackFont": "{{ evidence.theme.fallbackFont }}",
+                "cornerMark": "{{ evidence.cornerMark }}"
+              }
+            },
+            {
+              "$when": [
+                "!item.mode=walkthrough"
+              ],
               "type": "partial",
               "ref": "evidence-comparison",
               "variant": "{{ item.orientation }}Captures",
@@ -29577,6 +30758,29 @@
           ]
         },
         {
+          "$when": [
+            "synthesis"
+          ],
+          "type": "partial",
+          "ref": "evidence-synthesis",
+          "variables": {
+            "title": "{{ synthesis.title }}",
+            "points": "{{ synthesis.points }}",
+            "card": "{{ evidence.theme.card }}",
+            "hairline": "{{ evidence.theme.hairline }}",
+            "surface": "{{ evidence.theme.surface }}",
+            "ink": "{{ evidence.theme.ink }}",
+            "inkSubtle": "{{ evidence.theme.inkSubtle }}",
+            "neutral": "{{ evidence.theme.neutral }}",
+            "onAccent": "{{ evidence.theme.onAccent }}",
+            "displayFont": "{{ evidence.theme.displayFont }}",
+            "bodyFont": "{{ evidence.theme.bodyFont }}",
+            "monoFont": "{{ evidence.theme.monoFont }}",
+            "fallbackFont": "{{ evidence.theme.fallbackFont }}",
+            "cornerMark": "{{ evidence.cornerMark }}"
+          }
+        },
+        {
           "type": "partial",
           "ref": "evidence-cards",
           "variables": {
@@ -29644,7 +30848,7 @@
       "partials": [
         {
           "id": "evidence-cards",
-          "description": "The intro and outro cards of an evidence video: an intro with the headline, the summary and the BEFORE and AFTER rows, and an outro with a headline, a subtitle and a signature. Every look and timing choice is a variable with a default, and the values are escaped. intro or outro false leaves that card out, so one ref can open the video and another close it. kindLine, rows, beforeRow, afterRow, badges and chips take false, and a piece of copy (kind, ticket, headline, summary, a badge, a chip, the signature) takes null: the element goes with it. Colours default to the theme (global.theme). A ref lays the card out for a 720x1280 video with \"variant\": \"portrait\". signatureAlign is flex-start, center or flex-end. cardStyle slate draws a still page (mark, wordmark and its accent end, kind, a dashed rule, the headline, a brush mark in marker, the summary, a footer and a tag in accent); slate true with a slateTitle adds a title slate of slateDuration seconds with that title over the summary.",
+          "description": "The intro and outro cards of an evidence video: an intro with the headline, the summary and the BEFORE and AFTER rows, and an outro with a headline, a subtitle and a signature. Every look and timing choice is a variable with a default, and the values are escaped. intro or outro false leaves that card out, so one ref can open the video and another close it. kindLine, rows, beforeRow, afterRow, badges and chips take false, and a piece of copy (kind, ticket, headline, summary, a badge, a chip, the signature) takes null: the element goes with it. Colours default to the theme (global.theme). A ref lays the card out for a 720x1280 video with \"variant\": \"portrait\". signatureAlign is flex-start, center or flex-end. cardStyle slate draws a still page (mark, wordmark and its accent end, kind, a dashed rule, the headline, a brush mark in marker, the summary, a footer and a tag in accent); slate true with a slateTitle adds a title slate of slateDuration seconds with that title over the summary. legend is { on: false } to draw no BEFORE/AFTER row at all (a video with nothing to compare).",
           "escape": true,
           "variables": {
             "intro": true,
@@ -29665,6 +30869,55 @@
             "beforeChip": "Merge base",
             "afterChip": "This branch",
             "badges": true,
+            "viewName0": null,
+            "viewMode0": null,
+            "viewName1": null,
+            "viewMode1": null,
+            "viewName2": null,
+            "viewMode2": null,
+            "viewName3": null,
+            "viewMode3": null,
+            "legend": {
+              "$first": [
+                {
+                  "$when": [
+                    "!viewName0"
+                  ],
+                  "on": true
+                },
+                {
+                  "$when": [
+                    "viewName0",
+                    "!viewMode0=walkthrough"
+                  ],
+                  "on": true
+                },
+                {
+                  "$when": [
+                    "viewName1",
+                    "!viewMode1=walkthrough"
+                  ],
+                  "on": true
+                },
+                {
+                  "$when": [
+                    "viewName2",
+                    "!viewMode2=walkthrough"
+                  ],
+                  "on": true
+                },
+                {
+                  "$when": [
+                    "viewName3",
+                    "!viewMode3=walkthrough"
+                  ],
+                  "on": true
+                },
+                {
+                  "on": false
+                }
+              ]
+            },
             "chips": true,
             "outroHeadline": "REVIEW THE CHANGE",
             "outroSubtitle": "Where to look first",
@@ -29894,14 +31147,16 @@
             "beforeBadgeItem": {
               "$when": [
                 "beforeBadge",
-                "badges"
+                "badges",
+                "legend.on"
               ],
               "html": "<span class=\"badge before\">{{ beforeBadge }}</span>"
             },
             "beforeChipItem": {
               "$when": [
                 "beforeChip",
-                "chips"
+                "chips",
+                "legend.on"
               ],
               "html": "<span class=\"copy\">{{ beforeChip }}</span>"
             },
@@ -29912,14 +31167,16 @@
             "afterBadgeItem": {
               "$when": [
                 "afterBadge",
-                "badges"
+                "badges",
+                "legend.on"
               ],
               "html": "<span class=\"badge after\">{{ afterBadge }}</span>"
             },
             "afterChipItem": {
               "$when": [
                 "afterChip",
-                "chips"
+                "chips",
+                "legend.on"
               ],
               "html": "<span class=\"copy\">{{ afterChip }}</span>"
             },
@@ -30186,7 +31443,8 @@
               "$when": [
                 "beforeBadge",
                 "badges",
-                "beforeRow"
+                "beforeRow",
+                "legend.on"
               ],
               "html": "<span class=\"badge before\" data-motion=\"b0\">{{ beforeBadge }}</span>"
             },
@@ -30194,7 +31452,8 @@
               "$when": [
                 "beforeChip",
                 "chips",
-                "beforeRow"
+                "beforeRow",
+                "legend.on"
               ],
               "html": "<span class=\"copy\" data-motion=\"c0\">{{ beforeChip }}</span>"
             },
@@ -30202,7 +31461,8 @@
               "$when": [
                 "afterBadge",
                 "badges",
-                "afterRow"
+                "afterRow",
+                "legend.on"
               ],
               "html": "<span class=\"badge after\" data-motion=\"b1\">{{ afterBadge }}</span>"
             },
@@ -30210,7 +31470,8 @@
               "$when": [
                 "afterChip",
                 "chips",
-                "afterRow"
+                "afterRow",
+                "legend.on"
               ],
               "html": "<span class=\"copy\" data-motion=\"c1\">{{ afterChip }}</span>"
             },
@@ -33290,6 +34551,897 @@
           ]
         },
         {
+          "id": "evidence-synthesis",
+          "description": "Synthesis card: closes an evidence video with its title (\"In short\") and up to 3 points as a numbered list, each fading in 0.4 s after the one before. One card in the house card style of the cards partial (card, hairline, theme, fonts, cornerMark); it lasts max(3, 1.5 + 1.2 × points) seconds. title is 40 characters at most and each point 90. variant \"portrait\" is the 720x1280 frame. cornerMark takes null. Only the first three points are drawn; the template field caps the list.",
+          "escape": true,
+          "variables": {
+            "title": "In short",
+            "points": [
+              "The change in one sentence",
+              "What to check first"
+            ],
+            "pointAt": [
+              0.6,
+              1,
+              1.4
+            ],
+            "pointFade": 0.3,
+            "duration": {
+              "$first": [
+                {
+                  "$when": "points.2",
+                  "value": 5.1
+                },
+                {
+                  "$when": "points.1",
+                  "value": 3.9
+                },
+                {
+                  "value": 3
+                }
+              ]
+            },
+            "muteSection": true,
+            "cardPosition": "160:132",
+            "cardSize": [
+              960,
+              456
+            ],
+            "cardPadding": [
+              40,
+              48
+            ],
+            "cardRadius": 20,
+            "cardBorder": 2,
+            "ruleHeight": 2,
+            "cardMotion": {
+              "type": "fade",
+              "delay": 0,
+              "duration": 0.3
+            },
+            "cardCamera": {
+              "preset": "push-in",
+              "amount": 0.04
+            },
+            "titleSize": 44,
+            "titleLeading": 52,
+            "titleLines": 1,
+            "pointSize": 28,
+            "pointLeading": 36,
+            "pointLines": 2,
+            "pointGap": 18,
+            "numberWidth": 44,
+            "numberSize": 20,
+            "headlineWeight": 500,
+            "headlineSpacing": 0,
+            "summaryWeight": 400,
+            "metaWeight": 400,
+            "card": "$color.surface",
+            "hairline": "#323337",
+            "surface": "$color.bg",
+            "ink": "$color.fg",
+            "inkSubtle": "$color.muted",
+            "neutral": "$color.brand",
+            "onAccent": "$color.bg",
+            "fallbackFont": null,
+            "displayFont": "Oswald",
+            "bodyFont": "Rubik",
+            "monoFont": "Roboto Mono",
+            "frameSize": [
+              1280,
+              720
+            ],
+            "cornerMark": null,
+            "fallbackStack": {
+              "$when": "fallbackFont",
+              "css": ", \"{{ fallbackFont }}\""
+            },
+            "cornerMarkLayer": {
+              "$when": "cornerMark",
+              "name": "corner_mark",
+              "type": "image",
+              "url": "{{ cornerMark.url }}",
+              "options": {
+                "position": "{{ cornerMark.position.0 }}:{{ cornerMark.position.1 }}",
+                "scale": "{{ cornerMark.width }}:-1",
+                "opacity": "{{ cornerMark.opacity }}"
+              }
+            },
+            "styles": {
+              "card": ".card { display: flex; flex-direction: column; justify-content: space-between; width: {{ cardSize.0 }}px; height: {{ cardSize.1 }}px; padding: {{ cardPadding.0 }}px {{ cardPadding.1 }}px; background-color: {{ card }}; border: {{ cardBorder }}px solid {{ hairline }}; border-radius: {{ cardRadius }}px } .title { margin: 0 0 20px; font: {{ headlineWeight }} {{ titleSize }}px {{ displayFont }}{{ fallbackStack.css }}; line-height: {{ titleLeading }}px; letter-spacing: {{ headlineSpacing }}px; color: {{ ink }}; line-clamp: {{ titleLines }} } .rule { height: {{ ruleHeight }}px; background-color: {{ hairline }} } .list { display: flex; flex-direction: column; justify-content: center; flex-grow: 1; gap: {{ pointGap }}px } .pt { display: flex; align-items: flex-start; gap: 16px } .nm { width: {{ numberWidth }}px; padding-top: 8px; font: {{ metaWeight }} {{ numberSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ neutral }} } .tx { margin: 0; font: {{ summaryWeight }} {{ pointSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ pointLeading }}px; color: {{ ink }}; line-clamp: {{ pointLines }} }"
+            },
+            "titleItem": {
+              "$when": "title",
+              "html": "<p class=\"title\">{{ title }}</p>"
+            },
+            "pointItem1": {
+              "$when": "points.0",
+              "html": "<div class=\"pt\" data-motion=\"p1\"><span class=\"nm\">1</span><p class=\"tx\">{{ points.0 }}</p></div>"
+            },
+            "pointItem2": {
+              "$when": "points.1",
+              "html": "<div class=\"pt\" data-motion=\"p2\"><span class=\"nm\">2</span><p class=\"tx\">{{ points.1 }}</p></div>"
+            },
+            "pointItem3": {
+              "$when": "points.2",
+              "html": "<div class=\"pt\" data-motion=\"p3\"><span class=\"nm\">3</span><p class=\"tx\">{{ points.2 }}</p></div>"
+            },
+            "pointMotion1": {
+              "$when": "points.0",
+              "opacity": [
+                {
+                  "t": "{{ pointAt.0 }}",
+                  "v": 0
+                },
+                {
+                  "t": "+{{ pointFade }}",
+                  "v": 1
+                }
+              ]
+            },
+            "pointMotion2": {
+              "$when": "points.1",
+              "opacity": [
+                {
+                  "t": "{{ pointAt.1 }}",
+                  "v": 0
+                },
+                {
+                  "t": "+{{ pointFade }}",
+                  "v": 1
+                }
+              ]
+            },
+            "pointMotion3": {
+              "$when": "points.2",
+              "opacity": [
+                {
+                  "t": "{{ pointAt.2 }}",
+                  "v": 0
+                },
+                {
+                  "t": "+{{ pointFade }}",
+                  "v": 1
+                }
+              ]
+            }
+          },
+          "variants": {
+            "portrait": {
+              "cardPosition": "40:320",
+              "cardSize": [
+                640,
+                640
+              ],
+              "cardPadding": [
+                36,
+                40
+              ],
+              "titleSize": 40,
+              "titleLeading": 48,
+              "titleLines": 2,
+              "pointSize": 26,
+              "pointLeading": 34,
+              "pointLines": 3,
+              "numberWidth": 40,
+              "frameSize": [
+                720,
+                1280
+              ]
+            }
+          },
+          "jobs": [
+            "close"
+          ],
+          "useWhen": "Sum the change up in a few points before the outro of an evidence video.",
+          "avoidWhen": "There is nothing to add to the headline and the summary of the cards.",
+          "sections": [
+            {
+              "name": "evidence_synthesis",
+              "type": "color_background",
+              "options": {
+                "duration": "{{ duration.value }}",
+                "backgroundColor": "{{ surface }}",
+                "muteSection": "{{ muteSection }}"
+              },
+              "inputs": [
+                "{{ cornerMarkLayer }}",
+                {
+                  "name": "card",
+                  "type": "html",
+                  "width": "{{ cardSize.0 }}",
+                  "height": "{{ cardSize.1 }}",
+                  "html": "<div class=\"card\">{{ titleItem.html }}<div class=\"rule\"></div><div class=\"list\">{{ pointItem1.html }}{{ pointItem2.html }}{{ pointItem3.html }}</div></div>",
+                  "css": "{{ styles.card }}",
+                  "options": {
+                    "position": "{{ cardPosition }}",
+                    "motion": "{{ cardMotion }}"
+                  },
+                  "motion": {
+                    "p1": "{{ pointMotion1 }}",
+                    "p2": "{{ pointMotion2 }}",
+                    "p3": "{{ pointMotion3 }}"
+                  }
+                }
+              ],
+              "camera": "{{ cardCamera }}"
+            }
+          ]
+        },
+        {
+          "id": "evidence-walkthrough",
+          "description": "Walkthrough evidence: one capture, shown whole, with a short caption for each step that fades in at its moment and out at the next. Each caption carries a step counter (\"1/3\"). It takes the house look of the comparison (theme, fonts, padding, header, cornerMark) and fades only: nothing moves under the text being read. source is a media path; trim.from skips the head of the capture; clipSeconds is how much of it is shown; steps is up to 4 { at, text } entries, in time order, each at seconds from the start of the clip. The section cue \"walkthrough\" marks the first step. A ref picks the frame with \"variant\": \"landscapeCaptures\" (the default), \"portraitCaptures\" (a tall capture in a 1280x720 video, the captions beside it) or \"portrait\" (a 720x1280 video), plus the \"House\" spellings of the first two. One variable switches a feature off with what depends on it: header, showIcon, showTicket, showViewport take false; product, signature and cornerMark take null. Only the first four steps are drawn; the template field caps the list.",
+          "escape": true,
+          "variables": {
+            "source": "captures/capture.webm",
+            "trim": {
+              "from": 0
+            },
+            "sectionName": "walkthrough",
+            "clipSeconds": 6,
+            "steps": [
+              {
+                "at": 1,
+                "text": "What to look at"
+              }
+            ],
+            "orientation": "landscape",
+            "muteSection": true,
+            "captionFade": 0.3,
+            "stepTotal": {
+              "$first": [
+                {
+                  "$when": "steps.3",
+                  "n": 4
+                },
+                {
+                  "$when": "steps.2",
+                  "n": 3
+                },
+                {
+                  "$when": "steps.1",
+                  "n": 2
+                },
+                {
+                  "n": 1
+                }
+              ]
+            },
+            "cueFirst": {
+              "$when": "steps.0",
+              "at": "{{ steps.0.at }}"
+            },
+            "cueSecond": {
+              "$when": "steps.1",
+              "at": "{{ steps.1.at }}"
+            },
+            "cueThird": {
+              "$when": "steps.2",
+              "at": "{{ steps.2.at }}"
+            },
+            "cueFourth": {
+              "$when": "steps.3",
+              "at": "{{ steps.3.at }}"
+            },
+            "frameSize": [
+              1280,
+              720
+            ],
+            "padding": 32,
+            "top": 152,
+            "bottom": 124,
+            "pane": null,
+            "paneWidth": {
+              "$first": [
+                {
+                  "$when": "pane",
+                  "value": "{{ pane.0 }}"
+                },
+                {
+                  "value": "{{ frameSize.0 }}-2*{{ padding }}"
+                }
+              ]
+            },
+            "paneHeight": {
+              "$first": [
+                {
+                  "$when": "pane",
+                  "value": "{{ pane.1 }}"
+                },
+                {
+                  "value": "{{ frameSize.1 }}-{{ top }}-{{ bottom }}"
+                }
+              ]
+            },
+            "letterbox": "#0c0d11",
+            "captionPosition": "32:604",
+            "captionSize": [
+              1216,
+              112
+            ],
+            "captionDirection": "row",
+            "captionJustify": "flex-start",
+            "captionGap": 20,
+            "captionTextSize": 28,
+            "captionLeading": 36,
+            "captionLines": 3,
+            "captionWeight": 400,
+            "counterSize": 18,
+            "counterWidth": 56,
+            "counterPad": 6,
+            "header": true,
+            "icon": "pictures/logo.png",
+            "showIcon": true,
+            "iconSize": 32,
+            "iconPosition": "32:26",
+            "product": "PRODUCT",
+            "ticket": "TICKET-123",
+            "viewportName": "Desktop",
+            "showTicket": true,
+            "showViewport": true,
+            "productSize": 22,
+            "productWeight": 500,
+            "productSpacing": 0,
+            "productColor": null,
+            "headerXY": null,
+            "headerPlace": {
+              "$first": [
+                {
+                  "$when": "headerXY",
+                  "at": "{{ headerXY.0 }}:{{ headerXY.1 }}"
+                },
+                {
+                  "at": "{{ headerPosition }}"
+                }
+              ]
+            },
+            "productColorStyle": {
+              "$when": "productColor",
+              "css": " .p { color: {{ productColor }} }"
+            },
+            "metaSize": 16,
+            "metaWeight": 400,
+            "metaSpacing": 0,
+            "headerSize": [
+              1172,
+              40
+            ],
+            "headerPosition": "76:22",
+            "headerDirection": "row",
+            "headerAlign": "center",
+            "headerJustify": "space-between",
+            "headerGap": 0,
+            "surface": "$color.bg",
+            "ink": "$color.fg",
+            "inkSubtle": "$color.muted",
+            "neutral": "$color.brand",
+            "onAccent": "$color.bg",
+            "displayFont": "Oswald",
+            "bodyFont": "Rubik",
+            "monoFont": "Roboto Mono",
+            "fallbackFont": null,
+            "paneBorderColor": "#323337",
+            "signature": null,
+            "signatureSize": 14,
+            "cornerMark": null,
+            "headerBand": false,
+            "headerMeta": false,
+            "inkFaint": "$color.muted",
+            "viewportWidth": null,
+            "viewportHeight": null,
+            "bandIconPosition": "24:12",
+            "bandTop": 17,
+            "bandInset": 24,
+            "styles": {
+              "header": ".h { display: flex; flex-direction: {{ headerDirection }}; align-items: {{ headerAlign }}; justify-content: {{ headerJustify }}; gap: {{ headerGap }}px; width: {{ headerSize.0 }}px; height: {{ headerSize.1 }}px } .p { font: {{ productWeight }} {{ productSize }}px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: {{ productSpacing }}px; color: {{ ink }} } .k { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ neutral }} } .v { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ inkSubtle }} }",
+              "band": ".hb { display: flex; align-items: baseline; width: {{ frameSize.0 }}px; height: 57px; padding: {{ bandTop }}px {{ bandInset }}px 0; border-bottom: 1px solid {{ paneBorderColor }} } .i { width: {{ iconSize }}px; margin-right: 12px } .p { font: 700 18px {{ displayFont }}{{ fallbackStack.css }}; color: {{ ink }} } .k { margin-left: 16px; font: 500 14px {{ monoFont }}{{ fallbackStack.css }}; color: {{ neutral }} } .g { flex-grow: 1 } .m { font: 500 12px {{ monoFont }}{{ fallbackStack.css }}; color: {{ inkFaint }}; text-transform: uppercase } .d { margin: 0 5px }",
+              "caption": ".cap { display: flex; flex-direction: {{ captionDirection }}; justify-content: {{ captionJustify }}; gap: {{ captionGap }}px; width: {{ captionSize.0 }}px; height: {{ captionSize.1 }}px } .n { width: {{ counterWidth }}px; padding-top: {{ counterPad }}px; font: {{ metaWeight }} {{ counterSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ inkSubtle }} } .t { margin: 0; font: {{ captionWeight }} {{ captionTextSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ captionLeading }}px; color: {{ ink }}; line-clamp: {{ captionLines }} }"
+            },
+            "fallbackStack": {
+              "$when": "fallbackFont",
+              "css": ", \"{{ fallbackFont }}\""
+            },
+            "productItem": {
+              "$when": "product",
+              "html": "<span class=\"p\">{{ product }}</span>"
+            },
+            "ticketItem": {
+              "$when": [
+                "ticket",
+                "showTicket"
+              ],
+              "html": "<span class=\"k\">{{ ticket }}</span>"
+            },
+            "viewportItem": {
+              "$when": [
+                "viewportName",
+                "showViewport"
+              ],
+              "html": "<span class=\"v\">{{ viewportName }}</span>"
+            },
+            "signatureItem": {
+              "$when": "signature",
+              "html": "<span class=\"s\">{{ signature }}</span>"
+            },
+            "signatureStyle": {
+              "$when": "signature",
+              "css": " .s { font: {{ metaWeight }} {{ signatureSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ inkSubtle }} }"
+            },
+            "metaSizeItem": {
+              "$when": [
+                "viewportWidth",
+                "viewportHeight"
+              ],
+              "text": " {{ viewportWidth }}×{{ viewportHeight }}"
+            },
+            "metaItem": {
+              "$when": "headerMeta",
+              "html": "<span class=\"m\">{{ viewportName }}{{ metaSizeItem.text }}<span class=\"d\">·</span>{{ beforeBadge }} / {{ afterBadge }}</span>"
+            },
+            "metaStyle": {
+              "$when": "headerMeta",
+              "css": " .m { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ inkFaint }}; text-transform: uppercase } .d { margin: 0 5px }"
+            },
+            "bandIconSpace": {
+              "$when": [
+                "icon",
+                "showIcon"
+              ],
+              "html": "<span class=\"i\"></span>"
+            },
+            "headerIcon": {
+              "$when": [
+                "header",
+                "icon",
+                "showIcon",
+                "!headerBand"
+              ],
+              "name": "header_icon",
+              "type": "image",
+              "url": "{{ icon }}",
+              "options": {
+                "position": "{{ iconPosition }}",
+                "scale": "{{ iconSize }}:-1"
+              }
+            },
+            "headerText": {
+              "$when": [
+                "header",
+                "!headerBand"
+              ],
+              "name": "header",
+              "type": "html",
+              "width": "{{ headerSize.0 }}",
+              "height": "{{ headerSize.1 }}",
+              "html": "<div class=\"h\">{{ productItem.html }}{{ ticketItem.html }}{{ viewportItem.html }}{{ metaItem.html }}{{ signatureItem.html }}</div>",
+              "css": "{{ styles.header }}{{ signatureStyle.css }}{{ metaStyle.css }}{{ productColorStyle.css }}",
+              "options": {
+                "position": "{{ headerPlace.at }}"
+              }
+            },
+            "bandIcon": {
+              "$when": [
+                "header",
+                "headerBand",
+                "icon",
+                "showIcon"
+              ],
+              "name": "band_icon",
+              "type": "image",
+              "url": "{{ icon }}",
+              "options": {
+                "position": "{{ bandIconPosition }}",
+                "scale": "{{ iconSize }}:-1"
+              }
+            },
+            "headerBandText": {
+              "$when": [
+                "header",
+                "headerBand"
+              ],
+              "name": "header_band",
+              "type": "html",
+              "width": "{{ frameSize.0 }}",
+              "height": 57,
+              "html": "<div class=\"hb\">{{ bandIconSpace.html }}{{ productItem.html }}{{ ticketItem.html }}<span class=\"g\"></span>{{ metaItem.html }}{{ signatureItem.html }}</div>",
+              "css": "{{ styles.band }}{{ signatureStyle.css }}",
+              "options": {
+                "position": "0:0"
+              }
+            },
+            "cornerMarkLayer": {
+              "$when": "cornerMark",
+              "name": "corner_mark",
+              "type": "image",
+              "url": "{{ cornerMark.url }}",
+              "options": {
+                "position": "{{ cornerMark.position.0 }}:{{ cornerMark.position.1 }}",
+                "scale": "{{ cornerMark.width }}:-1",
+                "opacity": "{{ cornerMark.opacity }}"
+              }
+            },
+            "captionFade1": {
+              "$first": [
+                {
+                  "$when": "steps.1",
+                  "keys": [
+                    {
+                      "t": "{{ steps.0.at }}",
+                      "v": 0
+                    },
+                    {
+                      "t": "+{{ captionFade }}",
+                      "v": 1
+                    },
+                    {
+                      "t": "cue:step2 - {{ captionFade }}",
+                      "v": 1
+                    },
+                    {
+                      "t": "cue:step2",
+                      "v": 0
+                    }
+                  ]
+                },
+                {
+                  "keys": [
+                    {
+                      "t": "{{ steps.0.at }}",
+                      "v": 0
+                    },
+                    {
+                      "t": "+{{ captionFade }}",
+                      "v": 1
+                    },
+                    {
+                      "t": "{{ clipSeconds }}",
+                      "v": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            "captionFade2": {
+              "$first": [
+                {
+                  "$when": "steps.2",
+                  "keys": [
+                    {
+                      "t": "{{ steps.1.at }}",
+                      "v": 0
+                    },
+                    {
+                      "t": "+{{ captionFade }}",
+                      "v": 1
+                    },
+                    {
+                      "t": "cue:step3 - {{ captionFade }}",
+                      "v": 1
+                    },
+                    {
+                      "t": "cue:step3",
+                      "v": 0
+                    }
+                  ]
+                },
+                {
+                  "keys": [
+                    {
+                      "t": "{{ steps.1.at }}",
+                      "v": 0
+                    },
+                    {
+                      "t": "+{{ captionFade }}",
+                      "v": 1
+                    },
+                    {
+                      "t": "{{ clipSeconds }}",
+                      "v": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            "captionFade3": {
+              "$first": [
+                {
+                  "$when": "steps.3",
+                  "keys": [
+                    {
+                      "t": "{{ steps.2.at }}",
+                      "v": 0
+                    },
+                    {
+                      "t": "+{{ captionFade }}",
+                      "v": 1
+                    },
+                    {
+                      "t": "cue:step4 - {{ captionFade }}",
+                      "v": 1
+                    },
+                    {
+                      "t": "cue:step4",
+                      "v": 0
+                    }
+                  ]
+                },
+                {
+                  "keys": [
+                    {
+                      "t": "{{ steps.2.at }}",
+                      "v": 0
+                    },
+                    {
+                      "t": "+{{ captionFade }}",
+                      "v": 1
+                    },
+                    {
+                      "t": "{{ clipSeconds }}",
+                      "v": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            "captionFade4": {
+              "$first": [
+                {
+                  "keys": [
+                    {
+                      "t": "{{ steps.3.at }}",
+                      "v": 0
+                    },
+                    {
+                      "t": "+{{ captionFade }}",
+                      "v": 1
+                    },
+                    {
+                      "t": "{{ clipSeconds }}",
+                      "v": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            "caption1": {
+              "$when": "steps.0",
+              "name": "caption_1",
+              "type": "html",
+              "width": "{{ captionSize.0 }}",
+              "height": "{{ captionSize.1 }}",
+              "html": "<div class=\"cap\"><span class=\"n\">1/{{ stepTotal.n }}</span><p class=\"t\">{{ steps.0.text }}</p></div>",
+              "css": "{{ styles.caption }}",
+              "options": {
+                "position": "{{ captionPosition }}",
+                "animate": {
+                  "opacity": "{{ captionFade1.keys }}"
+                }
+              }
+            },
+            "caption2": {
+              "$when": "steps.1",
+              "name": "caption_2",
+              "type": "html",
+              "width": "{{ captionSize.0 }}",
+              "height": "{{ captionSize.1 }}",
+              "html": "<div class=\"cap\"><span class=\"n\">2/{{ stepTotal.n }}</span><p class=\"t\">{{ steps.1.text }}</p></div>",
+              "css": "{{ styles.caption }}",
+              "options": {
+                "position": "{{ captionPosition }}",
+                "animate": {
+                  "opacity": "{{ captionFade2.keys }}"
+                }
+              }
+            },
+            "caption3": {
+              "$when": "steps.2",
+              "name": "caption_3",
+              "type": "html",
+              "width": "{{ captionSize.0 }}",
+              "height": "{{ captionSize.1 }}",
+              "html": "<div class=\"cap\"><span class=\"n\">3/{{ stepTotal.n }}</span><p class=\"t\">{{ steps.2.text }}</p></div>",
+              "css": "{{ styles.caption }}",
+              "options": {
+                "position": "{{ captionPosition }}",
+                "animate": {
+                  "opacity": "{{ captionFade3.keys }}"
+                }
+              }
+            },
+            "caption4": {
+              "$when": "steps.3",
+              "name": "caption_4",
+              "type": "html",
+              "width": "{{ captionSize.0 }}",
+              "height": "{{ captionSize.1 }}",
+              "html": "<div class=\"cap\"><span class=\"n\">4/{{ stepTotal.n }}</span><p class=\"t\">{{ steps.3.text }}</p></div>",
+              "css": "{{ styles.caption }}",
+              "options": {
+                "position": "{{ captionPosition }}",
+                "animate": {
+                  "opacity": "{{ captionFade4.keys }}"
+                }
+              }
+            }
+          },
+          "variants": {
+            "landscapeCaptures": {},
+            "landscapeCapturesHouse": {
+              "headerPosition": "76:28",
+              "iconPosition": "32:32"
+            },
+            "portraitCaptures": {
+              "orientation": "portrait",
+              "top": 84,
+              "bottom": 20,
+              "pane": [
+                288,
+                616
+              ],
+              "iconPosition": "32:12",
+              "headerSize": [
+                236,
+                72
+              ],
+              "headerPosition": "76:8",
+              "headerDirection": "column",
+              "headerAlign": "flex-start",
+              "headerJustify": "flex-start",
+              "captionPosition": "360:84",
+              "captionSize": [
+                888,
+                616
+              ],
+              "captionDirection": "column",
+              "captionJustify": "center",
+              "captionGap": 12,
+              "captionTextSize": 32,
+              "captionLeading": 44,
+              "captionLines": 8,
+              "counterSize": 20,
+              "counterWidth": 96,
+              "counterPad": 0
+            },
+            "portrait": {
+              "orientation": "portrait",
+              "frameSize": [
+                720,
+                1280
+              ],
+              "top": 168,
+              "bottom": 436,
+              "iconPosition": "32:36",
+              "headerSize": [
+                612,
+                40
+              ],
+              "headerPosition": "76:32",
+              "captionPosition": "32:868",
+              "captionSize": [
+                656,
+                380
+              ],
+              "captionTextSize": 28,
+              "captionLeading": 38,
+              "captionLines": 8,
+              "captionDirection": "column",
+              "captionGap": 8,
+              "counterWidth": 96,
+              "counterPad": 0
+            },
+            "portraitCapturesHouse": {
+              "orientation": "portrait",
+              "top": 84,
+              "bottom": 20,
+              "pane": [
+                288,
+                616
+              ],
+              "iconPosition": "32:12",
+              "headerSize": [
+                236,
+                72
+              ],
+              "headerPosition": "76:8",
+              "headerDirection": "column",
+              "headerAlign": "flex-start",
+              "headerJustify": "flex-start",
+              "captionPosition": "360:84",
+              "captionSize": [
+                888,
+                616
+              ],
+              "captionDirection": "column",
+              "captionJustify": "center",
+              "captionGap": 12,
+              "captionTextSize": 32,
+              "captionLeading": 44,
+              "captionLines": 8,
+              "counterSize": 20,
+              "counterWidth": 96,
+              "counterPad": 0
+            }
+          },
+          "jobs": [
+            "prove"
+          ],
+          "useWhen": "one capture to explain, nothing to compare",
+          "avoidWhen": "There is an old and a new behaviour to put side by side; use the comparison.",
+          "sections": [
+            {
+              "name": "{{ sectionName }}",
+              "type": "video",
+              "options": {
+                "videoUrl": "{{ source }}",
+                "duration": "{{ clipSeconds }}",
+                "muteSection": "{{ muteSection }}",
+                "clip": "{{ trim }}",
+                "fit": "off"
+              },
+              "cues": {
+                "walkthrough": "{{ cueFirst.at }}",
+                "step2": "{{ cueSecond.at }}",
+                "step3": "{{ cueThird.at }}",
+                "step4": "{{ cueFourth.at }}"
+              },
+              "filters": [
+                {
+                  "type": "setsar",
+                  "value": "1"
+                },
+                {
+                  "type": "scale",
+                  "values": {
+                    "w": "{{ paneWidth.value }}",
+                    "h": "{{ paneHeight.value }}",
+                    "force_original_aspect_ratio": "decrease",
+                    "force_divisible_by": 2
+                  }
+                },
+                {
+                  "type": "pad",
+                  "values": {
+                    "w": "{{ paneWidth.value }}",
+                    "h": "{{ paneHeight.value }}",
+                    "x": "(ow-iw)/2",
+                    "y": "(oh-ih)/2",
+                    "color": "{{ letterbox }}"
+                  }
+                },
+                {
+                  "type": "pad",
+                  "values": {
+                    "w": "{{ frameSize.0 }}",
+                    "h": "{{ frameSize.1 }}",
+                    "x": "{{ padding }}",
+                    "y": "{{ top }}",
+                    "color": "{{ surface }}"
+                  }
+                },
+                {
+                  "type": "setsar",
+                  "value": "1"
+                },
+                {
+                  "type": "scale",
+                  "value": "output"
+                }
+              ],
+              "inputs": [
+                "{{ headerIcon }}",
+                "{{ headerText }}",
+                "{{ bandIcon }}",
+                "{{ headerBandText }}",
+                "{{ cornerMarkLayer }}",
+                "{{ caption1 }}",
+                "{{ caption2 }}",
+                "{{ caption3 }}",
+                "{{ caption4 }}"
+              ]
+            }
+          ]
+        },
+        {
           "id": "logo-bumper",
           "description": "LeClap logo sting (landscape): the 2.4 s bumper clip framed by brand-coloured rules, faded in and out.",
           "envelope": {
@@ -33367,7 +35519,7 @@
     "source": "packages/leclap-creative-kit/src/templates/evidence/evidence-house.json",
     "orientation": "landscape",
     "backend": "native",
-    "creativeDirection": "Audience: a reviewer reading a pull request. Hierarchy: the headline, the one-line summary, then the before and after of each viewport, held on the change. Motion: fades only between sections, one hold per comparison with the changed region framed and a callout on each side; nothing moves under text that is being read. No look and no grade: a colour grade would shift the very UI colours the video is there to prove. Every choice is a key of the evidence block of leclap.config.json, overridable from the content file of one render.",
+    "creativeDirection": "Audience: a reviewer reading a pull request. Hierarchy: the headline, the one-line summary, then the before and after of each viewport, held on the change. Motion: fades only between sections, one hold per comparison with the changed region framed and a callout on each side; nothing moves under text that is being read. No look and no grade: a colour grade would shift the very UI colours the video is there to prove. A walkthrough viewport shows its one capture whole, with a short caption per step that fades in at its moment; the synthesis card sums the change up in up to three points. Every choice is a key of the evidence block of leclap.config.json, overridable from the content file of one render.",
     "requirements": {
       "projectVideos": [],
       "formFields": [],
@@ -33376,12 +35528,12 @@
         {
           "kind": "font",
           "reference": "Oswald",
-          "path": "sections[1].layout.labels.font"
+          "path": "sections[2].layout.labels.font"
         }
       ],
       "effects": [],
       "setup": [
-        "Supply the declared fields (global.fields) as field values, in a content file for the CLI (leclap render <id> --content content.json) or as fields: ticket, summary, viewports. The {{ project.* }} values come from leclap.config.json (project). Validate them with the template before rendering.",
+        "Supply the declared fields (global.fields) as field values, in a content file for the CLI (leclap render <id> --content content.json) or as fields: ticket, summary, viewports, synthesis. The {{ project.* }} values come from leclap.config.json (project). Validate them with the template before rendering.",
         "Preview media is not included. Supply or replace the listed authored asset references; relative references remain unchanged and must resolve in your configured assets/media directory.",
         "Render with an available FFmpeg backend: Node/system FFmpeg, browser/WASM, or the on-device engine. Provide the fonts and media used by the descriptor."
       ]
@@ -33389,8 +35541,8 @@
     "template": {
       "meta": {
         "name": "Evidence (LeClap house)",
-        "description": "LeClap's own before / after evidence video: the dark canvas with kinetic cards in the brand gradient, a clap, a label row over each pane and a player bar under the poster. Rendered with `leclap render evidence-house --content content.json`; every piece is a key of the evidence block of leclap.config.json, so a repository can switch any of it off.",
-        "creativeDirection": "Audience: a reviewer reading a pull request. Hierarchy: the headline, the one-line summary, then the before and after of each viewport, held on the change. Motion: fades only between sections, one hold per comparison with the changed region framed and a callout on each side; nothing moves under text that is being read. No look and no grade: a colour grade would shift the very UI colours the video is there to prove. Every choice is a key of the evidence block of leclap.config.json, overridable from the content file of one render."
+        "description": "LeClap's own before / after evidence video: the dark canvas with kinetic cards in the brand gradient, a clap, a label row over each pane and a player bar under the poster. Rendered with `leclap render evidence-house --content content.json`; every piece is a key of the evidence block of leclap.config.json, so a repository can switch any of it off. A viewport with `mode: \"walkthrough\"` explains one capture with timed step captions instead, and a `synthesis` field adds a closing card before the outro.",
+        "creativeDirection": "Audience: a reviewer reading a pull request. Hierarchy: the headline, the one-line summary, then the before and after of each viewport, held on the change. Motion: fades only between sections, one hold per comparison with the changed region framed and a callout on each side; nothing moves under text that is being read. No look and no grade: a colour grade would shift the very UI colours the video is there to prove. A walkthrough viewport shows its one capture whole, with a short caption per step that fades in at its moment; the synthesis card sums the change up in up to three points. Every choice is a key of the evidence block of leclap.config.json, overridable from the content file of one render."
       },
       "global": {
         "orientation": "landscape",
@@ -33442,6 +35594,35 @@
                   "maxLength": 24,
                   "required": true,
                   "description": "The viewport name, shown in the header and used in the section name (letters, digits, - and _)."
+                },
+                "mode": {
+                  "type": "enum",
+                  "options": [
+                    "compare",
+                    "walkthrough"
+                  ],
+                  "default": "compare",
+                  "description": "compare: before and after side by side (2 sides). walkthrough: one capture explained by its steps (1 side)."
+                },
+                "steps": {
+                  "type": "list",
+                  "maxItems": 4,
+                  "description": "Walkthrough only: what to look at, and when.",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "at": {
+                        "type": "time",
+                        "required": true,
+                        "min": 0
+                      },
+                      "text": {
+                        "type": "text",
+                        "required": true,
+                        "maxLength": 90
+                      }
+                    }
+                  }
                 },
                 "orientation": {
                   "type": "enum",
@@ -33565,9 +35746,9 @@
                 "sides": {
                   "type": "list",
                   "required": true,
-                  "minItems": 2,
+                  "minItems": 1,
                   "maxItems": 2,
-                  "description": "Before, then after.",
+                  "description": "Before, then after (compare); the one capture (walkthrough)",
                   "items": {
                     "type": "object",
                     "properties": {
@@ -33615,13 +35796,11 @@
                       },
                       "pane": {
                         "type": "object",
-                        "required": true,
                         "properties": {
                           "title": {
                             "type": "text",
                             "maxLength": 60,
-                            "required": true,
-                            "description": "The title under the pane."
+                            "description": "The title under the pane. Each compared side needs one; a walkthrough draws no pane and ignores it."
                           },
                           "desc": {
                             "type": "text",
@@ -33633,6 +35812,26 @@
                       }
                     }
                   }
+                }
+              }
+            }
+          },
+          "synthesis": {
+            "type": "object",
+            "description": "A closing card that sums the change up, before the outro.",
+            "properties": {
+              "title": {
+                "type": "text",
+                "maxLength": 40
+              },
+              "points": {
+                "type": "list",
+                "minItems": 1,
+                "maxItems": 3,
+                "required": true,
+                "items": {
+                  "type": "text",
+                  "maxLength": 90
                 }
               }
             }
@@ -33881,6 +36080,14 @@
           "type": "partial",
           "ref": "evidence-cards",
           "variables": {
+            "viewName0": "{{ viewports.0.name }}",
+            "viewMode0": "{{ viewports.0.mode }}",
+            "viewName1": "{{ viewports.1.name }}",
+            "viewMode1": "{{ viewports.1.mode }}",
+            "viewName2": "{{ viewports.2.name }}",
+            "viewMode2": "{{ viewports.2.mode }}",
+            "viewName3": "{{ viewports.3.name }}",
+            "viewMode3": "{{ viewports.3.mode }}",
             "outro": false,
             "intro": "{{ evidence.cards.intro }}",
             "introDuration": "{{ evidence.cards.introDuration }}",
@@ -33980,6 +36187,56 @@
               }
             },
             {
+              "$when": [
+                "item.mode=walkthrough"
+              ],
+              "type": "partial",
+              "ref": "evidence-walkthrough",
+              "variant": "{{ item.orientation }}CapturesHouse",
+              "variables": {
+                "source": "{{ item.sides.0.capture }}",
+                "trim": {
+                  "from": "{{ item.sides.0.trim }}"
+                },
+                "sectionName": "",
+                "clipSeconds": "{{ item.clipSeconds }}",
+                "steps": "{{ item.steps }}",
+                "viewportName": "{{ item.name }}",
+                "viewportWidth": "{{ item.width }}",
+                "viewportHeight": "{{ item.height }}",
+                "letterbox": "{{ evidence.theme.letterbox }}",
+                "paneBorderColor": "{{ evidence.theme.hairline }}",
+                "header": "{{ evidence.header.show }}",
+                "icon": "{{ evidence.header.icon }}",
+                "iconSize": "{{ evidence.header.iconSize }}",
+                "product": "{{ evidence.header.product }}",
+                "ticket": "{{ evidence.ticket }}",
+                "showTicket": "{{ evidence.header.ticket }}",
+                "showViewport": "{{ evidence.header.viewport }}",
+                "signature": "{{ evidence.header.signature }}",
+                "headerBand": "{{ evidence.header.band }}",
+                "headerMeta": "{{ evidence.header.meta }}",
+                "productSize": "{{ evidence.header.productSize }}",
+                "productWeight": "{{ evidence.header.productWeight }}",
+                "productColor": "{{ evidence.header.productColor }}",
+                "headerXY": "{{ evidence.header.position }}",
+                "surface": "{{ evidence.theme.surface }}",
+                "ink": "{{ evidence.theme.ink }}",
+                "inkSubtle": "{{ evidence.theme.inkSubtle }}",
+                "inkFaint": "{{ evidence.theme.inkFaint }}",
+                "neutral": "{{ evidence.theme.neutral }}",
+                "onAccent": "{{ evidence.theme.onAccent }}",
+                "displayFont": "{{ evidence.theme.displayFont }}",
+                "bodyFont": "{{ evidence.theme.bodyFont }}",
+                "monoFont": "{{ evidence.theme.monoFont }}",
+                "fallbackFont": "{{ evidence.theme.fallbackFont }}",
+                "cornerMark": "{{ evidence.cornerMark }}"
+              }
+            },
+            {
+              "$when": [
+                "!item.mode=walkthrough"
+              ],
               "type": "partial",
               "ref": "evidence-comparison",
               "variant": "{{ item.orientation }}CapturesHouse",
@@ -34157,6 +36414,29 @@
           ]
         },
         {
+          "$when": [
+            "synthesis"
+          ],
+          "type": "partial",
+          "ref": "evidence-synthesis",
+          "variables": {
+            "title": "{{ synthesis.title }}",
+            "points": "{{ synthesis.points }}",
+            "card": "{{ evidence.theme.card }}",
+            "hairline": "{{ evidence.theme.hairline }}",
+            "surface": "{{ evidence.theme.surface }}",
+            "ink": "{{ evidence.theme.ink }}",
+            "inkSubtle": "{{ evidence.theme.inkSubtle }}",
+            "neutral": "{{ evidence.theme.neutral }}",
+            "onAccent": "{{ evidence.theme.onAccent }}",
+            "displayFont": "{{ evidence.theme.displayFont }}",
+            "bodyFont": "{{ evidence.theme.bodyFont }}",
+            "monoFont": "{{ evidence.theme.monoFont }}",
+            "fallbackFont": "{{ evidence.theme.fallbackFont }}",
+            "cornerMark": "{{ evidence.cornerMark }}"
+          }
+        },
+        {
           "type": "partial",
           "ref": "evidence-cards",
           "variables": {
@@ -34224,7 +36504,7 @@
       "partials": [
         {
           "id": "evidence-cards",
-          "description": "The intro and outro cards of an evidence video: an intro with the headline, the summary and the BEFORE and AFTER rows, and an outro with a headline, a subtitle and a signature. Every look and timing choice is a variable with a default, and the values are escaped. intro or outro false leaves that card out, so one ref can open the video and another close it. kindLine, rows, beforeRow, afterRow, badges and chips take false, and a piece of copy (kind, ticket, headline, summary, a badge, a chip, the signature) takes null: the element goes with it. Colours default to the theme (global.theme). A ref lays the card out for a 720x1280 video with \"variant\": \"portrait\". signatureAlign is flex-start, center or flex-end. cardStyle slate draws a still page (mark, wordmark and its accent end, kind, a dashed rule, the headline, a brush mark in marker, the summary, a footer and a tag in accent); slate true with a slateTitle adds a title slate of slateDuration seconds with that title over the summary.",
+          "description": "The intro and outro cards of an evidence video: an intro with the headline, the summary and the BEFORE and AFTER rows, and an outro with a headline, a subtitle and a signature. Every look and timing choice is a variable with a default, and the values are escaped. intro or outro false leaves that card out, so one ref can open the video and another close it. kindLine, rows, beforeRow, afterRow, badges and chips take false, and a piece of copy (kind, ticket, headline, summary, a badge, a chip, the signature) takes null: the element goes with it. Colours default to the theme (global.theme). A ref lays the card out for a 720x1280 video with \"variant\": \"portrait\". signatureAlign is flex-start, center or flex-end. cardStyle slate draws a still page (mark, wordmark and its accent end, kind, a dashed rule, the headline, a brush mark in marker, the summary, a footer and a tag in accent); slate true with a slateTitle adds a title slate of slateDuration seconds with that title over the summary. legend is { on: false } to draw no BEFORE/AFTER row at all (a video with nothing to compare).",
           "escape": true,
           "variables": {
             "intro": true,
@@ -34245,6 +36525,55 @@
             "beforeChip": "Merge base",
             "afterChip": "This branch",
             "badges": true,
+            "viewName0": null,
+            "viewMode0": null,
+            "viewName1": null,
+            "viewMode1": null,
+            "viewName2": null,
+            "viewMode2": null,
+            "viewName3": null,
+            "viewMode3": null,
+            "legend": {
+              "$first": [
+                {
+                  "$when": [
+                    "!viewName0"
+                  ],
+                  "on": true
+                },
+                {
+                  "$when": [
+                    "viewName0",
+                    "!viewMode0=walkthrough"
+                  ],
+                  "on": true
+                },
+                {
+                  "$when": [
+                    "viewName1",
+                    "!viewMode1=walkthrough"
+                  ],
+                  "on": true
+                },
+                {
+                  "$when": [
+                    "viewName2",
+                    "!viewMode2=walkthrough"
+                  ],
+                  "on": true
+                },
+                {
+                  "$when": [
+                    "viewName3",
+                    "!viewMode3=walkthrough"
+                  ],
+                  "on": true
+                },
+                {
+                  "on": false
+                }
+              ]
+            },
             "chips": true,
             "outroHeadline": "REVIEW THE CHANGE",
             "outroSubtitle": "Where to look first",
@@ -34474,14 +36803,16 @@
             "beforeBadgeItem": {
               "$when": [
                 "beforeBadge",
-                "badges"
+                "badges",
+                "legend.on"
               ],
               "html": "<span class=\"badge before\">{{ beforeBadge }}</span>"
             },
             "beforeChipItem": {
               "$when": [
                 "beforeChip",
-                "chips"
+                "chips",
+                "legend.on"
               ],
               "html": "<span class=\"copy\">{{ beforeChip }}</span>"
             },
@@ -34492,14 +36823,16 @@
             "afterBadgeItem": {
               "$when": [
                 "afterBadge",
-                "badges"
+                "badges",
+                "legend.on"
               ],
               "html": "<span class=\"badge after\">{{ afterBadge }}</span>"
             },
             "afterChipItem": {
               "$when": [
                 "afterChip",
-                "chips"
+                "chips",
+                "legend.on"
               ],
               "html": "<span class=\"copy\">{{ afterChip }}</span>"
             },
@@ -34766,7 +37099,8 @@
               "$when": [
                 "beforeBadge",
                 "badges",
-                "beforeRow"
+                "beforeRow",
+                "legend.on"
               ],
               "html": "<span class=\"badge before\" data-motion=\"b0\">{{ beforeBadge }}</span>"
             },
@@ -34774,7 +37108,8 @@
               "$when": [
                 "beforeChip",
                 "chips",
-                "beforeRow"
+                "beforeRow",
+                "legend.on"
               ],
               "html": "<span class=\"copy\" data-motion=\"c0\">{{ beforeChip }}</span>"
             },
@@ -34782,7 +37117,8 @@
               "$when": [
                 "afterBadge",
                 "badges",
-                "afterRow"
+                "afterRow",
+                "legend.on"
               ],
               "html": "<span class=\"badge after\" data-motion=\"b1\">{{ afterBadge }}</span>"
             },
@@ -34790,7 +37126,8 @@
               "$when": [
                 "afterChip",
                 "chips",
-                "afterRow"
+                "afterRow",
+                "legend.on"
               ],
               "html": "<span class=\"copy\" data-motion=\"c1\">{{ afterChip }}</span>"
             },
@@ -37865,6 +40202,897 @@
                 "{{ afterCaptionBadge }}",
                 "{{ beforeCaptionText }}",
                 "{{ afterCaptionText }}"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "evidence-synthesis",
+          "description": "Synthesis card: closes an evidence video with its title (\"In short\") and up to 3 points as a numbered list, each fading in 0.4 s after the one before. One card in the house card style of the cards partial (card, hairline, theme, fonts, cornerMark); it lasts max(3, 1.5 + 1.2 × points) seconds. title is 40 characters at most and each point 90. variant \"portrait\" is the 720x1280 frame. cornerMark takes null. Only the first three points are drawn; the template field caps the list.",
+          "escape": true,
+          "variables": {
+            "title": "In short",
+            "points": [
+              "The change in one sentence",
+              "What to check first"
+            ],
+            "pointAt": [
+              0.6,
+              1,
+              1.4
+            ],
+            "pointFade": 0.3,
+            "duration": {
+              "$first": [
+                {
+                  "$when": "points.2",
+                  "value": 5.1
+                },
+                {
+                  "$when": "points.1",
+                  "value": 3.9
+                },
+                {
+                  "value": 3
+                }
+              ]
+            },
+            "muteSection": true,
+            "cardPosition": "160:132",
+            "cardSize": [
+              960,
+              456
+            ],
+            "cardPadding": [
+              40,
+              48
+            ],
+            "cardRadius": 20,
+            "cardBorder": 2,
+            "ruleHeight": 2,
+            "cardMotion": {
+              "type": "fade",
+              "delay": 0,
+              "duration": 0.3
+            },
+            "cardCamera": {
+              "preset": "push-in",
+              "amount": 0.04
+            },
+            "titleSize": 44,
+            "titleLeading": 52,
+            "titleLines": 1,
+            "pointSize": 28,
+            "pointLeading": 36,
+            "pointLines": 2,
+            "pointGap": 18,
+            "numberWidth": 44,
+            "numberSize": 20,
+            "headlineWeight": 500,
+            "headlineSpacing": 0,
+            "summaryWeight": 400,
+            "metaWeight": 400,
+            "card": "$color.surface",
+            "hairline": "#323337",
+            "surface": "$color.bg",
+            "ink": "$color.fg",
+            "inkSubtle": "$color.muted",
+            "neutral": "$color.brand",
+            "onAccent": "$color.bg",
+            "fallbackFont": null,
+            "displayFont": "Oswald",
+            "bodyFont": "Rubik",
+            "monoFont": "Roboto Mono",
+            "frameSize": [
+              1280,
+              720
+            ],
+            "cornerMark": null,
+            "fallbackStack": {
+              "$when": "fallbackFont",
+              "css": ", \"{{ fallbackFont }}\""
+            },
+            "cornerMarkLayer": {
+              "$when": "cornerMark",
+              "name": "corner_mark",
+              "type": "image",
+              "url": "{{ cornerMark.url }}",
+              "options": {
+                "position": "{{ cornerMark.position.0 }}:{{ cornerMark.position.1 }}",
+                "scale": "{{ cornerMark.width }}:-1",
+                "opacity": "{{ cornerMark.opacity }}"
+              }
+            },
+            "styles": {
+              "card": ".card { display: flex; flex-direction: column; justify-content: space-between; width: {{ cardSize.0 }}px; height: {{ cardSize.1 }}px; padding: {{ cardPadding.0 }}px {{ cardPadding.1 }}px; background-color: {{ card }}; border: {{ cardBorder }}px solid {{ hairline }}; border-radius: {{ cardRadius }}px } .title { margin: 0 0 20px; font: {{ headlineWeight }} {{ titleSize }}px {{ displayFont }}{{ fallbackStack.css }}; line-height: {{ titleLeading }}px; letter-spacing: {{ headlineSpacing }}px; color: {{ ink }}; line-clamp: {{ titleLines }} } .rule { height: {{ ruleHeight }}px; background-color: {{ hairline }} } .list { display: flex; flex-direction: column; justify-content: center; flex-grow: 1; gap: {{ pointGap }}px } .pt { display: flex; align-items: flex-start; gap: 16px } .nm { width: {{ numberWidth }}px; padding-top: 8px; font: {{ metaWeight }} {{ numberSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ neutral }} } .tx { margin: 0; font: {{ summaryWeight }} {{ pointSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ pointLeading }}px; color: {{ ink }}; line-clamp: {{ pointLines }} }"
+            },
+            "titleItem": {
+              "$when": "title",
+              "html": "<p class=\"title\">{{ title }}</p>"
+            },
+            "pointItem1": {
+              "$when": "points.0",
+              "html": "<div class=\"pt\" data-motion=\"p1\"><span class=\"nm\">1</span><p class=\"tx\">{{ points.0 }}</p></div>"
+            },
+            "pointItem2": {
+              "$when": "points.1",
+              "html": "<div class=\"pt\" data-motion=\"p2\"><span class=\"nm\">2</span><p class=\"tx\">{{ points.1 }}</p></div>"
+            },
+            "pointItem3": {
+              "$when": "points.2",
+              "html": "<div class=\"pt\" data-motion=\"p3\"><span class=\"nm\">3</span><p class=\"tx\">{{ points.2 }}</p></div>"
+            },
+            "pointMotion1": {
+              "$when": "points.0",
+              "opacity": [
+                {
+                  "t": "{{ pointAt.0 }}",
+                  "v": 0
+                },
+                {
+                  "t": "+{{ pointFade }}",
+                  "v": 1
+                }
+              ]
+            },
+            "pointMotion2": {
+              "$when": "points.1",
+              "opacity": [
+                {
+                  "t": "{{ pointAt.1 }}",
+                  "v": 0
+                },
+                {
+                  "t": "+{{ pointFade }}",
+                  "v": 1
+                }
+              ]
+            },
+            "pointMotion3": {
+              "$when": "points.2",
+              "opacity": [
+                {
+                  "t": "{{ pointAt.2 }}",
+                  "v": 0
+                },
+                {
+                  "t": "+{{ pointFade }}",
+                  "v": 1
+                }
+              ]
+            }
+          },
+          "variants": {
+            "portrait": {
+              "cardPosition": "40:320",
+              "cardSize": [
+                640,
+                640
+              ],
+              "cardPadding": [
+                36,
+                40
+              ],
+              "titleSize": 40,
+              "titleLeading": 48,
+              "titleLines": 2,
+              "pointSize": 26,
+              "pointLeading": 34,
+              "pointLines": 3,
+              "numberWidth": 40,
+              "frameSize": [
+                720,
+                1280
+              ]
+            }
+          },
+          "jobs": [
+            "close"
+          ],
+          "useWhen": "Sum the change up in a few points before the outro of an evidence video.",
+          "avoidWhen": "There is nothing to add to the headline and the summary of the cards.",
+          "sections": [
+            {
+              "name": "evidence_synthesis",
+              "type": "color_background",
+              "options": {
+                "duration": "{{ duration.value }}",
+                "backgroundColor": "{{ surface }}",
+                "muteSection": "{{ muteSection }}"
+              },
+              "inputs": [
+                "{{ cornerMarkLayer }}",
+                {
+                  "name": "card",
+                  "type": "html",
+                  "width": "{{ cardSize.0 }}",
+                  "height": "{{ cardSize.1 }}",
+                  "html": "<div class=\"card\">{{ titleItem.html }}<div class=\"rule\"></div><div class=\"list\">{{ pointItem1.html }}{{ pointItem2.html }}{{ pointItem3.html }}</div></div>",
+                  "css": "{{ styles.card }}",
+                  "options": {
+                    "position": "{{ cardPosition }}",
+                    "motion": "{{ cardMotion }}"
+                  },
+                  "motion": {
+                    "p1": "{{ pointMotion1 }}",
+                    "p2": "{{ pointMotion2 }}",
+                    "p3": "{{ pointMotion3 }}"
+                  }
+                }
+              ],
+              "camera": "{{ cardCamera }}"
+            }
+          ]
+        },
+        {
+          "id": "evidence-walkthrough",
+          "description": "Walkthrough evidence: one capture, shown whole, with a short caption for each step that fades in at its moment and out at the next. Each caption carries a step counter (\"1/3\"). It takes the house look of the comparison (theme, fonts, padding, header, cornerMark) and fades only: nothing moves under the text being read. source is a media path; trim.from skips the head of the capture; clipSeconds is how much of it is shown; steps is up to 4 { at, text } entries, in time order, each at seconds from the start of the clip. The section cue \"walkthrough\" marks the first step. A ref picks the frame with \"variant\": \"landscapeCaptures\" (the default), \"portraitCaptures\" (a tall capture in a 1280x720 video, the captions beside it) or \"portrait\" (a 720x1280 video), plus the \"House\" spellings of the first two. One variable switches a feature off with what depends on it: header, showIcon, showTicket, showViewport take false; product, signature and cornerMark take null. Only the first four steps are drawn; the template field caps the list.",
+          "escape": true,
+          "variables": {
+            "source": "captures/capture.webm",
+            "trim": {
+              "from": 0
+            },
+            "sectionName": "walkthrough",
+            "clipSeconds": 6,
+            "steps": [
+              {
+                "at": 1,
+                "text": "What to look at"
+              }
+            ],
+            "orientation": "landscape",
+            "muteSection": true,
+            "captionFade": 0.3,
+            "stepTotal": {
+              "$first": [
+                {
+                  "$when": "steps.3",
+                  "n": 4
+                },
+                {
+                  "$when": "steps.2",
+                  "n": 3
+                },
+                {
+                  "$when": "steps.1",
+                  "n": 2
+                },
+                {
+                  "n": 1
+                }
+              ]
+            },
+            "cueFirst": {
+              "$when": "steps.0",
+              "at": "{{ steps.0.at }}"
+            },
+            "cueSecond": {
+              "$when": "steps.1",
+              "at": "{{ steps.1.at }}"
+            },
+            "cueThird": {
+              "$when": "steps.2",
+              "at": "{{ steps.2.at }}"
+            },
+            "cueFourth": {
+              "$when": "steps.3",
+              "at": "{{ steps.3.at }}"
+            },
+            "frameSize": [
+              1280,
+              720
+            ],
+            "padding": 32,
+            "top": 152,
+            "bottom": 124,
+            "pane": null,
+            "paneWidth": {
+              "$first": [
+                {
+                  "$when": "pane",
+                  "value": "{{ pane.0 }}"
+                },
+                {
+                  "value": "{{ frameSize.0 }}-2*{{ padding }}"
+                }
+              ]
+            },
+            "paneHeight": {
+              "$first": [
+                {
+                  "$when": "pane",
+                  "value": "{{ pane.1 }}"
+                },
+                {
+                  "value": "{{ frameSize.1 }}-{{ top }}-{{ bottom }}"
+                }
+              ]
+            },
+            "letterbox": "#0c0d11",
+            "captionPosition": "32:604",
+            "captionSize": [
+              1216,
+              112
+            ],
+            "captionDirection": "row",
+            "captionJustify": "flex-start",
+            "captionGap": 20,
+            "captionTextSize": 28,
+            "captionLeading": 36,
+            "captionLines": 3,
+            "captionWeight": 400,
+            "counterSize": 18,
+            "counterWidth": 56,
+            "counterPad": 6,
+            "header": true,
+            "icon": "pictures/logo.png",
+            "showIcon": true,
+            "iconSize": 32,
+            "iconPosition": "32:26",
+            "product": "PRODUCT",
+            "ticket": "TICKET-123",
+            "viewportName": "Desktop",
+            "showTicket": true,
+            "showViewport": true,
+            "productSize": 22,
+            "productWeight": 500,
+            "productSpacing": 0,
+            "productColor": null,
+            "headerXY": null,
+            "headerPlace": {
+              "$first": [
+                {
+                  "$when": "headerXY",
+                  "at": "{{ headerXY.0 }}:{{ headerXY.1 }}"
+                },
+                {
+                  "at": "{{ headerPosition }}"
+                }
+              ]
+            },
+            "productColorStyle": {
+              "$when": "productColor",
+              "css": " .p { color: {{ productColor }} }"
+            },
+            "metaSize": 16,
+            "metaWeight": 400,
+            "metaSpacing": 0,
+            "headerSize": [
+              1172,
+              40
+            ],
+            "headerPosition": "76:22",
+            "headerDirection": "row",
+            "headerAlign": "center",
+            "headerJustify": "space-between",
+            "headerGap": 0,
+            "surface": "$color.bg",
+            "ink": "$color.fg",
+            "inkSubtle": "$color.muted",
+            "neutral": "$color.brand",
+            "onAccent": "$color.bg",
+            "displayFont": "Oswald",
+            "bodyFont": "Rubik",
+            "monoFont": "Roboto Mono",
+            "fallbackFont": null,
+            "paneBorderColor": "#323337",
+            "signature": null,
+            "signatureSize": 14,
+            "cornerMark": null,
+            "headerBand": false,
+            "headerMeta": false,
+            "inkFaint": "$color.muted",
+            "viewportWidth": null,
+            "viewportHeight": null,
+            "bandIconPosition": "24:12",
+            "bandTop": 17,
+            "bandInset": 24,
+            "styles": {
+              "header": ".h { display: flex; flex-direction: {{ headerDirection }}; align-items: {{ headerAlign }}; justify-content: {{ headerJustify }}; gap: {{ headerGap }}px; width: {{ headerSize.0 }}px; height: {{ headerSize.1 }}px } .p { font: {{ productWeight }} {{ productSize }}px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: {{ productSpacing }}px; color: {{ ink }} } .k { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ neutral }} } .v { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ inkSubtle }} }",
+              "band": ".hb { display: flex; align-items: baseline; width: {{ frameSize.0 }}px; height: 57px; padding: {{ bandTop }}px {{ bandInset }}px 0; border-bottom: 1px solid {{ paneBorderColor }} } .i { width: {{ iconSize }}px; margin-right: 12px } .p { font: 700 18px {{ displayFont }}{{ fallbackStack.css }}; color: {{ ink }} } .k { margin-left: 16px; font: 500 14px {{ monoFont }}{{ fallbackStack.css }}; color: {{ neutral }} } .g { flex-grow: 1 } .m { font: 500 12px {{ monoFont }}{{ fallbackStack.css }}; color: {{ inkFaint }}; text-transform: uppercase } .d { margin: 0 5px }",
+              "caption": ".cap { display: flex; flex-direction: {{ captionDirection }}; justify-content: {{ captionJustify }}; gap: {{ captionGap }}px; width: {{ captionSize.0 }}px; height: {{ captionSize.1 }}px } .n { width: {{ counterWidth }}px; padding-top: {{ counterPad }}px; font: {{ metaWeight }} {{ counterSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ inkSubtle }} } .t { margin: 0; font: {{ captionWeight }} {{ captionTextSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ captionLeading }}px; color: {{ ink }}; line-clamp: {{ captionLines }} }"
+            },
+            "fallbackStack": {
+              "$when": "fallbackFont",
+              "css": ", \"{{ fallbackFont }}\""
+            },
+            "productItem": {
+              "$when": "product",
+              "html": "<span class=\"p\">{{ product }}</span>"
+            },
+            "ticketItem": {
+              "$when": [
+                "ticket",
+                "showTicket"
+              ],
+              "html": "<span class=\"k\">{{ ticket }}</span>"
+            },
+            "viewportItem": {
+              "$when": [
+                "viewportName",
+                "showViewport"
+              ],
+              "html": "<span class=\"v\">{{ viewportName }}</span>"
+            },
+            "signatureItem": {
+              "$when": "signature",
+              "html": "<span class=\"s\">{{ signature }}</span>"
+            },
+            "signatureStyle": {
+              "$when": "signature",
+              "css": " .s { font: {{ metaWeight }} {{ signatureSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ inkSubtle }} }"
+            },
+            "metaSizeItem": {
+              "$when": [
+                "viewportWidth",
+                "viewportHeight"
+              ],
+              "text": " {{ viewportWidth }}×{{ viewportHeight }}"
+            },
+            "metaItem": {
+              "$when": "headerMeta",
+              "html": "<span class=\"m\">{{ viewportName }}{{ metaSizeItem.text }}<span class=\"d\">·</span>{{ beforeBadge }} / {{ afterBadge }}</span>"
+            },
+            "metaStyle": {
+              "$when": "headerMeta",
+              "css": " .m { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ inkFaint }}; text-transform: uppercase } .d { margin: 0 5px }"
+            },
+            "bandIconSpace": {
+              "$when": [
+                "icon",
+                "showIcon"
+              ],
+              "html": "<span class=\"i\"></span>"
+            },
+            "headerIcon": {
+              "$when": [
+                "header",
+                "icon",
+                "showIcon",
+                "!headerBand"
+              ],
+              "name": "header_icon",
+              "type": "image",
+              "url": "{{ icon }}",
+              "options": {
+                "position": "{{ iconPosition }}",
+                "scale": "{{ iconSize }}:-1"
+              }
+            },
+            "headerText": {
+              "$when": [
+                "header",
+                "!headerBand"
+              ],
+              "name": "header",
+              "type": "html",
+              "width": "{{ headerSize.0 }}",
+              "height": "{{ headerSize.1 }}",
+              "html": "<div class=\"h\">{{ productItem.html }}{{ ticketItem.html }}{{ viewportItem.html }}{{ metaItem.html }}{{ signatureItem.html }}</div>",
+              "css": "{{ styles.header }}{{ signatureStyle.css }}{{ metaStyle.css }}{{ productColorStyle.css }}",
+              "options": {
+                "position": "{{ headerPlace.at }}"
+              }
+            },
+            "bandIcon": {
+              "$when": [
+                "header",
+                "headerBand",
+                "icon",
+                "showIcon"
+              ],
+              "name": "band_icon",
+              "type": "image",
+              "url": "{{ icon }}",
+              "options": {
+                "position": "{{ bandIconPosition }}",
+                "scale": "{{ iconSize }}:-1"
+              }
+            },
+            "headerBandText": {
+              "$when": [
+                "header",
+                "headerBand"
+              ],
+              "name": "header_band",
+              "type": "html",
+              "width": "{{ frameSize.0 }}",
+              "height": 57,
+              "html": "<div class=\"hb\">{{ bandIconSpace.html }}{{ productItem.html }}{{ ticketItem.html }}<span class=\"g\"></span>{{ metaItem.html }}{{ signatureItem.html }}</div>",
+              "css": "{{ styles.band }}{{ signatureStyle.css }}",
+              "options": {
+                "position": "0:0"
+              }
+            },
+            "cornerMarkLayer": {
+              "$when": "cornerMark",
+              "name": "corner_mark",
+              "type": "image",
+              "url": "{{ cornerMark.url }}",
+              "options": {
+                "position": "{{ cornerMark.position.0 }}:{{ cornerMark.position.1 }}",
+                "scale": "{{ cornerMark.width }}:-1",
+                "opacity": "{{ cornerMark.opacity }}"
+              }
+            },
+            "captionFade1": {
+              "$first": [
+                {
+                  "$when": "steps.1",
+                  "keys": [
+                    {
+                      "t": "{{ steps.0.at }}",
+                      "v": 0
+                    },
+                    {
+                      "t": "+{{ captionFade }}",
+                      "v": 1
+                    },
+                    {
+                      "t": "cue:step2 - {{ captionFade }}",
+                      "v": 1
+                    },
+                    {
+                      "t": "cue:step2",
+                      "v": 0
+                    }
+                  ]
+                },
+                {
+                  "keys": [
+                    {
+                      "t": "{{ steps.0.at }}",
+                      "v": 0
+                    },
+                    {
+                      "t": "+{{ captionFade }}",
+                      "v": 1
+                    },
+                    {
+                      "t": "{{ clipSeconds }}",
+                      "v": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            "captionFade2": {
+              "$first": [
+                {
+                  "$when": "steps.2",
+                  "keys": [
+                    {
+                      "t": "{{ steps.1.at }}",
+                      "v": 0
+                    },
+                    {
+                      "t": "+{{ captionFade }}",
+                      "v": 1
+                    },
+                    {
+                      "t": "cue:step3 - {{ captionFade }}",
+                      "v": 1
+                    },
+                    {
+                      "t": "cue:step3",
+                      "v": 0
+                    }
+                  ]
+                },
+                {
+                  "keys": [
+                    {
+                      "t": "{{ steps.1.at }}",
+                      "v": 0
+                    },
+                    {
+                      "t": "+{{ captionFade }}",
+                      "v": 1
+                    },
+                    {
+                      "t": "{{ clipSeconds }}",
+                      "v": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            "captionFade3": {
+              "$first": [
+                {
+                  "$when": "steps.3",
+                  "keys": [
+                    {
+                      "t": "{{ steps.2.at }}",
+                      "v": 0
+                    },
+                    {
+                      "t": "+{{ captionFade }}",
+                      "v": 1
+                    },
+                    {
+                      "t": "cue:step4 - {{ captionFade }}",
+                      "v": 1
+                    },
+                    {
+                      "t": "cue:step4",
+                      "v": 0
+                    }
+                  ]
+                },
+                {
+                  "keys": [
+                    {
+                      "t": "{{ steps.2.at }}",
+                      "v": 0
+                    },
+                    {
+                      "t": "+{{ captionFade }}",
+                      "v": 1
+                    },
+                    {
+                      "t": "{{ clipSeconds }}",
+                      "v": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            "captionFade4": {
+              "$first": [
+                {
+                  "keys": [
+                    {
+                      "t": "{{ steps.3.at }}",
+                      "v": 0
+                    },
+                    {
+                      "t": "+{{ captionFade }}",
+                      "v": 1
+                    },
+                    {
+                      "t": "{{ clipSeconds }}",
+                      "v": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            "caption1": {
+              "$when": "steps.0",
+              "name": "caption_1",
+              "type": "html",
+              "width": "{{ captionSize.0 }}",
+              "height": "{{ captionSize.1 }}",
+              "html": "<div class=\"cap\"><span class=\"n\">1/{{ stepTotal.n }}</span><p class=\"t\">{{ steps.0.text }}</p></div>",
+              "css": "{{ styles.caption }}",
+              "options": {
+                "position": "{{ captionPosition }}",
+                "animate": {
+                  "opacity": "{{ captionFade1.keys }}"
+                }
+              }
+            },
+            "caption2": {
+              "$when": "steps.1",
+              "name": "caption_2",
+              "type": "html",
+              "width": "{{ captionSize.0 }}",
+              "height": "{{ captionSize.1 }}",
+              "html": "<div class=\"cap\"><span class=\"n\">2/{{ stepTotal.n }}</span><p class=\"t\">{{ steps.1.text }}</p></div>",
+              "css": "{{ styles.caption }}",
+              "options": {
+                "position": "{{ captionPosition }}",
+                "animate": {
+                  "opacity": "{{ captionFade2.keys }}"
+                }
+              }
+            },
+            "caption3": {
+              "$when": "steps.2",
+              "name": "caption_3",
+              "type": "html",
+              "width": "{{ captionSize.0 }}",
+              "height": "{{ captionSize.1 }}",
+              "html": "<div class=\"cap\"><span class=\"n\">3/{{ stepTotal.n }}</span><p class=\"t\">{{ steps.2.text }}</p></div>",
+              "css": "{{ styles.caption }}",
+              "options": {
+                "position": "{{ captionPosition }}",
+                "animate": {
+                  "opacity": "{{ captionFade3.keys }}"
+                }
+              }
+            },
+            "caption4": {
+              "$when": "steps.3",
+              "name": "caption_4",
+              "type": "html",
+              "width": "{{ captionSize.0 }}",
+              "height": "{{ captionSize.1 }}",
+              "html": "<div class=\"cap\"><span class=\"n\">4/{{ stepTotal.n }}</span><p class=\"t\">{{ steps.3.text }}</p></div>",
+              "css": "{{ styles.caption }}",
+              "options": {
+                "position": "{{ captionPosition }}",
+                "animate": {
+                  "opacity": "{{ captionFade4.keys }}"
+                }
+              }
+            }
+          },
+          "variants": {
+            "landscapeCaptures": {},
+            "landscapeCapturesHouse": {
+              "headerPosition": "76:28",
+              "iconPosition": "32:32"
+            },
+            "portraitCaptures": {
+              "orientation": "portrait",
+              "top": 84,
+              "bottom": 20,
+              "pane": [
+                288,
+                616
+              ],
+              "iconPosition": "32:12",
+              "headerSize": [
+                236,
+                72
+              ],
+              "headerPosition": "76:8",
+              "headerDirection": "column",
+              "headerAlign": "flex-start",
+              "headerJustify": "flex-start",
+              "captionPosition": "360:84",
+              "captionSize": [
+                888,
+                616
+              ],
+              "captionDirection": "column",
+              "captionJustify": "center",
+              "captionGap": 12,
+              "captionTextSize": 32,
+              "captionLeading": 44,
+              "captionLines": 8,
+              "counterSize": 20,
+              "counterWidth": 96,
+              "counterPad": 0
+            },
+            "portrait": {
+              "orientation": "portrait",
+              "frameSize": [
+                720,
+                1280
+              ],
+              "top": 168,
+              "bottom": 436,
+              "iconPosition": "32:36",
+              "headerSize": [
+                612,
+                40
+              ],
+              "headerPosition": "76:32",
+              "captionPosition": "32:868",
+              "captionSize": [
+                656,
+                380
+              ],
+              "captionTextSize": 28,
+              "captionLeading": 38,
+              "captionLines": 8,
+              "captionDirection": "column",
+              "captionGap": 8,
+              "counterWidth": 96,
+              "counterPad": 0
+            },
+            "portraitCapturesHouse": {
+              "orientation": "portrait",
+              "top": 84,
+              "bottom": 20,
+              "pane": [
+                288,
+                616
+              ],
+              "iconPosition": "32:12",
+              "headerSize": [
+                236,
+                72
+              ],
+              "headerPosition": "76:8",
+              "headerDirection": "column",
+              "headerAlign": "flex-start",
+              "headerJustify": "flex-start",
+              "captionPosition": "360:84",
+              "captionSize": [
+                888,
+                616
+              ],
+              "captionDirection": "column",
+              "captionJustify": "center",
+              "captionGap": 12,
+              "captionTextSize": 32,
+              "captionLeading": 44,
+              "captionLines": 8,
+              "counterSize": 20,
+              "counterWidth": 96,
+              "counterPad": 0
+            }
+          },
+          "jobs": [
+            "prove"
+          ],
+          "useWhen": "one capture to explain, nothing to compare",
+          "avoidWhen": "There is an old and a new behaviour to put side by side; use the comparison.",
+          "sections": [
+            {
+              "name": "{{ sectionName }}",
+              "type": "video",
+              "options": {
+                "videoUrl": "{{ source }}",
+                "duration": "{{ clipSeconds }}",
+                "muteSection": "{{ muteSection }}",
+                "clip": "{{ trim }}",
+                "fit": "off"
+              },
+              "cues": {
+                "walkthrough": "{{ cueFirst.at }}",
+                "step2": "{{ cueSecond.at }}",
+                "step3": "{{ cueThird.at }}",
+                "step4": "{{ cueFourth.at }}"
+              },
+              "filters": [
+                {
+                  "type": "setsar",
+                  "value": "1"
+                },
+                {
+                  "type": "scale",
+                  "values": {
+                    "w": "{{ paneWidth.value }}",
+                    "h": "{{ paneHeight.value }}",
+                    "force_original_aspect_ratio": "decrease",
+                    "force_divisible_by": 2
+                  }
+                },
+                {
+                  "type": "pad",
+                  "values": {
+                    "w": "{{ paneWidth.value }}",
+                    "h": "{{ paneHeight.value }}",
+                    "x": "(ow-iw)/2",
+                    "y": "(oh-ih)/2",
+                    "color": "{{ letterbox }}"
+                  }
+                },
+                {
+                  "type": "pad",
+                  "values": {
+                    "w": "{{ frameSize.0 }}",
+                    "h": "{{ frameSize.1 }}",
+                    "x": "{{ padding }}",
+                    "y": "{{ top }}",
+                    "color": "{{ surface }}"
+                  }
+                },
+                {
+                  "type": "setsar",
+                  "value": "1"
+                },
+                {
+                  "type": "scale",
+                  "value": "output"
+                }
+              ],
+              "inputs": [
+                "{{ headerIcon }}",
+                "{{ headerText }}",
+                "{{ bandIcon }}",
+                "{{ headerBandText }}",
+                "{{ cornerMarkLayer }}",
+                "{{ caption1 }}",
+                "{{ caption2 }}",
+                "{{ caption3 }}",
+                "{{ caption4 }}"
               ]
             }
           ]

@@ -16,7 +16,10 @@ const BLOCK_SCHEMAS = new Map<string, ScopeBlockSchema>();
 
 /** What a scope rule reports on the merged value of a scope: a refusal (`error`) or an advisory (`warn`). */
 export interface ScopeRuleFinding {
+  /** Relative to the scope's block, unless `root` is `content`. */
   path: string;
+  /** `content` when the path points into the render's values (`viewports[0].sides`), not into the scope block. */
+  root?: 'content';
   code: string;
   message: string;
   hint?: string;

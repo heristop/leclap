@@ -1,0 +1,43 @@
+{
+  "$schema": "../packages/leclap-creative-kit/src/templates/evidence/evidence.content.schema.json",
+  "_note": "A walkthrough viewport explains one capture with timed step captions, then a synthesis card closes the video. Paths are relative to this file. The capture is a placeholder clip: make it with `mkdir -p build/evidence-walkthrough-captures && ffmpeg -f lavfi -i testsrc2=size=1280x720:rate=30 -t 8 -pix_fmt yuv420p build/evidence-walkthrough-captures/tour.mp4`, or point `capture` at a real recording. Render with `leclap render evidence-house --content examples/evidence-walkthrough.content.json --qc -o build/evidence-walkthrough.mp4`.",
+  "ticket": "SHOP-482",
+  "summary": "Add to cart opens a cart drawer you can check out from",
+  "intro": {
+    "headline": "A CART YOU CAN FINISH"
+  },
+  "outro": {
+    "headline": "REVIEW THE CART DRAWER",
+    "subtitle": "Three steps, one drawer"
+  },
+  "viewports": [
+    {
+      "name": "desktop",
+      "mode": "walkthrough",
+      "clipSeconds": 7,
+      "steps": [
+        {
+          "at": 0.5,
+          "text": "Add to cart is now one obvious button"
+        },
+        {
+          "at": 2.5,
+          "text": "The cart drawer opens in place"
+        },
+        {
+          "at": 5,
+          "text": "Check out is a single click away"
+        }
+      ],
+      "sides": [
+        {
+          "capture": "../build/evidence-walkthrough-captures/tour.mp4"
+        }
+      ]
+    }
+  ],
+  "synthesis": {
+    "title": "In short",
+    "points": ["Add to cart is a real button", "It opens the drawer", "Check out takes one click"]
+  }
+}

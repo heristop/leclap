@@ -13,7 +13,8 @@ export interface PrBlockInput {
   host: PrHost;
   ticket: string;
   summary?: string;
-  viewports: string[];
+  /** Viewport names; a walkthrough viewport (nothing compared) is `{ name, walkthrough: true }`. */
+  viewports: Array<string | { name: string; walkthrough?: boolean }>;
   /** A preview was written: its line sits above the video. */
   preview?: boolean;
 }
@@ -49,6 +50,26 @@ function prose(names: string[]): string {
   return `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 }
 
+function viewportName(viewport: PrBlockInput['viewports'][number]): string {
+  return markdownText(typeof viewport === 'string' ? viewport : viewport.name);
+}
+
+function isWalkthrough(viewport: PrBlockInput['viewports'][number]): boolean {
+  return typeof viewport !== 'string' && viewport.walkthrough === true;
+}
+
+/** The sentence under the summary: what the video compares, and which viewports only walk through a capture. */
+function viewportsLine(viewports: PrBlockInput['viewports']): string {
+  const compared = viewports.filter((viewport) => !isWalkthrough(viewport)).map(viewportName);
+  const walked = viewports.filter(isWalkthrough).map(viewportName);
+
+  if (walked.length === 0) return `Before and after${compared.length > 0 ? ` on ${prose(compared)}` : ''}.`;
+
+  if (compared.length === 0) return `Walkthrough of ${prose(walked)}.`;
+
+  return `Before and after on ${prose(compared)}, and a walkthrough of ${prose(walked)}.`;
+}
+
 function videoLine(host: PrHost, ticket: string): string {
   // GitHub plays only a bare attachment URL on its own line; a poster linked to the mp4 is downloaded instead.
   if (host === 'github') return '{{VIDEO_URL}}';
@@ -59,12 +80,13 @@ function videoLine(host: PrHost, ticket: string): string {
 /** The description block: heading, summary, viewports, preview (when written), video. */
 export function prBlock(input: PrBlockInput): string {
   const ticket = markdownText(input.ticket);
-  const names = input.viewports.map(markdownText);
+  const compares = input.viewports.length === 0 || input.viewports.some((viewport) => !isWalkthrough(viewport));
+  const previewAlt = compares ? 'Before and after, looping' : 'Walkthrough, looping';
   const parts = [
     `### Evidence: ${ticket}`,
     input.summary ? markdownText(input.summary) : '',
-    `Before and after${names.length > 0 ? ` on ${prose(names)}` : ''}.`,
-    input.preview ? '![Before and after, looping]({{PREVIEW_URL}})' : '',
+    viewportsLine(input.viewports),
+    input.preview ? `![${previewAlt}]({{PREVIEW_URL}})` : '',
     videoLine(input.host, ticket),
   ];
 
@@ -93,10 +115,17 @@ function text(value: unknown): string | undefined {
   return typeof value === 'string' && value.trim() !== '' ? value : undefined;
 }
 
-function viewportNames(listed: unknown): string[] {
+function viewportNames(listed: unknown): PrBlockInput['viewports'] {
   if (!Array.isArray(listed)) return [];
 
-  return listed.flatMap((item) => text((item as { name?: unknown } | null)?.name) ?? []);
+  return listed.flatMap((item) => {
+    const viewport = item as { name?: unknown; mode?: unknown } | null;
+    const name = text(viewport?.name);
+
+    if (!name) return [];
+
+    return [viewport?.mode === 'walkthrough' ? { name, walkthrough: true } : name];
+  });
 }
 
 function ticketMessage(given: unknown): string {

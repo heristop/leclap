@@ -221,4 +221,64 @@ describe('early unresolved effect guard', () => {
     expect(() => assertEffectsResolved({ ...descriptor, sections: descriptor.sections.slice(0, 1) })).not.toThrow();
     expect(() => assertEffectsResolved(descriptor)).toThrow('effect_backend_unavailable');
   });
+
+  it('reads the gates inside a repeated inline partial as the item gates, not as partial variables', async () => {
+    const { assertEffectsResolved } = await import('@/core/assert-effects-resolved');
+    const descriptor = {
+      sections: [
+        {
+          type: 'partial',
+          repeat: { over: 'viewports', as: 'item' },
+          sections: [
+            { $when: ['item.mode=walkthrough'], type: 'partial', ref: 'walk' },
+            { $when: ['!item.mode=walkthrough'], type: 'partial', ref: 'compare' },
+          ],
+        },
+      ],
+      partials: [
+        { id: 'walk', sections: [{ type: 'color_background', name: 'walk' }] },
+        { id: 'compare', sections: [{ type: 'color_background', name: 'compare' }] },
+      ],
+    };
+
+    expect(() => assertEffectsResolved(descriptor)).not.toThrow();
+  });
+
+  it('still finds an unresolved effect behind a repeated inline partial', async () => {
+    const { assertEffectsResolved } = await import('@/core/assert-effects-resolved');
+    const descriptor = {
+      sections: [
+        {
+          type: 'partial',
+          repeat: { over: 'viewports', as: 'item' },
+          sections: [{ $when: ['item.mode=walkthrough'], type: 'partial', ref: 'title' }],
+        },
+      ],
+      partials: [{ id: 'title', sections: [effect()] }],
+    };
+
+    expect(() => assertEffectsResolved(descriptor)).toThrow('effect_backend_unavailable');
+  });
+
+  it('walks a partial whose gate reads into a variable the ref leaves to a placeholder', async () => {
+    const { assertEffectsResolved } = await import('@/core/assert-effects-resolved');
+    const descriptor = {
+      sections: [
+        {
+          type: 'partial',
+          repeat: { over: 'viewports', as: 'item' },
+          sections: [{ type: 'partial', ref: 'walk', variables: { steps: '{{ item.steps }}' } }],
+        },
+      ],
+      partials: [
+        {
+          id: 'walk',
+          variables: { steps: [{ at: 1 }], first: { $when: 'steps.0', at: '{{ steps.0.at }}' } },
+          sections: [{ type: 'color_background', name: 'walk', cues: { start: '{{ first.at }}' } }],
+        },
+      ],
+    };
+
+    expect(() => assertEffectsResolved(descriptor)).not.toThrow();
+  });
 });

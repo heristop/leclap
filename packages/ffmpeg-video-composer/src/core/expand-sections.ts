@@ -1,5 +1,6 @@
 import { declaredFields, coerceFieldValue, type FieldValue } from './fields';
 import { expandRepeats } from './repeat';
+import { gatesSections } from './section-when';
 import { expandPartialsSafe, type PartialExpansion } from './partials';
 import { applyComparisonDurations } from './layout/comparison-timeline';
 import { contentScopes, mergedScopes, type Scopes } from './scopes';
@@ -184,7 +185,9 @@ function repeated(
   scopes: Scopes,
   budget: VariableBudget
 ): PartialExpansion {
-  if (!(usesRepeat(template.sections) || usesRepeat(template.partials))) return { ok: true, data: template };
+  if (!(usesRepeat(template.sections) || usesRepeat(template.partials) || gatesSections(template.sections))) {
+    return { ok: true, data: template };
+  }
 
   // An item is content: a text of it may not carry a placeholder any later pass would fill.
   const known = [
@@ -192,7 +195,7 @@ function repeated(
     ...repeatScopeNames([template.sections, template.partials]),
     ...variableNames(template),
   ];
-  const { descriptor, errors } = expandRepeats(template, repeatValues(template, values), {
+  const { descriptor, errors } = expandRepeats(template, fieldValues(template, values ?? {}, false), {
     lenient: values === undefined,
     known,
     budget,

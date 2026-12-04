@@ -1890,6 +1890,30 @@
             "maxLength": 24,
             "description": "The viewport name, shown in the header and used in the section name (letters, digits, - and _)."
           },
+          "mode": {
+            "enum": ["compare", "walkthrough"],
+            "description": "compare: before and after side by side (2 sides). walkthrough: one capture explained by its steps (1 side).",
+            "default": "compare"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": ["number", "string"]
+                },
+                "text": {
+                  "type": "string",
+                  "maxLength": 90
+                }
+              },
+              "required": ["at", "text"],
+              "additionalProperties": false
+            },
+            "maxItems": 4,
+            "description": "Walkthrough only: what to look at, and when."
+          },
           "orientation": {
             "enum": ["landscape", "portrait"],
             "description": "The shape of its captures: portrait lays tall captures out in the landscape frame.",
@@ -2044,7 +2068,7 @@
                     "title": {
                       "type": "string",
                       "maxLength": 60,
-                      "description": "The title under the pane."
+                      "description": "The title under the pane. Each compared side needs one; a walkthrough draws no pane and ignores it."
                     },
                     "desc": {
                       "type": "string",
@@ -2053,16 +2077,15 @@
                       "default": ""
                     }
                   },
-                  "required": ["title"],
                   "additionalProperties": false
                 }
               },
-              "required": ["capture", "pane"],
+              "required": ["capture"],
               "additionalProperties": false
             },
-            "minItems": 2,
+            "minItems": 1,
             "maxItems": 2,
-            "description": "Before, then after."
+            "description": "Before, then after (compare); the one capture (walkthrough)"
           }
         },
         "required": ["name", "sides"],
@@ -2071,6 +2094,27 @@
       "minItems": 1,
       "maxItems": 4,
       "description": "One comparison per viewport, in order."
+    },
+    "synthesis": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 90
+          },
+          "minItems": 1,
+          "maxItems": 3
+        }
+      },
+      "required": ["points"],
+      "additionalProperties": false,
+      "description": "A closing card that sums the change up, before the outro."
     }
   },
   "patternProperties": {

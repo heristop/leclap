@@ -55,11 +55,41 @@ export function firstHold(descriptor: TemplateDescriptor): { from: number; to: n
   return sectionHolds(descriptor).at(0);
 }
 
-/** The middle of the first comparison hold, in output time; without a hold, the middle of the video. */
+const WALKTHROUGH_CUE = 'walkthrough';
+const WALKTHROUGH_STEP_CUES = /^step[2-9]$/;
+const WALKTHROUGH_POSTER_DELAY = 1;
+
+/**
+ * The first walkthrough step in output time: the `walkthrough` cue to the next step's cue (`step2`..), or the
+ * section's end for the last step. Undefined without the cue.
+ */
+export function firstWalkthroughSpan(descriptor: TemplateDescriptor): { start: number; end: number } | undefined {
+  const { cues, sections } = videoTimeline(descriptor);
+  const first = cues.find((cue) => cue.name === WALKTHROUGH_CUE);
+
+  if (!first) return undefined;
+
+  const section = sections.find((placed) => placed.name === first.section && placed.end > first.time);
+  const next = cues
+    .filter((cue) => cue.section === first.section && WALKTHROUGH_STEP_CUES.test(cue.name) && cue.time > first.time)
+    .map((cue) => cue.time);
+  const end = Math.min(...next, section?.end ?? first.time);
+
+  return { start: first.time, end: Number(end.toFixed(6)) };
+}
+
+/**
+ * The middle of the first comparison hold, in output time; else one second into the first walkthrough step
+ * (capped at its end); without either, the middle of the video.
+ */
 export function defaultPosterTime(descriptor: TemplateDescriptor): number {
   const hold = firstHold(descriptor);
 
   if (hold) return Number(((hold.from + hold.to) / 2).toFixed(6));
+
+  const step = firstWalkthroughSpan(descriptor);
+
+  if (step) return Number(Math.min(step.start + WALKTHROUGH_POSTER_DELAY, step.end).toFixed(6));
 
   return Number((videoTimeline(descriptor).duration / 2).toFixed(6));
 }

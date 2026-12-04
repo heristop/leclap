@@ -238,6 +238,25 @@ An item is content, never template text, so it gets the guards of a scope value 
 
 Errors: `repeat_unknown_list` (not a declared list, with a `suggestion`), `repeat_empty` (no items, or an optional list with no value or default: a build refuses rather than render without the section), `repeat_duplicate_name` (two copies resolve to one name) and `repeat_invalid` (a malformed `repeat`).
 
+#### Conditional sections (`$when`)
+
+Any section, including a `partial` ref, may carry `$when` to be kept only when every test holds (a test, or a list of up to 8):
+
+| Test         | Holds when                                                                                          |
+| ------------ | --------------------------------------------------------------------------------------------------- |
+| `name`       | the name has a value: not missing, `null`, `false` or an empty text.                                |
+| `!name`      | the name has no value.                                                                              |
+| `name=value` | the name is a text, number or boolean whose string form is `value` (`!name=value` is the negation). |
+
+A name is a declared field (`synthesis`, `synthesis.points.0`) or a scope of an enclosing `repeat` (`item.mode`, read from the current item). Repeat scopes are tried first, innermost first, then the declared fields; a field takes its given value, else its default.
+
+- **Top-level sections** are gated against the declared fields. A gate that holds strips `$when`; one that does not removes the section. A name that is neither a declared field nor a repeat scope (a typo like `synthesys`) is `section_when_unknown`, with a `suggestion` when one is close, and the section is dropped.
+- **Sections inside a repeated copy or an inline partial's `sections`** are gated per copy, before the item's placeholders are filled, so a pruned branch never meets `{{ item.sides.1.capture }}` of an item with one side. A name nothing here knows is left as written, with its `$when`, for the partial pass: inside a partial it keeps its partial-variable meaning.
+- **Registered partials** (`partials[]` definitions and the creative-kit registry) are never gated by this pass; their `$when` is the partial-variable gate described above.
+- **Lenient validation** (no content: `leclap validate`, MCP `validate_template`): a gate that reads a stand-in repeat item, or a field with no value yet, keeps its section, so both branches of a template are validated and `$when` is stripped.
+
+Errors: `section_when_invalid` (`$when` is not a test or a non-empty list of tests, or a test is not `name`, `!name` or `name=value`) and `section_when_unknown` (a top-level gate names something undeclared).
+
 ### Pre-filled ref variables and merged scopes (`global.scopes`)
 
 Fields, `{{ project.* }}` and the scopes below are resolved after the partials expand. So that a partial gets the value itself (and an [escaping](#partial-sections) partial can guard it), the `variables` of every authored partial ref, and nothing else, are filled **before** the partials expand:

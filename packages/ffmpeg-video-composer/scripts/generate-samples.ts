@@ -35,7 +35,7 @@ async function buildSample(sample: CatalogSample, showcased: boolean): Promise<S
 
   if (!expansion.ok) throw new Error(`${sample.id}: ${expansion.error.message}`);
 
-  const requirements = sampleRequirements(expansion.data as typeof template);
+  const requirements = sampleRequirements(expansion.data as typeof template, template);
 
   return {
     ...sample,

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `$when` on template sections: any section, including a `partial` ref, is kept only when every test holds (`name`, `!name` or `name=value`, a list of up to 8). A top-level gate reads the declared fields and one that names nothing known is `section_when_unknown`, with a suggestion; inside a repeated copy it reads the current item, so a pruned branch never meets a placeholder of an item that lacks it. Lenient validation keeps both branches.
+- The `evidence` templates draw a walkthrough: a viewport with `mode: "walkthrough"`, one capture and up to four timed `steps` is explained by captions (28 px, counter `1/3`) that fade in, with no hold. A compare with one side is refused (`evidence_mode_sides`), as are a step at or past the end of the clip (`evidence_step_after_clip`), a step within 0.3 s of it (`evidence_step_near_end`), steps out of order or less than 0.6 s apart (`evidence_steps_order`), and a compare side without a `pane.title` (`evidence_pane_title`); `steps` on a compare and `freeze`, `slowmo` or `zoom` on a walkthrough are warnings. `at` and `clipSeconds` may be `m:ss`. Evidence findings about a viewport read `viewports[i]…`, not `evidence.viewports[i]…`. Content without `mode` renders as before.
+- A `synthesis` card (`{ title?, points }`, one to three points) before the outro of the `evidence` templates. The intro card drops its BEFORE and AFTER legend when no viewport compares.
+
 ## [3.3.0] - 2026-12-02
 
 ### Added

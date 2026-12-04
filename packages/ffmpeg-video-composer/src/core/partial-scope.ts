@@ -124,7 +124,7 @@ export function chosen(holder: PartialValue, scope: Scope, name: string): Partia
 export function present(reference: string, expected: string | undefined, scope: Scope): boolean {
   spend(scope, 1);
 
-  const found = lookup(reference, { ...scope, depth: deeper(scope) });
+  const found = lookup(reference, { ...scope, depth: deeper(scope) }, true);
 
   if (found.kind === 'missing') {
     refuse(scope, 'partial_when_unknown', `$when names "${reference}", which is not a variable of the partial`);
@@ -152,10 +152,16 @@ export function noteRead(head: string, scope: Scope): void {
   for (const reads of scope.reads ?? []) reads.add(head);
 }
 
+// What a key nothing answers is: absent for an index past the end of a list when `pastEnd`, else missing.
+function unanswered(holder: PartialValue, key: string, pastEnd: boolean): Found {
+  return pastEnd && Array.isArray(holder) && /^\d+$/.test(key) ? ABSENT : MISSING;
+}
+
 // `name`, or a path into a list or an object variable (`hold.at`, `size.0`). Null, or an object its `$when`
 // leaves out, anywhere on the way makes the reference absent; a variable or a path nothing answers is
-// missing, so its placeholder stays for later passes.
-export function lookup(reference: string, scope: Scope): Found {
+// missing, so its placeholder stays for later passes. A `$when` also reads an index past the end of a list as
+// absent (`pastEnd`): "is there a third step?" is a question about the list, not a name the partial lacks.
+export function lookup(reference: string, scope: Scope, pastEnd = false): Found {
   const [head, ...path] = reference.split('.');
 
   if (!owns(scope.variables, head) || scope.chain.has(head)) return MISSING;
@@ -169,7 +175,7 @@ export function lookup(reference: string, scope: Scope): Found {
 
     const next = child(holder, key);
 
-    if (next === undefined) return MISSING;
+    if (next === undefined) return unanswered(holder, key, pastEnd);
 
     holder = chosen(next, scope, head);
   }

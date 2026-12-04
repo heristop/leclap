@@ -242,3 +242,118 @@ describe('evidence house: the poster player bar', () => {
     expect(holes[3]).toBeGreaterThan(holes[3 * 10] + 20);
   }, 120_000);
 });
+
+// The viewport branches of the packaged shells: a compare viewport keeps the comparison, a walkthrough viewport
+// takes the walkthrough partial, and the synthesis card exists only when the content gives one. Expansion only.
+type Bag = Record<string, any>;
+
+const BRANCH_PARTIALS = [
+  'evidence-cards',
+  'evidence-comparison',
+  'evidence-walkthrough',
+  'evidence-synthesis',
+  'logo-bumper',
+];
+
+function expandShell(content: Bag, shell = 'evidence-house'): Bag {
+  const descriptor = read(`templates/evidence/${shell}.json`);
+  const partials = BRANCH_PARTIALS.map((id) => ({ id, ...read(`partials/${id}.json`) }));
+  const result = expandSectionsSafe({ ...descriptor, partials }, content, { project: { name: 'Shop' } });
+
+  if (!result.ok) throw new Error(`${result.error.code} at ${result.error.path}: ${result.error.message}`);
+
+  return result.data as Bag;
+}
+
+const COMPARE_VIEWPORT: Bag = {
+  name: 'desktop',
+  width: 640,
+  height: 480,
+  clipSeconds: 3,
+  freeze: { at: 1 },
+  sides: [
+    { capture: 'before', pane: { title: 'Before' } },
+    { capture: 'after', pane: { title: 'After' } },
+  ],
+};
+const WALK_VIEWPORT: Bag = {
+  name: 'tour',
+  mode: 'walkthrough',
+  width: 640,
+  height: 480,
+  clipSeconds: 6,
+  steps: [
+    { at: 1, text: 'Open the cart' },
+    { at: 3, text: 'Pick a size' },
+    { at: 5, text: 'Check out' },
+  ],
+  sides: [{ capture: 'tour', pane: { title: 'Tour' } }],
+};
+const BRANCH_CONTENT: Bag = { ticket: 'SHOP-1', summary: 'Add to cart opens the cart' };
+const sectionsOf = (descriptor: Bag): Bag[] => descriptor.sections as Bag[];
+const isComparison = (entry: Bag): boolean => entry.layout?.type === 'comparison';
+const isWalkthrough = (entry: Bag): boolean => entry.cues?.walkthrough !== undefined;
+
+describe('evidence shells: the walkthrough and synthesis branches', () => {
+  it('expands a walkthrough viewport to the walkthrough section and no comparison', () => {
+    for (const shell of ['evidence', 'evidence-dark', 'evidence-house']) {
+      const sections = sectionsOf(expandShell({ ...BRANCH_CONTENT, viewports: [WALK_VIEWPORT] }, shell));
+      const walk = sections.filter(isWalkthrough);
+
+      expect(sections.filter(isComparison), shell).toHaveLength(0);
+      expect(walk, shell).toHaveLength(1);
+      expect(walk[0].options.videoUrl).toBe('tour');
+      expect(walk[0].options.duration).toBe(6);
+      expect(walk[0].cues.walkthrough).toBe(1);
+    }
+  });
+
+  it('mixes a compare and a walkthrough viewport in one video, in order', () => {
+    const sections = sectionsOf(expandShell({ ...BRANCH_CONTENT, viewports: [COMPARE_VIEWPORT, WALK_VIEWPORT] }));
+    const kindOf = (entry: Bag): string[] => {
+      if (isComparison(entry)) return ['compare'];
+
+      return isWalkthrough(entry) ? ['walk'] : [];
+    };
+    const kinds = sections.flatMap(kindOf);
+
+    expect(kinds).toEqual(['compare', 'walk']);
+  });
+
+  it('adds the synthesis card before the outro only when synthesis is given', () => {
+    const viewports = [COMPARE_VIEWPORT];
+    const without = sectionsOf(expandShell({ ...BRANCH_CONTENT, viewports }));
+    const given = sectionsOf(
+      expandShell({ ...BRANCH_CONTENT, viewports, synthesis: { title: 'In short', points: ['One', 'Two'] } })
+    );
+    const at = (list: Bag[]) => list.findIndex((entry) => String(entry.name).includes('synthesis'));
+
+    expect(at(without)).toBe(-1);
+    expect(given.length).toBe(without.length + 1);
+    expect(given.at(at(given) + 1)?.name).toBe(without.at(-1)?.name);
+  });
+
+  it.each(['evidence', 'evidence-dark', 'evidence-house'])(
+    '%s draws the before and after legend only when some viewport compares',
+    (shell) => {
+      const legend = (viewports: Bag[]): boolean => {
+        const sections = sectionsOf(expandShell({ ...BRANCH_CONTENT, viewports }, shell));
+        const intro = sections.find((entry) => String(entry.name).includes('intro'));
+
+        return JSON.stringify(intro).includes('Merge base');
+      };
+
+      expect(legend([COMPARE_VIEWPORT])).toBe(true);
+      expect(legend([WALK_VIEWPORT])).toBe(false);
+      expect(legend([WALK_VIEWPORT, { ...WALK_VIEWPORT, name: 'tour2' }])).toBe(false);
+      expect(legend([WALK_VIEWPORT, COMPARE_VIEWPORT])).toBe(true);
+      expect(legend([COMPARE_VIEWPORT, WALK_VIEWPORT])).toBe(true);
+    }
+  );
+
+  it('does not ask a walkthrough side for a pane title', () => {
+    const { pane: _pane, ...bare } = WALK_VIEWPORT.sides[0];
+
+    expect(() => expandShell({ ...BRANCH_CONTENT, viewports: [{ ...WALK_VIEWPORT, sides: [bare] }] })).not.toThrow();
+  });
+});

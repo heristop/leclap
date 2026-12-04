@@ -2,6 +2,7 @@ import type { ScopeRuleFinding } from '../core/scopes';
 import { columnSideFindings, portraitFitFindings } from './evidence-column-rules';
 import { fallbackFontFindings } from './evidence-font-rules';
 import { slateScopeFindings } from './evidence-slate-rules';
+import { modeSideFindings } from './evidence-mode-rules';
 import { labelPositionFor } from './evidence-slate.schemas';
 
 // The cross-key rules of the `evidence` block (registered by schemas/project-file.schemas.ts, Node only): what a
@@ -363,7 +364,7 @@ export function evidenceScopeRule(
   template: unknown,
   values?: unknown
 ): ScopeRuleFinding[] {
-  return [
+  const findings = [
     ...rowFindings(merged, given, values),
     ...columnFindings(merged, given, values),
     ...columnLayoutFindings(merged, values),
@@ -376,5 +377,11 @@ export function evidenceScopeRule(
     ...kineticFindings(merged, given, template),
     ...slateScopeFindings(merged, given, values),
     ...fallbackFontFindings(merged),
+    ...modeSideFindings(values),
   ];
+
+  // A path into the viewports is the content's (`viewports[0].sides`); `evidence.viewports` is a config key.
+  return findings.map((found) =>
+    found.path.startsWith('viewports[') ? { ...found, root: 'content' as const } : found
+  );
 }

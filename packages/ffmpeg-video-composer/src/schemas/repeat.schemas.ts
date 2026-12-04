@@ -21,3 +21,10 @@ export const RepeatSchema = z
   );
 
 export type Repeat = z.infer<typeof RepeatSchema>;
+
+// `$when` on a section: kept only when every test holds (core/section-when.ts); the repeat pass strips it.
+export const SectionWhenSchema = z
+  .union([z.string(), z.array(z.string()).min(1).max(8)])
+  .describe(
+    'Keep this section only when every test holds: `name`, `!name`, `name=value`; names are declared fields or repeat scopes (`item.mode`).'
+  );

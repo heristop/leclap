@@ -45,6 +45,37 @@ describe('pr block', () => {
     expect(line([])).toBe('Before and after.');
   });
 
+  it('words the viewports line by what each viewport shows', () => {
+    const walk = (name: string) => ({ name, walkthrough: true });
+    const line = (viewports: PrBlockInput['viewports']) =>
+      prBlock({ host: 'github', ticket: 'T-1', viewports }).split('\n')[2];
+
+    expect(line([walk('desktop')])).toBe('Walkthrough of desktop.');
+    expect(line([walk('desktop'), walk('mobile')])).toBe('Walkthrough of desktop and mobile.');
+    expect(line(['desktop', walk('mobile')])).toBe('Before and after on desktop, and a walkthrough of mobile.');
+    expect(line([walk('desktop'), 'mobile'])).toBe('Before and after on mobile, and a walkthrough of desktop.');
+  });
+
+  it('reads the walkthrough mode from the content viewports', () => {
+    const input = prBlockInputFrom('github', {
+      ticket: 'T-1',
+      viewports: [{ name: 'desktop', mode: 'walkthrough' }, { name: 'mobile', mode: 'compare' }, { name: 'tablet' }],
+    });
+
+    expect(prBlock(input).split('\n')[2]).toBe('Before and after on mobile and tablet, and a walkthrough of desktop.');
+  });
+
+  it('words the preview alt text by whether anything compares', () => {
+    const walk = { name: 'desktop', walkthrough: true };
+
+    expect(prBlock({ host: 'github', ticket: 'T-1', viewports: [walk], preview: true })).toContain(
+      '![Walkthrough, looping]({{PREVIEW_URL}})'
+    );
+    expect(prBlock({ host: 'github', ticket: 'T-1', viewports: ['a', walk], preview: true })).toContain(
+      '![Before and after, looping]'
+    );
+  });
+
   it('stays between three and five lines, with no table and no task list', () => {
     const inputs: PrBlockInput[] = [
       { host: 'github', ticket: 'T-1', viewports: ['desktop'] },

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `leclap render evidence`: the poster and the preview of a video with no comparison come from the first step of its first walkthrough (the poster one second after the step starts), instead of looking for a comparison hold. The `--pr-block` text says `Walkthrough of <viewport>.` for a walkthrough-only video and `Before and after on <a>, and a walkthrough of <b>.` for a mix; compare-only videos read as before.
+
 ## [0.7.0] - 2026-12-02
 
 ### Removed

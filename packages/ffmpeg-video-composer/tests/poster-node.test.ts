@@ -9,7 +9,7 @@ import '@/index';
 import type { TemplateDescriptor } from '@/core/types';
 import { expandSectionsSafe } from '@/core/expand-sections';
 import { PosterSchema } from '@/schemas/poster.schemas';
-import { defaultPosterTime, posterMegabytes, renderPoster } from '@/services/poster-node';
+import { defaultPosterTime, firstWalkthroughSpan, posterMegabytes, renderPoster } from '@/services/poster-node';
 import { ffmpegBinary } from '@/platform/ffmpeg/binary-override';
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'leclap-poster-'));
@@ -108,6 +108,40 @@ describe('defaultPosterTime', () => {
     const descriptor = expanded([section('a', 3), section('b', 5)]);
 
     expect(defaultPosterTime(descriptor)).toBeCloseTo(4, 5);
+  });
+});
+
+function walkthrough(cues: Record<string, number> = { walkthrough: 0.5, step2: 3 }, clip = 6) {
+  return section('walkthrough', clip, { cues });
+}
+
+describe('walkthrough-only video', () => {
+  it('poses the poster on the first walkthrough step when no viewport compares', () => {
+    const descriptor = expanded([section('intro', 4), walkthrough()]);
+
+    // intro 4 s (cut), step at 4 + 0.5, poster one second later.
+    expect(firstWalkthroughSpan(descriptor)).toEqual({ start: 4.5, end: 7 });
+    expect(defaultPosterTime(descriptor)).toBeCloseTo(5.5, 5);
+  });
+
+  it('caps the poster at the end of the step', () => {
+    const descriptor = expanded([walkthrough({ walkthrough: 0.5, step2: 1 })]);
+
+    expect(defaultPosterTime(descriptor)).toBeCloseTo(1, 5);
+  });
+
+  it('ends the last step with the clip', () => {
+    expect(firstWalkthroughSpan(expanded([walkthrough({ walkthrough: 5 })]))).toEqual({ start: 5, end: 6 });
+  });
+
+  it('still poses a compare video on its first hold', () => {
+    const descriptor = expanded([walkthrough(), comparison()]);
+
+    expect(defaultPosterTime(descriptor)).toBeCloseTo(6 + 1.8 + 1.5, 5);
+  });
+
+  it('has no walkthrough span without the cue', () => {
+    expect(firstWalkthroughSpan(expanded([section('a', 3)]))).toBeUndefined();
   });
 });
 

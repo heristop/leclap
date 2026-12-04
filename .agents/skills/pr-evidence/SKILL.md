@@ -26,6 +26,13 @@ The only exemption is a change with no visible effect, such as tests, types, lin
 - Pick the moment that shows the change: the broken state, the fixed state, the new control in use. Avoid navigation or loading screens.
 - Use real content, not lorem ipsum or empty states, unless the empty state is the change.
 
+### Compare or walk through
+
+- **Compare** (before/after, the default) when the screen existed before and the change is a difference you can see between two runs.
+- **Walk through** (`"mode": "walkthrough"` on the viewport, one `sides` entry, up to four timed `steps` of `{ at, text }`) when there is nothing meaningful to compare: a brand-new screen or section, motion that a side-by-side cannot show, a change whose before is empty. A walkthrough ignores `freeze`, `slowmo` and `zoom`. A video may mix both modes.
+- **Always add a `synthesis`** (`{ title?, points }`, one to three review points) when the change is not obvious from the frames: it renders as a card before the outro.
+- The before/after snapshots stay in the PR description either way; a walkthrough replaces the comparison in the video, not the stills. See [`docs/evidence-video.md`](../../../docs/evidence-video.md#walkthrough-viewports).
+
 ## 2. Capture
 
 Work from two worktrees, one on the merge base and one on the branch, so both sides run the real code. A fresh worktree needs the engine `dist` and the staged assets before the apps run; see the **monorepo-dev-workflow** skill.

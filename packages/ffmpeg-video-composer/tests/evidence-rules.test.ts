@@ -1,5 +1,11 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { resolveFields } from '@/core/fields';
+import '@/schemas/project-file.schemas';
+import { BaseTemplateValidator } from '@/services/BaseTemplateValidator';
 import { evidenceScopeRule } from '@/schemas/evidence-rules';
+import { CAPTION_FADE } from '@/schemas/evidence-mode-rules';
 import { labelPositionFor } from '@/schemas/evidence-slate.schemas';
 
 // The label row draws only on landscape captures in a landscape layout: a portrait viewport, or
@@ -250,9 +256,15 @@ describe('evidence rules: lineage C', () => {
     const merged = { motion: { zoom: { target: 'highlight' }, spotlight: { target: 'highlight' } } };
     const lit = {
       name: 'lit',
-      sides: [{ highlight: { x: 0, y: 0, w: 1, h: 1 } }, { highlight: { x: 0, y: 0, w: 1, h: 1 } }],
+      sides: [
+        { pane: { title: 'a' }, highlight: { x: 0, y: 0, w: 1, h: 1 } },
+        { pane: { title: 'b' }, highlight: { x: 0, y: 0, w: 1, h: 1 } },
+      ],
     };
-    const half = { name: 'half', sides: [{ highlight: { x: 0, y: 0, w: 1, h: 1 } }, {}] };
+    const half = {
+      name: 'half',
+      sides: [{ pane: { title: 'a' }, highlight: { x: 0, y: 0, w: 1, h: 1 } }, { pane: { title: 'b' } }],
+    };
 
     expect(codes(merged, {}, [lit])).toEqual([]);
     expect(codes(merged, {}, [half])).toEqual(['warn evidence_highlight_missing viewports[0].sides']);
@@ -335,5 +347,221 @@ describe('evidence rules: the label position per orientation', () => {
     const merged = { labels: { position: { landscape: 'row' } }, layout: { orientation: 'auto' } };
 
     expect(codes(merged, {}, [desktop])).toEqual(['warn evidence_row_layout layout.orientation']);
+  });
+});
+
+describe('evidence rules: viewport mode and its sides', () => {
+  const bare = (name: string) => ({ capture: `raw/${name}.webm` });
+  const capture = (name: string) => ({ ...bare(name), pane: { title: name } });
+  const rule = (viewports: object[]) =>
+    evidenceScopeRule({}, {}, template, { viewports }).map((found) => `${found.severity} ${found.code} ${found.path}`);
+
+  it('refuses a compare viewport with one capture and says how to fix it', () => {
+    const found = evidenceScopeRule({}, {}, template, { viewports: [{ name: 'desktop', sides: [capture('a')] }] });
+
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatchObject({
+      severity: 'error',
+      code: 'evidence_mode_sides',
+      path: 'viewports[0].sides',
+      message: 'viewport "desktop" compares two captures but has one',
+      hint: 'Add the before capture first, or set "mode": "walkthrough" to explain this one capture',
+    });
+  });
+
+  it('asks a compared side for a pane title but not a walkthrough side', () => {
+    const missing = rule([{ name: 'desktop', sides: [capture('a'), bare('b')] }]);
+
+    expect(missing).toEqual(['error evidence_pane_title viewports[0].sides[1].pane.title']);
+    expect(rule([{ name: 'desktop', sides: [capture('a'), capture('b')] }])).toEqual([]);
+    expect(rule([{ name: 'tour', mode: 'walkthrough', sides: [bare('a')] }])).toEqual([]);
+  });
+
+  it('refuses a walkthrough viewport with two captures', () => {
+    const found = evidenceScopeRule({}, {}, template, {
+      viewports: [{ name: 'tour', mode: 'walkthrough', sides: [capture('a'), capture('b')] }],
+    });
+
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatchObject({
+      severity: 'error',
+      code: 'evidence_mode_sides',
+      path: 'viewports[0].sides',
+      message: 'viewport "tour" is a walkthrough of one capture but has two',
+      hint: 'Keep only the capture to explain, or set "mode": "compare"',
+    });
+  });
+
+  it('accepts a walkthrough of one capture and a compare of two', () => {
+    expect(rule([{ name: 'tour', mode: 'walkthrough', sides: [capture('a')] }])).toEqual([]);
+    expect(rule([{ name: 'desktop', sides: [capture('a'), capture('b')] }])).toEqual([]);
+  });
+
+  it('refuses a walkthrough step at or after clipSeconds', () => {
+    const tour = {
+      name: 'tour',
+      mode: 'walkthrough',
+      clipSeconds: 6,
+      sides: [capture('a')],
+      steps: [
+        { at: 1, text: 'Open the menu' },
+        { at: 6, text: 'Too late' },
+      ],
+    };
+
+    expect(rule([tour])).toEqual(['error evidence_step_after_clip viewports[0].steps[1].at']);
+  });
+
+  describe('step timing', () => {
+    const tour = (at: unknown[], clipSeconds: unknown = 6) => ({
+      name: 'tour',
+      mode: 'walkthrough',
+      clipSeconds,
+      sides: [capture('a')],
+      steps: at.map((time, index) => ({ at: time, text: `Step ${index + 1}` })),
+    });
+
+    it('refuses steps out of order, at the same time, or closer than two caption fades', () => {
+      expect(rule([tour([3, 1])])).toEqual(['error evidence_steps_order viewports[0].steps[1].at']);
+      expect(rule([tour([1, 1])])).toEqual(['error evidence_steps_order viewports[0].steps[1].at']);
+      expect(rule([tour([1, 1.2])])).toEqual(['error evidence_steps_order viewports[0].steps[1].at']);
+      expect(rule([tour([1, 1.6])])).toEqual(['error evidence_steps_order viewports[0].steps[1].at']);
+      expect(rule([tour([1, 1.7, 3])])).toEqual([]);
+    });
+
+    it('names the step and the spacing in the message', () => {
+      const [found] = evidenceScopeRule({}, {}, template, { viewports: [tour([1, 1.2])] });
+
+      expect(found.message).toContain('step 2');
+      expect(found.message).toContain('0.6s');
+    });
+
+    it('refuses a step too close to the end of the clip for its fade', () => {
+      expect(rule([tour([1, 5.9])])).toEqual(['error evidence_step_near_end viewports[0].steps[1].at']);
+      expect(rule([tour([5.7])])).toEqual(['error evidence_step_near_end viewports[0].steps[0].at']);
+      expect(rule([tour([1, 5.6])])).toEqual([]);
+    });
+
+    it('reads clipSeconds and at as seconds or m:ss', () => {
+      expect(rule([tour([8], '0:10')])).toEqual([]);
+      expect(rule(['0:07'].map((at) => tour([at])))).toEqual([
+        'error evidence_step_after_clip viewports[0].steps[0].at',
+      ]);
+      expect(rule([tour(['0:01', '0:03'], '0:06')])).toEqual([]);
+      expect(rule([tour(['0:03', '0:01'])])).toEqual(['error evidence_steps_order viewports[0].steps[1].at']);
+    });
+
+    it('keeps the fade it assumes in step with the partial', () => {
+      const partial = JSON.parse(
+        readFileSync(
+          path.resolve(import.meta.dirname, '../../leclap-creative-kit/src/partials/evidence-walkthrough.json'),
+          'utf8'
+        )
+      ) as { variables: { captionFade: number } };
+
+      expect(partial.variables.captionFade).toBe(CAPTION_FADE);
+    });
+  });
+
+  it('advises when steps sit on a compare viewport', () => {
+    const found = rule([
+      { name: 'desktop', sides: [capture('a'), capture('b')], steps: [{ at: 1, text: 'Look here' }] },
+    ]);
+
+    expect(found).toEqual(['warn evidence_steps_unused viewports[0].steps']);
+  });
+
+  it('advises when a walkthrough sets freeze, slowmo or zoom', () => {
+    const found = rule([
+      {
+        name: 'tour',
+        mode: 'walkthrough',
+        sides: [capture('a')],
+        freeze: { at: 2 },
+        slowmo: { at: 1, span: 1 },
+        zoom: { x: 0, y: 0, w: 10, h: 10 },
+      },
+    ]);
+
+    expect(found).toEqual([
+      'warn evidence_walkthrough_keys_unused viewports[0].freeze',
+      'warn evidence_walkthrough_keys_unused viewports[0].slowmo',
+      'warn evidence_walkthrough_keys_unused viewports[0].zoom',
+    ]);
+  });
+
+  it('accepts compare content written before mode existed', () => {
+    const example = JSON.parse(
+      readFileSync(
+        path.resolve(
+          import.meta.dirname,
+          '../../leclap-creative-kit/src/templates/evidence/evidence.content.example.json'
+        ),
+        'utf8'
+      )
+    ) as { viewports: object[] };
+
+    expect(rule(example.viewports)).toEqual([]);
+  });
+
+  it('refuses a fifth walkthrough step in content validation', () => {
+    const evidence = JSON.parse(
+      readFileSync(
+        path.resolve(import.meta.dirname, '../../leclap-creative-kit/src/templates/evidence/evidence.json'),
+        'utf8'
+      )
+    ) as { global: { fields: object } };
+    const steps = [1, 2, 3, 4, 5].map((at) => ({ at, text: `Step ${at}` }));
+    const out = resolveFields(
+      { global: { fields: evidence.global.fields }, sections: [] },
+      {
+        summary: 'x',
+        viewports: [{ name: 'tour', mode: 'walkthrough', clipSeconds: 8, sides: [{ capture: 'a.webm' }], steps }],
+      }
+    );
+
+    expect(out.issues.map((issue) => `${issue.code} ${issue.path}`)).toContain(
+      'field_list_too_long viewports[0].steps'
+    );
+  });
+});
+
+describe('evidence rules: where validation reports a viewport finding', () => {
+  const viewport = {
+    type: 'object',
+    properties: {
+      name: { type: 'text' },
+      mode: { type: 'text' },
+      sides: { type: 'list', items: { type: 'object', properties: { capture: { type: 'text' } } } },
+    },
+  };
+  const template = {
+    global: {
+      orientation: 'landscape',
+      fields: { viewports: { type: 'list', items: viewport } },
+      scopes: { evidence: { project: 'evidence', defaults: {} } },
+    },
+    sections: [{ name: 'a', type: 'color_background', options: { duration: 1, backgroundColor: '#000000' } }],
+  };
+  const paths = (viewports: object[]) =>
+    (new BaseTemplateValidator().validateTemplate(template, { fields: { viewports } }).errors ?? []).map(
+      (error) => `${error.code} ${error.path}`
+    );
+
+  it('roots the path at the content (viewports[i]), not at the evidence config block', () => {
+    expect(paths([{ name: 'desktop', sides: [{ capture: 'a.webm' }] }])).toContain(
+      'evidence_mode_sides viewports[0].sides'
+    );
+  });
+
+  it('keeps a finding about a block key under its scope', () => {
+    const errors = new BaseTemplateValidator().validateTemplate(template, {
+      fields: { viewports: [{ name: 'a' }], text: { titleLines: 2 } },
+      project: { evidence: { labels: { position: 'row' } } },
+    }).errors;
+
+    expect((errors ?? []).map((error) => `${error.code} ${error.path}`)).toContain(
+      'scope_ignored_key evidence.text.titleLines'
+    );
   });
 });

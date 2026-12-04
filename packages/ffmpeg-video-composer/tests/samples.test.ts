@@ -66,6 +66,8 @@ describe('packaged sample catalog', () => {
       expect((template.partials ?? []).map((partial) => partial.id).sort()).toEqual([
         'evidence-cards',
         'evidence-comparison',
+        'evidence-synthesis',
+        'evidence-walkthrough',
         'logo-bumper',
       ]);
     }
@@ -83,8 +85,43 @@ describe('packaged sample catalog', () => {
         requirements.assets.filter(({ path }) => path.startsWith('global.scopes.')),
         id
       ).toEqual([]);
+      expect(
+        requirements.assets.filter(({ kind }) => kind === 'video'),
+        id
+      ).toEqual([]);
       expect(requirements.setup[0], id).toMatch(/content file .*ticket, summary, viewports/);
     }
+  });
+
+  it('does not report what a repeat item binds to a partial as a variable or an asset', () => {
+    const authored = {
+      global: { fields: { rows: { type: 'list', items: { type: 'object', properties: {} } } } },
+      partials: [
+        {
+          id: 'clip',
+          variables: { source: 'stand-in.webm', lines: [{ text: 'stand-in' }] },
+          sections: [{ name: 'c', type: 'video', options: { videoUrl: '{{ source }}', title: '{{ lines.0.text }}' } }],
+        },
+      ],
+      sections: [
+        {
+          repeat: { over: 'rows', as: 'row' },
+          type: 'partial',
+          ref: 'clip',
+          variables: { source: '{{ row.capture }}', lines: '{{ row.lines }}' },
+        },
+      ],
+    } as unknown as TemplateDescriptor;
+    // What an expansion without values leaves: the partial's defaults, and the placeholders inside them.
+    const expanded = {
+      global: authored.global,
+      sections: [{ name: 'c', type: 'video', options: { videoUrl: 'stand-in.webm', title: '{{ lines.0.text }}' } }],
+    } as unknown as TemplateDescriptor;
+    const requirements = sampleRequirements(expanded, authored);
+
+    expect(requirements.variables).toEqual([]);
+    expect(requirements.assets).toEqual([]);
+    expect(sampleRequirements(expanded).assets.map(({ reference }) => reference)).toEqual(['stand-in.webm']);
   });
 
   it('tells a template with fields and a project_video clip to supply the clip too', () => {

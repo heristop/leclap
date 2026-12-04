@@ -99,12 +99,17 @@ describe('evidence template: the two shells', () => {
   it('the house shell is the dark one with other scope defaults and the house comparison variant', () => {
     const differing = ['meta', 'global.scopes.evidence.defaults'];
     const house = structuredClone(TEMPLATE_DESCRIPTORS['evidence-house']);
-    const comparison = house.sections
+    const viewportRefs = house.sections
       .flatMap((entry: Bag) => entry.sections ?? [entry])
-      .find((entry: Bag) => entry.ref === 'evidence-comparison');
+      .filter((entry: Bag) => ['evidence-comparison', 'evidence-walkthrough'].includes(entry.ref));
 
-    expect(comparison.variant).toBe('{{ item.orientation }}CapturesHouse');
-    comparison.variant = '{{ item.orientation }}Captures';
+    expect(viewportRefs).toHaveLength(2);
+
+    for (const entry of viewportRefs) {
+      expect(entry.variant).toBe('{{ item.orientation }}CapturesHouse');
+      entry.variant = '{{ item.orientation }}Captures';
+    }
+
     expect(omit(house, differing)).toEqual(omit(TEMPLATE_DESCRIPTORS['evidence-dark'], differing));
     expect(Object.keys(house.global.scopes.evidence.defaults).filter((key) => key !== 'summary')).toEqual(
       expect.arrayContaining(['cards', 'audio', 'labels', 'layout', 'text', 'header', 'poster'])
@@ -1240,4 +1245,30 @@ describe('the phone layout: layout.portrait and layout.ringColor', () => {
 
     expect(geometry(out, 'compare_mobile')).toMatchObject({ top: 120, bottom: 54, pane: 'fit' });
   });
+});
+
+describe('evidence template: the walkthrough and synthesis branches', () => {
+  const fieldsOf = (id: ShellId): Bag => TEMPLATE_DESCRIPTORS[id].global.fields;
+  const refs = (node: unknown, ref: string): number => {
+    if (Array.isArray(node)) return node.reduce((sum: number, item) => sum + refs(item, ref), 0);
+
+    if (node === null || typeof node !== 'object') return 0;
+
+    const own = (node as Bag).ref === ref ? 1 : 0;
+
+    return own + Object.values(node).reduce((sum: number, item) => sum + refs(item, ref), 0);
+  };
+
+  it.each(['evidence', 'evidence-dark', 'evidence-house'] as const)(
+    '%s declares mode, steps and synthesis and holds one ref of each branch',
+    (id) => {
+      const properties = fieldsOf(id).viewports.items.properties;
+
+      expect(properties.mode.options).toEqual(['compare', 'walkthrough']);
+      expect(properties.steps.maxItems).toBe(4);
+      expect(fieldsOf(id).synthesis.properties.points).toMatchObject({ minItems: 1, maxItems: 3, required: true });
+      expect(refs(TEMPLATE_DESCRIPTORS[id].sections, 'evidence-walkthrough')).toBe(1);
+      expect(refs(TEMPLATE_DESCRIPTORS[id].sections, 'evidence-synthesis')).toBe(1);
+    }
+  );
 });

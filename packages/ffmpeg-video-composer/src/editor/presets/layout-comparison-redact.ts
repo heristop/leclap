@@ -34,7 +34,9 @@ function chainsOf(site: PaneRedactSite, raw: string, out: string): FilterGraphCh
 
   if (missing.length > 0) throw unavailable(index, `${missing.join(', ')} is absent from this FFmpeg build`);
 
-  if (!size) throw unavailable(index, 'the capture size is unknown (it could not be probed and the pane has no size)');
+  if (!size) {
+    throw unavailable(index, 'the capture size is unknown (not probed; a declared pane size is never used to redact)');
+  }
 
   const block = layout.redactBlock ?? REDACT_DEFAULT_BLOCK;
 
@@ -64,6 +66,15 @@ export function assertPaneRedacted(chains: readonly FilterGraphChain[], raw: str
   if (!chains.some((chain) => chain.inputs?.includes(`cmp_r${index}`))) {
     throw unavailable(index, 'nothing reads the redacted picture');
   }
+}
+
+/** A pane with no capture input is left empty; one that asked for a redaction stops the render instead. */
+export function skippedPane(layout: ComparisonLayout, index: number): null {
+  if (layout.panes[index].redact?.length) {
+    throw unavailable(index, "only a media capture can be redacted, and this pane's source is not one");
+  }
+
+  return null;
 }
 
 /**

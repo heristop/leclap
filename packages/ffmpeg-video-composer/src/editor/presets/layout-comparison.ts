@@ -32,7 +32,7 @@ import {
   type PanePlace,
 } from './layout-comparison-focus';
 import { followMarks } from './layout-comparison-marks';
-import { redactedLegs } from './layout-comparison-redact';
+import { redactedLegs, skippedPane } from './layout-comparison-redact';
 
 const P = 'cmp_';
 const LETTERBOX = '#000000';
@@ -208,9 +208,12 @@ function overviewWanted(ctx: PaneContext): boolean {
 
 // The pane's redaction (when it has one) is the first node of its chain, before trim, slow motion, fit, zoom and hold.
 function paneLegs(ctx: PaneContext, label: string, out: string): FilterGraphChain[] {
-  const { layout, index, place, env } = ctx;
+  const { layout, index, env } = ctx;
 
-  return redactedLegs({ layout, index, size: place.size, env }, label, (picture) => bodyLegs(ctx, picture, out));
+  // A redaction clamps to the probed capture, never to the size an author declared.
+  return redactedLegs({ layout, index, size: env.sizes?.[index] ?? null, env }, label, (picture) =>
+    bodyLegs(ctx, picture, out)
+  );
 }
 
 function bodyLegs(ctx: PaneContext, label: string, out: string): FilterGraphChain[] {
@@ -235,7 +238,7 @@ function paneChains(ctx: PaneContext): PaneBuild | null {
   const source = classifyLayoutSource(pane.source, env.sections, env.self, env.bindings);
   const label = source?.kind === 'media' ? env.input(`cmp_${index}`, { url: source.url, still: source.still }) : null;
 
-  if (!label) return null;
+  if (!label) return skippedPane(layout, index);
 
   const radius = pane.radius ?? 0;
 

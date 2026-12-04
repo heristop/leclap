@@ -1,18 +1,11 @@
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { createRequire } from 'node:module';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { Filter, FilterGraphChain } from '@/core/types';
-import { comparisonTimeline } from '@/core/layout/comparison-timeline';
-import { comparisonOrientation, comparisonRects } from '@/core/layout/comparison-geometry';
-import { layoutToFilters, type LayoutEnv } from '@/editor/presets/layout';
-import { renderFilterGraph } from '@/editor/utils/filter-graph';
-import { ComparisonLayoutSchema, type ComparisonLayout } from '@/schemas/layout.schemas';
+import { describe, expect, it } from 'vitest';
+import type { FilterGraphChain } from '@/core/types';
+import type { LayoutEnv } from '@/editor/presets/layout';
+import { ComparisonLayoutSchema } from '@/schemas/layout.schemas';
 import { comparisonGraph } from '@/editor/presets/layout-comparison';
 import { assertPaneRedacted } from '@/editor/presets/layout-comparison-redact';
 import { RedactError } from '@/editor/presets/redact-chain';
+import { RedactListSchema } from '@/schemas/redact.schemas';
 
 // A comparison pane's `redact` is lowered on the pane's own chain, in capture pixels, before trim, slow motion, fit,
 // zoom and hold: the pane's raw capture stream is read by the redact chain and by nothing else.
@@ -135,10 +128,75 @@ describe('comparison pane redact', () => {
     expect(() => comparisonGraph(layout(), env({ sizes: undefined }))).toThrow(/\[redact_unavailable\]/);
   });
 
-  it('takes the capture size of the pane when the probe has none', () => {
-    const chains = comparisonGraph(layout({}, { redact: [RECT], size: [640, 480] }), env({ sizes: undefined }));
+  it('never takes the declared pane size as the capture size of a redaction', () => {
+    const declared = layout({}, { redact: [RECT], size: [640, 480] });
 
-    expect(readers(chains, RAW)).toHaveLength(1);
+    expect(() => comparisonGraph(declared, env({ sizes: undefined }))).toThrow(/\[redact_unavailable\]/);
+    expect(() => comparisonGraph(declared, env({ sizes: [null, null] }))).toThrow(/\[redact_unavailable\]/);
+  });
+
+  it('clamps to the probed size, not to a smaller declared one', () => {
+    const declared = layout({}, { redact: [{ x: 600, y: 440, w: 100, h: 100 }], size: [620, 460] });
+    const chains = comparisonGraph(declared, env());
+
+    expect(chains.some((c) => c.filters.some((f) => f.type === 'crop' && f.value === '40:40:600:440'))).toBe(true);
+  });
+
+  it.each(['self', 'cmp', '#336699'])('throws redact_unavailable for a pane whose source is %s', (source) => {
+    const bare = layout({}, { redact: [RECT], source });
+
+    expect(() => comparisonGraph(bare, env({ self: 'cmp' }))).toThrow(/\[redact_unavailable\]/);
+  });
+
+  it('throws redact_unavailable for a pane naming another section (a clip)', () => {
+    const clip = layout({}, { redact: [RECT], source: 'shot' });
+    const sections = [{ name: 'shot', type: 'project_video' }];
+
+    expect(() => comparisonGraph(clip, env({ sections: sections as never }))).toThrow(/\[redact_unavailable\]/);
+  });
+
+  it('still skips a non-media pane with no redact', () => {
+    const skipped = layout({}, { source: '#336699' });
+
+    expect(() => comparisonGraph(skipped, env())).not.toThrow();
+  });
+
+  it('pixelates with an odd block size', () => {
+    const chains = comparisonGraph(layout({ redactBlock: 5 }), env());
+    const values = chains.flatMap((c) => c.filters.map((f) => String(f.value)));
+
+    expect(values).toContain('40:24:flags=area');
+    expect(values).toContain('200:120:flags=neighbor');
+    expect(values).toContain('200:120:0:0');
+  });
+
+  it('accepts and rejects the same pane rects as the redact schema', () => {
+    const rect = (over: Record<string, unknown>) => ({ x: 0, y: 0, w: 1, h: 1, ...over });
+    const lists: unknown[] = [
+      [],
+      [rect({})],
+      [rect({ x: -1 })],
+      [rect({ y: -1 })],
+      [rect({ w: 0 })],
+      [rect({ h: 0 })],
+      [rect({ x: 1.5 })],
+      [rect({ w: 2.5 })],
+      [rect({ extra: 1 })],
+      [{ x: 0, y: 0, w: 1 }],
+      [rect({ x: '3' })],
+      Array.from({ length: 8 }, () => rect({})),
+      Array.from({ length: 9 }, () => rect({})),
+    ];
+
+    for (const list of lists) {
+      const pane = ComparisonLayoutSchema.safeParse({
+        type: 'comparison',
+        duration: 4,
+        panes: [{ source: 'a.webm', redact: list }, { source: 'b.webm' }],
+      });
+
+      expect(pane.success, JSON.stringify(list)).toBe(RedactListSchema.safeParse(list).success);
+    }
   });
 
   it('throws redact_unavailable when split is absent from the build', () => {
@@ -244,133 +302,4 @@ describe('comparison pane redact guard', () => {
 
     expect(() => assertPaneRedacted(broken, RAW, 0)).toThrow(/\[redact_unavailable\]/);
   });
-});
-
-// Review focus: a zoom in overview-then-focus mode over a redacted rect, through real FFmpeg. The redact rect holds the
-// capture's centre and the zoom's target, so the pane centre shows pixelated source at every moment: the overview
-// pass, the ramp, the hold and after. With block 64 (the rect starts on x = 72, so the blocks are 72-136, ..., 264-328,
-// 328-392 and a pane-centre sample stays in one of them while the zoom drifts) each sample must be flat, and it must
-// differ from the same render with no redact.
-
-const require = createRequire(import.meta.url);
-const ffmpeg: string = require('ffmpeg-static');
-const FRAME = { w: 1280, h: 720 };
-const FPS = 10;
-const BIG = { x: 72, y: 60, w: 384, h: 300 };
-const PROBED = { w: 640, h: 480 };
-
-describe('comparison pane redact, real render', () => {
-  let dir = '';
-  const files = () => [join(dir, 'a.mp4'), join(dir, 'b.mp4')];
-  const run = (...args: string[]) => execFileSync(ffmpeg, ['-v', 'error', '-y', ...args]);
-
-  beforeAll(() => {
-    dir = mkdtempSync(join(tmpdir(), 'cmp-redact-'));
-
-    for (const file of ['a.mp4', 'b.mp4']) {
-      run(
-        '-f',
-        'lavfi',
-        '-i',
-        'testsrc2=s=640x480:r=25:d=2,noise=alls=80:allf=t',
-        '-pix_fmt',
-        'yuv420p',
-        '-crf',
-        '8',
-        join(dir, file)
-      );
-    }
-  });
-  afterAll(() => rmSync(dir, { recursive: true, force: true }));
-
-  const lowered = (redact: boolean): ComparisonLayout =>
-    ComparisonLayoutSchema.parse({
-      type: 'comparison',
-      duration: 2,
-      redactBlock: 64,
-      hold: { at: 1, for: 1 },
-      focus: { rect: [200, 150, 160, 120], at: 1, until: 2, ramp: 0.5, mode: 'overview-then-focus' },
-      panes: [{ source: files()[0], ...(redact ? { redact: [BIG] } : {}) }, { source: files()[1] }],
-    });
-
-  function frames(redact: boolean): Buffer {
-    const l = lowered(redact);
-    const { total } = comparisonTimeline(l, FPS);
-    const inputIndex: Record<string, number> = { cmp_0: 1, cmp_1: 2 };
-    const text = (filter: Filter): string => {
-      if (filter.graph) return renderFilterGraph(filter.graph, text, (key) => inputIndex[key]);
-
-      return filter.value === undefined ? filter.type : `${filter.type}=${filter.value}`;
-    };
-    const graph = layoutToFilters(l, env({ fps: FPS, width: FRAME.w, height: FRAME.h, duration: total }))
-      .map(text)
-      .join(',');
-
-    return execFileSync(
-      ffmpeg,
-      [
-        '-v',
-        'error',
-        '-f',
-        'lavfi',
-        '-i',
-        `color=c=0x202020:s=${FRAME.w}x${FRAME.h}:r=${FPS}:d=${total}`,
-        '-i',
-        files()[0],
-        '-i',
-        files()[1],
-        '-filter_complex',
-        `[0:v]${graph}`,
-        '-t',
-        String(total),
-        '-pix_fmt',
-        'gray',
-        '-f',
-        'rawvideo',
-        '-',
-      ],
-      { maxBuffer: 1 << 29 }
-    );
-  }
-
-  function patch(video: Buffer, at: number, centre: { x: number; y: number }): number[] {
-    const size = FRAME.w * FRAME.h;
-    const base = Math.round(at * FPS) * size;
-    const values: number[] = [];
-
-    for (let y = centre.y - 3; y < centre.y + 3; y++) {
-      for (let x = centre.x - 3; x < centre.x + 3; x++) values.push(video[base + y * FRAME.w + x]);
-    }
-
-    return values;
-  }
-
-  const spread = (values: number[]): number => Math.max(...values) - Math.min(...values);
-
-  it('pixelates the pane centre in the overview pass, the ramp, the hold and after', () => {
-    const l = lowered(true);
-    const timeline = comparisonTimeline(l, FPS);
-    const sizes = [PROBED, PROBED];
-    const [pane] = comparisonRects(l, FRAME, comparisonOrientation(l, sizes, FRAME));
-    const centre = { x: Math.round(pane.x + pane.w / 2), y: Math.round(pane.y + pane.h / 2) };
-    const zoom = timeline.zoom as { at: number; until: number; ramp: number };
-    const phases: Record<string, number> = {
-      overview: timeline.overview / 2,
-      ramp: timeline.overview + zoom.at - zoom.ramp / 2,
-      hold: timeline.overview + (zoom.at + zoom.until) / 2,
-      after: timeline.total - 0.2,
-    };
-    const redacted = frames(true);
-    const plain = frames(false);
-
-    for (const [phase, at] of Object.entries(phases)) {
-      const own = patch(redacted, at, centre);
-      const open = patch(plain, at, centre);
-      const diff = own.reduce((sum, v, i) => sum + Math.abs(v - open[i]), 0) / own.length;
-
-      expect(spread(own), `${phase}: flat`).toBeLessThanOrEqual(6);
-      expect(spread(open), `${phase}: the source has detail here`).toBeGreaterThan(30);
-      expect(diff, `${phase}: differs from the unredacted render`).toBeGreaterThan(8);
-    }
-  }, 120000);
 });

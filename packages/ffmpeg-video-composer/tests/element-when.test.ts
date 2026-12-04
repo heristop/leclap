@@ -319,3 +319,101 @@ describe('a time reference to a gated element', () => {
     ]);
   });
 });
+
+describe('a map or matte reference to a gated input', () => {
+  const logo = { name: 'logo', url: 'logo.png', type: 'image' };
+  const sticker = { name: 'sticker', url: 'sticker.png', type: 'image', $when: 'price' };
+  const overlay = (inputs: string[], filters: Bag[] = []) => ({ inputs, outputs: ['out'], filters });
+
+  function errorsOf(section: Bag, values: Record<string, unknown> = {}, options = {}): Bag[] {
+    return expandRepeats(template([card(section)]), values as never, options).errors as unknown as Bag[];
+  }
+
+  it('refuses a raw input index in a map of a section that gates an input, kept or dropped, even lenient', () => {
+    const section = { inputs: [logo, sticker], maps: [overlay(['@video', '2:v'])] };
+
+    for (const [values, options] of [
+      [{ price: '9' }, {}],
+      [{}, {}],
+      [{}, { lenient: true }],
+    ] as const) {
+      const errors = errorsOf(section, values, options);
+
+      expect(errors).toHaveLength(1);
+      expect(errors[0]).toMatchObject({ code: 'when_input_raw_ref', path: 'sections[1].maps[0].inputs[1]' });
+      expect(String(errors[0].message)).toContain('2:v');
+      expect(String(errors[0].hint)).toContain('@name');
+    }
+  });
+
+  it('refuses the bare and audio raw forms and a raw pad inside a map filter', () => {
+    const section = {
+      inputs: [logo, sticker],
+      maps: [
+        overlay(['2', '1:a']),
+        overlay(
+          ['@logo'],
+          [
+            { type: 'overlay', value: '[3:v]' },
+            { type: 'amix', values: { inputs: '[1:a]' } },
+          ]
+        ),
+      ],
+    };
+
+    expect(errorsOf(section, { price: '9' }).map((error) => error.path)).toEqual([
+      'sections[1].maps[0].inputs[0]',
+      'sections[1].maps[0].inputs[1]',
+      'sections[1].maps[1].filters[0].value',
+      'sections[1].maps[1].filters[1].values.inputs',
+    ]);
+  });
+
+  it('keeps raw input indexes in a section without a gated input', () => {
+    const descriptor = template([card({ inputs: [logo], maps: [overlay(['1:v', '2:v'])] })]);
+    const { descriptor: out, errors } = expandRepeats(descriptor, {}, {});
+
+    expect(errors).toEqual([]);
+    expect(out).toBe(descriptor);
+  });
+
+  it('refuses @name of a dropped input in a map, naming the input and its gate', () => {
+    const section = {
+      inputs: [logo, sticker],
+      maps: [overlay(['@video', '@logo']), overlay(['@sticker'], [{ type: 'overlay', value: 'x=0[@sticker]' }])],
+    };
+    const errors = errorsOf(section);
+
+    expect(errors.map((error) => [error.code, error.path])).toEqual([
+      ['when_reference_dropped', 'sections[1].maps[1].inputs[0]'],
+      ['when_reference_dropped', 'sections[1].maps[1].filters[0].value'],
+    ]);
+    expect(String(errors[0].message)).toMatch(/sticker.*inputs\[1\].*price/);
+    expect(errorsOf(section, { price: '9' })).toEqual([]);
+  });
+
+  it('resolves @name to a kept input of the same name', () => {
+    const section = {
+      inputs: [
+        { ...sticker, url: 'a.png' },
+        { ...sticker, url: 'b.png', $when: '!price' },
+      ],
+      maps: [overlay(['@sticker'])],
+    };
+
+    expect(errorsOf(section)).toEqual([]);
+  });
+
+  it('refuses a track matte naming a dropped input', () => {
+    const matte = { name: 'matte', url: 'm.png', type: 'image', $when: 'price' };
+    const masked = { ...logo, options: { mask: { layer: 'matte' } } };
+    const errors = errorsOf({ inputs: [matte, masked] });
+
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toMatchObject({
+      code: 'when_reference_dropped',
+      path: 'sections[1].inputs[1].options.mask.layer',
+    });
+    expect(String(errors[0].message)).toMatch(/matte.*inputs\[0\].*price/);
+  });
+});

@@ -163,19 +163,39 @@ export function within<W extends GateWalk>(partial: Bag, walk: W): W {
 interface Dropped {
   /** Where the element is authored in its section (`graphics[1]`). */
   at: string;
+  /** The id a time reference names it by (a graphic, a drawtext filter). */
   id?: string;
+  /** The name a map or a track matte names it by (an input). */
+  name?: string;
   when: unknown;
 }
+
+/** A string of a section's maps that may name an input: an entry of `maps[].inputs`, a value of a map filter. */
+interface MapText {
+  path: string;
+  text: string;
+  /** An entry of `maps[].inputs`: the whole string is one label. */
+  label: boolean;
+}
+
+// `2`, `2:v`, `2:a`, `2:v:0`: an input by its position in the `-i` list.
+const RAW_LABEL = /^\d+(?::[a-z]+(?::\d+)?)?$/;
+const RAW_PAD = /\[\d+(?::[a-z]+(?::\d+)?)?\]/g;
+// `@logo` (MapManager.mapInputsVariables): not part of a longer word such as a colour's `white@0.5`.
+const NAME_REF = /(?<![\w@])@([A-Za-z0-9_-]+)/g;
 
 function gatedIn(list: unknown): list is unknown[] {
   return Array.isArray(list) && list.some(hasGate);
 }
 
-// The id a time reference may name it by (core/timing/fields.ts: a graphic, a drawtext filter).
-function referable(key: string, entry: Bag): string | undefined {
-  const named = key === 'graphics' || (key === 'filters' && entry.type === 'drawtext');
+// What a reference may name it by: a time reference names a graphic or a drawtext filter by its id
+// (core/timing/fields.ts), a map or a track matte names an input by its name.
+function referable(key: string, entry: Bag): Pick<Dropped, 'id' | 'name'> {
+  const timed = key === 'graphics' || (key === 'filters' && entry.type === 'drawtext');
+  const id = timed && typeof entry.id === 'string' ? entry.id : undefined;
+  const name = key === 'inputs' && typeof entry.name === 'string' ? entry.name : undefined;
 
-  return named && typeof entry.id === 'string' ? entry.id : undefined;
+  return { id, name };
 }
 
 /** Where a list of elements sits: on the top level or not, and, for a section's list, its key and the dropped log. */
@@ -203,35 +223,140 @@ export function gateList(list: unknown, scopes: GateScope[], at: string, walk: G
 
     if (outcome.kind === 'keep') return [outcome.section];
 
-    dropped.push({ at: `${key}[${index}]`, id: referable(key, entry), when: entry.$when });
+    dropped.push({ at: `${key}[${index}]`, ...referable(key, entry), when: entry.$when });
 
     return [];
   });
 }
 
-function droppedReference(path: string, value: string, element: Dropped): ValidationError {
-  const message = `"${value}" names "${element.id}" (${element.at}), which its $when ${JSON.stringify(element.when)} dropped`;
+function droppedReference(path: string, value: string, element: Dropped, hint: string): ValidationError {
+  const label = element.id ?? element.name;
+  const message = `"${value}" names "${label}" (${element.at}), which its $when ${JSON.stringify(element.when)} dropped`;
 
-  return finding(path, 'when_reference_dropped', message, {
-    hint: 'Gate this element with the same $when as the one it names, or use seconds.',
+  return finding(path, 'when_reference_dropped', message, { hint });
+}
+
+function list(value: unknown): Bag[] {
+  return Array.isArray(value) ? value.map((entry) => (isBag(entry) ? entry : {})) : [];
+}
+
+// The strings of a map filter (`value`, `values.<key>`), where a pad label may be written.
+function filterTexts(filter: Bag, path: string): MapText[] {
+  const value = typeof filter.value === 'string' ? [{ path: `${path}.value`, text: filter.value, label: false }] : [];
+  const values = Object.entries(isBag(filter.values) ? filter.values : {}).flatMap(([key, text]) =>
+    typeof text === 'string' ? [{ path: `${path}.values.${key}`, text, label: false }] : []
+  );
+
+  return [...value, ...values];
+}
+
+function mapTexts(section: Bag): MapText[] {
+  return list(section.maps).flatMap((map, j) => {
+    const inputs = Array.isArray(map.inputs) ? (map.inputs as unknown[]) : [];
+    const labels = inputs.flatMap((text, k) =>
+      typeof text === 'string' ? [{ path: `maps[${j}].inputs[${k}]`, text, label: true }] : []
+    );
+
+    return [...labels, ...list(map.filters).flatMap((filter, k) => filterTexts(filter, `maps[${j}].filters[${k}]`))];
   });
 }
 
+// The names a map string reads with `@name`.
+function namesIn(text: MapText): string[] {
+  return [...text.text.matchAll(NAME_REF)].map((match) => match[1]);
+}
+
+// The track matte an `options` names, if any.
+function matteOf(options: unknown, path: string): Array<{ path: string; name: string }> {
+  const layer = isBag(options) && isBag(options.mask) ? options.mask.layer : undefined;
+
+  return typeof layer === 'string' ? [{ path: `${path}.mask.layer`, name: layer }] : [];
+}
+
+// The track mattes of the section and of its kept inputs (services/mask-validation.ts): each names an input.
+function matteLayers(section: Bag, dropped: Dropped[]): Array<{ path: string; name: string }> {
+  const inputs = list(section.inputs).flatMap((input, j) =>
+    dropped.some((element) => element.at === `inputs[${j}]`) ? [] : matteOf(input.options, `inputs[${j}].options`)
+  );
+
+  return [...matteOf(section.options, 'options'), ...inputs];
+}
+
 // Every time field of the kept elements that names an id only dropped elements carried.
-function referenceFindings(authored: Bag, gated: Bag, dropped: Dropped[], at: string): ValidationError[] {
+function timeFindings(authored: Bag, gated: Bag, dropped: Dropped[], at: string): ValidationError[] {
   const named = dropped.filter((element) => element.id !== undefined);
 
   if (named.length === 0) return [];
 
   const kept = new Set(sectionElements(gated).map((element) => element.id));
+  const hint = 'Gate this element with the same $when as the one it names, or use seconds.';
 
   return timeSlots(authored).flatMap((slot) => {
     const own = dropped.some((element) => slot.path.startsWith(`${element.at}.`));
     const ref = own ? null : parseTimeRef(slot.value);
     const element = ref?.kind === 'element' && !kept.has(ref.id) ? named.find((e) => e.id === ref.id) : undefined;
 
-    return element ? [droppedReference(`${at}.${slot.path}`, slot.value, element)] : [];
+    return element ? [droppedReference(`${at}.${slot.path}`, slot.value, element, hint)] : [];
   });
+}
+
+// Every map `@name` and track matte that names an input only dropped inputs carried.
+function inputFindings(authored: Bag, gated: Bag, dropped: Dropped[], at: string): ValidationError[] {
+  const kept = new Set(list(gated.inputs).map((input) => input.name));
+
+  function gone(name: string): Dropped | undefined {
+    return kept.has(name) ? undefined : dropped.find((element) => element.name === name);
+  }
+
+  const hint = 'Gate this map or layer with the same $when as the input it names.';
+  const maps = mapTexts(authored).flatMap((text) =>
+    namesIn(text).flatMap((name) => {
+      const element = gone(name);
+
+      return element ? [droppedReference(`${at}.${text.path}`, `@${name}`, element, hint)] : [];
+    })
+  );
+  const mattes = matteLayers(authored, dropped).flatMap((layer) => {
+    const element = gone(layer.name);
+
+    return element ? [droppedReference(`${at}.${layer.path}`, layer.name, element, hint)] : [];
+  });
+
+  return [...maps, ...mattes];
+}
+
+function referenceFindings(authored: Bag, gated: Bag, dropped: Dropped[], at: string): ValidationError[] {
+  return [...timeFindings(authored, gated, dropped, at), ...inputFindings(authored, gated, dropped, at)];
+}
+
+// A section whose inputs are gated may lose one, which shifts the `-i` position of every input after it: a map
+// that names an input by its raw index is refused whether this render keeps the input or not.
+function rawRefFindings(authored: Bag, at: string): ValidationError[] {
+  if (!gatedIn(authored.inputs)) return [];
+
+  return mapTexts(authored).flatMap((text) => {
+    const raw = text.label ? [text.text].filter((label) => RAW_LABEL.test(label)) : (text.text.match(RAW_PAD) ?? []);
+
+    return raw
+      .slice(0, 1)
+      .map((ref) =>
+        finding(
+          `${at}.${text.path}`,
+          'when_input_raw_ref',
+          `"${ref}" names an input by its raw index, in a section whose inputs carry $when: a dropped input shifts every index after it`,
+          { hint: 'Reference the gated inputs, and the inputs after them, by @name.' }
+        )
+      );
+  });
+}
+
+// Findings a walk can meet twice (a section inside an inline partial is gated before and after its fill): each once.
+function report(walk: GateWalk, findings: ValidationError[]): void {
+  const fresh = findings.filter(
+    (found) => !walk.errors.some((error) => error.path === found.path && error.code === found.code)
+  );
+
+  walk.errors.push(...fresh);
 }
 
 /**
@@ -249,7 +374,7 @@ export function gateElements(section: Bag, scopes: GateScope[], at: string, walk
     gated[key] = gateList(section[key], scopes, `${at}.${key}`, walk, { top, key, dropped });
   }
 
-  walk.errors.push(...referenceFindings(section, gated, dropped, at));
+  report(walk, [...rawRefFindings(section, at), ...referenceFindings(section, gated, dropped, at)]);
 
   return gated;
 }

@@ -106,6 +106,21 @@ describe('walkthrough zoom camera', () => {
     expect(z.map((key) => key.t)).toEqual([0, 0.5, 0.7, 0.7 + RAMP]);
   });
 
+  it('a step skipped for sharing its time holds the view the camera is on', () => {
+    const b = focusView(B, SIZE);
+    const { x, y } = keys([
+      { at: 1, rect: A },
+      { at: 1, rect: B },
+    ]);
+
+    expect(x).toEqual([
+      { t: 0, v: 0 },
+      { t: 1, v: 0 },
+      { t: 1 + RAMP, v: SUPERSAMPLE * b.vx, ease: EASE },
+    ]);
+    expect(y[1]).toEqual({ t: 1, v: 0 });
+  });
+
   it('reads focus.scale and focus.padding as the comparison zoom does', () => {
     const scaled = cameraKeys(
       walkthroughFocusTransitions(layout([{ at: 0.5, rect: A }]), 6),
@@ -188,5 +203,7 @@ describe('walkthrough zoom camera', () => {
     expect(parse({ scale: 0.5 })).toBe(false);
     expect(parse({ scale: 5 })).toBe(false);
     expect(parse({ padding: 401 })).toBe(false);
+    // A ramp of 0 never reaches the camera: the layout refuses it.
+    expect(parse({ ramp: 0 })).toBe(false);
   });
 });

@@ -1317,6 +1317,16 @@ describe('evidence template: the walkthrough and synthesis branches', () => {
       expect(valid(project)).toEqual([]);
     });
 
+    it('refuses a ramp the walkthrough zoom cannot take at motion.zoom.ramp, never at an expanded section', () => {
+      for (const ramp of [0, 2.5]) {
+        const errors = valid({ evidence: { motion: { focus: 'zoom', zoom: { ramp } } } });
+
+        expect(errors.map((error: Bag) => `${error.code} ${error.path}`)).toEqual([
+          expect.stringMatching(/^evidence_focus_ramp .*motion\.zoom\.ramp$/),
+        ]);
+      }
+    });
+
     it('fits the region with the default ramp when motion.zoom is null', () => {
       const project = { evidence: { motion: { focus: 'zoom', zoom: null } } };
       const focus = focusOf(project);

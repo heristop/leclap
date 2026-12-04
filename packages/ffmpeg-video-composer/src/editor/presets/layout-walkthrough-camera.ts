@@ -1,8 +1,10 @@
 // The zoom style of a walkthrough focus: a multi-window camera. One zoompan on the supersampled capture, read after
 // the redaction (so it magnifies the mosaic, never the source), whose zoom and top-left corner each ease from one
 // step's view of the capture to the next over the step's ramp, on the pane's own frame clock. A step without a
-// region pulls back to the whole capture. Linear zoom with a linear corner keeps the window inside the capture at
-// every frame (1/zoom is convex), so nothing needs clamping. zoompan, scale and setsar only: on-device filters.
+// region pulls back to the whole capture. Zoom and corner ease on one shared progress, so a window inside the
+// capture at both ends stays inside in between (1/zoom is convex); focusView rounds its corner and size apart, which
+// can leave a target up to a supersampled pixel past the edge, and zoompan's own clip absorbs that rounding.
+// zoompan, scale and setsar only: on-device filters.
 
 import type { Filter } from '@/core/types';
 import type { Fit, FocusView, Rect, Size } from '@/core/layout/comparison-geometry';
@@ -42,14 +44,19 @@ function viewOf(rect: Rect | null, size: Size, focus: CameraFocus, fit: Fit): Pi
 }
 
 /**
- * The camera's tracks: the whole capture at 0, then per step a key holding the previous view at its `at` and one
+ * The camera's tracks: the whole capture at 0, then per step a key holding the current view at its `at` and one
  * easing into its own view over its ramp (cut short by the next step). Key times strictly increase.
  */
 export function cameraKeys(transitions: FocusTransition[], size: Size, focus: CameraFocus, fit: Fit): CameraKeys {
   const keys: CameraKeys = { z: [{ t: 0, v: 1 }], x: [{ t: 0, v: 0 }], y: [{ t: 0, v: 0 }] };
 
+  // The view the camera settled on last: a step skipped for lasting no time never moves it.
+  let current = WHOLE;
+
   function push(t: number, view: Pick<FocusView, 'scale' | 'vx' | 'vy'>, ease?: typeof EASE): void {
     const extra = ease ? { ease } : {};
+
+    current = view;
 
     keys.z.push({ t, v: view.scale, ...extra });
     keys.x.push({ t, v: SUPERSAMPLE * view.vx, ...extra });
@@ -62,7 +69,7 @@ export function cameraKeys(transitions: FocusTransition[], size: Size, focus: Ca
 
     if (span <= 0) continue;
 
-    if (transition.at > last) push(transition.at, viewOf(transition.from, size, focus, fit));
+    if (transition.at > last) push(transition.at, current);
 
     push(transition.at + span, viewOf(transition.to, size, focus, fit), EASE);
   }

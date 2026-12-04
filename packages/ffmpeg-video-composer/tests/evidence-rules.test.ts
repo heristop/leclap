@@ -479,6 +479,27 @@ describe('evidence rules: viewport mode and its sides', () => {
         }
       });
 
+      it('› refuses a ramp the walkthrough zoom cannot take, at motion.zoom.ramp', () => {
+        for (const ramp of [0, 2.5]) {
+          const merged = { motion: { focus: 'zoom', zoom: { ramp } } };
+          const [found, ...rest] = evidenceScopeRule(merged, {}, template, { viewports: [focused([1, 4], 8)] });
+
+          expect(rest).toEqual([]);
+          expect(found).toMatchObject({ severity: 'error', code: 'evidence_focus_ramp', path: 'motion.zoom.ramp' });
+          expect(found.root).toBeUndefined();
+          expect(found.hint).toContain('2');
+        }
+
+        const twice = evidenceScopeRule({ motion: { focus: 'zoom', zoom: { ramp: 0 } } }, {}, template, {
+          viewports: [focused([1, 4], 8), { ...focused([1, 4], 8), name: 'phone' }],
+        });
+
+        expect(twice.map((found) => found.path)).toEqual(['motion.zoom.ramp']);
+        expect(zoomed({ motion: { focus: 'zoom', zoom: { ramp: 2 } } }, focused([1, 4], 8))).toEqual([]);
+        expect(zoomed({ motion: { focus: 'spotlight', zoom: { ramp: 0 } } }, focused([1, 4], 8))).toEqual([]);
+        expect(zoomed({ motion: { focus: 'zoom', zoom: { ramp: 0 } } }, tour([1, 4], 8))).toEqual([]);
+      });
+
       it('› a walkthrough with no focus has no zoom to time', () => {
         expect(zoomed(zoom, tour([0.5, 1.4]))).toEqual([]);
       });

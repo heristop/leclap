@@ -370,10 +370,10 @@ const BRANCH_PARTIALS = [
   'logo-bumper',
 ];
 
-function expandShell(content: Bag, shell = 'evidence-house'): Bag {
+function expandShell(content: Bag, shell = 'evidence-house', project: Bag = { name: 'Shop' }): Bag {
   const descriptor = read(`templates/evidence/${shell}.json`);
   const partials = BRANCH_PARTIALS.map((id) => ({ id, ...read(`partials/${id}.json`) }));
-  const result = expandSectionsSafe({ ...descriptor, partials }, content, { project: { name: 'Shop' } });
+  const result = expandSectionsSafe({ ...descriptor, partials }, content, { project });
 
   if (!result.ok) throw new Error(`${result.error.code} at ${result.error.path}: ${result.error.message}`);
 
@@ -520,8 +520,8 @@ describe('evidence house: a walkthrough with a step focus', () => {
 
   // The walkthrough section of the house shell, compiled alone; the build directory is normalized out. The capture
   // is bound under its own path, so the layout probes it.
-  async function walkCommands(viewport: Bag): Promise<string> {
-    const expanded = expandShell({ ...BRANCH_CONTENT, viewports: [viewport] });
+  async function walkCommands(viewport: Bag, project?: Bag): Promise<string> {
+    const expanded = expandShell({ ...BRANCH_CONTENT, viewports: [viewport] }, 'evidence-house', project);
     const { fields: _fields, scopes: _scopes, cover: _cover, ...global } = expanded.global as Bag;
     const descriptor = {
       ...expanded,
@@ -565,11 +565,19 @@ describe('evidence house: a walkthrough with a step focus', () => {
   };
 
   it('compiles the layout with highlight boxes', async () => {
-    const commands = await walkCommands(focused);
+    // The style the test is named for; the default is the spotlight.
+    const commands = await walkCommands(focused, { name: 'Shop', evidence: { motion: { focus: 'highlight' } } });
 
     expect(commands).toContain('[wlk_c][wlk_p]overlay=32:152,drawbox=');
     expect(commands).toMatch(/drawbox=[^,;]*t=3:enable='gte\(t,1\.3\)\*lt\(t,3\)'/);
     expect(commands).not.toContain('$color');
+  }, 120_000);
+
+  it('compiles the zoom style to a camera on the capture, with no marks', async () => {
+    const commands = await walkCommands(focused, { name: 'Shop', evidence: { motion: { focus: 'zoom' } } });
+
+    expect(commands).toContain('zoompan=');
+    expect(commands).toContain('[wlk_c][wlk_p]overlay=32:152[');
   }, 120_000);
 
   it('compiles a walkthrough without focus to the video section it compiled to before', async () => {

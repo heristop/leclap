@@ -3,7 +3,7 @@ import { declaredFields, nearestKey, probeValue, valueAtPath, type FieldValue } 
 import { specAtPath } from './fields/structured';
 import { mentionsScope, replaceScope } from './fields/scopes';
 import { fillItem, type ItemFill } from './repeat-fill';
-import { gate, pruneSections } from './repeat-gate';
+import { gate, pruneSections, within } from './repeat-gate';
 import { RepeatSchema, type Repeat } from '../schemas/repeat.schemas';
 import type { TemplateDescriptor } from '../schemas/template.schemas';
 import type { FieldSpec } from '../schemas/fields.schemas';
@@ -23,6 +23,8 @@ interface Scope {
   value: FieldValue;
   /** Where the item sits in the content (`rows[1]`). */
   at: string;
+  /** The copy's position: what `<scope>.index` reads. */
+  index?: number;
   /** The item is, or comes from, a lenient stand-in: a gate that reads it cannot drop a branch unseen. */
   standIn?: boolean;
 }
@@ -32,6 +34,8 @@ interface Walk {
   values: Record<string, FieldValue>;
   /** Names of every declared field: what a section gate may name besides a repeat scope. */
   declared: ReadonlySet<string>;
+  /** Variables of the enclosing inline partials, which a section gate leaves to the partial pass. */
+  shadowed: ReadonlySet<string>;
   /** False inside registered partial definitions, whose `$when` is a partial variable. */
   gating: boolean;
   listNames: string[];
@@ -164,7 +168,7 @@ function suffixed(value: unknown, scope: string, index: number, fallback = ''): 
 
 function copyOf(section: Bag, fill: ItemFill, scopes: Scope[], walk: Walk, standIn: boolean): Bag {
   const { scope, index } = fill;
-  const inner = [...scopes, { name: scope, value: fill.item as FieldValue, at: fill.at, standIn }];
+  const inner = [...scopes, { name: scope, value: fill.item as FieldValue, at: fill.at, index, standIn }];
   const base = pruneSections(strip(section), inner, fill.path, walk);
 
   if (section.type === 'partial') {
@@ -261,7 +265,7 @@ function expandOne(section: Bag, scopes: Scope[], path: string, walk: Walk): Bag
   return copies.flatMap((copy, index) =>
     walkSections(
       [copy],
-      [...scopes, { name: scope, value: resolved.items[index], at: fills[index].at, standIn: resolved.standIn }],
+      [...scopes, { name: scope, value: resolved.items[index], at: fills[index].at, index, standIn: resolved.standIn }],
       path,
       walk,
       'copy'
@@ -304,7 +308,7 @@ function walkSections(
     }
 
     if (entry.type === 'partial' && Array.isArray(entry.sections)) {
-      return [withSections(entry, walkSections(entry.sections, scopes, `${at}.sections`, walk))];
+      return [withSections(entry, walkSections(entry.sections, scopes, `${at}.sections`, within(entry, walk)))];
     }
 
     return [entry];
@@ -319,6 +323,7 @@ function walkOf(descriptor: TemplateDescriptor, values: Record<string, FieldValu
   return {
     values,
     declared: new Set(declaredFields(descriptor.global).map((field) => field.name)),
+    shadowed: new Set(),
     gating: true,
     listNames: structured.filter((field) => field.type === 'list').map((field) => field.name),
     rootNames: structured.map((field) => field.name),

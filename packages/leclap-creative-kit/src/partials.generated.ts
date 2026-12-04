@@ -209,7 +209,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
         html: '<div class="row">{{ afterBadgeItem.html }}{{ afterChipItem.html }}</div>',
       },
       rowsItem: {
-        $when: 'rows',
+        $when: ['rows', 'legend.on'],
         html: '<div class="rule"></div><div class="rows">{{ beforeRowItem.html }}{{ afterRowItem.html }}</div>',
       },
       outroHeadlineItem: { $when: 'outroHeadline', html: '<p class="headline">{{ outroHeadline }}</p>' },
@@ -327,7 +327,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
         },
       },
       beforeField: {
-        $when: ['rows', 'beforeRow'],
+        $when: ['rows', 'beforeRow', 'legend.on'],
         name: 'before_field',
         type: 'html',
         width: '{{ rowWidth }}',
@@ -341,7 +341,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
         },
       },
       afterField: {
-        $when: ['rows', 'afterRow'],
+        $when: ['rows', 'afterRow', 'legend.on'],
         name: 'after_field',
         type: 'html',
         width: '{{ rowWidth }}',
@@ -1461,7 +1461,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
       trim: { from: 0 },
       sectionName: 'walkthrough',
       clipSeconds: 6,
-      steps: [{ at: 1, text: 'What to look at' }],
+      steps: [],
       orientation: 'landscape',
       muteSection: true,
       captionFade: 0.3,
@@ -1560,13 +1560,10 @@ export const APP_PARTIALS: TemplatePartial[] = [
         css: ' .s { font: {{ metaWeight }} {{ signatureSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ inkSubtle }} }',
       },
       metaSizeItem: { $when: ['viewportWidth', 'viewportHeight'], text: ' {{ viewportWidth }}×{{ viewportHeight }}' },
-      metaItem: {
-        $when: 'headerMeta',
-        html: '<span class="m">{{ viewportName }}{{ metaSizeItem.text }}<span class="d">·</span>{{ beforeBadge }} / {{ afterBadge }}</span>',
-      },
+      metaItem: { $when: 'headerMeta', html: '<span class="m">{{ viewportName }}{{ metaSizeItem.text }}</span>' },
       metaStyle: {
         $when: 'headerMeta',
-        css: ' .m { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ inkFaint }}; text-transform: uppercase } .d { margin: 0 5px }',
+        css: ' .m { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ inkFaint }}; text-transform: uppercase }',
       },
       bandIconSpace: { $when: ['icon', 'showIcon'], html: '<span class="i"></span>' },
       headerIcon: {

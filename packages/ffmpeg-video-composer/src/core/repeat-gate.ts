@@ -1,5 +1,6 @@
 import { findLast } from './array-compat';
 import { nearestKey, valueAtPath, type FieldValue } from './fields';
+import { lookup as scopeValue } from './fields/scopes';
 import { hasGate, sectionGate, withoutGate, type GateLookup, type GateResult } from './section-when';
 import type { ValidationError } from '../services/validation/types';
 
@@ -11,6 +12,8 @@ type Bag = Record<string, unknown>;
 export interface GateScope {
   name: string;
   value: FieldValue;
+  /** The copy's position, which `<scope>.index` reads as a placeholder does (core/fields/scopes.ts). */
+  index?: number;
   /** The item is, or comes from, a lenient stand-in. */
   standIn?: boolean;
 }
@@ -20,6 +23,8 @@ export interface GateWalk {
   values: Record<string, FieldValue>;
   /** Names of every declared field: what a gate may name besides a repeat scope. */
   declared: ReadonlySet<string>;
+  /** Variables of the enclosing inline partials: a gate naming one is theirs, left to the partial pass. */
+  shadowed: ReadonlySet<string>;
   /** False inside registered partial definitions, whose `$when` is a partial variable. */
   gating: boolean;
   lenient: boolean;
@@ -47,10 +52,11 @@ function evaluate(section: Bag, scopes: GateScope[], walk: GateWalk): { result: 
     if (scope) {
       seen.standIn = seen.standIn || scope.standIn === true;
 
-      return { kind: 'value', value: valueAtPath({ [head]: scope.value }, name) };
+      return { kind: 'value', value: scopeValue(head, name.slice(head.length + 1), scope.value, scope.index) };
     }
 
-    if (!walk.declared.has(head)) {
+    // A variable of an enclosing inline partial outranks a field of its name, as in core/prefill.ts.
+    if (walk.shadowed.has(head) || !walk.declared.has(head)) {
       seen.unknown = seen.unknown ?? name;
 
       return { kind: 'unknown' };
@@ -115,18 +121,26 @@ export function gate(section: Bag, scopes: GateScope[], at: string, top: boolean
 export function pruneSections(node: Bag, scopes: GateScope[], at: string, walk: GateWalk): Bag {
   if (!walk.gating || node.type !== 'partial' || !Array.isArray(node.sections)) return node;
 
+  const inner = within(node, walk);
   const kept = (node.sections as unknown[]).flatMap((entry, index): unknown[] => {
     if (!isBag(entry)) return [entry];
 
     const here = `${at}.sections[${index}]`;
-    const outcome = gate(entry, scopes, here, false, walk);
+    const outcome = gate(entry, scopes, here, false, inner);
 
     if (outcome.kind === 'drop') return [];
 
     const section = outcome.kind === 'keep' ? outcome.section : entry;
 
-    return [section.repeat === undefined ? pruneSections(section, scopes, here, walk) : section];
+    return [section.repeat === undefined ? pruneSections(section, scopes, here, inner) : section];
   });
 
   return { ...node, sections: kept };
+}
+
+/** The walk inside a partial's `sections`: its own variables shadow the declared fields of their names. */
+export function within<W extends GateWalk>(partial: Bag, walk: W): W {
+  const names = isBag(partial.variables) ? Object.keys(partial.variables) : [];
+
+  return names.length === 0 ? walk : { ...walk, shadowed: new Set([...walk.shadowed, ...names]) };
 }

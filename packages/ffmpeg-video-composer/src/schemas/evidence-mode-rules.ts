@@ -81,6 +81,13 @@ function sidesFindings(view: ViewportView): ScopeRuleFinding[] {
   return [];
 }
 
+// A title as its text field reads it (core/fields/coerce.ts): a number or a boolean is text, blank text is none.
+function titled(title: unknown): boolean {
+  if (typeof title === 'number' || typeof title === 'boolean') return true;
+
+  return typeof title === 'string' && title.trim() !== '';
+}
+
 // A compared side is named under its pane; a walkthrough draws no pane, so its sides need no title.
 function paneTitleFindings(view: ViewportView): ScopeRuleFinding[] {
   if (view.walkthrough || view.sideCount !== 2) return [];
@@ -89,7 +96,7 @@ function paneTitleFindings(view: ViewportView): ScopeRuleFinding[] {
     const pane = typeof side === 'object' && side !== null ? (side as Record<string, unknown>).pane : undefined;
     const title = typeof pane === 'object' && pane !== null ? (pane as Record<string, unknown>).title : undefined;
 
-    if (typeof title === 'string' && title !== '') return [];
+    if (titled(title)) return [];
 
     return [
       {

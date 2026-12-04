@@ -186,6 +186,38 @@ describe('section $when', () => {
     expect(inner.$when).toEqual(['logoBeat']);
   });
 
+  it('reads item.index as the position of the copy, as a placeholder does', () => {
+    const partial = {
+      ...walkPartial,
+      sections: [
+        { name: 'first', type: 'color_background', $when: ['item.index=0'] },
+        { name: 'rest', type: 'color_background', $when: ['!item.index=0'] },
+      ],
+    };
+    const { descriptor, errors } = expandRepeats(
+      template([partial]),
+      { viewports: [{ name: 'desktop' }, { name: 'phone' }] } as never,
+      {}
+    );
+
+    expect(errors).toEqual([]);
+    expect(names(descriptor).filter((name) => name.includes(':'))).toEqual(['v_desktop:first', 'v_phone:rest']);
+  });
+
+  it('leaves a gate naming a variable of the inline partial to the partial pass, even when a field shares its name', () => {
+    const partial = {
+      type: 'partial',
+      prefix: 'end_',
+      variables: { synthesis: 'brand.png' },
+      sections: [{ name: 'card', type: 'color_background', $when: ['synthesis'] }],
+    };
+    const { descriptor, errors } = expandRepeats(template([partial]), {}, {});
+
+    expect(errors).toEqual([]);
+    expect(names(descriptor)).toContain('end_:card');
+    expect(((descriptor.sections as unknown as Bag[])[1].sections as Bag[])[0].$when).toEqual(['synthesis']);
+  });
+
   it('accepts $when in the section schema', () => {
     const result = new BaseTemplateValidator().validateTemplate(
       template([{ name: 'synth', type: 'color_background', options: { duration: 1 }, $when: ['synthesis'] }])

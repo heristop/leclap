@@ -244,6 +244,38 @@ describe('early unresolved effect guard', () => {
     expect(() => assertEffectsResolved(descriptor)).not.toThrow();
   });
 
+  it('walks an inline partial gated on content as authored, not as a partial-variable gate', async () => {
+    const { assertEffectsResolved } = await import('@/core/assert-effects-resolved');
+    const card = { type: 'color_background', name: 'card' };
+    const inline = (sections: unknown[]) => ({ type: 'partial', prefix: 'end_', sections });
+    const inRepeat = {
+      type: 'partial',
+      repeat: { over: 'viewports', as: 'item' },
+      sections: [inline([{ ...card, $when: ['item.mode=walkthrough'] }])],
+    };
+
+    expect(() => assertEffectsResolved({ sections: [inline([{ ...card, $when: ['synthesis'] }])] })).not.toThrow();
+    expect(() => assertEffectsResolved({ sections: [inRepeat] })).not.toThrow();
+    expect(() => assertEffectsResolved({ sections: [inline([{ ...effect(), $when: ['synthesis'] }])] })).toThrow(
+      'effect_backend_unavailable'
+    );
+    expect(() =>
+      assertEffectsResolved({
+        sections: [{ type: 'partial', variables: { fx: false }, sections: [{ ...effect(), $when: 'fx' }] }],
+      })
+    ).not.toThrow();
+  });
+
+  it('still finds an unresolved effect behind a repeated partial ref', async () => {
+    const { assertEffectsResolved } = await import('@/core/assert-effects-resolved');
+    const descriptor = {
+      sections: [{ type: 'partial', ref: 'title', repeat: { over: 'viewports', as: 'item' } }],
+      partials: [{ id: 'title', sections: [effect()] }],
+    };
+
+    expect(() => assertEffectsResolved(descriptor)).toThrow('effect_backend_unavailable');
+  });
+
   it('still finds an unresolved effect behind a repeated inline partial', async () => {
     const { assertEffectsResolved } = await import('@/core/assert-effects-resolved');
     const descriptor = {

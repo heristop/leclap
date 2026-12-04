@@ -8,12 +8,7 @@
     },
     "sectionName": "walkthrough",
     "clipSeconds": 6,
-    "steps": [
-      {
-        "at": 1,
-        "text": "What to look at"
-      }
-    ],
+    "steps": [],
     "orientation": "landscape",
     "muteSection": true,
     "captionFade": 0.3,
@@ -187,11 +182,11 @@
     },
     "metaItem": {
       "$when": "headerMeta",
-      "html": "<span class=\"m\">{{ viewportName }}{{ metaSizeItem.text }}<span class=\"d\">·</span>{{ beforeBadge }} / {{ afterBadge }}</span>"
+      "html": "<span class=\"m\">{{ viewportName }}{{ metaSizeItem.text }}</span>"
     },
     "metaStyle": {
       "$when": "headerMeta",
-      "css": " .m { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ inkFaint }}; text-transform: uppercase } .d { margin: 0 5px }"
+      "css": " .m { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ inkFaint }}; text-transform: uppercase }"
     },
     "bandIconSpace": {
       "$when": ["icon", "showIcon"],

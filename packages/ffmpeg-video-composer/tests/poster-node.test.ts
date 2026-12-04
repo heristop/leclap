@@ -124,10 +124,23 @@ describe('walkthrough-only video', () => {
     expect(defaultPosterTime(descriptor)).toBeCloseTo(5.5, 5);
   });
 
-  it('caps the poster at the end of the step', () => {
-    const descriptor = expanded([walkthrough({ walkthrough: 0.5, step2: 1 })]);
+  it('keeps the poster on the first caption before it fades out for the next step', () => {
+    // The first caption fades out over the 0.3 s before step2 (1.3): the poster stays at 1.0, not 1.3.
+    const descriptor = expanded([walkthrough({ walkthrough: 0.5, step2: 1.3 })]);
 
     expect(defaultPosterTime(descriptor)).toBeCloseTo(1, 5);
+  });
+
+  it('ends the last step where the next section starts to show', () => {
+    const late = section('walkthrough', 6, {
+      cues: { walkthrough: 5.2 },
+      transition: { type: 'fade', duration: 0.5 },
+    });
+    const descriptor = expanded([late, section('outro', 3)]);
+
+    // The fade into the outro starts at 5.5: the poster lands there, with the caption fully in (5.2 + 0.3).
+    expect(firstWalkthroughSpan(descriptor)).toEqual({ start: 5.2, end: 5.5 });
+    expect(defaultPosterTime(descriptor)).toBeCloseTo(5.5, 5);
   });
 
   it('ends the last step with the clip', () => {

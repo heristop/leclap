@@ -61,28 +61,34 @@ function pixelated(rect: RedactRect, block: number): Filter[] {
 }
 
 /** The sub-graph chains: the source is split into the picture and one tap per rect, each tap laid back on it. */
-function chains(rects: RedactRect[], capture: CaptureSize, block: number, label?: { in: string; out: string }) {
+function chains(
+  rects: RedactRect[],
+  capture: CaptureSize,
+  block: number,
+  label?: { in: string; out: string },
+  prefix = 'rd_'
+) {
   const outward = rects.map((rect) => outwardRect(rect, capture));
-  const taps = outward.map((_, i) => `rd_t${i}`);
+  const taps = outward.map((_, i) => `${prefix}t${i}`);
   const result: FilterGraphChain[] = [
     {
       ...(label && { inputs: [label.in] }),
       filters: [step('split', String(outward.length + 1))],
-      outputs: ['rd_base', ...taps],
+      outputs: [`${prefix}base`, ...taps],
     },
   ];
 
   for (const [i, rect] of outward.entries()) {
-    result.push({ inputs: [taps[i]], filters: pixelated(rect, block), outputs: [`rd_p${i}`] });
+    result.push({ inputs: [taps[i]], filters: pixelated(rect, block), outputs: [`${prefix}p${i}`] });
   }
 
   for (const [i, rect] of outward.entries()) {
     const last = i === outward.length - 1;
-    const base = i === 0 ? 'rd_base' : `rd_o${i - 1}`;
-    const outputs = last ? label && [label.out] : [`rd_o${i}`];
+    const base = i === 0 ? `${prefix}base` : `${prefix}o${i - 1}`;
+    const outputs = last ? label && [label.out] : [`${prefix}o${i}`];
 
     result.push({
-      inputs: [base, `rd_p${i}`],
+      inputs: [base, `${prefix}p${i}`],
       filters: [step('overlay', `${rect.x}:${rect.y}`)],
       ...(outputs && { outputs }),
     });
@@ -99,6 +105,20 @@ function text(chain: FilterGraphChain): string {
   const filters = chain.filters.map((f) => `${f.type}=${f.value}`).join(',');
 
   return `${pad(chain.inputs)}${filters}${pad(chain.outputs)}`;
+}
+
+/**
+ * The chains pixelating `rects` of `label.in` into `label.out`, their inner pads named `<prefix>…` so several
+ * redactions share one graph (a comparison's two panes). The caller owns an empty list.
+ */
+export function redactChains(
+  rects: RedactRect[],
+  capture: CaptureSize,
+  block: number,
+  label: { in: string; out: string },
+  prefix: string
+): FilterGraphChain[] {
+  return chains(rects, capture, block, label, prefix);
 }
 
 /** The filtergraph statements pixelating `rects` of `label.in` into `label.out`; none for an empty list. */

@@ -28,6 +28,15 @@ export const COMPARISON_DOCS: Record<string, string> = {
   'panes.label': 'Caption drawn in a pill centred above the pane, as written (no placeholders).',
   'panes.chip': 'Short badge on one line, 16 px right of the label pill and on its baseline, drawn as written.',
   'panes.accent': 'Colour of the label pill and the chip of this pane (default #f96f99 before, #9298fb after).',
+  'panes.redact':
+    "Rects of this pane's capture to pixelate, in capture pixels (at most 8). They are pixelated before the pane " +
+    'is trimmed, slowed, fitted, zoomed or held, so no frame shows the pixels under them, whatever the zoom does. ' +
+    'Needs the capture size (probed, or `size`); without it the render stops.',
+  'panes.redact.x': 'Left edge of the rect, in capture pixels.',
+  'panes.redact.y': 'Top edge of the rect, in capture pixels.',
+  'panes.redact.w': 'Width of the rect, in capture pixels, at least 1 (rounded outward to even pixels).',
+  'panes.redact.h': 'Height of the rect, in capture pixels, at least 1 (rounded outward to even pixels).',
+  redactBlock: "Pixelation block size of every pane's `redact`, in capture pixels, 4 to 64 (default 16).",
   orientation:
     'auto (default) follows the captures: captures taller than wide make portrait panes, narrow and centred. ' +
     'landscape or portrait forces one.',

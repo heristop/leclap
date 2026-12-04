@@ -34384,6 +34384,42 @@
                     "description": "Colour of the label pill and the chip of this pane (default #f96f99 before, #9298fb after).",
                     "type": "string",
                     "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$"
+                  },
+                  "redact": {
+                    "description": "Rects of this pane's capture to pixelate, in capture pixels (at most 8). They are pixelated before the pane is trimmed, slowed, fitted, zoomed or held, so no frame shows the pixels under them, whatever the zoom does. Needs the capture size (probed, or `size`); without it the render stops.",
+                    "maxItems": 8,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "x": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991,
+                          "description": "Left edge of the rect, in capture pixels."
+                        },
+                        "y": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991,
+                          "description": "Top edge of the rect, in capture pixels."
+                        },
+                        "w": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991,
+                          "description": "Width of the rect, in capture pixels, at least 1 (rounded outward to even pixels)."
+                        },
+                        "h": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991,
+                          "description": "Height of the rect, in capture pixels, at least 1 (rounded outward to even pixels)."
+                        }
+                      },
+                      "required": ["x", "y", "w", "h"],
+                      "additionalProperties": false
+                    }
                   }
                 },
                 "required": ["source"],
@@ -34876,6 +34912,12 @@
                 }
               },
               "additionalProperties": false
+            },
+            "redactBlock": {
+              "description": "Pixelation block size of every pane's `redact`, in capture pixels, 4 to 64 (default 16).",
+              "type": "integer",
+              "minimum": 4,
+              "maximum": 64
             },
             "labels": {
               "description": "Style of every label and chip: font, sizes and text colours, sizes in px at 1280 wide.",

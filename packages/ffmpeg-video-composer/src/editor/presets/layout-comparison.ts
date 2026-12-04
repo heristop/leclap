@@ -32,6 +32,7 @@ import {
   type PanePlace,
 } from './layout-comparison-focus';
 import { followMarks } from './layout-comparison-marks';
+import { redactedLegs } from './layout-comparison-redact';
 
 const P = 'cmp_';
 const LETTERBOX = '#000000';
@@ -205,7 +206,14 @@ function overviewWanted(ctx: PaneContext): boolean {
   return env.missing?.has('split') !== true && env.missing?.has('concat') !== true;
 }
 
+// The pane's redaction (when it has one) is the first node of its chain, before trim, slow motion, fit, zoom and hold.
 function paneLegs(ctx: PaneContext, label: string, out: string): FilterGraphChain[] {
+  const { layout, index, place, env } = ctx;
+
+  return redactedLegs({ layout, index, size: place.size, env }, label, (picture) => bodyLegs(ctx, picture, out));
+}
+
+function bodyLegs(ctx: PaneContext, label: string, out: string): FilterGraphChain[] {
   if (!overviewWanted(ctx)) {
     return [{ inputs: [label], filters: [...trimFilters(ctx), ...bodyFilters(ctx, true, ctx.note)], outputs: [out] }];
   }

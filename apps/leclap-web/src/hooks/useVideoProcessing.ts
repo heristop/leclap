@@ -80,6 +80,22 @@ function keptClipNames(descriptor: TemplateDescriptor, answers: Record<string, s
   }
 }
 
+function filmedOf(clipsBySection: Record<string, File>): Set<string> {
+  return new Set(Object.keys(clipsBySection).filter((name) => Boolean(clipsBySection[name])));
+}
+
+/** The clips the render keeps that have no footage: any one of them blocks the render, so no clip shifts. */
+export function missingClips(
+  clipsBySection: Record<string, File>,
+  templateWithFormData: Template & { formData?: Record<string, string> }
+): string[] {
+  const { descriptor, formData } = templateWithFormData;
+  const filmed = filmedOf(clipsBySection);
+  const answers = resolveToggleAnswers(descriptor, formData ?? {}, filmed);
+
+  return keptClipNames(descriptor, answers).filter((name) => !filmed.has(name));
+}
+
 // An optional clip left unfilmed turns its toggle off, and the clips sent are one per kept project_video, in
 // order, so they line up with the sections the render keeps.
 export function buildCompilationConfig(
@@ -90,8 +106,8 @@ export function buildCompilationConfig(
   qualityTier?: QualityTier
 ): CompilationConfig {
   const { formData, ...template } = templateWithFormData;
-  const filmed = new Set(Object.keys(clipsBySection).filter((name) => Boolean(clipsBySection[name])));
-  const answers = resolveToggleAnswers(template.descriptor, formData ?? {}, filmed);
+  // A toggle whose optional clips are all unfilmed is forced off.
+  const answers = resolveToggleAnswers(template.descriptor, formData ?? {}, filmedOf(clipsBySection));
   const files = keptClipNames(template.descriptor, answers)
     .map((name) => clipsBySection[name])
     .filter((f): f is File => Boolean(f));
@@ -181,11 +197,12 @@ export const useVideoProcessing = () => {
     mediaChoices?: MediaChoices,
     qualityTier?: QualityTier
   ) => {
-    // Only `project_video` sections consume an uploaded clip — color/text-only templates
-    // (e.g. the premium title/quote cards) render with no upload at all.
-    const requiresUpload = (templateWithFormData.descriptor.sections ?? []).some((s) => s.type === 'project_video');
+    // Only the `project_video` sections the render keeps consume an uploaded clip: color/text-only templates
+    // (e.g. the premium title/quote cards) and optional clips left out render with no upload. A kept clip
+    // without footage stops here rather than shifting the clips after it onto the wrong sections.
+    const missing = missingClips(clipsBySection, templateWithFormData);
 
-    if (Object.keys(clipsBySection).length === 0 && requiresUpload) {
+    if (missing.length > 0) {
       setState((prev) => ({ ...prev, error: { kind: 'missingClip', detail: '' } }));
 
       return;

@@ -162,7 +162,9 @@ export const SceneFilmstrip = ({ template, sections, model, showMedia, activeNam
   };
 
   return (
-    <div className="flex flex-1 items-stretch">
+    // min-w-0 here and on the lane: a flex item keeps its content width by default, which on a phone pushed
+    // the later scenes off screen instead of letting the lane scroll.
+    <div className="flex min-w-0 flex-1 items-stretch">
       {/* A fixed film spine at the head of the reel — the sprocket-perforated rail motif — so the scene
           rail reads as a strip of film even before the first poster. Decorative; stays put as cells scroll. */}
       <FilmstripEdge className="shrink-0 self-stretch" holeSpacing={18} width={12} />
@@ -173,7 +175,7 @@ export const SceneFilmstrip = ({ template, sections, model, showMedia, activeNam
         onScroll={(e: UIEvent<HTMLDivElement>) => {
           syncEdges(e.currentTarget);
         }}
-        className="track-edge-fade flex flex-1 scroll-px-3 items-stretch gap-2 overflow-x-auto scroll-smooth px-3 py-1.5 [scrollbar-width:thin] motion-reduce:scroll-auto short:py-1 sm:py-2.5"
+        className="track-edge-fade flex min-w-0 flex-1 scroll-px-3 items-stretch gap-2 overflow-x-auto scroll-smooth px-3 py-1.5 [scrollbar-width:thin] motion-reduce:scroll-auto short:py-1 sm:py-2.5"
       >
         {sections.map((section, i) => (
           <Cell

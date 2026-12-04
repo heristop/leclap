@@ -7,7 +7,7 @@ import type { Template } from '@/services/templateService';
 vi.mock('@/application/usecases/coreCompilationService', () => ({ coreCompilationService: {} }));
 vi.mock('@/lib/haptics', () => ({ haptic: vi.fn() }));
 
-const { buildCompilationConfig } = await import('./useVideoProcessing');
+const { buildCompilationConfig, missingClips } = await import('./useVideoProcessing');
 
 const fastCurious = {
   id: 'fast-curious',
@@ -89,5 +89,20 @@ describe('buildCompilationConfig with gates the engine applies', () => {
     expect(
       buildCompilationConfig({ a, b, c, d }, { ...template, formData: { cut: 'off', mood: 'loud' } }).files
     ).toEqual([a, b, c, d]);
+  });
+});
+
+// The render needs footage for every clip it keeps, and only those: a template whose only clips are optional
+// and unfilmed renders without any upload.
+describe('missingClips', () => {
+  it('names the kept clips without footage', () => {
+    expect(missingClips({ video_1: c1 }, { ...fastCurious, formData: {} })).toEqual(['video_2']);
+    expect(missingClips({ video_1: c1, video_2: c2 }, { ...fastCurious, formData: {} })).toEqual([]);
+  });
+
+  it('asks for nothing when every clip is optional and none is filmed', () => {
+    const template = gated([{ name: 'b', type: 'project_video', $when: 'extra=on' }], { extra: toggle });
+
+    expect(missingClips({}, { ...template, formData: {} })).toEqual([]);
   });
 });

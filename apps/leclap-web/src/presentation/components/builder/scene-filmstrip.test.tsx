@@ -84,3 +84,16 @@ describe('SceneFilmstrip optional clips', () => {
     expect(render({}, allFilmed)).toMatch(/aria-label="[^"]*, Optional"/);
   });
 });
+
+// On a phone the lane must shrink to the screen and scroll, or the later scenes (and their badges) sit off
+// screen: each flex box between the footer and the lane gives up its content width (min-width: 0).
+describe('SceneFilmstrip on a narrow screen', () => {
+  it('lets the strip and its lane shrink below their content and scroll sideways', () => {
+    const html = render({});
+    const outer = /^<div class="([^"]+)"/.exec(html)?.[1] ?? '';
+    const lane = /<div[^>]*role="tablist"[^>]*class="([^"]+)"/.exec(html)?.[1] ?? '';
+
+    expect(outer.split(' ')).toContain('min-w-0');
+    expect(lane.split(' ')).toEqual(expect.arrayContaining(['min-w-0', 'overflow-x-auto', 'track-edge-fade']));
+  });
+});

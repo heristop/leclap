@@ -90,6 +90,8 @@ describe('packaged sample catalog', () => {
         id
       ).toEqual([]);
       expect(requirements.setup[0], id).toMatch(/content file .*ticket, summary, viewports/);
+      // A redaction is content (viewports[].sides[].redact) and a house knob (evidence.redact.block), never a slot.
+      expect(JSON.stringify(requirements), id).not.toMatch(/redact/i);
     }
   });
 

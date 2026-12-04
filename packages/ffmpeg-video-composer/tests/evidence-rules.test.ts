@@ -481,7 +481,7 @@ describe('evidence rules: viewport mode and its sides', () => {
     expect(found).toEqual(['warn evidence_steps_unused viewports[0].steps']);
   });
 
-  it('advises when a walkthrough sets freeze, slowmo or zoom', () => {
+  it('advises when a walkthrough sets freeze, slowmo, zoom or spotlight', () => {
     const found = rule([
       {
         name: 'tour',
@@ -490,6 +490,7 @@ describe('evidence rules: viewport mode and its sides', () => {
         freeze: { at: 2 },
         slowmo: { at: 1, span: 1 },
         zoom: { x: 0, y: 0, w: 10, h: 10 },
+        spotlight: { x: 0, y: 0, w: 10, h: 10 },
       },
     ]);
 
@@ -497,6 +498,7 @@ describe('evidence rules: viewport mode and its sides', () => {
       'warn evidence_walkthrough_keys_unused viewports[0].freeze',
       'warn evidence_walkthrough_keys_unused viewports[0].slowmo',
       'warn evidence_walkthrough_keys_unused viewports[0].zoom',
+      'warn evidence_walkthrough_keys_unused viewports[0].spotlight',
     ]);
   });
 

@@ -24562,6 +24562,36 @@
                           }
                         }
                       },
+                      "redact": {
+                        "type": "list",
+                        "maxItems": 8,
+                        "description": "Regions of this capture to pixelate in every frame, in capture pixels (at most 8): emails, names, tokens. The block size is evidence.redact.block.",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "x": {
+                              "type": "number",
+                              "min": 0,
+                              "required": true
+                            },
+                            "y": {
+                              "type": "number",
+                              "min": 0,
+                              "required": true
+                            },
+                            "w": {
+                              "type": "number",
+                              "min": 1,
+                              "required": true
+                            },
+                            "h": {
+                              "type": "number",
+                              "min": 1,
+                              "required": true
+                            }
+                          }
+                        }
+                      },
                       "callout": {
                         "type": "text",
                         "maxLength": 44,
@@ -24935,6 +24965,8 @@
                 "sectionName": "",
                 "clipSeconds": "{{ item.clipSeconds }}",
                 "steps": "{{ item.steps }}",
+                "redact": "{{ item.sides.0.redact }}",
+                "redactBlock": "{{ evidence.redact.block }}",
                 "viewportName": "{{ item.name }}",
                 "viewportWidth": "{{ item.width }}",
                 "viewportHeight": "{{ item.height }}",
@@ -24992,6 +25024,9 @@
                   "{{ item.width }}",
                   "{{ item.height }}"
                 ],
+                "beforeRedact": "{{ item.sides.0.redact }}",
+                "afterRedact": "{{ item.sides.1.redact }}",
+                "redactBlock": "{{ evidence.redact.block }}",
                 "duration": "{{ item.clipSeconds }}",
                 "holdAt": "{{ item.freeze.at }}",
                 "holdFor": "{{ evidence.motion.hold }}",
@@ -27589,6 +27624,9 @@
             ],
             "beforeTextPosition": "32:604",
             "afterTextPosition": "656:604",
+            "beforeRedact": null,
+            "afterRedact": null,
+            "redactBlock": null,
             "highlight": true,
             "beforeRect": null,
             "afterRect": null,
@@ -28878,6 +28916,7 @@
                 "slowmo": "{{ slowmo }}",
                 "spotlight": "{{ spotlight }}",
                 "outline": "{{ outline }}",
+                "redactBlock": "{{ redactBlock }}",
                 "panes": [
                   {
                     "source": "{{ beforeSource }}",
@@ -28885,6 +28924,7 @@
                     "fit": "{{ fit }}",
                     "radius": "{{ paneRadiusIn.value }}",
                     "size": "{{ beforeSize }}",
+                    "redact": "{{ beforeRedact }}",
                     "label": "{{ beforeBadgeLabel.text }}",
                     "chip": "{{ beforeChipLabel.text }}",
                     "accent": "{{ before }}"
@@ -28895,6 +28935,7 @@
                     "fit": "{{ fit }}",
                     "radius": "{{ paneRadiusIn.value }}",
                     "size": "{{ afterSize }}",
+                    "redact": "{{ afterRedact }}",
                     "label": "{{ afterBadgeLabel.text }}",
                     "chip": "{{ afterChipLabel.text }}",
                     "accent": "{{ after }}"
@@ -29181,6 +29222,8 @@
               "from": 0
             },
             "sectionName": "walkthrough",
+            "redact": null,
+            "redactBlock": null,
             "clipSeconds": 6,
             "steps": [],
             "orientation": "landscape",
@@ -29774,7 +29817,9 @@
                 "duration": "{{ clipSeconds }}",
                 "muteSection": "{{ muteSection }}",
                 "clip": "{{ trim }}",
-                "fit": "off"
+                "fit": "off",
+                "redact": "{{ redact }}",
+                "redactBlock": "{{ redactBlock }}"
               },
               "cues": {
                 "walkthrough": "{{ cueFirst.at }}",
@@ -30180,6 +30225,36 @@
                           }
                         }
                       },
+                      "redact": {
+                        "type": "list",
+                        "maxItems": 8,
+                        "description": "Regions of this capture to pixelate in every frame, in capture pixels (at most 8): emails, names, tokens. The block size is evidence.redact.block.",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "x": {
+                              "type": "number",
+                              "min": 0,
+                              "required": true
+                            },
+                            "y": {
+                              "type": "number",
+                              "min": 0,
+                              "required": true
+                            },
+                            "w": {
+                              "type": "number",
+                              "min": 1,
+                              "required": true
+                            },
+                            "h": {
+                              "type": "number",
+                              "min": 1,
+                              "required": true
+                            }
+                          }
+                        }
+                      },
                       "callout": {
                         "type": "text",
                         "maxLength": 44,
@@ -30553,6 +30628,8 @@
                 "sectionName": "",
                 "clipSeconds": "{{ item.clipSeconds }}",
                 "steps": "{{ item.steps }}",
+                "redact": "{{ item.sides.0.redact }}",
+                "redactBlock": "{{ evidence.redact.block }}",
                 "viewportName": "{{ item.name }}",
                 "viewportWidth": "{{ item.width }}",
                 "viewportHeight": "{{ item.height }}",
@@ -30610,6 +30687,9 @@
                   "{{ item.width }}",
                   "{{ item.height }}"
                 ],
+                "beforeRedact": "{{ item.sides.0.redact }}",
+                "afterRedact": "{{ item.sides.1.redact }}",
+                "redactBlock": "{{ evidence.redact.block }}",
                 "duration": "{{ item.clipSeconds }}",
                 "holdAt": "{{ item.freeze.at }}",
                 "holdFor": "{{ evidence.motion.hold }}",
@@ -33207,6 +33287,9 @@
             ],
             "beforeTextPosition": "32:604",
             "afterTextPosition": "656:604",
+            "beforeRedact": null,
+            "afterRedact": null,
+            "redactBlock": null,
             "highlight": true,
             "beforeRect": null,
             "afterRect": null,
@@ -34496,6 +34579,7 @@
                 "slowmo": "{{ slowmo }}",
                 "spotlight": "{{ spotlight }}",
                 "outline": "{{ outline }}",
+                "redactBlock": "{{ redactBlock }}",
                 "panes": [
                   {
                     "source": "{{ beforeSource }}",
@@ -34503,6 +34587,7 @@
                     "fit": "{{ fit }}",
                     "radius": "{{ paneRadiusIn.value }}",
                     "size": "{{ beforeSize }}",
+                    "redact": "{{ beforeRedact }}",
                     "label": "{{ beforeBadgeLabel.text }}",
                     "chip": "{{ beforeChipLabel.text }}",
                     "accent": "{{ before }}"
@@ -34513,6 +34598,7 @@
                     "fit": "{{ fit }}",
                     "radius": "{{ paneRadiusIn.value }}",
                     "size": "{{ afterSize }}",
+                    "redact": "{{ afterRedact }}",
                     "label": "{{ afterBadgeLabel.text }}",
                     "chip": "{{ afterChipLabel.text }}",
                     "accent": "{{ after }}"
@@ -34799,6 +34885,8 @@
               "from": 0
             },
             "sectionName": "walkthrough",
+            "redact": null,
+            "redactBlock": null,
             "clipSeconds": 6,
             "steps": [],
             "orientation": "landscape",
@@ -35392,7 +35480,9 @@
                 "duration": "{{ clipSeconds }}",
                 "muteSection": "{{ muteSection }}",
                 "clip": "{{ trim }}",
-                "fit": "off"
+                "fit": "off",
+                "redact": "{{ redact }}",
+                "redactBlock": "{{ redactBlock }}"
               },
               "cues": {
                 "walkthrough": "{{ cueFirst.at }}",
@@ -35802,6 +35892,36 @@
                             "type": "number",
                             "min": 1,
                             "required": true
+                          }
+                        }
+                      },
+                      "redact": {
+                        "type": "list",
+                        "maxItems": 8,
+                        "description": "Regions of this capture to pixelate in every frame, in capture pixels (at most 8): emails, names, tokens. The block size is evidence.redact.block.",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "x": {
+                              "type": "number",
+                              "min": 0,
+                              "required": true
+                            },
+                            "y": {
+                              "type": "number",
+                              "min": 0,
+                              "required": true
+                            },
+                            "w": {
+                              "type": "number",
+                              "min": 1,
+                              "required": true
+                            },
+                            "h": {
+                              "type": "number",
+                              "min": 1,
+                              "required": true
+                            }
                           }
                         }
                       },
@@ -36217,6 +36337,8 @@
                 "sectionName": "",
                 "clipSeconds": "{{ item.clipSeconds }}",
                 "steps": "{{ item.steps }}",
+                "redact": "{{ item.sides.0.redact }}",
+                "redactBlock": "{{ evidence.redact.block }}",
                 "viewportName": "{{ item.name }}",
                 "viewportWidth": "{{ item.width }}",
                 "viewportHeight": "{{ item.height }}",
@@ -36274,6 +36396,9 @@
                   "{{ item.width }}",
                   "{{ item.height }}"
                 ],
+                "beforeRedact": "{{ item.sides.0.redact }}",
+                "afterRedact": "{{ item.sides.1.redact }}",
+                "redactBlock": "{{ evidence.redact.block }}",
                 "duration": "{{ item.clipSeconds }}",
                 "holdAt": "{{ item.freeze.at }}",
                 "holdFor": "{{ evidence.motion.hold }}",
@@ -38871,6 +38996,9 @@
             ],
             "beforeTextPosition": "32:604",
             "afterTextPosition": "656:604",
+            "beforeRedact": null,
+            "afterRedact": null,
+            "redactBlock": null,
             "highlight": true,
             "beforeRect": null,
             "afterRect": null,
@@ -40160,6 +40288,7 @@
                 "slowmo": "{{ slowmo }}",
                 "spotlight": "{{ spotlight }}",
                 "outline": "{{ outline }}",
+                "redactBlock": "{{ redactBlock }}",
                 "panes": [
                   {
                     "source": "{{ beforeSource }}",
@@ -40167,6 +40296,7 @@
                     "fit": "{{ fit }}",
                     "radius": "{{ paneRadiusIn.value }}",
                     "size": "{{ beforeSize }}",
+                    "redact": "{{ beforeRedact }}",
                     "label": "{{ beforeBadgeLabel.text }}",
                     "chip": "{{ beforeChipLabel.text }}",
                     "accent": "{{ before }}"
@@ -40177,6 +40307,7 @@
                     "fit": "{{ fit }}",
                     "radius": "{{ paneRadiusIn.value }}",
                     "size": "{{ afterSize }}",
+                    "redact": "{{ afterRedact }}",
                     "label": "{{ afterBadgeLabel.text }}",
                     "chip": "{{ afterChipLabel.text }}",
                     "accent": "{{ after }}"
@@ -40463,6 +40594,8 @@
               "from": 0
             },
             "sectionName": "walkthrough",
+            "redact": null,
+            "redactBlock": null,
             "clipSeconds": 6,
             "steps": [],
             "orientation": "landscape",
@@ -41056,7 +41189,9 @@
                 "duration": "{{ clipSeconds }}",
                 "muteSection": "{{ muteSection }}",
                 "clip": "{{ trim }}",
-                "fit": "off"
+                "fit": "off",
+                "redact": "{{ redact }}",
+                "redactBlock": "{{ redactBlock }}"
               },
               "cues": {
                 "walkthrough": "{{ cueFirst.at }}",

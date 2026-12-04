@@ -152,6 +152,9 @@
     "textSize": [592, 112],
     "beforeTextPosition": "32:604",
     "afterTextPosition": "656:604",
+    "beforeRedact": null,
+    "afterRedact": null,
+    "redactBlock": null,
     "highlight": true,
     "beforeRect": null,
     "afterRect": null,
@@ -1096,6 +1099,7 @@
         "slowmo": "{{ slowmo }}",
         "spotlight": "{{ spotlight }}",
         "outline": "{{ outline }}",
+        "redactBlock": "{{ redactBlock }}",
         "panes": [
           {
             "source": "{{ beforeSource }}",
@@ -1103,6 +1107,7 @@
             "fit": "{{ fit }}",
             "radius": "{{ paneRadiusIn.value }}",
             "size": "{{ beforeSize }}",
+            "redact": "{{ beforeRedact }}",
             "label": "{{ beforeBadgeLabel.text }}",
             "chip": "{{ beforeChipLabel.text }}",
             "accent": "{{ before }}"
@@ -1113,6 +1118,7 @@
             "fit": "{{ fit }}",
             "radius": "{{ paneRadiusIn.value }}",
             "size": "{{ afterSize }}",
+            "redact": "{{ afterRedact }}",
             "label": "{{ afterBadgeLabel.text }}",
             "chip": "{{ afterChipLabel.text }}",
             "accent": "{{ after }}"

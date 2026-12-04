@@ -1955,6 +1955,19 @@
           },
           "additionalProperties": false,
           "description": "Timing defaults: a viewport says where, the house says how. null switches one off everywhere."
+        },
+        "redact": {
+          "type": "object",
+          "properties": {
+            "block": {
+              "type": "integer",
+              "minimum": 4,
+              "maximum": 64,
+              "description": "Pixelation block size in capture pixels (default 16)."
+            }
+          },
+          "additionalProperties": false,
+          "description": "The pixelation of the regions a viewport side gives in redact: the house says how coarse."
         }
       },
       "additionalProperties": false,

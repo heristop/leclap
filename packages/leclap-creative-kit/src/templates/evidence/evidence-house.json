@@ -235,6 +235,20 @@
                       }
                     }
                   },
+                  "redact": {
+                    "type": "list",
+                    "maxItems": 8,
+                    "description": "Regions of this capture to pixelate in every frame, in capture pixels (at most 8): emails, names, tokens. The block size is evidence.redact.block.",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "x": { "type": "number", "min": 0, "required": true },
+                        "y": { "type": "number", "min": 0, "required": true },
+                        "w": { "type": "number", "min": 1, "required": true },
+                        "h": { "type": "number", "min": 1, "required": true }
+                      }
+                    }
+                  },
                   "callout": {
                     "type": "text",
                     "maxLength": 44,
@@ -588,6 +602,8 @@
             "sectionName": "",
             "clipSeconds": "{{ item.clipSeconds }}",
             "steps": "{{ item.steps }}",
+            "redact": "{{ item.sides.0.redact }}",
+            "redactBlock": "{{ evidence.redact.block }}",
             "viewportName": "{{ item.name }}",
             "viewportWidth": "{{ item.width }}",
             "viewportHeight": "{{ item.height }}",
@@ -637,6 +653,9 @@
             },
             "beforeSize": ["{{ item.width }}", "{{ item.height }}"],
             "afterSize": ["{{ item.width }}", "{{ item.height }}"],
+            "beforeRedact": "{{ item.sides.0.redact }}",
+            "afterRedact": "{{ item.sides.1.redact }}",
+            "redactBlock": "{{ evidence.redact.block }}",
             "duration": "{{ item.clipSeconds }}",
             "holdAt": "{{ item.freeze.at }}",
             "holdFor": "{{ evidence.motion.hold }}",

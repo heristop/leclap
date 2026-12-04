@@ -1870,6 +1870,19 @@
       "additionalProperties": false,
       "description": "Timing defaults: a viewport says where, the house says how. null switches one off everywhere."
     },
+    "redact": {
+      "type": "object",
+      "properties": {
+        "block": {
+          "type": "integer",
+          "minimum": 4,
+          "maximum": 64,
+          "description": "Pixelation block size in capture pixels (default 16)."
+        }
+      },
+      "additionalProperties": false,
+      "description": "The pixelation of the regions a viewport side gives in redact: the house says how coarse."
+    },
     "ticket": {
       "type": "string",
       "maxLength": 32,
@@ -2056,6 +2069,34 @@
                   "required": ["x", "y", "w", "h"],
                   "additionalProperties": false,
                   "description": "The changed region, in capture pixels: framed during the hold."
+                },
+                "redact": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "x": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "y": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "w": {
+                        "type": "number",
+                        "minimum": 1
+                      },
+                      "h": {
+                        "type": "number",
+                        "minimum": 1
+                      }
+                    },
+                    "required": ["x", "y", "w", "h"],
+                    "additionalProperties": false
+                  },
+                  "maxItems": 8,
+                  "description": "Regions of this capture to pixelate in every frame, in capture pixels (at most 8): emails, names, tokens. The block size is evidence.redact.block."
                 },
                 "callout": {
                   "type": "string",

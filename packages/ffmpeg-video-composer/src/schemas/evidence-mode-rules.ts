@@ -13,7 +13,7 @@ const MIN_STEP_SPACING = 2 * CAPTION_FADE;
 const EPSILON = 1e-9;
 // Keys the walkthrough partial does not read: it explains one capture by its steps, with no hold to freeze, slow or
 // zoom.
-const WALKTHROUGH_UNUSED = ['freeze', 'slowmo', 'zoom'];
+const WALKTHROUGH_UNUSED = ['freeze', 'slowmo', 'zoom', 'spotlight'];
 
 interface ViewportView {
   walkthrough: boolean;

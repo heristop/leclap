@@ -5,7 +5,7 @@
 import { RedactError } from '../presets/redact-chain';
 
 // The footage graph's own nodes that read the raw clip before the section graph: kept windows and tone-map.
-const TIME_EDIT_OUTPUT = /\[(?:fk\d*v|ftm)\]/;
+const TIME_EDIT_OUTPUT = /\[(?:fk\d*v|ftm)\]$/;
 const LEADING_PADS = /^((?:\[[^\]]+\])+)/;
 
 function inputPads(statement: string): string[] {

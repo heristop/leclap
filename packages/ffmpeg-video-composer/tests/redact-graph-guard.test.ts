@@ -32,6 +32,12 @@ describe('assertRedactedGraph', () => {
     expect(() => assertRedactedGraph('-vf "pad=640:360,split=2[rd_base][rd_t0]"', '1:v', 'shot')).toThrow(/before/);
   });
 
+  it('refuses a raw-clip reader that only mentions a time-edit label', () => {
+    expect(() => run(`${REDACT};[1:v][fkv]overlay=0:0[leak];[rd_src]null[out]`)).toThrow(
+      /\[redact_unavailable\].*unredacted/
+    );
+  });
+
   it('refuses a second leg that reads the raw clip', () => {
     expect(() => run(`${REDACT};[1:v]scale=10:10[leak];[rd_src]null[out]`)).toThrow(
       /\[redact_unavailable\].*unredacted/

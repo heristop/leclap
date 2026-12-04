@@ -147,7 +147,7 @@ describe('options.redact is never silently dropped', () => {
         const renames = statements.filter((statement) => statement.startsWith(`[${raw}]setparams=colorspace=unknown[`));
         const labels = [`[${raw}]`, ...renames.map((statement) => `[${/\[([^\]]+)\]$/.exec(statement)?.[1]}]`)];
         // Engine nodes of a footage edit (trim windows, tone-map) keep the pixels: they may read the raw clip.
-        const timing = /\[(fk\d*v|ftm)\]/;
+        const timing = /\[(fk\d*v|ftm)\]$/;
         const readers = statements
           .filter((statement) => labels.some((label) => statement.startsWith(label)))
           .filter((statement) => !renames.includes(statement) && !timing.test(statement));

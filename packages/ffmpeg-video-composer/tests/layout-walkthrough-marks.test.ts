@@ -62,7 +62,8 @@ describe('walkthrough highlight', () => {
     expect(samples.map((sample) => sample.rect)).toEqual(samples.map(() => A));
 
     const place = walkthroughPlace(TWO, env());
-    const held = marks(TWO).filter((f) => values(f).enable === "'between(t,0.8,2.5)'");
+    // Half-open: the held box is gone on the frame the glide to the next region starts.
+    const held = marks(TWO).filter((f) => values(f).enable === "'gte(t,0.8)*lt(t,2.5)'");
     const at = mapSourceRect(A, place.fit as NonNullable<typeof place.fit>, place.rect);
 
     expect(held).toHaveLength(1);
@@ -100,7 +101,7 @@ describe('walkthrough highlight', () => {
     expect(arriving.every((sample, i) => i === 0 || sample.alpha > arriving[i - 1].alpha)).toBe(true);
     expect([...leaving, ...arriving].some((sample) => between(sample.rect))).toBe(false);
     // Nothing holds while the step without focus plays: the whole capture shows.
-    expect(marks(three).some((f) => values(f).enable === "'between(t,2.3,4)'")).toBe(false);
+    expect(marks(three).some((f) => values(f).enable === "'gte(t,2.3)*lt(t,4)'")).toBe(false);
   });
 
   it('draws in the focus colour and thickness, faded through its alpha', () => {

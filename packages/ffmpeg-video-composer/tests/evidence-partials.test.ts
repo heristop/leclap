@@ -433,14 +433,15 @@ describe('evidence partials: the walkthrough and the synthesis card', () => {
   });
 
   // The expansion of a walkthrough with no focus anywhere, written from the partial as it was before focus existed.
-  it('a walkthrough without focus expands exactly as before', async () => {
+  it('a walkthrough without focus expands exactly as before', () => {
     const sections = expanded(single('evidence-walkthrough', { steps: STEPS, clipSeconds: 6 })).sections as Bag[];
 
     expect(sections[0].type).toBe('video');
     expect(sections[0].layout).toBeUndefined();
-    await expect(`${JSON.stringify(sections, null, 2)}\n`).toMatchFileSnapshot(
-      'fixtures/evidence-baseline/walkthrough.expanded.json'
-    );
+    // Read, never a file snapshot: `-u` or a missing file must not rewrite the baseline.
+    const baseline = fs.readFileSync(path.join(here, 'fixtures/evidence-baseline/walkthrough.expanded.json'), 'utf8');
+
+    expect(`${JSON.stringify(sections, null, 2)}\n`).toBe(baseline);
   });
 
   it('holds the last walkthrough caption to the end of the clip', () => {

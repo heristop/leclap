@@ -568,13 +568,17 @@ describe('evidence house: a walkthrough with a step focus', () => {
     const commands = await walkCommands(focused);
 
     expect(commands).toContain('[wlk_c][wlk_p]overlay=32:152,drawbox=');
-    expect(commands).toMatch(/drawbox=[^,;]*t=3:enable='between\(t,1\.3,3\)'/);
+    expect(commands).toMatch(/drawbox=[^,;]*t=3:enable='gte\(t,1\.3\)\*lt\(t,3\)'/);
     expect(commands).not.toContain('$color');
   }, 120_000);
 
   it('compiles a walkthrough without focus to the video section it compiled to before', async () => {
-    await expect(await walkCommands(unfocused)).toMatchFileSnapshot(
-      'fixtures/evidence-baseline/walkthrough-no-focus.commands.txt'
+    // Read, never a file snapshot: `-u` or a missing file must not rewrite the baseline.
+    const baseline = fs.readFileSync(
+      path.join(here, 'fixtures/evidence-baseline/walkthrough-no-focus.commands.txt'),
+      'utf8'
     );
+
+    expect(await walkCommands(unfocused)).toBe(baseline);
   }, 120_000);
 });

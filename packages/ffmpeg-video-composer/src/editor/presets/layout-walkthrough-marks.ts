@@ -119,7 +119,8 @@ export function highlightMarks(
 
     if (!transition.to || transition.until <= settled) return moving;
 
-    const enable = `'between(t,${fmt(settled)},${fmt(transition.until)})'`;
+    // Half-open, as the samples are: the held box is gone on the frame the next transition starts.
+    const enable = windowExpr(settled, transition.until);
 
     return [...moving, ...box(mapped(transition.to), withAlpha(color, 1), thickness, enable)];
   });

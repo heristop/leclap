@@ -152,24 +152,20 @@ export function noteRead(head: string, scope: Scope): void {
   for (const reads of scope.reads ?? []) reads.add(head);
 }
 
-// What a key nothing answers is, when `pastEnd`: absent for an index past the end of a list, and for any key under a
-// value the ref gives (it may leave an optional key out). Else missing.
-function unanswered(holder: PartialValue, key: string, pastEnd: boolean, given: boolean): Found {
+// What a key nothing answers is, when `pastEnd`: absent for an index past the end of a list, and for a key a list
+// item leaves out (`inItem`: the path went through a list index; an item may leave an optional key out). A key a
+// plain object lacks stays missing: a typo, never a silent false. Else missing.
+function unanswered(holder: PartialValue, key: string, pastEnd: boolean, inItem: boolean): Found {
   if (!pastEnd) return MISSING;
 
-  return given || (Array.isArray(holder) && /^\d+$/.test(key)) ? ABSENT : MISSING;
-}
-
-// A variable whose value the ref gives (or content fills), rather than the partial's own default.
-function givenByRef(head: string, scope: Scope): boolean {
-  return scope.options.given?.has(head) === true || scope.options.content?.has(head) === true;
+  return inItem || (Array.isArray(holder) && /^\d+$/.test(key)) ? ABSENT : MISSING;
 }
 
 // `name`, or a path into a list or an object variable (`hold.at`, `size.0`). Null, or an object its `$when`
 // leaves out, anywhere on the way makes the reference absent; a variable or a path nothing answers is
 // missing, so its placeholder stays for later passes. A `$when` also reads an index past the end of a list as
 // absent (`pastEnd`): "is there a third step?" is a question about the list, not a name the partial lacks; so is
-// "does the second step give a focus?" about a value the ref gives.
+// "does the second step give a focus?" about a list item.
 export function lookup(reference: string, scope: Scope, pastEnd = false): Found {
   const [head, ...path] = reference.split('.');
 
@@ -177,8 +173,8 @@ export function lookup(reference: string, scope: Scope, pastEnd = false): Found 
 
   noteRead(head, scope);
 
-  const given = givenByRef(head, scope);
-
+  // List indices the path went through so far: a key missing past one is a list item's optional key.
+  let lists = 0;
   let holder: PartialValue = chosen(scope.variables[head], scope, head);
 
   for (const key of path) {
@@ -186,8 +182,9 @@ export function lookup(reference: string, scope: Scope, pastEnd = false): Found 
 
     const next = child(holder, key);
 
-    if (next === undefined) return unanswered(holder, key, pastEnd, given);
+    if (next === undefined) return unanswered(holder, key, pastEnd, lists > 0);
 
+    lists += Number(Array.isArray(holder));
     holder = chosen(next, scope, head);
   }
 

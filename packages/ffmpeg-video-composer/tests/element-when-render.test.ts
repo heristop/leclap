@@ -57,4 +57,16 @@ describe('element $when render', () => {
     expect(without).not.toBeNull();
     expect(await lumaAt(without as string, 1.2, 320, 4)).toBeGreaterThan(180);
   }, 240000);
+
+  it('renders a gated graphic inside an inline partial with variables', async () => {
+    const [card] = (descriptor as unknown as { sections: Array<Record<string, unknown>> }).sections;
+    const inline = {
+      ...descriptor,
+      sections: [{ type: 'partial', name: 'offer', variables: { tone: 'x' }, sections: [card] }],
+    } as unknown as TemplateDescriptor;
+    const withPrice = await compile(configFor('9 €'), inline);
+
+    expect(withPrice).not.toBeNull();
+    expect(await lumaAt(withPrice as string, 1.2, 320, 4)).toBeLessThan(40);
+  }, 240000);
 });

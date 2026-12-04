@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { templateDescriptorJsonSchema, type TemplateDescriptor } from '@/schemas/template.schemas';
 import { expandRepeats } from '@/core/repeat';
 import { expandSectionsSafe } from '@/core/expand-sections';
+import { assertEffectsResolved } from '@/core/assert-effects-resolved';
+import { resolveBuildFormat, resolveFormat } from '@/core/formats/resolve';
 import { BaseTemplateValidator } from '@/services/BaseTemplateValidator';
 import { GraphicSchema } from '@/schemas/graphics.schemas';
 import { BaseSectionSchema, InputSchema } from '@/schemas/section.schemas';
@@ -423,9 +425,9 @@ describe('a map or matte reference to a gated input', () => {
     };
     const errors = errorsOf(section);
 
+    // A map filter's text is not read for `@name`: the engine resolves it in maps[].inputs only.
     expect(errors.map((error) => [error.code, error.path])).toEqual([
       ['when_reference_dropped', 'sections[1].maps[1].inputs[0]'],
-      ['when_reference_dropped', 'sections[1].maps[1].filters[0].value'],
     ]);
     expect(String(errors[0].message)).toMatch(/sticker.*inputs\[1\].*price/);
     expect(errorsOf(section, { price: '9' })).toEqual([]);
@@ -454,5 +456,187 @@ describe('a map or matte reference to a gated input', () => {
       path: 'sections[1].inputs[1].options.mask.layer',
     });
     expect(String(errors[0].message)).toMatch(/matte.*inputs\[0\].*price/);
+  });
+});
+
+describe('an element gate inside an inline partial, through the effects guard', () => {
+  const inline = (extra: Bag) => ({
+    type: 'partial',
+    name: 'p',
+    ...extra,
+    sections: [
+      card({
+        graphics: [
+          { type: 'flash', id: 'b', $when: 'price' },
+          { type: 'bars', $when: 'tone' },
+        ],
+      }),
+    ],
+  });
+
+  it('reads a content gate on an element as authored, with or without partial variables', () => {
+    for (const extra of [{ variables: { tone: 'x' } }, {}]) {
+      const descriptor = template([inline(extra)]);
+
+      expect(() => assertEffectsResolved(descriptor)).not.toThrow();
+    }
+  });
+
+  it('still fills an element gate on a partial variable', () => {
+    const descriptor = template([inline({ variables: { tone: '' } })]);
+
+    expect(() => assertEffectsResolved(descriptor)).not.toThrow();
+  });
+});
+
+describe('raw index hints', () => {
+  const sticker = { name: 'sticker', url: 'sticker.png', type: 'image', $when: 'price' };
+
+  function hintsOf(maps: Bag[]): Bag[] {
+    return expandRepeats(template([card({ inputs: [sticker], maps })]), { price: '9' } as never, {})
+      .errors as unknown as Bag[];
+  }
+
+  it('names @video for the main clip', () => {
+    const [video, audio] = hintsOf([{ inputs: ['0:v', '0:a'], outputs: ['o'] }]);
+
+    expect(String(video.hint)).toContain('@video');
+    expect(String(audio.hint)).toContain('@video');
+  });
+
+  it('routes a raw pad of a map filter through maps[].inputs, since @name is not resolved there', () => {
+    const [found] = hintsOf([{ inputs: ['@sticker'], outputs: ['o'], filters: [{ type: 'overlay', value: '[1]' }] }]);
+
+    expect(found.path).toBe('sections[1].maps[0].filters[0].value');
+    expect(String(found.hint)).toMatch(/maps\[\]\.inputs/);
+    expect(String(found.hint)).toMatch(/gate the whole section/);
+  });
+});
+
+describe('a gate finding inside a repeat copy', () => {
+  it('names the item the copy was made from', () => {
+    const descriptor = template([
+      card({
+        name: 'row_{{ item.name }}',
+        repeat: { over: 'rows' },
+        graphics: [
+          { type: 'flash', id: 'badge', $when: 'item.price' },
+          { type: 'bars', at: 'badge.end' },
+        ],
+      }),
+    ]);
+    const { errors } = expandRepeats(descriptor, { rows: [{ name: 'a', price: '9' }, { name: 'b' }] } as never, {});
+
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toMatchObject({ code: 'when_reference_dropped', path: 'sections[1].graphics[1].at' });
+    expect(errors[0].message).toMatch(/\(item rows\[1\]\)$/);
+  });
+});
+
+describe('an assertion target and a gated element', () => {
+  const gated = [
+    { type: 'flash', id: 'badge', $when: 'price' },
+    { type: 'bars', id: 'bars' },
+  ];
+
+  function errorsOf(assert: Bag[], values: Record<string, unknown>): Bag[] {
+    return expandRepeats(template([card({ graphics: gated, assert })]), values as never, {}).errors as unknown as Bag[];
+  }
+
+  it('refuses an id the gate dropped', () => {
+    const errors = errorsOf([{ visibleBy: { target: 'badge', at: 1 } }, { before: ['bars', 'badge'] }], {});
+
+    expect(errors.map((error) => [error.code, error.path])).toEqual([
+      ['when_reference_dropped', 'sections[1].assert[0].visibleBy.target'],
+      ['when_reference_dropped', 'sections[1].assert[1].before[1]'],
+    ]);
+    expect(errorsOf([{ visibleBy: { target: 'badge', at: 1 } }], { price: '9' })).toEqual([]);
+  });
+
+  it('refuses a positional target in a list with a gated entry, kept or not', () => {
+    for (const values of [{}, { price: '9' }]) {
+      const errors = errorsOf([{ inFrame: 'graphics[1]' }, { inFrame: 'filters[0]' }], values);
+
+      expect(errors).toHaveLength(1);
+      expect(errors[0]).toMatchObject({ code: 'when_index_ref', path: 'sections[1].assert[0].inFrame' });
+      expect(String(errors[0].hint)).toMatch(/id/);
+    }
+  });
+});
+
+describe('formats and gated elements', () => {
+  const descriptor = (formats: Bag, sections?: Bag[]) =>
+    ({
+      ...template(sections ?? [card({ graphics: [{ type: 'flash', id: 'badge', $when: 'price' }] })]),
+      formats,
+    }) as unknown as TemplateDescriptor;
+  const byId = (section: string, id: string) => ({
+    portrait: { sections: { [section]: { graphics: { byId: { [id]: { at: 1 } } } } } },
+  });
+
+  function built(template: TemplateDescriptor, values: Record<string, unknown>): Bag[] {
+    const result = expandSectionsSafe(template, values);
+
+    expect(result.ok).toBe(true);
+
+    return sectionsOf(resolveBuildFormat(result.ok ? result.data : template, 'portrait'));
+  }
+
+  it('skips a byId patch of an element the gate dropped, and patches it when kept', () => {
+    expect(built(descriptor(byId('card', 'badge')), { price: '' })[1].graphics).toEqual([]);
+    expect(built(descriptor(byId('card', 'badge')), { price: '9' })[1].graphics).toEqual([
+      { type: 'flash', id: 'badge', at: 1 },
+    ]);
+  });
+
+  it('still refuses an id the section never had', () => {
+    expect(() => built(descriptor(byId('card', 'ghost')), { price: '' })).toThrow(/No id "ghost"/);
+  });
+
+  it('skips a byId patch of an element a repeat copy dropped', () => {
+    const rows = card({
+      name: 'row_{{ item.name }}',
+      repeat: { over: 'rows' },
+      graphics: [{ type: 'flash', id: 'badge', $when: 'item.price' }],
+    });
+    const sections = built(descriptor(byId('row_b', 'badge'), [rows]), {
+      rows: [{ name: 'a', price: '9' }, { name: 'b' }],
+    });
+
+    expect(sections.map((section) => section.graphics)).toEqual([undefined, [{ type: 'flash', id: 'badge' }], []]);
+  });
+
+  it('refuses $when inside a format override', () => {
+    const replaced = descriptor({
+      portrait: { sections: { card: { graphics: [{ type: 'flash', $when: 'price' }] } } },
+    });
+    const result = expandSectionsSafe(replaced, { price: '' });
+    const issues = resolveFormat(result.ok ? result.data : replaced, 'portrait').issues;
+
+    expect(issues).toHaveLength(1);
+    expect(issues[0]).toMatchObject({
+      code: 'when_in_format',
+      path: 'formats.portrait.sections.card.graphics[0].$when',
+    });
+    expect(String(issues[0].hint)).toMatch(/template itself/);
+
+    const validated = new BaseTemplateValidator().validateTemplate(replaced);
+
+    expect((validated.errors ?? []).map((error) => error.code)).toContain('when_in_format');
+  });
+});
+
+describe('an element gate inside a registered partial definition', () => {
+  it('is the partial-variable gate, so a declared field name there is partial_when_unknown', () => {
+    const definition = {
+      id: 'bump',
+      variables: { tone: 'x' },
+      sections: [card({ graphics: [{ type: 'flash', $when: 'price' }] })],
+    };
+    const descriptor = { ...template([{ type: 'partial', ref: 'bump' }]), partials: [definition] };
+
+    expect(failure(descriptor as unknown as TemplateDescriptor, { price: '9' })).toMatchObject({
+      code: 'partial_when_unknown',
+    });
   });
 });

@@ -86,6 +86,28 @@ function shapeIssue(path: string, message: string, hint: string): ValidationErro
   return { path, message, code: 'format_override_invalid', hint, kind: 'judgement' };
 }
 
+// Every `$when` inside the overrides: a gate is evaluated on the template's elements, before the formats apply,
+// so one written in an override would never be read and its element would always be drawn.
+function whenFindings(node: unknown, path: string): ValidationError[] {
+  if (Array.isArray(node)) return node.flatMap((entry, index) => whenFindings(entry, joinPath(path, index)));
+
+  if (!isPlainObject(node)) return [];
+
+  return Object.entries(node).flatMap(([key, value]): ValidationError[] => {
+    if (key !== '$when') return whenFindings(value, joinPath(path, key));
+
+    return [
+      {
+        path: joinPath(path, key),
+        message: '$when is not read inside formats: the element would be drawn whatever its gate',
+        code: 'when_in_format',
+        hint: 'Put the $when on the element in the template itself; a byId patch of a gated element follows its gate.',
+        kind: 'judgement',
+      },
+    ];
+  });
+}
+
 /** The override for `format`, after checking the `formats` block's own shape. */
 function overrideFor(
   formats: unknown,
@@ -104,6 +126,8 @@ function overrideFor(
   for (const key of Object.keys(formats).filter((name) => !isFormatName(name) && !name.startsWith('_'))) {
     issues.push(unknownTarget(joinPath('formats', key), 'format', key, [...FORMAT_NAMES]));
   }
+
+  issues.push(...whenFindings(formats, 'formats'));
 
   const source = overrideKey(formats, format, mode);
 

@@ -4,6 +4,7 @@ import { specAtPath } from './fields/structured';
 import { mentionsScope, replaceScope } from './fields/scopes';
 import { fillItem, type ItemFill } from './repeat-fill';
 import { gate, gateElements, gateList, pruneSections, within } from './repeat-gate';
+import { renameDropped, withPrunedFormats, type DroppedId } from './when-formats';
 import { RepeatSchema, type Repeat } from '../schemas/repeat.schemas';
 import type { TemplateDescriptor } from '../schemas/template.schemas';
 import type { FieldSpec } from '../schemas/fields.schemas';
@@ -48,6 +49,8 @@ interface Walk {
   known: ReadonlySet<string>;
   budget: VariableBudget;
   errors: ValidationError[];
+  /** The element ids the gates dropped, by the name each section renders under (core/repeat-gate.ts). */
+  droppedIds: DroppedId[];
 }
 
 export interface RepeatOptions {
@@ -171,9 +174,22 @@ function suffixed(value: unknown, scope: string, index: number, fallback = ''): 
 function copyOf(section: Bag, fill: ItemFill, scopes: Scope[], walk: Walk, standIn: boolean): Bag {
   const { scope, index } = fill;
   const inner = [...scopes, { name: scope, value: fill.item as FieldValue, at: fill.at, index, standIn }];
+  const errors = walk.errors.length;
+  const ids = walk.droppedIds.length;
   // Gated before any placeholder is filled, as the sections of an inline partial copy are.
   const base = gateElements(pruneSections(strip(section), inner, fill.path, walk), inner, fill.path, walk);
 
+  // A gate finding is at the authored path, shared by every copy: its message names the item, as a fill refusal does.
+  for (const error of walk.errors.slice(errors)) error.message = `${error.message} (item ${fill.at})`;
+
+  const copy = namedCopy(section, base, fill, scope, index);
+
+  renameDropped(walk.droppedIds.slice(ids), copy);
+
+  return copy;
+}
+
+function namedCopy(section: Bag, base: Bag, fill: ItemFill, scope: string, index: number): Bag {
   if (section.type === 'partial') {
     const authored = typeof section.prefix === 'string' ? section.prefix : '';
     const fallback = typeof section.ref === 'string' && section.ref.trim() !== '' ? section.ref.trim() : 'partial';
@@ -313,7 +329,12 @@ function walkSections(
     const gated = gateElements(entry, scopes, at, walk);
 
     if (gated.type === 'partial' && Array.isArray(gated.sections)) {
-      return [withSections(gated, walkSections(gated.sections, scopes, `${at}.sections`, within(gated, walk)))];
+      const ids = walk.droppedIds.length;
+      const inner = walkSections(gated.sections, scopes, `${at}.sections`, within(gated, walk));
+
+      renameDropped(walk.droppedIds.slice(ids), gated);
+
+      return [withSections(gated, inner)];
     }
 
     return [gated];
@@ -346,6 +367,7 @@ function walkOf(descriptor: TemplateDescriptor, values: Record<string, FieldValu
     known: new Set([...(options.known ?? []), ...declaredFields(descriptor.global).map((field) => field.name)]),
     budget: options.budget ?? requestBudget(),
     errors: [],
+    droppedIds: [],
   };
 }
 
@@ -376,15 +398,19 @@ export function expandRepeats(
     sections.some((section, index) => section !== authored[index]) ||
     expandedPartials.some((partial, index) => partial !== partials[index]);
 
+  // Dropping an element rebuilds its section, so a pruned `formats` only ever comes with changed sections.
   if (!changed) return { descriptor, errors: walk.errors };
 
   return {
-    descriptor: {
-      ...descriptor,
-      ...(global !== descriptor.global && { global: global as TemplateDescriptor['global'] }),
-      sections: sections as unknown as TemplateDescriptor['sections'],
-      ...(partials.length > 0 && { partials: expandedPartials as unknown as TemplateDescriptor['partials'] }),
-    },
+    descriptor: withPrunedFormats(
+      {
+        ...descriptor,
+        ...(global !== descriptor.global && { global: global as TemplateDescriptor['global'] }),
+        sections: sections as unknown as TemplateDescriptor['sections'],
+        ...(partials.length > 0 && { partials: expandedPartials as unknown as TemplateDescriptor['partials'] }),
+      },
+      walk.droppedIds
+    ),
     errors: walk.errors,
   };
 }

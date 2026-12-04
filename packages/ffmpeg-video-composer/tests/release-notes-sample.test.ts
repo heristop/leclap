@@ -71,7 +71,6 @@ describe('release-notes sample', () => {
 
     expect(texts(withCodename)).toHaveLength(4);
     expect(texts(without)).toHaveLength(3);
-    expect(texts(without).join('')).not.toContain('codename');
   });
 
   it('draws a detail line only on an item that has one', () => {

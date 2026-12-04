@@ -71,7 +71,7 @@ for (const viewport of viewports) {
     )
       .flat()
       .filter((found) => found !== null);
-    const { rects, warnings } = redactRects(boxes, size.width / viewport.width, size);
+    const { rects, warnings } = redactRects(boxes, size.width / viewport.width, size, redact);
     const redacted = withCapturedRedact(withRect, { viewport: viewport.name, side: SIDES.indexOf(side), rects });
 
     for (const warning of warnings) console.warn(`${viewport.name} ${side}: ${warning}`);

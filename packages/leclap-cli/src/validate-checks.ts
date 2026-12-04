@@ -41,8 +41,8 @@ export async function attachMediaErrors(
   return attachCaptureFindings(result, data, inputs);
 }
 
-// The captures against the size of their viewport: a size that is not its viewport's is an error, a rect past
-// the capture an advisory (the same findings a render makes before it compiles).
+// The captures against the size of their viewport: a size that is not its viewport's, or a redact rect not
+// fully inside the capture, is an error, any other rect past it an advisory (the same findings a render makes before it compiles).
 async function attachCaptureFindings(
   result: ValidationResult,
   data: unknown,

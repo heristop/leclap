@@ -82,15 +82,21 @@ describe('evidence CI examples', () => {
     expect(warnings).toEqual([]);
   });
 
-  it('drops a redact rect fully off the capture, and the ninth, with a warning each', () => {
-    const boxes = Array.from({ length: 9 }, (_, index) => ({ x: index * 10, y: 0, width: 5, height: 5 }));
-    const { rects, warnings } = redactRects(boxes, 1, { width: 1280, height: 720 });
+  it('drops a redact box fully off the capture with a warning', () => {
     const off = redactRects([{ x: 5000, y: 0, width: 5, height: 5 }], 1, { width: 1280, height: 720 });
 
-    expect(rects).toHaveLength(8);
-    expect(warnings).toEqual(['redact is limited to 8 rects: 1 dropped']);
     expect(off.rects).toEqual([]);
     expect(off.warnings).toHaveLength(1);
+  });
+
+  it('throws on a ninth redact rect, naming the selectors and the count', () => {
+    const boxes = Array.from({ length: 9 }, (_, index) => ({ x: index * 10, y: 0, width: 5, height: 5 }));
+    const capture = { width: 1280, height: 720 };
+
+    expect(redactRects(boxes.slice(0, 8), 1, capture, ['.card']).rects).toHaveLength(8);
+    expect(() => redactRects(boxes, 1, capture, ['.card', '#email'])).toThrow(
+      /9 regions match \.card, #email, but redact takes 8.*narrow the selector/
+    );
   });
 
   it('writes the redact list on a side and clears it when none is given', () => {

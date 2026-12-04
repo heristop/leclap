@@ -22,7 +22,8 @@ export function withCapturedRect(
 export function redactRects(
   boxes: BoundingBox[],
   scale: number,
-  capture: { width: number; height: number }
+  capture: { width: number; height: number },
+  selectors?: string[]
 ): { rects: CaptureRect[]; warnings: string[] };
 export function withCapturedRedact(
   content: EvidenceContent,

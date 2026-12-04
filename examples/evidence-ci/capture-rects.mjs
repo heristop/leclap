@@ -34,10 +34,11 @@ export function withCapturedRect(content, { viewport, side, rect, focus }) {
 }
 
 /**
- * The redact rects of the boxes, in capture pixels and clamped to the capture, at most 8. A box fully off the
- * capture, and any past the eighth, is dropped with a warning: a clamped rect still covers what it can see.
+ * The redact rects of the boxes, in capture pixels and clamped to the capture. A box fully off the capture is
+ * dropped with a warning (nothing of it is visible). More than 8 regions throw: the recording must fail rather
+ * than leave a secret unredacted.
  */
-export function redactRects(boxes, scale, capture) {
+export function redactRects(boxes, scale, capture, selectors = []) {
   const warnings = [];
   const inside = [];
 
@@ -53,11 +54,13 @@ export function redactRects(boxes, scale, capture) {
     if (w <= 0 || h <= 0) warnings.push(`a redact box is off the ${capture.width}×${capture.height} capture: dropped`);
   }
 
-  const extra = inside.length - MAX_REDACT;
+  if (inside.length > MAX_REDACT) {
+    throw new Error(
+      `${inside.length} regions match ${selectors.join(', ')}, but redact takes ${MAX_REDACT}: narrow the selector or split the rects across runs`
+    );
+  }
 
-  if (extra > 0) warnings.push(`redact is limited to ${MAX_REDACT} rects: ${extra} dropped`);
-
-  return { rects: inside.slice(0, MAX_REDACT), warnings };
+  return { rects: inside, warnings };
 }
 
 /** A copy of the content with the rects as viewports[name].sides[side].redact. No rects clears that side's list,

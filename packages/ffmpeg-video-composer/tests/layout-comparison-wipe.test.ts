@@ -161,6 +161,7 @@ describe('comparison wipe lowering', () => {
 
     expect(() => comparisonGraph(layout({ focus: { rects } }), env())).toThrow(/comparison_wipe_rects/);
     expect(() => comparisonGraph(layout({ spotlight: { rects } }), env())).toThrow(/comparison_wipe_rects/);
+    expect(() => comparisonGraph(layout({ outline: { rects } }), env())).toThrow(/comparison_wipe_rects/);
   });
 
   it('declared sizes that differ refuse a wipe', () => {

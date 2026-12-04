@@ -143,36 +143,59 @@ function pill(env: LabelEnv, x: number, band: Band, width: number, color: string
   return [{ type: 'drawbox', values }];
 }
 
-function paneLabels(layout: ComparisonLayout, env: LabelEnv, index: number, rect: Rect, band: Band): Filter[] {
+// The after pane of a wipe mirrors its copy: the pill hugs the pane's right edge, the chip ends before it.
+function pillX(rect: Rect, width: number, mirrored: boolean): number {
+  return mirrored ? rect.x + rect.w - width : rect.x;
+}
+
+function chipLeft(chip: string, edge: number, band: Band, mirrored: boolean): number {
+  if (!mirrored) return edge;
+
+  // The width of a mirrored chip is estimated from the glyph width.
+  return edge - even(drawnText(chip).length * band.size.chip * GLYPH_WIDTH);
+}
+
+interface Placed {
+  filters: Filter[];
+  /** Where the chip is anchored: the pill's far edge, or the pane edge when there is no pill. */
+  edge: number;
+}
+
+function labelPart(layout: ComparisonLayout, env: LabelEnv, index: number, rect: Rect, band: Band): Placed {
   const pane = layout.panes[index];
+  const mirrored = index === 1 && layout.reveal === 'wipe';
+
+  if (!pane.label) return { filters: [], edge: mirrored ? rect.x + rect.w : rect.x };
+
+  const { width } = paneLabelGeometry(layout, band.frame, pane.label);
+  const x = pillX(rect, width, mirrored);
   // One baseline for the label and the chip, set by the label size.
   const baseline = band.top + band.height / 2 + band.size.label * CAP_RATIO;
-  const filters: Filter[] = [];
-  let chipX = rect.x;
+  const filters = [
+    ...pill(env, x, band, width, pane.accent ?? ACCENTS[index]),
+    drawText(layout, env, {
+      text: pane.label,
+      x: `${x}+(${width}-text_w)/2`,
+      baseline,
+      size: band.size.label,
+      color: layout.labels?.color ?? LABEL_COLOR,
+    }),
+  ];
 
-  if (pane.label) {
-    const { width } = paneLabelGeometry(layout, band.frame, pane.label);
+  return { filters, edge: mirrored ? x - band.margin : x + width + band.margin };
+}
 
-    chipX = rect.x + width + band.margin;
-    filters.push(
-      ...pill(env, rect.x, band, width, pane.accent ?? ACCENTS[index]),
-      drawText(layout, env, {
-        text: pane.label,
-        x: `${rect.x}+(${width}-text_w)/2`,
-        baseline,
-        size: band.size.label,
-        color: layout.labels?.color ?? LABEL_COLOR,
-      })
-    );
-  }
+function paneLabels(layout: ComparisonLayout, env: LabelEnv, index: number, rect: Rect, band: Band): Filter[] {
+  const { filters, edge } = labelPart(layout, env, index, rect, band);
+  const chip = layout.panes[index].chip;
 
-  if (pane.chip) {
-    const color = layout.labels?.chipColor ?? CHIP_COLOR;
+  if (!chip) return filters;
 
-    filters.push(drawText(layout, env, { text: pane.chip, x: String(chipX), baseline, size: band.size.chip, color }));
-  }
+  const baseline = band.top + band.height / 2 + band.size.label * CAP_RATIO;
+  const color = layout.labels?.chipColor ?? CHIP_COLOR;
+  const x = chipLeft(chip, edge, band, index === 1 && layout.reveal === 'wipe');
 
-  return filters;
+  return [...filters, drawText(layout, env, { text: chip, x: String(x), baseline, size: band.size.chip, color })];
 }
 
 function hasCopy(layout: ComparisonLayout): boolean {

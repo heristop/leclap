@@ -9,7 +9,7 @@ import type { Filter } from '@/core/types';
 import { ComparisonLayoutSchema, type ComparisonLayout } from '@/schemas/layout.schemas';
 import { comparisonRects, type Rect } from '@/core/layout/comparison-geometry';
 import type { LayoutEnv } from '@/editor/presets/layout';
-import { labelFilters } from '@/editor/presets/layout-labels';
+import { labelFilters, paneLabelGeometry } from '@/editor/presets/layout-labels';
 import { comparisonGraph } from '@/editor/presets/layout-comparison';
 
 function layout(overrides: Record<string, unknown> = {}, panes?: Record<string, unknown>[]): ComparisonLayout {
@@ -52,6 +52,44 @@ function of(filters: Filter[], type: string): Filter[] {
 function values(filter: Filter): Record<string, unknown> {
   return (filter.values ?? {}) as Record<string, unknown>;
 }
+
+describe('labelFilters on a wipe', () => {
+  const wiped = () => layout({ reveal: 'wipe' });
+  const rects = (l: ComparisonLayout) => rectsOf(l);
+
+  it("the after pill sits at the pane's right edge", () => {
+    const l = wiped();
+    const [, R] = rects(l);
+    const { width } = paneLabelGeometry(l, FRAME, 'Après');
+    const boxes = of(labelFilters(l, rects(l), env()), 'drawbox').map(values);
+
+    expect(Number(boxes[1].x)).toBe(R.x + R.w - width);
+    expect(Number(boxes[1].w)).toBe(width);
+  });
+
+  it('its chip ends before the pill', () => {
+    const l = wiped();
+    const filters = labelFilters(l, rects(l), env());
+    const pill = Number(of(filters, 'drawbox').map(values)[1].x);
+    const chip = of(filters, 'drawtext')
+      .map(values)
+      .find((v) => v.textExpr === 'v2.0');
+
+    expect(Number(chip?.x)).toBeLessThan(pill);
+  });
+
+  it('the before label is unchanged', () => {
+    const l = wiped();
+    const side = layout({ reveal: 'side-by-side' });
+    const [a] = rects(side);
+    const first = (ls: ComparisonLayout) =>
+      labelFilters(ls, [a, a], env()).filter(
+        (f) => JSON.stringify(f).includes('f96f99') || /Avant|v1\.0/.test(JSON.stringify(f))
+      );
+
+    expect(first(l)).toEqual(first(side));
+  });
+});
 
 describe('labelFilters', () => {
   it('draws no pill at labelHeight 0 (drawbox reads h=0 as the whole frame), and keeps the copy', () => {

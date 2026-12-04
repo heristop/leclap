@@ -16,10 +16,10 @@ import { wipeEdge } from './wipe-edge';
 const DIVIDER = { color: '#FFFFFF', width: 4 };
 
 function assertOneRegion(layout: ComparisonLayout): void {
-  if (!layout.focus?.rects && !layout.spotlight?.rects) return;
+  if (!layout.focus?.rects && !layout.spotlight?.rects && !layout.outline?.rects) return;
 
   throw new Error(
-    '[comparison_wipe_rects] a wipe shows both captures in one pane: give focus and spotlight one rect, not per-pane rects'
+    '[comparison_wipe_rects] a wipe shows both captures in one pane: give focus, spotlight and outline one rect, not per-pane rects'
   );
 }
 

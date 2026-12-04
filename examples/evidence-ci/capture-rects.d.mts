@@ -25,6 +25,11 @@ export function redactRects(
   capture: { width: number; height: number },
   selectors?: string[]
 ): { rects: CaptureRect[]; warnings: string[] };
+export function redactMatches(
+  matches: { selector: string; boxes: BoundingBox[] }[],
+  scale: number,
+  capture: { width: number; height: number }
+): { rects: CaptureRect[]; warnings: string[] };
 export function withCapturedRedact(
   content: EvidenceContent,
   options: { viewport: string; side: number; rects: CaptureRect[] }

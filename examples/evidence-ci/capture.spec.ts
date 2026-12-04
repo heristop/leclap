@@ -12,7 +12,7 @@
 import { test, type Browser, type Page } from '@playwright/test';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { captureRect, redactRects, withCapturedRect, withCapturedRedact } from './capture-rects.mjs';
+import { captureRect, redactMatches, withCapturedRect, withCapturedRedact } from './capture-rects.mjs';
 
 const SIDES = ['before', 'after'] as const;
 const side = process.env.EVIDENCE_SIDE as (typeof SIDES)[number];
@@ -62,22 +62,19 @@ for (const viewport of viewports) {
     });
 
     // Every node a selector matches, not only the first: a repeated card number is as private as the first one.
-    const boxes = (
-      await Promise.all(
-        redact.map(async (selector) =>
-          Promise.all((await page.locator(selector).all()).map((node) => node.boundingBox()))
-        )
-      )
-    )
-      .flat()
-      .filter((found) => found !== null);
-    const { rects, warnings } = redactRects(boxes, size.width / viewport.width, size, redact);
+    const matches = await Promise.all(
+      redact.map(async (selector) => ({
+        selector,
+        boxes: (await Promise.all((await page.locator(selector).all()).map((node) => node.boundingBox()))).filter(
+          (found) => found !== null
+        ),
+      }))
+    );
+    // Every selector must match something visible: one that matches nothing throws, naming it.
+    const { rects, warnings } = redactMatches(matches, size.width / viewport.width, size);
     const redacted = withCapturedRedact(withRect, { viewport: viewport.name, side: SIDES.indexOf(side), rects });
 
     for (const warning of warnings) console.warn(`${viewport.name} ${side}: ${warning}`);
-
-    if (redact.length > 0 && rects.length === 0)
-      throw new Error(`EVIDENCE_REDACT matched nothing on screen at ${viewport.name}`);
 
     writeFileSync(contentFile, `${JSON.stringify(redacted, null, 2)}\n`);
 

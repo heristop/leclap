@@ -64,7 +64,7 @@ bash evidence/capture.sh before ../base                                         
 `EVIDENCE_REDACT='<selector>[,<selector>…]'` writes the bounding box of every node each selector matches (all of them, not
 the first) into `pr/content.json` as the `redact` list of the side being recorded, in capture pixels, clamped to the capture,
 at most 8. The video shows those regions pixelated (`evidence.redact.block` in `leclap.config.json`, 16 by default). A
-box off the capture is dropped with a warning; more than 8 regions, or selectors that match nothing, fail the run (narrow the selector or split the rects across runs). The rects are read once, at the end of the flow, so a node that moves during the clip is covered only where it was then. A side
+box off the capture is dropped with a warning; more than 8 regions, or any selector that matches no visible node in the capture (each one is checked, and the error names it), fail the run (narrow the selector or split the rects across runs). The rects are read once, at the end of the flow, so a node that moves during the clip is covered only where it was then. A side
 recorded without the variable has its list cleared:
 
 ```bash

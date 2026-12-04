@@ -34356,7 +34356,7 @@
                     "maximum": 64
                   },
                   "size": {
-                    "description": "Capture size [w, h] in pixels, used only when the host cannot probe the source; the focus and the spotlight need a known size.",
+                    "description": "Capture size [w, h] in pixels, used only when the host cannot probe the source; the focus and the spotlight need a known size. Never used to redact: a pane `redact` needs the probed size.",
                     "type": "array",
                     "prefixItems": [
                       {
@@ -34386,7 +34386,7 @@
                     "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$"
                   },
                   "redact": {
-                    "description": "Rects of this pane's capture to pixelate, in capture pixels (at most 8). They are pixelated before the pane is trimmed, slowed, fitted, zoomed or held, so no frame shows the pixels under them, whatever the zoom does. Needs the capture size (probed, or `size`); without it the render stops.",
+                    "description": "Rects of this pane's capture to pixelate, in capture pixels (at most 8). They are pixelated before the pane is trimmed, slowed, fitted, zoomed or held, so no frame shows the pixels under them, whatever the zoom does. Needs the probed capture size: the pane source must be a `--video` binding the host can probe. A declared `size` is never used to redact, and a pane without a probed size stops the render (`redact_unavailable`).",
                     "maxItems": 8,
                     "type": "array",
                     "items": {

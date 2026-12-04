@@ -8,6 +8,7 @@ import { promisify } from 'node:util';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   captureRect,
+  redactMatches,
   redactRects,
   withCapturedRedact,
   withCapturedRect,
@@ -97,6 +98,49 @@ describe('evidence CI examples', () => {
     expect(() => redactRects(boxes, 1, capture, ['.card', '#email'])).toThrow(
       /9 regions match \.card, #email, but redact takes 8.*narrow the selector/
     );
+  });
+
+  it('throws naming every selector that matched nothing visible, even when another matched', () => {
+    const capture = { width: 1280, height: 720 };
+    const seen = { x: 10, y: 10, width: 5, height: 5 };
+    const offCapture = { x: 5000, y: 0, width: 5, height: 5 };
+
+    const ok = redactMatches(
+      [
+        { selector: '#email', boxes: [seen] },
+        { selector: '.token', boxes: [seen, seen] },
+      ],
+      1,
+      capture
+    );
+
+    expect(ok.rects).toHaveLength(3);
+    expect(() =>
+      redactMatches(
+        [
+          { selector: '#email', boxes: [seen] },
+          { selector: '.tokne', boxes: [] },
+          { selector: '.hidden', boxes: [offCapture] },
+        ],
+        1,
+        capture
+      )
+    ).toThrow(/matched nothing visible.*\.tokne.*\.hidden/);
+  });
+
+  it('keeps the ninth-rect refusal across selectors', () => {
+    const boxes = Array.from({ length: 5 }, (_, index) => ({ x: index * 10, y: 0, width: 5, height: 5 }));
+
+    expect(() =>
+      redactMatches(
+        [
+          { selector: '.a', boxes },
+          { selector: '.b', boxes },
+        ],
+        1,
+        { width: 1280, height: 720 }
+      )
+    ).toThrow(/10 regions match \.a, \.b/);
   });
 
   it('writes the redact list on a side and clears it when none is given', () => {

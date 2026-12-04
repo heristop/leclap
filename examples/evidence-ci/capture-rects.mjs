@@ -63,6 +63,29 @@ export function redactRects(boxes, scale, capture, selectors = []) {
   return { rects: inside, warnings };
 }
 
+/**
+ * The redact rects of every selector's boxes (`[{ selector, boxes }]`, one entry per selector). Each selector must
+ * leave at least one box inside the capture: one that matched nothing visible throws, naming it, because a typo
+ * in one selector would otherwise record a capture with that secret in clear.
+ */
+export function redactMatches(matches, scale, capture) {
+  const selectors = matches.map((match) => match.selector);
+  const results = matches.map((match) => ({ selector: match.selector, ...redactRects(match.boxes, scale, capture) }));
+  const empty = results.filter((result) => result.rects.length === 0).map((result) => result.selector);
+
+  if (empty.length > 0) throw new Error(`EVIDENCE_REDACT matched nothing visible in the capture: ${empty.join(', ')}`);
+
+  const rects = results.flatMap((result) => result.rects);
+
+  if (rects.length > MAX_REDACT) {
+    throw new Error(
+      `${rects.length} regions match ${selectors.join(', ')}, but redact takes ${MAX_REDACT}: narrow the selector or split the rects across runs`
+    );
+  }
+
+  return { rects, warnings: results.flatMap((result) => result.warnings) };
+}
+
 /** A copy of the content with the rects as viewports[name].sides[side].redact. No rects clears that side's list,
  * so a run without EVIDENCE_REDACT leaves nothing from an earlier run. */
 export function withCapturedRedact(content, { viewport, side, rects }) {

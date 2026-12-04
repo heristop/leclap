@@ -66,4 +66,4 @@ export { cameraEndOfChain, framedCamera } from './camera';
 export { sectionFootageHead } from '../utils/footage-section';
 export { reframeFilters } from '../utils/reframe';
 export { redactFilter, redactLeg } from './redact-chain';
-export { assertRedactedGraph } from '../utils/redact-guard';
+export { assertRedactedGraph, assertNoCutaways } from '../utils/redact-guard';

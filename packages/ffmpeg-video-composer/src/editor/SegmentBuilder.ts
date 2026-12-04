@@ -60,6 +60,7 @@ import {
   redactFilter,
   redactLeg,
   assertRedactedGraph,
+  assertNoCutaways,
   sectionFootageHead,
 } from './presets/motion-chain';
 
@@ -915,6 +916,8 @@ class SegmentBuilder {
     this.mapManager.sourceTap = null;
 
     if (!this.section.options?.redact?.length) return;
+
+    assertNoCutaways(this.section.name, this.section.cutaways);
 
     // Throws redact_unavailable now when the capture size is unknown.
     redactFilter(this.section.options, this.redactCapture());

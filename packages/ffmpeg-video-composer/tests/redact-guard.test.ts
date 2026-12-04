@@ -59,6 +59,14 @@ const SHAPES: Record<string, { section: Record<string, unknown>; options?: Recor
     },
   },
   cutaway: { section: { cutaways: [{ url: still, at: 0.2, duration: 0.3 }] } },
+  'cutaway with keep': {
+    section: { cutaways: [{ url: still, at: 0.2, duration: 0.3 }] },
+    options: { keep: [[0, 0.9]] },
+  },
+  'cutaway with trimSilence': {
+    section: { cutaways: [{ url: still, at: 0.2, duration: 0.3 }] },
+    options: { trimSilence: { gaps: { minSilence: 0.6, margin: 0.15, threshold: -35 } } },
+  },
   project_video: { section: { type: 'project_video' } },
   'project_video with input': { section: { type: 'project_video', inputs: [image] }, options: { fit: 'off' } },
 };
@@ -118,7 +126,12 @@ const RENDERS = [
   'one kept window',
   'two kept windows',
 ];
-const REFUSED = ['cutaway', 'authored maps mixing @video and the raw index'];
+const REFUSED = [
+  'cutaway',
+  'cutaway with keep',
+  'cutaway with trimSilence',
+  'authored maps mixing @video and the raw index',
+];
 
 describe('options.redact is never silently dropped', () => {
   for (const [name, shape] of Object.entries(SHAPES)) {
@@ -130,6 +143,8 @@ describe('options.redact is never silently dropped', () => {
         if (RENDERS.includes(name)) expect(output, 'renders').not.toBeNull();
 
         if (REFUSED.includes(name)) expect(failure?.message ?? '', 'refused').toMatch(/\[redact_unavailable\]/);
+
+        if (name.startsWith('cutaway')) expect(output, 'refused, no output').toBeNull();
 
         if (!output) {
           expect(failure?.message ?? '').toMatch(/\[redact_unavailable\]/);

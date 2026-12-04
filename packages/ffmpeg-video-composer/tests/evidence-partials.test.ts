@@ -415,6 +415,34 @@ describe('evidence partials: the walkthrough and the synthesis card', () => {
     expect(opacity(layers[1]).at(-1)).toEqual({ t: 'cue:step3', v: 0 });
   });
 
+  it('a walkthrough with a step focus expands to a walkthrough layout', () => {
+    const focus = { x: 40, y: 40, w: 200, h: 100 };
+    const steps = [{ ...STEPS[0], focus }, STEPS[1]];
+    const sections = expanded(single('evidence-walkthrough', { steps, clipSeconds: 6 })).sections as Bag[];
+    const layout = sections[0].layout as Bag;
+
+    expect(sections).toHaveLength(1);
+    expect(sections[0].type).toBe('color_background');
+    expect(layout.type).toBe('walkthrough');
+    expect(layout.source).toBe('captures/capture.webm');
+    expect(layout.focus.style).toBe('highlight');
+    expect(layout.focus.steps).toEqual([{ at: 0.5, rect: focus }, { at: 2 }]);
+    expect((sections[0].options as Bag).duration).toBe(6);
+    expect(sections[0].cues).toEqual({ walkthrough: 0.5, step2: 2 });
+    expect(captions(sections[0])).toHaveLength(2);
+  });
+
+  // The expansion of a walkthrough with no focus anywhere, written from the partial as it was before focus existed.
+  it('a walkthrough without focus expands exactly as before', async () => {
+    const sections = expanded(single('evidence-walkthrough', { steps: STEPS, clipSeconds: 6 })).sections as Bag[];
+
+    expect(sections[0].type).toBe('video');
+    expect(sections[0].layout).toBeUndefined();
+    await expect(`${JSON.stringify(sections, null, 2)}\n`).toMatchFileSnapshot(
+      'fixtures/evidence-baseline/walkthrough.expanded.json'
+    );
+  });
+
   it('holds the last walkthrough caption to the end of the clip', () => {
     const sections = expanded(single('evidence-walkthrough', { steps: STEPS, clipSeconds: 6 })).sections as Bag[];
     const last = captions(sections[0]).at(-1) as Bag;

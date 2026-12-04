@@ -20,7 +20,8 @@ export interface ComparisonSource {
 export type ComparisonSourceCode =
   | 'comparison_source_too_short'
   | 'comparison_source_mismatch'
-  | 'comparison_rect_outside_source';
+  | 'comparison_rect_outside_source'
+  | 'walkthrough_rect_outside_source';
 
 export class ComparisonSourceError extends BaseError {
   constructor(
@@ -180,6 +181,21 @@ function assertRectsInside(section: string, layout: ComparisonLayout, captures: 
   }
 }
 
+// A walkthrough's focus regions are in capture pixels, read against its one probed capture.
+function assertStepRectsInside(section: string, layout: WalkthroughLayout, capture: ComparisonSource | null): void {
+  for (const [index, step] of (layout.focus?.steps ?? []).entries()) {
+    const rect = step.rect;
+
+    if (!capture || !rect || (rect.x + rect.w <= capture.w + 1 && rect.y + rect.h <= capture.h + 1)) continue;
+
+    throw new ComparisonSourceError(
+      'walkthrough_rect_outside_source',
+      `section "${section}": focus.steps[${index}].rect [${rect.x}, ${rect.y}, ${rect.w}, ${rect.h}] leaves the ` +
+        `capture (${capture.w}x${capture.h})`
+    );
+  }
+}
+
 /**
  * The probed `{ w, h, duration }` of each pane, by section name, for every section with a comparison layout (two
  * panes) or a walkthrough layout (one).
@@ -209,7 +225,10 @@ export async function probeComparisonSources(
 
   // Checked in section order, so the first failing section is the one reported.
   for (const { section, layout, captures } of probed) {
-    if (layout.type !== 'comparison') continue;
+    if (layout.type === 'walkthrough') {
+      assertStepRectsInside(section.name, layout, captures[0]);
+      continue;
+    }
 
     assertLongEnough(section.name, layout, captures);
     assertMatching(section.name, captures);

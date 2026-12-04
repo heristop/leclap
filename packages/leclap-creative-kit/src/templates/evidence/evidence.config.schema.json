@@ -1951,6 +1951,11 @@
                   "type": "null"
                 }
               ]
+            },
+            "focus": {
+              "type": "string",
+              "enum": ["highlight"],
+              "description": "How a walkthrough points at the region of each step that gives a focus: highlight frames it with a box in highlight.afterColor and highlight.thickness that eases in with the caption and glides to the next region."
             }
           },
           "additionalProperties": false,

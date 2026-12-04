@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { FilterGraphChain } from '@/core/types';
 import { layoutToFilters, type LayoutEnv } from '@/editor/presets/layout';
 import { walkthroughGraph } from '@/editor/presets/layout-walkthrough';
@@ -152,5 +152,40 @@ describe('walkthrough layout', () => {
 
     expect(codes('capture')).toEqual(['unknown_layout_source@sections[0].layout.source']);
     expect(codes('captures/capture.webm')).toEqual([]);
+  });
+
+  it('refuses a source that is a colour or a section name at validation', () => {
+    const template = (source: string) =>
+      ({
+        sections: [
+          { name: 'card', type: 'color_background', options: { duration: 2, backgroundColor: '#101010' } },
+          { name: 'walk', type: 'color_background', options: { duration: 2 }, layout: { type: 'walkthrough', source } },
+        ],
+      }) as unknown as TemplateDescriptor;
+    const codes = (source: string) => validateLayouts(template(source)).map((e) => `${e.code}@${e.path}`);
+
+    expect(codes('#ff0000')).toEqual(['walkthrough_source_not_capture@sections[1].layout.source']);
+    expect(codes('card')).toEqual(['walkthrough_source_not_capture@sections[1].layout.source']);
+    expect(codes('walk')).toEqual(['walkthrough_source_not_capture@sections[1].layout.source']);
+    expect(codes('captures/capture.webm')).toEqual([]);
+  });
+
+  it('draws the step highlight on the composed frame, after the overlay', () => {
+    const focus = { style: 'highlight', steps: [{ at: 0.5, rect: RECT }] };
+    const chains = walkthroughGraph(layout({ focus }), env({ sizes: [{ w: 1280, h: 720 }] }));
+    const last = chains.at(-1) as FilterGraphChain;
+
+    expect(last.filters[0]).toEqual({ type: 'overlay', value: '32:152' });
+    expect(last.filters.slice(1).length).toBeGreaterThan(0);
+    expect(last.filters.slice(1).every((f) => f.type === 'drawbox')).toBe(true);
+  });
+
+  it('a focus without a known capture size warns and draws the plain pane', () => {
+    const warn = vi.fn();
+    const focus = { style: 'highlight', steps: [{ at: 0.5, rect: RECT }] };
+    const plain = walkthroughGraph(layout(), env());
+
+    expect(walkthroughGraph(layout({ focus }), env({ warn }))).toEqual(plain);
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/\[walkthrough_focus_unavailable\]/));
   });
 });

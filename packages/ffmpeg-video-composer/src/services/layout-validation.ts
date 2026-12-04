@@ -1,5 +1,6 @@
 // Section layouts (schemas/layout.schemas.ts) beyond the schema: the section type must render a frame,
-// every pane source must name something drawable, and a wipe must start inside the section.
+// every pane source must name something drawable, a walkthrough's a capture, and a wipe must start inside the
+// section.
 
 import type { TemplateDescriptor } from '../schemas/template.schemas';
 import { LAYOUT_SECTION_TYPES, type SectionLayout } from '../schemas/layout.schemas';
@@ -63,6 +64,38 @@ function sourceErrors(
       },
     ];
   });
+}
+
+const NOT_A_CAPTURE: Record<string, string> = {
+  color: 'a colour',
+  self: 'its own section',
+  clip: 'a section with no media file',
+};
+
+// A walkthrough shows one capture: a colour, a section or the section itself would pass as a pane source and fail
+// at render (editor/presets/layout-walkthrough.ts).
+function walkthroughSourceErrors(
+  owner: LayoutOwner,
+  sections: readonly LayoutSectionRef[],
+  path: string,
+  bindings?: Readonly<Record<string, string>>
+): ValidationError[] {
+  const layout = owner.layout;
+
+  if (layout?.type !== 'walkthrough') return [];
+
+  const source = classifyLayoutSource(layout.source, sections, owner.name ?? '', bindings);
+
+  if (!source || source.kind === 'media') return [];
+
+  return [
+    {
+      path: `${path}.layout.source`,
+      message: `"${layout.source}" names ${NOT_A_CAPTURE[source.kind]}, and a walkthrough shows one capture`,
+      code: 'walkthrough_source_not_capture',
+      hint: 'Name the capture: a media path or URL, or a --video binding.',
+    },
+  ];
 }
 
 function wipeErrors(owner: LayoutOwner, path: string): ValidationError[] {
@@ -224,6 +257,7 @@ export function validateLayouts(
 
     return [
       ...sourceErrors(section, sections as LayoutSectionRef[], path, bindings),
+      ...walkthroughSourceErrors(section, sections as LayoutSectionRef[], path, bindings),
       ...wipeErrors(section, path),
       ...comparisonErrors(section, path, fps, frame),
     ];

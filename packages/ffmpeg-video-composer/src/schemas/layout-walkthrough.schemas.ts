@@ -19,6 +19,32 @@ const WalkthroughRedactRectSchema = z
 
 const Dimension = z.number().positive();
 
+// A step's region, in capture pixels (the probed capture, or the declared `size`).
+const WalkthroughFocusRectSchema = z
+  .object({
+    x: z.number().min(0),
+    y: z.number().min(0),
+    w: z.number().min(1),
+    h: z.number().min(1),
+  })
+  .strict();
+
+/** The longest a focus box takes to ease in, glide or fade out at a step (CAPTION_FADE by default). */
+export const WALKTHROUGH_FOCUS_RAMP = 0.3;
+
+const WalkthroughFocusSchema = z
+  .object({
+    style: z.enum(['highlight']),
+    steps: z
+      .array(z.object({ at: z.number().min(0), rect: WalkthroughFocusRectSchema.optional() }).strict())
+      .min(1)
+      .max(4),
+    ramp: z.number().gt(0).max(2).optional(),
+    color: ColorToken.optional(),
+    thickness: z.number().min(1).max(32).optional(),
+  })
+  .strict();
+
 export const WalkthroughLayoutSchema = z
   .object({
     type: z.literal('walkthrough'),
@@ -41,6 +67,7 @@ export const WalkthroughLayoutSchema = z
       })
       .strict()
       .optional(),
+    focus: WalkthroughFocusSchema.optional(),
   })
   .strict();
 

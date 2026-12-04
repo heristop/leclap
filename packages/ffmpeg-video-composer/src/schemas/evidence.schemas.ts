@@ -268,6 +268,12 @@ export const EvidenceConfigSchema = group(
           },
           'The spotlight of a viewport that gives a spotlight region.'
         ).nullable(),
+        focus: z
+          .enum(['highlight'])
+          .describe(
+            'How a walkthrough points at the region of each step that gives a focus: highlight frames it with a box ' +
+              'in highlight.afterColor and highlight.thickness that eases in with the caption and glides to the next region.'
+          ),
       },
       'Timing defaults: a viewport says where, the house says how. null switches one off everywhere.'
     ),

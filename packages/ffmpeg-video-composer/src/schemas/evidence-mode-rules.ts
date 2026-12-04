@@ -124,6 +124,25 @@ function stepsUnusedFindings(view: ViewportView): ScopeRuleFinding[] {
   ];
 }
 
+// A step's focus points at a region of the walkthrough capture; a compare draws no step, so it points at nothing.
+function focusUnusedFindings(view: ViewportView): ScopeRuleFinding[] {
+  if (view.walkthrough || !Array.isArray(view.steps)) return [];
+
+  return view.steps.flatMap((step: unknown, index: number): ScopeRuleFinding[] => {
+    if (valueAt(step, 'focus') === undefined) return [];
+
+    return [
+      {
+        path: `${view.base}.steps[${index}].focus`,
+        code: 'evidence_focus_unused',
+        message: `step ${index + 1} of viewport ${JSON.stringify(view.name)} points at a region, and a compare draws no step`,
+        hint: 'Set "mode": "walkthrough" with one capture, or remove the focus.',
+        severity: 'warn',
+      },
+    ];
+  });
+}
+
 interface Step {
   index: number;
   at: number;
@@ -271,6 +290,7 @@ export function modeSideFindings(values: unknown, merged?: unknown): ScopeRuleFi
       ...sidesFindings(view),
       ...paneTitleFindings(view),
       ...stepsUnusedFindings(view),
+      ...focusUnusedFindings(view),
       ...stepTimingFindings(view),
       ...walkthroughKeysFindings(view),
       ...wipeHighlightFindings(merged, view),

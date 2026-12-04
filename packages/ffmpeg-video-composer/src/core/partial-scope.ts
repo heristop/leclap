@@ -152,21 +152,32 @@ export function noteRead(head: string, scope: Scope): void {
   for (const reads of scope.reads ?? []) reads.add(head);
 }
 
-// What a key nothing answers is: absent for an index past the end of a list when `pastEnd`, else missing.
-function unanswered(holder: PartialValue, key: string, pastEnd: boolean): Found {
-  return pastEnd && Array.isArray(holder) && /^\d+$/.test(key) ? ABSENT : MISSING;
+// What a key nothing answers is, when `pastEnd`: absent for an index past the end of a list, and for any key under a
+// value the ref gives (it may leave an optional key out). Else missing.
+function unanswered(holder: PartialValue, key: string, pastEnd: boolean, given: boolean): Found {
+  if (!pastEnd) return MISSING;
+
+  return given || (Array.isArray(holder) && /^\d+$/.test(key)) ? ABSENT : MISSING;
+}
+
+// A variable whose value the ref gives (or content fills), rather than the partial's own default.
+function givenByRef(head: string, scope: Scope): boolean {
+  return scope.options.given?.has(head) === true || scope.options.content?.has(head) === true;
 }
 
 // `name`, or a path into a list or an object variable (`hold.at`, `size.0`). Null, or an object its `$when`
 // leaves out, anywhere on the way makes the reference absent; a variable or a path nothing answers is
 // missing, so its placeholder stays for later passes. A `$when` also reads an index past the end of a list as
-// absent (`pastEnd`): "is there a third step?" is a question about the list, not a name the partial lacks.
+// absent (`pastEnd`): "is there a third step?" is a question about the list, not a name the partial lacks; so is
+// "does the second step give a focus?" about a value the ref gives.
 export function lookup(reference: string, scope: Scope, pastEnd = false): Found {
   const [head, ...path] = reference.split('.');
 
   if (!owns(scope.variables, head) || scope.chain.has(head)) return MISSING;
 
   noteRead(head, scope);
+
+  const given = givenByRef(head, scope);
 
   let holder: PartialValue = chosen(scope.variables[head], scope, head);
 
@@ -175,7 +186,7 @@ export function lookup(reference: string, scope: Scope, pastEnd = false): Found 
 
     const next = child(holder, key);
 
-    if (next === undefined) return unanswered(holder, key, pastEnd);
+    if (next === undefined) return unanswered(holder, key, pastEnd, given);
 
     holder = chosen(next, scope, head);
   }

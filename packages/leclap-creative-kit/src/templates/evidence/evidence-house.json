@@ -75,7 +75,17 @@
                 "type": "object",
                 "properties": {
                   "at": { "type": "time", "required": true, "min": 0 },
-                  "text": { "type": "text", "required": true, "maxLength": 90 }
+                  "text": { "type": "text", "required": true, "maxLength": 90 },
+                  "focus": {
+                    "type": "object",
+                    "description": "The region to point at during this step, in capture pixels; without one the whole capture shows.",
+                    "properties": {
+                      "x": { "type": "number", "min": 0, "required": true },
+                      "y": { "type": "number", "min": 0, "required": true },
+                      "w": { "type": "number", "min": 1, "required": true },
+                      "h": { "type": "number", "min": 1, "required": true }
+                    }
+                  }
                 }
               }
             },
@@ -608,6 +618,9 @@
             "sectionName": "",
             "clipSeconds": "{{ item.clipSeconds }}",
             "steps": "{{ item.steps }}",
+            "focusStyle": "{{ evidence.motion.focus }}",
+            "focusColor": "{{ evidence.highlight.afterColor }}",
+            "focusThickness": "{{ evidence.highlight.thickness }}",
             "redact": "{{ item.sides.0.redact }}",
             "redactBlock": "{{ evidence.redact.block }}",
             "viewportName": "{{ item.name }}",

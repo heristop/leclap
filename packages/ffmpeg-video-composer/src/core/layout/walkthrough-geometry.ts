@@ -30,10 +30,16 @@ function knownSize(layout: WalkthroughLayout, sizes: readonly (Size | null)[] | 
 }
 
 /** The pane, the capture size and its contain fit inside the pane (null fit: the size is unknown). */
+export interface WalkthroughPlace {
+  rect: Rect;
+  size: Size | null;
+  fit: Fit | null;
+}
+
 export function walkthroughPlace(
   layout: WalkthroughLayout,
   env: Pick<LayoutEnv, 'width' | 'height' | 'sizes'>
-): { rect: Rect; size: Size | null; fit: Fit | null } {
+): WalkthroughPlace {
   const rect = walkthroughRect(layout, { w: env.width, h: env.height });
   const size = knownSize(layout, env.sizes);
 

@@ -1,7 +1,7 @@
 // The `walkthrough` section layout as one sub-graph: one capture, redacted first (before any trim or fit),
 // trimmed, brought to the section's frame rate, contain-fitted into its pane with a letterbox and overlaid on the
 // section's own frame at the pane origin. It reproduces the walkthrough partial's scale + pad on a section of its
-// own, so the per-step focus can be drawn on the composed frame.
+// own, so the per-step focus is drawn on the composed frame (layout-walkthrough-marks.ts).
 //
 // The capture path never appears in a filter string: it is registered as an extra input (`-i`).
 
@@ -15,6 +15,7 @@ import { fmt } from '../../core/motion/hermite';
 import { RedactError } from './redact-chain';
 import { redactedSourceLegs } from './layout-comparison-redact';
 import type { LayoutEnv } from './layout-env';
+import { highlightMarks } from './layout-walkthrough-marks';
 
 const P = 'wlk_';
 const LETTERBOX = '#000000';
@@ -67,7 +68,8 @@ function captureInput(layout: WalkthroughLayout, env: LayoutEnv): string {
 /** The walkthrough layout as a sub-graph: the section frame in, the frame with the capture in its pane out. */
 export function walkthroughGraph(layout: WalkthroughLayout, env: LayoutEnv): FilterGraphChain[] {
   const raw = captureInput(layout, env);
-  const { rect, fit } = walkthroughPlace(layout, env);
+  const place = walkthroughPlace(layout, env);
+  const { rect, fit } = place;
   const letterbox = env.color(layout.geometry?.letterbox ?? LETTERBOX);
   const filters = [
     ...trimFilters(layout, env),
@@ -90,9 +92,13 @@ export function walkthroughGraph(layout: WalkthroughLayout, env: LayoutEnv): Fil
     owner: 'walkthrough pane',
   };
 
+  // Built after the redaction legs: a redaction that cannot be applied stops the render before any focus advisory.
+  const legs = redactedSourceLegs(site, raw, body);
+  const marks = highlightMarks(layout, place, env, (message) => env.warn?.(message));
+
   return [
     { filters: [{ type: 'null' }], outputs: [`${P}c`] },
-    ...redactedSourceLegs(site, raw, body),
-    { inputs: [`${P}c`, `${P}p`], filters: [{ type: 'overlay', value: `${rect.x}:${rect.y}` }] },
+    ...legs,
+    { inputs: [`${P}c`, `${P}p`], filters: [{ type: 'overlay', value: `${rect.x}:${rect.y}` }, ...marks] },
   ];
 }

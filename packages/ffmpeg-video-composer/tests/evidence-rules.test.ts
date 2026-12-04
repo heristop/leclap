@@ -481,6 +481,21 @@ describe('evidence rules: viewport mode and its sides', () => {
     expect(found).toEqual(['warn evidence_steps_unused viewports[0].steps']);
   });
 
+  it('a focus on a compare step warns evidence_focus_unused', () => {
+    const found = rule([
+      {
+        name: 'desktop',
+        sides: [capture('a'), capture('b')],
+        steps: [{ at: 1, text: 'Look here', focus: { x: 0, y: 0, w: 10, h: 10 } }],
+      },
+    ]);
+
+    expect(found).toEqual([
+      'warn evidence_steps_unused viewports[0].steps',
+      'warn evidence_focus_unused viewports[0].steps[0].focus',
+    ]);
+  });
+
   it('advises when a walkthrough sets freeze, slowmo, zoom or spotlight', () => {
     const found = rule([
       {

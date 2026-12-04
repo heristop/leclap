@@ -390,6 +390,33 @@ describe('partial variables: $when', () => {
     expect(invalid.code).toBe('partial_when_invalid');
   });
 
+  // "Does step 2 give a focus?" is a question about the value the ref gives, as "is there a third step?" is about
+  // the list: a key that value lacks reads as absent. A key the partial's own default lacks is still a typo.
+  it('reads a key a ref-given object lacks as absent in a $when, and refuses one its default lacks', () => {
+    const partial: Bag = {
+      variables: { steps: [] },
+      sections: [
+        {
+          name: 's',
+          inputs: [
+            { $when: 'steps.0.focus', name: 'firstFocus' },
+            { $when: 'steps.1.focus', name: 'secondFocus' },
+            { $when: '!steps.1.focus', name: 'secondPlain' },
+          ],
+        },
+      ],
+    };
+    const names = (section: Bag) => (section.inputs as Bag[]).map((input) => input.name);
+
+    expect(names(expand(partial, { steps: [{ at: 1, focus: { x: 1 } }, { at: 2 }] }))).toEqual([
+      'firstFocus',
+      'secondPlain',
+    ]);
+    expect(
+      refusal({ variables: { steps: [{ at: 1 }] }, sections: [{ name: 's', box: { $when: 'steps.0.focus', x: 1 } }] })
+    ).toMatchObject({ code: 'partial_when_unknown' });
+  });
+
   it('compares a variable with a value, and negates a test with !', () => {
     const switches: Bag = {
       variables: { style: 'plain', framed: true, mark: null },

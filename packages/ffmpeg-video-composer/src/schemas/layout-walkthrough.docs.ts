@@ -34,4 +34,22 @@ export const WALKTHROUGH_DOCS: Record<string, string> = {
   'geometry.pane':
     'A fixed pane size [w, h] in px, placed at padding, top; replaces the size the padding, top and bottom leave.',
   'geometry.letterbox': 'Colour behind a capture that does not fill its pane (default #000000).',
+  focus:
+    'Points at a region of the capture at each step, drawn on the composed frame. A step without a rect shows the ' +
+    'whole capture: the mark fades out, then back in at the next region. Needs the capture size (probed, or the ' +
+    'declared `size`); without it, or without drawbox in the FFmpeg build, the pane renders plain with a ' +
+    '[walkthrough_focus_unavailable] warning.',
+  'focus.style': 'highlight: a box around the region that eases in with the step and glides to the next region.',
+  'focus.steps':
+    '1 to 4 steps, read in time order. Each holds its region from its `at` until the next step, or the end of the ' +
+    'section.',
+  'focus.steps.at': 'Section seconds where the step starts: the mark eases toward its region over `ramp`.',
+  'focus.steps.rect': 'The region to point at, in capture pixels; leave it out to show the whole capture.',
+  'focus.steps.rect.x': 'Left edge of the region, in capture pixels (0 or more).',
+  'focus.steps.rect.y': 'Top edge of the region, in capture pixels (0 or more).',
+  'focus.steps.rect.w': 'Width of the region, in capture pixels (at least 1).',
+  'focus.steps.rect.h': 'Height of the region, in capture pixels (at least 1).',
+  'focus.ramp': 'Seconds the mark takes to ease in, glide or fade out at each step (default 0.3, the caption fade).',
+  'focus.color': 'Colour of the highlight box (default #7C83FD).',
+  'focus.thickness': 'Stroke of the highlight box in px, 1 to 32 (default 3).',
 };

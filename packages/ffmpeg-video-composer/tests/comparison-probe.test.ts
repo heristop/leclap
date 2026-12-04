@@ -301,6 +301,25 @@ describe('probeComparisonSources', () => {
     expect(probed).toEqual(['/w/before.webm']);
   });
 
+  it('a walkthrough step rect outside the capture stops', async () => {
+    const steps = [
+      { at: 0.5, rect: { x: 40, y: 40, w: 200, h: 100 } },
+      { at: 2 },
+      { at: 4, rect: { x: 1200, y: 700, w: 200, h: 200 } },
+    ];
+    const walk = {
+      name: 'wlk',
+      type: 'color_background',
+      options: { duration: 6 },
+      layout: { type: 'walkthrough', source: 'before-desktop', focus: { style: 'highlight', steps } },
+    } as unknown as Section;
+    const error = await failure(probeComparisonSources([walk], deps({ '/w/before.webm': DESKTOP })));
+
+    expect(error.message).toMatch(/walkthrough_rect_outside_source/);
+    expect(error.message).toContain('focus.steps[2].rect');
+    expect(error.message).toContain('1280x800');
+  });
+
   it('records null for a walkthrough when the adapter cannot probe', async () => {
     const result = await probeComparisonSources(
       [

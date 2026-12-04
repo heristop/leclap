@@ -126,6 +126,25 @@ describe('capture size', () => {
     expect(found.warnings.map((warning) => warning.path)).toEqual(['viewports[0].zoom']);
   });
 
+  it('a step focus past the capture warns evidence_rect_outside_capture', async () => {
+    const tour = {
+      name: 'tour',
+      mode: 'walkthrough',
+      sides: [{ capture: 'raw/tour.webm' }],
+      steps: [
+        { at: 1, text: 'Inside', focus: { x: 10, y: 10, w: 100, h: 100 } },
+        { at: 3, text: 'Past it', focus: { x: 1200, y: 10, w: 200, h: 100 } },
+        { at: 5, text: 'No focus' },
+      ],
+    };
+    const found = await captureChecks([tour], [], sized(1280, 720));
+
+    expect(found.errors).toEqual([]);
+    expect(found.warnings.map((warning) => [warning.code, warning.path])).toEqual([
+      ['evidence_rect_outside_capture', 'viewports[0].steps[1].focus'],
+    ]);
+  });
+
   it('gives a capture with a size error no rect warning', async () => {
     const viewport = withHighlight(item('mobile', { width: 393, height: 851 }), { x: 0, y: 0, w: 2000, h: 80 });
     const found = await captureChecks([viewport], [], sized(1280, 720));

@@ -865,26 +865,37 @@ Timing and behaviour:
   "source": "capture",
   "trim": { "from": 1.2 },
   "redact": [{ "x": 40, "y": 600, "w": 420, "h": 60 }],
-  "geometry": { "padding": 32, "top": 152, "bottom": 124, "letterbox": "#0c0d11" }
+  "geometry": { "padding": 32, "top": 152, "bottom": 124, "letterbox": "#0c0d11" },
+  "focus": {
+    "style": "highlight",
+    "steps": [{ "at": 0.5, "rect": { "x": 820, "y": 410, "w": 240, "h": 64 } }, { "at": 2.5 }]
+  }
 }
 ```
 
 `walkthrough` lays one capture, shown whole, in a pane of the section's own frame (colour, image, video and project_video sections), as the evidence walkthrough shows it. The capture is redacted first, then trimmed, brought to the section frame rate, contain-fitted into the pane with a letterbox, and laid on the section background at the pane origin. The layout has no `duration`: it plays for the section's `options.duration`.
 
-| Field                | Default    | Description                                                                                                                                                                                                                     |
-| -------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `source`             | (required) | A media path or URL, or a `--video` binding name. Anything else (a colour, a section name) is refused at render.                                                                                                                |
-| `trim.from`          | `0`        | Seconds skipped at the start of the capture.                                                                                                                                                                                    |
-| `size`               | probed     | Capture size `[w, h]`, for hosts that cannot probe the file: the fit reads it. Never used to redact.                                                                                                                            |
-| `redact`             | none       | Up to 8 `{ x, y, w, h }` capture-pixel rects pixelated before the capture is trimmed or fitted. Needs the probed capture size, so `source` must be a `--video` binding; a declared `size` is never used (`redact_unavailable`). |
-| `redactBlock`        | `16`       | Pixelation block size of `redact`, in capture pixels, 4..64.                                                                                                                                                                    |
-| `geometry.padding`   | `0`        | Px between each side of the frame and the pane.                                                                                                                                                                                 |
-| `geometry.top`       | `0`        | Px between the frame top and the pane.                                                                                                                                                                                          |
-| `geometry.bottom`    | `0`        | Px between the pane and the frame foot.                                                                                                                                                                                         |
-| `geometry.pane`      | none       | A fixed pane size `[w, h]`, placed at `padding`, `top`, instead of the room the three margins leave.                                                                                                                            |
-| `geometry.letterbox` | `#000000`  | Colour behind a capture that does not fill its pane.                                                                                                                                                                            |
+| Field                | Default                 | Description                                                                                                                                                                                                                     |
+| -------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `source`             | (required)              | A media path or URL, or a `--video` binding name. A colour, the section itself, or a section that shows no media file is refused at validation (`walkthrough_source_not_capture`).                                              |
+| `trim.from`          | `0`                     | Seconds skipped at the start of the capture.                                                                                                                                                                                    |
+| `size`               | probed                  | Capture size `[w, h]`, for hosts that cannot probe the file: the fit reads it. Never used to redact.                                                                                                                            |
+| `redact`             | none                    | Up to 8 `{ x, y, w, h }` capture-pixel rects pixelated before the capture is trimmed or fitted. Needs the probed capture size, so `source` must be a `--video` binding; a declared `size` is never used (`redact_unavailable`). |
+| `redactBlock`        | `16`                    | Pixelation block size of `redact`, in capture pixels, 4..64.                                                                                                                                                                    |
+| `geometry.padding`   | `0`                     | Px between each side of the frame and the pane.                                                                                                                                                                                 |
+| `geometry.top`       | `0`                     | Px between the frame top and the pane.                                                                                                                                                                                          |
+| `geometry.bottom`    | `0`                     | Px between the pane and the frame foot.                                                                                                                                                                                         |
+| `geometry.pane`      | none                    | A fixed pane size `[w, h]`, placed at `padding`, `top`, instead of the room the three margins leave.                                                                                                                            |
+| `geometry.letterbox` | `#000000`               | Colour behind a capture that does not fill its pane.                                                                                                                                                                            |
+| `focus.style`        | (required with `focus`) | `highlight`: a box around each step's region, drawn on the composed frame.                                                                                                                                                      |
+| `focus.steps`        | (required with `focus`) | 1 to 4 `{ at, rect? }`, read in time order: `at` in section seconds, `rect` `{ x, y, w, h }` in capture pixels. A step without `rect` shows the whole capture.                                                                  |
+| `focus.ramp`         | `0.3`                   | Seconds the box takes to ease in, glide to the next region, or fade out.                                                                                                                                                        |
+| `focus.color`        | `#7C83FD`               | Colour of the highlight box.                                                                                                                                                                                                    |
+| `focus.thickness`    | `3`                     | Stroke of the highlight box in px, 1 to 32.                                                                                                                                                                                     |
 
 Geometry is in output-frame pixels and is not scaled with the frame, unlike a comparison's: the pane is `{ x: padding, y: top, w: frame width - 2 × padding, h: frame height - top - bottom }`, or `pane` when set. With no geometry the pane fills the frame. The director probes the capture of a `--video` binding before anything encodes, as for a comparison pane; a path written in the template is never probed. Without a known size the capture is scaled down to fit and centred on the letterbox.
+
+`focus` points at a region of the capture at each step. Each step opens a transition over `ramp` seconds from the previous step's region to its own, which then holds until the next step or the end of the section. Between two regions the box glides along smoothstep-interpolated rects. Before the first region, around a step without `rect`, and after it, the box fades in or out on its region instead, so it never sweeps across the frame. The focus needs the capture size, probed or declared with `size`. Without it, or without `drawbox` in the FFmpeg build, the pane renders plain with a `[walkthrough_focus_unavailable]` warning; a `redact` still stops the render when it cannot be applied. A probed capture that a step `rect` leaves stops the render with `walkthrough_rect_outside_source`.
 
 ## Captions
 

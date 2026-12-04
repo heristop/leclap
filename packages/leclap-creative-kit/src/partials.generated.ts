@@ -1466,7 +1466,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
   {
     id: 'evidence-walkthrough',
     description:
-      'Walkthrough evidence: one capture, shown whole, with a short caption for each step that fades in at its moment and out at the next. Each caption carries a step counter ("1/3"). It takes the house look of the comparison (theme, fonts, padding, header, cornerMark) and fades only: nothing moves under the text being read. source is a media path; trim.from skips the head of the capture; clipSeconds is how much of it is shown; steps is up to 4 { at, text } entries, in time order, each at seconds from the start of the clip. The section cue "walkthrough" marks the first step. A ref picks the frame with "variant": "landscapeCaptures" (the default), "portraitCaptures" (a tall capture in a 1280x720 video, the captions beside it) or "portrait" (a 720x1280 video), plus the "House" spellings of the first two. One variable switches a feature off with what depends on it: header, showIcon, showTicket, showViewport take false; product, signature and cornerMark take null. Only the first four steps are drawn; the template field caps the list.',
+      'Walkthrough evidence: one capture, shown whole, with a short caption for each step that fades in at its moment and out at the next. Each caption carries a step counter ("1/3"). It takes the house look of the comparison (theme, fonts, padding, header, cornerMark) and fades only: nothing moves under the text being read. source is a media path; trim.from skips the head of the capture; clipSeconds is how much of it is shown; steps is up to 4 { at, text } entries, in time order, each at seconds from the start of the clip. The section cue "walkthrough" marks the first step. A ref picks the frame with "variant": "landscapeCaptures" (the default), "portraitCaptures" (a tall capture in a 1280x720 video, the captions beside it) or "portrait" (a 720x1280 video), plus the "House" spellings of the first two. One variable switches a feature off with what depends on it: header, showIcon, showTicket, showViewport take false; product, signature and cornerMark take null. Only the first four steps are drawn; the template field caps the list. A step may give a focus { x, y, w, h } in capture pixels: the section then lays the capture out with the engine walkthrough layout and frames each region in focusStyle (highlight), in focusColor and focusThickness, easing in with its caption and gliding to the next region; a step without one shows the whole capture.',
     variables: {
       source: 'captures/capture.webm',
       trim: { from: 0 },
@@ -1478,6 +1478,47 @@ export const APP_PARTIALS: TemplatePartial[] = [
       orientation: 'landscape',
       muteSection: true,
       captionFade: 0.3,
+      focusStyle: 'highlight',
+      focusColor: '$color.brand',
+      focusThickness: 3,
+      focusOn: {
+        $first: [
+          { $when: 'steps.0.focus', on: true },
+          { $when: 'steps.1.focus', on: true },
+          { $when: 'steps.2.focus', on: true },
+          { $when: 'steps.3.focus', on: true },
+        ],
+      },
+      stepFocus: [
+        {
+          $when: 'steps.0',
+          $first: [
+            { $when: 'steps.0.focus', at: '{{ steps.0.at }}', rect: '{{ steps.0.focus }}' },
+            { at: '{{ steps.0.at }}' },
+          ],
+        },
+        {
+          $when: 'steps.1',
+          $first: [
+            { $when: 'steps.1.focus', at: '{{ steps.1.at }}', rect: '{{ steps.1.focus }}' },
+            { at: '{{ steps.1.at }}' },
+          ],
+        },
+        {
+          $when: 'steps.2',
+          $first: [
+            { $when: 'steps.2.focus', at: '{{ steps.2.at }}', rect: '{{ steps.2.focus }}' },
+            { at: '{{ steps.2.at }}' },
+          ],
+        },
+        {
+          $when: 'steps.3',
+          $first: [
+            { $when: 'steps.3.focus', at: '{{ steps.3.at }}', rect: '{{ steps.3.focus }}' },
+            { at: '{{ steps.3.at }}' },
+          ],
+        },
+      ],
       stepTotal: {
         $first: [{ $when: 'steps.3', n: 4 }, { $when: 'steps.2', n: 3 }, { $when: 'steps.1', n: 2 }, { n: 1 }],
       },

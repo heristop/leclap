@@ -311,7 +311,17 @@ describe('LGPL device filter audit', () => {
         input: (key: string) => `input:${key}`,
       }
     );
-    // The single-pane walkthrough with a redact, a trim and the fallback fit (no declared size): both fits.
+    // The single-pane walkthrough with a redact, a trim and the fallback fit (no declared size): both fits. Each
+    // carries a highlight focus that eases in, glides, fades out at a step without a region and back in.
+    const focus = {
+      style: 'highlight',
+      steps: [
+        { at: 0.2, rect: { x: 10, y: 10, w: 100, h: 40 } },
+        { at: 0.8, rect: { x: 200, y: 100, w: 120, h: 60 } },
+        { at: 1.4 },
+        { at: 2, rect: { x: 40, y: 40, w: 80, h: 80 } },
+      ],
+    };
     const walkthrough = [{ w: 640, h: 480 }, null].flatMap((size) =>
       layoutToFilters(
         {
@@ -320,6 +330,7 @@ describe('LGPL device filter audit', () => {
           trim: { from: 0.5 },
           redact: size ? [{ x: 10, y: 10, w: 100, h: 40 }] : undefined,
           geometry: { padding: 16, top: 40, bottom: 40, letterbox: '#0c0d11' },
+          focus,
         } as never,
         { ...env, self: 'x', sections: [], sizes: [size], input: (key: string) => `input:${key}` }
       )
@@ -329,6 +340,7 @@ describe('LGPL device filter audit', () => {
 
     expect(types(wipe)).toContain('crop');
     expect(types(walkthrough)).toContain('trim');
+    expect(types(walkthrough)).toContain('drawbox');
 
     for (const type of types([...fill, ...layouts, ...wipe, ...walkthrough])) {
       expect(enabled.has(type), `mask/layout emits "${type}"`).toBe(true);

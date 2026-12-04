@@ -5,8 +5,8 @@
 // on-device allowlist. A redaction that cannot be applied is an error, never a skipped effect.
 
 import type { Filter, FilterGraphChain, SectionOptions } from '@/core/types';
-import { BaseError } from '@/core/errors/BaseError';
-import { REDACT_DEFAULT_BLOCK, type RedactRect } from '@/schemas/redact.schemas';
+import { BaseError } from '../../core/errors/BaseError';
+import { REDACT_DEFAULT_BLOCK, type RedactRect } from '../../schemas/redact.schemas';
 
 export interface CaptureSize {
   width: number;

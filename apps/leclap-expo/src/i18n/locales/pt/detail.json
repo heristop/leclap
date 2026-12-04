@@ -33,6 +33,16 @@
   },
   "defaultDescription": "Crie um vídeo com este modelo",
   "sectionsTitle": "Seções",
+  "parts": {
+    "title": "Partes",
+    "on": "Incluído",
+    "off": "Omitido",
+    "needsClip": "Grave o clipe para incluí-lo"
+  },
+  "shot": {
+    "optional": "Opcional",
+    "leftOut": "Omitido"
+  },
   "progress": "{{done}} de {{total}} seções concluídas",
   "shotsLeft_one": "falta {{count}} plano",
   "shotsLeft_other": "faltam {{count}} planos",

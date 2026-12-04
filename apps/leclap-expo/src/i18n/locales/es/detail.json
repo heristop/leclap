@@ -33,6 +33,16 @@
   },
   "defaultDescription": "Crea un vídeo con esta plantilla",
   "sectionsTitle": "Secciones",
+  "parts": {
+    "title": "Partes",
+    "on": "Incluido",
+    "off": "Omitido",
+    "needsClip": "Graba su clip para incluirlo"
+  },
+  "shot": {
+    "optional": "Opcional",
+    "leftOut": "Omitido"
+  },
   "progress": "{{done}} de {{total}} secciones completadas",
   "shotsLeft_one": "queda {{count}} toma",
   "shotsLeft_other": "quedan {{count}} tomas",

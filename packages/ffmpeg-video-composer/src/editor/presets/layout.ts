@@ -14,12 +14,13 @@ import type { Filter, FilterGraphChain } from '@/core/types';
 import type { BeforeAfterLayout, SectionLayout, SplitLayout } from '../../schemas/layout.schemas';
 import { comparisonGraph } from './layout-comparison';
 import { classifyLayoutSource, type LayoutSource } from '@/core/layout/sources';
-import { trackExpr } from '@/core/motion/tracks';
 import { fmt } from '@/core/motion/hermite';
 import type { SugarContext } from './sugar-context';
 import { cover, type LayoutEnv } from './layout-env';
+import { wipeEdge } from './wipe-edge';
 
 export type { LayoutEnv } from './layout-env';
+export { wipeEdge, type WipeSpec } from './wipe-edge';
 
 interface Rect {
   x: number;
@@ -130,18 +131,6 @@ function splitGraph(layout: SplitLayout, env: LayoutEnv): FilterGraphChain[] {
   });
 
   return [chain, ...panes, ...overlays];
-}
-
-/** The eased wipe edge, in px along its axis, rounded to an even pixel. */
-export function wipeEdge(wipe: BeforeAfterLayout['wipe'], span: number): string {
-  const keys = [
-    { t: wipe.at, v: 0 },
-    { t: wipe.at + (wipe.duration ?? 1), v: 1, ease: wipe.ease ?? 'ease-in-out-cubic' },
-  ];
-  const progress = trackExpr(keys, 0);
-  const reversed = wipe.direction === 'left' || wipe.direction === 'up';
-
-  return `2*floor(${span}*(${reversed ? `1-(${progress})` : progress})/2)`;
 }
 
 function wipeIsHorizontal(direction: BeforeAfterLayout['wipe']['direction']): boolean {

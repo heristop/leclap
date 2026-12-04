@@ -110,7 +110,28 @@ function fixedPane(layout: ComparisonLayout, resolved: Resolved, frame: Size, k:
     : { w, h: room };
 }
 
+/** The one pane of a wipe: the even bounding box of both side-by-side panes. */
+export function revealRect(rects: readonly [Rect, Rect]): Rect {
+  const x = Math.min(rects[0].x, rects[1].x);
+  const y = Math.min(rects[0].y, rects[1].y);
+  const right = even(Math.max(rects[0].x + rects[0].w, rects[1].x + rects[1].w));
+  const bottom = even(Math.max(rects[0].y + rects[0].h, rects[1].y + rects[1].h));
+
+  return { x, y, w: even(right - x), h: even(bottom - y) };
+}
+
+// Side by side, each pane has its own rect; on a wipe both panes share the room of the two.
 export function comparisonRects(layout: ComparisonLayout, frame: Size, orientation: Orientation): [Rect, Rect] {
+  const rects = sideBySideRects(layout, frame, orientation);
+
+  if (layout.reveal !== 'wipe') return rects;
+
+  const shared = revealRect(rects);
+
+  return [shared, { ...shared }];
+}
+
+function sideBySideRects(layout: ComparisonLayout, frame: Size, orientation: Orientation): [Rect, Rect] {
   const resolved = resolveGeometry(layout, orientation);
   const k = Math.max(frame.w, frame.h) / REFERENCE_WIDTH;
   const gap = Math.round(resolved.gap * k);

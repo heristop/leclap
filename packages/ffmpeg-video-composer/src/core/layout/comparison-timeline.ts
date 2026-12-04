@@ -98,6 +98,29 @@ export function comparisonHoldSpan(layout: ComparisonLayout, fps: number): { fro
   return { from, to: round(from + layout.hold.for) };
 }
 
+/** Seconds the wipe divider takes to cross the pane, at most half the hold. */
+export const WIPE_SECONDS = 0.8;
+
+/**
+ * The wipe sweep in section time: it starts on the hold (after the overview pass) and lasts WIPE_SECONDS, at most
+ * half the hold; without a hold it is centred in the focus pass. Null unless `reveal` is `wipe`.
+ */
+export function comparisonWipe(layout: ComparisonLayout, fps: number): { at: number; duration: number } | null {
+  if (layout.reveal !== 'wipe') return null;
+
+  const timeline = comparisonTimeline(layout, fps);
+
+  if (layout.hold) {
+    const duration = round(Math.min(WIPE_SECONDS, timeline.holdFrames / fps / 2));
+
+    return { at: round(timeline.overview + timeline.holdStartFrame / fps), duration };
+  }
+
+  const duration = round(Math.min(WIPE_SECONDS, timeline.focus / 2));
+
+  return { at: round(timeline.overview + (timeline.focus - duration) / 2), duration };
+}
+
 function isBag(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

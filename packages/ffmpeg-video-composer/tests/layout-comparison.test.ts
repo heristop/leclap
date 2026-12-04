@@ -73,6 +73,14 @@ const SIZES: (Size | null)[] = [
 ];
 
 describe('comparison lowering', () => {
+  it('ComparisonLayoutSchema accepts reveal side-by-side and wipe, refuses diagonal', () => {
+    const base = { type: 'comparison', panes: [{ source: 'a.webm' }, { source: 'b.webm' }], duration: 4 };
+
+    expect(ComparisonLayoutSchema.safeParse({ ...base, reveal: 'side-by-side' }).success).toBe(true);
+    expect(ComparisonLayoutSchema.safeParse({ ...base, reveal: 'wipe' }).success).toBe(true);
+    expect(ComparisonLayoutSchema.safeParse({ ...base, reveal: 'diagonal' }).success).toBe(false);
+  });
+
   it('trims, fits and overlays both panes at their rectangles', () => {
     const g = graphOf(
       layout({

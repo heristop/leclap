@@ -1,7 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { TemplateValidator } from '@/services/TemplateValidator';
 import { describe, expect, it } from 'vitest';
-import { applyComparisonDurations, comparisonTimeline } from '@/core/layout/comparison-timeline';
+import {
+  applyComparisonDurations,
+  comparisonTimeline,
+  comparisonWipe,
+  WIPE_SECONDS,
+} from '@/core/layout/comparison-timeline';
 import { comparisonRects } from '@/core/layout/comparison-geometry';
 import { expandSectionsSafe } from '@/core/expand-sections';
 import { validateLayouts } from '@/services/layout-validation';
@@ -400,5 +405,39 @@ describe('expandSectionsSafe comparison durations', () => {
     const out = expandSectionsSafe(descriptor(5));
 
     expect(out.ok && out.warnings?.map((w) => w.code)).toEqual(['comparison_duration_conflict']);
+  });
+});
+
+describe('comparison wipe timing', () => {
+  it('comparisonWipe starts on the hold', () => {
+    expect(WIPE_SECONDS).toBe(0.8);
+    expect(comparisonWipe(layout({ reveal: 'wipe', hold: { at: 1.5, for: 2.4 } }), 30)).toEqual({
+      at: 1.5,
+      duration: 0.8,
+    });
+    expect(comparisonWipe(layout({ reveal: 'wipe', hold: { at: 1.5, for: 1 } }), 30)).toEqual({
+      at: 1.5,
+      duration: 0.5,
+    });
+  });
+
+  it('comparisonWipe times the sweep without a hold and after the overview', () => {
+    expect(comparisonWipe(layout({ reveal: 'wipe', duration: 4 }), 30)).toEqual({ at: 1.6, duration: 0.8 });
+    expect(
+      comparisonWipe(
+        layout({
+          reveal: 'wipe',
+          duration: 4,
+          hold: { at: 1.5, for: 2.4 },
+          focus: { mode: 'overview-then-focus', rect: [0, 0, 100, 100] },
+        }),
+        30
+      )?.at
+    ).toBe(5.5);
+  });
+
+  it('comparisonWipe is null side by side', () => {
+    expect(comparisonWipe(layout({ hold: { at: 1.5, for: 2.4 } }), 30)).toBeNull();
+    expect(comparisonWipe(layout({ reveal: 'side-by-side', hold: { at: 1.5, for: 2.4 } }), 30)).toBeNull();
   });
 });

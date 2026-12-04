@@ -41,6 +41,10 @@ export const COMPARISON_DOCS: Record<string, string> = {
   orientation:
     'auto (default) follows the captures: captures taller than wide make portrait panes, narrow and centred. ' +
     'landscape or portrait forces one.',
+  reveal:
+    'side-by-side (default) shows both panes at once. wipe shows one pane over the room of both: the before ' +
+    'plays, then a divider sweeps across it in 0.8 s (at most half the hold) to uncover the after, on the hold ' +
+    'start (after the overview pass), or centred in the pass without a hold.',
   duration: 'Seconds of each capture shown, above 0 and at most 60, before the slow motion and the hold are added.',
   hold: 'Freezes both panes on one source frame for a while: `at` picks the frame, `for` sets how long it holds.',
   'hold.at':

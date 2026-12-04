@@ -33,6 +33,17 @@ describe('field advisories', () => {
     expect(codes(template)).toEqual([]);
   });
 
+  it('know the transition placeholders the engine fills in a raw fade', () => {
+    const fade = {
+      type: 'fade',
+      values: { t: 'out', d: '{{ transitionDuration }}', st: '{{ transitionStartTime }}', color: '#000000' },
+    };
+
+    expect(
+      codes({ global: { fields: { intro } }, sections: [section({ title: '{{ intro.headline }}', filters: [fade] })] })
+    ).toEqual([]);
+  });
+
   it('know the item of a repeat (default scope name)', () => {
     expect(
       codes({ global: { fields: { rows } }, sections: [section({ repeat: { over: 'rows' }, title: '{{ item }}' })] })

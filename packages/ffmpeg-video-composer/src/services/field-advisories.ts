@@ -55,6 +55,10 @@ function collectRepeat(node: Bag, scan: Scan): void {
   scan.known.add(typeof node.repeat.as === 'string' ? node.repeat.as : 'item');
 }
 
+// Placeholders the engine fills itself in a fade filter (FilterManager writes them for `fadein`/`fadeout`,
+// FormatterManager resolves them), so a template may write them in a raw `fade` too.
+const ENGINE_PLACEHOLDERS = ['transitionDuration', 'transitionStartTime'];
+
 const REFERENCE = /\{\{\s*(\w+(?:\.\w+)*)\s*\}\}/g;
 
 function childPath(path: string, key: string | number): string {
@@ -99,7 +103,7 @@ function scanTemplate(template: unknown): Scan {
 }
 
 function undefinedFindings(scan: Scan, declared: Set<string>): ValidationError[] {
-  const known = new Set([...declared, ...scan.known, ...scan.formFields]);
+  const known = new Set([...declared, ...scan.known, ...scan.formFields, ...ENGINE_PLACEHOLDERS]);
 
   // A dotted reference whose head nothing declares belongs to another pass (a scope, the project, the poster).
   return scan.references

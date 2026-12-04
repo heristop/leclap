@@ -278,6 +278,19 @@ Gated inputs and maps: a dropped input shifts the position of every input after 
 
 Formats: the gates are read before `formats` applies. A `byId` patch of an element its gate dropped on this render is skipped (the variant patches the element where it exists); an id the section never had is still `format_unknown_id`. A `$when` written inside `formats` would never be read, so it is refused with `when_in_format`, at its path: put the `$when` on the element in the template itself.
 
+**Toggle fields.** A part a viewer may leave out (a logo sting, an end card, an optional clip) is gated on a toggle field: an `enum` with `"options": ["on", "off"]` and `"default": "on"`, read by `"$when": "<field>=on"`. At its default the template renders exactly as it would with no gate, and `--field end_card=off` (or the same answer in a content file) drops the part. The web and Expo builders show such a field as an "include" switch, labelled by the field's `label`. The bundled templates use `logo_sting`, `end_card` and `round_3`:
+
+```json
+"global": {
+  "fields": {
+    "end_card": { "type": "enum", "options": ["on", "off"], "default": "on", "label": { "en": "Include the end card" } }
+  }
+},
+"sections": [{ "name": "outro", "type": "color_background", "$when": "end_card=on", "options": { "duration": 2 } }]
+```
+
+A format override that patches a gated section by name (`formats.portrait.sections.<name>`) is refused when the gate drops that section on the render (`format_unknown_section`), unlike a `byId` patch of a gated element: keep such a section ungated, or patch it through its elements.
+
 ### Pre-filled ref variables and merged scopes (`global.scopes`)
 
 Fields, `{{ project.* }}` and the scopes below are resolved after the partials expand. So that a partial gets the value itself (and an [escaping](#partial-sections) partial can guard it), the `variables` of every authored partial ref, and nothing else, are filled **before** the partials expand:

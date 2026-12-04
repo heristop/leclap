@@ -3537,7 +3537,8 @@
       ],
       "effects": [],
       "setup": [
-        "Supply project_video clips by section name (userVideoPaths), customize form fields (fields) and global.variables, then validate the descriptor before rendering.",
+        "Supply the declared fields (global.fields) as field values, in a content file for the CLI (leclap render <id> --content content.json) or as fields: end_card. The {{ project.* }} values come from leclap.config.json (project). Validate them with the template before rendering.",
+        "Supply the project_video clips by section name (userVideoPaths; leclap render <id> --video <name>=<file>): video_1.",
         "Preview media is not included. Supply or replace the listed authored asset references; relative references remain unchanged and must resolve in your configured assets/media directory.",
         "Render with an available FFmpeg backend: Node/system FFmpeg, browser/WASM, or the on-device engine. Provide the fonts and media used by the descriptor."
       ]
@@ -3572,6 +3573,24 @@
             "ratio": 8,
             "attack": 20,
             "release": 400
+          }
+        },
+        "fields": {
+          "end_card": {
+            "type": "enum",
+            "options": [
+              "on",
+              "off"
+            ],
+            "default": "on",
+            "label": {
+              "en": "Include the end card",
+              "fr": "Inclure le carton de fin",
+              "de": "Endkarte einblenden",
+              "es": "Incluir la tarjeta final",
+              "it": "Includi la scheda finale",
+              "pt": "Incluir o cartão final"
+            }
           }
         },
         "theme": {
@@ -3852,6 +3871,7 @@
         {
           "name": "outro",
           "type": "color_background",
+          "$when": "end_card=on",
           "options": {
             "backgroundColor": "#10141e",
             "duration": 3
@@ -4014,13 +4034,6 @@
             "{{ form_1_headline }}"
           ],
           "source": "form"
-        },
-        {
-          "name": "form_1_subtitle",
-          "placeholders": [
-            "{{ form_1_subtitle }}"
-          ],
-          "source": "form"
         }
       ],
       "assets": [
@@ -4074,7 +4087,8 @@
       ],
       "effects": [],
       "setup": [
-        "Supply project_video clips by section name (userVideoPaths), customize form fields (fields) and global.variables, then validate the descriptor before rendering.",
+        "Supply the declared fields (global.fields) as field values, in a content file for the CLI (leclap render <id> --content content.json) or as fields: end_card, form_1_subtitle. The {{ project.* }} values come from leclap.config.json (project). Validate them with the template before rendering.",
+        "Supply the project_video clips by section name (userVideoPaths; leclap render <id> --video <name>=<file>): video_1.",
         "Preview media is not included. Supply or replace the listed authored asset references; relative references remain unchanged and must resolve in your configured assets/media directory.",
         "Font assets marked source=preset are effective engine-resolved filenames from text presets and authored font overrides. Supply these font files; family-based font references also include their family, weight and style for resolution.",
         "Render with an available FFmpeg backend: Node/system FFmpeg, browser/WASM, or the on-device engine. Provide the fonts and media used by the descriptor."
@@ -4115,6 +4129,28 @@
             "ratio": 8,
             "attack": 20,
             "release": 400
+          }
+        },
+        "fields": {
+          "end_card": {
+            "type": "enum",
+            "options": [
+              "on",
+              "off"
+            ],
+            "default": "on",
+            "label": {
+              "en": "Include the end card",
+              "fr": "Inclure le carton de fin",
+              "de": "Endkarte einblenden",
+              "es": "Incluir la tarjeta final",
+              "it": "Includi la scheda finale",
+              "pt": "Incluir o cartão final"
+            }
+          },
+          "form_1_subtitle": {
+            "type": "text",
+            "required": false
           }
         },
         "overlays": [
@@ -4271,7 +4307,8 @@
                 "duration": 0.18,
                 "easing": "ease-out",
                 "distance": 32
-              }
+              },
+              "$when": "form_1_subtitle"
             }
           ],
           "transition": {
@@ -4348,6 +4385,7 @@
         {
           "name": "outro",
           "type": "color_background",
+          "$when": "end_card=on",
           "options": {
             "backgroundColor": "#17211d",
             "duration": 2,
@@ -4573,7 +4611,8 @@
       ],
       "effects": [],
       "setup": [
-        "Supply project_video clips by section name (userVideoPaths), customize form fields (fields) and global.variables, then validate the descriptor before rendering.",
+        "Supply the declared fields (global.fields) as field values, in a content file for the CLI (leclap render <id> --content content.json) or as fields: end_card. The {{ project.* }} values come from leclap.config.json (project). Validate them with the template before rendering.",
+        "Supply the project_video clips by section name (userVideoPaths; leclap render <id> --video <name>=<file>): video_1.",
         "Preview media is not included. Supply or replace the listed authored asset references; relative references remain unchanged and must resolve in your configured assets/media directory.",
         "Font assets marked source=preset are effective engine-resolved filenames from text presets and authored font overrides. Supply these font files; family-based font references also include their family, weight and style for resolution.",
         "Render with an available FFmpeg backend: Node/system FFmpeg, browser/WASM, or the on-device engine. Provide the fonts and media used by the descriptor."
@@ -4614,6 +4653,24 @@
             "ratio": 8,
             "attack": 20,
             "release": 400
+          }
+        },
+        "fields": {
+          "end_card": {
+            "type": "enum",
+            "options": [
+              "on",
+              "off"
+            ],
+            "default": "on",
+            "label": {
+              "en": "Include the end card",
+              "fr": "Inclure le carton de fin",
+              "de": "Endkarte einblenden",
+              "es": "Incluir la tarjeta final",
+              "it": "Includi la scheda finale",
+              "pt": "Incluir o cartão final"
+            }
           }
         },
         "theme": {
@@ -4810,6 +4867,7 @@
         {
           "name": "outro",
           "type": "color_background",
+          "$when": "end_card=on",
           "options": {
             "backgroundColor": "#090909",
             "duration": 2.1
@@ -6308,7 +6366,8 @@
       ],
       "effects": [],
       "setup": [
-        "Supply project_video clips by section name (userVideoPaths), customize form fields (fields) and global.variables, then validate the descriptor before rendering.",
+        "Supply the declared fields (global.fields) as field values, in a content file for the CLI (leclap render <id> --content content.json) or as fields: round_3, end_card, logo_sting. The {{ project.* }} values come from leclap.config.json (project). Validate them with the template before rendering.",
+        "Supply the project_video clips by section name (userVideoPaths; leclap render <id> --video <name>=<file>): video_1, video_2, video_3.",
         "Preview media is not included. Supply or replace the listed authored asset references; relative references remain unchanged and must resolve in your configured assets/media directory.",
         "Font assets marked source=preset are effective engine-resolved filenames from text presets and authored font overrides. Supply these font files; family-based font references also include their family, weight and style for resolution.",
         "Render with an available FFmpeg backend: Node/system FFmpeg, browser/WASM, or the on-device engine. Provide the fonts and media used by the descriptor."
@@ -6356,6 +6415,56 @@
             "ratio": 8,
             "attack": 20,
             "release": 400
+          }
+        },
+        "fields": {
+          "round_3": {
+            "type": "enum",
+            "options": [
+              "on",
+              "off"
+            ],
+            "default": "on",
+            "label": {
+              "en": "Include round 3",
+              "fr": "Inclure la manche 3",
+              "de": "Runde 3 einblenden",
+              "es": "Incluir la ronda 3",
+              "it": "Includi il round 3",
+              "pt": "Incluir a rodada 3"
+            }
+          },
+          "end_card": {
+            "type": "enum",
+            "options": [
+              "on",
+              "off"
+            ],
+            "default": "on",
+            "label": {
+              "en": "Include the end card",
+              "fr": "Inclure le carton de fin",
+              "de": "Endkarte einblenden",
+              "es": "Incluir la tarjeta final",
+              "it": "Includi la scheda finale",
+              "pt": "Incluir o cartão final"
+            }
+          },
+          "logo_sting": {
+            "type": "enum",
+            "options": [
+              "on",
+              "off"
+            ],
+            "default": "on",
+            "label": {
+              "en": "Include the logo sting",
+              "fr": "Inclure le logo animé",
+              "de": "Logo-Animation einblenden",
+              "es": "Incluir el logo animado",
+              "it": "Includi il logo animato",
+              "pt": "Incluir o logo animado"
+            }
           }
         }
       },
@@ -6597,6 +6706,7 @@
         {
           "type": "partial",
           "ref": "flash-card",
+          "$when": "round_3=on",
           "prefix": "q3_",
           "variables": {
             "optionA": "{{ optionA3 }}",
@@ -6606,6 +6716,7 @@
         {
           "name": "video_3",
           "type": "project_video",
+          "$when": "round_3=on",
           "look": "vivid-pop",
           "title": {
             "en": "Answer #3"
@@ -6689,6 +6800,7 @@
         {
           "name": "outro",
           "type": "color_background",
+          "$when": "end_card=on",
           "titleCard": {
             "headline": {
               "en": "Thank you for watching!"
@@ -6718,7 +6830,8 @@
         },
         {
           "type": "partial",
-          "ref": "logo-bumper"
+          "ref": "logo-bumper",
+          "$when": "logo_sting=on"
         }
       ],
       "partials": [
@@ -7115,7 +7228,8 @@
       ],
       "effects": [],
       "setup": [
-        "Supply project_video clips by section name (userVideoPaths), customize form fields (fields) and global.variables, then validate the descriptor before rendering.",
+        "Supply the declared fields (global.fields) as field values, in a content file for the CLI (leclap render <id> --content content.json) or as fields: logo_sting. The {{ project.* }} values come from leclap.config.json (project). Validate them with the template before rendering.",
+        "Supply the project_video clips by section name (userVideoPaths; leclap render <id> --video <name>=<file>): video_1.",
         "Preview media is not included. Supply or replace the listed authored asset references; relative references remain unchanged and must resolve in your configured assets/media directory.",
         "Font assets marked source=preset are effective engine-resolved filenames from text presets and authored font overrides. Supply these font files; family-based font references also include their family, weight and style for resolution.",
         "Render with an available FFmpeg backend: Node/system FFmpeg, browser/WASM, or the on-device engine. Provide the fonts and media used by the descriptor."
@@ -7154,6 +7268,24 @@
             "ratio": 8,
             "attack": 20,
             "release": 400
+          }
+        },
+        "fields": {
+          "logo_sting": {
+            "type": "enum",
+            "options": [
+              "on",
+              "off"
+            ],
+            "default": "on",
+            "label": {
+              "en": "Include the logo sting",
+              "fr": "Inclure le logo animé",
+              "de": "Logo-Animation einblenden",
+              "es": "Incluir el logo animado",
+              "it": "Includi il logo animato",
+              "pt": "Incluir o logo animado"
+            }
           }
         }
       },
@@ -7555,7 +7687,8 @@
         },
         {
           "type": "partial",
-          "ref": "logo-bumper"
+          "ref": "logo-bumper",
+          "$when": "logo_sting=on"
         }
       ],
       "partials": [
@@ -7735,7 +7868,8 @@
       ],
       "effects": [],
       "setup": [
-        "Supply project_video clips by section name (userVideoPaths), customize form fields (fields) and global.variables, then validate the descriptor before rendering.",
+        "Supply the declared fields (global.fields) as field values, in a content file for the CLI (leclap render <id> --content content.json) or as fields: logo_sting. The {{ project.* }} values come from leclap.config.json (project). Validate them with the template before rendering.",
+        "Supply the project_video clips by section name (userVideoPaths; leclap render <id> --video <name>=<file>): video_1.",
         "Preview media is not included. Supply or replace the listed authored asset references; relative references remain unchanged and must resolve in your configured assets/media directory.",
         "Font assets marked source=preset are effective engine-resolved filenames from text presets and authored font overrides. Supply these font files; family-based font references also include their family, weight and style for resolution.",
         "Render with an available FFmpeg backend: Node/system FFmpeg, browser/WASM, or the on-device engine. Provide the fonts and media used by the descriptor."
@@ -7774,6 +7908,24 @@
             "ratio": 8,
             "attack": 20,
             "release": 400
+          }
+        },
+        "fields": {
+          "logo_sting": {
+            "type": "enum",
+            "options": [
+              "on",
+              "off"
+            ],
+            "default": "on",
+            "label": {
+              "en": "Include the logo sting",
+              "fr": "Inclure le logo animé",
+              "de": "Logo-Animation einblenden",
+              "es": "Incluir el logo animado",
+              "it": "Includi il logo animato",
+              "pt": "Incluir o logo animado"
+            }
           }
         }
       },
@@ -7957,7 +8109,8 @@
         },
         {
           "type": "partial",
-          "ref": "logo-bumper"
+          "ref": "logo-bumper",
+          "$when": "logo_sting=on"
         }
       ],
       "partials": [

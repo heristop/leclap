@@ -130,4 +130,16 @@ describe('comparison wipe, real render', () => {
     expect(isBlue(pixel(1.4, edge + 12, y))).toBe(true);
     expect(isBlue(pixel(1.4, edge + 200, y))).toBe(true);
   });
+
+  // The sweep ends at 1.8 s with the edge at the pane's left: the divider is off there, no sliver at the left edge.
+  it('draws no divider on the last instant of the sweep', () => {
+    const [place] = comparisonPlaces(layout(), env(layout()));
+    const fit = place.fit ?? { x: 0, y: 0, w: place.rect.w, h: place.rect.h };
+    const y = place.rect.y + fit.y + Math.floor(fit.h / 2);
+    const isWhite = ([r, g, b]: Rgb) => r > 200 && g > 200 && b > 200;
+
+    expect(isWhite(pixel(1.8, place.rect.x, y))).toBe(false);
+    // Mid-sweep the divider is drawn, a few pixels left of the middle at this frame rate.
+    expect(isWhite(pixel(1.4, place.rect.x + Math.floor(place.rect.w / 2) - 3, y))).toBe(true);
+  });
 });

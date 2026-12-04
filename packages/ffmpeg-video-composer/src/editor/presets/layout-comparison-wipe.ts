@@ -12,34 +12,15 @@ import { fmt } from '../../core/motion/hermite';
 import { relabel, roundedChains, type PaneBuild } from './layout-comparison-corners';
 import type { LayoutEnv } from './layout-env';
 import { wipeEdge } from './wipe-edge';
+import { wipeRefusal } from '../../core/layout/comparison-wipe-refusal';
 
 const DIVIDER = { color: '#FFFFFF', width: 4 };
 
-function assertOneRegion(layout: ComparisonLayout): void {
-  if (!layout.focus?.rects && !layout.spotlight?.rects && !layout.outline?.rects) return;
-
-  throw new Error(
-    '[comparison_wipe_rects] a wipe shows both captures in one pane: give focus, spotlight and outline one rect, not per-pane rects'
-  );
-}
-
-// Probed sizes that differ are refused by comparison_source_mismatch; a declared size is checked here.
-function assertOneSize(layout: ComparisonLayout, sizes?: ReadonlyArray<Size | null>): void {
-  if (sizes?.[0] && sizes[1]) return;
-
-  const [before, after] = layout.panes.map((pane) => pane.size);
-
-  if (!before || !after || (before[0] === after[0] && before[1] === after[1])) return;
-
-  throw new Error(
-    `[comparison_wipe_sizes] a wipe lays one capture over the other, but the panes declare ${before.join('x')} and ${after.join('x')}`
-  );
-}
-
 /** A wipe needs one shared region and one capture size: per-pane rects or differing declared sizes refuse it. */
 export function assertWipeable(layout: ComparisonLayout, sizes?: ReadonlyArray<Size | null>): void {
-  assertOneRegion(layout);
-  assertOneSize(layout, sizes);
+  const refusal = wipeRefusal(layout, sizes);
+
+  if (refusal) throw new Error(`[${refusal.code}] ${refusal.message}`);
 }
 
 /** The after (`after`) composed over the before (`before`) at pane size, under the label `out`. */
@@ -57,7 +38,9 @@ export function wipeChains(args: {
   const { w, h } = rect;
   const width = DIVIDER.width;
   const total = comparisonTimeline(layout, env.fps).total;
-  const enable = `enable='between(t,${fmt(sweep.at)},${fmt(sweep.at + sweep.duration)})'`;
+  // Half-open, unlike between(): at the sweep end (the poster time of a short hold) the edge is at the pane's left
+  // and an inclusive window would leave a sliver of divider there.
+  const enable = `enable='gte(t,${fmt(sweep.at)})*lt(t,${fmt(sweep.at + sweep.duration)})'`;
 
   return [
     {

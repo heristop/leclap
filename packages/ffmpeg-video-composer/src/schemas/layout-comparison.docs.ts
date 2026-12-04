@@ -44,7 +44,9 @@ export const COMPARISON_DOCS: Record<string, string> = {
   reveal:
     'side-by-side (default) shows both panes at once. wipe shows one pane over the room of both: the before ' +
     'plays, then a divider sweeps across it in 0.8 s (at most half the hold) to uncover the after, on the hold ' +
-    'start (after the overview pass), or centred in the pass without a hold.',
+    'start (after the overview pass), or centred in the pass without a hold. A wipe with per-pane focus.rects, ' +
+    'spotlight.rects or outline.rects is refused with comparison_wipe_rects: give one shared rect. A wipe whose ' +
+    'panes declare different sizes is refused with comparison_wipe_sizes: both captures must be the same size.',
   duration: 'Seconds of each capture shown, above 0 and at most 60, before the slow motion and the hold are added.',
   hold: 'Freezes both panes on one source frame for a while: `at` picks the frame, `for` sets how long it holds.',
   'hold.at':

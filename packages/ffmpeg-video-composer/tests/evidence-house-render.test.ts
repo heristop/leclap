@@ -9,6 +9,9 @@ import { prepareHtmlLayer } from '@/core/html/html-layer';
 import { renderPoster } from '@/services/poster-node';
 import { expandSectionsSafe } from '@/core/expand-sections';
 import { sectionLayoutFilters } from '@/editor/presets/layout';
+import { labelFilters, paneLabelGeometry } from '@/editor/presets/layout-labels';
+import { comparisonRects } from '@/core/layout/comparison-geometry';
+import { ComparisonLayoutSchema } from '@/schemas/layout.schemas';
 import type { ProjectConfig, TemplateDescriptor } from '@/core/types';
 import { testBuildDir } from './fixtures/build-dir';
 
@@ -212,6 +215,59 @@ describe('evidence house: a wipe viewport', () => {
 
     expect(args('overlay').filter((v) => /^\d+:\d+:eof_action=repeat$/.test(v))).toHaveLength(1);
     expect(args('crop').some((v) => v.includes("x='2*floor"))).toBe(true);
+  });
+
+  // The house shell defaults its labels to the row: on a wipe the row would sit above the shared pane with the after
+  // copy only, so the wipe falls back to the engine pills, before at the left and after mirrored to the right edge.
+  it.each<[string, Record<string, unknown>]>([
+    ['row', { labelPosition: 'row' }],
+    ['caption', { labelPosition: 'caption' }],
+    ['column', { labelPosition: 'column', columnSide: 'right' }],
+  ])('labels a wipe with the pane pills whatever labelPosition (%s)', (name, labels) => {
+    const comparison = { ...read('partials/evidence-comparison.json') };
+    const variant = name === 'column' ? { variant: 'portraitCaptures' } : {};
+    const result = expandSectionsSafe({
+      partials: [{ id: 'evidence-comparison', ...comparison }],
+      global: { orientation: 'landscape', musicEnabled: false, fps: 30 },
+      sections: [
+        {
+          type: 'partial',
+          ref: 'evidence-comparison',
+          ...variant,
+          variables: { reveal: 'wipe', beforeBadge: 'Before', afterBadge: 'After', ...labels },
+        },
+      ],
+    });
+
+    if (!result.ok) throw new Error(`${result.error.code}: ${result.error.message}`);
+
+    const section = (result.data as { sections: Array<Record<string, any>> }).sections[0];
+    const names = (section.inputs as Array<{ name?: string }>).map((input) => input.name ?? '');
+    const layout = ComparisonLayoutSchema.parse(section.layout);
+    const frame = { w: 1280, h: 720 };
+    const rects = comparisonRects(layout, frame, layout.orientation === 'portrait' ? 'portrait' : 'landscape');
+    const boxes = labelFilters(layout, rects, {
+      width: 1280,
+      height: 720,
+      fps: 30,
+      duration: 6,
+      self: 'cmp',
+      sections: [],
+      input: (key: string) => `input:${key}`,
+      color: (c: string) => c,
+      font: () => '/f/Rubik.ttf',
+    } as never)
+      .filter((f) => f.type === 'drawbox')
+      .map((f) => f.values as Record<string, unknown>);
+    const { width } = paneLabelGeometry(layout, frame, 'After');
+
+    for (const element of ['_row', '_label', '_column']) {
+      expect(names.filter((n) => n.endsWith(element))).toEqual([]);
+    }
+    expect(layout.panes.map((pane) => pane.label)).toEqual(['Before', 'After']);
+    expect(boxes).toHaveLength(2);
+    expect(Number(boxes[0].x)).toBe(rects[0].x);
+    expect(Number(boxes[1].x)).toBe(rects[1].x + rects[1].w - width);
   });
 });
 

@@ -104,7 +104,9 @@ describe('comparison wipe lowering', () => {
     expect(wipe).toEqual({ at: 1.5, duration: 0.8 });
     expect(crop).toContain(`lt(t,${fmt(wipe?.at ?? 0)})`);
     expect(crop).toContain(`lt(t,${fmt((wipe?.at ?? 0) + (wipe?.duration ?? 0))})`);
-    expect(filtersOf(chains, 'overlay').filter((v) => v.endsWith(`enable='between(t,1.5,2.3)'`))).toHaveLength(1);
+    // Half-open: the divider is gone on the sweep's last instant, the poster time of a short hold.
+    expect(filtersOf(chains, 'overlay').filter((v) => v.endsWith(`enable='gte(t,1.5)*lt(t,2.3)'`))).toHaveLength(1);
+    expect(filtersOf(chains, 'overlay').some((v) => v.includes('between('))).toBe(false);
     expect(filtersOf(chains, 'color').some((v) => v.startsWith(`c=0xFFFFFF:s=4x${R.h}`))).toBe(true);
   });
 

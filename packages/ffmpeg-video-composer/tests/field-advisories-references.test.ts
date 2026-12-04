@@ -64,4 +64,33 @@ describe('field advisories', () => {
       codes({ global: { fields: { intro } }, sections: [section({ title: '{{ intro.headline }} {{ zz }}' })] })
     ).toEqual(['field_undefined']);
   });
+
+  it('does not report field_unused for a field only a section $when reads', () => {
+    const template = {
+      global: { fields: { end_card: { type: 'enum', options: ['on', 'off'], default: 'on' } } },
+      sections: [section({ $when: 'end_card=on' })],
+    };
+
+    expect(codes(template)).not.toContain('field_unused');
+  });
+
+  it('counts an element $when and a negated test as uses', () => {
+    const template = {
+      global: { fields: { subtitle: { type: 'text', default: '' } } },
+      sections: [section({ filters: [{ type: 'text', $when: ['!subtitle'] }] })],
+    };
+
+    expect(codes(template)).not.toContain('field_unused');
+  });
+
+  it('still reports a field nothing reads', () => {
+    const template = {
+      global: { fields: { spare: { type: 'text', default: 'x' } } },
+      sections: [section({ $when: 'not a test!' })],
+    };
+
+    expect(fieldAdvisories(template)).toEqual([
+      expect.objectContaining({ code: 'field_unused', path: 'global.fields.spare' }),
+    ]);
+  });
 });

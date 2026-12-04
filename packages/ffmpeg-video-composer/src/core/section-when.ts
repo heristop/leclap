@@ -65,6 +65,17 @@ export function gatesEntries(list: unknown): boolean {
   return anyGate(list);
 }
 
+/** The head names (before the first `.`) a `$when` value reads; malformed tests are skipped (reported elsewhere). */
+export function gateHeads(gate: unknown): string[] {
+  const tests = testsOf(gate) ?? [];
+
+  return tests.flatMap((test) => {
+    const match = TEST.exec(test);
+
+    return match ? [match[2].split('.')[0]] : [];
+  });
+}
+
 /** Evaluates the `$when` of one section (absent: keep). `unresolved`: a test names something the lookup does not know. */
 export function sectionGate(section: Bag, lookup: GateLookup): GateResult {
   const gate = section[WHEN];

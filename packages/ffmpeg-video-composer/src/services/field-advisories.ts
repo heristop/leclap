@@ -1,4 +1,5 @@
 import { declaredFields, declaresFields, resolveFields } from '../core/fields';
+import { gateHeads } from '../core/section-when';
 import { specAtPath } from '../core/fields/structured';
 import { unknownPathIssue } from '../core/fields/field-issues';
 import type { TemplateField } from '../schemas/fields.schemas';
@@ -24,6 +25,8 @@ interface Scan {
   formFields: Set<string>;
   /** `repeat.over` lists: they use the field, but a placeholder naming one still needs it declared. */
   repeated: Set<string>;
+  /** Head names read by a `$when` (a section, partial ref, element or animation): the gate uses the field. */
+  gated: Set<string>;
 }
 
 function isBag(value: unknown): value is Bag {
@@ -78,6 +81,8 @@ function walk(node: unknown, path: string, scan: Scan): void {
   collectNames(node, scan);
   collectRepeat(node, scan);
 
+  for (const head of gateHeads(node.$when)) scan.gated.add(head);
+
   for (const [key, value] of Object.entries(node)) {
     if (path === 'global' && key === 'fields') continue;
 
@@ -86,7 +91,7 @@ function walk(node: unknown, path: string, scan: Scan): void {
 }
 
 function scanTemplate(template: unknown): Scan {
-  const scan: Scan = { references: [], known: new Set(), formFields: new Set(), repeated: new Set() };
+  const scan: Scan = { references: [], known: new Set(), formFields: new Set(), repeated: new Set(), gated: new Set() };
 
   walk(template, '', scan);
 
@@ -142,6 +147,7 @@ function unusedFindings(scan: Scan, declared: string[], scopes: ReadonlySet<stri
     ...scopeUses(scan, scopes),
     ...scan.formFields,
     ...scan.repeated,
+    ...scan.gated,
   ]);
 
   return declared

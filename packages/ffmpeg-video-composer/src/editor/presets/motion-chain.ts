@@ -65,3 +65,5 @@ export { cameraEndOfChain, framedCamera } from './camera';
 // SegmentBuilder ahead of the conform above.
 export { sectionFootageHead } from '../utils/footage-section';
 export { reframeFilters } from '../utils/reframe';
+export { redactFilter, redactLeg } from './redact-chain';
+export { assertRedactedGraph, assertNoCutaways } from '../utils/redact-guard';

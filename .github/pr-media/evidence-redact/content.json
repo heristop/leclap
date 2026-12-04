@@ -1,0 +1,23 @@
+{
+  "ticket": "REDACT",
+  "summary": "Pixelate what is private in a real capture",
+  "intro": { "headline": "HIDE THE SECRETS" },
+  "outro": { "headline": "REDACT", "subtitle": "sides[].redact, up to eight rects" },
+  "viewports": [
+    {
+      "name": "settings",
+      "clipSeconds": 5,
+      "sides": [
+        { "capture": "capture.mp4", "pane": { "title": "Without redact" } },
+        {
+          "capture": "capture.mp4",
+          "pane": { "title": "With redact" },
+          "redact": [
+            { "x": 112, "y": 260, "w": 448, "h": 50 },
+            { "x": 112, "y": 390, "w": 510, "h": 50 }
+          ]
+        }
+      ]
+    }
+  ]
+}

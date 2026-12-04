@@ -41,6 +41,7 @@ Work from two worktrees, one on the merge base and one on the branch, so both si
 
 - Run **your own** Vite dev server on a free port in each worktree. Never stop, restart or `pkill` the user's servers or any `pnpm dev`/`vite` you didn't start: it kills their live preview.
 - Drive the pages with a standalone Playwright script, not the Playwright MCP, which throttles to about 2 fps and can return stale frames. Models to copy: `.github/pr-media/{typed-fields,open-in-builder,webmcp}/record.mjs` and `camera-warmup/capture.mjs`. Their `make-media.sh` siblings also write an animated WebP (`-loop 0`): don't copy that step, the video replaces it.
+- **Redact anything private** (an email, a token, a customer name, a card number) in a real capture before it is attached: list its regions as `viewports[].sides[].redact` (`EVIDENCE_REDACT='<selector>,…'` writes them from the page) and look at the rendered frames to check nothing shows. Snapshots get the same care.
 - Viewports: **1440×900** and **390×844**, at device scale factor 2.
 - Themes: light **and** dark where the surface supports both. The studio is dark-only (`StudioSurface.tsx`), so shoot it once.
 - Record the flow with `recordVideo: { dir, size: { width: 1024, height: 768 } }` on the browser context. That gives the capture the video is built from: a 1024×768 capture fills each 4:3 pane exactly, any other shape is letterboxed, and Playwright's default 800×800 gets upscaled.

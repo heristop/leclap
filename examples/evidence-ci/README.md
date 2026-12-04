@@ -59,6 +59,20 @@ bash evidence/capture.sh before ../base                                         
 
 `EVIDENCE_FOCUS=zoom|spotlight` also writes the after rect as the viewport's `zoom` or `spotlight`.
 
+### Redact what is private
+
+`EVIDENCE_REDACT='<selector>[,<selector>…]'` writes the bounding box of every node each selector matches (all of them, not
+the first) into `pr/content.json` as the `redact` list of the side being recorded, in capture pixels, clamped to the capture,
+at most 8. The video shows those regions pixelated (`evidence.redact.block` in `leclap.config.json`, 16 by default). A
+box off the capture is dropped with a warning; more than 8 regions, or any selector that matches no visible node in the capture (each one is checked, and the error names it), fail the run (narrow the selector or split the rects across runs). The rects are read once, at the end of the flow, so a node that moves during the clip is covered only where it was then. A side
+recorded without the variable has its list cleared:
+
+```bash
+EVIDENCE_REDACT='#email,.card-number' bash evidence/capture.sh after .
+```
+
+`leclap validate` refuses a redact rect that is not fully inside the capture (`evidence_redact_outside_capture`).
+
 ### Caveats
 
 - **`clipSeconds` must match the flow.** A viewport shows `clipSeconds` (default 6) of each capture, and a capture shorter

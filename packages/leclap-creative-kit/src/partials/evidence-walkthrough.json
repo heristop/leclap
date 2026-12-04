@@ -7,6 +7,8 @@
       "from": 0
     },
     "sectionName": "walkthrough",
+    "redact": null,
+    "redactBlock": null,
     "clipSeconds": 6,
     "steps": [],
     "orientation": "landscape",
@@ -534,7 +536,9 @@
         "duration": "{{ clipSeconds }}",
         "muteSection": "{{ muteSection }}",
         "clip": "{{ trim }}",
-        "fit": "off"
+        "fit": "off",
+        "redact": "{{ redact }}",
+        "redactBlock": "{{ redactBlock }}"
       },
       "cues": {
         "walkthrough": "{{ cueFirst.at }}",

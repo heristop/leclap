@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { ColorToken } from './color-token.schemas';
 import { EasingSpecSchema } from './motion.schemas';
 import { FontInputSchema } from './global.schemas';
+import { REDACT_MAX_RECTS, RedactBlockSchema } from './redact.schemas';
 
 // The prose of these schemas lives in layout.docs.ts and layout-comparison.docs.ts, attached by describeSchemaDocs() (schema-docs.ts)
 // where a JSON schema is built: the browser validates with the schemas alone.
@@ -57,6 +58,17 @@ const PaneRectsSchema = PaneRectsTuple.optional();
 
 const SpaceSchema = z.enum(['source', 'canvas']).optional();
 
+// The same rect as RedactRectSchema (redact.schemas.ts) without its own prose: a comparison key gets its prose from
+// layout-comparison.docs.ts, one entry per schema.
+const PaneRedactRectSchema = z
+  .object({
+    x: z.number().int().min(0),
+    y: z.number().int().min(0),
+    w: z.number().int().min(1),
+    h: z.number().int().min(1),
+  })
+  .strict();
+
 const ComparisonPaneSchema = z
   .object({
     source: LayoutSourceSchema,
@@ -70,6 +82,7 @@ const ComparisonPaneSchema = z
     label: z.string().optional(),
     chip: z.string().optional(),
     accent: ColorToken.optional(),
+    redact: z.array(PaneRedactRectSchema).max(REDACT_MAX_RECTS).optional(),
   })
   .strict();
 
@@ -159,6 +172,7 @@ export const ComparisonLayoutSchema = z
       .strict()
       .optional(),
     geometry: ComparisonGeometrySchema.optional(),
+    redactBlock: RedactBlockSchema.optional(),
     labels: z
       .object({
         font: FontInputSchema.optional(),

@@ -92,6 +92,9 @@ export type ProjectBuildInfos = TakeBuildInfos & {
   sourceDurations?: Record<string, number>;
   // Per comparison-layout section: the probed size and length of each pane's capture (null: not probed),
   // filled before any segment builds (director/comparison-probe.ts).
+  // Per video / project_video section with options.redact: the probed display size of its capture
+  // (director/redact-probe.ts); absent when it could not be probed.
+  redactSources?: Record<string, { w: number; h: number }>;
   layoutSources?: Record<string, Array<{ w: number; h: number; duration: number | null } | null>>;
   videoInputs: string[];
   musicInputs: string[];
@@ -291,6 +294,10 @@ interface AudioFade {
 }
 
 export interface SectionOptions extends TakeOptions {
+  /** video / project_video: capture rects pixelated before any fit or scale (editor/presets/redact-chain.ts). */
+  redact?: Array<{ x: number; y: number; w: number; h: number }>;
+  /** Redaction block size in capture pixels (default 16). */
+  redactBlock?: number;
   upperCase?: boolean;
   lowerCase?: boolean;
   useVideoSection?: string;

@@ -58,7 +58,7 @@ export async function checkCopy(template: unknown, config: ProjectConfig): Promi
 
 /**
  * The advisories `validate` reports for the template a render is about to compile: the validator's own (the
- * evidence rules, the comparison findings), the geometry ones, the capture ones (a capture not the size of its viewport refuses, a rect past it
+ * evidence rules, the comparison findings), the geometry ones, the capture ones (a capture not the size of its viewport or a redact rect past it refuses, any other rect past it
  * advises) and the motion ones, read with the content and project values. The label-fit and glyph findings come from `checkCopy`.
  */
 export async function validationAdvisories(template: unknown, config: ProjectConfig): Promise<Advisory[]> {

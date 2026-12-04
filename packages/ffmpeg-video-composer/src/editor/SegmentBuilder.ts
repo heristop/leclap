@@ -57,6 +57,10 @@ import {
   conformMotionChain,
   motionSugarContext,
   reframeFilters,
+  redactFilter,
+  redactLeg,
+  assertRedactedGraph,
+  assertNoCutaways,
   sectionFootageHead,
 } from './presets/motion-chain';
 
@@ -117,6 +121,8 @@ class SegmentBuilder {
   // Count of footage-edit filters (clip range / ramp / freeze) at the head of section.filters; the
   // reframe scale is spliced right after them. Reset per section with the sugar guard.
   private footageHeadCount = 0;
+  // True once a graph leg read the clip through the redaction tap (editor/managers/MapManager.sourceTap).
+  private redactTapped = false;
   // Guards stageBackgroundSugar so it folds the sugar exactly once per section: buildSegment stages it
   // before buildMaps (so overlay base legs pick up the grade), and buildFilters calls it too (a no-op
   // then) so buildFilters stays self-contained when driven directly. Reset per section in hydrate.
@@ -243,6 +249,7 @@ class SegmentBuilder {
 
     this.applyHwaccel();
     this.configure();
+    this.assertRedacted();
     this.logger.info(`[${this.section.name}][Config] finalized`);
 
     return true;
@@ -488,6 +495,7 @@ class SegmentBuilder {
   // Media the staged sugar asked for: the section's emoji images and its extra inputs (layout panes,
   // fill textures). Both must exist before the maps are built.
   private readonly prepareStagedMedia = async (): Promise<void> => {
+    this.tapRedactedSource();
     await this.emojiPlan?.prepare(this.filesystemAdapter);
     await this.extras.stage(this.stageExtraInput);
   };
@@ -887,6 +895,48 @@ class SegmentBuilder {
 
     this.section.filters ??= [];
     this.section.filters.splice(this.footageHeadCount, 0, ...reframe);
+
+    // Redaction runs on the source's own pixels, ahead of the reframe (and every later filter). A leg that
+    // already read the source through the tap (overlay graph, chroma key) carries it; the rest take it here.
+    const redact = redactFilter(opts, this.redactCapture());
+
+    if (redact && !this.redactTapped) this.section.filters.splice(this.footageHeadCount, 0, redact);
+  };
+
+  private readonly redactCapture = (): { width: number; height: number } | undefined => {
+    const size = this.project.buildInfos.redactSources?.[this.section.name];
+
+    return size && { width: size.w, height: size.h };
+  };
+
+  // Overlay graphs and the chroma key read the clip stream outside the linear chain, which would drop the
+  // section's filters: they read it through a tap that redacts it once, as the first node of the graph.
+  private readonly tapRedactedSource = (): void => {
+    this.redactTapped = false;
+    this.mapManager.sourceTap = null;
+
+    if (!this.section.options?.redact?.length) return;
+
+    assertNoCutaways(this.section.name, this.section.cutaways);
+
+    // Throws redact_unavailable now when the capture size is unknown.
+    redactFilter(this.section.options, this.redactCapture());
+    this.mapManager.sourceTap = (stream) => {
+      if (this.redactTapped) return 'rd_src';
+
+      const leg = redactLeg(this.section.options, this.redactCapture(), { in: stream, out: 'rd_src' });
+      this.segment.filtersMapList.unshift(leg as string);
+      this.redactTapped = true;
+
+      return 'rd_src';
+    };
+  };
+
+  // The command a redacting section built must carry the redact chain: a redaction is never silently dropped.
+  private readonly assertRedacted = (): void => {
+    if (!this.section.options?.redact?.length) return;
+
+    assertRedactedGraph(this.command, `${this.videoInputIndex()}:v`, this.section.name);
   };
 
   /**

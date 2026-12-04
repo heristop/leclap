@@ -24,10 +24,20 @@ export const COMPARISON_DOCS: Record<string, string> = {
   'panes.radius': 'Corner radius of the pane in px, 0 to 64 (default 0: square corners).',
   'panes.size':
     'Capture size [w, h] in pixels, used only when the host cannot probe the source; the focus and the ' +
-    'spotlight need a known size.',
+    'spotlight need a known size. Never used to redact: a pane `redact` needs the probed size.',
   'panes.label': 'Caption drawn in a pill centred above the pane, as written (no placeholders).',
   'panes.chip': 'Short badge on one line, 16 px right of the label pill and on its baseline, drawn as written.',
   'panes.accent': 'Colour of the label pill and the chip of this pane (default #f96f99 before, #9298fb after).',
+  'panes.redact':
+    "Rects of this pane's capture to pixelate, in capture pixels (at most 8). They are pixelated before the pane " +
+    'is trimmed, slowed, fitted, zoomed or held, so no frame shows the pixels under them, whatever the zoom does. ' +
+    'Needs the probed capture size: the pane source must be a `--video` binding the host can probe. A declared ' +
+    '`size` is never used to redact, and a pane without a probed size stops the render (`redact_unavailable`).',
+  'panes.redact.x': 'Left edge of the rect, in capture pixels.',
+  'panes.redact.y': 'Top edge of the rect, in capture pixels.',
+  'panes.redact.w': 'Width of the rect, in capture pixels, at least 1 (rounded outward to even pixels).',
+  'panes.redact.h': 'Height of the rect, in capture pixels, at least 1 (rounded outward to even pixels).',
+  redactBlock: "Pixelation block size of every pane's `redact`, in capture pixels, 4 to 64 (default 16).",
   orientation:
     'auto (default) follows the captures: captures taller than wide make portrait panes, narrow and centred. ' +
     'landscape or portrait forces one.',

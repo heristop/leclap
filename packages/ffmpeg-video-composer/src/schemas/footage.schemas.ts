@@ -3,6 +3,7 @@ import { EasingSpecSchema } from './motion.schemas';
 import { timeValue } from './time.schemas';
 import { SPEED_RAMP_PRESETS } from '../core/footage/presets';
 import { KeepRangesSchema, TrimSilenceSchema } from './take.schemas';
+import { RedactBlockSchema, RedactListSchema } from './redact.schemas';
 
 // Footage editing options: how a clip is reframed into the output (fit / fill / focus, every visual
 // section) and how a video / project_video clip is cut in time (clip range, speed ramp, freeze frames).
@@ -119,6 +120,8 @@ export const FIT_OPTION_FIELDS = {
 
 /** Time editing options, for video and project_video sections. */
 export const FOOTAGE_OPTION_FIELDS = {
+  redact: RedactListSchema.optional(),
+  redactBlock: RedactBlockSchema.optional(),
   clip: ClipRangeSchema.optional(),
   speedRamp: SpeedRampSchema.optional(),
   rampAudio: z

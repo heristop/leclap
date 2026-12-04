@@ -134,6 +134,57 @@ describe('capture size', () => {
     expect(found.warnings).toEqual([]);
   });
 
+  it('refuses a redact rect that is not fully inside the capture, and says which one', async () => {
+    const viewport = item('desktop', {});
+    const side = {
+      ...viewport.sides[0],
+      redact: [
+        { x: 0, y: 0, w: 100, h: 40 },
+        { x: 1200, y: 10, w: 100, h: 40 },
+        { x: 10, y: 700, w: 20, h: 40 },
+      ],
+    };
+    const found = await captureChecks([{ ...viewport, sides: [side, viewport.sides[1]] }], [], sized(1280, 720));
+
+    expect(found.errors.map((error) => [error.code, error.path])).toEqual([
+      ['evidence_redact_outside_capture', 'viewports[0].sides[0].redact[1]'],
+      ['evidence_redact_outside_capture', 'viewports[0].sides[0].redact[2]'],
+    ]);
+    expect(found.errors[0].hint).toContain('1280×720');
+    expect(found.warnings).toEqual([]);
+  });
+
+  it('accepts a redact rect inside the capture, edge to edge', async () => {
+    const viewport = item('desktop', {});
+    const side = { ...viewport.sides[0], redact: [{ x: 0, y: 0, w: 1280, h: 720 }] };
+
+    expect(await captureChecks([{ ...viewport, sides: [side, viewport.sides[1]] }], [], sized(1280, 720))).toEqual({
+      errors: [],
+      warnings: [],
+    });
+  });
+
+  it('keeps a highlight past the capture a warning next to a redact error', async () => {
+    const viewport = item('desktop', {});
+    const side = {
+      ...viewport.sides[0],
+      highlight: { x: 1200, y: 0, w: 200, h: 80 },
+      redact: [{ x: 1200, y: 0, w: 200, h: 80 }],
+    };
+    const found = await captureChecks([{ ...viewport, sides: [side, viewport.sides[1]] }], [], sized(1280, 720));
+
+    expect(found.errors.map((error) => error.code)).toEqual(['evidence_redact_outside_capture']);
+    expect(found.warnings.map((warning) => warning.code)).toEqual(['evidence_rect_outside_capture']);
+  });
+
+  it('gives a capture with a size error no redact error', async () => {
+    const viewport = item('mobile', { width: 393, height: 851 });
+    const side = { ...viewport.sides[0], redact: [{ x: 0, y: 0, w: 2000, h: 80 }] };
+    const found = await captureChecks([{ ...viewport, sides: [side, viewport.sides[1]] }], [], sized(1280, 720));
+
+    expect(found.errors.map((error) => error.code)).toEqual(['capture_size_mismatch', 'capture_size_mismatch']);
+  });
+
   it('probes at most four captures at a time', async () => {
     let running = 0;
     let peak = 0;

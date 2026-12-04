@@ -178,9 +178,27 @@ interface MapText {
   label: boolean;
 }
 
-// `2`, `2:v`, `2:a`, `2:v:0`: an input by its position in the `-i` list.
-const RAW_LABEL = /^\d+(?::[a-z]+(?::\d+)?)?$/;
-const RAW_PAD = /\[\d+(?::[a-z]+(?::\d+)?)?\]/g;
+// `2`, `2:v`, `2:0`, `2:V`, `2:m:language:eng`: any label that starts with an input's position in the `-i` list,
+// as MapManager passes it through (assertSafePadLabel).
+const RAW_LABEL = /^\d+(?::\S*)?$/;
+const RAW_PAD = /\[\d+(?::[^\]]*)?\]/g;
+// Keys of a map filter's `values` that FormatterManager does not write as raw graph text: drawn copy, a font file,
+// colour tokens and the section-relative times. A pad or an `@name` written there is not a reference.
+const NON_GRAPH_KEYS = new Set([
+  'text',
+  'textExpr',
+  'fontfile',
+  'boxcolor',
+  'fontcolor',
+  'shadowcolor',
+  'bordercolor',
+  'color',
+  'c',
+  'duration',
+  'd',
+  'start_time',
+  'st',
+]);
 // `@logo` (MapManager.mapInputsVariables): not part of a longer word such as a colour's `white@0.5`.
 const NAME_REF = /(?<![\w@])@([A-Za-z0-9_-]+)/g;
 
@@ -240,11 +258,11 @@ function list(value: unknown): Bag[] {
   return Array.isArray(value) ? value.map((entry) => (isBag(entry) ? entry : {})) : [];
 }
 
-// The strings of a map filter (`value`, `values.<key>`), where a pad label may be written.
+// The strings of a map filter that reach the graph as written (`value`, `values.<key>` but NON_GRAPH_KEYS).
 function filterTexts(filter: Bag, path: string): MapText[] {
   const value = typeof filter.value === 'string' ? [{ path: `${path}.value`, text: filter.value, label: false }] : [];
   const values = Object.entries(isBag(filter.values) ? filter.values : {}).flatMap(([key, text]) =>
-    typeof text === 'string' ? [{ path: `${path}.values.${key}`, text, label: false }] : []
+    typeof text === 'string' && !NON_GRAPH_KEYS.has(key) ? [{ path: `${path}.values.${key}`, text, label: false }] : []
   );
 
   return [...value, ...values];
@@ -350,15 +368,6 @@ function rawRefFindings(authored: Bag, at: string): ValidationError[] {
   });
 }
 
-// Findings a walk can meet twice (a section inside an inline partial is gated before and after its fill): each once.
-function report(walk: GateWalk, findings: ValidationError[]): void {
-  const fresh = findings.filter(
-    (found) => !walk.errors.some((error) => error.path === found.path && error.code === found.code)
-  );
-
-  walk.errors.push(...fresh);
-}
-
 /**
  * The section with every gated element settled: kept without its `$when`, dropped, or (inside an inline partial,
  * naming something unknown) left for the partial pass. A section with no gated element is returned as is.
@@ -374,7 +383,9 @@ export function gateElements(section: Bag, scopes: GateScope[], at: string, walk
     gated[key] = gateList(section[key], scopes, `${at}.${key}`, walk, { top, key, dropped });
   }
 
-  report(walk, [...rawRefFindings(section, at), ...referenceFindings(section, gated, dropped, at)]);
+  // Once per section: a copy whose first gating reports a finding is abandoned (core/repeat.ts copyOf), so the
+  // walk never gates it a second time.
+  walk.errors.push(...rawRefFindings(section, at), ...referenceFindings(section, gated, dropped, at));
 
   return gated;
 }

@@ -369,6 +369,45 @@ describe('a map or matte reference to a gated input', () => {
     ]);
   });
 
+  it('refuses every label that starts with an input index, and such a pad in a map filter', () => {
+    const section = {
+      inputs: [logo, sticker],
+      maps: [overlay(['2:0', '2:V', '2:v:0', '2:m:language:eng'], [{ type: 'overlay', value: '[2:0]' }])],
+    };
+
+    expect(errorsOf(section, { price: '9' }).map((error) => error.path)).toEqual([
+      'sections[1].maps[0].inputs[0]',
+      'sections[1].maps[0].inputs[1]',
+      'sections[1].maps[0].inputs[2]',
+      'sections[1].maps[0].inputs[3]',
+      'sections[1].maps[0].filters[0].value',
+    ]);
+  });
+
+  it('reads drawn text in a map filter as copy, not as a pad or an @name', () => {
+    const section = {
+      inputs: [logo, sticker],
+      maps: [overlay(['@logo'], [{ type: 'drawtext', values: { text: 'Step [1] by @sticker' } }])],
+    };
+
+    expect(errorsOf(section)).toEqual([]);
+  });
+
+  it('reports a raw index once in a repeated inline partial, gated before and after its fill', () => {
+    const partial = {
+      type: 'partial',
+      prefix: 'p',
+      repeat: { over: 'rows' },
+      variables: { mark: 'x' },
+      sections: [card({ inputs: [logo, { ...sticker, $when: 'mark' }], maps: [overlay(['2:v'])] })],
+    };
+    const { errors } = expandRepeats(template([partial]), { rows: [{ name: 'a' }] } as never, {});
+
+    expect(errors.map((error) => [error.code, error.path])).toEqual([
+      ['when_input_raw_ref', 'sections[1].sections[0].maps[0].inputs[0]'],
+    ]);
+  });
+
   it('keeps raw input indexes in a section without a gated input', () => {
     const descriptor = template([card({ inputs: [logo], maps: [overlay(['1:v', '2:v'])] })]);
     const { descriptor: out, errors } = expandRepeats(descriptor, {}, {});

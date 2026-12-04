@@ -32,7 +32,16 @@ const SHAPES: Record<string, { section: Record<string, unknown>; options?: Recor
   chromaKey: { section: { chromaKey: { color: '#00ff00' } } },
   'unmuted clip': { section: {}, options: { muteSection: false } },
   'clip range': { section: {}, options: { clip: { from: 0.2, to: 1.2 } } },
-  'kept windows': { section: {}, options: { keep: [[0, 0.6]] } },
+  'one kept window': { section: {}, options: { keep: [[0, 0.6]] } },
+  'two kept windows': {
+    section: {},
+    options: {
+      keep: [
+        [0, 0.4],
+        [0.8, 1.2],
+      ],
+    },
+  },
   'authored map on the raw clip (muted: 1:v)': {
     section: { maps: [{ inputs: ['1:v'], filters: [{ type: 'scale', value: '100:100' }], outputs: ['leak'] }] },
   },
@@ -101,7 +110,14 @@ async function build(shape: { section: Record<string, unknown>; options?: Record
 
 // Shapes that must render (redacted), and shapes that must refuse: a cutaway frames the clip before the redact
 // could see capture pixels, and two legs cannot share one redacted pad.
-const RENDERS = ['plain', 'image input', 'chromaKey', 'authored map on the raw clip (muted: 1:v)'];
+const RENDERS = [
+  'plain',
+  'image input',
+  'chromaKey',
+  'authored map on the raw clip (muted: 1:v)',
+  'one kept window',
+  'two kept windows',
+];
 const REFUSED = ['cutaway', 'authored maps mixing @video and the raw index'];
 
 describe('options.redact is never silently dropped', () => {
@@ -128,13 +144,13 @@ describe('options.redact is never silently dropped', () => {
         const graph = /-filter_complex "([^"]*)"/.exec(command)?.[1] ?? '';
         const statements = graph.split(';');
         // The colour normalisation pass renames the raw clip (`[N:v]setparams…[bt709.K]`): the alias is the raw clip too.
-        const rename = statements.find((statement) => statement.startsWith(`[${raw}]setparams=colorspace=unknown[`));
-        const labels = [`[${raw}]`, ...(rename ? [`[${/\[([^\]]+)\]$/.exec(rename)?.[1]}]`] : [])];
+        const renames = statements.filter((statement) => statement.startsWith(`[${raw}]setparams=colorspace=unknown[`));
+        const labels = [`[${raw}]`, ...renames.map((statement) => `[${/\[([^\]]+)\]$/.exec(statement)?.[1]}]`)];
         // Engine nodes of a footage edit (trim windows, tone-map) keep the pixels: they may read the raw clip.
-        const timing = /\[(fk\d+v|ftm)\]/;
+        const timing = /\[(fk\d*v|ftm)\]/;
         const readers = statements
           .filter((statement) => labels.some((label) => statement.startsWith(label)))
-          .filter((statement) => statement !== rename && !timing.test(statement));
+          .filter((statement) => !renames.includes(statement) && !timing.test(statement));
 
         for (const statement of readers) expect(statement, 'a reader of the raw clip').toMatch(/\[rd_base\]/);
       },

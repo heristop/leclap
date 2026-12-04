@@ -19,6 +19,19 @@ describe('assertRedactedGraph', () => {
     ).not.toThrow();
   });
 
+  it('accepts the single-window footage leg', () => {
+    expect(() =>
+      run(
+        '[1:v]trim=start=0:end=1,setpts=PTS-STARTPTS[fkv];[fkv]split=2[rd_base][rd_t0];[rd_t0]crop=4:4:0:0[rd_p0];[rd_base][rd_p0]overlay=0:0[out]'
+      )
+    ).not.toThrow();
+  });
+
+  it('refuses a linear chain that scales or pads before the redact', () => {
+    expect(() => assertRedactedGraph('-vf "scale=640:360,split=2[rd_base][rd_t0]"', '1:v', 'shot')).toThrow(/before/);
+    expect(() => assertRedactedGraph('-vf "pad=640:360,split=2[rd_base][rd_t0]"', '1:v', 'shot')).toThrow(/before/);
+  });
+
   it('refuses a second leg that reads the raw clip', () => {
     expect(() => run(`${REDACT};[1:v]scale=10:10[leak];[rd_src]null[out]`)).toThrow(
       /\[redact_unavailable\].*unredacted/

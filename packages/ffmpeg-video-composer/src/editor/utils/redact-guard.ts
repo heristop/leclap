@@ -5,7 +5,7 @@
 import { RedactError } from '../presets/redact-chain';
 
 // The footage graph's own nodes that read the raw clip before the section graph: kept windows and tone-map.
-const TIME_EDIT_OUTPUT = /\[(?:fk\d+v|ftm)\]$/;
+const TIME_EDIT_OUTPUT = /\[(?:fk\d*v|ftm)\]/;
 const LEADING_PADS = /^((?:\[[^\]]+\])+)/;
 
 function inputPads(statement: string): string[] {
@@ -27,7 +27,12 @@ export function assertRedactedGraph(command: string, raw: string, section: strin
 
   // A linear `-vf` chain carries the redact as its first filter.
   if (graph === undefined) {
-    if (!command.includes('rd_base')) fail(section, 'options.redact did not reach the render command');
+    const chain = /-vf "([^"]*)"/.exec(command)?.[1] ?? command;
+    const redact = chain.indexOf('rd_base');
+
+    if (redact < 0) fail(section, 'options.redact did not reach the render command');
+
+    if (/(?:^|,)(?:scale|pad)=/.test(chain.slice(0, redact))) fail(section, 'a scale or pad runs before the redact');
 
     return;
   }

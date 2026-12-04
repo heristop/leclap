@@ -6,7 +6,7 @@ import { SceneCell } from '@/presentation/components/editor-shell';
 import { FilmstripEdge } from '@/presentation/components/kinetic';
 import { resolveTranslation } from '@/lib/i18nText';
 import { displayFromTokens } from '@/lib/variableSyntax';
-import { sectionComplete, nextCue, type SceneModel } from './sceneStatus';
+import { clipLeftOut, clipOptional, sectionComplete, nextCue, type SceneModel } from './sceneStatus';
 import { sectionKindMeta } from './sectionKind';
 import { useObjectUrl } from './useObjectUrl';
 import { arrowTarget } from './rovingKeys';
@@ -39,6 +39,18 @@ interface CellProps {
   buttonRef: (el: HTMLButtonElement | null) => void;
   t: TFunction<'builder'>;
 }
+
+// A clip a toggle can leave out says so: "Optional", or "Left out" once the viewer turned its part off.
+const clipBadge = (
+  template: Template,
+  section: InputSection,
+  model: SceneModel,
+  t: TFunction<'builder'>
+): string | null => {
+  if (section.kind !== 'clip' || !clipOptional(template, section.name)) return null;
+
+  return clipLeftOut(template, section.name, model) ? t('hub.leftOut') : t('hub.optional');
+};
 
 const Cell = ({
   template,
@@ -87,6 +99,7 @@ const Cell = ({
       active={active}
       isNext={isNext}
       durationLabel={url && duration !== null ? fmtDuration(duration) : undefined}
+      badge={clipBadge(template, section, model, t)}
       tabIndex={tabIndex}
       onSelect={onSelect}
       onKeyDown={onKeyDown}

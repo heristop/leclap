@@ -8,6 +8,8 @@ import i18n from 'i18next';
 import templates from '@/i18n/locales/en/templates.json';
 import admin from '@/i18n/locales/en/admin.json';
 import type { Template } from '@/services/templateService';
+import { APP_TEMPLATES_BY_ID } from '@leclap/creative-kit';
+import { TEMPLATE_INPUTS_SECTION } from '@/services/template-inputs';
 import { TemplateForm } from './TemplateForm';
 
 beforeAll(async () => {
@@ -158,5 +160,46 @@ describe('TemplateForm typed controls', () => {
     const icons = new Set([...html.matchAll(/lc-icon-([a-z-]+)/g)].map((match) => match[1]));
 
     expect(icons.size).toBeGreaterThanOrEqual(5);
+  });
+});
+
+// The switch a label points at, from static markup: the <label for> whose text is the name, then the control.
+function switchNamed(html: string, name: string): string {
+  const labels = [...html.matchAll(/<label[^>]*for="([^"]+)"[^>]*>(.*?)<\/label>/g)];
+  const id = labels.find((match) => match[2].replace(/<[^>]+>/g, '').includes(name))?.[1];
+
+  if (id === undefined) return '';
+
+  return new RegExp(`<button[^>]*id="${id}"[^>]*>`).exec(html)?.[0] ?? '';
+}
+
+describe('TemplateForm on/off toggles', () => {
+  const fastCurious = {
+    id: 'fast-curious',
+    descriptor: APP_TEMPLATES_BY_ID['fast-curious']?.descriptor,
+  } as unknown as Template;
+
+  it('renders the end card toggle as a switch, on by default, labelled by the template', () => {
+    const html = render(fastCurious, {}, TEMPLATE_INPUTS_SECTION);
+    const control = switchNamed(html, 'Include the end card');
+
+    expect(control).toContain('role="switch"');
+    expect(control).toContain('aria-checked="true"');
+    expect(html).toContain('Included');
+  });
+
+  it('shows a toggle answered off as off, "Left out"', () => {
+    const html = render(fastCurious, { end_card: 'off' }, TEMPLATE_INPUTS_SECTION);
+
+    expect(switchNamed(html, 'Include the end card')).toContain('aria-checked="false"');
+    expect(html).toContain('Left out');
+  });
+
+  it('gives a switch no required mark and no character counter', () => {
+    const html = render(fastCurious, {}, TEMPLATE_INPUTS_SECTION);
+
+    expect(html).not.toContain('aria-label="required"');
+    expect(html).not.toMatch(/>\d+\/\d+</);
+    expect(html).not.toContain('role="combobox"');
   });
 });

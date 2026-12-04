@@ -67,6 +67,10 @@
     "noForm": {
       "title": "Nessun form richiesto",
       "message": "Questo modello non richiede alcun input personalizzato. Puoi procedere direttamente all’elaborazione."
+    },
+    "toggle": {
+      "on": "Incluso",
+      "off": "Escluso"
     }
   }
 }

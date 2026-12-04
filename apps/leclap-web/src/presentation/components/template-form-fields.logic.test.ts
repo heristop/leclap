@@ -6,6 +6,8 @@ import {
   fieldInputValues,
   fieldProblem,
   fieldSatisfied,
+  toggleAnswer,
+  toggleChecked,
   unboundDeclaredFields,
 } from './template-form-fields.logic';
 
@@ -145,5 +147,36 @@ describe('list and object fields', () => {
 
   it('leaves an answer that is no JSON as written, for the render to report', () => {
     expect(fieldInputValues(listDescriptor, { ROWS: 'alpha' })).toEqual({ ROWS: 'alpha' });
+  });
+});
+
+describe('on/off toggles', () => {
+  const contract = { name: 'end_card', type: 'enum', options: ['on', 'off'], default: 'on' } as const;
+  const field = { name: 'end_card', label: { en: 'x' }, contract: { ...contract, options: [...contract.options] } };
+
+  it('an on/off enum contract is a switch', () => {
+    expect(fieldControl(field)).toBe('switch');
+  });
+
+  it('keeps any other enum a select', () => {
+    expect(
+      fieldControl({ name: 'm', label: { en: 'm' }, contract: { name: 'm', type: 'enum', options: ['on', 'auto'] } })
+    ).toBe('select');
+  });
+
+  it('reads an empty answer as the default, and no default as on', () => {
+    expect(toggleChecked(field, '')).toBe(true);
+    expect(toggleChecked(field, 'off')).toBe(false);
+    expect(toggleChecked({ ...field, contract: { ...field.contract, default: 'off' } }, '')).toBe(false);
+    expect(toggleChecked({ ...field, contract: { ...field.contract, default: undefined } }, '')).toBe(true);
+  });
+
+  it('writes on and off', () => {
+    expect(toggleAnswer(true)).toBe('on');
+    expect(toggleAnswer(false)).toBe('off');
+  });
+
+  it('never asks for a toggle as required', () => {
+    expect(fieldProblem(field, '')).toBeNull();
   });
 });

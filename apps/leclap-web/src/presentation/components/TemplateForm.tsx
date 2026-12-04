@@ -8,6 +8,7 @@ import {
   Check,
   Clock,
   Image as ImageIcon,
+  Layers,
   Link,
   List,
   Palette,
@@ -24,6 +25,7 @@ import {
   bindFieldContracts,
   fieldControl,
   fieldProblem,
+  toggleChecked,
   unboundDeclaredFields,
   type FormFieldModel,
 } from './template-form-fields.logic';
@@ -152,7 +154,52 @@ interface FormFieldItemProps {
   onFieldChange: (fieldName: string, value: string) => void;
 }
 
-const FormFieldItem = ({ field, index, formData, touched, onFieldChange }: FormFieldItemProps) => {
+// A toggle includes or leaves out a part of the template, which its own label names ("Include the end card"):
+// the label sits beside the switch, a quiet line under it says the state, and there is nothing to count or
+// require (the toggle always has an answer).
+const ToggleFieldItem = ({ field, index, formData, onFieldChange }: Omit<FormFieldItemProps, 'touched'>) => {
+  const { t, i18n } = useTranslation('templates');
+  const fieldId = useId();
+  const stateId = useId();
+  const label = resolveTranslation(field.label, i18n.language) ?? field.name;
+  const value = formData[field.name] || '';
+
+  return (
+    <div
+      className="fade-in flex min-h-11 items-center justify-between gap-4"
+      style={{ animationDelay: `${index * 100}ms` }}
+    >
+      <div className="min-w-0 space-y-0.5">
+        <label
+          htmlFor={fieldId}
+          className="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300"
+        >
+          <Layers className="size-4 shrink-0 text-brand-600 dark:text-brand-300" aria-hidden="true" />
+          <span>{label}</span>
+        </label>
+        {field.contract?.description ? (
+          <p className="text-xs text-muted-foreground">{field.contract.description}</p>
+        ) : null}
+        <p id={stateId} className="pl-6 text-xs text-muted-foreground">
+          {toggleChecked(field, value) ? t('form.toggle.on') : t('form.toggle.off')}
+        </p>
+      </div>
+      <FieldInput
+        field={field}
+        value={value}
+        hasError={false}
+        placeholder=""
+        fieldId={fieldId}
+        errorId={stateId}
+        onChange={(val) => {
+          onFieldChange(field.name, val);
+        }}
+      />
+    </div>
+  );
+};
+
+const InputFieldItem = ({ field, index, formData, touched, onFieldChange }: FormFieldItemProps) => {
   const { t, i18n } = useTranslation('templates');
   const fieldId = useId();
   const errorId = useId();
@@ -210,6 +257,12 @@ const FormFieldItem = ({ field, index, formData, touched, onFieldChange }: FormF
       />
     </div>
   );
+};
+
+const FormFieldItem = (props: FormFieldItemProps) => {
+  if (fieldControl(props.field) === 'switch') return <ToggleFieldItem {...props} />;
+
+  return <InputFieldItem {...props} />;
 };
 
 const FormHeader = () => {

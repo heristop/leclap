@@ -5,6 +5,7 @@ import { templateService, type Template, type InputSection } from '@/services/te
 import type { VideoEdit } from '@/domain/valueObjects/videoEdits';
 import type { MediaChoice } from '@/presentation/components/admin/templateEditorModel';
 import { bindFieldContracts, fieldSatisfied } from '@/presentation/components/template-form-fields.logic';
+import { droppedClipSections, optionalClipSections, resolveToggleAnswers } from '@leclap/creative-kit/editor';
 
 export interface SceneModel {
   clipsBySection: Record<string, File>;
@@ -15,10 +16,31 @@ export interface SceneModel {
   backgroundChoice: MediaChoice | null;
 }
 
-// A clip scene is done once a clip exists; a form scene once every one of its fields has a value that fits
-// (a field bound to a declared `global.fields` entry with a default may stay empty).
+/** The answers the render will take: an optional clip left unfilmed turns its toggle off. */
+export const resolvedAnswers = (template: Template, model: SceneModel): Record<string, string> =>
+  resolveToggleAnswers(
+    template.descriptor,
+    model.formData,
+    new Set(Object.keys(model.clipsBySection).filter((name) => Boolean(model.clipsBySection[name])))
+  );
+
+// An optional clip (a `project_video` gated on a toggle) whose toggle the viewer turned off. Unfilmed is not
+// "left out": the render drops it, but the strip still offers it as optional.
+export const clipLeftOut = (template: Template, name: string, model: SceneModel): boolean =>
+  droppedClipSections(template.descriptor, model.formData).has(name);
+
+export const clipOptional = (template: Template, name: string): boolean =>
+  optionalClipSections(template.descriptor).has(name);
+
+const clipComplete = (template: Template, name: string, model: SceneModel): boolean =>
+  Boolean(model.clipsBySection[name]) ||
+  droppedClipSections(template.descriptor, resolvedAnswers(template, model)).has(name);
+
+// A clip scene is done once a clip exists, or when it is optional and its toggle resolves off (left out, or
+// not filmed); a form scene once every one of its fields has a value that fits (a field bound to a declared
+// `global.fields` entry with a default may stay empty).
 export const sectionComplete = (template: Template, section: InputSection, model: SceneModel): boolean => {
-  if (section.kind === 'clip') return Boolean(model.clipsBySection[section.name]);
+  if (section.kind === 'clip') return clipComplete(template, section.name, model);
 
   const fields = bindFieldContracts(
     templateService.extractFormFieldsForSection(template.descriptor, section.name),

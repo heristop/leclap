@@ -67,6 +67,10 @@
     "noForm": {
       "title": "No Form Required",
       "message": "This template doesn't require any custom input. You can proceed directly to processing."
+    },
+    "toggle": {
+      "on": "Included",
+      "off": "Left out"
     }
   }
 }

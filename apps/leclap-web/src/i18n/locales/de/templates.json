@@ -67,6 +67,10 @@
     "noForm": {
       "title": "Kein Formular nötig",
       "message": "Diese Vorlage erfordert keine eigenen Eingaben. Du kannst direkt zur Verarbeitung weitergehen."
+    },
+    "toggle": {
+      "on": "Enthalten",
+      "off": "Weggelassen"
     }
   }
 }

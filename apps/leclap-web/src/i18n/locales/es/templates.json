@@ -67,6 +67,10 @@
     "noForm": {
       "title": "No se requiere formulario",
       "message": "Esta plantilla no requiere ninguna entrada personalizada. Puedes pasar directamente al procesamiento."
+    },
+    "toggle": {
+      "on": "Incluido",
+      "off": "Omitido"
     }
   }
 }

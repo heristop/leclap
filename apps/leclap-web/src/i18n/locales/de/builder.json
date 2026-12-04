@@ -184,6 +184,8 @@
         "high": "Schärfstes Bild; der Render dauert länger, die Datei wird größer."
       }
     },
-    "createBlocked": "Erst jede Szene ausfüllen ({{done}} von {{total}} fertig)"
+    "createBlocked": "Erst jede Szene ausfüllen ({{done}} von {{total}} fertig)",
+    "optional": "Optional",
+    "leftOut": "Weggelassen"
   }
 }

@@ -26,6 +26,7 @@ export {
 export { Sheet, SheetTrigger, SheetClose, SheetContent, SheetTitle, SheetDescription, type SheetSide } from './sheet';
 export { Select, SelectGroup, SelectValue, SelectTrigger, SelectContent, SelectItem } from './select';
 export { Checkbox } from './checkbox';
+export { Switch } from './switch';
 export { ColorPicker, type ColorPickerProps } from './color-picker';
 export { ColorVariablesProvider, useColorVariables, type ColorVariablesScope } from './color-variables-context';
 export { Reveal, type RevealProps } from './reveal';

@@ -184,6 +184,8 @@
         "high": "Imagem mais nítida; renderização mais lenta, arquivo maior."
       }
     },
-    "createBlocked": "Preencha todas as cenas primeiro ({{done}} de {{total}} prontas)"
+    "createBlocked": "Preencha todas as cenas primeiro ({{done}} de {{total}} prontas)",
+    "optional": "Opcional",
+    "leftOut": "Omitido"
   }
 }

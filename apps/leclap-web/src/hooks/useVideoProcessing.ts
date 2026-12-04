@@ -10,6 +10,7 @@ import { type VideoEdit } from '@/domain/valueObjects/videoEdits';
 import type { QualityTier } from 'ffmpeg-video-composer/src/core/encoding.ts';
 import { logger } from '@/lib/logger';
 import { haptic } from '@/lib/haptics';
+import { droppedClipSections, resolveToggleAnswers } from '@leclap/creative-kit/editor';
 
 export type { MediaChoices };
 
@@ -66,7 +67,9 @@ function orderedClipNames(template: Template): string[] {
     .map((s) => s.name);
 }
 
-function buildCompilationConfig(
+// An optional clip left unfilmed turns its toggle off, and a section a toggle leaves out takes no clip: the
+// render drops those sections, and the clips it gets must line up with the `project_video` sections it keeps.
+export function buildCompilationConfig(
   clipsBySection: Record<string, File>,
   templateWithFormData: Template & { formData?: Record<string, string> },
   editsBySection?: Record<string, VideoEdit | undefined>,
@@ -74,11 +77,15 @@ function buildCompilationConfig(
   qualityTier?: QualityTier
 ): CompilationConfig {
   const { formData, ...template } = templateWithFormData;
+  const filmed = new Set(Object.keys(clipsBySection).filter((name) => Boolean(clipsBySection[name])));
+  const answers = resolveToggleAnswers(template.descriptor, formData ?? {}, filmed);
+  const dropped = droppedClipSections(template.descriptor, answers);
   const files = orderedClipNames(template)
+    .filter((name) => !dropped.has(name))
     .map((name) => clipsBySection[name])
     .filter((f): f is File => Boolean(f));
 
-  return { template, formData: formData ?? {}, files, videoEdits: editsBySection, mediaChoices, qualityTier };
+  return { template, formData: answers, files, videoEdits: editsBySection, mediaChoices, qualityTier };
 }
 
 function applyProgressUpdate(

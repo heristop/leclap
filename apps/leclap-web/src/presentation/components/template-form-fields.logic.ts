@@ -9,6 +9,9 @@ import {
   fieldInputValues as answersAsInputs,
   fieldMayStayEmpty,
   isStructuredField,
+  isToggleField,
+  TOGGLE_OFF,
+  TOGGLE_ON,
 } from '@leclap/creative-kit/editor';
 
 export interface FormFieldModel {
@@ -20,7 +23,7 @@ export interface FormFieldModel {
   contract?: TemplateField;
 }
 
-export type FieldControl = 'text' | 'textarea' | 'color' | 'number' | 'select' | 'url' | 'json';
+export type FieldControl = 'text' | 'textarea' | 'color' | 'number' | 'select' | 'switch' | 'url' | 'json';
 
 export type FieldProblem =
   | { kind: 'required' }
@@ -78,6 +81,9 @@ export function fieldInputValues(
 }
 
 export function fieldControl(field: FormFieldModel): FieldControl {
+  // An on/off enum includes or leaves out a part of the template: a switch, not a two-item select.
+  if (field.contract && isToggleField(field.contract)) return 'switch';
+
   const typed = field.contract ? CONTROL_BY_TYPE[field.contract.type] : undefined;
 
   if (typed) return typed;
@@ -85,6 +91,17 @@ export function fieldControl(field: FormFieldModel): FieldControl {
   if ((field.maxLength ?? 0) > 50 || field.name.includes('description')) return 'textarea';
 
   return 'text';
+}
+
+/** Whether a toggle shows on: its answer, else its default; with neither it counts as on. */
+export function toggleChecked(field: FormFieldModel, value: string): boolean {
+  const answer = value === '' ? field.contract?.default : value;
+
+  return answer !== TOGGLE_OFF;
+}
+
+export function toggleAnswer(checked: boolean): string {
+  return checked ? TOGGLE_ON : TOGGLE_OFF;
 }
 
 // A filled answer against its contract.

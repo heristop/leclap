@@ -32,6 +32,8 @@ export const SYNTH_LAND = 0.15;
 /** The shortest glide worth drawing, and the seconds the button stays down. */
 export const SYNTH_MIN_GLIDE = 0.1;
 export const SYNTH_PRESS = 0.12;
+/** Slack on the time comparisons, so a click that fits exactly is kept despite float rounding. */
+const EPSILON = 1e-9;
 
 interface Point {
   x: number;
@@ -71,9 +73,9 @@ function legsOf(steps: readonly SynthesisStep[], size: SynthesisInput['size'], d
     const land = step.at + SYNTH_LAND;
     const start = Math.max(land - SYNTH_GLIDE, free);
 
-    if (!step.rect || land > duration || land - start < SYNTH_MIN_GLIDE) continue;
+    if (!step.rect || land > duration + EPSILON || land - start < SYNTH_MIN_GLIDE - EPSILON) continue;
 
-    const press = land + SYNTH_PRESS <= Math.min(duration, steps[index + 1]?.at ?? duration);
+    const press = land + SYNTH_PRESS <= Math.min(duration, steps[index + 1]?.at ?? duration) + EPSILON;
 
     legs.push({ start, land, to: targetOf(step.rect, size), held: start > free, press });
     free = press ? land + SYNTH_PRESS : land;
@@ -114,7 +116,9 @@ export function synthesizeCursorTrack(input: SynthesisInput): CursorTrack {
   const { size, duration, trimFrom } = input;
   const steps = [...input.steps].sort((a, b) => a.at - b.at);
   const first = steps[0]?.rect;
-  const begin = first ? { x: first.x + first.w / 2, y: first.y + first.h / 2 } : { x: size.w / 2, y: size.h / 2 };
+  const begin = first
+    ? { x: clamp(first.x + first.w / 2, size.w), y: clamp(first.y + first.h / 2, size.h) }
+    : { x: size.w / 2, y: size.h / 2 };
   const events = eventsOf(legsOf(steps, size, duration), begin, input.hand);
 
   return {

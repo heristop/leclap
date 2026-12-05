@@ -110,4 +110,52 @@ describe('synthesizeCursorTrack', () => {
     expect(make(steps)).toEqual(make(steps));
     expect(make(steps).events.length).toBeLessThan(40);
   });
+
+  it('starts a glide at 0 for a step at 0, with the short glide the 0.15 s landing allows', () => {
+    const events = make([at(0, rect(100, 100, 200, 100))]).events;
+
+    expect(events.find((event) => event.type === 'down')).toMatchObject({ t: 0.15, x: 180, y: 145 });
+    expect(cursorEventsProblem(events)).toBeNull();
+  });
+
+  it('draws one click for two steps at the same time', () => {
+    const events = make([at(1, rect(0, 0, 100, 100)), at(1, rect(800, 600, 100, 100))]).events;
+
+    // The first has no room for a click before the second, which finds no glide left: one landing in all.
+    expect(events.filter((event) => event.t > 0)).toHaveLength(2);
+    expect(cursorEventsProblem(events)).toBeNull();
+  });
+
+  it('sorts unsorted steps by their time', () => {
+    const steps = [at(5, rect(700, 500, 50, 50)), at(1, rect(0, 0, 50, 50)), at(3, rect(200, 100, 50, 50))];
+
+    expect(make(steps)).toEqual(make([...steps].sort((a, b) => a.at - b.at)));
+  });
+
+  it('keeps a press that fits the next step exactly', () => {
+    const events = make([at(1, rect(0, 0, 100, 100)), at(1.27, rect(800, 600, 100, 100))]).events;
+
+    expect(events.filter((event) => event.type === 'down')).toHaveLength(2);
+  });
+
+  it('aims at a 1 px region and at one on the capture edge', () => {
+    const tiny = make([at(2, rect(300, 200, 1, 1))]).events.find((event) => event.type === 'down');
+    const edge = make([at(2, rect(1000, 800, 50, 50))]).events.find((event) => event.type === 'down');
+
+    expect(tiny).toMatchObject({ x: 300.4, y: 200.45 });
+    expect(edge).toMatchObject({ x: 1000, y: 800 });
+  });
+
+  it('keeps the start inside the capture', () => {
+    const [first] = make([at(2, rect(900, 700, 600, 600))]).events;
+
+    expect(first).toMatchObject({ x: 1000, y: 800 });
+  });
+
+  it('draws a glide for a step landing exactly at the clip end, and nothing past it', () => {
+    const last = (t: number) => make([at(0.5, rect(0, 0, 50, 50)), at(t, rect(700, 500, 50, 50))], 10).events.at(-1);
+
+    expect(last(9.85)).toMatchObject({ t: 10, type: 'move', x: 720, y: 522.5 });
+    expect(last(9.86)).toMatchObject({ x: 20, y: 22.5, type: 'up' });
+  });
 });

@@ -381,7 +381,7 @@ The choreography is fixed, so a render is the same every time:
 - It presses and releases 0.12 s later: the usual press, and a ripple at the release. A step with no region leaves the cursor where it is; a step too close to the next for a glide and a click gets the glide only; a step landing past the clip draws nothing.
 - With `follow: page` the hand shows over each region and the arrow while it glides.
 
-A recorded `cursor` track always wins over the synthesis, and a viewport's `cursor.synthesize` (`on` or `off`) overrides the house value both ways. Synthesis needs the capture size and at least one step with a `focus`; without a focus step nothing is drawn. It applies to walkthroughs only: a compare pane has no steps, so `synthesize` does nothing there. `evidence.cursor.visible: false` or a viewport's `skin: none` still hide the cursor. `evidence.cursor.offset` (the lag of a recorder's log) does not apply to a synthesized cursor.
+A recorded `cursor` track always wins over the synthesis, and a viewport's `cursor.synthesize` (`on` or `off`) overrides the house value both ways. Synthesis needs the capture size and at least one step with a `focus` region; without one nothing is drawn (the layout warns `[cursor_unavailable]`; the evidence template simply leaves the cursor out). It applies to walkthroughs only: a compare pane has no steps, so `synthesize` does nothing there. `evidence.cursor.visible: false` or a viewport's `skin: none` still hide the cursor. `evidence.cursor.offset` (the lag of a recorder's log) does not apply to a synthesized cursor.
 
 ### A cursor on each compare pane
 

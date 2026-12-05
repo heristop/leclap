@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { FilterGraphChain } from '@/core/types';
 import type { LayoutEnv } from '@/editor/presets/layout-env';
 import { walkthroughGraph } from '@/editor/presets/layout-walkthrough';
+import { cursorSpriteLayout, parseCursorSpriteUrl } from '@/editor/presets/cursor-sprite';
+import { evaluateExpr } from '@/services/geometry/drawtext-expr';
 import { WalkthroughLayoutSchema } from '@/schemas/layout-walkthrough.schemas';
 
 // A walkthrough cursor with no track and `synthesize: true` is made from the focus steps and drawn by the same plan as
@@ -131,5 +133,80 @@ describe('walkthrough cursor synthesis', () => {
 
   it('stays hidden when visible is false', () => {
     expect(drawn(walkthroughGraph(layout({ synthesize: true, visible: false }), env()))).toBe(false);
+  });
+
+  it('draws nothing, and says so, when no step has a region', () => {
+    const e = env();
+    const blank = layout({ synthesize: true }, { focus: { style: 'highlight', steps: [{ at: 1 }, { at: 3 }] } });
+
+    expect(drawn(walkthroughGraph(blank, e))).toBe(false);
+    expect(e.warnings.join('\n')).toMatch(/cursor_unavailable.*no focus step with a region/);
+  });
+
+  it('lines the glide up with the steps under a layout trim', () => {
+    const cursorPart = (chains: FilterGraphChain[]) =>
+      JSON.stringify(chains.filter((chain) => /wlk_(cur|rs|rg|gk|k|o)/.test(JSON.stringify(chain))));
+    const plain = cursorPart(walkthroughGraph(layout({ synthesize: true }), env()));
+    const trimmed = cursorPart(walkthroughGraph(layout({ synthesize: true }, { trim: { from: 2 } }), env()));
+
+    expect(trimmed).toEqual(plain);
+  });
+
+  it('takes loop and idle like a recorded cursor', () => {
+    const steady = JSON.stringify(walkthroughGraph(layout({ synthesize: true, idle: false }), env()));
+    const resting = JSON.stringify(walkthroughGraph(layout({ synthesize: true }), env()));
+    const looped = JSON.stringify(walkthroughGraph(layout({ synthesize: true, loop: true }), env()));
+    const e = env();
+
+    walkthroughGraph(layout({ synthesize: true, loop: true }), e);
+    expect(steady).not.toEqual(resting);
+    expect(looped).not.toEqual(resting);
+    expect(e.warnings.filter((w) => w.includes('cursor_unavailable'))).toEqual([]);
+  });
+
+  it('takes the declared size when the host probes none', () => {
+    const e = env({ sizes: [null] });
+    const declared = layout({ synthesize: true }, { size: [1024, 768] });
+
+    expect(drawn(walkthroughGraph(declared, e))).toBe(true);
+  });
+
+  it('puts the cursor on each region under the zoom, on the supersampled capture', () => {
+    const inputs = new Map<string, unknown>();
+    const e = env({
+      input: (key, source) => {
+        inputs.set(key, source);
+
+        return `input:${key}`;
+      },
+    });
+    const zoom = layout({ synthesize: true, idle: false }, { focus: { style: 'zoom', steps: STEPS } });
+    const chains = walkthroughGraph(zoom, e);
+    const leg = chains.find((c) => c.outputs?.[0] === 'wlk_cur') as FilterGraphChain;
+    const crop = String(leg.filters.find((f) => f.type === 'crop')?.value);
+    const [, cw, ch, cx, cy] = /^w=(\d+):h=(\d+):x='([^']*)':y='([^']*)'$/.exec(crop) as RegExpExecArray;
+    const scale = String(leg.filters.find((f) => f.type === 'scale')?.value);
+    const sized = /^(\d+):(\d+):/.exec(scale);
+    const [ew, eh] = sized
+      ? [sized[1], sized[2]]
+      : (/^w='([^']*)':h='([^']*)'/.exec(scale) as RegExpExecArray).slice(1);
+    const over = chains.find((c) => c.inputs?.[1] === 'wlk_cur') as FilterGraphChain;
+    const [, ox, oy] = /^x='([^']*)':y='([^']*)'/.exec(String(over.filters[0].value)) as RegExpExecArray;
+    const spec = parseCursorSpriteUrl((inputs.get('wlk_cursor') as { url: string }).url);
+    const sprite = cursorSpriteLayout(spec as NonNullable<typeof spec>);
+    const at = (t: number) => {
+      const value = (expr: string) => evaluateExpr(expr, { t }) as number;
+
+      return {
+        x: value(ox) + (sprite.hx - value(cx)) * (value(ew) / Number(cw)),
+        y: value(oy) + (sprite.hy - value(cy)) * (value(eh) / Number(ch)),
+      };
+    };
+
+    // 2x the capture px: the press of step 1 at 40% / 45% of its region, then of step 2's.
+    expect(at(1.3).x).toBeCloseTo(2 * 180, 0);
+    expect(at(1.3).y).toBeCloseTo(2 * 145, 0);
+    expect(at(3.3).x).toBeCloseTo(2 * 680, 0);
+    expect(at(3.3).y).toBeCloseTo(2 * 445, 0);
   });
 });

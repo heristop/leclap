@@ -7,11 +7,15 @@ import type { WalkthroughCursor } from '../../schemas/layout-cursor.schemas';
 import { synthesizeCursorTrack } from '../../core/cursor/synthesize-track';
 import type { CursorEnv } from './layout-cursor-env';
 
-// Why a cursor cannot be made from the focus steps, or null.
-function synthesisBlock(layout: WalkthroughLayout, size: Size | null): string | null {
+type Steps = NonNullable<WalkthroughLayout['focus']>['steps'];
+
+// What a cursor is made from, or why it cannot be: focus steps (one at least with a region) and the capture size.
+function sourceOf(layout: WalkthroughLayout, size: Size | null): { steps: Steps; size: Size } | string {
   if (!layout.focus) return 'the layout has no focus steps to follow';
 
-  return size ? null : 'the capture size is unknown';
+  if (!layout.focus.steps.some((step) => step.rect)) return 'no focus step with a region to point at';
+
+  return size ? { steps: layout.focus.steps, size } : 'the capture size is unknown';
 }
 
 // The cursor with the track made from the focus steps, when it has none and asks to (`synthesize`): a recorded track
@@ -19,17 +23,16 @@ function synthesisBlock(layout: WalkthroughLayout, size: Size | null): string | 
 function synthesized(layout: WalkthroughLayout, cursor: WalkthroughCursor, size: Size | null, host: CursorEnv) {
   if (cursor.track !== undefined || cursor.synthesize !== true) return cursor;
 
-  const why = synthesisBlock(layout, size);
+  const source = sourceOf(layout, size);
 
-  if (why || !layout.focus || !size) {
-    host.warn?.(`[cursor_unavailable] ${host.owner}: ${why}, so the cursor is not synthesized`);
+  if (typeof source === 'string') {
+    host.warn?.(`[cursor_unavailable] ${host.owner}: ${source}, so the cursor is not synthesized`);
 
     return null;
   }
 
   const track = synthesizeCursorTrack({
-    steps: layout.focus.steps,
-    size,
+    ...source,
     duration: host.duration,
     trimFrom: layout.trim?.from ?? 0,
     hand: cursor.follow === 'page',

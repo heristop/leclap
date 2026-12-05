@@ -4,7 +4,9 @@
 // (shorter, front-loaded, opening slightly) around a step that names no region and before the section ends, so it
 // never cuts with the clip. Stepped drawbox samples over each transition, one enable window per held region. The
 // highlight is a ring of four strokes with softened corners, the spotlight veils around a hole whose edge is
-// feathered by two lighter bands. drawbox only: an on-device filter.
+// feathered by two lighter bands. While a mark moves or ramps only the cheap shape is sampled (the four strokes,
+// the four veils); the corners and the feather bands are drawn over held spans, one constant box each, so the
+// filter count stays bounded however long the ramp. drawbox only: an on-device filter.
 
 import type { Filter } from '@/core/types';
 import { WALKTHROUGH_FOCUS_RAMP, type WalkthroughLayout } from '../../schemas/layout-walkthrough.schemas';
@@ -12,7 +14,7 @@ import { mapSourceRect, type Rect } from '../../core/layout/comparison-geometry'
 import type { WalkthroughPlace } from '../../core/layout/walkthrough-geometry';
 import { walkthroughFocusTransitions, type FocusTransition } from '../../core/layout/walkthrough-timeline';
 import { fmt } from '../../core/motion/hermite';
-import { FOCUS_ENTRY, FOCUS_EXIT, FOCUS_EXIT_SHARE, FOCUS_MOVE, FOCUS_SETTLE } from '../../core/motion/focus-easing';
+import { FOCUS_ENTRY, focusExit, FOCUS_EXIT_SHARE, FOCUS_MOVE, FOCUS_SETTLE } from '../../core/motion/focus-easing';
 import { BRAND, boxes, mergeRuns, sampleSteps, windowExpr, withAlpha } from './graphics-spec';
 import type { LayoutEnv } from './layout-env';
 import { veils } from './layout-comparison-focus';
@@ -53,14 +55,17 @@ function loosened(rect: Rect, share: number): Rect {
   return share === 0 ? rect : grow(rect, share * Math.min(rect.w, rect.h));
 }
 
-/** A mark releasing its region from `at` over `span`: the first sample holds the peak, then it opens and fades. */
+/**
+ * A mark releasing its region from `at` over `span`: it opens and fades from the first frame, so the relief
+ * lands on the frame the caption changes. The last sample would be fully faded, so it is not drawn.
+ */
 export function releaseSamples(rect: Rect, at: number, span: number, fps: number): GlideSample[] {
   const steps = sampleSteps(at, span, fps);
 
-  return steps.map(({ from, to }, f) => {
-    const q = FOCUS_EXIT(f / steps.length);
+  return steps.flatMap(({ from, to, p }) => {
+    const q = focusExit(p);
 
-    return { from, to, rect: loosened(rect, (FOCUS_SETTLE / 2) * q), alpha: 1 - q };
+    return q >= 1 ? [] : [{ from, to, rect: loosened(rect, (FOCUS_SETTLE / 2) * q), alpha: 1 - q }];
   });
 }
 
@@ -136,8 +141,11 @@ function unavailable(place: WalkthroughPlace, env: LayoutEnv): string | null {
 
 type Note = (message: string) => void;
 
-/** One mark of the focus: `rect` in frame pixels, drawn at `alpha` (relative to the peak) while `enable` holds. */
-type Draw = (rect: Rect, alpha: number, enable: string) => Filter[];
+/**
+ * One mark of the focus: `rect` in frame pixels, drawn at `alpha` (relative to the peak) while `enable` holds.
+ * `still` is a held mark, which gets its corners or feather; a moving or ramping one is drawn in its cheap shape.
+ */
+type Draw = (rect: Rect, alpha: number, enable: string, still: boolean) => Filter[];
 
 /** A style's marks for every step: the stepped samples of each transition, then the held region's mark. */
 function focusMarks(
@@ -171,16 +179,21 @@ function focusMarks(
   // what is on screen, not from the skipped step's rect (as the zoom camera does).
   let shown: Rect | null = null;
 
-  return walkthroughFocusTransitions(layout, env.duration).flatMap((step) => {
+  return walkthroughFocusTransitions(layout, env.duration).flatMap((raw) => {
+    // A step past the section's end never runs: the previous mark holds and releases inside the section.
+    const step = { ...raw, until: Math.min(raw.until, env.duration) };
+
     if (Math.min(ramp, step.until - step.at) <= 0) return [];
 
     const transition = { ...step, from: shown };
 
     shown = step.to;
 
-    const samples = glideSamples(transition, ramp, env.fps).map((sample) => ({ ...sample, rect: mapped(sample.rect) }));
+    const samples = glideSamples(transition, ramp, env.fps)
+      .map((sample) => ({ ...sample, to: Math.min(sample.to, env.duration), rect: mapped(sample.rect) }))
+      .filter((sample) => sample.from < sample.to);
     const runs = mergeRuns(samples, (s) => `${s.rect.x},${s.rect.y},${s.rect.w},${s.rect.h}@${fmt(s.alpha)}`);
-    const moving = runs.flatMap((run) => draw(run.rect, run.alpha, windowExpr(run.from, run.to)));
+    const moving = runs.flatMap((run) => draw(run.rect, run.alpha, windowExpr(run.from, run.to), false));
     const settled = transition.at + Math.min(ramp, transition.until - transition.at);
 
     if (!transition.to || transition.until <= settled) return moving;
@@ -193,10 +206,11 @@ function focusMarks(
   function held(rect: Rect, from: number, until: number): Filter[] {
     const release = until >= env.duration ? Math.min(ramp * FOCUS_EXIT_SHARE, until - from) : 0;
     const hold = until - release;
-    const steady = hold > from ? draw(mapped(rect), 1, windowExpr(from, hold)) : [];
+    const steady = hold > from ? draw(mapped(rect), 1, windowExpr(from, hold), true) : [];
     const samples = release > 0 ? releaseSamples(rect, hold, release, env.fps) : [];
+    const inside = samples.map((s) => ({ ...s, to: Math.min(s.to, env.duration) })).filter((s) => s.from < s.to);
 
-    return [...steady, ...samples.flatMap((s) => draw(mapped(s.rect), s.alpha, windowExpr(s.from, s.to)))];
+    return [...steady, ...inside.flatMap((s) => draw(mapped(s.rect), s.alpha, windowExpr(s.from, s.to), false))];
   }
 }
 
@@ -211,16 +225,14 @@ export function highlightMarks(
     const color = scope.color(focus.color ?? BRAND);
     const thickness = Math.round(focus.thickness ?? THICKNESS);
 
-    return (rect, alpha, enable) => {
-      // A region mapped to nothing (or thinner than its ring) draws nothing.
-      if (rect.w <= 2 * thickness || rect.h <= 2 * thickness) return [];
+    return (rect, alpha, enable, still) => {
+      // A region too small for its ring is one filled box, so it never disappears.
+      if (rect.w <= 2 * thickness || rect.h <= 2 * thickness) return boxes([rect], withAlpha(color, alpha), enable);
 
       const { strokes, corners } = ring(rect, thickness);
+      const edges = boxes(strokes, withAlpha(color, alpha), enable);
 
-      return [
-        ...boxes(strokes, withAlpha(color, alpha), enable),
-        ...boxes(corners, withAlpha(color, alpha * CORNER), enable),
-      ];
+      return still ? [...edges, ...boxes(corners, withAlpha(color, alpha * CORNER), enable)] : edges;
     };
   });
 }
@@ -237,11 +249,14 @@ export function spotlightMarks(
     const dim = focus.dim ?? DIM;
 
     // The full dim stops two bands from the hole; the bands, at two thirds and one third of it, feather the edge.
-    return (hole, alpha, enable) => {
+    return (hole, alpha, enable, still) => {
       const [inner, outer] = [clip(grow(hole, FEATHER), place.rect), clip(grow(hole, 2 * FEATHER), place.rect)];
       function tone(share: number): string {
         return withAlpha(color, dim * share * alpha);
       }
+
+      // Moving, the veils alone stop halfway through the feather.
+      if (!still) return boxes(veils(place.rect, inner), tone(1), enable);
 
       return [
         ...boxes(veils(place.rect, outer), tone(1), enable),

@@ -29,7 +29,7 @@ const WalkthroughFocusRectSchema = z
   })
   .strict();
 
-/** The longest a focus mark takes to ease in, glide or fade out at a step (CAPTION_FADE by default). */
+/** The time a focus mark takes to ease in or glide at a step (CAPTION_FADE by default); it fades out in two thirds of it. */
 export const WALKTHROUGH_FOCUS_RAMP = 0.3;
 /** The zoom's own default: the camera takes a little longer than a mark to travel. */
 export const WALKTHROUGH_ZOOM_RAMP = 0.4;

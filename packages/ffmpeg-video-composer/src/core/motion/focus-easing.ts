@@ -10,10 +10,10 @@ export const FOCUS_MOVE: CurveFn = NAMED_CURVES['ease-in-out-cubic'];
 /** A mark arriving: its alpha and its settle, over the step's ramp. */
 export const FOCUS_ENTRY: CurveFn = NAMED_CURVES['ease-out-cubic'];
 /** A mark leaving, over FOCUS_EXIT_SHARE of the ramp. */
-export function FOCUS_EXIT(p: number): number {
+export function focusExit(p: number): number {
   return 1 - (1 - p) ** 2;
 }
 /** An exit takes this share of the step's ramp. */
 export const FOCUS_EXIT_SHARE = 2 / 3;
-/** How much larger than its region a mark starts (and ends), as a share of the region's size. */
+/** How far past its region a mark starts (and ends), on every side, as a share of the region's shorter side. */
 export const FOCUS_SETTLE = 0.12;

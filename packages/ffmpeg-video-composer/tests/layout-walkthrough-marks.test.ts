@@ -7,7 +7,7 @@ import { walkthroughPlace } from '@/core/layout/walkthrough-geometry';
 import { mapSourceRect } from '@/core/layout/comparison-geometry';
 import { veils } from '@/editor/presets/layout-comparison-focus';
 import { withAlpha } from '@/editor/presets/graphics-spec';
-import { FOCUS_ENTRY, FOCUS_MOVE } from '@/core/motion/focus-easing';
+import { FOCUS_ENTRY, FOCUS_MOVE, focusExit } from '@/core/motion/focus-easing';
 import { WalkthroughLayoutSchema } from '@/schemas/layout-walkthrough.schemas';
 
 // The highlight style of a walkthrough focus: a box that eases in with each step's caption, glides between the
@@ -111,9 +111,14 @@ describe('walkthrough highlight', () => {
     const arriving = glideSamples(back, 0.3, 30);
     const centre = (rect: typeof A) => [rect.x + rect.w / 2, rect.y + rect.h / 2];
 
-    // The exit is shorter than the entry (two thirds of the ramp) and front-loaded; the mark releases on its region.
-    expect(leaving.at(-1)?.to).toBeCloseTo(2.2, 6);
-    expect(leaving[0]).toMatchObject({ rect: A, alpha: 1 });
+    // The exit is shorter than the entry (two thirds of the ramp) and front-loaded; the mark releases on its region,
+    // starting on the frame the caption changes (no repeated full-strength frame), and the faded last frame is
+    // not drawn.
+    expect(leaving[0].from).toBeCloseTo(2, 6);
+    expect(leaving[0].alpha).toBeCloseTo(1 - focusExit(1 / (leaving.length + 1)), 6);
+    expect(leaving[0].alpha).toBeLessThan(1);
+    expect(leaving.at(-1)?.to).toBeCloseTo(2.2 - 1 / 30, 6);
+    expect(leaving.at(-1)?.alpha).toBeGreaterThan(0);
     expect(leaving.every((sample, i) => i === 0 || sample.alpha < leaving[i - 1].alpha)).toBe(true);
     expect(leaving[1].alpha).toBeLessThan(1 - 1 / leaving.length);
     expect(leaving.every((sample) => sample.rect.w >= A.w)).toBe(true);
@@ -152,11 +157,31 @@ describe('walkthrough highlight', () => {
     const drawn = marks(layout([{ at: 0.5, rect: A }]));
     const ends = drawn.map((f) => Number(/lt\(t,([\d.]+)\)/.exec(values(f).enable)?.[1]));
     const held = drawn.filter((f) => values(f).enable === "'gte(t,0.8)*lt(t,5.8)'");
-    const last = drawn.filter((f) => ends[drawn.indexOf(f)] === 6);
+    const latest = Math.max(...ends);
+    const last = drawn.filter((f) => ends[drawn.indexOf(f)] === latest);
 
     expect(held.length).toBe(8);
-    expect(Math.max(...ends)).toBe(6);
+    expect(latest).toBeLessThan(6);
     expect(last.every((f) => Number(/@([\d.]+)$/.exec(values(f).color)?.[1]) < 0.5)).toBe(true);
+  });
+
+  it('a region too small for its strokes is still drawn, as a filled box', () => {
+    const tiny = layout([{ at: 0.5, rect: { x: 100, y: 100, w: 4, h: 4 } }], { thickness: 12 });
+    const drawn = marks(tiny);
+
+    expect(drawn.length).toBeGreaterThan(0);
+    expect(drawn.every((f) => f.type === 'drawbox' && values(f).t === 'fill')).toBe(true);
+    expect(drawn.some((f) => /^'gte\(t,0\.8\)\*lt\(t,5\.\d+\)'$/.test(values(f).enable))).toBe(true);
+  });
+
+  it('draws only strokes while the mark moves and adds the corners over the held span', () => {
+    const drawn = marks(TWO);
+    const moving = drawn.filter(
+      (f) => /^'gte\(t,0\.5/.test(values(f).enable) && !/lt\(t,2\.5\)/.test(values(f).enable)
+    );
+
+    expect(moving.length).toBeGreaterThan(0);
+    expect(moving.some((f) => values(f).w === '3' && values(f).h === '3')).toBe(false);
   });
 
   it('focus without a known capture size warns and draws no mark', () => {
@@ -231,10 +256,10 @@ describe('walkthrough spotlight', () => {
     );
 
     expect(gliding.length).toBeGreaterThan(8);
-    // The full top veil ends at the feathered hole's top edge (8 px above the hole), which moves from A's to B's,
+    // While it glides the veils alone stop 4 px above the hole (the middle of the feather), which moves from A's to B's,
     // easing out of the first and into the second (the end frames round onto them).
     const edges = tops.filter((f) => Number(values(f).y) === place.rect.y).map((f) => Number(values(f).h));
-    const [low, high] = [a.y - 8 - place.rect.y, b.y - 8 - place.rect.y];
+    const [low, high] = [a.y - 4 - place.rect.y, b.y - 4 - place.rect.y];
 
     expect(edges.every((h, i) => h >= low && h <= high && (i === 0 || h >= edges[i - 1]))).toBe(true);
     expect(edges.filter((h) => h > low && h < high).length).toBeGreaterThan(4);
@@ -256,10 +281,11 @@ describe('walkthrough spotlight', () => {
     const alphas = [...peaks.values()];
 
     expect(alphas.length).toBeGreaterThan(1);
-    // The lift starts on the full dim and front-loads its relief.
-    expect(alphas[0]).toBe(0.5);
+    // The lift starts on the frame the caption changes, already below the full dim, and front-loads its relief.
+    expect(lifting[0].values.enable).toMatch(/^'gte\(t,2\)/);
+    expect(alphas[0]).toBeCloseTo(0.5 * (1 - focusExit(1 / (alphas.length + 1))), 2);
     expect(alphas.every((alpha, i) => i === 0 || alpha < alphas[i - 1])).toBe(true);
-    expect(alphas[1]).toBeLessThan(0.5 * (1 - 1 / alphas.length));
+    expect(alphas[1]).toBeLessThan(0.5 * (1 - 2 / (alphas.length + 1)));
     // Nothing holds while the step without focus plays.
     expect(drawn.some((f) => values(f).enable === "'gte(t,2.3)*lt(t,4)'")).toBe(false);
   });

@@ -41,9 +41,14 @@ export function renderingSections(descriptor: TemplateDescriptor): Section[] {
   return sections.filter((section) => VIDEO_SEGMENT_TYPES.has(section.type));
 }
 
-/** Whether the render places any sound effect. */
-export function descriptorHasSfx(descriptor: TemplateDescriptor): boolean {
-  return hasSfx(renderingSections(descriptor), descriptor.global);
+/** Whether the render places any sound effect, or a click for a cursor press (`clicks`: the planned presses). */
+export function descriptorHasSfx(
+  template: { descriptor: TemplateDescriptor },
+  buildInfos: Pick<ProjectBuildInfos, 'clicks'>
+): boolean {
+  const { descriptor } = template;
+
+  return hasSfx(renderingSections(descriptor), descriptor.global, buildInfos.clicks);
 }
 
 async function resolveSfxFile(

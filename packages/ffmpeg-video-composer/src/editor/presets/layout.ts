@@ -231,6 +231,7 @@ export function sectionLayoutFilters(section: { name: string; layout?: SectionLa
     bindings: ctx.layout?.bindings,
     tracks: ctx.layout?.tracks,
     images: ctx.layout?.images,
+    clicks: ctx.layout?.clicks,
     fonts: ctx.fonts,
     input: masks.input,
     color: masks.color,

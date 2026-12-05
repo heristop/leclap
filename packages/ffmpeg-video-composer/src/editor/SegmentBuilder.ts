@@ -27,6 +27,7 @@ import {
   stageLayerMasks,
   type EmojiPlan,
   type MatteLeg,
+  type ClickRecorder,
   type SugarContext,
 } from './presets/registry';
 import {
@@ -764,7 +765,7 @@ class SegmentBuilder {
     });
     const sections = this.template.descriptor.sections as SugarContext['sections'];
     const theme = this.template.descriptor.global?.theme;
-    const layout = this.layoutContext();
+    const layout = this.withClicks(this.layoutContext());
 
     return {
       duration,
@@ -794,6 +795,17 @@ class SegmentBuilder {
 
     return { sizes, bindings, ...(tracks && { tracks }), ...(images && { images }) };
   };
+
+  // The presses a cursor of this section's layout planned with `click.sound` on, kept for the sound-effect plan.
+  private readonly recordClicks: ClickRecorder = (key, cues) => {
+    const clicks = (this.project.buildInfos.clicks ??= {});
+
+    (clicks[this.section.name] ??= {})[key] = cues;
+  };
+
+  // The layout context, with the recorder of presses when the section has a layout.
+  private readonly withClicks = (layout: SugarContext['layout']): SugarContext['layout'] =>
+    this.section.layout ? { ...layout, clicks: this.recordClicks } : layout;
 
   // Final text for sugar that lays copy out itself (kinetic): locale, variables, fields, section case.
   private readonly resolveSugarText = (text: Record<string, string | undefined>): string => {

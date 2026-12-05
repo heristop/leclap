@@ -411,6 +411,8 @@ describe('Build Output', () => {
     // the pinned image input) to 341.75 KB; 346 KB still keeps 4 KB.
     // 2026-12-05 (#261): the cursor synthesizer and the walkthrough `synthesize` key brought it to 342.1 KB (350 289
     // bytes); 346 KB keeps 4 KB.
+    // 2026-12-05 (#262): the cursor click sound key and `evidence.music` brought it to 342.2 KB (350 422 bytes); 346 KB
+    // keeps 3.8 KB.
     it('browser entry eager load leaves room for new keys', async () => {
       const total = [...(await browserEagerFiles()).values()].reduce((sum, file) => sum + Buffer.byteLength(file), 0);
 

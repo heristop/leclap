@@ -8,4 +8,9 @@ export interface CursorEnv extends LayoutEnv {
   prefix: string;
   /** The time of the frame a later hold freezes (a comparison pane's): no motion-blur trail is drawn on it. */
   freezeAt?: number;
+  /**
+   * Where the drawn clip starts in the section, seconds, once per time it plays (default: once, at 0); `held`: that
+   * play ends where a hold freezes it (`freezeAt`).
+   */
+  playsAt?: ReadonlyArray<{ start: number; held: boolean }>;
 }

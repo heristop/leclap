@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `get_template_schema` carries `cursor.click.sound` on a walkthrough and a comparison pane cursor (a soft generated click at each press; `true` or `{ volume }`), through the engine's JSON Schema.
 - `get_template_schema` carries `cursor.synthesize` on a walkthrough layout (a cursor made from the `focus` steps, with no track), through the engine's JSON Schema; `track` is optional with it.
 - `get_template_schema` carries `options.redact` on a video section and `redact` on a comparison pane (up to 8 `{ x, y, w, h }` capture-pixel regions, shown pixelated) through the engine's JSON Schema; `validate_template` and `compose_video` report `redact_unavailable` and `redact_outside_capture` instead of rendering a region unredacted.
 - `get_template_schema` carries `$when` on sections (the engine's conditional sections), and `validate_template` checks them with no content: both branches of a gated section are validated, and a gate naming nothing declared is reported as `section_when_unknown` with a suggestion (`section_when_invalid` for a malformed one).

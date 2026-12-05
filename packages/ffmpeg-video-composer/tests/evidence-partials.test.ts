@@ -524,6 +524,35 @@ describe('evidence partials: the walkthrough and the synthesis card', () => {
     });
   });
 
+  it('a walkthrough cursor takes follow, loop and the viewport look over the house one', () => {
+    const variables = {
+      steps: STEPS,
+      clipSeconds: 6,
+      cursor: 'raw/a.cursor.json',
+      cursorSkin: 'hand',
+      cursorColor: '#222222',
+      cursorFollow: 'page',
+      cursorLoop: true,
+      viewCursorSkin: 'arrow-light',
+      viewCursorSize: 1.5,
+      viewCursorLoop: 0.8,
+    };
+    const layout = (expanded(single('evidence-walkthrough', variables)).sections as Bag[])[0].layout as Bag;
+
+    expect(layout.cursor).toMatchObject({ skin: 'arrow-light', size: 1.5, color: '#222222', follow: 'page' });
+    expect(layout.cursor.loop).toEqual({ duration: 0.8 });
+  });
+
+  it.each([{ cursorVisible: false }, { viewCursorSkin: 'none' }])(
+    'a walkthrough cursor hidden by %o leaves the walkthrough as it was without one',
+    (hidden) => {
+      const variables = { steps: STEPS, clipSeconds: 6, cursor: 'raw/a.cursor.json', ...hidden };
+      const plain = expanded(single('evidence-walkthrough', { steps: STEPS, clipSeconds: 6 }));
+
+      expect(expanded(single('evidence-walkthrough', variables))).toEqual(plain);
+    }
+  );
+
   it('a walkthrough with a focus and no cursor gives its layout no cursor', () => {
     const steps = [{ ...STEPS[0], focus: { x: 40, y: 40, w: 200, h: 100 } }, STEPS[1]];
     const layout = (expanded(single('evidence-walkthrough', { steps, clipSeconds: 6 })).sections as Bag[])[0]

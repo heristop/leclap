@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { ColorToken } from './color-token.schemas';
-import { CURSOR_SKINS, CURSOR_SMOOTHING } from './layout-cursor.schemas';
+import { CURSOR_FOLLOW, CURSOR_SKINS, CURSOR_SMOOTHING } from './layout-cursor.schemas';
 
 // The keys of the `evidence.cursor` group: how the pointer a walkthrough draws from a side's recorded track looks.
 // The template maps each one onto the walkthrough layout's `cursor`. Spread into the group of
@@ -17,6 +17,13 @@ export const CURSOR_SHAPE = {
       'The pointer drawn: arrow (default), arrow-light (white on a dark rim), arrow-bold (larger, thick outline), ' +
         'arrow-sketch (pen strokes), hand, dot or ibeam.'
     ),
+  follow: z
+    .enum(CURSOR_FOLLOW)
+    .describe(
+      'pointer (default): always the skin. page: the page cursor the capture recorded picks it (the skin, the hand, ' +
+        'the I-beam).'
+    ),
+  visible: z.boolean().describe('false: no cursor in any walkthrough, whatever the tracks (default true).'),
   size: z.number().min(0.5).max(4).describe('Size factor (default 1: a little over an OS pointer).'),
   color: ColorToken.describe("Body colour of the pointer (default: the skin's own, #111111 for arrow)."),
   outline: ColorToken.describe(
@@ -46,6 +53,15 @@ export const CURSOR_SHAPE = {
       ),
     ])
     .describe('Hide the pointer when it stops moving; false keeps it on.'),
+  loop: z
+    .union([
+      z.boolean(),
+      group(
+        { duration: z.number().min(0.1).max(5).describe('Seconds of the glide back (default 0.6).') },
+        'The glide back.'
+      ),
+    ])
+    .describe('Glide the pointer back to where it began over the end of the clip, so the clip loops (default false).'),
   offset: z
     .number()
     .min(-2)

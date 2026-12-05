@@ -1349,6 +1349,8 @@ describe('evidence template: the walkthrough and synthesis branches', () => {
     });
     const cursorOf = (values: Bag, project?: Bag, id: ShellId = 'evidence'): Bag | undefined =>
       expanded(values, project, id).sections.find((entry: Bag) => entry.layout?.type === 'walkthrough')?.layout.cursor;
+    const valid = (project: Bag | undefined, values: Bag) =>
+      new TemplateValidator().validateTemplate(template(), { fields: values, project }).errors ?? [];
 
     it.each(['evidence', 'evidence-dark', 'evidence-house'] as const)(
       '%s draws the side cursor with the house defaults, offset for the recorder',
@@ -1386,6 +1388,81 @@ describe('evidence template: the walkthrough and synthesis branches', () => {
 
     it('leaves a walkthrough without a cursor as it was', () => {
       expect(cursorOf(walk({ capture: 'raw/tour.webm' }))).toBeUndefined();
+    });
+
+    it('takes follow and loop from evidence.cursor', () => {
+      const project = { evidence: { cursor: { follow: 'page', loop: { duration: 0.5 } } } };
+      const values = walk({ capture: 'raw/tour.webm', cursor: 'raw/tour.cursor.json' });
+
+      expect(cursorOf(values, project)).toMatchObject({ follow: 'page', loop: { duration: 0.5 } });
+      expect(valid(project, values)).toEqual([]);
+    });
+
+    it('draws no cursor when evidence.cursor.visible is false, whatever the track', () => {
+      const project = { evidence: { cursor: { visible: false } } };
+      const values = walk({ capture: 'raw/tour.webm', cursor: 'raw/tour.cursor.json' });
+
+      expect(cursorOf(values, project)).toBeUndefined();
+      expect(valid(project, values)).toEqual([]);
+    });
+
+    // A viewport restyles its own cursor over the house one: a light arrow on a dark interface, the page cursor.
+    const restyled = (cursor: Bag): Bag => ({
+      ...CONTENT,
+      viewports: [
+        {
+          name: 'tour',
+          mode: 'walkthrough',
+          clipSeconds: 6,
+          steps: [{ at: 1, text: 'Open the cart' }],
+          cursor,
+          sides: [{ capture: 'raw/tour.webm', cursor: 'raw/tour.cursor.json' }],
+        },
+        {
+          name: 'plain',
+          mode: 'walkthrough',
+          clipSeconds: 6,
+          steps: [{ at: 1, text: 'Open the cart' }],
+          sides: [{ capture: 'raw/plain.webm', cursor: 'raw/plain.cursor.json' }],
+        },
+      ],
+    });
+    const cursorsOf = (values: Bag, project?: Bag): Array<Bag | undefined> =>
+      expanded(values, project)
+        .sections.filter((entry: Bag) => entry.layout?.type === 'walkthrough')
+        .map((entry: Bag) => entry.layout.cursor);
+
+    it.each(['evidence', 'evidence-dark', 'evidence-house'] as const)(
+      '%s lets a viewport restyle its cursor over the house look, and leaves the others alone',
+      (id) => {
+        const project = { evidence: { cursor: { skin: 'hand', size: 1.2, color: '#222222' } } };
+        const values = restyled({ skin: 'arrow-light', size: 1.5, follow: 'page', loop: 0.8 });
+        const [own, house] = expanded(values, project, id)
+          .sections.filter((entry: Bag) => entry.layout?.type === 'walkthrough')
+          .map((entry: Bag) => entry.layout.cursor);
+
+        expect(own).toMatchObject({ skin: 'arrow-light', size: 1.5, color: '#222222', follow: 'page' });
+        expect(own.loop).toEqual({ duration: 0.8 });
+        expect(house).toMatchObject({ skin: 'hand', size: 1.2, color: '#222222' });
+        expect(house.follow ?? 'pointer').toBe('pointer');
+        expect(house.loop ?? false).toBe(false);
+      }
+    );
+
+    it('hides the cursor of a viewport whose cursor skin is none, and keeps the others', () => {
+      const values = restyled({ skin: 'none' });
+
+      // Without a focus, the hidden viewport needs no walkthrough layout at all: only the other one draws.
+      expect(cursorsOf(values).map((cursor) => cursor?.track)).toEqual(['raw/plain.cursor.json']);
+      expect(cursorsOf(values)[0]).toMatchObject({ skin: 'arrow' });
+      expect(valid(undefined, values)).toEqual([]);
+    });
+
+    it('validates a viewport cursor style', () => {
+      expect(valid(undefined, restyled({ skin: 'arrow-bold', outline: '#ff0000', follow: 'page', loop: 1 }))).toEqual(
+        []
+      );
+      expect(valid(undefined, restyled({ skin: 'pencil' }))).not.toEqual([]);
     });
   });
 

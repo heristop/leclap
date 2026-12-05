@@ -1982,6 +1982,15 @@
               "enum": ["arrow", "arrow-light", "arrow-bold", "arrow-sketch", "hand", "dot", "ibeam"],
               "description": "The pointer drawn: arrow (default), arrow-light (white on a dark rim), arrow-bold (larger, thick outline), arrow-sketch (pen strokes), hand, dot or ibeam."
             },
+            "follow": {
+              "type": "string",
+              "enum": ["pointer", "page"],
+              "description": "pointer (default): always the skin. page: the page cursor the capture recorded picks it (the skin, the hand, the I-beam)."
+            },
+            "visible": {
+              "type": "boolean",
+              "description": "false: no cursor in any walkthrough, whatever the tracks (default true)."
+            },
             "size": {
               "type": "number",
               "minimum": 0.5,
@@ -2057,6 +2066,27 @@
                 }
               ],
               "description": "Hide the pointer when it stops moving; false keeps it on."
+            },
+            "loop": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "duration": {
+                      "type": "number",
+                      "minimum": 0.1,
+                      "maximum": 5,
+                      "description": "Seconds of the glide back (default 0.6)."
+                    }
+                  },
+                  "additionalProperties": false,
+                  "description": "The glide back."
+                }
+              ],
+              "description": "Glide the pointer back to where it began over the end of the clip, so the clip loops (default false)."
             },
             "offset": {
               "type": "number",

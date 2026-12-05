@@ -1499,6 +1499,37 @@ export const APP_PARTIALS: TemplatePartial[] = [
       cursorPressScale: 0.85,
       cursorClickColor: '#7C83FD',
       cursorIdle: { after: 1.5, fade: 0.25 },
+      cursorFollow: null,
+      cursorVisible: true,
+      cursorLoop: null,
+      viewCursorSkin: null,
+      viewCursorSize: null,
+      viewCursorColor: null,
+      viewCursorOutline: null,
+      viewCursorFollow: null,
+      viewCursorLoop: null,
+      cursorOn: { $first: [{ $when: ['cursor', 'cursorVisible', '!viewCursorSkin=none'], on: true }] },
+      cursorSkinOf: {
+        $first: [{ $when: 'viewCursorSkin', value: '{{ viewCursorSkin }}' }, { value: '{{ cursorSkin }}' }],
+      },
+      cursorSizeOf: {
+        $first: [{ $when: 'viewCursorSize', value: '{{ viewCursorSize }}' }, { value: '{{ cursorSize }}' }],
+      },
+      cursorColorOf: {
+        $first: [{ $when: 'viewCursorColor', value: '{{ viewCursorColor }}' }, { value: '{{ cursorColor }}' }],
+      },
+      cursorOutlineOf: {
+        $first: [{ $when: 'viewCursorOutline', value: '{{ viewCursorOutline }}' }, { value: '{{ cursorOutline }}' }],
+      },
+      cursorFollowOf: {
+        $first: [{ $when: 'viewCursorFollow', value: '{{ viewCursorFollow }}' }, { value: '{{ cursorFollow }}' }],
+      },
+      cursorLoopOf: {
+        $first: [
+          { $when: 'viewCursorLoop', value: { duration: '{{ viewCursorLoop }}' } },
+          { value: '{{ cursorLoop }}' },
+        ],
+      },
       focusPaint: {
         $first: [{ $when: 'focusStyle=spotlight', value: '{{ focusDimColor }}' }, { value: '{{ focusColor }}' }],
       },
@@ -1513,7 +1544,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
       layoutOn: {
         $first: [
           { $when: 'focusOn', on: true },
-          { $when: 'cursor', on: true },
+          { $when: 'cursorOn', on: true },
         ],
       },
       stepFocus: [

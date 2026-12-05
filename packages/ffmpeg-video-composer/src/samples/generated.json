@@ -24551,6 +24551,54 @@
                     }
                   }
                 },
+                "cursor": {
+                  "type": "object",
+                  "description": "Walkthrough only: this viewport's cursor look, over evidence.cursor key by key (skin none: no cursor here).",
+                  "properties": {
+                    "skin": {
+                      "type": "enum",
+                      "options": [
+                        "arrow",
+                        "arrow-light",
+                        "arrow-bold",
+                        "arrow-sketch",
+                        "hand",
+                        "dot",
+                        "ibeam",
+                        "none"
+                      ],
+                      "description": "The pointer drawn; none draws no cursor in this viewport."
+                    },
+                    "size": {
+                      "type": "number",
+                      "min": 0.5,
+                      "max": 4,
+                      "description": "Size factor."
+                    },
+                    "color": {
+                      "type": "color",
+                      "description": "Body colour of the pointer."
+                    },
+                    "outline": {
+                      "type": "color",
+                      "description": "Rim colour around the pointer."
+                    },
+                    "follow": {
+                      "type": "enum",
+                      "options": [
+                        "pointer",
+                        "page"
+                      ],
+                      "description": "page: the page cursor the capture recorded picks the pointer."
+                    },
+                    "loop": {
+                      "type": "time",
+                      "min": 0.1,
+                      "max": 5,
+                      "description": "Seconds the pointer takes to glide back to where it began at the end of the clip, so the clip loops."
+                    }
+                  }
+                },
                 "sides": {
                   "type": "list",
                   "required": true,
@@ -25026,6 +25074,15 @@
                 "cursorPressScale": "{{ evidence.cursor.click.pressScale }}",
                 "cursorClickColor": "{{ evidence.cursor.click.color }}",
                 "cursorIdle": "{{ evidence.cursor.idle }}",
+                "cursorFollow": "{{ evidence.cursor.follow }}",
+                "cursorVisible": "{{ evidence.cursor.visible }}",
+                "cursorLoop": "{{ evidence.cursor.loop }}",
+                "viewCursorSkin": "{{ item.cursor.skin }}",
+                "viewCursorSize": "{{ item.cursor.size }}",
+                "viewCursorColor": "{{ item.cursor.color }}",
+                "viewCursorOutline": "{{ item.cursor.outline }}",
+                "viewCursorFollow": "{{ item.cursor.follow }}",
+                "viewCursorLoop": "{{ item.cursor.loop }}",
                 "viewportName": "{{ item.name }}",
                 "viewportWidth": "{{ item.width }}",
                 "viewportHeight": "{{ item.height }}",
@@ -29339,6 +29396,95 @@
               "after": 1.5,
               "fade": 0.25
             },
+            "cursorFollow": null,
+            "cursorVisible": true,
+            "cursorLoop": null,
+            "viewCursorSkin": null,
+            "viewCursorSize": null,
+            "viewCursorColor": null,
+            "viewCursorOutline": null,
+            "viewCursorFollow": null,
+            "viewCursorLoop": null,
+            "cursorOn": {
+              "$first": [
+                {
+                  "$when": [
+                    "cursor",
+                    "cursorVisible",
+                    "!viewCursorSkin=none"
+                  ],
+                  "on": true
+                }
+              ]
+            },
+            "cursorSkinOf": {
+              "$first": [
+                {
+                  "$when": "viewCursorSkin",
+                  "value": "{{ viewCursorSkin }}"
+                },
+                {
+                  "value": "{{ cursorSkin }}"
+                }
+              ]
+            },
+            "cursorSizeOf": {
+              "$first": [
+                {
+                  "$when": "viewCursorSize",
+                  "value": "{{ viewCursorSize }}"
+                },
+                {
+                  "value": "{{ cursorSize }}"
+                }
+              ]
+            },
+            "cursorColorOf": {
+              "$first": [
+                {
+                  "$when": "viewCursorColor",
+                  "value": "{{ viewCursorColor }}"
+                },
+                {
+                  "value": "{{ cursorColor }}"
+                }
+              ]
+            },
+            "cursorOutlineOf": {
+              "$first": [
+                {
+                  "$when": "viewCursorOutline",
+                  "value": "{{ viewCursorOutline }}"
+                },
+                {
+                  "value": "{{ cursorOutline }}"
+                }
+              ]
+            },
+            "cursorFollowOf": {
+              "$first": [
+                {
+                  "$when": "viewCursorFollow",
+                  "value": "{{ viewCursorFollow }}"
+                },
+                {
+                  "value": "{{ cursorFollow }}"
+                }
+              ]
+            },
+            "cursorLoopOf": {
+              "$first": [
+                {
+                  "$when": "viewCursorLoop",
+                  "value": {
+                    "duration": "{{ viewCursorLoop }}"
+                  }
+                },
+                {
+                  "value": "{{ cursorLoop }}"
+                }
+              ]
+            },
             "focusPaint": {
               "$first": [
                 {
@@ -29377,7 +29523,7 @@
                   "on": true
                 },
                 {
-                  "$when": "cursor",
+                  "$when": "cursorOn",
                   "on": true
                 }
               ]
@@ -30129,13 +30275,14 @@
                   "dim": "{{ focusDim }}"
                 },
                 "cursor": {
-                  "$when": "cursor",
+                  "$when": "cursorOn",
                   "track": "{{ cursor }}",
                   "offset": "{{ cursorOffset }}",
-                  "skin": "{{ cursorSkin }}",
-                  "size": "{{ cursorSize }}",
-                  "color": "{{ cursorColor }}",
-                  "outline": "{{ cursorOutline }}",
+                  "skin": "{{ cursorSkinOf.value }}",
+                  "follow": "{{ cursorFollowOf.value }}",
+                  "size": "{{ cursorSizeOf.value }}",
+                  "color": "{{ cursorColorOf.value }}",
+                  "outline": "{{ cursorOutlineOf.value }}",
                   "shadow": "{{ cursorShadow }}",
                   "smoothing": "{{ cursorSmoothing }}",
                   "click": {
@@ -30143,7 +30290,8 @@
                     "pressScale": "{{ cursorPressScale }}",
                     "color": "{{ cursorClickColor }}"
                   },
-                  "idle": "{{ cursorIdle }}"
+                  "idle": "{{ cursorIdle }}",
+                  "loop": "{{ cursorLoopOf.value }}"
                 }
               },
               "inputs": [
@@ -30487,6 +30635,54 @@
                       "type": "number",
                       "min": 1,
                       "required": true
+                    }
+                  }
+                },
+                "cursor": {
+                  "type": "object",
+                  "description": "Walkthrough only: this viewport's cursor look, over evidence.cursor key by key (skin none: no cursor here).",
+                  "properties": {
+                    "skin": {
+                      "type": "enum",
+                      "options": [
+                        "arrow",
+                        "arrow-light",
+                        "arrow-bold",
+                        "arrow-sketch",
+                        "hand",
+                        "dot",
+                        "ibeam",
+                        "none"
+                      ],
+                      "description": "The pointer drawn; none draws no cursor in this viewport."
+                    },
+                    "size": {
+                      "type": "number",
+                      "min": 0.5,
+                      "max": 4,
+                      "description": "Size factor."
+                    },
+                    "color": {
+                      "type": "color",
+                      "description": "Body colour of the pointer."
+                    },
+                    "outline": {
+                      "type": "color",
+                      "description": "Rim colour around the pointer."
+                    },
+                    "follow": {
+                      "type": "enum",
+                      "options": [
+                        "pointer",
+                        "page"
+                      ],
+                      "description": "page: the page cursor the capture recorded picks the pointer."
+                    },
+                    "loop": {
+                      "type": "time",
+                      "min": 0.1,
+                      "max": 5,
+                      "description": "Seconds the pointer takes to glide back to where it began at the end of the clip, so the clip loops."
                     }
                   }
                 },
@@ -30965,6 +31161,15 @@
                 "cursorPressScale": "{{ evidence.cursor.click.pressScale }}",
                 "cursorClickColor": "{{ evidence.cursor.click.color }}",
                 "cursorIdle": "{{ evidence.cursor.idle }}",
+                "cursorFollow": "{{ evidence.cursor.follow }}",
+                "cursorVisible": "{{ evidence.cursor.visible }}",
+                "cursorLoop": "{{ evidence.cursor.loop }}",
+                "viewCursorSkin": "{{ item.cursor.skin }}",
+                "viewCursorSize": "{{ item.cursor.size }}",
+                "viewCursorColor": "{{ item.cursor.color }}",
+                "viewCursorOutline": "{{ item.cursor.outline }}",
+                "viewCursorFollow": "{{ item.cursor.follow }}",
+                "viewCursorLoop": "{{ item.cursor.loop }}",
                 "viewportName": "{{ item.name }}",
                 "viewportWidth": "{{ item.width }}",
                 "viewportHeight": "{{ item.height }}",
@@ -35278,6 +35483,95 @@
               "after": 1.5,
               "fade": 0.25
             },
+            "cursorFollow": null,
+            "cursorVisible": true,
+            "cursorLoop": null,
+            "viewCursorSkin": null,
+            "viewCursorSize": null,
+            "viewCursorColor": null,
+            "viewCursorOutline": null,
+            "viewCursorFollow": null,
+            "viewCursorLoop": null,
+            "cursorOn": {
+              "$first": [
+                {
+                  "$when": [
+                    "cursor",
+                    "cursorVisible",
+                    "!viewCursorSkin=none"
+                  ],
+                  "on": true
+                }
+              ]
+            },
+            "cursorSkinOf": {
+              "$first": [
+                {
+                  "$when": "viewCursorSkin",
+                  "value": "{{ viewCursorSkin }}"
+                },
+                {
+                  "value": "{{ cursorSkin }}"
+                }
+              ]
+            },
+            "cursorSizeOf": {
+              "$first": [
+                {
+                  "$when": "viewCursorSize",
+                  "value": "{{ viewCursorSize }}"
+                },
+                {
+                  "value": "{{ cursorSize }}"
+                }
+              ]
+            },
+            "cursorColorOf": {
+              "$first": [
+                {
+                  "$when": "viewCursorColor",
+                  "value": "{{ viewCursorColor }}"
+                },
+                {
+                  "value": "{{ cursorColor }}"
+                }
+              ]
+            },
+            "cursorOutlineOf": {
+              "$first": [
+                {
+                  "$when": "viewCursorOutline",
+                  "value": "{{ viewCursorOutline }}"
+                },
+                {
+                  "value": "{{ cursorOutline }}"
+                }
+              ]
+            },
+            "cursorFollowOf": {
+              "$first": [
+                {
+                  "$when": "viewCursorFollow",
+                  "value": "{{ viewCursorFollow }}"
+                },
+                {
+                  "value": "{{ cursorFollow }}"
+                }
+              ]
+            },
+            "cursorLoopOf": {
+              "$first": [
+                {
+                  "$when": "viewCursorLoop",
+                  "value": {
+                    "duration": "{{ viewCursorLoop }}"
+                  }
+                },
+                {
+                  "value": "{{ cursorLoop }}"
+                }
+              ]
+            },
             "focusPaint": {
               "$first": [
                 {
@@ -35316,7 +35610,7 @@
                   "on": true
                 },
                 {
-                  "$when": "cursor",
+                  "$when": "cursorOn",
                   "on": true
                 }
               ]
@@ -36068,13 +36362,14 @@
                   "dim": "{{ focusDim }}"
                 },
                 "cursor": {
-                  "$when": "cursor",
+                  "$when": "cursorOn",
                   "track": "{{ cursor }}",
                   "offset": "{{ cursorOffset }}",
-                  "skin": "{{ cursorSkin }}",
-                  "size": "{{ cursorSize }}",
-                  "color": "{{ cursorColor }}",
-                  "outline": "{{ cursorOutline }}",
+                  "skin": "{{ cursorSkinOf.value }}",
+                  "follow": "{{ cursorFollowOf.value }}",
+                  "size": "{{ cursorSizeOf.value }}",
+                  "color": "{{ cursorColorOf.value }}",
+                  "outline": "{{ cursorOutlineOf.value }}",
                   "shadow": "{{ cursorShadow }}",
                   "smoothing": "{{ cursorSmoothing }}",
                   "click": {
@@ -36082,7 +36377,8 @@
                     "pressScale": "{{ cursorPressScale }}",
                     "color": "{{ cursorClickColor }}"
                   },
-                  "idle": "{{ cursorIdle }}"
+                  "idle": "{{ cursorIdle }}",
+                  "loop": "{{ cursorLoopOf.value }}"
                 }
               },
               "inputs": [
@@ -36433,6 +36729,54 @@
                       "type": "number",
                       "min": 1,
                       "required": true
+                    }
+                  }
+                },
+                "cursor": {
+                  "type": "object",
+                  "description": "Walkthrough only: this viewport's cursor look, over evidence.cursor key by key (skin none: no cursor here).",
+                  "properties": {
+                    "skin": {
+                      "type": "enum",
+                      "options": [
+                        "arrow",
+                        "arrow-light",
+                        "arrow-bold",
+                        "arrow-sketch",
+                        "hand",
+                        "dot",
+                        "ibeam",
+                        "none"
+                      ],
+                      "description": "The pointer drawn; none draws no cursor in this viewport."
+                    },
+                    "size": {
+                      "type": "number",
+                      "min": 0.5,
+                      "max": 4,
+                      "description": "Size factor."
+                    },
+                    "color": {
+                      "type": "color",
+                      "description": "Body colour of the pointer."
+                    },
+                    "outline": {
+                      "type": "color",
+                      "description": "Rim colour around the pointer."
+                    },
+                    "follow": {
+                      "type": "enum",
+                      "options": [
+                        "pointer",
+                        "page"
+                      ],
+                      "description": "page: the page cursor the capture recorded picks the pointer."
+                    },
+                    "loop": {
+                      "type": "time",
+                      "min": 0.1,
+                      "max": 5,
+                      "description": "Seconds the pointer takes to glide back to where it began at the end of the clip, so the clip loops."
                     }
                   }
                 },
@@ -36950,6 +37294,15 @@
                 "cursorPressScale": "{{ evidence.cursor.click.pressScale }}",
                 "cursorClickColor": "{{ evidence.cursor.click.color }}",
                 "cursorIdle": "{{ evidence.cursor.idle }}",
+                "cursorFollow": "{{ evidence.cursor.follow }}",
+                "cursorVisible": "{{ evidence.cursor.visible }}",
+                "cursorLoop": "{{ evidence.cursor.loop }}",
+                "viewCursorSkin": "{{ item.cursor.skin }}",
+                "viewCursorSize": "{{ item.cursor.size }}",
+                "viewCursorColor": "{{ item.cursor.color }}",
+                "viewCursorOutline": "{{ item.cursor.outline }}",
+                "viewCursorFollow": "{{ item.cursor.follow }}",
+                "viewCursorLoop": "{{ item.cursor.loop }}",
                 "viewportName": "{{ item.name }}",
                 "viewportWidth": "{{ item.width }}",
                 "viewportHeight": "{{ item.height }}",
@@ -41263,6 +41616,95 @@
               "after": 1.5,
               "fade": 0.25
             },
+            "cursorFollow": null,
+            "cursorVisible": true,
+            "cursorLoop": null,
+            "viewCursorSkin": null,
+            "viewCursorSize": null,
+            "viewCursorColor": null,
+            "viewCursorOutline": null,
+            "viewCursorFollow": null,
+            "viewCursorLoop": null,
+            "cursorOn": {
+              "$first": [
+                {
+                  "$when": [
+                    "cursor",
+                    "cursorVisible",
+                    "!viewCursorSkin=none"
+                  ],
+                  "on": true
+                }
+              ]
+            },
+            "cursorSkinOf": {
+              "$first": [
+                {
+                  "$when": "viewCursorSkin",
+                  "value": "{{ viewCursorSkin }}"
+                },
+                {
+                  "value": "{{ cursorSkin }}"
+                }
+              ]
+            },
+            "cursorSizeOf": {
+              "$first": [
+                {
+                  "$when": "viewCursorSize",
+                  "value": "{{ viewCursorSize }}"
+                },
+                {
+                  "value": "{{ cursorSize }}"
+                }
+              ]
+            },
+            "cursorColorOf": {
+              "$first": [
+                {
+                  "$when": "viewCursorColor",
+                  "value": "{{ viewCursorColor }}"
+                },
+                {
+                  "value": "{{ cursorColor }}"
+                }
+              ]
+            },
+            "cursorOutlineOf": {
+              "$first": [
+                {
+                  "$when": "viewCursorOutline",
+                  "value": "{{ viewCursorOutline }}"
+                },
+                {
+                  "value": "{{ cursorOutline }}"
+                }
+              ]
+            },
+            "cursorFollowOf": {
+              "$first": [
+                {
+                  "$when": "viewCursorFollow",
+                  "value": "{{ viewCursorFollow }}"
+                },
+                {
+                  "value": "{{ cursorFollow }}"
+                }
+              ]
+            },
+            "cursorLoopOf": {
+              "$first": [
+                {
+                  "$when": "viewCursorLoop",
+                  "value": {
+                    "duration": "{{ viewCursorLoop }}"
+                  }
+                },
+                {
+                  "value": "{{ cursorLoop }}"
+                }
+              ]
+            },
             "focusPaint": {
               "$first": [
                 {
@@ -41301,7 +41743,7 @@
                   "on": true
                 },
                 {
-                  "$when": "cursor",
+                  "$when": "cursorOn",
                   "on": true
                 }
               ]
@@ -42053,13 +42495,14 @@
                   "dim": "{{ focusDim }}"
                 },
                 "cursor": {
-                  "$when": "cursor",
+                  "$when": "cursorOn",
                   "track": "{{ cursor }}",
                   "offset": "{{ cursorOffset }}",
-                  "skin": "{{ cursorSkin }}",
-                  "size": "{{ cursorSize }}",
-                  "color": "{{ cursorColor }}",
-                  "outline": "{{ cursorOutline }}",
+                  "skin": "{{ cursorSkinOf.value }}",
+                  "follow": "{{ cursorFollowOf.value }}",
+                  "size": "{{ cursorSizeOf.value }}",
+                  "color": "{{ cursorColorOf.value }}",
+                  "outline": "{{ cursorOutlineOf.value }}",
                   "shadow": "{{ cursorShadow }}",
                   "smoothing": "{{ cursorSmoothing }}",
                   "click": {
@@ -42067,7 +42510,8 @@
                     "pressScale": "{{ cursorPressScale }}",
                     "color": "{{ cursorClickColor }}"
                   },
-                  "idle": "{{ cursorIdle }}"
+                  "idle": "{{ cursorIdle }}",
+                  "loop": "{{ cursorLoopOf.value }}"
                 }
               },
               "inputs": [

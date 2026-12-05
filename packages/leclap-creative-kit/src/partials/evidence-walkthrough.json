@@ -51,6 +51,91 @@
       "after": 1.5,
       "fade": 0.25
     },
+    "cursorFollow": null,
+    "cursorVisible": true,
+    "cursorLoop": null,
+    "viewCursorSkin": null,
+    "viewCursorSize": null,
+    "viewCursorColor": null,
+    "viewCursorOutline": null,
+    "viewCursorFollow": null,
+    "viewCursorLoop": null,
+    "cursorOn": {
+      "$first": [
+        {
+          "$when": ["cursor", "cursorVisible", "!viewCursorSkin=none"],
+          "on": true
+        }
+      ]
+    },
+    "cursorSkinOf": {
+      "$first": [
+        {
+          "$when": "viewCursorSkin",
+          "value": "{{ viewCursorSkin }}"
+        },
+        {
+          "value": "{{ cursorSkin }}"
+        }
+      ]
+    },
+    "cursorSizeOf": {
+      "$first": [
+        {
+          "$when": "viewCursorSize",
+          "value": "{{ viewCursorSize }}"
+        },
+        {
+          "value": "{{ cursorSize }}"
+        }
+      ]
+    },
+    "cursorColorOf": {
+      "$first": [
+        {
+          "$when": "viewCursorColor",
+          "value": "{{ viewCursorColor }}"
+        },
+        {
+          "value": "{{ cursorColor }}"
+        }
+      ]
+    },
+    "cursorOutlineOf": {
+      "$first": [
+        {
+          "$when": "viewCursorOutline",
+          "value": "{{ viewCursorOutline }}"
+        },
+        {
+          "value": "{{ cursorOutline }}"
+        }
+      ]
+    },
+    "cursorFollowOf": {
+      "$first": [
+        {
+          "$when": "viewCursorFollow",
+          "value": "{{ viewCursorFollow }}"
+        },
+        {
+          "value": "{{ cursorFollow }}"
+        }
+      ]
+    },
+    "cursorLoopOf": {
+      "$first": [
+        {
+          "$when": "viewCursorLoop",
+          "value": {
+            "duration": "{{ viewCursorLoop }}"
+          }
+        },
+        {
+          "value": "{{ cursorLoop }}"
+        }
+      ]
+    },
     "focusPaint": {
       "$first": [
         {
@@ -89,7 +174,7 @@
           "on": true
         },
         {
-          "$when": "cursor",
+          "$when": "cursorOn",
           "on": true
         }
       ]
@@ -775,13 +860,14 @@
           "dim": "{{ focusDim }}"
         },
         "cursor": {
-          "$when": "cursor",
+          "$when": "cursorOn",
           "track": "{{ cursor }}",
           "offset": "{{ cursorOffset }}",
-          "skin": "{{ cursorSkin }}",
-          "size": "{{ cursorSize }}",
-          "color": "{{ cursorColor }}",
-          "outline": "{{ cursorOutline }}",
+          "skin": "{{ cursorSkinOf.value }}",
+          "follow": "{{ cursorFollowOf.value }}",
+          "size": "{{ cursorSizeOf.value }}",
+          "color": "{{ cursorColorOf.value }}",
+          "outline": "{{ cursorOutlineOf.value }}",
           "shadow": "{{ cursorShadow }}",
           "smoothing": "{{ cursorSmoothing }}",
           "click": {
@@ -789,7 +875,8 @@
             "pressScale": "{{ cursorPressScale }}",
             "color": "{{ cursorClickColor }}"
           },
-          "idle": "{{ cursorIdle }}"
+          "idle": "{{ cursorIdle }}",
+          "loop": "{{ cursorLoopOf.value }}"
         }
       },
       "inputs": [

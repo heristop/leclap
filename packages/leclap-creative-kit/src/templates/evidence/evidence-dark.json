@@ -205,6 +205,42 @@
                 }
               }
             },
+            "cursor": {
+              "type": "object",
+              "description": "Walkthrough only: this viewport's cursor look, over evidence.cursor key by key (skin none: no cursor here).",
+              "properties": {
+                "skin": {
+                  "type": "enum",
+                  "options": ["arrow", "arrow-light", "arrow-bold", "arrow-sketch", "hand", "dot", "ibeam", "none"],
+                  "description": "The pointer drawn; none draws no cursor in this viewport."
+                },
+                "size": {
+                  "type": "number",
+                  "min": 0.5,
+                  "max": 4,
+                  "description": "Size factor."
+                },
+                "color": {
+                  "type": "color",
+                  "description": "Body colour of the pointer."
+                },
+                "outline": {
+                  "type": "color",
+                  "description": "Rim colour around the pointer."
+                },
+                "follow": {
+                  "type": "enum",
+                  "options": ["pointer", "page"],
+                  "description": "page: the page cursor the capture recorded picks the pointer."
+                },
+                "loop": {
+                  "type": "time",
+                  "min": 0.1,
+                  "max": 5,
+                  "description": "Seconds the pointer takes to glide back to where it began at the end of the clip, so the clip loops."
+                }
+              }
+            },
             "sides": {
               "type": "list",
               "required": true,
@@ -609,6 +645,15 @@
             "cursorPressScale": "{{ evidence.cursor.click.pressScale }}",
             "cursorClickColor": "{{ evidence.cursor.click.color }}",
             "cursorIdle": "{{ evidence.cursor.idle }}",
+            "cursorFollow": "{{ evidence.cursor.follow }}",
+            "cursorVisible": "{{ evidence.cursor.visible }}",
+            "cursorLoop": "{{ evidence.cursor.loop }}",
+            "viewCursorSkin": "{{ item.cursor.skin }}",
+            "viewCursorSize": "{{ item.cursor.size }}",
+            "viewCursorColor": "{{ item.cursor.color }}",
+            "viewCursorOutline": "{{ item.cursor.outline }}",
+            "viewCursorFollow": "{{ item.cursor.follow }}",
+            "viewCursorLoop": "{{ item.cursor.loop }}",
             "viewportName": "{{ item.name }}",
             "viewportWidth": "{{ item.width }}",
             "viewportHeight": "{{ item.height }}",

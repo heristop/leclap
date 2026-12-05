@@ -177,7 +177,12 @@ function isAudioHead(head: Buffer, size: number): boolean {
   );
 }
 
-async function readHead(file: string): Promise<Buffer> {
+/** Whether the first bytes (and size) of a file are those of a sound a bed or a logo beat plays. */
+export function looksLikeAudio(head: Buffer, size: number): boolean {
+  return isAudioHead(head, size);
+}
+
+export async function readHead(file: string): Promise<Buffer> {
   const handle = await fs.open(file, 'r');
 
   try {

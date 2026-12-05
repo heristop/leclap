@@ -15,6 +15,7 @@ import { motionFindings, toAdvisory } from './render-fit.js';
 import { mediaRefusals } from './bound-media.js';
 import { cursorSizeFindings, cursorTrackRefusals } from './cursor-tracks.js';
 import { cursorImageRefusals } from './cursor-images.js';
+import { musicBedRefusals } from './music-bed.js';
 import { templateCaptureChecks } from './capture-size.js';
 import { engineCaptureProbe } from './capture-probe.js';
 import { projectRoot } from './project-file.js';
@@ -37,6 +38,7 @@ export async function attachMediaErrors(
     ...(await mediaRefusals(data as TemplateDescriptor, fields, root, base)),
     ...(await cursorTrackRefusals(fields, root, base, inputs.project)),
     ...(await cursorImageRefusals(fields, root, base, inputs.project)),
+    ...(await musicBedRefusals(fields, root, base, inputs.project)),
   ];
 
   if (refusals.length > 0) return { ...result, success: false, errors: [...(result.errors ?? []), ...refusals] };

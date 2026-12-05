@@ -30,14 +30,19 @@ import {
 } from '../../core/cursor/cursor-path';
 import { fmt } from '../../core/motion/hermite';
 import { BaseError } from '../../core/errors/BaseError';
-import { cursorHex, cursorSpriteLayout, cursorSpriteUrl, evenSize, type CursorSpriteSpec } from './cursor-sprite';
+import {
+  CURSOR_SKIN_COLORS,
+  cursorHex,
+  cursorSpriteLayout,
+  cursorSpriteUrl,
+  evenSize,
+  type CursorSpriteSpec,
+} from './cursor-sprite';
 import { rippleChains } from './layout-walkthrough-ripple';
 import { MAX_FRAMES, linearOpacitySteps } from './layer-opacity';
 import type { LayoutEnv } from './layout-env';
 
 const P = 'wlk_';
-const DEFAULT_COLOR = '#111111';
-const DEFAULT_OUTLINE = '#ffffff';
 const DEFAULT_PRESS = 0.85;
 /** The ripple's default colour: the brand lavender (graphics-spec.ts BRAND). */
 const BRAND = '#7C83FD';
@@ -181,14 +186,17 @@ function spriteOf(
   scale: number
 ): { spec: CursorSpriteSpec; height: number } {
   const height = Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, BASE * (cursor.size ?? 1) * scale));
+  const skin = cursor.skin ?? 'arrow';
+  // Each skin's own colours (a light arrow is white on a dark rim) unless the layout names its own.
+  const colors = CURSOR_SKIN_COLORS[skin];
 
   return {
     height,
     spec: {
-      skin: cursor.skin ?? 'arrow',
+      skin,
       scale: Number((height / DESIGN).toFixed(3)),
-      color: hexOf(env, cursor.color, DEFAULT_COLOR),
-      outline: hexOf(env, cursor.outline, DEFAULT_OUTLINE),
+      color: hexOf(env, cursor.color, colors.color),
+      outline: hexOf(env, cursor.outline, colors.outline),
       shadow: cursor.shadow ?? true,
     },
   };

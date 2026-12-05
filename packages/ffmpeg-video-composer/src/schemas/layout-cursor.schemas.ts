@@ -6,7 +6,7 @@ import { ColorToken } from './color-token.schemas';
 
 export const CURSOR_TRACK_VERSION = 1;
 export const CURSOR_MAX_EVENTS = 5000;
-export const CURSOR_SKINS = ['arrow', 'hand', 'dot'] as const;
+export const CURSOR_SKINS = ['arrow', 'arrow-light', 'arrow-bold', 'arrow-sketch', 'hand', 'dot', 'ibeam'] as const;
 export const CURSOR_SMOOTHING = ['off', 'low', 'medium', 'high'] as const;
 
 const Dimension = z.number().positive().max(16_384);

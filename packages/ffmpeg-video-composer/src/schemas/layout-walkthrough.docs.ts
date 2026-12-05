@@ -72,10 +72,13 @@ export const WALKTHROUGH_DOCS: Record<string, string> = {
     'The track { version: 1, size: [w, h], events: [{ t, x, y, type: move|down|up }] }: seconds from the capture ' +
     'start, capture pixels. Or the name of a track the host loaded (the CLI: the track file a content file names).',
   'cursor.offset': 'Seconds added to every event time, -2 to 2 (default 0), to line the track up with the capture.',
-  'cursor.skin': 'The pointer drawn: arrow (default), hand (a pointing hand) or dot (a touch point).',
+  'cursor.skin':
+    'The pointer drawn: arrow (default), arrow-light (white on a dark rim, for dark interfaces), arrow-bold (a third ' +
+    'larger, a thick dark outline), arrow-sketch (pen strokes), hand (a pointing hand), dot (a touch point) or ibeam ' +
+    '(a text cursor).',
   'cursor.size': 'Size factor, 0.5 to 4 (default 1: a little over an OS pointer at the capture scale, 18 px at least).',
-  'cursor.color': 'Body colour of the skin (default #111111).',
-  'cursor.outline': 'Rim colour around the skin and the ripple (default #ffffff).',
+  'cursor.color': "Body colour of the skin (default: the skin's own, #111111 for arrow, #ffffff for the light ones).",
+  'cursor.outline': "Rim colour around the skin and the ripple (default: the skin's own, #ffffff for arrow).",
   'cursor.shadow': 'A soft drop shadow under the skin, not the ripple ring (default true).',
   'cursor.smoothing': 'off (the recording as is), low, medium (default) or high: how softly the cursor glides.',
   'cursor.click': 'What a click shows: the press of the sprite and a ripple ring at the hotspot.',

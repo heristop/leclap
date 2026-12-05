@@ -115,4 +115,70 @@ describe('cursor sprite', () => {
       expect(band).toBeGreaterThanOrEqual(2);
     }
   });
+
+  describe('skins', () => {
+    const SKINS = ['arrow', 'arrow-light', 'arrow-bold', 'arrow-sketch', 'hand', 'dot', 'ibeam'] as const;
+    // The share of opaque pixels whose colour is the rim's: how much outline a skin shows.
+    function rimShare(spec: CursorSpriteSpec): number {
+      const image = cursorSpriteImage(spec);
+      let [rim, body] = [0, 0];
+
+      for (let i = 0; i < image.data.length; i += 4) {
+        if (image.data[i + 3] < 250) continue;
+
+        if (image.data[i] < 64) rim += 1;
+
+        if (image.data[i] > 192) body += 1;
+      }
+
+      return rim / (rim + body);
+    }
+
+    it('round-trips every skin through its URL, at every clamped size', () => {
+      for (const skin of SKINS) {
+        for (const scale of [0.75, 1, 4, 8]) {
+          const spec = { ...ARROW, skin, scale };
+
+          expect(parseCursorSpriteUrl(cursorSpriteUrl(spec))).toEqual(spec);
+          expect(cursorSpriteImage(spec).data.length).toBeGreaterThan(0);
+        }
+      }
+    });
+
+    it('puts the I-beam hotspot at its centre and the arrows on their tip', () => {
+      const ibeam = cursorSpriteLayout({ ...ARROW, skin: 'ibeam', shadow: false });
+
+      expect(ibeam.hx).toBeCloseTo(ibeam.w / 2, 0);
+      expect(ibeam.hy).toBeCloseTo(ibeam.h / 2, 0);
+
+      for (const skin of ['arrow-light', 'arrow-bold', 'arrow-sketch'] as const) {
+        const tip = cursorSpriteLayout({ ...ARROW, skin, shadow: false });
+        const pad = cursorSpriteLayout({ ...ARROW, skin: 'arrow', shadow: false });
+
+        expect(tip.hx).toBeLessThan(tip.w / 3);
+        expect(tip.hy).toBeLessThan(tip.h / 4);
+        expect(tip.hx).toBeGreaterThanOrEqual(pad.hx);
+      }
+    });
+
+    it('draws the bold arrow larger, with a much thicker outline', () => {
+      const light = { ...ARROW, color: 'ffffff', outline: '111111', shadow: false };
+      const plain = cursorSpriteLayout({ ...light, skin: 'arrow' });
+      const bold = cursorSpriteLayout({ ...light, skin: 'arrow-bold' });
+
+      expect(bold.h).toBeGreaterThan(plain.h * 1.2);
+      expect(rimShare({ ...light, skin: 'arrow-bold', scale: 2 })).toBeGreaterThan(
+        1.5 * rimShare({ ...light, skin: 'arrow-light', scale: 2 })
+      );
+    });
+
+    it('draws the sketch arrow with an uneven, deterministic ink line', () => {
+      const sketch = { ...ARROW, skin: 'arrow-sketch' as const, color: 'ffffff', outline: '1d1d1f', scale: 3 };
+      const plain = { ...sketch, skin: 'arrow-light' as const };
+
+      expect(cursorSpriteImage(sketch).data).toEqual(cursorSpriteImage(sketch).data);
+      expect(cursorSpriteImage(sketch).data).not.toEqual(cursorSpriteImage(plain).data);
+      expect(Math.abs(rimShare(sketch) - rimShare(plain))).toBeGreaterThan(0.01);
+    });
+  });
 });

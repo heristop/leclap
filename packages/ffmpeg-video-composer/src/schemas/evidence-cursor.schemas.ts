@@ -11,10 +11,17 @@ function group<T extends z.ZodRawShape>(shape: T, description: string) {
 }
 
 export const CURSOR_SHAPE = {
-  skin: z.enum(CURSOR_SKINS).describe('The pointer drawn: arrow (default), hand or dot.'),
+  skin: z
+    .enum(CURSOR_SKINS)
+    .describe(
+      'The pointer drawn: arrow (default), arrow-light (white on a dark rim), arrow-bold (larger, thick outline), ' +
+        'arrow-sketch (pen strokes), hand, dot or ibeam.'
+    ),
   size: z.number().min(0.5).max(4).describe('Size factor (default 1: a little over an OS pointer).'),
-  color: ColorToken.describe('Body colour of the pointer (default #111111).'),
-  outline: ColorToken.describe('Rim colour around the pointer and the ripple (default #ffffff).'),
+  color: ColorToken.describe("Body colour of the pointer (default: the skin's own, #111111 for arrow)."),
+  outline: ColorToken.describe(
+    "Rim colour around the pointer and the ripple (default: the skin's own, #ffffff for arrow)."
+  ),
   shadow: z.boolean().describe('A soft drop shadow under the pointer, not the ripple ring (default true).'),
   smoothing: z
     .enum(CURSOR_SMOOTHING)

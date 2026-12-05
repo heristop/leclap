@@ -1,5 +1,6 @@
-// The built-in cursor skins as compile-time sprites (`cursor:` URLs): an arrow, a pointing hand and a touch dot (plus
-// the click ripple's ring, drawn the same way so it reads on light and dark UI alike), each
+// The built-in cursor skins as compile-time sprites (`cursor:` URLs): the arrow and its light, bold and sketched
+// variants, a pointing hand, a text I-beam and a touch dot (plus the click ripple's ring, drawn the same way so it
+// reads on light and dark UI alike), each
 // a signed-distance silhouette rendered at its exact on-screen size with a rim and a soft drop shadow baked in. Plain
 // arithmetic into a Uint8Array, like fx-sprites.ts, so Node, Hermes and WASM write the same bytes, and no blur or
 // outline filter runs in FFmpeg.
@@ -12,7 +13,7 @@ import { parseColor, rgbToHex } from '../../core/color-contrast';
 import { fmt } from '../../core/motion/hermite';
 import { encodePng, type PngImage } from './png-encode';
 
-export type CursorSkin = 'arrow' | 'hand' | 'dot' | 'ring';
+export type CursorSkin = 'arrow' | 'arrow-light' | 'arrow-bold' | 'arrow-sketch' | 'hand' | 'dot' | 'ibeam' | 'ring';
 
 export interface CursorSpriteSpec {
   skin: CursorSkin;
@@ -44,10 +45,26 @@ interface Skin {
    * wider than `max` sprite px, with a rim of at most `rim` px; so a ring scaled up stays a fine line.
    */
   stroke?: { half: number; max: number; rim: number };
+  /** The rim's width in design px (RIM by default). */
+  rim?: number;
+  /**
+   * Hand-drawn ink instead of a rim: the signed distance in sprite px (design point, scale) to its strokes, drawn over
+   * the body.
+   */
+  ink?: (x: number, y: number, scale: number) => number;
 }
 
 const SCHEME = 'cursor:';
-const SKINS: readonly CursorSkin[] = ['arrow', 'hand', 'dot', 'ring'];
+const SKINS: readonly CursorSkin[] = [
+  'arrow',
+  'arrow-light',
+  'arrow-bold',
+  'arrow-sketch',
+  'hand',
+  'dot',
+  'ibeam',
+  'ring',
+];
 const RIM = 1.5;
 const SHADOW_ALPHA = 0.32;
 const SHADOW_OFFSET = 1.5;
@@ -61,6 +78,17 @@ const MAX_SCALE = 8;
 export const RING_MAX_SCALE = 24;
 const HEX = /^[0-9a-f]{6}$/;
 
+/** Each skin's body and rim when the template names neither: dark on white, or white on a dark rim for the light ones. */
+export const CURSOR_SKIN_COLORS: Record<Exclude<CursorSkin, 'ring'>, { color: string; outline: string }> = {
+  arrow: { color: '#111111', outline: '#ffffff' },
+  'arrow-light': { color: '#ffffff', outline: '#111111' },
+  'arrow-bold': { color: '#ffffff', outline: '#111111' },
+  'arrow-sketch': { color: '#ffffff', outline: '#1d1d1f' },
+  hand: { color: '#111111', outline: '#ffffff' },
+  dot: { color: '#111111', outline: '#ffffff' },
+  ibeam: { color: '#111111', outline: '#ffffff' },
+};
+
 // The classic pointer: tip at the origin, the left edge straight down, the tail out to the lower right.
 const ARROW: Point[] = [
   [0, 0],
@@ -71,6 +99,47 @@ const ARROW: Point[] = [
   [6.9, 12.2],
   [12.3, 12.2],
 ];
+
+// The accessibility arrow: the same outline, a third larger.
+const BOLD = 1.3;
+const ARROW_BOLD: Point[] = ARROW.map(([x, y]) => [x * BOLD, y * BOLD]);
+
+// The sketched arrow: one pen stroke per edge of the outline, each a little past its corners and a little off the
+// edge, its width swelling and thinning along it. Fixed numbers, no randomness: every render draws the same pixels.
+// Per edge: [overshoot at the start, at the end, offset across, phase of the width].
+const SKETCH_STROKES: ReadonlyArray<[number, number, number, number]> = [
+  [0.9, 0.5, 0.18, 0.4],
+  [0.3, 0.8, -0.15, 2.1],
+  [0.7, 0.4, 0.2, 4.0],
+  [0.5, 0.9, -0.12, 1.2],
+  [0.8, 0.3, 0.16, 3.3],
+  [0.4, 0.7, -0.2, 5.1],
+  [0.6, 1.0, 0.14, 0.9],
+];
+const INK_HALF = 0.6;
+const INK_SWELL = 0.28;
+/** The thinnest half-stroke in sprite px, so the smallest sketch stays a line. */
+const INK_MIN = 0.55;
+
+function sketchInk(x: number, y: number, scale: number): number {
+  let best = Infinity;
+
+  for (const [i, [before, after, across, phase]] of SKETCH_STROKES.entries()) {
+    const [a, b] = [ARROW[i], ARROW[(i + 1) % ARROW.length]];
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const [ux, uy] = [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
+    const [sx, sy] = [a[0] - ux * before - uy * across, a[1] - uy * before + ux * across];
+    const span = length + before + after;
+    const p = Math.min(1, Math.max(0, ((x - sx) * ux + (y - sy) * uy) / span));
+    // Thinner where the pen lands and lifts: the ends taper instead of beading.
+    const taper = 0.4 + 0.6 * Math.sqrt(Math.sin(Math.PI * p));
+    const half = Math.max(INK_MIN, (INK_HALF + INK_SWELL * Math.sin(Math.PI * 1.3 * p + phase)) * scale * taper);
+
+    best = Math.min(best, Math.hypot(x - sx - ux * span * p, y - sy - uy * span * p) * scale - half);
+  }
+
+  return best;
+}
 
 function polygonDistance(points: readonly Point[], x: number, y: number): number {
   let best = Infinity;
@@ -124,12 +193,41 @@ function handDistance(x: number, y: number): number {
   );
 }
 
+// A text I-beam: a stem and a pair of flared serifs at each end; its hotspot is the middle of the stem.
+function ibeamDistance(x: number, y: number): number {
+  return Math.min(
+    capsule([5, 2], [5, 18], 0.65, x, y),
+    capsule([2.9, 1], [5, 1.9], 0.55, x, y),
+    capsule([5, 1.9], [7.1, 1], 0.55, x, y),
+    capsule([2.9, 19], [5, 18.1], 0.55, x, y),
+    capsule([5, 18.1], [7.1, 19], 0.55, x, y)
+  );
+}
+
+const ARROW_BOUNDS = { x0: 0, y0: 0, x1: 12.3, y1: 19.8 };
+
 const SKIN_SHAPES: Record<CursorSkin, Skin> = {
   arrow: {
     distance: (x, y) => polygonDistance(ARROW, x, y),
-    bounds: { x0: 0, y0: 0, x1: 12.3, y1: 19.8 },
+    bounds: ARROW_BOUNDS,
     hotspot: [0, 0],
   },
+  // Light on dark interfaces: the white body carries it, a finer dark rim keeps its edge on light ones.
+  'arrow-light': { distance: (x, y) => polygonDistance(ARROW, x, y), bounds: ARROW_BOUNDS, hotspot: [0, 0], rim: 1.3 },
+  'arrow-bold': {
+    distance: (x, y) => polygonDistance(ARROW_BOLD, x, y),
+    bounds: { x0: 0, y0: 0, x1: 12.3 * BOLD, y1: 19.8 * BOLD },
+    hotspot: [0, 0],
+    rim: 3.2,
+  },
+  'arrow-sketch': {
+    distance: (x, y) => polygonDistance(ARROW, x, y),
+    bounds: { x0: -1.2, y0: -1.2, x1: 13.4, y1: 21 },
+    hotspot: [0, 0],
+    rim: 0.9,
+    ink: sketchInk,
+  },
+  ibeam: { distance: ibeamDistance, bounds: { x0: 2.3, y0: 0.4, x1: 7.7, y1: 19.6 }, hotspot: [5, 10] },
   hand: { distance: handDistance, bounds: { x0: 0.4, y0: 0, x1: 18.6, y1: 21 }, hotspot: [6.5, 0] },
   dot: { distance: (x, y) => Math.hypot(x - 6, y - 6) - 6, bounds: { x0: 0, y0: 0, x1: 12, y1: 12 }, hotspot: [6, 6] },
   // The ripple: a circle of radius 12 centred on the hotspot, a fine line at any scale (1.5 design px, 2.5 px at most).
@@ -149,8 +247,8 @@ interface Metrics {
 }
 
 function metricsOf(spec: CursorSpriteSpec): Metrics {
-  const stroke = SKIN_SHAPES[spec.skin].stroke;
-  const rim = Math.min(stroke?.rim ?? Number.POSITIVE_INFINITY, Math.max(1, RIM * spec.scale));
+  const skin = SKIN_SHAPES[spec.skin];
+  const rim = Math.min(skin.stroke?.rim ?? Number.POSITIVE_INFINITY, Math.max(1, (skin.rim ?? RIM) * spec.scale));
   const offset = spec.shadow ? SHADOW_OFFSET * spec.scale : 0;
   const soft = spec.shadow ? SHADOW_SOFT * spec.scale : 0;
 
@@ -195,6 +293,31 @@ function spriteDistance(skin: Skin, layout: CursorSpriteLayout, scale: number): 
     skin.distance(skin.hotspot[0] + (x - layout.hx) / scale, skin.hotspot[1] + (y - layout.hy) / scale) * scale - half;
 }
 
+// The weights of the body, its rim and the shadow: body over rim over shadow, premultiplied.
+function rimUnder(d: number, rim: number, as: number): [number, number, number] {
+  const af = coverage(d);
+  const ao = coverage(d - rim);
+
+  return [af, ao * (1 - af), as * (1 - ao) * (1 - af)];
+}
+
+// The sketch's: its ink over the body over the shadow.
+function inkOver(d: number, ink: number, as: number): [number, number, number] {
+  const ai = coverage(ink);
+  const af = coverage(d) * (1 - ai);
+
+  return [af, ai, as * (1 - ai) * (1 - coverage(d))];
+}
+
+// The sketch's ink at a sprite pixel, in sprite px; null for a skin with a plain rim.
+function inkOf(skin: Skin, layout: CursorSpriteLayout, scale: number): ((x: number, y: number) => number) | null {
+  const ink = skin.ink;
+
+  if (!ink) return null;
+
+  return (x, y) => ink(skin.hotspot[0] + (x - layout.hx) / scale, skin.hotspot[1] + (y - layout.hy) / scale, scale);
+}
+
 /** The sprite's RGBA pixels (straight alpha). */
 export function cursorSpriteImage(spec: CursorSpriteSpec): PngImage {
   const skin = SKIN_SHAPES[spec.skin];
@@ -204,17 +327,14 @@ export function cursorSpriteImage(spec: CursorSpriteSpec): PngImage {
   const ground: [number, number, number] = spec.shadow ? [0, 0, 0] : edge;
   const data = new Uint8Array(layout.w * layout.h * 4);
   const distanceAt = spriteDistance(skin, layout, spec.scale);
+  const inkAt = inkOf(skin, layout, spec.scale);
 
   for (let py = 0; py < layout.h; py++) {
     for (let px = 0; px < layout.w; px++) {
       const [x, y] = [px + 0.5, py + 0.5];
       const d = distanceAt(x, y);
-      const af = coverage(d);
-      const ao = coverage(d - rim);
       const as = spec.shadow ? SHADOW_ALPHA * (1 - smoothstep(-soft, soft, distanceAt(x, y - offset) - rim)) : 0;
-      // Body over rim over shadow, premultiplied, then back to straight alpha.
-      const wo = ao * (1 - af);
-      const ws = as * (1 - ao) * (1 - af);
+      const [af, wo, ws] = inkAt ? inkOver(d, inkAt(x, y), as) : rimUnder(d, rim, as);
       const alpha = af + wo + ws;
       const rgb = alpha > 0 ? [0, 1, 2].map((c) => (fill[c] * af + edge[c] * wo) / alpha) : ground;
 

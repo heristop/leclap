@@ -491,8 +491,6 @@ describe('evidence partials: the walkthrough and the synthesis card', () => {
       offset: -0.04,
       skin: 'arrow',
       size: 1,
-      color: '#111111',
-      outline: '#ffffff',
       shadow: true,
       smoothing: 'medium',
       click: { effect: 'ripple', pressScale: 0.85, color: '#7C83FD' },

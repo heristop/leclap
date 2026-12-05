@@ -427,4 +427,26 @@ describe('walkthrough cursor', () => {
       expect(filters(chains).some((f) => f.type === 'zoompan')).toBe(true);
     });
   });
+
+  describe('screen studio options', () => {
+    it('draws each skin in its own colours unless the layout names some', () => {
+      for (const [skin, color, outline] of [
+        ['arrow', '111111', 'ffffff'],
+        ['arrow-light', 'ffffff', '111111'],
+        ['arrow-bold', 'ffffff', '111111'],
+        ['arrow-sketch', 'ffffff', '1d1d1f'],
+        ['ibeam', '111111', 'ffffff'],
+      ] as const) {
+        const e = env();
+
+        walkthroughGraph(layout({ track: TRACK, skin }), e);
+        expect(spriteOf(e).spec).toMatchObject({ skin, color, outline });
+      }
+
+      const e = env();
+
+      walkthroughGraph(layout({ track: TRACK, skin: 'arrow-light', outline: '#ff0000' }), e);
+      expect(spriteOf(e).spec).toMatchObject({ color: 'ffffff', outline: 'ff0000' });
+    });
+  });
 });

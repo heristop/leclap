@@ -36167,9 +36167,9 @@
                   "maximum": 2
                 },
                 "skin": {
-                  "description": "The pointer drawn: arrow (default), hand (a pointing hand) or dot (a touch point).",
+                  "description": "The pointer drawn: arrow (default), arrow-light (white on a dark rim, for dark interfaces), arrow-bold (a third larger, a thick dark outline), arrow-sketch (pen strokes), hand (a pointing hand), dot (a touch point) or ibeam (a text cursor).",
                   "type": "string",
-                  "enum": ["arrow", "hand", "dot"]
+                  "enum": ["arrow", "arrow-light", "arrow-bold", "arrow-sketch", "hand", "dot", "ibeam"]
                 },
                 "size": {
                   "description": "Size factor, 0.5 to 4 (default 1: a little over an OS pointer at the capture scale, 18 px at least).",
@@ -36178,12 +36178,12 @@
                   "maximum": 4
                 },
                 "color": {
-                  "description": "Body colour of the skin (default #111111).",
+                  "description": "Body colour of the skin (default: the skin's own, #111111 for arrow, #ffffff for the light ones).",
                   "type": "string",
                   "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$"
                 },
                 "outline": {
-                  "description": "Rim colour around the skin and the ripple (default #ffffff).",
+                  "description": "Rim colour around the skin and the ripple (default: the skin's own, #ffffff for arrow).",
                   "type": "string",
                   "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$"
                 },

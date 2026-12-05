@@ -1979,8 +1979,8 @@
           "properties": {
             "skin": {
               "type": "string",
-              "enum": ["arrow", "hand", "dot"],
-              "description": "The pointer drawn: arrow (default), hand or dot."
+              "enum": ["arrow", "arrow-light", "arrow-bold", "arrow-sketch", "hand", "dot", "ibeam"],
+              "description": "The pointer drawn: arrow (default), arrow-light (white on a dark rim), arrow-bold (larger, thick outline), arrow-sketch (pen strokes), hand, dot or ibeam."
             },
             "size": {
               "type": "number",
@@ -1991,12 +1991,12 @@
             "color": {
               "type": "string",
               "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$",
-              "description": "Body colour of the pointer (default #111111)."
+              "description": "Body colour of the pointer (default: the skin's own, #111111 for arrow)."
             },
             "outline": {
               "type": "string",
               "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$",
-              "description": "Rim colour around the pointer and the ripple (default #ffffff)."
+              "description": "Rim colour around the pointer and the ripple (default: the skin's own, #ffffff for arrow)."
             },
             "shadow": {
               "type": "boolean",

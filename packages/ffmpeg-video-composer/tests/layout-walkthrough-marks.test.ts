@@ -513,6 +513,30 @@ describe('walkthrough spotlight', () => {
     }
   });
 
+  it('the highlight stays inside the pane with a declared size and a region past the capture', () => {
+    const unprobed = env({ sizes: undefined });
+
+    for (const rect of [
+      { x: 100, y: 400, w: 300, h: 200 },
+      { x: 100, y: 470, w: 100, h: 100 },
+    ]) {
+      const target = WalkthroughLayoutSchema.parse({ ...layout([{ at: 0.5, rect }]), size: [CAPTURE.w, CAPTURE.h] });
+      const pane = walkthroughPlace(target, unprobed).rect;
+      const drawn = marks(target, unprobed);
+
+      expect(drawn.length).toBeGreaterThan(0);
+
+      for (const f of drawn) {
+        const v = Object.fromEntries(['x', 'y', 'w', 'h'].map((k) => [k, Number(values(f)[k])]));
+
+        expect(v.x).toBeGreaterThanOrEqual(pane.x);
+        expect(v.y).toBeGreaterThanOrEqual(pane.y);
+        expect(v.x + v.w).toBeLessThanOrEqual(pane.x + pane.w + 1e-6);
+        expect(v.y + v.h).toBeLessThanOrEqual(pane.y + pane.h + 1e-6);
+      }
+    }
+  });
+
   it('without a known capture size it warns and draws nothing', () => {
     const note = vi.fn();
 

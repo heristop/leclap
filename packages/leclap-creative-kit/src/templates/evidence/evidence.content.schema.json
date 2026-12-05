@@ -1935,7 +1935,7 @@
         },
         "visible": {
           "type": "boolean",
-          "description": "false: no cursor in any walkthrough, whatever the tracks (default true)."
+          "description": "false: no cursor in any viewport, whatever the tracks (default true)."
         },
         "size": {
           "type": "number",
@@ -2013,6 +2013,27 @@
           ],
           "description": "Hide the pointer when it stops moving; false keeps it on."
         },
+        "motionBlur": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "threshold": {
+                  "type": "number",
+                  "minimum": 2,
+                  "maximum": 200,
+                  "description": "Output px per frame past which a move leaves a trail (default 12)."
+                }
+              },
+              "additionalProperties": false,
+              "description": "The trail on fast moves."
+            }
+          ],
+          "description": "A short trail of fading ghosts behind a fast move (default false)."
+        },
         "loop": {
           "anyOf": [
             {
@@ -2042,7 +2063,7 @@
         }
       },
       "additionalProperties": false,
-      "description": "The pointer a walkthrough draws from the track a viewport side gives in cursor: the house says how it looks."
+      "description": "The pointer a walkthrough or a compare pane draws from the track a viewport side gives in cursor: the house says how it looks."
     },
     "ticket": {
       "type": "string",
@@ -2257,7 +2278,7 @@
               }
             },
             "additionalProperties": false,
-            "description": "Walkthrough only: this viewport's cursor look, over evidence.cursor key by key (skin none: no cursor here)."
+            "description": "This viewport's cursor look (a walkthrough's and both compare panes'), over evidence.cursor key by key (skin none: no cursor here)."
           },
           "sides": {
             "type": "array",
@@ -2328,7 +2349,7 @@
                 "cursor": {
                   "type": "string",
                   "maxLength": 1024,
-                  "description": "The pointer track of this capture (a .cursor.json file, relative to the content file): a walkthrough draws the cursor from it. The look is evidence.cursor."
+                  "description": "The pointer track of this capture (a .cursor.json file, relative to the content file): a walkthrough, or this side's compare pane, draws the cursor from it. The look is evidence.cursor."
                 },
                 "callout": {
                   "type": "string",

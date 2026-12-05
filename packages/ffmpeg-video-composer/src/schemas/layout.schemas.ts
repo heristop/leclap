@@ -4,6 +4,7 @@ import { EasingSpecSchema } from './motion.schemas';
 import { FontInputSchema } from './global.schemas';
 import { REDACT_MAX_RECTS, RedactBlockSchema } from './redact.schemas';
 import { WalkthroughLayoutSchema } from './layout-walkthrough.schemas';
+import { PaneCursorSchema } from './layout-cursor.schemas';
 
 // The prose of these schemas lives in layout.docs.ts and layout-comparison.docs.ts, attached by describeSchemaDocs() (schema-docs.ts)
 // where a JSON schema is built: the browser validates with the schemas alone.
@@ -84,6 +85,7 @@ const ComparisonPaneSchema = z
     chip: z.string().optional(),
     accent: ColorToken.optional(),
     redact: z.array(PaneRedactRectSchema).max(REDACT_MAX_RECTS).optional(),
+    cursor: PaneCursorSchema.optional(),
   })
   .strict();
 

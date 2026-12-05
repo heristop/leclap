@@ -5,7 +5,7 @@ import type { CursorEvent } from '../../core/cursor/cursor-track';
 import { visibilityCycles, type PressWindow, type VisibilityOptions } from '../../core/cursor/cursor-path';
 import { fmt } from '../../core/motion/hermite';
 import { MAX_FRAMES } from './layer-opacity';
-import type { LayoutEnv } from './layout-env';
+import type { CursorEnv } from './layout-cursor-canvas';
 
 type VisibilityIdle = VisibilityOptions['idle'];
 
@@ -31,37 +31,37 @@ export function followedSpan(fps: number, idle: VisibilityIdle): number {
 export function withinSpan(
   events: CursorEvent[],
   span: number,
-  env: LayoutEnv
+  env: CursorEnv
 ): { events: CursorEvent[]; shown: CursorEvent[] } {
   const shown = events.filter((event) => event.t <= span);
 
   if (env.duration <= span || shown.length === events.length) return { events, shown: events };
 
   env.warn?.(
-    `[cursor_track_capped] walkthrough pane: the cursor follows its track for the first ${fmt(span)} s (${MAX_FRAMES} frames at ${env.fps} fps); ${events.length - shown.length} later events are left out and it rests where it stopped`
+    `[cursor_track_capped] ${env.owner}: the cursor follows its track for the first ${fmt(span)} s (${MAX_FRAMES} frames at ${env.fps} fps); ${events.length - shown.length} later events are left out and it rests where it stopped`
   );
 
   return { events: events.slice(0, shown.length + 1), shown };
 }
 
 // The idle fades kept: each is two enable windows per opacity level. Past the cap the cursor stays on.
-export function idleCycles(events: readonly CursorEvent[], idle: VisibilityIdle, env: LayoutEnv): number {
+export function idleCycles(events: readonly CursorEvent[], idle: VisibilityIdle, env: CursorEnv): number {
   const cycles = visibilityCycles(events, idle);
 
   if (cycles > MAX_IDLE_CYCLES) {
     env.warn?.(
-      `[cursor_idle_capped] walkthrough pane: the cursor rests ${cycles} times in the clip, the first ${MAX_IDLE_CYCLES} fade out; it stays on after them`
+      `[cursor_idle_capped] ${env.owner}: the cursor rests ${cycles} times in the clip, the first ${MAX_IDLE_CYCLES} fade out; it stays on after them`
     );
   }
 
   return MAX_IDLE_CYCLES;
 }
 
-export function cappedPresses(presses: PressWindow[], env: LayoutEnv): PressWindow[] {
+export function cappedPresses(presses: PressWindow[], env: CursorEnv): PressWindow[] {
   if (presses.length <= MAX_PRESSES) return presses;
 
   env.warn?.(
-    `[cursor_presses_capped] walkthrough pane: ${presses.length} clicks in the clip, the first ${MAX_PRESSES} press and ripple; the cursor still moves through the rest`
+    `[cursor_presses_capped] ${env.owner}: ${presses.length} clicks in the clip, the first ${MAX_PRESSES} press and ripple; the cursor still moves through the rest`
   );
 
   return presses.slice(0, MAX_PRESSES);

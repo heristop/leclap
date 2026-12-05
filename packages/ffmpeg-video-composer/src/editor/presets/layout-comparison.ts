@@ -36,6 +36,7 @@ import { followMarks } from './layout-comparison-marks';
 import { redactedLegs, skippedPane } from './layout-comparison-redact';
 import { roundedChains, type PaneBuild } from './layout-comparison-corners';
 import { assertWipeable, wipePlaced } from './layout-comparison-wipe';
+import { paneCursorLegs } from './layout-comparison-cursor';
 
 const P = 'cmp_';
 const LETTERBOX = '#000000';
@@ -171,16 +172,24 @@ function paneLegs(ctx: PaneContext, label: string, out: string): FilterGraphChai
   );
 }
 
+// With a cursor, its chain trims the capture and draws it first (layout-comparison-cursor.ts); the body then reads it
+// already trimmed.
 function bodyLegs(ctx: PaneContext, label: string, out: string): FilterGraphChain[] {
+  const cursor = paneCursorLegs(ctx.layout, ctx.place, ctx.env, label);
+  const source = cursor?.out ?? label;
+  const trim = cursor ? [] : trimFilters(ctx);
+  const drawn = cursor?.chains ?? [];
+
   if (!overviewWanted(ctx)) {
-    return [{ inputs: [label], filters: [...trimFilters(ctx), ...bodyFilters(ctx, true, ctx.note)], outputs: [out] }];
+    return [...drawn, { inputs: [source], filters: [...trim, ...bodyFilters(ctx, true, ctx.note)], outputs: [out] }];
   }
 
   // The trimmed capture plays twice: once plain, then once with the slow motion, the hold and the zoom.
   const [one, two, plain, focused] = ['a', 'b', 'o', 'f'].map((tag) => `${P}s${ctx.index}${tag}`);
 
   return [
-    { inputs: [label], filters: [...trimFilters(ctx), { type: 'split', value: '2' }], outputs: [one, two] },
+    ...drawn,
+    { inputs: [source], filters: [...trim, { type: 'split', value: '2' }], outputs: [one, two] },
     { inputs: [one], filters: bodyFilters(ctx, false, ctx.note), outputs: [plain] },
     { inputs: [two], filters: bodyFilters(ctx, true, ctx.note), outputs: [focused] },
     { inputs: [plain, focused], filters: [{ type: 'concat', value: 'n=2:v=1:a=0' }], outputs: [out] },

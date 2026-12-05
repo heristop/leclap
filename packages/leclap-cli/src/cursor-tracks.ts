@@ -2,10 +2,11 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { parseCursorTrack, type CursorTrack } from 'ffmpeg-video-composer';
 
-// The pointer track a walkthrough side names (`viewports[].sides[].cursor`) is a JSON file the capture recipe
+// The pointer track a walkthrough or compare side names (`viewports[].sides[].cursor`) is a JSON file the capture recipe
 // wrote next to the capture. The engine never opens a path the template names: the CLI reads the file, from inside
 // the project only, like a capture (R19), and hands the engine the parsed track under the very string the content
-// wrote (ProjectConfig.cursorTracks), which is what the walkthrough layout's `cursor.track` holds once expanded.
+// wrote (ProjectConfig.cursorTracks), which is what the walkthrough layout's `cursor.track` (a compare pane's
+// `panes[i].cursor.track`) holds once expanded.
 
 export interface CursorTrackRefusal {
   path: string;
@@ -116,7 +117,7 @@ async function readTrack(file: string, roots: Roots): Promise<Read> {
 }
 
 /**
- * The tracks the content's walkthrough sides name, read and parsed, keyed by the string the content wrote; and
+ * The tracks the content's sides name (a walkthrough's one, a compare's two), read and parsed, keyed by the string the content wrote; and
  * why each one that could not be read was refused. `root` is the project root, `base` the content file's folder.
  * A side whose cursor is hidden (`cursor.visible: false` in the content or the project file's `evidence` block, or
  * its viewport's `cursor.skin: "none"`) is skipped. `project` is the project file's values.

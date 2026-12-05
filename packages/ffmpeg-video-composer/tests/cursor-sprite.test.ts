@@ -181,4 +181,41 @@ describe('cursor sprite', () => {
       expect(Math.abs(rimShare(sketch) - rimShare(plain))).toBeGreaterThan(0.01);
     });
   });
+
+  describe('supersampled grid (#259)', () => {
+    it('draws a gridded sprite at its full scale with a transparent margin of two grid cells, sides a multiple of 2 grids', () => {
+      for (const skin of ['arrow', 'hand', 'dot', 'ibeam'] as const) {
+        for (const shadow of [true, false]) {
+          const spec: CursorSpriteSpec = { ...ARROW, skin, shadow, scale: 4, grid: 4 };
+          const plain = cursorSpriteLayout({ ...spec, grid: undefined });
+          const layout = cursorSpriteLayout(spec);
+          const image = cursorSpriteImage(spec);
+
+          expect(layout.w % 8).toBe(0);
+          expect(layout.h % 8).toBe(0);
+          expect(layout.hx).toBeCloseTo(plain.hx + 8, 6);
+          expect(layout.hy).toBeCloseTo(plain.hy + 8, 6);
+
+          const margin = Array.from({ length: layout.w * layout.h }, (_, i) => [i % layout.w, Math.floor(i / layout.w)])
+            .filter(([x, y]) => x < 8 || y < 8 || x >= layout.w - 8 || y >= layout.h - 8)
+            .map(([x, y]) => image.data[(y * layout.w + x) * 4 + 3]);
+
+          expect(Math.max(...margin)).toBe(0);
+        }
+      }
+    });
+
+    it('round-trips a grid in its URL, leaves a plain URL unchanged, and caps the scale at 8 per grid', () => {
+      const spec: CursorSpriteSpec = { ...ARROW, scale: 30, grid: 4 };
+
+      expect(cursorSpriteUrl(ARROW)).not.toContain('g=');
+      expect(cursorSpriteUrl(spec)).toContain(',g=4');
+      expect(parseCursorSpriteUrl(cursorSpriteUrl(spec))).toEqual(spec);
+      expect(parseCursorSpriteUrl(cursorSpriteUrl({ ...spec, scale: 33 }))).toBeNull();
+      expect(parseCursorSpriteUrl(cursorSpriteUrl({ ...spec, grid: 3 }))).toBeNull();
+      expect(parseCursorSpriteUrl(cursorSpriteUrl({ ...ARROW, scale: 9 }))).toBeNull();
+      expect(isGeneratedUrl(cursorSpriteUrl(spec))).toBe(true);
+      expect(generatedImage(cursorSpriteUrl(spec))).not.toBeNull();
+    });
+  });
 });

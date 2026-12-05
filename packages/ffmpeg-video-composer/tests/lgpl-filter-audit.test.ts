@@ -351,6 +351,8 @@ describe('LGPL device filter audit', () => {
       { track, skin: 'arrow' },
       { track, skin: 'hand', smoothing: 'off', idle: false, click: { effect: 'none', pressScale: 1 } },
       { track, skin: 'dot', shadow: false, smoothing: 'high' },
+      // #259: the trail of ghosts on a fast move.
+      { track, smoothing: 'off', motionBlur: { threshold: 2 } },
     ].flatMap((cursor) =>
       layoutToFilters({ type: 'walkthrough', source: 'a.webm', trim: { from: 0.05 }, cursor } as never, {
         ...env,
@@ -375,9 +377,40 @@ describe('LGPL device filter audit', () => {
       } as never,
       { ...env, self: 'x', sections: [], input: (key: string) => `input:${key}` }
     );
+    // #259: the cursor under the zoom (on the supersampled capture) and on each comparison pane (before the hold).
+    const cursorEnv = { ...env, self: 'x', sections: [], input: (key: string) => `input:${key}` };
+    const zoomed = layoutToFilters(
+      {
+        type: 'walkthrough',
+        source: 'a.webm',
+        focus: { style: 'zoom', steps: [{ at: 0.2, rect: { x: 10, y: 10, w: 200, h: 100 } }] },
+        cursor: { track },
+      } as never,
+      { ...cursorEnv, sizes: [{ w: 640, h: 480 }] }
+    );
+    const panes = layoutToFilters(
+      {
+        type: 'comparison',
+        duration: 2,
+        hold: { at: 1, for: 1 },
+        panes: [
+          { source: 'a.webm', cursor: { track, motionBlur: true } },
+          { source: 'b.webm', cursor: { track } },
+        ],
+      } as never,
+      {
+        ...cursorEnv,
+        sizes: [
+          { w: 640, h: 480 },
+          { w: 640, h: 480 },
+        ],
+      }
+    );
+    cursors.push(...zoomed, ...panes);
     const types = (filters: Filter[]): string[] =>
       filters.flatMap((f) => (f.graph ? f.graph.flatMap((chain) => types(chain.filters)) : [f.type]));
 
+    expect(types(cursors)).toEqual(expect.arrayContaining(['crop', 'split', 'zoompan']));
     expect(types(cursors)).toEqual(expect.arrayContaining(['overlay', 'scale', 'colorchannelmixer', 'fade']));
     expect(types(wipe)).toContain('crop');
     expect(types(walkthrough)).toContain('trim');

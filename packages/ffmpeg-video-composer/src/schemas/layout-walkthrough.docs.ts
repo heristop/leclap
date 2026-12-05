@@ -67,8 +67,9 @@ export const WALKTHROUGH_DOCS: Record<string, string> = {
     'pane, and `scale` becomes its most. The other styles ignore it.',
   cursor:
     'A pointer drawn over the capture from a recorded track, under the focus marks: it glides (smoothed, never ' +
-    'overshooting), presses and ripples on each click, and fades when idle. Needs the capture size; without it, and ' +
-    'under the zoom focus style (not supported yet), the pane renders plain with a [cursor_unavailable] warning.',
+    'overshooting) between pixels, presses and ripples on each click, and fades when idle. Under the zoom focus ' +
+    'style it is drawn on the capture the camera films, so it rides and scales with the zoom. Needs the capture ' +
+    'size; without it the pane renders plain with a [cursor_unavailable] warning.',
   'cursor.track':
     'The track { version: 1, size: [w, h], events: [{ t, x, y, type: move|down|up, kind? }] }: seconds from the ' +
     'capture start, capture pixels; kind (arrow, hand, ibeam) is the page cursor from that event on. Or the name of ' +
@@ -95,6 +96,9 @@ export const WALKTHROUGH_DOCS: Record<string, string> = {
   'cursor.idle':
     'Fades the cursor out after `after` seconds without an event (default 1.5) over `fade` seconds (default 0.25), ' +
     'back in before the next one; false keeps it on from its first appearance to the end.',
+  'cursor.motionBlur':
+    'true or { threshold } (output px per frame, 2 to 200, default 12): a move faster than that leaves a short ' +
+    'trail of three fading ghosts, for at most 24 fast moves a clip ([cursor_blur_capped] past them). Default off.',
   'cursor.loop':
     'true or { duration } (seconds, 0.1 to 5, default 0.6): over the last duration of the clip the cursor glides ' +
     'back to its first position, eased like the spring, so the clip loops; skipped ([cursor_loop_skipped]) when ' +

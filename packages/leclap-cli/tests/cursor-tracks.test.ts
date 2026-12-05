@@ -6,7 +6,7 @@ import type { TemplateDescriptor } from 'ffmpeg-video-composer';
 import { cursorSizeFindings, cursorTrackRefusals, loadCursorTracks } from '../src/cursor-tracks';
 import { bindChecked } from '../src/render-args';
 
-// A walkthrough side names its recorded pointer track by path; the CLI reads it, as it reads the captures, from
+// A walkthrough or compare side names its recorded pointer track by path; the CLI reads it, as it reads the captures, from
 // inside the project only, and hands the engine the parsed track under the very string the content wrote.
 
 const TRACK = {
@@ -49,6 +49,31 @@ describe('cursor tracks', () => {
     expect((await loadCursorTracks(fieldsWith('raw/a.cursor.json'), root, root)).tracks).toEqual({
       'raw/a.cursor.json': TRACK,
     });
+  });
+
+  it("loads both sides' tracks of a compare viewport and checks each against its own capture (#259)", async () => {
+    await write(path.join(root, 'raw', 'before.cursor.json'), JSON.stringify(TRACK));
+    await write(path.join(root, 'raw', 'after.cursor.json'), JSON.stringify({ ...TRACK, size: [800, 600] }));
+    const fields = {
+      viewports: [
+        {
+          name: 'desktop',
+          sides: [
+            { capture: 'raw/before.webm', cursor: 'raw/before.cursor.json' },
+            { capture: 'raw/after.webm', cursor: 'raw/after.cursor.json' },
+          ],
+        },
+      ],
+    };
+    const probe = vi.fn(async () => ({ width: 1024, height: 768 }));
+    const findings = await cursorSizeFindings(fields, root, root, probe);
+
+    expect(Object.keys((await loadCursorTracks(fields, root, root)).tracks)).toEqual([
+      'raw/before.cursor.json',
+      'raw/after.cursor.json',
+    ]);
+    expect(probe).toHaveBeenCalledTimes(2);
+    expect(findings.map((finding) => finding.path)).toEqual(['viewports[0].sides[1].cursor']);
   });
 
   it('has nothing to load without a cursor', async () => {

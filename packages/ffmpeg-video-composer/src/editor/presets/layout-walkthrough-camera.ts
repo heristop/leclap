@@ -4,7 +4,7 @@
 // capture. The path between two views is walkthrough-camera-path.ts (a zoom that reads at one speed and keeps its
 // region where it sits, or a flight that pulls out between two regions apart), eased in and out with the motion
 // vocabulary's move curve, and lowered by walkthrough-camera-tracks.ts: the zoom on its own, the corner on the zoom
-// zoompan computed, so a zoom keeps its anchor still to the sub-pixel.
+// zoompan computed, so a zoom keeps its anchor in place within zoompan's own pixel rounding.
 // zoompan, scale and setsar only: on-device filters.
 
 import type { Filter } from '@/core/types';
@@ -99,8 +99,8 @@ export function cameraMoves(
 
 /**
  * The zoompan tracks of the moves: the zoom, and the window's corner in supersampled capture px. The corner is
- * fitted on the zoom zoompan has just computed (`zoom`), not on its own: a zoom in or out keeps its anchor exactly
- * where it sits whatever the zoom track's fit error, and a flight keeps its window centred on the path.
+ * fitted on the zoom zoompan has just computed (`zoom`), not on its own: a zoom in or out keeps its anchor where it
+ * sits whatever the zoom track's fit error (zoompan still cuts its window on even supersampled pixels), and a flight keeps its window centred on the path.
  */
 export function cameraTracks(
   moves: readonly CameraMove[],

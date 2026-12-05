@@ -19,7 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- `leclap validate` and `leclap render` warn `walkthrough_capture_too_short` when a walkthrough capture is shorter than its `trim` plus `clipSeconds` (6 s by default), at `viewports[i].sides[0].capture`: the render would freeze its tail on the last frame.
+- `leclap validate` and `leclap render` warn `walkthrough_capture_too_short` when a walkthrough capture is shorter than its `trim` plus `clipSeconds` (6 s by default), at `viewports[i].sides[0].capture`: the render would freeze its tail on the last frame. A render reports it once: the CLI tells the engine (`hostCheckedCaptures`) not to repeat it. A `clipSeconds` or `trim` that does not read as seconds is not checked.
 
 ## [0.7.0] - 2026-12-02
 

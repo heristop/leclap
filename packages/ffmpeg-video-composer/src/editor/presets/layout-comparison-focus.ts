@@ -124,6 +124,20 @@ function progress(layout: ComparisonLayout, fps: number): string | null {
   return `(${rampIn})*(1-(${rampOut}))`;
 }
 
+// Why the build or the capture cannot have the zoom at all: no zoompan, or a capture too large to supersample (a
+// zoom of the whole pane supersamples the pane, not the capture).
+function refusal(
+  focus: NonNullable<ComparisonLayout['focus']>,
+  place: PanePlace,
+  env: Pick<LayoutEnv, 'missing'>
+): string | null {
+  if (env.missing?.has('zoompan')) return 'zoompan is absent from this FFmpeg build';
+
+  if (place.size === null || focus.frame === 'pane') return null;
+
+  return tooLargeToZoom(place.size);
+}
+
 export function focusPlan(
   layout: ComparisonLayout,
   place: PanePlace,
@@ -134,8 +148,10 @@ export function focusPlan(
 
   if (!focus) return null;
 
-  if (env.missing?.has('zoompan')) {
-    note('[comparison_focus_unavailable] zoompan is absent from this FFmpeg build; the panes stay unzoomed');
+  const reason = refusal(focus, place, env);
+
+  if (reason) {
+    note(`[comparison_focus_unavailable] ${reason}; the panes stay unzoomed`);
 
     return null;
   }
@@ -146,14 +162,6 @@ export function focusPlan(
 
   if (place.cover || !size || !fit || !rect || !expr) {
     note('[comparison_focus_unavailable] focus needs a contain fit and a known capture size; the panes stay unzoomed');
-
-    return null;
-  }
-
-  const large = focus.frame === 'pane' ? null : tooLargeToZoom(size);
-
-  if (large) {
-    note(`[comparison_focus_unavailable] ${large}; the panes stay unzoomed`);
 
     return null;
   }

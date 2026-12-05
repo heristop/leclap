@@ -313,6 +313,31 @@ describe('walkthrough spotlight', () => {
     }
   });
 
+  it('the veils stay inside the pane with a declared size and a region past the capture', () => {
+    const declared = (steps: Array<{ at: number; rect?: typeof A }>) =>
+      WalkthroughLayoutSchema.parse({ ...SPOT(steps), size: [CAPTURE.w, CAPTURE.h] });
+    const unprobed = env({ sizes: undefined });
+
+    for (const target of [
+      declared([{ at: 0.5, rect: { x: 900, y: 700, w: 200, h: 100 } }]),
+      declared([{ at: 0.5, rect: { x: 560, y: 420, w: 300, h: 200 } }]),
+    ]) {
+      const { rect } = walkthroughPlace(target, unprobed);
+      const drawn = spots(target, unprobed);
+
+      expect(drawn.length).toBeGreaterThan(0);
+
+      for (const f of drawn) {
+        const v = Object.fromEntries(['x', 'y', 'w', 'h'].map((k) => [k, Number(values(f)[k])]));
+
+        expect(v.x).toBeGreaterThanOrEqual(rect.x);
+        expect(v.y).toBeGreaterThanOrEqual(rect.y);
+        expect(v.x + v.w).toBeLessThanOrEqual(rect.x + rect.w + 1e-6);
+        expect(v.y + v.h).toBeLessThanOrEqual(rect.y + rect.h + 1e-6);
+      }
+    }
+  });
+
   it('without a known capture size it warns and draws nothing', () => {
     const note = vi.fn();
 

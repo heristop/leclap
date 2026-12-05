@@ -115,16 +115,20 @@ function ring(rect: Rect, t: number): { strokes: Rect[]; corners: Rect[] } {
   };
 }
 
-/** `rect` clipped to `bounds` (empty when they do not meet). */
+/**
+ * `rect` clipped to `bounds`. When they do not meet it is empty, on the edge of `bounds` nearest to it, so the
+ * veils around it still stop at the pane (a declared size can map a region past the capture).
+ */
 function clip(rect: Rect, bounds: Rect): Rect {
-  const x = Math.max(rect.x, bounds.x);
-  const y = Math.max(rect.y, bounds.y);
+  const [right, bottom] = [bounds.x + bounds.w, bounds.y + bounds.h];
+  const x = Math.min(Math.max(rect.x, bounds.x), right);
+  const y = Math.min(Math.max(rect.y, bounds.y), bottom);
 
   return {
     x,
     y,
-    w: Math.max(0, Math.min(rect.x + rect.w, bounds.x + bounds.w) - x),
-    h: Math.max(0, Math.min(rect.y + rect.h, bounds.y + bounds.h) - y),
+    w: Math.max(0, Math.min(rect.x + rect.w, right) - x),
+    h: Math.max(0, Math.min(rect.y + rect.h, bottom) - y),
   };
 }
 

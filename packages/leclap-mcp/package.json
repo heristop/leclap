@@ -1,6 +1,6 @@
 {
   "name": "@leclap/mcp",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "Connect AI agents to LeClap: discover samples, author and validate templates, inspect frames, revise and render videos through MCP.",
   "mcpName": "dev.leclap/video",
   "keywords": [
@@ -47,7 +47,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/server": "^2.4.0",
-    "ffmpeg-video-composer": "^3.3.0",
+    "ffmpeg-video-composer": "^3.4.0",
     "reflect-metadata": "^0.2.2",
     "zod": "^4.6.7"
   },

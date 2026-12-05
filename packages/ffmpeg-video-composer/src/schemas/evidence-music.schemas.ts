@@ -26,6 +26,7 @@ export const MUSIC_GROUP = z
   .partial()
   .strict()
   .describe(
-    'An optional quiet music bed under the whole video; none without src. Fades in and out at the ends, over the ' +
-      'transition duration.'
+    'An optional quiet music bed under the whole video; none without src. It fades in over the first transition ' +
+      'duration and out over the last; between sections the per-section legs crossfade, which can dip the level a ' +
+      'little at each boundary.'
   );

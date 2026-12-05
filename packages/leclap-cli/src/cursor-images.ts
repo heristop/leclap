@@ -184,7 +184,7 @@ async function readOnce(real: string, file: string): Promise<Bytes> {
 let copies: Promise<string> | undefined;
 
 // The private folder the checked copies go to, made once a process and removed when it exits.
-function copyDir(): Promise<string> {
+export function copyDir(): Promise<string> {
   copies ??= fs.mkdtemp(path.join(os.tmpdir(), 'leclap-cursor-')).then((dir) => {
     process.once('exit', () => {
       rmSync(dir, { recursive: true, force: true });

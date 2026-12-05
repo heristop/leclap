@@ -2058,6 +2058,10 @@
               "type": "boolean",
               "description": "false: no cursor in any viewport, whatever the tracks (default true)."
             },
+            "synthesize": {
+              "type": "boolean",
+              "description": "true: a walkthrough viewport with focus steps and no cursor track gets a cursor made from them: it glides to each focus region, clicks it and rests. A recorded track always wins; a compare pane has no steps and ignores it (default false)."
+            },
             "size": {
               "type": "number",
               "minimum": 0.5,

@@ -1972,6 +1972,10 @@
           "type": "boolean",
           "description": "false: no cursor in any viewport, whatever the tracks (default true)."
         },
+        "synthesize": {
+          "type": "boolean",
+          "description": "true: a walkthrough viewport with focus steps and no cursor track gets a cursor made from them: it glides to each focus region, clicks it and rests. A recorded track always wins; a compare pane has no steps and ignores it (default false)."
+        },
         "size": {
           "type": "number",
           "minimum": 0.5,
@@ -2337,6 +2341,10 @@
               "idle": {
                 "enum": ["on", "off"],
                 "description": "on: hide the pointer when it rests (the house timing, else after 1.5 s); off: keep it on."
+              },
+              "synthesize": {
+                "enum": ["on", "off"],
+                "description": "A walkthrough only. on: make this viewport's cursor from its steps' focus regions when no track is given (the pointer glides to each region and clicks it); off: not here, whatever evidence.cursor.synthesize says."
               }
             },
             "additionalProperties": false,

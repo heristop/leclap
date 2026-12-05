@@ -312,6 +312,45 @@ describe('validate evidence --content', () => {
     });
   });
 
+  describe('a walkthrough cursor synthesized from its steps', () => {
+    const walkthrough = (viewportCursor: unknown, extra: Record<string, unknown> = {}) => ({
+      ...minimal,
+      ...extra,
+      viewports: [
+        {
+          name: 'desktop',
+          mode: 'walkthrough',
+          steps: [
+            { at: 0.5, text: 'Press the button', focus: { x: 40, y: 40, w: 200, h: 100 } },
+            { at: 2, text: 'See the cart' },
+          ],
+          ...(viewportCursor ? { cursor: viewportCursor } : {}),
+          sides: [{ capture: 'raw/after.webm' }],
+        },
+      ],
+    });
+
+    it('passes with no track file when a viewport asks for it', async () => {
+      const result = await run(walkthrough({ synthesize: 'on' }));
+
+      expect(result.errors ?? []).toEqual([]);
+      expect(result.success).toBe(true);
+    });
+
+    it('passes with no track file when the house asks for it', async () => {
+      const result = await run(walkthrough(undefined, { cursor: { synthesize: true } }));
+
+      expect(result.errors ?? []).toEqual([]);
+      expect(result.success).toBe(true);
+    });
+
+    it('refuses a viewport synthesize that is not on or off', async () => {
+      const result = await run(walkthrough({ synthesize: 'sometimes' }));
+
+      expect(result.success).toBe(false);
+    });
+  });
+
   it('still refuses a content file that leaves a required field out', async () => {
     const { ticket: _ticket, ...withoutTicket } = minimal;
     const result = await run(withoutTicket);

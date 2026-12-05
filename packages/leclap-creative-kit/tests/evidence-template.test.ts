@@ -1532,6 +1532,61 @@ describe('evidence template: the walkthrough and synthesis branches', () => {
       expect(valid(undefined, restyled({ skin: 'pencil' }))).not.toEqual([]);
     });
 
+    // #261: a walkthrough with no track gets a cursor made from its steps' focus regions.
+    const synthesized = (cursor: Bag | undefined, capture: Bag = {}): Bag => ({
+      ...CONTENT,
+      viewports: [
+        {
+          name: 'tour',
+          mode: 'walkthrough',
+          clipSeconds: 6,
+          steps: [
+            { at: 1, text: 'Open the cart', focus: { x: 40, y: 40, w: 200, h: 100 } },
+            { at: 3, text: 'Pay' },
+          ],
+          ...(cursor && { cursor }),
+          sides: [{ capture: 'raw/tour.webm', ...capture }],
+        },
+      ],
+    });
+    const synthesizedOf = (values: Bag, project?: Bag, id: ShellId = 'evidence'): Bag | undefined =>
+      expanded(values, project, id).sections.find((entry: Bag) => entry.layout?.type === 'walkthrough')?.layout.cursor;
+    const houseOn = { evidence: { cursor: { synthesize: true } } };
+
+    it.each(['evidence', 'evidence-dark', 'evidence-house'] as const)(
+      '%s makes a cursor from the steps when the house asks, with no track',
+      (id) => {
+        const cursor = synthesizedOf(synthesized(undefined), houseOn, id);
+
+        expect(cursor).toMatchObject({ synthesize: true, skin: 'arrow' });
+        expect(cursor?.track).toBeUndefined();
+        expect(valid(houseOn, synthesized(undefined))).toEqual([]);
+      }
+    );
+
+    it('draws no cursor without the house key, and a viewport can ask for one', () => {
+      expect(synthesizedOf(synthesized(undefined))).toBeUndefined();
+      expect(synthesizedOf(synthesized({ synthesize: 'on' }))).toMatchObject({ synthesize: true });
+      expect(valid(undefined, synthesized({ synthesize: 'on' }))).toEqual([]);
+    });
+
+    it('lets a viewport switch the house synthesis off', () => {
+      expect(synthesizedOf(synthesized({ synthesize: 'off' }), houseOn)).toBeUndefined();
+    });
+
+    it('keeps a recorded track next to the synthesis, and a hidden cursor hidden', () => {
+      const withTrack = synthesizedOf(synthesized(undefined, { cursor: 'raw/tour.cursor.json' }), houseOn);
+
+      expect(withTrack).toMatchObject({ track: 'raw/tour.cursor.json', synthesize: true });
+      expect(
+        synthesizedOf(synthesized(undefined), { evidence: { cursor: { synthesize: true, visible: false } } })
+      ).toBe(undefined);
+    });
+
+    it('rejects a viewport synthesize that is not on or off', () => {
+      expect(valid(undefined, synthesized({ synthesize: 'maybe' }))).not.toEqual([]);
+    });
+
     // #260: a viewport switches a house option off as well as on.
     it.each(['evidence', 'evidence-dark', 'evidence-house'] as const)(
       '%s lets a viewport switch the house loop, shadow, smoothing, click and idle off',

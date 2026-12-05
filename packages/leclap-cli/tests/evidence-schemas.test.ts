@@ -64,4 +64,14 @@ describe('evidence content schema: viewport mode', () => {
     expect(viewport?.reveal).toMatchObject({ enum: ['side-by-side', 'wipe'], default: 'side-by-side' });
     expect(JSON.stringify(viewport?.reveal)).not.toContain('slide"');
   });
+
+  it('takes wipeFrom on a viewport, and the wipe look in the motion block of the config schema', () => {
+    const content: SchemaNode = JSON.parse(read(path.join(SOURCE, 'evidence.content.schema.json')) ?? '{}');
+    const config = read(path.join(SOURCE, 'evidence.config.schema.json')) ?? '';
+
+    expect(content.properties?.viewports?.items?.properties?.wipeFrom).toMatchObject({
+      enum: ['right', 'left', 'top', 'bottom'],
+    });
+    expect(config).toContain(String.raw`"description": "The wipe of a viewport with reveal \"wipe\"`);
+  });
 });

@@ -569,7 +569,8 @@ describe('evidence house: a walkthrough with a step focus', () => {
     const commands = await walkCommands(focused, { name: 'Shop', evidence: { motion: { focus: 'highlight' } } });
 
     expect(commands).toContain('[wlk_c][wlk_p]overlay=32:152,drawbox=');
-    expect(commands).toMatch(/drawbox=[^,;]*t=3:enable='gte\(t,1\.3\)\*lt\(t,3\)'/);
+    // The ring's top stroke, 3 px thick, held from the step's settle to the next step.
+    expect(commands).toMatch(/drawbox=[^,;]*h=3:[^,;]*t=fill:enable='gte\(t,1\.3\)\*lt\(t,3\)'/);
     expect(commands).not.toContain('$color');
   }, 120_000);
 

@@ -1,33 +1,26 @@
 // The zoom style of a walkthrough focus: a multi-window camera. One zoompan on the supersampled capture, read after
-// the redaction (so it magnifies the mosaic, never the source), whose zoom and top-left corner each ease from one
-// step's view of the capture to the next over the step's ramp, on the pane's own frame clock. A step without a
-// region pulls back to the whole capture. Zoom and corner ease on one shared progress, so a window inside the
-// capture at both ends stays inside in between (1/zoom is convex); focusView rounds its corner and size apart, which
-// can leave a target up to a supersampled pixel past the edge, and zoompan's own clip absorbs that rounding.
+// the redaction (so it magnifies the mosaic, never the source), that moves from one step's view of the capture to
+// the next over the step's ramp, on the pane's own frame clock; a step without a region pulls back to the whole
+// capture. The path between two views is walkthrough-camera-path.ts (a zoom that reads at one speed and keeps its
+// region where it sits, or a flight that pulls out between two regions apart), eased in and out with the motion
+// vocabulary's move curve, and lowered per track by walkthrough-camera-tracks.ts. focusView rounds its corner and
+// size apart, which can leave a target up to a supersampled pixel past the edge; zoompan's own clip absorbs that.
 // zoompan, scale and setsar only: on-device filters.
 
 import type { Filter } from '@/core/types';
-import type { Fit, FocusView, Rect, Size } from '@/core/layout/comparison-geometry';
+import type { Fit, Rect, Size } from '@/core/layout/comparison-geometry';
 import type { WalkthroughPlace } from '@/core/layout/walkthrough-geometry';
-import type { TrackKey } from '@/core/motion/tracks';
 import { WALKTHROUGH_ZOOM_RAMP, type WalkthroughLayout } from '../../schemas/layout-walkthrough.schemas';
 import { focusView } from '../../core/layout/comparison-geometry';
 import { walkthroughFocusTransitions, type FocusTransition } from '../../core/layout/walkthrough-timeline';
-import { trackExpr } from '../../core/motion/tracks';
+import { cameraPath, type CameraView } from '../../core/layout/walkthrough-camera-path';
+import { pathTrackExpr } from '../../core/layout/walkthrough-camera-tracks';
+import { FOCUS_MOVE } from '../../core/motion/focus-easing';
 import { MAX_ZOOM, SUPERSAMPLE, zoomScale } from './layout-comparison-focus';
 import { UNAVAILABLE } from './layout-walkthrough-marks';
 import type { LayoutEnv } from './layout-env';
 
-const EASE = 'ease-in-out-cubic';
-const WHOLE: Pick<FocusView, 'scale' | 'vx' | 'vy'> = { scale: 1, vx: 0, vy: 0 };
-
-export interface CameraKeys {
-  z: TrackKey[];
-  /** The window's left edge, in supersampled capture px. */
-  x: TrackKey[];
-  /** The window's top edge, in supersampled capture px. */
-  y: TrackKey[];
-}
+const WHOLE: CameraView = { scale: 1, x: 0, y: 0 };
 
 export interface CameraFocus {
   scale?: number;
@@ -36,45 +29,66 @@ export interface CameraFocus {
   ramp: number;
 }
 
+/** One move of the camera: from the view it is on to the step's view, over `span` seconds from `at`. */
+export interface CameraMove {
+  at: number;
+  span: number;
+  from: CameraView;
+  to: CameraView;
+}
+
 // A region's view of the capture; the whole capture without one. Scale and padding read as the comparison zoom's.
-function viewOf(rect: Rect | null, size: Size, focus: CameraFocus, fit: Fit): Pick<FocusView, 'scale' | 'vx' | 'vy'> {
+function viewOf(rect: Rect | null, size: Size, focus: CameraFocus, fit: Fit): CameraView {
   if (!rect) return WHOLE;
 
-  return focusView(rect, size, MAX_ZOOM, zoomScale(focus, rect, size, (focus.padding ?? 0) / fit.scale));
+  const view = focusView(rect, size, MAX_ZOOM, zoomScale(focus, rect, size, (focus.padding ?? 0) / fit.scale));
+
+  return { scale: view.scale, x: view.vx, y: view.vy };
 }
 
 /**
- * The camera's tracks: the whole capture at 0, then per step a key holding the current view at its `at` and one
- * easing into its own view over its ramp (cut short by the next step). Key times strictly increase.
+ * The camera's moves: one per step, from the view the camera is on to the step's own, over its ramp (cut short by
+ * the next step). A step that lasts no time is skipped and never moves the camera.
  */
-export function cameraKeys(transitions: FocusTransition[], size: Size, focus: CameraFocus, fit: Fit): CameraKeys {
-  const keys: CameraKeys = { z: [{ t: 0, v: 1 }], x: [{ t: 0, v: 0 }], y: [{ t: 0, v: 0 }] };
-
-  // The view the camera settled on last: a step skipped for lasting no time never moves it.
+export function cameraMoves(transitions: FocusTransition[], size: Size, focus: CameraFocus, fit: Fit): CameraMove[] {
   let current = WHOLE;
 
-  function push(t: number, view: Pick<FocusView, 'scale' | 'vx' | 'vy'>, ease?: typeof EASE): void {
-    const extra = ease ? { ease } : {};
-
-    current = view;
-
-    keys.z.push({ t, v: view.scale, ...extra });
-    keys.x.push({ t, v: SUPERSAMPLE * view.vx, ...extra });
-    keys.y.push({ t, v: SUPERSAMPLE * view.vy, ...extra });
-  }
-
-  for (const transition of transitions) {
+  return transitions.flatMap((transition) => {
     const span = Math.min(focus.ramp, transition.until - transition.at);
-    const last = keys.z.at(-1)?.t as number;
 
-    if (span <= 0) continue;
+    if (span <= 0) return [];
 
-    if (transition.at > last) push(transition.at, current);
+    const move = { at: transition.at, span, from: current, to: viewOf(transition.to, size, focus, fit) };
 
-    push(transition.at + span, viewOf(transition.to, size, focus, fit), EASE);
+    current = move.to;
+
+    return [move];
+  });
+}
+
+/** The zoompan tracks of the moves: the zoom, and the window's corner in supersampled capture px. */
+export function cameraTracks(
+  moves: readonly CameraMove[],
+  size: Size,
+  time: string
+): { z: string; x: string; y: string } {
+  const paths = moves.map((move) => ({ move, path: cameraPath(move.from, move.to, size) }));
+
+  function track(read: (view: CameraView) => number, initial: number): string {
+    const segments = paths.map(({ move, path }) => ({
+      at: move.at,
+      span: move.span,
+      value: (p: number) => read(path(FOCUS_MOVE(p))),
+    }));
+
+    return pathTrackExpr(initial, segments, time);
   }
 
-  return keys;
+  return {
+    z: track((view) => view.scale, 1),
+    x: track((view) => SUPERSAMPLE * view.x, 0),
+    y: track((view) => SUPERSAMPLE * view.y, 0),
+  };
 }
 
 /** Why the camera cannot run on this build or capture; null when it can. */
@@ -114,18 +128,14 @@ export function cameraFilters(
   const size = place.size as Size;
   const fit = place.fit as Fit;
   const ramp = focus.ramp ?? WALKTHROUGH_ZOOM_RAMP;
-  const keys = cameraKeys(walkthroughFocusTransitions(layout, env.duration), size, { ...focus, ramp }, fit);
-  const time = `(on/${env.fps})`;
-
-  function track(axis: TrackKey[]): string {
-    return trackExpr(axis, 0, time);
-  }
+  const moves = cameraMoves(walkthroughFocusTransitions(layout, env.duration), size, { ...focus, ramp }, fit);
+  const tracks = cameraTracks(moves, size, `(on/${env.fps})`);
 
   return [
     { type: 'scale', value: `${SUPERSAMPLE * size.w}:${SUPERSAMPLE * size.h}:flags=lanczos` },
     {
       type: 'zoompan',
-      value: `z='${track(keys.z)}':x='${track(keys.x)}':y='${track(keys.y)}':d=1:s=${fit.w}x${fit.h}:fps=${env.fps}`,
+      value: `z='${tracks.z}':x='${tracks.x}':y='${tracks.y}':d=1:s=${fit.w}x${fit.h}:fps=${env.fps}`,
     },
     { type: 'setsar', value: '1' },
   ];

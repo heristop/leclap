@@ -35305,9 +35305,66 @@
               "enum": ["auto", "landscape", "portrait"]
             },
             "reveal": {
-              "description": "side-by-side (default) shows both panes at once. wipe shows one pane over the room of both: the before plays, then a divider sweeps across it in 0.8 s (at most half the hold) to uncover the after, on the hold start (after the overview pass), or centred in the pass without a hold. A wipe with per-pane focus.rects, spotlight.rects or outline.rects is refused with comparison_wipe_rects: give one shared rect. A wipe whose panes declare different sizes is refused with comparison_wipe_sizes: both captures must be the same size.",
+              "description": "side-by-side (default) shows both panes at once. wipe shows one pane over the room of both: the before plays, then a divider sweeps across it from the right in 0.8 s (at most half the hold; `wipe` sets the direction, timing and look) to uncover the after, on the hold start (after the overview pass), or centred in the pass without a hold. A wipe with per-pane focus.rects, spotlight.rects or outline.rects is refused with comparison_wipe_rects: give one shared rect. A wipe whose panes declare different sizes is refused with comparison_wipe_sizes: both captures must be the same size.",
               "type": "string",
               "enum": ["side-by-side", "wipe"]
+            },
+            "wipe": {
+              "description": "The look and timing of a wipe, read only with reveal \"wipe\" (on a side-by-side comparison it is refused with comparison_wipe_unused): the edge the after enters from, how long and how the edge moves, and what rides it. The wipe runs on the fitted capture, never over the letterbox (on the whole pane for a cover, or with focus frame \"pane\").",
+              "type": "object",
+              "properties": {
+                "from": {
+                  "description": "The edge the after enters from: right (default, the edge sweeps right to left), left, top or bottom (the edge sweeps along the height). The labels stay above the pane; from the left, the after's pill moves to the left and the before's to the right.",
+                  "type": "string",
+                  "enum": ["right", "left", "top", "bottom"]
+                },
+                "duration": {
+                  "description": "Seconds the edge takes to cross the capture (default 0.8), above 0: always at most half the hold (half the focus pass without a hold) and at least one frame.",
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 10
+                },
+                "ease": {
+                  "description": "How the edge moves: in-out (default, a cubic ease in and out: slow, fast, soft), out (fast, then settles) or linear (even speed).",
+                  "type": "string",
+                  "enum": ["in-out", "out", "linear"]
+                },
+                "divider": {
+                  "description": "The line on the edge, or false for none. Default white at 0.9 opacity, 2 px at 1280 wide (3 px at 1080p), with a dark keyline (black at 0.25, 1 px at 1280 wide) on either side so it reads on a light capture; it fades in over the first 3 frames of the sweep and out over the last 4.",
+                  "anyOf": [
+                    {
+                      "type": "boolean",
+                      "const": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "color": {
+                          "description": "Colour of the divider (default #FFFFFF), drawn at 0.9 opacity; also the handle knob.",
+                          "type": "string",
+                          "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$"
+                        },
+                        "width": {
+                          "description": "Width of the divider in px at 1280 wide, above 0 and at most 16 (default 2).",
+                          "type": "number",
+                          "exclusiveMinimum": 0,
+                          "maximum": 16
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "shadow": {
+                  "description": "A soft shadow the after casts on the before along the edge (default true): black at 0.16 opacity on the edge falling off over about 30 px at 1280 wide, faded with the divider. false draws none.",
+                  "type": "boolean"
+                },
+                "handle": {
+                  "description": "A round knob on the divider, a third of the way across the capture, with two chevrons pointing along the sweep (default false); it fades in once the edge has left the capture's end and out before it reaches the other, so it is never cut and never leaves the line. Drawn from generated images: a segment that takes no extra input, or a build without fade, draws a plain divider with no shadow or handle and reports comparison_wipe_degraded.",
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false
             },
             "duration": {
               "type": "number",
@@ -36001,7 +36058,7 @@
                 "style": {
                   "type": "string",
                   "enum": ["highlight", "spotlight", "zoom"],
-                  "description": "highlight: a box around the region that eases in with the step and glides to the next region. spotlight: the pane dimmed around the region, the lit hole easing in with the step and gliding to the next region. zoom: a camera that eases onto the region, reading the redacted capture, then on to the next region."
+                  "description": "highlight: a soft-cornered box that settles onto the region with the step and glides to the next region. spotlight: the pane dimmed around the region, the feathered hole settling with the step and gliding to the next region. zoom: a camera that grows the region where it sits, reading the redacted capture, then pulls out and pushes in to the next region. Marks release before the section ends."
                 },
                 "steps": {
                   "minItems": 1,
@@ -36050,7 +36107,7 @@
                   "description": "1 to 4 steps, read in time order. Each holds its region from its `at` until the next step, or the end of the section."
                 },
                 "ramp": {
-                  "description": "Seconds the mark takes to ease in, glide or fade out at each step (default 0.3, the caption fade; 0.4 for the zoom, whose camera travels).",
+                  "description": "Seconds the mark takes to ease in or glide at each step, a release two thirds of it (default 0.3, the caption fade; 0.4 for the zoom, whose camera travels).",
                   "type": "number",
                   "exclusiveMinimum": 0,
                   "maximum": 2

@@ -104,27 +104,28 @@ export function comparisonHoldSpan(layout: ComparisonLayout, fps: number): { fro
   return frameHold(layout, fps);
 }
 
-/** Seconds the wipe divider takes to cross the pane, at most half the hold. */
+/** Seconds the wipe divider takes to cross the pane by default (`wipe.duration`), at most half the hold. */
 export const WIPE_SECONDS = 0.8;
 
 /**
  * The wipe sweep in section time: it starts on the hold's first frame (after the overview pass) and lasts
- * WIPE_SECONDS, at most half the hold and at least one frame; without a hold it is centred in the focus pass.
- * Null unless `reveal` is `wipe`.
+ * `wipe.duration` (default WIPE_SECONDS), at most half the hold and at least one frame; without a hold it is
+ * centred in the focus pass, at most half of it. Null unless `reveal` is `wipe`.
  */
 export function comparisonWipe(layout: ComparisonLayout, fps: number): { at: number; duration: number } | null {
   if (layout.reveal !== 'wipe') return null;
 
   const timeline = comparisonTimeline(layout, fps);
   const frame = 1 / fps;
+  const asked = layout.wipe?.duration ?? WIPE_SECONDS;
 
   if (layout.hold) {
-    const duration = round(Math.max(frame, Math.min(WIPE_SECONDS, timeline.holdFrames / fps / 2)));
+    const duration = round(Math.max(frame, Math.min(asked, timeline.holdFrames / fps / 2)));
 
     return { at: frameHold(layout, fps).from, duration };
   }
 
-  const duration = round(Math.max(frame, Math.min(WIPE_SECONDS, timeline.focus / 2)));
+  const duration = round(Math.max(frame, Math.min(asked, timeline.focus / 2)));
 
   return { at: round(timeline.overview + (timeline.focus - duration) / 2), duration };
 }
@@ -134,15 +135,18 @@ function isBag(value: unknown): value is Record<string, unknown> {
 }
 
 // The cues `hold` and `hold-end`: where the hold starts and ends in section time, after the overview pass, on the
-// frames the freeze starts and stops on (hold.at rounds to a whole frame). Each one the section names wins.
+// frames the freeze starts and stops on (hold.at rounds to a whole frame). A wipe adds `wipe-end`, where its sweep
+// (comparisonWipe, as the lowering draws it) ends. Each one the section names wins.
 function holdCue(section: Record<string, unknown>, layout: ComparisonLayout, fps: number): Record<string, unknown> {
   const cues = isBag(section.cues) ? section.cues : {};
+  const wipe = comparisonWipe(layout, fps);
+  const swept = wipe ? { 'wipe-end': round(wipe.at + wipe.duration) } : {};
 
-  if (!layout.hold) return section;
+  if (!layout.hold) return wipe ? { ...section, cues: { ...swept, ...cues } } : section;
 
   const { from, to } = frameHold(layout, fps);
 
-  return { ...section, cues: { hold: from, 'hold-end': to, ...cues } };
+  return { ...section, cues: { hold: from, 'hold-end': to, ...swept, ...cues } };
 }
 
 // Geometry that puts a pane past the frame edge (a large top for the fixed portrait panes): the overflow is cut off.

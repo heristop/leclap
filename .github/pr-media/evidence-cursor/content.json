@@ -1,11 +1,13 @@
 {
   "$schema": "../../../packages/leclap-creative-kit/src/templates/evidence/evidence.content.schema.json",
   "ticket": "EVIDENCE",
-  "summary": "Walkthroughs draw the pointer the screencast never shows",
-  "intro": { "headline": "THE CURSOR, BACK IN THE SHOT" },
+  "summary": "Walkthroughs draw the pointer the screencast never shows, styled per viewport",
+  "intro": {
+    "headline": "THE CURSOR, BACK IN THE SHOT"
+  },
   "outro": {
     "headline": "WALKTHROUGH CURSOR",
-    "subtitle": "sides[].cursor in the content, evidence.cursor in the config"
+    "subtitle": "evidence.cursor for the house, viewports[].cursor per viewport"
   },
   "viewports": [
     {
@@ -13,22 +15,67 @@
       "width": 1024,
       "height": 768,
       "mode": "walkthrough",
-      "clipSeconds": 9,
+      "clipSeconds": 6,
+      "cursor": {
+        "follow": "page"
+      },
       "steps": [
-        { "at": 0.4, "text": "The recorded pointer track, drawn as a styled cursor" },
-        { "at": 1.4, "text": "Each click presses the cursor and sends a ripple" },
         {
-          "at": 2.7,
-          "text": "Readable on a dark sidebar, under the spotlight",
-          "focus": { "x": 0, "y": 0, "w": 250, "h": 220 }
+          "at": 0.4,
+          "text": "The default arrow, from the recorded pointer track"
         },
-        { "at": 6.2, "text": "Left alone, it fades out" }
+        {
+          "at": 1.5,
+          "text": "follow: page, the hand over a link, the I-beam in a field"
+        },
+        {
+          "at": 3.0,
+          "text": "A press and a ripple on each click"
+        }
       ],
       "sides": [
         {
           "capture": "../../../build/evidence-cursor/ui.webm",
           "cursor": "../../../build/evidence-cursor/ui.cursor.json",
-          "pane": { "title": "A fixture product page, recorded by Playwright" }
+          "pane": {
+            "title": "A fixture product page, recorded by Playwright"
+          }
+        }
+      ]
+    },
+    {
+      "name": "sidebar",
+      "width": 1024,
+      "height": 768,
+      "mode": "walkthrough",
+      "clipSeconds": 4.5,
+      "cursor": {
+        "skin": "arrow-light",
+        "loop": 0.6
+      },
+      "steps": [
+        {
+          "at": 0.3,
+          "text": "This viewport restyles it: the light arrow on a dark sidebar",
+          "focus": {
+            "x": 0,
+            "y": 0,
+            "w": 250,
+            "h": 300
+          }
+        },
+        {
+          "at": 3.5,
+          "text": "loop: it glides back to where it began"
+        }
+      ],
+      "sides": [
+        {
+          "capture": "../../../build/evidence-cursor/sidebar.webm",
+          "cursor": "../../../build/evidence-cursor/sidebar.cursor.json",
+          "pane": {
+            "title": "The same page, in its dark sidebar"
+          }
         }
       ]
     }
@@ -36,9 +83,9 @@
   "synthesis": {
     "title": "What changed",
     "points": [
-      "A pointer track recorded with the capture becomes a cursor",
-      "Spring-smoothed glide, a press and a ripple on each click",
-      "Content without a cursor renders exactly as before"
+      "Seven skins, a light arrow for dark interfaces",
+      "The page cursor recorded with the track, drawn with follow: page",
+      "A viewport restyles its cursor; loop glides it home"
     ]
   }
 }

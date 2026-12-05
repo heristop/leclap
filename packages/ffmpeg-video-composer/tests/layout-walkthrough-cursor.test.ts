@@ -587,6 +587,114 @@ describe('walkthrough cursor', () => {
       );
     });
 
+    it('keeps the cursor fully on through a glide longer than the idle gap, and on the last frame', () => {
+      const e = env({ duration: 8 });
+      const chains = walkthroughGraph(layout({ track: AWAY, loop: { duration: 3 } }), e);
+
+      // The glide runs from 5 s to 8 s: the cursor never fades in it, and is fully back on the last frame.
+      for (const t of [5, 5.5, 6, 6.5, 6.75, 7, 7.5, 7.85, 8 - 1 / 30]) expect(hiddenAt(chains, t)).toBe(false);
+      expect(hiddenAt(chains, 4)).toBe(true);
+    });
+
+    it('ignores kind changes at or after the clip end: no cap, no sprite, no switch', () => {
+      const warn = vi.fn();
+      const base = [
+        { t: 0.2, x: 100, y: 100, type: 'move', kind: 'arrow' },
+        { t: 1, x: 300, y: 200, type: 'move', kind: 'arrow' },
+      ];
+      const late = Array.from({ length: 100 }, (_, i) => ({
+        t: 4 + i * 0.05,
+        x: 300,
+        y: 200,
+        type: 'move',
+        kind: i % 2 ? 'arrow' : 'hand',
+      }));
+      const e = env({ warn });
+      const chains = walkthroughGraph(
+        layout({ track: { version: 1, size: [1024, 768], events: [...base, ...late] }, follow: 'page' }),
+        e
+      );
+      const plain = env();
+      const without = walkthroughGraph(
+        layout({
+          track: { version: 1, size: [1024, 768], events: [...base, ...late.map(({ kind: _, ...event }) => event)] },
+          follow: 'page',
+        }),
+        plain
+      );
+
+      expect(warn).not.toHaveBeenCalledWith(expect.stringMatching(/cursor_kind_switches_capped/));
+      expect([...e.inputs.keys()].filter((key) => key.startsWith('wlk_cursor'))).toEqual(['wlk_cursor']);
+      expect(chains).toEqual(without);
+    });
+
+    it('starts the page cursor on the kind set before the clip start, from the first frame', () => {
+      const e = env();
+      // The trim skips the first second of the capture: the hand is set at -0.5 s in clip time.
+      const events = [
+        { t: 0.5, x: 100, y: 100, type: 'move', kind: 'hand' },
+        { t: 1.5, x: 200, y: 100, type: 'move', kind: 'hand' },
+        { t: 3, x: 300, y: 100, type: 'move', kind: 'arrow' },
+      ];
+      const chains = walkthroughGraph(
+        layout({ track: { version: 1, size: [1024, 768], events }, follow: 'page' }, { trim: { from: 1 } }),
+        e
+      );
+      const skins = [...e.inputs.entries()]
+        .filter(([key]) => key.startsWith('wlk_cursor'))
+        .map(([, source]) => parseCursorSpriteUrl((source as { url: string }).url)?.skin);
+      const overlays = filters(chains).filter((f) => f.type === 'overlay');
+
+      expect(skins).toEqual(['hand', 'arrow']);
+      // The hand shows from frame 0: its window has no lower bound; the arrow takes over at 2 s.
+      expect(String(overlays[0].value)).toMatch(/enable='lt\(t,/);
+      expect(String(overlays[1].value)).toMatch(/enable='gte\(t,/);
+    });
+
+    it('with follow page and loop, the sprite at the seam is the first one, switching where the glide starts', () => {
+      const e = env({ duration: 6 });
+      const events = [
+        { t: 0.2, x: 100, y: 100, type: 'move', kind: 'arrow' },
+        { t: 2, x: 900, y: 600, type: 'move', kind: 'hand' },
+      ];
+      const chains = walkthroughGraph(
+        layout({ track: { version: 1, size: [1024, 768], events }, follow: 'page', loop: true, idle: false }),
+        e
+      );
+      const [arrow, hand] = filters(chains)
+        .filter((f) => f.type === 'overlay')
+        .map((f) => String(f.value));
+      const edges = (value: string) => [...value.matchAll(/(?:gte|lt)\(t,([\d.]+)\)/g)].map((m) => Number(m[1]));
+      const start = 5.4 - 0.5 / 30;
+
+      // The arrow shows again from the glide start to the end; the hand until then.
+      expect(edges(arrow).some((t) => Math.abs(t - start) < 1e-4)).toBe(true);
+      expect(arrow).toMatch(/gte\(t,[\d.]+\)\+gte\(t,[\d.]+\)|lt\(t,[\d.]+\)\+gte\(t,[\d.]+\)/);
+      expect(edges(hand).some((t) => Math.abs(t - start) < 1e-4)).toBe(true);
+      expect(hand).toMatch(/lt\(t,/);
+    });
+
+    it('cuts a press still held when the glide starts at the glide start, with no ripple after it', () => {
+      const events = [
+        { t: 0.2, x: 100, y: 100, type: 'move' },
+        { t: 1, x: 900, y: 600, type: 'move' },
+        { t: 5.3, x: 900, y: 600, type: 'down' },
+        { t: 5.5, x: 900, y: 600, type: 'up' },
+      ];
+      const chains = walkthroughGraph(
+        layout({ track: { version: 1, size: [1024, 768], events }, loop: true, idle: false }),
+        env({ duration: 6 })
+      );
+      const scales = filters(chains)
+        .filter((f) => f.type === 'scale' && String(f.value).includes('eval=frame'))
+        .map((f) => String(f.value));
+
+      expect(JSON.stringify(chains)).not.toMatch(/wlk_ring/);
+      // Pressed from 5.3 s, released at the glide start (5.4 s): nothing refers to the recorded release.
+      expect(scales.some((value) => value.includes('5.4'))).toBe(true);
+      expect(scales.join('')).not.toContain('5.5');
+    });
+
     it('never hides the cursor once it appeared with idle false', () => {
       const chains = walkthroughGraph(layout({ track: AWAY, idle: false }), env({ duration: 6 }));
 

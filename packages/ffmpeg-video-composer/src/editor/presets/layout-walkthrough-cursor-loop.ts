@@ -1,13 +1,16 @@
 // The loop of a walkthrough cursor (`loop`): over the clip's last `duration` seconds the cursor glides back to where it
 // began, eased like the smoothing spring settles (a critically damped step), so the last frame is the first and the
-// clip loops seamlessly. The cursor stays on at both ends; a press inside the glide is left out. A clip shorter than
-// twice the glide, or past the followed span, keeps its path, with an advisory.
+// clip loops seamlessly. The cursor stays on through the whole glide, and with the page cursor the sprite at the
+// seam is the first one again; a press still held when the glide starts is cut there, and one that starts in it is
+// left out. A clip shorter than twice the glide, or longer than the span the cursor follows, keeps its path, with an
+// advisory.
 
 import type { CursorEvent } from '../../core/cursor/cursor-track';
 import type { CursorSample, PressWindow } from '../../core/cursor/cursor-path';
 import type { WalkthroughCursor } from '../../schemas/layout-cursor.schemas';
 import { findLast } from '../../core/array-compat';
 import { fmt } from '../../core/motion/hermite';
+import { frameAt, type SkinSpan } from './layout-walkthrough-cursor-follow';
 import type { LayoutEnv } from './layout-env';
 
 const DEFAULT_GLIDE = 0.6;
@@ -70,17 +73,53 @@ export function loopedSamples(samples: readonly CursorSample[], loop: Loop, dura
   });
 }
 
-/** The presses the glide leaves: those that start before it. */
-export function loopedPresses(presses: PressWindow[], loop: Loop | null): PressWindow[] {
-  return loop ? presses.filter((press) => press.down < loop.start) : presses;
+/**
+ * The presses the glide leaves: those that start before it, a press still held when it starts cut there. `rings`
+ * are the presses that came up before it: a cut one draws no ripple, the cursor is gliding away from it.
+ */
+export function loopedPresses(
+  presses: PressWindow[],
+  loop: Loop | null
+): { presses: PressWindow[]; rings: PressWindow[] } {
+  if (!loop) return { presses, rings: presses };
+
+  const kept = presses
+    .filter((press) => press.down < loop.start)
+    .map((press) => (press.up < loop.start ? press : { ...press, up: loop.start }));
+
+  return { presses: kept, rings: kept.filter((press) => press.up < loop.start) };
 }
 
-/** The events the cursor's visibility reads: with a loop, a move at the start and across the glide keep it on. */
-export function loopedShown(shown: CursorEvent[], loop: Loop | null, duration: number): CursorEvent[] {
+/** The skins of the page cursor with the loop: from the glide start, the first skin again, so the seam is clean. */
+export function loopedSpans(spans: SkinSpan[], loop: Loop | null, fps: number): SkinSpan[] {
+  if (!loop) return spans;
+
+  const from = frameAt(loop.start, fps);
+  const kept = spans.filter((span) => span.from < from);
+  const first = spans[0].skin;
+
+  return (kept.at(-1) as SkinSpan).skin === first ? kept : [...kept, { skin: first, from }];
+}
+
+/**
+ * The events the cursor's visibility reads: with a loop, a move at the start keeps it on, and the glide is one
+ * active stretch, a move at every idle delay across it, so it never rests and fades before the clip ends.
+ */
+export function loopedShown(
+  shown: CursorEvent[],
+  loop: Loop | null,
+  duration: number,
+  idle: { after: number } | null
+): CursorEvent[] {
   if (!loop) return shown;
 
   const [first] = shown;
-  const stills = [0, loop.start, duration].map((t): CursorEvent => ({ t, x: first.x, y: first.y, type: 'move' }));
+  const step = idle ? idle.after : duration - loop.start;
+  const count = Math.ceil((duration - loop.start) / step - 1e-9);
+  const times = [0, ...Array.from({ length: count }, (_, i) => loop.start + i * step), duration];
 
-  return [...stills, ...shown.filter((event) => event.t > 0)].sort((a, b) => a.t - b.t);
+  return [
+    ...times.map((t): CursorEvent => ({ t, x: first.x, y: first.y, type: 'move' })),
+    ...shown.filter((event) => event.t > 0),
+  ].sort((a, b) => a.t - b.t);
 }

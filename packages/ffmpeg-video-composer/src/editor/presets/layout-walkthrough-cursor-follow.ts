@@ -16,8 +16,8 @@ export interface SkinSpan {
   from: number;
 }
 
-// The first frame at or after `t`.
-function frameAt(t: number, fps: number): number {
+/** The first frame at or after `t`. */
+export function frameAt(t: number, fps: number): number {
   return Math.max(0, Math.ceil(t * fps - 1e-6)) / fps;
 }
 
@@ -34,11 +34,14 @@ function skinOfKind(kind: CursorEvent['kind'], chosen: CursorSkin): CursorSkin {
 }
 
 // The skins the page cursor switches through, from the first frame at or after each event that names another one;
-// at most MAX_SWITCHES switches (an advisory past them, and the last skin held).
+// an event at or after the clip end changes nothing, and at most MAX_SWITCHES switches count (an advisory past them,
+// and the last skin held).
 export function pageSpans(events: readonly CursorEvent[], chosen: CursorSkin, env: LayoutEnv): SkinSpan[] {
   const spans: SkinSpan[] = [{ skin: chosen, from: 0 }];
 
   for (const event of events) {
+    if (event.t >= env.duration) continue;
+
     const skin = event.kind ? skinOfKind(event.kind, chosen) : (spans.at(-1) as SkinSpan).skin;
     const from = frameAt(Math.max(0, event.t), env.fps);
     const last = spans.at(-1) as SkinSpan;

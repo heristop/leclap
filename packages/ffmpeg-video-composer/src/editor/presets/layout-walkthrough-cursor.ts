@@ -40,7 +40,7 @@ import {
 } from './cursor-sprite';
 import { rippleChains } from './layout-walkthrough-ripple';
 import { enableOf, pageSpans, type SkinSpan } from './layout-walkthrough-cursor-follow';
-import { loopOf, loopedPresses, loopedSamples, loopedShown } from './layout-walkthrough-cursor-loop';
+import { loopOf, loopedPresses, loopedSamples, loopedShown, loopedSpans } from './layout-walkthrough-cursor-loop';
 import { linearOpacitySteps } from './layer-opacity';
 import { cappedPresses, followedSpan, idleCycles, withinSpan } from './layout-walkthrough-cursor-bounds';
 import type { LayoutEnv } from './layout-env';
@@ -165,6 +165,8 @@ function linearExpr(keys: readonly CursorSample[], axis: 'x' | 'y', shift: numbe
 interface Plan {
   keys: CursorSample[];
   presses: PressWindow[];
+  /** The presses that draw a ripple: those that came up before the glide back. */
+  rings: PressWindow[];
   visible: Array<{ t: number; v: number }>;
   sprite: CursorSpriteSpec;
   /** With `follow: "page"`, the skins in turn; a single span draws the one sprite, with no switching. */
@@ -225,6 +227,10 @@ function clipTrack(
   return null;
 }
 
+function paneOf(press: PressWindow, fit: { x: number; y: number; scale: number }): PressWindow {
+  return { ...press, x: fit.x + press.x * fit.scale, y: fit.y + press.y * fit.scale };
+}
+
 function planOf(
   layout: WalkthroughLayout,
   cursor: WalkthroughCursor,
@@ -253,26 +259,29 @@ function planOf(
     smoothing: smoothing === 'off' ? null : CURSOR_SMOOTHING_LEVELS[smoothing],
   }).map((sample) => ({ t: sample.t, x: fit.x + sample.x * fit.scale, y: fit.y + sample.y * fit.scale }));
   const samples = loop ? loopedSamples(tracked, loop, env.duration) : tracked;
-  const presses = cappedPresses(
-    loopedPresses(
-      pressWindows(events).filter((press) => press.up >= 0 && press.down <= covered),
-      loop
-    ),
-    env
-  ).map((press) => ({ ...press, x: fit.x + press.x * fit.scale, y: fit.y + press.y * fit.scale }));
+  const left = loopedPresses(
+    pressWindows(events).filter((press) => press.up >= 0 && press.down <= covered),
+    loop
+  );
+  const presses = cappedPresses(left.presses, env).map((press) => paneOf(press, fit));
+  const rings = presses.filter((press) => left.rings.some((ring) => ring.down === press.down && ring.up === press.up));
   const keep = [
     ...presses.flatMap((press) => [frameAt(press.down, env.fps), frameAt(press.up, env.fps)]),
     ...(loop ? [frameAt(loop.start, env.fps)] : []),
   ];
   const { spec, height } = spriteOf(cursor, env, fit.scale);
-  const on = loopedShown(shown, loop, env.duration);
+  const on = loopedShown(shown, loop, env.duration, idle);
 
   return {
     keys: boundedKeys(samples, { tolerance: TOLERANCE, target: KEY_TARGET, max: KEY_MAX, keep }),
     presses,
+    rings,
     visible: visibilityKeys(on, { duration: env.duration, idle, maxCycles: idleCycles(on, idle, env) }),
     sprite: spec,
-    spans: cursor.follow === 'page' ? pageSpans(shown, spec.skin, env) : [{ skin: spec.skin, from: 0 }],
+    spans:
+      cursor.follow === 'page'
+        ? loopedSpans(pageSpans(shown, spec.skin, env), loop, env.fps)
+        : [{ skin: spec.skin, from: 0 }],
     height,
   };
 }
@@ -366,7 +375,7 @@ function ripplesOf(plan: Plan, cursor: WalkthroughCursor, env: LayoutEnv, pictur
 
   if (click.effect === 'none') return { chains: [], out: picture };
 
-  const look = { presses: plan.presses, height: plan.height, outline: plan.sprite.outline };
+  const look = { presses: plan.rings, height: plan.height, outline: plan.sprite.outline };
 
   return rippleChains({ ...look, color: hexOf(env, click.color, BRAND) }, env, picture);
 }

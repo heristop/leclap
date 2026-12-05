@@ -177,7 +177,7 @@ describe('walkthrough highlight', () => {
   it('draws only strokes while the mark moves and adds the corners over the held span', () => {
     const drawn = marks(TWO);
     const moving = drawn.filter(
-      (f) => /^'gte\(t,0\.5/.test(values(f).enable) && !/lt\(t,2\.5\)/.test(values(f).enable)
+      (f) => values(f).enable.startsWith("'gte(t,0.5") && !values(f).enable.includes('lt(t,2.5)')
     );
 
     expect(moving.length).toBeGreaterThan(0);
@@ -282,7 +282,7 @@ describe('walkthrough spotlight', () => {
 
     expect(alphas.length).toBeGreaterThan(1);
     // The lift starts on the frame the caption changes, already below the full dim, and front-loads its relief.
-    expect(lifting[0].values.enable).toMatch(/^'gte\(t,2\)/);
+    expect(lifting.at(0)?.values?.enable).toMatch(/^'gte\(t,2\)/);
     expect(alphas[0]).toBeCloseTo(0.5 * (1 - focusExit(1 / (alphas.length + 1))), 2);
     expect(alphas.every((alpha, i) => i === 0 || alpha < alphas[i - 1])).toBe(true);
     expect(alphas[1]).toBeLessThan(0.5 * (1 - 2 / (alphas.length + 1)));

@@ -198,119 +198,126 @@ export interface VisualAnimation extends MotionBlocks {
   // kinetic / camera / graphics come from MotionBlocks (motion-passthrough.ts).
 }
 
-export type EditorSection =
-  | { kind: 'form'; fields: FormField[] }
-  | {
-      kind: 'partial';
-      ref: string;
-      prefix?: string;
-      variables: { name: string; value: string }[];
-      // The ref's number, boolean, list, object and null variables: no editor row, carried through as loaded.
-      typedVariables?: Record<string, PartialValue>;
-      // The ref's variant and repeat: no control yet, carried through as loaded.
-      variant?: string;
-      repeat?: Repeat;
-    }
-  | ({
-      kind: 'video';
-      duration: number;
-      mute: boolean;
-      // Asset-backed clip source (a brand bumper / stock clip): when set, the section plays this
-      // fixed video instead of asking the end-user to film — emitted as `type: 'video'` +
-      // `options.videoUrl` (the engine's VideoSegment scale/crop + re-encode path, LGPL-safe).
-      // Absent = a camera scene (`type: 'project_video'`). Recorder-only fields (countdown,
-      // description, captureMode, framingGuide) are ignored while a clip source is set.
-      videoUrl?: MediaChoice;
-      overlays: TextOverlay[];
-      // Recording instructions shown to the end-user while they film this scene
-      // (e.g. "Stand centered, look at the camera, say your name"). Emitted as the
-      // section's `description` Translation; surfaced by both recorders, never burned in.
-      description?: string;
-      countdown: boolean;
-      countdownSeconds: number;
-      // Editor-only: true once the author hand-edits countdownSeconds, which stops it
-      // from auto-tracking the clip duration. Never written to the descriptor.
-      countdownCustomized?: boolean;
-      transitionAfter?: SectionTransition;
-      look?: string;
-      // The look's strength and options (look-tune.ts), absent for a bare preset.
-      lookTune?: LookTune;
-      grade?: Grade;
-      // Cinemascope-style horizontal bars simulating a wider aspect ratio (descriptor shape, pass-through).
-      letterbox?: Letterbox;
-      motion?: MotionEffect[];
-      // Background removal: key out a solid screen colour and composite over a solid colour (descriptor shape).
-      chromaKey?: ChromaKey;
-      // Structured lower-third band composited over the recorded clip (descriptor shape, passed through).
-      lowerThird?: LowerThird;
-      framingGuide?: FramingGuide;
-      // Recorder mode preselected when the end-user films this scene (omitted = front camera).
-      captureMode?: CaptureMode;
-      // Modes the end-user may switch to; omitted = all four. A single element locks to one mode.
-      allowedCaptureModes?: CaptureMode[];
-      // Still-image layers dragged/resized on the preview and composited OVER the recorded clip,
-      // in array order (later entries paint on top). Author-set; empty/absent means none.
-      images?: ImageOverlay[];
-      // How the recorded clip / fixed video maps into the output frame; omitted = 'cover'.
-      fit?: SectionFit;
-      // Footage edits without builder controls (pass-through, see FootageEdits).
-      footage?: FootageEdits;
-    } & VisualAudio &
-      VisualPlayback &
-      VisualCaption &
-      VisualAnimation &
-      VideoFilterFields)
-  | ({
-      kind: 'color';
-      duration: number;
-      color: string;
-      transitionAfter?: SectionTransition;
-      look?: string;
-      // The look's strength and options (look-tune.ts), absent for a bare preset.
-      lookTune?: LookTune;
-      grade?: Grade;
-      // Cinemascope-style horizontal bars simulating a wider aspect ratio (descriptor shape, pass-through).
-      letterbox?: Letterbox;
-      motion?: MotionEffect[];
-      // Structured title card (kicker/headline/subtitle) drawn on the background (descriptor shape).
-      titleCard?: TitleCard;
-      layers?: BackgroundLayer[];
-      // Draggable/resizable text overlays drawn over the background, same model as video sections.
-      overlays: TextOverlay[];
-      // Still-image layers dragged/resized on the preview and composited OVER the background,
-      // in array order (later entries paint on top). Author-set; empty/absent means none.
-      images?: ImageOverlay[];
-    } & VisualAudio &
-      VisualPlayback &
-      VisualCaption &
-      VisualAnimation)
-  | { kind: 'music'; allowed: string[]; allowUpload: boolean }
-  | ({
-      kind: 'image';
-      allowed: string[];
-      allowUpload: boolean;
-      duration: number;
-      transitionAfter?: SectionTransition;
-      look?: string;
-      // The look's strength and options (look-tune.ts), absent for a bare preset.
-      lookTune?: LookTune;
-      grade?: Grade;
-      // Cinemascope-style horizontal bars simulating a wider aspect ratio (descriptor shape, pass-through).
-      letterbox?: Letterbox;
-      motion?: MotionEffect[];
-      // Draggable/resizable text overlays drawn over the background image, same model as video sections.
-      overlays: TextOverlay[];
-      // Still-image layers dragged/resized on the preview and composited OVER the background image,
-      // in array order (later entries paint on top). Author-set; empty/absent means none.
-      images?: ImageOverlay[];
-      // How the picked/uploaded background image maps into the output frame; omitted = 'cover'.
-      fit?: SectionFit;
-      // Blur-fill tuning / crop focus without builder controls (pass-through, see FootageEdits).
-      footage?: FootageEdits;
-    } & VisualAudio &
-      VisualPlayback &
-      VisualCaption &
-      VisualAnimation);
+// The section's `$when` gate (a `field=value` test or a list of them), carried as loaded: no editor control yet.
+export type SectionGate = {
+  when?: string | string[];
+};
+
+export type EditorSection = SectionGate &
+  (
+    | { kind: 'form'; fields: FormField[] }
+    | {
+        kind: 'partial';
+        ref: string;
+        prefix?: string;
+        variables: { name: string; value: string }[];
+        // The ref's number, boolean, list, object and null variables: no editor row, carried through as loaded.
+        typedVariables?: Record<string, PartialValue>;
+        // The ref's variant and repeat: no control yet, carried through as loaded.
+        variant?: string;
+        repeat?: Repeat;
+      }
+    | ({
+        kind: 'video';
+        duration: number;
+        mute: boolean;
+        // Asset-backed clip source (a brand bumper / stock clip): when set, the section plays this
+        // fixed video instead of asking the end-user to film — emitted as `type: 'video'` +
+        // `options.videoUrl` (the engine's VideoSegment scale/crop + re-encode path, LGPL-safe).
+        // Absent = a camera scene (`type: 'project_video'`). Recorder-only fields (countdown,
+        // description, captureMode, framingGuide) are ignored while a clip source is set.
+        videoUrl?: MediaChoice;
+        overlays: TextOverlay[];
+        // Recording instructions shown to the end-user while they film this scene
+        // (e.g. "Stand centered, look at the camera, say your name"). Emitted as the
+        // section's `description` Translation; surfaced by both recorders, never burned in.
+        description?: string;
+        countdown: boolean;
+        countdownSeconds: number;
+        // Editor-only: true once the author hand-edits countdownSeconds, which stops it
+        // from auto-tracking the clip duration. Never written to the descriptor.
+        countdownCustomized?: boolean;
+        transitionAfter?: SectionTransition;
+        look?: string;
+        // The look's strength and options (look-tune.ts), absent for a bare preset.
+        lookTune?: LookTune;
+        grade?: Grade;
+        // Cinemascope-style horizontal bars simulating a wider aspect ratio (descriptor shape, pass-through).
+        letterbox?: Letterbox;
+        motion?: MotionEffect[];
+        // Background removal: key out a solid screen colour and composite over a solid colour (descriptor shape).
+        chromaKey?: ChromaKey;
+        // Structured lower-third band composited over the recorded clip (descriptor shape, passed through).
+        lowerThird?: LowerThird;
+        framingGuide?: FramingGuide;
+        // Recorder mode preselected when the end-user films this scene (omitted = front camera).
+        captureMode?: CaptureMode;
+        // Modes the end-user may switch to; omitted = all four. A single element locks to one mode.
+        allowedCaptureModes?: CaptureMode[];
+        // Still-image layers dragged/resized on the preview and composited OVER the recorded clip,
+        // in array order (later entries paint on top). Author-set; empty/absent means none.
+        images?: ImageOverlay[];
+        // How the recorded clip / fixed video maps into the output frame; omitted = 'cover'.
+        fit?: SectionFit;
+        // Footage edits without builder controls (pass-through, see FootageEdits).
+        footage?: FootageEdits;
+      } & VisualAudio &
+        VisualPlayback &
+        VisualCaption &
+        VisualAnimation &
+        VideoFilterFields)
+    | ({
+        kind: 'color';
+        duration: number;
+        color: string;
+        transitionAfter?: SectionTransition;
+        look?: string;
+        // The look's strength and options (look-tune.ts), absent for a bare preset.
+        lookTune?: LookTune;
+        grade?: Grade;
+        // Cinemascope-style horizontal bars simulating a wider aspect ratio (descriptor shape, pass-through).
+        letterbox?: Letterbox;
+        motion?: MotionEffect[];
+        // Structured title card (kicker/headline/subtitle) drawn on the background (descriptor shape).
+        titleCard?: TitleCard;
+        layers?: BackgroundLayer[];
+        // Draggable/resizable text overlays drawn over the background, same model as video sections.
+        overlays: TextOverlay[];
+        // Still-image layers dragged/resized on the preview and composited OVER the background,
+        // in array order (later entries paint on top). Author-set; empty/absent means none.
+        images?: ImageOverlay[];
+      } & VisualAudio &
+        VisualPlayback &
+        VisualCaption &
+        VisualAnimation)
+    | { kind: 'music'; allowed: string[]; allowUpload: boolean }
+    | ({
+        kind: 'image';
+        allowed: string[];
+        allowUpload: boolean;
+        duration: number;
+        transitionAfter?: SectionTransition;
+        look?: string;
+        // The look's strength and options (look-tune.ts), absent for a bare preset.
+        lookTune?: LookTune;
+        grade?: Grade;
+        // Cinemascope-style horizontal bars simulating a wider aspect ratio (descriptor shape, pass-through).
+        letterbox?: Letterbox;
+        motion?: MotionEffect[];
+        // Draggable/resizable text overlays drawn over the background image, same model as video sections.
+        overlays: TextOverlay[];
+        // Still-image layers dragged/resized on the preview and composited OVER the background image,
+        // in array order (later entries paint on top). Author-set; empty/absent means none.
+        images?: ImageOverlay[];
+        // How the picked/uploaded background image maps into the output frame; omitted = 'cover'.
+        fit?: SectionFit;
+        // Blur-fill tuning / crop focus without builder controls (pass-through, see FootageEdits).
+        footage?: FootageEdits;
+      } & VisualAudio &
+        VisualPlayback &
+        VisualCaption &
+        VisualAnimation)
+  );
 
 export type { Orientation };
 

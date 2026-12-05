@@ -18,6 +18,7 @@ import { findInCatalog } from '@/src/templates/catalog';
 import { useUserTemplateStore } from '@/src/stores/useUserTemplateStore';
 import { compileOnDevice } from '@/src/services/compile/compileOnDevice';
 import { compileTemplate } from '@/src/features/templates/detail/compile-template';
+import { isSectionCompleted, renderAnswers } from '@/src/features/templates/detail/section-status';
 import { baseOrientationOfGlobal } from '@/src/features/templates/model/templateEditorModel';
 import { useProjectStore } from '@/src/stores/useProjectStore';
 import { useRouter } from 'expo-router';
@@ -50,20 +51,6 @@ function buildNewProject(t: Template): Project {
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
-}
-
-function checkSectionDone(section: Section, project: Project): boolean {
-  if (section.type === 'project_video' || section.type === 'picture') {
-    return Boolean(project.recordedVideos[section.name]);
-  }
-
-  if (section.type === 'form') {
-    return (section.options?.fields ?? []).every((f) => Boolean(project.formData[f.name]));
-  }
-
-  if (section.type === 'music') return Boolean(project.formData[`music_${section.name}`]);
-
-  return false;
 }
 
 function getSectionIcon(type: string): IconName {
@@ -323,7 +310,7 @@ export const EditorScreen: React.FC<Props> = ({ route, navigation }) => {
     setIsCompiling(true);
     const doCompile = async () => {
       const result = await compileOnDevice(
-        compileTemplate(template.content, currentProject.formData, template.authored),
+        compileTemplate(template.content, renderAnswers(template, currentProject), template.authored),
         currentProject.recordedVideos
       );
 
@@ -359,7 +346,7 @@ export const EditorScreen: React.FC<Props> = ({ route, navigation }) => {
   const sections = (template.content.sections ?? []).filter((sec) =>
     ['project_video', 'form', 'music', 'picture'].includes(sec.type)
   );
-  const allDone = sections.length > 0 && sections.every((sec) => checkSectionDone(sec, currentProject));
+  const allDone = sections.length > 0 && sections.every((sec) => isSectionCompleted(sec, currentProject, template));
 
   if (activeSection) {
     return (
@@ -404,7 +391,7 @@ export const EditorScreen: React.FC<Props> = ({ route, navigation }) => {
             <SectionRow
               key={section.name}
               section={section}
-              done={checkSectionDone(section, currentProject)}
+              done={isSectionCompleted(section, currentProject, template)}
               onPress={() => {
                 setActiveSection(section);
               }}

@@ -2,7 +2,8 @@
 // inputs" scene, counted in the progress and pointed at by the next cue, instead of reporting every scene
 // done and letting the render fail on the missing value.
 import { describe, expect, it } from 'vitest';
-import { templateService, type Template } from '@/services/templateService';
+import { templateService, type InputSection, type Template } from '@/services/templateService';
+import { APP_TEMPLATES_BY_ID } from '@leclap/creative-kit';
 import { TEMPLATE_INPUTS_SECTION } from '@/services/template-inputs';
 import { hubProgress, nextCue, sectionComplete, type SceneModel } from './sceneStatus';
 
@@ -72,5 +73,43 @@ describe('declared fields bound to no form section', () => {
     } as unknown as Template['descriptor'];
 
     expect(templateService.orderedInputSections(bound).map((section) => section.name)).toEqual(['f']);
+  });
+});
+
+describe('optional clips', () => {
+  const fastCurious = {
+    id: 'fast-curious',
+    descriptor: APP_TEMPLATES_BY_ID['fast-curious']?.descriptor,
+  } as unknown as Template;
+  const clip = (name: string): InputSection => ({ name, kind: 'clip', clipIndex: 0, title: { en: name } });
+
+  it('an unfilmed optional clip is complete; an unfilmed required clip is not', () => {
+    expect(sectionComplete(fastCurious, clip('video_3'), model({}))).toBe(true);
+    expect(sectionComplete(fastCurious, clip('video_1'), model({}))).toBe(false);
+  });
+
+  it('a filmed required clip is complete', () => {
+    const filmed = { ...model({}), clipsBySection: { video_1: new File([], 'a.mp4') } };
+
+    expect(sectionComplete(fastCurious, clip('video_1'), filmed)).toBe(true);
+  });
+
+  it('an unfilmed optional clip whose toggle sibling is filmed is incomplete', () => {
+    const pair = {
+      id: 'pair',
+      descriptor: {
+        global: { fields: { bonus: { type: 'enum', options: ['on', 'off'], default: 'on' } } },
+        sections: [
+          { name: 'video_1', type: 'project_video', options: {} },
+          { name: 'bonus_a', type: 'project_video', options: {}, $when: 'bonus=on' },
+          { name: 'bonus_b', type: 'project_video', options: {}, $when: 'bonus=on' },
+        ],
+      },
+    } as unknown as Template;
+    const onlyA = { ...model({}), clipsBySection: { bonus_a: new File([], 'a.mp4') } };
+
+    expect(sectionComplete(pair, clip('bonus_a'), onlyA)).toBe(true);
+    expect(sectionComplete(pair, clip('bonus_b'), onlyA)).toBe(false);
+    expect(sectionComplete(pair, clip('bonus_b'), model({}))).toBe(true);
   });
 });

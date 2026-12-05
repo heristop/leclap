@@ -1,6 +1,6 @@
 // One builder form input, picked by the field's control (template-form-fields.logic.ts): a declared colour
-// gets the colour picker, a number the numeric field, an enum a select, a url/media a URL input; anything
-// else keeps the text input / textarea it always had.
+// gets the colour picker, a number the numeric field, an on/off toggle a switch, any other enum a select, a
+// url/media a URL input; anything else keeps the text input / textarea it always had.
 import clsx from 'clsx';
 import {
   ColorPicker,
@@ -10,10 +10,11 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Switch,
 } from '@/presentation/components/ui';
 import { NO_MIN, NumberField } from '@/presentation/components/ui/NumberField';
 import { fieldValueText } from '@/core/fields';
-import { fieldControl, type FormFieldModel } from './template-form-fields.logic';
+import { fieldControl, toggleAnswer, toggleChecked, type FormFieldModel } from './template-form-fields.logic';
 
 export interface FieldInputProps {
   field: FormFieldModel;
@@ -23,6 +24,8 @@ export interface FieldInputProps {
   fieldId: string;
   errorId: string;
   onChange: (value: string) => void;
+  /** Only a switch reads it: a toggle forced off by its unfilmed clip cannot be turned on. */
+  disabled?: boolean;
 }
 
 const ERROR_CLASS =
@@ -114,12 +117,27 @@ const PlainInput = ({ field, value, hasError, placeholder, fieldId, errorId, onC
   />
 );
 
+// The line under a switch says its state ("Included" / "Left out"), so the switch is described by it.
+const ToggleSwitch = ({ field, value, fieldId, errorId, disabled, onChange }: FieldInputProps) => (
+  <Switch
+    id={fieldId}
+    checked={toggleChecked(field, value)}
+    disabled={disabled}
+    aria-describedby={errorId}
+    onCheckedChange={(checked) => {
+      onChange(toggleAnswer(checked));
+    }}
+  />
+);
+
 export const FieldInput = (props: FieldInputProps) => {
   const { field, value, fieldId, onChange } = props;
   const control = fieldControl(field);
 
   // A list or object field is written as text too (template-form-fields.logic.ts reads it).
   if (control === 'textarea' || control === 'json') return <TextArea {...props} />;
+
+  if (control === 'switch') return <ToggleSwitch {...props} />;
 
   if (control === 'select') return <EnumSelect {...props} />;
 

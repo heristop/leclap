@@ -133,6 +133,7 @@ const TemplateDetailScreen = () => {
           <ShotList
             sections={filteredSections}
             project={loadedProject}
+            template={loadedTemplate}
             vars={vars}
             hasMediaStep={hasMediaStep}
             mediaStepDone={mediaStepDone}
@@ -141,6 +142,7 @@ const TemplateDetailScreen = () => {
             onMediaPress={() => {
               setMediaPickerVisible(true);
             }}
+            onPartChange={handleFormDataChange}
           />
         </ScrollView>
 

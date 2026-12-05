@@ -42,3 +42,12 @@ export function fieldInputValues(global: unknown, answers: Readonly<Record<strin
     ])
   );
 }
+
+/** Empty is fine when the template has something to fall back on: a default, or an optional text field. */
+export function fieldMayStayEmpty(contract: TemplateField | undefined): boolean {
+  if (!contract) return false;
+
+  if (contract.default !== undefined) return true;
+
+  return contract.type === 'text' && contract.required !== true;
+}

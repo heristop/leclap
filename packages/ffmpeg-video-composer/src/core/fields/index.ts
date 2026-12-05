@@ -21,4 +21,5 @@ export {
 } from './resolve';
 export { placeholderNames, PLACEHOLDER_PATTERN } from './placeholders';
 export { fieldValueText } from './value-text';
+export { isToggleSpec, TOGGLE_OFF, TOGGLE_ON } from './toggle-field';
 export { fillScope, mentionsScope, replaceScope } from './scopes';

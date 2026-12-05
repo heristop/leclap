@@ -77,4 +77,12 @@ describe('get_template_schema guide', () => {
     expect(text).toContain('mask_layer_unknown');
     expect(text).toContain('mask_unavailable');
   });
+
+  it('teaches toggle fields for parts a viewer may leave out', () => {
+    const text = guideText();
+
+    expect(text).toContain(
+      'A part a viewer may leave out (a logo sting, an end card, an optional clip) is gated on a toggle field: an enum with options ["on","off"] and default "on", read by "$when": "<field>=on"; builders show it as an include switch.'
+    );
+  });
 });

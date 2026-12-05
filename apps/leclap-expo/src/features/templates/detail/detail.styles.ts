@@ -56,6 +56,46 @@ export const styles = StyleSheet.create({
   },
   statusFractionMuted: { color: colors.textSecondary },
 
+  // Part toggles (above the shots)
+  parts: { marginTop: spacing.l },
+  partsTitle: {
+    fontFamily: fonts.poppins.semiBold,
+    fontSize: 11,
+    letterSpacing: 1.2,
+    color: colors.textSecondary,
+    textTransform: 'uppercase',
+    marginBottom: spacing.s,
+  },
+  partsCard: {
+    backgroundColor: colors.surface,
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.hairline,
+    paddingHorizontal: spacing.m,
+  },
+  partDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.hairline },
+  partRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.m, minHeight: 56, paddingVertical: spacing.s },
+  partText: { flex: 1 },
+  partLabel: { ...typography.subtitle, color: colors.textStrong },
+  partState: { ...typography.caption, color: colors.textSecondary, marginTop: 2 },
+  partCue: { ...typography.caption, color: colors.text, marginTop: 2 },
+  shotTag: {
+    alignSelf: 'center',
+    paddingHorizontal: spacing.s,
+    paddingVertical: 2,
+    borderRadius: 999,
+    backgroundColor: withAlpha(colors.primary, 0.08),
+  },
+  shotTagMuted: { backgroundColor: withAlpha(colors.textSecondary, 0.1) },
+  shotTagText: {
+    fontFamily: fonts.poppins.semiBold,
+    fontSize: 10,
+    letterSpacing: 1,
+    color: colors.primaryDeep,
+    textTransform: 'uppercase',
+  },
+  shotTagTextMuted: { color: colors.textSecondary },
+
   // Shot list + filmstrip
   shotList: { position: 'relative', marginTop: spacing.m },
   filmstrip: { position: 'absolute', left: 0, top: 6, bottom: 6, width: 32 },

@@ -16,6 +16,8 @@ interface SceneCellProps {
   active?: boolean;
   isNext?: boolean;
   durationLabel?: string;
+  /** A short state chip on the poster ("Optional", "Left out"); also read out with the cell's name. */
+  badge?: string | null;
   role: 'tab' | 'button';
   tabIndex: number;
   onSelect: () => void;
@@ -37,8 +39,12 @@ const PosterTile = ({
   active,
   isNext,
   durationLabel,
+  badge,
   compact,
-}: Pick<SceneCellProps, 'index' | 'icon' | 'poster' | 'done' | 'active' | 'isNext' | 'durationLabel' | 'compact'>) => (
+}: Pick<
+  SceneCellProps,
+  'index' | 'icon' | 'poster' | 'done' | 'active' | 'isNext' | 'durationLabel' | 'badge' | 'compact'
+>) => (
   <span
     className={cn(
       'relative grid w-full place-items-center overflow-hidden rounded-lg bg-linear-to-br from-brand-500/25 to-secondary-500/20 short:h-9',
@@ -54,6 +60,16 @@ const PosterTile = ({
         <Check className="h-3 w-3" strokeWidth={2.5} />
       </span>
     )}
+    {/* The state chip, bottom-left in the duration chip's style, set low and tight enough to clear the index
+        badge on the compact tile. A short viewport's tile has no room for it: the cell's name still says it. */}
+    {badge ? (
+      <span
+        aria-hidden="true"
+        className="absolute bottom-0.5 left-1 max-w-[60%] truncate rounded bg-black/65 px-1 py-px text-[0.6rem] font-semibold leading-none text-white short:hidden"
+      >
+        {badge}
+      </span>
+    ) : null}
     {/* The compact tile is too short for three corner badges, and its title needs the width below: the
         length is left out there (the take's own thumbnail shows it). */}
     {durationLabel && !compact ? (
@@ -98,6 +114,7 @@ export const SceneCell = ({
   active = false,
   isNext = false,
   durationLabel,
+  badge,
   role,
   tabIndex,
   onSelect,
@@ -119,7 +136,7 @@ export const SceneCell = ({
       onMouseMove={onPointerMove}
       // The label is normally the cell's own text, but that text is hidden on a short viewport
       // (see below), so name the control explicitly or it goes silent for assistive tech there.
-      aria-label={title}
+      aria-label={badge ? `${title}, ${badge}` : title}
       title={title}
       className={cn(
         'spotlight group relative flex flex-col rounded-xl border p-1.5 text-left transition-all duration-200 ease-[var(--ease-spring)] motion-reduce:transition-none sm:p-2',
@@ -139,6 +156,7 @@ export const SceneCell = ({
         active={active}
         isNext={isNext}
         durationLabel={durationLabel}
+        badge={badge}
         compact={compact}
       />
       {/* The kind eyebrow is redundant on a phone — the poster tile already carries the kind icon,

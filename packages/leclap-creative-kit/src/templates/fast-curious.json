@@ -35,6 +35,47 @@
         "attack": 20,
         "release": 400
       }
+    },
+    "fields": {
+      "round_3": {
+        "type": "enum",
+        "options": ["on", "off"],
+        "default": "on",
+        "label": {
+          "en": "Include round 3",
+          "fr": "Inclure la manche 3",
+          "de": "Runde 3 einblenden",
+          "es": "Incluir la ronda 3",
+          "it": "Includi il round 3",
+          "pt": "Incluir a rodada 3"
+        }
+      },
+      "end_card": {
+        "type": "enum",
+        "options": ["on", "off"],
+        "default": "on",
+        "label": {
+          "en": "Include the end card",
+          "fr": "Inclure le carton de fin",
+          "de": "Endkarte einblenden",
+          "es": "Incluir la tarjeta final",
+          "it": "Includi la scheda finale",
+          "pt": "Incluir o cartão final"
+        }
+      },
+      "logo_sting": {
+        "type": "enum",
+        "options": ["on", "off"],
+        "default": "on",
+        "label": {
+          "en": "Include the logo sting",
+          "fr": "Inclure le logo animé",
+          "de": "Logo-Animation einblenden",
+          "es": "Incluir el logo animado",
+          "it": "Includi il logo animato",
+          "pt": "Incluir o logo animado"
+        }
+      }
     }
   },
   "sections": [
@@ -275,6 +316,7 @@
     {
       "type": "partial",
       "ref": "flash-card",
+      "$when": "round_3=on",
       "prefix": "q3_",
       "variables": {
         "optionA": "{{ optionA3 }}",
@@ -284,6 +326,7 @@
     {
       "name": "video_3",
       "type": "project_video",
+      "$when": "round_3=on",
       "look": "vivid-pop",
       "title": {
         "en": "Answer #3"
@@ -367,6 +410,7 @@
     {
       "name": "outro",
       "type": "color_background",
+      "$when": "end_card=on",
       "titleCard": {
         "headline": {
           "en": "Thank you for watching!"
@@ -396,7 +440,8 @@
     },
     {
       "type": "partial",
-      "ref": "logo-bumper"
+      "ref": "logo-bumper",
+      "$when": "logo_sting=on"
     }
   ]
 }

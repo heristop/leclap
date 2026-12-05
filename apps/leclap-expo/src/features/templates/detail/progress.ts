@@ -13,7 +13,7 @@ export function computeAllDone(
 ): boolean {
   if (project === null || !template) return false;
 
-  if (!filteredSections.every((s) => isSectionCompleted(s, project))) return false;
+  if (!filteredSections.every((s) => isSectionCompleted(s, project, template))) return false;
 
   return !hasMediaStep || mediaStepDone;
 }

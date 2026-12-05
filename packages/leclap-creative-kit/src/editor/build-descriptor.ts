@@ -1,5 +1,6 @@
 // Pure: editor state -> core TemplateDescriptor. Section-fragment builders live in
 // ./build-descriptor-fragments; the rest are file-local.
+import { withEmittedGate } from './section-gate';
 import type { TemplateDescriptor, Section } from 'ffmpeg-video-composer/src/core/types.d.ts';
 import type { EditorSection, EditorState, FormField, AudioMix, MediaChoice } from './model';
 import { pruneEmpty } from './prune';
@@ -147,7 +148,13 @@ type IndexedSection = { section: EditorSection; index: number };
 // One descriptor section for the given editor section. video/image sections are
 // numbered with their own running counter (video_1…, image_1…) so uploaded files
 // map to them; form/color use the overall descriptor position. music yields null.
-function descriptorFor({ section, index }: IndexedSection): DescriptorSection | null {
+function descriptorFor(indexed: IndexedSection): DescriptorSection | null {
+  const built = bareDescriptorFor(indexed);
+
+  return built && withEmittedGate(built, indexed.section);
+}
+
+function bareDescriptorFor({ section, index }: IndexedSection): DescriptorSection | null {
   if (section.kind === 'form') return formDescriptorFrom(section, index);
 
   if (section.kind === 'partial') return partialDescriptorFrom(section, index);

@@ -1,4 +1,5 @@
 import { declaredFields, declaresFields, resolveFields } from '../core/fields';
+import { gateHeads } from '../core/section-when';
 import { specAtPath } from '../core/fields/structured';
 import { unknownPathIssue } from '../core/fields/field-issues';
 import type { TemplateField } from '../schemas/fields.schemas';
@@ -17,13 +18,15 @@ type Bag = Record<string, unknown>;
 
 interface Scan {
   /** Every placeholder: its name, its dotted reference and where it sits (`sections[0].filters[0].values.text.en`). */
-  references: Array<{ name: string; ref: string; path: string }>;
+  references: Array<{ name: string; ref: string; path: string; token: string }>;
   /** Names a placeholder may legitimately use besides the declared fields. */
   known: Set<string>;
   /** Form field names (each one binds the declared field of the same name). */
   formFields: Set<string>;
   /** `repeat.over` lists: they use the field, but a placeholder naming one still needs it declared. */
   repeated: Set<string>;
+  /** Head names read by a `$when` (a section, partial ref, element or animation): the gate uses the field. */
+  gated: Set<string>;
 }
 
 function isBag(value: unknown): value is Bag {
@@ -52,6 +55,11 @@ function collectRepeat(node: Bag, scan: Scan): void {
   scan.known.add(typeof node.repeat.as === 'string' ? node.repeat.as : 'item');
 }
 
+// Placeholders the engine fills itself in a fade filter (FilterManager writes them for `fadein`/`fadeout`,
+// FormatterManager replaces them), so a template may write them in a raw `fade` too: only in these exact spellings,
+// the ones FormatterManager replaces.
+const ENGINE_PLACEHOLDERS = new Set(['{{ transitionDuration }}', '{{ transitionStartTime }}']);
+
 const REFERENCE = /\{\{\s*(\w+(?:\.\w+)*)\s*\}\}/g;
 
 function childPath(path: string, key: string | number): string {
@@ -62,7 +70,9 @@ function childPath(path: string, key: string | number): string {
 
 function walk(node: unknown, path: string, scan: Scan): void {
   if (typeof node === 'string') {
-    for (const [, ref] of node.matchAll(REFERENCE)) scan.references.push({ name: ref.split('.')[0], ref, path });
+    for (const [token, ref] of node.matchAll(REFERENCE)) {
+      scan.references.push({ name: ref.split('.')[0], ref, path, token });
+    }
 
     return;
   }
@@ -78,6 +88,8 @@ function walk(node: unknown, path: string, scan: Scan): void {
   collectNames(node, scan);
   collectRepeat(node, scan);
 
+  for (const head of gateHeads(node.$when)) scan.gated.add(head);
+
   for (const [key, value] of Object.entries(node)) {
     if (path === 'global' && key === 'fields') continue;
 
@@ -86,7 +98,7 @@ function walk(node: unknown, path: string, scan: Scan): void {
 }
 
 function scanTemplate(template: unknown): Scan {
-  const scan: Scan = { references: [], known: new Set(), formFields: new Set(), repeated: new Set() };
+  const scan: Scan = { references: [], known: new Set(), formFields: new Set(), repeated: new Set(), gated: new Set() };
 
   walk(template, '', scan);
 
@@ -99,6 +111,7 @@ function undefinedFindings(scan: Scan, declared: Set<string>): ValidationError[]
   // A dotted reference whose head nothing declares belongs to another pass (a scope, the project, the poster).
   return scan.references
     .filter((reference) => !reference.ref.includes('.') && !known.has(reference.name))
+    .filter((reference) => !ENGINE_PLACEHOLDERS.has(reference.token))
     .map((reference) =>
       referenceFinding(reference.path, `{{ ${reference.name} }} names no declared field`, 'field_undefined', {
         name: reference.name,
@@ -142,6 +155,7 @@ function unusedFindings(scan: Scan, declared: string[], scopes: ReadonlySet<stri
     ...scopeUses(scan, scopes),
     ...scan.formFields,
     ...scan.repeated,
+    ...scan.gated,
   ]);
 
   return declared

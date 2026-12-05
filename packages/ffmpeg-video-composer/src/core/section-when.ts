@@ -26,13 +26,13 @@ function testsOf(gate: unknown): string[] | undefined {
   return tests.every((test) => typeof test === 'string') ? tests : undefined;
 }
 
-function holds(not: string, found: unknown, expected: string | undefined): boolean {
+function holds(not: boolean, found: unknown, expected: string | undefined): boolean {
   const present = found !== undefined && found !== null && found !== false && found !== '';
   const scalar =
     typeof found === 'string' || typeof found === 'number' || typeof found === 'boolean' ? String(found) : undefined;
   const equal = expected === undefined || scalar === expected;
 
-  return (present && equal) !== (not === '!');
+  return (present && equal) !== not;
 }
 
 /** Whether the section has a `$when` at all. */
@@ -65,6 +65,38 @@ export function gatesEntries(list: unknown): boolean {
   return anyGate(list);
 }
 
+/** One test of a `$when`: `name` (has a value), `!name`, or `name=value`. */
+export interface WhenTest {
+  not: boolean;
+  name: string;
+  expected?: string;
+}
+
+function parseTest(test: string): WhenTest | undefined {
+  const match = TEST.exec(test);
+
+  return match ? { not: match[1] === '!', name: match[2], expected: match[3] } : undefined;
+}
+
+/** The tests of a `$when` value (one test or a list); undefined when the gate is empty or any test is malformed. */
+export function whenTests(gate: unknown): WhenTest[] | undefined {
+  const tests = testsOf(gate);
+  const parsed = tests?.map(parseTest);
+
+  return parsed?.every((test): test is WhenTest => test !== undefined) ? parsed : undefined;
+}
+
+/** The head names (before the first `.`) a `$when` value reads; malformed tests are skipped (reported elsewhere). */
+export function gateHeads(gate: unknown): string[] {
+  const tests = testsOf(gate) ?? [];
+
+  return tests.flatMap((test) => {
+    const parsed = parseTest(test);
+
+    return parsed ? [parsed.name.split('.')[0]] : [];
+  });
+}
+
 /** Evaluates the `$when` of one section (absent: keep). `unresolved`: a test names something the lookup does not know. */
 export function sectionGate(section: Bag, lookup: GateLookup): GateResult {
   const gate = section[WHEN];
@@ -75,21 +107,20 @@ export function sectionGate(section: Bag, lookup: GateLookup): GateResult {
 
   if (!tests) return { error: '$when must be a test or a non-empty list of tests' };
 
-  const parsed = tests.map((test) => TEST.exec(test));
-  const bad = tests.find((_test, index) => parsed[index] === null);
+  const parsed = whenTests(gate);
 
-  if (bad !== undefined) return { error: `$when test "${bad}" is not name, !name or name=value` };
+  if (!parsed) {
+    const bad = tests.find((test) => parseTest(test) === undefined);
 
-  const found = parsed.map((match) => {
-    const [, not, name, expected] = match as RegExpExecArray;
+    return { error: `$when test "${bad}" is not name, !name or name=value` };
+  }
 
-    return { not, expected, result: lookup(name) };
-  });
+  const found = parsed.map((test) => ({ test, result: lookup(test.name) }));
 
   if (found.some((entry) => entry.result.kind === 'unknown')) return 'unresolved';
 
   const open = found.every((entry) =>
-    entry.result.kind === 'value' ? holds(entry.not, entry.result.value, entry.expected) : false
+    entry.result.kind === 'value' ? holds(entry.test.not, entry.result.value, entry.test.expected) : false
   );
 
   return open ? 'keep' : 'drop';

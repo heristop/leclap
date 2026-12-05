@@ -33,6 +33,16 @@
   },
   "defaultDescription": "Crea un video usando questo template",
   "sectionsTitle": "Sezioni",
+  "parts": {
+    "title": "Parti",
+    "on": "Incluso",
+    "off": "Escluso",
+    "needsClip": "Registra la sua clip per includerlo"
+  },
+  "shot": {
+    "optional": "Facoltativo",
+    "leftOut": "Escluso"
+  },
   "progress": "{{done}} di {{total}} sezioni completate",
   "shotsLeft_one": "{{count}} ripresa rimasta",
   "shotsLeft_other": "{{count}} riprese rimaste",

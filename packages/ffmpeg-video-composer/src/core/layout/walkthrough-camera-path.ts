@@ -122,6 +122,18 @@ function flight(from: CameraView, to: CameraView, size: Size): CameraPath {
   };
 }
 
+/**
+ * The point of the capture a move keeps still on screen, in capture px: the fixed point of the similarity when one
+ * window contains the other and their sizes differ; null for a flight, or a move that keeps its size.
+ */
+export function cameraAnchor(from: CameraView, to: CameraView, size: Size): { x: number; y: number } | null {
+  const [a, b] = [windowOf(from, size), windowOf(to, size)];
+
+  if (!(contains(a, b) || contains(b, a)) || Math.abs(a.w - b.w) < EPSILON) return null;
+
+  return { x: (b.x * a.w - a.x * b.w) / (a.w - b.w), y: (b.y * a.h - a.y * b.h) / (a.h - b.h) };
+}
+
 /** The camera's path from one view to the next (see the header for the two kinds of move). */
 export function cameraPath(from: CameraView, to: CameraView, size: Size): CameraPath {
   const [a, b] = [windowOf(from, size), windowOf(to, size)];

@@ -1,0 +1,46 @@
+{
+  "$schema": "../../../packages/leclap-creative-kit/src/templates/evidence/evidence.content.schema.json",
+  "ticket": "EVIDENCE",
+  "summary": "The walkthrough focus settles, glides and releases cleanly",
+  "intro": { "headline": "FOCUS POLISH" },
+  "outro": { "headline": "STEADY FOCUS", "subtitle": "anchored zoom, even feather, a release at the end" },
+  "viewports": [
+    {
+      "name": "desktop",
+      "mode": "walkthrough",
+      "clipSeconds": 8,
+      "steps": [
+        {
+          "at": 0.5,
+          "text": "STYLE: the mark settles, its detail fading in",
+          "focus": { "x": 120, "y": 100, "w": 300, "h": 180 }
+        },
+        {
+          "at": 2.5,
+          "text": "It glides to the next region",
+          "focus": { "x": 700, "y": 120, "w": 360, "h": 200 }
+        },
+        { "at": 4.5, "text": "No focus: the whole capture" },
+        {
+          "at": 6,
+          "text": "The last mark releases before the clip ends",
+          "focus": { "x": 780, "y": 360, "w": 340, "h": 200 }
+        }
+      ],
+      "sides": [
+        {
+          "capture": "../../../build/walkthrough-focus-polish/tour.mp4",
+          "redact": [{ "x": 840, "y": 410, "w": 220, "h": 100 }]
+        }
+      ]
+    }
+  ],
+  "synthesis": {
+    "title": "What changed",
+    "points": [
+      "The zoom keeps its anchor and pulls back out at the end",
+      "The feather steps evenly and fades in",
+      "The last mark releases before the cut"
+    ]
+  }
+}

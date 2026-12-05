@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { FFMpegInfos, Section } from '@/core/types';
+import type { FFMpegInfos, ProjectBuildInfos, Section } from '@/core/types';
 import type AbstractFFmpeg from '@/platform/ffmpeg/AbstractFFmpeg';
 import { probeComparisonSources } from '@/director/comparison-probe';
+import { recordBuildComparisonSources } from '@/director/render-needs';
 
 type Probe = { w: number; h: number; duration: number | null };
 
@@ -318,6 +319,81 @@ describe('probeComparisonSources', () => {
     expect(error.message).toMatch(/walkthrough_rect_outside_source/);
     expect(error.message).toContain('focus.steps[2].rect');
     expect(error.message).toContain('1280x800');
+  });
+
+  it('warns, without stopping, when a walkthrough capture is shorter than its clip', async () => {
+    const walk = (duration: number) =>
+      ({
+        name: 'wlk',
+        type: 'color_background',
+        options: { duration },
+        layout: { type: 'walkthrough', source: 'before-desktop', trim: { from: 1 } },
+      }) as unknown as Section;
+    const warnings: string[] = [];
+    const probe = (length: number, clip: number) =>
+      probeComparisonSources([walk(clip)], {
+        ...deps({ '/w/before.webm': { ...DESKTOP, duration: length } }),
+        warn: (message: string) => warnings.push(message),
+      });
+
+    expect((await probe(5, 6)).wlk).toEqual([{ ...DESKTOP, duration: 5 }]);
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toMatch(/walkthrough_source_too_short/);
+    expect(warnings[0]).toContain('5.00s');
+    expect(warnings[0]).toContain('7.00s');
+
+    await probe(7, 6);
+    await probe(8, 6);
+    expect(warnings).toHaveLength(1);
+  });
+
+  it('reads a section duration given as text, as the CLI does', async () => {
+    const warnings: string[] = [];
+    const walk = {
+      name: 'wlk',
+      type: 'color_background',
+      options: { duration: '6' },
+      layout: { type: 'walkthrough', source: 'before-desktop' },
+    } as unknown as Section;
+
+    await probeComparisonSources([walk], {
+      ...deps({ '/w/before.webm': { ...DESKTOP, duration: 5 } }),
+      warn: (message: string) => warnings.push(message),
+    });
+
+    expect(warnings).toEqual([expect.stringMatching(/walkthrough_source_too_short/)]);
+  });
+
+  it('leaves the short-capture warning to a host that measured that capture, and only that one', async () => {
+    const walk = {
+      name: 'wlk',
+      type: 'color_background',
+      options: { duration: 6 },
+      layout: { type: 'walkthrough', source: 'before-desktop' },
+    };
+    const record = async (hostCheckedCaptureLengths?: string[]) => {
+      const warnings: string[] = [];
+
+      await recordBuildComparisonSources({ sections: [walk] }, {} as ProjectBuildInfos, {
+        config: {
+          userVideoPaths: { 'before-desktop': '/w/before.webm' },
+          ...(hostCheckedCaptureLengths && { hostCheckedCaptureLengths }),
+        },
+        ffmpegAdapter: {
+          probeUnavailableReason: null,
+          getInfos: async () => infos({ ...DESKTOP, duration: 5 }),
+        } as unknown as AbstractFFmpeg,
+        filesystemAdapter: { stat: async () => true },
+        logger: { warn: (message: string) => warnings.push(message) },
+      });
+
+      return warnings;
+    };
+
+    expect(await record()).toHaveLength(1);
+    expect(await record(['/w/before.webm'])).toEqual([]);
+    // A capture the host could not probe, or whose clip it could not read, is still the engine's to report.
+    expect(await record(['/w/after.webm'])).toHaveLength(1);
   });
 
   it('records null for a walkthrough when the adapter cannot probe', async () => {

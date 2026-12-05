@@ -97,5 +97,5 @@ export const WALKTHROUGH_DOCS: Record<string, string> = {
   'cursor.loop':
     'true or { duration } (seconds, 0.1 to 5, default 0.6): over the last duration of the clip the cursor glides ' +
     'back to its first position, eased like the spring, so the clip loops; skipped ([cursor_loop_skipped]) when ' +
-    'the clip is shorter than twice that.',
+    'the clip is shorter than twice that or longer than the span the cursor follows.',
 };

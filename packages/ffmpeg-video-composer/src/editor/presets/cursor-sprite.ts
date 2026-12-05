@@ -2,8 +2,9 @@
 // variants, a pointing hand, a text I-beam and a touch dot (plus the click ripple's ring, drawn the same way so it
 // reads on light and dark UI alike), each
 // a signed-distance silhouette rendered at its exact on-screen size with a rim and a soft drop shadow baked in. Plain
-// arithmetic into a Uint8Array, like fx-sprites.ts, so Node, Hermes and WASM write the same bytes, and no blur or
-// outline filter runs in FFmpeg.
+// arithmetic into a Uint8Array, like fx-sprites.ts, computed at compile time from the same inputs on Node, Hermes and
+// WASM, and no blur or outline filter runs in FFmpeg. (The sketch skin's pen strokes use sin and hypot, which a
+// platform's maths library may round differently in the last bit: coverage is quantised to 8 bits, so a flipped byte is rare.)
 //
 // Colour convention: straight alpha, and where the sprite is fully transparent its RGB is the outermost layer's colour
 // (the shadow's black, else the rim's), so scaling it for the press never pulls a foreign fringe in.

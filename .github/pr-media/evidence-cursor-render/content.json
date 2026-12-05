@@ -1,0 +1,124 @@
+{
+  "$schema": "../../../packages/leclap-creative-kit/src/templates/evidence/evidence.content.schema.json",
+  "ticket": "EVIDENCE",
+  "summary": "The cursor under the zoom, between pixels, blurred and on each pane",
+  "intro": {
+    "headline": "THE CURSOR, EVERYWHERE"
+  },
+  "outro": {
+    "headline": "CURSOR RENDER",
+    "subtitle": "under the zoom, a quarter pixel at a time, motionBlur, sides[].cursor"
+  },
+  "viewports": [
+    {
+      "name": "zoom",
+      "width": 1024,
+      "height": 768,
+      "mode": "walkthrough",
+      "clipSeconds": 5.5,
+      "cursor": {
+        "follow": "page"
+      },
+      "steps": [
+        {
+          "at": 0.4,
+          "text": "The zoom magnifies the cursor with the page",
+          "focus": {
+            "x": 300,
+            "y": 120,
+            "w": 560,
+            "h": 315
+          }
+        },
+        {
+          "at": 3.2,
+          "text": "Drawn on the sharp capture, under the camera"
+        }
+      ],
+      "sides": [
+        {
+          "capture": "../../../build/evidence-cursor-render/zoom.webm",
+          "cursor": "../../../build/evidence-cursor-render/zoom.cursor.json",
+          "pane": {
+            "title": "A walkthrough zoomed on its step"
+          }
+        }
+      ]
+    },
+    {
+      "name": "glide",
+      "width": 1024,
+      "height": 768,
+      "mode": "walkthrough",
+      "clipSeconds": 5.5,
+      "steps": [
+        {
+          "at": 0.3,
+          "text": "A slow glide moves a quarter of a pixel at a time"
+        }
+      ],
+      "sides": [
+        {
+          "capture": "../../../build/evidence-cursor-render/glide.webm",
+          "cursor": "../../../build/evidence-cursor-render/glide.cursor.json",
+          "pane": {
+            "title": "Ninety pixels in four and a half seconds"
+          }
+        }
+      ]
+    },
+    {
+      "name": "flick",
+      "width": 1024,
+      "height": 768,
+      "mode": "walkthrough",
+      "clipSeconds": 5,
+      "steps": [
+        {
+          "at": 0.3,
+          "text": "motionBlur: fast throws leave a fading trail"
+        }
+      ],
+      "sides": [
+        {
+          "capture": "../../../build/evidence-cursor-render/flick.webm",
+          "cursor": "../../../build/evidence-cursor-render/flick.cursor.json",
+          "pane": {
+            "title": "Flicks across the page"
+          }
+        }
+      ]
+    },
+    {
+      "name": "compare",
+      "title": "Side by side, a cursor on each pane",
+      "width": 1024,
+      "height": 768,
+      "clipSeconds": 4.5,
+      "sides": [
+        {
+          "capture": "../../../build/evidence-cursor-render/before.webm",
+          "cursor": "../../../build/evidence-cursor-render/before.cursor.json",
+          "pane": {
+            "title": "Before: blue button"
+          }
+        },
+        {
+          "capture": "../../../build/evidence-cursor-render/after.webm",
+          "cursor": "../../../build/evidence-cursor-render/after.cursor.json",
+          "pane": {
+            "title": "After: green button"
+          }
+        }
+      ]
+    }
+  ],
+  "synthesis": {
+    "title": "What changed",
+    "points": [
+      "The cursor stays under the zoom, sharp",
+      "Quarter-pixel placement and a motion blur",
+      "Each compare pane draws its own cursor"
+    ]
+  }
+}

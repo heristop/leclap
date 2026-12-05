@@ -36001,7 +36001,7 @@
                 "style": {
                   "type": "string",
                   "enum": ["highlight", "spotlight", "zoom"],
-                  "description": "highlight: a box around the region that eases in with the step and glides to the next region. spotlight: the pane dimmed around the region, the lit hole easing in with the step and gliding to the next region. zoom: a camera that eases onto the region, reading the redacted capture, then on to the next region."
+                  "description": "highlight: a soft-cornered box that settles onto the region with the step and glides to the next region. spotlight: the pane dimmed around the region, the feathered hole settling with the step and gliding to the next region. zoom: a camera that grows the region where it sits, reading the redacted capture, then pulls out and pushes in to the next region. Marks release before the section ends."
                 },
                 "steps": {
                   "minItems": 1,
@@ -36050,7 +36050,7 @@
                   "description": "1 to 4 steps, read in time order. Each holds its region from its `at` until the next step, or the end of the section."
                 },
                 "ramp": {
-                  "description": "Seconds the mark takes to ease in, glide or fade out at each step (default 0.3, the caption fade; 0.4 for the zoom, whose camera travels).",
+                  "description": "Seconds the mark takes to ease in or glide at each step, a release two thirds of it (default 0.3, the caption fade; 0.4 for the zoom, whose camera travels).",
                   "type": "number",
                   "exclusiveMinimum": 0,
                   "maximum": 2

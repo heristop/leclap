@@ -41,9 +41,10 @@ export const WALKTHROUGH_DOCS: Record<string, string> = {
     'Needs the capture size (probed, or the declared `size`); without it, or without drawbox (zoompan for the ' +
     'zoom) in the FFmpeg build, the pane renders plain with a [walkthrough_focus_unavailable] warning.',
   'focus.style':
-    'highlight: a box around the region that eases in with the step and glides to the next region. spotlight: the ' +
-    'pane dimmed around the region, the lit hole easing in with the step and gliding to the next region. zoom: a ' +
-    'camera that eases onto the region, reading the redacted capture, then on to the next region.',
+    'highlight: a soft-cornered box that settles onto the region with the step and glides to the next region. ' +
+    'spotlight: the pane dimmed around the region, the feathered hole settling with the step and gliding to the ' +
+    'next region. zoom: a camera that grows the region where it sits, reading the redacted capture, then pulls ' +
+    'out and pushes in to the next region. Marks release before the section ends.',
   'focus.steps':
     '1 to 4 steps, read in time order. Each holds its region from its `at` until the next step, or the end of the ' +
     'section.',
@@ -54,8 +55,8 @@ export const WALKTHROUGH_DOCS: Record<string, string> = {
   'focus.steps.rect.w': 'Width of the region, in capture pixels (at least 1).',
   'focus.steps.rect.h': 'Height of the region, in capture pixels (at least 1).',
   'focus.ramp':
-    'Seconds the mark takes to ease in, glide or fade out at each step (default 0.3, the caption fade; 0.4 for ' +
-    'the zoom, whose camera travels).',
+    'Seconds the mark takes to ease in or glide at each step, a release two thirds of it (default 0.3, the ' +
+    'caption fade; 0.4 for the zoom, whose camera travels).',
   'focus.color': 'Colour of the highlight box (default #7C83FD) or of the spotlight dimming (default #000000).',
   'focus.thickness': 'Stroke of the highlight box in px, 1 to 32 (default 3); the spotlight ignores it.',
   'focus.dim':

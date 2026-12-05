@@ -4,17 +4,17 @@ Recipes for a repository that records its own before/after captures, places the 
 evidence video in CI and attaches it to the pull request. The guide is [`docs/evidence-video.md`](../../docs/evidence-video.md);
 these are the files it points to. Capturing stays out of the `leclap` CLI: the spec runs in your repository.
 
-| File                   | What it is                                                                                  | Where it goes in your repository           |
-| ---------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| `capture.spec.ts`      | Playwright test: one flow per `viewports[]` entry, `pr/raw/<viewport>-<side>.webm`          | `evidence/capture.spec.ts`                 |
-| `capture-rects.mjs`    | `captureRect`, `withCapturedRect`: a bounding box as the rect `pr/content.json` takes       | beside the spec (+ `capture-rects.d.mts`)  |
-| `capture-cursor.mjs`   | `recordCursor`, `withCapturedCursor`: the pointer track a walkthrough draws its cursor from | beside the spec (+ `capture-cursor.d.mts`) |
-| `capture.sh`           | Builds, serves and records one side, then stops the server                                  | beside the spec                            |
-| `playwright.config.ts` | Used by `capture.sh`: `testDir` is this folder                                              | beside the spec                            |
-| `github-actions.yml`   | Render on `pull_request`, upload the artifact, one sticky comment with the link and digest  | `.github/workflows/evidence.yml`           |
-| `gitlab-ci.yml`        | Render on `merge_request_event`, upload the video, post the Markdown that plays it inline   | merge into `.gitlab-ci.yml`                |
-| `attach-github.js`     | The inline player on GitHub: run in a logged-in browser on the pull request page            | anywhere (it is pasted into a page)        |
-| `attach-gitlab.mjs`    | `uploadToGitlab` and a command line that prints the Markdown (+ `attach-gitlab.d.mts`)      | `evidence/attach-gitlab.mjs`               |
+| File                   | What it is                                                                                                  | Where it goes in your repository           |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `capture.spec.ts`      | Playwright test: one flow per `viewports[]` entry, `pr/raw/<viewport>-<side>.webm`                          | `evidence/capture.spec.ts`                 |
+| `capture-rects.mjs`    | `captureRect`, `withCapturedRect`: a bounding box as the rect `pr/content.json` takes                       | beside the spec (+ `capture-rects.d.mts`)  |
+| `capture-cursor.mjs`   | `recordCursor`, `withCapturedCursor`: the pointer track a walkthrough or compare pane draws its cursor from | beside the spec (+ `capture-cursor.d.mts`) |
+| `capture.sh`           | Builds, serves and records one side, then stops the server                                                  | beside the spec                            |
+| `playwright.config.ts` | Used by `capture.sh`: `testDir` is this folder                                                              | beside the spec                            |
+| `github-actions.yml`   | Render on `pull_request`, upload the artifact, one sticky comment with the link and digest                  | `.github/workflows/evidence.yml`           |
+| `gitlab-ci.yml`        | Render on `merge_request_event`, upload the video, post the Markdown that plays it inline                   | merge into `.gitlab-ci.yml`                |
+| `attach-github.js`     | The inline player on GitHub: run in a logged-in browser on the pull request page                            | anywhere (it is pasted into a page)        |
+| `attach-gitlab.mjs`    | `uploadToGitlab` and a command line that prints the Markdown (+ `attach-gitlab.d.mts`)                      | `evidence/attach-gitlab.mjs`               |
 
 ## Adopt it
 
@@ -74,12 +74,13 @@ EVIDENCE_REDACT='#email,.card-number' bash evidence/capture.sh after .
 
 `leclap validate` refuses a redact rect that is not fully inside the capture (`evidence_redact_outside_capture`).
 
-### Draw the cursor on a walkthrough
+### Draw the cursor
 
 Playwright's screencast never paints the mouse pointer. With `EVIDENCE_CURSOR=1`, the spec records it: drive the mouse
 through the `cursor` recorder that `walkThrough` receives (`await cursor.click(page.locator('#add'))`,
 `await cursor.move(x, y)`), and the spec writes `pr/raw/<viewport>-<side>.cursor.json` and names it as the side's
-`cursor` in `pr/content.json`. A walkthrough viewport draws it as a styled cursor that glides between positions,
+`cursor` in `pr/content.json`. A walkthrough viewport, or each pane of a compare viewport, draws it as a styled
+cursor that glides between positions,
 presses and ripples on each click, and fades out when idle (`evidence.cursor` in `leclap.config.json`). A side
 recorded without the variable has its cursor cleared. The track is in capture pixels and must be recorded at the
 capture's size; `leclap validate` refuses one that is not (`cursor_track_size_mismatch`) or cannot be read

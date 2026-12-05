@@ -1,0 +1,66 @@
+{
+  "ticket": "Issue #246",
+  "summary": "Template parts become include switches in the app",
+  "intro": {
+    "headline": "Parts switch on and off"
+  },
+  "outro": {
+    "headline": "Film what you have",
+    "subtitle": "Optional parts switch off, the render goes on"
+  },
+  "sides": {
+    "before": {
+      "badge": "BEFORE",
+      "chip": "Required clip"
+    },
+    "after": {
+      "badge": "AFTER",
+      "chip": "Include switch"
+    }
+  },
+  "viewports": [
+    {
+      "name": "iPhone",
+      "orientation": "portrait",
+      "clipSeconds": 8,
+      "freeze": {
+        "at": 5
+      },
+      "sides": [
+        {
+          "capture": "../../../build/pr-246-expo/cap/phone-before.mov",
+          "trim": 2,
+          "pane": {
+            "title": "Round 3 required",
+            "desc": "Unfilmed, it blocks Create."
+          },
+          "highlight": {
+            "x": 72,
+            "y": 2170,
+            "w": 1062,
+            "h": 255
+          },
+          "callout": "Blocks the render"
+        },
+        {
+          "capture": "../../../build/pr-246-expo/cap/phone-after.mov",
+          "trim": 14,
+          "pane": {
+            "title": "Round 3 switched off",
+            "desc": "Forced off until filmed."
+          },
+          "highlight": {
+            "x": 73,
+            "y": 300,
+            "w": 1060,
+            "h": 215
+          },
+          "callout": "Forced off"
+        }
+      ]
+    }
+  ],
+  "synthesis": {
+    "points": ["One template, parts switch on and off", "An unfilmed optional clip no longer blocks the render"]
+  }
+}

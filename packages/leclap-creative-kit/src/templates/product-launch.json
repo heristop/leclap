@@ -29,6 +29,21 @@
         "release": 400
       }
     },
+    "fields": {
+      "end_card": {
+        "type": "enum",
+        "options": ["on", "off"],
+        "default": "on",
+        "label": {
+          "en": "Include the end card",
+          "fr": "Inclure le carton de fin",
+          "de": "Endkarte einblenden",
+          "es": "Incluir la tarjeta final",
+          "it": "Includi la scheda finale",
+          "pt": "Incluir o cartão final"
+        }
+      }
+    },
     "theme": {
       "colors": {
         "bg": "#090909",
@@ -223,6 +238,7 @@
     {
       "name": "outro",
       "type": "color_background",
+      "$when": "end_card=on",
       "options": {
         "backgroundColor": "#090909",
         "duration": 2.1

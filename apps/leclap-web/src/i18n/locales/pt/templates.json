@@ -67,6 +67,11 @@
     "noForm": {
       "title": "Nenhum formulário necessário",
       "message": "Este modelo não exige nenhuma informação personalizada. Você pode seguir direto para o processamento."
+    },
+    "toggle": {
+      "on": "Incluído",
+      "off": "Omitido",
+      "needsClip": "Grave o clipe para incluí-lo"
     }
   }
 }

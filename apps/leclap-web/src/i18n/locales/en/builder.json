@@ -184,6 +184,8 @@
         "high": "Sharpest picture; slower to render, larger file."
       }
     },
-    "createBlocked": "Fill every scene first ({{done}} of {{total}} ready)"
+    "createBlocked": "Fill every scene first ({{done}} of {{total}} ready)",
+    "optional": "Optional",
+    "leftOut": "Left out"
   }
 }

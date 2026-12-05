@@ -8,6 +8,8 @@ import i18n from 'i18next';
 import templates from '@/i18n/locales/en/templates.json';
 import admin from '@/i18n/locales/en/admin.json';
 import type { Template } from '@/services/templateService';
+import { APP_TEMPLATES_BY_ID } from '@leclap/creative-kit';
+import { TEMPLATE_INPUTS_SECTION } from '@/services/template-inputs';
 import { TemplateForm } from './TemplateForm';
 
 beforeAll(async () => {
@@ -36,10 +38,21 @@ function template(global: Record<string, unknown>): Template {
   } as unknown as Template;
 }
 
-function render(t: Template, formData: Record<string, string> = {}, sectionName?: string): string {
+function render(
+  t: Template,
+  formData: Record<string, string> = {},
+  sectionName?: string,
+  filmed?: ReadonlySet<string>
+): string {
   return renderToStaticMarkup(
     <I18nextProvider i18n={i18n}>
-      <TemplateForm template={t} formData={formData} onFormDataChange={() => {}} sectionName={sectionName} />
+      <TemplateForm
+        template={t}
+        formData={formData}
+        onFormDataChange={() => {}}
+        sectionName={sectionName}
+        filmed={filmed}
+      />
     </I18nextProvider>
   );
 }
@@ -158,5 +171,93 @@ describe('TemplateForm typed controls', () => {
     const icons = new Set([...html.matchAll(/lc-icon-([a-z-]+)/g)].map((match) => match[1]));
 
     expect(icons.size).toBeGreaterThanOrEqual(5);
+  });
+});
+
+// The switch a label points at, from static markup: the <label for> whose text is the name, then the control.
+function switchNamed(html: string, name: string): string {
+  const labels = [...html.matchAll(/<label[^>]*for="([^"]+)"[^>]*>(.*?)<\/label>/g)];
+  const id = labels.find((match) => match[2].replace(/<[^>]+>/g, '').includes(name))?.[1];
+
+  if (id === undefined) return '';
+
+  return new RegExp(`<button[^>]*id="${id}"[^>]*>`).exec(html)?.[0] ?? '';
+}
+
+describe('TemplateForm on/off toggles', () => {
+  const fastCurious = {
+    id: 'fast-curious',
+    descriptor: APP_TEMPLATES_BY_ID['fast-curious']?.descriptor,
+  } as unknown as Template;
+
+  it('renders the end card toggle as a switch, on by default, labelled by the template', () => {
+    const html = render(fastCurious, {}, TEMPLATE_INPUTS_SECTION);
+    const control = switchNamed(html, 'Include the end card');
+
+    expect(control).toContain('role="switch"');
+    expect(control).toContain('aria-checked="true"');
+    expect(html).toContain('Included');
+  });
+
+  it('shows a toggle answered off as off, "Left out"', () => {
+    const html = render(fastCurious, { end_card: 'off' }, TEMPLATE_INPUTS_SECTION);
+
+    expect(switchNamed(html, 'Include the end card')).toContain('aria-checked="false"');
+    expect(html).toContain('Left out');
+  });
+
+  it('gives a switch no required mark and no character counter', () => {
+    const html = render(fastCurious, {}, TEMPLATE_INPUTS_SECTION);
+
+    expect(html).not.toContain('aria-label="required"');
+    expect(html).not.toMatch(/>\d+\/\d+</);
+    expect(html).not.toContain('role="combobox"');
+  });
+
+  describe('when an optional clip is not filmed', () => {
+    const twoFilmed = new Set(['video_1', 'video_2']);
+
+    it('shows its toggle as the render takes it: off, "Left out", and why', () => {
+      const html = render(fastCurious, {}, TEMPLATE_INPUTS_SECTION, twoFilmed);
+
+      expect(switchNamed(html, 'Include round 3')).toContain('aria-checked="false"');
+      expect(html).toContain('Left out');
+      expect(html).toContain('Film its clip to include it');
+    });
+
+    it('keeps it off when the viewer turned it on', () => {
+      const html = render(fastCurious, { round_3: 'on' }, TEMPLATE_INPUTS_SECTION, twoFilmed);
+
+      expect(switchNamed(html, 'Include round 3')).toContain('aria-checked="false"');
+      expect(html).toContain('Film its clip to include it');
+    });
+
+    it('lets it go once the clip is filmed', () => {
+      const html = render(fastCurious, {}, TEMPLATE_INPUTS_SECTION, new Set(['video_1', 'video_2', 'video_3']));
+
+      expect(switchNamed(html, 'Include round 3')).toContain('aria-checked="true"');
+      expect(html).not.toContain('Film its clip to include it');
+    });
+
+    it('disables the forced switch, and only that one', () => {
+      const html = render(fastCurious, {}, TEMPLATE_INPUTS_SECTION, twoFilmed);
+
+      expect(switchNamed(html, 'Include round 3')).toContain('data-disabled');
+      expect(switchNamed(html, 'Include round 3')).toMatch(/ disabled=""/);
+      expect(switchNamed(html, 'Include the end card')).not.toContain('data-disabled');
+      expect(switchNamed(html, 'Include the end card')).not.toMatch(/ disabled=""/);
+
+      const describedBy = /aria-describedby="([^"]+)"/.exec(switchNamed(html, 'Include round 3'))?.[1] ?? '';
+      const description = new RegExp(`<p[^>]*id="${describedBy}"[^>]*>(.*?)</p>`).exec(html)?.[1] ?? '';
+
+      expect(description).toContain('Left out');
+      expect(description).toContain('Film its clip to include it');
+    });
+
+    it('leaves the toggles that gate no clip alone', () => {
+      const html = render(fastCurious, {}, TEMPLATE_INPUTS_SECTION, twoFilmed);
+
+      expect(switchNamed(html, 'Include the end card')).toContain('aria-checked="true"');
+    });
   });
 });

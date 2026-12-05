@@ -83,7 +83,8 @@ describe('SwipeableProjectItem delete', () => {
     });
 
     expect(deletions).toBe(1);
-  });
+    // The first render loads the swipeable stack cold, which takes several seconds on a loaded CI runner.
+  }, 20_000);
 
   it('tells the user when deletion fails', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});

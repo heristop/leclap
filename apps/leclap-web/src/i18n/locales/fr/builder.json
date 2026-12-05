@@ -184,6 +184,8 @@
         "high": "L’image la plus nette ; rendu plus long, fichier plus lourd."
       }
     },
-    "createBlocked": "Remplis d’abord chaque scène ({{done}} sur {{total}} prêtes)"
+    "createBlocked": "Remplis d’abord chaque scène ({{done}} sur {{total}} prêtes)",
+    "optional": "Facultatif",
+    "leftOut": "Retiré"
   }
 }

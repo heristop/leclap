@@ -184,6 +184,8 @@
         "high": "La imagen más nítida; tarda más en renderizar y el archivo pesa más."
       }
     },
-    "createBlocked": "Rellena antes cada escena ({{done}} de {{total}} listas)"
+    "createBlocked": "Rellena antes cada escena ({{done}} de {{total}} listas)",
+    "optional": "Opcional",
+    "leftOut": "Omitido"
   }
 }

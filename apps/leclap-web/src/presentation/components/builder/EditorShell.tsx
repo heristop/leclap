@@ -467,7 +467,7 @@ const EditorBody = (p: EditorBodyProps) => {
         />
       </div>
 
-      <footer className="track-lane order-4 flex items-stretch border-t border-foreground/10 desk:order-none desk:col-span-3">
+      <footer className="track-lane order-4 flex min-w-0 items-stretch border-t border-foreground/10 desk:order-none desk:col-span-3">
         {/* The lane's label spine. It is the tallest thing in the footer (icon + word + count), and
             it is pure signage — the cells beside it already read as a timeline — so a viewport too
             short to afford the rows gets the cells alone. */}

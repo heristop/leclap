@@ -9,6 +9,7 @@ export * from './speed-rate';
 export * from './capture-modes';
 export * from './overlay-flip';
 export * from './field-input-value';
+export * from './field-gates';
 
 // Generic JSON-schema walker primitives (web docs + control-metadata both build on these) and the
 // schema-derived control-metadata registry for the six parity features.

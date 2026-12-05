@@ -8,7 +8,7 @@ import { renderPhase, type RenderPhase } from '@/presentation/components/builder
 import { orientationOf } from '@/presentation/components/builder/editorPanels';
 import { useVideoProcessing, type ProcessedVideo, type MediaChoices } from '@/hooks/useVideoProcessing';
 import { templateService, type Template, type InputSection, type QualityTier } from '@/services/templateService';
-import { bindFieldContracts, fieldSatisfied } from '@/presentation/components/template-form-fields.logic';
+import { inputStepsComplete } from '@/presentation/components/builder/input-steps';
 import { findMusicByUrl } from '@/data/mediaCatalog';
 import { type VideoEdit } from '@/domain/valueObjects/videoEdits';
 import type { MediaChoice } from '@/presentation/components/admin/templateEditorModel';
@@ -95,28 +95,10 @@ interface BuilderState {
   backgroundChoice: MediaChoice | null;
 }
 
-// Whether a single step's required input is satisfied.
-const isStepComplete = (step: WizardStep, s: BuilderState): boolean => {
-  if (step.kind === 'form') {
-    const descriptor = s.selectedTemplate?.descriptor;
-    const fields = descriptor
-      ? bindFieldContracts(templateService.extractFormFieldsForSection(descriptor, step.sectionName), descriptor)
-      : [];
-
-    // A field bound to a declared global.fields entry with a default (or an optional text) may stay empty.
-    return fields.every((f) => fieldSatisfied(f, s.formData[f.name] ?? ''));
-  }
-
-  if (step.kind === 'clip') {
-    return Boolean(s.clipsBySection[step.sectionName]);
-  }
-
-  return true; // template/media/process/result never block forward movement
-};
-
-// Every input step (form + clip) complete → the template is ready to compile.
+// Every input step (form + clip) complete → the template is ready to compile. One rule with the scene strip
+// (sceneStatus.sectionComplete): an optional clip left unfilmed is left out, not missing.
 const allInputsComplete = (steps: WizardStep[], s: BuilderState): boolean =>
-  steps.filter((st) => st.kind === 'form' || st.kind === 'clip').every((st) => isStepComplete(st, s));
+  inputStepsComplete(s.selectedTemplate, steps, s);
 
 type ProcessProgress = ReturnType<typeof useVideoProcessing>['progress'];
 

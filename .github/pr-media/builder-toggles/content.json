@@ -1,0 +1,105 @@
+{
+  "ticket": "Issue #246",
+  "summary": "Template parts become include switches in the builder",
+  "intro": {
+    "headline": "Parts switch on and off"
+  },
+  "outro": {
+    "headline": "Film what you have",
+    "subtitle": "Optional parts switch off, the render goes on"
+  },
+  "sides": {
+    "before": {
+      "badge": "BEFORE",
+      "chip": "Required clip"
+    },
+    "after": {
+      "badge": "AFTER",
+      "chip": "Include switch"
+    }
+  },
+  "viewports": [
+    {
+      "name": "builder",
+      "clipSeconds": 8,
+      "freeze": {
+        "at": 5
+      },
+      "sides": [
+        {
+          "capture": "../../../build/pr-246/cap/builder-before.webm",
+          "trim": 20.8,
+          "pane": {
+            "title": "Round 3 must be filmed",
+            "desc": "Rounds 1 and 2 filmed, round 3 not: Create my video stays disabled."
+          },
+          "highlight": {
+            "x": 82,
+            "y": 215,
+            "w": 312,
+            "h": 330
+          },
+          "callout": "Blocks the render"
+        },
+        {
+          "capture": "../../../build/pr-246/cap/builder-after.webm",
+          "trim": 24.7,
+          "pane": {
+            "title": "Round 3 switches off",
+            "desc": "Its switch is forced off until it is filmed, the scene reads Left out, Create is live."
+          },
+          "highlight": {
+            "x": 82,
+            "y": 215,
+            "w": 312,
+            "h": 77
+          },
+          "callout": "Forced off"
+        }
+      ]
+    },
+    {
+      "name": "phone",
+      "orientation": "portrait",
+      "clipSeconds": 8,
+      "freeze": {
+        "at": 5
+      },
+      "sides": [
+        {
+          "capture": "../../../build/pr-246/cap/phone-before.webm",
+          "trim": 21.2,
+          "pane": {
+            "title": "Round 3 required",
+            "desc": "Unfilmed, it blocks Create."
+          },
+          "highlight": {
+            "x": 4,
+            "y": 240,
+            "w": 382,
+            "h": 180
+          },
+          "callout": "Blocks the render"
+        },
+        {
+          "capture": "../../../build/pr-246/cap/phone-after.webm",
+          "trim": 22.8,
+          "pane": {
+            "title": "Round 3 switched off",
+            "desc": "Forced off until filmed."
+          },
+          "highlight": {
+            "x": 4,
+            "y": 223,
+            "w": 382,
+            "h": 71
+          },
+          "callout": "Forced off"
+        }
+      ]
+    }
+  ],
+  "synthesis": {
+    "points": ["One template, parts switch on and off", "An unfilmed optional clip no longer blocks the render"]
+  }
+}

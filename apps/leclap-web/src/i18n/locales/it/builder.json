@@ -184,6 +184,8 @@
         "high": "L’immagine più nitida; il render è più lento e il file più pesante."
       }
     },
-    "createBlocked": "Prima compila ogni scena ({{done}} di {{total}} pronte)"
+    "createBlocked": "Prima compila ogni scena ({{done}} di {{total}} pronte)",
+    "optional": "Facoltativo",
+    "leftOut": "Escluso"
   }
 }

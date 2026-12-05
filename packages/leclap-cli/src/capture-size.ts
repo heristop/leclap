@@ -170,7 +170,13 @@ function secondsOf(value: unknown): number | null {
 }
 
 // A walkthrough capture shorter than trim + clipSeconds renders a frozen tail: a warning, the render still runs.
-function lengthFinding(path: string, item: ViewportItem, side: ViewportSide, capture: Size): CaptureFinding[] {
+function lengthFinding(
+  path: string,
+  item: ViewportItem,
+  side: ViewportSide,
+  capture: Size,
+  measured?: Set<string>
+): CaptureFinding[] {
   if (item.mode !== 'walkthrough' || capture.duration === undefined) return [];
 
   // A length that does not read as seconds is not guessed: the engine could not read it either.
@@ -179,6 +185,8 @@ function lengthFinding(path: string, item: ViewportItem, side: ViewportSide, cap
 
   if (trim === null || clip === null) return [];
   const needed = trim + clip;
+
+  if (typeof side.capture === 'string') measured?.add(side.capture);
 
   if (capture.duration + LENGTH_TOLERANCE >= needed) return [];
 
@@ -228,7 +236,8 @@ async function viewportFindings(
   item: ViewportItem,
   at: string,
   declared: Size | null,
-  probe: CaptureProbe
+  probe: CaptureProbe,
+  measured?: Set<string>
 ): Promise<CaptureFinding[]> {
   const sides = item.sides ?? [];
   const sizes = await Promise.all(
@@ -248,7 +257,7 @@ async function viewportFindings(
 
     return [
       ...sizeFound,
-      ...lengthFinding(capture, item, side, size),
+      ...lengthFinding(capture, item, side, size, measured),
       ...(sizeFound.length === 0 && isRect(side.highlight)
         ? rectFinding(`${at}.sides[${index}].highlight`, side.highlight, size)
         : []),
@@ -283,16 +292,20 @@ function stepFocusRects(item: ViewportItem, at: string): Array<[string, unknown]
 /**
  * The findings on the captures of the content's viewports: a capture that is not its declared size times one
  * factor is an error, and so is a redact rect not fully inside it; any other rect past the capture is a warning. A capture that cannot be probed is not checked.
+ * `measured` collects the walkthrough captures whose length was compared with their clip, short or not.
  */
 export async function captureChecks(
   viewports: readonly ViewportItem[],
   declared: readonly ProjectViewport[],
-  probe: CaptureProbe
+  probe: CaptureProbe,
+  measured?: Set<string>
 ): Promise<{ errors: CaptureFinding[]; warnings: CaptureFinding[] }> {
   const once = cachedProbe(probe);
   const found = (
     await Promise.all(
-      viewports.map((item, index) => viewportFindings(item, `viewports[${index}]`, declaredSize(item, declared), once))
+      viewports.map((item, index) =>
+        viewportFindings(item, `viewports[${index}]`, declaredSize(item, declared), once, measured)
+      )
     )
   ).flat();
 
@@ -320,11 +333,12 @@ function projectViewports(project: Record<string, unknown> | undefined): Project
 export async function templateCaptureChecks(
   template: unknown,
   inputs: { fields?: unknown; project?: Record<string, unknown> },
-  probe: CaptureProbe
+  probe: CaptureProbe,
+  measured?: Set<string>
 ): Promise<{ errors: CaptureFinding[]; warnings: CaptureFinding[] }> {
   const viewports = (inputs.fields as { viewports?: unknown } | undefined)?.viewports;
 
   if (!declaresViewports(template) || !isViewportList(viewports)) return { errors: [], warnings: [] };
 
-  return captureChecks(viewports, projectViewports(inputs.project), probe);
+  return captureChecks(viewports, projectViewports(inputs.project), probe, measured);
 }

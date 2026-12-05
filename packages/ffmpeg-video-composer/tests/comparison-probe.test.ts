@@ -364,20 +364,20 @@ describe('probeComparisonSources', () => {
     expect(warnings).toEqual([expect.stringMatching(/walkthrough_source_too_short/)]);
   });
 
-  it('leaves the short-capture warning to a host that already reported it', async () => {
+  it('leaves the short-capture warning to a host that measured that capture, and only that one', async () => {
     const walk = {
       name: 'wlk',
       type: 'color_background',
       options: { duration: 6 },
       layout: { type: 'walkthrough', source: 'before-desktop' },
     };
-    const record = async (hostCheckedCaptures?: boolean) => {
+    const record = async (hostCheckedCaptureLengths?: string[]) => {
       const warnings: string[] = [];
 
       await recordBuildComparisonSources({ sections: [walk] }, {} as ProjectBuildInfos, {
         config: {
           userVideoPaths: { 'before-desktop': '/w/before.webm' },
-          ...(hostCheckedCaptures !== undefined && { hostCheckedCaptures }),
+          ...(hostCheckedCaptureLengths && { hostCheckedCaptureLengths }),
         },
         ffmpegAdapter: {
           probeUnavailableReason: null,
@@ -391,7 +391,9 @@ describe('probeComparisonSources', () => {
     };
 
     expect(await record()).toHaveLength(1);
-    expect(await record(true)).toEqual([]);
+    expect(await record(['/w/before.webm'])).toEqual([]);
+    // A capture the host could not probe, or whose clip it could not read, is still the engine's to report.
+    expect(await record(['/w/after.webm'])).toHaveLength(1);
   });
 
   it('records null for a walkthrough when the adapter cannot probe', async () => {

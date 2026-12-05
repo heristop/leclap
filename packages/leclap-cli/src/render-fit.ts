@@ -10,7 +10,6 @@ import {
 } from 'ffmpeg-video-composer';
 import { EngineFailure } from './render-errors.js';
 import { templateCaptureChecks } from './capture-size.js';
-import { declaresViewports } from './evidence-template.js';
 import { engineCaptureProbe } from './capture-probe.js';
 import { degradedFailure, degradedSummary, missingFeatures } from './render-capability.js';
 
@@ -62,7 +61,11 @@ export async function checkCopy(template: unknown, config: ProjectConfig): Promi
  * evidence rules, the comparison findings), the geometry ones, the capture ones (a capture not the size of its viewport or a redact rect past it refuses, any other rect past it
  * advises) and the motion ones, read with the content and project values. The label-fit and glyph findings come from `checkCopy`.
  */
-export async function validationAdvisories(template: unknown, config: ProjectConfig): Promise<Advisory[]> {
+export async function validationAdvisories(
+  template: unknown,
+  config: ProjectConfig,
+  measured?: Set<string>
+): Promise<Advisory[]> {
   const { fields, project } = config;
   const validator = new TemplateValidator();
   const { warnings = [], success } = validator.validateTemplate(template, {
@@ -70,7 +73,7 @@ export async function validationAdvisories(template: unknown, config: ProjectCon
     ...(project !== undefined && { project }),
   });
   const advised = warnings.map(toAdvisory);
-  const captures = await templateCaptureChecks(template, config, engineCaptureProbe);
+  const captures = await templateCaptureChecks(template, config, engineCaptureProbe, measured);
 
   if (captures.errors.length > 0) {
     throw new EngineFailure(
@@ -89,11 +92,12 @@ export async function validationAdvisories(template: unknown, config: ProjectCon
 }
 
 /**
- * The config the compile gets: for an evidence template, the capture checks of `validationAdvisories` already
- * reported a short walkthrough capture, so the engine is told not to repeat it.
+ * The config the compile gets: the captures whose length `validationAdvisories` compared with their clip already
+ * got their short-capture warning, so the engine is told not to repeat it for those. Any other capture (not probed,
+ * no duration, a clip it could not read) is still the engine's to check.
  */
-export function capturesChecked(template: unknown, config: ProjectConfig): ProjectConfig {
-  return declaresViewports(template) ? { ...config, hostCheckedCaptures: true } : config;
+export function lengthsChecked(config: ProjectConfig, measured: ReadonlySet<string>): ProjectConfig {
+  return measured.size > 0 ? { ...config, hostCheckedCaptureLengths: [...measured] } : config;
 }
 
 /**

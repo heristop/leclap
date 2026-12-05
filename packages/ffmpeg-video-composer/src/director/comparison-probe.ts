@@ -41,6 +41,8 @@ export interface ComparisonProbeDeps {
   isFile?: (path: string) => Promise<boolean>;
   /** Advisories that do not stop the render (a walkthrough capture shorter than its clip). */
   warn?: (message: string) => void;
+  /** Captures whose length the host already compared with their clip: their short-capture advisory is its own. */
+  lengthsReported?: ReadonlySet<string>;
 }
 
 const LABELS = ['before', 'after'] as const;
@@ -191,6 +193,13 @@ function sectionSeconds(section: Section): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
+// Whether the host already compared this capture's length with its clip.
+function reportedByHost(layout: WalkthroughLayout, deps: ComparisonProbeDeps): boolean {
+  const url = deps.userVideoPaths?.[layout.source];
+
+  return url !== undefined && deps.lengthsReported?.has(url) === true;
+}
+
 // A walkthrough capture shorter than its clip freezes on its last frame: an advisory, not a refusal (the
 // partial's plain `video` pane never refused it either).
 function warnIfShort(
@@ -203,6 +212,8 @@ function warnIfShort(
   const clip = sectionSeconds(section);
 
   if (length === null || length === undefined || clip === null) return;
+
+  if (reportedByHost(layout, deps)) return;
 
   const from = layout.trim?.from ?? 0;
   const needed = from + clip;

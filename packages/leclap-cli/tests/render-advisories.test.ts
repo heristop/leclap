@@ -11,7 +11,7 @@ import { validate } from '../src/commands/validate';
 const compiled = vi.hoisted(() => ({ file: '', config: undefined as Record<string, unknown> | undefined }));
 
 // The captures are header-only stubs; the size a probe reads from them is set per test.
-const probed = vi.hoisted(() => ({ size: null as { width: number; height: number } | null }));
+const probed = vi.hoisted(() => ({ size: null as { width: number; height: number; duration?: number } | null }));
 
 vi.mock('../src/capture-probe', () => ({ engineCaptureProbe: async () => probed.size }));
 
@@ -183,10 +183,33 @@ describe('render advisories', () => {
     expect(stderr.join('')).toContain('rects are in capture pixels');
   });
 
-  it('tells the engine its captures were checked, so a short capture warns once', async () => {
-    await renderJson({});
+  it('tells the engine which captures it measured, so a short capture warns once', async () => {
+    const walkthrough = {
+      viewports: [
+        {
+          name: 'desktop',
+          mode: 'walkthrough',
+          steps: [{ at: 0.5, text: 'The cart opens' }],
+          sides: [{ capture: 'raw/before.webm' }],
+        },
+      ],
+    };
 
-    expect(compiled.config?.hostCheckedCaptures).toBe(true);
+    probed.size = { width: 1280, height: 720, duration: 3 };
+    const rendered = JSON.parse((await renderJson(walkthrough)).stdout).warnings;
+
+    expect(rendered.map((w: { code: string }) => w.code)).toContain('walkthrough_capture_too_short');
+    const capture = path.join(await fs.realpath(tmp), 'raw', 'before.webm');
+
+    expect(compiled.config?.hostCheckedCaptureLengths).toEqual([capture]);
+    // Under the same path the engine probes it by, so the engine knows which source it is.
+    expect(compiled.config?.userVideoPaths?.[capture]).toBe(capture);
+
+    // A capture whose length could not be read is left to the engine.
+    probed.size = { width: 1280, height: 720 };
+    stdout.length = 0;
+    await renderJson(walkthrough);
+    expect(compiled.config?.hostCheckedCaptureLengths).toBeUndefined();
   });
 
   it('stops a render before compiling when a capture is not the size of its viewport', async () => {

@@ -76,7 +76,7 @@ export function recordBuildComparisonSources(
   descriptor: { sections?: unknown },
   buildInfos: ProjectBuildInfos,
   deps: {
-    config: { userVideoPaths?: Record<string, string>; hostCheckedCaptures?: boolean };
+    config: { userVideoPaths?: Record<string, string>; hostCheckedCaptureLengths?: readonly string[] };
     ffmpegAdapter: AbstractFFmpeg;
     filesystemAdapter: { stat: (path: string) => Promise<boolean> };
     logger?: { warn: (message: string) => void };
@@ -87,7 +87,8 @@ export function recordBuildComparisonSources(
     descriptor,
     userVideoPaths: deps.config.userVideoPaths,
     isFile: (path) => deps.filesystemAdapter.stat(path),
-    // A host that already reported its captures' lengths (leclap render) is not told twice.
-    ...(!deps.config.hostCheckedCaptures && { warn: (message: string) => deps.logger?.warn(message) }),
+    warn: (message) => deps.logger?.warn(message),
+    // The captures whose length the host already compared with their clip (leclap render) are not reported twice.
+    ...(deps.config.hostCheckedCaptureLengths && { lengthsReported: new Set(deps.config.hostCheckedCaptureLengths) }),
   });
 }

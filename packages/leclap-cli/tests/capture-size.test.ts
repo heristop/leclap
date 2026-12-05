@@ -50,6 +50,18 @@ describe('capture size', () => {
     // A length the engine could not read either is not guessed.
     expect((await captureChecks([walk({ clipSeconds: 'soon' })], [], lasting(1))).warnings).toEqual([]);
     expect((await captureChecks([walk({}, { trim: 'later' })], [], lasting(1))).warnings).toEqual([]);
+
+    // The captures whose length was compared, short or not, and only those.
+    const measured = new Set<string>();
+
+    await captureChecks([walk({ clipSeconds: 6 })], [], lasting(7), measured);
+    expect([...measured]).toEqual(['raw/desktop.webm']);
+
+    const unread = new Set<string>();
+
+    await captureChecks([walk({ clipSeconds: 'soon' })], [], lasting(1), unread);
+    await captureChecks([walk({})], [], sized(1280, 720), unread);
+    expect(unread.size).toBe(0);
   });
 
   it('refuses a capture that is not the size of its viewport', async () => {

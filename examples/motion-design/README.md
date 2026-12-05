@@ -80,11 +80,11 @@ It is asset-free (bundled fonts), deterministic, and renders on every backend. S
 
 ## Release notes
 
-[`release-notes.json`](./release-notes.json) renders a release-notes video from declared fields (`product`, `version`, an optional `codename` and a list of `changes`, each `{ kind, title, detail? }`). One `repeat` over `changes` writes three cards, `added`, `fixed` and `breaking`, each gated on the item with a section-level `$when` (`item.kind=added`), so a change draws the card of its kind and a kind with no change draws none. The codename line on the title card and each card's `detail` line are single elements gated with an element-level `$when` (`codename`, `item.detail`). It is asset-free (bundled Oswald and Roboto Mono). [`release-notes.content.json`](./release-notes.content.json) fills it for LeClap engine 3.4.0 and has no `breaking` entry, so that card is absent from the render:
+The release-notes video is a packaged template, [`release-notes.json`](../../packages/leclap-creative-kit/src/templates/release-notes/release-notes.json) in the creative kit (`leclap samples show release-notes`). It renders from declared fields (`product`, `version`, an optional `codename` and a list of `changes`, each `{ kind, title, detail? }`), with one `repeat` over `changes` whose `added`, `fixed` and `breaking` cards are gated on the item with a section-level `$when` (`item.kind=added`) and `$when` on the codename and detail elements. [`release-notes.content.example.json`](../../packages/leclap-creative-kit/src/templates/release-notes/release-notes.content.example.json) fills it for LeClap engine 3.4.0 and has no `breaking` entry, so that card is absent from the render:
 
 ```bash
-leclap render examples/motion-design/release-notes.json \
-  --content examples/motion-design/release-notes.content.json \
+leclap render release-notes \
+  --content packages/leclap-creative-kit/src/templates/release-notes/release-notes.content.example.json \
   --assets packages/leclap-creative-kit/src/library --output build/release-notes.mp4 --qc
 ```
 

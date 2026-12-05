@@ -1,0 +1,65 @@
+{
+  "$schema": "../../../packages/leclap-creative-kit/src/templates/evidence/evidence.content.schema.json",
+  "ticket": "EVIDENCE",
+  "summary": "Each press of the cursor clicks, over a quiet music bed",
+  "intro": {
+    "headline": "CLICKS AND A BED"
+  },
+  "outro": {
+    "headline": "CLICKS AND A BED",
+    "subtitle": "cursor.click.sound and evidence.music: a soft click per press"
+  },
+  "viewports": [
+    {
+      "name": "tour",
+      "width": 1024,
+      "height": 768,
+      "mode": "walkthrough",
+      "clipSeconds": 8.5,
+      "steps": [
+        {
+          "at": 1.2,
+          "text": "Each press of the cursor now clicks, softly",
+          "focus": {
+            "x": 166,
+            "y": 56,
+            "w": 80,
+            "h": 48
+          }
+        },
+        {
+          "at": 3,
+          "text": "The click follows the planned press, on every region it clicks",
+          "focus": {
+            "x": 560,
+            "y": 190,
+            "w": 140,
+            "h": 72
+          }
+        },
+        {
+          "at": 5,
+          "text": "Under a quiet music bed that stays below it"
+        },
+        {
+          "at": 6.2,
+          "text": "Both are off unless the house asks",
+          "focus": {
+            "x": 372,
+            "y": 26,
+            "w": 130,
+            "h": 58
+          }
+        }
+      ],
+      "sides": [
+        {
+          "capture": "../../../build/evidence-click-sounds/plain.webm",
+          "pane": {
+            "title": "Synthesized cursor, click sound and music bed on"
+          }
+        }
+      ]
+    }
+  ]
+}

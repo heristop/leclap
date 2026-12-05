@@ -4,6 +4,7 @@ import type { Filter } from '@/core/types';
 import type { Size } from '@/core/layout/comparison-geometry';
 import type { LayoutSectionRef } from '@/core/layout/sources';
 import type { StagedFace } from '@/core/template-font-pick';
+import type { CursorTrack } from '@/core/cursor/cursor-track';
 import type { ExtraInputSource } from './sugar-context';
 
 export interface LayoutEnv {
@@ -22,6 +23,8 @@ export interface LayoutEnv {
   missing?: ReadonlySet<string>;
   /** `--video` binding names a pane source may use. */
   bindings?: Readonly<Record<string, string>>;
+  /** Cursor tracks the host loaded, by the name a walkthrough `cursor.track` gives (ProjectConfig.cursorTracks). */
+  tracks?: Readonly<Record<string, CursorTrack>>;
   /** The template's own faces (`global.fonts`), staged: a label may select a declared family. */
   fonts?: readonly StagedFace[];
   /** Compile-time advisory. */

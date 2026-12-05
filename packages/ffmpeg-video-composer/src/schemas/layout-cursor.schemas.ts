@@ -1,0 +1,100 @@
+import { z } from 'zod';
+import { ColorToken } from './color-token.schemas';
+
+// The `cursor` of a `walkthrough` layout: a pointer drawn over the capture from a recorded track. Its prose lives in
+// layout-walkthrough.docs.ts, attached by describeSchemaDocs() (schema-docs.ts) where a JSON schema is built.
+
+export const CURSOR_TRACK_VERSION = 1;
+export const CURSOR_MAX_EVENTS = 5000;
+export const CURSOR_SKINS = ['arrow', 'arrow-light', 'arrow-bold', 'arrow-sketch', 'hand', 'dot', 'ibeam'] as const;
+export const CURSOR_SMOOTHING = ['off', 'low', 'medium', 'high'] as const;
+/** The page cursor a recorder saw at an event: an arrow, a link's hand, a text I-beam. */
+export const CURSOR_KINDS = ['arrow', 'hand', 'ibeam'] as const;
+export const CURSOR_FOLLOW = ['pointer', 'page'] as const;
+
+const Dimension = z.number().positive().max(16_384);
+/** A day of capture: anything later only overflows the per-frame expressions. */
+const CURSOR_MAX_T = 86_400;
+const Coordinate = z.number().min(-100_000).max(100_000);
+
+const CursorEventSchema = z
+  .object({
+    t: z.number().min(0).max(CURSOR_MAX_T),
+    x: Coordinate,
+    y: Coordinate,
+    type: z.enum(['move', 'down', 'up']),
+    // From this event on (until the next one that names one), the page showed this cursor.
+    kind: z.enum(CURSOR_KINDS).optional(),
+  })
+  .strict();
+
+export type CursorEvent = z.infer<typeof CursorEventSchema>;
+
+/** Why well-shaped events cannot be drawn (time going back, an unpaired press), or null. */
+export function cursorEventsProblem(events: readonly CursorEvent[]): string | null {
+  let pressed = false;
+
+  for (const [index, event] of events.entries()) {
+    if (index > 0 && event.t < events[index - 1].t) {
+      return `events[${index}] (t=${event.t}) comes before events[${index - 1}] (t=${events[index - 1].t})`;
+    }
+
+    if (event.type === 'down' && pressed) return `events[${index}] is a down while the button is already down`;
+
+    if (event.type === 'up' && !pressed) return `events[${index}] is an up with no down before it`;
+
+    if (event.type !== 'move') pressed = event.type === 'down';
+  }
+
+  return pressed ? 'the last down is never released' : null;
+}
+
+/** The track file a capture script writes: seconds from the start of the capture, capture pixels. */
+export const CursorTrackSchema = z
+  .object({
+    version: z.literal(CURSOR_TRACK_VERSION),
+    size: z.tuple([Dimension, Dimension]),
+    events: z.array(CursorEventSchema).max(CURSOR_MAX_EVENTS),
+  })
+  .strict()
+  .superRefine((track, ctx) => {
+    const problem = cursorEventsProblem(track.events);
+
+    // The finding's own code (services/validation/zod-findings.ts reads `params.code`).
+    if (problem) ctx.addIssue({ code: 'custom', message: problem, params: { code: 'cursor_track_unreadable' } });
+  });
+
+export type CursorTrack = z.infer<typeof CursorTrackSchema>;
+
+export const WalkthroughCursorSchema = z
+  .object({
+    // A track the host loaded, by the string it is known by (ProjectConfig.cursorTracks), or the track itself.
+    track: z.union([z.string().min(1), CursorTrackSchema]),
+    visible: z.boolean().optional(),
+    offset: z.number().min(-2).max(2).optional(),
+    skin: z.enum(CURSOR_SKINS).optional(),
+    follow: z.enum(CURSOR_FOLLOW).optional(),
+    size: z.number().min(0.5).max(4).optional(),
+    color: ColorToken.optional(),
+    outline: ColorToken.optional(),
+    shadow: z.boolean().optional(),
+    smoothing: z.enum(CURSOR_SMOOTHING).optional(),
+    click: z
+      .object({
+        effect: z.enum(['ripple', 'none']).optional(),
+        pressScale: z.number().min(0.5).max(1).optional(),
+        color: ColorToken.optional(),
+      })
+      .strict()
+      .optional(),
+    loop: z.union([z.boolean(), z.object({ duration: z.number().min(0.1).max(5).optional() }).strict()]).optional(),
+    idle: z
+      .union([
+        z.literal(false),
+        z.object({ after: z.number().min(0.2).max(30).optional(), fade: z.number().min(0).max(2).optional() }).strict(),
+      ])
+      .optional(),
+  })
+  .strict();
+
+export type WalkthroughCursor = z.infer<typeof WalkthroughCursorSchema>;

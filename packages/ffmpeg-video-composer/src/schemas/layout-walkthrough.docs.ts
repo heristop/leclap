@@ -65,4 +65,38 @@ export const WALKTHROUGH_DOCS: Record<string, string> = {
   'focus.padding':
     'Pane px the zoom keeps around the region, 0 to 400: it stops where the region and this margin fill the ' +
     'pane, and `scale` becomes its most. The other styles ignore it.',
+  cursor:
+    'A pointer drawn over the capture from a recorded track, under the focus marks: it glides (smoothed, never ' +
+    'overshooting), presses and ripples on each click, and fades when idle. Needs the capture size; without it, and ' +
+    'under the zoom focus style (not supported yet), the pane renders plain with a [cursor_unavailable] warning.',
+  'cursor.track':
+    'The track { version: 1, size: [w, h], events: [{ t, x, y, type: move|down|up, kind? }] }: seconds from the ' +
+    'capture start, capture pixels; kind (arrow, hand, ibeam) is the page cursor from that event on. Or the name of ' +
+    'a track the host loaded (the CLI: the track file a content file names).',
+  'cursor.visible':
+    'false draws no cursor and warns nothing, whatever the track (a viewport hiding a house cursor). Default true.',
+  'cursor.offset': 'Seconds added to every event time, -2 to 2 (default 0), to line the track up with the capture.',
+  'cursor.skin':
+    'The pointer drawn: arrow (default), arrow-light (white on a dark rim, for dark interfaces), arrow-bold (a third ' +
+    'larger, a thick dark outline), arrow-sketch (pen strokes), hand (a pointing hand), dot (a touch point) or ibeam ' +
+    '(a text cursor).',
+  'cursor.follow':
+    'pointer (default): always the chosen skin. page: the page cursor the track recorded picks it (the chosen skin ' +
+    'for arrow, the hand, the I-beam), cut on the frame of the event, at most 48 switches a section.',
+  'cursor.size': 'Size factor, 0.5 to 4 (default 1: a little over an OS pointer at the capture scale, 18 px at least).',
+  'cursor.color': "Body colour of the skin (default: the skin's own, #111111 for arrow, #ffffff for the light ones).",
+  'cursor.outline': "Rim colour around the skin and the ripple (default: the skin's own, #ffffff for arrow).",
+  'cursor.shadow': 'A soft drop shadow under the skin, not the ripple ring (default true).',
+  'cursor.smoothing': 'off (the recording as is), low, medium (default) or high: how softly the cursor glides.',
+  'cursor.click': 'What a click shows: the press of the sprite and a ripple ring at the hotspot.',
+  'cursor.click.effect': 'ripple (default): a ring grows and fades at the hotspot; none: no ring.',
+  'cursor.click.pressScale': 'How small the sprite gets while pressed, 0.5 to 1 (default 0.85; 1: no press).',
+  'cursor.click.color': 'Colour of the ripple ring (default #7C83FD).',
+  'cursor.idle':
+    'Fades the cursor out after `after` seconds without an event (default 1.5) over `fade` seconds (default 0.25), ' +
+    'back in before the next one; false keeps it on from its first appearance to the end.',
+  'cursor.loop':
+    'true or { duration } (seconds, 0.1 to 5, default 0.6): over the last duration of the clip the cursor glides ' +
+    'back to its first position, eased like the spring, so the clip loops; skipped ([cursor_loop_skipped]) when ' +
+    'the clip is shorter than twice that or longer than the span the cursor follows.',
 };

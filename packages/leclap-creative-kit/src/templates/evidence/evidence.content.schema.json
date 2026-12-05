@@ -1859,12 +1859,17 @@
                 }
               },
               "additionalProperties": false,
-              "description": "The spotlight of a viewport that gives a spotlight region."
+              "description": "The spotlight of a viewport that gives a spotlight region. null switches off that comparison spotlight only: the walkthrough spotlight (motion.focus) keeps its dim and colour; set motion.focus to highlight to avoid it."
             },
             {
               "type": "null"
             }
           ]
+        },
+        "focus": {
+          "type": "string",
+          "enum": ["highlight", "spotlight", "zoom"],
+          "description": "How a walkthrough points at the region of each step that gives a focus: spotlight (the default) dims the rest of the capture, by motion.spotlight.dim in motion.spotlight.color, around a hole that eases in with the caption and glides to the next region; highlight frames it with a box in highlight.afterColor and highlight.thickness that does the same; zoom moves a camera onto the region over motion.zoom.ramp (default 0.4 s) at motion.zoom.scale, then on to the next region, back to the whole capture at a step without one."
         },
         "wipe": {
           "type": "object",
@@ -1960,6 +1965,30 @@
                 "text": {
                   "type": "string",
                   "maxLength": 90
+                },
+                "focus": {
+                  "type": "object",
+                  "properties": {
+                    "x": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "y": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "w": {
+                      "type": "number",
+                      "minimum": 1
+                    },
+                    "h": {
+                      "type": "number",
+                      "minimum": 1
+                    }
+                  },
+                  "required": ["x", "y", "w", "h"],
+                  "additionalProperties": false,
+                  "description": "The region to point at during this step, in capture pixels; without one the whole capture shows."
                 }
               },
               "required": ["at", "text"],

@@ -273,4 +273,65 @@ describe('probeComparisonSources', () => {
 
     expect(result.cmp[0]).toEqual(DESKTOP);
   });
+
+  it("a walkthrough layout's binding is probed into one size", async () => {
+    const walkthrough = (source: string, name: string) =>
+      ({
+        name,
+        type: 'color_background',
+        options: { duration: 6 },
+        layout: { type: 'walkthrough', source, trim: { from: 1 } },
+      }) as unknown as Section;
+    const probed: string[] = [];
+    const result = await probeComparisonSources(
+      [walkthrough('before-desktop', 'wlk'), walkthrough('captures/raw.webm', 'raw')],
+      {
+        ...deps({ '/w/before.webm': DESKTOP }),
+        sourceInfos: async (url: string) => {
+          probed.push(url);
+
+          return infos(DESKTOP);
+        },
+      }
+    );
+
+    expect(result.wlk).toEqual([DESKTOP]);
+    // A path written in the template is never probed: only a --video binding is.
+    expect(result.raw).toEqual([null]);
+    expect(probed).toEqual(['/w/before.webm']);
+  });
+
+  it('a walkthrough step rect outside the capture stops', async () => {
+    const steps = [
+      { at: 0.5, rect: { x: 40, y: 40, w: 200, h: 100 } },
+      { at: 2 },
+      { at: 4, rect: { x: 1200, y: 700, w: 200, h: 200 } },
+    ];
+    const walk = {
+      name: 'wlk',
+      type: 'color_background',
+      options: { duration: 6 },
+      layout: { type: 'walkthrough', source: 'before-desktop', focus: { style: 'highlight', steps } },
+    } as unknown as Section;
+    const error = await failure(probeComparisonSources([walk], deps({ '/w/before.webm': DESKTOP })));
+
+    expect(error.message).toMatch(/walkthrough_rect_outside_source/);
+    expect(error.message).toContain('focus.steps[2].rect');
+    expect(error.message).toContain('1280x800');
+  });
+
+  it('records null for a walkthrough when the adapter cannot probe', async () => {
+    const result = await probeComparisonSources(
+      [
+        {
+          name: 'wlk',
+          type: 'color_background',
+          layout: { type: 'walkthrough', source: 'before-desktop' },
+        } as unknown as Section,
+      ],
+      deps({}, { ffmpeg: { probeUnavailableReason: 'no ffprobe' } as unknown as AbstractFFmpeg })
+    );
+
+    expect(result.wlk).toEqual([null]);
+  });
 });

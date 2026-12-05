@@ -44,6 +44,8 @@ export interface ViewportItem {
   zoom?: unknown;
   spotlight?: unknown;
   sides?: readonly ViewportSide[];
+  /** A walkthrough's steps; a step's `focus` is a rect on its one capture. */
+  steps?: unknown;
 }
 
 /** A `viewports[]` entry of `leclap.config.json`. */
@@ -205,14 +207,28 @@ async function viewportFindings(
     ];
   });
   const probed = sizes.flatMap((size, index) => (size && !wrong.has(index) ? [size] : []));
-  const perViewport = (['zoom', 'spotlight'] as const).flatMap((key) => {
-    const rect = item[key];
-    const outside = isRect(rect) ? probed.flatMap((size) => rectFinding(`${at}.${key}`, rect, size)) : [];
+  const rects: Array<[string, unknown]> = [
+    [`${at}.zoom`, item.zoom],
+    [`${at}.spotlight`, item.spotlight],
+    ...stepFocusRects(item, at),
+  ];
+  const perViewport = rects.flatMap(([path, rect]) => {
+    const outside = isRect(rect) ? probed.flatMap((size) => rectFinding(path, rect, size)) : [];
 
     return outside.slice(0, 1);
   });
 
   return [...perSide, ...perViewport];
+}
+
+// The focus of each step, by its path: a walkthrough points at a region of its capture during that step.
+function stepFocusRects(item: ViewportItem, at: string): Array<[string, unknown]> {
+  if (!Array.isArray(item.steps)) return [];
+
+  return item.steps.map((step: unknown, index): [string, unknown] => [
+    `${at}.steps[${index}].focus`,
+    typeof step === 'object' && step !== null ? (step as Record<string, unknown>).focus : undefined,
+  ]);
 }
 
 /**

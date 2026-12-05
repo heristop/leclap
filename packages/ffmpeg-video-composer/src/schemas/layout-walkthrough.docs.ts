@@ -1,0 +1,68 @@
+// The prose of the walkthrough layout (layout-walkthrough.schemas.ts), keyed by the dotted path of each key inside
+// it ('trim.from'). Attached by describeSchemaDocs() (schema-docs.ts) where a JSON schema is built, so it stays
+// out of the browser's eager load.
+
+export const WALKTHROUGH_DOCS: Record<string, string> = {
+  '':
+    'One capture shown whole in a pane of the section frame, as the evidence walkthrough shows it: redacted ' +
+    'first, trimmed, fitted with a letterbox and laid on the section background. It plays for the section ' +
+    'options.duration.',
+  type: 'Selects the walkthrough layout: one capture in a single pane on the section frame.',
+  source:
+    'The capture: a media URL or path (.png/.jpg/.webp = still image, anything else = video) or a `--video` ' +
+    'binding name. Only a binding is probed for its size.',
+  trim: 'Where the pane starts reading its capture: `from` seconds are skipped first.',
+  'trim.from': 'Seconds skipped at the start of the capture before the pane plays it (default 0).',
+  size:
+    'Capture size [w, h] in pixels, used to fit the capture only when the host cannot probe the source. Never ' +
+    'used to redact: a `redact` needs the probed size.',
+  redact:
+    'Rects of the capture to pixelate, in capture pixels (at most 8). They are pixelated before the capture is ' +
+    'trimmed or fitted, so no frame shows the pixels under them. Needs the probed capture size: the source must ' +
+    'be a `--video` binding the host can probe; without one the render stops (`redact_unavailable`).',
+  'redact.x': 'Left edge of the rect, in capture pixels (an integer, 0 or more).',
+  'redact.y': 'Top edge of the rect, in capture pixels (an integer, 0 or more).',
+  'redact.w': 'Width of the rect, in capture pixels, at least 1 (rounded outward to even pixels).',
+  'redact.h': 'Height of the rect, in capture pixels, at least 1 (rounded outward to even pixels).',
+  redactBlock: 'Pixelation block size of the `redact` rects, in capture pixels, 4 to 64 (default 16).',
+  geometry:
+    'Where the pane sits, in output-frame pixels (not scaled with the frame). Unset keys default to 0, so with ' +
+    'no geometry the pane fills the frame. A pane left 2 px or less either way is refused ' +
+    '(walkthrough_pane_collapsed).',
+  'geometry.padding': 'Px between each side of the frame and the pane (default 0).',
+  'geometry.top': 'Px between the frame top and the pane, room for a header (default 0).',
+  'geometry.bottom': 'Px between the pane and the frame foot, room for a caption (default 0).',
+  'geometry.pane':
+    'A fixed pane size [w, h] in px, placed at padding, top; replaces the size the padding, top and bottom leave.',
+  'geometry.letterbox': 'Colour behind a capture that does not fill its pane (default #000000).',
+  focus:
+    'Points at a region of the capture at each step, drawn on the composed frame. A step without a rect shows the ' +
+    'whole capture: the mark fades out (the dim lifts, the zoom pulls back), then back in at the next region. ' +
+    'Needs the capture size (probed, or the declared `size`); without it, or without drawbox (zoompan for the ' +
+    'zoom) in the FFmpeg build, the pane renders plain with a [walkthrough_focus_unavailable] warning.',
+  'focus.style':
+    'highlight: a soft-cornered box that settles onto the region with the step and glides to the next region. ' +
+    'spotlight: the pane dimmed around the region, the feathered hole settling with the step and gliding to the ' +
+    'next region. zoom: a camera that grows the region where it sits, reading the redacted capture, then pulls ' +
+    'out and pushes in to the next region. Marks release before the section ends.',
+  'focus.steps':
+    '1 to 4 steps, read in time order. Each holds its region from its `at` until the next step, or the end of the ' +
+    'section.',
+  'focus.steps.at': 'Section seconds where the step starts: the mark eases toward its region over `ramp`.',
+  'focus.steps.rect': 'The region to point at, in capture pixels; leave it out to show the whole capture.',
+  'focus.steps.rect.x': 'Left edge of the region, in capture pixels (0 or more).',
+  'focus.steps.rect.y': 'Top edge of the region, in capture pixels (0 or more).',
+  'focus.steps.rect.w': 'Width of the region, in capture pixels (at least 1).',
+  'focus.steps.rect.h': 'Height of the region, in capture pixels (at least 1).',
+  'focus.ramp':
+    'Seconds the mark takes to ease in or glide at each step, a release two thirds of it (default 0.3, the ' +
+    'caption fade; 0.4 for the zoom, whose camera travels).',
+  'focus.color': 'Colour of the highlight box (default #7C83FD) or of the spotlight dimming (default #000000).',
+  'focus.thickness': 'Stroke of the highlight box in px, 1 to 32 (default 3); the spotlight ignores it.',
+  'focus.dim':
+    'Darkness of the spotlight around the region, between 0 and 1 exclusive (default 0.5); highlight ignores it.',
+  'focus.scale': 'Zoom factor of the zoom style, 1 to 4 (default: fits the region); the other styles ignore it.',
+  'focus.padding':
+    'Pane px the zoom keeps around the region, 0 to 400: it stops where the region and this margin fill the ' +
+    'pane, and `scale` becomes its most. The other styles ignore it.',
+};

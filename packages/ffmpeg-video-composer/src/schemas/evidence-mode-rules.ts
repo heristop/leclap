@@ -10,6 +10,11 @@ const DEFAULT_CLIP_SECONDS = 6;
 // a step lasts more than two fades, and the last one more than one before the clip ends.
 export const CAPTION_FADE = 0.3;
 const MIN_STEP_SPACING = 2 * CAPTION_FADE;
+// motion.zoom.ramp's default for a zoom focus (WALKTHROUGH_ZOOM_RAMP in layout-walkthrough.schemas.ts).
+const ZOOM_RAMP = 0.4;
+// The walkthrough layout's `focus.ramp` range, (0, 2] (layout-walkthrough.schemas.ts): narrower than the 0 to 5 a
+// comparison zoom takes from motion.zoom.ramp.
+const ZOOM_RAMP_MAX = 2;
 const EPSILON = 1e-9;
 // Keys the walkthrough partial does not read: it explains one capture by its steps, with no hold to freeze, slow or
 // zoom, and nothing to wipe.
@@ -124,6 +129,25 @@ function stepsUnusedFindings(view: ViewportView): ScopeRuleFinding[] {
   ];
 }
 
+// A step's focus points at a region of the walkthrough capture; a compare draws no step, so it points at nothing.
+function focusUnusedFindings(view: ViewportView): ScopeRuleFinding[] {
+  if (view.walkthrough || !Array.isArray(view.steps)) return [];
+
+  return view.steps.flatMap((step: unknown, index: number): ScopeRuleFinding[] => {
+    if (valueAt(step, 'focus') === undefined) return [];
+
+    return [
+      {
+        path: `${view.base}.steps[${index}].focus`,
+        code: 'evidence_focus_unused',
+        message: `step ${index + 1} of viewport ${JSON.stringify(view.name)} points at a region, and a compare draws no step`,
+        hint: 'Set "mode": "walkthrough" with one capture, or remove the focus.',
+        severity: 'warn',
+      },
+    ];
+  });
+}
+
 interface Step {
   index: number;
   at: number;
@@ -209,6 +233,68 @@ function stepTimingFindings(view: ViewportView): ScopeRuleFinding[] {
   ]);
 }
 
+// The ramp of a walkthrough's zoom focus (motion.zoom.ramp, else its default); null when the viewport is not a
+// walkthrough that zooms: compare viewports, other focus styles and walkthroughs whose steps give no focus.
+function zoomRamp(merged: unknown, view: ViewportView): number | null {
+  const focused = Array.isArray(view.steps) && view.steps.some((step) => valueAt(step, 'focus') !== undefined);
+
+  if (!view.walkthrough || !focused || valueAt(merged, 'motion.focus') !== 'zoom') return null;
+
+  const given = valueAt(merged, 'motion.zoom.ramp');
+
+  return typeof given === 'number' ? given : ZOOM_RAMP;
+}
+
+function rampInRange(ramp: number): boolean {
+  return ramp > 0 && ramp <= ZOOM_RAMP_MAX;
+}
+
+// motion.zoom.ramp reaches the walkthrough layout as is: refused once, at the config key, when a walkthrough would
+// receive a ramp out of the layout's range (before the expanded section would refuse it at its own path).
+function zoomRangeFindings(merged: unknown, views: ViewportView[]): ScopeRuleFinding[] {
+  const ramp = views.map((view) => zoomRamp(merged, view)).find((value) => value !== null && !rampInRange(value));
+
+  if (ramp === undefined || ramp === null) return [];
+
+  return [
+    {
+      path: 'motion.zoom.ramp',
+      code: 'evidence_focus_ramp',
+      message: `a walkthrough zoom takes a ramp above 0 and at most ${ZOOM_RAMP_MAX}s, not ${ramp}s`,
+      hint: `Set motion.zoom.ramp above 0 and at most ${ZOOM_RAMP_MAX}, or pick another motion.focus for the walkthrough.`,
+      severity: 'error',
+    },
+  ];
+}
+
+// A zoom focus travels from one region to the next over motion.zoom.ramp: each step needs the whole ramp before the
+// next step, or the end of the clip, or the camera never settles on its region.
+function zoomRampFindings(merged: unknown, view: ViewportView): ScopeRuleFinding[] {
+  const ramp = zoomRamp(merged, view);
+
+  if (ramp === null || !rampInRange(ramp)) return [];
+
+  const steps = stepsOf(view);
+  const hint = `Space the steps more than motion.zoom.ramp (${ramp}s) apart and from the end of the clip, or lower motion.zoom.ramp.`;
+
+  return steps.flatMap((step, position) => {
+    const following = steps.at(position + 1);
+    const end = following?.at ?? view.clipSeconds;
+
+    if (end - step.at > ramp + EPSILON) return [];
+
+    if (following) {
+      const message = `(${following.at}s) comes ${ramp}s or less after step ${step.index + 1} (${step.at}s): the zoom needs its ${ramp}s ramp to reach a region`;
+
+      return [stepFinding(view, following, 'evidence_focus_ramp', message, hint)];
+    }
+
+    const message = `sits at ${step.at}s, ${ramp}s or less before the end of the ${view.clipSeconds}s clip: the zoom needs its ${ramp}s ramp to reach the region`;
+
+    return [stepFinding(view, step, 'evidence_focus_ramp', message, hint)];
+  });
+}
+
 function walkthroughKeysFindings(view: ViewportView): ScopeRuleFinding[] {
   if (!view.walkthrough) return [];
 
@@ -279,17 +365,20 @@ export function modeSideFindings(values: unknown, merged?: unknown): ScopeRuleFi
 
   if (!Array.isArray(viewports)) return [];
 
-  return viewports.flatMap((viewport: unknown, index: number) => {
-    const view = viewOf(viewport, index);
+  const views = viewports.map((viewport: unknown, index: number) => viewOf(viewport, index));
 
-    return [
+  return [
+    ...zoomRangeFindings(merged, views),
+    ...views.flatMap((view) => [
       ...sidesFindings(view),
       ...paneTitleFindings(view),
       ...stepsUnusedFindings(view),
+      ...focusUnusedFindings(view),
       ...stepTimingFindings(view),
+      ...zoomRampFindings(merged, view),
       ...walkthroughKeysFindings(view),
       ...wipeHighlightFindings(merged, view),
       ...wipeUnusedFindings(view),
-    ];
-  });
+    ]),
+  ];
 }

@@ -1,5 +1,6 @@
 // Section layouts (schemas/layout.schemas.ts) beyond the schema: the section type must render a frame,
-// every pane source must name something drawable, and a wipe must start inside the section.
+// every pane source must name something drawable, a walkthrough's a capture, and a wipe must start inside the
+// section.
 
 import type { TemplateDescriptor } from '../schemas/template.schemas';
 import { LAYOUT_SECTION_TYPES, type SectionLayout } from '../schemas/layout.schemas';
@@ -12,6 +13,7 @@ import {
 import type { Size } from '@/core/layout/comparison-geometry';
 import { wipeRegionRefusal, wipeSizeRefusal } from '../core/layout/comparison-wipe-refusal';
 import { classifyLayoutSource, type LayoutSectionRef } from '@/core/layout/sources';
+import { walkthroughRect } from '../core/layout/walkthrough-geometry';
 import { nearest } from './validation/suggest';
 import type { ValidationError } from './validation/types';
 
@@ -28,6 +30,8 @@ function refsOf(layout: SectionLayout): Array<{ ref: string; path: string }> {
   if (layout.type === 'comparison') {
     return layout.panes.map((pane, index) => ({ ref: pane.source, path: `panes[${index}].source` }));
   }
+
+  if (layout.type === 'walkthrough') return [{ ref: layout.source, path: 'source' }];
 
   return [
     { ref: layout.before, path: 'before' },
@@ -61,6 +65,38 @@ function sourceErrors(
       },
     ];
   });
+}
+
+const NOT_A_CAPTURE: Record<string, string> = {
+  color: 'a colour',
+  self: 'its own section',
+  clip: 'a section with no media file',
+};
+
+// A walkthrough shows one capture: a colour, a section or the section itself would pass as a pane source and fail
+// at render (editor/presets/layout-walkthrough.ts).
+function walkthroughSourceErrors(
+  owner: LayoutOwner,
+  sections: readonly LayoutSectionRef[],
+  path: string,
+  bindings?: Readonly<Record<string, string>>
+): ValidationError[] {
+  const layout = owner.layout;
+
+  if (layout?.type !== 'walkthrough') return [];
+
+  const source = classifyLayoutSource(layout.source, sections, owner.name ?? '', bindings);
+
+  if (!source || source.kind === 'media') return [];
+
+  return [
+    {
+      path: `${path}.layout.source`,
+      message: `"${layout.source}" names ${NOT_A_CAPTURE[source.kind]}, and a walkthrough shows one capture`,
+      code: 'walkthrough_source_not_capture',
+      hint: 'Name the capture: a media path or URL, or a --video binding.',
+    },
+  ];
 }
 
 function wipeErrors(owner: LayoutOwner, path: string): ValidationError[] {
@@ -210,6 +246,28 @@ function comparisonErrors(owner: LayoutOwner, path: string, fps: number, frame: 
   return [...checked, ...unusedWipe(layout, path), ...collapsedPane(layout, frame, path)];
 }
 
+// The walkthrough pane is frame pixels (core/layout/walkthrough-geometry.ts): a padding, top and bottom, or a fixed
+// pane, that leave it 2 px or less has nothing to scale or pad to, and FFmpeg would fail on it.
+function walkthroughPaneErrors(owner: LayoutOwner, path: string, frame: Size): ValidationError[] {
+  const layout = owner.layout;
+
+  if (layout?.type !== 'walkthrough') return [];
+
+  const rect = walkthroughRect(layout, frame);
+
+  if (rect.w > 2 && rect.h > 2) return [];
+
+  return [
+    {
+      path: `${path}.layout.geometry`,
+      message: `the geometry leaves the walkthrough pane ${rect.w}x${rect.h} on the ${frame.w}x${frame.h} frame: there is nothing to draw`,
+      code: 'walkthrough_pane_collapsed',
+      hint: 'Lower geometry.padding, top or bottom (output-frame px), or give geometry.pane more than 2 px each way.',
+      kind: 'judgement',
+    },
+  ];
+}
+
 export function validateLayouts(
   template: TemplateDescriptor,
   bindings?: Readonly<Record<string, string>>
@@ -237,8 +295,10 @@ export function validateLayouts(
 
     return [
       ...sourceErrors(section, sections as LayoutSectionRef[], path, bindings),
+      ...walkthroughSourceErrors(section, sections as LayoutSectionRef[], path, bindings),
       ...wipeErrors(section, path),
       ...comparisonErrors(section, path, fps, frame),
+      ...walkthroughPaneErrors(section, path, frame),
     ];
   });
 }

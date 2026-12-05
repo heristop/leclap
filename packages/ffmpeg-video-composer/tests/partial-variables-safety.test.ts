@@ -390,6 +390,36 @@ describe('partial variables: $when', () => {
     expect(invalid.code).toBe('partial_when_invalid');
   });
 
+  // "Does step 2 give a focus?" is a question about a list item, where optional keys live, as "is there a third
+  // step?" is about the list: a key a list item lacks reads as absent. A key a plain object lacks is still a typo.
+  it('reads a key a list item lacks as absent in a $when, and refuses one a plain object lacks', () => {
+    const partial: Bag = {
+      variables: { steps: [] },
+      sections: [
+        {
+          name: 's',
+          inputs: [
+            { $when: 'steps.0.focus', name: 'firstFocus' },
+            { $when: 'steps.1.focus', name: 'secondFocus' },
+            { $when: '!steps.1.focus', name: 'secondPlain' },
+          ],
+        },
+      ],
+    };
+    const names = (section: Bag) => (section.inputs as Bag[]).map((input) => input.name);
+    const markGate: Bag = {
+      variables: { cornerMark: null },
+      sections: [{ name: 's', box: { $when: 'cornerMark.url', x: 1 } }],
+    };
+
+    expect(names(expand(partial, { steps: [{ at: 1, focus: { x: 1 } }, { at: 2 }] }))).toEqual([
+      'firstFocus',
+      'secondPlain',
+    ]);
+    expect(refusal(markGate, { cornerMark: {} })).toMatchObject({ code: 'partial_when_unknown' });
+    expect(refusal({ ...markGate, variables: { cornerMark: {} } })).toMatchObject({ code: 'partial_when_unknown' });
+  });
+
   it('compares a variable with a value, and negates a test with !', () => {
     const switches: Bag = {
       variables: { style: 'plain', framed: true, mark: null },

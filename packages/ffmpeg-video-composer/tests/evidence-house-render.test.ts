@@ -4,7 +4,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { compile } from '@/index';
+import { compile, container, loadConfig } from '@/index';
 import { prepareHtmlLayer } from '@/core/html/html-layer';
 import { renderPoster } from '@/services/poster-node';
 import { expandSectionsSafe } from '@/core/expand-sections';
@@ -13,6 +13,9 @@ import { labelFilters, paneLabelGeometry } from '@/editor/presets/layout-labels'
 import { comparisonRects } from '@/core/layout/comparison-geometry';
 import { ComparisonLayoutSchema } from '@/schemas/layout.schemas';
 import type { ProjectConfig, TemplateDescriptor } from '@/core/types';
+import type { RenderManifest } from '@/core/determinism/manifest';
+import type AbstractFFmpeg from '@/platform/ffmpeg/AbstractFFmpeg';
+import { DryRunFFmpeg } from './fixtures/dry-run-ffmpeg';
 import { testBuildDir } from './fixtures/build-dir';
 
 // The two pieces of the LeClap house look that lean on less travelled engine paths, checked on real pixels:
@@ -367,10 +370,10 @@ const BRANCH_PARTIALS = [
   'logo-bumper',
 ];
 
-function expandShell(content: Bag, shell = 'evidence-house'): Bag {
+function expandShell(content: Bag, shell = 'evidence-house', project: Bag = { name: 'Shop' }): Bag {
   const descriptor = read(`templates/evidence/${shell}.json`);
   const partials = BRANCH_PARTIALS.map((id) => ({ id, ...read(`partials/${id}.json`) }));
-  const result = expandSectionsSafe({ ...descriptor, partials }, content, { project: { name: 'Shop' } });
+  const result = expandSectionsSafe({ ...descriptor, partials }, content, { project });
 
   if (!result.ok) throw new Error(`${result.error.code} at ${result.error.path}: ${result.error.message}`);
 
@@ -488,4 +491,103 @@ describe('evidence shells: the walkthrough and synthesis branches', () => {
 
     expect(() => expandShell({ ...BRANCH_CONTENT, viewports: [{ ...WALK_VIEWPORT, sides: [bare] }] })).not.toThrow();
   });
+});
+
+// Per-step focus (issue #243 Part B): a walkthrough whose steps name a focus region renders the `walkthrough`
+// layout with a highlight box on each region; one without any focus compiles to the very command it compiled to
+// before focus existed (the baseline was written from the kit and engine of that time). Dry run: no FFmpeg runs, the
+// probe reports a 640x480 capture.
+describe('evidence house: a walkthrough with a step focus', () => {
+  const dryDir = testBuildDir('evidence-house-focus');
+  const tour = path.join(dryDir, 'tour.mp4');
+  let realAdapter: AbstractFFmpeg;
+
+  beforeAll(async () => {
+    fs.mkdirSync(dryDir, { recursive: true });
+    fs.writeFileSync(tour, '');
+    await loadConfig(path.join(dryDir, 'none.json')).catch(() => undefined);
+    realAdapter = container.resolve<AbstractFFmpeg>('ffmpegAdapter');
+    container.registerInstance(
+      'ffmpegAdapter',
+      new DryRunFFmpeg({ duration: 8, videoCodec: 'h264', audioCodec: null, sampleRate: null, width: 640, height: 480 })
+    );
+  });
+
+  afterAll(async () => {
+    container.registerInstance('ffmpegAdapter', realAdapter);
+    await fs.promises.rm(dryDir, { recursive: true, force: true });
+  });
+
+  // The walkthrough section of the house shell, compiled alone; the build directory is normalized out. The capture
+  // is bound under its own path, so the layout probes it.
+  async function walkCommands(viewport: Bag, project?: Bag): Promise<string> {
+    const expanded = expandShell({ ...BRANCH_CONTENT, viewports: [viewport] }, 'evidence-house', project);
+    const { fields: _fields, scopes: _scopes, cover: _cover, ...global } = expanded.global as Bag;
+    const descriptor = {
+      ...expanded,
+      global: { ...global, musicEnabled: false },
+      sections: sectionsOf(expanded).filter(isWalkthrough),
+    };
+    const config = {
+      buildDir: dryDir,
+      assetsDir: path.join(kit, 'library'),
+      currentLocale: 'en',
+      userVideoPaths: { [tour]: tour },
+      audioConfig: { sampleRate: 44100, channelLayout: 'stereo' },
+      videoConfig: { orientation: 'landscape', scale: '1280:720' },
+    } as unknown as ProjectConfig;
+    let manifest: RenderManifest | undefined;
+    let failure: Error | undefined;
+    const output = await compile(config, descriptor as unknown as TemplateDescriptor, {
+      onManifest: (m) => (manifest = m),
+      onError: (e) => (failure = e),
+    });
+
+    expect(failure).toBeUndefined();
+    expect(output).not.toBeNull();
+
+    return `${(manifest as RenderManifest).graph.commands.join('\n').split(dryDir).join('<build>')}\n`;
+  }
+
+  const FOCUS = { x: 40, y: 40, w: 200, h: 100 };
+  const focused: Bag = {
+    ...WALK_VIEWPORT,
+    sides: [{ capture: tour }],
+    steps: [
+      { at: 1, text: 'Open the cart', focus: FOCUS },
+      { at: 3, text: 'Pick a size' },
+      { at: 5, text: 'Check out', focus: { x: 300, y: 200, w: 220, h: 160 } },
+    ],
+  };
+  const unfocused: Bag = {
+    ...focused,
+    steps: (focused.steps as Bag[]).map(({ focus: _focus, ...step }) => step),
+  };
+
+  it('compiles the layout with highlight boxes', async () => {
+    // The style the test is named for; the default is the spotlight.
+    const commands = await walkCommands(focused, { name: 'Shop', evidence: { motion: { focus: 'highlight' } } });
+
+    expect(commands).toContain('[wlk_c][wlk_p]overlay=32:152,drawbox=');
+    // The ring's top stroke, 3 px thick, held from the step's settle to the next step.
+    expect(commands).toMatch(/drawbox=[^,;]*h=3:[^,;]*t=fill:enable='gte\(t,1\.3\)\*lt\(t,3\)'/);
+    expect(commands).not.toContain('$color');
+  }, 120_000);
+
+  it('compiles the zoom style to a camera on the capture, with no marks', async () => {
+    const commands = await walkCommands(focused, { name: 'Shop', evidence: { motion: { focus: 'zoom' } } });
+
+    expect(commands).toContain('zoompan=');
+    expect(commands).toContain('[wlk_c][wlk_p]overlay=32:152[');
+  }, 120_000);
+
+  it('compiles a walkthrough without focus to the video section it compiled to before', async () => {
+    // Read, never a file snapshot: `-u` or a missing file must not rewrite the baseline.
+    const baseline = fs.readFileSync(
+      path.join(here, 'fixtures/evidence-baseline/walkthrough-no-focus.commands.txt'),
+      'utf8'
+    );
+
+    expect(await walkCommands(unfocused)).toBe(baseline);
+  }, 120_000);
 });

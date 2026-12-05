@@ -77,4 +77,13 @@ describe('get_template_schema guide', () => {
     expect(text).toContain('mask_layer_unknown');
     expect(text).toContain('mask_unavailable');
   });
+
+  it('teaches the comparison wipe and the walkthrough layout with its step focus', () => {
+    const text = guideText();
+
+    expect(text).toContain('reveal: "wipe"');
+    expect(text).toContain('type: "walkthrough"');
+    expect(text).toContain('highlight | spotlight | zoom');
+    expect(text).toContain('walkthrough_rect_outside_source');
+  });
 });

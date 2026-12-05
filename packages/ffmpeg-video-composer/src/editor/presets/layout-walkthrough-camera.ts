@@ -23,6 +23,8 @@ import type { LayoutEnv } from './layout-env';
 
 const WHOLE: CameraView = { scale: 1, x: 0, y: 0 };
 const EPSILON = 1e-9;
+/** The shortest pull-back out to the whole capture at the clip end: less room, and the camera holds. */
+const PULL_BACK_MIN = 0.2;
 
 export interface CameraFocus {
   scale?: number;
@@ -60,7 +62,7 @@ function viewOf(rect: Rect | null, size: Size, focus: CameraFocus, fit: Fit): Ca
  * The camera's moves: one per step, from the view the camera is on to the step's own, over its ramp (cut short by
  * the next step). A step that lasts no time is skipped and never moves the camera. With the clip's `end`, a camera
  * left on a region pulls back out to the whole capture over the marks' release span, squeezed into what the last
- * move leaves, so the clip never cuts at full magnification; it holds when the last move ends on the clip end.
+ * move leaves down to PULL_BACK_MIN, so the clip never cuts at full magnification; with less room it holds.
  */
 export function cameraMoves(
   transitions: FocusTransition[],
@@ -86,9 +88,13 @@ export function cameraMoves(
 
   if (end === undefined || !last || current === WHOLE) return moves;
 
-  const span = Math.min(focus.ramp * FOCUS_EXIT_SHARE, end - (last.at + last.span));
+  const exit = focus.ramp * FOCUS_EXIT_SHARE;
+  const span = Math.min(exit, end - (last.at + last.span));
 
-  return span > EPSILON ? [...moves, { at: end - span, span, from: current, to: WHOLE }] : moves;
+  // Shorter than PULL_BACK_MIN (or its full span, when that is shorter), it would snap out on the last frames.
+  if (span < Math.min(exit, PULL_BACK_MIN) - EPSILON) return moves;
+
+  return [...moves, { at: end - span, span, from: current, to: WHOLE }];
 }
 
 /**

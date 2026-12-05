@@ -155,9 +155,14 @@ describe('walkthrough zoom camera', () => {
       from: viewOf(A),
       to: WHOLE,
     });
-    // Squeezed into what is left after the last move, and none when the last move ends on the clip end.
-    expect(ending([{ at: 5.5, rect: A }]).at(-1)?.span).toBeCloseTo(0.1, 9);
+    // Squeezed into what is left after the last move, down to 0.2 s; with less room it holds rather than snapping
+    // out on the last frames, and none when the last move ends on the clip end.
+    expect(ending([{ at: 5.4, rect: A }]).at(-1)?.span).toBeCloseTo(0.2, 9);
+    expect(ending([{ at: 5.45, rect: A }])).toHaveLength(1);
     expect(ending([{ at: 5.6, rect: A }])).toHaveLength(1);
+    expect(
+      cameraMoves(walkthroughFocusTransitions(layout([{ at: 4.55, rect: A }]), 5), SIZE, { ramp: RAMP }, FIT, 5)
+    ).toHaveLength(1);
     // A last step without a region is already on the whole capture.
     expect(ending([{ at: 0.5, rect: A }, { at: 3 }])).toHaveLength(2);
 

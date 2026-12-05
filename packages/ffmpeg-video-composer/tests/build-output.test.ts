@@ -399,17 +399,14 @@ describe('Build Output', () => {
 
     // Headroom under the 360 KB cap above. The resolution and aspect-ratio work (core/resolution.ts, core/aspect.ts)
     // brought the eager load to about 335 KB; conditional sections and element gates (`$when`), the evidence
-    // walkthrough and the redact options then took it to 336.2 KB (344 303 bytes); 340 KB kept 4 KB for the next keys.
-    // 2026-12-04: the walkthrough layout and its per-step focus schemas brought it to 337.8 KB
-    // (345 867 bytes); 342 KB keeps 4 KB.
-    // 2026-12-04: the spotlight focus style (its schema keys only: the prose loads on demand) left it at 337.8 KB
-    // (345 921 bytes); 342 KB still keeps 4 KB.
-    // 2026-12-04: the zoom focus style (its enum value and scale / padding keys) brought it to 338.0 KB (346 095
-    // bytes); 342 KB still keeps 4 KB.
+    // walkthrough and the redact options then took it to 336.2 KB (344 303 bytes); the comparison wipe's options
+    // (2026-12-04: `layout.wipe` schema and docs) to 336.8 KB. 341 KB kept 4 KB.
+    // 2026-12-05: the walkthrough layout and its highlight, spotlight and zoom focus styles brought it to 338.5 KB
+    // (346 590 bytes); 343 KB keeps 4 KB.
     it('browser entry eager load leaves room for new keys', async () => {
       const total = [...(await browserEagerFiles()).values()].reduce((sum, file) => sum + Buffer.byteLength(file), 0);
 
-      expect(total).toBeLessThan(342 * 1024);
+      expect(total).toBeLessThan(343 * 1024);
     });
 
     // HTML layers render with Satori + resvg (WebAssembly, megabytes): never part of the eager load.

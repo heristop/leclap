@@ -244,6 +244,22 @@ describe('the evidence block of leclap.config.json', () => {
     expect(factor).toContain('"exclusiveMinimum":1');
   });
 
+  it('takes the wipe look in motion.wipe: direction, timing, ease, handle and colour', () => {
+    const wipe = (value: unknown) => issuesOf({ evidence: { motion: { wipe: value } } });
+
+    expect(wipe({ from: 'bottom', duration: 1.2, ease: 'out', handle: false, color: '#000000' })).toEqual([]);
+    expect(wipe({})).toEqual([]);
+    expect(wipe({ from: 'up' })[0]).toMatch(/^evidence\.motion\.wipe\.from: /);
+    expect(wipe({ duration: 0 })[0]).toMatch(/^evidence\.motion\.wipe\.duration: /);
+    expect(wipe({ shadow: false })[0]).toMatch(/^evidence\.motion\.wipe: /);
+
+    const motion = (evidenceConfigJsonSchema() as { properties: Record<string, Bag> }).properties.motion;
+    const properties = (motion.properties as Record<string, Bag>).wipe.properties as Record<string, Bag>;
+
+    expect(Object.keys(properties)).toEqual(['from', 'duration', 'ease', 'handle', 'color']);
+    expect(properties.from).toMatchObject({ enum: ['right', 'left', 'top', 'bottom'] });
+  });
+
   it('takes the factor rule from the comparison layout: one schema, the same message', () => {
     const layout = ComparisonLayoutSchema.safeParse({
       type: 'comparison',

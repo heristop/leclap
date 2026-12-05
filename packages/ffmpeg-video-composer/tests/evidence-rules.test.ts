@@ -589,6 +589,24 @@ describe('evidence rules: viewport mode and its sides', () => {
     expect(found).toEqual(['warn evidence_walkthrough_keys_unused viewports[0].reveal']);
   });
 
+  it('advises when a walkthrough sets wipeFrom', () => {
+    const found = rule([{ name: 'tour', mode: 'walkthrough', sides: [capture('a')], wipeFrom: 'left' }]);
+
+    expect(found).toEqual(['warn evidence_walkthrough_keys_unused viewports[0].wipeFrom']);
+  });
+
+  it('advises when a compare sets wipeFrom without reveal wipe', () => {
+    const sides = [capture('a'), capture('b')];
+
+    expect(rule([{ name: 'desktop', sides, wipeFrom: 'bottom' }])).toEqual([
+      'warn evidence_wipe_unused viewports[0].wipeFrom',
+    ]);
+    expect(rule([{ name: 'desktop', sides, reveal: 'side-by-side', wipeFrom: 'bottom' }])).toEqual([
+      'warn evidence_wipe_unused viewports[0].wipeFrom',
+    ]);
+    expect(rule([{ name: 'desktop', sides, reveal: 'wipe', wipeFrom: 'bottom' }])).toEqual([]);
+  });
+
   describe('a wipe with a highlight on each side', () => {
     const box = { x: 0, y: 0, w: 4, h: 4 };
     const lit = (reveal?: string) => ({

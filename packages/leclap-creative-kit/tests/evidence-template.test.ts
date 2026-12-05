@@ -1247,6 +1247,73 @@ describe('the phone layout: layout.portrait and layout.ringColor', () => {
   });
 });
 
+describe('evidence template: the wipe look', () => {
+  const [desktop] = CONTENT.viewports as Bag[];
+  const wipeOf = (viewport: Bag, project?: Bag, id: ShellId = 'evidence'): Bag | undefined =>
+    section(expanded(with_({ viewports: [viewport] }), project, id), 'compare_desktop').layout.wipe;
+
+  it.each(['evidence', 'evidence-dark', 'evidence-house'] as const)(
+    '%s wipes from the right in 0.8 s with a handle by default, and takes wipeFrom per viewport',
+    (id) => {
+      expect(TEMPLATE_DESCRIPTORS[id].global.fields.viewports.items.properties.wipeFrom).toMatchObject({
+        type: 'enum',
+        options: ['right', 'left', 'top', 'bottom'],
+      });
+      expect(wipeOf({ ...desktop, reveal: 'wipe' }, undefined, id)).toEqual({
+        from: 'right',
+        duration: 0.8,
+        ease: 'in-out',
+        handle: true,
+        divider: { color: '#FFFFFF' },
+      });
+      expect(wipeOf({ ...desktop, reveal: 'wipe', wipeFrom: 'bottom' }, undefined, id)?.from).toBe('bottom');
+    }
+  );
+
+  it('takes the house wipe from motion.wipe, and the viewport still turns it', () => {
+    const house = {
+      evidence: { motion: { wipe: { from: 'left', duration: 1.2, ease: 'out', handle: false, color: '#000000' } } },
+    };
+
+    expect(wipeOf({ ...desktop, reveal: 'wipe' }, house)).toEqual({
+      from: 'left',
+      duration: 1.2,
+      ease: 'out',
+      handle: false,
+      divider: { color: '#000000' },
+    });
+    expect(wipeOf({ ...desktop, reveal: 'wipe', wipeFrom: 'top' }, house)?.from).toBe('top');
+  });
+
+  it('shows the after highlight and callout once the sweep the engine draws has ended, never after the hold', () => {
+    const compare = (viewport: Bag, project?: Bag) =>
+      section(expanded(with_({ viewports: [viewport] }), project), 'compare_desktop');
+    const afterOnly = {
+      ...desktop,
+      reveal: 'wipe',
+      sides: [{ ...desktop.sides[0], highlight: undefined }, desktop.sides[1]],
+    };
+    const opacity = (cmp: Bag) => layer(cmp, 'after_callout').options.animate.opacity.map((key: Bag) => key.t);
+    const wiped = compare(afterOnly);
+    // 3 s asked on the 2.4 s hold: the sweep (and the cue) is clamped to half the hold.
+    const long = compare(afterOnly, { evidence: { motion: { wipe: { duration: 3 } } } });
+
+    expect(wiped.graphics.map((g: Bag) => g.at)).toEqual(['cue:wipe-end']);
+    expect(wiped.cues['wipe-end']).toBeCloseTo(wiped.cues.hold + 0.8, 6);
+    expect(long.cues['wipe-end']).toBeCloseTo(long.cues.hold + 1.2, 6);
+    expect(long.cues['wipe-end']).toBeLessThan(long.cues['hold-end']);
+    expect(opacity(wiped)?.slice(0, 2)).toEqual(['cue:wipe-end', 'cue:wipe-end + 0.2']);
+    // Side by side, unchanged.
+    expect(compare(desktop).graphics.map((g: Bag) => g.at)).toEqual(['cue:hold + 0.15', 'cue:hold + 0.15']);
+    expect(opacity(compare(desktop))?.slice(0, 2)).toEqual(['cue:hold - 0.2', 'cue:hold']);
+  });
+
+  it('hands no wipe to a side-by-side comparison', () => {
+    expect(wipeOf({ ...desktop, wipeFrom: 'top' })).toBeUndefined();
+    expect(wipeOf(desktop)).toBeUndefined();
+  });
+});
+
 describe('evidence template: the walkthrough and synthesis branches', () => {
   // `motion.spotlight: null` switches the comparison spotlight off only: the walkthrough keeps its own dim, and a
   // partial `motion.spotlight` falls back per key, so the layout's focus never carries a null.

@@ -143,7 +143,7 @@ function pill(env: LabelEnv, x: number, band: Band, width: number, color: string
   return [{ type: 'drawbox', values }];
 }
 
-// The after pane of a wipe mirrors its copy: the pill hugs the pane's right edge, the chip ends before it.
+// The pane on the side the after of a wipe enters from mirrors its copy: the pill hugs the pane's right edge, the chip ends before it.
 function pillX(rect: Rect, width: number, mirrored: boolean): number {
   return mirrored ? rect.x + rect.w - width : rect.x;
 }
@@ -159,15 +159,20 @@ interface Placed {
   filters: Filter[];
   /** Where the chip is anchored: the pill's far edge, or the pane edge (less the margin) when there is no pill. */
   edge: number;
-  /** The after pane of a wipe: its copy is mirrored to the right edge. */
+  /** The right-hand pane of a wipe: its copy is mirrored to the right edge. */
   mirrored: boolean;
   /** One baseline for the label and the chip, set by the label size. */
   baseline: number;
 }
 
+// The pane whose copy is mirrored to the right edge of a wipe: the after's, unless the after enters from the left.
+function wipeEntrySide(layout: ComparisonLayout): number {
+  return layout.wipe?.from === 'left' ? 0 : 1;
+}
+
 function labelPart(layout: ComparisonLayout, env: LabelEnv, index: number, rect: Rect, band: Band): Placed {
   const pane = layout.panes[index];
-  const mirrored = index === 1 && layout.reveal === 'wipe';
+  const mirrored = layout.reveal === 'wipe' && index === wipeEntrySide(layout);
   const baseline = band.top + band.height / 2 + band.size.label * CAP_RATIO;
 
   if (!pane.label) return { filters: [], edge: mirrored ? rect.x + rect.w - band.margin : rect.x, mirrored, baseline };

@@ -2274,11 +2274,38 @@
               },
               "loop": {
                 "type": ["number", "string"],
-                "description": "Seconds the pointer takes to glide back to where it began at the end of the clip, so the clip loops."
+                "description": "Seconds the pointer takes to glide back to where it began at the end of the clip, so the clip loops (0.1 to 5); 0 switches the house loop off."
+              },
+              "visible": {
+                "enum": ["on", "off"],
+                "description": "on: draw this viewport's cursor even when evidence.cursor.visible is false; off: draw none here."
+              },
+              "shadow": {
+                "enum": ["on", "off"],
+                "description": "The soft drop shadow under the pointer, on or off."
+              },
+              "smoothing": {
+                "enum": ["off", "low", "medium", "high"],
+                "description": "How softly the pointer glides: off (the recording as is), low, medium or high."
+              },
+              "click": {
+                "type": "object",
+                "properties": {
+                  "effect": {
+                    "enum": ["ripple", "none"],
+                    "description": "ripple: a ring at the hotspot; none: no ring."
+                  }
+                },
+                "additionalProperties": false,
+                "description": "What a click shows here."
+              },
+              "idle": {
+                "enum": ["on", "off"],
+                "description": "on: hide the pointer when it rests (the house timing, else after 1.5 s); off: keep it on."
               }
             },
             "additionalProperties": false,
-            "description": "This viewport's cursor look (a walkthrough's and both compare panes'), over evidence.cursor key by key (skin none: no cursor here)."
+            "description": "This viewport's cursor look (a walkthrough's and both compare panes'), over evidence.cursor key by key: each key it gives replaces the house one, both ways (visible on brings back a cursor the house hides; loop 0, shadow off, idle off switch the house ones off)."
           },
           "sides": {
             "type": "array",

@@ -45,18 +45,26 @@ function houseHidden(fields: Record<string, unknown>, project: unknown): boolean
   return house === false;
 }
 
-// Whether a viewport restyles its cursor to `none`: it draws none, whatever its sides' tracks.
-function viewportHidden(item: unknown): boolean {
-  return isRecord(item) && isRecord(item.cursor) && item.cursor.skin === 'none';
+// Whether a viewport shows its cursor: never with skin none or visible off; with visible on, even when the house look
+// hides it; otherwise as the house look says.
+function viewportShown(item: unknown, houseOff: boolean): boolean {
+  const own = isRecord(item) && isRecord(item.cursor) ? item.cursor : {};
+
+  if (own.skin === 'none' || own.visible === 'off') return false;
+
+  return own.visible === 'on' || !houseOff;
 }
 
 // Every shown side's cursor string, with where it sits in the content. A relative path is read against `base`. A side
-// whose cursor is hidden (the house look off, or its viewport's skin none) names no track: nothing is read for it.
+// whose cursor is hidden (the house look off and its viewport not switching it on, or its viewport's skin none or
+// visible off) names no track: nothing is read for it.
 function namedTracks(fields: unknown, base: string, project?: unknown): Named[] {
-  if (!isRecord(fields) || houseHidden(fields, project)) return [];
+  if (!isRecord(fields)) return [];
+
+  const houseOff = houseHidden(fields, project);
 
   return list(fields.viewports).flatMap((item, index) =>
-    list(isRecord(item) && !viewportHidden(item) ? item.sides : undefined).flatMap((side, sideIndex) => {
+    list(isRecord(item) && viewportShown(item, houseOff) ? item.sides : undefined).flatMap((side, sideIndex) => {
       const value = isRecord(side) ? side.cursor : undefined;
 
       if (typeof value !== 'string' || value === '') return [];
@@ -119,8 +127,8 @@ async function readTrack(file: string, roots: Roots): Promise<Read> {
 /**
  * The tracks the content's sides name (a walkthrough's one, a compare's two), read and parsed, keyed by the string the content wrote; and
  * why each one that could not be read was refused. `root` is the project root, `base` the content file's folder.
- * A side whose cursor is hidden (`cursor.visible: false` in the content or the project file's `evidence` block, or
- * its viewport's `cursor.skin: "none"`) is skipped. `project` is the project file's values.
+ * A side whose cursor is hidden (`cursor.visible: false` in the content or the project file's `evidence` block unless
+ * its viewport says `cursor.visible: "on"`, or its viewport's `cursor.skin: "none"` or `cursor.visible: "off"`) is skipped. `project` is the project file's values.
  */
 export async function loadCursorTracks(
   fields: unknown,

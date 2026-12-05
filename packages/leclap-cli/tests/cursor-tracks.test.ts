@@ -192,5 +192,22 @@ describe('cursor tracks', () => {
         })
       ).toHaveLength(1);
     });
+
+    // #260: a viewport switches the house visibility both ways.
+    it('reads the track of a viewport that brings back a cursor the house hides', async () => {
+      const house = { evidence: { cursor: { visible: false } } };
+
+      expect(await cursorTrackRefusals(withViewport({ cursor: { visible: 'on' } }), root, root, house)).toHaveLength(1);
+      expect(
+        await cursorTrackRefusals(withViewport({ cursor: { visible: 'on' } }, { cursor: { visible: false } }), root, root)
+      ).toHaveLength(1);
+    });
+
+    it('is not read for a viewport that switches its cursor off, or names skin none with visible on', async () => {
+      expect(await cursorTrackRefusals(withViewport({ cursor: { visible: 'off' } }), root, root)).toEqual([]);
+      expect(await cursorTrackRefusals(withViewport({ cursor: { visible: 'on', skin: 'none' } }), root, root)).toEqual(
+        []
+      );
+    });
   });
 });

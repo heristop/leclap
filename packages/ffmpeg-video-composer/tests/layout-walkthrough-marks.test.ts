@@ -47,6 +47,12 @@ function marks(target: ReturnType<typeof layout>, environment = env(), note = vi
 }
 
 const values = (filter: Filter) => filter.values as Record<string, string>;
+// What holds from the settle at 0.8 to `until`: the base in one window, the detail once it has come in (two frames).
+const SETTLED = "'gte(t,0.866667)";
+const heldAt = (drawn: Filter[], until: number) =>
+  drawn.filter((f) =>
+    [`'gte(t,0.8)*lt(t,${until})'`, `${SETTLED}*lt(t,${until})'`].includes((f.values as Record<string, string>).enable)
+  );
 const TWO = layout([
   { at: 0.5, rect: A },
   { at: 2.5, rect: B },
@@ -73,7 +79,7 @@ describe('walkthrough highlight', () => {
 
     const place = walkthroughPlace(TWO, env());
     // Half-open: the held box is gone on the frame the glide to the next region starts.
-    const held = marks(TWO).filter((f) => values(f).enable === "'gte(t,0.8)*lt(t,2.5)'");
+    const held = heldAt(marks(TWO), 2.5);
     const at = mapSourceRect(A, place.fit as NonNullable<typeof place.fit>, place.rect);
 
     // Four strokes and four corners at a lower alpha, which soften the ring's corners.
@@ -156,7 +162,7 @@ describe('walkthrough highlight', () => {
   it('releases the last mark before the section ends, not on the cut', () => {
     const drawn = marks(layout([{ at: 0.5, rect: A }]));
     const ends = drawn.map((f) => Number(/lt\(t,([\d.]+)\)/.exec(values(f).enable)?.[1]));
-    const held = drawn.filter((f) => values(f).enable === "'gte(t,0.8)*lt(t,5.8)'");
+    const held = heldAt(drawn, 5.8);
     const latest = Math.max(...ends);
     const last = drawn.filter((f) => ends[drawn.indexOf(f)] === latest);
 
@@ -211,6 +217,24 @@ describe('walkthrough highlight', () => {
     expect(moving.some((f) => values(f).w === '3' && values(f).h === '3')).toBe(false);
   });
 
+  it('fades the corners in over a few frames as the mark settles, the strokes held in one box', () => {
+    const drawn = marks(TWO);
+    const start = (f: Filter) => Number(/gte\(t,([\d.]+)\)/.exec(values(f).enable)?.[1]);
+    const alpha = (f: Filter) => Number(/@([\d.]+)$/.exec(values(f).color)?.[1]);
+    const corners = drawn
+      .filter((f) => values(f).w === '3' && values(f).h === '3' && start(f) >= 0.8 && start(f) < 2.5)
+      .sort((a, b) => start(a) - start(b));
+    const steps = [...new Set(corners.map(start))];
+    const levels = steps.map((at) => alpha(corners.find((f) => start(f) === at) as Filter));
+
+    expect(steps.length).toBeGreaterThanOrEqual(3);
+    expect(steps[0]).toBeCloseTo(0.8, 6);
+    expect(levels.every((level, i) => i === 0 || level > levels[i - 1])).toBe(true);
+    expect(levels[0]).toBeLessThan(levels.at(-1) as number);
+    // The strokes do not step: one window from the settle to the next step.
+    expect(drawn.filter((f) => values(f).enable === "'gte(t,0.8)*lt(t,2.5)'")).toHaveLength(4);
+  });
+
   it('focus without a known capture size warns and draws no mark', () => {
     const note = vi.fn();
 
@@ -244,7 +268,7 @@ describe('walkthrough spotlight', () => {
     ]);
     const place = walkthroughPlace(target, env());
     const hole = mapSourceRect(A, place.fit as NonNullable<typeof place.fit>, place.rect);
-    const held = spots(target).filter((f) => values(f).enable === "'gte(t,0.8)*lt(t,2.5)'");
+    const held = heldAt(spots(target), 2.5);
     const color = withAlpha('0x000000', 0.5);
     const full = held.filter((f) => values(f).color === color);
     const feather = { x: hole.x - 8, y: hole.y - 8, w: hole.w + 16, h: hole.h + 16 };
@@ -270,7 +294,7 @@ describe('walkthrough spotlight', () => {
         ],
         { dim }
       );
-      const held = spots(target).filter((f) => values(f).enable === "'gte(t,0.8)*lt(t,2.5)'");
+      const held = heldAt(spots(target), 2.5);
       // What each level lets through, from the hole (1) out to the full dim.
       const through = [
         1,
@@ -315,6 +339,37 @@ describe('walkthrough spotlight', () => {
 
     expect(edges.every((h, i) => h >= low && h <= high && (i === 0 || h >= edges[i - 1]))).toBe(true);
     expect(edges.filter((h) => h > low && h < high).length).toBeGreaterThan(4);
+  });
+
+  it('fades the feather bands in over a few frames as the hole settles', () => {
+    const target = SPOT([
+      { at: 0.5, rect: A },
+      { at: 2.5, rect: B },
+    ]);
+    const place = walkthroughPlace(target, env());
+    const hole = mapSourceRect(A, place.fit as NonNullable<typeof place.fit>, place.rect);
+    const start = (f: Filter) => Number(/gte\(t,([\d.]+)\)/.exec(values(f).enable)?.[1]);
+    const alpha = (f: Filter) => Number(/@([\d.]+)$/.exec(values(f).color)?.[1]);
+    // The top box of the band nearest the hole, and of the band past it, at each start from the settle.
+    const band = (offset: number) =>
+      spots(target)
+        .filter(
+          (f) =>
+            values(f).x === String(hole.x - offset) &&
+            values(f).y === String(hole.y - offset) &&
+            start(f) >= 0.8 &&
+            start(f) < 2.5
+        )
+        .sort((a, b) => start(a) - start(b));
+    const inner = band(4);
+    const outer = band(8);
+
+    expect(inner.length).toBeGreaterThanOrEqual(3);
+    expect(start(inner[0])).toBeCloseTo(0.8, 6);
+    // The band by the hole darkens from nothing, the one past it lightens from the full dim, frame by frame.
+    expect(inner.map(alpha).every((a, i, all) => i === 0 || a > all[i - 1])).toBe(true);
+    expect(outer.map(alpha).every((a, i, all) => i === 0 || a < all[i - 1])).toBe(true);
+    expect(alpha(outer[0])).toBeLessThan(0.5);
   });
 
   it('a step without focus lifts the dim', () => {

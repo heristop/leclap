@@ -4,9 +4,10 @@
 // (shorter, front-loaded, opening slightly) around a step that names no region and before the section ends, so it
 // never cuts with the clip. Stepped drawbox samples over each transition, one enable window per held region. The
 // highlight is a ring of four strokes with softened corners, the spotlight veils around a hole whose edge is
-// feathered by two lighter bands. While a mark moves or ramps only the cheap shape is sampled (the four strokes,
-// the four veils); the corners and the feather bands are drawn over held spans, one constant box each, so the
-// filter count stays bounded however long the ramp. drawbox only: an on-device filter.
+// feathered by two lighter bands (in steps of equal contrast). While a mark moves or ramps only the cheap shape is
+// sampled (the four strokes, the four veils); the corners and the feather bands are drawn over held spans, coming
+// in over their first two frames and then one constant box each, so the filter count stays bounded however long
+// the ramp (tests/layout-walkthrough-mark-budget.test.ts). drawbox only: an on-device filter.
 
 import type { Filter } from '@/core/types';
 import { WALKTHROUGH_FOCUS_RAMP, type WalkthroughLayout } from '../../schemas/layout-walkthrough.schemas';
@@ -145,11 +146,18 @@ function unavailable(place: WalkthroughPlace, env: LayoutEnv): string | null {
 
 type Note = (message: string) => void;
 
-/**
- * One mark of the focus: `rect` in frame pixels, drawn at `alpha` (relative to the peak) while `enable` holds.
- * `still` is a held mark, which gets its corners or feather; a moving or ramping one is drawn in its cheap shape.
- */
-type Draw = (rect: Rect, alpha: number, enable: string, still: boolean) => Filter[];
+/** How a style draws its mark, every rect in frame pixels and every alpha relative to the peak. */
+interface Draw {
+  /** The cheap shape of a mark that moves or ramps: the strokes, or the veils alone. */
+  moving: (rect: Rect, alpha: number, enable: string) => Filter[];
+  /** A held mark at full strength, less its detail: the same strokes, or the full dim past the feather. */
+  base: (rect: Rect, enable: string) => Filter[];
+  /** The held mark's detail (the corners, or the feather bands) at `share` of its strength; at 0 it looks moving. */
+  detail: (rect: Rect, share: number, enable: string) => Filter[];
+}
+
+/** The frames a held mark's detail takes to come in, before it holds as one box. */
+const DETAIL_FRAMES = 2;
 
 /** A style's marks for every step: the stepped samples of each transition, then the held region's mark. */
 function focusMarks(
@@ -198,7 +206,7 @@ function focusMarks(
       .map((sample) => ({ ...sample, to: Math.min(sample.to, env.duration), rect: mapped(sample.rect) }))
       .filter((sample) => sample.from < sample.to);
     const runs = mergeRuns(samples, (s) => `${s.rect.x},${s.rect.y},${s.rect.w},${s.rect.h}@${fmt(s.alpha)}`);
-    const moving = runs.flatMap((run) => draw(run.rect, run.alpha, windowExpr(run.from, run.to), false));
+    const moving = runs.flatMap((run) => draw.moving(run.rect, run.alpha, windowExpr(run.from, run.to)));
     const settled = transition.at + Math.min(entry, transition.until - transition.at);
 
     if (!transition.to || transition.until <= settled) return moving;
@@ -206,15 +214,17 @@ function focusMarks(
     return [...moving, ...held(transition.to, settled, transition.until)];
   });
 
-  // The last mark arrives over a shorter ramp when its own would run into the end, so its release still fits:
-  // entry and release shrink together, in proportion.
+  // The last mark arrives over a shorter ramp when its own would leave too little of the clip to release in: the
+  // release keeps at least half its span, or, short of room for both, the share its span has of both.
   function entryRamp(transition: FocusTransition): number {
     const room = transition.until - transition.at;
-    const needed = ramp * (1 + FOCUS_EXIT_SHARE);
+    const exit = ramp * FOCUS_EXIT_SHARE;
 
-    if (!transition.to || transition.until < env.duration || room >= needed) return ramp;
+    if (!transition.to || transition.until < env.duration) return ramp;
 
-    return (ramp * room) / needed;
+    const least = Math.min(exit / 2, (room * exit) / (ramp + exit));
+
+    return Math.min(ramp, room - least);
   }
 
   // Half-open, as the samples are: the held mark is gone on the frame the next transition starts. The last one
@@ -222,11 +232,26 @@ function focusMarks(
   function held(rect: Rect, from: number, until: number): Filter[] {
     const release = until >= env.duration ? Math.min(ramp * FOCUS_EXIT_SHARE, until - from) : 0;
     const hold = until - release;
-    const steady = hold > from ? draw(mapped(rect), 1, windowExpr(from, hold), true) : [];
+    const steady = hold > from ? still(mapped(rect), from, hold) : [];
     const samples = release > 0 ? releaseSamples(rect, hold, release, env.fps) : [];
     const inside = samples.map((s) => ({ ...s, to: Math.min(s.to, env.duration) })).filter((s) => s.from < s.to);
 
-    return [...steady, ...inside.flatMap((s) => draw(mapped(s.rect), s.alpha, windowExpr(s.from, s.to), false))];
+    return [...steady, ...inside.flatMap((s) => draw.moving(mapped(s.rect), s.alpha, windowExpr(s.from, s.to)))];
+  }
+
+  // A held mark: its base in one box over the hold, its detail coming in over the first frames, so nothing pops
+  // as the mark settles.
+  function still(rect: Rect, from: number, until: number): Filter[] {
+    const frames = Array.from({ length: DETAIL_FRAMES }, (_, f) => ({
+      start: from + f / env.fps,
+      end: Math.min(until, from + (f + 1) / env.fps),
+      share: (f + 1) / (DETAIL_FRAMES + 1),
+    })).filter((frame) => frame.start < frame.end);
+    const settled = Math.min(until, from + DETAIL_FRAMES / env.fps);
+    const ramping = frames.flatMap((frame) => draw.detail(rect, frame.share, windowExpr(frame.start, frame.end)));
+    const full = settled < until ? draw.detail(rect, 1, windowExpr(settled, until)) : [];
+
+    return [...draw.base(rect, windowExpr(from, until)), ...ramping, ...full];
   }
 }
 
@@ -241,14 +266,22 @@ export function highlightMarks(
     const color = scope.color(focus.color ?? BRAND);
     const thickness = Math.round(focus.thickness ?? THICKNESS);
 
-    return (rect, alpha, enable, still) => {
-      // A region too small for its ring is one filled box, so it never disappears.
-      if (rect.w <= 2 * thickness || rect.h <= 2 * thickness) return boxes([rect], withAlpha(color, alpha), enable);
+    // A region too small for its ring is one filled box, so it never disappears.
+    function tiny(rect: Rect): boolean {
+      return rect.w <= 2 * thickness || rect.h <= 2 * thickness;
+    }
 
-      const { strokes, corners } = ring(rect, thickness);
-      const edges = boxes(strokes, withAlpha(color, alpha), enable);
+    function shape(rect: Rect, alpha: number, enable: string): Filter[] {
+      if (tiny(rect)) return boxes([rect], withAlpha(color, alpha), enable);
 
-      return still ? [...edges, ...boxes(corners, withAlpha(color, alpha * CORNER), enable)] : edges;
+      return boxes(ring(rect, thickness).strokes, withAlpha(color, alpha), enable);
+    }
+
+    return {
+      moving: shape,
+      base: (rect, enable) => shape(rect, 1, enable),
+      detail: (rect, share, enable) =>
+        tiny(rect) ? [] : boxes(ring(rect, thickness).corners, withAlpha(color, CORNER * share), enable),
     };
   });
 }
@@ -274,20 +307,28 @@ export function spotlightMarks(
     const dim = focus.dim ?? DIM;
 
     // The full dim stops two bands from the hole; the bands feather the edge.
-    return (hole, alpha, enable, still) => {
-      const [inner, outer] = [clip(grow(hole, FEATHER), place.rect), clip(grow(hole, 2 * FEATHER), place.rect)];
-      function tone(share: number): string {
-        return withAlpha(color, featherAlpha(dim, share) * alpha);
-      }
+    function bands(hole: Rect): { inner: Rect; outer: Rect } {
+      return { inner: clip(grow(hole, FEATHER), place.rect), outer: clip(grow(hole, 2 * FEATHER), place.rect) };
+    }
 
+    function tone(alpha: number): string {
+      return withAlpha(color, alpha);
+    }
+
+    return {
       // Moving, the veils alone stop halfway through the feather.
-      if (!still) return boxes(veils(place.rect, inner), tone(1), enable);
+      moving: (hole, alpha, enable) => boxes(veils(place.rect, bands(hole).inner), tone(dim * alpha), enable),
+      base: (hole, enable) => boxes(veils(place.rect, bands(hole).outer), tone(dim), enable),
+      // From the moving look (the outer band at the full dim, nothing by the hole) to the feather.
+      detail: (hole, share, enable) => {
+        const { inner, outer } = bands(hole);
+        const far = dim + (featherAlpha(dim, 2 / 3) - dim) * share;
 
-      return [
-        ...boxes(veils(place.rect, outer), tone(1), enable),
-        ...boxes(veils(outer, inner), tone(2 / 3), enable),
-        ...boxes(veils(inner, clip(hole, place.rect)), tone(1 / 3), enable),
-      ];
+        return [
+          ...boxes(veils(outer, inner), tone(far), enable),
+          ...boxes(veils(inner, clip(hole, place.rect)), tone(featherAlpha(dim, 1 / 3) * share), enable),
+        ];
+      },
     };
   });
 }

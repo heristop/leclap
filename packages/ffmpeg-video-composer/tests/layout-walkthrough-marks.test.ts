@@ -200,7 +200,7 @@ describe('walkthrough highlight', () => {
 
   it('never stacks two marks on one frame, whatever the timing', () => {
     const C = { x: 300, y: 200, w: 220, h: 160 };
-    const cases: Array<[Array<{ at: number; rect?: typeof A }>, Partial<LayoutEnv>]> = [
+    const cases: Array<[Array<{ at: number; rect?: typeof A }>, Partial<LayoutEnv>, Record<string, unknown>?]> = [
       [
         [
           { at: 1, rect: A },
@@ -237,11 +237,28 @@ describe('walkthrough highlight', () => {
         ],
         { fps: 25 },
       ],
+      // A short ramp whose sampled entry would overrun the next step's start by a fraction of a sample.
+      [
+        [
+          { at: 1, rect: A },
+          { at: 1.26, rect: C },
+        ],
+        {},
+        { ramp: 0.25 },
+      ],
+      [
+        [
+          { at: 1, rect: A },
+          { at: 1.26, rect: C },
+        ],
+        { fps: 60 },
+        { ramp: 0.25 },
+      ],
     ];
 
-    for (const [steps, overrides] of cases) {
+    for (const [steps, overrides, focus] of cases) {
       const environment = env(overrides);
-      const target = SPOT(steps);
+      const target = SPOT(steps, focus);
       const { rect } = walkthroughPlace(target, environment);
       // A pixel in the pane's corner, far from every region: only the full dim ever covers it.
       const [px, py] = [rect.x + 1, rect.y + 1];
@@ -252,7 +269,8 @@ describe('walkthrough highlight', () => {
       });
 
       for (let n = 0; n < environment.duration * environment.fps; n++) {
-        const t = (n + 0.5) / environment.fps;
+        // A frame's t is its start, as drawbox reads it against the rounded window bounds.
+        const t = n / environment.fps;
         const on = covering.filter((f) => {
           const [, from, to] = /gte\(t,([\d.]+)\)\*lt\(t,([\d.]+)\)/.exec(values(f).enable) ?? [];
 

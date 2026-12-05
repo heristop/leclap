@@ -208,13 +208,18 @@ function focusMarks(
 
     shown = step.to;
 
-    const sampled = glideSamples(transition, entry, rate);
+    // A sample is cut at the next step's start: a ramp that is not a whole number of samples would otherwise
+    // overrun it, and both marks would draw on that frame.
+    const sampled = glideSamples(transition, entry, rate).map((sample) => ({
+      ...sample,
+      to: Math.min(sample.to, transition.until),
+    }));
     const samples = sampled
       .map((sample) => ({ ...sample, to: Math.min(sample.to, env.duration), rect: mapped(sample.rect) }))
       .filter((sample) => sample.from < sample.to);
     const runs = mergeRuns(samples, (s) => `${s.rect.x},${s.rect.y},${s.rect.w},${s.rect.h}@${fmt(s.alpha)}`);
     const moving = runs.flatMap((run) => draw.moving(run.rect, run.alpha, windowExpr(run.from, run.to)));
-    // Where the last sample ends, on whole frames: the held mark (or its release) starts there, never on a frame
+    // Where the last sample ends, on whole samples: the held mark (or its release) starts there, never on a frame
     // the transition still draws.
     const settled = sampled.at(-1)?.to ?? transition.at;
 
@@ -234,7 +239,7 @@ function focusMarks(
     const least = Math.min(exit / 2, (room * exit) / (ramp + exit));
     const shortened = room - least;
 
-    // On whole frames, so the entry's samples end where it says and the release keeps its room.
+    // On whole samples, so the entry's samples end where it says and the release keeps its room.
     return shortened >= ramp ? ramp : Math.max(1, Math.floor(shortened * rate + EPSILON)) / rate;
   }
 

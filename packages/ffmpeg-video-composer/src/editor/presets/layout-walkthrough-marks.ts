@@ -157,8 +157,10 @@ interface Draw {
   detail: (rect: Rect, share: number, enable: string) => Filter[];
 }
 
-/** The frames a held mark's detail takes to come in, before it holds as one box. */
+/** The samples a held mark's detail takes to come in, before it holds as one box. */
 const DETAIL_FRAMES = 2;
+/** The most samples a second a mark takes: each one is a set of drawbox filters in the graph. */
+const MARK_RATE = 30;
 
 /** A style's marks for every step: the stepped samples of each transition, then the held region's mark. */
 function focusMarks(
@@ -183,6 +185,9 @@ function focusMarks(
   const fit = place.fit as NonNullable<WalkthroughPlace['fit']>;
   const ramp = focus.ramp ?? WALKTHROUGH_FOCUS_RAMP;
   const draw = drawing(focus, env);
+  // Samples a second: the frame rate, at most MARK_RATE, so a 60 fps render steps its marks every other frame and
+  // costs what a 30 fps one does.
+  const rate = Math.min(env.fps, MARK_RATE);
 
   function mapped(rect: Rect): Rect {
     return mapSourceRect(rect, fit, place.rect);
@@ -203,7 +208,7 @@ function focusMarks(
 
     shown = step.to;
 
-    const sampled = glideSamples(transition, entry, env.fps);
+    const sampled = glideSamples(transition, entry, rate);
     const samples = sampled
       .map((sample) => ({ ...sample, to: Math.min(sample.to, env.duration), rect: mapped(sample.rect) }))
       .filter((sample) => sample.from < sample.to);
@@ -230,7 +235,7 @@ function focusMarks(
     const shortened = room - least;
 
     // On whole frames, so the entry's samples end where it says and the release keeps its room.
-    return shortened >= ramp ? ramp : Math.max(1, Math.floor(shortened * env.fps + EPSILON)) / env.fps;
+    return shortened >= ramp ? ramp : Math.max(1, Math.floor(shortened * rate + EPSILON)) / rate;
   }
 
   // Half-open, as the samples are: the held mark is gone on the frame the next transition starts. The last one
@@ -239,7 +244,7 @@ function focusMarks(
     const release = until >= env.duration ? Math.min(ramp * FOCUS_EXIT_SHARE, until - from) : 0;
     const hold = until - release;
     const steady = hold > from ? still(mapped(rect), from, hold) : [];
-    const samples = release > 0 ? releaseSamples(rect, hold, release, env.fps) : [];
+    const samples = release > 0 ? releaseSamples(rect, hold, release, rate) : [];
     const inside = samples.map((s) => ({ ...s, to: Math.min(s.to, env.duration) })).filter((s) => s.from < s.to);
 
     return [...steady, ...inside.flatMap((s) => draw.moving(mapped(s.rect), s.alpha, windowExpr(s.from, s.to)))];
@@ -249,11 +254,11 @@ function focusMarks(
   // as the mark settles.
   function still(rect: Rect, from: number, until: number): Filter[] {
     const frames = Array.from({ length: DETAIL_FRAMES }, (_, f) => ({
-      start: from + f / env.fps,
-      end: Math.min(until, from + (f + 1) / env.fps),
+      start: from + f / rate,
+      end: Math.min(until, from + (f + 1) / rate),
       share: (f + 1) / (DETAIL_FRAMES + 1),
     })).filter((frame) => frame.start < frame.end);
-    const settled = Math.min(until, from + DETAIL_FRAMES / env.fps);
+    const settled = Math.min(until, from + DETAIL_FRAMES / rate);
     const ramping = frames.flatMap((frame) => draw.detail(rect, frame.share, windowExpr(frame.start, frame.end)));
     const full = settled < until ? draw.detail(rect, 1, windowExpr(settled, until)) : [];
 

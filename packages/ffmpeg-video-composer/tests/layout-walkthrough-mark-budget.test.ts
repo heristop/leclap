@@ -14,7 +14,8 @@ function count(
   style: 'highlight' | 'spotlight',
   steps: Array<{ at: number; rect?: typeof A }>,
   ramp: number,
-  fps: number
+  fps: number,
+  duration = steps.length * 2.5
 ) {
   const layout = WalkthroughLayoutSchema.parse({
     type: 'walkthrough',
@@ -26,7 +27,7 @@ function count(
     width: 1280,
     height: 720,
     fps,
-    duration: steps.length * 2.5,
+    duration,
     self: 'walkthrough',
     sections: [],
     input: (key) => `input:${key}`,
@@ -39,24 +40,33 @@ function count(
 }
 
 const WORST = [{ at: 0, rect: A }, { at: 2.5, rect: B }, { at: 5 }, { at: 7.5, rect: A }];
+// The last step keeps more than ramp + exit (2 + 4/3 s) before the end: its entry is not shortened, so it samples
+// the full ramp and then the full release, the most a step can cost.
+const WORST_DURATION = 7.5 + 3.5;
 const DEFAULT = [{ at: 0.5, rect: A }, { at: 2.5 }, { at: 4.5, rect: B }];
 
 describe('walkthrough mark filter budget', () => {
+  it('costs no more at a higher frame rate: the marks sample at most 30 times a second', () => {
+    expect(count('spotlight', WORST, 2, 120, WORST_DURATION)).toBe(count('spotlight', WORST, 2, 30, WORST_DURATION));
+  });
+
   it('keeps the default three-step evidence walkthrough small', () => {
     expect(count('highlight', DEFAULT, 0.3, 30)).toBeLessThanOrEqual(160);
     expect(count('spotlight', DEFAULT, 0.3, 30)).toBeLessThanOrEqual(170);
   });
 
   it('bounds the highlight at the schema worst case (4 steps, ramp 2 s, 60 fps)', () => {
-    const n = count('highlight', WORST, 2, 60);
+    const n = count('highlight', WORST, 2, 60, WORST_DURATION);
 
-    expect(n).toBeLessThanOrEqual(1600);
+    // 1048 for the highlight and 1084 for the spotlight: the marks sample at most 30 times a second.
+    expect(n).toBeLessThanOrEqual(1200);
   });
 
   it('bounds the spotlight at the schema worst case (4 steps, ramp 2 s, 60 fps)', () => {
-    const n = count('spotlight', WORST, 2, 60);
+    const n = count('spotlight', WORST, 2, 60, WORST_DURATION);
 
-    expect(n).toBeLessThanOrEqual(1600);
+    // 1048 for the highlight and 1084 for the spotlight: the marks sample at most 30 times a second.
+    expect(n).toBeLessThanOrEqual(1200);
   });
 
   it('never schedules a mark past the section end, with a ramp running into it or a step past it', () => {

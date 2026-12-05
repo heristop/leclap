@@ -6,6 +6,7 @@
 import type { CursorEvent } from '../../core/cursor/cursor-track';
 import type { CursorSample, PressWindow } from '../../core/cursor/cursor-path';
 import type { WalkthroughCursor } from '../../schemas/layout-cursor.schemas';
+import { findLast } from '../../core/array-compat';
 import { fmt } from '../../core/motion/hermite';
 import type { LayoutEnv } from './layout-env';
 
@@ -57,7 +58,7 @@ function settle(u: number): number {
 
 /** The samples with the glide back: from where the path is at the start of it to the first sample, at the last. */
 export function loopedSamples(samples: readonly CursorSample[], loop: Loop, duration: number): CursorSample[] {
-  const from = samples.findLast((sample) => sample.t <= loop.start) ?? samples[0];
+  const from = findLast(samples, (sample) => sample.t <= loop.start) ?? samples[0];
   const home = samples[0];
 
   return samples.map((sample) => {

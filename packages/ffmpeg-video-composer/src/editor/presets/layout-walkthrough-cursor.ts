@@ -1,7 +1,7 @@
 // The cursor of a walkthrough or a comparison pane, drawn on its canvas (layout-cursor-canvas.ts): the fitted pane of a
 // walkthrough, so the spotlight veils dim it like the rest and the highlight box sits above it; the supersampled
 // capture the zoom's camera films, so the camera carries it and it scales with the zoom; a comparison pane's trimmed
-// capture, so the slow motion, the hold and the wipe carry it like the capture.
+// and slowed capture, so the hold and the wipe carry it like the capture.
 //
 // - The track is shifted into clip time, clamped, smoothed, pinned on each press, simplified and mapped onto the
 //   canvas (layout-cursor-plan.ts); one overlay lays the sprite with its hotspot on it, between pixels: a gridded sprite,
@@ -29,7 +29,7 @@ import { cursorSpriteUrl } from './cursor-sprite';
 import { rippleChains } from './layout-walkthrough-ripple';
 import { enableOf, type SpanSkin } from './layout-walkthrough-cursor-follow';
 import { linearOpacitySteps } from './layer-opacity';
-import { cursorPlan, hexOf, type CursorPlan } from './layout-cursor-plan';
+import { cursorPlan, hexOf } from './layout-cursor-plan';
 import { gridSprite, placement, windowFilters, type GridWindow } from './layout-cursor-subpixel';
 import { imageGrid, imageSpriteChains } from './layout-cursor-image';
 import {
@@ -41,7 +41,8 @@ import {
   splitOutputs,
   type BlurWindow,
 } from './layout-cursor-blur';
-import type { CursorCanvas, CursorEnv } from './layout-cursor-canvas';
+import type { CursorCanvas, CursorPlan } from './layout-cursor-canvas';
+import type { CursorEnv } from './layout-cursor-env';
 import type { LayoutEnv } from './layout-env';
 
 const DEFAULT_PRESS = 0.85;
@@ -56,6 +57,8 @@ const SIZE_TOLERANCE = 2;
 // cursor on any whole pixel (on yuv420p it aligns x and y to even ones).
 const OPAQUE: Filter = { type: 'format', value: 'yuv444p' };
 const NEEDS = ['overlay', 'scale', 'loop', 'crop'];
+/** What a motion blur adds: the cursor leg split into its ghosts, each faded. */
+const BLUR_NEEDS = ['split', 'colorchannelmixer'];
 
 export type CursorCode = 'cursor_track_size_mismatch' | 'cursor_track_unreadable';
 
@@ -105,7 +108,8 @@ function assertSameSize(track: CursorTrack, size: Size, env: CursorEnv): void {
 }
 
 // 1 at rest, the press scale while the button is down: in over PRESS_IN (two frames: linear reads the same), out over
-// PRESS_OUT with a cubic ease-out, so the release springs back. Short on purpose: it is evaluated per frame.
+// PRESS_OUT with a cubic ease-out, so the release springs back. Short on purpose: it is evaluated per frame. Presses
+// that overlap add up, so the sum is capped at one: the factor never falls under the press scale (nor reaches 0).
 function pressFactor(presses: readonly PressWindow[], depth: number): string {
   const terms = presses.map((press) => {
     const up = Math.max(press.up, press.down + PRESS_IN);
@@ -114,7 +118,7 @@ function pressFactor(presses: readonly PressWindow[], depth: number): string {
     return `clip((t-${fmt(press.down)})/${fmt(PRESS_IN)},0,1)-1+${release}`;
   });
 
-  return `1-${fmt(1 - depth)}*(${terms.join('+')})`;
+  return `1-${fmt(1 - depth)}*min(1,${terms.join('+')})`;
 }
 
 // The press factor expression, or null when the cursor is not pressed.
@@ -239,8 +243,9 @@ function ripplesOf(plan: CursorPlan, cursor: WalkthroughCursor, env: CursorEnv, 
 }
 
 // Why a cursor cannot be drawn with this build or capture, or null.
-function blockReason(env: LayoutEnv, known: boolean): string | null {
-  const missing = NEEDS.find((filter) => env.missing?.has(filter));
+function blockReason(cursor: WalkthroughCursor, env: LayoutEnv, known: boolean): string | null {
+  const needs = blurThreshold(cursor) === null ? NEEDS : [...NEEDS, ...BLUR_NEEDS];
+  const missing = needs.find((filter) => env.missing?.has(filter));
 
   if (missing) return `this FFmpeg build has no ${missing}`;
 
@@ -252,7 +257,7 @@ function blockReason(env: LayoutEnv, known: boolean): string | null {
  * advisory says why, once its track is checked (an unreadable one stops the render whatever the build).
  */
 export function cursorBlocked(cursor: WalkthroughCursor, host: CursorEnv, known: boolean): boolean {
-  const reason = blockReason(host, known);
+  const reason = blockReason(cursor, host, known);
 
   if (!reason) return false;
 
@@ -281,7 +286,9 @@ export function drawCursor(
 
   assertSameSize(track, canvas.size, env);
 
-  const plan = cursorPlan(cursor, track, canvas, env);
+  const clock = canvas.retime;
+  const made = cursorPlan(cursor, track, canvas, clock ? { ...env, duration: clock.duration } : env);
+  const plan = made && clock ? clock.plan(made) : made;
   const legs = plan ? legsOf(plan, env) : null;
 
   if (!plan || !legs) return null;

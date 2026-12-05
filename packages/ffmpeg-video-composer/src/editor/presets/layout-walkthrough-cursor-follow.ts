@@ -5,7 +5,7 @@
 import type { CursorEvent } from '../../core/cursor/cursor-track';
 import { fmt } from '../../core/motion/hermite';
 import type { CursorSkin } from './cursor-sprite';
-import type { CursorEnv } from './layout-cursor-canvas';
+import type { CursorEnv } from './layout-cursor-env';
 
 /** Page cursor switches drawn per clip at most (each adds a window to an overlay's enable): later ones hold the last. */
 const MAX_SWITCHES = 48;

@@ -15,23 +15,10 @@
 import type { Filter, FilterGraphChain } from '../../core/types';
 import { fmt } from '../../core/motion/hermite';
 import { CURSOR_GRID, type GridWindow } from './layout-cursor-subpixel';
-import type { CursorEnv } from './layout-cursor-canvas';
+import type { CursorEnv } from './layout-cursor-env';
+import type { CursorImage, CursorImageSkin } from './cursor-image-file';
 
-/** The raster types a cursor image may have: each pins FFmpeg's decoder. */
-export type CursorImageType = 'png' | 'webp';
-
-/** An image the host loaded for a cursor skin: where FFmpeg reads it, its pixel size and its type from its bytes. */
-export interface CursorImage {
-  path: string;
-  width: number;
-  height: number;
-  type: CursorImageType;
-}
-
-export interface CursorImageSkin {
-  image: string;
-  hotspot: readonly [number, number];
-}
+export type { CursorImage, CursorImageSkin, CursorImageType } from './cursor-image-file';
 
 /** The largest side of a cursor image, in pixels: past it the image is not drawn (the CLI refuses it first). */
 export const CURSOR_IMAGE_MAX = 512;

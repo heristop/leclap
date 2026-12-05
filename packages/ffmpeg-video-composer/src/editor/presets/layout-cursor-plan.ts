@@ -13,15 +13,14 @@ import {
   cursorSamples,
   pressWindows,
   visibilityKeys,
-  type CursorSample,
-  type PressWindow,
 } from '../../core/cursor/cursor-path';
 import { CURSOR_SKIN_COLORS, cursorHex, type CursorSpriteSpec } from './cursor-sprite';
-import { frameAt, pageSpans, type SkinSpan } from './layout-walkthrough-cursor-follow';
+import { frameAt, pageSpans } from './layout-walkthrough-cursor-follow';
 import { loopOf, loopedPresses, loopedSamples, loopedShown, loopedSpans } from './layout-walkthrough-cursor-loop';
 import { cappedPresses, followedSpan, idleCycles, withinSpan } from './layout-walkthrough-cursor-bounds';
-import { checkHotspot, loadedImage, type CursorImage, type CursorImageSkin } from './layout-cursor-image';
-import type { CursorCanvas, CursorEnv } from './layout-cursor-canvas';
+import { checkHotspot, loadedImage } from './layout-cursor-image';
+import type { CursorCanvas, CursorPlan } from './layout-cursor-canvas';
+import type { CursorEnv } from './layout-cursor-env';
 
 const DEFAULT_IDLE = { after: 1.5, fade: 0.25 };
 /** The arrow's height at size 1 on a 1× capture, before the fit scales it: a little over an OS pointer. */
@@ -35,23 +34,6 @@ export const CURSOR_DESIGN = 24;
 const TOLERANCE = 0.5;
 const KEY_TARGET = 48;
 const KEY_MAX = 96;
-
-export interface CursorPlan {
-  /** The hotspot's path on the canvas. */
-  keys: CursorSample[];
-  presses: PressWindow[];
-  /** The presses that draw a ripple: those that came up before the glide back. */
-  rings: PressWindow[];
-  visible: Array<{ t: number; v: number }>;
-  /** The sprite at its canvas scale (which may pass the drawn cap: layout-cursor-subpixel.ts scales it up). */
-  sprite: CursorSpriteSpec;
-  /** With `follow: "page"`, the skins in turn; a single span draws the one sprite, with no switching. */
-  spans: SkinSpan[];
-  /** The cursor height on the canvas (px). */
-  height: number;
-  /** The project's own image the `image` spans draw (`skin: { image, hotspot }`), as the host loaded it; else null. */
-  image: { skin: CursorImageSkin; file: CursorImage } | null;
-}
 
 export function hexOf(env: CursorEnv, token: string | undefined, fallback: string): string {
   return cursorHex(env.color(token ?? fallback)) ?? (cursorHex(fallback) as string);

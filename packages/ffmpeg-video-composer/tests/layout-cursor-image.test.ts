@@ -263,4 +263,21 @@ describe('cursor image skin', () => {
       expect(label.startsWith('input:') || label === 'walkthrough' || produced.has(label)).toBe(true);
     }
   });
+
+  it('draws the image on a slowed comparison pane, planned on the capture clock and retimed with it', () => {
+    const e = env({ sizes: [SIZE, SIZE], duration: 4 });
+    const pane = (source: string) => ({ source, cursor: { track: TRACK, skin: SKIN } });
+    const comparison = ComparisonLayoutSchema.parse({
+      type: 'comparison',
+      duration: 4,
+      slowmo: { at: 1, span: 1, factor: 0.5 },
+      panes: [pane('before.webm'), pane('after.webm')],
+    });
+    const chains = comparisonGraph(comparison, e);
+
+    expect([...e.inputs.entries()].filter(([key]) => key.endsWith('_cursor'))).toEqual(
+      expect.arrayContaining([['cmp_k0_cursor', { url: PEN.path, still: false, image: 'png' }]])
+    );
+    expect(chains.some((chain) => chain.inputs?.includes('input:cmp_k0_cursor'))).toBe(true);
+  });
 });

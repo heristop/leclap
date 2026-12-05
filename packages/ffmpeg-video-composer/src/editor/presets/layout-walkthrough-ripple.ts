@@ -2,7 +2,7 @@ import type { Filter, FilterGraphChain } from '../../core/types';
 import type { PressWindow } from '../../core/cursor/cursor-path';
 import { fmt } from '../../core/motion/hermite';
 import { RING_MAX_SCALE, cursorSpriteLayout, cursorSpriteUrl, evenSize, type CursorSpriteSpec } from './cursor-sprite';
-import type { CursorEnv } from './layout-cursor-canvas';
+import type { CursorEnv } from './layout-cursor-env';
 
 // The ripple of the walkthrough cursor: one fine ring per press, centred on the press point in pane pixels. It starts
 // on the release, when the page reacts to the click, grows from RING_START of its radius with a quartic ease-out and
@@ -67,7 +67,8 @@ export function rippleChains(
 
   if (presses.length === 0) return { chains: [], out: picture };
 
-  // The ring is drawn at its size up to the largest cursor; past the sprite's cap (never, within the height clamp) the leg scales it up.
+  // The ring is drawn at its size up to the sprite's cap; past it (a cursor drawn on a supersampled or unfitted capture,
+  // whose canvas height passes the clamp) the leg scales it up, and the zoom or the fit brings it back down.
   const wanted = (RING_RADIUS * look.height) / RING_DESIGN;
   const scale = Number(Math.min(RING_MAX_SCALE, wanted).toFixed(3));
   const spec: CursorSpriteSpec = { skin: 'ring', scale, color: look.color, outline: look.outline, shadow: false };

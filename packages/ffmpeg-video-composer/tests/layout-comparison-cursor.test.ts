@@ -12,6 +12,7 @@ import { evaluateExpr } from '@/services/geometry/drawtext-expr';
 
 const SIZE = { w: 1024, h: 768 };
 const move = (t: number, x: number, y: number) => ({ t, x, y, type: 'move' });
+const KINDS = ['arrow', 'hand', 'ibeam'] as const;
 const TRACK = {
   version: 1,
   size: [1024, 768],
@@ -129,16 +130,16 @@ describe('comparison pane cursor', () => {
     expect([...e.inputs.keys()]).toEqual(expect.arrayContaining(['cmp_k0_ring', 'cmp_k1_ring']));
   });
 
-  it('draws the cursor before the slow motion and the hold, so both carry it', () => {
+  it('draws the cursor after the slow motion and before the hold, so the hold carries it', () => {
     const chains = comparisonGraph(
       layout([{ track: TRACK }, undefined], { slowmo: { at: 1, span: 1, factor: 0.5 }, hold: { at: 2, for: 1 } }),
       env()
     );
+    const head = chainTo(chains, 'cmp_u0');
     const body = chainFrom(chains, 'cmp_v0');
-    const types = body.filters.map((f) => f.type);
 
-    expect(types[0]).toBe('setpts');
-    expect(types).toContain('loop');
+    expect(head.filters.map((f) => f.type)).toEqual(['trim', 'setpts', 'setpts', 'fps']);
+    expect(body.filters.map((f) => f.type)).toContain('loop');
   });
 
   it('draws the cursor before the overview split, so both passes show it', () => {
@@ -189,12 +190,14 @@ describe('comparison pane cursor', () => {
   });
 
   it('caps every per-pane path like a walkthrough, at the worst the schema allows', () => {
+    // Every flick switches the page cursor, so each pane draws all three skins, each with its ghosts.
     const clicks = Array.from({ length: 2500 }, (_, i) => [
-      { t: i * 0.02, x: (i * 37) % 1024, y: 300, type: 'down' },
-      { t: i * 0.02 + 0.01, x: (i * 37) % 1024, y: 300, type: 'up' },
+      { t: i * 0.02, x: (i * 37) % 1024, y: 300, type: 'down', kind: KINDS[i % 3] },
+      { t: i * 0.02 + 0.01, x: (i * 37) % 1024, y: 300, type: 'up', kind: KINDS[i % 3] },
     ]).flat();
     const track = { version: 1, size: [1024, 768], events: clicks };
     const warn = vi.fn();
+    const e = env({ warn, duration: 72, fps: 60 });
     const started = performance.now();
     const chains = comparisonGraph(
       layout(
@@ -208,12 +211,234 @@ describe('comparison pane cursor', () => {
           hold: { at: 2, for: 10 },
         }
       ),
-      env({ warn, duration: 72, fps: 60 })
+      e
     );
 
     expect(performance.now() - started).toBeLessThan(3000);
     expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^\[cursor_presses_capped\] comparison pane 0:.*first 24/));
     expect(chains.filter((c) => c.outputs?.some((label) => label.startsWith('cmp_k0_rg')))).toHaveLength(24);
+    expect([...e.inputs.keys()]).toEqual(
+      expect.arrayContaining(['cmp_k0_cursor', 'cmp_k0_cursor1', 'cmp_k0_cursor2', 'cmp_k1_cursor2'])
+    );
+    expect(chains.filter((c) => c.inputs?.[1]?.startsWith('cmp_k0_ga'))).toHaveLength(9);
     expect(json(chains).length).toBeLessThan(512 * 1024);
+  });
+
+  it('draws the cursor once per pass of a slowed overview, still bounded at the worst the schema allows', () => {
+    // The worst the schema allows: 5,000 events, a press in every four, corner-to-corner flicks switching the page
+    // cursor through its three kinds; the largest cursor, the deepest press, blur at its lowest threshold, a 59 s slow
+    // motion at 0.01 (a 98-minute pass), a hold, an overview and a wipe: two panes, each drawn twice.
+    const events = Array.from({ length: 5000 }, (_, i) => {
+      const flick = Math.floor(i / 4);
+      const type = ['move', 'down', 'up', 'move'][i % 4];
+
+      return {
+        t: flick * 0.05 + (i % 4) * 0.005,
+        x: flick % 2 ? 1024 : 0,
+        y: (flick * 97) % 768,
+        type,
+        kind: KINDS[flick % 3],
+      };
+    });
+    const track = { version: 1, size: [1024, 768], events };
+    const cursor = {
+      track,
+      follow: 'page',
+      motionBlur: { threshold: 2 },
+      click: { pressScale: 0.5 },
+      size: 4,
+      smoothing: 'off',
+    };
+    const warn = vi.fn();
+    const e = env({ warn, duration: 7000, fps: 60 });
+    const started = performance.now();
+    const chains = comparisonGraph(
+      ComparisonLayoutSchema.parse({
+        type: 'comparison',
+        duration: 60,
+        panes: [
+          { source: '0.webm', cursor, redact: [{ x: 0, y: 0, w: 50, h: 50 }] },
+          { source: '1.webm', cursor },
+        ],
+        reveal: 'wipe',
+        slowmo: { at: 0.5, span: 59, factor: 0.01 },
+        hold: { at: 2, for: 10 },
+        focus: { mode: 'overview-then-focus', rect: [10, 10, 200, 100] },
+      }),
+      e
+    );
+    const elapsed = performance.now() - started;
+    const passes = chains.filter((c) => c.filters.some((f) => f.type === 'concat'));
+    const overlays = chains.flatMap((c) => c.filters).filter((f) => f.type === 'overlay');
+    const cursorWarnings = warn.mock.calls.filter(([message]) => String(message).includes('[cursor_presses_capped]'));
+
+    // Each pane: the plain pass's cursor (cmp_k<i>o_) and the slowed pass's (cmp_k<i>_), the advisory said once.
+    expect([...e.inputs.keys()]).toEqual(
+      expect.arrayContaining(['cmp_k0_cursor2', 'cmp_k0o_cursor2', 'cmp_k1_cursor2', 'cmp_k1o_cursor2'])
+    );
+    expect(passes).toHaveLength(2);
+    expect(cursorWarnings).toHaveLength(2);
+    // Measured: 871 KB and 150 overlays in about 0.4 s; a quarter of headroom over each (the time leaves room for a
+    // loaded host).
+    expect(elapsed).toBeLessThan(2000);
+    expect(overlays.length).toBeLessThanOrEqual(188);
+    expect(json(chains).length).toBeLessThan(1090 * 1024);
+  });
+
+  // A glide from x 100 at capture 1 s to x 500 at 2 s, slowed four times over the whole clip.
+  function glideAt(offset: number, at: number) {
+    const track = {
+      version: 1,
+      size: [1024, 768],
+      events: [move(0.1, 100, 300), move(1, 100, 300), move(2, 500, 300), move(3.9, 500, 300)],
+    };
+    const e = env({ duration: 16 });
+    const chains = comparisonGraph(
+      layout([{ track, offset, smoothing: 'off', idle: false }, undefined], {
+        slowmo: { at: 0, span: 4, factor: 0.25 },
+      }),
+      e
+    );
+
+    return shownAt(chains, e, at, 0).x;
+  }
+
+  it.each([
+    [-0.2, 380],
+    [-0.04, 316],
+    [0, 300],
+  ])('applies an offset of %f on the capture clock, before the slow motion', (offset, expected) => {
+    // Section 6 s is video 1.5 s, which shows the track at 1.5 s less the offset.
+    expect(glideAt(offset, 6)).toBeCloseTo(expected, 0);
+  });
+
+  it("times the idle fade on the capture's pace on a slowed pane", () => {
+    // A 0.6 s rest in the capture (2.4 s once slowed): far under the 1.5 s idle, so the cursor stays on through it.
+    const track = {
+      version: 1,
+      size: [1024, 768],
+      events: [move(0.1, 100, 300), move(1, 500, 300), move(1.6, 500, 300), move(2.2, 800, 300), move(3.9, 800, 300)],
+    };
+    const chains = comparisonGraph(
+      layout([{ track, smoothing: 'off' }, undefined], { slowmo: { at: 0, span: 4, factor: 0.25 } }),
+      env({ duration: 16 })
+    );
+    const steps = chainTo(chains, 'cmp_k0_cur').filters.filter((f) => f.type === 'colorchannelmixer');
+    const opacity = (t: number) => {
+      const on = steps.find((f) => {
+        const gate = /enable='([^']*)'/.exec(String(f.value))?.[1];
+
+        return gate === undefined || evaluateExpr(gate, { t }) !== 0;
+      });
+
+      return on ? Number(/aa=([0-9.]+)/.exec(String(on.value))?.[1]) : 1;
+    };
+
+    for (const t of [4.4, 5, 5.6, 5.8, 6, 6.2]) {
+      expect(opacity(t)).toBe(1);
+    }
+  });
+
+  // Every label `label` is computed from, through the chains' wiring.
+  function upstream(chains: FilterGraphChain[], label: string): string[] {
+    const seen = new Set<string>();
+    const queue = [label];
+
+    while (queue.length > 0) {
+      const next = queue.shift() as string;
+      const inputs = chains.find((c) => c.outputs?.includes(next))?.inputs ?? [];
+
+      for (const input of inputs) {
+        if (seen.has(input)) continue;
+        seen.add(input);
+        queue.push(input);
+      }
+    }
+
+    return [...seen];
+  }
+
+  it.each([
+    ['side by side', {}],
+    ['a wipe', { reveal: 'wipe' }],
+    [
+      'an overview then the focus',
+      {
+        focus: {
+          mode: 'overview-then-focus',
+          rects: [
+            [10, 10, 200, 100],
+            [10, 10, 200, 100],
+          ],
+        },
+      },
+    ],
+    [
+      'an overview then the focus, slowed',
+      {
+        focus: {
+          mode: 'overview-then-focus',
+          rects: [
+            [10, 10, 200, 100],
+            [10, 10, 200, 100],
+          ],
+        },
+        slowmo: { at: 1, span: 1, factor: 0.5 },
+      },
+    ],
+  ])('draws the cursor on the redacted capture, never under the redaction, with %s', (_, overrides) => {
+    const panes = [
+      { source: '0.webm', redact: [{ x: 0, y: 0, w: 200, h: 200 }], cursor: { track: TRACK } },
+      { source: '1.webm' },
+    ];
+    const chains = comparisonGraph(
+      ComparisonLayoutSchema.parse({ type: 'comparison', duration: 4, panes, ...overrides }),
+      env()
+    );
+    const cursors = chains.filter((c) => c.inputs?.[1]?.startsWith('cmp_k0_cur')).flatMap((c) => c.outputs ?? []);
+
+    expect(cursors.length).toBeGreaterThan(0);
+    for (const drawn of cursors) {
+      expect(upstream(chains, drawn)).toContain('cmp_r0');
+    }
+    expect(upstream(chains, 'cmp_r0')).not.toEqual(expect.arrayContaining(cursors));
+  });
+
+  it('draws the cursor after the slow motion, at the section rate, the track slowed with the capture', () => {
+    const e = env();
+    const chains = comparisonGraph(
+      layout([{ track: TRACK, idle: false, smoothing: 'off' }, undefined], {
+        slowmo: { at: 0.4, span: 0.4, factor: 0.5 },
+      }),
+      e
+    );
+    const head = chainTo(chains, 'cmp_u0');
+    const body = chainFrom(chains, 'cmp_v0');
+
+    // The capture is slowed, then resampled once, so a capture faster than the section keeps its slow frames.
+    expect(head.filters.map((f) => f.type)).toEqual(['trim', 'setpts', 'setpts', 'fps']);
+    expect(body.filters.some((f) => f.type === 'setpts' && String(f.value).includes('/0.5'))).toBe(false);
+    expect(body.filters.some((f) => f.type === 'fps')).toBe(false);
+    // Section 1.0 s is capture 0.7 s (0.4 s, then 0.3 s of capture over 0.6 s): 5/8 of the way from 100 to 500.
+    expect(shownAt(chains, e, 1.0, 0).x).toBeCloseTo(350, 0);
+    // Past the slow motion, everything is 0.4 s later: capture 1.65 s is section 2.05 s.
+    expect(shownAt(chains, e, 2.05, 0).x).toBeCloseTo(500, 0);
+  });
+
+  it('freezes the cursor sharp on a hold that lands in a fast move', () => {
+    const flick = { version: 1, size: [1024, 768], events: [move(0.5, 100, 400), move(0.7, 900, 400)] };
+    const chains = comparisonGraph(
+      layout([{ track: flick, idle: false, smoothing: 'off', motionBlur: true }, undefined], {
+        hold: { at: 0.6, for: 2 },
+      }),
+      env()
+    );
+    const ghost = chains.find((c) => c.inputs?.[1]?.startsWith('cmp_k0_ga')) as FilterGraphChain;
+    const gate = /enable='([^']*)'/.exec(String(ghost.filters[0].value))?.[1] as string;
+
+    // The frame the hold loops is 0.6 s: no trail on it, a trail either side.
+    expect(evaluateExpr(gate, { t: 0.6 })).toBe(0);
+    expect(evaluateExpr(gate, { t: 0.55 })).not.toBe(0);
+    expect(evaluateExpr(gate, { t: 0.65 })).not.toBe(0);
   });
 });

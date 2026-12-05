@@ -5,7 +5,7 @@ import type { Size } from '@/core/layout/comparison-geometry';
 import type { LayoutSectionRef } from '@/core/layout/sources';
 import type { StagedFace } from '@/core/template-font-pick';
 import type { CursorTrack } from '@/core/cursor/cursor-track';
-import type { CursorImage } from './layout-cursor-image';
+import type { CursorImage } from './cursor-image-file';
 import type { ExtraInputSource } from './sugar-context';
 
 export interface LayoutEnv {

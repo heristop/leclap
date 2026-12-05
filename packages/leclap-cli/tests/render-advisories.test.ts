@@ -203,7 +203,7 @@ describe('render advisories', () => {
 
     expect(compiled.config?.hostCheckedCaptureLengths).toEqual([capture]);
     // Under the same path the engine probes it by, so the engine knows which source it is.
-    expect(compiled.config?.userVideoPaths?.[capture]).toBe(capture);
+    expect((compiled.config?.userVideoPaths as Record<string, string> | undefined)?.[capture]).toBe(capture);
 
     // A capture whose length could not be read is left to the engine.
     probed.size = { width: 1280, height: 720 };

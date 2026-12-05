@@ -16,7 +16,7 @@ import type { Filter, FilterGraphChain } from '../../core/types';
 import type { CursorSample } from '../../core/cursor/cursor-path';
 import type { WalkthroughCursor } from '../../schemas/layout-cursor.schemas';
 import { fmt } from '../../core/motion/hermite';
-import type { CursorEnv } from './layout-cursor-canvas';
+import type { CursorEnv } from './layout-cursor-env';
 
 /** Output px per frame past which a move leaves a trail. */
 export const CURSOR_BLUR_THRESHOLD = 12;

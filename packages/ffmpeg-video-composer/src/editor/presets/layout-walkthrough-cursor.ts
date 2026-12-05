@@ -29,7 +29,7 @@ import { cursorSpriteUrl } from './cursor-sprite';
 import { rippleChains } from './layout-walkthrough-ripple';
 import { enableOf } from './layout-walkthrough-cursor-follow';
 import { linearOpacitySteps } from './layer-opacity';
-import { cursorPlan, hexOf, type CursorPlan } from './layout-cursor-plan';
+import { cursorPlan, hexOf } from './layout-cursor-plan';
 import { gridSprite, placement, windowFilters, type GridSprite } from './layout-cursor-subpixel';
 import {
   CURSOR_GHOSTS,
@@ -40,7 +40,8 @@ import {
   splitOutputs,
   type BlurWindow,
 } from './layout-cursor-blur';
-import type { CursorCanvas, CursorEnv } from './layout-cursor-canvas';
+import type { CursorCanvas, CursorPlan } from './layout-cursor-canvas';
+import type { CursorEnv } from './layout-cursor-env';
 import type { LayoutEnv } from './layout-env';
 
 const DEFAULT_PRESS = 0.85;

@@ -11,7 +11,7 @@ import type { WalkthroughCursor } from '../../schemas/layout-cursor.schemas';
 import { findLast } from '../../core/array-compat';
 import { fmt } from '../../core/motion/hermite';
 import { frameAt, type SkinSpan } from './layout-walkthrough-cursor-follow';
-import type { CursorEnv } from './layout-cursor-canvas';
+import type { CursorEnv } from './layout-cursor-env';
 
 const DEFAULT_GLIDE = 0.6;
 /** The spring's stiffness over the glide: settled (within 0.1 %) at its end. */

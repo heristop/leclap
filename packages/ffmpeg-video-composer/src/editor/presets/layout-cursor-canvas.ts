@@ -4,18 +4,9 @@
 // the wipe carry the cursor as they carry the capture.
 
 import type { Size } from '../../core/layout/comparison-geometry';
-import type { CursorPlan } from './layout-cursor-plan';
-import type { LayoutEnv } from './layout-env';
-
-/** The host as the cursor reads it: the layout's own, plus who owns the pane (for advisories) and a label prefix. */
-export interface CursorEnv extends LayoutEnv {
-  /** "walkthrough pane", "comparison pane 1": the advisories name it. */
-  owner: string;
-  /** Prefixes every filter label and extra input of the cursor, so two panes never share one. */
-  prefix: string;
-  /** The time of the frame a later hold freezes (a comparison pane's): no motion-blur trail is drawn on it. */
-  freezeAt?: number;
-}
+import type { CursorSample, PressWindow } from '../../core/cursor/cursor-path';
+import type { CursorSpriteSpec } from './cursor-sprite';
+import type { SkinSpan } from './layout-walkthrough-cursor-follow';
 
 export interface CursorCanvas {
   /** Capture px to canvas px: x' = x + scale * capture x. */
@@ -34,4 +25,20 @@ export interface CursorCanvas {
    * pace), then `plan` puts it on the canvas clock.
    */
   retime?: { duration: number; plan: (plan: CursorPlan) => CursorPlan };
+}
+
+/** A cursor planned for its canvas: what layout-walkthrough-cursor.ts draws. */
+export interface CursorPlan {
+  /** The hotspot's path on the canvas. */
+  keys: CursorSample[];
+  presses: PressWindow[];
+  /** The presses that draw a ripple: those that came up before the glide back. */
+  rings: PressWindow[];
+  visible: Array<{ t: number; v: number }>;
+  /** The sprite at its canvas scale (which may pass the drawn cap: layout-cursor-subpixel.ts scales it up). */
+  sprite: CursorSpriteSpec;
+  /** With `follow: "page"`, the skins in turn; a single span draws the one sprite, with no switching. */
+  spans: SkinSpan[];
+  /** The cursor height on the canvas (px). */
+  height: number;
 }

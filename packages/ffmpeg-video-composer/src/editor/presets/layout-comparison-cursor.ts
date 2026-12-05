@@ -9,13 +9,13 @@
 
 import type { FilterGraphChain } from '../../core/types';
 import type { PressWindow } from '../../core/cursor/cursor-path';
-import type { CursorPlan } from './layout-cursor-plan';
 import type { ComparisonLayout } from '../../schemas/layout.schemas';
 import { comparisonTimeline } from '../../core/layout/comparison-timeline';
 import { fmt } from '../../core/motion/hermite';
 import { cursorBlocked, drawCursor } from './layout-walkthrough-cursor';
 import { slowmoFilter } from './layout-comparison-slowmo';
-import type { CursorCanvas, CursorEnv } from './layout-cursor-canvas';
+import type { CursorCanvas, CursorPlan } from './layout-cursor-canvas';
+import type { CursorEnv } from './layout-cursor-env';
 import type { PanePlace } from './layout-comparison-focus';
 import type { LayoutEnv } from './layout-env';
 

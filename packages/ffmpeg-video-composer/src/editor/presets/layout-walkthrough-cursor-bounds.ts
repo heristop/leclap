@@ -5,7 +5,7 @@ import type { CursorEvent } from '../../core/cursor/cursor-track';
 import { visibilityCycles, type PressWindow, type VisibilityOptions } from '../../core/cursor/cursor-path';
 import { fmt } from '../../core/motion/hermite';
 import { MAX_FRAMES } from './layer-opacity';
-import type { CursorEnv } from './layout-cursor-canvas';
+import type { CursorEnv } from './layout-cursor-env';
 
 type VisibilityIdle = VisibilityOptions['idle'];
 

@@ -42,6 +42,16 @@ describe('cursor tracks', () => {
     return file;
   };
 
+  it('reads no track file for a walkthrough that synthesizes its cursor from the steps', async () => {
+    const fields = {
+      cursor: { synthesize: true },
+      viewports: [{ name: 'desktop', mode: 'walkthrough', sides: [{ capture: 'x.webm' }] }],
+    };
+
+    expect(await loadCursorTracks(fields, root, root)).toEqual({ tracks: {}, refusals: [] });
+    expect(await cursorTrackRefusals(fields, root, root)).toEqual([]);
+  });
+
   it('loads a track under the string the content wrote, relative or absolute', async () => {
     const file = await write(path.join(root, 'raw', 'a.cursor.json'), JSON.stringify(TRACK));
 

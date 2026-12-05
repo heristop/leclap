@@ -26,6 +26,13 @@ export const CURSOR_SHAPE = {
         'the I-beam).'
     ),
   visible: z.boolean().describe('false: no cursor in any viewport, whatever the tracks (default true).'),
+  synthesize: z
+    .boolean()
+    .describe(
+      'true: a walkthrough viewport with focus steps and no cursor track gets a cursor made from them: it glides to ' +
+        'each focus region, clicks it and rests. A recorded track always wins; a compare pane has no steps and ignores it ' +
+        '(default false).'
+    ),
   size: z.number().min(0.5).max(4).describe('Size factor (default 1: a little over an OS pointer).'),
   color: ColorToken.describe("Body colour of the pointer (default: the skin's own, #111111 for arrow)."),
   outline: ColorToken.describe(

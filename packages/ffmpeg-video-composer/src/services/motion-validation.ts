@@ -49,21 +49,35 @@ function elementMotionUses(key: string, motion: unknown, path: string, owner: Re
   }));
 }
 
-function collectRecord(record: Record<string, unknown>, path: string, uses: Use[]): void {
+// A comparison wipe's `ease` is its own enum (in-out, out, linear), checked by the layout schema; the before-after
+// layout's wipe takes a motion easing, checked here.
+const OWN_EASE = /\.layout\.wipe$/;
+
+function ownEase(path: string, parent: Record<string, unknown> | null): boolean {
+  return OWN_EASE.test(path) && parent?.type === 'comparison';
+}
+
+function collectRecord(
+  record: Record<string, unknown>,
+  path: string,
+  uses: Use[],
+  parent: Record<string, unknown> | null
+): void {
   for (const [key, child] of Object.entries(record)) {
     const childPath = `${path}.${key}`;
+    const easing = key === 'easing' || (key === 'ease' && !ownEase(path, parent));
 
-    if (key === 'easing' || key === 'ease') uses.push({ path: childPath, kind: 'easing', value: child, owner: record });
+    if (easing) uses.push({ path: childPath, kind: 'easing', value: child, owner: record });
 
     if (key === 'animate') uses.push({ path: childPath, kind: 'animate', value: child, owner: record });
 
     uses.push(...elementMotionUses(key, child, childPath, record));
 
-    if (key !== 'motion' || path !== 'global') collect(child, childPath, uses);
+    if (key !== 'motion' || path !== 'global') collect(child, childPath, uses, record);
   }
 }
 
-function collect(value: unknown, path: string, uses: Use[]): void {
+function collect(value: unknown, path: string, uses: Use[], parent: Record<string, unknown> | null = null): void {
   if (Array.isArray(value)) {
     for (const [index, item] of value.entries()) collect(item, `${path}[${index}]`, uses);
 
@@ -72,7 +86,7 @@ function collect(value: unknown, path: string, uses: Use[]): void {
 
   if (value === null || typeof value !== 'object') return;
 
-  collectRecord(value as Record<string, unknown>, path, uses);
+  collectRecord(value as Record<string, unknown>, path, uses, parent);
 }
 
 function motionUses(template: TemplateDescriptor): Use[] {

@@ -180,6 +180,21 @@ function collapsedPane(layout: Comparison, frame: Size, path: string): Validatio
   ];
 }
 
+// `wipe` sets the look of a wipe reveal: on a side-by-side comparison it would silently do nothing.
+function unusedWipe(layout: Comparison, path: string): ValidationError[] {
+  if (layout.wipe === undefined || layout.reveal === 'wipe') return [];
+
+  return [
+    {
+      path: `${path}.layout.wipe`,
+      message: 'wipe sets the look of a wipe reveal, and this comparison shows its panes side by side',
+      code: 'comparison_wipe_unused',
+      hint: 'Add reveal: "wipe", or drop the wipe key.',
+      kind: 'judgement',
+    },
+  ];
+}
+
 function comparisonErrors(owner: LayoutOwner, path: string, fps: number, frame: Size): ValidationError[] {
   const layout = owner.layout;
 
@@ -192,7 +207,7 @@ function comparisonErrors(owner: LayoutOwner, path: string, fps: number, frame: 
     return found ? [{ ...found, path: `${path}.layout`, code, kind: 'judgement' as const }] : [];
   });
 
-  return [...checked, ...collapsedPane(layout, frame, path)];
+  return [...checked, ...unusedWipe(layout, path), ...collapsedPane(layout, frame, path)];
 }
 
 export function validateLayouts(

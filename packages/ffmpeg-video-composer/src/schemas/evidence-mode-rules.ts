@@ -12,8 +12,8 @@ export const CAPTION_FADE = 0.3;
 const MIN_STEP_SPACING = 2 * CAPTION_FADE;
 const EPSILON = 1e-9;
 // Keys the walkthrough partial does not read: it explains one capture by its steps, with no hold to freeze, slow or
-// zoom.
-const WALKTHROUGH_UNUSED = ['freeze', 'slowmo', 'zoom', 'spotlight', 'reveal'];
+// zoom, and nothing to wipe.
+const WALKTHROUGH_UNUSED = ['freeze', 'slowmo', 'zoom', 'spotlight', 'reveal', 'wipeFrom'];
 
 interface ViewportView {
   walkthrough: boolean;
@@ -258,6 +258,21 @@ function wipeHighlightFindings(merged: unknown, view: ViewportView): ScopeRuleFi
   ];
 }
 
+// wipeFrom picks the edge a wipe enters from: on a side-by-side compare there is no wipe to turn.
+function wipeUnusedFindings(view: ViewportView): ScopeRuleFinding[] {
+  if (view.walkthrough || view.keys.wipeFrom === undefined || view.keys.reveal === 'wipe') return [];
+
+  return [
+    {
+      path: `${view.base}.wipeFrom`,
+      code: 'evidence_wipe_unused',
+      message: `viewport ${JSON.stringify(view.name)} shows its captures side by side: wipeFrom turns only a wipe`,
+      hint: 'Set "reveal": "wipe", or remove wipeFrom.',
+      severity: 'warn',
+    },
+  ];
+}
+
 /** The mode of each viewport against its sides and steps, and the keys a walkthrough ignores. */
 export function modeSideFindings(values: unknown, merged?: unknown): ScopeRuleFinding[] {
   const viewports = typeof values === 'object' && values !== null ? (values as Record<string, unknown>).viewports : [];
@@ -274,6 +289,7 @@ export function modeSideFindings(values: unknown, merged?: unknown): ScopeRuleFi
       ...stepTimingFindings(view),
       ...walkthroughKeysFindings(view),
       ...wipeHighlightFindings(merged, view),
+      ...wipeUnusedFindings(view),
     ];
   });
 }

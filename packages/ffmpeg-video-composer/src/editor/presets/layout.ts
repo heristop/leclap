@@ -206,8 +206,9 @@ export function layoutToFilters(layout: SectionLayout | undefined, env: LayoutEn
   return [{ type: 'graph', graph: LAYOUT_GRAPHS[layout.type](layout as never, env) }];
 }
 
-// Every filter a layout degrades without (layout-comparison*.ts, layout-labels.ts read env.missing for each).
-const LAYOUT_DEGRADES = ['loop', 'alphamerge', 'zoompan', 'drawbox', 'drawtext', 'split', 'concat'];
+// Every filter a layout degrades without (layout-comparison*.ts, comparison-wipe*.ts, layout-labels.ts read env.missing
+// for each).
+const LAYOUT_DEGRADES = ['loop', 'alphamerge', 'zoompan', 'drawbox', 'drawtext', 'split', 'concat', 'fade'];
 
 /** The sugar compiler: needs the segment's input registration (absent → the layout is skipped). */
 export function sectionLayoutFilters(section: { name: string; layout?: SectionLayout }, ctx: SugarContext): Filter[] {

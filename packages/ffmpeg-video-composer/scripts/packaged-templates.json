@@ -21,6 +21,13 @@
       "description": "LeClap's own before / after evidence video: the dark template with kinetic cards, a clap, a label row over each pane and a player bar under the poster, every piece a key of the same evidence block.",
       "category": "evidence",
       "source": "packages/leclap-creative-kit/src/templates/evidence/evidence-house.json"
+    },
+    {
+      "id": "release-notes",
+      "title": "Release notes",
+      "description": "A release-notes video from declared fields: a title card, one card per change in the look of its kind (added, fixed, breaking) picked by a section-level $when, and an outro. Filled from a content file; takes no clip.",
+      "category": "templates",
+      "source": "packages/leclap-creative-kit/src/templates/release-notes/release-notes.json"
     }
   ]
 }

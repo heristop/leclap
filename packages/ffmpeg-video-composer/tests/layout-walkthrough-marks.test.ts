@@ -165,6 +165,27 @@ describe('walkthrough highlight', () => {
     expect(last.every((f) => Number(/@([\d.]+)$/.exec(values(f).color)?.[1]) < 0.5)).toBe(true);
   });
 
+  it('releases the last mark before the clip ends even when its ramp runs into the end', () => {
+    const covering = (drawn: Filter[], t: number) =>
+      drawn.filter((f) => {
+        const [, from, to] = /gte\(t,([\d.]+)\)\*lt\(t,([\d.]+)\)/.exec(values(f).enable) ?? [];
+
+        return Number(from) <= t && t < Number(to);
+      });
+    const alpha = (f: Filter) => Number(/@([\d.]+)$/.exec(values(f).color)?.[1]);
+
+    for (const steps of [[{ at: 5.8, rect: A }], [{ at: 0.5, rect: A }, { at: 5.8, rect: B }]]) {
+      for (const drawn of [marks(layout(steps)), spots(SPOT(steps))]) {
+        const last = covering(drawn, 6 - 0.5 / 30);
+        const peak = Math.max(...drawn.map(alpha));
+
+        // The entry is shortened so a release fits: the mark peaks, then is mostly gone on the last frame.
+        expect(peak).toBeGreaterThan(0.49);
+        expect(last.every((f) => alpha(f) < 0.5 * peak)).toBe(true);
+      }
+    }
+  });
+
   it('a region too small for its strokes is still drawn, as a filled box', () => {
     const tiny = layout([{ at: 0.5, rect: { x: 100, y: 100, w: 4, h: 4 } }], { thickness: 12 });
     const drawn = marks(tiny);

@@ -190,20 +190,32 @@ function focusMarks(
     if (Math.min(ramp, step.until - step.at) <= 0) return [];
 
     const transition = { ...step, from: shown };
+    const entry = entryRamp(transition);
 
     shown = step.to;
 
-    const samples = glideSamples(transition, ramp, env.fps)
+    const samples = glideSamples(transition, entry, env.fps)
       .map((sample) => ({ ...sample, to: Math.min(sample.to, env.duration), rect: mapped(sample.rect) }))
       .filter((sample) => sample.from < sample.to);
     const runs = mergeRuns(samples, (s) => `${s.rect.x},${s.rect.y},${s.rect.w},${s.rect.h}@${fmt(s.alpha)}`);
     const moving = runs.flatMap((run) => draw(run.rect, run.alpha, windowExpr(run.from, run.to), false));
-    const settled = transition.at + Math.min(ramp, transition.until - transition.at);
+    const settled = transition.at + Math.min(entry, transition.until - transition.at);
 
     if (!transition.to || transition.until <= settled) return moving;
 
     return [...moving, ...held(transition.to, settled, transition.until)];
   });
+
+  // The last mark arrives over a shorter ramp when its own would run into the end, so its release still fits:
+  // entry and release shrink together, in proportion.
+  function entryRamp(transition: FocusTransition): number {
+    const room = transition.until - transition.at;
+    const needed = ramp * (1 + FOCUS_EXIT_SHARE);
+
+    if (!transition.to || transition.until < env.duration || room >= needed) return ramp;
+
+    return (ramp * room) / needed;
+  }
 
   // Half-open, as the samples are: the held mark is gone on the frame the next transition starts. The last one
   // releases before the section ends rather than cutting with it.

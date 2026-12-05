@@ -198,6 +198,74 @@ describe('walkthrough highlight', () => {
     }
   });
 
+  it('never stacks two marks on one frame, whatever the timing', () => {
+    const C = { x: 300, y: 200, w: 220, h: 160 };
+    const cases: Array<[Array<{ at: number; rect?: typeof A }>, Partial<LayoutEnv>]> = [
+      [
+        [
+          { at: 1, rect: A },
+          { at: 5.65, rect: C },
+        ],
+        {},
+      ],
+      [
+        [
+          { at: 1, rect: A },
+          { at: 5.62, rect: C },
+        ],
+        {},
+      ],
+      [
+        [
+          { at: 1, rect: A },
+          { at: 5.75, rect: C },
+        ],
+        {},
+      ],
+      [
+        [
+          { at: 1, rect: A },
+          { at: 5.95, rect: C },
+        ],
+        {},
+      ],
+      [[{ at: 5.9, rect: A }], {}],
+      [
+        [
+          { at: 1.01, rect: A },
+          { at: 3, rect: C },
+        ],
+        { fps: 25 },
+      ],
+    ];
+
+    for (const [steps, overrides] of cases) {
+      const environment = env(overrides);
+      const target = SPOT(steps);
+      const { rect } = walkthroughPlace(target, environment);
+      // A pixel in the pane's corner, far from every region: only the full dim ever covers it.
+      const [px, py] = [rect.x + 1, rect.y + 1];
+      const covering = spots(target, environment).filter((f) => {
+        const v = Object.fromEntries(['x', 'y', 'w', 'h'].map((k) => [k, Number(values(f)[k])]));
+
+        return v.x <= px && px < v.x + v.w && v.y <= py && py < v.y + v.h;
+      });
+
+      for (let n = 0; n < environment.duration * environment.fps; n++) {
+        const t = (n + 0.5) / environment.fps;
+        const on = covering.filter((f) => {
+          const [, from, to] = /gte\(t,([\d.]+)\)\*lt\(t,([\d.]+)\)/.exec(values(f).enable) ?? [];
+
+          return Number(from) <= t && t < Number(to);
+        });
+        const through = on.reduce((light, f) => light * (1 - Number(/@([\d.]+)$/.exec(values(f).color)?.[1])), 1);
+
+        expect(on.length, `${JSON.stringify(steps)} frame ${n}`).toBeLessThanOrEqual(1);
+        expect(1 - through).toBeLessThanOrEqual(0.5 + 1e-6);
+      }
+    }
+  });
+
   it('a region too small for its strokes is still drawn, as a filled box', () => {
     const tiny = layout([{ at: 0.5, rect: { x: 100, y: 100, w: 4, h: 4 } }], { thickness: 12 });
     const drawn = marks(tiny);

@@ -28,6 +28,7 @@ const FEATHER = 4;
 /** The highlight's corner squares, relative to its strokes: the ring reads rounded rather than square. */
 const CORNER = 0.45;
 export const UNAVAILABLE = '[walkthrough_focus_unavailable]';
+const EPSILON = 1e-9;
 
 export interface GlideSample {
   from: number;
@@ -202,14 +203,17 @@ function focusMarks(
 
     shown = step.to;
 
-    const samples = glideSamples(transition, entry, env.fps)
+    const sampled = glideSamples(transition, entry, env.fps);
+    const samples = sampled
       .map((sample) => ({ ...sample, to: Math.min(sample.to, env.duration), rect: mapped(sample.rect) }))
       .filter((sample) => sample.from < sample.to);
     const runs = mergeRuns(samples, (s) => `${s.rect.x},${s.rect.y},${s.rect.w},${s.rect.h}@${fmt(s.alpha)}`);
     const moving = runs.flatMap((run) => draw.moving(run.rect, run.alpha, windowExpr(run.from, run.to)));
-    const settled = transition.at + Math.min(entry, transition.until - transition.at);
+    // Where the last sample ends, on whole frames: the held mark (or its release) starts there, never on a frame
+    // the transition still draws.
+    const settled = sampled.at(-1)?.to ?? transition.at;
 
-    if (!transition.to || transition.until <= settled) return moving;
+    if (!transition.to || transition.until <= settled + EPSILON) return moving;
 
     return [...moving, ...held(transition.to, settled, transition.until)];
   });
@@ -223,8 +227,10 @@ function focusMarks(
     if (!transition.to || transition.until < env.duration) return ramp;
 
     const least = Math.min(exit / 2, (room * exit) / (ramp + exit));
+    const shortened = room - least;
 
-    return Math.min(ramp, room - least);
+    // On whole frames, so the entry's samples end where it says and the release keeps its room.
+    return shortened >= ramp ? ramp : Math.max(1, Math.floor(shortened * env.fps + EPSILON)) / env.fps;
   }
 
   // Half-open, as the samples are: the held mark is gone on the frame the next transition starts. The last one

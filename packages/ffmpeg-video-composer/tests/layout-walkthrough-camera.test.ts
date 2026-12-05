@@ -1,16 +1,20 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { FilterGraphChain } from '@/core/types';
 import type { LayoutEnv } from '@/editor/presets/layout';
-import { cameraFilters, cameraKeys } from '@/editor/presets/layout-walkthrough-camera';
+import { cameraFilters, cameraMoves, cameraTracks } from '@/editor/presets/layout-walkthrough-camera';
 import { walkthroughGraph } from '@/editor/presets/layout-walkthrough';
 import { SUPERSAMPLE } from '@/editor/presets/layout-comparison-focus';
 import { walkthroughPlace } from '@/core/layout/walkthrough-geometry';
 import { walkthroughFocusTransitions } from '@/core/layout/walkthrough-timeline';
+import { cameraPath } from '@/core/layout/walkthrough-camera-path';
+import { NAMED_CURVES } from '@/core/motion/curves';
 import { containFit, focusView } from '@/core/layout/comparison-geometry';
+import { evaluateExpr } from '@/services/geometry/drawtext-expr';
 import { WalkthroughLayoutSchema } from '@/schemas/layout-walkthrough.schemas';
 
-// The zoom style of a walkthrough focus: one zoompan whose zoom and top-left corner each ease from one step's
-// view of the capture to the next, on the pane's own frame clock, read after the redaction.
+// The zoom style of a walkthrough focus: one zoompan that films the redacted capture through a camera moving from
+// one step's view to the next (walkthrough-camera-path.ts), eased in and out over the step's ramp, on the pane's
+// own frame clock.
 
 const FRAME = { w: 1280, h: 720 };
 const SIZE = { w: 1280, h: 720 };
@@ -18,7 +22,7 @@ const GEOMETRY = { padding: 32, top: 152, bottom: 124, letterbox: '#0c0d11' };
 const A = { x: 100, y: 60, w: 400, h: 225 };
 const B = { x: 700, y: 400, w: 400, h: 225 };
 const RAMP = 0.4;
-const EASE = 'ease-in-out-cubic';
+const WHOLE = { scale: 1, x: 0, y: 0 };
 
 function layout(steps: Array<{ at: number; rect?: typeof A }>, overrides: Record<string, unknown> = {}) {
   return WalkthroughLayoutSchema.parse({
@@ -46,106 +50,115 @@ function env(overrides: Partial<LayoutEnv> = {}): LayoutEnv {
 }
 
 const FIT = containFit(SIZE, { w: FRAME.w - 2 * GEOMETRY.padding, h: FRAME.h - GEOMETRY.top - GEOMETRY.bottom });
+const viewOf = (rect: typeof A) => {
+  const { scale, vx, vy } = focusView(rect, SIZE);
 
-function keys(steps: Array<{ at: number; rect?: typeof A }>) {
-  return cameraKeys(walkthroughFocusTransitions(layout(steps), 6), SIZE, { ramp: RAMP }, FIT);
+  return { scale, x: vx, y: vy };
+};
+
+function moves(steps: Array<{ at: number; rect?: typeof A }>, focus: object = {}) {
+  return cameraMoves(walkthroughFocusTransitions(layout(steps), 6), SIZE, { ramp: RAMP, ...focus }, FIT);
+}
+
+// The camera at a section time, read back from the emitted tracks (in capture px).
+function cameraAt(steps: Array<{ at: number; rect?: typeof A }>, t: number) {
+  const tracks = cameraTracks(moves(steps), SIZE, '(on/30)');
+  const at = (expr: string) => evaluateExpr(expr, { on: t * 30 }) as number;
+
+  return { scale: at(tracks.z), x: at(tracks.x) / SUPERSAMPLE, y: at(tracks.y) / SUPERSAMPLE };
 }
 
 describe('walkthrough zoom camera', () => {
-  it('the camera starts on the whole capture', () => {
-    const { z, x, y } = keys([{ at: 0.5, rect: A }]);
+  it('the camera starts on the whole capture and eases to the region over the ramp', () => {
+    const [first] = moves([{ at: 0.5, rect: A }]);
 
-    expect(z[0]).toEqual({ t: 0, v: 1 });
-    expect(x[0]).toEqual({ t: 0, v: 0 });
-    expect(y[0]).toEqual({ t: 0, v: 0 });
-  });
-
-  it("each step eases to its region's view", () => {
-    const view = focusView(A, SIZE);
-    const { z, x, y } = keys([{ at: 0.5, rect: A }]);
-
-    expect(z).toContainEqual({ t: 0.5, v: 1 });
-    expect(z).toContainEqual({ t: 0.9, v: view.scale, ease: EASE });
-    expect(x).toContainEqual({ t: 0.9, v: SUPERSAMPLE * view.vx, ease: EASE });
-    expect(y).toContainEqual({ t: 0.9, v: SUPERSAMPLE * view.vy, ease: EASE });
+    expect(first).toEqual({ at: 0.5, span: RAMP, from: WHOLE, to: viewOf(A) });
   });
 
   it('the camera moves from one region to the next', () => {
-    const [a, b] = [focusView(A, SIZE), focusView(B, SIZE)];
-    const { x, z } = keys([
+    const [, second] = moves([
       { at: 0.5, rect: A },
       { at: 2.5, rect: B },
     ]);
 
-    expect(x).toContainEqual({ t: 2.5, v: SUPERSAMPLE * a.vx });
-    expect(x).toContainEqual({ t: 2.9, v: SUPERSAMPLE * b.vx, ease: EASE });
-    expect(z).toContainEqual({ t: 2.5, v: a.scale });
-    expect(z).toContainEqual({ t: 2.9, v: b.scale, ease: EASE });
+    expect(second).toEqual({ at: 2.5, span: RAMP, from: viewOf(A), to: viewOf(B) });
   });
 
   it('a step without focus pulls back to the whole capture', () => {
-    const { z, x, y } = keys([{ at: 0.5, rect: A }, { at: 2.5 }]);
-
-    expect(z.at(-1)).toEqual({ t: 2.9, v: 1, ease: EASE });
-    expect(x.at(-1)).toEqual({ t: 2.9, v: 0, ease: EASE });
-    expect(y.at(-1)).toEqual({ t: 2.9, v: 0, ease: EASE });
-  });
-
-  it('a first step at 0 keeps its key times strictly increasing', () => {
-    const { z } = keys([{ at: 0, rect: A }]);
-
-    expect(z.map((key) => key.t)).toEqual([0, RAMP]);
+    expect(moves([{ at: 0.5, rect: A }, { at: 2.5 }])[1]).toMatchObject({ from: viewOf(A), to: WHOLE });
   });
 
   it('a step shorter than the ramp settles at the next step', () => {
-    const { z } = keys([
+    const spans = moves([
       { at: 0.5, rect: A },
       { at: 0.7, rect: B },
-    ]);
+    ]).map((move) => move.span);
 
-    expect(z.map((key) => key.t)).toEqual([0, 0.5, 0.7, 0.7 + RAMP]);
+    expect(spans[0]).toBeCloseTo(0.2, 9);
+    expect(spans[1]).toBe(RAMP);
   });
 
-  it('a step skipped for sharing its time holds the view the camera is on', () => {
-    const b = focusView(B, SIZE);
-    const { x, y } = keys([
+  it('a step skipped for sharing its time moves from the view the camera is on', () => {
+    const steps = moves([
       { at: 1, rect: A },
       { at: 1, rect: B },
     ]);
 
-    expect(x).toEqual([
-      { t: 0, v: 0 },
-      { t: 1, v: 0 },
-      { t: 1 + RAMP, v: SUPERSAMPLE * b.vx, ease: EASE },
-    ]);
-    expect(y[1]).toEqual({ t: 1, v: 0 });
+    expect(steps).toEqual([{ at: 1, span: RAMP, from: WHOLE, to: viewOf(B) }]);
   });
 
   it('reads focus.scale and focus.padding as the comparison zoom does', () => {
-    const scaled = cameraKeys(
-      walkthroughFocusTransitions(layout([{ at: 0.5, rect: A }]), 6),
+    expect(moves([{ at: 0.5, rect: A }], { scale: 2 })[0].to.scale).toBe(2);
+
+    const padded = moves([{ at: 0.5, rect: A }], { padding: 100 })[0].to.scale;
+
+    expect(padded).toBeLessThan(focusView(A, SIZE).scale);
+    expect(padded).toBeGreaterThan(1);
+  });
+
+  it('the tracks follow the eased camera path, frame by frame', () => {
+    const ease = NAMED_CURVES['ease-in-out-cubic'];
+    const path = cameraPath(viewOf(A), viewOf(B), SIZE);
+    const steps = [
+      { at: 0.5, rect: A },
+      { at: 2.5, rect: B },
+    ];
+
+    for (let frame = 0; frame <= 12; frame++) {
+      const t = 2.5 + frame / 30;
+      const want = path(ease(Math.min(1, (t - 2.5) / RAMP)));
+      const got = cameraAt(steps, t);
+
+      expect(got.scale, `frame ${frame}`).toBeCloseTo(want.scale, 2);
+      expect(Math.abs(got.x - want.x), `frame ${frame}`).toBeLessThan(1.5);
+      expect(Math.abs(got.y - want.y), `frame ${frame}`).toBeLessThan(1.5);
+    }
+  });
+
+  it('holds the whole capture before the first step and the region between steps', () => {
+    const steps = [{ at: 0.5, rect: A }, { at: 3 }];
+    const a = viewOf(A);
+
+    expect(cameraAt(steps, 0.2)).toEqual({ scale: 1, x: 0, y: 0 });
+    expect(cameraAt(steps, 2).scale).toBeCloseTo(a.scale, 6);
+    expect(cameraAt(steps, 2).x).toBeCloseTo(a.x, 3);
+    expect(cameraAt(steps, 5).scale).toBeCloseTo(1, 6);
+  });
+
+  it('keeps its expressions bounded with four far-apart steps', () => {
+    const corners = [
+      { x: 0, y: 0, w: 200, h: 112 },
+      { x: 1080, y: 600, w: 200, h: 120 },
+      { x: 0, y: 600, w: 200, h: 120 },
+      { x: 1080, y: 0, w: 200, h: 112 },
+    ];
+    const tracks = cameraTracks(
+      moves(corners.map((rect, index) => ({ at: 0.5 + index * 1.2, rect }))),
       SIZE,
-      {
-        ramp: RAMP,
-        scale: 2,
-      },
-      FIT
+      '(on/30)'
     );
 
-    expect(scaled.z.at(-1)?.v).toBe(2);
-
-    const padded = cameraKeys(
-      walkthroughFocusTransitions(layout([{ at: 0.5, rect: A }]), 6),
-      SIZE,
-      {
-        ramp: RAMP,
-        padding: 100,
-      },
-      FIT
-    );
-
-    expect(padded.z.at(-1)?.v).toBeLessThan(focusView(A, SIZE).scale);
-    expect(padded.z.at(-1)?.v).toBeGreaterThan(1);
+    expect(tracks.z.length + tracks.x.length + tracks.y.length).toBeLessThan(60_000);
   });
 
   it('the zoompan reads the frame clock', () => {

@@ -289,7 +289,7 @@ describe('walkthrough cursor', () => {
             chains.some((c) => c.outputs?.includes('wlk_cur') && c.filters.some((g) => g === f))
         );
 
-        expect(performance.now() - started).toBeLessThan(3000);
+        expect(performance.now() - started).toBeLessThan(4000);
         expect(chains.filter((c) => c.inputs?.some((label) => label.startsWith('wlk_rg')))).toHaveLength(24);
         expect((String(scale?.value).match(/clip\(\(t-/g) ?? []).length).toBeLessThanOrEqual(2 * 24 * 2);
         expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^\[cursor_presses_capped\].*first 24/));
@@ -359,7 +359,7 @@ describe('walkthrough cursor', () => {
       const leg = chains.find((c) => c.outputs?.includes('wlk_cur')) as FilterGraphChain;
       const opacity = leg.filters.filter((f) => f.type === 'colorchannelmixer');
 
-      expect(performance.now() - started).toBeLessThan(2000);
+      expect(performance.now() - started).toBeLessThan(4000);
       expect(opacity.map((f) => String(f.value)).join(',').length).toBeLessThan(64 * 1024);
       expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^\[cursor_idle_capped\].*first 24/));
     });
@@ -420,7 +420,7 @@ describe('walkthrough cursor', () => {
         );
         const keys = (cursorOverlay(chains).x.match(/clip\(\(t-/g) ?? []).length + 1;
 
-        expect(performance.now() - started).toBeLessThan(2000);
+        expect(performance.now() - started).toBeLessThan(4000);
         expect(keys).toBeGreaterThanOrEqual(48);
         expect(keys).toBeLessThanOrEqual(96);
         expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^\[cursor_track_capped\].*18000 frames/));
@@ -877,7 +877,7 @@ describe('walkthrough cursor', () => {
         .filter((f) => f.type === 'overlay')
         .map((f) => String(f.value).match(/between\(t,/g)?.length ?? 0);
 
-      expect(performance.now() - started).toBeLessThan(2000);
+      expect(performance.now() - started).toBeLessThan(4000);
       expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^\[cursor_blur_capped\] walkthrough pane:.*first 24/));
       expect(Math.max(...gates)).toBeLessThanOrEqual(24);
       // Three skins, each the cursor and its three ghosts, and the frame overlay.

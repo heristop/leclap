@@ -35294,7 +35294,7 @@
                     }
                   },
                   "cursor": {
-                    "description": "A pointer drawn over this pane's capture from a recorded track, with the walkthrough cursor's keys. It is drawn on the trimmed capture before the slow motion, the fit, the hold and the zoom, so each carries it; in a wipe each pane keeps its own and the reveal shows the visible side's. Needs the capture size ([cursor_unavailable] without it).",
+                    "description": "A pointer drawn over this pane's capture from a recorded track, with the walkthrough cursor's keys. It is drawn on the trimmed capture after the slow motion (the track slowed with it) and before the fit, the hold and the zoom, so each carries it (a hold freezes it without its blur trail); in a wipe each pane keeps its own and the reveal shows the visible side's. Needs the capture size ([cursor_unavailable] without it).",
                     "type": "object",
                     "properties": {
                       "track": {
@@ -35457,7 +35457,7 @@
                         ]
                       },
                       "motionBlur": {
-                        "description": "true or { threshold } (output px per frame, 2 to 200, default 12): a move faster than that leaves a short trail of three fading ghosts, for at most 24 fast moves a clip ([cursor_blur_capped] past them). Default off.",
+                        "description": "true or { threshold } (output px per frame, 2 to 200, default 12): a move at or past that leaves a short trail of three fading ghosts, for at most 24 fast moves a clip ([cursor_blur_capped] past them). The speed is read at rest: unzoomed under a zoom, slowed on a slowed comparison pane. Default off.",
                         "anyOf": [
                           {
                             "type": "boolean"
@@ -36520,7 +36520,7 @@
                   ]
                 },
                 "motionBlur": {
-                  "description": "true or { threshold } (output px per frame, 2 to 200, default 12): a move faster than that leaves a short trail of three fading ghosts, for at most 24 fast moves a clip ([cursor_blur_capped] past them). Default off.",
+                  "description": "true or { threshold } (output px per frame, 2 to 200, default 12): a move at or past that leaves a short trail of three fading ghosts, for at most 24 fast moves a clip ([cursor_blur_capped] past them). The speed is read at rest: unzoomed under a zoom, slowed on a slowed comparison pane. Default off.",
                   "anyOf": [
                     {
                       "type": "boolean"

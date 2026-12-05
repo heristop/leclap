@@ -67,7 +67,8 @@ export function rippleChains(
 
   if (presses.length === 0) return { chains: [], out: picture };
 
-  // The ring is drawn at its size up to the largest cursor; past the sprite's cap (never, within the height clamp) the leg scales it up.
+  // The ring is drawn at its size up to the sprite's cap; past it (a cursor drawn on a supersampled or unfitted capture,
+  // whose canvas height passes the clamp) the leg scales it up, and the zoom or the fit brings it back down.
   const wanted = (RING_RADIUS * look.height) / RING_DESIGN;
   const scale = Number(Math.min(RING_MAX_SCALE, wanted).toFixed(3));
   const spec: CursorSpriteSpec = { skin: 'ring', scale, color: look.color, outline: look.outline, shadow: false };

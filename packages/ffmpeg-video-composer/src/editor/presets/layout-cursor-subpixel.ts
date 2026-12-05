@@ -6,7 +6,8 @@
 // crop and scale on a sprite of a few thousand pixels: the cost is the sprite's, not the picture's.
 //
 // Under a press the window is scaled by the press factor too: the shift is divided by it, so the hotspot stays put
-// (at most two cells of the margin at the smallest press, 0.5).
+// (at most two cells of the margin at the smallest press, 0.5; the factor never falls under the press scale, and the
+// crop is clamped inside the margin all the same).
 
 import type { CursorSample } from '../../core/cursor/cursor-path';
 import { fmt } from '../../core/motion/hermite';
@@ -61,8 +62,10 @@ function round2(value: number): number {
 export function linearExpr(keys: readonly CursorSample[], axis: 'x' | 'y', shift: number, time = 't'): string {
   let expr = fmt(round2(keys[0][axis] - shift));
 
+  // Each step is the change between the rounded positions, not the rounded change: the steps then sum to the rounded
+  // position of each key, with no drift over a long path.
   for (let i = 1; i < keys.length; i++) {
-    const delta = round2(keys[i][axis] - keys[i - 1][axis]);
+    const delta = round2(round2(keys[i][axis]) - round2(keys[i - 1][axis]));
     const span = keys[i].t - keys[i - 1].t;
 
     if (delta === 0 || span <= 0) continue;
@@ -90,11 +93,12 @@ function cornerExpr(keys: readonly CursorSample[], axis: 'x' | 'y', hot: number,
 }
 
 // The cells the crop takes off so the sprite lands `corner` past the whole pixel the overlay picks: the overlay sits
-// on floor(corner) + 1, and the window's own origin is that many cells (of `cell` canvas px each) inside the sprite.
+// on floor(corner) + 1, and the window's own origin is that many cells (of `cell` canvas px each) inside the sprite,
+// never past its two-cell margin.
 function cropExpr(corner: string, cell: number, factor: string | null): string {
   const scale = factor ? `(${fmt(cell)}*(${factor}))` : fmt(cell);
 
-  return `round((floor(${corner})+1-(${corner}))/${scale})`;
+  return `clip(round((floor(${corner})+1-(${corner}))/${scale}),0,${2 * CURSOR_GRID})`;
 }
 
 /**

@@ -7,6 +7,7 @@ import { walkthroughPlace } from '@/core/layout/walkthrough-geometry';
 import { WalkthroughLayoutSchema } from '@/schemas/layout-walkthrough.schemas';
 import { evaluateExpr } from '@/services/geometry/drawtext-expr';
 import { generatedImage } from '@/editor/presets/generated-images';
+import { linearExpr } from '@/editor/presets/layout-cursor-subpixel';
 
 // The walkthrough cursor: drawn on the pane picture (so a later zoom of the pane carries it), under the step focus,
 // from a recorded track mapped through the pane fit. A press scales the sprite about its hotspot and a ripple ring
@@ -16,6 +17,7 @@ const FRAME = { w: 1280, h: 720 };
 const GEOMETRY = { padding: 32, top: 152, bottom: 124, letterbox: '#0c0d11' };
 const SIZE = { w: 1024, h: 768 };
 const move = (t: number, x: number, y: number) => ({ t, x, y, type: 'move' });
+const KINDS = ['arrow', 'hand', 'ibeam'] as const;
 const TRACK = {
   version: 1,
   size: [1024, 768],
@@ -60,6 +62,24 @@ function env(overrides: Partial<LayoutEnv> = {}): LayoutEnv & { inputs: Map<stri
 }
 
 const filters = (chains: FilterGraphChain[]) => chains.flatMap((chain) => chain.filters);
+// Every label `label` is computed from, through the chains' wiring.
+function upstream(chains: FilterGraphChain[], label: string): string[] {
+  const seen = new Set<string>();
+  const queue = [label];
+
+  while (queue.length > 0) {
+    const next = queue.shift() as string;
+    const chain = chains.find((c) => c.outputs?.includes(next));
+
+    for (const input of chain?.inputs ?? []) {
+      if (seen.has(input)) continue;
+      seen.add(input);
+      queue.push(input);
+    }
+  }
+
+  return [...seen];
+}
 const typesOf = (chains: FilterGraphChain[]) => new Set(filters(chains).map((f) => f.type));
 
 function cursorOverlay(chains: FilterGraphChain[]): { x: string; y: string } {
@@ -152,7 +172,7 @@ describe('walkthrough cursor', () => {
 
     expect(scale).toBeDefined();
     // The hotspot offset scales with the press, so the hotspot stays put.
-    expect(x).toContain('*(1-0.15*(');
+    expect(x).toContain('*(1-0.15*min(1,');
     expect([...e.inputs.keys()]).toContain('wlk_ring');
     expect(chains.filter((c) => c.inputs?.some((label) => label.startsWith('wlk_rg')))).toHaveLength(1);
   });
@@ -453,10 +473,11 @@ describe('walkthrough cursor', () => {
       expect(supersampled.filters.at(-1)).toEqual({ type: 'scale', value: '2048:1536:flags=lanczos' });
       expect(filmed.filters[0].type).toBe('zoompan');
       expect(filmed.outputs).toEqual(['wlk_p']);
-      // Redaction, then the cursor, then the camera.
-      expect(index((c) => c.outputs?.includes('wlk_r'))).toBeLessThan(index((c) => c.outputs?.includes('wlk_s')));
-      expect(index((c) => c.outputs?.includes('wlk_s'))).toBeLessThan(index((c) => c.outputs?.includes('wlk_z')));
-      expect(index((c) => c.outputs?.includes('wlk_z'))).toBeLessThan(index((c) => c.inputs?.includes('wlk_z')));
+      // Redaction, then the cursor, then the camera: by the wiring, not the order of the chains.
+      expect(upstream(chains, 'wlk_s')).toContain('wlk_r');
+      expect(upstream(chains, 'wlk_z')).toEqual(expect.arrayContaining(['wlk_s', 'wlk_cur']));
+      expect(upstream(chains, 'wlk_p')).toContain('wlk_z');
+      expect(upstream(chains, 'wlk_r')).not.toContain('wlk_cur');
       // On the supersampled capture the track is 2x its capture px, and the sprite 2/fit its pane size, drawn on the grid.
       expect(shownAt(chains, e, 1.65).x).toBeCloseTo(2 * 500, 0);
       expect(shownAt(chains, e, 1.65).y).toBeCloseTo(2 * 300, 0);
@@ -839,7 +860,7 @@ describe('walkthrough cursor', () => {
         const [flick, j] = [Math.floor(i / 125), i % 125];
         const x = (flick + (j > 0 ? 1 : 0)) % 2 ? 1024 : 0;
 
-        return move(flick * 2 + (j > 0 ? 0.1 + (j - 1) * 0.015 : 0), x, 300);
+        return { ...move(flick * 2 + (j > 0 ? 0.1 + (j - 1) * 0.015 : 0), x, 300), kind: KINDS[flick % 3] };
       });
       const warn = vi.fn();
       const started = performance.now();
@@ -859,9 +880,69 @@ describe('walkthrough cursor', () => {
       expect(performance.now() - started).toBeLessThan(2000);
       expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^\[cursor_blur_capped\] walkthrough pane:.*first 24/));
       expect(Math.max(...gates)).toBeLessThanOrEqual(24);
-      // The cursor, its three ghosts and the frame overlay.
-      expect(filters(chains).filter((f) => f.type === 'overlay').length).toBe(5);
+      // Three skins, each the cursor and its three ghosts, and the frame overlay.
+      expect(filters(chains).filter((f) => f.type === 'overlay').length).toBe(13);
       expect(JSON.stringify(chains).length).toBeLessThan(256 * 1024);
+    });
+  });
+  describe('review of #259', () => {
+    // Presses that overlap (here all at one instant) once summed past one, so the factor fell under pressScale, the
+    // crop left the sprite's margin and the factor could reach 0 in a division.
+    it.each([
+      [2, 0.5],
+      [8, 0.85],
+    ])('keeps %i simultaneous presses at %f inside the margin, never dividing by 0', (count, depth) => {
+      const events = [
+        move(0.1, 500, 300),
+        ...Array.from({ length: count }, () => [
+          { t: 1, x: 500, y: 300, type: 'down' },
+          { t: 1, x: 500, y: 300, type: 'up' },
+        ]).flat(),
+        move(3, 500, 300),
+      ];
+      const track = { version: 1, size: [1024, 768], events };
+      const chains = walkthroughGraph(layout({ track, idle: false, click: { pressScale: depth } }), env());
+      const leg = chains.find((c) => c.outputs?.[0] === 'wlk_cur') as FilterGraphChain;
+      const crop = String(leg.filters.find((f) => f.type === 'crop')?.value);
+      const [, cx, cy] = /x='([^']*)':y='([^']*)'$/.exec(crop) as RegExpExecArray;
+      const width = /^w='([^']*)'/.exec(String(leg.filters.find((f) => f.type === 'scale')?.value))?.[1] as string;
+      const at = (expr: string, t: number) => evaluateExpr(expr, { t }) as number;
+      const rest = at(width, 0);
+      const frames = Array.from({ length: 90 }, (_, n) => n / 30);
+
+      for (const t of frames) {
+        for (const value of [at(cx, t), at(cy, t)]) {
+          expect(Number.isFinite(value)).toBe(true);
+          expect(value).toBeGreaterThanOrEqual(0);
+          expect(value).toBeLessThanOrEqual(8);
+        }
+        expect(at(width, t)).toBeGreaterThanOrEqual(Math.floor(rest * depth) - 2);
+      }
+    });
+
+    it('places every key of a long path within a hundredth of a pixel, with no drift from rounded steps', () => {
+      // 96 keys 0.335 px apart: each step rounds to 0.34 (or 0.33), which summed over 95 steps drifted half a pixel.
+      const keys = Array.from({ length: 96 }, (_, i) => ({ t: i * 0.1, x: 10 + i * 0.335, y: 200 - i * 0.665 }));
+      const [x, y] = [linearExpr(keys, 'x', 0), linearExpr(keys, 'y', 0)];
+
+      for (const key of keys) {
+        expect(Math.abs((evaluateExpr(x, { t: key.t }) as number) - key.x)).toBeLessThanOrEqual(0.011);
+        expect(Math.abs((evaluateExpr(y, { t: key.t }) as number) - key.y)).toBeLessThanOrEqual(0.011);
+      }
+    });
+
+    it('asks the build for split and colorchannelmixer when the cursor blurs', () => {
+      const flick = { version: 1, size: [1024, 768], events: [move(0.5, 100, 400), move(0.7, 900, 400)] };
+      const warn = vi.fn();
+      const blurred = walkthroughGraph(
+        layout({ track: flick, motionBlur: true }),
+        env({ warn, missing: new Set(['split']) })
+      );
+      const sharp = walkthroughGraph(layout({ track: flick }), env({ missing: new Set(['split']) }));
+
+      expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^\[cursor_unavailable\] walkthrough pane: .*no split/));
+      expect(JSON.stringify(blurred)).not.toMatch(/wlk_cur/);
+      expect(JSON.stringify(sharp)).toMatch(/wlk_cur/);
     });
   });
 });

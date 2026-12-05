@@ -97,8 +97,9 @@ export const WALKTHROUGH_DOCS: Record<string, string> = {
     'Fades the cursor out after `after` seconds without an event (default 1.5) over `fade` seconds (default 0.25), ' +
     'back in before the next one; false keeps it on from its first appearance to the end.',
   'cursor.motionBlur':
-    'true or { threshold } (output px per frame, 2 to 200, default 12): a move faster than that leaves a short ' +
-    'trail of three fading ghosts, for at most 24 fast moves a clip ([cursor_blur_capped] past them). Default off.',
+    'true or { threshold } (output px per frame, 2 to 200, default 12): a move at or past that leaves a short ' +
+    'trail of three fading ghosts, for at most 24 fast moves a clip ([cursor_blur_capped] past them). The speed ' +
+    'is read at rest: unzoomed under a zoom, slowed on a slowed comparison pane. Default off.',
   'cursor.loop':
     'true or { duration } (seconds, 0.1 to 5, default 0.6): over the last duration of the clip the cursor glides ' +
     'back to its first position, eased like the spring, so the clip loops; skipped ([cursor_loop_skipped]) when ' +

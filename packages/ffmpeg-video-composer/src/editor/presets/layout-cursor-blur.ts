@@ -1,8 +1,16 @@
-// Motion blur of a cursor (`motionBlur`): where the cursor moves faster than a threshold (output px per frame), a short
+// Motion blur of a cursor (`motionBlur`): where the cursor moves at or past a threshold (output px per frame), a short
 // trail of fading ghost copies follows it, each the cursor a fraction of a frame earlier, drawn under it. The ghosts
 // are the cursor leg split and faded once (colorchannelmixer on the sprite, not the picture), each laid by its own
 // overlay enabled over the fast windows only. At most MAX_BLUR_WINDOWS windows a clip, each one term of the enable;
-// later fast moves are drawn sharp, with an advisory.
+// later fast moves are drawn sharp, with an advisory. A frame a later hold freezes gets no trail, so the hold shows
+// the cursor sharp.
+//
+// The speed is read on the canvas at rest: a walkthrough's zoom does not change it (a move fast at rest trails under
+// the zoom too), a comparison pane's slow motion does (the cursor is drawn after it).
+//
+// A ghost shares the cursor's crop, so its quarter-pixel phase is the cursor's, not its own: it can sit up to a pixel
+// off its lagged place. A trail only shows on fast moves (12 px a frame by default), where that cannot be seen, and a
+// crop per ghost would repeat the whole path expression three more times per skin.
 
 import type { Filter, FilterGraphChain } from '../../core/types';
 import type { CursorSample } from '../../core/cursor/cursor-path';
@@ -35,7 +43,7 @@ export function blurThreshold(cursor: WalkthroughCursor): number | null {
   return (typeof blur === 'object' ? blur.threshold : undefined) ?? CURSOR_BLUR_THRESHOLD;
 }
 
-// The segments of the path faster than the threshold, each held until the last ghost has caught up, merged.
+// The segments of the path at or past the threshold, each held until the last ghost has caught up, merged.
 function fastWindows(keys: readonly CursorSample[], speed: number, tail: number): BlurWindow[] {
   const windows: BlurWindow[] = [];
 
@@ -58,6 +66,26 @@ function fastWindows(keys: readonly CursorSample[], speed: number, tail: number)
   return windows;
 }
 
+// The windows less the frame a hold freezes (and only that frame), so the held cursor shows no trail.
+function unfrozen(windows: BlurWindow[], env: CursorEnv): BlurWindow[] {
+  const at = env.freezeAt;
+
+  if (at === undefined) return windows;
+
+  const half = 0.5 / env.fps;
+
+  return windows.flatMap((window) => {
+    if (at < window.from || at > window.to) return [window];
+
+    const parts = [
+      { from: window.from, to: at - half },
+      { from: at + half, to: window.to },
+    ];
+
+    return parts.filter((part) => part.to > part.from);
+  });
+}
+
 /**
  * The fast windows of the path (canvas px, `ratio` canvas px per output px), at most MAX_BLUR_WINDOWS (an advisory
  * past them); none when the blur is off.
@@ -71,7 +99,7 @@ export function blurWindows(
   if (threshold === null) return [];
 
   const tail = (CURSOR_GHOSTS.at(-1)?.lag ?? 0) / env.fps;
-  const windows = fastWindows(keys, threshold * ratio * env.fps, tail);
+  const windows = unfrozen(fastWindows(keys, threshold * ratio * env.fps, tail), env);
 
   if (windows.length <= MAX_BLUR_WINDOWS) return windows;
 

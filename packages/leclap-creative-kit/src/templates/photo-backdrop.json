@@ -26,6 +26,21 @@
         "attack": 20,
         "release": 400
       }
+    },
+    "fields": {
+      "logo_sting": {
+        "type": "enum",
+        "options": ["on", "off"],
+        "default": "on",
+        "label": {
+          "en": "Include the logo sting",
+          "fr": "Inclure le logo animé",
+          "de": "Logo-Animation einblenden",
+          "es": "Incluir el logo animado",
+          "it": "Includi il logo animato",
+          "pt": "Incluir o logo animado"
+        }
+      }
     }
   },
   "sections": [
@@ -208,7 +223,8 @@
     },
     {
       "type": "partial",
-      "ref": "logo-bumper"
+      "ref": "logo-bumper",
+      "$when": "logo_sting=on"
     }
   ]
 }

@@ -8,7 +8,7 @@ import { useTemplate } from '@/src/hooks/useTemplates';
 import { useProject, useSaveProject } from '@/src/hooks/useProjects';
 import { useOnDeviceCompilation } from '@/src/hooks/useOnDeviceCompilation';
 import { needsMediaStep } from '@/src/services/media/mediaStepHelpers';
-import { getSectionInfo } from '@/src/features/templates/detail/section-status';
+import { getSectionInfo, isSectionCompleted, renderAnswers } from '@/src/features/templates/detail/section-status';
 import { computeAllDone } from '@/src/features/templates/detail/progress';
 import { baseOrientationOfGlobal, frameKeyOfGlobal } from '@/src/features/templates/model/templateEditorModel';
 import { compileTemplate } from '@/src/features/templates/detail/compile-template';
@@ -51,9 +51,8 @@ function useSectionHandlers(ctx: HandlerCtx) {
   };
   const handleFormSubmit = () => {
     if (!activeFormSection || !project) return;
-    const done = (activeFormSection.options?.fields ?? []).every((f) => Boolean(project.formData[f.name]));
 
-    if (done) {
+    if (isSectionCompleted(activeFormSection, project, template)) {
       setActiveFormSection(null);
 
       return;
@@ -172,11 +171,13 @@ function useCompileHandler(ctx: CompileCtx) {
   return () => {
     if (!project || !template) return;
 
-    // A template whose partials refuse the answers is reported, never compiled from a substitute.
+    // A template whose partials refuse the answers is reported, never compiled from a substitute. The answers are
+    // the resolved ones: a part whose optional clips are all unfilmed drops, and the engine reads each recorded clip
+    // by its section name, so a dropped section cannot shift the clips after it.
     let compiled: Record<string, unknown>;
 
     try {
-      compiled = compileTemplate(template.content, project.formData, template.authored);
+      compiled = compileTemplate(template.content, renderAnswers(template, project), template.authored);
     } catch (error) {
       alertCompileError(error);
 

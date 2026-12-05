@@ -210,6 +210,7 @@ const GUIDE = [
     'A template section (or partial ref) takes "$when" too: it is kept only when every test holds ("name", "!name" or "name=value", or a list of up to 8) on the declared fields, and one naming nothing known is section_when_unknown. ' +
     'An entry of the graphics, inputs or filters of a section, and of global.animations, takes the same "$when" and is dropped from its list when it fails; a time reference to an element only a dropped one carried is when_reference_dropped. ' +
     'Author variants (with or without a price badge, one side or two) as one template with gated branches, not one template per variant. ' +
+    'A part a viewer may leave out (a logo sting, an end card, an optional clip) is gated on a toggle field: an enum with options ["on","off"] and default "on", read by "$when": "<field>=on"; builders show it as an include switch. ' +
     'In a partial definition an object with "$when":"name" (or a list of names) is dropped while a named variable is null, false or an empty text ' +
     '("name=value" also needs that value, a leading ! negates: "!style=kinetic"), a variable { "$first": [cases] } takes the first case whose $when holds (a given value or content carrying $first is content_structure), and ' +
     '"escape":true treats every variable as untrusted copy: escaped in an html layer `html`, refused (partial_variable_unsafe) in `css`, ' +

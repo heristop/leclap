@@ -33,6 +33,16 @@
   },
   "defaultDescription": "Create a video using this template",
   "sectionsTitle": "Sections",
+  "parts": {
+    "title": "Parts",
+    "on": "Included",
+    "off": "Left out",
+    "needsClip": "Film its clip to include it"
+  },
+  "shot": {
+    "optional": "Optional",
+    "leftOut": "Left out"
+  },
   "progress": "{{done}} of {{total}} sections completed",
   "shotsLeft_one": "{{count}} shot left",
   "shotsLeft_other": "{{count}} shots left",

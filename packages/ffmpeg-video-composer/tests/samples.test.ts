@@ -136,6 +136,55 @@ describe('packaged sample catalog', () => {
     expect(requirements.setup.join(' ')).toMatch(/project_video clips by section name \(userVideoPaths.*sidebyside/);
   });
 
+  it('keeps the form-field step and calls toggle fields optional once a template declares toggles', () => {
+    const toggle = { type: 'enum', options: ['on', 'off'], default: 'on', label: { en: 'Include the end card' } };
+    const requirements = sampleRequirements({
+      // A declared field a form also asks for (square-promo's optional subtitle) is the form step's, not a field to supply.
+      global: { fields: { end_card: toggle, form_1_headline: { type: 'text', required: false } } },
+      sections: [
+        { name: 'form_1', type: 'form', options: { fields: [{ name: 'form_1_headline', label: { en: 'Headline' } }] } },
+        { name: 'intro', type: 'color_background', options: { duration: 1 }, title: '{{ form_1_headline }}' },
+        { name: 'video_1', type: 'project_video' },
+        { name: 'outro', type: 'color_background', $when: 'end_card=on', options: { duration: 1 } },
+      ],
+    } as unknown as TemplateDescriptor);
+    const setup = requirements.setup.join(' ');
+
+    expect(setup).toMatch(/form fields \(fields\)/);
+    expect(setup).toMatch(/optional.*on by default.*end_card/i);
+    expect(setup).not.toMatch(/Supply the declared fields/);
+    expect(setup).toMatch(/project_video clips by section name \(userVideoPaths.*video_1/);
+  });
+
+  it('asks for the declared fields that are not toggles, and only them', () => {
+    const toggle = { type: 'enum', options: ['on', 'off'], default: 'on' };
+    const requirements = sampleRequirements({
+      global: { fields: { ticket: { type: 'text', default: 'SHOP-1' }, end_card: toggle } },
+      sections: [{ name: 'intro', type: 'color_background', options: { duration: 1 }, title: '{{ ticket }}' }],
+    } as unknown as TemplateDescriptor);
+
+    expect(requirements.setup[0]).toMatch(/fields: ticket\./);
+    expect(requirements.setup.join(' ')).not.toMatch(/form fields \(fields\)/);
+    expect(requirements.setup.join(' ')).toMatch(/optional.*end_card/i);
+  });
+
+  it('reads a toggle as an on/off enum with an on or off default, the options in any order', () => {
+    const steps = (end_card: Record<string, unknown>) =>
+      sampleRequirements({
+        global: { fields: { end_card } },
+        sections: [{ name: 'outro', type: 'color_background', $when: 'end_card=on', options: { duration: 1 } }],
+      } as unknown as TemplateDescriptor).setup.join(' ');
+
+    expect(steps({ type: 'enum', options: ['off', 'on'], default: 'on' })).toMatch(
+      /optional.*on by default.*end_card/i
+    );
+    expect(steps({ type: 'enum', options: ['on', 'off'], default: 'off' })).toMatch(
+      /optional.*off by default.*end_card/i
+    );
+    expect(steps({ type: 'enum', options: ['on', 'off'] })).toMatch(/Supply the declared fields.*end_card/);
+    expect(steps({ type: 'enum', options: ['on', 'off'] })).not.toMatch(/optional/i);
+  });
+
   it('filters categories and case-insensitive search together', async () => {
     expect(SAMPLE_CATEGORIES).toContain('evidence');
     const catalog = await readJson('examples/showcase/catalog.json');

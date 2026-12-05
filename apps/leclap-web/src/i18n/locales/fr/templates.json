@@ -67,6 +67,11 @@
     "noForm": {
       "title": "Aucun formulaire nécessaire",
       "message": "Ce modèle ne demande aucune saisie. Tu peux passer directement au traitement."
+    },
+    "toggle": {
+      "on": "Inclus",
+      "off": "Retiré",
+      "needsClip": "Filme son clip pour l’inclure"
     }
   }
 }

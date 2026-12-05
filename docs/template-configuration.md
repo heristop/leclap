@@ -276,7 +276,18 @@ The section rules carry over, with the element's path in the finding (`sections[
 
 Gated inputs and maps: a dropped input shifts the position of every input after it, so in a section where any input carries `$when` (kept or not, and in lenient validation too), a map that names an input by its raw index (`2:v`, `1:a`, `2` in `maps[].inputs`, or a `[2:v]` pad in a map filter) is `when_input_raw_ref`. In `maps[].inputs`, name the gated inputs, and the inputs after them, by `@name`, and the main clip by `@video` (its audio has no alias: gate the whole section). A map filter's `value` and `values` are passed to FFmpeg as written, with no `@name` resolved, so there route the input through `maps[].inputs` by `@name` and read the pad that map outputs, or gate the whole section instead of the input. Sections without a gated input keep their raw indexes. An `@name` in `maps[].inputs`, or a track matte's `mask.layer`, that names an input only a dropped one carried is `when_reference_dropped`, at the referencing key, naming the input and its gate.
 
-Formats: the gates are read before `formats` applies. A `byId` patch of an element its gate dropped on this render is skipped (the variant patches the element where it exists); an id the section never had is still `format_unknown_id`. A `$when` written inside `formats` would never be read, so it is refused with `when_in_format`, at its path: put the `$when` on the element in the template itself.
+Formats: the gates are read before `formats` applies. A section patch (`formats.portrait.sections.<name>`) of a section its gate dropped on this render is skipped, and so is one naming a section a gated partial ref would have expanded to (behind its `prefix`); a `byId` patch of an element its gate dropped is skipped too (the variant patches what exists). A section or an id that never existed is still `format_unknown_section` / `format_unknown_id`. A format patch naming a copy of a `repeat` section that a gate dropped still errors (`format_unknown_section`), since its copies are named only when it expands: patch a repeat section's copies only in renders where it is kept. A `$when` written inside `formats` would never be read, so it is refused with `when_in_format`, at its path: put the `$when` on the element in the template itself.
+
+**Toggle fields.** A part a viewer may leave out (a logo sting, an end card, an optional clip) is gated on a toggle field: an `enum` whose options are exactly `on` and `off`, with a `default` of `on` (or `off`, for a part left out unless asked for), read by `"$when": "<field>=on"`. At an `on` default the template renders exactly as it would with no gate, and `--field end_card=off` (or the same answer in a content file) drops the part. The web and Expo builders show such a field as an "include" switch, labelled by the field's `label`. The default is required: an on/off enum without one reads no answer as no value, so `x=on` fails and the part drops, and the builders show it as an ordinary required choice rather than a switch. In the builders a `project_video` section is an optional clip (not required to film, left out when its toggle resolves off or none of its toggle's clips is filmed) only when its own `$when` is the single test `<toggle>=on`; any other gate (`!x`, `x=off`, several tests, a non-toggle field) keeps the clip required to film, and the render still drops or keeps it by the gate. The bundled templates use `logo_sting`, `end_card` and `round_3`:
+
+```json
+"global": {
+  "fields": {
+    "end_card": { "type": "enum", "options": ["on", "off"], "default": "on", "label": { "en": "Include the end card" } }
+  }
+},
+"sections": [{ "name": "outro", "type": "color_background", "$when": "end_card=on", "options": { "duration": 2 } }]
+```
 
 ### Pre-filled ref variables and merged scopes (`global.scopes`)
 

@@ -4,7 +4,15 @@
 import { coerceFieldValue, declaredFields } from '@/core/fields';
 import type { TemplateField } from 'ffmpeg-video-composer/src/schemas/fields.schemas.ts';
 import type { TemplateDescriptor } from '@/core/types';
-import { fieldInputValue, fieldInputValues as answersAsInputs, isStructuredField } from '@leclap/creative-kit/editor';
+import {
+  fieldInputValue,
+  fieldInputValues as answersAsInputs,
+  fieldMayStayEmpty,
+  isStructuredField,
+  isToggleField,
+  TOGGLE_OFF,
+  TOGGLE_ON,
+} from '@leclap/creative-kit/editor';
 
 export interface FormFieldModel {
   name: string;
@@ -15,7 +23,7 @@ export interface FormFieldModel {
   contract?: TemplateField;
 }
 
-export type FieldControl = 'text' | 'textarea' | 'color' | 'number' | 'select' | 'url' | 'json';
+export type FieldControl = 'text' | 'textarea' | 'color' | 'number' | 'select' | 'switch' | 'url' | 'json';
 
 export type FieldProblem =
   | { kind: 'required' }
@@ -73,6 +81,9 @@ export function fieldInputValues(
 }
 
 export function fieldControl(field: FormFieldModel): FieldControl {
+  // An on/off enum includes or leaves out a part of the template: a switch, not a two-item select.
+  if (field.contract && isToggleField(field.contract)) return 'switch';
+
   const typed = field.contract ? CONTROL_BY_TYPE[field.contract.type] : undefined;
 
   if (typed) return typed;
@@ -82,13 +93,15 @@ export function fieldControl(field: FormFieldModel): FieldControl {
   return 'text';
 }
 
-// Empty is fine when the template has something to fall back on: a default, or an optional text field.
-function mayStayEmpty(contract: TemplateField | undefined): boolean {
-  if (!contract) return false;
+/** Whether a toggle shows on: its answer, else its default (a toggle always declares one, see isToggleField). */
+export function toggleChecked(field: FormFieldModel, value: string): boolean {
+  const answer = value === '' ? field.contract?.default : value;
 
-  if (contract.default !== undefined) return true;
+  return answer === TOGGLE_ON;
+}
 
-  return contract.type === 'text' && contract.required !== true;
+export function toggleAnswer(checked: boolean): string {
+  return checked ? TOGGLE_ON : TOGGLE_OFF;
 }
 
 // A filled answer against its contract.
@@ -107,7 +120,7 @@ export function fieldProblem(field: FormFieldModel, value: string): FieldProblem
 
   if (budget !== undefined && value.length > budget) return { kind: 'maxChars', max: budget };
 
-  if (value.trim() === '') return mayStayEmpty(field.contract) ? null : { kind: 'required' };
+  if (value.trim() === '') return fieldMayStayEmpty(field.contract) ? null : { kind: 'required' };
 
   return field.contract ? contractProblem(field.contract, value) : null;
 }

@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The `get_template_schema` guide teaches the `walkthrough` layout, its step `focus` styles and the comparison `reveal: "wipe"`, which the JSON Schema already carried.
 - `get_template_schema` carries the walkthrough `focus.style` `zoom` (a camera that eases onto each step's region, sized by `focus.scale` and `focus.padding`) through the engine's JSON Schema; `compose_video` reports the `[walkthrough_focus_unavailable]` warning when the build has no zoompan.
 - `get_template_schema` carries `reveal` on a `comparison` layout (`side-by-side` or `wipe`, one pane with a divider that sweeps across) and its `wipe` look (`from`, `duration`, `ease`, `divider`, `shadow`, `handle`); `validate_template` and `compose_video` report `comparison_wipe_unused` for a `wipe` without `reveal: "wipe"`, and `comparison_wipe_rects` and `comparison_wipe_sizes` for a wipe with per-pane rects or declared pane sizes that differ, and `compose_video` reports `comparison_source_mismatch` when the probed captures differ in size.
+- `get_template_schema` carries `reveal` on a `comparison` layout (`side-by-side` or `wipe`, one pane with a divider that sweeps right to left); `validate_template` and `compose_video` report `comparison_wipe_rects` and `comparison_wipe_sizes` for a wipe with per-pane rects or declared pane sizes that differ, and `compose_video` reports `comparison_source_mismatch` when the probed captures differ in size.
+- The `get_template_schema` guide teaches toggle fields: a part a viewer may leave out is gated on an `on`/`off` enum defaulting to `on`, read by `"$when": "<field>=on"`, which builders show as an include switch.
 
 ## [0.8.0] - 2026-12-02
 

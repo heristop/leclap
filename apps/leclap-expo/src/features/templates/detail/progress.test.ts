@@ -1,5 +1,7 @@
 import type { Template, Section, Project } from '@/src/types';
 import { computeAllDone, computeProgress } from '@/src/features/templates/detail/progress';
+import { getSectionInfo } from '@/src/features/templates/detail/section-status';
+import { buildCatalog } from '@/src/templates/catalog';
 
 const template = { content: { sections: [] } } as unknown as Template;
 const project = (over: Partial<Project> = {}): Project =>
@@ -35,6 +37,26 @@ describe('computeAllDone', () => {
   it('gates on the media step when present', () => {
     expect(computeAllDone(project(), template, [], true, false)).toBe(false);
     expect(computeAllDone(project(), template, [], true, true)).toBe(true);
+  });
+});
+
+describe('computeAllDone with optional parts', () => {
+  const fc = buildCatalog([]).find((t) => t.id === 'fast-curious')!;
+  const filmed = (...names: string[]) =>
+    Object.fromEntries(names.map((name) => [name, { path: `/${name}.mp4` }])) as never;
+
+  it('is true with video_3 unfilmed on fast-curious', () => {
+    const p = project({ recordedVideos: filmed('video_1', 'video_2'), formData: { form_1_firstname: 'Ada' } });
+    const { filtered } = getSectionInfo(fc, p);
+
+    expect(filtered.map((s) => s.name)).toContain('video_3');
+    expect(computeAllDone(p, fc, filtered, false, false)).toBe(true);
+  });
+
+  it('is false while a required clip is unfilmed', () => {
+    const p = project({ recordedVideos: filmed('video_1'), formData: { form_1_firstname: 'Ada' } });
+
+    expect(computeAllDone(p, fc, getSectionInfo(fc, p).filtered, false, false)).toBe(false);
   });
 });
 

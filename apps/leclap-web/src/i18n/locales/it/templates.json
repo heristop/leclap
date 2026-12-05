@@ -67,6 +67,11 @@
     "noForm": {
       "title": "Nessun form richiesto",
       "message": "Questo modello non richiede alcun input personalizzato. Puoi procedere direttamente all’elaborazione."
+    },
+    "toggle": {
+      "on": "Incluso",
+      "off": "Escluso",
+      "needsClip": "Registra la sua clip per includerlo"
     }
   }
 }

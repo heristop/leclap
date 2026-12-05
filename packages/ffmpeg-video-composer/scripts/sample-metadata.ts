@@ -1,6 +1,7 @@
 import { sampleFontAssets } from './sample-font-assets';
 import { contentBound, type ContentBound } from './sample-content-bound';
 import { findFont } from '../src/core/fonts';
+import { isToggleSpec, TOGGLE_OFF, TOGGLE_ON } from '../src/core/fields/toggle-field';
 import type { Section, TemplateDescriptor } from '../src/schemas/template.schemas';
 import type {
   SampleAsset,
@@ -219,20 +220,88 @@ function assets(content: Content, bound: ContentBound): SampleAsset[] {
   return result;
 }
 
-function setup(requirements: Omit<SampleRequirements, 'setup'>, declared: string[]): string[] {
-  const result = [
-    declared.length > 0
-      ? `Supply the declared fields (global.fields) as field values, in a content file for the CLI (leclap render <id> --content content.json) or as fields: ${declared.join(', ')}. The {{ project.* }} values come from leclap.config.json (project). Validate them with the template before rendering.`
-      : 'Supply project_video clips by section name (userVideoPaths), customize form fields (fields) and global.variables, then validate the descriptor before rendering.',
-  ];
+// A toggle field (src/core/fields/toggle-field.ts: an `on`/`off` enum with an `on` or `off` default, read by
+// `"$when": "<field>=on"`) gates an optional part: it has a value already, so a content file need not supply it.
+// Toggle name to its default.
+function declaredToggles(content: Content): Map<string, string> {
+  const fields: unknown = content.global?.fields;
+  const entries: [string, unknown][] = Array.isArray(fields)
+    ? fields.filter(isToggleSpec).map((field: { name: string }) => [field.name, field])
+    : Object.entries(fields && typeof fields === 'object' ? fields : {});
+
+  return new Map(
+    entries.flatMap(([name, spec]) => (isToggleSpec(spec) ? [[name, (spec as { default: string }).default]] : []))
+  );
+}
+
+const GENERIC_SETUP =
+  'Supply project_video clips by section name (userVideoPaths), customize form fields (fields) and global.variables, then validate the descriptor before rendering.';
+
+// What a template asks for besides its declared fields: form fields, or variables a form or a placeholder fills.
+function asksForForm(requirements: Omit<SampleRequirements, 'setup'>): boolean {
+  return (
+    requirements.formFields.length > 0 ||
+    requirements.variables.some(({ source }) => source === 'form' || source === 'placeholder')
+  );
+}
+
+// The steps that say which inputs to supply: the declared fields that need a value, the form fields and
+// variables, the optional toggles, and the clips.
+function inputSteps(
+  requirements: Omit<SampleRequirements, 'setup'>,
+  declared: string[],
+  toggles: ReadonlyMap<string, string>
+): string[] {
+  if (declared.length === 0) return [GENERIC_SETUP];
+
+  // A declared field a form section also asks for is filled through the form step below.
+  const asked = new Set(requirements.formFields.map(({ name }) => name));
+  const needed = declared.filter((name) => !toggles.has(name) && !asked.has(name));
+  const optional = declared.filter((name) => toggles.has(name));
   const clips = requirements.projectVideos.map((clip) => clip.name);
+  const steps: string[] = [];
+
+  if (needed.length > 0) {
+    steps.push(
+      `Supply the declared fields (global.fields) as field values, in a content file for the CLI (leclap render <id> --content content.json) or as fields: ${needed.join(', ')}. The {{ project.* }} values come from leclap.config.json (project). Validate them with the template before rendering.`
+    );
+  }
+
+  if (asksForForm(requirements)) {
+    steps.push('Customize form fields (fields) and global.variables, then validate the descriptor before rendering.');
+  }
+
+  const included = optional.filter((name) => toggles.get(name) === TOGGLE_ON);
+  const left = optional.filter((name) => toggles.get(name) === TOGGLE_OFF);
+
+  if (included.length > 0) {
+    steps.push(
+      `Optional parts are toggle fields, on by default: ${included.join(', ')}. Set one to off (leclap render <id> --field ${included[0]}=off) to leave its part out.`
+    );
+  }
+
+  if (left.length > 0) {
+    steps.push(
+      `Optional parts are toggle fields, off by default: ${left.join(', ')}. Set one to on (leclap render <id> --field ${left[0]}=on) to include its part.`
+    );
+  }
 
   // The field step replaces the generic one; a template that also records clips still needs them.
-  if (declared.length > 0 && clips.length > 0) {
-    result.push(
+  if (clips.length > 0) {
+    steps.push(
       `Supply the project_video clips by section name (userVideoPaths; leclap render <id> --video <name>=<file>): ${clips.join(', ')}.`
     );
   }
+
+  return steps;
+}
+
+function setup(
+  requirements: Omit<SampleRequirements, 'setup'>,
+  declared: string[],
+  toggles: ReadonlyMap<string, string> = new Map()
+): string[] {
+  const result = inputSteps(requirements, declared, toggles);
 
   if (requirements.assets.length > 0) {
     result.push(
@@ -289,5 +358,5 @@ export function sampleRequirements(
     effects: effects(template.sections ?? []),
   };
 
-  return { ...requirements, setup: setup(requirements, declaredFieldNames(content)) };
+  return { ...requirements, setup: setup(requirements, declaredFieldNames(content), declaredToggles(content)) };
 }

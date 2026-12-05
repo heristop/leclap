@@ -10,6 +10,10 @@ import { type VideoEdit } from '@/domain/valueObjects/videoEdits';
 import type { QualityTier } from 'ffmpeg-video-composer/src/core/encoding.ts';
 import { logger } from '@/lib/logger';
 import { haptic } from '@/lib/haptics';
+import { resolveToggleAnswers } from '@leclap/creative-kit/editor';
+import { renderFields } from '@/application/usecases/compile-config-overrides';
+import { materializeTemplatePartials } from '@/services/templatePartialService';
+import type { TemplateDescriptor } from 'ffmpeg-video-composer/src/core/types.d.ts';
 
 export type { MediaChoices };
 
@@ -58,15 +62,43 @@ function computeEstimatedTimeRemaining(elapsed: number, percentage: number): num
   return percentage > 0 ? Math.round((elapsed / percentage) * (100 - percentage)) : undefined;
 }
 
-// project_video section names in template order — clips reach the compile path in this order, which
-// matches the keys coreCompilationService stores each clip under.
-function orderedClipNames(template: Template): string[] {
-  return ((template.descriptor.sections ?? []) as Array<{ name: string; type: string }>)
+function clipNames(descriptor: TemplateDescriptor): string[] {
+  return ((descriptor.sections ?? []) as Array<{ name: string; type: string }>)
     .filter((s) => s.type === 'project_video')
     .map((s) => s.name);
 }
 
-function buildCompilationConfig(
+// The project_video sections the render keeps, in order: the descriptor expanded with the answers exactly as
+// coreCompilationService expands it, so every `$when` the engine applies (toggle, inverse, enum, several tests)
+// drops its clip here too. coreCompilationService stores each clip under these names, by position. A template
+// that does not expand fails the render anyway, which reports it; until then the authored order stands.
+function keptClipNames(descriptor: TemplateDescriptor, answers: Record<string, string>): string[] {
+  try {
+    return clipNames(materializeTemplatePartials(descriptor, undefined, renderFields(descriptor, answers)));
+  } catch {
+    return clipNames(descriptor);
+  }
+}
+
+function filmedOf(clipsBySection: Record<string, File>): Set<string> {
+  return new Set(Object.keys(clipsBySection).filter((name) => Boolean(clipsBySection[name])));
+}
+
+/** The clips the render keeps that have no footage: any one of them blocks the render, so no clip shifts. */
+export function missingClips(
+  clipsBySection: Record<string, File>,
+  templateWithFormData: Template & { formData?: Record<string, string> }
+): string[] {
+  const { descriptor, formData } = templateWithFormData;
+  const filmed = filmedOf(clipsBySection);
+  const answers = resolveToggleAnswers(descriptor, formData ?? {}, filmed);
+
+  return keptClipNames(descriptor, answers).filter((name) => !filmed.has(name));
+}
+
+// An optional clip left unfilmed turns its toggle off, and the clips sent are one per kept project_video, in
+// order, so they line up with the sections the render keeps.
+export function buildCompilationConfig(
   clipsBySection: Record<string, File>,
   templateWithFormData: Template & { formData?: Record<string, string> },
   editsBySection?: Record<string, VideoEdit | undefined>,
@@ -74,11 +106,13 @@ function buildCompilationConfig(
   qualityTier?: QualityTier
 ): CompilationConfig {
   const { formData, ...template } = templateWithFormData;
-  const files = orderedClipNames(template)
+  // A toggle whose optional clips are all unfilmed is forced off.
+  const answers = resolveToggleAnswers(template.descriptor, formData ?? {}, filmedOf(clipsBySection));
+  const files = keptClipNames(template.descriptor, answers)
     .map((name) => clipsBySection[name])
     .filter((f): f is File => Boolean(f));
 
-  return { template, formData: formData ?? {}, files, videoEdits: editsBySection, mediaChoices, qualityTier };
+  return { template, formData: answers, files, videoEdits: editsBySection, mediaChoices, qualityTier };
 }
 
 function applyProgressUpdate(
@@ -163,11 +197,12 @@ export const useVideoProcessing = () => {
     mediaChoices?: MediaChoices,
     qualityTier?: QualityTier
   ) => {
-    // Only `project_video` sections consume an uploaded clip — color/text-only templates
-    // (e.g. the premium title/quote cards) render with no upload at all.
-    const requiresUpload = (templateWithFormData.descriptor.sections ?? []).some((s) => s.type === 'project_video');
+    // Only the `project_video` sections the render keeps consume an uploaded clip: color/text-only templates
+    // (e.g. the premium title/quote cards) and optional clips left out render with no upload. A kept clip
+    // without footage stops here rather than shifting the clips after it onto the wrong sections.
+    const missing = missingClips(clipsBySection, templateWithFormData);
 
-    if (Object.keys(clipsBySection).length === 0 && requiresUpload) {
+    if (missing.length > 0) {
       setState((prev) => ({ ...prev, error: { kind: 'missingClip', detail: '' } }));
 
       return;

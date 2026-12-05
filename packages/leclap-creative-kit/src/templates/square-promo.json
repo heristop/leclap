@@ -29,6 +29,25 @@
         "release": 400
       }
     },
+    "fields": {
+      "end_card": {
+        "type": "enum",
+        "options": ["on", "off"],
+        "default": "on",
+        "label": {
+          "en": "Include the end card",
+          "fr": "Inclure le carton de fin",
+          "de": "Endkarte einblenden",
+          "es": "Incluir la tarjeta final",
+          "it": "Includi la scheda finale",
+          "pt": "Incluir o cartão final"
+        }
+      },
+      "form_1_subtitle": {
+        "type": "text",
+        "required": false
+      }
+    },
     "overlays": [
       {
         "text": {
@@ -181,7 +200,8 @@
             "duration": 0.18,
             "easing": "ease-out",
             "distance": 32
-          }
+          },
+          "$when": "form_1_subtitle"
         }
       ],
       "transition": {
@@ -258,6 +278,7 @@
     {
       "name": "outro",
       "type": "color_background",
+      "$when": "end_card=on",
       "options": {
         "backgroundColor": "#17211d",
         "duration": 2,

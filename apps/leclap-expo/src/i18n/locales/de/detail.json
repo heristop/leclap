@@ -33,6 +33,16 @@
   },
   "defaultDescription": "Erstelle ein Video mit dieser Vorlage",
   "sectionsTitle": "Abschnitte",
+  "parts": {
+    "title": "Teile",
+    "on": "Enthalten",
+    "off": "Weggelassen",
+    "needsClip": "Erst den Clip dazu aufnehmen"
+  },
+  "shot": {
+    "optional": "Optional",
+    "leftOut": "Weggelassen"
+  },
   "progress": "{{done}} von {{total}} Abschnitten abgeschlossen",
   "shotsLeft_one": "Noch {{count}} Aufnahme",
   "shotsLeft_other": "Noch {{count}} Aufnahmen",

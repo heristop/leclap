@@ -4,7 +4,7 @@ import { specAtPath } from './fields/structured';
 import { mentionsScope, replaceScope } from './fields/scopes';
 import { fillItem, type ItemFill } from './repeat-fill';
 import { gate, gateElements, gateList, pruneSections, within } from './repeat-gate';
-import { renameDropped, withPrunedFormats, type DroppedId } from './when-formats';
+import { dropSection, partialRegistry, renameDropped, withPrunedFormats, type DroppedId } from './when-formats';
 import { RepeatSchema, type Repeat } from '../schemas/repeat.schemas';
 import type { TemplateDescriptor } from '../schemas/template.schemas';
 import type { FieldSpec } from '../schemas/fields.schemas';
@@ -49,8 +49,10 @@ interface Walk {
   known: ReadonlySet<string>;
   budget: VariableBudget;
   errors: ValidationError[];
-  /** The element ids the gates dropped, by the name each section renders under (core/repeat-gate.ts). */
+  /** The element ids and the sections the gates dropped, by the name each section renders under (core/repeat-gate.ts). */
   droppedIds: DroppedId[];
+  /** The descriptor's partials by id: what a dropped partial ref would have expanded to. */
+  registry: Record<string, Record<string, unknown>>;
 }
 
 export interface RepeatOptions {
@@ -316,7 +318,7 @@ function walkSections(
 
     const outcome = gate(authored, scopes, at, kind === 'top', walk);
 
-    if (outcome.kind === 'drop') return [];
+    if (outcome.kind === 'drop') return dropSection(authored, walk, at);
 
     const entry = outcome.kind === 'keep' ? outcome.section : authored;
 
@@ -368,6 +370,7 @@ function walkOf(descriptor: TemplateDescriptor, values: Record<string, FieldValu
     budget: options.budget ?? requestBudget(),
     errors: [],
     droppedIds: [],
+    registry: partialRegistry(descriptor.partials),
   };
 }
 
@@ -409,7 +412,7 @@ export function expandRepeats(
         sections: sections as unknown as TemplateDescriptor['sections'],
         ...(partials.length > 0 && { partials: expandedPartials as unknown as TemplateDescriptor['partials'] }),
       },
-      walk.droppedIds
+      walk
     ),
     errors: walk.errors,
   };

@@ -406,12 +406,28 @@ describe('LGPL device filter audit', () => {
         ],
       }
     );
-    cursors.push(...zoomed, ...panes);
+    // #260: a project's own cursor image, with and without its shadow: made into a sprite once (pad, gblur, loop).
+    const images = [true, false].flatMap((shadow) =>
+      layoutToFilters(
+        {
+          type: 'walkthrough',
+          source: 'a.webm',
+          cursor: { track, shadow, skin: { image: 'pen.png', hotspot: [2, 2] } },
+        } as never,
+        {
+          ...cursorEnv,
+          sizes: [{ w: 640, h: 480 }],
+          images: { 'pen.png': { path: '/p/pen.png', width: 32, height: 32 } },
+        }
+      )
+    );
+    cursors.push(...zoomed, ...panes, ...images);
     const types = (filters: Filter[]): string[] =>
       filters.flatMap((f) => (f.graph ? f.graph.flatMap((chain) => types(chain.filters)) : [f.type]));
 
     expect(types(cursors)).toEqual(expect.arrayContaining(['crop', 'split', 'zoompan']));
     expect(types(cursors)).toEqual(expect.arrayContaining(['overlay', 'scale', 'colorchannelmixer', 'fade']));
+    expect(types(images)).toEqual(expect.arrayContaining(['pad', 'gblur', 'loop', 'split']));
     expect(types(wipe)).toContain('crop');
     expect(types(walkthrough)).toContain('trim');
     expect(types(walkthrough)).toContain('drawbox');

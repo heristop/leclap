@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { ColorToken } from './color-token.schemas';
-import { CURSOR_FOLLOW, CURSOR_SKINS, CURSOR_SMOOTHING } from './layout-cursor.schemas';
+import { CURSOR_FOLLOW, CURSOR_SKINS, CURSOR_SMOOTHING, CursorImageSkinSchema } from './layout-cursor.schemas';
 
 // The keys of the `evidence.cursor` group: how the pointer a walkthrough or a compare pane draws from a side's
 // recorded track looks. The template maps each one onto the layout's `cursor` (a compare pane's `panes[i].cursor`). Spread into the group of
@@ -12,10 +12,12 @@ function group<T extends z.ZodRawShape>(shape: T, description: string) {
 
 export const CURSOR_SHAPE = {
   skin: z
-    .enum(CURSOR_SKINS)
+    .union([z.enum(CURSOR_SKINS), CursorImageSkinSchema])
     .describe(
       'The pointer drawn: arrow (default), arrow-light (white on a dark rim), arrow-bold (larger, thick outline), ' +
-        'arrow-sketch (pen strokes), hand, dot or ibeam.'
+        'arrow-sketch (pen strokes), hand, dot or ibeam; or your own image, { image, hotspot }: a PNG or still WebP ' +
+        'inside the project (relative to the content file, or to the project root in leclap.config.json), at most ' +
+        '512 px a side and 1 MB, the hotspot [x, y] in its pixels.'
     ),
   follow: z
     .enum(CURSOR_FOLLOW)

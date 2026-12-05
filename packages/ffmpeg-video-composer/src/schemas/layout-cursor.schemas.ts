@@ -66,6 +66,26 @@ export const CursorTrackSchema = z
 
 export type CursorTrack = z.infer<typeof CursorTrackSchema>;
 
+/** The largest side of a cursor image the host may load, in pixels (the hotspot is read in its pixels). */
+export const CURSOR_IMAGE_MAX_SIDE = 512;
+// Raster only: an SVG is never parsed for a cursor, by its extension or its data URL type.
+const NOT_SVG = /\.svgz?(?:[?#].*)?$|^data:image\/svg/i;
+
+/**
+ * A project's own cursor: a PNG or WebP image the host loaded (ProjectConfig.cursorImages, by this string; the engine
+ * never opens it), with its hotspot in image pixels.
+ */
+export const CursorImageSkinSchema = z
+  .object({
+    image: z
+      .string()
+      .min(1)
+      .max(1024)
+      .refine((image) => !NOT_SVG.test(image), { message: 'a cursor image is a PNG or a WebP, not an SVG' }),
+    hotspot: z.tuple([z.number().min(0).max(CURSOR_IMAGE_MAX_SIDE), z.number().min(0).max(CURSOR_IMAGE_MAX_SIDE)]),
+  })
+  .strict();
+
 // A fresh schema per call: a walkthrough's cursor and a comparison pane's carry their own prose (schema-docs.ts
 // attaches it per schema object).
 function cursorSchema() {
@@ -75,7 +95,7 @@ function cursorSchema() {
       track: z.union([z.string().min(1), CursorTrackSchema]),
       visible: z.boolean().optional(),
       offset: z.number().min(-2).max(2).optional(),
-      skin: z.enum(CURSOR_SKINS).optional(),
+      skin: z.union([z.enum(CURSOR_SKINS), CursorImageSkinSchema]).optional(),
       follow: z.enum(CURSOR_FOLLOW).optional(),
       size: z.number().min(0.5).max(4).optional(),
       color: ColorToken.optional(),

@@ -27,10 +27,11 @@ import { reversed } from '../../core/array-compat';
 import { BaseError } from '../../core/errors/BaseError';
 import { cursorSpriteUrl } from './cursor-sprite';
 import { rippleChains } from './layout-walkthrough-ripple';
-import { enableOf } from './layout-walkthrough-cursor-follow';
+import { enableOf, type SpanSkin } from './layout-walkthrough-cursor-follow';
 import { linearOpacitySteps } from './layer-opacity';
 import { cursorPlan, hexOf, type CursorPlan } from './layout-cursor-plan';
-import { gridSprite, placement, windowFilters, type GridSprite } from './layout-cursor-subpixel';
+import { gridSprite, placement, windowFilters, type GridWindow } from './layout-cursor-subpixel';
+import { imageGrid, imageSpriteChains } from './layout-cursor-image';
 import {
   CURSOR_GHOSTS,
   blurEnable,
@@ -124,8 +125,10 @@ function factorOf(plan: CursorPlan, cursor: WalkthroughCursor): string | null {
 }
 
 interface Leg {
-  sprite: GridSprite;
+  sprite: GridWindow;
   label: string;
+  /** The chains that make an image skin's sprite, once, before the leg reads it (none for a built-in one). */
+  prep: FilterGraphChain[];
   out: string;
   enable: string;
   /** This leg's own tag in labels ('' for the first). */
@@ -189,18 +192,37 @@ function legOverlays(draw: Draw, leg: Leg, base: string, out: string): FilterGra
   }));
 }
 
+// The sprite of one skin: a built-in one generated at compile time, or the project's image made into a sprite once.
+function spriteLeg(plan: CursorPlan, skin: SpanSkin, tag: string, env: CursorEnv) {
+  const P = env.prefix;
+  const key = `${P}cursor${tag}`;
+  const image = skin === 'image' ? plan.image : null;
+
+  if (!image) {
+    const sprite = gridSprite({ ...plan.sprite, skin: skin === 'image' ? 'arrow' : skin });
+    const label = env.input(key, { url: cursorSpriteUrl(sprite.spec), still: true, hold: true });
+
+    return label ? { sprite, label, prep: [] } : null;
+  }
+
+  const sprite = imageGrid(image.file, image.skin.hotspot, plan.height, plan.sprite.shadow);
+  const label = env.input(key, { url: image.file.path, still: false });
+  const out = `${P}skin${tag}`;
+
+  return label ? { sprite, label: out, prep: imageSpriteChains(sprite, image.file, label, out) } : null;
+}
+
 // One sprite per skin the cursor shows, in order of first appearance (one for a cursor that never switches); null
 // when the host cannot load one.
 function legsOf(plan: CursorPlan, env: CursorEnv): Leg[] | null {
   const P = env.prefix;
   const skins = [...new Set(plan.spans.map((span) => span.skin))];
   const legs = skins.map((skin, i) => {
-    const sprite = gridSprite({ ...plan.sprite, skin });
     const tag = i === 0 ? '' : String(i);
-    const label = env.input(`${P}cursor${tag}`, { url: cursorSpriteUrl(sprite.spec), still: true, hold: true });
+    const drawn = spriteLeg(plan, skin, tag, env);
     const enable = skins.length > 1 ? enableOf(plan.spans, skin, env.fps) : '';
 
-    return label ? { sprite, label, out: `${P}cur${tag}`, enable, tag } : null;
+    return drawn ? { ...drawn, out: `${P}cur${tag}`, enable, tag } : null;
   });
 
   return legs.every((leg) => leg !== null) ? legs : null;
@@ -277,7 +299,9 @@ export function drawCursor(
     legOverlays(draw, leg, i === 0 ? rings.out : `${P}k${i - 1}`, i === legs.length - 1 ? out : `${P}k${i}`)
   );
 
-  return [opaque, ...rings.chains, ...legs.flatMap((leg) => cursorLeg(draw, leg)), ...overlays];
+  const prep = legs.flatMap((leg) => leg.prep);
+
+  return [opaque, ...rings.chains, ...prep, ...legs.flatMap((leg) => cursorLeg(draw, leg)), ...overlays];
 }
 
 /** The walkthrough's cursor host: its advisories name the pane, its labels start `wlk_`. */

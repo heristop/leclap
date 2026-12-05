@@ -80,7 +80,11 @@ export const WALKTHROUGH_DOCS: Record<string, string> = {
   'cursor.skin':
     'The pointer drawn: arrow (default), arrow-light (white on a dark rim, for dark interfaces), arrow-bold (a third ' +
     'larger, a thick dark outline), arrow-sketch (pen strokes), hand (a pointing hand), dot (a touch point) or ibeam ' +
-    '(a text cursor).',
+    "(a text cursor). Or the project's own image, { image, hotspot }: a PNG or WebP (no SVG), at most 512 px a " +
+    'side, that the host loaded under the image string (the CLI: a file inside the project; the engine never opens ' +
+    'it), the hotspot [x, y] in its pixels. Its longer side is drawn at the cursor height, with the press, the ' +
+    'shadow and the quarter-pixel placement of the built-in skins; not loaded, the arrow is drawn ' +
+    '([cursor_skin_unavailable]).',
   'cursor.follow':
     'pointer (default): always the chosen skin. page: the page cursor the track recorded picks it (the chosen skin ' +
     'for arrow, the hand, the I-beam), cut on the frame of the event, at most 48 switches a section.',

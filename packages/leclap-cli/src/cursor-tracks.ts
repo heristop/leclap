@@ -91,24 +91,36 @@ function inside(root: string, file: string): boolean {
 
 type Read = { track: CursorTrack } | { problem: string };
 
-interface Roots {
-  /** The project root as given, for the path as written; and its real path, for the file's real path. */
+/** The project root as given, for the path as written; and its real path, for the file's real path. */
+export interface Roots {
   given: string;
   real: string;
 }
 
-async function readTrack(file: string, roots: Roots): Promise<Read> {
-  const root = roots.real;
-  // One message for a missing file and one outside the project, through a link or not: whether a file exists
-  // outside the project is never said.
-  const absent: Read = { problem: `${file} does not exist inside the project (${roots.given})` };
+export async function projectRoots(root: string): Promise<Roots> {
+  return { given: path.resolve(root), real: await fs.realpath(root).catch(() => path.resolve(root)) };
+}
 
-  if (!inside(roots.given, file) && !inside(root, file)) return absent;
+/**
+ * The real path of `file` when it is inside the project, as written and as resolved (through a link or not); else the
+ * one message a missing file and an outside one share, so whether a file exists outside the project is never said.
+ */
+export async function realInside(file: string, roots: Roots): Promise<{ real: string } | { problem: string }> {
+  const absent = { problem: `${file} does not exist inside the project (${roots.given})` };
+
+  if (!inside(roots.given, file) && !inside(roots.real, file)) return absent;
 
   const real = await fs.realpath(file).catch(() => null);
 
-  if (real === null || !inside(root, real)) return absent;
+  return real === null || !inside(roots.real, real) ? absent : { real };
+}
 
+async function readTrack(file: string, roots: Roots): Promise<Read> {
+  const found = await realInside(file, roots);
+
+  if ('problem' in found) return found;
+
+  const real = found.real;
   const stats = await fs.stat(real);
 
   if (!stats.isFile()) return { problem: `${file} is not a regular file` };
@@ -140,7 +152,7 @@ export async function loadCursorTracks(
 
   if (named.length === 0) return { tracks: {}, refusals: [] };
 
-  const roots = { given: path.resolve(root), real: await fs.realpath(root).catch(() => path.resolve(root)) };
+  const roots = await projectRoots(root);
   const read = await Promise.all(named.map(async (entry) => ({ entry, read: await readTrack(entry.file, roots) })));
 
   return {
@@ -207,4 +219,9 @@ export async function cursorSizeFindings(
   );
 
   return found.flat();
+}
+
+/** Whether a shown side of the content names a pointer track: only then is a cursor drawn at all. */
+export function namesCursorTracks(fields: unknown, base: string, project?: unknown): boolean {
+  return namedTracks(fields, base, project).length > 0;
 }

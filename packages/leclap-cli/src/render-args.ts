@@ -12,6 +12,7 @@ import {
 import { parseFormatFlag } from './render-formats.js';
 import { assertBindableMedia, houseEntries, mediaEntries } from './bound-media.js';
 import { loadCursorTracks } from './cursor-tracks.js';
+import { loadCursorImages } from './cursor-images.js';
 import { assertOutputIsNotInput } from './render-manifest.js';
 
 // Pure assembly of a render's ProjectConfig from CLI flags — kept out of the command so it is unit
@@ -342,11 +343,32 @@ export interface BindPlace {
   outputAbs?: string;
 }
 
+// The pointer tracks and the cursor image the content names, read so the engine never opens a path the content names:
+// what the render config takes, and the image files to trust. Throws one error listing every refusal.
+async function cursorInputs(fields: unknown, project: unknown, root: string, base: string) {
+  const tracks = await loadCursorTracks(fields, root, base, project);
+  const skins = await loadCursorImages(fields, root, base, project);
+  const refusals = [...tracks.refusals, ...skins.refusals];
+
+  if (refusals.length > 0) throw new Error(refusals.map((refusal) => `${refusal.path}: ${refusal.message}`).join('\n'));
+
+  const files = Object.values(skins.images).map((image) => image.path);
+
+  return {
+    files,
+    config: {
+      ...(Object.keys(tracks.tracks).length > 0 && { cursorTracks: tracks.tracks }),
+      ...(files.length > 0 && { cursorImages: skins.images }),
+    },
+  };
+}
+
 /**
  * bindMedia after checking every file the content names (R19): what render, snapshot and compare bind. The
  * content's paths become the real paths that were checked, so the engine reads the very file that passed. The
  * house-style files the content names (logo beat, corner mark) are trusted the same way, though never probed (R43).
- * The pointer tracks the walkthrough sides name are read the same way and handed over as `cursorTracks`.
+ * The pointer tracks the walkthrough sides name are read the same way and handed over as `cursorTracks`, and the cursor
+ * image a `cursor.skin` names as `cursorImages` (its real path trusted).
  * The root defaults to the working directory. With `outputAbs`, an output that is one of the bound files (by real path) is refused: the render would
  * overwrite the capture it reads. A relative capture path is read against `base`, the content file's folder (default:
  * the working directory).
@@ -360,22 +382,18 @@ export async function bindChecked<
   },
 >(config: T, template: TemplateDescriptor, place: BindPlace = {}): Promise<T> {
   const { root = process.cwd(), outputAbs, base = process.cwd() } = place;
-  const cursor = await loadCursorTracks(config.fields, root, base, config.project);
-
-  if (cursor.refusals.length > 0) {
-    throw new Error(cursor.refusals.map((refusal) => `${refusal.path}: ${refusal.message}`).join('\n'));
-  }
-
+  const cursor = await cursorInputs(config.fields, config.project, root, base);
   const fields = await assertBindableMedia(template, config.fields, root, base);
   const media = bindMedia(fields === config.fields ? config : { ...config, fields }, template);
-  const house = houseEntries(fields).map((entry) => entry.file);
+  const trusted = [...houseEntries(fields).map((entry) => entry.file), ...cursor.files];
   const bound =
-    house.length === 0 ? media : { ...media, trustedFiles: [...new Set([...(media.trustedFiles ?? []), ...house])] };
+    trusted.length === 0
+      ? media
+      : { ...media, trustedFiles: [...new Set([...(media.trustedFiles ?? []), ...trusted])] };
 
   assertOutputIsNotInput(outputAbs, bound.trustedFiles ?? []);
 
-  // The walkthrough pointer tracks, read here so the engine never opens a path the content names.
-  return Object.keys(cursor.tracks).length === 0 ? bound : { ...bound, cursorTracks: cursor.tracks };
+  return { ...bound, ...cursor.config };
 }
 
 /** The `--preview` value from raw argv, so `--preview=gif` is seen as a value (citty would read a boolean). */

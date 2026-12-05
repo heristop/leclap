@@ -31,6 +31,9 @@ export interface GridSprite {
   hy: number;
 }
 
+/** What placing a sprite reads: the window the leg crops, its size on the canvas and the hotspot in it. */
+export type GridWindow = Pick<GridSprite, 'win' | 'rest' | 'hx' | 'hy'>;
+
 function even(value: number): number {
   return Math.max(2, 2 * Math.round(value / 2));
 }
@@ -103,7 +106,7 @@ function cropExpr(corner: string, cell: number, factor: string | null): string {
  */
 export function placement(
   keys: readonly CursorSample[],
-  sprite: GridSprite,
+  sprite: GridWindow,
   factor: string | null,
   time = 't'
 ): Placement {
@@ -119,7 +122,7 @@ export function placement(
 }
 
 /** The crop of the window, then the area scale back to the canvas (by the press factor too, per frame). */
-export function windowFilters(sprite: GridSprite, at: Placement, factor: string | null) {
+export function windowFilters(sprite: GridWindow, at: Placement, factor: string | null) {
   const crop = { type: 'crop', value: `w=${sprite.win.w}:h=${sprite.win.h}:x='${at.cropX}':y='${at.cropY}'` };
   const { w, h } = sprite.rest;
 

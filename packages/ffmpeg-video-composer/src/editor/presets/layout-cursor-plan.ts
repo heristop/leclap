@@ -20,6 +20,7 @@ import { CURSOR_SKIN_COLORS, cursorHex, type CursorSpriteSpec } from './cursor-s
 import { frameAt, pageSpans, type SkinSpan } from './layout-walkthrough-cursor-follow';
 import { loopOf, loopedPresses, loopedSamples, loopedShown, loopedSpans } from './layout-walkthrough-cursor-loop';
 import { cappedPresses, followedSpan, idleCycles, withinSpan } from './layout-walkthrough-cursor-bounds';
+import { checkHotspot, loadedImage, type CursorImage, type CursorImageSkin } from './layout-cursor-image';
 import type { CursorCanvas, CursorEnv } from './layout-cursor-canvas';
 
 const DEFAULT_IDLE = { after: 1.5, fade: 0.25 };
@@ -48,15 +49,33 @@ export interface CursorPlan {
   spans: SkinSpan[];
   /** The cursor height on the canvas (px). */
   height: number;
+  /** The project's own image the `image` spans draw (`skin: { image, hotspot }`), as the host loaded it; else null. */
+  image: { skin: CursorImageSkin; file: CursorImage } | null;
 }
 
 export function hexOf(env: CursorEnv, token: string | undefined, fallback: string): string {
   return cursorHex(env.color(token ?? fallback)) ?? (cursorHex(fallback) as string);
 }
 
+// The project's own image a skin names, as the host loaded it; null (with an advisory: the arrow is drawn) without one.
+function imageOf(cursor: WalkthroughCursor, env: CursorEnv): CursorPlan['image'] {
+  const skin = cursor.skin;
+
+  if (typeof skin !== 'object') return null;
+
+  const file = loadedImage(skin, env);
+
+  if (!file) return null;
+
+  checkHotspot(skin, file, env);
+
+  return { skin, file };
+}
+
 function spriteOf(cursor: WalkthroughCursor, env: CursorEnv, canvas: CursorCanvas) {
   const height = Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, BASE * (cursor.size ?? 1) * canvas.fitScale)) * canvas.ratio;
-  const skin = cursor.skin ?? 'arrow';
+  // An image skin draws the arrow's colours for the hand and the I-beam a page cursor switches to.
+  const skin = typeof cursor.skin === 'string' ? cursor.skin : 'arrow';
   // Each skin's own colours (a light arrow is white on a dark rim) unless the layout names its own.
   const colors = CURSOR_SKIN_COLORS[skin];
   const spec: CursorSpriteSpec = {
@@ -67,7 +86,9 @@ function spriteOf(cursor: WalkthroughCursor, env: CursorEnv, canvas: CursorCanva
     shadow: cursor.shadow ?? true,
   };
 
-  return { spec, height };
+  const image = imageOf(cursor, env);
+
+  return { spec, height, image, chosen: image ? ('image' as const) : skin };
 }
 
 function clamp(value: number, max: number): number {
@@ -152,7 +173,7 @@ export function cursorPlan(
     ...presses.flatMap((press) => [frameAt(press.down, env.fps), frameAt(press.up, env.fps)]),
     ...(loop ? [frameAt(loop.start, env.fps)] : []),
   ];
-  const { spec, height } = spriteOf(cursor, env, canvas);
+  const { spec, height, image, chosen } = spriteOf(cursor, env, canvas);
   const on = loopedShown(shown, loop, env.duration, idle);
   const budget = { tolerance: TOLERANCE * canvas.ratio, target: KEY_TARGET, max: KEY_MAX, keep };
 
@@ -164,8 +185,9 @@ export function cursorPlan(
     sprite: spec,
     spans:
       cursor.follow === 'page'
-        ? loopedSpans(pageSpans(shown, spec.skin, env), loop, env.fps)
-        : [{ skin: spec.skin, from: 0 }],
+        ? loopedSpans(pageSpans(shown, chosen, env), loop, env.fps)
+        : [{ skin: chosen, from: 0 }],
     height,
+    image,
   };
 }

@@ -2010,9 +2010,43 @@
           "type": "object",
           "properties": {
             "skin": {
-              "type": "string",
-              "enum": ["arrow", "arrow-light", "arrow-bold", "arrow-sketch", "hand", "dot", "ibeam"],
-              "description": "The pointer drawn: arrow (default), arrow-light (white on a dark rim), arrow-bold (larger, thick outline), arrow-sketch (pen strokes), hand, dot or ibeam."
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": ["arrow", "arrow-light", "arrow-bold", "arrow-sketch", "hand", "dot", "ibeam"]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "image": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 1024
+                    },
+                    "hotspot": {
+                      "type": "array",
+                      "prefixItems": [
+                        {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 512
+                        },
+                        {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 512
+                        }
+                      ],
+                      "items": false,
+                      "minItems": 2,
+                      "maxItems": 2
+                    }
+                  },
+                  "required": ["image", "hotspot"],
+                  "additionalProperties": false
+                }
+              ],
+              "description": "The pointer drawn: arrow (default), arrow-light (white on a dark rim), arrow-bold (larger, thick outline), arrow-sketch (pen strokes), hand, dot or ibeam; or your own image, { image, hotspot }: a PNG or still WebP inside the project (relative to the content file, or to the project root in leclap.config.json), at most 512 px a side and 1 MB, the hotspot [x, y] in its pixels."
             },
             "follow": {
               "type": "string",

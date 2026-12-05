@@ -41,6 +41,13 @@ export type ProjectConfig = {
    * content file names, by their path). A track named and not given here leaves the capture without a cursor.
    */
   cursorTracks?: Record<string, CursorTrack>;
+  /**
+   * Cursor images the host loaded and vouches for, by the string a cursor `skin.image` gives (the CLI: a PNG or WebP
+   * the content or the project file names, read from inside the project, at most 512 px a side): where FFmpeg reads
+   * it and its pixel size. The path must also be readable (`trustedFiles`). An image named and not given here draws
+   * the built-in arrow.
+   */
+  cursorImages?: Record<string, { path: string; width: number; height: number }>;
   // Skip descriptor validation before compiling (trusted callers only; validation is on by default).
   // Applies to the Node `compile()` path only — the browser and React Native paths always validate.
   skipValidation?: boolean;

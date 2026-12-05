@@ -1579,6 +1579,26 @@ describe('evidence template: the walkthrough and synthesis branches', () => {
       ]);
     });
 
+    // #260: a project's own cursor image, from the house look or the content, through every template.
+    it.each(['evidence', 'evidence-dark', 'evidence-house'] as const)(
+      '%s hands a custom cursor image skin to the layout, and a viewport built-in skin replaces it',
+      (id) => {
+        const skin = { image: 'assets/pen.png', hotspot: [3, 2] };
+        const project = { evidence: { cursor: { skin } } };
+        const values = restyled({ skin: 'hand' });
+        const [own, house] = expanded(values, project, id)
+          .sections.filter((entry: Bag) => entry.layout?.type === 'walkthrough')
+          .map((entry: Bag) => entry.layout.cursor);
+
+        expect(house.skin).toEqual(skin);
+        expect(own.skin).toBe('hand');
+        expect(valid(project, values)).toEqual([]);
+        expect(valid({ evidence: { cursor: { skin: { image: 'pen.svg', hotspot: [0, 0] } } } }, values)).not.toEqual(
+          []
+        );
+      }
+    );
+
     it('refuses a viewport switch other than on or off', () => {
       expect(valid(undefined, restyled({ visible: true }))).not.toEqual([]);
       expect(valid(undefined, restyled({ shadow: 'maybe' }))).not.toEqual([]);

@@ -68,6 +68,8 @@ export type SugarContext = {
     bindings?: Readonly<Record<string, string>>;
     /** Pointer tracks the host loaded, by the name a walkthrough `cursor.track` gives. */
     tracks?: Readonly<Record<string, CursorTrack>>;
+    /** Cursor images the host loaded, by the string a cursor `skin.image` gives. */
+    images?: Readonly<Record<string, { path: string; width: number; height: number }>>;
   };
 };
 

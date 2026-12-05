@@ -263,7 +263,9 @@ export function drawCursor(
 
   assertSameSize(track, canvas.size, env);
 
-  const plan = cursorPlan(cursor, canvas.retime ? canvas.retime(track) : track, canvas, env);
+  const clock = canvas.retime;
+  const made = cursorPlan(cursor, track, canvas, clock ? { ...env, duration: clock.duration } : env);
+  const plan = made && clock ? clock.plan(made) : made;
   const legs = plan ? legsOf(plan, env) : null;
 
   if (!plan || !legs) return null;

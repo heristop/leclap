@@ -364,7 +364,7 @@ A compare viewport takes a track on each side, the before and the after recordin
 ]
 ```
 
-Each pane draws its own cursor on its capture after the slow motion and before the freeze and the zoom, so they carry it like the page: the cursor slows with the capture, the freeze holds it where it was (sharp, without a motion-blur trail), the zoom magnifies it. With `reveal: wipe` each side keeps its cursor and the divider shows the visible one. A side without a track draws none. The look is the same `evidence.cursor` and viewport `cursor` as a walkthrough's.
+Each pane draws its own cursor on its capture after the slow motion and before the freeze and the zoom, so they carry it like the page: the cursor slows with the capture (its offset, idle fades and presses timed on the capture's pace; a press's squeeze and its ripple keep their length), the freeze holds it where it was (sharp, without a motion-blur trail), the zoom magnifies it. With `reveal: wipe` each side keeps its cursor and the divider shows the visible one. A side without a track draws none. The look is the same `evidence.cursor` and viewport `cursor` as a walkthrough's.
 
 ### Restyle a viewport's cursor
 

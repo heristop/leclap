@@ -4,7 +4,7 @@
 // the wipe carry the cursor as they carry the capture.
 
 import type { Size } from '../../core/layout/comparison-geometry';
-import type { CursorTrack } from '../../core/cursor/cursor-track';
+import type { CursorPlan } from './layout-cursor-plan';
 import type { LayoutEnv } from './layout-env';
 
 /** The host as the cursor reads it: the layout's own, plus who owns the pane (for advisories) and a label prefix. */
@@ -28,6 +28,10 @@ export interface CursorCanvas {
   size: Size;
   /** Seconds of the capture skipped before the clip. */
   trimFrom: number;
-  /** Puts the track on the canvas clock when the picture was retimed before the cursor (a pane's slow motion). */
-  retime?: (track: CursorTrack) => CursorTrack;
+  /**
+   * When the picture was retimed before the cursor (a pane's slow motion): the cursor is planned on the capture's own
+   * clock, over `duration` clip seconds (the offset, the smoothing, the idle fades and the presses at the capture's
+   * pace), then `plan` puts it on the canvas clock.
+   */
+  retime?: { duration: number; plan: (plan: CursorPlan) => CursorPlan };
 }

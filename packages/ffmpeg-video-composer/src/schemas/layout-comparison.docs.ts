@@ -16,7 +16,7 @@ export const COMPARISON_DOCS: Record<string, string> = {
   ...PANE_CURSOR_DOCS,
   'panes.cursor':
     "A pointer drawn over this pane's capture from a recorded track, with the walkthrough cursor's keys. It is " +
-    'drawn on the trimmed capture after the slow motion (the track slowed with it) and before the fit, the hold ' +
+    'drawn on the trimmed capture after the slow motion (timed on the capture clock, then slowed with it) and before the fit, the hold ' +
     'and the zoom, so each carries it (a hold freezes it without its blur trail); in a ' +
     "wipe each pane keeps its own and the reveal shows the visible side's. Needs the capture size " +
     '([cursor_unavailable] without it).',

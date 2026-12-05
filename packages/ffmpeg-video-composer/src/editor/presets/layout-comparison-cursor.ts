@@ -1,13 +1,15 @@
 // The cursor of a comparison pane (`panes[i].cursor`): drawn on the pane's capture right after its trim and its slow
 // motion, at the section rate, before the fit, the hold, the zoom and an overview's split. The slow motion comes first
-// so the capture is resampled once, after it (a capture faster than the section keeps its slow frames); the track is
-// retimed on the same clock. Every later step treats the cursor as part of the capture: the hold freezes it (sharp:
+// so the capture is resampled once, after it (a capture faster than the section keeps its slow frames); the cursor is
+// planned on the capture's own clock (its offset, smoothing, idle fades and presses at the capture's pace) and the plan
+// put on the slowed one. Every later step treats the cursor as part of the capture: the hold freezes it (sharp:
 // no motion-blur trail on the held frame), the zoom magnifies it, and in a wipe each side keeps its own, so the reveal
 // shows the visible side's. The canvas is the capture itself, so the track needs no mapping, and the sprite is sized
 // so that once fitted it reads at the pane size of a walkthrough's.
 
 import type { FilterGraphChain } from '../../core/types';
-import type { CursorTrack } from '../../core/cursor/cursor-track';
+import type { PressWindow } from '../../core/cursor/cursor-path';
+import type { CursorPlan } from './layout-cursor-plan';
 import type { ComparisonLayout } from '../../schemas/layout.schemas';
 import { comparisonTimeline } from '../../core/layout/comparison-timeline';
 import { fmt } from '../../core/motion/hermite';
@@ -29,43 +31,61 @@ export interface CursorPass {
   quiet?: boolean;
 }
 
-// The slow motion's clock (layout-comparison.ts slowmoFilter) at capture time `t`, the clip starting at `from`.
-function slowedTime(t: number, from: number, slowmo: Slowmo): number {
-  const clip = t - from;
+// The slow motion's clock (layout-comparison-slowmo.ts) at clip time `t`.
+function slowedTime(t: number, slowmo: Slowmo): number {
+  if (t < slowmo.at) return t;
 
-  if (clip < slowmo.at) return t;
-
-  if (clip < slowmo.at + slowmo.span) return from + slowmo.at + (clip - slowmo.at) / slowmo.factor;
+  if (t < slowmo.at + slowmo.span) return slowmo.at + (t - slowmo.at) / slowmo.factor;
 
   return t + slowmo.span * (1 / slowmo.factor - 1);
 }
 
-// The track on the slowed clock: each event retimed, with a move added where the slow motion starts and where it
-// ends (two events at most), so the path still bends there.
-function slowedTrack(track: CursorTrack, from: number, slowmo: Slowmo): CursorTrack {
-  const bounds = [from + slowmo.at, from + slowmo.at + slowmo.span];
-  const events = track.events.flatMap((event, i) => {
-    if (i + 1 >= track.events.length) return [event];
+// A piecewise-linear series on the slowed clock: a point added where the slow motion starts and where it ends (two at
+// most, between two points that straddle it), so the series still bends there, then every point retimed.
+function slowedSeries<T extends { t: number }>(
+  series: readonly T[],
+  slowmo: Slowmo,
+  mix: (a: T, b: T, k: number) => Omit<T, 't'>
+): T[] {
+  const bounds = [slowmo.at, slowmo.at + slowmo.span];
+  const cut = series.flatMap((point, i) => {
+    if (i + 1 >= series.length) return [point];
 
-    const next = track.events[i + 1];
+    const next = series[i + 1];
     const added = bounds
-      .filter((at) => event.t < at && at < next.t)
-      .map((at) => {
-        const k = (at - event.t) / (next.t - event.t);
+      .filter((at) => point.t < at && at < next.t)
+      .map((at) => ({ ...mix(point, next, (at - point.t) / (next.t - point.t)), t: at }) as T);
 
-        return {
-          t: at,
-          x: event.x + k * (next.x - event.x),
-          y: event.y + k * (next.y - event.y),
-          type: 'move' as const,
-          ...(event.kind && { kind: event.kind }),
-        };
-      });
-
-    return [event, ...added];
+    return [point, ...added];
   });
 
-  return { ...track, events: events.map((event) => ({ ...event, t: slowedTime(event.t, from, slowmo) })) };
+  return cut.map((point) => ({ ...point, t: slowedTime(point.t, slowmo) }));
+}
+
+function lerp(a: number, b: number, k: number): number {
+  return a + k * (b - a);
+}
+
+// The plan made on the capture's clock (offset applied, idle fades and presses at the capture's pace), on the slowed
+// clock: the path and the visibility bend at the slow motion's ends, the presses, the rings and the skin switches
+// move with it. A press's own squeeze and a ring's growth keep their length in seconds.
+function slowedPlan(plan: CursorPlan, slowmo: Slowmo): CursorPlan {
+  function at(t: number): number {
+    return slowedTime(t, slowmo);
+  }
+
+  function press(window: PressWindow): PressWindow {
+    return { ...window, down: at(window.down), up: at(window.up) };
+  }
+
+  return {
+    ...plan,
+    keys: slowedSeries(plan.keys, slowmo, (a, b, k) => ({ x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k) })),
+    visible: slowedSeries(plan.visible, slowmo, (a, b, k) => ({ v: lerp(a.v, b.v, k) })),
+    presses: plan.presses.map(press),
+    rings: plan.rings.map(press),
+    spans: plan.spans.map((span) => ({ ...span, from: at(span.from) })),
+  };
 }
 
 /**
@@ -90,9 +110,10 @@ function paneCursorEnv(layout: ComparisonLayout, index: number, env: LayoutEnv, 
 function paneCanvas(
   fit: { scale: number },
   size: CursorCanvas['size'],
-  trimFrom: number,
+  clip: { from: number; duration: number },
   slowmo?: Slowmo
 ): CursorCanvas {
+  const [trimFrom, duration] = [clip.from, clip.duration];
   const canvas: CursorCanvas = {
     map: { x: 0, y: 0, scale: 1 },
     ratio: 1 / fit.scale,
@@ -101,7 +122,9 @@ function paneCanvas(
     trimFrom,
   };
 
-  return slowmo ? { ...canvas, retime: (track) => slowedTrack(track, trimFrom, slowmo) } : canvas;
+  if (!slowmo) return canvas;
+
+  return { ...canvas, retime: { duration, plan: (plan) => slowedPlan(plan, slowmo) } };
 }
 
 // The pane's cursor and its host when it can be drawn here; null when hidden (silently, like a walkthrough's) or
@@ -140,7 +163,8 @@ export function paneCursorLegs(
   const trimFrom = layout.panes[index].trim?.from ?? 0;
   const slowed = pass.motion ? slowmoFilter(layout) : [];
   const [picture, out] = [`cmp_u${index}${pass.tag ?? ''}`, `cmp_v${index}${pass.tag ?? ''}`];
-  const canvas = paneCanvas(fit, size, trimFrom, pass.motion ? layout.slowmo : undefined);
+  const clip = { from: trimFrom, duration: layout.duration };
+  const canvas = paneCanvas(fit, size, clip, pass.motion ? layout.slowmo : undefined);
   const drawn = drawCursor(cursor, canvas, host, picture, out);
 
   if (!drawn) return null;

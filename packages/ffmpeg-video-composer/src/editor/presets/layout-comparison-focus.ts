@@ -27,6 +27,18 @@ const FADE_SECONDS = 0.24;
 const FADE_STEPS = 3;
 export const MAX_ZOOM = 4;
 export const SUPERSAMPLE = 2;
+/**
+ * The largest side a zoom supersamples to: the capture bound of a cursor track (layout-cursor.schemas.ts). A
+ * capture wider or taller than this over SUPERSAMPLE, probed or declared, is not zoomed.
+ */
+export const SUPERSAMPLED_MAX_SIDE = 16_384;
+
+/** Why a capture of `size` cannot be supersampled for a zoom; null when it can. */
+export function tooLargeToZoom(size: Size): string | null {
+  if (SUPERSAMPLE * Math.max(size.w, size.h) <= SUPERSAMPLED_MAX_SIDE) return null;
+
+  return `the capture is ${size.w}x${size.h}, past the ${SUPERSAMPLED_MAX_SIDE / SUPERSAMPLE} px a side a zoom supersamples`;
+}
 
 export interface PanePlace {
   index: number;
@@ -134,6 +146,14 @@ export function focusPlan(
 
   if (place.cover || !size || !fit || !rect || !expr) {
     note('[comparison_focus_unavailable] focus needs a contain fit and a known capture size; the panes stay unzoomed');
+
+    return null;
+  }
+
+  const large = focus.frame === 'pane' ? null : tooLargeToZoom(size);
+
+  if (large) {
+    note(`[comparison_focus_unavailable] ${large}; the panes stay unzoomed`);
 
     return null;
   }

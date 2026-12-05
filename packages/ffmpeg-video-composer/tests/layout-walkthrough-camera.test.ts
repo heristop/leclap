@@ -198,6 +198,20 @@ describe('walkthrough zoom camera', () => {
     expect(note).toHaveBeenCalledWith(expect.stringMatching(/walkthrough_focus_unavailable/));
   });
 
+  it('a capture too large to supersample keeps the pane unzoomed, probed or declared', () => {
+    const big = { w: 9000, h: 5000 };
+
+    for (const [wlk, environment] of [
+      [layout([{ at: 0.5, rect: A }]), env({ sizes: [big] })],
+      [layout([{ at: 0.5, rect: A }], { size: [big.w, big.h] }), env({ sizes: undefined })],
+    ] as const) {
+      const note = vi.fn();
+
+      expect(cameraFilters(wlk, walkthroughPlace(wlk, environment), environment, note)).toBeNull();
+      expect(note).toHaveBeenCalledWith(expect.stringMatching(/walkthrough_focus_unavailable.*9000x5000/));
+    }
+  });
+
   it('an unknown capture size keeps the pane unzoomed and draws it plain', () => {
     const warn = vi.fn();
     const wlk = layout([{ at: 0.5, rect: A }]);

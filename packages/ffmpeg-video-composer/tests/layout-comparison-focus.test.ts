@@ -175,6 +175,24 @@ describe('comparison focus lowering', () => {
     expect(warnings.some((m) => m.includes('zoompan'))).toBe(true);
   });
 
+  it('keeps the panes unzoomed when the capture is too large to supersample', () => {
+    for (const [sizes, size] of [
+      [[{ w: 9000, h: 6750 }, { w: 9000, h: 6750 }], undefined],
+      [[null, null], [9000, 6750]],
+    ] as const) {
+      const warnings: string[] = [];
+      const panes = [{ source: 'a.webm' }, { source: 'b.webm' }].map((pane) => (size ? { ...pane, size } : pane));
+      const g = graphOf(
+        layout({ duration: 6, hold: { at: 4.2, for: 1.5 }, focus: FOCUS, panes }),
+        env({ sizes: sizes as unknown as (Size | null)[], duration: 6, warn: (m) => warnings.push(m) })
+      );
+
+      expect(g).not.toContain('zoompan');
+      expect(g).not.toContain('scale=18000');
+      expect(warnings.some((m) => /comparison_focus_unavailable.*9000x6750/.test(m))).toBe(true);
+    }
+  });
+
   it('maps the spotlight through the zoom when both are set', () => {
     const g = graphOf(
       layout({ duration: 6, hold: { at: 4.2, for: 1.5 }, focus: FOCUS, spotlight: { rect: [40, 600, 420, 120] } }),

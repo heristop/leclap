@@ -16,7 +16,7 @@ import { walkthroughFocusTransitions, type FocusTransition } from '../../core/la
 import { cameraPath, type CameraView } from '../../core/layout/walkthrough-camera-path';
 import { pathTrackExpr } from '../../core/layout/walkthrough-camera-tracks';
 import { FOCUS_MOVE } from '../../core/motion/focus-easing';
-import { MAX_ZOOM, SUPERSAMPLE, zoomScale } from './layout-comparison-focus';
+import { MAX_ZOOM, SUPERSAMPLE, tooLargeToZoom, zoomScale } from './layout-comparison-focus';
 import { UNAVAILABLE } from './layout-walkthrough-marks';
 import type { LayoutEnv } from './layout-env';
 
@@ -99,7 +99,7 @@ function unavailable(place: WalkthroughPlace, env: LayoutEnv): string | null {
     return 'the capture size is unknown (the host cannot probe it, or its source is not a --video binding, and no size is declared)';
   }
 
-  return null;
+  return tooLargeToZoom(place.size);
 }
 
 /**

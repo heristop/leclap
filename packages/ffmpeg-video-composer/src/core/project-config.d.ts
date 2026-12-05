@@ -49,6 +49,10 @@ export type ProjectConfig = {
    * image named and not given here, or without a PNG or WebP type, draws the built-in arrow.
    */
   cursorImages?: Record<string, { path: string; width: number; height: number; type: 'png' | 'webp' }>;
+  // @internal Host plumbing, not a public option: the `--video` files whose length the host already compared with
+  // their walkthrough clip (`leclap render` does, for the captures of an evidence template it could probe and
+  // read). The engine does not warn `[walkthrough_source_too_short]` again for those; any other capture still warns.
+  hostCheckedCaptureLengths?: readonly string[];
   // Skip descriptor validation before compiling (trusted callers only; validation is on by default).
   // Applies to the Node `compile()` path only — the browser and React Native paths always validate.
   skipValidation?: boolean;

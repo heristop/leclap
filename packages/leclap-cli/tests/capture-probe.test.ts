@@ -35,6 +35,20 @@ describe.skipIf(!probeable)('engineCaptureProbe', () => {
     expect(await engineCaptureProbe(capture)).toEqual({ width: 64, height: 48 });
   });
 
+  it('reads the length of a video capture', async () => {
+    const video = path.join(tmp, 'capture.mp4');
+    execFileSync(
+      'ffmpeg',
+      ['-v', 'error', '-f', 'lavfi', '-i', 'color=c=red:s=64x48:r=10:d=1.5', '-pix_fmt', 'yuv420p', video],
+      { stdio: 'ignore' }
+    );
+
+    const probed = await engineCaptureProbe(video);
+
+    expect(probed).toMatchObject({ width: 64, height: 48 });
+    expect(probed?.duration).toBeCloseTo(1.5, 1);
+  });
+
   it('answers null for a relative path, a missing file and a file that is not media', async () => {
     const notes = path.join(tmp, 'notes.txt');
     await fs.writeFile(notes, 'plain text');

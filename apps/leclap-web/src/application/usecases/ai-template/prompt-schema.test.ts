@@ -38,6 +38,27 @@ describe('promptSchema', () => {
     expect(trimmed).toContain('"focus"');
   });
 
+  it('drops the walkthrough layout and its focus styles: a one-shot generation has no capture to explain', () => {
+    const layouts = (schema: unknown) =>
+      (
+        schema as { $defs: { SectionLayout: { oneOf: { properties: { type: { const: string } } }[] } } }
+      ).$defs.SectionLayout.oneOf.map((branch) => branch.properties.type.const);
+
+    expect(layouts(templateDescriptorJsonSchema)).toContain('walkthrough');
+    expect(layouts(promptSchema(templateDescriptorJsonSchema))).not.toContain('walkthrough');
+    expect(layouts(promptSchema(templateDescriptorJsonSchema))).toContain('comparison');
+  });
+
+  it('drops the pane redaction, which needs coordinates of a recording, but keeps the wipe, hold and focus', () => {
+    expect(full).toContain('"redact"');
+    expect(full).toContain('"redactBlock"');
+    expect(trimmed).not.toContain('"redact"');
+    expect(trimmed).not.toContain('"redactBlock"');
+    expect(trimmed).toContain('"wipe"');
+    expect(trimmed).toContain('"hold"');
+    expect(trimmed).toContain('"spotlight"');
+  });
+
   it('keeps HTML layer inputs, which the browser draws', () => {
     expect(trimmed).toContain('"animation","image","html"');
   });

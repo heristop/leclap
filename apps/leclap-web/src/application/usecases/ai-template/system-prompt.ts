@@ -77,7 +77,9 @@ export interface BuiltPrompt {
 // about 1,000. The cursor image skin and the field `off` key (#260) need 199,500 (199,250 truncates); 200,500 keeps
 // about 1,000. The cursor schema since #260 (the synthesized cursor, the click sound) needs 202,688 (202,687 drops
 // the second sample; found by bisection on the real schema); 203,700 keeps about 1,000.
-export const DEFAULT_PROMPT_BUDGET = 203_700;
+// The prompt schema then drops the walkthrough layout (2026-12-05) and the comparison panes' redact: the same samples
+// fit in 197,569 (197,568 truncates); 198,600 keeps about 1,000.
+export const DEFAULT_PROMPT_BUDGET = 198_600;
 // The schema never takes more than this, even with room to spare: past it the model reads noise.
 const SCHEMA_CAP = 96_000;
 const MIN_SCHEMA = 12_000;

@@ -353,6 +353,36 @@ The cursor reads its track from the side's file through the CLI, which checks it
 
 `title` defaults to `In short` and takes 40 characters; each point takes 90 and wraps to two lines. The points appear one after another. The card lasts 3 s with one point, 3.9 s with two and 5.1 s with three, and it joins the others with the usual transition (see [Duration](#duration)). It takes the theme of the cards (`evidence.theme.*`), so it matches the intro and the outro.
 
+### Synthesize the cursor from the steps
+
+A capture recorded without a pointer track gets no cursor, even when every step already says where to look. With `evidence.cursor.synthesize: true` a walkthrough viewport whose steps give a `focus` and whose side names no `cursor` track gets one made from those regions: the pointer starts in the first region, glides to each one, clicks it and rests. It works on old captures and on captures made outside the recipe, and it goes through the same drawing as a recorded track (smoothing, press, ripple, idle, loop, skins, the zoom).
+
+```json
+{
+  "evidence": { "cursor": { "synthesize": true } },
+  "viewports": [
+    {
+      "name": "desktop",
+      "mode": "walkthrough",
+      "steps": [
+        { "at": 0.8, "text": "Pick a project", "focus": { "x": 80, "y": 120, "w": 360, "h": 90 } },
+        { "at": 3, "text": "Open the editor", "focus": { "x": 620, "y": 420, "w": 220, "h": 60 } }
+      ],
+      "sides": [{ "capture": "raw/desktop-after.webm" }]
+    }
+  ]
+}
+```
+
+The choreography is fixed, so a render is the same every time:
+
+- It appears at the centre of the first step's region (at the capture centre when that step has none).
+- For each step with a region it glides to a point 40% across and 45% down the region, a little above and left of the centre so the label under it stays readable. The glide takes 0.6 s and lands 0.15 s after the step's `at`, as the focus arrives. It never starts before the previous click has come up.
+- It presses and releases 0.12 s later: the usual press, and a ripple at the release. A step with no region leaves the cursor where it is; a step too close to the next for a glide and a click gets the glide only; a step landing past the clip draws nothing.
+- With `follow: page` the hand shows over each region and the arrow while it glides.
+
+A recorded `cursor` track always wins over the synthesis, and a viewport's `cursor.synthesize` (`on` or `off`) overrides the house value both ways. Synthesis needs the capture size and at least one step with a `focus`; without a focus step nothing is drawn. It applies to walkthroughs only: a compare pane has no steps, so `synthesize` does nothing there. `evidence.cursor.visible: false` or a viewport's `skin: none` still hide the cursor. `evidence.cursor.offset` (the lag of a recorder's log) does not apply to a synthesized cursor.
+
 ### A cursor on each compare pane
 
 A compare viewport takes a track on each side, the before and the after recording of the same flow:
@@ -659,6 +689,7 @@ The look of the cursor a walkthrough or a compare pane draws from a side's `curs
 | `cursor.motionBlur`       | boolean \| `{ threshold }`                                                                                       | `false`                          | A trail of three fading ghosts behind a move at or past `threshold` output pixels a frame (2 to 200, default 12), for at most 24 fast moves a clip                                                                                                                                                                         |
 | `cursor.offset`           | seconds, -2 to 2                                                                                                 | `-0.04`                          | Shifts the track against the capture: negative draws each event earlier. The default makes up for the recipe logging a move after the frame that shows it                                                                                                                                                                  |
 | `cursor.visible`          | boolean                                                                                                          | `true`                           | `false` draws no cursor in any viewport, whatever the tracks, with no warning                                                                                                                                                                                                                                              |
+| `cursor.synthesize`       | boolean                                                                                                          | `false`                          | A walkthrough viewport with focus steps and no cursor track gets a cursor made from them: it glides to each region and clicks it (see [Synthesize the cursor from the steps](#synthesize-the-cursor-from-the-steps)); a recorded track wins                                                                                |
 
 ## The LeClap house look
 

@@ -1,0 +1,50 @@
+{
+  "$schema": "../../../packages/leclap-creative-kit/src/templates/evidence/evidence.content.schema.json",
+  "ticket": "EVIDENCE",
+  "summary": "A capture with no pointer track gets a cursor made from the walkthrough steps",
+  "intro": {
+    "headline": "A CURSOR FROM THE STEPS"
+  },
+  "outro": {
+    "headline": "CURSOR FROM STEPS",
+    "subtitle": "evidence.cursor.synthesize: glide to each focus region, click it, rest"
+  },
+  "viewports": [
+    {
+      "name": "tour",
+      "width": 1024,
+      "height": 768,
+      "mode": "walkthrough",
+      "clipSeconds": 8.5,
+      "steps": [
+        {
+          "at": 1.2,
+          "text": "No pointer track was recorded: the cursor comes from the steps",
+          "focus": { "x": 166, "y": 56, "w": 80, "h": 48 }
+        },
+        {
+          "at": 3,
+          "text": "It glides to each region and clicks it",
+          "focus": { "x": 560, "y": 190, "w": 140, "h": 72 }
+        },
+        {
+          "at": 5,
+          "text": "A step without a region leaves it where it is"
+        },
+        {
+          "at": 6.2,
+          "text": "Then on to the next one",
+          "focus": { "x": 372, "y": 26, "w": 130, "h": 58 }
+        }
+      ],
+      "sides": [
+        {
+          "capture": "../../../build/evidence-cursor-from-steps/plain.webm",
+          "pane": {
+            "title": "No cursor track, synthesize on"
+          }
+        }
+      ]
+    }
+  ]
+}

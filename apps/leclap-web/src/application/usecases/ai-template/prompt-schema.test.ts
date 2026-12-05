@@ -32,6 +32,12 @@ describe('promptSchema', () => {
     expect(trimmed).toContain('"words"');
   });
 
+  it('drops the walkthrough cursor: its track is recorded with a capture, never written by a one-shot generation', () => {
+    expect(full).toContain('"cursor"');
+    expect(trimmed).not.toContain('"cursor"');
+    expect(trimmed).toContain('"focus"');
+  });
+
   it('keeps HTML layer inputs, which the browser draws', () => {
     expect(trimmed).toContain('"animation","image","html"');
   });

@@ -169,6 +169,14 @@ export function unknownKeyFinding(
   };
 }
 
+// A refinement names its finding through `params.code` (a cursor track's `cursor_track_unreadable`); zod's own
+// code otherwise.
+function issueCode(issue: SchemaIssue): string {
+  if (typeof issue.params?.code === 'string') return issue.params.code;
+
+  return typeof issue.code === 'string' ? issue.code : 'unknown';
+}
+
 function issueFindings(issue: SchemaIssue, data: unknown, unknownKeys: UnknownKey[]): ValidationError[] {
   const path = Array.isArray(issue.path) ? issue.path.join('.') : 'unknown';
 
@@ -183,7 +191,7 @@ function issueFindings(issue: SchemaIssue, data: unknown, unknownKeys: UnknownKe
   const finding: ValidationError = {
     path,
     message: typeof issue.message === 'string' ? issue.message : 'Unknown validation error',
-    code: typeof issue.code === 'string' ? issue.code : 'unknown',
+    code: issueCode(issue),
   };
 
   return [issue.params?.easing === true ? withEasingHint(finding, valueAt(data, issuePath(issue))) : finding];

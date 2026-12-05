@@ -1920,6 +1920,130 @@
       "additionalProperties": false,
       "description": "The pixelation of the regions a viewport side gives in redact: the house says how coarse."
     },
+    "cursor": {
+      "type": "object",
+      "properties": {
+        "skin": {
+          "type": "string",
+          "enum": ["arrow", "arrow-light", "arrow-bold", "arrow-sketch", "hand", "dot", "ibeam"],
+          "description": "The pointer drawn: arrow (default), arrow-light (white on a dark rim), arrow-bold (larger, thick outline), arrow-sketch (pen strokes), hand, dot or ibeam."
+        },
+        "follow": {
+          "type": "string",
+          "enum": ["pointer", "page"],
+          "description": "pointer (default): always the skin. page: the page cursor the capture recorded picks it (the skin, the hand, the I-beam)."
+        },
+        "visible": {
+          "type": "boolean",
+          "description": "false: no cursor in any walkthrough, whatever the tracks (default true)."
+        },
+        "size": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 4,
+          "description": "Size factor (default 1: a little over an OS pointer)."
+        },
+        "color": {
+          "type": "string",
+          "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$",
+          "description": "Body colour of the pointer (default: the skin's own, #111111 for arrow)."
+        },
+        "outline": {
+          "type": "string",
+          "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$",
+          "description": "Rim colour around the pointer and the ripple (default: the skin's own, #ffffff for arrow)."
+        },
+        "shadow": {
+          "type": "boolean",
+          "description": "A soft drop shadow under the pointer, not the ripple ring (default true)."
+        },
+        "smoothing": {
+          "type": "string",
+          "enum": ["off", "low", "medium", "high"],
+          "description": "How softly the pointer glides: off (the recording as is), low, medium (default) or high."
+        },
+        "click": {
+          "type": "object",
+          "properties": {
+            "effect": {
+              "type": "string",
+              "enum": ["ripple", "none"],
+              "description": "ripple (default): a ring at the hotspot; none: no ring."
+            },
+            "pressScale": {
+              "type": "number",
+              "minimum": 0.5,
+              "maximum": 1,
+              "description": "How small the pointer gets while pressed (default 0.85)."
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$",
+              "description": "Colour of the ripple ring (default #7C83FD, the LeClap lavender)."
+            }
+          },
+          "additionalProperties": false,
+          "description": "What a click shows."
+        },
+        "idle": {
+          "anyOf": [
+            {
+              "type": "boolean",
+              "const": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "after": {
+                  "type": "number",
+                  "minimum": 0.2,
+                  "maximum": 30,
+                  "description": "Seconds without an event before it fades (default 1.5)."
+                },
+                "fade": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 2,
+                  "description": "Seconds of the fade (default 0.25)."
+                }
+              },
+              "additionalProperties": false,
+              "description": "When the pointer hides."
+            }
+          ],
+          "description": "Hide the pointer when it stops moving; false keeps it on."
+        },
+        "loop": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "duration": {
+                  "type": "number",
+                  "minimum": 0.1,
+                  "maximum": 5,
+                  "description": "Seconds of the glide back (default 0.6)."
+                }
+              },
+              "additionalProperties": false,
+              "description": "The glide back."
+            }
+          ],
+          "description": "Glide the pointer back to where it began over the end of the clip, so the clip loops (default false)."
+        },
+        "offset": {
+          "type": "number",
+          "minimum": -2,
+          "maximum": 2,
+          "description": "Seconds added to every track event to line it up with the capture (default -0.04, measured for capture-cursor.mjs recordings)."
+        }
+      },
+      "additionalProperties": false,
+      "description": "The pointer a walkthrough draws from the track a viewport side gives in cursor: the house says how it looks."
+    },
     "ticket": {
       "type": "string",
       "maxLength": 32,
@@ -2102,6 +2226,39 @@
             "additionalProperties": false,
             "description": "A region kept bright while the rest dims, in capture pixels."
           },
+          "cursor": {
+            "type": "object",
+            "properties": {
+              "skin": {
+                "enum": ["arrow", "arrow-light", "arrow-bold", "arrow-sketch", "hand", "dot", "ibeam", "none"],
+                "description": "The pointer drawn; none draws no cursor in this viewport."
+              },
+              "size": {
+                "type": "number",
+                "minimum": 0.5,
+                "maximum": 4,
+                "description": "Size factor."
+              },
+              "color": {
+                "type": "string",
+                "description": "Body colour of the pointer."
+              },
+              "outline": {
+                "type": "string",
+                "description": "Rim colour around the pointer."
+              },
+              "follow": {
+                "enum": ["pointer", "page"],
+                "description": "page: the page cursor the capture recorded picks the pointer."
+              },
+              "loop": {
+                "type": ["number", "string"],
+                "description": "Seconds the pointer takes to glide back to where it began at the end of the clip, so the clip loops."
+              }
+            },
+            "additionalProperties": false,
+            "description": "Walkthrough only: this viewport's cursor look, over evidence.cursor key by key (skin none: no cursor here)."
+          },
           "sides": {
             "type": "array",
             "items": {
@@ -2167,6 +2324,11 @@
                   },
                   "maxItems": 8,
                   "description": "Regions of this capture to pixelate in every frame, in capture pixels (at most 8): emails, names, tokens. The block size is evidence.redact.block."
+                },
+                "cursor": {
+                  "type": "string",
+                  "maxLength": 1024,
+                  "description": "The pointer track of this capture (a .cursor.json file, relative to the content file): a walkthrough draws the cursor from it. The look is evidence.cursor."
                 },
                 "callout": {
                   "type": "string",

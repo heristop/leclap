@@ -11,6 +11,7 @@ import {
 } from 'ffmpeg-video-composer';
 import { parseFormatFlag } from './render-formats.js';
 import { assertBindableMedia, houseEntries, mediaEntries } from './bound-media.js';
+import { loadCursorTracks } from './cursor-tracks.js';
 import { assertOutputIsNotInput } from './render-manifest.js';
 
 // Pure assembly of a render's ProjectConfig from CLI flags — kept out of the command so it is unit
@@ -314,7 +315,12 @@ export function withTemplateFlags(
  * The same files, and only them, are `trustedFiles`: readable outside the assets dir. `--video` bindings win.
  */
 export function bindMedia<
-  T extends { fields?: unknown; userVideoPaths?: Record<string, string>; trustedFiles?: string[] },
+  T extends {
+    fields?: unknown;
+    project?: unknown;
+    userVideoPaths?: Record<string, string>;
+    trustedFiles?: string[];
+  },
 >(config: T, template: TemplateDescriptor): T {
   const files = mediaEntries(template, config.fields).map((entry) => entry.file);
 
@@ -340,14 +346,26 @@ export interface BindPlace {
  * bindMedia after checking every file the content names (R19): what render, snapshot and compare bind. The
  * content's paths become the real paths that were checked, so the engine reads the very file that passed. The
  * house-style files the content names (logo beat, corner mark) are trusted the same way, though never probed (R43).
+ * The pointer tracks the walkthrough sides name are read the same way and handed over as `cursorTracks`.
  * The root defaults to the working directory. With `outputAbs`, an output that is one of the bound files (by real path) is refused: the render would
  * overwrite the capture it reads. A relative capture path is read against `base`, the content file's folder (default:
  * the working directory).
  */
 export async function bindChecked<
-  T extends { fields?: unknown; userVideoPaths?: Record<string, string>; trustedFiles?: string[] },
+  T extends {
+    fields?: unknown;
+    project?: unknown;
+    userVideoPaths?: Record<string, string>;
+    trustedFiles?: string[];
+  },
 >(config: T, template: TemplateDescriptor, place: BindPlace = {}): Promise<T> {
   const { root = process.cwd(), outputAbs, base = process.cwd() } = place;
+  const cursor = await loadCursorTracks(config.fields, root, base, config.project);
+
+  if (cursor.refusals.length > 0) {
+    throw new Error(cursor.refusals.map((refusal) => `${refusal.path}: ${refusal.message}`).join('\n'));
+  }
+
   const fields = await assertBindableMedia(template, config.fields, root, base);
   const media = bindMedia(fields === config.fields ? config : { ...config, fields }, template);
   const house = houseEntries(fields).map((entry) => entry.file);
@@ -356,7 +374,8 @@ export async function bindChecked<
 
   assertOutputIsNotInput(outputAbs, bound.trustedFiles ?? []);
 
-  return bound;
+  // The walkthrough pointer tracks, read here so the engine never opens a path the content names.
+  return Object.keys(cursor.tracks).length === 0 ? bound : { ...bound, cursorTracks: cursor.tracks };
 }
 
 /** The `--preview` value from raw argv, so `--preview=gif` is seen as a value (citty would read a boolean). */

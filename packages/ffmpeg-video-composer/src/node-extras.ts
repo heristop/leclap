@@ -33,6 +33,14 @@ export {
   type PreviewErrorCode,
 } from './services/preview-node';
 export { selectedFfmpeg } from './platform/ffmpeg/selected-binaries';
+// The walkthrough cursor's pointer tracks (the CLI reads a content file's track files with it).
+export {
+  parseCursorTrack,
+  CURSOR_MAX_EVENTS,
+  type CursorTrack,
+  type CursorEvent,
+  type ParsedCursorTrack,
+} from './core/cursor/cursor-track';
 export { PosterSchema, type Poster } from './schemas/poster.schemas';
 // Agent-facing helpers shared with @leclap/mcp and the web builder: RFC 6902 patches over a template and
 // plain-text validation findings (template revisions come with core/determinism).

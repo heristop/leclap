@@ -1587,6 +1587,46 @@ describe('evidence template: the walkthrough and synthesis branches', () => {
       expect(valid(undefined, synthesized({ synthesize: 'maybe' }))).not.toEqual([]);
     });
 
+    // #262: a soft click at each press of the drawn cursor.
+    const tour = (cursor?: Bag): Bag => ({
+      ...CONTENT,
+      viewports: [
+        {
+          name: 'tour',
+          mode: 'walkthrough',
+          clipSeconds: 6,
+          steps: [{ at: 1, text: 'Open the cart' }],
+          ...(cursor && { cursor }),
+          sides: [{ capture: 'raw/tour.webm', cursor: 'raw/tour.cursor.json' }],
+        },
+      ],
+    });
+    const soundOf = (values: Bag, project?: Bag, id: ShellId = 'evidence') =>
+      cursorOf(values, project, id)?.click.sound;
+
+    it.each(['evidence', 'evidence-dark', 'evidence-house'] as const)(
+      '%s clicks softly when the house asks, true or with a volume, and not otherwise',
+      (id) => {
+        expect(soundOf(tour(), undefined, id)).toBeUndefined();
+        expect(soundOf(tour(), { evidence: { cursor: { click: { sound: true } } } }, id)).toBe(true);
+        expect(soundOf(tour(), { evidence: { cursor: { click: { sound: { volume: 0.1 } } } } }, id)).toEqual({
+          volume: 0.1,
+        });
+        expect(valid({ evidence: { cursor: { click: { sound: { volume: 0.1 } } } } }, tour())).toEqual([]);
+        expect(valid({ evidence: { cursor: { click: { sound: { volume: 3 } } } } }, tour())).not.toEqual([]);
+      }
+    );
+
+    it('lets a viewport switch the click on or off, both ways', () => {
+      const house = { evidence: { cursor: { click: { sound: { volume: 0.2 } } } } };
+
+      expect(soundOf(tour({ click: { sound: 'on' } }))).toBe(true);
+      expect(soundOf(tour({ click: { sound: 'on' } }), house)).toEqual({ volume: 0.2 });
+      expect(soundOf(tour({ click: { sound: 'off' } }), house)).toBeUndefined();
+      expect(valid(undefined, tour({ click: { sound: 'on' } }))).toEqual([]);
+      expect(valid(undefined, tour({ click: { sound: 'loud' } }))).not.toEqual([]);
+    });
+
     // #260: a viewport switches a house option off as well as on.
     it.each(['evidence', 'evidence-dark', 'evidence-house'] as const)(
       '%s lets a viewport switch the house loop, shadow, smoothing, click and idle off',
@@ -1709,6 +1749,25 @@ describe('evidence template: the walkthrough and synthesis branches', () => {
       }
     );
 
+    it('clicks on both panes when the house asks, and a viewport switches it both ways (#262)', () => {
+      const values = (cursor?: Bag) =>
+        compare(
+          [
+            { capture: 'raw/before.webm', cursor: 'raw/before.cursor.json' },
+            { capture: 'raw/after.webm', cursor: 'raw/after.cursor.json' },
+          ],
+          cursor ? { cursor } : {}
+        );
+      const sounds = (v: Bag, project?: Bag) => panesOf(v, project).map((pane) => pane.cursor.click.sound);
+      const house = { evidence: { cursor: { click: { sound: true } } } };
+
+      expect(sounds(values())).toEqual([undefined, undefined]);
+      expect(sounds(values(), house)).toEqual([true, true]);
+      expect(sounds(values({ click: { sound: 'on' } }))).toEqual([true, true]);
+      expect(sounds(values({ click: { sound: 'off' } }), house)).toEqual([undefined, undefined]);
+      expect(valid(house, values()).filter((finding) => finding.code !== 'evidence_pane_title')).toEqual([]);
+    });
+
     it('draws only the side that gives a track, and leaves a compare without one as it was', () => {
       const one = panesOf(
         compare([{ capture: 'raw/before.webm' }, { capture: 'raw/after.webm', cursor: 'raw/a.json' }])
@@ -1795,4 +1854,56 @@ describe('evidence template: the walkthrough and synthesis branches', () => {
       expect(refs(TEMPLATE_DESCRIPTORS[id].sections, 'evidence-synthesis')).toBe(1);
     }
   );
+});
+
+describe('evidence template: the music bed (#262)', () => {
+  const bedOf = (project?: Bag, id: ShellId = 'evidence', values: Bag = CONTENT): Bag =>
+    expanded(values, project, id).global;
+  const valid = (project?: Bag, values: Bag = CONTENT) =>
+    new TemplateValidator().validateTemplate(template(), { fields: values, project }).errors ?? [];
+
+  it.each(['evidence', 'evidence-dark', 'evidence-house'] as const)(
+    '%s plays no music unless evidence.music names a file',
+    (id) => {
+      const global = bedOf(undefined, id);
+
+      expect(global).not.toHaveProperty('music');
+      expect(global).not.toHaveProperty('musicEnabled');
+      expect(bedOf({ evidence: { music: { volume: 0.3 } } }, id)).not.toHaveProperty('music');
+    }
+  );
+
+  it.each(['evidence', 'evidence-dark', 'evidence-house'] as const)(
+    '%s lays the bed under the whole video, quiet by default',
+    (id) => {
+      const global = bedOf({ evidence: { music: { src: 'brand/bed.mp3' } } }, id);
+
+      expect(global).toMatchObject({
+        musicEnabled: true,
+        music: { name: 'evidence-bed', url: 'brand/bed.mp3' },
+        audio: { musicVolume: 0.12 },
+      });
+    }
+  );
+
+  it('takes the volume, and lets the content file override the project', () => {
+    const project = { evidence: { music: { src: 'brand/bed.mp3', volume: 0.2 } } };
+
+    expect(bedOf(project).audio).toEqual({ musicVolume: 0.2 });
+    expect(bedOf(project, 'evidence', { ...CONTENT, music: { src: 'raw/other.mp3', volume: 0.05 } })).toMatchObject({
+      music: { url: 'raw/other.mp3' },
+      audio: { musicVolume: 0.05 },
+    });
+    expect(valid(project)).toEqual([]);
+  });
+
+  it('leaves the music slot to a logo beat: its sound, or its silence', () => {
+    const beat = { media: 'brand/logo.gif', audio: 'brand/jingle.m4a' };
+    const bed = { src: 'brand/bed.mp3' };
+
+    expect(bedOf({ evidence: { music: bed, cards: { logoBeat: beat } } }).music).toMatchObject({ name: 'logo-beat' });
+    expect(bedOf({ evidence: { music: bed, cards: { logoBeat: { media: 'brand/logo.gif' } } } })).not.toHaveProperty(
+      'music'
+    );
+  });
 });

@@ -255,6 +255,8 @@ A name is a declared field (`synthesis`, `synthesis.points.0`) or a scope of an 
 - **Registered partials** (`partials[]` definitions and the creative-kit registry) are never gated by this pass; their `$when` is the partial-variable gate described above.
 - **Lenient validation** (no content: `leclap validate`, MCP `validate_template`): a gate that reads a stand-in repeat item, or a field with no value yet, keeps its section, so both branches of a template are validated and `$when` is stripped.
 
+The packaged `release-notes` template (`leclap render release-notes --content changes.json`, [gallery](./gallery.md#release-notes)) is a worked example: one `repeat` over `changes` with an `added`, a `fixed` and a `breaking` section each gated on `item.kind`, and `$when` on its codename and detail lines.
+
 Errors: `section_when_invalid` (`$when` is not a test or a non-empty list of tests, or a test is not `name`, `!name` or `name=value`) and `section_when_unknown` (a top-level gate names something undeclared).
 
 **Elements.** An entry of a section's `graphics`, `inputs` or `filters`, and of `global.animations`, takes the same `$when`, evaluated in the same pass with the same names: the repeat scopes in reach (each copy reads its own item), then the declared fields. A gate that holds strips `$when` from the element; one that does not removes the element from its list. Here a price badge is drawn only when `price` has a value:

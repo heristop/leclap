@@ -110,7 +110,7 @@ def leclap(command, *args):
 
 def snapshot(name, template, at, *flags):
     out = SNAP / name
-    path = template if template.startswith('examples/') else f'{TPL}/{template}'
+    path = template if template.startswith(('examples/', 'packages/')) else f'{TPL}/{template}'
     data = leclap('snapshot', path, '--at', ','.join(at), '--assets', str(ASSETS),
                   '--cache', str(WORK / 'cache'), '--out', str(out), *flags)
     return [frame['path'] for frame in data['frames']]
@@ -311,6 +311,20 @@ def title_cards():
 
 
 
+RELEASE_NOTES = 'packages/leclap-creative-kit/src/templates/release-notes/release-notes.json'
+
+
+def release_notes():
+    moments = [('1.8', 'title card, codename line'), ('4.2', 'added: lavender bar, detail line'),
+               ('6.4', 'fixed: yellow rule, slide in'), ('8.6', 'breaking: pink bar, flash'),
+               ('10.8', 'fixed with no detail: line absent'), ('12.6', 'outro')]
+    content = 'docs/gallery/release-notes/content.json'
+    frames = snapshot('release-notes', RELEASE_NOTES, [at for at, _ in moments], '--content', content)
+    compose('release-notes', 'Release notes: one card per change, picked by $when on its kind',
+            f'leclap snapshot release-notes --content {content} --at <one moment per card>',
+            grid(list(zip(frames, [label for _, label in moments])), 3))
+
+
 def html_layers():
     section_sheet('html-layers', 'html-layers.json', 2, [
         ('recipe-card.start+1.5', 'recipe: card'), ('recipe-badge.start+1.5', 'recipe: badge'),
@@ -452,7 +466,8 @@ SHEETS = {
     'fx': fx_primitives, 'strokes': strokes,
     'transitions': transitions, 'lower-thirds': lower_thirds, 'title-cards': title_cards, 'html-layers': html_layers,
     'captions': captions,
-    'layouts': layouts, 'evidence': evidence, 'themes': themes, 'platforms': platforms, 'formats': formats, 'looks': looks,
+    'layouts': layouts, 'evidence': evidence, 'release-notes': release_notes,
+    'themes': themes, 'platforms': platforms, 'formats': formats, 'looks': looks,
     'emoji-rtl': emoji_rtl, 'footage': footage, 'tooling': tooling,
 }
 

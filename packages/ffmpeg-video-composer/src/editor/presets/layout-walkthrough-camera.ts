@@ -16,12 +16,13 @@ import { walkthroughFocusTransitions, type FocusTransition } from '../../core/la
 import { cameraAnchor, cameraPath, type CameraView } from '../../core/layout/walkthrough-camera-path';
 import { pathTrackExpr } from '../../core/layout/walkthrough-camera-tracks';
 import { fmt } from '../../core/motion/hermite';
-import { FOCUS_MOVE } from '../../core/motion/focus-easing';
+import { FOCUS_EXIT_SHARE, FOCUS_MOVE } from '../../core/motion/focus-easing';
 import { MAX_ZOOM, SUPERSAMPLE, tooLargeToZoom, zoomScale } from './layout-comparison-focus';
 import { UNAVAILABLE } from './layout-walkthrough-marks';
 import type { LayoutEnv } from './layout-env';
 
 const WHOLE: CameraView = { scale: 1, x: 0, y: 0 };
+const EPSILON = 1e-9;
 
 export interface CameraFocus {
   scale?: number;
@@ -57,12 +58,20 @@ function viewOf(rect: Rect | null, size: Size, focus: CameraFocus, fit: Fit): Ca
 
 /**
  * The camera's moves: one per step, from the view the camera is on to the step's own, over its ramp (cut short by
- * the next step). A step that lasts no time is skipped and never moves the camera.
+ * the next step). A step that lasts no time is skipped and never moves the camera. With the clip's `end`, a camera
+ * left on a region pulls back out to the whole capture over the marks' release span, squeezed into what the last
+ * move leaves, so the clip never cuts at full magnification; it holds when the last move ends on the clip end.
  */
-export function cameraMoves(transitions: FocusTransition[], size: Size, focus: CameraFocus, fit: Fit): CameraMove[] {
+export function cameraMoves(
+  transitions: FocusTransition[],
+  size: Size,
+  focus: CameraFocus,
+  fit: Fit,
+  end?: number
+): CameraMove[] {
   let current = WHOLE;
 
-  return transitions.flatMap((transition) => {
+  const moves = transitions.flatMap((transition) => {
     const span = Math.min(focus.ramp, transition.until - transition.at);
 
     if (span <= 0) return [];
@@ -73,6 +82,13 @@ export function cameraMoves(transitions: FocusTransition[], size: Size, focus: C
 
     return [move];
   });
+  const last = moves.at(-1);
+
+  if (end === undefined || !last || current === WHOLE) return moves;
+
+  const span = Math.min(focus.ramp * FOCUS_EXIT_SHARE, end - (last.at + last.span));
+
+  return span > EPSILON ? [...moves, { at: end - span, span, from: current, to: WHOLE }] : moves;
 }
 
 /**
@@ -177,7 +193,8 @@ export function cameraFilters(
   const size = place.size as Size;
   const fit = place.fit as Fit;
   const ramp = focus.ramp ?? WALKTHROUGH_ZOOM_RAMP;
-  const moves = cameraMoves(walkthroughFocusTransitions(layout, env.duration), size, { ...focus, ramp }, fit);
+  const transitions = walkthroughFocusTransitions(layout, env.duration);
+  const moves = cameraMoves(transitions, size, { ...focus, ramp }, fit, env.duration);
   const tracks = cameraTracks(moves, size, `(on/${env.fps})`);
 
   return [

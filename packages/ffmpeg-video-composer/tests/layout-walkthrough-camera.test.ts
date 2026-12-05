@@ -144,6 +144,33 @@ describe('walkthrough zoom camera', () => {
     }
   });
 
+  it('pulls back out to the whole capture before the clip ends, as the marks release', () => {
+    const ending = (steps: Array<{ at: number; rect?: typeof A }>) =>
+      cameraMoves(walkthroughFocusTransitions(layout(steps), 6), SIZE, { ramp: RAMP }, FIT, 6);
+    const release = RAMP * (2 / 3);
+
+    expect(ending([{ at: 0.5, rect: A }]).at(-1)).toEqual({
+      at: 6 - release,
+      span: release,
+      from: viewOf(A),
+      to: WHOLE,
+    });
+    // Squeezed into what is left after the last move, and none when the last move ends on the clip end.
+    expect(ending([{ at: 5.5, rect: A }]).at(-1)?.span).toBeCloseTo(0.1, 9);
+    expect(ending([{ at: 5.6, rect: A }])).toHaveLength(1);
+    // A last step without a region is already on the whole capture.
+    expect(ending([{ at: 0.5, rect: A }, { at: 3 }])).toHaveLength(2);
+
+    const wlk = layout([{ at: 0.5, rect: A }]);
+    const zoompan = cameraFilters(wlk, walkthroughPlace(wlk, env()), env(), () => {})?.find(
+      (f) => f.type === 'zoompan'
+    );
+    const z = /z='([^']+)'/.exec(String(zoompan?.value ?? ''))?.[1] ?? '';
+
+    expect(evaluateExpr(z, { on: 4 * 30 })).toBeCloseTo(viewOf(A).scale, 6);
+    expect(evaluateExpr(z, { on: (6 - 1 / 30) * 30 }) as number).toBeLessThan(1.05);
+  });
+
   it('keeps the anchored point within half an output pixel while it zooms in and out', () => {
     const WIDE = { w: 1920, h: 1080 };
     const pane = { w: FRAME.w - 2 * GEOMETRY.padding, h: FRAME.h - GEOMETRY.top - GEOMETRY.bottom };

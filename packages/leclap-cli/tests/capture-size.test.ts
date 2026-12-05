@@ -47,6 +47,9 @@ describe('capture size', () => {
     expect((await captureChecks([walk({ clipSeconds: 6 }, { trim: 1 })], [], lasting(7))).warnings).toEqual([]);
     expect((await captureChecks([{ ...walk({}), mode: 'compare' }], [], lasting(1))).warnings).toEqual([]);
     expect((await captureChecks([walk({})], [], sized(1280, 720))).warnings).toEqual([]);
+    // A length the engine could not read either is not guessed.
+    expect((await captureChecks([walk({ clipSeconds: 'soon' })], [], lasting(1))).warnings).toEqual([]);
+    expect((await captureChecks([walk({}, { trim: 'later' })], [], lasting(1))).warnings).toEqual([]);
   });
 
   it('refuses a capture that is not the size of its viewport', async () => {

@@ -173,8 +173,11 @@ function secondsOf(value: unknown): number | null {
 function lengthFinding(path: string, item: ViewportItem, side: ViewportSide, capture: Size): CaptureFinding[] {
   if (item.mode !== 'walkthrough' || capture.duration === undefined) return [];
 
-  const trim = secondsOf(side.trim) ?? 0;
-  const clip = secondsOf(item.clipSeconds) ?? DEFAULT_CLIP_SECONDS;
+  // A length that does not read as seconds is not guessed: the engine could not read it either.
+  const trim = side.trim === undefined ? 0 : secondsOf(side.trim);
+  const clip = item.clipSeconds === undefined ? DEFAULT_CLIP_SECONDS : secondsOf(item.clipSeconds);
+
+  if (trim === null || clip === null) return [];
   const needed = trim + clip;
 
   if (capture.duration + LENGTH_TOLERANCE >= needed) return [];

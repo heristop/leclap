@@ -41,6 +41,10 @@ export type ProjectConfig = {
    * content file names, by their path). A track named and not given here leaves the capture without a cursor.
    */
   cursorTracks?: Record<string, CursorTrack>;
+  // The host has already reported the length of its `--video` captures against their walkthrough clips
+  // (`leclap render` does, for an evidence template): the engine does not warn `[walkthrough_source_too_short]`
+  // again.
+  hostCheckedCaptures?: boolean;
   // Skip descriptor validation before compiling (trusted callers only; validation is on by default).
   // Applies to the Node `compile()` path only — the browser and React Native paths always validate.
   skipValidation?: boolean;

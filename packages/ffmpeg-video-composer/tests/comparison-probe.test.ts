@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { FFMpegInfos, Section } from '@/core/types';
+import type { FFMpegInfos, ProjectBuildInfos, Section } from '@/core/types';
 import type AbstractFFmpeg from '@/platform/ffmpeg/AbstractFFmpeg';
 import { probeComparisonSources } from '@/director/comparison-probe';
+import { recordBuildComparisonSources } from '@/director/render-needs';
 
 type Probe = { w: number; h: number; duration: number | null };
 
@@ -344,6 +345,53 @@ describe('probeComparisonSources', () => {
     await probe(7, 6);
     await probe(8, 6);
     expect(warnings).toHaveLength(1);
+  });
+
+  it('reads a section duration given as text, as the CLI does', async () => {
+    const warnings: string[] = [];
+    const walk = {
+      name: 'wlk',
+      type: 'color_background',
+      options: { duration: '6' },
+      layout: { type: 'walkthrough', source: 'before-desktop' },
+    } as unknown as Section;
+
+    await probeComparisonSources([walk], {
+      ...deps({ '/w/before.webm': { ...DESKTOP, duration: 5 } }),
+      warn: (message: string) => warnings.push(message),
+    });
+
+    expect(warnings).toEqual([expect.stringMatching(/walkthrough_source_too_short/)]);
+  });
+
+  it('leaves the short-capture warning to a host that already reported it', async () => {
+    const walk = {
+      name: 'wlk',
+      type: 'color_background',
+      options: { duration: 6 },
+      layout: { type: 'walkthrough', source: 'before-desktop' },
+    };
+    const record = async (hostCheckedCaptures?: boolean) => {
+      const warnings: string[] = [];
+
+      await recordBuildComparisonSources({ sections: [walk] }, {} as ProjectBuildInfos, {
+        config: {
+          userVideoPaths: { 'before-desktop': '/w/before.webm' },
+          ...(hostCheckedCaptures !== undefined && { hostCheckedCaptures }),
+        },
+        ffmpegAdapter: {
+          probeUnavailableReason: null,
+          getInfos: async () => infos({ ...DESKTOP, duration: 5 }),
+        } as unknown as AbstractFFmpeg,
+        filesystemAdapter: { stat: async () => true },
+        logger: { warn: (message: string) => warnings.push(message) },
+      });
+
+      return warnings;
+    };
+
+    expect(await record()).toHaveLength(1);
+    expect(await record(true)).toEqual([]);
   });
 
   it('records null for a walkthrough when the adapter cannot probe', async () => {

@@ -10,6 +10,7 @@ import {
 } from 'ffmpeg-video-composer';
 import { EngineFailure } from './render-errors.js';
 import { templateCaptureChecks } from './capture-size.js';
+import { declaresViewports } from './evidence-template.js';
 import { engineCaptureProbe } from './capture-probe.js';
 import { degradedFailure, degradedSummary, missingFeatures } from './render-capability.js';
 
@@ -85,6 +86,14 @@ export async function validationAdvisories(template: unknown, config: ProjectCon
     ...geometry,
     ...(success ? motionFindings(validator, template, { fields, project }, advised).map(toAdvisory) : []),
   ];
+}
+
+/**
+ * The config the compile gets: for an evidence template, the capture checks of `validationAdvisories` already
+ * reported a short walkthrough capture, so the engine is told not to repeat it.
+ */
+export function capturesChecked(template: unknown, config: ProjectConfig): ProjectConfig {
+  return declaresViewports(template) ? { ...config, hostCheckedCaptures: true } : config;
 }
 
 /**

@@ -20,6 +20,7 @@ import {
   degradedSummary,
   renderAdvisories,
   validationAdvisories,
+  capturesChecked,
 } from '../render-fit.js';
 import { TEMPLATE_ARG_DESCRIPTION, resolveTemplateRef, type TemplateRef } from '../template-ref.js';
 import { printHeader } from '../render-header.js';
@@ -63,7 +64,7 @@ async function compileOnce(opts: RenderOptions, reporter?: CompileReporter): Pro
   // Refused before the compile: a block without its ticket would otherwise cost a whole render.
   const prBlock = prBlockFor(opts, projectConfig);
   const captured: { error?: Error; manifest?: RenderManifest } = {};
-  const result = await compile(projectConfig, template, {
+  const result = await compile(capturesChecked(template, projectConfig), template, {
     ...reporter,
     onError: (error) => {
       captured.error = error;

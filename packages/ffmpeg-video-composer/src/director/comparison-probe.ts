@@ -183,6 +183,14 @@ function assertRectsInside(section: string, layout: ComparisonLayout, captures: 
   }
 }
 
+// The seconds a section plays, as a number or numeric text (as the CLI reads clipSeconds); null otherwise.
+function sectionSeconds(section: Section): number | null {
+  const clip = (section as { options?: { duration?: unknown } }).options?.duration;
+  const value = typeof clip === 'string' && clip.trim() !== '' ? Number(clip) : clip;
+
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
 // A walkthrough capture shorter than its clip freezes on its last frame: an advisory, not a refusal (the
 // partial's plain `video` pane never refused it either).
 function warnIfShort(
@@ -190,11 +198,11 @@ function warnIfShort(
   layout: WalkthroughLayout,
   capture: ComparisonSource | null,
   deps: ComparisonProbeDeps
-) {
+): void {
   const length = capture?.duration;
-  const clip = (section as { options?: { duration?: unknown } }).options?.duration;
+  const clip = sectionSeconds(section);
 
-  if (length === null || length === undefined || typeof clip !== 'number') return;
+  if (length === null || length === undefined || clip === null) return;
 
   const from = layout.trim?.from ?? 0;
   const needed = from + clip;

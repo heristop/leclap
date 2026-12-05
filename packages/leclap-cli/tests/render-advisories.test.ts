@@ -8,7 +8,7 @@ import { announceAdvisories, announceLate, printAdvisories, renderAdvisories } f
 import { validate } from '../src/commands/validate';
 
 // The real engine validates; only the FFmpeg compile is replaced by a file that stands for its output.
-const compiled = vi.hoisted(() => ({ file: '' }));
+const compiled = vi.hoisted(() => ({ file: '', config: undefined as Record<string, unknown> | undefined }));
 
 // The captures are header-only stubs; the size a probe reads from them is set per test.
 const probed = vi.hoisted(() => ({ size: null as { width: number; height: number } | null }));
@@ -20,7 +20,11 @@ vi.stubEnv('FVC_CAPABILITY_PROBE', '0');
 
 vi.mock('ffmpeg-video-composer', async (importOriginal) => ({
   ...(await importOriginal<typeof Engine>()),
-  compile: async () => compiled.file,
+  compile: async (config: Record<string, unknown>) => {
+    compiled.config = config;
+
+    return compiled.file;
+  },
 }));
 
 const minimal = {
@@ -177,6 +181,12 @@ describe('render advisories', () => {
     expect(rendered.map((w: { code: string }) => w.code)).toEqual(['evidence_rect_outside_capture']);
     expect(validated).toEqual(rendered);
     expect(stderr.join('')).toContain('rects are in capture pixels');
+  });
+
+  it('tells the engine its captures were checked, so a short capture warns once', async () => {
+    await renderJson({});
+
+    expect(compiled.config?.hostCheckedCaptures).toBe(true);
   });
 
   it('stops a render before compiling when a capture is not the size of its viewport', async () => {

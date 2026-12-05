@@ -70,6 +70,7 @@ export const WalkthroughCursorSchema = z
   .object({
     // A track the host loaded, by the string it is known by (ProjectConfig.cursorTracks), or the track itself.
     track: z.union([z.string().min(1), CursorTrackSchema]),
+    visible: z.boolean().optional(),
     offset: z.number().min(-2).max(2).optional(),
     skin: z.enum(CURSOR_SKINS).optional(),
     follow: z.enum(CURSOR_FOLLOW).optional(),
@@ -86,6 +87,7 @@ export const WalkthroughCursorSchema = z
       })
       .strict()
       .optional(),
+    loop: z.union([z.boolean(), z.object({ duration: z.number().min(0.1).max(5).optional() }).strict()]).optional(),
     idle: z
       .union([
         z.literal(false),

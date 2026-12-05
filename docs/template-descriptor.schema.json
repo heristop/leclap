@@ -36164,6 +36164,10 @@
                   ],
                   "description": "The track { version: 1, size: [w, h], events: [{ t, x, y, type: move|down|up, kind? }] }: seconds from the capture start, capture pixels; kind (arrow, hand, ibeam) is the page cursor from that event on. Or the name of a track the host loaded (the CLI: the track file a content file names)."
                 },
+                "visible": {
+                  "description": "false draws no cursor and warns nothing, whatever the track (a viewport hiding a house cursor). Default true.",
+                  "type": "boolean"
+                },
                 "offset": {
                   "description": "Seconds added to every event time, -2 to 2 (default 0), to line the track up with the capture.",
                   "type": "number",
@@ -36228,8 +36232,27 @@
                   },
                   "additionalProperties": false
                 },
+                "loop": {
+                  "description": "true or { duration } (seconds, 0.1 to 5, default 0.6): over the last duration of the clip the cursor glides back to its first position, eased like the spring, so the clip loops; skipped ([cursor_loop_skipped]) when the clip is shorter than twice that.",
+                  "anyOf": [
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "duration": {
+                          "type": "number",
+                          "minimum": 0.1,
+                          "maximum": 5
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  ]
+                },
                 "idle": {
-                  "description": "Fades the cursor out after `after` seconds without an event (default 1.5) over `fade` seconds (default 0.25), back in before the next one; false keeps it on.",
+                  "description": "Fades the cursor out after `after` seconds without an event (default 1.5) over `fade` seconds (default 0.25), back in before the next one; false keeps it on from its first appearance to the end.",
                   "anyOf": [
                     {
                       "type": "boolean",

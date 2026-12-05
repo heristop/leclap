@@ -40,6 +40,7 @@ import {
 } from './cursor-sprite';
 import { rippleChains } from './layout-walkthrough-ripple';
 import { enableOf, pageSpans, type SkinSpan } from './layout-walkthrough-cursor-follow';
+import { loopOf, loopedPresses, loopedSamples, loopedShown } from './layout-walkthrough-cursor-loop';
 import { linearOpacitySteps } from './layer-opacity';
 import { cappedPresses, followedSpan, idleCycles, withinSpan } from './layout-walkthrough-cursor-bounds';
 import type { LayoutEnv } from './layout-env';
@@ -245,22 +246,31 @@ function planOf(
 
   const covered = Math.min(env.duration, span);
   const smoothing = cursor.smoothing ?? 'medium';
-  const samples = cursorSamples(events, {
+  const loop = loopOf(cursor, env, span);
+  const tracked = cursorSamples(events, {
     fps: env.fps,
     duration: covered,
     smoothing: smoothing === 'off' ? null : CURSOR_SMOOTHING_LEVELS[smoothing],
   }).map((sample) => ({ t: sample.t, x: fit.x + sample.x * fit.scale, y: fit.y + sample.y * fit.scale }));
+  const samples = loop ? loopedSamples(tracked, loop, env.duration) : tracked;
   const presses = cappedPresses(
-    pressWindows(events).filter((press) => press.up >= 0 && press.down <= covered),
+    loopedPresses(
+      pressWindows(events).filter((press) => press.up >= 0 && press.down <= covered),
+      loop
+    ),
     env
   ).map((press) => ({ ...press, x: fit.x + press.x * fit.scale, y: fit.y + press.y * fit.scale }));
-  const keep = presses.flatMap((press) => [frameAt(press.down, env.fps), frameAt(press.up, env.fps)]);
+  const keep = [
+    ...presses.flatMap((press) => [frameAt(press.down, env.fps), frameAt(press.up, env.fps)]),
+    ...(loop ? [frameAt(loop.start, env.fps)] : []),
+  ];
   const { spec, height } = spriteOf(cursor, env, fit.scale);
+  const on = loopedShown(shown, loop, env.duration);
 
   return {
     keys: boundedKeys(samples, { tolerance: TOLERANCE, target: KEY_TARGET, max: KEY_MAX, keep }),
     presses,
-    visible: visibilityKeys(shown, { duration: env.duration, idle, maxCycles: idleCycles(shown, idle, env) }),
+    visible: visibilityKeys(on, { duration: env.duration, idle, maxCycles: idleCycles(on, idle, env) }),
     sprite: spec,
     spans: cursor.follow === 'page' ? pageSpans(shown, spec.skin, env) : [{ skin: spec.skin, from: 0 }],
     height,
@@ -374,7 +384,8 @@ export function cursorChains(
 ): FilterGraphChain[] | null {
   const cursor = layout.cursor;
 
-  if (!cursor) return null;
+  // Hidden: nothing drawn and nothing said, so a viewport can switch off a house cursor whatever its track.
+  if (!cursor || cursor.visible === false) return null;
 
   const track = trackOf(cursor, env);
 

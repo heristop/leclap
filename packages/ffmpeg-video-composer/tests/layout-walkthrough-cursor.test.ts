@@ -511,5 +511,87 @@ describe('walkthrough cursor', () => {
       expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^\[cursor_kind_switches_capped\].*first 48/));
       expect(enables.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(48);
     });
+
+    // A path that ends far from where it began: no press, so the overlay x is the plain path less the hotspot.
+    const AWAY = {
+      version: 1,
+      size: [1024, 768],
+      events: [
+        { t: 0.2, x: 100, y: 100, type: 'move' },
+        { t: 1.2, x: 900, y: 600, type: 'move' },
+      ],
+    };
+
+    // Whether an opacity step dims the cursor at `t`.
+    function hiddenAt(chains: FilterGraphChain[], t: number): boolean {
+      return filters(chains)
+        .filter((f) => f.type === 'colorchannelmixer')
+        .some((f) => {
+          const gate = /enable='([^']*)'/.exec(String(f.value))?.[1];
+
+          return gate === undefined || evaluateExpr(gate, { t }) !== 0;
+        });
+    }
+
+    function hotspotX(chains: FilterGraphChain[], e: ReturnType<typeof env>): (t: number) => number {
+      const { x } = cursorOverlay(chains);
+      const sprite = cursorSpriteLayout(spriteOf(e).spec as NonNullable<ReturnType<typeof spriteOf>['spec']>);
+
+      return (t) => (evaluateExpr(x, { t, w: sprite.w }) as number) + sprite.hx;
+    }
+
+    it('with loop, glides back to where the cursor began over the last 0.6 s, so the clip loops seamlessly', () => {
+      const e = env({ duration: 4 });
+      const l = layout({ track: AWAY, loop: true, idle: false });
+      const at = hotspotX(walkthroughGraph(l, e), e);
+      const fit = walkthroughPlace(l, e).fit as NonNullable<ReturnType<typeof walkthroughPlace>['fit']>;
+      const [first, last] = [fit.x + 100 * fit.scale, fit.x + 900 * fit.scale];
+
+      expect(at(3.3)).toBeCloseTo(last, 0);
+      expect(at(4)).toBeCloseTo(first, 0);
+      expect(at(0)).toBeCloseTo(first, 0);
+      // Eased: past half way back at the middle of the glide, still moving.
+      expect(at(3.7)).toBeLessThan((first + last) / 2);
+      expect(at(3.7)).toBeGreaterThan(first + 1);
+    });
+
+    it('keeps a looping cursor on at both ends, idle or not', () => {
+      const chains = walkthroughGraph(layout({ track: AWAY, loop: { duration: 0.5 } }), env({ duration: 6 }));
+
+      expect(hiddenAt(chains, 0)).toBe(false);
+      expect(hiddenAt(chains, 6 - 1 / 30)).toBe(false);
+      // In between it still rests and fades.
+      expect(hiddenAt(chains, 4)).toBe(true);
+    });
+
+    it('skips the loop of a clip shorter than twice its glide, and says so', () => {
+      const warn = vi.fn();
+      const e = env({ duration: 1, warn });
+      const at = hotspotX(walkthroughGraph(layout({ track: AWAY, loop: { duration: 0.6 }, idle: false }), e), e);
+      const plain = env({ duration: 1 });
+      const without = hotspotX(walkthroughGraph(layout({ track: AWAY, idle: false }), plain), plain);
+
+      expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^\[cursor_loop_skipped\].*twice/));
+      expect(at(1)).toBeCloseTo(without(1), 6);
+    });
+
+    it('draws nothing with visible false, and says nothing, even for a track the host did not load', () => {
+      const warn = vi.fn();
+      const e = env({ warn });
+      const hidden = walkthroughGraph(layout({ track: 'not-loaded.cursor.json', visible: false }), e);
+
+      expect(hidden).toEqual(walkthroughGraph(layout(undefined), env()));
+      expect(warn).not.toHaveBeenCalled();
+      expect(walkthroughGraph(layout({ track: TRACK, visible: false }), env())).toEqual(
+        walkthroughGraph(layout(undefined), env())
+      );
+    });
+
+    it('never hides the cursor once it appeared with idle false', () => {
+      const chains = walkthroughGraph(layout({ track: AWAY, idle: false }), env({ duration: 6 }));
+
+      for (const t of [0.2, 2, 4, 5.9]) expect(hiddenAt(chains, t)).toBe(false);
+      expect(hiddenAt(walkthroughGraph(layout({ track: AWAY }), env({ duration: 6 })), 4)).toBe(true);
+    });
   });
 });

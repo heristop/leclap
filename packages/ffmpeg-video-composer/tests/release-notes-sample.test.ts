@@ -9,14 +9,14 @@ import type { QcFinding, QcReport } from '@/core/qc/types';
 import type { ProjectConfig, TemplateDescriptor } from '@/core/types';
 import { testBuildDir } from './fixtures/build-dir';
 
-// The release-notes example: one template, a repeat over `changes` whose sections are gated per item on `kind`, a
+// The packaged release-notes template: one template, a repeat over `changes` whose sections are gated per item on `kind`, a
 // `detail` line gated on the item, and a codename line gated on a field. Section and element `$when`, end to end.
 
 type Bag = Record<string, unknown>;
 type Change = { kind: string; title: string; detail?: string };
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const dir = path.resolve(here, '../../../examples/motion-design');
+const dir = path.resolve(here, '../../leclap-creative-kit/src/templates/release-notes');
 const buildDir = testBuildDir('release-notes-sample');
 
 afterAll(() => {
@@ -28,7 +28,7 @@ function readJson<T>(file: string): T {
 }
 
 const template = readJson<TemplateDescriptor>('release-notes.json');
-const content = readJson<{ codename: string; changes: Change[] }>('release-notes.content.json');
+const content = readJson<{ codename: string; changes: Change[] }>('release-notes.content.example.json');
 
 function sectionsFor(values: Bag): Bag[] {
   const result = expandSectionsSafe(template, values);
@@ -50,7 +50,7 @@ function texts(section: Bag): string[] {
   return ((section.filters ?? []) as Bag[]).map((filter) => JSON.stringify((filter.values as Bag).text));
 }
 
-describe('release-notes sample', () => {
+describe('release-notes template', () => {
   it('validates with no content: every branch kept, no errors', () => {
     const report = new TemplateValidator().validateTemplate(template);
 

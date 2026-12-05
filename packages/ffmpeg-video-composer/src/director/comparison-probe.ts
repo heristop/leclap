@@ -39,6 +39,10 @@ export interface ComparisonProbeDeps {
   sourceInfos: (url: string) => Promise<FFMpegInfos>;
   /** Whether a path is an existing plain file; a binding that is not one is not probed. */
   isFile?: (path: string) => Promise<boolean>;
+  /** Advisories that do not stop the render (a walkthrough capture shorter than its clip). */
+  warn?: (message: string) => void;
+  /** Captures whose length the host already compared with their clip: their short-capture advisory is its own. */
+  lengthsReported?: ReadonlySet<string>;
 }
 
 const LABELS = ['before', 'after'] as const;
@@ -181,6 +185,48 @@ function assertRectsInside(section: string, layout: ComparisonLayout, captures: 
   }
 }
 
+// The seconds a section plays, as a number or numeric text (as the CLI reads clipSeconds); null otherwise.
+function sectionSeconds(section: Section): number | null {
+  const clip = (section as { options?: { duration?: unknown } }).options?.duration;
+  const value = typeof clip === 'string' && clip.trim() !== '' ? Number(clip) : clip;
+
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+// Whether the host already compared this capture's length with its clip.
+function reportedByHost(layout: WalkthroughLayout, deps: ComparisonProbeDeps): boolean {
+  const url = deps.userVideoPaths?.[layout.source];
+
+  return url !== undefined && deps.lengthsReported?.has(url) === true;
+}
+
+// A walkthrough capture shorter than its clip freezes on its last frame: an advisory, not a refusal (the
+// partial's plain `video` pane never refused it either).
+function warnIfShort(
+  section: Section,
+  layout: WalkthroughLayout,
+  capture: ComparisonSource | null,
+  deps: ComparisonProbeDeps
+): void {
+  const length = capture?.duration;
+  const clip = sectionSeconds(section);
+
+  if (length === null || length === undefined || clip === null) return;
+
+  if (reportedByHost(layout, deps)) return;
+
+  const from = layout.trim?.from ?? 0;
+  const needed = from + clip;
+
+  if (length + LENGTH_TOLERANCE >= needed) return;
+
+  deps.warn?.(
+    `[walkthrough_source_too_short] section "${section.name}": the capture holds ${seconds(length)}s but trim ` +
+      `${from}s + duration ${clip}s needs ${seconds(needed)}s, so its last ${seconds(needed - length)}s freeze on ` +
+      'the last frame'
+  );
+}
+
 // A walkthrough's focus regions are in capture pixels, read against its one probed capture.
 function assertStepRectsInside(section: string, layout: WalkthroughLayout, capture: ComparisonSource | null): void {
   for (const [index, step] of (layout.focus?.steps ?? []).entries()) {
@@ -227,6 +273,7 @@ export async function probeComparisonSources(
   for (const { section, layout, captures } of probed) {
     if (layout.type === 'walkthrough') {
       assertStepRectsInside(section.name, layout, captures[0]);
+      warnIfShort(section, layout, captures[0], deps);
       continue;
     }
 

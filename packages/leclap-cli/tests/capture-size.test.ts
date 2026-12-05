@@ -21,6 +21,49 @@ function sized(width: number, height: number): CaptureProbe {
 }
 
 describe('capture size', () => {
+  it('warns when a walkthrough capture is shorter than its clip', async () => {
+    const walk = (extra: Record<string, unknown>, side: Record<string, unknown> = {}) => ({
+      name: 'desktop',
+      mode: 'walkthrough',
+      ...extra,
+      sides: [{ capture: 'raw/desktop.webm', ...side }],
+    });
+    const lasting =
+      (duration: number): CaptureProbe =>
+      async () => ({ width: 1280, height: 720, duration });
+    const short = await captureChecks([walk({ clipSeconds: 6 }, { trim: 1 })], [], lasting(5));
+
+    expect(short.errors).toEqual([]);
+    expect(short.warnings).toHaveLength(1);
+    expect(short.warnings[0]).toMatchObject({
+      path: 'viewports[0].sides[0].capture',
+      code: 'walkthrough_capture_too_short',
+    });
+    expect(short.warnings[0].message).toContain('5s');
+    expect(short.warnings[0].message).toContain('7s');
+    // The clip defaults to 6 s; a long enough capture, a compare viewport or an unknown length say nothing.
+    expect((await captureChecks([walk({})], [], lasting(5))).warnings).toHaveLength(1);
+    expect((await captureChecks([walk({ clipSeconds: '0:04' })], [], lasting(5))).warnings).toEqual([]);
+    expect((await captureChecks([walk({ clipSeconds: 6 }, { trim: 1 })], [], lasting(7))).warnings).toEqual([]);
+    expect((await captureChecks([{ ...walk({}), mode: 'compare' }], [], lasting(1))).warnings).toEqual([]);
+    expect((await captureChecks([walk({})], [], sized(1280, 720))).warnings).toEqual([]);
+    // A length the engine could not read either is not guessed.
+    expect((await captureChecks([walk({ clipSeconds: 'soon' })], [], lasting(1))).warnings).toEqual([]);
+    expect((await captureChecks([walk({}, { trim: 'later' })], [], lasting(1))).warnings).toEqual([]);
+
+    // The captures whose length was compared, short or not, and only those.
+    const measured = new Set<string>();
+
+    await captureChecks([walk({ clipSeconds: 6 })], [], lasting(7), measured);
+    expect([...measured]).toEqual(['raw/desktop.webm']);
+
+    const unread = new Set<string>();
+
+    await captureChecks([walk({ clipSeconds: 'soon' })], [], lasting(1), unread);
+    await captureChecks([walk({})], [], sized(1280, 720), unread);
+    expect(unread.size).toBe(0);
+  });
+
   it('refuses a capture that is not the size of its viewport', async () => {
     const found = await captureChecks([item('mobile', { width: 393, height: 851 })], [], sized(1280, 720));
 

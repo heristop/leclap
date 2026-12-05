@@ -27,6 +27,18 @@ const FADE_SECONDS = 0.24;
 const FADE_STEPS = 3;
 export const MAX_ZOOM = 4;
 export const SUPERSAMPLE = 2;
+/**
+ * The largest side a zoom supersamples to: the capture bound of a cursor track (layout-cursor.schemas.ts). A
+ * capture wider or taller than this over SUPERSAMPLE, probed or declared, is not zoomed.
+ */
+export const SUPERSAMPLED_MAX_SIDE = 16_384;
+
+/** Why a capture of `size` cannot be supersampled for a zoom; null when it can. */
+export function tooLargeToZoom(size: Size): string | null {
+  if (SUPERSAMPLE * Math.max(size.w, size.h) <= SUPERSAMPLED_MAX_SIDE) return null;
+
+  return `the capture is ${size.w}x${size.h}, past the ${SUPERSAMPLED_MAX_SIDE / SUPERSAMPLE} px a side a zoom supersamples`;
+}
 
 export interface PanePlace {
   index: number;
@@ -112,6 +124,20 @@ function progress(layout: ComparisonLayout, fps: number): string | null {
   return `(${rampIn})*(1-(${rampOut}))`;
 }
 
+// Why the build or the capture cannot have the zoom at all: no zoompan, or a capture too large to supersample (a
+// zoom of the whole pane supersamples the pane, not the capture).
+function refusal(
+  focus: NonNullable<ComparisonLayout['focus']>,
+  place: PanePlace,
+  env: Pick<LayoutEnv, 'missing'>
+): string | null {
+  if (env.missing?.has('zoompan')) return 'zoompan is absent from this FFmpeg build';
+
+  if (place.size === null || focus.frame === 'pane') return null;
+
+  return tooLargeToZoom(place.size);
+}
+
 export function focusPlan(
   layout: ComparisonLayout,
   place: PanePlace,
@@ -122,8 +148,10 @@ export function focusPlan(
 
   if (!focus) return null;
 
-  if (env.missing?.has('zoompan')) {
-    note('[comparison_focus_unavailable] zoompan is absent from this FFmpeg build; the panes stay unzoomed');
+  const reason = refusal(focus, place, env);
+
+  if (reason) {
+    note(`[comparison_focus_unavailable] ${reason}; the panes stay unzoomed`);
 
     return null;
   }

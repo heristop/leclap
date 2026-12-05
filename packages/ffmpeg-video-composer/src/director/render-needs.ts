@@ -58,6 +58,7 @@ export async function recordComparisonSources(
     descriptor: unknown;
     userVideoPaths?: Record<string, string>;
     isFile?: (path: string) => Promise<boolean>;
+    warn?: (message: string) => void;
   }
 ): Promise<void> {
   const sections = (Array.isArray(descriptorSections) ? descriptorSections : []) as Section[];
@@ -78,6 +79,7 @@ export function recordBuildComparisonSources(
     config: { userVideoPaths?: Record<string, string> };
     ffmpegAdapter: AbstractFFmpeg;
     filesystemAdapter: { stat: (path: string) => Promise<boolean> };
+    logger?: { warn: (message: string) => void };
   }
 ): Promise<void> {
   return recordComparisonSources(descriptor.sections, buildInfos, {
@@ -85,5 +87,6 @@ export function recordBuildComparisonSources(
     descriptor,
     userVideoPaths: deps.config.userVideoPaths,
     isFile: (path) => deps.filesystemAdapter.stat(path),
+    warn: (message) => deps.logger?.warn(message),
   });
 }

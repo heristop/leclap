@@ -320,6 +320,32 @@ describe('probeComparisonSources', () => {
     expect(error.message).toContain('1280x800');
   });
 
+  it('warns, without stopping, when a walkthrough capture is shorter than its clip', async () => {
+    const walk = (duration: number) =>
+      ({
+        name: 'wlk',
+        type: 'color_background',
+        options: { duration },
+        layout: { type: 'walkthrough', source: 'before-desktop', trim: { from: 1 } },
+      }) as unknown as Section;
+    const warnings: string[] = [];
+    const probe = (length: number, clip: number) =>
+      probeComparisonSources([walk(clip)], {
+        ...deps({ '/w/before.webm': { ...DESKTOP, duration: length } }),
+        warn: (message: string) => warnings.push(message),
+      });
+
+    expect((await probe(5, 6)).wlk).toEqual([{ ...DESKTOP, duration: 5 }]);
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toMatch(/walkthrough_source_too_short/);
+    expect(warnings[0]).toContain('5.00s');
+    expect(warnings[0]).toContain('7.00s');
+
+    await probe(7, 6);
+    await probe(8, 6);
+    expect(warnings).toHaveLength(1);
+  });
+
   it('records null for a walkthrough when the adapter cannot probe', async () => {
     const result = await probeComparisonSources(
       [

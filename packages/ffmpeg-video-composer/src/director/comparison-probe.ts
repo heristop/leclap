@@ -39,6 +39,8 @@ export interface ComparisonProbeDeps {
   sourceInfos: (url: string) => Promise<FFMpegInfos>;
   /** Whether a path is an existing plain file; a binding that is not one is not probed. */
   isFile?: (path: string) => Promise<boolean>;
+  /** Advisories that do not stop the render (a walkthrough capture shorter than its clip). */
+  warn?: (message: string) => void;
 }
 
 const LABELS = ['before', 'after'] as const;
@@ -181,6 +183,31 @@ function assertRectsInside(section: string, layout: ComparisonLayout, captures: 
   }
 }
 
+// A walkthrough capture shorter than its clip freezes on its last frame: an advisory, not a refusal (the
+// partial's plain `video` pane never refused it either).
+function warnIfShort(
+  section: Section,
+  layout: WalkthroughLayout,
+  capture: ComparisonSource | null,
+  deps: ComparisonProbeDeps
+) {
+  const length = capture?.duration;
+  const clip = (section as { options?: { duration?: unknown } }).options?.duration;
+
+  if (length === null || length === undefined || typeof clip !== 'number') return;
+
+  const from = layout.trim?.from ?? 0;
+  const needed = from + clip;
+
+  if (length + LENGTH_TOLERANCE >= needed) return;
+
+  deps.warn?.(
+    `[walkthrough_source_too_short] section "${section.name}": the capture holds ${seconds(length)}s but trim ` +
+      `${from}s + duration ${clip}s needs ${seconds(needed)}s, so its last ${seconds(needed - length)}s freeze on ` +
+      'the last frame'
+  );
+}
+
 // A walkthrough's focus regions are in capture pixels, read against its one probed capture.
 function assertStepRectsInside(section: string, layout: WalkthroughLayout, capture: ComparisonSource | null): void {
   for (const [index, step] of (layout.focus?.steps ?? []).entries()) {
@@ -227,6 +254,7 @@ export async function probeComparisonSources(
   for (const { section, layout, captures } of probed) {
     if (layout.type === 'walkthrough') {
       assertStepRectsInside(section.name, layout, captures[0]);
+      warnIfShort(section, layout, captures[0], deps);
       continue;
     }
 

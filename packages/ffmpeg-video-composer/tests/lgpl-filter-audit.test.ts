@@ -417,7 +417,7 @@ describe('LGPL device filter audit', () => {
         {
           ...cursorEnv,
           sizes: [{ w: 640, h: 480 }],
-          images: { 'pen.png': { path: '/p/pen.png', width: 32, height: 32 } },
+          images: { 'pen.png': { path: '/p/pen.png', width: 32, height: 32, type: 'png' } },
         }
       )
     );

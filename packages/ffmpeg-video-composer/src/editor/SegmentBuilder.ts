@@ -35,6 +35,7 @@ import {
   animationFormatAdvice,
   buildSingleFileAnimationSource,
   buildImageInputSource,
+  buildPinnedImageSource,
   buildSingleFileImageSource,
   buildHtmlLayerSource,
   buildGradientSource,
@@ -516,6 +517,8 @@ class SegmentBuilder {
     const media = { name: key, url: source.url };
     await this.assetManager.fetchMedia(media);
     const path = await this.safeInput(key, this.assetManager.fetchCachedMedia(media));
+
+    if (source.image) return buildPinnedImageSource(path, source.image);
 
     if (source.still && !source.hold) return buildSingleFileImageSource(path);
 

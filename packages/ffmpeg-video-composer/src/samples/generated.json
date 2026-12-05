@@ -24783,8 +24783,9 @@
                     },
                     "loop": {
                       "type": "time",
-                      "min": 0,
+                      "min": 0.1,
                       "max": 5,
+                      "off": 0,
                       "description": "Seconds the pointer takes to glide back to where it began at the end of the clip, so the clip loops (0.1 to 5); 0 switches the house loop off."
                     },
                     "visible": {
@@ -31380,8 +31381,9 @@
                     },
                     "loop": {
                       "type": "time",
-                      "min": 0,
+                      "min": 0.1,
                       "max": 5,
+                      "off": 0,
                       "description": "Seconds the pointer takes to glide back to where it began at the end of the clip, so the clip loops (0.1 to 5); 0 switches the house loop off."
                     },
                     "visible": {
@@ -37984,8 +37986,9 @@
                     },
                     "loop": {
                       "type": "time",
-                      "min": 0,
+                      "min": 0.1,
                       "max": 5,
+                      "off": 0,
                       "description": "Seconds the pointer takes to glide back to where it began at the end of the clip, so the clip loops (0.1 to 5); 0 switches the house loop off."
                     },
                     "visible": {

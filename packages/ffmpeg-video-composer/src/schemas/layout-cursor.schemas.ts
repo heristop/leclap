@@ -81,7 +81,8 @@ export const CursorImageSkinSchema = z
       .string()
       .min(1)
       .max(1024)
-      .refine((image) => !NOT_SVG.test(image), { message: 'a cursor image is a PNG or a WebP, not an SVG' }),
+      .refine((image) => !NOT_SVG.test(image), { message: 'a cursor image is a PNG or a still WebP, not an SVG' })
+      .describe('A PNG or still WebP the host loaded, by this string; SVG refused.'),
     hotspot: z.tuple([z.number().min(0).max(CURSOR_IMAGE_MAX_SIDE), z.number().min(0).max(CURSOR_IMAGE_MAX_SIDE)]),
   })
   .strict();

@@ -42,12 +42,13 @@ export type ProjectConfig = {
    */
   cursorTracks?: Record<string, CursorTrack>;
   /**
-   * Cursor images the host loaded and vouches for, by the string a cursor `skin.image` gives (the CLI: a PNG or WebP
-   * the content or the project file names, read from inside the project, at most 512 px a side): where FFmpeg reads
-   * it and its pixel size. The path must also be readable (`trustedFiles`). An image named and not given here draws
-   * the built-in arrow.
+   * Cursor images the host loaded and vouches for, by the string a cursor `skin.image` gives (the CLI: a PNG or still
+   * WebP the content or the project file names, read once from inside the project, checked on its bytes, and written to
+   * a plain-named copy): where FFmpeg reads it, its pixel size and its type. FFmpeg reads it by that type alone (no
+   * file-name pattern, the decoder pinned, frames capped at 512²). The path must also be readable (`trustedFiles`). An
+   * image named and not given here, or without a PNG or WebP type, draws the built-in arrow.
    */
-  cursorImages?: Record<string, { path: string; width: number; height: number }>;
+  cursorImages?: Record<string, { path: string; width: number; height: number; type: 'png' | 'webp' }>;
   // Skip descriptor validation before compiling (trusted callers only; validation is on by default).
   // Applies to the Node `compile()` path only — the browser and React Native paths always validate.
   skipValidation?: boolean;

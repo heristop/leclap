@@ -343,6 +343,23 @@ export function buildSingleFileImageSource(path: string): string {
   return `-loop 1 -i ${assertSafeArgToken(path, 'image source')}`;
 }
 
+/** The largest frame a pinned image decodes to: a 512 px square (CURSOR_IMAGE_MAX). */
+const PINNED_MAX_PIXELS = 512 * 512;
+// The decoders a pinned image may name: the type rides in the command, so it is checked at runtime too.
+const PINNED_TYPES: readonly string[] = ['png', 'webp'];
+
+/**
+ * The `-i` fragment of an image read by its type alone (a cursor image, #260): the image2 demuxer with no file-name
+ * pattern, so a `%d` in the name is the literal file and never a sequence of its neighbours; the decoder pinned to the
+ * type the host sniffed, never probed from the bytes; and any frame past PINNED_MAX_PIXELS refused by the decoder,
+ * whatever the header claims. image2 is on the device engine's demuxer list (the *_pipe demuxers are not).
+ */
+export function buildPinnedImageSource(path: string, type: 'png' | 'webp'): string {
+  if (!PINNED_TYPES.includes(type)) throw new Error(`Unsafe cursor image type: ${type}`);
+
+  return `-max_pixels ${PINNED_MAX_PIXELS} -f image2 -pattern_type none -c:v ${type} -i ${assertSafeArgToken(path, 'cursor image')}`;
+}
+
 /**
  * True for an `image` input the gif demuxer reads: it has no `loop` option, so `-loop 1` stops the render
  * ("Option loop not found"). A `.gif` is stream-looped instead; any other image stays a held still.

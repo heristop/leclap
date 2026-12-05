@@ -8,13 +8,16 @@ import type { Filter } from '@/core/types';
 import { layoutToFilters } from '@/editor/presets/layout';
 import { renderFilterGraph } from '@/editor/utils/filter-graph';
 import { generatedImage } from '@/editor/presets/generated-images';
+import { buildPinnedImageSource } from '@/editor/utils/input-sources';
 import { encodePng } from '@/editor/presets/png-encode';
 import { walkthroughPlace } from '@/core/layout/walkthrough-geometry';
 import { WalkthroughLayoutSchema } from '@/schemas/layout-walkthrough.schemas';
 
 // A project's own cursor image through real FFmpeg (#260): a 32 px PNG, a red square inset by 4 px, its hotspot on the
 // square's corner. The image becomes the grid sprite once (scaled, padded, over its shadow), the leg crops and scales
-// it per frame, and the hotspot lands where the track says, with the soft shadow under the square.
+// it per frame, and the hotspot lands where the track says, with the soft shadow under the square. The image sits under a
+// `%d` name beside a blue `pen0.png`: read through its pinned `-i` (buildPinnedImageSource), FFmpeg reads the literal
+// file, never the image2 sequence beside it.
 
 const require = createRequire(import.meta.url);
 const ffmpeg: string = require('ffmpeg-static');
@@ -40,6 +43,15 @@ function squarePng(): Uint8Array {
   return encodePng({ width: IMAGE, height: IMAGE, channels: 4, data });
 }
 
+// A 64 px opaque blue square: what FFmpeg would draw if it read `pen%d.png` as the sequence pen0.png, pen1.png...
+function bluePng(): Uint8Array {
+  const data = new Uint8Array(64 * 64 * 4);
+
+  for (let i = 0; i < 64 * 64; i++) data.set([20, 20, 230, 255], i * 4);
+
+  return encodePng({ width: 64, height: 64, channels: 4, data });
+}
+
 type Rgb = [number, number, number];
 
 describe('walkthrough cursor image, real render', () => {
@@ -48,9 +60,9 @@ describe('walkthrough cursor image, real render', () => {
     type: 'walkthrough',
     source: 'capture.mp4',
     geometry: { padding: 32, top: 152, bottom: 124 },
-    cursor: { track: TRACK, idle: false, size: 2, skin: { image: 'pen.png', hotspot: [INSET, INSET] } },
+    cursor: { track: TRACK, idle: false, size: 2, skin: { image: 'pen%d.png', hotspot: [INSET, INSET] } },
   });
-  const inputs: Array<{ key: string; path: string; hold: boolean }> = [];
+  const inputs: Array<{ key: string; args: string[]; hold: boolean }> = [];
   const env = {
     width: FRAME.w,
     height: FRAME.h,
@@ -77,12 +89,13 @@ describe('walkthrough cursor image, real render', () => {
       'yuv420p',
       join(dir, 'capture.mp4'),
     ]);
-    writeFileSync(join(dir, 'pen.png'), squarePng());
-    inputs.push({ key: 'wlk_0', path: join(dir, 'capture.mp4'), hold: false });
+    writeFileSync(join(dir, 'pen%d.png'), squarePng());
+    writeFileSync(join(dir, 'pen0.png'), bluePng());
+    inputs.push({ key: 'wlk_0', args: ['-i', join(dir, 'capture.mp4')], hold: false });
 
     const [filter] = layoutToFilters(layout, {
       ...env,
-      images: { 'pen.png': { path: join(dir, 'pen.png'), width: IMAGE, height: IMAGE } },
+      images: { 'pen%d.png': { path: join(dir, 'pen%d.png'), width: IMAGE, height: IMAGE, type: 'png' } },
       input: (key, source) => {
         if (key === 'wlk_0') return 'input:wlk_0';
 
@@ -93,7 +106,9 @@ describe('walkthrough cursor image, real render', () => {
 
         if (generated) writeFileSync(path, generated.produce());
 
-        inputs.push({ key, path, hold: Boolean(source.hold) });
+        const args = source.image ? buildPinnedImageSource(path, source.image).split(' ') : ['-i', path];
+
+        inputs.push({ key, args, hold: Boolean(source.hold) });
 
         return `input:${key}`;
       },
@@ -123,7 +138,7 @@ describe('walkthrough cursor image, real render', () => {
         'lavfi',
         '-i',
         `color=0x14141f:s=${FRAME.w}x${FRAME.h}:r=${FPS}:d=${DURATION}`,
-        ...inputs.flatMap((input) => ['-i', input.path]),
+        ...inputs.flatMap((input) => input.args),
         '-filter_complex',
         `[0:v]${graph},select='eq(n\\,${Math.round(t * FPS)})',format=rgb24,crop=1:1:${x}:${y}`,
         '-frames:v',

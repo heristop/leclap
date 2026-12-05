@@ -1883,20 +1883,21 @@ use a filter outside the list need this opt-in.
 (or may) fill in, with a type the engine checks. Declare them as a map (name → spec) or as a list of
 `{ name, … }`; names are word characters (`[A-Za-z0-9_]`).
 
-| Key           | Type               | Description                                                |
-| ------------- | ------------------ | ---------------------------------------------------------- |
-| `type`        | see below          | Required.                                                  |
-| `default`     | `string \| number` | Used when no value is provided. Must fit the type.         |
-| `required`    | `boolean`          | A render without a value (and without a default) fails.    |
-| `maxLength`   | `number`           | `text` only: longest accepted value.                       |
-| `min` / `max` | `number`           | `number` and `time`: accepted range.                       |
-| `options`     | `string[]`         | `enum` only (required there): the accepted values.         |
-| `label`       | `Translation`      | What a builder shows next to the input.                    |
-| `description` | `string`           | Help text for authors and agents.                          |
-| `items`       | field spec         | `list` only (required there): the type of each item.       |
-| `properties`  | name → field spec  | `object` only (required there): the values it holds.       |
-| `minItems`    | `number`           | `list` only: fewest items accepted.                        |
-| `maxItems`    | `number`           | `list` only: most items accepted (default 24, at most 64). |
+| Key           | Type               | Description                                                                                            |
+| ------------- | ------------------ | ------------------------------------------------------------------------------------------------------ |
+| `type`        | see below          | Required.                                                                                              |
+| `default`     | `string \| number` | Used when no value is provided. Must fit the type.                                                     |
+| `required`    | `boolean`          | A render without a value (and without a default) fails.                                                |
+| `maxLength`   | `number`           | `text` only: longest accepted value.                                                                   |
+| `min` / `max` | `number`           | `number` and `time`: accepted range.                                                                   |
+| `off`         | `number`           | `number` and `time`: one value taken outside the range, meaning off (a viewport cursor `loop` of `0`). |
+| `options`     | `string[]`         | `enum` only (required there): the accepted values.                                                     |
+| `label`       | `Translation`      | What a builder shows next to the input.                                                                |
+| `description` | `string`           | Help text for authors and agents.                                                                      |
+| `items`       | field spec         | `list` only (required there): the type of each item.                                                   |
+| `properties`  | name → field spec  | `object` only (required there): the values it holds.                                                   |
+| `minItems`    | `number`           | `list` only: fewest items accepted.                                                                    |
+| `maxItems`    | `number`           | `list` only: most items accepted (default 24, at most 64).                                             |
 
 | Type     | Accepts                                                                                                                                                                                      | Substituted as                                             |
 | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |

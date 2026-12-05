@@ -69,7 +69,7 @@ export type SugarContext = {
     /** Pointer tracks the host loaded, by the name a walkthrough `cursor.track` gives. */
     tracks?: Readonly<Record<string, CursorTrack>>;
     /** Cursor images the host loaded, by the string a cursor `skin.image` gives. */
-    images?: Readonly<Record<string, { path: string; width: number; height: number }>>;
+    images?: Readonly<Record<string, { path: string; width: number; height: number; type: 'png' | 'webp' }>>;
   };
 };
 
@@ -83,7 +83,8 @@ export interface HtmlCaptionRequest {
 }
 
 export type ExtraInputSource =
-  | { url: string; still: boolean; scaleTo?: string; hold?: boolean }
+  // `image`: a cursor image, read by its type alone (no file-name pattern, its decoder pinned, its pixels capped).
+  | { url: string; still: boolean; scaleTo?: string; hold?: boolean; image?: 'png' | 'webp' }
   | { clip: string }
   | { captions: CaptionTrack };
 

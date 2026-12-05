@@ -1,25 +1,31 @@
 // A project's own cursor image (`cursor.skin: { image, hotspot }`): a PNG or WebP the host loaded and vouched for
 // (ProjectConfig.cursorImages, by the string the template wrote; the CLI reads it from inside the project only). The
-// engine never opens the path itself: it reads the host's entry, and the file reaches FFmpeg as one plain `-i` through
-// the staged extra inputs, like a pane capture.
+// engine never opens the path itself: it reads the host's entry, and the file reaches FFmpeg as one `-i` through the
+// staged extra inputs, read by its type alone: the image2 demuxer with no file-name pattern (a `%d` in the name is
+// literal), the PNG or WebP decoder pinned, and no frame past CURSOR_IMAGE_MAX² pixels whatever the header says.
 //
 // The image is fitted in a square of the cursor height (its longer side at that height, its aspect kept), drawn on the
 // same grid as the built-in sprites (layout-cursor-subpixel.ts): CURSOR_GRID times larger, with two clear cells around
 // it and sides a multiple of two cells, so the leg's crop and area scale place it by quarter pixels and the press
 // scales it about its hotspot. The drop shadow is the built-in one, made from the image's alpha: a black copy at
 // SHADOW_ALPHA, offset down and blurred. All of it runs once, before `loop` repeats the finished sprite.
-// Filters: format, scale, pad, split, colorchannelmixer, gblur, overlay, loop: all on the device allowlist.
+// Filters: format, scale, pad, split, colorchannelmixer, gblur, overlay, loop: all on the device allowlist. A build
+// without one of IMAGE_NEEDS draws the built-in arrow instead.
 
 import type { Filter, FilterGraphChain } from '../../core/types';
 import { fmt } from '../../core/motion/hermite';
 import { CURSOR_GRID, type GridWindow } from './layout-cursor-subpixel';
 import type { CursorEnv } from './layout-cursor-canvas';
 
-/** An image the host loaded for a cursor skin: where FFmpeg reads it, and its pixel size from its header. */
+/** The raster types a cursor image may have: each pins FFmpeg's decoder. */
+export type CursorImageType = 'png' | 'webp';
+
+/** An image the host loaded for a cursor skin: where FFmpeg reads it, its pixel size and its type from its bytes. */
 export interface CursorImage {
   path: string;
   width: number;
   height: number;
+  type: CursorImageType;
 }
 
 export interface CursorImageSkin {
@@ -29,6 +35,10 @@ export interface CursorImageSkin {
 
 /** The largest side of a cursor image, in pixels: past it the image is not drawn (the CLI refuses it first). */
 export const CURSOR_IMAGE_MAX = 512;
+// The types a host may give (a runtime value: the host is not type-checked).
+const IMAGE_TYPES: readonly string[] = ['png', 'webp'];
+/** The filters the image sprite adds to a built-in cursor's: past them, the arrow is drawn. */
+const IMAGE_NEEDS = ['format', 'pad', 'split', 'colorchannelmixer', 'gblur'];
 /** The largest side the image is drawn at before the window scales it up (the built-in sprites' cap: 8 × 24 px). */
 const DRAWN_MAX = 192;
 /** The sprites' design height: the built-in shadow is sized in its pixels (cursor-sprite.ts). */
@@ -94,6 +104,8 @@ export function imageGrid(image: CursorImage, hotspot: readonly [number, number]
 
 /** Why the host's image cannot be drawn, or null. */
 function imageProblem(image: CursorImage): string | null {
+  if (!IMAGE_TYPES.includes(image.type)) return 'its type is not PNG or WebP';
+
   const sides = [image.width, image.height];
 
   if (sides.some((side) => !Number.isInteger(side) || side < 1)) return 'its size is not known';
@@ -105,11 +117,20 @@ function imageProblem(image: CursorImage): string | null {
   return typeof image.path === 'string' && image.path !== '' ? null : 'it has no path';
 }
 
+// Why the skin's image cannot be drawn with this build and this host, or null.
+function unusable(skin: CursorImageSkin, image: CursorImage | undefined, env: CursorEnv): string | null {
+  const missing = IMAGE_NEEDS.find((filter) => env.missing?.has(filter));
+
+  if (missing) return `this FFmpeg build has no ${missing}`;
+
+  return image ? imageProblem(image) : `the host loaded no image named "${skin.image}"`;
+}
+
 /** The host's image for a skin; null, with an advisory saying the built-in arrow is drawn instead, when there is none. */
 export function loadedImage(skin: CursorImageSkin, env: CursorEnv): CursorImage | null {
   const images = env.images;
   const image = images && Object.hasOwn(images, skin.image) ? images[skin.image] : undefined;
-  const problem = image ? imageProblem(image) : `the host loaded no image named "${skin.image}"`;
+  const problem = unusable(skin, image, env);
 
   if (!problem) return image as CursorImage;
 

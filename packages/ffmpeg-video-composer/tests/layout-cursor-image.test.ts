@@ -27,7 +27,7 @@ const TRACK = {
     { t: 1.7, x: 500, y: 300, type: 'up' },
   ],
 };
-const PEN = { path: '/project/cursors/pen.png', width: 64, height: 64 };
+const PEN = { path: '/project/cursors/pen.png', width: 64, height: 64, type: 'png' as const };
 const SKIN = { image: 'cursors/pen.png', hotspot: [6, 58] };
 
 function layout(cursor: Record<string, unknown>) {
@@ -97,7 +97,7 @@ describe('cursor image skin', () => {
     const e = env();
     const chains = walkthroughGraph(layout({ track: TRACK, skin: SKIN }), e);
 
-    expect(e.inputs.get('wlk_cursor')).toEqual({ url: PEN.path, still: false });
+    expect(e.inputs.get('wlk_cursor')).toEqual({ url: PEN.path, still: false, image: 'png' });
     // The image becomes the sprite once (scaled, laid in its margin, over its shadow), then repeats.
     const sprite = chainTo(chains, 'wlk_skin');
     expect(sprite.filters.map((f) => f.type)).toEqual(['overlay', 'loop']);
@@ -143,7 +143,7 @@ describe('cursor image skin', () => {
   });
 
   it('fits the longer side in the cursor height, keeps the aspect, and bounds the sprite at the worst case', () => {
-    const wide = imageGrid({ path: 'x', width: 512, height: 128 }, [0, 0], 40, true);
+    const wide = imageGrid({ path: 'x', width: 512, height: 128, type: 'png' }, [0, 0], 40, true);
 
     expect(wide.body.w / wide.body.h).toBeCloseTo(4, 1);
     expect(wide.body.w).toBe(160);
@@ -154,7 +154,7 @@ describe('cursor image skin', () => {
       [1, CURSOR_IMAGE_MAX],
     ]) {
       // The tallest cursor under the zoom's 2x canvas: drawn at the cap, the window scaled up.
-      const grid = imageGrid({ path: 'x', width, height }, [width, height], 384, true);
+      const grid = imageGrid({ path: 'x', width, height, type: 'png' }, [width, height], 384, true);
 
       // About the built-in arrow's own worst case (768 px of body, its shadow and its clear cells).
       expect(Math.max(grid.layout.w, grid.layout.h)).toBeLessThanOrEqual(1100);
@@ -168,6 +168,9 @@ describe('cursor image skin', () => {
     const unusable: Array<Record<string, CursorImage>> = [
       {},
       { 'cursors/pen.png': { ...PEN, width: CURSOR_IMAGE_MAX + 1 } },
+      // The type pins FFmpeg's decoder: an image without a known one is never read.
+      { 'cursors/pen.png': { ...PEN, type: 'svg' as unknown as 'png' } },
+      { 'cursors/pen.png': { path: PEN.path, width: 64, height: 64 } as CursorImage },
     ];
 
     for (const images of unusable) {
@@ -198,7 +201,7 @@ describe('cursor image skin', () => {
 
     walkthroughGraph(layout({ track, skin: SKIN, follow: 'page' }), e);
 
-    expect(e.inputs.get('wlk_cursor')).toEqual({ url: PEN.path, still: false });
+    expect(e.inputs.get('wlk_cursor')).toEqual({ url: PEN.path, still: false, image: 'png' });
     expect(parseCursorSpriteUrl((e.inputs.get('wlk_cursor1') as { url: string }).url)?.skin).toBe('hand');
   });
 
@@ -213,7 +216,51 @@ describe('cursor image skin', () => {
 
     comparisonGraph(comparison, e);
 
-    expect(e.inputs.get('cmp_k0_cursor')).toEqual({ url: PEN.path, still: false });
-    expect(e.inputs.get('cmp_k1_cursor')).toEqual({ url: PEN.path, still: false });
+    expect(e.inputs.get('cmp_k0_cursor')).toEqual({ url: PEN.path, still: false, image: 'png' });
+    expect(e.inputs.get('cmp_k1_cursor')).toEqual({ url: PEN.path, still: false, image: 'png' });
+  });
+
+  it('draws the arrow, with an advisory, on a build without the filters the image sprite needs', () => {
+    for (const filter of ['gblur', 'pad', 'split', 'colorchannelmixer']) {
+      const warn = vi.fn();
+      const e = env({ warn, missing: new Set([filter]) });
+      const chains = walkthroughGraph(layout({ track: TRACK, skin: SKIN }), e);
+
+      expect(parseCursorSpriteUrl((e.inputs.get('wlk_cursor') as { url: string }).url)?.skin).toBe('arrow');
+      expect(chainTo(chains, 'wlk_cur')).toBeDefined();
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringMatching(
+          new RegExp(`^\\[cursor_skin_unavailable\\] walkthrough pane: this FFmpeg build has no ${filter}`)
+        )
+      );
+    }
+  });
+
+  it('trails ghosts of the image sprite with motionBlur, the sprite made once', () => {
+    const flick = {
+      version: 1,
+      size: [1024, 768],
+      events: [
+        { t: 0.5, x: 100, y: 400, type: 'move' },
+        { t: 0.7, x: 900, y: 400, type: 'move' },
+        { t: 3, x: 900, y: 400, type: 'move' },
+      ],
+    };
+    const e = env();
+    const chains = walkthroughGraph(
+      layout({ track: flick, skin: SKIN, smoothing: 'off', idle: false, motionBlur: true }),
+      e
+    );
+    const produced = new Set(chains.flatMap((chain) => chain.outputs ?? []));
+    const consumed = chains.flatMap((chain) => chain.inputs ?? []);
+
+    expect([...e.inputs.keys()].filter((key) => key.startsWith('wlk_cursor'))).toEqual(['wlk_cursor']);
+    expect(chains.filter((chain) => chain.inputs?.includes('input:wlk_cursor'))).toHaveLength(1);
+    expect(chains.filter((chain) => chain.inputs?.[1]?.startsWith('wlk_ga'))).toHaveLength(3);
+    expect(chainTo(chains, 'wlk_cur').inputs).toEqual(['wlk_skin']);
+    // Every label a chain reads is made by another chain, or is an input: the ghosts read the finished sprite.
+    for (const label of consumed) {
+      expect(label.startsWith('input:') || label === 'walkthrough' || produced.has(label)).toBe(true);
+    }
   });
 });

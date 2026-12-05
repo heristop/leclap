@@ -221,6 +221,25 @@ export async function cursorSizeFindings(
   return found.flat();
 }
 
+// Whether a viewport sets a built-in skin of its own (or none), over the content's or the house skin.
+function ownSkin(item: unknown): boolean {
+  const skin = isRecord(item) && isRecord(item.cursor) ? item.cursor.skin : undefined;
+
+  return typeof skin === 'string' && skin !== '';
+}
+
+/**
+ * Whether a shown viewport draws the content's or the house skin: one of its shown sides names a pointer track and it
+ * sets no built-in skin of its own. Only then is a cursor image the skin names read.
+ */
+export function drawsHouseSkin(fields: unknown, base: string, project?: unknown): boolean {
+  if (!isRecord(fields)) return false;
+
+  return list(fields.viewports).some(
+    (item) => !ownSkin(item) && namedTracks({ ...fields, viewports: [item] }, base, project).length > 0
+  );
+}
+
 /** Whether a shown side of the content names a pointer track: only then is a cursor drawn at all. */
 export function namesCursorTracks(fields: unknown, base: string, project?: unknown): boolean {
   return namedTracks(fields, base, project).length > 0;

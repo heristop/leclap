@@ -206,7 +206,7 @@ function spriteLeg(plan: CursorPlan, skin: SpanSkin, tag: string, env: CursorEnv
   }
 
   const sprite = imageGrid(image.file, image.skin.hotspot, plan.height, plan.sprite.shadow);
-  const label = env.input(key, { url: image.file.path, still: false });
+  const label = env.input(key, { url: image.file.path, still: false, image: image.file.type });
   const out = `${P}skin${tag}`;
 
   return label ? { sprite, label: out, prep: imageSpriteChains(sprite, image.file, label, out) } : null;

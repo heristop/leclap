@@ -69,6 +69,19 @@ describe('coerceFieldValue', () => {
     expect(coerceFieldValue({ name: 'S', type: 'time' }, -1).ok).toBe(false);
   });
 
+  it('takes the off value outside the range, and names it when it refuses one', () => {
+    const loop = { name: 'L', type: 'time' as const, min: 0.1, max: 5, off: 0 };
+
+    expect(coerceFieldValue(loop, 0)).toEqual({ ok: true, value: 0 });
+    expect(coerceFieldValue(loop, 0.1)).toEqual({ ok: true, value: 0.1 });
+    expect(coerceFieldValue(loop, 0.05)).toMatchObject({
+      ok: false,
+      reason: '0.05 is below the minimum 0.1 (or 0, off)',
+    });
+    expect(coerceFieldValue(loop, 6)).toMatchObject({ ok: false, reason: '6 is above the maximum 5 (or 0, off)' });
+    expect(GlobalConfigSchema.safeParse({ fields: [loop] }).success).toBe(true);
+  });
+
   it('takes a custom coercer', () => {
     const upper = (raw: unknown) => ({ ok: true as const, value: String(raw).toUpperCase() });
 

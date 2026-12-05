@@ -15,8 +15,8 @@ export const CURSOR_SHAPE = {
     .union([z.enum(CURSOR_SKINS), CursorImageSkinSchema])
     .describe(
       'The pointer drawn: arrow (default), arrow-light (white on a dark rim), arrow-bold (larger, thick outline), ' +
-        'arrow-sketch (pen strokes), hand, dot or ibeam; or your own image, { image, hotspot }: a PNG or still WebP ' +
-        'inside the project (relative to the content file, or to the project root in leclap.config.json), at most ' +
+        'arrow-sketch (pen strokes), hand, dot or ibeam; or your own image, { image, hotspot }: a PNG or still WebP; ' +
+        'SVG refused; inside the project (relative to the content file, or to the project root in leclap.config.json), at most ' +
         '512 px a side and 1 MB, the hotspot [x, y] in its pixels.'
     ),
   follow: z

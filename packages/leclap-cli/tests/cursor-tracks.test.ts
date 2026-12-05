@@ -199,7 +199,11 @@ describe('cursor tracks', () => {
 
       expect(await cursorTrackRefusals(withViewport({ cursor: { visible: 'on' } }), root, root, house)).toHaveLength(1);
       expect(
-        await cursorTrackRefusals(withViewport({ cursor: { visible: 'on' } }, { cursor: { visible: false } }), root, root)
+        await cursorTrackRefusals(
+          withViewport({ cursor: { visible: 'on' } }, { cursor: { visible: false } }),
+          root,
+          root
+        )
       ).toHaveLength(1);
     });
 

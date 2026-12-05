@@ -1561,7 +1561,7 @@ describe('evidence template: the walkthrough and synthesis branches', () => {
           .map((entry: Bag) => entry.layout.cursor);
 
         expect(own).toMatchObject({ track: 'raw/tour.cursor.json', shadow: true, idle: { after: 1.5, fade: 0.25 } });
-        expect(others.every((cursor) => cursor === undefined)).toBe(true);
+        expect(others.every((cursor: unknown) => cursor === undefined)).toBe(true);
         expect(valid(project, values)).toEqual([]);
       }
     );
@@ -1569,8 +1569,31 @@ describe('evidence template: the walkthrough and synthesis branches', () => {
     it('keeps the house idle timing for a viewport that switches idle on', () => {
       const project = { evidence: { cursor: { idle: { after: 3, fade: 0.5 } } } };
 
-      expect(cursorsOf(restyled({ idle: 'on' }), project)[0].idle).toEqual({ after: 3, fade: 0.5 });
+      expect(cursorsOf(restyled({ idle: 'on' }), project)[0]?.idle).toEqual({ after: 3, fade: 0.5 });
     });
+
+    // #260 review: a viewport loop is 0 (off) or 0.1 to 5, refused at the field, never at an expanded section.
+    it.each(['evidence', 'evidence-dark', 'evidence-house'] as const)(
+      '%s takes a viewport loop of 0 or 0.1 to 5, and refuses one between at the field',
+      (id) => {
+        const errorsOf = (loop: number) =>
+          new TemplateValidator().validateTemplate(template(id), { fields: restyled({ loop }) }).errors ?? [];
+
+        expect(errorsOf(0)).toEqual([]);
+        expect(errorsOf(0.1)).toEqual([]);
+
+        for (const loop of [0.05, 5.5]) {
+          const errors = errorsOf(loop);
+
+          expect(errors).not.toEqual([]);
+          // The field refuses it, naming the key: `viewports[0].cursor.loop`, never an expanded section's layout.
+          expect(errors.map((error: Bag) => `${error.code} ${error.path}`)).toEqual([
+            'field_type_mismatch global.fields.viewports',
+          ]);
+          expect(errors[0].message).toContain(`viewports[0].cursor.loop: ${loop} is`);
+        }
+      }
+    );
 
     it('hides a viewport cursor with visible off, and skin none wins over visible on', () => {
       expect(cursorsOf(restyled({ visible: 'off' })).map((cursor) => cursor?.track)).toEqual(['raw/plain.cursor.json']);

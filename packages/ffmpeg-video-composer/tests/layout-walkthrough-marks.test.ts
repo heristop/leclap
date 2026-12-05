@@ -174,7 +174,13 @@ describe('walkthrough highlight', () => {
       });
     const alpha = (f: Filter) => Number(/@([\d.]+)$/.exec(values(f).color)?.[1]);
 
-    for (const steps of [[{ at: 5.8, rect: A }], [{ at: 0.5, rect: A }, { at: 5.8, rect: B }]]) {
+    for (const steps of [
+      [{ at: 5.8, rect: A }],
+      [
+        { at: 0.5, rect: A },
+        { at: 5.8, rect: B },
+      ],
+    ]) {
       for (const drawn of [marks(layout(steps)), spots(SPOT(steps))]) {
         const last = covering(drawn, 6 - 0.5 / 30);
         const peak = Math.max(...drawn.map(alpha));
@@ -245,14 +251,39 @@ describe('walkthrough spotlight', () => {
     const alphas = new Set(held.map((f) => values(f).color));
 
     expect(held.every((f) => f.type === 'drawbox' && values(f).t === 'fill')).toBe(true);
-    // The full dim stops 8 px from the hole; two bands of a third and two thirds of it soften the edge.
+    // The full dim stops 8 px from the hole; two lighter bands soften the edge.
     expect(full.map((f) => [values(f).x, values(f).y, values(f).w, values(f).h])).toEqual(
       veils(place.rect, feather)
         .filter((r) => r.w >= 1 && r.h >= 1)
         .map((r) => [String(r.x), String(r.y), String(r.w), String(r.h)])
     );
-    expect(alphas).toEqual(new Set([color, withAlpha('0x000000', 1 / 3), withAlpha('0x000000', 0.5 / 3)]));
+    expect(alphas.size).toBe(3);
     expect(held).toHaveLength(12);
+  });
+
+  it('feathers the hole in steps of equal contrast', () => {
+    for (const dim of [0.3, 0.5, 0.8]) {
+      const target = SPOT(
+        [
+          { at: 0.5, rect: A },
+          { at: 2.5, rect: B },
+        ],
+        { dim }
+      );
+      const held = spots(target).filter((f) => values(f).enable === "'gte(t,0.8)*lt(t,2.5)'");
+      // What each level lets through, from the hole (1) out to the full dim.
+      const through = [
+        1,
+        ...[...new Set(held.map((f) => Number(/@([\d.]+)$/.exec(values(f).color)?.[1])))].sort((a, b) => a - b),
+      ].map((alpha) => (alpha === 1 ? 1 : 1 - alpha));
+      const ratios = through.slice(1).map((level, i) => level / through[i]);
+      const even = (1 - dim) ** (1 / 3);
+
+      // The eye reads a step by its ratio: three equal ones, none harsher than the others.
+      expect(through.at(-1)).toBeCloseTo(1 - dim, 6);
+      expect(ratios).toHaveLength(3);
+      expect(ratios.every((ratio) => Math.abs(ratio - even) < 1e-3)).toBe(true);
+    }
   });
 
   it('the hole glides between regions', () => {

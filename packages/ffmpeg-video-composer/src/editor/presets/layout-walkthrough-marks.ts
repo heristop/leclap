@@ -253,6 +253,15 @@ export function highlightMarks(
   });
 }
 
+/**
+ * The alpha of a feather level `share` of the way from the hole (0) to the full dim (1). The eye reads a step of
+ * the veil by the ratio of the light on either side, so the levels let through a geometric run of it (equal
+ * ratios), not an even one, whose last step, onto the full dim, would read harshest.
+ */
+function featherAlpha(dim: number, share: number): number {
+  return 1 - (1 - dim) ** share;
+}
+
 /** The spotlight veils of every step: the pane dimmed around the region, the hole gliding from one to the next. */
 export function spotlightMarks(
   layout: WalkthroughLayout,
@@ -264,11 +273,11 @@ export function spotlightMarks(
     const color = scope.color(focus.color ?? DIM_COLOR);
     const dim = focus.dim ?? DIM;
 
-    // The full dim stops two bands from the hole; the bands, at two thirds and one third of it, feather the edge.
+    // The full dim stops two bands from the hole; the bands feather the edge.
     return (hole, alpha, enable, still) => {
       const [inner, outer] = [clip(grow(hole, FEATHER), place.rect), clip(grow(hole, 2 * FEATHER), place.rect)];
       function tone(share: number): string {
-        return withAlpha(color, dim * share * alpha);
+        return withAlpha(color, featherAlpha(dim, share) * alpha);
       }
 
       // Moving, the veils alone stop halfway through the feather.

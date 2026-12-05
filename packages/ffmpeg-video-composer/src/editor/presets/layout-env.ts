@@ -4,6 +4,7 @@ import type { Filter } from '@/core/types';
 import type { Size } from '@/core/layout/comparison-geometry';
 import type { LayoutSectionRef } from '@/core/layout/sources';
 import type { StagedFace } from '@/core/template-font-pick';
+import type { ClickCue } from '@/core/audio/cursor-click';
 import type { CursorTrack } from '@/core/cursor/cursor-track';
 import type { CursorImage } from './cursor-image-file';
 import type { ExtraInputSource } from './sugar-context';
@@ -30,6 +31,11 @@ export interface LayoutEnv {
   images?: Readonly<Record<string, CursorImage>>;
   /** The template's own faces (`global.fonts`), staged: a label may select a declared family. */
   fonts?: readonly StagedFace[];
+  /**
+   * Hears the presses a cursor with `click.sound` planned, in section seconds, under the key of that cursor (its label
+   * prefix): a repeated key replaces the earlier one. The host lays a click at each (core/audio/cursor-click.ts).
+   */
+  clicks?: (key: string, cues: ClickCue[]) => void;
   /** Compile-time advisory. */
   warn?: (message: string) => void;
 }

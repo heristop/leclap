@@ -653,6 +653,53 @@ describe('evidence partials: the walkthrough and the synthesis card', () => {
     });
   });
 
+  describe('the click sound of a cursor (#262)', () => {
+    const steps = [{ ...STEPS[0], focus: { x: 40, y: 40, w: 200, h: 100 } }, STEPS[1]];
+    const walkSound = (variables: Bag) =>
+      (
+        (
+          expanded(single('evidence-walkthrough', { steps, clipSeconds: 6, cursor: 'raw/a.cursor.json', ...variables }))
+            .sections as Bag[]
+        )[0].layout as Bag
+      ).cursor.click as Bag;
+    const paneSound = (variables: Bag) => {
+      const comparison = (
+        expanded(
+          single('evidence-comparison', {
+            beforeSource: 'before.webm',
+            afterSource: 'after.webm',
+            beforeCursor: 'raw/before.cursor.json',
+            afterCursor: 'raw/after.cursor.json',
+            ...variables,
+          })
+        ).sections as Bag[]
+      ).find((section) => (section.layout as Bag | undefined)?.type === 'comparison') as Bag;
+
+      return ((comparison.layout as Bag).panes as Bag[]).map((pane) => (pane.cursor as Bag).click.sound);
+    };
+
+    it('is silent by default, in a walkthrough and in both compare panes', () => {
+      expect(walkSound({})).not.toHaveProperty('sound');
+      expect(paneSound({})).toEqual([undefined, undefined]);
+    });
+
+    it('takes the house sound, true or a volume', () => {
+      expect(walkSound({ cursorClickSound: true }).sound).toBe(true);
+      expect(walkSound({ cursorClickSound: { volume: 0.1 } }).sound).toEqual({ volume: 0.1 });
+      expect(paneSound({ cursorClickSound: { volume: 0.1 } })).toEqual([{ volume: 0.1 }, { volume: 0.1 }]);
+    });
+
+    it('lets a viewport switch it on or off, both ways', () => {
+      expect(walkSound({ viewCursorClickSound: 'on' }).sound).toBe(true);
+      expect(walkSound({ cursorClickSound: { volume: 0.1 }, viewCursorClickSound: 'on' }).sound).toEqual({
+        volume: 0.1,
+      });
+      expect(walkSound({ cursorClickSound: true, viewCursorClickSound: 'off' })).not.toHaveProperty('sound');
+      expect(paneSound({ viewCursorClickSound: 'on' })).toEqual([true, true]);
+      expect(paneSound({ cursorClickSound: true, viewCursorClickSound: 'off' })).toEqual([undefined, undefined]);
+    });
+  });
+
   it('a walkthrough with a focus and no cursor gives its layout no cursor', () => {
     const steps = [{ ...STEPS[0], focus: { x: 40, y: 40, w: 200, h: 100 } }, STEPS[1]];
     const layout = (expanded(single('evidence-walkthrough', { steps, clipSeconds: 6 })).sections as Bag[])[0]

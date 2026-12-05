@@ -42,7 +42,7 @@ export function qcExpectations(
     fps,
     audioExpected:
       music ||
-      hasSfx(rendering, global) ||
+      hasSfx(rendering, global, buildInfos.clicks) ||
       rendering.some((section) => hasClipSound(section, buildInfos.sourceHasAudio)),
     normalize: global?.audio?.normalize ?? null,
     loudnessTarget: loudnessTarget(global),

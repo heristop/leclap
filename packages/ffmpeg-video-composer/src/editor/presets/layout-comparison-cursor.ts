@@ -10,7 +10,7 @@
 import type { FilterGraphChain } from '../../core/types';
 import type { PressWindow } from '../../core/cursor/cursor-path';
 import type { ComparisonLayout } from '../../schemas/layout.schemas';
-import { comparisonTimeline } from '../../core/layout/comparison-timeline';
+import { comparisonTimeline, comparisonWipe } from '../../core/layout/comparison-timeline';
 import { fmt } from '../../core/motion/hermite';
 import { cursorBlocked, drawCursor } from './layout-walkthrough-cursor';
 import { slowmoFilter } from './layout-comparison-slowmo';
@@ -29,6 +29,14 @@ export interface CursorPass {
   tag?: string;
   /** Leaves the advisories to the other pass, which says the same. */
   quiet?: boolean;
+  /** Where this drawing plays in the section (CursorEnv.playsAt), for the click of each press: an overview's. */
+  playsAt?: CursorEnv['playsAt'];
+}
+
+/** A drawing that plays once from the start of the section, and one that plays after `first` seconds, to its hold. */
+export const PLAYS_PLAIN: NonNullable<CursorEnv['playsAt']> = [{ start: 0, held: false }];
+export function playsAfter(first: number): NonNullable<CursorEnv['playsAt']> {
+  return [{ start: first, held: true }];
 }
 
 // The slow motion's clock (layout-comparison-slowmo.ts) at clip time `t`.
@@ -88,6 +96,16 @@ function slowedPlan(plan: CursorPlan, slowmo: Slowmo): CursorPlan {
   };
 }
 
+// In a wipe, the before pane shows until the sweep has covered it and the after pane from where it starts; the
+// presses of a pane that is not on screen make no sound. Null off a wipe.
+function shownDuring(layout: ComparisonLayout, index: number, fps: number): CursorEnv['shownDuring'] | null {
+  const wipe = comparisonWipe(layout, fps);
+
+  if (!wipe) return null;
+
+  return index === 0 ? { from: 0, until: wipe.at + wipe.duration } : { from: wipe.at, until: Number.POSITIVE_INFINITY };
+}
+
 /**
  * The pane's cursor host: its clip is the comparison's window (slowed on the motion pass), its labels
  * `cmp_k<pane>[tag]_`, and on the motion pass it knows the frame a hold freezes on.
@@ -100,9 +118,13 @@ function paneCursorEnv(layout: ComparisonLayout, index: number, env: LayoutEnv, 
     owner: `comparison pane ${index}`,
     prefix: `cmp_k${index}${pass.tag ?? ''}_`,
     ...(pass.quiet && { warn: undefined }),
+    ...(pass.playsAt && { playsAt: pass.playsAt }),
   };
 
-  return pass.motion && layout.hold ? { ...host, freezeAt: timeline.holdStartFrame / env.fps } : host;
+  const shown = shownDuring(layout, index, env.fps);
+  const withShown = shown ? { ...host, shownDuring: shown } : host;
+
+  return pass.motion && layout.hold ? { ...withShown, freezeAt: timeline.holdStartFrame / env.fps } : withShown;
 }
 
 // The pane's capture as the cursor's canvas: the capture itself, the sprite sized for the fit, and on a slowed pass

@@ -1,5 +1,5 @@
 {
-  "description": "Walkthrough evidence: one capture, shown whole, with a short caption for each step that fades in at its moment and out at the next. Each caption carries a step counter (\"1/3\"). It takes the house look of the comparison (theme, fonts, padding, header, cornerMark) and fades only: nothing moves under the text being read. source is a media path; trim.from skips the head of the capture; clipSeconds is how much of it is shown; steps is up to 4 { at, text } entries, in time order, each at seconds from the start of the clip. The section cue \"walkthrough\" marks the first step. A ref picks the frame with \"variant\": \"landscapeCaptures\" (the default), \"portraitCaptures\" (a tall capture in a 1280x720 video, the captions beside it) or \"portrait\" (a 720x1280 video), plus the \"House\" spellings of the first two. One variable switches a feature off with what depends on it: header, showIcon, showTicket, showViewport take false; product, signature and cornerMark take null. Only the first four steps are drawn; the template field caps the list. A step may give a focus { x, y, w, h } in capture pixels: the section then lays the capture out with the engine walkthrough layout and points at each region in focusStyle (spotlight, the default: the rest dimmed by focusDim in focusDimColor around a lit hole; or highlight: a box in focusColor and focusThickness), easing in with its caption and gliding to the next region; a step without one shows the whole capture. focusStyle zoom moves a camera onto each region instead, over focusRamp seconds (default 0.4) at focusScale (null fits the region), and back to the whole capture at a step without one. A cursor names a pointer track (the file examples/evidence-ci/capture-cursor.mjs writes): the section then draws the recorded pointer over the capture, under the focus (with focusStyle zoom, on the capture the camera films, so it rides the zoom), in cursorSkin (arrow, arrow-light, arrow-bold, arrow-sketch, hand, dot, ibeam, or the project's own image { image, hotspot } the host loaded), cursorSize, cursorColor and cursorOutline (null: the skin's own) with cursorShadow, smoothed by cursorSmoothing, pressed to cursorPressScale with a cursorClickEffect ring in cursorClickColor on each click, hidden after cursorIdle.after seconds still (false keeps it on), with a trail of ghosts on fast moves when cursorMotionBlur is true or { threshold }; cursorOffset lines the track up with the capture (-0.04 s for that recorder). The viewCursor variables override that look for one viewport, both ways: viewCursorSkin, viewCursorSize, viewCursorColor, viewCursorOutline, viewCursorFollow, viewCursorSmoothing and viewCursorClickEffect replace the house value, viewCursorVisible, viewCursorShadow and viewCursorIdle take on or off (viewCursorVisible on draws the cursor even when cursorVisible is false), viewCursorLoop takes seconds, 0 switching the loop off, and viewCursorSynthesize takes on or off. With cursorSynthesize true (or viewCursorSynthesize on) a step that gives a focus and no cursor track gets a cursor made from the steps: it glides to each focus region, clicks it and rests (a recorded track always wins).",
+  "description": "Walkthrough evidence: one capture, shown whole, with a short caption for each step that fades in at its moment and out at the next. Each caption carries a step counter (\"1/3\"). It takes the house look of the comparison (theme, fonts, padding, header, cornerMark) and fades only: nothing moves under the text being read. source is a media path; trim.from skips the head of the capture; clipSeconds is how much of it is shown; steps is up to 4 { at, text } entries, in time order, each at seconds from the start of the clip. The section cue \"walkthrough\" marks the first step. A ref picks the frame with \"variant\": \"landscapeCaptures\" (the default), \"portraitCaptures\" (a tall capture in a 1280x720 video, the captions beside it) or \"portrait\" (a 720x1280 video), plus the \"House\" spellings of the first two. One variable switches a feature off with what depends on it: header, showIcon, showTicket, showViewport take false; product, signature and cornerMark take null. Only the first four steps are drawn; the template field caps the list. A step may give a focus { x, y, w, h } in capture pixels: the section then lays the capture out with the engine walkthrough layout and points at each region in focusStyle (spotlight, the default: the rest dimmed by focusDim in focusDimColor around a lit hole; or highlight: a box in focusColor and focusThickness), easing in with its caption and gliding to the next region; a step without one shows the whole capture. focusStyle zoom moves a camera onto each region instead, over focusRamp seconds (default 0.4) at focusScale (null fits the region), and back to the whole capture at a step without one. A cursor names a pointer track (the file examples/evidence-ci/capture-cursor.mjs writes): the section then draws the recorded pointer over the capture, under the focus (with focusStyle zoom, on the capture the camera films, so it rides the zoom), in cursorSkin (arrow, arrow-light, arrow-bold, arrow-sketch, hand, dot, ibeam, or the project's own image { image, hotspot } the host loaded), cursorSize, cursorColor and cursorOutline (null: the skin's own) with cursorShadow, smoothed by cursorSmoothing, pressed to cursorPressScale with a cursorClickEffect ring in cursorClickColor on each click, hidden after cursorIdle.after seconds still (false keeps it on), with a trail of ghosts on fast moves when cursorMotionBlur is true or { threshold }; cursorOffset lines the track up with the capture (-0.04 s for that recorder). The viewCursor variables override that look for one viewport, both ways: viewCursorSkin, viewCursorSize, viewCursorColor, viewCursorOutline, viewCursorFollow, viewCursorSmoothing and viewCursorClickEffect replace the house value, viewCursorVisible, viewCursorShadow and viewCursorIdle take on or off (viewCursorVisible on draws the cursor even when cursorVisible is false), viewCursorLoop takes seconds, 0 switching the loop off, and viewCursorSynthesize takes on or off. With cursorSynthesize true (or viewCursorSynthesize on) a step that gives a focus and no cursor track gets a cursor made from the steps: it glides to each focus region, clicks it and rests (a recorded track always wins). cursorClickSound true or { volume } (0.01 to 1, default 0.063, about -24 dBFS) plays a soft generated click at each press of the drawn cursor, at most 24 a section; viewCursorClickSound on or off overrides it for one viewport, both ways.",
   "escape": true,
   "variables": {
     "source": "captures/capture.webm",
@@ -45,6 +45,7 @@
     "cursorShadow": true,
     "cursorSmoothing": "medium",
     "cursorClickEffect": "ripple",
+    "cursorClickSound": null,
     "cursorPressScale": 0.85,
     "cursorClickColor": "#7C83FD",
     "cursorIdle": {
@@ -66,6 +67,7 @@
     "viewCursorShadow": null,
     "viewCursorSmoothing": null,
     "viewCursorClickEffect": null,
+    "viewCursorClickSound": null,
     "viewCursorIdle": null,
     "viewCursorSynthesize": null,
     "synthOn": {
@@ -217,6 +219,29 @@
         },
         {
           "value": "{{ cursorClickEffect }}"
+        }
+      ]
+    },
+    "cursorClickSoundOf": {
+      "$first": [
+        {
+          "$when": "viewCursorClickSound=off",
+          "value": null
+        },
+        {
+          "$when": ["viewCursorClickSound=on", "cursorClickSound"],
+          "value": "{{ cursorClickSound }}"
+        },
+        {
+          "$when": "viewCursorClickSound=on",
+          "value": true
+        },
+        {
+          "$when": "cursorClickSound",
+          "value": "{{ cursorClickSound }}"
+        },
+        {
+          "value": null
         }
       ]
     },
@@ -980,7 +1005,8 @@
           "click": {
             "effect": "{{ cursorClickEffectOf.value }}",
             "pressScale": "{{ cursorPressScale }}",
-            "color": "{{ cursorClickColor }}"
+            "color": "{{ cursorClickColor }}",
+            "sound": "{{ cursorClickSoundOf.value }}"
           },
           "idle": "{{ cursorIdleOf.value }}",
           "loop": "{{ cursorLoopOf.value }}",

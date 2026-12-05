@@ -36,7 +36,7 @@ import { followMarks } from './layout-comparison-marks';
 import { redactedLegs, skippedPane } from './layout-comparison-redact';
 import { roundedChains, type PaneBuild } from './layout-comparison-corners';
 import { assertWipeable, wipePlaced } from './layout-comparison-wipe';
-import { paneCursorLegs } from './layout-comparison-cursor';
+import { PLAYS_PLAIN, paneCursorLegs, playsAfter } from './layout-comparison-cursor';
 import { slowmoFilter } from './layout-comparison-slowmo';
 
 const P = 'cmp_';
@@ -180,9 +180,11 @@ function bodyLegs(ctx: PaneContext, label: string, out: string): FilterGraphChai
 // second pass has: the capture is split first, and each pass trims (and the second slows) its own copy.
 function slowedPassLegs(ctx: PaneContext, label: string, passes: string[]): FilterGraphChain[] | null {
   const [raw, slow] = [`${P}s${ctx.index}c`, `${P}s${ctx.index}d`];
-  const focused = paneCursorLegs(ctx.layout, ctx.place, ctx.env, slow, { motion: true });
+  const playsAt = playsAfter(ctx.layout.duration);
+  const focused = paneCursorLegs(ctx.layout, ctx.place, ctx.env, slow, { motion: true, playsAt });
   const plain =
-    focused && paneCursorLegs(ctx.layout, ctx.place, ctx.env, raw, { motion: false, tag: 'o', quiet: true });
+    focused &&
+    paneCursorLegs(ctx.layout, ctx.place, ctx.env, raw, { motion: false, tag: 'o', quiet: true, playsAt: PLAYS_PLAIN });
 
   if (!focused || !plain) return null;
 
@@ -208,7 +210,11 @@ function overviewLegs(ctx: PaneContext, label: string, out: string): FilterGraph
 
   if (slowed) return [...slowed, concat];
 
-  const cursor = ctx.layout.slowmo ? null : paneCursorLegs(ctx.layout, ctx.place, ctx.env, label, { motion: true });
+  // One drawing feeds both passes: the capture plays plain, then again with the hold.
+  const playsAt = [...PLAYS_PLAIN, ...playsAfter(ctx.layout.duration)];
+  const cursor = ctx.layout.slowmo
+    ? null
+    : paneCursorLegs(ctx.layout, ctx.place, ctx.env, label, { motion: true, playsAt });
   const drawn = cursor !== null;
 
   return [

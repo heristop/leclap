@@ -96,6 +96,9 @@ export type ProjectBuildInfos = TakeBuildInfos & {
   // (director/redact-probe.ts); absent when it could not be probed.
   redactSources?: Record<string, { w: number; h: number }>;
   layoutSources?: Record<string, Array<{ w: number; h: number; duration: number | null } | null>>;
+  // Per section: the presses its cursors planned with `click.sound` on, by cursor, in section seconds; recorded while
+  // the section's graph is built and read by the sound-effect plan (editor/utils/sfx-plan.ts).
+  clicks?: Record<string, Record<string, Array<{ at: number; volume: number }>>>;
   videoInputs: string[];
   musicInputs: string[];
   musicFilters: string[];

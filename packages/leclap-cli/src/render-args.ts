@@ -13,6 +13,7 @@ import { parseFormatFlag } from './render-formats.js';
 import { assertBindableMedia, houseEntries, mediaEntries } from './bound-media.js';
 import { loadCursorTracks } from './cursor-tracks.js';
 import { loadCursorImages } from './cursor-images.js';
+import { loadMusicBed, withBedPath } from './music-bed.js';
 import { assertOutputIsNotInput } from './render-manifest.js';
 
 // Pure assembly of a render's ProjectConfig from CLI flags — kept out of the command so it is unit
@@ -363,6 +364,23 @@ async function cursorInputs(fields: unknown, project: unknown, root: string, bas
   };
 }
 
+// The music bed the content or the project file names, read; throws one error listing why it was refused. The config
+// then holds the checked real path in place of the string written, and the file is the one to trust.
+async function musicInput<T extends { fields?: unknown; project?: unknown }>(
+  fields: unknown,
+  config: T,
+  root: string,
+  base: string
+): Promise<{ config: T; files: string[] }> {
+  const { bed, refusals } = await loadMusicBed(fields, root, base, config.project);
+
+  if (refusals.length > 0) throw new Error(refusals.map((refusal) => `${refusal.path}: ${refusal.message}`).join('\n'));
+
+  const checked = fields === config.fields ? config : { ...config, fields };
+
+  return bed ? { config: withBedPath(checked, bed), files: [bed.real] } : { config: checked, files: [] };
+}
+
 /**
  * bindMedia after checking every file the content names (R19): what render, snapshot and compare bind. The
  * content's paths become the real paths that were checked, so the engine reads the very file that passed. The
@@ -384,8 +402,9 @@ export async function bindChecked<
   const { root = process.cwd(), outputAbs, base = process.cwd() } = place;
   const cursor = await cursorInputs(config.fields, config.project, root, base);
   const fields = await assertBindableMedia(template, config.fields, root, base);
-  const media = bindMedia(fields === config.fields ? config : { ...config, fields }, template);
-  const trusted = [...houseEntries(fields).map((entry) => entry.file), ...cursor.files];
+  const music = await musicInput(fields, config, root, base);
+  const media = bindMedia(music.config, template);
+  const trusted = [...houseEntries(fields).map((entry) => entry.file), ...cursor.files, ...music.files];
   const bound =
     trusted.length === 0
       ? media

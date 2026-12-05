@@ -1,3 +1,4 @@
+import type { ClickCue } from '../../core/audio/cursor-click';
 import type { CursorTrack } from '../../core/cursor/cursor-track';
 import type { Size } from '../../core/layout/comparison-geometry';
 import type { LayoutSectionRef } from '../../core/layout/sources';
@@ -37,6 +38,9 @@ export type ImpactRequest = Omit<FxRequest, 'graphic'> & {
   graphic: Extract<Graphic, { type: 'impact' }>;
 };
 
+/** Hears the presses a cursor planned: under the key of that cursor, in section seconds. */
+export type ClickRecorder = (key: string, cues: ClickCue[]) => void;
+
 // Context a sugar compiler needs to lower time/space-dependent effects (motion calibrates its
 // Ken Burns curve over the clip length and scale). Built once per section by SegmentBuilder.
 export type SugarContext = {
@@ -70,6 +74,8 @@ export type SugarContext = {
     tracks?: Readonly<Record<string, CursorTrack>>;
     /** Cursor images the host loaded, by the string a cursor `skin.image` gives. */
     images?: Readonly<Record<string, { path: string; width: number; height: number; type: 'png' | 'webp' }>>;
+    /** Records the presses a cursor with `click.sound` planned (section seconds), by cursor (LayoutEnv.clicks). */
+    clicks?: ClickRecorder;
   };
 };
 

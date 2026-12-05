@@ -20,10 +20,10 @@ import type { WalkthroughPlace } from '../../core/layout/walkthrough-geometry';
 import type { WalkthroughLayout } from '../../schemas/layout-walkthrough.schemas';
 import type { WalkthroughCursor } from '../../schemas/layout-cursor.schemas';
 import { cursorEventsProblem, type CursorTrack } from '../../core/cursor/cursor-track';
-import type { PressWindow } from '../../core/cursor/cursor-path';
 import { fmt } from '../../core/motion/hermite';
 import { reversed } from '../../core/array-compat';
 import { BaseError } from '../../core/errors/BaseError';
+import { clickVolume } from '../../core/audio/cursor-click';
 import { cursorSpriteUrl } from './cursor-sprite';
 import { withSynthesis } from './layout-walkthrough-cursor-synthesis';
 import { rippleChains } from './layout-walkthrough-ripple';
@@ -114,7 +114,7 @@ function assertSameSize(track: CursorTrack, size: Size, env: CursorEnv): void {
 // 1 at rest, the press scale while the button is down: in over PRESS_IN (two frames: linear reads the same), out over
 // PRESS_OUT with a cubic ease-out, so the release springs back. Short on purpose: it is evaluated per frame. Presses
 // that overlap add up, so the sum is capped at one: the factor never falls under the press scale (nor reaches 0).
-function pressFactor(presses: readonly PressWindow[], depth: number): string {
+function pressFactor(presses: CursorPlan['presses'], depth: number): string {
   const terms = presses.map((press) => {
     const up = Math.max(press.up, press.down + PRESS_IN);
     const release = `pow(1-clip((t-${fmt(up)})/${fmt(PRESS_OUT)},0,1),3)`;
@@ -272,6 +272,28 @@ export function cursorBlocked(cursor: WalkthroughCursor, host: CursorEnv, known:
   return true;
 }
 
+// The press of each click the cursor makes a sound for, on the section's clock: once per time the clip plays, none from
+// the frame a hold freezes it.
+function heardPresses(plan: CursorPlan, volume: number, env: CursorEnv) {
+  const frozen = env.freezeAt ?? Number.POSITIVE_INFINITY;
+
+  const { from, until } = env.shownDuring ?? { from: 0, until: Number.POSITIVE_INFINITY };
+
+  return (env.playsAt ?? [{ start: 0, held: true }]).flatMap(({ start, held }) =>
+    plan.presses
+      .filter((press) => !held || press.down < frozen)
+      .map((press) => ({ at: start + press.down, volume }))
+      .filter((cue) => cue.at >= from && cue.at < until)
+  );
+}
+
+// Tells the host where the cursor presses and how loud its click is, when it clicks (`click.sound`).
+function recordClicks(cursor: WalkthroughCursor, plan: CursorPlan, env: CursorEnv): void {
+  const volume = clickVolume(cursor.click?.sound);
+
+  if (volume !== null) env.clicks?.(env.prefix, heardPresses(plan, volume, env));
+}
+
 /**
  * The chains that draw `cursor` on the canvas picture `picture`, ending on `out`; null when it has no track here or
  * nothing of it falls in the clip (an advisory says why, and the picture is left as it is). The caller has checked
@@ -296,6 +318,8 @@ export function drawCursor(
   const legs = plan ? legsOf(plan, env) : null;
 
   if (!plan || !legs) return null;
+
+  recordClicks(cursor, plan, env);
 
   const P = env.prefix;
   const draw: Draw = {

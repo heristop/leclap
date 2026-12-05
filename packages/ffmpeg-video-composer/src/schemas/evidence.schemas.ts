@@ -6,6 +6,7 @@ import { WatermarkSchema } from './global.schemas';
 import { SlowmoFactorSchema } from './layout.schemas';
 import { RedactBlockSchema } from './redact.schemas';
 import { CURSOR_SHAPE } from './evidence-cursor.schemas';
+import { MUSIC_GROUP } from './evidence-music.schemas';
 import { FRAME_TRACES, STROKE_CONTRASTS, STROKE_EXITS } from './graphics-stroke.schemas';
 import { TemplateFontsSchema } from './template-fonts.schemas';
 import { timeValue } from './time.schemas';
@@ -235,8 +236,9 @@ export const EvidenceConfigSchema = group(
           'A clap on the intro card; null: none.'
         ).nullable(),
       },
-      'Sound effects: the video has no music.'
+      'Sound effects: the video has no music unless `music` names a bed.'
     ),
+    music: MUSIC_GROUP,
     motion: group(
       {
         hold: z

@@ -444,6 +444,164 @@ describe('evidence partials: the walkthrough and the synthesis card', () => {
     expect(opacity(layers[1]).at(-1)).toEqual({ t: 'cue:step3', v: 0 });
   });
 
+  it('a walkthrough with a step focus expands to a walkthrough layout', () => {
+    const focus = { x: 40, y: 40, w: 200, h: 100 };
+    const steps = [{ ...STEPS[0], focus }, STEPS[1]];
+    const sections = expanded(single('evidence-walkthrough', { steps, clipSeconds: 6 })).sections as Bag[];
+    const layout = sections[0].layout as Bag;
+
+    expect(sections).toHaveLength(1);
+    expect(sections[0].type).toBe('color_background');
+    expect(layout.type).toBe('walkthrough');
+    expect(layout.source).toBe('captures/capture.webm');
+    expect(layout.focus.style).toBe('spotlight');
+    expect(layout.focus.dim).toBe(0.5);
+    expect(layout.focus.color).toBe('#000000');
+    expect(layout.focus.steps).toEqual([{ at: 0.5, rect: focus }, { at: 2 }]);
+    expect((sections[0].options as Bag).duration).toBe(6);
+    expect(sections[0].cues).toEqual({ walkthrough: 0.5, step2: 2 });
+    expect(captions(sections[0])).toHaveLength(2);
+  });
+
+  it('a walkthrough takes the highlight look when the style says so', () => {
+    const focus = { x: 40, y: 40, w: 200, h: 100 };
+    const steps = [{ ...STEPS[0], focus }, STEPS[1]];
+    const variables = { steps, clipSeconds: 6, focusStyle: 'highlight', focusColor: '#112233', focusThickness: 5 };
+    const layout = (expanded(single('evidence-walkthrough', variables)).sections as Bag[])[0].layout as Bag;
+
+    expect(layout.focus).toMatchObject({ style: 'highlight', color: '#112233', thickness: 5 });
+  });
+
+  it('a spotlight walkthrough takes its dim and colour', () => {
+    const steps = [{ ...STEPS[0], focus: { x: 40, y: 40, w: 200, h: 100 } }, STEPS[1]];
+    const variables = { steps, clipSeconds: 6, focusDim: 0.7, focusDimColor: '#101010' };
+    const layout = (expanded(single('evidence-walkthrough', variables)).sections as Bag[])[0].layout as Bag;
+
+    expect(layout.focus).toMatchObject({ style: 'spotlight', dim: 0.7, color: '#101010' });
+  });
+
+  it('a zoom walkthrough takes its ramp and scale', () => {
+    const steps = [{ ...STEPS[0], focus: { x: 40, y: 40, w: 200, h: 100 } }, STEPS[1]];
+    const variables = { steps, clipSeconds: 6, focusStyle: 'zoom', focusRamp: 0.6, focusScale: 2 };
+    const layout = (expanded(single('evidence-walkthrough', variables)).sections as Bag[])[0].layout as Bag;
+
+    expect(layout.focus).toMatchObject({ style: 'zoom', ramp: 0.6, scale: 2 });
+  });
+
+  it('a zoom walkthrough defaults to a 0.4 s ramp and fits the region', () => {
+    const steps = [{ ...STEPS[0], focus: { x: 40, y: 40, w: 200, h: 100 } }, STEPS[1]];
+    const variables = { steps, clipSeconds: 6, focusStyle: 'zoom' };
+    const layout = (expanded(single('evidence-walkthrough', variables)).sections as Bag[])[0].layout as Bag;
+
+    expect(layout.focus.ramp).toBe(0.4);
+    expect(layout.focus.scale).toBeUndefined();
+  });
+
+  it('a spotlight walkthrough keeps the caption fade as its ramp and takes no zoom scale', () => {
+    const steps = [{ ...STEPS[0], focus: { x: 40, y: 40, w: 200, h: 100 } }, STEPS[1]];
+    const variables = { steps, clipSeconds: 6, focusRamp: 0.6, focusScale: 2 };
+    const layout = (expanded(single('evidence-walkthrough', variables)).sections as Bag[])[0].layout as Bag;
+
+    expect(layout.focus.ramp).toBe(0.3);
+    expect(layout.focus.scale).toBeUndefined();
+  });
+
+  it('a walkthrough with a cursor track expands to a walkthrough layout that draws it, offset for the recorder', () => {
+    const variables = { steps: STEPS, clipSeconds: 6, cursor: '/repo/pr/raw/desktop-after.cursor.json' };
+    const sections = expanded(single('evidence-walkthrough', variables)).sections as Bag[];
+    const layout = sections[0].layout as Bag;
+
+    expect(sections).toHaveLength(1);
+    expect(sections[0].type).toBe('color_background');
+    expect(layout.type).toBe('walkthrough');
+    expect(layout.focus).toBeUndefined();
+    expect(layout.cursor).toEqual({
+      track: '/repo/pr/raw/desktop-after.cursor.json',
+      offset: -0.04,
+      skin: 'arrow',
+      size: 1,
+      shadow: true,
+      smoothing: 'medium',
+      click: { effect: 'ripple', pressScale: 0.85, color: '#7C83FD' },
+      idle: { after: 1.5, fade: 0.25 },
+    });
+  });
+
+  it('a walkthrough cursor takes the house look, and idle false keeps it on', () => {
+    const variables = {
+      steps: [{ ...STEPS[0], focus: { x: 40, y: 40, w: 200, h: 100 } }, STEPS[1]],
+      clipSeconds: 6,
+      cursor: 'raw/a.cursor.json',
+      cursorSkin: 'hand',
+      cursorSize: 1.5,
+      cursorSmoothing: 'high',
+      cursorClickEffect: 'none',
+      cursorPressScale: 1,
+      cursorIdle: false,
+      cursorOffset: 0,
+    };
+    const layout = (expanded(single('evidence-walkthrough', variables)).sections as Bag[])[0].layout as Bag;
+
+    expect(layout.focus.style).toBe('spotlight');
+    expect(layout.cursor).toMatchObject({
+      skin: 'hand',
+      size: 1.5,
+      smoothing: 'high',
+      click: { effect: 'none', pressScale: 1 },
+      idle: false,
+      offset: 0,
+    });
+  });
+
+  it('a walkthrough cursor takes follow, loop and the viewport look over the house one', () => {
+    const variables = {
+      steps: STEPS,
+      clipSeconds: 6,
+      cursor: 'raw/a.cursor.json',
+      cursorSkin: 'hand',
+      cursorColor: '#222222',
+      cursorFollow: 'page',
+      cursorLoop: true,
+      viewCursorSkin: 'arrow-light',
+      viewCursorSize: 1.5,
+      viewCursorLoop: 0.8,
+    };
+    const layout = (expanded(single('evidence-walkthrough', variables)).sections as Bag[])[0].layout as Bag;
+
+    expect(layout.cursor).toMatchObject({ skin: 'arrow-light', size: 1.5, color: '#222222', follow: 'page' });
+    expect(layout.cursor.loop).toEqual({ duration: 0.8 });
+  });
+
+  it.each([{ cursorVisible: false }, { viewCursorSkin: 'none' }])(
+    'a walkthrough cursor hidden by %o leaves the walkthrough as it was without one',
+    (hidden) => {
+      const variables = { steps: STEPS, clipSeconds: 6, cursor: 'raw/a.cursor.json', ...hidden };
+      const plain = expanded(single('evidence-walkthrough', { steps: STEPS, clipSeconds: 6 }));
+
+      expect(expanded(single('evidence-walkthrough', variables))).toEqual(plain);
+    }
+  );
+
+  it('a walkthrough with a focus and no cursor gives its layout no cursor', () => {
+    const steps = [{ ...STEPS[0], focus: { x: 40, y: 40, w: 200, h: 100 } }, STEPS[1]];
+    const layout = (expanded(single('evidence-walkthrough', { steps, clipSeconds: 6 })).sections as Bag[])[0]
+      .layout as Bag;
+
+    expect(Object.keys(layout)).toEqual(['type', 'source', 'trim', 'geometry', 'focus']);
+  });
+
+  // The expansion of a walkthrough with no focus anywhere, written from the partial as it was before focus existed.
+  it('a walkthrough without focus expands exactly as before', () => {
+    const sections = expanded(single('evidence-walkthrough', { steps: STEPS, clipSeconds: 6 })).sections as Bag[];
+
+    expect(sections[0].type).toBe('video');
+    expect(sections[0].layout).toBeUndefined();
+    // Read, never a file snapshot: `-u` or a missing file must not rewrite the baseline.
+    const baseline = fs.readFileSync(path.join(here, 'fixtures/evidence-baseline/walkthrough.expanded.json'), 'utf8');
+
+    expect(`${JSON.stringify(sections, null, 2)}\n`).toBe(baseline);
+  });
+
   it('holds the last walkthrough caption to the end of the clip', () => {
     const sections = expanded(single('evidence-walkthrough', { steps: STEPS, clipSeconds: 6 })).sections as Bag[];
     const last = captions(sections[0]).at(-1) as Bag;

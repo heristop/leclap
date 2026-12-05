@@ -265,6 +265,53 @@ describe('validate evidence --content', () => {
     expect(codes(result).filter((code) => code === 'comparison_anchor_unused')).toHaveLength(1);
   });
 
+  describe('a walkthrough cursor track', () => {
+    const track = (size: [number, number]) => ({
+      version: 1,
+      size,
+      events: [
+        { t: 0.3, x: 10, y: 10, type: 'move' },
+        { t: 1, x: 300, y: 200, type: 'down' },
+        { t: 1.1, x: 300, y: 200, type: 'up' },
+      ],
+    });
+    const walkthrough = (cursor: string) => ({
+      ...minimal,
+      viewports: [
+        {
+          name: 'desktop',
+          mode: 'walkthrough',
+          steps: [{ at: 0.5, text: 'Press the button' }],
+          sides: [{ capture: 'raw/after.webm', cursor }],
+        },
+      ],
+    });
+
+    it('passes a track recorded at the capture size', async () => {
+      await fs.writeFile(path.join(tmp, 'raw', 'after.cursor.json'), JSON.stringify(track([1280, 720])));
+      const result = await run(walkthrough('raw/after.cursor.json'));
+
+      expect(result.errors ?? []).toEqual([]);
+      expect(result.success).toBe(true);
+    });
+
+    it('refuses a track it cannot read', async () => {
+      await fs.writeFile(path.join(tmp, 'raw', 'after.cursor.json'), '{ nope');
+      const result = await run(walkthrough('raw/after.cursor.json'));
+
+      expect(result.success).toBe(false);
+      expect(result.errors?.map((e) => e.code)).toEqual(['cursor_track_unreadable']);
+    });
+
+    it('refuses a track recorded at another size than its capture', async () => {
+      await fs.writeFile(path.join(tmp, 'raw', 'after.cursor.json'), JSON.stringify(track([1024, 768])));
+      const result = await run(walkthrough('raw/after.cursor.json'));
+
+      expect(result.success).toBe(false);
+      expect(result.errors?.map((e) => e.code)).toEqual(['cursor_track_size_mismatch']);
+    });
+  });
+
   it('still refuses a content file that leaves a required field out', async () => {
     const { ticket: _ticket, ...withoutTicket } = minimal;
     const result = await run(withoutTicket);

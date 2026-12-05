@@ -439,6 +439,72 @@ describe('evidence rules: viewport mode and its sides', () => {
       expect(rule([tour([1, 1.7, 3])])).toEqual([]);
     });
 
+    describe('a zoom focus', () => {
+      const region = { x: 0, y: 0, w: 100, h: 60 };
+      const focused = (at: number[], clipSeconds = 6) => ({
+        ...tour(at, clipSeconds),
+        steps: at.map((time, index) => ({ at: time, text: `Step ${index + 1}`, focus: region })),
+      });
+      const zoomed = (merged: object, viewport: object) =>
+        evidenceScopeRule(merged, {}, template, { viewports: [viewport] }).map(
+          (found) => `${found.severity} ${found.code} ${found.path}`
+        );
+      const zoom = { motion: { focus: 'zoom', zoom: { ramp: 1 } } };
+
+      it('a zoom focus refuses steps closer than its ramp', () => {
+        expect(zoomed(zoom, focused([0.5, 1.4]))).toEqual(['error evidence_focus_ramp viewports[0].steps[1].at']);
+        expect(zoomed(zoom, focused([0.5, 1.6]))).toEqual([]);
+
+        const [found] = evidenceScopeRule(zoom, {}, template, { viewports: [focused([0.5, 1.4])] });
+
+        expect(found.message).toContain('step 2');
+        expect(found.hint).toContain('motion.zoom.ramp');
+      });
+
+      it('› nor a last step within the ramp of the end', () => {
+        expect(zoomed(zoom, focused([1, 5.2]))).toEqual(['error evidence_focus_ramp viewports[0].steps[1].at']);
+        expect(zoomed(zoom, focused([1, 4.8]))).toEqual([]);
+      });
+
+      it('› reads the default ramp of 0.4 without motion.zoom.ramp', () => {
+        expect(zoomed({ motion: { focus: 'zoom' } }, focused([1, 5.65]))).toEqual([
+          'error evidence_focus_ramp viewports[0].steps[1].at',
+        ]);
+        expect(zoomed({ motion: { focus: 'zoom', zoom: null } }, focused([1, 5.5]))).toEqual([]);
+      });
+
+      it('› spotlight and highlight keep the caption spacing only', () => {
+        for (const focus of ['spotlight', 'highlight']) {
+          expect(zoomed({ motion: { focus, zoom: { ramp: 1 } } }, focused([0.5, 1.4, 5.2]))).toEqual([]);
+        }
+      });
+
+      it('› refuses a ramp the walkthrough zoom cannot take, at motion.zoom.ramp', () => {
+        for (const ramp of [0, 2.5]) {
+          const merged = { motion: { focus: 'zoom', zoom: { ramp } } };
+          const [found, ...rest] = evidenceScopeRule(merged, {}, template, { viewports: [focused([1, 4], 8)] });
+
+          expect(rest).toEqual([]);
+          expect(found).toMatchObject({ severity: 'error', code: 'evidence_focus_ramp', path: 'motion.zoom.ramp' });
+          expect(found.root).toBeUndefined();
+          expect(found.hint).toContain('2');
+        }
+
+        const twice = evidenceScopeRule({ motion: { focus: 'zoom', zoom: { ramp: 0 } } }, {}, template, {
+          viewports: [focused([1, 4], 8), { ...focused([1, 4], 8), name: 'phone' }],
+        });
+
+        expect(twice.map((found) => found.path)).toEqual(['motion.zoom.ramp']);
+        expect(zoomed({ motion: { focus: 'zoom', zoom: { ramp: 2 } } }, focused([1, 4], 8))).toEqual([]);
+        expect(zoomed({ motion: { focus: 'spotlight', zoom: { ramp: 0 } } }, focused([1, 4], 8))).toEqual([]);
+        expect(zoomed({ motion: { focus: 'zoom', zoom: { ramp: 0 } } }, tour([1, 4], 8))).toEqual([]);
+      });
+
+      it('› a walkthrough with no focus has no zoom to time', () => {
+        expect(zoomed(zoom, tour([0.5, 1.4]))).toEqual([]);
+      });
+    });
+
     it('names the step and the spacing in the message', () => {
       const [found] = evidenceScopeRule({}, {}, template, { viewports: [tour([1, 1.2])] });
 
@@ -479,6 +545,33 @@ describe('evidence rules: viewport mode and its sides', () => {
     ]);
 
     expect(found).toEqual(['warn evidence_steps_unused viewports[0].steps']);
+  });
+
+  it('a focus on a compare step warns evidence_focus_unused', () => {
+    const found = rule([
+      {
+        name: 'desktop',
+        sides: [capture('a'), capture('b')],
+        steps: [{ at: 1, text: 'Look here', focus: { x: 0, y: 0, w: 10, h: 10 } }],
+      },
+    ]);
+
+    expect(found).toEqual([
+      'warn evidence_steps_unused viewports[0].steps',
+      'warn evidence_focus_unused viewports[0].steps[0].focus',
+    ]);
+  });
+
+  it('a cursor on a compare side warns evidence_cursor_unused; on a walkthrough it is drawn', () => {
+    const compare = rule([
+      { name: 'desktop', sides: [capture('a'), { ...capture('b'), cursor: 'raw/desktop-after.cursor.json' }] },
+    ]);
+    const walkthrough = rule([
+      { name: 'tour', mode: 'walkthrough', sides: [{ ...capture('a'), cursor: 'raw/tour.cursor.json' }] },
+    ]);
+
+    expect(compare).toEqual(['warn evidence_cursor_unused viewports[0].sides[1].cursor']);
+    expect(walkthrough).toEqual([]);
   });
 
   it('advises when a walkthrough sets freeze, slowmo, zoom or spotlight', () => {

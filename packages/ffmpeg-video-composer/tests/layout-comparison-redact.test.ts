@@ -3,7 +3,7 @@ import type { FilterGraphChain } from '@/core/types';
 import type { LayoutEnv } from '@/editor/presets/layout';
 import { ComparisonLayoutSchema } from '@/schemas/layout.schemas';
 import { comparisonGraph } from '@/editor/presets/layout-comparison';
-import { assertPaneRedacted } from '@/editor/presets/layout-comparison-redact';
+import { assertPaneRedacted, redactedLegs, redactedSourceLegs } from '@/editor/presets/layout-comparison-redact';
 import { RedactError } from '@/editor/presets/redact-chain';
 import { RedactListSchema } from '@/schemas/redact.schemas';
 
@@ -301,5 +301,21 @@ describe('comparison pane redact guard', () => {
     const broken = good().map((c) => ({ ...c, outputs: c.outputs?.map((o) => (o === 'cmp_r0' ? 'other' : o)) }));
 
     expect(() => assertPaneRedacted(broken, RAW, 0)).toThrow(/\[redact_unavailable\]/);
+  });
+});
+
+describe('redactedSourceLegs', () => {
+  // The comparison's redact goes through the prefix-parameterized legs the walkthrough layout shares.
+  it('gives the comparison pane the same chains as its cmp_r prefix', () => {
+    const comparison = layout({ redactBlock: 24 });
+    const size = SIZES[0];
+    const legs = (picture: string): FilterGraphChain[] => [
+      { inputs: [picture], filters: [{ type: 'null' }], outputs: ['leg'] },
+    ];
+    const site = { rects: [RECT], block: 24, size, prefix: 'cmp_r0_', picture: 'cmp_r0', owner: 'comparison pane 0' };
+
+    expect(redactedLegs({ layout: comparison, index: 0, size, env: {} }, RAW, legs)).toEqual(
+      redactedSourceLegs(site, RAW, legs)
+    );
   });
 });

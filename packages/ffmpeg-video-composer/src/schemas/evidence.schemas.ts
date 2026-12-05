@@ -5,6 +5,7 @@ import { TransitionSchema } from './effects.schemas';
 import { WatermarkSchema } from './global.schemas';
 import { SlowmoFactorSchema } from './layout.schemas';
 import { RedactBlockSchema } from './redact.schemas';
+import { CURSOR_SHAPE } from './evidence-cursor.schemas';
 import { FRAME_TRACES, STROKE_CONTRASTS, STROKE_EXITS } from './graphics-stroke.schemas';
 import { TemplateFontsSchema } from './template-fonts.schemas';
 import { timeValue } from './time.schemas';
@@ -267,8 +268,19 @@ export const EvidenceConfigSchema = group(
             color: ColorToken.describe('Colour of the dimming.'),
             ...SPOTLIGHT_PANE_KEYS,
           },
-          'The spotlight of a viewport that gives a spotlight region.'
+          'The spotlight of a viewport that gives a spotlight region. null switches off that comparison spotlight only: ' +
+            'the walkthrough spotlight (motion.focus) keeps its dim and colour; set motion.focus to highlight to avoid it.'
         ).nullable(),
+        focus: z
+          .enum(['highlight', 'spotlight', 'zoom'])
+          .describe(
+            'How a walkthrough points at the region of each step that gives a focus: spotlight (the default) dims the ' +
+              'rest of the capture, by motion.spotlight.dim in motion.spotlight.color, around a hole that eases in with ' +
+              'the caption and glides to the next region; highlight frames it with a box in highlight.afterColor and ' +
+              'highlight.thickness that does the same; zoom moves a camera onto the region over motion.zoom.ramp ' +
+              '(default 0.4 s) at motion.zoom.scale, then on to the next region, back to the whole capture at a step ' +
+              'without one.'
+          ),
         wipe: group(WIPE_MOTION_KEYS, 'The wipe of a viewport with reveal "wipe": a shadow always rides its edge.'),
       },
       'Timing defaults: a viewport says where, the house says how. null switches one off everywhere.'
@@ -276,6 +288,10 @@ export const EvidenceConfigSchema = group(
     redact: group(
       { block: RedactBlockSchema },
       'The pixelation of the regions a viewport side gives in redact: the house says how coarse.'
+    ),
+    cursor: group(
+      CURSOR_SHAPE,
+      'The pointer a walkthrough draws from the track a viewport side gives in cursor: the house says how it looks.'
     ),
   },
   'The house style of the evidence videos of a project.'

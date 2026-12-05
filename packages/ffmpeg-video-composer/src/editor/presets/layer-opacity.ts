@@ -11,7 +11,8 @@ import { resolveKeyTimes, trackExpr, type TrackKey } from '@/core/motion/tracks'
 import { evaluateExpr } from '../../services/geometry/drawtext-expr';
 
 const LEVELS = 50;
-const MAX_FRAMES = 18_000;
+/** Frames sampled at most (10 minutes at 30 fps): later frames hold the last level. */
+export const MAX_FRAMES = 18_000;
 
 interface Run {
   level: number;
@@ -64,7 +65,42 @@ function windowOf(run: Run, lastFrame: number, fps: number): string {
 
 /** The colorchannelmixer alpha steps of an opacity track; none for an opaque layer. */
 export function opacitySteps(keys: readonly TrackKey[], fps: number): string[] {
-  const levels = levelsPerFrame(keys, fps);
+  return stepsOf(levelsPerFrame(keys, fps), fps);
+}
+
+/**
+ * opacitySteps of plain linear keys `{ t, v }` (held before the first and after the last), walked once instead of
+ * sampling an expression per frame: O(frames + keys), for tracks with many keys (the walkthrough cursor's idle fades).
+ */
+export function linearOpacitySteps(keys: ReadonlyArray<{ t: number; v: number }>, fps: number): string[] {
+  const end = keys.at(-1)?.t ?? 0;
+  const frames = Math.max(1, Math.min(Math.ceil(end * fps - 1e-6) + 1, MAX_FRAMES));
+  const levels: number[] = [];
+  let next = 0;
+
+  for (let n = 0; n < frames; n++) {
+    const t = n / fps;
+
+    while (next < keys.length && keys[next].t <= t) next += 1;
+
+    levels.push(Math.round(Math.min(1, Math.max(0, linearAt(keys, next, t))) * LEVELS) / LEVELS);
+  }
+
+  return stepsOf(levels, fps);
+}
+
+// The value at `t`, `next` being the first key after it.
+function linearAt(keys: ReadonlyArray<{ t: number; v: number }>, next: number, t: number): number {
+  if (next === 0) return keys[0]?.v ?? 1;
+
+  if (next >= keys.length) return (keys.at(-1) as { v: number }).v;
+
+  const [a, b] = [keys[next - 1], keys[next]];
+
+  return a.v + ((b.v - a.v) * (t - a.t)) / (b.t - a.t);
+}
+
+function stepsOf(levels: number[], fps: number): string[] {
   const windows = new Map<number, string[]>();
 
   for (const run of runsOf(levels)) {

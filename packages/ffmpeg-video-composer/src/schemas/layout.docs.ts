@@ -17,8 +17,9 @@ export const LAYOUT_DOCS: Record<string, Record<string, string>> = {
   },
   SectionLayoutSchema: {
     '':
-      'Several media in one frame, composited over the section background: a split screen or a ' +
-      'before/after wipe. color_background, image_background, video and project_video sections only.',
+      'Several media in one frame, composited over the section background: a split screen, a before/after ' +
+      'wipe, a comparison of two captures or a walkthrough of one. color_background, image_background, video ' +
+      'and project_video sections only.',
   },
   SplitLayoutSchema: {
     '': 'Split screen: every source cover-fitted into its pane.',

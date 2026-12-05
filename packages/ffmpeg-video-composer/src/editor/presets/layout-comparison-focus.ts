@@ -25,7 +25,7 @@ import type { LayoutEnv } from './layout-env';
 
 const FADE_SECONDS = 0.24;
 const FADE_STEPS = 3;
-const MAX_ZOOM = 4;
+export const MAX_ZOOM = 4;
 export const SUPERSAMPLE = 2;
 
 export interface PanePlace {
@@ -167,7 +167,12 @@ function captureFocus(focus: Focus, rect: Rect, size: Size, fit: Fit, run: { p: 
 }
 
 // With a padding, `scale` is the most the zoom reaches: it stops where the rect and its padding fill the area.
-function zoomScale(focus: Focus, rect: Rect, area: Size, padding: number): number | undefined {
+export function zoomScale(
+  focus: { scale?: number; padding?: number },
+  rect: Rect,
+  area: Size,
+  padding: number
+): number | undefined {
   if (focus.padding === undefined) return focus.scale;
 
   const fitted = Math.min(area.w / (rect.w + 2 * padding), area.h / (rect.h + 2 * padding));

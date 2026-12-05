@@ -24592,6 +24592,32 @@
                         "type": "text",
                         "required": true,
                         "maxLength": 90
+                      },
+                      "focus": {
+                        "type": "object",
+                        "description": "The region to point at during this step, in capture pixels; without one the whole capture shows.",
+                        "properties": {
+                          "x": {
+                            "type": "number",
+                            "min": 0,
+                            "required": true
+                          },
+                          "y": {
+                            "type": "number",
+                            "min": 0,
+                            "required": true
+                          },
+                          "w": {
+                            "type": "number",
+                            "min": 1,
+                            "required": true
+                          },
+                          "h": {
+                            "type": "number",
+                            "min": 1,
+                            "required": true
+                          }
+                        }
                       }
                     }
                   }
@@ -24715,6 +24741,54 @@
                     }
                   }
                 },
+                "cursor": {
+                  "type": "object",
+                  "description": "Walkthrough only: this viewport's cursor look, over evidence.cursor key by key (skin none: no cursor here).",
+                  "properties": {
+                    "skin": {
+                      "type": "enum",
+                      "options": [
+                        "arrow",
+                        "arrow-light",
+                        "arrow-bold",
+                        "arrow-sketch",
+                        "hand",
+                        "dot",
+                        "ibeam",
+                        "none"
+                      ],
+                      "description": "The pointer drawn; none draws no cursor in this viewport."
+                    },
+                    "size": {
+                      "type": "number",
+                      "min": 0.5,
+                      "max": 4,
+                      "description": "Size factor."
+                    },
+                    "color": {
+                      "type": "color",
+                      "description": "Body colour of the pointer."
+                    },
+                    "outline": {
+                      "type": "color",
+                      "description": "Rim colour around the pointer."
+                    },
+                    "follow": {
+                      "type": "enum",
+                      "options": [
+                        "pointer",
+                        "page"
+                      ],
+                      "description": "page: the page cursor the capture recorded picks the pointer."
+                    },
+                    "loop": {
+                      "type": "time",
+                      "min": 0.1,
+                      "max": 5,
+                      "description": "Seconds the pointer takes to glide back to where it began at the end of the clip, so the clip loops."
+                    }
+                  }
+                },
                 "sides": {
                   "type": "list",
                   "required": true,
@@ -24790,6 +24864,11 @@
                             }
                           }
                         }
+                      },
+                      "cursor": {
+                        "type": "text",
+                        "maxLength": 1024,
+                        "description": "The pointer track of this capture (a .cursor.json file, relative to the content file): a walkthrough draws the cursor from it. The look is evidence.cursor."
                       },
                       "callout": {
                         "type": "text",
@@ -25164,8 +25243,36 @@
                 "sectionName": "",
                 "clipSeconds": "{{ item.clipSeconds }}",
                 "steps": "{{ item.steps }}",
+                "focusStyle": "{{ evidence.motion.focus }}",
+                "focusColor": "{{ evidence.highlight.afterColor }}",
+                "focusThickness": "{{ evidence.highlight.thickness }}",
+                "focusDim": "{{ evidence.motion.spotlight.dim }}",
+                "focusDimColor": "{{ evidence.motion.spotlight.color }}",
+                "focusRamp": "{{ evidence.motion.zoom.ramp }}",
+                "focusScale": "{{ evidence.motion.zoom.scale }}",
                 "redact": "{{ item.sides.0.redact }}",
                 "redactBlock": "{{ evidence.redact.block }}",
+                "cursor": "{{ item.sides.0.cursor }}",
+                "cursorOffset": "{{ evidence.cursor.offset }}",
+                "cursorSkin": "{{ evidence.cursor.skin }}",
+                "cursorSize": "{{ evidence.cursor.size }}",
+                "cursorColor": "{{ evidence.cursor.color }}",
+                "cursorOutline": "{{ evidence.cursor.outline }}",
+                "cursorShadow": "{{ evidence.cursor.shadow }}",
+                "cursorSmoothing": "{{ evidence.cursor.smoothing }}",
+                "cursorClickEffect": "{{ evidence.cursor.click.effect }}",
+                "cursorPressScale": "{{ evidence.cursor.click.pressScale }}",
+                "cursorClickColor": "{{ evidence.cursor.click.color }}",
+                "cursorIdle": "{{ evidence.cursor.idle }}",
+                "cursorFollow": "{{ evidence.cursor.follow }}",
+                "cursorVisible": "{{ evidence.cursor.visible }}",
+                "cursorLoop": "{{ evidence.cursor.loop }}",
+                "viewCursorSkin": "{{ item.cursor.skin }}",
+                "viewCursorSize": "{{ item.cursor.size }}",
+                "viewCursorColor": "{{ item.cursor.color }}",
+                "viewCursorOutline": "{{ item.cursor.outline }}",
+                "viewCursorFollow": "{{ item.cursor.follow }}",
+                "viewCursorLoop": "{{ item.cursor.loop }}",
                 "viewportName": "{{ item.name }}",
                 "viewportWidth": "{{ item.width }}",
                 "viewportHeight": "{{ item.height }}",
@@ -29485,7 +29592,7 @@
         },
         {
           "id": "evidence-walkthrough",
-          "description": "Walkthrough evidence: one capture, shown whole, with a short caption for each step that fades in at its moment and out at the next. Each caption carries a step counter (\"1/3\"). It takes the house look of the comparison (theme, fonts, padding, header, cornerMark) and fades only: nothing moves under the text being read. source is a media path; trim.from skips the head of the capture; clipSeconds is how much of it is shown; steps is up to 4 { at, text } entries, in time order, each at seconds from the start of the clip. The section cue \"walkthrough\" marks the first step. A ref picks the frame with \"variant\": \"landscapeCaptures\" (the default), \"portraitCaptures\" (a tall capture in a 1280x720 video, the captions beside it) or \"portrait\" (a 720x1280 video), plus the \"House\" spellings of the first two. One variable switches a feature off with what depends on it: header, showIcon, showTicket, showViewport take false; product, signature and cornerMark take null. Only the first four steps are drawn; the template field caps the list.",
+          "description": "Walkthrough evidence: one capture, shown whole, with a short caption for each step that fades in at its moment and out at the next. Each caption carries a step counter (\"1/3\"). It takes the house look of the comparison (theme, fonts, padding, header, cornerMark) and fades only: nothing moves under the text being read. source is a media path; trim.from skips the head of the capture; clipSeconds is how much of it is shown; steps is up to 4 { at, text } entries, in time order, each at seconds from the start of the clip. The section cue \"walkthrough\" marks the first step. A ref picks the frame with \"variant\": \"landscapeCaptures\" (the default), \"portraitCaptures\" (a tall capture in a 1280x720 video, the captions beside it) or \"portrait\" (a 720x1280 video), plus the \"House\" spellings of the first two. One variable switches a feature off with what depends on it: header, showIcon, showTicket, showViewport take false; product, signature and cornerMark take null. Only the first four steps are drawn; the template field caps the list. A step may give a focus { x, y, w, h } in capture pixels: the section then lays the capture out with the engine walkthrough layout and points at each region in focusStyle (spotlight, the default: the rest dimmed by focusDim in focusDimColor around a lit hole; or highlight: a box in focusColor and focusThickness), easing in with its caption and gliding to the next region; a step without one shows the whole capture. focusStyle zoom moves a camera onto each region instead, over focusRamp seconds (default 0.4) at focusScale (null fits the region), and back to the whole capture at a step without one. A cursor names a pointer track (the file examples/evidence-ci/capture-cursor.mjs writes): the section then draws the recorded pointer over the capture, under the focus (not with focusStyle zoom yet), in cursorSkin (arrow, arrow-light, arrow-bold, arrow-sketch, hand, dot, ibeam), cursorSize, cursorColor and cursorOutline (null: the skin's own) with cursorShadow, smoothed by cursorSmoothing, pressed to cursorPressScale with a cursorClickEffect ring in cursorClickColor on each click, hidden after cursorIdle.after seconds still (false keeps it on); cursorOffset lines the track up with the capture (-0.04 s for that recorder).",
           "escape": true,
           "variables": {
             "source": "captures/capture.webm",
@@ -29500,6 +29607,229 @@
             "orientation": "landscape",
             "muteSection": true,
             "captionFade": 0.3,
+            "focusStyle": "spotlight",
+            "focusColor": "$color.brand",
+            "focusThickness": 3,
+            "focusDim": 0.5,
+            "focusDimColor": "#000000",
+            "focusRamp": 0.4,
+            "focusScale": null,
+            "focusTravel": {
+              "$first": [
+                {
+                  "$when": "focusStyle=zoom",
+                  "value": "{{ focusRamp }}"
+                },
+                {
+                  "value": "{{ captionFade }}"
+                }
+              ]
+            },
+            "focusZoom": {
+              "$when": "focusStyle=zoom",
+              "scale": "{{ focusScale }}"
+            },
+            "cursor": null,
+            "cursorOffset": -0.04,
+            "cursorSkin": "arrow",
+            "cursorSize": 1,
+            "cursorColor": null,
+            "cursorOutline": null,
+            "cursorShadow": true,
+            "cursorSmoothing": "medium",
+            "cursorClickEffect": "ripple",
+            "cursorPressScale": 0.85,
+            "cursorClickColor": "#7C83FD",
+            "cursorIdle": {
+              "after": 1.5,
+              "fade": 0.25
+            },
+            "cursorFollow": null,
+            "cursorVisible": true,
+            "cursorLoop": null,
+            "viewCursorSkin": null,
+            "viewCursorSize": null,
+            "viewCursorColor": null,
+            "viewCursorOutline": null,
+            "viewCursorFollow": null,
+            "viewCursorLoop": null,
+            "cursorOn": {
+              "$first": [
+                {
+                  "$when": [
+                    "cursor",
+                    "cursorVisible",
+                    "!viewCursorSkin=none"
+                  ],
+                  "on": true
+                }
+              ]
+            },
+            "cursorSkinOf": {
+              "$first": [
+                {
+                  "$when": "viewCursorSkin",
+                  "value": "{{ viewCursorSkin }}"
+                },
+                {
+                  "value": "{{ cursorSkin }}"
+                }
+              ]
+            },
+            "cursorSizeOf": {
+              "$first": [
+                {
+                  "$when": "viewCursorSize",
+                  "value": "{{ viewCursorSize }}"
+                },
+                {
+                  "value": "{{ cursorSize }}"
+                }
+              ]
+            },
+            "cursorColorOf": {
+              "$first": [
+                {
+                  "$when": "viewCursorColor",
+                  "value": "{{ viewCursorColor }}"
+                },
+                {
+                  "value": "{{ cursorColor }}"
+                }
+              ]
+            },
+            "cursorOutlineOf": {
+              "$first": [
+                {
+                  "$when": "viewCursorOutline",
+                  "value": "{{ viewCursorOutline }}"
+                },
+                {
+                  "value": "{{ cursorOutline }}"
+                }
+              ]
+            },
+            "cursorFollowOf": {
+              "$first": [
+                {
+                  "$when": "viewCursorFollow",
+                  "value": "{{ viewCursorFollow }}"
+                },
+                {
+                  "value": "{{ cursorFollow }}"
+                }
+              ]
+            },
+            "cursorLoopOf": {
+              "$first": [
+                {
+                  "$when": "viewCursorLoop",
+                  "value": {
+                    "duration": "{{ viewCursorLoop }}"
+                  }
+                },
+                {
+                  "value": "{{ cursorLoop }}"
+                }
+              ]
+            },
+            "focusPaint": {
+              "$first": [
+                {
+                  "$when": "focusStyle=spotlight",
+                  "value": "{{ focusDimColor }}"
+                },
+                {
+                  "value": "{{ focusColor }}"
+                }
+              ]
+            },
+            "focusOn": {
+              "$first": [
+                {
+                  "$when": "steps.0.focus",
+                  "on": true
+                },
+                {
+                  "$when": "steps.1.focus",
+                  "on": true
+                },
+                {
+                  "$when": "steps.2.focus",
+                  "on": true
+                },
+                {
+                  "$when": "steps.3.focus",
+                  "on": true
+                }
+              ]
+            },
+            "layoutOn": {
+              "$first": [
+                {
+                  "$when": "focusOn",
+                  "on": true
+                },
+                {
+                  "$when": "cursorOn",
+                  "on": true
+                }
+              ]
+            },
+            "stepFocus": [
+              {
+                "$when": "steps.0",
+                "$first": [
+                  {
+                    "$when": "steps.0.focus",
+                    "at": "{{ steps.0.at }}",
+                    "rect": "{{ steps.0.focus }}"
+                  },
+                  {
+                    "at": "{{ steps.0.at }}"
+                  }
+                ]
+              },
+              {
+                "$when": "steps.1",
+                "$first": [
+                  {
+                    "$when": "steps.1.focus",
+                    "at": "{{ steps.1.at }}",
+                    "rect": "{{ steps.1.focus }}"
+                  },
+                  {
+                    "at": "{{ steps.1.at }}"
+                  }
+                ]
+              },
+              {
+                "$when": "steps.2",
+                "$first": [
+                  {
+                    "$when": "steps.2.focus",
+                    "at": "{{ steps.2.at }}",
+                    "rect": "{{ steps.2.focus }}"
+                  },
+                  {
+                    "at": "{{ steps.2.at }}"
+                  }
+                ]
+              },
+              {
+                "$when": "steps.3",
+                "$first": [
+                  {
+                    "$when": "steps.3.focus",
+                    "at": "{{ steps.3.at }}",
+                    "rect": "{{ steps.3.focus }}"
+                  },
+                  {
+                    "at": "{{ steps.3.at }}"
+                  }
+                ]
+              }
+            ],
             "stepTotal": {
               "$first": [
                 {
@@ -30081,6 +30411,7 @@
           "avoidWhen": "There is an old and a new behaviour to put side by side; use the comparison.",
           "sections": [
             {
+              "$when": "!layoutOn",
               "name": "{{ sectionName }}",
               "type": "video",
               "options": {
@@ -30141,6 +30472,76 @@
                   "value": "output"
                 }
               ],
+              "inputs": [
+                "{{ headerIcon }}",
+                "{{ headerText }}",
+                "{{ bandIcon }}",
+                "{{ headerBandText }}",
+                "{{ cornerMarkLayer }}",
+                "{{ caption1 }}",
+                "{{ caption2 }}",
+                "{{ caption3 }}",
+                "{{ caption4 }}"
+              ]
+            },
+            {
+              "$when": "layoutOn",
+              "name": "{{ sectionName }}",
+              "type": "color_background",
+              "options": {
+                "backgroundColor": "{{ surface }}",
+                "duration": "{{ clipSeconds }}",
+                "muteSection": "{{ muteSection }}"
+              },
+              "cues": {
+                "walkthrough": "{{ cueFirst.at }}",
+                "step2": "{{ cueSecond.at }}",
+                "step3": "{{ cueThird.at }}",
+                "step4": "{{ cueFourth.at }}"
+              },
+              "layout": {
+                "type": "walkthrough",
+                "source": "{{ source }}",
+                "trim": "{{ trim }}",
+                "redact": "{{ redact }}",
+                "redactBlock": "{{ redactBlock }}",
+                "geometry": {
+                  "padding": "{{ padding }}",
+                  "top": "{{ top }}",
+                  "bottom": "{{ bottom }}",
+                  "pane": "{{ pane }}",
+                  "letterbox": "{{ letterbox }}"
+                },
+                "focus": {
+                  "$when": "focusOn",
+                  "style": "{{ focusStyle }}",
+                  "steps": "{{ stepFocus }}",
+                  "ramp": "{{ focusTravel.value }}",
+                  "scale": "{{ focusZoom.scale }}",
+                  "color": "{{ focusPaint.value }}",
+                  "thickness": "{{ focusThickness }}",
+                  "dim": "{{ focusDim }}"
+                },
+                "cursor": {
+                  "$when": "cursorOn",
+                  "track": "{{ cursor }}",
+                  "offset": "{{ cursorOffset }}",
+                  "skin": "{{ cursorSkinOf.value }}",
+                  "follow": "{{ cursorFollowOf.value }}",
+                  "size": "{{ cursorSizeOf.value }}",
+                  "color": "{{ cursorColorOf.value }}",
+                  "outline": "{{ cursorOutlineOf.value }}",
+                  "shadow": "{{ cursorShadow }}",
+                  "smoothing": "{{ cursorSmoothing }}",
+                  "click": {
+                    "effect": "{{ cursorClickEffect }}",
+                    "pressScale": "{{ cursorPressScale }}",
+                    "color": "{{ cursorClickColor }}"
+                  },
+                  "idle": "{{ cursorIdle }}",
+                  "loop": "{{ cursorLoopOf.value }}"
+                }
+              },
               "inputs": [
                 "{{ headerIcon }}",
                 "{{ headerText }}",
@@ -30346,6 +30747,32 @@
                         "type": "text",
                         "required": true,
                         "maxLength": 90
+                      },
+                      "focus": {
+                        "type": "object",
+                        "description": "The region to point at during this step, in capture pixels; without one the whole capture shows.",
+                        "properties": {
+                          "x": {
+                            "type": "number",
+                            "min": 0,
+                            "required": true
+                          },
+                          "y": {
+                            "type": "number",
+                            "min": 0,
+                            "required": true
+                          },
+                          "w": {
+                            "type": "number",
+                            "min": 1,
+                            "required": true
+                          },
+                          "h": {
+                            "type": "number",
+                            "min": 1,
+                            "required": true
+                          }
+                        }
                       }
                     }
                   }
@@ -30469,6 +30896,54 @@
                     }
                   }
                 },
+                "cursor": {
+                  "type": "object",
+                  "description": "Walkthrough only: this viewport's cursor look, over evidence.cursor key by key (skin none: no cursor here).",
+                  "properties": {
+                    "skin": {
+                      "type": "enum",
+                      "options": [
+                        "arrow",
+                        "arrow-light",
+                        "arrow-bold",
+                        "arrow-sketch",
+                        "hand",
+                        "dot",
+                        "ibeam",
+                        "none"
+                      ],
+                      "description": "The pointer drawn; none draws no cursor in this viewport."
+                    },
+                    "size": {
+                      "type": "number",
+                      "min": 0.5,
+                      "max": 4,
+                      "description": "Size factor."
+                    },
+                    "color": {
+                      "type": "color",
+                      "description": "Body colour of the pointer."
+                    },
+                    "outline": {
+                      "type": "color",
+                      "description": "Rim colour around the pointer."
+                    },
+                    "follow": {
+                      "type": "enum",
+                      "options": [
+                        "pointer",
+                        "page"
+                      ],
+                      "description": "page: the page cursor the capture recorded picks the pointer."
+                    },
+                    "loop": {
+                      "type": "time",
+                      "min": 0.1,
+                      "max": 5,
+                      "description": "Seconds the pointer takes to glide back to where it began at the end of the clip, so the clip loops."
+                    }
+                  }
+                },
                 "sides": {
                   "type": "list",
                   "required": true,
@@ -30544,6 +31019,11 @@
                             }
                           }
                         }
+                      },
+                      "cursor": {
+                        "type": "text",
+                        "maxLength": 1024,
+                        "description": "The pointer track of this capture (a .cursor.json file, relative to the content file): a walkthrough draws the cursor from it. The look is evidence.cursor."
                       },
                       "callout": {
                         "type": "text",
@@ -30918,8 +31398,36 @@
                 "sectionName": "",
                 "clipSeconds": "{{ item.clipSeconds }}",
                 "steps": "{{ item.steps }}",
+                "focusStyle": "{{ evidence.motion.focus }}",
+                "focusColor": "{{ evidence.highlight.afterColor }}",
+                "focusThickness": "{{ evidence.highlight.thickness }}",
+                "focusDim": "{{ evidence.motion.spotlight.dim }}",
+                "focusDimColor": "{{ evidence.motion.spotlight.color }}",
+                "focusRamp": "{{ evidence.motion.zoom.ramp }}",
+                "focusScale": "{{ evidence.motion.zoom.scale }}",
                 "redact": "{{ item.sides.0.redact }}",
                 "redactBlock": "{{ evidence.redact.block }}",
+                "cursor": "{{ item.sides.0.cursor }}",
+                "cursorOffset": "{{ evidence.cursor.offset }}",
+                "cursorSkin": "{{ evidence.cursor.skin }}",
+                "cursorSize": "{{ evidence.cursor.size }}",
+                "cursorColor": "{{ evidence.cursor.color }}",
+                "cursorOutline": "{{ evidence.cursor.outline }}",
+                "cursorShadow": "{{ evidence.cursor.shadow }}",
+                "cursorSmoothing": "{{ evidence.cursor.smoothing }}",
+                "cursorClickEffect": "{{ evidence.cursor.click.effect }}",
+                "cursorPressScale": "{{ evidence.cursor.click.pressScale }}",
+                "cursorClickColor": "{{ evidence.cursor.click.color }}",
+                "cursorIdle": "{{ evidence.cursor.idle }}",
+                "cursorFollow": "{{ evidence.cursor.follow }}",
+                "cursorVisible": "{{ evidence.cursor.visible }}",
+                "cursorLoop": "{{ evidence.cursor.loop }}",
+                "viewCursorSkin": "{{ item.cursor.skin }}",
+                "viewCursorSize": "{{ item.cursor.size }}",
+                "viewCursorColor": "{{ item.cursor.color }}",
+                "viewCursorOutline": "{{ item.cursor.outline }}",
+                "viewCursorFollow": "{{ item.cursor.follow }}",
+                "viewCursorLoop": "{{ item.cursor.loop }}",
                 "viewportName": "{{ item.name }}",
                 "viewportWidth": "{{ item.width }}",
                 "viewportHeight": "{{ item.height }}",
@@ -35239,7 +35747,7 @@
         },
         {
           "id": "evidence-walkthrough",
-          "description": "Walkthrough evidence: one capture, shown whole, with a short caption for each step that fades in at its moment and out at the next. Each caption carries a step counter (\"1/3\"). It takes the house look of the comparison (theme, fonts, padding, header, cornerMark) and fades only: nothing moves under the text being read. source is a media path; trim.from skips the head of the capture; clipSeconds is how much of it is shown; steps is up to 4 { at, text } entries, in time order, each at seconds from the start of the clip. The section cue \"walkthrough\" marks the first step. A ref picks the frame with \"variant\": \"landscapeCaptures\" (the default), \"portraitCaptures\" (a tall capture in a 1280x720 video, the captions beside it) or \"portrait\" (a 720x1280 video), plus the \"House\" spellings of the first two. One variable switches a feature off with what depends on it: header, showIcon, showTicket, showViewport take false; product, signature and cornerMark take null. Only the first four steps are drawn; the template field caps the list.",
+          "description": "Walkthrough evidence: one capture, shown whole, with a short caption for each step that fades in at its moment and out at the next. Each caption carries a step counter (\"1/3\"). It takes the house look of the comparison (theme, fonts, padding, header, cornerMark) and fades only: nothing moves under the text being read. source is a media path; trim.from skips the head of the capture; clipSeconds is how much of it is shown; steps is up to 4 { at, text } entries, in time order, each at seconds from the start of the clip. The section cue \"walkthrough\" marks the first step. A ref picks the frame with \"variant\": \"landscapeCaptures\" (the default), \"portraitCaptures\" (a tall capture in a 1280x720 video, the captions beside it) or \"portrait\" (a 720x1280 video), plus the \"House\" spellings of the first two. One variable switches a feature off with what depends on it: header, showIcon, showTicket, showViewport take false; product, signature and cornerMark take null. Only the first four steps are drawn; the template field caps the list. A step may give a focus { x, y, w, h } in capture pixels: the section then lays the capture out with the engine walkthrough layout and points at each region in focusStyle (spotlight, the default: the rest dimmed by focusDim in focusDimColor around a lit hole; or highlight: a box in focusColor and focusThickness), easing in with its caption and gliding to the next region; a step without one shows the whole capture. focusStyle zoom moves a camera onto each region instead, over focusRamp seconds (default 0.4) at focusScale (null fits the region), and back to the whole capture at a step without one. A cursor names a pointer track (the file examples/evidence-ci/capture-cursor.mjs writes): the section then draws the recorded pointer over the capture, under the focus (not with focusStyle zoom yet), in cursorSkin (arrow, arrow-light, arrow-bold, arrow-sketch, hand, dot, ibeam), cursorSize, cursorColor and cursorOutline (null: the skin's own) with cursorShadow, smoothed by cursorSmoothing, pressed to cursorPressScale with a cursorClickEffect ring in cursorClickColor on each click, hidden after cursorIdle.after seconds still (false keeps it on); cursorOffset lines the track up with the capture (-0.04 s for that recorder).",
           "escape": true,
           "variables": {
             "source": "captures/capture.webm",
@@ -35254,6 +35762,229 @@
             "orientation": "landscape",
             "muteSection": true,
             "captionFade": 0.3,
+            "focusStyle": "spotlight",
+            "focusColor": "$color.brand",
+            "focusThickness": 3,
+            "focusDim": 0.5,
+            "focusDimColor": "#000000",
+            "focusRamp": 0.4,
+            "focusScale": null,
+            "focusTravel": {
+              "$first": [
+                {
+                  "$when": "focusStyle=zoom",
+                  "value": "{{ focusRamp }}"
+                },
+                {
+                  "value": "{{ captionFade }}"
+                }
+              ]
+            },
+            "focusZoom": {
+              "$when": "focusStyle=zoom",
+              "scale": "{{ focusScale }}"
+            },
+            "cursor": null,
+            "cursorOffset": -0.04,
+            "cursorSkin": "arrow",
+            "cursorSize": 1,
+            "cursorColor": null,
+            "cursorOutline": null,
+            "cursorShadow": true,
+            "cursorSmoothing": "medium",
+            "cursorClickEffect": "ripple",
+            "cursorPressScale": 0.85,
+            "cursorClickColor": "#7C83FD",
+            "cursorIdle": {
+              "after": 1.5,
+              "fade": 0.25
+            },
+            "cursorFollow": null,
+            "cursorVisible": true,
+            "cursorLoop": null,
+            "viewCursorSkin": null,
+            "viewCursorSize": null,
+            "viewCursorColor": null,
+            "viewCursorOutline": null,
+            "viewCursorFollow": null,
+            "viewCursorLoop": null,
+            "cursorOn": {
+              "$first": [
+                {
+                  "$when": [
+                    "cursor",
+                    "cursorVisible",
+                    "!viewCursorSkin=none"
+                  ],
+                  "on": true
+                }
+              ]
+            },
+            "cursorSkinOf": {
+              "$first": [
+                {
+                  "$when": "viewCursorSkin",
+                  "value": "{{ viewCursorSkin }}"
+                },
+                {
+                  "value": "{{ cursorSkin }}"
+                }
+              ]
+            },
+            "cursorSizeOf": {
+              "$first": [
+                {
+                  "$when": "viewCursorSize",
+                  "value": "{{ viewCursorSize }}"
+                },
+                {
+                  "value": "{{ cursorSize }}"
+                }
+              ]
+            },
+            "cursorColorOf": {
+              "$first": [
+                {
+                  "$when": "viewCursorColor",
+                  "value": "{{ viewCursorColor }}"
+                },
+                {
+                  "value": "{{ cursorColor }}"
+                }
+              ]
+            },
+            "cursorOutlineOf": {
+              "$first": [
+                {
+                  "$when": "viewCursorOutline",
+                  "value": "{{ viewCursorOutline }}"
+                },
+                {
+                  "value": "{{ cursorOutline }}"
+                }
+              ]
+            },
+            "cursorFollowOf": {
+              "$first": [
+                {
+                  "$when": "viewCursorFollow",
+                  "value": "{{ viewCursorFollow }}"
+                },
+                {
+                  "value": "{{ cursorFollow }}"
+                }
+              ]
+            },
+            "cursorLoopOf": {
+              "$first": [
+                {
+                  "$when": "viewCursorLoop",
+                  "value": {
+                    "duration": "{{ viewCursorLoop }}"
+                  }
+                },
+                {
+                  "value": "{{ cursorLoop }}"
+                }
+              ]
+            },
+            "focusPaint": {
+              "$first": [
+                {
+                  "$when": "focusStyle=spotlight",
+                  "value": "{{ focusDimColor }}"
+                },
+                {
+                  "value": "{{ focusColor }}"
+                }
+              ]
+            },
+            "focusOn": {
+              "$first": [
+                {
+                  "$when": "steps.0.focus",
+                  "on": true
+                },
+                {
+                  "$when": "steps.1.focus",
+                  "on": true
+                },
+                {
+                  "$when": "steps.2.focus",
+                  "on": true
+                },
+                {
+                  "$when": "steps.3.focus",
+                  "on": true
+                }
+              ]
+            },
+            "layoutOn": {
+              "$first": [
+                {
+                  "$when": "focusOn",
+                  "on": true
+                },
+                {
+                  "$when": "cursorOn",
+                  "on": true
+                }
+              ]
+            },
+            "stepFocus": [
+              {
+                "$when": "steps.0",
+                "$first": [
+                  {
+                    "$when": "steps.0.focus",
+                    "at": "{{ steps.0.at }}",
+                    "rect": "{{ steps.0.focus }}"
+                  },
+                  {
+                    "at": "{{ steps.0.at }}"
+                  }
+                ]
+              },
+              {
+                "$when": "steps.1",
+                "$first": [
+                  {
+                    "$when": "steps.1.focus",
+                    "at": "{{ steps.1.at }}",
+                    "rect": "{{ steps.1.focus }}"
+                  },
+                  {
+                    "at": "{{ steps.1.at }}"
+                  }
+                ]
+              },
+              {
+                "$when": "steps.2",
+                "$first": [
+                  {
+                    "$when": "steps.2.focus",
+                    "at": "{{ steps.2.at }}",
+                    "rect": "{{ steps.2.focus }}"
+                  },
+                  {
+                    "at": "{{ steps.2.at }}"
+                  }
+                ]
+              },
+              {
+                "$when": "steps.3",
+                "$first": [
+                  {
+                    "$when": "steps.3.focus",
+                    "at": "{{ steps.3.at }}",
+                    "rect": "{{ steps.3.focus }}"
+                  },
+                  {
+                    "at": "{{ steps.3.at }}"
+                  }
+                ]
+              }
+            ],
             "stepTotal": {
               "$first": [
                 {
@@ -35835,6 +36566,7 @@
           "avoidWhen": "There is an old and a new behaviour to put side by side; use the comparison.",
           "sections": [
             {
+              "$when": "!layoutOn",
               "name": "{{ sectionName }}",
               "type": "video",
               "options": {
@@ -35895,6 +36627,76 @@
                   "value": "output"
                 }
               ],
+              "inputs": [
+                "{{ headerIcon }}",
+                "{{ headerText }}",
+                "{{ bandIcon }}",
+                "{{ headerBandText }}",
+                "{{ cornerMarkLayer }}",
+                "{{ caption1 }}",
+                "{{ caption2 }}",
+                "{{ caption3 }}",
+                "{{ caption4 }}"
+              ]
+            },
+            {
+              "$when": "layoutOn",
+              "name": "{{ sectionName }}",
+              "type": "color_background",
+              "options": {
+                "backgroundColor": "{{ surface }}",
+                "duration": "{{ clipSeconds }}",
+                "muteSection": "{{ muteSection }}"
+              },
+              "cues": {
+                "walkthrough": "{{ cueFirst.at }}",
+                "step2": "{{ cueSecond.at }}",
+                "step3": "{{ cueThird.at }}",
+                "step4": "{{ cueFourth.at }}"
+              },
+              "layout": {
+                "type": "walkthrough",
+                "source": "{{ source }}",
+                "trim": "{{ trim }}",
+                "redact": "{{ redact }}",
+                "redactBlock": "{{ redactBlock }}",
+                "geometry": {
+                  "padding": "{{ padding }}",
+                  "top": "{{ top }}",
+                  "bottom": "{{ bottom }}",
+                  "pane": "{{ pane }}",
+                  "letterbox": "{{ letterbox }}"
+                },
+                "focus": {
+                  "$when": "focusOn",
+                  "style": "{{ focusStyle }}",
+                  "steps": "{{ stepFocus }}",
+                  "ramp": "{{ focusTravel.value }}",
+                  "scale": "{{ focusZoom.scale }}",
+                  "color": "{{ focusPaint.value }}",
+                  "thickness": "{{ focusThickness }}",
+                  "dim": "{{ focusDim }}"
+                },
+                "cursor": {
+                  "$when": "cursorOn",
+                  "track": "{{ cursor }}",
+                  "offset": "{{ cursorOffset }}",
+                  "skin": "{{ cursorSkinOf.value }}",
+                  "follow": "{{ cursorFollowOf.value }}",
+                  "size": "{{ cursorSizeOf.value }}",
+                  "color": "{{ cursorColorOf.value }}",
+                  "outline": "{{ cursorOutlineOf.value }}",
+                  "shadow": "{{ cursorShadow }}",
+                  "smoothing": "{{ cursorSmoothing }}",
+                  "click": {
+                    "effect": "{{ cursorClickEffect }}",
+                    "pressScale": "{{ cursorPressScale }}",
+                    "color": "{{ cursorClickColor }}"
+                  },
+                  "idle": "{{ cursorIdle }}",
+                  "loop": "{{ cursorLoopOf.value }}"
+                }
+              },
               "inputs": [
                 "{{ headerIcon }}",
                 "{{ headerText }}",
@@ -36107,6 +36909,32 @@
                         "type": "text",
                         "required": true,
                         "maxLength": 90
+                      },
+                      "focus": {
+                        "type": "object",
+                        "description": "The region to point at during this step, in capture pixels; without one the whole capture shows.",
+                        "properties": {
+                          "x": {
+                            "type": "number",
+                            "min": 0,
+                            "required": true
+                          },
+                          "y": {
+                            "type": "number",
+                            "min": 0,
+                            "required": true
+                          },
+                          "w": {
+                            "type": "number",
+                            "min": 1,
+                            "required": true
+                          },
+                          "h": {
+                            "type": "number",
+                            "min": 1,
+                            "required": true
+                          }
+                        }
                       }
                     }
                   }
@@ -36230,6 +37058,54 @@
                     }
                   }
                 },
+                "cursor": {
+                  "type": "object",
+                  "description": "Walkthrough only: this viewport's cursor look, over evidence.cursor key by key (skin none: no cursor here).",
+                  "properties": {
+                    "skin": {
+                      "type": "enum",
+                      "options": [
+                        "arrow",
+                        "arrow-light",
+                        "arrow-bold",
+                        "arrow-sketch",
+                        "hand",
+                        "dot",
+                        "ibeam",
+                        "none"
+                      ],
+                      "description": "The pointer drawn; none draws no cursor in this viewport."
+                    },
+                    "size": {
+                      "type": "number",
+                      "min": 0.5,
+                      "max": 4,
+                      "description": "Size factor."
+                    },
+                    "color": {
+                      "type": "color",
+                      "description": "Body colour of the pointer."
+                    },
+                    "outline": {
+                      "type": "color",
+                      "description": "Rim colour around the pointer."
+                    },
+                    "follow": {
+                      "type": "enum",
+                      "options": [
+                        "pointer",
+                        "page"
+                      ],
+                      "description": "page: the page cursor the capture recorded picks the pointer."
+                    },
+                    "loop": {
+                      "type": "time",
+                      "min": 0.1,
+                      "max": 5,
+                      "description": "Seconds the pointer takes to glide back to where it began at the end of the clip, so the clip loops."
+                    }
+                  }
+                },
                 "sides": {
                   "type": "list",
                   "required": true,
@@ -36305,6 +37181,11 @@
                             }
                           }
                         }
+                      },
+                      "cursor": {
+                        "type": "text",
+                        "maxLength": 1024,
+                        "description": "The pointer track of this capture (a .cursor.json file, relative to the content file): a walkthrough draws the cursor from it. The look is evidence.cursor."
                       },
                       "callout": {
                         "type": "text",
@@ -36718,8 +37599,36 @@
                 "sectionName": "",
                 "clipSeconds": "{{ item.clipSeconds }}",
                 "steps": "{{ item.steps }}",
+                "focusStyle": "{{ evidence.motion.focus }}",
+                "focusColor": "{{ evidence.highlight.afterColor }}",
+                "focusThickness": "{{ evidence.highlight.thickness }}",
+                "focusDim": "{{ evidence.motion.spotlight.dim }}",
+                "focusDimColor": "{{ evidence.motion.spotlight.color }}",
+                "focusRamp": "{{ evidence.motion.zoom.ramp }}",
+                "focusScale": "{{ evidence.motion.zoom.scale }}",
                 "redact": "{{ item.sides.0.redact }}",
                 "redactBlock": "{{ evidence.redact.block }}",
+                "cursor": "{{ item.sides.0.cursor }}",
+                "cursorOffset": "{{ evidence.cursor.offset }}",
+                "cursorSkin": "{{ evidence.cursor.skin }}",
+                "cursorSize": "{{ evidence.cursor.size }}",
+                "cursorColor": "{{ evidence.cursor.color }}",
+                "cursorOutline": "{{ evidence.cursor.outline }}",
+                "cursorShadow": "{{ evidence.cursor.shadow }}",
+                "cursorSmoothing": "{{ evidence.cursor.smoothing }}",
+                "cursorClickEffect": "{{ evidence.cursor.click.effect }}",
+                "cursorPressScale": "{{ evidence.cursor.click.pressScale }}",
+                "cursorClickColor": "{{ evidence.cursor.click.color }}",
+                "cursorIdle": "{{ evidence.cursor.idle }}",
+                "cursorFollow": "{{ evidence.cursor.follow }}",
+                "cursorVisible": "{{ evidence.cursor.visible }}",
+                "cursorLoop": "{{ evidence.cursor.loop }}",
+                "viewCursorSkin": "{{ item.cursor.skin }}",
+                "viewCursorSize": "{{ item.cursor.size }}",
+                "viewCursorColor": "{{ item.cursor.color }}",
+                "viewCursorOutline": "{{ item.cursor.outline }}",
+                "viewCursorFollow": "{{ item.cursor.follow }}",
+                "viewCursorLoop": "{{ item.cursor.loop }}",
                 "viewportName": "{{ item.name }}",
                 "viewportWidth": "{{ item.width }}",
                 "viewportHeight": "{{ item.height }}",
@@ -41039,7 +41948,7 @@
         },
         {
           "id": "evidence-walkthrough",
-          "description": "Walkthrough evidence: one capture, shown whole, with a short caption for each step that fades in at its moment and out at the next. Each caption carries a step counter (\"1/3\"). It takes the house look of the comparison (theme, fonts, padding, header, cornerMark) and fades only: nothing moves under the text being read. source is a media path; trim.from skips the head of the capture; clipSeconds is how much of it is shown; steps is up to 4 { at, text } entries, in time order, each at seconds from the start of the clip. The section cue \"walkthrough\" marks the first step. A ref picks the frame with \"variant\": \"landscapeCaptures\" (the default), \"portraitCaptures\" (a tall capture in a 1280x720 video, the captions beside it) or \"portrait\" (a 720x1280 video), plus the \"House\" spellings of the first two. One variable switches a feature off with what depends on it: header, showIcon, showTicket, showViewport take false; product, signature and cornerMark take null. Only the first four steps are drawn; the template field caps the list.",
+          "description": "Walkthrough evidence: one capture, shown whole, with a short caption for each step that fades in at its moment and out at the next. Each caption carries a step counter (\"1/3\"). It takes the house look of the comparison (theme, fonts, padding, header, cornerMark) and fades only: nothing moves under the text being read. source is a media path; trim.from skips the head of the capture; clipSeconds is how much of it is shown; steps is up to 4 { at, text } entries, in time order, each at seconds from the start of the clip. The section cue \"walkthrough\" marks the first step. A ref picks the frame with \"variant\": \"landscapeCaptures\" (the default), \"portraitCaptures\" (a tall capture in a 1280x720 video, the captions beside it) or \"portrait\" (a 720x1280 video), plus the \"House\" spellings of the first two. One variable switches a feature off with what depends on it: header, showIcon, showTicket, showViewport take false; product, signature and cornerMark take null. Only the first four steps are drawn; the template field caps the list. A step may give a focus { x, y, w, h } in capture pixels: the section then lays the capture out with the engine walkthrough layout and points at each region in focusStyle (spotlight, the default: the rest dimmed by focusDim in focusDimColor around a lit hole; or highlight: a box in focusColor and focusThickness), easing in with its caption and gliding to the next region; a step without one shows the whole capture. focusStyle zoom moves a camera onto each region instead, over focusRamp seconds (default 0.4) at focusScale (null fits the region), and back to the whole capture at a step without one. A cursor names a pointer track (the file examples/evidence-ci/capture-cursor.mjs writes): the section then draws the recorded pointer over the capture, under the focus (not with focusStyle zoom yet), in cursorSkin (arrow, arrow-light, arrow-bold, arrow-sketch, hand, dot, ibeam), cursorSize, cursorColor and cursorOutline (null: the skin's own) with cursorShadow, smoothed by cursorSmoothing, pressed to cursorPressScale with a cursorClickEffect ring in cursorClickColor on each click, hidden after cursorIdle.after seconds still (false keeps it on); cursorOffset lines the track up with the capture (-0.04 s for that recorder).",
           "escape": true,
           "variables": {
             "source": "captures/capture.webm",
@@ -41054,6 +41963,229 @@
             "orientation": "landscape",
             "muteSection": true,
             "captionFade": 0.3,
+            "focusStyle": "spotlight",
+            "focusColor": "$color.brand",
+            "focusThickness": 3,
+            "focusDim": 0.5,
+            "focusDimColor": "#000000",
+            "focusRamp": 0.4,
+            "focusScale": null,
+            "focusTravel": {
+              "$first": [
+                {
+                  "$when": "focusStyle=zoom",
+                  "value": "{{ focusRamp }}"
+                },
+                {
+                  "value": "{{ captionFade }}"
+                }
+              ]
+            },
+            "focusZoom": {
+              "$when": "focusStyle=zoom",
+              "scale": "{{ focusScale }}"
+            },
+            "cursor": null,
+            "cursorOffset": -0.04,
+            "cursorSkin": "arrow",
+            "cursorSize": 1,
+            "cursorColor": null,
+            "cursorOutline": null,
+            "cursorShadow": true,
+            "cursorSmoothing": "medium",
+            "cursorClickEffect": "ripple",
+            "cursorPressScale": 0.85,
+            "cursorClickColor": "#7C83FD",
+            "cursorIdle": {
+              "after": 1.5,
+              "fade": 0.25
+            },
+            "cursorFollow": null,
+            "cursorVisible": true,
+            "cursorLoop": null,
+            "viewCursorSkin": null,
+            "viewCursorSize": null,
+            "viewCursorColor": null,
+            "viewCursorOutline": null,
+            "viewCursorFollow": null,
+            "viewCursorLoop": null,
+            "cursorOn": {
+              "$first": [
+                {
+                  "$when": [
+                    "cursor",
+                    "cursorVisible",
+                    "!viewCursorSkin=none"
+                  ],
+                  "on": true
+                }
+              ]
+            },
+            "cursorSkinOf": {
+              "$first": [
+                {
+                  "$when": "viewCursorSkin",
+                  "value": "{{ viewCursorSkin }}"
+                },
+                {
+                  "value": "{{ cursorSkin }}"
+                }
+              ]
+            },
+            "cursorSizeOf": {
+              "$first": [
+                {
+                  "$when": "viewCursorSize",
+                  "value": "{{ viewCursorSize }}"
+                },
+                {
+                  "value": "{{ cursorSize }}"
+                }
+              ]
+            },
+            "cursorColorOf": {
+              "$first": [
+                {
+                  "$when": "viewCursorColor",
+                  "value": "{{ viewCursorColor }}"
+                },
+                {
+                  "value": "{{ cursorColor }}"
+                }
+              ]
+            },
+            "cursorOutlineOf": {
+              "$first": [
+                {
+                  "$when": "viewCursorOutline",
+                  "value": "{{ viewCursorOutline }}"
+                },
+                {
+                  "value": "{{ cursorOutline }}"
+                }
+              ]
+            },
+            "cursorFollowOf": {
+              "$first": [
+                {
+                  "$when": "viewCursorFollow",
+                  "value": "{{ viewCursorFollow }}"
+                },
+                {
+                  "value": "{{ cursorFollow }}"
+                }
+              ]
+            },
+            "cursorLoopOf": {
+              "$first": [
+                {
+                  "$when": "viewCursorLoop",
+                  "value": {
+                    "duration": "{{ viewCursorLoop }}"
+                  }
+                },
+                {
+                  "value": "{{ cursorLoop }}"
+                }
+              ]
+            },
+            "focusPaint": {
+              "$first": [
+                {
+                  "$when": "focusStyle=spotlight",
+                  "value": "{{ focusDimColor }}"
+                },
+                {
+                  "value": "{{ focusColor }}"
+                }
+              ]
+            },
+            "focusOn": {
+              "$first": [
+                {
+                  "$when": "steps.0.focus",
+                  "on": true
+                },
+                {
+                  "$when": "steps.1.focus",
+                  "on": true
+                },
+                {
+                  "$when": "steps.2.focus",
+                  "on": true
+                },
+                {
+                  "$when": "steps.3.focus",
+                  "on": true
+                }
+              ]
+            },
+            "layoutOn": {
+              "$first": [
+                {
+                  "$when": "focusOn",
+                  "on": true
+                },
+                {
+                  "$when": "cursorOn",
+                  "on": true
+                }
+              ]
+            },
+            "stepFocus": [
+              {
+                "$when": "steps.0",
+                "$first": [
+                  {
+                    "$when": "steps.0.focus",
+                    "at": "{{ steps.0.at }}",
+                    "rect": "{{ steps.0.focus }}"
+                  },
+                  {
+                    "at": "{{ steps.0.at }}"
+                  }
+                ]
+              },
+              {
+                "$when": "steps.1",
+                "$first": [
+                  {
+                    "$when": "steps.1.focus",
+                    "at": "{{ steps.1.at }}",
+                    "rect": "{{ steps.1.focus }}"
+                  },
+                  {
+                    "at": "{{ steps.1.at }}"
+                  }
+                ]
+              },
+              {
+                "$when": "steps.2",
+                "$first": [
+                  {
+                    "$when": "steps.2.focus",
+                    "at": "{{ steps.2.at }}",
+                    "rect": "{{ steps.2.focus }}"
+                  },
+                  {
+                    "at": "{{ steps.2.at }}"
+                  }
+                ]
+              },
+              {
+                "$when": "steps.3",
+                "$first": [
+                  {
+                    "$when": "steps.3.focus",
+                    "at": "{{ steps.3.at }}",
+                    "rect": "{{ steps.3.focus }}"
+                  },
+                  {
+                    "at": "{{ steps.3.at }}"
+                  }
+                ]
+              }
+            ],
             "stepTotal": {
               "$first": [
                 {
@@ -41635,6 +42767,7 @@
           "avoidWhen": "There is an old and a new behaviour to put side by side; use the comparison.",
           "sections": [
             {
+              "$when": "!layoutOn",
               "name": "{{ sectionName }}",
               "type": "video",
               "options": {
@@ -41695,6 +42828,76 @@
                   "value": "output"
                 }
               ],
+              "inputs": [
+                "{{ headerIcon }}",
+                "{{ headerText }}",
+                "{{ bandIcon }}",
+                "{{ headerBandText }}",
+                "{{ cornerMarkLayer }}",
+                "{{ caption1 }}",
+                "{{ caption2 }}",
+                "{{ caption3 }}",
+                "{{ caption4 }}"
+              ]
+            },
+            {
+              "$when": "layoutOn",
+              "name": "{{ sectionName }}",
+              "type": "color_background",
+              "options": {
+                "backgroundColor": "{{ surface }}",
+                "duration": "{{ clipSeconds }}",
+                "muteSection": "{{ muteSection }}"
+              },
+              "cues": {
+                "walkthrough": "{{ cueFirst.at }}",
+                "step2": "{{ cueSecond.at }}",
+                "step3": "{{ cueThird.at }}",
+                "step4": "{{ cueFourth.at }}"
+              },
+              "layout": {
+                "type": "walkthrough",
+                "source": "{{ source }}",
+                "trim": "{{ trim }}",
+                "redact": "{{ redact }}",
+                "redactBlock": "{{ redactBlock }}",
+                "geometry": {
+                  "padding": "{{ padding }}",
+                  "top": "{{ top }}",
+                  "bottom": "{{ bottom }}",
+                  "pane": "{{ pane }}",
+                  "letterbox": "{{ letterbox }}"
+                },
+                "focus": {
+                  "$when": "focusOn",
+                  "style": "{{ focusStyle }}",
+                  "steps": "{{ stepFocus }}",
+                  "ramp": "{{ focusTravel.value }}",
+                  "scale": "{{ focusZoom.scale }}",
+                  "color": "{{ focusPaint.value }}",
+                  "thickness": "{{ focusThickness }}",
+                  "dim": "{{ focusDim }}"
+                },
+                "cursor": {
+                  "$when": "cursorOn",
+                  "track": "{{ cursor }}",
+                  "offset": "{{ cursorOffset }}",
+                  "skin": "{{ cursorSkinOf.value }}",
+                  "follow": "{{ cursorFollowOf.value }}",
+                  "size": "{{ cursorSizeOf.value }}",
+                  "color": "{{ cursorColorOf.value }}",
+                  "outline": "{{ cursorOutlineOf.value }}",
+                  "shadow": "{{ cursorShadow }}",
+                  "smoothing": "{{ cursorSmoothing }}",
+                  "click": {
+                    "effect": "{{ cursorClickEffect }}",
+                    "pressScale": "{{ cursorPressScale }}",
+                    "color": "{{ cursorClickColor }}"
+                  },
+                  "idle": "{{ cursorIdle }}",
+                  "loop": "{{ cursorLoopOf.value }}"
+                }
+              },
               "inputs": [
                 "{{ headerIcon }}",
                 "{{ headerText }}",

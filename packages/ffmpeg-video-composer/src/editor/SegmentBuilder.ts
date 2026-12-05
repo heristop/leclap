@@ -763,6 +763,7 @@ class SegmentBuilder {
     const theme = this.template.descriptor.global?.theme;
     const sizes = this.project.buildInfos.layoutSources?.[this.section.name];
     const bindings = this.project.config.userVideoPaths;
+    const tracks = this.project.config.cursorTracks;
 
     return {
       duration,
@@ -776,7 +777,7 @@ class SegmentBuilder {
       motion: { ...motion, resolveText: this.resolveSugarText },
       masks,
       sections,
-      ...((sizes ?? bindings) && { layout: { sizes, bindings } }),
+      ...((sizes ?? bindings ?? tracks) && { layout: { sizes, bindings, ...(tracks && { tracks }) } }),
     };
   };
 

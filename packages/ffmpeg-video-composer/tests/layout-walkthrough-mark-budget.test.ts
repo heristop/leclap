@@ -1,0 +1,121 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { LayoutEnv } from '@/editor/presets/layout-env';
+import { highlightMarks, spotlightMarks } from '@/editor/presets/layout-walkthrough-marks';
+import { walkthroughPlace } from '@/core/layout/walkthrough-geometry';
+import { WalkthroughLayoutSchema } from '@/schemas/layout-walkthrough.schemas';
+
+// A walkthrough focus lowers to drawbox filters, each one a filter instance in the on-device graph. The count
+// must stay bounded for the schema's worst case, not only for the default evidence video.
+
+const A = { x: 40, y: 40, w: 200, h: 100 };
+const B = { x: 300, y: 200, w: 220, h: 160 };
+
+function count(
+  style: 'highlight' | 'spotlight',
+  steps: Array<{ at: number; rect?: typeof A }>,
+  ramp: number,
+  fps: number
+) {
+  const layout = WalkthroughLayoutSchema.parse({
+    type: 'walkthrough',
+    source: 'capture.webm',
+    geometry: { padding: 32, top: 152, bottom: 124 },
+    focus: { style, steps, ramp },
+  });
+  const env: LayoutEnv = {
+    width: 1280,
+    height: 720,
+    fps,
+    duration: steps.length * 2.5,
+    self: 'walkthrough',
+    sections: [],
+    input: (key) => `input:${key}`,
+    color: (c) => c.replace('#', '0x'),
+    sizes: [{ w: 640, h: 480 }],
+  };
+  const draw = style === 'highlight' ? highlightMarks : spotlightMarks;
+
+  return draw(layout, walkthroughPlace(layout, env), env, vi.fn()).length;
+}
+
+const WORST = [{ at: 0, rect: A }, { at: 2.5, rect: B }, { at: 5 }, { at: 7.5, rect: A }];
+const DEFAULT = [{ at: 0.5, rect: A }, { at: 2.5 }, { at: 4.5, rect: B }];
+
+describe('walkthrough mark filter budget', () => {
+  it('keeps the default three-step evidence walkthrough small', () => {
+    expect(count('highlight', DEFAULT, 0.3, 30)).toBeLessThanOrEqual(160);
+    expect(count('spotlight', DEFAULT, 0.3, 30)).toBeLessThanOrEqual(170);
+  });
+
+  it('bounds the highlight at the schema worst case (4 steps, ramp 2 s, 60 fps)', () => {
+    const n = count('highlight', WORST, 2, 60);
+
+    expect(n).toBeLessThanOrEqual(1600);
+  });
+
+  it('bounds the spotlight at the schema worst case (4 steps, ramp 2 s, 60 fps)', () => {
+    const n = count('spotlight', WORST, 2, 60);
+
+    expect(n).toBeLessThanOrEqual(1600);
+  });
+
+  it('never schedules a mark past the section end, with a ramp running into it or a step past it', () => {
+    const ends = (steps: Array<{ at: number; rect?: typeof A }>, duration: number) => {
+      const layout = WalkthroughLayoutSchema.parse({
+        type: 'walkthrough',
+        source: 'capture.webm',
+        geometry: { padding: 32, top: 152, bottom: 124 },
+        focus: { style: 'highlight', steps, ramp: 0.3 },
+      });
+      const env: LayoutEnv = {
+        width: 1280,
+        height: 720,
+        fps: 30,
+        duration,
+        self: 'walkthrough',
+        sections: [],
+        input: (key) => `input:${key}`,
+        color: (c) => c.replace('#', '0x'),
+        sizes: [{ w: 640, h: 480 }],
+      };
+
+      return highlightMarks(layout, walkthroughPlace(layout, env), env, vi.fn()).map((f) =>
+        Number(/lt\(t,([\d.]+)\)/.exec((f.values as Record<string, string>).enable)?.[1])
+      );
+    };
+
+    expect(
+      Math.max(
+        ...ends(
+          [
+            { at: 0.5, rect: A },
+            { at: 5.8, rect: B },
+          ],
+          6
+        )
+      )
+    ).toBeLessThanOrEqual(6);
+    expect(
+      Math.max(
+        ...ends(
+          [
+            { at: 0.5, rect: A },
+            { at: 9, rect: B },
+          ],
+          6
+        )
+      )
+    ).toBeLessThan(6);
+    expect(
+      Math.max(
+        ...ends(
+          [
+            { at: 0.5, rect: A },
+            { at: 9, rect: B },
+          ],
+          6
+        )
+      )
+    ).toBeGreaterThan(5);
+  });
+});

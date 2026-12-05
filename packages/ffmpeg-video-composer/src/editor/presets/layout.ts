@@ -13,6 +13,7 @@
 import type { Filter, FilterGraphChain } from '@/core/types';
 import type { BeforeAfterLayout, SectionLayout, SplitLayout } from '../../schemas/layout.schemas';
 import { comparisonGraph } from './layout-comparison';
+import { walkthroughGraph } from './layout-walkthrough';
 import { classifyLayoutSource, type LayoutSource } from '@/core/layout/sources';
 import { fmt } from '@/core/motion/hermite';
 import type { SugarContext } from './sugar-context';
@@ -197,6 +198,7 @@ const LAYOUT_GRAPHS: Record<SectionLayout['type'], (layout: never, env: LayoutEn
   split: splitGraph,
   'before-after': beforeAfterGraph,
   comparison: comparisonGraph,
+  walkthrough: walkthroughGraph,
 };
 
 /** The section layout as one sub-graph filter, or none. */
@@ -227,6 +229,7 @@ export function sectionLayoutFilters(section: { name: string; layout?: SectionLa
     sections: ctx.sections ?? [],
     sizes: ctx.layout?.sizes,
     bindings: ctx.layout?.bindings,
+    tracks: ctx.layout?.tracks,
     fonts: ctx.fonts,
     input: masks.input,
     color: masks.color,

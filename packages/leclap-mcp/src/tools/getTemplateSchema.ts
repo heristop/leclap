@@ -73,7 +73,12 @@ const GUIDE = [
     'and letterbox, and portrait captures get narrow centred panes. panes[].label draws a pill above the pane and panes[].chip a badge beside it (accent sets the pill colour; labels { font, size, chipSize, color, chipColor } styles them; labelHeight sets the pill height; geometry.border draws a square border of that many px around each pane, geometry.borderColor its colour). A hold names the cues hold and hold-end; the options.anchor of an input { pane, edge: above|below, gap } places it beside a pane, as wide as it. The captures are probed before the render: a capture shorter than ' +
     'trim.from + duration is refused (comparison_source_too_short), as are captures of different size (comparison_source_mismatch) or a ' +
     'source rect outside the capture (comparison_rect_outside_source). A graphic target { pane: 0|1, rect: [x, y, w, h] } frames a rect ' +
-    'of a capture on its pane. Layers (image, animation, html) take options.blend (normal, multiply, ' +
+    'of a capture on its pane. reveal: "wipe" lays both captures in one pane where a divider sweeps across the hold ' +
+    'and uncovers the after (both captures the same size; one shared focus or spotlight rect). { type: "walkthrough", ' +
+    'source, trim?, redact?, geometry?, focus? } shows one capture in a pane of a colour section for its ' +
+    'options.duration; focus { style: highlight | spotlight | zoom, steps: [{ at, rect? }] (1 to 4), ramp?, color?, ' +
+    'thickness?, dim?, scale?, padding? } points at a capture region per step (a box, a dim around it, or a camera ' +
+    'that zooms onto it); a probed capture a rect leaves is refused (walkthrough_rect_outside_source). Layers (image, animation, html) take options.blend (normal, multiply, ' +
     'screen, overlay, add, darken, lighten, difference) and options.motionBlur (true or { shutter 0..360, ' +
     'samples 2..16 }) on layers moved by animate tracks; kinetic blocks take motionBlur on travelling presets. ' +
     'options.clip cannot combine with a non-normal blend or motionBlur (schema error); clipped or filled kinetic ' +

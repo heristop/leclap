@@ -81,7 +81,17 @@
                 "type": "object",
                 "properties": {
                   "at": { "type": "time", "required": true, "min": 0 },
-                  "text": { "type": "text", "required": true, "maxLength": 90 }
+                  "text": { "type": "text", "required": true, "maxLength": 90 },
+                  "focus": {
+                    "type": "object",
+                    "description": "The region to point at during this step, in capture pixels; without one the whole capture shows.",
+                    "properties": {
+                      "x": { "type": "number", "min": 0, "required": true },
+                      "y": { "type": "number", "min": 0, "required": true },
+                      "w": { "type": "number", "min": 1, "required": true },
+                      "h": { "type": "number", "min": 1, "required": true }
+                    }
+                  }
                 }
               }
             },
@@ -201,6 +211,42 @@
                 }
               }
             },
+            "cursor": {
+              "type": "object",
+              "description": "Walkthrough only: this viewport's cursor look, over evidence.cursor key by key (skin none: no cursor here).",
+              "properties": {
+                "skin": {
+                  "type": "enum",
+                  "options": ["arrow", "arrow-light", "arrow-bold", "arrow-sketch", "hand", "dot", "ibeam", "none"],
+                  "description": "The pointer drawn; none draws no cursor in this viewport."
+                },
+                "size": {
+                  "type": "number",
+                  "min": 0.5,
+                  "max": 4,
+                  "description": "Size factor."
+                },
+                "color": {
+                  "type": "color",
+                  "description": "Body colour of the pointer."
+                },
+                "outline": {
+                  "type": "color",
+                  "description": "Rim colour around the pointer."
+                },
+                "follow": {
+                  "type": "enum",
+                  "options": ["pointer", "page"],
+                  "description": "page: the page cursor the capture recorded picks the pointer."
+                },
+                "loop": {
+                  "type": "time",
+                  "min": 0.1,
+                  "max": 5,
+                  "description": "Seconds the pointer takes to glide back to where it began at the end of the clip, so the clip loops."
+                }
+              }
+            },
             "sides": {
               "type": "list",
               "required": true,
@@ -260,6 +306,11 @@
                         "h": { "type": "number", "min": 1, "required": true }
                       }
                     }
+                  },
+                  "cursor": {
+                    "type": "text",
+                    "maxLength": 1024,
+                    "description": "The pointer track of this capture (a .cursor.json file, relative to the content file): a walkthrough draws the cursor from it. The look is evidence.cursor."
                   },
                   "callout": {
                     "type": "text",
@@ -579,8 +630,36 @@
             "sectionName": "",
             "clipSeconds": "{{ item.clipSeconds }}",
             "steps": "{{ item.steps }}",
+            "focusStyle": "{{ evidence.motion.focus }}",
+            "focusColor": "{{ evidence.highlight.afterColor }}",
+            "focusThickness": "{{ evidence.highlight.thickness }}",
+            "focusDim": "{{ evidence.motion.spotlight.dim }}",
+            "focusDimColor": "{{ evidence.motion.spotlight.color }}",
+            "focusRamp": "{{ evidence.motion.zoom.ramp }}",
+            "focusScale": "{{ evidence.motion.zoom.scale }}",
             "redact": "{{ item.sides.0.redact }}",
             "redactBlock": "{{ evidence.redact.block }}",
+            "cursor": "{{ item.sides.0.cursor }}",
+            "cursorOffset": "{{ evidence.cursor.offset }}",
+            "cursorSkin": "{{ evidence.cursor.skin }}",
+            "cursorSize": "{{ evidence.cursor.size }}",
+            "cursorColor": "{{ evidence.cursor.color }}",
+            "cursorOutline": "{{ evidence.cursor.outline }}",
+            "cursorShadow": "{{ evidence.cursor.shadow }}",
+            "cursorSmoothing": "{{ evidence.cursor.smoothing }}",
+            "cursorClickEffect": "{{ evidence.cursor.click.effect }}",
+            "cursorPressScale": "{{ evidence.cursor.click.pressScale }}",
+            "cursorClickColor": "{{ evidence.cursor.click.color }}",
+            "cursorIdle": "{{ evidence.cursor.idle }}",
+            "cursorFollow": "{{ evidence.cursor.follow }}",
+            "cursorVisible": "{{ evidence.cursor.visible }}",
+            "cursorLoop": "{{ evidence.cursor.loop }}",
+            "viewCursorSkin": "{{ item.cursor.skin }}",
+            "viewCursorSize": "{{ item.cursor.size }}",
+            "viewCursorColor": "{{ item.cursor.color }}",
+            "viewCursorOutline": "{{ item.cursor.outline }}",
+            "viewCursorFollow": "{{ item.cursor.follow }}",
+            "viewCursorLoop": "{{ item.cursor.loop }}",
             "viewportName": "{{ item.name }}",
             "viewportWidth": "{{ item.width }}",
             "viewportHeight": "{{ item.height }}",

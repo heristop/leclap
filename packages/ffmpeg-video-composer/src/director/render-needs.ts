@@ -45,8 +45,9 @@ export function assertCanProbe(ffmpegAdapter: AbstractFFmpeg, needs: RenderNeeds
 }
 
 /**
- * Probes the captures of every comparison layout into `buildInfos.layoutSources` before any segment builds; a
- * capture that is too short or does not match its partner rejects here (director/comparison-probe.ts).
+ * Probes the captures of every comparison and walkthrough layout into `buildInfos.layoutSources` before any segment
+ * builds; a comparison capture that is too short or does not match its partner rejects here
+ * (director/comparison-probe.ts).
  */
 export async function recordComparisonSources(
   descriptorSections: unknown,

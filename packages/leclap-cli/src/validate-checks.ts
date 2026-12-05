@@ -13,6 +13,7 @@ import {
 import { contentBase } from './content-file.js';
 import { motionFindings, toAdvisory } from './render-fit.js';
 import { mediaRefusals } from './bound-media.js';
+import { cursorSizeFindings, cursorTrackRefusals } from './cursor-tracks.js';
 import { templateCaptureChecks } from './capture-size.js';
 import { engineCaptureProbe } from './capture-probe.js';
 import { projectRoot } from './project-file.js';
@@ -29,16 +30,26 @@ export async function attachMediaErrors(
 
   if (fields === undefined) return result;
 
-  const refusals = await mediaRefusals(
-    data as TemplateDescriptor,
-    fields,
-    projectRoot(process.cwd(), files.config),
-    contentBase(files.content, process.cwd())
-  );
+  const root = projectRoot(process.cwd(), files.config);
+  const base = contentBase(files.content, process.cwd());
+  const refusals = [
+    ...(await mediaRefusals(data as TemplateDescriptor, fields, root, base)),
+    ...(await cursorTrackRefusals(fields, root, base, inputs.project)),
+  ];
 
   if (refusals.length > 0) return { ...result, success: false, errors: [...(result.errors ?? []), ...refusals] };
 
-  return attachCaptureFindings(result, data, inputs);
+  const mismatches = await cursorSizeFindings(fields, root, base, engineCaptureProbe, inputs.project);
+  const checked =
+    mismatches.length === 0
+      ? result
+      : {
+          ...result,
+          success: false,
+          errors: [...(result.errors ?? []), ...mismatches.map((error) => ({ ...error, kind: 'judgement' as const }))],
+        };
+
+  return attachCaptureFindings(checked, data, inputs);
 }
 
 // The captures against the size of their viewport: a size that is not its viewport's, or a redact rect not

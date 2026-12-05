@@ -177,8 +177,17 @@ describe('comparison focus lowering', () => {
 
   it('keeps the panes unzoomed when the capture is too large to supersample', () => {
     for (const [sizes, size] of [
-      [[{ w: 9000, h: 6750 }, { w: 9000, h: 6750 }], undefined],
-      [[null, null], [9000, 6750]],
+      [
+        [
+          { w: 9000, h: 6750 },
+          { w: 9000, h: 6750 },
+        ],
+        undefined,
+      ],
+      [
+        [null, null],
+        [9000, 6750],
+      ],
     ] as const) {
       const warnings: string[] = [];
       const panes = [{ source: 'a.webm' }, { source: 'b.webm' }].map((pane) => (size ? { ...pane, size } : pane));
@@ -191,6 +200,22 @@ describe('comparison focus lowering', () => {
       expect(g).not.toContain('scale=18000');
       expect(warnings.some((m) => /comparison_focus_unavailable.*9000x6750/.test(m))).toBe(true);
     }
+  });
+
+  it('still zooms the whole pane of a capture too large to supersample: frame pane supersamples the pane', () => {
+    const warnings: string[] = [];
+    const big = [
+      { w: 9000, h: 6750 },
+      { w: 9000, h: 6750 },
+    ];
+    const g = graphOf(
+      layout({ duration: 6, hold: { at: 4.2, for: 1.5 }, focus: { ...FOCUS, frame: 'pane' } }),
+      env({ sizes: big, duration: 6, warn: (m) => warnings.push(m) })
+    );
+
+    expect(g).toContain('zoompan');
+    expect(g).not.toContain('scale=18000');
+    expect(warnings.some((m) => m.includes('comparison_focus_unavailable'))).toBe(false);
   });
 
   it('maps the spotlight through the zoom when both are set', () => {

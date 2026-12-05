@@ -16,7 +16,6 @@
 // Filters: format, fps, trim, setpts, split, crop, colorchannelmixer, fade, scale, overlay: all on the device allowlist.
 
 import type { Filter, FilterGraphChain } from '../../core/types';
-import type { Size } from '../../core/layout/comparison-geometry';
 import type { WalkthroughPlace } from '../../core/layout/walkthrough-geometry';
 import type { WalkthroughLayout } from '../../schemas/layout-walkthrough.schemas';
 import type { WalkthroughCursor } from '../../schemas/layout-cursor.schemas';
@@ -26,6 +25,7 @@ import { fmt } from '../../core/motion/hermite';
 import { reversed } from '../../core/array-compat';
 import { BaseError } from '../../core/errors/BaseError';
 import { cursorSpriteUrl } from './cursor-sprite';
+import { withSynthesis } from './layout-walkthrough-cursor-synthesis';
 import { rippleChains } from './layout-walkthrough-ripple';
 import { enableOf, type SpanSkin } from './layout-walkthrough-cursor-follow';
 import { linearOpacitySteps } from './layer-opacity';
@@ -44,6 +44,8 @@ import {
 import type { CursorCanvas, CursorPlan } from './layout-cursor-canvas';
 import type { CursorEnv } from './layout-cursor-env';
 import type { LayoutEnv } from './layout-env';
+
+type Size = NonNullable<WalkthroughPlace['size']>;
 
 const DEFAULT_PRESS = 0.85;
 /** The ripple's default colour: the brand lavender (graphics-spec.ts BRAND). */
@@ -73,6 +75,8 @@ export class CursorTrackError extends BaseError {
 
 // The track the layout names: inline, or one the host loaded by that name; null (with an advisory) when absent.
 function trackOf(cursor: WalkthroughCursor, env: CursorEnv): CursorTrack | null {
+  if (cursor.track === undefined) return null;
+
   if (typeof cursor.track !== 'string') return cursor.track;
 
   const loaded = env.tracks && Object.hasOwn(env.tracks, cursor.track) ? env.tracks[cursor.track] : undefined;
@@ -328,13 +332,11 @@ export function cursorChains(
   labels: { picture: string; out: string },
   supersample?: number
 ): FilterGraphChain[] | null {
-  const cursor = layout.cursor;
-
-  // Hidden: nothing drawn and nothing said, so a viewport can switch off a house cursor whatever its track.
-  if (!cursor || cursor.visible === false) return null;
-
   const host = walkthroughCursorEnv(env);
   const { fit, size } = place;
+  const cursor = withSynthesis(layout, size, host);
+
+  if (!cursor) return null;
 
   if (cursorBlocked(cursor, host, fit !== null && size !== null) || fit === null || size === null) return null;
 

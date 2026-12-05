@@ -73,7 +73,12 @@ export const WALKTHROUGH_DOCS: Record<string, string> = {
   'cursor.track':
     'The track { version: 1, size: [w, h], events: [{ t, x, y, type: move|down|up, kind? }] }: seconds from the ' +
     'capture start, capture pixels; kind (arrow, hand, ibeam) is the page cursor from that event on. Or the name of ' +
-    'a track the host loaded (the CLI: the track file a content file names).',
+    'a track the host loaded (the CLI: the track file a content file names). Optional only with `synthesize: true`.',
+  'cursor.synthesize':
+    'true: with no `track`, make one from the `focus` steps: the pointer starts in the first region, glides to each ' +
+    'region (40% across, 45% down, landing 0.15 s after the step starts), presses and releases 0.12 s later, and rests; ' +
+    'a step without a region leaves it in place, one too short for a glide and a click gets the glide only. A given ' +
+    '`track` always wins; `offset` does not apply. Needs the capture size and a `focus`; otherwise [cursor_unavailable]. Default false.',
   'cursor.visible':
     'false draws no cursor and warns nothing, whatever the track (a viewport hiding a house cursor). Default true.',
   'cursor.offset': 'Seconds added to every event time, -2 to 2 (default 0), to line the track up with the capture.',

@@ -1,3 +1,4 @@
+import 'reflect-metadata';
 import { describe, expect, it } from 'vitest';
 import {
   CLICK_DEFAULT_VOLUME,
@@ -8,6 +9,8 @@ import {
 } from '@/core/audio/cursor-click';
 import { hasSfx, planSfx } from '@/editor/utils/sfx-plan';
 import type { Section } from '@/core/types';
+import { warnClicksCapped } from '@/editor/utils/sfx-stage';
+import Project from '@/core/models/Project';
 
 // Where the click of each cursor press lands on the joined video: the section's own clock shifted by the section's
 // start, capped per section and in all, and never there without the key.
@@ -89,5 +92,46 @@ describe('the click of a cursor press', () => {
     expect(hasSfx([section('a')], undefined)).toBe(false);
     expect(hasSfx([section('a')], undefined, { a: { k: [press(1)] } })).toBe(true);
     expect(hasSfx([section('a')], undefined, { a: { k: [] } })).toBe(false);
+  });
+});
+
+describe('the audio the QC expects', () => {
+  const none = {
+    durationSeconds: 5,
+    fps: 30,
+    audioExpected: false,
+    normalize: null,
+    loudnessTarget: { integrated: -16, truePeak: -1 },
+  };
+
+  it('counts the planned clicks as audio, once a section records them', () => {
+    const project = new Project();
+
+    project.qcExpectations = none;
+    project.recordClicks('a', 'k', []);
+    expect(project.qcExpectations.audioExpected).toBe(false);
+
+    project.recordClicks('a', 'k', [press(1)]);
+    expect(project.qcExpectations.audioExpected).toBe(true);
+    expect(project.buildInfos.clicks).toEqual({ a: { k: [press(1)] } });
+  });
+});
+
+describe('the clicks a render drops', () => {
+  it('warns when the render holds more clicks than it plays, and not otherwise', () => {
+    const warn: string[] = [];
+    const logger = { warn: (message: string) => warn.push(message) };
+    const sections = Array.from({ length: 6 }, (_, i) => section(`s${i}`, 5));
+    const clicks = (count: number) =>
+      Object.fromEntries(sections.map((s) => [s.name, { k: Array.from({ length: count }, (_, i) => press(i * 0.1)) }]));
+    const ctx = (count: number) => ({ buildInfos: { ...infos({}), clicks: clicks(count) }, logger }) as never;
+
+    warnClicksCapped(sections, ctx(10));
+    expect(warn).toEqual([]);
+
+    warnClicksCapped(sections, ctx(30));
+    // One per section past its 24, and one for the render past its 96.
+    expect(warn).toHaveLength(7);
+    expect(warn.every((message) => message.includes('[cursor_clicks_capped]'))).toBe(true);
   });
 });

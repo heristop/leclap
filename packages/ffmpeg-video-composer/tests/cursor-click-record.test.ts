@@ -188,3 +188,39 @@ describe('the presses of a comparison pane', () => {
     expect(times(e.recorded).map((at) => Number(at.toFixed(2)))).toEqual([1.6, 3, 5.6, 7]);
   });
 });
+
+describe('the presses of a wipe with a cursor on each side', () => {
+  const both = (extra: Record<string, unknown> = {}) =>
+    ComparisonLayoutSchema.parse({
+      type: 'comparison',
+      reveal: 'wipe',
+      duration: 8,
+      wipe: { duration: 0.8 },
+      panes: [
+        { source: '0.webm', cursor: { track: pressesAt([1, 6]), offset: 0, click: { sound: true } } },
+        { source: '1.webm', cursor: { track: pressesAt([1, 6]), offset: 0, click: { sound: true } } },
+      ],
+      ...extra,
+    });
+
+  function pressesAt(times: number[]) {
+    return {
+      version: 1,
+      size: [1024, 768],
+      events: [{ t: 0.2, x: 1, y: 1, type: 'move' }, ...times.flatMap((t) => press(t))],
+    };
+  }
+
+  it('hears the before pane until the sweep covers it, and the after pane from where the sweep starts', () => {
+    const e = env(8);
+
+    comparisonGraph(both(), e);
+
+    const [before, after] = Object.entries(e.recorded).sort(([a], [b]) => a.localeCompare(b));
+
+    // With no hold the sweep is centred in the 8 s clip, 3.6 to 4.4 s: the before press at 1 s plays, its press at 6 s is covered;
+    // the after press at 1 s is not yet revealed, its press at 6 s plays.
+    expect(before[1].map((cue) => cue.at)).toEqual([1]);
+    expect(after[1].map((cue) => cue.at)).toEqual([6]);
+  });
+});

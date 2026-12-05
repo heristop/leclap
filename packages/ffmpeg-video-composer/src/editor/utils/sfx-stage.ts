@@ -5,6 +5,7 @@
 // builder for the mix chains once the caller knows which input index they start at.
 
 import type { ProjectBuildInfos, ProjectConfig, Section, TemplateDescriptor } from '@/core/types';
+import { MAX_CLICKS, MAX_CLICKS_PER_SECTION } from '@/core/audio/cursor-click';
 import { assertSafeArgToken } from '@/core/arg-guard';
 import { sfxAssetUrl } from '@/core/asset-source';
 import DefaultConfig from '@/core/default.config';
@@ -73,10 +74,32 @@ async function resolveSfxFile(
   return destination;
 }
 
+// Tells when a section plans more clicks than it plays (MAX_CLICKS_PER_SECTION) or the render more than MAX_CLICKS.
+export function warnClicksCapped(segments: readonly Section[], ctx: SfxStageContext): void {
+  const planned = segments.map((section) => ({
+    name: section.name,
+    count: Object.values(ctx.buildInfos.clicks?.[section.name] ?? {}).reduce((n, list) => n + list.length, 0),
+  }));
+  const wanted = planned.reduce((sum, { count }) => sum + Math.min(count, MAX_CLICKS_PER_SECTION), 0);
+
+  for (const { name, count } of planned.filter(({ count }) => count > MAX_CLICKS_PER_SECTION)) {
+    ctx.logger.warn(
+      `[${name}][cursor_clicks_capped] ${count} cursor presses plan a click, ${MAX_CLICKS_PER_SECTION} play`
+    );
+  }
+
+  if (wanted > MAX_CLICKS) {
+    ctx.logger.warn(
+      `[Sfx][cursor_clicks_capped] ${wanted} cursor clicks planned, ${MAX_CLICKS} play: the later are silent`
+    );
+  }
+}
+
 /** The planned sound effects with their files resolved, or null when the render places none. */
 export async function prepareSfxStage(ctx: SfxStageContext): Promise<SfxStage | null> {
   const segments = renderingSections(ctx.descriptor);
   const placements = planSfx(segments, ctx.buildInfos, ctx.descriptor.global);
+  warnClicksCapped(segments, ctx);
 
   if (placements.length === 0) return null;
 

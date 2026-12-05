@@ -798,9 +798,7 @@ class SegmentBuilder {
 
   // The presses a cursor of this section's layout planned with `click.sound` on, kept for the sound-effect plan.
   private readonly recordClicks: ClickRecorder = (key, cues) => {
-    const clicks = (this.project.buildInfos.clicks ??= {});
-
-    (clicks[this.section.name] ??= {})[key] = cues;
+    this.project.recordClicks(this.section.name, key, cues);
   };
 
   // The layout context, with the recorder of presses when the section has a layout.

@@ -136,6 +136,26 @@ describe('the click of a cursor press, in a real render', () => {
     for (const t of [0.2, 1.0, 2.4, 4.2]) expect(at(t), `silent at ${t}`).toBeLessThan(-70);
   }, 240_000);
 
+  it('lands a click of the second section at the concatenated time, after a crossfade', async () => {
+    const second = (template({ sound: true }).sections as unknown as Array<Record<string, unknown>>)[0];
+    const descriptor = {
+      meta: { name: 'cursor-click-two' },
+      global: { musicEnabled: false, transition: { type: 'fade', duration: 0.5 } },
+      sections: [
+        { type: 'color_background', name: 'intro', options: { backgroundColor: '#101018', duration: 3 } },
+        { ...second, name: 'walk' },
+      ],
+    } as unknown as TemplateDescriptor;
+    const output = await render(descriptor);
+    const at = (t: number) => peak(output, t, 0.08);
+
+    // The walkthrough starts at 3 - 0.5 = 2.5 s: its presses at 1.6 and 3.4 s land at 4.1 and 5.9 s.
+    for (const t of [4.1, 5.9]) expect(at(t), `click at ${t}`).toBeGreaterThan(-32);
+
+    // Not at the section's own times, nor over the first section or the crossfade.
+    for (const t of [1.6, 2.6, 3.4, 5.0]) expect(at(t), `silent at ${t}`).toBeLessThan(-70);
+  }, 60_000);
+
   it('adds no sound at all without the key', async () => {
     const output = await render(template(undefined));
 

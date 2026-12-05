@@ -277,8 +277,13 @@ export function cursorBlocked(cursor: WalkthroughCursor, host: CursorEnv, known:
 function heardPresses(plan: CursorPlan, volume: number, env: CursorEnv) {
   const frozen = env.freezeAt ?? Number.POSITIVE_INFINITY;
 
+  const { from, until } = env.shownDuring ?? { from: 0, until: Number.POSITIVE_INFINITY };
+
   return (env.playsAt ?? [{ start: 0, held: true }]).flatMap(({ start, held }) =>
-    plan.presses.filter((press) => !held || press.down < frozen).map((press) => ({ at: start + press.down, volume }))
+    plan.presses
+      .filter((press) => !held || press.down < frozen)
+      .map((press) => ({ at: start + press.down, volume }))
+      .filter((cue) => cue.at >= from && cue.at < until)
   );
 }
 

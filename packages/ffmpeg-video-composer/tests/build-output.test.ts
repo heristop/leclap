@@ -412,11 +412,12 @@ describe('Build Output', () => {
     // 2026-12-05 (#261): the cursor synthesizer and the walkthrough `synthesize` key brought it to 342.1 KB (350 289
     // bytes); 346 KB keeps 4 KB.
     // 2026-12-05 (#262): the cursor click sound key and `evidence.music` brought it to 342.2 KB (350 422 bytes); 346 KB
-    // keeps 3.8 KB.
+    // keeps 3.8 KB. After merging the synthesized cursor's review fixes it measures 342.45 KB (350 681 bytes); 347 KB
+    // keeps 4 KB.
     it('browser entry eager load leaves room for new keys', async () => {
       const total = [...(await browserEagerFiles()).values()].reduce((sum, file) => sum + Buffer.byteLength(file), 0);
 
-      expect(total).toBeLessThan(346 * 1024);
+      expect(total).toBeLessThan(347 * 1024);
     });
 
     // HTML layers render with Satori + resvg (WebAssembly, megabytes): never part of the eager load.

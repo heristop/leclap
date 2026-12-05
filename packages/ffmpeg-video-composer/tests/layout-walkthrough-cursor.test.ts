@@ -448,5 +448,68 @@ describe('walkthrough cursor', () => {
       walkthroughGraph(layout({ track: TRACK, skin: 'arrow-light', outline: '#ff0000' }), e);
       expect(spriteOf(e).spec).toMatchObject({ color: 'ffffff', outline: 'ff0000' });
     });
+
+    const KINDS = {
+      version: 1,
+      size: [1024, 768],
+      events: [
+        { t: 0.2, x: 100, y: 100, type: 'move', kind: 'arrow' },
+        { t: 1, x: 300, y: 200, type: 'move', kind: 'hand' },
+        { t: 2, x: 500, y: 300, type: 'move', kind: 'ibeam' },
+        { t: 3, x: 600, y: 300, type: 'move', kind: 'arrow' },
+      ],
+    };
+
+    it('follows the chosen skin and ignores the page cursor by default', () => {
+      const e = env();
+      const chains = walkthroughGraph(layout({ track: KINDS }), e);
+      const plain = env();
+
+      const without = walkthroughGraph(
+        layout({ track: { ...KINDS, events: KINDS.events.map(({ kind: _, ...event }) => event) } }),
+        plain
+      );
+
+      expect(chains).toEqual(without);
+      expect([...e.inputs.keys()].filter((key) => key.startsWith('wlk_cursor'))).toEqual(['wlk_cursor']);
+      expect(filters(chains).some((f) => f.type === 'overlay' && String(f.value).includes('enable='))).toBe(false);
+    });
+
+    it('with follow page, switches to the hand over a link and the I-beam over text, on the frame of the event', () => {
+      const e = env();
+      const chains = walkthroughGraph(layout({ track: KINDS, follow: 'page', skin: 'arrow-light' }), e);
+      const skins = [...e.inputs.entries()]
+        .filter(([key]) => key.startsWith('wlk_cursor'))
+        .map(([, source]) => parseCursorSpriteUrl((source as { url: string }).url));
+      const overlays = filters(chains).filter((f) => f.type === 'overlay' && String(f.value).includes('enable='));
+
+      expect(skins.map((spec) => spec?.skin)).toEqual(['arrow-light', 'hand', 'ibeam']);
+      // One look for every kind: the light arrow's colours.
+      expect(new Set(skins.map((spec) => `${spec?.color}/${spec?.outline}`))).toEqual(new Set(['ffffff/111111']));
+      expect(overlays).toHaveLength(3);
+      // The hand from the first frame at or after 1 s (30 fps): half a frame before it.
+      expect(String(overlays[1].value)).toContain(`gte(t,${(29.5 / 30).toFixed(6).replace(/0+$/, '')})`);
+    });
+
+    it('caps the page cursor switches, holding the last kind after them, with an advisory', () => {
+      const warn = vi.fn();
+      const events = Array.from({ length: 400 }, (_, i) => ({
+        t: i * 0.05,
+        x: 100 + i,
+        y: 100,
+        type: 'move',
+        kind: i % 2 ? 'hand' : 'arrow',
+      }));
+      const chains = walkthroughGraph(
+        layout({ track: { version: 1, size: [1024, 768], events }, follow: 'page' }),
+        env({ warn, duration: 20 })
+      );
+      const enables = filters(chains)
+        .filter((f) => f.type === 'overlay')
+        .map((f) => String(f.value).match(/gte\(t,/g)?.length ?? 0);
+
+      expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^\[cursor_kind_switches_capped\].*first 48/));
+      expect(enables.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(48);
+    });
   });
 });

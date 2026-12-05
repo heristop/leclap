@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CURSOR_TRACK_VERSION,
   cursorEvent,
+  cursorKindOf,
   cursorTrack,
   recordCursor,
   withCapturedCursor,
@@ -134,5 +135,48 @@ describe('capture-cursor', () => {
     expect(cleared.viewports[0].sides[0]).not.toHaveProperty('cursor');
     expect(content.viewports[0].sides[0]).not.toHaveProperty('cursor');
     expect(() => withCapturedCursor(content, { viewport: 'phone', side: 0, cursor: null })).toThrow(/phone/);
+  });
+
+  it('maps the page cursor to a track kind: a link hand, a text I-beam, an arrow for the rest', () => {
+    expect(cursorKindOf('pointer', false)).toBe('hand');
+    expect(cursorKindOf('text', false)).toBe('ibeam');
+    expect(cursorKindOf('vertical-text', false)).toBe('ibeam');
+    expect(cursorKindOf('auto', true)).toBe('ibeam');
+    expect(cursorKindOf('auto', false)).toBe('arrow');
+    expect(cursorKindOf('default', true)).toBe('arrow');
+    expect(cursorKindOf('grab', false)).toBe('arrow');
+  });
+
+  it('records the page cursor kind on the events where it changes, when the page can tell', async () => {
+    const clock = { now: 0 };
+    const { page } = fakePage(clock);
+    // A link from x 100, a text field from x 200.
+    const cursorAt = ({ x }: { x: number }) =>
+      x >= 200 ? { cursor: 'auto', editable: true } : { cursor: x >= 100 ? 'pointer' : 'default', editable: false };
+    const evaluating = { ...page, evaluate: async (_fn: unknown, point: { x: number; y: number }) => cursorAt(point) };
+    const cursor = recordCursor(evaluating, { size: { width: 800, height: 600 }, now: () => clock.now });
+
+    await cursor.move(50, 10);
+    await cursor.move(250, 10, { steps: 4 });
+    await cursor.click({ x: 250, y: 10 });
+
+    expect(cursor.track().events.map((event) => [event.x, event.type, event.kind])).toEqual([
+      [50, 'move', 'arrow'],
+      [100, 'move', 'hand'],
+      [150, 'move', undefined],
+      [200, 'move', 'ibeam'],
+      [250, 'move', undefined],
+      [250, 'down', undefined],
+      [250, 'up', undefined],
+    ]);
+  });
+
+  it('records no kind on a page that cannot tell (no evaluate)', async () => {
+    const clock = { now: 0 };
+    const cursor = recordCursor(fakePage(clock).page, { size: { width: 800, height: 600 }, now: () => clock.now });
+
+    await cursor.move(50, 10);
+
+    expect(cursor.track().events[0]).not.toHaveProperty('kind');
   });
 });

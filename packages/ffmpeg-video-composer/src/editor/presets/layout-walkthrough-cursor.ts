@@ -8,6 +8,8 @@
 // - The skin is one compile-time sprite (cursor-sprite.ts) with its rim and shadow baked in; a press scales it about
 //   its hotspot (scale eval=frame), and on the release a fine ring sprite grows and fades where the button came up (layout-walkthrough-ripple.ts).
 // - An idle cursor fades: colorchannelmixer steps gated per frame (layer-opacity.ts), for at most 24 rests a clip.
+// - With `follow: "page"`, the page cursor the track recorded (`kind`) picks the sprite: one leg and one overlay per
+//   skin, each enabled over its own frames (a cut on the frame of the event), for at most 48 switches a clip.
 // Filters: format, fps, trim, setpts, split, colorchannelmixer, fade, scale, overlay: all on the device allowlist.
 
 import type { Filter, FilterGraphChain } from '../../core/types';
@@ -22,9 +24,7 @@ import {
   clipEvents,
   cursorSamples,
   pressWindows,
-  visibilityCycles,
   visibilityKeys,
-  type VisibilityOptions,
   type CursorSample,
   type PressWindow,
 } from '../../core/cursor/cursor-path';
@@ -39,7 +39,9 @@ import {
   type CursorSpriteSpec,
 } from './cursor-sprite';
 import { rippleChains } from './layout-walkthrough-ripple';
-import { MAX_FRAMES, linearOpacitySteps } from './layer-opacity';
+import { enableOf, pageSpans, type SkinSpan } from './layout-walkthrough-cursor-follow';
+import { linearOpacitySteps } from './layer-opacity';
+import { cappedPresses, followedSpan, idleCycles, withinSpan } from './layout-walkthrough-cursor-bounds';
 import type { LayoutEnv } from './layout-env';
 
 const P = 'wlk_';
@@ -47,20 +49,12 @@ const DEFAULT_PRESS = 0.85;
 /** The ripple's default colour: the brand lavender (graphics-spec.ts BRAND). */
 const BRAND = '#7C83FD';
 
-type VisibilityIdle = VisibilityOptions['idle'];
 const DEFAULT_IDLE = { after: 1.5, fade: 0.25 };
 /** The arrow's height at size 1 on a 1× capture, before the fit scales it: a little over an OS pointer. */
 const BASE = 28;
 /** The smallest the cursor is drawn on the output, whatever the fit, and the largest (its sprite's scale cap, 8). */
 const MIN_HEIGHT = 18;
 const MAX_HEIGHT = 192;
-/**
- * Presses drawn per clip at most: each pins two keys of the path (2 x 24 + 2 stays under KEY_MAX), adds two terms to
- * the per-frame press expression and one ripple. Later presses still move the cursor, with no press or ripple.
- */
-const MAX_PRESSES = 24;
-/** Idle fades drawn per clip at most (each adds enable windows to every opacity level of the cursor). */
-const MAX_IDLE_CYCLES = 24;
 /** The sprites' design height (cursor-sprite.ts: the arrow is about 24 design px with its rim). */
 const DESIGN = 24;
 /** Seconds of the press (down) and of the release back to full size. */
@@ -172,6 +166,8 @@ interface Plan {
   presses: PressWindow[];
   visible: Array<{ t: number; v: number }>;
   sprite: CursorSpriteSpec;
+  /** With `follow: "page"`, the skins in turn; a single span draws the one sprite, with no switching. */
+  spans: SkinSpan[];
   /** The cursor height on the output (px). */
   height: number;
 }
@@ -266,58 +262,9 @@ function planOf(
     presses,
     visible: visibilityKeys(shown, { duration: env.duration, idle, maxCycles: idleCycles(shown, idle, env) }),
     sprite: spec,
+    spans: cursor.follow === 'page' ? pageSpans(shown, spec.skin, env) : [{ skin: spec.skin, from: 0 }],
     height,
   };
-}
-
-// The clip time the cursor follows its track over: as many frames as an opacity track samples (layer-opacity.ts),
-// less the idle fade after the last event, so that fade still lands inside them.
-function followedSpan(fps: number, idle: VisibilityIdle): number {
-  const tail = idle ? idle.after + idle.fade : 0;
-
-  return Math.floor(((MAX_FRAMES - 1) / fps - tail) * fps) / fps;
-}
-
-// The events a clip longer than the followed span keeps: those within it, plus the first one past it so the path
-// still heads there. Past the span the cursor rests where it stopped (and fades as at any rest when the idle fade is
-// on); later events, presses included, are left out, with an advisory. A clip within the span keeps every event.
-function withinSpan(
-  events: CursorEvent[],
-  span: number,
-  env: LayoutEnv
-): { events: CursorEvent[]; shown: CursorEvent[] } {
-  const shown = events.filter((event) => event.t <= span);
-
-  if (env.duration <= span || shown.length === events.length) return { events, shown: events };
-
-  env.warn?.(
-    `[cursor_track_capped] walkthrough pane: the cursor follows its track for the first ${fmt(span)} s (${MAX_FRAMES} frames at ${env.fps} fps); ${events.length - shown.length} later events are left out and it rests where it stopped`
-  );
-
-  return { events: events.slice(0, shown.length + 1), shown };
-}
-
-// The idle fades kept: each is two enable windows per opacity level. Past the cap the cursor stays on.
-function idleCycles(events: readonly CursorEvent[], idle: VisibilityIdle, env: LayoutEnv): number {
-  const cycles = visibilityCycles(events, idle);
-
-  if (cycles > MAX_IDLE_CYCLES) {
-    env.warn?.(
-      `[cursor_idle_capped] walkthrough pane: the cursor rests ${cycles} times in the clip, the first ${MAX_IDLE_CYCLES} fade out; it stays on after them`
-    );
-  }
-
-  return MAX_IDLE_CYCLES;
-}
-
-function cappedPresses(presses: PressWindow[], env: LayoutEnv): PressWindow[] {
-  if (presses.length <= MAX_PRESSES) return presses;
-
-  env.warn?.(
-    `[cursor_presses_capped] walkthrough pane: ${presses.length} clicks in the clip, the first ${MAX_PRESSES} press and ripple; the cursor still moves through the rest`
-  );
-
-  return presses.slice(0, MAX_PRESSES);
 }
 
 // The first frame at or after `t`.
@@ -338,8 +285,15 @@ function pressFactor(presses: readonly PressWindow[], depth: number): string {
   return `1-${fmt(1 - depth)}*(${terms.join('+')})`;
 }
 
-function cursorLeg(plan: Plan, cursor: WalkthroughCursor, env: LayoutEnv, input: string): FilterGraphChain {
-  const layout = cursorSpriteLayout(plan.sprite);
+interface Leg {
+  spec: CursorSpriteSpec;
+  label: string;
+  out: string;
+  enable: string;
+}
+
+function cursorLeg(plan: Plan, cursor: WalkthroughCursor, env: LayoutEnv, leg: Leg): FilterGraphChain {
+  const layout = cursorSpriteLayout(leg.spec);
   const depth = cursor.click?.pressScale ?? DEFAULT_PRESS;
   const pressed = depth < 1 && plan.presses.length > 0;
   const factor = pressFactor(plan.presses, depth);
@@ -353,7 +307,7 @@ function cursorLeg(plan: Plan, cursor: WalkthroughCursor, env: LayoutEnv, input:
   });
 
   return {
-    inputs: [input],
+    inputs: [leg.label],
     filters: [
       { type: 'format', value: 'rgba' },
       { type: 'fps', value: String(env.fps) },
@@ -361,13 +315,13 @@ function cursorLeg(plan: Plan, cursor: WalkthroughCursor, env: LayoutEnv, input:
       ...opacity,
       ...scale,
     ],
-    outputs: [`${P}cur`],
+    outputs: [leg.out],
   };
 }
 
 // The overlay that puts the hotspot on the track: a pressed sprite is smaller, so its hotspot offset scales with it.
-function cursorOverlay(plan: Plan, cursor: WalkthroughCursor): Filter {
-  const layout = cursorSpriteLayout(plan.sprite);
+function cursorOverlay(plan: Plan, cursor: WalkthroughCursor, sprite: CursorSpriteSpec, enable: string): Filter {
+  const layout = cursorSpriteLayout(sprite);
   const pressed = (cursor.click?.pressScale ?? DEFAULT_PRESS) < 1 && plan.presses.length > 0;
   const [x, y] = pressed
     ? [
@@ -377,7 +331,24 @@ function cursorOverlay(plan: Plan, cursor: WalkthroughCursor): Filter {
     : [linearExpr(plan.keys, 'x', layout.hx), linearExpr(plan.keys, 'y', layout.hy)];
 
   // The overlay truncates: rounded here, so the cursor sits on the nearest pixel (no sub-pixel overlay on the device).
-  return { type: 'overlay', value: `x='floor(${x}+0.5)':y='floor(${y}+0.5)':format=yuv444` };
+  const gate = enable ? `:enable='${enable}'` : '';
+
+  return { type: 'overlay', value: `x='floor(${x}+0.5)':y='floor(${y}+0.5)':format=yuv444${gate}` };
+}
+
+// One sprite per skin the cursor shows, in order of first appearance (one for a cursor that never switches); null
+// when the host cannot load one.
+function legsOf(plan: Plan, env: LayoutEnv): Leg[] | null {
+  const skins = [...new Set(plan.spans.map((span) => span.skin))];
+  const legs = skins.map((skin, i) => {
+    const spec = { ...plan.sprite, skin };
+    const label = env.input(`${P}cursor${i === 0 ? '' : i}`, { url: cursorSpriteUrl(spec), still: true, hold: true });
+    const enable = skins.length > 1 ? enableOf(plan.spans, skin, env.fps) : '';
+
+    return label ? { spec, label, out: `${P}cur${i === 0 ? '' : i}`, enable } : null;
+  });
+
+  return legs.every((leg) => leg !== null) ? legs : null;
 }
 
 function ripplesOf(plan: Plan, cursor: WalkthroughCursor, env: LayoutEnv, picture: string) {
@@ -424,17 +395,20 @@ export function cursorChains(
   assertSameSize(track, place.size as Size);
 
   const plan = planOf(layout, cursor, track, place, env);
-  const sprite = plan ? env.input(`${P}cursor`, { url: cursorSpriteUrl(plan.sprite), still: true, hold: true }) : null;
 
-  if (!plan || !sprite) return null;
+  if (!plan) return null;
+
+  const legs = legsOf(plan, env);
+
+  if (!legs) return null;
 
   const opaque: FilterGraphChain = { inputs: [picture], filters: [OPAQUE], outputs: [`${P}o`] };
   const rings = ripplesOf(plan, cursor, env, `${P}o`);
+  const overlays = legs.map((leg, i): FilterGraphChain => ({
+    inputs: [i === 0 ? rings.out : `${P}k${i - 1}`, leg.out],
+    filters: [cursorOverlay(plan, cursor, leg.spec, leg.enable)],
+    outputs: [i === legs.length - 1 ? out : `${P}k${i}`],
+  }));
 
-  return [
-    opaque,
-    ...rings.chains,
-    cursorLeg(plan, cursor, env, sprite),
-    { inputs: [rings.out, `${P}cur`], filters: [cursorOverlay(plan, cursor)], outputs: [out] },
-  ];
+  return [opaque, ...rings.chains, ...legs.map((leg) => cursorLeg(plan, cursor, env, leg)), ...overlays];
 }

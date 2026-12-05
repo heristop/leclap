@@ -2,7 +2,11 @@
 // this recorder, which logs every position it sets and every press, on the capture clock. The file it writes,
 // `pr/raw/<viewport>-<side>.cursor.json`, is what the walkthrough draws the cursor from (docs/evidence-video.md).
 //
-//   { version: 1, size: [w, h], events: [{ t, x, y, type: 'move' | 'down' | 'up' }] }
+//   { version: 1, size: [w, h], events: [{ t, x, y, type: 'move' | 'down' | 'up', kind? }] }
+//
+// `kind` is the page's own cursor under the pointer, written on the events where it changes: `hand` over a link (CSS
+// `pointer`), `ibeam` over text (`text`, or `auto` in a field), `arrow` for the rest. A walkthrough with
+// `cursor.follow: "page"` switches its sprite there; it needs a page that can `evaluate` (Playwright's can).
 //
 // `t` is seconds since the recorder was created (create it right after `context.newPage()`, when the video starts),
 // `x`/`y` are capture pixels: CSS pixels times the recording scale, as `captureRect` converts a box.
@@ -17,6 +21,28 @@ function round(value, digits) {
   const unit = 10 ** digits;
 
   return Math.round(value * unit) / unit;
+}
+
+/** The track kind of a computed CSS cursor; `editable` when the element under the pointer takes text. */
+export function cursorKindOf(cursor, editable) {
+  if (cursor === 'pointer') return 'hand';
+
+  if (cursor === 'text' || cursor === 'vertical-text' || (cursor === 'auto' && editable)) return 'ibeam';
+
+  return 'arrow';
+}
+
+// Runs in the page: the computed cursor of the element under a viewport point, and whether it takes text.
+function pageCursorAt({ x, y }) {
+  const element = document.elementFromPoint(x, y);
+
+  if (!element) return { cursor: 'auto', editable: false };
+
+  const field =
+    'textarea,[contenteditable=""],[contenteditable="true"],input:not([type]),input[type=text],' +
+    'input[type=search],input[type=email],input[type=url],input[type=tel],input[type=password],input[type=number]';
+
+  return { cursor: getComputedStyle(element).cursor, editable: element.closest(field) !== null };
 }
 
 /** A pointer position in CSS px at `t` seconds as a track event in capture px (0.1 px, 1 ms). */
@@ -53,9 +79,27 @@ export function recordCursor(page, { size, scale = 1, now = () => performance.no
   const events = [];
   // Unknown until the flow first points somewhere: that first position is set, not glided to from the corner.
   let at = null;
+  // The last page cursor written: a kind goes on the events where it changes only.
+  let shown = null;
 
-  function log(type) {
-    events.push(cursorEvent((now() - start) / 1000, at.x, at.y, type, scale));
+  async function kindAt(point) {
+    if (typeof page.evaluate !== 'function') return null;
+
+    const seen = await page.evaluate(pageCursorAt, point);
+
+    return cursorKindOf(seen.cursor, seen.editable);
+  }
+
+  async function log(type) {
+    const event = cursorEvent((now() - start) / 1000, at.x, at.y, type, scale);
+    const kind = type === 'move' ? await kindAt(at) : null;
+
+    if (kind && kind !== shown) {
+      event.kind = kind;
+      shown = kind;
+    }
+
+    events.push(event);
   }
 
   async function move(x, y, { steps = DEFAULT_STEPS } = {}) {
@@ -72,7 +116,7 @@ export function recordCursor(page, { size, scale = 1, now = () => performance.no
       await previous;
       await page.mouse.move(point.x, point.y);
       at = point;
-      log('move');
+      await log('move');
     }, Promise.resolve());
   }
 
@@ -82,10 +126,10 @@ export function recordCursor(page, { size, scale = 1, now = () => performance.no
     if (point.x !== at?.x || point.y !== at?.y) await move(point.x, point.y, { steps });
 
     await page.mouse.down();
-    log('down');
+    await log('down');
     await page.waitForTimeout(hold);
     await page.mouse.up();
-    log('up');
+    await log('up');
   }
 
   return { move, click, track: () => cursorTrack(size, events) };

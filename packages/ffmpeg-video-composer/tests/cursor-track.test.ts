@@ -99,4 +99,16 @@ describe('cursor track', () => {
     expect(problem(track([move(0.1), move(1e308)]))).toMatch(/events\[1\]\.t/);
     expect(problem(track([move(0.1), move(86_400)]))).toBe('');
   });
+
+  it('reads the optional page cursor kind of an event, from a bounded set', () => {
+    const track = (kind: unknown) => ({
+      version: 1,
+      size: [100, 100],
+      events: [{ t: 0, x: 1, y: 1, type: 'move', kind }],
+    });
+
+    for (const kind of ['arrow', 'hand', 'ibeam']) expect(parseCursorTrack(track(kind))).toHaveProperty('track');
+
+    expect(parseCursorTrack(track('wait'))).toHaveProperty('problem');
+  });
 });

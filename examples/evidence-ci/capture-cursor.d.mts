@@ -1,9 +1,11 @@
 export type CursorEventType = 'move' | 'down' | 'up';
+export type CursorKind = 'arrow' | 'hand' | 'ibeam';
 export interface CursorEvent {
   t: number;
   x: number;
   y: number;
   type: CursorEventType;
+  kind?: CursorKind;
 }
 export interface CursorTrack {
   version: 1;
@@ -17,6 +19,12 @@ export interface CursorPage {
     up(): Promise<void>;
   };
   waitForTimeout(ms: number): Promise<void>;
+  evaluate?(fn: (point: Point) => PageCursor, point: Point): Promise<PageCursor>;
+}
+/** What the page shows under the pointer: its computed CSS cursor, and whether the element takes text. */
+export interface PageCursor {
+  cursor: string;
+  editable: boolean;
 }
 export interface Point {
   x: number;
@@ -35,6 +43,7 @@ export interface EvidenceContent {
   [key: string]: unknown;
 }
 export const CURSOR_TRACK_VERSION: 1;
+export function cursorKindOf(cursor: string, editable: boolean): CursorKind;
 export function cursorEvent(t: number, x: number, y: number, type: CursorEventType, scale: number): CursorEvent;
 export function cursorTrack(size: { width: number; height: number }, events: CursorEvent[]): CursorTrack;
 export function recordCursor(

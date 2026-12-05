@@ -8,6 +8,9 @@ export const CURSOR_TRACK_VERSION = 1;
 export const CURSOR_MAX_EVENTS = 5000;
 export const CURSOR_SKINS = ['arrow', 'arrow-light', 'arrow-bold', 'arrow-sketch', 'hand', 'dot', 'ibeam'] as const;
 export const CURSOR_SMOOTHING = ['off', 'low', 'medium', 'high'] as const;
+/** The page cursor a recorder saw at an event: an arrow, a link's hand, a text I-beam. */
+export const CURSOR_KINDS = ['arrow', 'hand', 'ibeam'] as const;
+export const CURSOR_FOLLOW = ['pointer', 'page'] as const;
 
 const Dimension = z.number().positive().max(16_384);
 /** A day of capture: anything later only overflows the per-frame expressions. */
@@ -20,6 +23,8 @@ const CursorEventSchema = z
     x: Coordinate,
     y: Coordinate,
     type: z.enum(['move', 'down', 'up']),
+    // From this event on (until the next one that names one), the page showed this cursor.
+    kind: z.enum(CURSOR_KINDS).optional(),
   })
   .strict();
 
@@ -67,6 +72,7 @@ export const WalkthroughCursorSchema = z
     track: z.union([z.string().min(1), CursorTrackSchema]),
     offset: z.number().min(-2).max(2).optional(),
     skin: z.enum(CURSOR_SKINS).optional(),
+    follow: z.enum(CURSOR_FOLLOW).optional(),
     size: z.number().min(0.5).max(4).optional(),
     color: ColorToken.optional(),
     outline: ColorToken.optional(),

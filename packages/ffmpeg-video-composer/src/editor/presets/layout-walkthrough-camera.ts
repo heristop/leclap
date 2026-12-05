@@ -3,8 +3,8 @@
 // the next over the step's ramp, on the pane's own frame clock; a step without a region pulls back to the whole
 // capture. The path between two views is walkthrough-camera-path.ts (a zoom that reads at one speed and keeps its
 // region where it sits, or a flight that pulls out between two regions apart), eased in and out with the motion
-// vocabulary's move curve, and lowered per track by walkthrough-camera-tracks.ts. focusView rounds its corner and
-// size apart, which can leave a target up to a supersampled pixel past the edge; zoompan's own clip absorbs that.
+// vocabulary's move curve, and lowered by walkthrough-camera-tracks.ts: the zoom on its own, the corner on the zoom
+// zoompan computed, so a zoom keeps its anchor in place within zoompan's own pixel rounding.
 // zoompan, scale and setsar only: on-device filters.
 
 import type { Filter } from '@/core/types';
@@ -13,14 +13,18 @@ import type { WalkthroughPlace } from '@/core/layout/walkthrough-geometry';
 import { WALKTHROUGH_ZOOM_RAMP, type WalkthroughLayout } from '../../schemas/layout-walkthrough.schemas';
 import { focusView } from '../../core/layout/comparison-geometry';
 import { walkthroughFocusTransitions, type FocusTransition } from '../../core/layout/walkthrough-timeline';
-import { cameraPath, type CameraView } from '../../core/layout/walkthrough-camera-path';
+import { cameraAnchor, cameraPath, type CameraView } from '../../core/layout/walkthrough-camera-path';
 import { pathTrackExpr } from '../../core/layout/walkthrough-camera-tracks';
-import { FOCUS_MOVE } from '../../core/motion/focus-easing';
-import { MAX_ZOOM, SUPERSAMPLE, zoomScale } from './layout-comparison-focus';
+import { fmt } from '../../core/motion/hermite';
+import { FOCUS_EXIT_SHARE, FOCUS_MOVE } from '../../core/motion/focus-easing';
+import { MAX_ZOOM, SUPERSAMPLE, tooLargeToZoom, zoomScale } from './layout-comparison-focus';
 import { UNAVAILABLE } from './layout-walkthrough-marks';
 import type { LayoutEnv } from './layout-env';
 
 const WHOLE: CameraView = { scale: 1, x: 0, y: 0 };
+const EPSILON = 1e-9;
+/** The shortest pull-back out to the whole capture at the clip end: less room, and the camera holds. */
+const PULL_BACK_MIN = 0.2;
 
 export interface CameraFocus {
   scale?: number;
@@ -43,17 +47,33 @@ function viewOf(rect: Rect | null, size: Size, focus: CameraFocus, fit: Fit): Ca
 
   const view = focusView(rect, size, MAX_ZOOM, zoomScale(focus, rect, size, (focus.padding ?? 0) / fit.scale));
 
-  return { scale: view.scale, x: view.vx, y: view.vy };
+  // focusView rounds the corner and the size apart: brought back inside the capture, so zoompan never clips the
+  // window and moves the anchor of the zoom.
+  const [w, h] = [size.w / view.scale, size.h / view.scale];
+
+  return {
+    scale: view.scale,
+    x: Math.min(Math.max(view.vx, 0), size.w - w),
+    y: Math.min(Math.max(view.vy, 0), size.h - h),
+  };
 }
 
 /**
  * The camera's moves: one per step, from the view the camera is on to the step's own, over its ramp (cut short by
- * the next step). A step that lasts no time is skipped and never moves the camera.
+ * the next step). A step that lasts no time is skipped and never moves the camera. With the clip's `end`, a camera
+ * left on a region pulls back out to the whole capture over the marks' release span, squeezed into what the last
+ * move leaves down to PULL_BACK_MIN, so the clip never cuts at full magnification; with less room it holds.
  */
-export function cameraMoves(transitions: FocusTransition[], size: Size, focus: CameraFocus, fit: Fit): CameraMove[] {
+export function cameraMoves(
+  transitions: FocusTransition[],
+  size: Size,
+  focus: CameraFocus,
+  fit: Fit,
+  end?: number
+): CameraMove[] {
   let current = WHOLE;
 
-  return transitions.flatMap((transition) => {
+  const moves = transitions.flatMap((transition) => {
     const span = Math.min(focus.ramp, transition.until - transition.at);
 
     if (span <= 0) return [];
@@ -64,31 +84,82 @@ export function cameraMoves(transitions: FocusTransition[], size: Size, focus: C
 
     return [move];
   });
+  const last = moves.at(-1);
+
+  if (end === undefined || !last || current === WHOLE) return moves;
+
+  const exit = focus.ramp * FOCUS_EXIT_SHARE;
+  const span = Math.min(exit, end - (last.at + last.span));
+
+  // Shorter than PULL_BACK_MIN (or its full span, when that is shorter), it would snap out on the last frames.
+  if (span < Math.min(exit, PULL_BACK_MIN) - EPSILON) return moves;
+
+  return [...moves, { at: end - span, span, from: current, to: WHOLE }];
 }
 
-/** The zoompan tracks of the moves: the zoom, and the window's corner in supersampled capture px. */
+/**
+ * The zoompan tracks of the moves: the zoom, and the window's corner in supersampled capture px. The corner is
+ * fitted on the zoom zoompan has just computed (`zoom`), not on its own: a zoom in or out keeps its anchor where it
+ * sits whatever the zoom track's fit error (zoompan still cuts its window on even supersampled pixels), and a flight keeps its window centred on the path.
+ */
 export function cameraTracks(
   moves: readonly CameraMove[],
   size: Size,
   time: string
 ): { z: string; x: string; y: string } {
-  const paths = moves.map((move) => ({ move, path: cameraPath(move.from, move.to, size) }));
+  const paths = moves.map((move) => ({
+    move,
+    path: cameraPath(move.from, move.to, size),
+    anchor: cameraAnchor(move.from, move.to, size),
+  }));
+  const z = pathTrackExpr(
+    1,
+    paths.map(({ move, path }) => ({ at: move.at, span: move.span, value: (p: number) => path(FOCUS_MOVE(p)).scale })),
+    time
+  );
 
-  function track(read: (view: CameraView) => number, initial: number): string {
-    const segments = paths.map(({ move, path }) => ({
-      at: move.at,
-      span: move.span,
-      value: (p: number) => read(path(FOCUS_MOVE(p))),
-    }));
+  // One axis of the corner during a move: on the anchor (x = P − (P − x0)·z0 / zoom), else the path's centre less
+  // half the window zoompan cuts at `zoom`.
+  function during(index: number, axis: 'x' | 'y', side: number): string {
+    const { move, path, anchor } = paths[index];
 
-    return pathTrackExpr(initial, segments, time);
+    if (anchor) {
+      return `${fmt(SUPERSAMPLE * anchor[axis])}-${fmt(SUPERSAMPLE * (anchor[axis] - move.from[axis]) * move.from.scale)}/zoom`;
+    }
+
+    function centre(p: number): number {
+      const view = path(FOCUS_MOVE(p));
+
+      return SUPERSAMPLE * (view[axis] + side / (2 * view.scale));
+    }
+
+    const track = pathTrackExpr(centre(0), [{ at: move.at, span: move.span, value: centre }], time);
+
+    return `${track}-${fmt((SUPERSAMPLE * side) / 2)}/zoom`;
   }
 
-  return {
-    z: track((view) => view.scale, 1),
-    x: track((view) => SUPERSAMPLE * view.x, 0),
-    y: track((view) => SUPERSAMPLE * view.y, 0),
-  };
+  // Held views between the moves, each move in its own window.
+  function corner(axis: 'x' | 'y', side: number): string {
+    function held(view: CameraView): string {
+      return fmt(SUPERSAMPLE * view[axis]);
+    }
+
+    const last = paths.at(-1);
+    let body = last ? held(last.move.to) : '0';
+
+    for (let index = paths.length - 1; index >= 0; index--) {
+      const { move } = paths[index];
+      const before = index === 0 ? '0' : held(paths[index - 1].move.to);
+
+      body =
+        `if(lt(${time},${fmt(move.at)}),${before},` +
+        `if(lt(${time},${fmt(move.at + move.span)}),${during(index, axis, side)},${body}))`;
+    }
+
+    return body;
+  }
+
+  return { z, x: corner('x', size.w), y: corner('y', size.h) };
 }
 
 /** Why the camera cannot run on this build or capture; null when it can. */
@@ -99,7 +170,7 @@ function unavailable(place: WalkthroughPlace, env: LayoutEnv): string | null {
     return 'the capture size is unknown (the host cannot probe it, or its source is not a --video binding, and no size is declared)';
   }
 
-  return null;
+  return tooLargeToZoom(place.size);
 }
 
 /**
@@ -128,7 +199,8 @@ export function cameraFilters(
   const size = place.size as Size;
   const fit = place.fit as Fit;
   const ramp = focus.ramp ?? WALKTHROUGH_ZOOM_RAMP;
-  const moves = cameraMoves(walkthroughFocusTransitions(layout, env.duration), size, { ...focus, ramp }, fit);
+  const transitions = walkthroughFocusTransitions(layout, env.duration);
+  const moves = cameraMoves(transitions, size, { ...focus, ramp }, fit, env.duration);
   const tracks = cameraTracks(moves, size, `(on/${env.fps})`);
 
   return [

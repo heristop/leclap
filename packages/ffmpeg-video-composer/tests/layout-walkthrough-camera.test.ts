@@ -60,12 +60,21 @@ function moves(steps: Array<{ at: number; rect?: typeof A }>, focus: object = {}
   return cameraMoves(walkthroughFocusTransitions(layout(steps), 6), SIZE, { ramp: RAMP, ...focus }, FIT);
 }
 
-// The camera at a section time, read back from the emitted tracks (in capture px).
+// The camera at a section time, read back from the emitted tracks as zoompan reads them: the zoom first, clipped
+// to its range, then the corner (which may read `zoom`), clipped to keep the window inside the frame (capture px).
 function cameraAt(steps: Array<{ at: number; rect?: typeof A }>, t: number) {
-  const tracks = cameraTracks(moves(steps), SIZE, '(on/30)');
-  const at = (expr: string) => evaluateExpr(expr, { on: t * 30 }) as number;
+  return trackView(cameraTracks(moves(steps), SIZE, '(on/30)'), t);
+}
 
-  return { scale: at(tracks.z), x: at(tracks.x) / SUPERSAMPLE, y: at(tracks.y) / SUPERSAMPLE };
+function trackView(tracks: { z: string; x: string; y: string }, t: number, size = SIZE) {
+  const zoom = Math.min(10, Math.max(1, evaluateExpr(tracks.z, { on: t * 30 }) as number));
+  const at = (expr: string, side: number) => {
+    const value = evaluateExpr(expr, { on: t * 30, zoom }) as number;
+
+    return Math.min(Math.max(value, 0), SUPERSAMPLE * side * (1 - 1 / zoom)) / SUPERSAMPLE;
+  };
+
+  return { scale: zoom, x: at(tracks.x, size.w), y: at(tracks.y, size.h) };
 }
 
 describe('walkthrough zoom camera', () => {
@@ -135,6 +144,87 @@ describe('walkthrough zoom camera', () => {
     }
   });
 
+  it('pulls back out to the whole capture before the clip ends, as the marks release', () => {
+    const ending = (steps: Array<{ at: number; rect?: typeof A }>) =>
+      cameraMoves(walkthroughFocusTransitions(layout(steps), 6), SIZE, { ramp: RAMP }, FIT, 6);
+    const release = RAMP * (2 / 3);
+
+    expect(ending([{ at: 0.5, rect: A }]).at(-1)).toEqual({
+      at: 6 - release,
+      span: release,
+      from: viewOf(A),
+      to: WHOLE,
+    });
+    // Squeezed into what is left after the last move, down to 0.2 s; with less room it holds rather than snapping
+    // out on the last frames, and none when the last move ends on the clip end.
+    expect(ending([{ at: 5.4, rect: A }]).at(-1)?.span).toBeCloseTo(0.2, 9);
+    expect(ending([{ at: 5.45, rect: A }])).toHaveLength(1);
+    expect(ending([{ at: 5.6, rect: A }])).toHaveLength(1);
+    expect(
+      cameraMoves(walkthroughFocusTransitions(layout([{ at: 4.55, rect: A }]), 5), SIZE, { ramp: RAMP }, FIT, 5)
+    ).toHaveLength(1);
+    // A last step without a region is already on the whole capture.
+    expect(ending([{ at: 0.5, rect: A }, { at: 3 }])).toHaveLength(2);
+
+    const wlk = layout([{ at: 0.5, rect: A }]);
+    const zoompan = cameraFilters(wlk, walkthroughPlace(wlk, env()), env(), () => {})?.find(
+      (f) => f.type === 'zoompan'
+    );
+    const z = /z='([^']+)'/.exec(String(zoompan?.value ?? ''))?.[1] ?? '';
+
+    expect(evaluateExpr(z, { on: 4 * 30 })).toBeCloseTo(viewOf(A).scale, 6);
+    expect(evaluateExpr(z, { on: (6 - 1 / 30) * 30 }) as number).toBeLessThan(1.05);
+  });
+
+  it('keeps the anchored point within half an output pixel while it zooms in and out', () => {
+    const WIDE = { w: 1920, h: 1080 };
+    const pane = { w: FRAME.w - 2 * GEOMETRY.padding, h: FRAME.h - GEOMETRY.top - GEOMETRY.bottom };
+    const cases = [
+      { size: SIZE, rect: A, ramp: RAMP },
+      { size: SIZE, rect: { x: 220, y: 125, w: 160, h: 90 }, ramp: RAMP, from: A },
+      // A region on the right edge, whose rounded view would end past the capture.
+      { size: SIZE, rect: { x: 946.1, y: 121.46, w: 290.96, h: 230.32 }, ramp: 2 },
+      // A slow zoom on a larger capture, where tracks fitted apart drift by most of an output pixel.
+      { size: WIDE, rect: { x: 1477.93, y: 325.83, w: 343.02, h: 126.15 }, ramp: 2 },
+    ];
+
+    for (const { size, rect, ramp, from } of cases) {
+      const fit = containFit(size, pane);
+      const transitions = walkthroughFocusTransitions(
+        layout(
+          from
+            ? [
+                { at: 0.5, rect: from },
+                { at: 2.5, rect },
+              ]
+            : [{ at: 2.5, rect }]
+        ),
+        6
+      );
+      const all = cameraMoves(transitions, size, { ramp }, fit);
+      const move = all.at(-1) as (typeof all)[number];
+      const tracks = cameraTracks(all, size, '(on/30)');
+      const [a, b] = [move.from, move.to].map((v) => ({ x: v.x, y: v.y, w: size.w / v.scale, h: size.h / v.scale }));
+      // The point both windows share: it sits at the same place in each.
+      const anchor = { x: (b.x * a.w - a.x * b.w) / (a.w - b.w), y: (b.y * a.h - a.y * b.h) / (a.h - b.h) };
+      const onScreen = (t: number) => {
+        const view = trackView(tracks, t, size);
+        const k = (view.scale * fit.w) / size.w;
+
+        return { x: (anchor.x - view.x) * k, y: (anchor.y - view.y) * k };
+      };
+      const rest = onScreen(2.4);
+
+      for (let frame = 0; frame <= ramp * 30 + 2; frame++) {
+        const now = onScreen(2.5 + frame / 30);
+        const label = `${size.w}x${size.h} ${JSON.stringify(rect)} frame ${frame}`;
+
+        expect(Math.abs(now.x - rest.x), label).toBeLessThan(0.5);
+        expect(Math.abs(now.y - rest.y), label).toBeLessThan(0.5);
+      }
+    }
+  });
+
   it('holds the whole capture before the first step and the region between steps', () => {
     const steps = [{ at: 0.5, rect: A }, { at: 3 }];
     const a = viewOf(A);
@@ -196,6 +286,20 @@ describe('walkthrough zoom camera', () => {
 
     expect(cameraFilters(wlk, walkthroughPlace(wlk, env()), env({ missing }), note)).toBeNull();
     expect(note).toHaveBeenCalledWith(expect.stringMatching(/walkthrough_focus_unavailable/));
+  });
+
+  it('a capture too large to supersample keeps the pane unzoomed, probed or declared', () => {
+    const big = { w: 9000, h: 5000 };
+
+    for (const [wlk, environment] of [
+      [layout([{ at: 0.5, rect: A }]), env({ sizes: [big] })],
+      [layout([{ at: 0.5, rect: A }], { size: [big.w, big.h] }), env({ sizes: undefined })],
+    ] as const) {
+      const note = vi.fn();
+
+      expect(cameraFilters(wlk, walkthroughPlace(wlk, environment), environment, note)).toBeNull();
+      expect(note).toHaveBeenCalledWith(expect.stringMatching(/walkthrough_focus_unavailable.*9000x5000/));
+    }
   });
 
   it('an unknown capture size keeps the pane unzoomed and draws it plain', () => {

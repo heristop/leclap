@@ -9,6 +9,7 @@ export interface CaptureFinding {
     | 'capture_size_mismatch'
     | 'evidence_rect_outside_capture'
     | 'evidence_redact_outside_capture'
+    | 'walkthrough_capture_too_short'
     | 'capture_not_probed';
   /** Absent for a warning; `info` for a capture whose size could not be read. */
   severity?: 'info';
@@ -16,7 +17,8 @@ export interface CaptureFinding {
   hint: string;
 }
 
-export type CaptureProbe = (file: string) => Promise<{ width: number; height: number } | null>;
+/** The size a capture displays at, and its length in seconds when the container reports one. */
+export type CaptureProbe = (file: string) => Promise<{ width: number; height: number; duration?: number } | null>;
 
 interface Rect {
   x: number;
@@ -28,10 +30,12 @@ interface Rect {
 interface Size {
   width: number;
   height: number;
+  duration?: number;
 }
 
 interface ViewportSide {
   capture?: unknown;
+  trim?: unknown;
   highlight?: unknown;
   redact?: unknown;
 }
@@ -39,6 +43,8 @@ interface ViewportSide {
 /** A `viewports[]` item of the content, as far as these checks read it. */
 export interface ViewportItem {
   name?: unknown;
+  mode?: unknown;
+  clipSeconds?: unknown;
   width?: unknown;
   height?: unknown;
   zoom?: unknown;
@@ -148,6 +154,56 @@ function sizeFinding(path: string, capture: Size, declared: Size): CaptureFindin
   ];
 }
 
+// The walkthrough partial's own clipSeconds, and a recorder's container length rounded to a frame or two.
+const DEFAULT_CLIP_SECONDS = 6;
+const LENGTH_TOLERANCE = 0.1;
+
+// Seconds, or m:ss, as the evidence `time` keys read; null for anything else.
+function secondsOf(value: unknown): number | null {
+  if (typeof value === 'number') return Number.isFinite(value) && value >= 0 ? value : null;
+
+  if (typeof value !== 'string') return null;
+
+  const match = /^\s*(?:(\d+):)?(\d+(?:\.\d+)?)\s*$/.exec(value);
+
+  return match ? Number(match.at(1) ?? 0) * 60 + Number(match[2]) : null;
+}
+
+// A walkthrough capture shorter than trim + clipSeconds renders a frozen tail: a warning, the render still runs.
+function lengthFinding(
+  path: string,
+  item: ViewportItem,
+  side: ViewportSide,
+  capture: Size,
+  measured?: Set<string>
+): CaptureFinding[] {
+  if (item.mode !== 'walkthrough' || capture.duration === undefined) return [];
+
+  // A length that does not read as seconds is not guessed: the engine could not read it either.
+  const trim = side.trim === undefined ? 0 : secondsOf(side.trim);
+  const clip = item.clipSeconds === undefined ? DEFAULT_CLIP_SECONDS : secondsOf(item.clipSeconds);
+
+  if (trim === null || clip === null) return [];
+  const needed = trim + clip;
+
+  if (typeof side.capture === 'string') measured?.add(side.capture);
+
+  if (capture.duration + LENGTH_TOLERANCE >= needed) return [];
+
+  return [
+    {
+      path,
+      code: 'walkthrough_capture_too_short',
+      message: `the capture lasts ${round(capture.duration)}s, and trim ${round(trim)}s + clipSeconds ${round(clip)}s needs ${round(needed)}s: its last ${round(needed - capture.duration)}s freeze on the last frame`,
+      hint: 'Record a longer capture, or lower clipSeconds or trim.',
+    },
+  ];
+}
+
+function round(seconds: number): number {
+  return Math.round(seconds * 100) / 100;
+}
+
 const PROBE_CONCURRENCY = 4;
 
 // Each file once, however many sides name it, and at most PROBE_CONCURRENCY probes at a time.
@@ -180,7 +236,8 @@ async function viewportFindings(
   item: ViewportItem,
   at: string,
   declared: Size | null,
-  probe: CaptureProbe
+  probe: CaptureProbe,
+  measured?: Set<string>
 ): Promise<CaptureFinding[]> {
   const sides = item.sides ?? [];
   const sizes = await Promise.all(
@@ -200,6 +257,7 @@ async function viewportFindings(
 
     return [
       ...sizeFound,
+      ...lengthFinding(capture, item, side, size, measured),
       ...(sizeFound.length === 0 && isRect(side.highlight)
         ? rectFinding(`${at}.sides[${index}].highlight`, side.highlight, size)
         : []),
@@ -234,16 +292,20 @@ function stepFocusRects(item: ViewportItem, at: string): Array<[string, unknown]
 /**
  * The findings on the captures of the content's viewports: a capture that is not its declared size times one
  * factor is an error, and so is a redact rect not fully inside it; any other rect past the capture is a warning. A capture that cannot be probed is not checked.
+ * `measured` collects the walkthrough captures whose length was compared with their clip, short or not.
  */
 export async function captureChecks(
   viewports: readonly ViewportItem[],
   declared: readonly ProjectViewport[],
-  probe: CaptureProbe
+  probe: CaptureProbe,
+  measured?: Set<string>
 ): Promise<{ errors: CaptureFinding[]; warnings: CaptureFinding[] }> {
   const once = cachedProbe(probe);
   const found = (
     await Promise.all(
-      viewports.map((item, index) => viewportFindings(item, `viewports[${index}]`, declaredSize(item, declared), once))
+      viewports.map((item, index) =>
+        viewportFindings(item, `viewports[${index}]`, declaredSize(item, declared), once, measured)
+      )
     )
   ).flat();
 
@@ -271,11 +333,12 @@ function projectViewports(project: Record<string, unknown> | undefined): Project
 export async function templateCaptureChecks(
   template: unknown,
   inputs: { fields?: unknown; project?: Record<string, unknown> },
-  probe: CaptureProbe
+  probe: CaptureProbe,
+  measured?: Set<string>
 ): Promise<{ errors: CaptureFinding[]; warnings: CaptureFinding[] }> {
   const viewports = (inputs.fields as { viewports?: unknown } | undefined)?.viewports;
 
   if (!declaresViewports(template) || !isViewportList(viewports)) return { errors: [], warnings: [] };
 
-  return captureChecks(viewports, projectViewports(inputs.project), probe);
+  return captureChecks(viewports, projectViewports(inputs.project), probe, measured);
 }

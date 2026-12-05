@@ -47,6 +47,12 @@ function marks(target: ReturnType<typeof layout>, environment = env(), note = vi
 }
 
 const values = (filter: Filter) => filter.values as Record<string, string>;
+// What holds from the settle at 0.8 to `until`: the base in one window, the detail once it has come in (two frames).
+const SETTLED = "'gte(t,0.866667)";
+const heldAt = (drawn: Filter[], until: number) =>
+  drawn.filter((f) =>
+    [`'gte(t,0.8)*lt(t,${until})'`, `${SETTLED}*lt(t,${until})'`].includes((f.values as Record<string, string>).enable)
+  );
 const TWO = layout([
   { at: 0.5, rect: A },
   { at: 2.5, rect: B },
@@ -73,7 +79,7 @@ describe('walkthrough highlight', () => {
 
     const place = walkthroughPlace(TWO, env());
     // Half-open: the held box is gone on the frame the glide to the next region starts.
-    const held = marks(TWO).filter((f) => values(f).enable === "'gte(t,0.8)*lt(t,2.5)'");
+    const held = heldAt(marks(TWO), 2.5);
     const at = mapSourceRect(A, place.fit as NonNullable<typeof place.fit>, place.rect);
 
     // Four strokes and four corners at a lower alpha, which soften the ring's corners.
@@ -156,13 +162,126 @@ describe('walkthrough highlight', () => {
   it('releases the last mark before the section ends, not on the cut', () => {
     const drawn = marks(layout([{ at: 0.5, rect: A }]));
     const ends = drawn.map((f) => Number(/lt\(t,([\d.]+)\)/.exec(values(f).enable)?.[1]));
-    const held = drawn.filter((f) => values(f).enable === "'gte(t,0.8)*lt(t,5.8)'");
+    const held = heldAt(drawn, 5.8);
     const latest = Math.max(...ends);
     const last = drawn.filter((f) => ends[drawn.indexOf(f)] === latest);
 
     expect(held.length).toBe(8);
     expect(latest).toBeLessThan(6);
     expect(last.every((f) => Number(/@([\d.]+)$/.exec(values(f).color)?.[1]) < 0.5)).toBe(true);
+  });
+
+  it('releases the last mark before the clip ends even when its ramp runs into the end', () => {
+    const covering = (drawn: Filter[], t: number) =>
+      drawn.filter((f) => {
+        const [, from, to] = /gte\(t,([\d.]+)\)\*lt\(t,([\d.]+)\)/.exec(values(f).enable) ?? [];
+
+        return Number(from) <= t && t < Number(to);
+      });
+    const alpha = (f: Filter) => Number(/@([\d.]+)$/.exec(values(f).color)?.[1]);
+
+    for (const steps of [
+      [{ at: 5.8, rect: A }],
+      [
+        { at: 0.5, rect: A },
+        { at: 5.8, rect: B },
+      ],
+    ]) {
+      for (const drawn of [marks(layout(steps)), spots(SPOT(steps))]) {
+        const last = covering(drawn, 6 - 0.5 / 30);
+        const peak = Math.max(...drawn.map(alpha));
+
+        // The entry is shortened so a release fits: the mark peaks, then is mostly gone on the last frame.
+        expect(peak).toBeGreaterThan(0.49);
+        expect(last.every((f) => alpha(f) < 0.5 * peak)).toBe(true);
+      }
+    }
+  });
+
+  it('never stacks two marks on one frame, whatever the timing', () => {
+    const C = { x: 300, y: 200, w: 220, h: 160 };
+    const cases: Array<[Array<{ at: number; rect?: typeof A }>, Partial<LayoutEnv>, Record<string, unknown>?]> = [
+      [
+        [
+          { at: 1, rect: A },
+          { at: 5.65, rect: C },
+        ],
+        {},
+      ],
+      [
+        [
+          { at: 1, rect: A },
+          { at: 5.62, rect: C },
+        ],
+        {},
+      ],
+      [
+        [
+          { at: 1, rect: A },
+          { at: 5.75, rect: C },
+        ],
+        {},
+      ],
+      [
+        [
+          { at: 1, rect: A },
+          { at: 5.95, rect: C },
+        ],
+        {},
+      ],
+      [[{ at: 5.9, rect: A }], {}],
+      [
+        [
+          { at: 1.01, rect: A },
+          { at: 3, rect: C },
+        ],
+        { fps: 25 },
+      ],
+      // A short ramp whose sampled entry would overrun the next step's start by a fraction of a sample.
+      [
+        [
+          { at: 1, rect: A },
+          { at: 1.26, rect: C },
+        ],
+        {},
+        { ramp: 0.25 },
+      ],
+      [
+        [
+          { at: 1, rect: A },
+          { at: 1.26, rect: C },
+        ],
+        { fps: 60 },
+        { ramp: 0.25 },
+      ],
+    ];
+
+    for (const [steps, overrides, focus] of cases) {
+      const environment = env(overrides);
+      const target = SPOT(steps, focus);
+      const { rect } = walkthroughPlace(target, environment);
+      // A pixel in the pane's corner, far from every region: only the full dim ever covers it.
+      const [px, py] = [rect.x + 1, rect.y + 1];
+      const covering = spots(target, environment).filter((f) => {
+        const v = Object.fromEntries(['x', 'y', 'w', 'h'].map((k) => [k, Number(values(f)[k])]));
+
+        return v.x <= px && px < v.x + v.w && v.y <= py && py < v.y + v.h;
+      });
+
+      for (let n = 0; n < environment.duration * environment.fps; n++) {
+        // A frame's t is its start, as drawbox reads it against the rounded window bounds.
+        const t = n / environment.fps;
+        const on = covering.filter((f) => {
+          const [, from, to] = /gte\(t,([\d.]+)\)\*lt\(t,([\d.]+)\)/.exec(values(f).enable) ?? [];
+
+          return Number(from) <= t && t < Number(to);
+        });
+        const through = on.reduce((light, f) => light * (1 - Number(/@([\d.]+)$/.exec(values(f).color)?.[1])), 1);
+
+        expect(on.length, `${JSON.stringify(steps)} frame ${n}`).toBeLessThanOrEqual(1);
+        expect(1 - through).toBeLessThanOrEqual(0.5 + 1e-6);
+      }
+    }
   });
 
   it('a region too small for its strokes is still drawn, as a filled box', () => {
@@ -182,6 +301,24 @@ describe('walkthrough highlight', () => {
 
     expect(moving.length).toBeGreaterThan(0);
     expect(moving.some((f) => values(f).w === '3' && values(f).h === '3')).toBe(false);
+  });
+
+  it('fades the corners in over a few frames as the mark settles, the strokes held in one box', () => {
+    const drawn = marks(TWO);
+    const start = (f: Filter) => Number(/gte\(t,([\d.]+)\)/.exec(values(f).enable)?.[1]);
+    const alpha = (f: Filter) => Number(/@([\d.]+)$/.exec(values(f).color)?.[1]);
+    const corners = drawn
+      .filter((f) => values(f).w === '3' && values(f).h === '3' && start(f) >= 0.8 && start(f) < 2.5)
+      .sort((a, b) => start(a) - start(b));
+    const steps = [...new Set(corners.map(start))];
+    const levels = steps.map((at) => alpha(corners.find((f) => start(f) === at) as Filter));
+
+    expect(steps.length).toBeGreaterThanOrEqual(3);
+    expect(steps[0]).toBeCloseTo(0.8, 6);
+    expect(levels.every((level, i) => i === 0 || level > levels[i - 1])).toBe(true);
+    expect(levels[0]).toBeLessThan(levels.at(-1) as number);
+    // The strokes do not step: one window from the settle to the next step.
+    expect(drawn.filter((f) => values(f).enable === "'gte(t,0.8)*lt(t,2.5)'")).toHaveLength(4);
   });
 
   it('focus without a known capture size warns and draws no mark', () => {
@@ -217,21 +354,46 @@ describe('walkthrough spotlight', () => {
     ]);
     const place = walkthroughPlace(target, env());
     const hole = mapSourceRect(A, place.fit as NonNullable<typeof place.fit>, place.rect);
-    const held = spots(target).filter((f) => values(f).enable === "'gte(t,0.8)*lt(t,2.5)'");
+    const held = heldAt(spots(target), 2.5);
     const color = withAlpha('0x000000', 0.5);
     const full = held.filter((f) => values(f).color === color);
     const feather = { x: hole.x - 8, y: hole.y - 8, w: hole.w + 16, h: hole.h + 16 };
     const alphas = new Set(held.map((f) => values(f).color));
 
     expect(held.every((f) => f.type === 'drawbox' && values(f).t === 'fill')).toBe(true);
-    // The full dim stops 8 px from the hole; two bands of a third and two thirds of it soften the edge.
+    // The full dim stops 8 px from the hole; two lighter bands soften the edge.
     expect(full.map((f) => [values(f).x, values(f).y, values(f).w, values(f).h])).toEqual(
       veils(place.rect, feather)
         .filter((r) => r.w >= 1 && r.h >= 1)
         .map((r) => [String(r.x), String(r.y), String(r.w), String(r.h)])
     );
-    expect(alphas).toEqual(new Set([color, withAlpha('0x000000', 1 / 3), withAlpha('0x000000', 0.5 / 3)]));
+    expect(alphas.size).toBe(3);
     expect(held).toHaveLength(12);
+  });
+
+  it('feathers the hole in steps of equal contrast', () => {
+    for (const dim of [0.3, 0.5, 0.8]) {
+      const target = SPOT(
+        [
+          { at: 0.5, rect: A },
+          { at: 2.5, rect: B },
+        ],
+        { dim }
+      );
+      const held = heldAt(spots(target), 2.5);
+      // What each level lets through, from the hole (1) out to the full dim.
+      const through = [
+        1,
+        ...[...new Set(held.map((f) => Number(/@([\d.]+)$/.exec(values(f).color)?.[1])))].sort((a, b) => a - b),
+      ].map((alpha) => (alpha === 1 ? 1 : 1 - alpha));
+      const ratios = through.slice(1).map((level, i) => level / through[i]);
+      const even = (1 - dim) ** (1 / 3);
+
+      // The eye reads a step by its ratio: three equal ones, none harsher than the others.
+      expect(through.at(-1)).toBeCloseTo(1 - dim, 6);
+      expect(ratios).toHaveLength(3);
+      expect(ratios.every((ratio) => Math.abs(ratio - even) < 1e-3)).toBe(true);
+    }
   });
 
   it('the hole glides between regions', () => {
@@ -263,6 +425,37 @@ describe('walkthrough spotlight', () => {
 
     expect(edges.every((h, i) => h >= low && h <= high && (i === 0 || h >= edges[i - 1]))).toBe(true);
     expect(edges.filter((h) => h > low && h < high).length).toBeGreaterThan(4);
+  });
+
+  it('fades the feather bands in over a few frames as the hole settles', () => {
+    const target = SPOT([
+      { at: 0.5, rect: A },
+      { at: 2.5, rect: B },
+    ]);
+    const place = walkthroughPlace(target, env());
+    const hole = mapSourceRect(A, place.fit as NonNullable<typeof place.fit>, place.rect);
+    const start = (f: Filter) => Number(/gte\(t,([\d.]+)\)/.exec(values(f).enable)?.[1]);
+    const alpha = (f: Filter) => Number(/@([\d.]+)$/.exec(values(f).color)?.[1]);
+    // The top box of the band nearest the hole, and of the band past it, at each start from the settle.
+    const band = (offset: number) =>
+      spots(target)
+        .filter(
+          (f) =>
+            values(f).x === String(hole.x - offset) &&
+            values(f).y === String(hole.y - offset) &&
+            start(f) >= 0.8 &&
+            start(f) < 2.5
+        )
+        .sort((a, b) => start(a) - start(b));
+    const inner = band(4);
+    const outer = band(8);
+
+    expect(inner.length).toBeGreaterThanOrEqual(3);
+    expect(start(inner[0])).toBeCloseTo(0.8, 6);
+    // The band by the hole darkens from nothing, the one past it lightens from the full dim, frame by frame.
+    expect(inner.map(alpha).every((a, i, all) => i === 0 || a > all[i - 1])).toBe(true);
+    expect(outer.map(alpha).every((a, i, all) => i === 0 || a < all[i - 1])).toBe(true);
+    expect(alpha(outer[0])).toBeLessThan(0.5);
   });
 
   it('a step without focus lifts the dim', () => {
@@ -310,6 +503,55 @@ describe('walkthrough spotlight', () => {
       expect(v.y).toBeGreaterThanOrEqual(rect.y);
       expect(v.x + v.w).toBeLessThanOrEqual(rect.x + rect.w + 1e-6);
       expect(v.y + v.h).toBeLessThanOrEqual(rect.y + rect.h + 1e-6);
+    }
+  });
+
+  it('the veils stay inside the pane with a declared size and a region past the capture', () => {
+    const declared = (steps: Array<{ at: number; rect?: typeof A }>) =>
+      WalkthroughLayoutSchema.parse({ ...SPOT(steps), size: [CAPTURE.w, CAPTURE.h] });
+    const unprobed = env({ sizes: undefined });
+
+    for (const target of [
+      declared([{ at: 0.5, rect: { x: 900, y: 700, w: 200, h: 100 } }]),
+      declared([{ at: 0.5, rect: { x: 560, y: 420, w: 300, h: 200 } }]),
+    ]) {
+      const { rect } = walkthroughPlace(target, unprobed);
+      const drawn = spots(target, unprobed);
+
+      expect(drawn.length).toBeGreaterThan(0);
+
+      for (const f of drawn) {
+        const v = Object.fromEntries(['x', 'y', 'w', 'h'].map((k) => [k, Number(values(f)[k])]));
+
+        expect(v.x).toBeGreaterThanOrEqual(rect.x);
+        expect(v.y).toBeGreaterThanOrEqual(rect.y);
+        expect(v.x + v.w).toBeLessThanOrEqual(rect.x + rect.w + 1e-6);
+        expect(v.y + v.h).toBeLessThanOrEqual(rect.y + rect.h + 1e-6);
+      }
+    }
+  });
+
+  it('the highlight stays inside the pane with a declared size and a region past the capture', () => {
+    const unprobed = env({ sizes: undefined });
+
+    for (const rect of [
+      { x: 100, y: 400, w: 300, h: 200 },
+      { x: 100, y: 470, w: 100, h: 100 },
+    ]) {
+      const target = WalkthroughLayoutSchema.parse({ ...layout([{ at: 0.5, rect }]), size: [CAPTURE.w, CAPTURE.h] });
+      const pane = walkthroughPlace(target, unprobed).rect;
+      const drawn = marks(target, unprobed);
+
+      expect(drawn.length).toBeGreaterThan(0);
+
+      for (const f of drawn) {
+        const v = Object.fromEntries(['x', 'y', 'w', 'h'].map((k) => [k, Number(values(f)[k])]));
+
+        expect(v.x).toBeGreaterThanOrEqual(pane.x);
+        expect(v.y).toBeGreaterThanOrEqual(pane.y);
+        expect(v.x + v.w).toBeLessThanOrEqual(pane.x + pane.w + 1e-6);
+        expect(v.y + v.h).toBeLessThanOrEqual(pane.y + pane.h + 1e-6);
+      }
     }
   });
 

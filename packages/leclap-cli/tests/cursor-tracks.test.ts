@@ -1,9 +1,9 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TemplateDescriptor } from 'ffmpeg-video-composer';
-import { cursorTrackRefusals, loadCursorTracks } from '../src/cursor-tracks';
+import { cursorSizeFindings, cursorTrackRefusals, loadCursorTracks } from '../src/cursor-tracks';
 import { bindChecked } from '../src/render-args';
 
 // A walkthrough side names its recorded pointer track by path; the CLI reads it, as it reads the captures, from
@@ -127,5 +127,45 @@ describe('cursor tracks', () => {
     const file = await write(path.join(root, '..dots.json'), JSON.stringify(TRACK));
 
     expect(await cursorTrackRefusals(fieldsWith(file), root, root)).toEqual([]);
+  });
+
+  describe('a hidden cursor', () => {
+    const missing = () => path.join(root, 'raw', 'none.cursor.json');
+    const withViewport = (view: Record<string, unknown>, extra: Record<string, unknown> = {}) => ({
+      ...extra,
+      viewports: [{ name: 'desktop', ...view, sides: [{ capture: 'x.webm', cursor: missing() }] }],
+    });
+
+    it('is not read, refused or size-checked when the viewport skin is none', async () => {
+      const fields = withViewport({ cursor: { skin: 'none' } });
+      const probe = vi.fn(async () => ({ width: 1, height: 1 }));
+
+      expect(await loadCursorTracks(fields, root, root)).toEqual({ tracks: {}, refusals: [] });
+      expect(await cursorTrackRefusals(fields, root, root)).toEqual([]);
+      expect(await cursorSizeFindings(fields, root, root, probe)).toEqual([]);
+      expect(probe).not.toHaveBeenCalled();
+    });
+
+    it('is not read when the content or the project file turns the cursor off', async () => {
+      expect(await cursorTrackRefusals(withViewport({}, { cursor: { visible: false } }), root, root)).toEqual([]);
+      expect(
+        await cursorTrackRefusals(withViewport({}), root, root, { evidence: { cursor: { visible: false } } })
+      ).toEqual([]);
+      await expect(
+        bindChecked({ fields: withViewport({}), project: { evidence: { cursor: { visible: false } } } }, template, {
+          root,
+          base: root,
+        })
+      ).resolves.not.toHaveProperty('cursorTracks');
+    });
+
+    it('still reads the track of a side that shows its cursor, and the content wins over the project file', async () => {
+      expect(await cursorTrackRefusals(withViewport({ cursor: { skin: 'arrow-light' } }), root, root)).toHaveLength(1);
+      expect(
+        await cursorTrackRefusals(withViewport({}, { cursor: { visible: true } }), root, root, {
+          evidence: { cursor: { visible: false } },
+        })
+      ).toHaveLength(1);
+    });
   });
 });

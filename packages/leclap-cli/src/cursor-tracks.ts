@@ -32,12 +32,30 @@ function list(value: unknown): unknown[] {
   return Array.isArray(value) ? value : [];
 }
 
-// Every side's cursor string, with where it sits in the content. A relative path is read against `base`.
-function namedTracks(fields: unknown, base: string): Named[] {
-  if (!isRecord(fields)) return [];
+// Whether the content or the project file's house look turns the cursor off for every viewport (the content wins).
+function houseHidden(fields: Record<string, unknown>, project: unknown): boolean {
+  const own = isRecord(fields.cursor) ? fields.cursor.visible : undefined;
+
+  if (typeof own === 'boolean') return !own;
+
+  const evidence = isRecord(project) && isRecord(project.evidence) ? project.evidence : undefined;
+  const house = evidence && isRecord(evidence.cursor) ? evidence.cursor.visible : undefined;
+
+  return house === false;
+}
+
+// Whether a viewport restyles its cursor to `none`: it draws none, whatever its sides' tracks.
+function viewportHidden(item: unknown): boolean {
+  return isRecord(item) && isRecord(item.cursor) && item.cursor.skin === 'none';
+}
+
+// Every shown side's cursor string, with where it sits in the content. A relative path is read against `base`. A side
+// whose cursor is hidden (the house look off, or its viewport's skin none) names no track: nothing is read for it.
+function namedTracks(fields: unknown, base: string, project?: unknown): Named[] {
+  if (!isRecord(fields) || houseHidden(fields, project)) return [];
 
   return list(fields.viewports).flatMap((item, index) =>
-    list(isRecord(item) ? item.sides : undefined).flatMap((side, sideIndex) => {
+    list(isRecord(item) && !viewportHidden(item) ? item.sides : undefined).flatMap((side, sideIndex) => {
       const value = isRecord(side) ? side.cursor : undefined;
 
       if (typeof value !== 'string' || value === '') return [];
@@ -100,13 +118,16 @@ async function readTrack(file: string, roots: Roots): Promise<Read> {
 /**
  * The tracks the content's walkthrough sides name, read and parsed, keyed by the string the content wrote; and
  * why each one that could not be read was refused. `root` is the project root, `base` the content file's folder.
+ * A side whose cursor is hidden (`cursor.visible: false` in the content or the project file's `evidence` block, or
+ * its viewport's `cursor.skin: "none"`) is skipped. `project` is the project file's values.
  */
 export async function loadCursorTracks(
   fields: unknown,
   root: string,
-  base: string
+  base: string,
+  project?: unknown
 ): Promise<{ tracks: Record<string, CursorTrack>; refusals: CursorTrackRefusal[] }> {
-  const named = namedTracks(fields, base);
+  const named = namedTracks(fields, base, project);
 
   if (named.length === 0) return { tracks: {}, refusals: [] };
 
@@ -122,8 +143,13 @@ export async function loadCursorTracks(
 }
 
 /** Why each track the content names cannot be read: what `leclap validate` reports. */
-export async function cursorTrackRefusals(fields: unknown, root: string, base: string): Promise<CursorTrackRefusal[]> {
-  return (await loadCursorTracks(fields, root, base)).refusals;
+export async function cursorTrackRefusals(
+  fields: unknown,
+  root: string,
+  base: string,
+  project?: unknown
+): Promise<CursorTrackRefusal[]> {
+  return (await loadCursorTracks(fields, root, base, project)).refusals;
 }
 
 export interface CursorSizeFinding {
@@ -145,11 +171,12 @@ export async function cursorSizeFindings(
   fields: unknown,
   root: string,
   base: string,
-  probe: (file: string) => Promise<{ width: number; height: number } | null>
+  probe: (file: string) => Promise<{ width: number; height: number } | null>,
+  project?: unknown
 ): Promise<CursorSizeFinding[]> {
-  const { tracks } = await loadCursorTracks(fields, root, base);
+  const { tracks } = await loadCursorTracks(fields, root, base, project);
   const found = await Promise.all(
-    namedTracks(fields, base).map(async (entry) => {
+    namedTracks(fields, base, project).map(async (entry) => {
       const track: CursorTrack | undefined = Object.hasOwn(tracks, entry.value) ? tracks[entry.value] : undefined;
       const size = track && entry.capture ? await probe(entry.capture) : null;
 

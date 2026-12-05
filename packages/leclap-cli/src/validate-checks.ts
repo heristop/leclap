@@ -34,12 +34,12 @@ export async function attachMediaErrors(
   const base = contentBase(files.content, process.cwd());
   const refusals = [
     ...(await mediaRefusals(data as TemplateDescriptor, fields, root, base)),
-    ...(await cursorTrackRefusals(fields, root, base)),
+    ...(await cursorTrackRefusals(fields, root, base, inputs.project)),
   ];
 
   if (refusals.length > 0) return { ...result, success: false, errors: [...(result.errors ?? []), ...refusals] };
 
-  const mismatches = await cursorSizeFindings(fields, root, base, engineCaptureProbe);
+  const mismatches = await cursorSizeFindings(fields, root, base, engineCaptureProbe, inputs.project);
   const checked =
     mismatches.length === 0
       ? result

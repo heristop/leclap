@@ -5,10 +5,11 @@
 
 import { WALKTHROUGH_DOCS } from './layout-walkthrough.docs';
 
-// A pane's cursor takes the walkthrough cursor's keys: the same prose, under `panes.`.
+// A pane's cursor takes the walkthrough cursor's keys: the same prose, under `panes.`. A pane has no steps, so no
+// `synthesize`.
 const PANE_CURSOR_DOCS = Object.fromEntries(
   Object.entries(WALKTHROUGH_DOCS)
-    .filter(([path]) => path.startsWith('cursor.'))
+    .filter(([path]) => path.startsWith('cursor.') && path !== 'cursor.synthesize')
     .map(([path, prose]) => [`panes.${path}`, prose])
 );
 

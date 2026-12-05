@@ -8,13 +8,29 @@
 //   and `meta.resolved` is written by resolve passes, not by hand.
 // - A walkthrough layout's or comparison pane's `cursor` draws a pointer track recorded with the capture (up to 5000
 //   events): a one-shot generation has no recording to give it.
+// - The `walkthrough` section layout (and so its focus styles, redaction and cursor) explains one capture; a one-shot
+//   generation has none, since walkthroughs come from evidence CI captures. The web builder and WebMCP still accept
+//   and render one: only the prompt stops offering it.
+// - A comparison pane's `redact` (and `redactBlock`) pixelates rects of a capture, in capture pixels, from a probed
+//   `--video` binding: a one-shot generation can't know where a recording's secrets are. The comparison's wipe, hold,
+//   focus and overview stay: they work on any two clips the builder renders.
 // The engine schema and MCP get_template_schema keep the full vocabulary.
 
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 
 const SOUND_DEF = /^Sound/;
 const SOUND_REF = '#/$defs/Sound';
-const HOST_ONLY = new Set(['transcribe', 'resolved', 'cursor']);
+const HOST_ONLY = new Set(['transcribe', 'resolved', 'cursor', 'redact', 'redactBlock']);
+const CAPTURE_ONLY_LAYOUTS = new Set(['walkthrough']);
+
+// A `oneOf` branch that selects a capture-only layout (`properties.type.const`).
+function isCaptureLayout(node: Json): boolean {
+  if (!isObject(node) || !isObject(node.properties)) return false;
+
+  const type = node.properties.type;
+
+  return isObject(type) && typeof type.const === 'string' && CAPTURE_ONLY_LAYOUTS.has(type.const);
+}
 
 function pointsAtSound(node: Json): boolean {
   return (
@@ -58,7 +74,7 @@ function settleChoice(node: JsonObject): JsonObject {
 
 // `inProperties`: `node` is a `properties` map, whose keys are property names (not schema keywords).
 function strip(node: Json, inProperties = false): Json {
-  if (Array.isArray(node)) return node.map((child) => strip(child));
+  if (Array.isArray(node)) return node.filter((child) => !isCaptureLayout(child)).map((child) => strip(child));
 
   if (!isObject(node)) return node;
 

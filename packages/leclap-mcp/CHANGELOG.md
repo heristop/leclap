@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `validate_template` and `compose_video` refuse copy an HTML layer would cut at a box edge (`html_text_overflow`, with the field, the lines it wraps onto and the lines its box holds) before anything renders. The copy-fit error now reads `Copy does not fit:` instead of `Comparison labels do not fit:`, as it covers both.
 - `get_template_schema` carries `options.redact` on a video section and `redact` on a comparison pane (up to 8 `{ x, y, w, h }` capture-pixel regions, shown pixelated) through the engine's JSON Schema; `validate_template` and `compose_video` report `redact_unavailable` and `redact_outside_capture` instead of rendering a region unredacted.
 - `get_template_schema` carries `$when` on sections (the engine's conditional sections), and `validate_template` checks them with no content: both branches of a gated section are validated, and a gate naming nothing declared is reported as `section_when_unknown` with a suggestion (`section_when_invalid` for a malformed one).
 - `get_template_schema` carries `$when` on the elements of a section (`graphics`, `inputs`, `filters`) and on `global.animations`, gated like sections, and teaches variants as one template with gated branches; `validate_template` keeps both branches with no content and reports `when_reference_dropped` when a time reference names an element its gate dropped.

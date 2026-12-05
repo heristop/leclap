@@ -74,8 +74,9 @@ export interface BuiltPrompt {
 // truncates) each take that margin; 198,500 fits both with about 1,000 to spare. The comparison wipe's options
 // (direction, timing, ease, divider, shadow, handle) need 198,000 (197,750 truncates); 199,000 keeps about 1,000.
 // With the walkthrough layout and its focus styles (2026-12-05) both need 199,000 (198,750 truncates); 200,000 keeps
+// about 1,000. The cursor image skin and the field `off` key (#260) need 199,500 (199,250 truncates); 200,500 keeps
 // about 1,000.
-export const DEFAULT_PROMPT_BUDGET = 200_000;
+export const DEFAULT_PROMPT_BUDGET = 200_500;
 // The schema never takes more than this, even with room to spare: past it the model reads noise.
 const SCHEMA_CAP = 96_000;
 const MIN_SCHEMA = 12_000;

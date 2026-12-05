@@ -1,0 +1,109 @@
+{
+  "$schema": "../../../packages/leclap-creative-kit/src/templates/evidence/evidence.content.schema.json",
+  "ticket": "EVIDENCE",
+  "summary": "Viewport cursor switches both ways, the I-beam over page text, your own cursor image",
+  "intro": {
+    "headline": "YOUR CURSOR, YOUR RULES"
+  },
+  "outro": {
+    "headline": "CURSOR AUTHORING",
+    "subtitle": "viewports[].cursor on and off, the page I-beam, cursor.skin { image, hotspot }"
+  },
+  "viewports": [
+    {
+      "name": "text",
+      "width": 1024,
+      "height": 768,
+      "mode": "walkthrough",
+      "clipSeconds": 6,
+      "cursor": {
+        "visible": "on",
+        "loop": 0,
+        "skin": "arrow",
+        "follow": "page"
+      },
+      "steps": [
+        {
+          "at": 0.3,
+          "text": "The house hides the cursor: this viewport brings it back"
+        },
+        {
+          "at": 1.6,
+          "text": "An I-beam over plain page text, as the browser shows it"
+        },
+        {
+          "at": 4.4,
+          "text": "loop 0: no glide back here, though the house loops"
+        }
+      ],
+      "sides": [
+        {
+          "capture": "../../../build/evidence-cursor-authoring/text.webm",
+          "cursor": "../../../build/evidence-cursor-authoring/text.cursor.json",
+          "pane": {
+            "title": "visible on, loop 0, follow page"
+          }
+        }
+      ]
+    },
+    {
+      "name": "skin",
+      "width": 1024,
+      "height": 768,
+      "mode": "walkthrough",
+      "clipSeconds": 5,
+      "cursor": {
+        "visible": "on"
+      },
+      "steps": [
+        {
+          "at": 0.3,
+          "text": "The project's own cursor image, from leclap.config.json"
+        },
+        {
+          "at": 3.6,
+          "text": "The house loop glides it back to where it began"
+        }
+      ],
+      "sides": [
+        {
+          "capture": "../../../build/evidence-cursor-authoring/skin.webm",
+          "cursor": "../../../build/evidence-cursor-authoring/skin.cursor.json",
+          "pane": {
+            "title": "cursor.skin { image, hotspot }"
+          }
+        }
+      ]
+    },
+    {
+      "name": "hidden",
+      "width": 1024,
+      "height": 768,
+      "mode": "walkthrough",
+      "clipSeconds": 4,
+      "steps": [
+        {
+          "at": 0.3,
+          "text": "A viewport that says nothing keeps the house look: no cursor"
+        }
+      ],
+      "sides": [
+        {
+          "capture": "../../../build/evidence-cursor-authoring/hidden.webm",
+          "cursor": "../../../build/evidence-cursor-authoring/hidden.cursor.json",
+          "pane": {
+            "title": "The house: visible false"
+          }
+        }
+      ]
+    }
+  ],
+  "synthesis": {
+    "title": "What changed",
+    "points": [
+      "A viewport switches the house cursor on and off",
+      "The I-beam over plain page text",
+      "Your own PNG or WebP as the cursor"
+    ]
+  }
+}

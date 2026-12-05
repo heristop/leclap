@@ -533,7 +533,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
   {
     id: 'evidence-comparison',
     description:
-      'Before / after evidence: two captures side by side, held and highlighted on the change, with a header, a title and a description for each pane and a callout that shows during the hold. Every look and timing choice is a variable with a default, and the values are escaped. beforeSource and afterSource take a media path or a --video binding name (a binding is probed, so focus, the highlights and the fit follow the real capture size). The hold is holdAt for holdFor seconds; a zoom, a slow passage and a spotlight appear once focusRect, slowmoAt and slowmoSpan, or spotlightRect are given (their look is focusRamp, focusScale, focusMode, slowmoFactor, spotlightDim, spotlightColor). One variable switches a feature off with everything that depends on it: hold, focus, slowmo and spotlight take null (or holdFor null, zoom false, dim false); badges, chips, showIcon, showTicket and showViewport take false; highlight, callout, header and text take false; a piece of copy, a badge, a chip, a highlight rect or the icon takes null and leaves no empty element; the highlight rects and the callout texts are null until a ref gives them. Colours default to the theme (global.theme), so one palette serves the whole video. A ref picks another frame with "variant": "portrait" (a 720x1280 video of tall captures) "portraitCaptures" (tall captures in a 1280x720 video) or "landscapeCaptures" (the default frame, by name); keep the chips short there, or give them null. holdLength replaces holdFor for one ref. zoomTarget and spotlightTarget "highlight" zoom and light each pane on its own highlight rect; focusDelay, focusPadding and focusFrame ("pane") wait inside the hold, keep a margin and zoom the letterbox too; spotlightFollow and highlightFollow draw the dimming and the frame on the capture for the whole hold. labelPosition "caption" puts the badge as text above each pane and the title under it; headerXY places the header line and productColor colours the product. reveal "wipe" shows one pane where a divider sweeps across the hold and shows the after: it enters from wipeDirection (right, left, top or bottom; wipeFrom turns it for one ref) in wipeDuration seconds with the wipeEase ease, a shadow, a wipeColor divider and, with wipeHandle, a knob on it; it keeps the after side\'s title, description and callout only (its highlight and callout appear once the sweep is over), labels both sides with the pane pills whatever labelPosition says, needs both captures at the same size, and refuses a separate highlight, zoom or spotlight rect for each side. beforeCursor and afterCursor name each pane\'s pointer track (the file examples/evidence-ci/capture-cursor.mjs writes): the pane then draws the recorded pointer on its capture after the slow motion and before the hold, which freezes it, and in a wipe each side keeps its own; the look is the walkthrough\'s cursor variables (cursorSkin, cursorSize, cursorColor, cursorOutline, cursorShadow, cursorSmoothing, cursorPressScale, cursorClickEffect, cursorClickColor, cursorIdle, cursorFollow, cursorLoop, cursorMotionBlur, cursorOffset, the viewCursor overrides and cursorVisible).',
+      'Before / after evidence: two captures side by side, held and highlighted on the change, with a header, a title and a description for each pane and a callout that shows during the hold. Every look and timing choice is a variable with a default, and the values are escaped. beforeSource and afterSource take a media path or a --video binding name (a binding is probed, so focus, the highlights and the fit follow the real capture size). The hold is holdAt for holdFor seconds; a zoom, a slow passage and a spotlight appear once focusRect, slowmoAt and slowmoSpan, or spotlightRect are given (their look is focusRamp, focusScale, focusMode, slowmoFactor, spotlightDim, spotlightColor). One variable switches a feature off with everything that depends on it: hold, focus, slowmo and spotlight take null (or holdFor null, zoom false, dim false); badges, chips, showIcon, showTicket and showViewport take false; highlight, callout, header and text take false; a piece of copy, a badge, a chip, a highlight rect or the icon takes null and leaves no empty element; the highlight rects and the callout texts are null until a ref gives them. Colours default to the theme (global.theme), so one palette serves the whole video. A ref picks another frame with "variant": "portrait" (a 720x1280 video of tall captures) "portraitCaptures" (tall captures in a 1280x720 video) or "landscapeCaptures" (the default frame, by name); keep the chips short there, or give them null. holdLength replaces holdFor for one ref. zoomTarget and spotlightTarget "highlight" zoom and light each pane on its own highlight rect; focusDelay, focusPadding and focusFrame ("pane") wait inside the hold, keep a margin and zoom the letterbox too; spotlightFollow and highlightFollow draw the dimming and the frame on the capture for the whole hold. labelPosition "caption" puts the badge as text above each pane and the title under it; headerXY places the header line and productColor colours the product. reveal "wipe" shows one pane where a divider sweeps across the hold and shows the after: it enters from wipeDirection (right, left, top or bottom; wipeFrom turns it for one ref) in wipeDuration seconds with the wipeEase ease, a shadow, a wipeColor divider and, with wipeHandle, a knob on it; it keeps the after side\'s title, description and callout only (its highlight and callout appear once the sweep is over), labels both sides with the pane pills whatever labelPosition says, needs both captures at the same size, and refuses a separate highlight, zoom or spotlight rect for each side. beforeCursor and afterCursor name each pane\'s pointer track (the file examples/evidence-ci/capture-cursor.mjs writes): the pane then draws the recorded pointer on its capture after the slow motion and before the hold, which freezes it, and in a wipe each side keeps its own; the look is the walkthrough\'s cursor variables (cursorSkin, cursorSize, cursorColor, cursorOutline, cursorShadow, cursorSmoothing, cursorPressScale, cursorClickEffect, cursorClickColor, cursorIdle, cursorFollow, cursorLoop, cursorMotionBlur, cursorOffset, the viewCursor overrides, which switch the house look both ways (viewCursorVisible, viewCursorShadow and viewCursorIdle take on or off, viewCursorLoop 0 switches the loop off), and cursorVisible).',
     variables: {
       beforeSource: 'captures/before.webm',
       afterSource: 'captures/after.webm',
@@ -698,6 +698,11 @@ export const APP_PARTIALS: TemplatePartial[] = [
       viewCursorOutline: null,
       viewCursorFollow: null,
       viewCursorLoop: null,
+      viewCursorVisible: null,
+      viewCursorShadow: null,
+      viewCursorSmoothing: null,
+      viewCursorClickEffect: null,
+      viewCursorIdle: null,
       cursorSkinOf: {
         $first: [{ $when: 'viewCursorSkin', value: '{{ viewCursorSkin }}' }, { value: '{{ cursorSkin }}' }],
       },
@@ -715,8 +720,36 @@ export const APP_PARTIALS: TemplatePartial[] = [
       },
       cursorLoopOf: {
         $first: [
+          { $when: 'viewCursorLoop=0', value: false },
           { $when: 'viewCursorLoop', value: { duration: '{{ viewCursorLoop }}' } },
           { value: '{{ cursorLoop }}' },
+        ],
+      },
+      cursorShadowOf: {
+        $first: [
+          { $when: 'viewCursorShadow=on', value: true },
+          { $when: 'viewCursorShadow=off', value: false },
+          { value: '{{ cursorShadow }}' },
+        ],
+      },
+      cursorSmoothingOf: {
+        $first: [
+          { $when: 'viewCursorSmoothing', value: '{{ viewCursorSmoothing }}' },
+          { value: '{{ cursorSmoothing }}' },
+        ],
+      },
+      cursorClickEffectOf: {
+        $first: [
+          { $when: 'viewCursorClickEffect', value: '{{ viewCursorClickEffect }}' },
+          { value: '{{ cursorClickEffect }}' },
+        ],
+      },
+      cursorIdleOf: {
+        $first: [
+          { $when: 'viewCursorIdle=off', value: false },
+          { $when: ['viewCursorIdle=on', 'cursorIdle'], value: '{{ cursorIdle }}' },
+          { $when: 'viewCursorIdle=on', value: { after: 1.5, fade: 0.25 } },
+          { value: '{{ cursorIdle }}' },
         ],
       },
       focusPaint: {
@@ -730,8 +763,18 @@ export const APP_PARTIALS: TemplatePartial[] = [
           { $when: 'steps.3.focus', on: true },
         ],
       },
-      beforeCursorOn: { $first: [{ $when: ['beforeCursor', 'cursorVisible', '!viewCursorSkin=none'], on: true }] },
-      afterCursorOn: { $first: [{ $when: ['afterCursor', 'cursorVisible', '!viewCursorSkin=none'], on: true }] },
+      beforeCursorOn: {
+        $first: [
+          { $when: ['beforeCursor', 'viewCursorVisible=on', '!viewCursorSkin=none'], on: true },
+          { $when: ['beforeCursor', 'cursorVisible', '!viewCursorSkin=none', '!viewCursorVisible=off'], on: true },
+        ],
+      },
+      afterCursorOn: {
+        $first: [
+          { $when: ['afterCursor', 'viewCursorVisible=on', '!viewCursorSkin=none'], on: true },
+          { $when: ['afterCursor', 'cursorVisible', '!viewCursorSkin=none', '!viewCursorVisible=off'], on: true },
+        ],
+      },
       highlight: true,
       beforeRect: null,
       afterRect: null,
@@ -1547,7 +1590,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
   {
     id: 'evidence-walkthrough',
     description:
-      'Walkthrough evidence: one capture, shown whole, with a short caption for each step that fades in at its moment and out at the next. Each caption carries a step counter ("1/3"). It takes the house look of the comparison (theme, fonts, padding, header, cornerMark) and fades only: nothing moves under the text being read. source is a media path; trim.from skips the head of the capture; clipSeconds is how much of it is shown; steps is up to 4 { at, text } entries, in time order, each at seconds from the start of the clip. The section cue "walkthrough" marks the first step. A ref picks the frame with "variant": "landscapeCaptures" (the default), "portraitCaptures" (a tall capture in a 1280x720 video, the captions beside it) or "portrait" (a 720x1280 video), plus the "House" spellings of the first two. One variable switches a feature off with what depends on it: header, showIcon, showTicket, showViewport take false; product, signature and cornerMark take null. Only the first four steps are drawn; the template field caps the list. A step may give a focus { x, y, w, h } in capture pixels: the section then lays the capture out with the engine walkthrough layout and points at each region in focusStyle (spotlight, the default: the rest dimmed by focusDim in focusDimColor around a lit hole; or highlight: a box in focusColor and focusThickness), easing in with its caption and gliding to the next region; a step without one shows the whole capture. focusStyle zoom moves a camera onto each region instead, over focusRamp seconds (default 0.4) at focusScale (null fits the region), and back to the whole capture at a step without one. A cursor names a pointer track (the file examples/evidence-ci/capture-cursor.mjs writes): the section then draws the recorded pointer over the capture, under the focus (with focusStyle zoom, on the capture the camera films, so it rides the zoom), in cursorSkin (arrow, arrow-light, arrow-bold, arrow-sketch, hand, dot, ibeam), cursorSize, cursorColor and cursorOutline (null: the skin\'s own) with cursorShadow, smoothed by cursorSmoothing, pressed to cursorPressScale with a cursorClickEffect ring in cursorClickColor on each click, hidden after cursorIdle.after seconds still (false keeps it on), with a trail of ghosts on fast moves when cursorMotionBlur is true or { threshold }; cursorOffset lines the track up with the capture (-0.04 s for that recorder).',
+      'Walkthrough evidence: one capture, shown whole, with a short caption for each step that fades in at its moment and out at the next. Each caption carries a step counter ("1/3"). It takes the house look of the comparison (theme, fonts, padding, header, cornerMark) and fades only: nothing moves under the text being read. source is a media path; trim.from skips the head of the capture; clipSeconds is how much of it is shown; steps is up to 4 { at, text } entries, in time order, each at seconds from the start of the clip. The section cue "walkthrough" marks the first step. A ref picks the frame with "variant": "landscapeCaptures" (the default), "portraitCaptures" (a tall capture in a 1280x720 video, the captions beside it) or "portrait" (a 720x1280 video), plus the "House" spellings of the first two. One variable switches a feature off with what depends on it: header, showIcon, showTicket, showViewport take false; product, signature and cornerMark take null. Only the first four steps are drawn; the template field caps the list. A step may give a focus { x, y, w, h } in capture pixels: the section then lays the capture out with the engine walkthrough layout and points at each region in focusStyle (spotlight, the default: the rest dimmed by focusDim in focusDimColor around a lit hole; or highlight: a box in focusColor and focusThickness), easing in with its caption and gliding to the next region; a step without one shows the whole capture. focusStyle zoom moves a camera onto each region instead, over focusRamp seconds (default 0.4) at focusScale (null fits the region), and back to the whole capture at a step without one. A cursor names a pointer track (the file examples/evidence-ci/capture-cursor.mjs writes): the section then draws the recorded pointer over the capture, under the focus (with focusStyle zoom, on the capture the camera films, so it rides the zoom), in cursorSkin (arrow, arrow-light, arrow-bold, arrow-sketch, hand, dot, ibeam, or the project\'s own image { image, hotspot } the host loaded), cursorSize, cursorColor and cursorOutline (null: the skin\'s own) with cursorShadow, smoothed by cursorSmoothing, pressed to cursorPressScale with a cursorClickEffect ring in cursorClickColor on each click, hidden after cursorIdle.after seconds still (false keeps it on), with a trail of ghosts on fast moves when cursorMotionBlur is true or { threshold }; cursorOffset lines the track up with the capture (-0.04 s for that recorder). The viewCursor variables override that look for one viewport, both ways: viewCursorSkin, viewCursorSize, viewCursorColor, viewCursorOutline, viewCursorFollow, viewCursorSmoothing and viewCursorClickEffect replace the house value, viewCursorVisible, viewCursorShadow and viewCursorIdle take on or off (viewCursorVisible on draws the cursor even when cursorVisible is false), and viewCursorLoop takes seconds, 0 switching the loop off.',
     variables: {
       source: 'captures/capture.webm',
       trim: { from: 0 },
@@ -1590,7 +1633,17 @@ export const APP_PARTIALS: TemplatePartial[] = [
       viewCursorOutline: null,
       viewCursorFollow: null,
       viewCursorLoop: null,
-      cursorOn: { $first: [{ $when: ['cursor', 'cursorVisible', '!viewCursorSkin=none'], on: true }] },
+      viewCursorVisible: null,
+      viewCursorShadow: null,
+      viewCursorSmoothing: null,
+      viewCursorClickEffect: null,
+      viewCursorIdle: null,
+      cursorOn: {
+        $first: [
+          { $when: ['cursor', 'viewCursorVisible=on', '!viewCursorSkin=none'], on: true },
+          { $when: ['cursor', 'cursorVisible', '!viewCursorSkin=none', '!viewCursorVisible=off'], on: true },
+        ],
+      },
       cursorSkinOf: {
         $first: [{ $when: 'viewCursorSkin', value: '{{ viewCursorSkin }}' }, { value: '{{ cursorSkin }}' }],
       },
@@ -1608,8 +1661,36 @@ export const APP_PARTIALS: TemplatePartial[] = [
       },
       cursorLoopOf: {
         $first: [
+          { $when: 'viewCursorLoop=0', value: false },
           { $when: 'viewCursorLoop', value: { duration: '{{ viewCursorLoop }}' } },
           { value: '{{ cursorLoop }}' },
+        ],
+      },
+      cursorShadowOf: {
+        $first: [
+          { $when: 'viewCursorShadow=on', value: true },
+          { $when: 'viewCursorShadow=off', value: false },
+          { value: '{{ cursorShadow }}' },
+        ],
+      },
+      cursorSmoothingOf: {
+        $first: [
+          { $when: 'viewCursorSmoothing', value: '{{ viewCursorSmoothing }}' },
+          { value: '{{ cursorSmoothing }}' },
+        ],
+      },
+      cursorClickEffectOf: {
+        $first: [
+          { $when: 'viewCursorClickEffect', value: '{{ viewCursorClickEffect }}' },
+          { value: '{{ cursorClickEffect }}' },
+        ],
+      },
+      cursorIdleOf: {
+        $first: [
+          { $when: 'viewCursorIdle=off', value: false },
+          { $when: ['viewCursorIdle=on', 'cursorIdle'], value: '{{ cursorIdle }}' },
+          { $when: 'viewCursorIdle=on', value: { after: 1.5, fade: 0.25 } },
+          { value: '{{ cursorIdle }}' },
         ],
       },
       focusPaint: {

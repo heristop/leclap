@@ -5,6 +5,7 @@ import type { Size } from '@/core/layout/comparison-geometry';
 import type { LayoutSectionRef } from '@/core/layout/sources';
 import type { StagedFace } from '@/core/template-font-pick';
 import type { CursorTrack } from '@/core/cursor/cursor-track';
+import type { CursorImage } from './cursor-image-file';
 import type { ExtraInputSource } from './sugar-context';
 
 export interface LayoutEnv {
@@ -25,6 +26,8 @@ export interface LayoutEnv {
   bindings?: Readonly<Record<string, string>>;
   /** Cursor tracks the host loaded, by the name a walkthrough `cursor.track` gives (ProjectConfig.cursorTracks). */
   tracks?: Readonly<Record<string, CursorTrack>>;
+  /** Cursor images the host loaded, by the string a cursor `skin.image` gives (ProjectConfig.cursorImages). */
+  images?: Readonly<Record<string, CursorImage>>;
   /** The template's own faces (`global.fonts`), staged: a label may select a declared family. */
   fonts?: readonly StagedFace[];
   /** Compile-time advisory. */

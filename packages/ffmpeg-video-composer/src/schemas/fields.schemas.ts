@@ -26,6 +26,8 @@ export interface FieldSpec {
   maxLength?: number;
   min?: number;
   max?: number;
+  /** A number or time the field takes outside min..max, meaning off (a viewport cursor `loop` of 0). */
+  off?: number;
   options?: string[];
   label?: Record<string, string>;
   description?: string;
@@ -44,6 +46,7 @@ const FieldSpecShape = {
   maxLength: z.number().int().positive().optional(),
   min: z.number().optional(),
   max: z.number().optional(),
+  off: z.number().optional(),
   options: z.array(z.string()).min(1).optional(),
   label: Translated.optional(),
   description: z.string().optional(),

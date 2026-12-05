@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   CURSOR_TRACK_VERSION,
   cursorEvent,
   cursorKindOf,
   cursorTrack,
+  pageCursorAt,
   recordCursor,
   withCapturedCursor,
 } from '../../../examples/evidence-ci/capture-cursor.mjs';
@@ -147,6 +148,13 @@ describe('capture-cursor', () => {
     expect(cursorKindOf('grab', false)).toBe('arrow');
   });
 
+  // #260: the browser shows an I-beam over plain text, whose computed cursor stays `auto`.
+  it('maps auto over page text to the I-beam, and leaves other cursors over text alone', () => {
+    expect(cursorKindOf('auto', false, true)).toBe('ibeam');
+    expect(cursorKindOf('default', false, true)).toBe('arrow');
+    expect(cursorKindOf('pointer', false, true)).toBe('hand');
+  });
+
   it('records the page cursor kind on the events where it changes, when the page can tell', async () => {
     const clock = { now: 0 };
     const { page } = fakePage(clock);
@@ -178,5 +186,120 @@ describe('capture-cursor', () => {
     await cursor.move(50, 10);
 
     expect(cursor.track().events[0]).not.toHaveProperty('kind');
+  });
+
+  // A page stand-in for pageCursorAt: one element under the point, holding one text node whose glyphs span
+  // `glyphs` (a viewport box), the computed styles by element.
+  describe('the page text under the pointer', () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    interface Scene {
+      cursor?: string;
+      userSelect?: string;
+      inside?: string | null;
+      field?: boolean;
+      editable?: boolean;
+      data?: string;
+      glyphs?: { left: number; top: number; right: number; bottom: number };
+      caret?: 'position' | 'none';
+      textNode?: boolean;
+    }
+
+    function stage(scene: Scene = {}) {
+      const glyphs = scene.glyphs ?? { left: 10, top: 10, right: 90, bottom: 30 };
+      const node = {
+        nodeType: scene.textNode === false ? 1 : 3,
+        data: scene.data ?? 'Plain words',
+        parentElement: null as unknown,
+      };
+      const element = {
+        isContentEditable: scene.editable === true,
+        closest: (selector: string) => {
+          if (selector.includes('textarea')) return scene.field ? element : null;
+
+          return scene.inside && selector.includes(scene.inside) ? element : null;
+        },
+        contains: (other: unknown) => other === node,
+      };
+      node.parentElement = element;
+      const range = {
+        setStart: vi.fn(),
+        setEnd: vi.fn(),
+        getClientRects: () => [glyphs],
+      };
+      const ranges = vi.fn(() => range);
+      const document = {
+        elementFromPoint: () => element,
+        createRange: ranges,
+        ...(scene.caret === 'none' ? {} : { caretPositionFromPoint: () => ({ offsetNode: node, offset: 3 }) }),
+      };
+
+      vi.stubGlobal('document', document);
+      vi.stubGlobal('getComputedStyle', () => ({
+        cursor: scene.cursor ?? 'auto',
+        userSelect: scene.userSelect ?? 'auto',
+      }));
+
+      return { ranges };
+    }
+
+    it('finds text under the pointer on a glyph of a selectable text node', () => {
+      stage();
+
+      expect(pageCursorAt({ x: 40, y: 20 })).toEqual({ cursor: 'auto', editable: false, text: true });
+    });
+
+    it('finds no text beside the glyphs, on blank text, unselectable text, or with no caret API', () => {
+      for (const scene of [
+        { glyphs: { left: 10, top: 10, right: 30, bottom: 30 } },
+        { data: '   ' },
+        { userSelect: 'none' },
+        { caret: 'none' as const },
+        { textNode: false },
+      ]) {
+        stage(scene);
+
+        expect(pageCursorAt({ x: 40, y: 20 }).text).toBe(false);
+      }
+    });
+
+    it('finds no text inside a link or a button, which show their own cursor', () => {
+      for (const inside of ['a[href]', 'button']) {
+        stage({ inside });
+
+        expect(pageCursorAt({ x: 40, y: 20 }).text).toBe(false);
+      }
+    });
+
+    it('skips the text hit test when the cursor is not auto, or the element is a field', () => {
+      const { ranges } = stage({ cursor: 'pointer' });
+
+      expect(pageCursorAt({ x: 40, y: 20 })).toEqual({ cursor: 'pointer', editable: false, text: false });
+      expect(ranges).not.toHaveBeenCalled();
+
+      stage({ field: true });
+      expect(pageCursorAt({ x: 40, y: 20 })).toMatchObject({ editable: true, text: false });
+
+      stage({ editable: true });
+      expect(pageCursorAt({ x: 40, y: 20 })).toMatchObject({ editable: true, text: false });
+    });
+
+    it('records the I-beam where the pointer crosses page text', async () => {
+      const clock = { now: 0 };
+      const { page } = fakePage(clock);
+      const cursorAt = ({ x }: { x: number }) => ({ cursor: 'auto', editable: false, text: x >= 100 });
+      const evaluating = {
+        ...page,
+        evaluate: async (_fn: unknown, point: { x: number; y: number }) => cursorAt(point),
+      };
+      const cursor = recordCursor(evaluating, { size: { width: 800, height: 600 }, now: () => clock.now });
+
+      await cursor.move(50, 10);
+      await cursor.move(150, 10, { steps: 2 });
+
+      expect(cursor.track().events.map((event) => event.kind)).toEqual(['arrow', 'ibeam', undefined]);
+    });
   });
 });

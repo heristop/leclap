@@ -173,6 +173,10 @@
                   "max": {
                     "type": "number"
                   },
+                  "off": {
+                    "description": "number/time: a value taken outside min..max, meaning off",
+                    "type": "number"
+                  },
                   "options": {
                     "description": "enum values",
                     "minItems": 1,
@@ -26907,6 +26911,10 @@
         "max": {
           "type": "number"
         },
+        "off": {
+          "description": "number/time: a value taken outside min..max, meaning off",
+          "type": "number"
+        },
         "options": {
           "description": "enum values",
           "minItems": 1,
@@ -35380,9 +35388,44 @@
                         "maximum": 2
                       },
                       "skin": {
-                        "description": "The pointer drawn: arrow (default), arrow-light (white on a dark rim, for dark interfaces), arrow-bold (a third larger, a thick dark outline), arrow-sketch (pen strokes), hand (a pointing hand), dot (a touch point) or ibeam (a text cursor).",
-                        "type": "string",
-                        "enum": ["arrow", "arrow-light", "arrow-bold", "arrow-sketch", "hand", "dot", "ibeam"]
+                        "description": "The pointer drawn: arrow (default), arrow-light (white on a dark rim, for dark interfaces), arrow-bold (a third larger, a thick dark outline), arrow-sketch (pen strokes), hand (a pointing hand), dot (a touch point) or ibeam (a text cursor). Or the project's own image, { image, hotspot }: a PNG or still WebP; SVG refused; at most 512 px a side, that the host loaded under the image string (the CLI: a file inside the project; the engine never opens it), the hotspot [x, y] in its pixels. Its longer side is drawn at the cursor height, with the press, the shadow and the quarter-pixel placement of the built-in skins; not loaded, the arrow is drawn ([cursor_skin_unavailable]).",
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": ["arrow", "arrow-light", "arrow-bold", "arrow-sketch", "hand", "dot", "ibeam"]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "image": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 1024,
+                                "description": "A PNG or still WebP the host loaded, by this string; SVG refused."
+                              },
+                              "hotspot": {
+                                "type": "array",
+                                "prefixItems": [
+                                  {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 512
+                                  },
+                                  {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 512
+                                  }
+                                ],
+                                "items": false,
+                                "minItems": 2,
+                                "maxItems": 2
+                              }
+                            },
+                            "required": ["image", "hotspot"],
+                            "additionalProperties": false
+                          }
+                        ]
                       },
                       "follow": {
                         "description": "pointer (default): always the chosen skin. page: the page cursor the track recorded picks it (the chosen skin for arrow, the hand, the I-beam), cut on the frame of the event, at most 48 switches a section.",
@@ -36443,9 +36486,44 @@
                   "maximum": 2
                 },
                 "skin": {
-                  "description": "The pointer drawn: arrow (default), arrow-light (white on a dark rim, for dark interfaces), arrow-bold (a third larger, a thick dark outline), arrow-sketch (pen strokes), hand (a pointing hand), dot (a touch point) or ibeam (a text cursor).",
-                  "type": "string",
-                  "enum": ["arrow", "arrow-light", "arrow-bold", "arrow-sketch", "hand", "dot", "ibeam"]
+                  "description": "The pointer drawn: arrow (default), arrow-light (white on a dark rim, for dark interfaces), arrow-bold (a third larger, a thick dark outline), arrow-sketch (pen strokes), hand (a pointing hand), dot (a touch point) or ibeam (a text cursor). Or the project's own image, { image, hotspot }: a PNG or still WebP; SVG refused; at most 512 px a side, that the host loaded under the image string (the CLI: a file inside the project; the engine never opens it), the hotspot [x, y] in its pixels. Its longer side is drawn at the cursor height, with the press, the shadow and the quarter-pixel placement of the built-in skins; not loaded, the arrow is drawn ([cursor_skin_unavailable]).",
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": ["arrow", "arrow-light", "arrow-bold", "arrow-sketch", "hand", "dot", "ibeam"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "image": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 1024,
+                          "description": "A PNG or still WebP the host loaded, by this string; SVG refused."
+                        },
+                        "hotspot": {
+                          "type": "array",
+                          "prefixItems": [
+                            {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 512
+                            },
+                            {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 512
+                            }
+                          ],
+                          "items": false,
+                          "minItems": 2,
+                          "maxItems": 2
+                        }
+                      },
+                      "required": ["image", "hotspot"],
+                      "additionalProperties": false
+                    }
+                  ]
                 },
                 "follow": {
                   "description": "pointer (default): always the chosen skin. page: the page cursor the track recorded picks it (the chosen skin for arrow, the hand, the I-beam), cut on the frame of the event, at most 48 switches a section.",

@@ -10,9 +10,12 @@ import type { CursorEnv } from './layout-cursor-env';
 /** Page cursor switches drawn per clip at most (each adds a window to an overlay's enable): later ones hold the last. */
 const MAX_SWITCHES = 48;
 
+/** What a span draws: a built-in sprite, or the project's own image (`cursor.skin: { image }`). */
+export type SpanSkin = CursorSkin | 'image';
+
 /** A skin and the clip times it shows from, each until the next span of another skin (the last to the end). */
 export interface SkinSpan {
-  skin: CursorSkin;
+  skin: SpanSkin;
   from: number;
 }
 
@@ -27,7 +30,7 @@ function edge(t: number, fps: number): string {
 }
 
 // The skin a page cursor kind draws: the chosen skin for the arrow, the hand over a link, the I-beam over text.
-function skinOfKind(kind: CursorEvent['kind'], chosen: CursorSkin): CursorSkin {
+function skinOfKind(kind: CursorEvent['kind'], chosen: SpanSkin): SpanSkin {
   if (kind === 'hand' || kind === 'ibeam') return kind;
 
   return chosen;
@@ -36,7 +39,7 @@ function skinOfKind(kind: CursorEvent['kind'], chosen: CursorSkin): CursorSkin {
 // The skins the page cursor switches through, from the first frame at or after each event that names another one;
 // an event at or after the clip end changes nothing, and at most MAX_SWITCHES switches count (an advisory past them,
 // and the last skin held).
-export function pageSpans(events: readonly CursorEvent[], chosen: CursorSkin, env: CursorEnv): SkinSpan[] {
+export function pageSpans(events: readonly CursorEvent[], chosen: SpanSkin, env: CursorEnv): SkinSpan[] {
   const spans: SkinSpan[] = [{ skin: chosen, from: 0 }];
 
   for (const event of events) {
@@ -69,7 +72,7 @@ export function pageSpans(events: readonly CursorEvent[], chosen: CursorSkin, en
 
 // The frames a skin shows on, as an enable expression: each of its spans, its edges half a frame before the frame
 // the switch lands on, so a frame time never falls on one.
-export function enableOf(spans: readonly SkinSpan[], skin: CursorSkin, fps: number): string {
+export function enableOf(spans: readonly SkinSpan[], skin: SpanSkin, fps: number): string {
   return spans
     .flatMap((span, i) => {
       if (span.skin !== skin) return [];

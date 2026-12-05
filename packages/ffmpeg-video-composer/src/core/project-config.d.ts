@@ -41,6 +41,14 @@ export type ProjectConfig = {
    * content file names, by their path). A track named and not given here leaves the capture without a cursor.
    */
   cursorTracks?: Record<string, CursorTrack>;
+  /**
+   * Cursor images the host loaded and vouches for, by the string a cursor `skin.image` gives (the CLI: a PNG or still
+   * WebP the content or the project file names, read once from inside the project, checked on its bytes, and written to
+   * a plain-named copy): where FFmpeg reads it, its pixel size and its type. FFmpeg reads it by that type alone (no
+   * file-name pattern, the decoder pinned, frames capped at 512²). The path must also be readable (`trustedFiles`). An
+   * image named and not given here, or without a PNG or WebP type, draws the built-in arrow.
+   */
+  cursorImages?: Record<string, { path: string; width: number; height: number; type: 'png' | 'webp' }>;
   // @internal Host plumbing, not a public option: the `--video` files whose length the host already compared with
   // their walkthrough clip (`leclap render` does, for the captures of an evidence template it could probe and
   // read). The engine does not warn `[walkthrough_source_too_short]` again for those; any other capture still warns.

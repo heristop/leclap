@@ -1531,6 +1531,101 @@ describe('evidence template: the walkthrough and synthesis branches', () => {
       );
       expect(valid(undefined, restyled({ skin: 'pencil' }))).not.toEqual([]);
     });
+
+    // #260: a viewport switches a house option off as well as on.
+    it.each(['evidence', 'evidence-dark', 'evidence-house'] as const)(
+      '%s lets a viewport switch the house loop, shadow, smoothing, click and idle off',
+      (id) => {
+        const project = { evidence: { cursor: { loop: { duration: 0.5 }, smoothing: 'high' } } };
+        const values = restyled({ loop: 0, shadow: 'off', smoothing: 'off', click: { effect: 'none' }, idle: 'off' });
+        const [own, house] = expanded(values, project, id)
+          .sections.filter((entry: Bag) => entry.layout?.type === 'walkthrough')
+          .map((entry: Bag) => entry.layout.cursor);
+
+        expect(own).toMatchObject({ loop: false, shadow: false, smoothing: 'off', idle: false });
+        expect(own.click.effect).toBe('none');
+        expect(house).toMatchObject({ loop: { duration: 0.5 }, shadow: true, smoothing: 'high' });
+        expect(house.click.effect).toBe('ripple');
+        expect(house.idle).toEqual({ after: 1.5, fade: 0.25 });
+        expect(valid(project, values)).toEqual([]);
+      }
+    );
+
+    it.each(['evidence', 'evidence-dark', 'evidence-house'] as const)(
+      '%s lets a viewport bring back a cursor the house hides, its shadow and its idle fade',
+      (id) => {
+        const project = { evidence: { cursor: { visible: false, shadow: false, idle: false } } };
+        const values = restyled({ visible: 'on', shadow: 'on', idle: 'on' });
+        const [own, ...others] = expanded(values, project, id)
+          .sections.filter((entry: Bag) => entry.layout?.type === 'walkthrough')
+          .map((entry: Bag) => entry.layout.cursor);
+
+        expect(own).toMatchObject({ track: 'raw/tour.cursor.json', shadow: true, idle: { after: 1.5, fade: 0.25 } });
+        expect(others.every((cursor: unknown) => cursor === undefined)).toBe(true);
+        expect(valid(project, values)).toEqual([]);
+      }
+    );
+
+    it('keeps the house idle timing for a viewport that switches idle on', () => {
+      const project = { evidence: { cursor: { idle: { after: 3, fade: 0.5 } } } };
+
+      expect(cursorsOf(restyled({ idle: 'on' }), project)[0]?.idle).toEqual({ after: 3, fade: 0.5 });
+    });
+
+    // #260 review: a viewport loop is 0 (off) or 0.1 to 5, refused at the field, never at an expanded section.
+    it.each(['evidence', 'evidence-dark', 'evidence-house'] as const)(
+      '%s takes a viewport loop of 0 or 0.1 to 5, and refuses one between at the field',
+      (id) => {
+        const errorsOf = (loop: number) =>
+          new TemplateValidator().validateTemplate(template(id), { fields: restyled({ loop }) }).errors ?? [];
+
+        expect(errorsOf(0)).toEqual([]);
+        expect(errorsOf(0.1)).toEqual([]);
+
+        for (const loop of [0.05, 5.5]) {
+          const errors = errorsOf(loop);
+
+          expect(errors).not.toEqual([]);
+          // The field refuses it, naming the key: `viewports[0].cursor.loop`, never an expanded section's layout.
+          expect(errors.map((error: Bag) => `${error.code} ${error.path}`)).toEqual([
+            'field_type_mismatch global.fields.viewports',
+          ]);
+          expect(errors[0].message).toContain(`viewports[0].cursor.loop: ${loop} is`);
+        }
+      }
+    );
+
+    it('hides a viewport cursor with visible off, and skin none wins over visible on', () => {
+      expect(cursorsOf(restyled({ visible: 'off' })).map((cursor) => cursor?.track)).toEqual(['raw/plain.cursor.json']);
+      expect(cursorsOf(restyled({ visible: 'on', skin: 'none' })).map((cursor) => cursor?.track)).toEqual([
+        'raw/plain.cursor.json',
+      ]);
+    });
+
+    // #260: a project's own cursor image, from the house look or the content, through every template.
+    it.each(['evidence', 'evidence-dark', 'evidence-house'] as const)(
+      '%s hands a custom cursor image skin to the layout, and a viewport built-in skin replaces it',
+      (id) => {
+        const skin = { image: 'assets/pen.png', hotspot: [3, 2] };
+        const project = { evidence: { cursor: { skin } } };
+        const values = restyled({ skin: 'hand' });
+        const [own, house] = expanded(values, project, id)
+          .sections.filter((entry: Bag) => entry.layout?.type === 'walkthrough')
+          .map((entry: Bag) => entry.layout.cursor);
+
+        expect(house.skin).toEqual(skin);
+        expect(own.skin).toBe('hand');
+        expect(valid(project, values)).toEqual([]);
+        expect(valid({ evidence: { cursor: { skin: { image: 'pen.svg', hotspot: [0, 0] } } } }, values)).not.toEqual(
+          []
+        );
+      }
+    );
+
+    it('refuses a viewport switch other than on or off', () => {
+      expect(valid(undefined, restyled({ visible: true }))).not.toEqual([]);
+      expect(valid(undefined, restyled({ shadow: 'maybe' }))).not.toEqual([]);
+    });
   });
 
   // #259: a compare side's cursor draws on its own pane, with the same house look.
@@ -1582,6 +1677,20 @@ describe('evidence template: the walkthrough and synthesis branches', () => {
       expect(valid(project, compare(sides, { reveal: 'wipe' }))).toEqual([]);
       expect(panesOf(compare(sides), { evidence: { cursor: { visible: false } } })[1].cursor).toBeUndefined();
       expect(panesOf(compare(sides, { cursor: { skin: 'none' } }))[0].cursor).toBeUndefined();
+    });
+
+    it('lets a compare viewport bring back a hidden house cursor and switch its options off', () => {
+      const sides = [
+        { capture: 'raw/before.webm', cursor: 'raw/before.cursor.json', pane: { title: 'Before' } },
+        { capture: 'raw/after.webm', cursor: 'raw/after.cursor.json', pane: { title: 'After' } },
+      ];
+      const project = { evidence: { cursor: { visible: false, loop: true } } };
+      const own = { visible: 'on', loop: 0, shadow: 'off', smoothing: 'low', click: { effect: 'none' }, idle: 'off' };
+      const panes = panesOf(compare(sides, { cursor: own }), project);
+
+      expect(panes[0].cursor).toMatchObject({ loop: false, shadow: false, smoothing: 'low', idle: false });
+      expect(panes[1].cursor.click.effect).toBe('none');
+      expect(panesOf(compare(sides, { cursor: { visible: 'off' } }))[1].cursor).toBeUndefined();
     });
 
     it('validates a walkthrough cursor with motionBlur from the house look', () => {

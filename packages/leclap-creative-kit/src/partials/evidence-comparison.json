@@ -1,5 +1,5 @@
 {
-  "description": "Before / after evidence: two captures side by side, held and highlighted on the change, with a header, a title and a description for each pane and a callout that shows during the hold. Every look and timing choice is a variable with a default, and the values are escaped. beforeSource and afterSource take a media path or a --video binding name (a binding is probed, so focus, the highlights and the fit follow the real capture size). The hold is holdAt for holdFor seconds; a zoom, a slow passage and a spotlight appear once focusRect, slowmoAt and slowmoSpan, or spotlightRect are given (their look is focusRamp, focusScale, focusMode, slowmoFactor, spotlightDim, spotlightColor). One variable switches a feature off with everything that depends on it: hold, focus, slowmo and spotlight take null (or holdFor null, zoom false, dim false); badges, chips, showIcon, showTicket and showViewport take false; highlight, callout, header and text take false; a piece of copy, a badge, a chip, a highlight rect or the icon takes null and leaves no empty element; the highlight rects and the callout texts are null until a ref gives them. Colours default to the theme (global.theme), so one palette serves the whole video. A ref picks another frame with \"variant\": \"portrait\" (a 720x1280 video of tall captures) \"portraitCaptures\" (tall captures in a 1280x720 video) or \"landscapeCaptures\" (the default frame, by name); keep the chips short there, or give them null. holdLength replaces holdFor for one ref. zoomTarget and spotlightTarget \"highlight\" zoom and light each pane on its own highlight rect; focusDelay, focusPadding and focusFrame (\"pane\") wait inside the hold, keep a margin and zoom the letterbox too; spotlightFollow and highlightFollow draw the dimming and the frame on the capture for the whole hold. labelPosition \"caption\" puts the badge as text above each pane and the title under it; headerXY places the header line and productColor colours the product. reveal \"wipe\" shows one pane where a divider sweeps across the hold and shows the after: it enters from wipeDirection (right, left, top or bottom; wipeFrom turns it for one ref) in wipeDuration seconds with the wipeEase ease, a shadow, a wipeColor divider and, with wipeHandle, a knob on it; it keeps the after side's title, description and callout only (its highlight and callout appear once the sweep is over), labels both sides with the pane pills whatever labelPosition says, needs both captures at the same size, and refuses a separate highlight, zoom or spotlight rect for each side. beforeCursor and afterCursor name each pane's pointer track (the file examples/evidence-ci/capture-cursor.mjs writes): the pane then draws the recorded pointer on its capture after the slow motion and before the hold, which freezes it, and in a wipe each side keeps its own; the look is the walkthrough's cursor variables (cursorSkin, cursorSize, cursorColor, cursorOutline, cursorShadow, cursorSmoothing, cursorPressScale, cursorClickEffect, cursorClickColor, cursorIdle, cursorFollow, cursorLoop, cursorMotionBlur, cursorOffset, the viewCursor overrides and cursorVisible).",
+  "description": "Before / after evidence: two captures side by side, held and highlighted on the change, with a header, a title and a description for each pane and a callout that shows during the hold. Every look and timing choice is a variable with a default, and the values are escaped. beforeSource and afterSource take a media path or a --video binding name (a binding is probed, so focus, the highlights and the fit follow the real capture size). The hold is holdAt for holdFor seconds; a zoom, a slow passage and a spotlight appear once focusRect, slowmoAt and slowmoSpan, or spotlightRect are given (their look is focusRamp, focusScale, focusMode, slowmoFactor, spotlightDim, spotlightColor). One variable switches a feature off with everything that depends on it: hold, focus, slowmo and spotlight take null (or holdFor null, zoom false, dim false); badges, chips, showIcon, showTicket and showViewport take false; highlight, callout, header and text take false; a piece of copy, a badge, a chip, a highlight rect or the icon takes null and leaves no empty element; the highlight rects and the callout texts are null until a ref gives them. Colours default to the theme (global.theme), so one palette serves the whole video. A ref picks another frame with \"variant\": \"portrait\" (a 720x1280 video of tall captures) \"portraitCaptures\" (tall captures in a 1280x720 video) or \"landscapeCaptures\" (the default frame, by name); keep the chips short there, or give them null. holdLength replaces holdFor for one ref. zoomTarget and spotlightTarget \"highlight\" zoom and light each pane on its own highlight rect; focusDelay, focusPadding and focusFrame (\"pane\") wait inside the hold, keep a margin and zoom the letterbox too; spotlightFollow and highlightFollow draw the dimming and the frame on the capture for the whole hold. labelPosition \"caption\" puts the badge as text above each pane and the title under it; headerXY places the header line and productColor colours the product. reveal \"wipe\" shows one pane where a divider sweeps across the hold and shows the after: it enters from wipeDirection (right, left, top or bottom; wipeFrom turns it for one ref) in wipeDuration seconds with the wipeEase ease, a shadow, a wipeColor divider and, with wipeHandle, a knob on it; it keeps the after side's title, description and callout only (its highlight and callout appear once the sweep is over), labels both sides with the pane pills whatever labelPosition says, needs both captures at the same size, and refuses a separate highlight, zoom or spotlight rect for each side. beforeCursor and afterCursor name each pane's pointer track (the file examples/evidence-ci/capture-cursor.mjs writes): the pane then draws the recorded pointer on its capture after the slow motion and before the hold, which freezes it, and in a wipe each side keeps its own; the look is the walkthrough's cursor variables (cursorSkin, cursorSize, cursorColor, cursorOutline, cursorShadow, cursorSmoothing, cursorPressScale, cursorClickEffect, cursorClickColor, cursorIdle, cursorFollow, cursorLoop, cursorMotionBlur, cursorOffset, the viewCursor overrides, which switch the house look both ways (viewCursorVisible, viewCursorShadow and viewCursorIdle take on or off, viewCursorLoop 0 switches the loop off), and cursorVisible).",
   "escape": true,
   "variables": {
     "beforeSource": "captures/before.webm",
@@ -171,13 +171,29 @@
     "textWrap": null,
     "wrapAll": {
       "$first": [
-        { "$when": "textWrap=balance", "css": "; text-wrap: balance" },
-        { "$when": "textWrap=wrap", "css": "; text-wrap: wrap" },
-        { "css": "" }
+        {
+          "$when": "textWrap=balance",
+          "css": "; text-wrap: balance"
+        },
+        {
+          "$when": "textWrap=wrap",
+          "css": "; text-wrap: wrap"
+        },
+        {
+          "css": ""
+        }
       ]
     },
     "wrapLegacy": {
-      "$first": [{ "$when": "textWrap=wrap", "css": "; text-wrap: wrap" }, { "css": "; text-wrap: balance" }]
+      "$first": [
+        {
+          "$when": "textWrap=wrap",
+          "css": "; text-wrap: wrap"
+        },
+        {
+          "css": "; text-wrap: balance"
+        }
+      ]
     },
     "descWeight": 400,
     "descMargin": 4,
@@ -213,6 +229,11 @@
     "viewCursorOutline": null,
     "viewCursorFollow": null,
     "viewCursorLoop": null,
+    "viewCursorVisible": null,
+    "viewCursorShadow": null,
+    "viewCursorSmoothing": null,
+    "viewCursorClickEffect": null,
+    "viewCursorIdle": null,
     "cursorSkinOf": {
       "$first": [
         {
@@ -271,6 +292,10 @@
     "cursorLoopOf": {
       "$first": [
         {
+          "$when": "viewCursorLoop=0",
+          "value": false
+        },
+        {
           "$when": "viewCursorLoop",
           "value": {
             "duration": "{{ viewCursorLoop }}"
@@ -278,6 +303,65 @@
         },
         {
           "value": "{{ cursorLoop }}"
+        }
+      ]
+    },
+    "cursorShadowOf": {
+      "$first": [
+        {
+          "$when": "viewCursorShadow=on",
+          "value": true
+        },
+        {
+          "$when": "viewCursorShadow=off",
+          "value": false
+        },
+        {
+          "value": "{{ cursorShadow }}"
+        }
+      ]
+    },
+    "cursorSmoothingOf": {
+      "$first": [
+        {
+          "$when": "viewCursorSmoothing",
+          "value": "{{ viewCursorSmoothing }}"
+        },
+        {
+          "value": "{{ cursorSmoothing }}"
+        }
+      ]
+    },
+    "cursorClickEffectOf": {
+      "$first": [
+        {
+          "$when": "viewCursorClickEffect",
+          "value": "{{ viewCursorClickEffect }}"
+        },
+        {
+          "value": "{{ cursorClickEffect }}"
+        }
+      ]
+    },
+    "cursorIdleOf": {
+      "$first": [
+        {
+          "$when": "viewCursorIdle=off",
+          "value": false
+        },
+        {
+          "$when": ["viewCursorIdle=on", "cursorIdle"],
+          "value": "{{ cursorIdle }}"
+        },
+        {
+          "$when": "viewCursorIdle=on",
+          "value": {
+            "after": 1.5,
+            "fade": 0.25
+          }
+        },
+        {
+          "value": "{{ cursorIdle }}"
         }
       ]
     },
@@ -315,7 +399,11 @@
     "beforeCursorOn": {
       "$first": [
         {
-          "$when": ["beforeCursor", "cursorVisible", "!viewCursorSkin=none"],
+          "$when": ["beforeCursor", "viewCursorVisible=on", "!viewCursorSkin=none"],
+          "on": true
+        },
+        {
+          "$when": ["beforeCursor", "cursorVisible", "!viewCursorSkin=none", "!viewCursorVisible=off"],
           "on": true
         }
       ]
@@ -323,7 +411,11 @@
     "afterCursorOn": {
       "$first": [
         {
-          "$when": ["afterCursor", "cursorVisible", "!viewCursorSkin=none"],
+          "$when": ["afterCursor", "viewCursorVisible=on", "!viewCursorSkin=none"],
+          "on": true
+        },
+        {
+          "$when": ["afterCursor", "cursorVisible", "!viewCursorSkin=none", "!viewCursorVisible=off"],
           "on": true
         }
       ]
@@ -532,70 +624,144 @@
       "on": true
     },
     "topIn": {
-      "$first": [{ "$when": ["portraitView", "portraitTop"], "value": "{{ portraitTop }}" }, { "value": "{{ top }}" }]
+      "$first": [
+        {
+          "$when": ["portraitView", "portraitTop"],
+          "value": "{{ portraitTop }}"
+        },
+        {
+          "value": "{{ top }}"
+        }
+      ]
     },
     "bottomIn": {
       "$first": [
-        { "$when": ["portraitView", "portraitBottom"], "value": "{{ portraitBottom }}" },
-        { "value": "{{ bottom }}" }
+        {
+          "$when": ["portraitView", "portraitBottom"],
+          "value": "{{ portraitBottom }}"
+        },
+        {
+          "value": "{{ bottom }}"
+        }
       ]
     },
     "paddingIn": {
       "$first": [
-        { "$when": ["portraitView", "portraitPadding"], "value": "{{ portraitPadding }}" },
-        { "value": "{{ padding }}" }
+        {
+          "$when": ["portraitView", "portraitPadding"],
+          "value": "{{ portraitPadding }}"
+        },
+        {
+          "value": "{{ padding }}"
+        }
       ]
     },
     "gapIn": {
-      "$first": [{ "$when": ["portraitView", "portraitGap"], "value": "{{ portraitGap }}" }, { "value": "{{ gap }}" }]
+      "$first": [
+        {
+          "$when": ["portraitView", "portraitGap"],
+          "value": "{{ portraitGap }}"
+        },
+        {
+          "value": "{{ gap }}"
+        }
+      ]
     },
     "paneRadiusIn": {
       "$first": [
-        { "$when": ["portraitView", "portraitPaneRadius"], "value": "{{ portraitPaneRadius }}" },
-        { "value": "{{ paneRadius }}" }
+        {
+          "$when": ["portraitView", "portraitPaneRadius"],
+          "value": "{{ portraitPaneRadius }}"
+        },
+        {
+          "value": "{{ paneRadius }}"
+        }
       ]
     },
     "paneBorderIn": {
       "$first": [
-        { "$when": ["portraitView", "portraitPaneBorder"], "value": "{{ portraitPaneBorder }}" },
-        { "value": "{{ paneBorder }}" }
+        {
+          "$when": ["portraitView", "portraitPaneBorder"],
+          "value": "{{ portraitPaneBorder }}"
+        },
+        {
+          "value": "{{ paneBorder }}"
+        }
       ]
     },
     "ringIn": {
       "$first": [
-        { "$when": ["portraitView", "portraitRing"], "value": "{{ portraitRing }}" },
-        { "value": "{{ ring }}" }
+        {
+          "$when": ["portraitView", "portraitRing"],
+          "value": "{{ portraitRing }}"
+        },
+        {
+          "value": "{{ ring }}"
+        }
       ]
     },
     "ringDrawn": {
       "$first": [
-        { "$when": ["portraitView", "portraitRing", "!portraitRing=0"], "on": true },
-        { "$when": ["portraitView", "portraitRing"], "on": false },
-        { "$when": ["ring", "!ring=0"], "on": true }
+        {
+          "$when": ["portraitView", "portraitRing", "!portraitRing=0"],
+          "on": true
+        },
+        {
+          "$when": ["portraitView", "portraitRing"],
+          "on": false
+        },
+        {
+          "$when": ["ring", "!ring=0"],
+          "on": true
+        }
       ]
     },
     "ringColorIn": {
       "$first": [
-        { "$when": ["portraitView", "portraitRingColor"], "value": "{{ portraitRingColor }}" },
-        { "$when": "ringColor", "value": "{{ ringColor }}" }
+        {
+          "$when": ["portraitView", "portraitRingColor"],
+          "value": "{{ portraitRingColor }}"
+        },
+        {
+          "$when": "ringColor",
+          "value": "{{ ringColor }}"
+        }
       ]
     },
     "paneFit": {
       "$first": [
-        { "$when": ["portraitView", "portraitTop"], "on": true },
-        { "$when": ["portraitView", "portraitBottom"], "on": true }
+        {
+          "$when": ["portraitView", "portraitTop"],
+          "on": true
+        },
+        {
+          "$when": ["portraitView", "portraitBottom"],
+          "on": true
+        }
       ]
     },
     "paneGeometry": {
       "$first": [
-        { "$when": "paneFit", "value": "fit" },
-        { "$when": "pane", "value": "{{ pane }}" }
+        {
+          "$when": "paneFit",
+          "value": "fit"
+        },
+        {
+          "$when": "pane",
+          "value": "{{ pane }}"
+        }
       ]
     },
     "ringOver": {
       "$first": [
-        { "$when": "columnBeside", "on": true },
-        { "$when": "paneFit", "on": true }
+        {
+          "$when": "columnBeside",
+          "on": true
+        },
+        {
+          "$when": "paneFit",
+          "on": true
+        }
       ]
     },
     "frameSize": [1280, 720],
@@ -1319,14 +1485,14 @@
               "size": "{{ cursorSizeOf.value }}",
               "color": "{{ cursorColorOf.value }}",
               "outline": "{{ cursorOutlineOf.value }}",
-              "shadow": "{{ cursorShadow }}",
-              "smoothing": "{{ cursorSmoothing }}",
+              "shadow": "{{ cursorShadowOf.value }}",
+              "smoothing": "{{ cursorSmoothingOf.value }}",
               "click": {
-                "effect": "{{ cursorClickEffect }}",
+                "effect": "{{ cursorClickEffectOf.value }}",
                 "pressScale": "{{ cursorPressScale }}",
                 "color": "{{ cursorClickColor }}"
               },
-              "idle": "{{ cursorIdle }}",
+              "idle": "{{ cursorIdleOf.value }}",
               "loop": "{{ cursorLoopOf.value }}",
               "motionBlur": "{{ cursorMotionBlur }}"
             }
@@ -1350,14 +1516,14 @@
               "size": "{{ cursorSizeOf.value }}",
               "color": "{{ cursorColorOf.value }}",
               "outline": "{{ cursorOutlineOf.value }}",
-              "shadow": "{{ cursorShadow }}",
-              "smoothing": "{{ cursorSmoothing }}",
+              "shadow": "{{ cursorShadowOf.value }}",
+              "smoothing": "{{ cursorSmoothingOf.value }}",
               "click": {
-                "effect": "{{ cursorClickEffect }}",
+                "effect": "{{ cursorClickEffectOf.value }}",
                 "pressScale": "{{ cursorPressScale }}",
                 "color": "{{ cursorClickColor }}"
               },
-              "idle": "{{ cursorIdle }}",
+              "idle": "{{ cursorIdleOf.value }}",
               "loop": "{{ cursorLoopOf.value }}",
               "motionBlur": "{{ cursorMotionBlur }}"
             }

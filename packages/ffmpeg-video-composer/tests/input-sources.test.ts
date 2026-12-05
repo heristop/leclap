@@ -4,6 +4,7 @@ import {
   buildAnimationLegFilters,
   buildGradientSource,
   buildImageInputSource,
+  buildPinnedImageSource,
   buildSingleFileAnimationSource,
   isLoopedImage,
   isStillAnimation,
@@ -555,5 +556,23 @@ describe('a remote gif mark with a query or a fragment', () => {
     expect(isLoopedImage('/assets/mark.gif#frag')).toBe(true);
     expect(isLoopedImage('/assets/MARK.GIF')).toBe(true);
     expect(isLoopedImage('/assets/mark.png?name=a.gif')).toBe(false);
+  });
+});
+
+describe('buildPinnedImageSource', () => {
+  // A cursor image (#260) is read by its type alone: the image2 demuxer with no file-name pattern (a `%d` in the
+  // name is the literal file, never a sequence of its neighbours), its decoder pinned, its frames capped at 512².
+  it('pins the demuxer, the pattern, the decoder and the pixel cap', () => {
+    expect(buildPinnedImageSource('/build/cursor-0a1b2c3d.png', 'png')).toBe(
+      '-max_pixels 262144 -f image2 -pattern_type none -c:v png -i /build/cursor-0a1b2c3d.png'
+    );
+    expect(buildPinnedImageSource('/build/c%d.webp', 'webp')).toBe(
+      '-max_pixels 262144 -f image2 -pattern_type none -c:v webp -i /build/c%d.webp'
+    );
+  });
+
+  it('refuses a path that would split into more arguments', () => {
+    expect(() => buildPinnedImageSource('/build/a b.png', 'png')).toThrow();
+    expect(() => buildPinnedImageSource('/build/a.png', 'png -i /etc/passwd' as 'png')).toThrow();
   });
 });

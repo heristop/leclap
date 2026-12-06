@@ -24,6 +24,7 @@ import {
   audioInputIndexes,
   buildAudioGraph,
   buildNormalizeGraph,
+  needsCommonTimebase,
   buildVideoGraph,
   computeOffsets,
   coverStage,
@@ -33,7 +34,6 @@ import {
   type SegmentProbe,
   type Transition,
 } from './utils/transition-graph';
-import { isDesignedTransition } from '@/core/motion/transitions';
 import { coverMoment } from './utils/cover-time';
 import { matteInputs, stageTransitionMattes, type StagedMatte } from './utils/matte-staging';
 
@@ -281,11 +281,7 @@ class VideoEditor {
     // Matte inputs follow the segments and the silent audio legs.
     const base = segmentFiles.length + silentInputs.length;
     const matte = matteInputs(mattes, { base, fps, durations: effectiveDurations });
-    const normalizeGraph = buildNormalizeGraph(
-      segmentFiles.length,
-      scale,
-      transitions.some((transition) => isDesignedTransition(transition.type))
-    );
+    const normalizeGraph = buildNormalizeGraph(segmentFiles.length, scale, needsCommonTimebase(transitions));
     const audioGraph = buildAudioGraph(
       transitions,
       audioInputIndex,

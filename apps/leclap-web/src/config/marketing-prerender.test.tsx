@@ -265,10 +265,15 @@ describe('evidence page', () => {
     );
   });
 
-  it('presents the two kinds of clip, then the cursor and sound capabilities, each from the English bundle', () => {
+  it('presents the two kinds of clip, then the cursor, sound, privacy and brand capabilities, each from the English bundle', () => {
     const html = pages.en['/evidence'];
     const clips = html.slice(html.indexOf('id="clips"'), html.indexOf('id="capabilities"'));
     const capabilities = html.slice(html.indexOf('id="capabilities"'), html.indexOf('id="trust"'));
+
+    expect(headingTexts(clips, 'h3')).toEqual([
+      escapeHtml(evidence.clips.items.phone.kind),
+      escapeHtml(evidence.clips.items.walkthrough.kind),
+    ]);
 
     for (const id of ['phone', 'walkthrough'] as const) {
       expect(clips).toContain(escapeHtml(evidence.clips.items[id].kind));
@@ -278,9 +283,15 @@ describe('evidence page', () => {
     expect(headingTexts(capabilities, 'h3')).toEqual([
       escapeHtml(evidence.capabilities.groups.cursor.title),
       escapeHtml(evidence.capabilities.groups.sound.title),
+      escapeHtml(evidence.capabilities.groups.privacy.title),
+      escapeHtml(evidence.capabilities.groups.brand.title),
     ]);
-    expect(capabilities.match(/<h4\b/g)).toHaveLength(8);
-    expect(capabilities).toContain('cursor.synthesize');
+    expect(capabilities.match(/<h4\b/g)).toHaveLength(14);
+
+    for (const code of ['cursor.synthesize', 'EVIDENCE_REDACT', 'cards.logoBeat', 'leclap brand &lt;url&gt;']) {
+      expect(capabilities, code).toContain(code);
+    }
+
     expect(html.indexOf('id="clips"')).toBeLessThan(html.indexOf('id="capabilities"'));
     expect(html.indexOf('id="capabilities"')).toBeLessThan(html.indexOf('id="trust"'));
   });

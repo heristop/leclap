@@ -1,9 +1,12 @@
 import { useTranslation } from 'react-i18next';
+import { cn } from '@/lib/utils';
 import { Settle } from '@/presentation/components/home/settle';
 import { EVIDENCE_CAPABILITIES } from './evidence-capabilities';
 
+const COLUMNS = { 2: 'lg:grid-cols-2', 3: 'lg:grid-cols-3', 4: 'lg:grid-cols-4' } as const;
+
 /**
- * What the cursor and the sound add to a clip, as two short groups of plain statements: titled rows under a hairline,
+ * What the clip adds around the capture (cursor, sound, privacy, brand), as short groups of plain statements: titled rows under a hairline,
  * no cards. Each group is a labelled list; the groups settle in one after the other and stand finished at rest.
  */
 export const EvidenceCapabilities = () => {
@@ -11,7 +14,7 @@ export const EvidenceCapabilities = () => {
 
   return (
     <div className="mx-auto grid max-w-5xl gap-14 sm:gap-16">
-      {EVIDENCE_CAPABILITIES.map(({ id, items }, groupIndex) => (
+      {EVIDENCE_CAPABILITIES.map(({ id, items, columns }, groupIndex) => (
         <Settle key={id} step={groupIndex}>
           <section aria-labelledby={`evidence-capabilities-${id}`}>
             <h3
@@ -20,7 +23,7 @@ export const EvidenceCapabilities = () => {
             >
               {t(`${id}.title`)}
             </h3>
-            <ul className="mt-6 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className={cn('mt-6 grid gap-x-10 gap-y-8 sm:grid-cols-2', COLUMNS[columns])}>
               {items.map(({ id: itemId, code }) => (
                 <li key={itemId} className="border-t border-border pt-4">
                   <h4 className="text-base font-semibold leading-snug text-balance">

@@ -123,7 +123,7 @@
           "kind": "Confronto",
           "title": "Desktop e telefono in un solo clip",
           "when": "Da usare quando c'è un prima da mostrare.",
-          "body": "La stessa modifica su desktop, poi su telefono, con il testo in una colonna accanto. Lo stesso render scrive anche l'anteprima in loop e il blocco della descrizione. 18 secondi."
+          "body": "La stessa modifica su desktop, poi su telefono, con il testo in una colonna accanto. Lo stesso render scrive anche l'anteprima in loop e il blocco della descrizione. Sul fermo immagine, una cornice segna l'area modificata e una breve etichetta la nomina. 18 secondi."
         },
         "walkthrough": {
           "kind": "Passo dopo passo",
@@ -134,9 +134,9 @@
       }
     },
     "capabilities": {
-      "eyebrow": "Cursore e suono",
-      "title": "Un puntatore da seguire, un suono che resta basso",
-      "subtitle": "Una registrazione di Playwright non mostra mai il mouse, quindi un flusso cliccato sembra andare da solo. LeClap disegna il puntatore.",
+      "eyebrow": "Oltre la cattura",
+      "title": "Cursore, suono, privacy, marchio",
+      "subtitle": "Una registrazione di Playwright non mostra il mouse e non protegge nemmeno un pixel privato. LeClap disegna il puntatore, nasconde i segreti e mette il tuo marchio sul risultato.",
       "groups": {
         "cursor": {
           "title": "Cursore",
@@ -177,6 +177,40 @@
             "music": {
               "title": "Un sottofondo musicale, se vuoi",
               "body": "Disattivato per impostazione predefinita. Porta il tuo file (src) o scegli un brano dalla libreria integrata (track); true sceglie quello predefinito."
+            }
+          }
+        },
+        "privacy": {
+          "title": "Privacy",
+          "items": {
+            "redact": {
+              "title": "Nascondi ciò che non va visto",
+              "body": "Segna fino a 8 aree di una cattura: un'e-mail, un token, il nome di un cliente. Vengono pixelate prima dell'adattamento, dello zoom e del fermo immagine, quindi nessun fotogramma mostra i pixel originali. Se l'oscuramento non si può applicare, il rendering si ferma invece di consegnare il segreto."
+            },
+            "selectors": {
+              "title": "Segnale dalla pagina",
+              "body": "Dai dei selettori invece delle coordinate e la ricetta di cattura scrive le aree. Un selettore che non trova nulla fa fallire l'esecuzione, invece di registrare una cattura non oscurata."
+            }
+          }
+        },
+        "brand": {
+          "title": "Il tuo marchio",
+          "items": {
+            "house": {
+              "title": "Scritto una volta, usato ovunque",
+              "body": "Nome del progetto, logotipo, logo, icona e tema stanno in un solo file. Ogni pull request scrive solo il proprio contenuto."
+            },
+            "theme": {
+              "title": "Un tema dal tuo sito",
+              "body": "Punta la CLI a un URL e ne ricava un tema dal sito online."
+            },
+            "logoBeat": {
+              "title": "Un logo animato in apertura",
+              "body": "Un logo animato prima della scheda d'intro, con jingle opzionale."
+            },
+            "looks": {
+              "title": "Tre stili inclusi",
+              "body": "Chiaro, scuro o lo stile della casa di LeClap, scelto per id del modello."
             }
           }
         }

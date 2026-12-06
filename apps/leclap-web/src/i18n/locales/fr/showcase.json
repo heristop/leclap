@@ -123,7 +123,7 @@
           "kind": "Comparaison",
           "title": "Ordinateur et téléphone dans un seul clip",
           "when": "À utiliser quand il y a un avant à montrer.",
-          "body": "La même modification sur ordinateur, puis sur téléphone, le texte en colonne à côté. Le même rendu écrit aussi l'aperçu en boucle et le bloc de description. 18 secondes."
+          "body": "La même modification sur ordinateur, puis sur téléphone, le texte en colonne à côté. Le même rendu écrit aussi l'aperçu en boucle et le bloc de description. Sur l'arrêt sur image, un cadre marque la zone modifiée et une courte légende la nomme. 18 secondes."
         },
         "walkthrough": {
           "kind": "Pas-à-pas",
@@ -134,9 +134,9 @@
       }
     },
     "capabilities": {
-      "eyebrow": "Curseur et son",
-      "title": "Un pointeur à suivre, un son qui reste discret",
-      "subtitle": "Un enregistrement Playwright ne montre jamais la souris : le parcours semble se dérouler tout seul. LeClap dessine le pointeur.",
+      "eyebrow": "Au-delà de la capture",
+      "title": "Curseur, son, confidentialité, marque",
+      "subtitle": "Un enregistrement Playwright ne montre pas la souris, mais montre tous les pixels privés. LeClap dessine le pointeur, masque les secrets et met votre marque sur le résultat.",
       "groups": {
         "cursor": {
           "title": "Curseur",
@@ -177,6 +177,40 @@
             "music": {
               "title": "Une musique de fond, si vous voulez",
               "body": "Désactivée par défaut. Apportez votre fichier (src) ou choisissez un morceau de la bibliothèque intégrée (track) ; true prend celui par défaut."
+            }
+          }
+        },
+        "privacy": {
+          "title": "Confidentialité",
+          "items": {
+            "redact": {
+              "title": "Masquez ce qui ne doit pas se voir",
+              "body": "Marquez jusqu'à 8 zones d'une capture : un e-mail, un jeton, un nom de client. Elles sont pixellisées avant l'ajustement, le zoom et l'arrêt sur image, donc aucune image ne montre les pixels d'origine. Si le masquage ne peut pas s'appliquer, le rendu s'arrête au lieu de livrer le secret."
+            },
+            "selectors": {
+              "title": "Marquez-les depuis la page",
+              "body": "Donnez des sélecteurs plutôt que des coordonnées, et la recette de capture écrit les zones. Un sélecteur qui ne trouve rien fait échouer l'exécution, plutôt que d'enregistrer une capture non masquée."
+            }
+          }
+        },
+        "brand": {
+          "title": "Votre marque",
+          "items": {
+            "house": {
+              "title": "Écrit une fois, utilisé partout",
+              "body": "Nom du projet, logotype, logo, icône et thème tiennent dans un seul fichier. Chaque pull request n'écrit que son propre contenu."
+            },
+            "theme": {
+              "title": "Un thème tiré de votre site",
+              "body": "Pointez la CLI vers une URL et elle en tire un thème depuis le site en ligne."
+            },
+            "logoBeat": {
+              "title": "Un logo animé en ouverture",
+              "body": "Un logo animé avant la carte d'intro, avec un jingle en option."
+            },
+            "looks": {
+              "title": "Trois styles livrés",
+              "body": "Clair, sombre, ou le style maison de LeClap, choisi par identifiant de modèle."
             }
           }
         }

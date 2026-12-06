@@ -123,7 +123,7 @@
           "kind": "Compare",
           "title": "Desktop and phone in one clip",
           "when": "Use it when there is a before to show.",
-          "body": "The same change on a desktop, then on a phone with its copy in a column beside it. One render also writes the looping preview and the description block. 18 seconds."
+          "body": "The same change on a desktop, then on a phone with its copy in a column beside it. One render also writes the looping preview and the description block. On the freeze, a ring marks the changed area and a short callout names it. 18 seconds."
         },
         "walkthrough": {
           "kind": "Walkthrough",
@@ -134,9 +134,9 @@
       }
     },
     "capabilities": {
-      "eyebrow": "Cursor and sound",
-      "title": "A pointer to follow, sound that stays low",
-      "subtitle": "A Playwright recording never shows the mouse, so a clicked-through flow looks like it runs by itself. LeClap draws the pointer.",
+      "eyebrow": "Beyond the capture",
+      "title": "Cursor, sound, privacy, brand",
+      "subtitle": "A Playwright recording shows no mouse, and every private pixel. LeClap draws the pointer, hides the secrets and puts your brand on the result.",
       "groups": {
         "cursor": {
           "title": "Cursor",
@@ -177,6 +177,40 @@
             "music": {
               "title": "An optional music bed",
               "body": "Off by default. Bring your own file (src) or pick a track from the built-in library (track); true picks the default one."
+            }
+          }
+        },
+        "privacy": {
+          "title": "Privacy",
+          "items": {
+            "redact": {
+              "title": "Hide what must not be seen",
+              "body": "Mark up to 8 regions of a capture: an email, a token, a customer name. They are pixelated before the fit, the zoom and the freeze, so no frame shows the source pixels. If the redaction cannot be applied, the render stops instead of shipping the secret."
+            },
+            "selectors": {
+              "title": "Mark them from the page",
+              "body": "Give selectors instead of coordinates and the capture recipe writes the regions. A selector that matches nothing fails the run, rather than record an unredacted capture."
+            }
+          }
+        },
+        "brand": {
+          "title": "Your brand",
+          "items": {
+            "house": {
+              "title": "Written once, used everywhere",
+              "body": "Project name, wordmark, logo, icon and theme live in one file. Each pull request only writes its own content."
+            },
+            "theme": {
+              "title": "A theme from your site",
+              "body": "Point the CLI at a URL and it pulls a theme from the live site."
+            },
+            "logoBeat": {
+              "title": "An opening logo beat",
+              "body": "An animated logo before the intro card, with an optional jingle."
+            },
+            "looks": {
+              "title": "Three looks in the box",
+              "body": "Light, dark, or LeClap's own house look, picked by template id."
             }
           }
         }

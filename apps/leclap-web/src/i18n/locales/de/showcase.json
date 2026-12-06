@@ -123,7 +123,7 @@
           "kind": "Vergleich",
           "title": "Desktop und Smartphone in einem Clip",
           "when": "Passt, wenn es ein Vorher zu zeigen gibt.",
-          "body": "Dieselbe Änderung auf dem Desktop, dann auf dem Smartphone, der Text in einer Spalte daneben. Derselbe Render schreibt auch die Endlosvorschau und den Beschreibungsblock. 18 Sekunden."
+          "body": "Dieselbe Änderung auf dem Desktop, dann auf dem Smartphone, der Text in einer Spalte daneben. Derselbe Render schreibt auch die Endlosvorschau und den Beschreibungsblock. Im Standbild markiert ein Rahmen den geänderten Bereich und ein kurzer Hinweis benennt ihn. 18 Sekunden."
         },
         "walkthrough": {
           "kind": "Rundgang",
@@ -134,9 +134,9 @@
       }
     },
     "capabilities": {
-      "eyebrow": "Cursor und Ton",
-      "title": "Ein Zeiger zum Mitverfolgen, Ton, der leise bleibt",
-      "subtitle": "Eine Playwright-Aufnahme zeigt nie die Maus, ein durchgeklickter Ablauf wirkt daher wie von selbst gesteuert. LeClap zeichnet den Zeiger.",
+      "eyebrow": "Über die Aufnahme hinaus",
+      "title": "Cursor, Ton, Datenschutz, Marke",
+      "subtitle": "Eine Playwright-Aufnahme zeigt keine Maus und schützt keinen privaten Pixel. LeClap zeichnet den Zeiger, verdeckt die Geheimnisse und setzt Ihre Marke auf das Ergebnis.",
       "groups": {
         "cursor": {
           "title": "Cursor",
@@ -177,6 +177,40 @@
             "music": {
               "title": "Optional ein Musikteppich",
               "body": "Standardmäßig aus. Eigene Datei (src) mitbringen oder einen Titel aus der eingebauten Bibliothek (track) wählen; true nimmt den Standardtitel."
+            }
+          }
+        },
+        "privacy": {
+          "title": "Datenschutz",
+          "items": {
+            "redact": {
+              "title": "Verdecken, was niemand sehen soll",
+              "body": "Markieren Sie bis zu 8 Bereiche einer Aufnahme: eine E-Mail-Adresse, ein Token, einen Kundennamen. Sie werden vor Anpassung, Zoom und Standbild verpixelt, kein Bild zeigt also die Originalpixel. Lässt sich die Schwärzung nicht anwenden, bricht das Rendern ab, statt das Geheimnis auszuliefern."
+            },
+            "selectors": {
+              "title": "Direkt von der Seite markieren",
+              "body": "Geben Sie Selektoren statt Koordinaten an, das Aufnahmerezept schreibt die Bereiche. Ein Selektor ohne Treffer lässt den Lauf scheitern, statt eine unverdeckte Aufnahme zu speichern."
+            }
+          }
+        },
+        "brand": {
+          "title": "Ihre Marke",
+          "items": {
+            "house": {
+              "title": "Einmal geschrieben, überall genutzt",
+              "body": "Projektname, Wortmarke, Logo, Icon und Theme stehen in einer Datei. Jeder Pull Request schreibt nur seinen eigenen Inhalt."
+            },
+            "theme": {
+              "title": "Ein Theme von Ihrer Website",
+              "body": "Richten Sie die CLI auf eine URL, und sie zieht ein Theme von der Live-Seite."
+            },
+            "logoBeat": {
+              "title": "Ein Logo-Auftakt",
+              "body": "Ein animiertes Logo vor der Intro-Karte, auf Wunsch mit Jingle."
+            },
+            "looks": {
+              "title": "Drei Looks im Paket",
+              "body": "Hell, dunkel oder der Hauslook von LeClap, per Vorlagen-ID gewählt."
             }
           }
         }

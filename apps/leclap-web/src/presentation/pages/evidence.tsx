@@ -75,11 +75,8 @@ const Clips = () => {
                   videoClassName="h-full w-full object-cover"
                 />
                 <div className="mt-6 text-center lg:text-left">
-                  <p className="text-xs font-semibold uppercase tracking-[0.3em] text-brand-700 dark:text-brand-300">
+                  <h3 className="font-display text-xl font-bold uppercase leading-tight tracking-[0.02em] text-balance">
                     {t(`clips.items.${id}.kind`)}
-                  </p>
-                  <h3 className="mt-2 font-display text-xl font-bold uppercase leading-tight tracking-[0.02em] text-balance">
-                    {t(`clips.items.${id}.title`)}
                   </h3>
                   <p className="mt-2 text-base font-medium leading-relaxed text-foreground text-pretty">
                     {t(`clips.items.${id}.when`)}
@@ -97,7 +94,7 @@ const Clips = () => {
   );
 };
 
-/** What the cursor and the sound add, listed as short user benefits. */
+/** What the cursor, the sound, the privacy and the brand add, listed as short user benefits. */
 const Capabilities = () => {
   const { t } = useTranslation('showcase', { keyPrefix: 'evidencePage' });
 
@@ -195,7 +192,7 @@ const Film = () => {
 
 // /evidence: the homepage's "pull request evidence in CI" card, told in full. The hero states it with the film
 // under it, one pull request fills in as the page scrolls (the landing's scroll system, pinned on desktop, panel by
-// panel on a phone), the two kinds of clip follow (a comparison and a walkthrough), then what the cursor and the sound add, then why the clip can be trusted,
+// panel on a phone), the two kinds of clip follow (a comparison and a walkthrough), then what the cursor, the sound, the redaction and the brand add, then why the clip can be trusted,
 // each claim beside its proof, and how to start. Every block stands finished at rest, in the prerender and under
 // reduced motion. overflow-x-clip, not overflow-hidden, so the pinned stage still sticks.
 export const Evidence = () => {

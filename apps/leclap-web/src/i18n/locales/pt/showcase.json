@@ -123,7 +123,7 @@
           "kind": "Comparação",
           "title": "Desktop e celular em um só clipe",
           "when": "Use quando há um antes para mostrar.",
-          "body": "A mesma mudança no desktop, depois no celular, com o texto numa coluna ao lado. A mesma renderização também gera a prévia em loop e o bloco de descrição. 18 segundos."
+          "body": "A mesma mudança no desktop, depois no celular, com o texto numa coluna ao lado. A mesma renderização também gera a prévia em loop e o bloco de descrição. No quadro congelado, uma moldura marca a área alterada e um rótulo curto a nomeia. 18 segundos."
         },
         "walkthrough": {
           "kind": "Passo a passo",
@@ -134,9 +134,9 @@
       }
     },
     "capabilities": {
-      "eyebrow": "Cursor e som",
-      "title": "Um ponteiro para seguir, um som que fica baixo",
-      "subtitle": "Uma gravação do Playwright nunca mostra o mouse, então um fluxo clicado parece andar sozinho. O LeClap desenha o ponteiro.",
+      "eyebrow": "Além da captura",
+      "title": "Cursor, som, privacidade, marca",
+      "subtitle": "Uma gravação do Playwright não mostra o mouse e não protege um pixel privado sequer. O LeClap desenha o ponteiro, esconde os segredos e põe a sua marca no resultado.",
       "groups": {
         "cursor": {
           "title": "Cursor",
@@ -177,6 +177,40 @@
             "music": {
               "title": "Uma trilha de fundo, se quiser",
               "body": "Desligada por padrão. Traga seu arquivo (src) ou escolha uma faixa da biblioteca integrada (track); true escolhe a padrão."
+            }
+          }
+        },
+        "privacy": {
+          "title": "Privacidade",
+          "items": {
+            "redact": {
+              "title": "Esconda o que não deve ser visto",
+              "body": "Marque até 8 regiões de uma captura: um e-mail, um token, o nome de um cliente. Elas são pixeladas antes do ajuste, do zoom e do quadro congelado, então nenhum quadro mostra os pixels originais. Se a ocultação não puder ser aplicada, a renderização para em vez de entregar o segredo."
+            },
+            "selectors": {
+              "title": "Marque a partir da página",
+              "body": "Dê seletores em vez de coordenadas e a receita de captura escreve as regiões. Um seletor que não encontra nada faz a execução falhar, em vez de gravar uma captura sem ocultação."
+            }
+          }
+        },
+        "brand": {
+          "title": "Sua marca",
+          "items": {
+            "house": {
+              "title": "Escrito uma vez, usado em todo lugar",
+              "body": "Nome do projeto, logotipo, logo, ícone e tema ficam em um só arquivo. Cada pull request escreve apenas o próprio conteúdo."
+            },
+            "theme": {
+              "title": "Um tema tirado do seu site",
+              "body": "Aponte a CLI para uma URL e ela tira um tema do site no ar."
+            },
+            "logoBeat": {
+              "title": "Um logo animado de abertura",
+              "body": "Um logo animado antes do cartão de intro, com jingle opcional."
+            },
+            "looks": {
+              "title": "Três estilos incluídos",
+              "body": "Claro, escuro ou o estilo próprio do LeClap, escolhido pelo id do modelo."
             }
           }
         }

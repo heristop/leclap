@@ -1,0 +1,131 @@
+{
+  "fps": 30,
+  "frameCount": 1602,
+  "moments": [
+    {
+      "frame": 0,
+      "label": "start",
+      "time": 0
+    },
+    {
+      "frame": 1,
+      "label": "f1 first motion",
+      "time": 0.03333333333333333
+    },
+    {
+      "frame": 15,
+      "label": "0.5 s",
+      "time": 0.5
+    },
+    {
+      "frame": 87,
+      "label": "cut 1 −2f",
+      "time": 2.9
+    },
+    {
+      "frame": 91,
+      "label": "cut 1 +2f",
+      "time": 3.033333333333333
+    },
+    {
+      "frame": 204,
+      "label": "cut 2 −2f",
+      "time": 6.8
+    },
+    {
+      "frame": 208,
+      "label": "cut 2 +2f",
+      "time": 6.933333333333334
+    },
+    {
+      "frame": 375,
+      "label": "compare_desktop mid-hold",
+      "time": 12.5
+    },
+    {
+      "frame": 495,
+      "label": "cut 3 −2f",
+      "time": 16.5
+    },
+    {
+      "frame": 499,
+      "label": "cut 3 +2f",
+      "time": 16.633333333333333
+    },
+    {
+      "frame": 588,
+      "label": "compare_phone mid-hold",
+      "time": 19.6
+    },
+    {
+      "frame": 708,
+      "label": "cut 4 −2f",
+      "time": 23.6
+    },
+    {
+      "frame": 712,
+      "label": "cut 4 +2f",
+      "time": 23.733333333333334
+    },
+    {
+      "frame": 849,
+      "label": "compare_checkout mid-hold",
+      "time": 28.3
+    },
+    {
+      "frame": 963,
+      "label": "cut 5 −2f",
+      "time": 32.1
+    },
+    {
+      "frame": 967,
+      "label": "cut 5 +2f",
+      "time": 32.233333333333334
+    },
+    {
+      "frame": 990,
+      "label": "compare_tour mid-step 1",
+      "time": 33
+    },
+    {
+      "frame": 1071,
+      "label": "compare_tour mid-step 2",
+      "time": 35.7
+    },
+    {
+      "frame": 1197,
+      "label": "compare_tour mid-step 3",
+      "time": 39.9
+    },
+    {
+      "frame": 1317,
+      "label": "compare_tour mid-step 4",
+      "time": 43.9
+    },
+    {
+      "frame": 1368,
+      "label": "cut 6 −2f",
+      "time": 45.6
+    },
+    {
+      "frame": 1372,
+      "label": "cut 6 +2f",
+      "time": 45.733333333333334
+    },
+    {
+      "frame": 1506,
+      "label": "cut 7 −2f",
+      "time": 50.2
+    },
+    {
+      "frame": 1510,
+      "label": "cut 7 +2f",
+      "time": 50.333333333333336
+    },
+    {
+      "frame": 1601,
+      "label": "last frame",
+      "time": 53.36666666666667
+    }
+  ]
+}

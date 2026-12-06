@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { MotionConfig } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { Seo } from '@/presentation/components/Seo';
@@ -12,6 +13,7 @@ import { FilmPlayer } from '@/presentation/components/home/film-player';
 import { filmAsset, filmLang } from '@/presentation/components/home/films';
 import { PillarSection } from '@/presentation/components/home/pillar-section';
 import { usePromoOrientation } from '@/presentation/components/home/use-promo-orientation';
+import { Reveal } from '@/presentation/components/home/reveal';
 import { Settle } from '@/presentation/components/home/settle';
 
 const EXAMPLE_URL = 'https://github.com/heristop/leclap/tree/main/examples/agentic-pr-video';
@@ -66,7 +68,10 @@ const Clips = () => {
         <ul className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-2 lg:gap-8">
           {EVIDENCE_CLIPS.map(({ id, file }, index) => (
             <li key={id}>
-              <Settle step={index}>
+              <Reveal
+                className="[--reveal-step:0] lg:[--reveal-step:var(--column)]"
+                style={{ '--column': index } as CSSProperties}
+              >
                 <VideoPlayer
                   src={`/videos/home/evidence/${file}.mp4`}
                   poster={`/videos/home/evidence/${file}.webp`}
@@ -85,7 +90,7 @@ const Clips = () => {
                     {t(`clips.items.${id}.body`)}
                   </p>
                 </div>
-              </Settle>
+              </Reveal>
             </li>
           ))}
         </ul>

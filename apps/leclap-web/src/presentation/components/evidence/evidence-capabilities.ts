@@ -8,15 +8,12 @@ export interface EvidenceCapability {
 
 export interface EvidenceCapabilityGroup {
   id: 'cursor' | 'sound' | 'privacy' | 'brand';
-  /** Columns of the group's grid from `lg` up: its items, at least two, and three for a group of more than four. */
-  columns: 2 | 3 | 4;
   items: readonly EvidenceCapability[];
 }
 
 export const EVIDENCE_CAPABILITIES: readonly EvidenceCapabilityGroup[] = [
   {
     id: 'cursor',
-    columns: 3,
     items: [
       { id: 'glide' },
       { id: 'click' },
@@ -28,7 +25,6 @@ export const EVIDENCE_CAPABILITIES: readonly EvidenceCapabilityGroup[] = [
   },
   {
     id: 'sound',
-    columns: 2,
     items: [
       { id: 'clickSound', code: 'cursor.click.sound' },
       { id: 'music', code: 'music' },
@@ -36,7 +32,6 @@ export const EVIDENCE_CAPABILITIES: readonly EvidenceCapabilityGroup[] = [
   },
   {
     id: 'privacy',
-    columns: 2,
     items: [
       { id: 'redact', code: 'sides[].redact' },
       { id: 'selectors', code: 'EVIDENCE_REDACT' },
@@ -44,7 +39,6 @@ export const EVIDENCE_CAPABILITIES: readonly EvidenceCapabilityGroup[] = [
   },
   {
     id: 'brand',
-    columns: 4,
     items: [
       { id: 'house', code: 'leclap.config.json' },
       { id: 'theme', code: 'leclap brand <url>' },

@@ -12,12 +12,6 @@ describe('evidence capabilities', () => {
     expect(EVIDENCE_CAPABILITIES.map(({ id }) => id)).toEqual(['cursor', 'sound', 'privacy', 'brand']);
   });
 
-  it('lays each group out in two to four columns, as many as it has items up to four', () => {
-    for (const { items, columns } of EVIDENCE_CAPABILITIES) {
-      expect(columns).toBe(Math.min(Math.max(items.length, 2), items.length > 4 ? 3 : 4));
-    }
-  });
-
   it('names each capability once', () => {
     const ids = EVIDENCE_CAPABILITIES.flatMap(({ items }) => items.map(({ id }) => id));
 

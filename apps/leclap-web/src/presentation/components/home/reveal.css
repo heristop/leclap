@@ -1,0 +1,28 @@
+/* The once-only reveal (reveal.tsx): from a block that waits a little low, a little faint and a touch soft, to the
+   block as it is, over 450 ms on the landing's scroll curve, `--reveal-step` x 50 ms late. The script puts
+   `data-reveal="pending"` on a block below the fold and `done` when it is seen; without that attribute nothing here
+   applies, so the static HTML is finished. Reduced motion never gets the pending state, and the rule below is the
+   belt for a preference that changes after mount. */
+
+.reveal[data-reveal='pending'] {
+  opacity: 0;
+  translate: 0 0.75rem;
+  filter: blur(4px);
+}
+
+.reveal[data-reveal='done'] {
+  transition:
+    opacity 450ms var(--ease-scroll),
+    translate 450ms var(--ease-scroll),
+    filter 450ms var(--ease-scroll);
+  transition-delay: calc(var(--reveal-step, 0) * 50ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal[data-reveal] {
+    opacity: 1;
+    translate: none;
+    filter: none;
+    transition: none;
+  }
+}

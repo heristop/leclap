@@ -75,7 +75,8 @@ function stepMoments(timeline: ShowcaseTimeline, frameAt: (time: number) => numb
 }
 
 /**
- * The moments every contact sheet is taken at: 0.0 s, 0.5 s, two frames either side of each cut, the middle of
+ * The moments every contact sheet is taken at: 0.0 s, frame 1 (the first motion: frame 0 can be a held still, so
+ * a jump between the two shows), 0.5 s, two frames either side of each cut, the middle of
  * each hold and each walkthrough step, and the last frame. One moment per frame, in frame order, inside the video.
  */
 export function fixedMoments(timeline: ShowcaseTimeline, frameCount: number): Moment[] {
@@ -85,6 +86,7 @@ export function fixedMoments(timeline: ShowcaseTimeline, frameCount: number): Mo
 
   const candidates = [
     { frame: 0, label: 'start' },
+    { frame: 1, label: 'f1 first motion' },
     { frame: frameAt(0.5), label: '0.5 s' },
     ...cutMoments(timeline, frameAt),
     ...holdMoments(timeline, frameAt),
@@ -104,6 +106,29 @@ export function fixedMoments(timeline: ShowcaseTimeline, frameCount: number): Mo
       return true;
     })
     .map((moment) => ({ ...moment, time: moment.frame / timeline.fps }));
+}
+
+const SHEET_FILE = /^(?:moments|per-section)-\d+\.webp$/;
+
+/** The contact sheets among `files` (an output folder's listing): a run removes them first, so none outlives it. */
+export function staleSheets(files: string[]): string[] {
+  return files.filter((file) => SHEET_FILE.test(file));
+}
+
+/**
+ * Why content.json's tour steps don't match the times record.ts clicks at (`clicks`), or null when they do: the
+ * synthesized cursor clicks at each step's `at`, so the take must click the page then, step for step.
+ */
+export function tourStepsProblem(steps: { at: number }[], clicks: number[]): string | null {
+  if (steps.length !== clicks.length) {
+    return `content.json: the tour has ${steps.length} steps, record.ts clicks ${clicks.length}`;
+  }
+
+  const moved = steps.findIndex((step, index) => step.at !== clicks[index]);
+
+  if (moved === -1) return null;
+
+  return `content.json: tour step ${moved + 1} is not at ${clicks[moved]} s, where record.ts clicks it`;
 }
 
 /** The caption burnt under a tile, escaped for drawtext: `mm\:ss.cc  f<frame>  <label>`. */
@@ -151,6 +176,10 @@ interface Content {
   [key: string]: unknown;
 }
 
+/**
+ * A content side with a fresh recording's trim, highlight and redactions. A recording without a highlight or
+ * redactions keeps the side's old ones: re-recording never drops a mark someone set by hand.
+ */
 function withSide(side: Record<string, unknown>, recorded: SideRecording | undefined): Record<string, unknown> {
   if (!recorded) return side;
 

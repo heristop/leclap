@@ -1,19 +1,20 @@
 // The evidence showcase's review rig: renders the showcase with today's `evidence-house` and writes contact sheets
-// of fixed moments (0.0 s, 0.5 s, two frames either side of each cut, the middle of each hold and each walkthrough
-// step, the last frame) plus `leclap snapshot --per-section --sheet`, so every change to the template is compared
-// against the same frames.
+// of fixed moments (0.0 s, frame 1, 0.5 s, two frames either side of each cut, the middle of each hold and each
+// walkthrough step, the last frame) plus `leclap snapshot --per-section --sheet`, so every change to the template
+// is compared against the same frames.
 //
 //   node examples/evidence-showcase/rig.ts [--out <dir>]      (from the repository root)
 //
 // It renders from the committed inputs only (raw/, media/, content.json, leclap.config.json), so a clean checkout
-// gives the same frames; record.ts re-shoots them. <dir> (default .github/pr-media/evidence-showcase-baseline) receives the video, its poster, moments.json and the
-// sheets as still WebP. Needs the engine and CLI dist built, and an FFmpeg with drawtext and libwebp on PATH.
+// gives the same frames; record.ts re-shoots them. <dir> (default .github/pr-media/evidence-showcase-baseline)
+// receives the video, its poster, moments.json and the sheets as still WebP; sheets left by an earlier run go first.
+// Needs the engine and CLI dist built, and an FFmpeg with drawtext and libwebp on PATH.
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { fixedMoments, sheetLabel, type ShowcaseTimeline } from './rig-helpers.ts';
+import { fixedMoments, sheetLabel, staleSheets, type ShowcaseTimeline } from './rig-helpers.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, '../..');
@@ -49,6 +50,8 @@ function pad3(index: number): string {
 fresh(work);
 mkdirSync(out, { recursive: true });
 
+for (const file of staleSheets(readdirSync(out))) rmSync(path.join(out, file));
+
 // 1. The render, as the pr-evidence skill makes it.
 const video = path.join(work, `${VIDEO}.mp4`);
 
@@ -73,9 +76,16 @@ const pick = `select='${select}',scale=${TILE.width}:${TILE.height}`;
 
 ffmpeg(['-i', video, '-vf', pick, '-fps_mode', 'passthrough', path.join(frames, '%03d.png')]);
 
+const extracted = readdirSync(frames).toSorted();
+
+// A tile captioned with another moment's label is worse than no sheet: the select must have found every frame.
+if (extracted.length !== moments.length) {
+  throw new Error(`extracted ${extracted.length} frames for ${moments.length} moments from ${video}`);
+}
+
 const tiles = fresh(path.join(work, 'tiles'));
 
-for (const [index, file] of readdirSync(frames).toSorted().entries()) {
+for (const [index, file] of extracted.entries()) {
   const caption = sheetLabel(moments[index]).replaceAll("'", '');
   const captionBand = `pad=${TILE.width}:${TILE.height + TILE.caption}:0:0:color=0x0c0d11`;
   const text = `drawtext=fontfile=${font}:text='${caption}':x=12:y=${TILE.height + 9}:fontsize=18:fontcolor=0xf7f7f8`;
@@ -108,16 +118,10 @@ console.log(leclap(['snapshot', ...SHOWCASE, '--per-section', '--sheet', '3x3', 
 
 const sheets = readdirSync(snapshots).filter((file) => file.includes('sheet') && file.endsWith('.png'));
 
+if (sheets.length === 0) throw new Error(`leclap snapshot --sheet wrote no sheet in ${snapshots}`);
+
 for (const [index, file] of sheets.toSorted().entries()) {
-  ffmpeg([
-    '-i',
-    path.join(snapshots, file),
-    '-c:v',
-    'libwebp',
-    '-quality',
-    '82',
-    path.join(out, `per-section-${index + 1}.webp`),
-  ]);
+  ffmpeg(['-i', path.join(snapshots, file), ...WEBP, path.join(out, `per-section-${index + 1}.webp`)]);
 }
 
 // The manifest stays in build/rig: it records the absolute paths of the inputs, which are this machine's.

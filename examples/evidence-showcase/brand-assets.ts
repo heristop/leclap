@@ -25,7 +25,8 @@ function clamp01(value: number): number {
 function mark(px: number): string {
   return (
     `<div style="width:${px}px;height:${px}px;border-radius:${px * 0.24}px;background:#b4532a;display:flex;` +
-    `align-items:center;justify-content:center;font:${px * 0.5}px Georgia,serif;color:#faf7f2;letter-spacing:-1px">k&amp;</div>`
+    `align-items:center;justify-content:center;font:${px * 0.5}px Georgia,serif;color:#faf7f2;` +
+    `letter-spacing:-1px">k&amp;</div>`
   );
 }
 
@@ -41,14 +42,15 @@ const WORDMARK =
 function lockup(withMark: boolean, progress: number): string {
   const markIn = clamp01(progress * 2.5);
   const wordIn = clamp01(progress * 2.5 - 0.5);
-  const markLayer = withMark
-    ? `<div style="position:absolute;left:210px;top:210px;opacity:${markIn};transform:scale(${0.8 + 0.2 * ease(markIn)})">${mark(120)}</div>`
-    : '';
+  const markScale = 0.8 + 0.2 * ease(markIn);
+  const markStyle = `position:absolute;left:210px;top:210px;opacity:${markIn};transform:scale(${markScale})`;
+  const markLayer = withMark ? `<div style="${markStyle}">${mark(120)}</div>` : '';
+  const wordShift = -24 * (1 - ease(wordIn));
+  const wordStyle = `position:absolute;left:362px;top:212px;opacity:${wordIn};transform:translateX(${wordShift}px)`;
 
   return (
     `<div style="position:relative;width:${MEDIA.width}px;height:${MEDIA.height}px;overflow:hidden">${markLayer}` +
-    `<div style="position:absolute;left:362px;top:212px;opacity:${wordIn};transform:translateX(${-24 * (1 - ease(wordIn))}px)">` +
-    `${WORDMARK}</div></div>`
+    `<div style="${wordStyle}">${WORDMARK}</div></div>`
   );
 }
 

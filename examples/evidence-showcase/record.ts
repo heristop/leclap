@@ -2,7 +2,10 @@
 // with, and the brand assets the house style names. Before and after are the shop's two variants (?v=before|after),
 // driven by the same flow, so both sides run real pages with real copy.
 //
-//   node examples/evidence-showcase/record.ts            (from the repository root)
+//   node examples/evidence-showcase/record.ts [--only <viewport>]     (from the repository root)
+//
+// --only desktop|phone|checkout|tour re-shoots one viewport's takes and leaves the other captures, their content
+// and media/ as they are.
 //
 // Overwrites the committed inputs rig.ts renders from: raw/*.webm, the captures; raw/*.cursor.json, their pointer
 // tracks; media/, the logo beat, its jingle, the mark and the cursor (brand-assets.ts); and the trims and rects of
@@ -12,11 +15,13 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { parseArgs } from 'node:util';
 import { recordCursor } from '../evidence-ci/capture-cursor.mjs';
 import { brandAssets } from './brand-assets.ts';
 import { chromium, inSequence, type Page } from './browser.ts';
 import {
   applyRecording,
+  tourStepsProblem,
   captureRect,
   focusAround,
   type Box,
@@ -28,11 +33,12 @@ import {
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const RAW = path.join(here, 'raw');
-const TRACKS = path.join(here, 'raw');
+// Playwright writes each take under a random name here; record() renames it into raw/ once the take is whole.
+const TAKES = path.join(here, 'build/takes');
 const SHOP = pathToFileURL(path.join(here, 'shop')).href;
 const FPS = 30;
 // A made-up customer: the checkout capture types these, and the video pixelates both fields.
-const EMAIL = 'camille.durand@larkpost.com';
+const EMAIL = 'camille.durand@example.com';
 const CARD_WITH_TYPO = '4242424242424241';
 
 const DESKTOP: Size = { width: 1024, height: 768 };
@@ -147,7 +153,7 @@ type Extra = Omit<SideRecording, 'trim'> & { spotlight?: Rect; focus?: (Rect | n
 /** Records `shot` while `flow` drives it; resolves with the side's trim and what the flow measured. */
 async function record(shot: Shot, flow: (take: Take) => Promise<Extra>): Promise<SideRecording & Extra> {
   const browser = await chromium.launch();
-  const context = await browser.newContext({ viewport: shot.size, recordVideo: { dir: RAW, size: shot.size } });
+  const context = await browser.newContext({ viewport: shot.size, recordVideo: { dir: TAKES, size: shot.size } });
   const page = await context.newPage();
   const started = performance.now();
   const cursor = recordCursor(page, { size: shot.size });
@@ -171,7 +177,7 @@ async function record(shot: Shot, flow: (take: Take) => Promise<Extra>): Promise
   renameSync(await video.path(), path.join(RAW, `${shot.name}.webm`));
 
   if (shot.track !== false) {
-    writeFileSync(path.join(TRACKS, `${shot.name}.cursor.json`), `${JSON.stringify(take.track(), null, 2)}\n`);
+    writeFileSync(path.join(RAW, `${shot.name}.cursor.json`), `${JSON.stringify(take.track(), null, 2)}\n`);
   }
 
   console.log(`${shot.name}.webm  trim ${ready.toFixed(2)} s`);
@@ -215,11 +221,21 @@ function phone(variant: 'before' | 'after') {
   });
 }
 
+// The fields the video pixelates: the email and the whole card (number, expiry, CVC).
+const PRIVATE_FIELDS = ['#email', '#card', '#exp', '#cvc'];
+
 async function fieldRects(take: Take): Promise<Rect[]> {
-  return [captureRect(await take.box('#email'), DESKTOP, 2), captureRect(await take.box('#card'), DESKTOP, 2)];
+  const rects: Rect[] = [];
+
+  await inSequence(PRIVATE_FIELDS, async (selector) => {
+    rects.push(captureRect(await take.box(selector), DESKTOP, 2));
+  });
+
+  return rects;
 }
 
-/** Checkout: the email and a card number with one wrong digit are typed, then Pay is pressed. */
+/** Checkout: the email and a card number with one wrong digit are typed, then Pay is pressed. Every payment
+ * field is pixelated, so no part of the card shows. */
 function checkout(variant: 'before' | 'after') {
   const shot = {
     name: `checkout-${variant}`,
@@ -246,7 +262,7 @@ function checkout(variant: 'before' | 'after') {
     await take.click(3.95);
     await take.at(4.6);
 
-    // Both fields at their widest over the clip: the redaction never lets a pixel of them through.
+    // Every field at its widest over the clip: the redaction never lets a pixel of them through.
     const redact = (await fieldRects(take)).map((rect, index) => union(atStart[index], rect));
 
     // Before: the field the error will be about, unmarked at the freeze. After: the field and its error.
@@ -301,33 +317,60 @@ function side(recorded: SideRecording): SideRecording {
   };
 }
 
-async function main() {
-  mkdirSync(RAW, { recursive: true });
-  mkdirSync(TRACKS, { recursive: true });
-  await brandAssets(here);
+const VIEWPORTS = ['desktop', 'phone', 'checkout', 'tour'] as const;
 
-  const desktopSides = [await desktop('before'), await desktop('after')];
-  const phoneSides = [await phone('before'), await phone('after')];
-  const checkoutSides = [await checkout('before'), await checkout('after')];
-  const walk = await tour();
-  const recording: Recording = {
-    desktop: { sides: desktopSides.map(side) },
-    phone: { sides: phoneSides.map(side), ...(phoneSides[1].spotlight && { spotlight: phoneSides[1].spotlight }) },
-    checkout: { sides: checkoutSides.map(side) },
-    tour: { sides: [side(walk)], ...(walk.focus && { focus: walk.focus }) },
-  };
-  const file = path.join(here, 'content.json');
-  const content = JSON.parse(readFileSync(file, 'utf8'));
-  const steps = content.viewports.find((viewport: { name: string }) => viewport.name === 'tour').steps;
+type Viewport = (typeof VIEWPORTS)[number];
 
-  const moved = (steps as { at: number }[]).findIndex((step, index) => step.at !== STEPS[index]);
-
-  if (moved !== -1) {
-    throw new Error(`content.json: tour step ${moved + 1} is not at ${STEPS[moved]} s, where record.ts clicks it`);
+async function shoot(viewport: Viewport): Promise<Recording> {
+  if (viewport === 'desktop') {
+    return { desktop: { sides: [await desktop('before'), await desktop('after')].map(side) } };
   }
 
+  if (viewport === 'phone') {
+    const sides = [await phone('before'), await phone('after')];
+
+    return { phone: { sides: sides.map(side), ...(sides[1].spotlight && { spotlight: sides[1].spotlight }) } };
+  }
+
+  if (viewport === 'checkout') {
+    return { checkout: { sides: [await checkout('before'), await checkout('after')].map(side) } };
+  }
+
+  const walk = await tour();
+
+  return { tour: { sides: [side(walk)], ...(walk.focus && { focus: walk.focus }) } };
+}
+
+async function main() {
+  const { values } = parseArgs({ options: { only: { type: 'string' } } });
+  const only = values.only;
+
+  if (only !== undefined && !VIEWPORTS.includes(only as Viewport)) {
+    throw new Error(`--only takes one of ${VIEWPORTS.join(', ')}, not "${only}"`);
+  }
+
+  const file = path.join(here, 'content.json');
+  const content = JSON.parse(readFileSync(file, 'utf8'));
+  const problem = tourStepsProblem(
+    content.viewports.find((viewport: { name: string }) => viewport.name === 'tour').steps,
+    STEPS
+  );
+
+  if (problem) throw new Error(problem);
+
+  mkdirSync(RAW, { recursive: true });
+  mkdirSync(TAKES, { recursive: true });
+
+  if (only === undefined) await brandAssets(here);
+
+  const recording: Recording = {};
+
+  await inSequence(only === undefined ? VIEWPORTS : [only as Viewport], async (viewport) => {
+    Object.assign(recording, await shoot(viewport));
+  });
+
   writeFileSync(file, `${JSON.stringify(applyRecording(content, recording), null, 2)}\n`);
-  console.log('content.json: trims and rects updated');
+  console.log(`content.json: trims and rects updated (${Object.keys(recording).join(', ')})`);
 }
 
 await main();

@@ -4,6 +4,8 @@ import {
   captureRect,
   focusAround,
   fixedMoments,
+  staleSheets,
+  tourStepsProblem,
   sheetLabel,
   type Recording,
   type ShowcaseTimeline,
@@ -22,11 +24,12 @@ const timeline: ShowcaseTimeline = {
 };
 
 describe('evidence showcase rig: fixed moments', () => {
-  it('takes 0.0, 0.5, both sides of each cut, each mid-hold and the last frame, in frame order', () => {
+  it('takes 0.0, the first motion, 0.5, both sides of each cut, each mid-hold and the last frame, in order', () => {
     const moments = fixedMoments(timeline, 360);
 
     expect(moments.map((moment) => [moment.frame, moment.label])).toEqual([
       [0, 'start'],
+      [1, 'f1 first motion'],
       [15, '0.5 s'],
       [111, 'cut 1 −2f'],
       [115, 'cut 1 +2f'],
@@ -70,6 +73,24 @@ describe('evidence showcase rig: fixed moments', () => {
 
     expect(frames).toEqual([...new Set(frames)]);
     expect(Math.max(...frames)).toBe(15);
+  });
+
+  it('names the sheets a previous run left in the output folder, and nothing else', () => {
+    const files = ['moments-1.webp', 'moments-12.webp', 'per-section-2.webp', 'moments.json', 'poster.webp', 'x.mp4'];
+
+    expect(staleSheets(files)).toEqual(['moments-1.webp', 'moments-12.webp', 'per-section-2.webp']);
+  });
+
+  it('accepts tour steps only where record.ts clicks them, one for one', () => {
+    const clicks = [0.6, 1.6, 6, 10];
+
+    expect(tourStepsProblem([{ at: 0.6 }, { at: 1.6 }, { at: 6 }, { at: 10 }], clicks)).toBeNull();
+    expect(tourStepsProblem([{ at: 0.6 }, { at: 1.6 }, { at: 6 }], clicks)).toBe(
+      'content.json: the tour has 3 steps, record.ts clicks 4'
+    );
+    expect(tourStepsProblem([{ at: 0.6 }, { at: 2 }, { at: 6 }, { at: 10 }], clicks)).toBe(
+      'content.json: tour step 2 is not at 1.6 s, where record.ts clicks it'
+    );
   });
 
   it('labels a tile with its timecode and moment', () => {

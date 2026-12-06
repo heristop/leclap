@@ -1,5 +1,6 @@
-// The Kiln & Co. house style's images and sound, drawn here so nothing binary is committed: the logo beat (an
-// animated lockup, its wordmark alone, its mark), a short jingle, and the house cursor. All git-ignored under assets/.
+// The Kiln & Co. house style's images and sound, drawn here rather than shipped from elsewhere: the logo beat (an
+// animated lockup, its wordmark alone, its mark), a short jingle, and the house cursor, written to media/ (committed
+// as plain blobs, read by the render through `--assets media`).
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
@@ -88,10 +89,10 @@ const JINGLE =
   '+0.18*sin(2*PI*659.25*t)*exp(-3*(t-0.18))*between(t,0.18,1.6)' +
   "+0.2*sin(2*PI*783.99*t)*exp(-2.2*(t-0.36))*between(t,0.36,1.6)':s=48000:d=1.6";
 
-/** Writes assets/brand/{logo-intro.webm, logo-text.png, mark.png, jingle.m4a} and assets/cursors/pointer.png. */
+/** Writes media/brand/{logo-intro.webm, logo-text.png, mark.png, jingle.m4a} and media/cursors/pointer.png. */
 export async function brandAssets(root: string) {
-  const brand = path.join(root, 'assets/brand');
-  const cursors = path.join(root, 'assets/cursors');
+  const brand = path.join(root, 'media/brand');
+  const cursors = path.join(root, 'media/cursors');
   const frames = path.join(root, 'build/logo-frames');
 
   rmSync(frames, { recursive: true, force: true });

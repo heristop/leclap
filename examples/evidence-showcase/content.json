@@ -27,7 +27,7 @@
       },
       "sides": [
         {
-          "capture": "build/raw/desktop-before.webm",
+          "capture": "raw/desktop-before.webm",
           "cursor": "raw/desktop-before.cursor.json",
           "trim": 0.43,
           "callout": "Only the count moves",
@@ -42,7 +42,7 @@
           }
         },
         {
-          "capture": "build/raw/desktop-after.webm",
+          "capture": "raw/desktop-after.webm",
           "cursor": "raw/desktop-after.cursor.json",
           "trim": 0.41,
           "callout": "The cart opens",
@@ -74,7 +74,7 @@
       },
       "sides": [
         {
-          "capture": "build/raw/phone-before.webm",
+          "capture": "raw/phone-before.webm",
           "cursor": "raw/phone-before.cursor.json",
           "trim": 0.42,
           "pane": {
@@ -88,7 +88,7 @@
           }
         },
         {
-          "capture": "build/raw/phone-after.webm",
+          "capture": "raw/phone-after.webm",
           "cursor": "raw/phone-after.cursor.json",
           "trim": 0.41,
           "pane": {
@@ -122,7 +122,7 @@
       },
       "sides": [
         {
-          "capture": "build/raw/checkout-before.webm",
+          "capture": "raw/checkout-before.webm",
           "cursor": "raw/checkout-before.cursor.json",
           "trim": 0.42,
           "pane": {
@@ -150,7 +150,7 @@
           }
         },
         {
-          "capture": "build/raw/checkout-after.webm",
+          "capture": "raw/checkout-after.webm",
           "cursor": "raw/checkout-after.cursor.json",
           "trim": 0.42,
           "callout": "Checked as you type",
@@ -225,7 +225,7 @@
       ],
       "sides": [
         {
-          "capture": "build/raw/tour.webm",
+          "capture": "raw/tour.webm",
           "trim": 0.41
         }
       ]

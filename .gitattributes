@@ -31,6 +31,10 @@ apps/leclap-web/public/videos/showcase/*.webp -filter -diff -merge -text
 
 # Authored app-demo capture used to reproduce the showcase promo.
 examples/showcase/media/*.mp4 -filter -diff -merge -text
+# The evidence showcase's captures and house assets, the inputs its baseline renders from (examples/evidence-showcase):
+# plain blobs like the showcase capture above, so a clean checkout re-renders the same frames. Kept binary (-text).
+examples/evidence-showcase/raw/*.webm -filter -diff -merge -text
+examples/evidence-showcase/media/** -filter -diff -merge -text
 # Pull-request evidence (snapshots and the feature reel) linked from PR descriptions: plain blobs so
 # GitHub serves the real bytes (no LFS budget, see above). Kept binary (-text).
 .github/pr-media/** -filter -diff -merge -text

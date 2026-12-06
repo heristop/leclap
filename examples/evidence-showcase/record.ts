@@ -4,9 +4,10 @@
 //
 //   node examples/evidence-showcase/record.ts            (from the repository root)
 //
-// Writes (git-ignored): build/raw/*.webm, the captures; assets/, the logo beat, its jingle, the mark and the cursor
-// (brand-assets.ts). Writes (committed): raw/*.cursor.json, the pointer tracks, and the trims and rects of
-// content.json (each side's trim, highlights and redactions, the phone spotlight, the tour's step focus).
+// Overwrites the committed inputs rig.ts renders from: raw/*.webm, the captures; raw/*.cursor.json, their pointer
+// tracks; media/, the logo beat, its jingle, the mark and the cursor (brand-assets.ts); and the trims and rects of
+// content.json (each side's trim, highlights and redactions, the phone spotlight, the tour's step focus). Run it
+// only to re-shoot: a new take moves every frame of the baseline, so re-run rig.ts and commit both.
 // Needs Playwright's Chromium (resolved from apps/leclap-web) and an FFmpeg with libvpx-vp9 and aac on PATH.
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -26,7 +27,7 @@ import {
 } from './rig-helpers.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const RAW = path.join(here, 'build/raw');
+const RAW = path.join(here, 'raw');
 const TRACKS = path.join(here, 'raw');
 const SHOP = pathToFileURL(path.join(here, 'shop')).href;
 const FPS = 30;

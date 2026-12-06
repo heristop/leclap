@@ -3,9 +3,10 @@
 // step, the last frame) plus `leclap snapshot --per-section --sheet`, so every change to the template is compared
 // against the same frames.
 //
-//   node examples/evidence-showcase/rig.ts [--out <dir>]      (from the repository root, after record.ts)
+//   node examples/evidence-showcase/rig.ts [--out <dir>]      (from the repository root)
 //
-// <dir> (default .github/pr-media/evidence-showcase-baseline) receives the video, its poster, moments.json and the
+// It renders from the committed inputs only (raw/, media/, content.json, leclap.config.json), so a clean checkout
+// gives the same frames; record.ts re-shoots them. <dir> (default .github/pr-media/evidence-showcase-baseline) receives the video, its poster, moments.json and the
 // sheets as still WebP. Needs the engine and CLI dist built, and an FFmpeg with drawtext and libwebp on PATH.
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -51,7 +52,7 @@ mkdirSync(out, { recursive: true });
 // 1. The render, as the pr-evidence skill makes it.
 const video = path.join(work, `${VIDEO}.mp4`);
 
-const SHOWCASE = ['evidence-house', '--content', 'content.json', '--assets', 'assets'];
+const SHOWCASE = ['evidence-house', '--content', 'content.json', '--assets', 'media'];
 const WEBP = ['-c:v', 'libwebp', '-quality', '82'];
 
 console.log(leclap(['render', ...SHOWCASE, '--poster', '--manifest', '--qc', '-o', video]));

@@ -23,7 +23,7 @@ const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: p
 for (const [side, base] of Object.entries(SIDES)) {
   for (const [w, viewport] of Object.entries(SIZES)) {
     for (const theme of ['light', 'dark']) {
-      const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2, colorScheme: theme });
+      const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2, colorScheme: theme, reducedMotion: 'reduce' });
       await ctx.addInitScript((t) => localStorage.setItem('leclap-theme', t), theme);
       const page = await ctx.newPage();
       await page.goto(`${base}/evidence`, { waitUntil: 'networkidle' });
@@ -45,6 +45,14 @@ for (const [side, base] of Object.entries(SIDES)) {
             if ((pos === 'fixed' || pos === 'sticky') && !n.closest('#clips, #capabilities')) n.style.display = 'none';
           }
         });
+        if (id === 'capabilities') {
+          // Where the second still starts: just above the Sound group, so no item is cut in two.
+          const split = await page.evaluate(() => {
+            const h = [...document.querySelectorAll('#capabilities h3')].find((n) => n.textContent.trim().toLowerCase() === 'sound');
+            return Math.round(h.getBoundingClientRect().top - document.querySelector('#capabilities').getBoundingClientRect().top - 32);
+          });
+          fs.writeFileSync(path.join(OUT, `after-capabilities-${w}-${theme}.split`), String(split));
+        }
         await el.screenshot({ path: path.join(OUT, `${side}-${id}-${w}-${theme}.png`), animations: 'disabled' });
       }
       await ctx.close();

@@ -48,6 +48,8 @@ async function record(name, base, run) {
   const ctx = await browser.newContext({
     viewport: SIZE,
     colorScheme: 'light',
+    // The sections fade in on scroll; reduced motion keeps every frame fully visible.
+    reducedMotion: 'reduce',
     recordVideo: { dir, size: SIZE },
   });
   await ctx.addInitScript(() => localStorage.setItem('leclap-theme', 'light'));
@@ -55,6 +57,8 @@ async function record(name, base, run) {
   const t0 = Date.now();
   await page.goto(`${base}/evidence`, { waitUntil: 'networkidle' });
   await page.evaluate(() => document.fonts.ready);
+  // The sticky page header would sit across the section: leave it out of the capture.
+  await page.addStyleTag({ content: 'header { display: none !important; }' });
   await sleep(800);
   const info = await run(page, () => (Date.now() - t0) / 1000);
   const video = page.video();
@@ -64,17 +68,34 @@ async function record(name, base, run) {
   timing[name] = info;
 }
 
-// 1. Walkthrough of the new section: heading, the cursor list, the sound list.
+// 1. Walkthrough of the new section: heading, then the Cursor, Sound, Privacy and Your brand groups.
 await record('walk', AFTER, async (page, now) => {
-  const y0 = (await top(page, '#capabilities')) + 100;
+  const groupTop = (name) =>
+    page.evaluate(
+      (n) =>
+        Math.round(
+          [...document.querySelectorAll('#capabilities h3')]
+            .find((h) => h.textContent.trim().toLowerCase() === n)
+            .getBoundingClientRect().top + scrollY
+        ),
+      name
+    );
+  const y0 = (await top(page, '#capabilities')) + 90;
   await page.evaluate((y) => window.scrollTo(0, y), y0);
   await sleep(600);
   const start = now();
-  await sleep(3500);
-  await glide(page, y0 + 420, 2200);
-  await sleep(3000);
-  await glide(page, y0 + 560, 2400);
-  await sleep(4200);
+  await sleep(1500);
+  // Each group in turn: glide so its heading sits near the top, then hold for its step.
+  const stops = [
+    ['cursor', 1800, 3600],
+    ['sound', 1800, 2400],
+    ['privacy', 1800, 2800],
+    ['your brand', 1800, 4200],
+  ];
+  for (const [name, ms, hold] of stops) {
+    await glide(page, (await groupTop(name)) - 70, ms);
+    await sleep(hold);
+  }
   return { trim: Math.round((start - 0.2) * 10) / 10 };
 });
 

@@ -1,12 +1,12 @@
 {
   "$schema": "../../../packages/leclap-creative-kit/src/templates/evidence/evidence.content.schema.json",
   "ticket": "EVIDENCE",
-  "summary": "The /evidence page gains a Walkthrough clip and a Cursor and sound section",
+  "summary": "The /evidence page gains a Walkthrough clip and a Beyond the capture section",
   "intro": {
     "headline": "THE EVIDENCE PAGE, COMPLETE"
   },
   "outro": {
-    "headline": "WALKTHROUGH, CURSOR, SOUND",
+    "headline": "WALKTHROUGH, CURSOR, PRIVACY",
     "subtitle": "Now on the /evidence page of the web app"
   },
   "viewports": [
@@ -16,40 +16,67 @@
       "height": 768,
       "title": "Rendered from configuration",
       "clipSeconds": 5,
-      "freeze": { "at": 2.2 },
+      "freeze": {
+        "at": 2.2
+      },
       "sides": [
         {
           "capture": "../../../build/web-evidence/before.webm",
-          "trim": 4.3,
-          "pane": { "title": "One clip", "desc": "Only the comparison, desktop and phone." }
+          "trim": 4.1,
+          "pane": {
+            "title": "One clip",
+            "desc": "Only the comparison, desktop and phone."
+          }
         },
         {
           "capture": "../../../build/web-evidence/after.webm",
           "trim": 4.1,
-          "highlight": { "x": 530, "y": 306, "w": 467, "h": 440 },
+          "highlight": {
+            "x": 530,
+            "y": 307,
+            "w": 467,
+            "h": 461
+          },
           "callout": "New: the Walkthrough clip",
-          "pane": { "title": "Two kinds of clip", "desc": "Compare, and a Walkthrough with timed captions." }
+          "pane": {
+            "title": "Two kinds of clip",
+            "desc": "Compare, and a Walkthrough with timed captions."
+          }
         }
       ]
     },
     {
-      "name": "cursor-sound",
+      "name": "beyond-capture",
       "width": 1024,
       "height": 768,
       "mode": "walkthrough",
-      "title": "Cursor and sound",
-      "clipSeconds": 15,
+      "title": "Beyond the capture",
+      "clipSeconds": 21,
       "steps": [
-        { "at": 0.5, "text": "A new section: a pointer to follow, sound that stays low" },
-        { "at": 4.3, "text": "Cursor: it glides, clicks ripple, it follows the page text" },
-        { "at": 9.2, "text": "Sound: a click you can hear, off until you turn it on" },
-        { "at": 12.5, "text": "An optional music bed from the built-in library" }
+        {
+          "at": 2.0,
+          "text": "Cursor: it glides, shows each click, follows the page text"
+        },
+        {
+          "at": 7.4,
+          "text": "Sound: a click you can hear, plus an optional music bed"
+        },
+        {
+          "at": 11.6,
+          "text": "Privacy: redacted regions are pixelated, or the render stops"
+        },
+        {
+          "at": 16.2,
+          "text": "Your brand: set once in a file, themed from your site"
+        }
       ],
       "sides": [
         {
           "capture": "../../../build/web-evidence/walk.webm",
-          "trim": 2.6,
-          "pane": { "title": "Cursor and sound section" }
+          "trim": 2.5,
+          "pane": {
+            "title": "Beyond the capture section"
+          }
         }
       ]
     }
@@ -58,7 +85,7 @@
     "title": "In short",
     "points": [
       "The reference gets a second clip: Walkthrough, next to Compare",
-      "A new Cursor and sound section lists 6 cursor and 2 sound options",
+      "A new section lists cursor, sound, privacy and brand options",
       "Copy ships in six languages; the clip is a real render"
     ]
   }

@@ -1,0 +1,34 @@
+== build/evidence-click-sounds/silent.mp4
+[Parsed_silencedetect_1 @ 0x600001310540] silence_start: 0
+[Parsed_silencedetect_1 @ 0x600001310540] silence_end: 3.4 | silence_duration: 3.4
+[Parsed_silencedetect_1 @ 0x600001310540] silence_start: 3.634807
+[Parsed_volumedetect_0 @ 0x600001310480] mean_volume: -45.7 dB
+[Parsed_volumedetect_0 @ 0x600001310480] max_volume: -8.9 dB
+[Parsed_silencedetect_1 @ 0x600001310540] silence_end: 15.30195 | silence_duration: 11.667143
+== build/evidence-click-sounds/leclap-evidence-click-sounds-evidence.mp4
+[Parsed_silencedetect_1 @ 0x6000013140c0] silence_start: 0
+[Parsed_silencedetect_1 @ 0x6000013140c0] silence_end: 2.083741 | silence_duration: 2.083741
+[Parsed_silencedetect_1 @ 0x6000013140c0] silence_start: 2.323651
+[Parsed_silencedetect_1 @ 0x6000013140c0] silence_end: 3.4 | silence_duration: 1.076349
+[Parsed_silencedetect_1 @ 0x6000013140c0] silence_start: 3.636032
+[Parsed_silencedetect_1 @ 0x6000013140c0] silence_end: 5.250159 | silence_duration: 1.614127
+[Parsed_silencedetect_1 @ 0x6000013140c0] silence_start: 5.266644
+[Parsed_silencedetect_1 @ 0x6000013140c0] silence_end: 5.616712 | silence_duration: 0.350068
+[Parsed_silencedetect_1 @ 0x6000013140c0] silence_start: 6.196689
+[Parsed_silencedetect_1 @ 0x6000013140c0] silence_end: 6.526825 | silence_duration: 0.330136
+[Parsed_silencedetect_1 @ 0x6000013140c0] silence_start: 6.629229
+[Parsed_silencedetect_1 @ 0x6000013140c0] silence_end: 6.765714 | silence_duration: 0.136485
+[Parsed_silencedetect_1 @ 0x6000013140c0] silence_start: 6.896916
+[Parsed_silencedetect_1 @ 0x6000013140c0] silence_end: 7.048571 | silence_duration: 0.151655
+[Parsed_silencedetect_1 @ 0x6000013140c0] silence_start: 7.066259
+[Parsed_silencedetect_1 @ 0x6000013140c0] silence_end: 7.37551 | silence_duration: 0.309252
+[Parsed_silencedetect_1 @ 0x6000013140c0] silence_start: 7.690771
+[Parsed_silencedetect_1 @ 0x6000013140c0] silence_end: 9.133039 | silence_duration: 1.442268
+[Parsed_silencedetect_1 @ 0x6000013140c0] silence_start: 10.619388
+[Parsed_silencedetect_1 @ 0x6000013140c0] silence_end: 10.891383 | silence_duration: 0.271995
+[Parsed_silencedetect_1 @ 0x6000013140c0] silence_start: 11.214172
+[Parsed_silencedetect_1 @ 0x6000013140c0] silence_end: 12.228526 | silence_duration: 1.014354
+[Parsed_silencedetect_1 @ 0x6000013140c0] silence_start: 15.051156
+[Parsed_volumedetect_0 @ 0x600001314000] mean_volume: -45.2 dB
+[Parsed_volumedetect_0 @ 0x600001314000] max_volume: -9.4 dB
+[Parsed_silencedetect_1 @ 0x6000013140c0] silence_end: 15.30195 | silence_duration: 0.250794

@@ -407,7 +407,7 @@ class MusicComposer {
   hasNormalization = (): boolean => normalizeSuffix(this.template.descriptor.global) !== '';
 
   // True when a render without music still needs its own audio pass: normalisation or sound effects.
-  hasStandaloneAudioPass = (): boolean => this.hasNormalization() || descriptorHasSfx(this.template.descriptor);
+  hasStandaloneAudioPass = () => this.hasNormalization() || descriptorHasSfx(this.template, this.project.buildInfos);
 
   // The planned sound effects with their files resolved (utils/sfx-stage.ts), null when there are none.
   private prepareSfx(): Promise<SfxStage | null> {

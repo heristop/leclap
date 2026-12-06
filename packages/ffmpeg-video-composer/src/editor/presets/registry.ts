@@ -13,7 +13,7 @@ import { sectionMaskFilters } from './section-mask';
 import { cameraBackground } from './camera';
 import { OVERLAY_SUGAR_COMPILERS, type SugarCompiler, type SugarLayer } from './overlay-sugars';
 
-export type { SugarContext, KineticSugarContext } from './sugar-context';
+export type { ClickRecorder, SugarContext, KineticSugarContext } from './sugar-context';
 export type { SugarCompiler, SugarLayer } from './overlay-sugars';
 export { compositingContext, createExtraInputs, HTML_RASTERISER } from './compositing';
 // Emoji leave the lowered text right after the sugar compiles (editor/emoji); re-exported so the builder

@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `get_template_schema` carries `cursor.click.sound` on a walkthrough and a comparison pane cursor (a soft generated click at each press; `true` or `{ volume }`), through the engine's JSON Schema.
 - `get_template_schema` carries `cursor.synthesize` on a walkthrough layout (a cursor made from the `focus` steps, with no track), through the engine's JSON Schema; `track` is optional with it.
 - `validate_template` and `compose_video` refuse copy an HTML layer would cut at a box edge (`html_text_overflow`, with the field, the lines it wraps onto and the lines its box holds) before anything renders. The copy-fit error now reads `Copy does not fit:` instead of `Comparison labels do not fit:`, as it covers both.
 - `get_template_schema` carries `options.redact` on a video section and `redact` on a comparison pane (up to 8 `{ x, y, w, h }` capture-pixel regions, shown pixelated) through the engine's JSON Schema; `validate_template` and `compose_video` report `redact_unavailable` and `redact_outside_capture` instead of rendering a region unredacted.

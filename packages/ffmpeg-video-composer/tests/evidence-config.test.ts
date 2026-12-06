@@ -30,6 +30,19 @@ describe('the evidence block of leclap.config.json', () => {
     expect(issuesOf({ evidence: {} })).toEqual([]);
   });
 
+  it('takes a click sound and a music bed (#262), and refuses what the engine would not play', () => {
+    const evidence = (extra: Record<string, unknown>) => ({ evidence: extra });
+
+    expect(issuesOf(evidence({ cursor: { click: { sound: true } } }))).toEqual([]);
+    expect(issuesOf(evidence({ cursor: { click: { sound: { volume: 0.1 } } } }))).toEqual([]);
+    expect(issuesOf(evidence({ cursor: { click: { sound: { volume: 3 } } } }))).not.toEqual([]);
+    expect(issuesOf(evidence({ cursor: { click: { sound: 'loud' } } }))).not.toEqual([]);
+    expect(issuesOf(evidence({ music: { src: 'brand/bed.mp3', volume: 0.2 } }))).toEqual([]);
+    expect(issuesOf(evidence({ music: { volume: 0.2 } }))).toEqual([]);
+    expect(issuesOf(evidence({ music: { src: 'brand/bed.mp3', volume: 2 } }))).not.toEqual([]);
+    expect(issuesOf(evidence({ music: { src: 'brand/bed.mp3', fadeIn: 1 } }))).not.toEqual([]);
+  });
+
   it('takes the parity knobs: card style, card brand, glow, sheen, clap, signature, label row, pane border', () => {
     const evidence = {
       cards: {

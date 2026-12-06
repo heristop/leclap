@@ -108,6 +108,10 @@ function cursorSchema() {
           effect: z.enum(['ripple', 'none']).optional(),
           pressScale: z.number().min(0.5).max(1).optional(),
           color: ColorToken.optional(),
+          // A soft click on each press: generated, never a file.
+          sound: z
+            .union([z.boolean(), z.object({ volume: z.number().min(0.01).max(1).optional() }).strict()])
+            .optional(),
         })
         .strict()
         .optional(),

@@ -11,6 +11,7 @@ import {
 import { EngineFailure } from './render-errors.js';
 import { templateCaptureChecks } from './capture-size.js';
 import { engineCaptureProbe } from './capture-probe.js';
+import { musicBedAdvisories } from './music-bed.js';
 import { degradedFailure, degradedSummary, missingFeatures } from './render-capability.js';
 
 export { degradedSummary };
@@ -85,6 +86,7 @@ export async function validationAdvisories(
 
   return [
     ...advised,
+    ...musicBedAdvisories(fields, project).map(toAdvisory),
     ...captures.warnings.map(toAdvisory),
     ...geometry,
     ...(success ? motionFindings(validator, template, { fields, project }, advised).map(toAdvisory) : []),

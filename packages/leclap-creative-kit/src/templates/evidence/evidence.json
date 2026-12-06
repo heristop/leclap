@@ -293,6 +293,11 @@
                       "type": "enum",
                       "options": ["ripple", "none"],
                       "description": "ripple: a ring at the hotspot; none: no ring."
+                    },
+                    "sound": {
+                      "type": "enum",
+                      "options": ["on", "off"],
+                      "description": "on: a soft click at each press here (the house volume, else about -24 dBFS); off: none here, whatever evidence.cursor.click.sound says."
                     }
                   }
                 },
@@ -442,6 +447,9 @@
         "project": "evidence",
         "defaults": {
           "fps": 30,
+          "music": {
+            "volume": 0.12
+          },
           "transition": {
             "type": "fade",
             "duration": 0.5
@@ -601,16 +609,31 @@
             }
           },
           "jingle": {
-            "$when": "cards.logoBeat.audio",
-            "enabled": true,
-            "track": {
-              "name": "logo-beat",
-              "url": "{{ cards.logoBeat.audio }}"
-            },
-            "audio": {
-              "musicVolume": 0,
-              "ducking": true
-            }
+            "$first": [
+              {
+                "$when": "cards.logoBeat.audio",
+                "enabled": true,
+                "track": {
+                  "name": "logo-beat",
+                  "url": "{{ cards.logoBeat.audio }}"
+                },
+                "audio": {
+                  "musicVolume": 0,
+                  "ducking": true
+                }
+              },
+              {
+                "$when": ["music.src", "!cards.logoBeat.media"],
+                "enabled": true,
+                "track": {
+                  "name": "evidence-bed",
+                  "url": "{{ music.src }}"
+                },
+                "audio": {
+                  "musicVolume": "{{ music.volume }}"
+                }
+              }
+            ]
           }
         }
       }
@@ -760,6 +783,7 @@
             "cursorClickEffect": "{{ evidence.cursor.click.effect }}",
             "cursorPressScale": "{{ evidence.cursor.click.pressScale }}",
             "cursorClickColor": "{{ evidence.cursor.click.color }}",
+            "cursorClickSound": "{{ evidence.cursor.click.sound }}",
             "cursorIdle": "{{ evidence.cursor.idle }}",
             "cursorFollow": "{{ evidence.cursor.follow }}",
             "cursorVisible": "{{ evidence.cursor.visible }}",
@@ -776,6 +800,7 @@
             "viewCursorShadow": "{{ item.cursor.shadow }}",
             "viewCursorSmoothing": "{{ item.cursor.smoothing }}",
             "viewCursorClickEffect": "{{ item.cursor.click.effect }}",
+            "viewCursorClickSound": "{{ item.cursor.click.sound }}",
             "viewCursorIdle": "{{ item.cursor.idle }}",
             "viewCursorSynthesize": "{{ item.cursor.synthesize }}",
             "viewportName": "{{ item.name }}",
@@ -848,6 +873,7 @@
             "cursorClickEffect": "{{ evidence.cursor.click.effect }}",
             "cursorPressScale": "{{ evidence.cursor.click.pressScale }}",
             "cursorClickColor": "{{ evidence.cursor.click.color }}",
+            "cursorClickSound": "{{ evidence.cursor.click.sound }}",
             "cursorIdle": "{{ evidence.cursor.idle }}",
             "cursorFollow": "{{ evidence.cursor.follow }}",
             "cursorVisible": "{{ evidence.cursor.visible }}",
@@ -863,6 +889,7 @@
             "viewCursorShadow": "{{ item.cursor.shadow }}",
             "viewCursorSmoothing": "{{ item.cursor.smoothing }}",
             "viewCursorClickEffect": "{{ item.cursor.click.effect }}",
+            "viewCursorClickSound": "{{ item.cursor.click.sound }}",
             "viewCursorIdle": "{{ item.cursor.idle }}",
             "redactBlock": "{{ evidence.redact.block }}",
             "duration": "{{ item.clipSeconds }}",

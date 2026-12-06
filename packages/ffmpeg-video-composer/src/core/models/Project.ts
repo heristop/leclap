@@ -52,6 +52,18 @@ class Project {
     this.init();
   }
 
+  /**
+   * Keeps the presses a section's cursor planned a click for (by cursor, in section seconds). A render with clicks has
+   * audio even when none was planned before the sections were built: the output QC then expects it.
+   */
+  recordClicks = (section: string, key: string, cues: Array<{ at: number; volume: number }>): void => {
+    const clicks = (this.buildInfos.clicks ??= {});
+
+    (clicks[section] ??= {})[key] = cues;
+
+    if (this.qcExpectations && cues.length > 0) this.qcExpectations = { ...this.qcExpectations, audioExpected: true };
+  };
+
   init = (): void => {
     this.buildInfos = {
       totalSegments: 0,
@@ -90,6 +102,7 @@ class Project {
     bi.footage = {};
     bi.sourceDurations = {};
     bi.layoutSources = {};
+    bi.clicks = {};
     // loadMusic leaves musicPath untouched when no track resolves, and it may still hold the last build's loop copy.
     bi.musicPath = '';
     this.errors.length = 0;

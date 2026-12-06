@@ -351,6 +351,49 @@ describe('validate evidence --content', () => {
     });
   });
 
+  // The evidence-house intro once cut a summary that wrapped onto two lines in its one-line box. The copy of every card
+  // is measured with the fonts of the render, so validate passes copy the boxes hold and refuses copy they would cut.
+  describe('copy fit of the cards', () => {
+    type Detailed = Result & { errors?: Array<Finding & { path?: string; message?: string }> };
+
+    async function runOn(template: string, content: unknown): Promise<Detailed> {
+      await fs.writeFile(path.join(tmp, 'content.json'), JSON.stringify(content));
+      await validate.run?.({ args: { template, json: true, content: 'content.json' }, rawArgs: [] } as never);
+
+      return JSON.parse(out.join('')) as Detailed;
+    }
+
+    const cursorCopy = {
+      ...minimal,
+      summary: 'Viewport cursor switches both ways, the I-beam over page text, your own cursor image',
+      intro: { headline: 'YOUR CURSOR, YOUR RULES' },
+    };
+
+    it.each(['evidence', 'evidence-dark', 'evidence-house'])('passes a two-line summary on %s', async (template) => {
+      const result = await runOn(template, cursorCopy);
+
+      expect(result.errors ?? []).toEqual([]);
+      expect(result.success).toBe(true);
+    });
+
+    it('refuses an outro subtitle its box would cut, naming the field, its lines and the lines the box holds', async () => {
+      const line = 'Open the settings, pick a cursor image, then hover the page text to see the I-beam back';
+      const subtitle = `${line} ${line} and then the drawer, the toast and the badge on the cart icon`;
+      const result = await runOn('evidence-house', { ...cursorCopy, outro: { subtitle, subtitleLength: 240 } });
+
+      expect(result.success).toBe(false);
+      expect(result.errors).toEqual([
+        expect.objectContaining({
+          code: 'html_text_overflow',
+          path: 'outro.subtitle',
+          message: expect.stringMatching(
+            /wraps onto [3-9] lines in the subtitle layer of evidence_outro, its 600×52 px box holds 2/
+          ),
+        }),
+      ]);
+    });
+  });
+
   it('still refuses a content file that leaves a required field out', async () => {
     const { ticket: _ticket, ...withoutTicket } = minimal;
     const result = await run(withoutTicket);

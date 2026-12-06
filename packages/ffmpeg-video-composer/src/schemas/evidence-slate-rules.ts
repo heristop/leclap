@@ -34,8 +34,8 @@ function subtitleFindings(merged: unknown): ScopeRuleFinding[] {
           {
             path: 'outro.subtitleLength',
             code: 'evidence_subtitle_one_line',
-            message: `outro.subtitleLength ${most}: only slate cards wrap the outro subtitle; ${JSON.stringify(at(merged, 'cards.style') ?? 'card')} cards draw it on one line and cut longer copy`,
-            hint: 'Keep the subtitle to one line (90 characters), or use cards.style "slate".',
+            message: `outro.subtitleLength ${most}: only slate cards wrap the outro subtitle freely; ${JSON.stringify(at(merged, 'cards.style') ?? 'card')} cards give it a box of one or two lines and refuse copy past it (html_text_overflow)`,
+            hint: 'Keep the subtitle to what its box holds (90 characters), or use cards.style "slate".',
             severity: 'warn' as const,
           },
         ]

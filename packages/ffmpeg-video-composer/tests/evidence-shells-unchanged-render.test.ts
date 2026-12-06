@@ -10,8 +10,9 @@ import type { ProjectConfig, TemplateDescriptor } from '@/core/types';
 import { testBuildDir } from './fixtures/build-dir';
 
 // The knobs of the evidence block are opt-in: with none of them set, the packaged `evidence`, `evidence-dark` and
-// `evidence-house` shells render the very frames they rendered before the knobs existed (house: before the lineage
-// knobs of P3b). The baseline is each shell expanded from
+// `evidence-house` shells render the very frames they rendered before the knobs existed. The house baseline is
+// today's subtract look (plan T1: no glow, sheen, gradient headline or header signature), rebaselined when those
+// defaults changed. The baseline is each shell expanded from
 // the kit as it was then (tests/fixtures/evidence-baseline/, written with WRITE_EVIDENCE_BASELINE=1 and
 // EVIDENCE_BASELINE_KIT=<that kit's src>; only a missing baseline is written); both sides render with today's engine, so an engine change that moves
 // pixels moves both alike. Three contents: a landscape viewport, a landscape and a portrait viewport, and portrait

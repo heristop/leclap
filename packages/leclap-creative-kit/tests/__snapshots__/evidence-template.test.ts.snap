@@ -84,9 +84,9 @@ exports[`the lineage-C knobs: slate cards, title slates, caption labels, a headi
         "width": 1172,
       },
       {
-        "css": ".c { display: flex; align-items: center; justify-content: center; width: 220px; height: 32px; border-radius: 6px; color: $color.bg; font: 500 16px Rubik; line-clamp: 1 } .before { background-color: $color.accent } .after { background-color: $color.brand }",
-        "height": 32,
-        "html": "<div class="c before">Only the count moves</div>",
+        "css": ".cw { display: flex; flex-direction: column; justify-content: flex-end; width: 220px; height: 52px } .c { display: flex; align-items: center; justify-content: center; min-height: 32px; padding: 4px 10px; border-radius: 6px; color: $color.bg; font: 500 16px Rubik; line-clamp: 1; line-height: 20px; text-align: center } .before { background-color: $color.accent } .after { background-color: $color.brand }",
+        "height": 52,
+        "html": "<div class="cw"><div class="c before">Only the count moves</div></div>",
         "name": "before_callout",
         "options": {
           "animate": {
@@ -109,15 +109,15 @@ exports[`the lineage-C knobs: slate cards, title slates, caption labels, a headi
               },
             ],
           },
-          "position": "48:548",
+          "position": "48:528",
         },
         "type": "html",
         "width": 220,
       },
       {
-        "css": ".c { display: flex; align-items: center; justify-content: center; width: 220px; height: 32px; border-radius: 6px; color: $color.bg; font: 500 16px Rubik; line-clamp: 1 } .before { background-color: $color.accent } .after { background-color: $color.brand }",
-        "height": 32,
-        "html": "<div class="c after">The cart opens</div>",
+        "css": ".cw { display: flex; flex-direction: column; justify-content: flex-end; width: 220px; height: 52px } .c { display: flex; align-items: center; justify-content: center; min-height: 32px; padding: 4px 10px; border-radius: 6px; color: $color.bg; font: 500 16px Rubik; line-clamp: 1; line-height: 20px; text-align: center } .before { background-color: $color.accent } .after { background-color: $color.brand }",
+        "height": 52,
+        "html": "<div class="cw"><div class="c after">The cart opens</div></div>",
         "name": "after_callout",
         "options": {
           "animate": {
@@ -140,7 +140,7 @@ exports[`the lineage-C knobs: slate cards, title slates, caption labels, a headi
               },
             ],
           },
-          "position": "672:548",
+          "position": "672:528",
         },
         "type": "html",
         "width": 220,
@@ -355,9 +355,9 @@ exports[`the lineage-C knobs: slate cards, title slates, caption labels, a headi
         "width": 1172,
       },
       {
-        "css": ".c { display: flex; align-items: center; justify-content: center; width: 220px; height: 32px; border-radius: 6px; color: $color.bg; font: 500 16px Rubik; line-clamp: 1 } .before { background-color: $color.accent } .after { background-color: $color.brand }",
-        "height": 32,
-        "html": "<div class="c before">Below the fold</div>",
+        "css": ".cw { display: flex; flex-direction: column; justify-content: flex-end; width: 220px; height: 52px } .c { display: flex; align-items: center; justify-content: center; min-height: 32px; padding: 4px 10px; border-radius: 6px; color: $color.bg; font: 500 16px Rubik; line-clamp: 1; line-height: 20px; text-align: center } .before { background-color: $color.accent } .after { background-color: $color.brand }",
+        "height": 52,
+        "html": "<div class="cw"><div class="c before">Below the fold</div></div>",
         "name": "before_callout",
         "options": {
           "animate": {
@@ -380,15 +380,15 @@ exports[`the lineage-C knobs: slate cards, title slates, caption labels, a headi
               },
             ],
           },
-          "position": "48:548",
+          "position": "48:528",
         },
         "type": "html",
         "width": 220,
       },
       {
-        "css": ".c { display: flex; align-items: center; justify-content: center; width: 220px; height: 32px; border-radius: 6px; color: $color.bg; font: 500 16px Rubik; line-clamp: 1 } .before { background-color: $color.accent } .after { background-color: $color.brand }",
-        "height": 32,
-        "html": "<div class="c after">Pinned in reach</div>",
+        "css": ".cw { display: flex; flex-direction: column; justify-content: flex-end; width: 220px; height: 52px } .c { display: flex; align-items: center; justify-content: center; min-height: 32px; padding: 4px 10px; border-radius: 6px; color: $color.bg; font: 500 16px Rubik; line-clamp: 1; line-height: 20px; text-align: center } .before { background-color: $color.accent } .after { background-color: $color.brand }",
+        "height": 52,
+        "html": "<div class="cw"><div class="c after">Pinned in reach</div></div>",
         "name": "after_callout",
         "options": {
           "animate": {
@@ -411,7 +411,7 @@ exports[`the lineage-C knobs: slate cards, title slates, caption labels, a headi
               },
             ],
           },
-          "position": "672:548",
+          "position": "672:528",
         },
         "type": "html",
         "width": 220,

@@ -1796,3 +1796,69 @@ describe('evidence template: the walkthrough and synthesis branches', () => {
     }
   );
 });
+
+// The cards hold the copy the content schema allows. The evidence-house intro gave the summary a 40 px box that held
+// one line: an 85-character summary wrapped onto two and was cut at its top and its bottom. Every card copy is now
+// measured in the fonts the render draws it with (html_text_overflow), and the boxes hold what the schema allows.
+describe('evidence template: the copy fits its boxes', () => {
+  const SHELLS = ['evidence', 'evidence-dark', 'evidence-house'] as const;
+  const LONG = 'Open the settings, pick a cursor image, then hover the page text to see the I-beam back';
+  const CURSOR: Bag = {
+    summary: 'Viewport cursor switches both ways, the I-beam over page text, your own cursor image',
+    intro: { headline: 'YOUR CURSOR, YOUR RULES' },
+  };
+  const fitErrors = async (id: ShellId, values: Bag) =>
+    (await nodeLabelFit(template(id), { fields: values, project: { name: 'LeClap' } })).errors.map(
+      (error) => `${error.code} ${error.path}: ${error.message}`
+    );
+
+  it.each(SHELLS)('%s holds a two-line summary under the headline, on the intro and the outro', async (id) => {
+    await expect(fitErrors(id, with_({ ...CURSOR, outro: { ...CONTENT.outro, summary: true } }))).resolves.toEqual([]);
+  });
+
+  it.each(SHELLS)('%s holds a 90-character outro subtitle', async (id) => {
+    await expect(fitErrors(id, with_({ outro: { ...CONTENT.outro, subtitle: LONG } }))).resolves.toEqual([]);
+  });
+
+  const withCallout = (callout: string): Bag =>
+    with_({
+      viewports: CONTENT.viewports.map((viewport: Bag) => ({
+        ...viewport,
+        sides: viewport.sides.map((side: Bag) => ({ ...side, callout })),
+      })),
+    });
+
+  it.each(['evidence', 'evidence-dark'] as const)('%s holds a 44-character callout in its pill', async (id) => {
+    await expect(fitErrors(id, withCallout('The cart drawer opens and confirms the item'))).resolves.toEqual([]);
+  });
+
+  it('refuses a callout that leaves the pane title of the evidence-house row no room', async () => {
+    const errors = await fitErrors('evidence-house', withCallout('The cart drawer opens and confirms the item'));
+
+    expect(errors.length).toBeGreaterThan(0);
+    expect(
+      errors.every((error) => /^html_text_overflow viewports\[0\]\.sides\[[01]\]\.pane\.title: /.test(error))
+    ).toBe(true);
+  });
+
+  it('gives the evidence-house summary room for two lines around the axis of one', () => {
+    const intro = section(expanded(with_(CURSOR), undefined, 'evidence-house'), 'evidence_intro');
+    const summary = layer(intro, 'summary');
+
+    expect(summary).toMatchObject({ width: 864, height: 64, options: { position: '208:396' } });
+    expect(summary.css).toContain('line-height: 32px');
+  });
+
+  it('refuses copy its box cannot hold, naming the field, the lines it takes and the lines the box holds', async () => {
+    const subtitle = `${LONG} ${LONG} and then the drawer, the toast and the badge on the cart icon`;
+    const errors = await fitErrors(
+      'evidence-house',
+      with_({ outro: { ...CONTENT.outro, subtitle, subtitleLength: 240 } })
+    );
+
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toMatch(
+      /^html_text_overflow outro\.subtitle: the copy wraps onto [3-9] lines in the subtitle layer of evidence_outro, its 600×52 px box holds 2: it is cut at the box edge$/
+    );
+  });
+});

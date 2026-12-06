@@ -81,11 +81,11 @@
           "name": "summary",
           "type": "html",
           "width": 864,
-          "height": 40,
+          "height": 64,
           "html": "<div class=\"line\"><p class=\"summary\">Add to cart becomes a primary button that opens the cart</p></div>",
-          "css": ".line { display: flex; align-items: center; width: 864px; height: 40px } .summary { margin: 0; font: 400 24px Rubik; line-height: 40px; color: $color.fg; line-clamp: 1 } .subtitle { margin: 0; font: 400 20px Rubik; color: $color.muted; line-clamp: 1 }",
+          "css": ".line { display: flex; align-items: center; width: 864px; height: 64px } .summary { margin: 0; font: 400 24px Rubik; line-height: 32px; color: $color.fg } .sub { display: flex; align-items: center; width: 600px; height: 52px } .subtitle { margin: 0; font: 400 20px Rubik; line-height: 26px; color: $color.muted }",
           "options": {
-            "position": "208:408",
+            "position": "208:396",
             "start": 1.15,
             "motion": {
               "type": "rise",
@@ -364,11 +364,11 @@
           "name": "before_callout",
           "type": "html",
           "width": 200,
-          "height": 32,
-          "html": "<div class=\"c before\">Hidden</div>",
-          "css": ".c { display: flex; align-items: center; justify-content: center; width: 200px; height: 32px; border-radius: 6px; color: $color.bg; font: 500 16px Rubik; line-clamp: 1 } .before { background-color: $color.accent } .after { background-color: $color.brand }",
+          "height": 52,
+          "html": "<div class=\"cw\"><div class=\"c before\">Hidden</div></div>",
+          "css": ".cw { display: flex; flex-direction: column; justify-content: flex-end; width: 200px; height: 52px } .c { display: flex; align-items: center; justify-content: center; min-height: 32px; padding: 4px 10px; border-radius: 6px; color: $color.bg; font: 500 16px Rubik; line-clamp: 1; line-height: 20px; text-align: center } .before { background-color: $color.accent } .after { background-color: $color.brand }",
           "options": {
-            "position": "344:560",
+            "position": "344:540",
             "animate": {
               "opacity": [
                 {
@@ -395,11 +395,11 @@
           "name": "after_callout",
           "type": "html",
           "width": 200,
-          "height": 32,
-          "html": "<div class=\"c after\">In view</div>",
-          "css": ".c { display: flex; align-items: center; justify-content: center; width: 200px; height: 32px; border-radius: 6px; color: $color.bg; font: 500 16px Rubik; line-clamp: 1 } .before { background-color: $color.accent } .after { background-color: $color.brand }",
+          "height": 52,
+          "html": "<div class=\"cw\"><div class=\"c after\">In view</div></div>",
+          "css": ".cw { display: flex; flex-direction: column; justify-content: flex-end; width: 200px; height: 52px } .c { display: flex; align-items: center; justify-content: center; min-height: 32px; padding: 4px 10px; border-radius: 6px; color: $color.bg; font: 500 16px Rubik; line-clamp: 1; line-height: 20px; text-align: center } .before { background-color: $color.accent } .after { background-color: $color.brand }",
           "options": {
-            "position": "664:560",
+            "position": "664:540",
             "animate": {
               "opacity": [
                 {
@@ -479,11 +479,11 @@
           "name": "summary",
           "type": "html",
           "width": 864,
-          "height": 40,
+          "height": 64,
           "html": "<div class=\"line\"><p class=\"summary\">Add to cart becomes a primary button that opens the cart</p></div>",
-          "css": ".line { display: flex; align-items: center; width: 864px; height: 40px } .summary { margin: 0; font: 400 24px Rubik; line-height: 40px; color: $color.fg; line-clamp: 1 } .subtitle { margin: 0; font: 400 20px Rubik; color: $color.muted; line-clamp: 1 }",
+          "css": ".line { display: flex; align-items: center; width: 864px; height: 64px } .summary { margin: 0; font: 400 24px Rubik; line-height: 32px; color: $color.fg } .sub { display: flex; align-items: center; width: 600px; height: 52px } .subtitle { margin: 0; font: 400 20px Rubik; line-height: 26px; color: $color.muted }",
           "options": {
-            "position": "208:408",
+            "position": "208:396",
             "start": 0.6,
             "motion": {
               "type": "rise",
@@ -497,12 +497,12 @@
         {
           "name": "subtitle",
           "type": "html",
-          "width": 864,
-          "height": 40,
-          "html": "<div class=\"line\"><p class=\"subtitle\">Button contrast first, then focus in the drawer</p></div>",
-          "css": ".line { display: flex; align-items: center; width: 864px; height: 40px } .summary { margin: 0; font: 400 24px Rubik; line-height: 40px; color: $color.fg; line-clamp: 1 } .subtitle { margin: 0; font: 400 20px Rubik; color: $color.muted; line-clamp: 1 }",
+          "width": 600,
+          "height": 52,
+          "html": "<div class=\"sub\"><p class=\"subtitle\">Button contrast first, then focus in the drawer</p></div>",
+          "css": ".line { display: flex; align-items: center; width: 864px; height: 64px } .summary { margin: 0; font: 400 24px Rubik; line-height: 32px; color: $color.fg } .sub { display: flex; align-items: center; width: 600px; height: 52px } .subtitle { margin: 0; font: 400 20px Rubik; line-height: 26px; color: $color.muted }",
           "options": {
-            "position": "208:496",
+            "position": "208:490",
             "start": 0.9,
             "motion": {
               "type": "rise",

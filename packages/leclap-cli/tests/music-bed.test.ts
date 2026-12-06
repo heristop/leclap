@@ -251,6 +251,38 @@ describe('the music bed from the library', () => {
     await expect(bind({ fields: { music: { track: 'nope' } }, project: {} })).rejects.toThrow(/music\.track: .*nope/);
   });
 
+  it('refuses a track that is not a string, or is empty', async () => {
+    for (const track of [5, true, ['lofi-chill'], {}, '']) {
+      const refused = await musicBedRefusals({ music: { track } }, root, content, {});
+
+      expect(refused).toMatchObject([{ path: 'music.track', code: 'music_bed_unreadable' }]);
+    }
+    expect(await musicBedRefusals({}, root, content, { evidence: { music: { track: 5 } } })).toMatchObject([
+      { path: 'evidence.music.track' },
+    ]);
+    await expect(bind({ fields: { music: { track: 5 } }, project: {} })).rejects.toThrow(/music\.track/);
+  });
+
+  it('turns the bed off for a content music of null (or false), whatever the project file names', async () => {
+    await fs.writeFile(path.join(root, 'bed.mp3'), MP3);
+
+    for (const off of [null, false]) {
+      const fromTrack = await bind({
+        fields: { music: off },
+        project: { evidence: { music: { track: 'lofi-chill' } } },
+      });
+      const fromSrc = await bind({ fields: { music: off }, project: { evidence: { music: { src: 'bed.mp3' } } } });
+
+      expect((fromTrack.fields as { music: unknown }).music).toBe(off);
+      expect((fromSrc.fields as { music: unknown }).music).toBe(off);
+      expect(fromSrc.trustedFiles).toBeUndefined();
+    }
+    expect(await loadMusicBed({ music: null }, root, content, { evidence: { music: { src: 'bed.mp3' } } })).toEqual({
+      refusals: [],
+      bed: null,
+    });
+  });
+
   it('refuses a src and a track named together', async () => {
     const refused = await musicBedRefusals({ music: { src: 'a.mp3', track: 'lofi-chill' } }, root, content, {});
 

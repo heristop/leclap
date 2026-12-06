@@ -31,6 +31,10 @@ describe('FilesystemNodeAdapter bundled assets from a built dist/', () => {
     await mkdir(path.join(library, 'fonts'), { recursive: true });
     await mkdir(path.join(library, 'musics'), { recursive: true });
     await writeFile(path.join(library, 'fonts', 'Oswald.ttf'), 'font bytes');
+    await writeFile(
+      path.join(library, 'fonts', 'Stub.ttf'),
+      'version https://git-lfs.github.com/spec/v1\noid sha256:0\n'
+    );
     // What a checkout without LFS content holds for every library track.
     await writeFile(path.join(library, 'musics', 'pop.mp3'), 'version https://git-lfs.github.com/spec/v1\n');
 
@@ -51,6 +55,11 @@ describe('FilesystemNodeAdapter bundled assets from a built dist/', () => {
   // in place — so a built render must never be handed the tracked copy; it downloads the track.
   it('never resolves music into the tracked library', async () => {
     await expect(adapter.resolveBundledMusic('pop.mp3')).resolves.toBeNull();
+  });
+
+  it('treats a Git LFS pointer stub as missing, so the fallback runs, and still resolves real bytes', async () => {
+    await expect(adapter.resolveBundledFont('Stub.ttf')).resolves.toBeNull();
+    await expect(adapter.resolveBundledFont('Oswald.ttf')).resolves.toBe(path.join(library, 'fonts', 'Oswald.ttf'));
   });
 
   it('refuses a name that is not a bare file name', async () => {

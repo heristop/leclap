@@ -57,7 +57,13 @@ describe('the evidence block of leclap.config.json', () => {
     const unknown = issuesOf(evidence({ track: 'no-such-track' })).join('\n');
 
     expect(unknown).toContain('no-such-track');
-    expect(unknown).toContain('afterword-zen-lofi');
+    for (const id of EVIDENCE_MUSIC_TRACKS) expect(unknown).toContain(id);
+  });
+
+  it('refuses a track that is not a string', () => {
+    for (const track of [5, null, true, ['lofi-chill'], {}]) {
+      expect(issuesOf({ evidence: { music: { track } } })).not.toEqual([]);
+    }
   });
 
   it('names the default bed track, a real id of the list', () => {

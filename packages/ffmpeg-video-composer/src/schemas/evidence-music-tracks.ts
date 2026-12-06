@@ -41,14 +41,7 @@ export const EVIDENCE_MUSIC_TRACKS: readonly string[] = [
 /** The track `evidence.music: true` plays. */
 export const EVIDENCE_MUSIC_DEFAULT_TRACK = 'afterword-zen-lofi';
 
-const SAMPLE = 5;
-
-/** Why an id is not a library track, with a few ids that are. */
+/** Why an id is not a library track, with every id that is. */
 export function unknownTrackMessage(id: string): string {
-  const shown = [
-    EVIDENCE_MUSIC_DEFAULT_TRACK,
-    ...EVIDENCE_MUSIC_TRACKS.filter((track) => track !== EVIDENCE_MUSIC_DEFAULT_TRACK),
-  ];
-
-  return `${id} is not a track of the music library (try ${shown.slice(0, SAMPLE).join(', ')}, ...)`;
+  return `${id} is not a track of the music library (the tracks are ${EVIDENCE_MUSIC_TRACKS.join(', ')})`;
 }

@@ -11,6 +11,7 @@ export type Chosen =
   | { kind: 'src'; at: 'music.src' | 'evidence.music.src'; value: string }
   | { kind: 'track'; at: 'music' | 'music.track' | 'evidence.music' | 'evidence.music.track'; value: string }
   | { kind: 'both'; at: 'music' | 'evidence.music' }
+  | { kind: 'invalid'; at: 'music.track' | 'evidence.music.track' }
   | { kind: 'off' };
 
 type Where = 'music' | 'evidence.music';
@@ -26,6 +27,8 @@ function text(value: unknown): string | undefined {
 function chosenObject(music: Bag, where: Where): Chosen | null {
   const src = text(music.src);
   const track = text(music.track);
+
+  if (music.track !== undefined && track === undefined) return { kind: 'invalid', at: `${where}.track` };
 
   if (src !== undefined && track !== undefined) return { kind: 'both', at: where };
 
@@ -58,6 +61,8 @@ export function chosen(fields: unknown, project: unknown): Chosen | null {
  * cannot.
  */
 export function trackRefusal(entry: Chosen): string | undefined {
+  if (entry.kind === 'invalid') return 'track is the id of a library track: a non-empty string';
+
   if (entry.kind === 'both') return 'name src (a file of the project) or track (a library id), not both';
 
   if (entry.kind !== 'track') return undefined;

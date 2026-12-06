@@ -1903,6 +1903,15 @@ describe('evidence template: the music bed (#262)', () => {
     }
   );
 
+  it('plays no music when the content file sets music to null, whatever the project file names', () => {
+    for (const music of [{ track: 'lofi-chill' }, { src: 'brand/bed.mp3' }]) {
+      const global = bedOf({ evidence: { music } }, 'evidence', { ...CONTENT, music: null });
+
+      expect(global).not.toHaveProperty('music');
+      expect(global).not.toHaveProperty('musicEnabled');
+    }
+  });
+
   it('leaves a library track to a logo beat with media, like a file bed', () => {
     const beat = { cards: { logoBeat: { media: 'brand/beat.mp4' } } };
 

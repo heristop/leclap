@@ -61,8 +61,9 @@ export function fontErrorsText(errors: ValidationError[]): string {
 }
 
 /**
- * The comparison pane labels and chips of the authored template, measured in the fonts a render draws them
- * with: `errors` (label_overflow) fail the call, `warnings` (label_unmeasured) are advisory.
+ * The copy of the authored template, measured in the fonts a render draws it with: the comparison pane labels and
+ * chips (`label_overflow`) and the copy of HTML layers a box edge would cut (`html_text_overflow`) are `errors` that
+ * fail the call; `warnings` (label_unmeasured) are advisory.
  */
 export function labelFitFindings(
   authored: unknown,
@@ -80,7 +81,7 @@ export function labelFitError(errors: ValidationError[]): ToolError & {
 
   return {
     isError: true,
-    content: [{ type: 'text', text: `Comparison labels do not fit:\n${lines}` }],
+    content: [{ type: 'text', text: `Copy does not fit:\n${lines}` }],
     structuredContent: { valid: false, errors },
   };
 }

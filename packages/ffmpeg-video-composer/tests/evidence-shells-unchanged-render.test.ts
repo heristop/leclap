@@ -20,6 +20,10 @@ import { testBuildDir } from './fixtures/build-dir';
 // Task M4: the shells whose intro card fades or cascades in set `global.cover` (frame 0 is the drawn card). The nine
 // baselines were regenerated with that same cover, so only frame 0 differs from the pre-cover renders; every frame
 // and the audio of today's render must still equal the baseline's, digest for digest.
+//
+// The callout pills, the house label-row badge and the kinetic summary and subtitle boxes were rebaselined when they
+// were given room for the copy the content allows (html_text_overflow): one-line copy sits where it sat, but its layer
+// is taller, so the edge of a pill is resampled from another image and the digests moved.
 
 const execFileAsync = promisify(execFile);
 const here = path.dirname(fileURLToPath(import.meta.url));

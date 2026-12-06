@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
+  EVIDENCE_MUSIC_TRACKS,
   EvidenceConfigSchema,
   ProjectFileSchema,
   TemplateValidator,
@@ -14,6 +15,7 @@ import {
   resolveTemplate,
 } from 'ffmpeg-video-composer';
 import { APP_TEMPLATES } from '../src';
+import { MUSIC_LIBRARY } from '../src/music-library';
 import { APP_PARTIALS } from '../src/partials';
 
 // The `evidence` template: two shells (light, dark) over the evidence partials, filled from a content file and
@@ -1885,6 +1887,31 @@ describe('evidence template: the music bed (#262)', () => {
       });
     }
   );
+
+  it.each(['evidence', 'evidence-dark', 'evidence-house'] as const)(
+    '%s plays a library track by its id, quiet by default, and a track beats a src',
+    (id) => {
+      expect(bedOf({ evidence: { music: { track: 'lofi-chill' } } }, id)).toMatchObject({
+        musicEnabled: true,
+        music: { name: 'lofi-chill' },
+        audio: { musicVolume: 0.12 },
+      });
+      expect(bedOf({ evidence: { music: { track: 'lofi-chill' } } }, id).music).not.toHaveProperty('url');
+      expect(bedOf({ evidence: { music: { track: 'lofi-chill', src: 'brand/bed.mp3' } } }, id).music).toEqual({
+        name: 'lofi-chill',
+      });
+    }
+  );
+
+  it('leaves a library track to a logo beat with media, like a file bed', () => {
+    const beat = { cards: { logoBeat: { media: 'brand/beat.mp4' } } };
+
+    expect(bedOf({ evidence: { music: { track: 'lofi-chill' }, ...beat } })).not.toHaveProperty('musicEnabled');
+  });
+
+  it('lists in the engine every track of the music library, and no other', () => {
+    expect([...EVIDENCE_MUSIC_TRACKS]).toEqual(MUSIC_LIBRARY.map((track) => track.id));
+  });
 
   it('takes the volume, and lets the content file override the project', () => {
     const project = { evidence: { music: { src: 'brand/bed.mp3', volume: 0.2 } } };

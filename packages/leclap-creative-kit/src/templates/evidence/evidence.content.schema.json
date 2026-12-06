@@ -1728,23 +1728,37 @@
       "description": "Sound effects: the video has no music unless `music` names a bed."
     },
     "music": {
-      "type": "object",
-      "properties": {
-        "src": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 1024,
-          "description": "The bed: an audio file inside the project (relative to the content file, or to the project root in leclap.config.json), a regular file of at most 64 MB; a URL or a path outside it is refused. It plays under the whole video and is cut to its length; a logo beat keeps the music slot."
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "src": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024,
+              "description": "The bed: an audio file inside the project (relative to the content file, or to the project root in leclap.config.json), a regular file of at most 64 MB; a URL or a path outside it is refused. It plays under the whole video and is cut to its length; a logo beat keeps the music slot."
+            },
+            "track": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "description": "A track of the bundled music library, by id (afterword-zen-lofi, lofi-chill, cafe-jazz, ...), in place of src: it needs no file of yours. Name src or track, not both."
+            },
+            "volume": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "Multiplies the track's own level in the mix, 0 to 1 (default 0.12, -18 dB: quiet under the clicks; a track mastered near -14 LUFS plays near -32)."
+            }
+          },
+          "additionalProperties": false,
+          "description": "An optional quiet music bed under the whole video; none without src or track. It fades in over the first transition duration and out over the last; between sections the per-section legs crossfade, which can dip the level a little at each boundary."
         },
-        "volume": {
-          "type": "number",
-          "minimum": 0,
-          "maximum": 1,
-          "description": "Multiplies the track's own level in the mix, 0 to 1 (default 0.12, -18 dB: quiet under the clicks; a track mastered near -14 LUFS plays near -32)."
+        {
+          "type": "boolean"
         }
-      },
-      "additionalProperties": false,
-      "description": "An optional quiet music bed under the whole video; none without src. It fades in over the first transition duration and out over the last; between sections the per-section legs crossfade, which can dip the level a little at each boundary."
+      ],
+      "description": "true: the default library track (afterword-zen-lofi) at the default volume; false: no music; an object: a bed from src (a file) or track (a library id)."
     },
     "motion": {
       "type": "object",

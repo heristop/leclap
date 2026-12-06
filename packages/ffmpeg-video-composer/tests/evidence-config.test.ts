@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { ProjectFileSchema, projectFileJsonSchema } from '@/schemas/project-file.schemas';
 import { EvidenceConfigSchema, evidenceConfigJsonSchema } from '@/schemas/evidence.schemas';
+import { EVIDENCE_MUSIC_DEFAULT_TRACK, EVIDENCE_MUSIC_TRACKS } from '@/schemas/evidence-music-tracks';
 import { BaseTemplateValidator } from '@/services/BaseTemplateValidator';
 import { ComparisonLayoutSchema } from '@/schemas/layout.schemas';
 import { contentJsonSchema } from '@/services/content-schema';
@@ -41,6 +42,27 @@ describe('the evidence block of leclap.config.json', () => {
     expect(issuesOf(evidence({ music: { volume: 0.2 } }))).toEqual([]);
     expect(issuesOf(evidence({ music: { src: 'brand/bed.mp3', volume: 2 } }))).not.toEqual([]);
     expect(issuesOf(evidence({ music: { src: 'brand/bed.mp3', fadeIn: 1 } }))).not.toEqual([]);
+  });
+
+  it('takes a library track or true for the music bed, and refuses an unknown id or a src beside a track', () => {
+    const evidence = (music: unknown) => ({ evidence: { music } });
+
+    expect(issuesOf(evidence({ track: 'lofi-chill', volume: 0.2 }))).toEqual([]);
+    expect(issuesOf(evidence(true))).toEqual([]);
+    expect(issuesOf(evidence(false))).toEqual([]);
+    expect(issuesOf(evidence({ track: 'lofi-chill', src: 'brand/bed.mp3' }))).not.toEqual([]);
+    expect(issuesOf(evidence({ track: '../../etc/passwd' }))).not.toEqual([]);
+    expect(issuesOf(evidence({ track: '' }))).not.toEqual([]);
+
+    const unknown = issuesOf(evidence({ track: 'no-such-track' })).join('\n');
+
+    expect(unknown).toContain('no-such-track');
+    expect(unknown).toContain('afterword-zen-lofi');
+  });
+
+  it('names the default bed track, a real id of the list', () => {
+    expect(EVIDENCE_MUSIC_DEFAULT_TRACK).toBe('afterword-zen-lofi');
+    expect(EVIDENCE_MUSIC_TRACKS).toContain(EVIDENCE_MUSIC_DEFAULT_TRACK);
   });
 
   it('takes the parity knobs: card style, card brand, glow, sheen, clap, signature, label row, pane border', () => {

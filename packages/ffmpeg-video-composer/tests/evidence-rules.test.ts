@@ -109,6 +109,22 @@ describe('evidence rules: a logo beat with no intro', () => {
   });
 });
 
+describe('evidence rules: the music bed', () => {
+  it('refuses a true the host did not turn into a track, rather than play no music in silence', () => {
+    expect(codes({ music: true }, { music: true })).toEqual(['error evidence_music_unresolved music']);
+  });
+
+  it('advises a bed that names neither a file nor a track, and takes either one', () => {
+    expect(codes({ music: { volume: 0.2 } }, { music: { volume: 0.2 } })).toEqual([
+      'warn evidence_music_unnamed music',
+    ]);
+    expect(codes({ music: { track: 'lofi-chill' } }, { music: { track: 'lofi-chill' } })).toEqual([]);
+    expect(codes({ music: { src: 'bed.mp3' } }, { music: { src: 'bed.mp3' } })).toEqual([]);
+    expect(codes({ music: { volume: 0.12 } }, {})).toEqual([]);
+    expect(codes({ music: false }, { music: false })).toEqual([]);
+  });
+});
+
 // The copy column (`labels.position: column`) draws beside portrait panes only: a landscape viewport, or a
 // landscape layout, keeps the pane labels there.
 describe('evidence rules: the copy column', () => {

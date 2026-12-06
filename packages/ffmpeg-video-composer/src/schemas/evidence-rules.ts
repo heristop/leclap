@@ -3,6 +3,7 @@ import { columnSideFindings, portraitFitFindings } from './evidence-column-rules
 import { fallbackFontFindings } from './evidence-font-rules';
 import { slateScopeFindings } from './evidence-slate-rules';
 import { modeSideFindings } from './evidence-mode-rules';
+import { musicFindings } from './evidence-music-rules';
 import { labelPositionFor } from './evidence-slate.schemas';
 
 // The cross-key rules of the `evidence` block (registered by schemas/project-file.schemas.ts, Node only): what a
@@ -373,6 +374,7 @@ export function evidenceScopeRule(
     ...rowOnlyFindings(merged, given, values),
     ...weightFindings(merged, given),
     ...logoBeatFindings(merged),
+    ...musicFindings(merged, given),
     ...posterFindings(merged, given),
     ...kineticFindings(merged, given, template),
     ...slateScopeFindings(merged, given, values),

@@ -623,6 +623,16 @@
                 }
               },
               {
+                "$when": ["music.track", "!cards.logoBeat.media"],
+                "enabled": true,
+                "track": {
+                  "name": "{{ music.track }}"
+                },
+                "audio": {
+                  "musicVolume": "{{ music.volume }}"
+                }
+              },
+              {
                 "$when": ["music.src", "!cards.logoBeat.media"],
                 "enabled": true,
                 "track": {

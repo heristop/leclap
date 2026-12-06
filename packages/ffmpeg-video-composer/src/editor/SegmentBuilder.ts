@@ -35,6 +35,7 @@ import {
   animationFormatAdvice,
   buildSingleFileAnimationSource,
   buildImageInputSource,
+  buildPinnedImageSource,
   buildSingleFileImageSource,
   buildHtmlLayerSource,
   buildGradientSource,
@@ -517,6 +518,8 @@ class SegmentBuilder {
     await this.assetManager.fetchMedia(media);
     const path = await this.safeInput(key, this.assetManager.fetchCachedMedia(media));
 
+    if (source.image) return buildPinnedImageSource(path, source.image);
+
     if (source.still && !source.hold) return buildSingleFileImageSource(path);
 
     return `-i ${assertSafeArgToken(path, 'layout media')}`;
@@ -761,9 +764,7 @@ class SegmentBuilder {
     });
     const sections = this.template.descriptor.sections as SugarContext['sections'];
     const theme = this.template.descriptor.global?.theme;
-    const sizes = this.project.buildInfos.layoutSources?.[this.section.name];
-    const bindings = this.project.config.userVideoPaths;
-    const tracks = this.project.config.cursorTracks;
+    const layout = this.layoutContext();
 
     return {
       duration,
@@ -777,8 +778,21 @@ class SegmentBuilder {
       motion: { ...motion, resolveText: this.resolveSugarText },
       masks,
       sections,
-      ...((sizes ?? bindings ?? tracks) && { layout: { sizes, bindings, ...(tracks && { tracks }) } }),
+      ...(layout && { layout }),
     };
+  };
+
+  // What a section layout reads from the director and the host: the probed capture sizes, the `--video` bindings, the
+  // cursor tracks and images the host loaded; undefined when there is none of them.
+  private readonly layoutContext = (): SugarContext['layout'] => {
+    const sizes = this.project.buildInfos.layoutSources?.[this.section.name];
+    const bindings = this.project.config.userVideoPaths;
+    const tracks = this.project.config.cursorTracks;
+    const images = this.project.config.cursorImages;
+
+    if (!(sizes ?? bindings ?? tracks ?? images)) return undefined;
+
+    return { sizes, bindings, ...(tracks && { tracks }), ...(images && { images }) };
   };
 
   // Final text for sugar that lays copy out itself (kinetic): locale, variables, fields, section case.

@@ -79,16 +79,40 @@
               "items": {
                 "type": "object",
                 "properties": {
-                  "at": { "type": "time", "required": true, "min": 0 },
-                  "text": { "type": "text", "required": true, "maxLength": 90 },
+                  "at": {
+                    "type": "time",
+                    "required": true,
+                    "min": 0
+                  },
+                  "text": {
+                    "type": "text",
+                    "required": true,
+                    "maxLength": 90
+                  },
                   "focus": {
                     "type": "object",
                     "description": "The region to point at during this step, in capture pixels; without one the whole capture shows.",
                     "properties": {
-                      "x": { "type": "number", "min": 0, "required": true },
-                      "y": { "type": "number", "min": 0, "required": true },
-                      "w": { "type": "number", "min": 1, "required": true },
-                      "h": { "type": "number", "min": 1, "required": true }
+                      "x": {
+                        "type": "number",
+                        "min": 0,
+                        "required": true
+                      },
+                      "y": {
+                        "type": "number",
+                        "min": 0,
+                        "required": true
+                      },
+                      "w": {
+                        "type": "number",
+                        "min": 1,
+                        "required": true
+                      },
+                      "h": {
+                        "type": "number",
+                        "min": 1,
+                        "required": true
+                      }
                     }
                   }
                 }
@@ -212,7 +236,7 @@
             },
             "cursor": {
               "type": "object",
-              "description": "This viewport's cursor look (a walkthrough's and both compare panes'), over evidence.cursor key by key (skin none: no cursor here).",
+              "description": "This viewport's cursor look (a walkthrough's and both compare panes'), over evidence.cursor key by key: each key it gives replaces the house one, both ways (visible on brings back a cursor the house hides; loop 0, shadow off, idle off switch the house ones off).",
               "properties": {
                 "skin": {
                   "type": "enum",
@@ -242,7 +266,39 @@
                   "type": "time",
                   "min": 0.1,
                   "max": 5,
-                  "description": "Seconds the pointer takes to glide back to where it began at the end of the clip, so the clip loops."
+                  "off": 0,
+                  "description": "Seconds the pointer takes to glide back to where it began at the end of the clip, so the clip loops (0.1 to 5); 0 switches the house loop off."
+                },
+                "visible": {
+                  "type": "enum",
+                  "options": ["on", "off"],
+                  "description": "on: draw this viewport's cursor even when evidence.cursor.visible is false; off: draw none here."
+                },
+                "shadow": {
+                  "type": "enum",
+                  "options": ["on", "off"],
+                  "description": "The soft drop shadow under the pointer, on or off."
+                },
+                "smoothing": {
+                  "type": "enum",
+                  "options": ["off", "low", "medium", "high"],
+                  "description": "How softly the pointer glides: off (the recording as is), low, medium or high."
+                },
+                "click": {
+                  "type": "object",
+                  "description": "What a click shows here.",
+                  "properties": {
+                    "effect": {
+                      "type": "enum",
+                      "options": ["ripple", "none"],
+                      "description": "ripple: a ring at the hotspot; none: no ring."
+                    }
+                  }
+                },
+                "idle": {
+                  "type": "enum",
+                  "options": ["on", "off"],
+                  "description": "on: hide the pointer when it rests (the house timing, else after 1.5 s); off: keep it on."
                 }
               }
             },
@@ -299,10 +355,26 @@
                     "items": {
                       "type": "object",
                       "properties": {
-                        "x": { "type": "number", "min": 0, "required": true },
-                        "y": { "type": "number", "min": 0, "required": true },
-                        "w": { "type": "number", "min": 1, "required": true },
-                        "h": { "type": "number", "min": 1, "required": true }
+                        "x": {
+                          "type": "number",
+                          "min": 0,
+                          "required": true
+                        },
+                        "y": {
+                          "type": "number",
+                          "min": 0,
+                          "required": true
+                        },
+                        "w": {
+                          "type": "number",
+                          "min": 1,
+                          "required": true
+                        },
+                        "h": {
+                          "type": "number",
+                          "min": 1,
+                          "required": true
+                        }
                       }
                     }
                   },
@@ -342,13 +414,19 @@
         "type": "object",
         "description": "A closing card that sums the change up, before the outro.",
         "properties": {
-          "title": { "type": "text", "maxLength": 40 },
+          "title": {
+            "type": "text",
+            "maxLength": 40
+          },
           "points": {
             "type": "list",
             "minItems": 1,
             "maxItems": 3,
             "required": true,
-            "items": { "type": "text", "maxLength": 90 }
+            "items": {
+              "type": "text",
+              "maxLength": 90
+            }
           }
         }
       }
@@ -378,7 +456,12 @@
             "opacity": 1
           },
           "cover": {
-            "$first": [{ "$when": ["cards.intro", "!cards.style=slate"], "at": "evidence_intro.end-0.6" }]
+            "$first": [
+              {
+                "$when": ["cards.intro", "!cards.style=slate"],
+                "at": "evidence_intro.end-0.6"
+              }
+            ]
           },
           "poster": {
             "bar": true,
@@ -441,18 +524,40 @@
           "labelsBy": {
             "landscape": {
               "$first": [
-                { "$when": "labels.position.landscape=row", "position": "row" },
-                { "$when": "labels.position.landscape=caption", "position": "caption" },
-                { "$when": "labels.position=row", "position": "row" },
-                { "$when": "labels.position=caption", "position": "caption" },
-                { "position": "pane" }
+                {
+                  "$when": "labels.position.landscape=row",
+                  "position": "row"
+                },
+                {
+                  "$when": "labels.position.landscape=caption",
+                  "position": "caption"
+                },
+                {
+                  "$when": "labels.position=row",
+                  "position": "row"
+                },
+                {
+                  "$when": "labels.position=caption",
+                  "position": "caption"
+                },
+                {
+                  "position": "pane"
+                }
               ]
             },
             "portrait": {
               "$first": [
-                { "$when": "labels.position.portrait=column", "position": "column" },
-                { "$when": "labels.position=column", "position": "column" },
-                { "position": "pane" }
+                {
+                  "$when": "labels.position.portrait=column",
+                  "position": "column"
+                },
+                {
+                  "$when": "labels.position=column",
+                  "position": "column"
+                },
+                {
+                  "position": "pane"
+                }
               ]
             }
           },
@@ -660,6 +765,11 @@
             "viewCursorOutline": "{{ item.cursor.outline }}",
             "viewCursorFollow": "{{ item.cursor.follow }}",
             "viewCursorLoop": "{{ item.cursor.loop }}",
+            "viewCursorVisible": "{{ item.cursor.visible }}",
+            "viewCursorShadow": "{{ item.cursor.shadow }}",
+            "viewCursorSmoothing": "{{ item.cursor.smoothing }}",
+            "viewCursorClickEffect": "{{ item.cursor.click.effect }}",
+            "viewCursorIdle": "{{ item.cursor.idle }}",
             "viewportName": "{{ item.name }}",
             "viewportWidth": "{{ item.width }}",
             "viewportHeight": "{{ item.height }}",
@@ -741,6 +851,11 @@
             "viewCursorOutline": "{{ item.cursor.outline }}",
             "viewCursorFollow": "{{ item.cursor.follow }}",
             "viewCursorLoop": "{{ item.cursor.loop }}",
+            "viewCursorVisible": "{{ item.cursor.visible }}",
+            "viewCursorShadow": "{{ item.cursor.shadow }}",
+            "viewCursorSmoothing": "{{ item.cursor.smoothing }}",
+            "viewCursorClickEffect": "{{ item.cursor.click.effect }}",
+            "viewCursorIdle": "{{ item.cursor.idle }}",
             "redactBlock": "{{ evidence.redact.block }}",
             "duration": "{{ item.clipSeconds }}",
             "holdAt": "{{ item.freeze.at }}",

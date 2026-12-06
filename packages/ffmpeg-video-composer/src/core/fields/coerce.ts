@@ -51,10 +51,19 @@ function asNumber(raw: unknown): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-function inRange(value: number, field: TemplateField): Coerced {
-  if (field.min !== undefined && value < field.min) return fail(`${value} is below the minimum ${field.min}`);
+// The off value a range refusal names: "below the minimum 0.1 (or 0, off)".
+function offNote(field: TemplateField): string {
+  return field.off === undefined ? '' : ` (or ${field.off}, off)`;
+}
 
-  if (field.max !== undefined && value > field.max) return fail(`${value} is above the maximum ${field.max}`);
+function inRange(value: number, field: TemplateField): Coerced {
+  if (field.off !== undefined && value === field.off) return { ok: true, value };
+
+  const off = offNote(field);
+
+  if (field.min !== undefined && value < field.min) return fail(`${value} is below the minimum ${field.min}${off}`);
+
+  if (field.max !== undefined && value > field.max) return fail(`${value} is above the maximum ${field.max}${off}`);
 
   return { ok: true, value };
 }

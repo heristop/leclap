@@ -1924,9 +1924,44 @@
       "type": "object",
       "properties": {
         "skin": {
-          "type": "string",
-          "enum": ["arrow", "arrow-light", "arrow-bold", "arrow-sketch", "hand", "dot", "ibeam"],
-          "description": "The pointer drawn: arrow (default), arrow-light (white on a dark rim), arrow-bold (larger, thick outline), arrow-sketch (pen strokes), hand, dot or ibeam."
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": ["arrow", "arrow-light", "arrow-bold", "arrow-sketch", "hand", "dot", "ibeam"]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "image": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1024,
+                  "description": "A PNG or still WebP the host loaded, by this string; SVG refused."
+                },
+                "hotspot": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 512
+                    },
+                    {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 512
+                    }
+                  ],
+                  "items": false,
+                  "minItems": 2,
+                  "maxItems": 2
+                }
+              },
+              "required": ["image", "hotspot"],
+              "additionalProperties": false
+            }
+          ],
+          "description": "The pointer drawn: arrow (default), arrow-light (white on a dark rim), arrow-bold (larger, thick outline), arrow-sketch (pen strokes), hand, dot or ibeam; or your own image, { image, hotspot }: a PNG or still WebP; SVG refused; inside the project (relative to the content file, or to the project root in leclap.config.json), at most 512 px a side and 1 MB, the hotspot [x, y] in its pixels."
         },
         "follow": {
           "type": "string",
@@ -2274,11 +2309,38 @@
               },
               "loop": {
                 "type": ["number", "string"],
-                "description": "Seconds the pointer takes to glide back to where it began at the end of the clip, so the clip loops."
+                "description": "Seconds the pointer takes to glide back to where it began at the end of the clip, so the clip loops (0.1 to 5); 0 switches the house loop off."
+              },
+              "visible": {
+                "enum": ["on", "off"],
+                "description": "on: draw this viewport's cursor even when evidence.cursor.visible is false; off: draw none here."
+              },
+              "shadow": {
+                "enum": ["on", "off"],
+                "description": "The soft drop shadow under the pointer, on or off."
+              },
+              "smoothing": {
+                "enum": ["off", "low", "medium", "high"],
+                "description": "How softly the pointer glides: off (the recording as is), low, medium or high."
+              },
+              "click": {
+                "type": "object",
+                "properties": {
+                  "effect": {
+                    "enum": ["ripple", "none"],
+                    "description": "ripple: a ring at the hotspot; none: no ring."
+                  }
+                },
+                "additionalProperties": false,
+                "description": "What a click shows here."
+              },
+              "idle": {
+                "enum": ["on", "off"],
+                "description": "on: hide the pointer when it rests (the house timing, else after 1.5 s); off: keep it on."
               }
             },
             "additionalProperties": false,
-            "description": "This viewport's cursor look (a walkthrough's and both compare panes'), over evidence.cursor key by key (skin none: no cursor here)."
+            "description": "This viewport's cursor look (a walkthrough's and both compare panes'), over evidence.cursor key by key: each key it gives replaces the house one, both ways (visible on brings back a cursor the house hides; loop 0, shadow off, idle off switch the house ones off)."
           },
           "sides": {
             "type": "array",

@@ -7,6 +7,7 @@ import type { Size } from '../../core/layout/comparison-geometry';
 import type { CursorSample, PressWindow } from '../../core/cursor/cursor-path';
 import type { CursorSpriteSpec } from './cursor-sprite';
 import type { SkinSpan } from './layout-walkthrough-cursor-follow';
+import type { CursorImage, CursorImageSkin } from './cursor-image-file';
 
 export interface CursorCanvas {
   /** Capture px to canvas px: x' = x + scale * capture x. */
@@ -41,4 +42,6 @@ export interface CursorPlan {
   spans: SkinSpan[];
   /** The cursor height on the canvas (px). */
   height: number;
+  /** The project's own image the `image` spans draw (`skin: { image, hotspot }`), as the host loaded it; else null. */
+  image: { skin: CursorImageSkin; file: CursorImage } | null;
 }

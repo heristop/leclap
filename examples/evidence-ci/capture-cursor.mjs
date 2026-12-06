@@ -5,7 +5,8 @@
 //   { version: 1, size: [w, h], events: [{ t, x, y, type: 'move' | 'down' | 'up', kind? }] }
 //
 // `kind` is the page's own cursor under the pointer, written on the events where it changes: `hand` over a link (CSS
-// `pointer`), `ibeam` over text (`text`, or `auto` in a field), `arrow` for the rest. A walkthrough with
+// `pointer`), `ibeam` over text (`text`, or `auto` in a field or on a glyph of selectable page text), `arrow` for the
+// rest. A walkthrough with
 // `cursor.follow: "page"` switches its sprite there; it needs a page that can `evaluate` (Playwright's can).
 //
 // `t` is seconds since the recorder was created (create it right after `context.newPage()`, when the video starts),
@@ -23,26 +24,61 @@ function round(value, digits) {
   return Math.round(value * unit) / unit;
 }
 
-/** The track kind of a computed CSS cursor; `editable` when the element under the pointer takes text. */
-export function cursorKindOf(cursor, editable) {
+/**
+ * The track kind of a computed CSS cursor; `editable` when the element under the pointer takes text, `text` when the
+ * pointer is on a glyph of selectable page text (the browser shows an I-beam there while the cursor computes `auto`).
+ */
+export function cursorKindOf(cursor, editable, text = false) {
   if (cursor === 'pointer') return 'hand';
 
-  if (cursor === 'text' || cursor === 'vertical-text' || (cursor === 'auto' && editable)) return 'ibeam';
+  if (cursor === 'text' || cursor === 'vertical-text' || (cursor === 'auto' && (editable || text))) return 'ibeam';
 
   return 'arrow';
 }
 
-// Runs in the page: the computed cursor of the element under a viewport point, and whether it takes text.
-function pageCursorAt({ x, y }) {
+/**
+ * Runs in the page (Playwright serialises it, so it uses no outer name): the computed cursor of the element under a
+ * viewport point, whether it takes text, and, for an `auto` cursor only, whether the point is on page text as a browser
+ * hit-tests it: the caret lands in a non-blank text node of that element, selectable (`user-select` not `none`), outside
+ * a link or a button, and one of the glyphs around the caret covers the point. A few DOM calls per logged move.
+ */
+export function pageCursorAt({ x, y }) {
+  // The non-blank, selectable text node the caret lands in, inside `element`, with the caret offset; or null.
+  // caretPositionFromPoint (Chromium 128, Firefox, Safari 18.2): an older page has none and records the arrow.
+  function caretText(element) {
+    const caret = typeof document.caretPositionFromPoint === 'function' ? document.caretPositionFromPoint(x, y) : null;
+    const node = caret?.offsetNode;
+
+    if (node?.nodeType !== 3 || node.data.trim() === '' || !element.contains(node)) return null;
+
+    return getComputedStyle(node.parentElement).userSelect === 'none' ? null : { node, offset: caret.offset };
+  }
+
+  // Whether a glyph on either side of the caret covers the point: the caret snaps to the nearest text even beside it.
+  function onGlyph({ node, offset }) {
+    const range = document.createRange();
+    range.setStart(node, Math.max(0, offset - 1));
+    range.setEnd(node, Math.min(node.data.length, offset + 1));
+
+    return [...range.getClientRects()].some(
+      (box) => x >= box.left && x <= box.right && y >= box.top && y <= box.bottom
+    );
+  }
+
   const element = document.elementFromPoint(x, y);
 
-  if (!element) return { cursor: 'auto', editable: false };
+  if (!element) return { cursor: 'auto', editable: false, text: false };
 
   const field =
     'textarea,[contenteditable=""],[contenteditable="true"],input:not([type]),input[type=text],' +
     'input[type=search],input[type=email],input[type=url],input[type=tel],input[type=password],input[type=number]';
+  const cursor = getComputedStyle(element).cursor;
+  const editable = element.closest(field) !== null || element.isContentEditable === true;
+  const plain =
+    cursor === 'auto' && !editable && element.closest('a[href],button,[role="button"],[role="link"]') === null;
+  const hit = plain ? caretText(element) : null;
 
-  return { cursor: getComputedStyle(element).cursor, editable: element.closest(field) !== null };
+  return { cursor, editable, text: hit !== null && onGlyph(hit) };
 }
 
 /** A pointer position in CSS px at `t` seconds as a track event in capture px (0.1 px, 1 ms). */
@@ -87,7 +123,7 @@ export function recordCursor(page, { size, scale = 1, now = () => performance.no
 
     const seen = await page.evaluate(pageCursorAt, point);
 
-    return cursorKindOf(seen.cursor, seen.editable);
+    return cursorKindOf(seen.cursor, seen.editable, seen.text === true);
   }
 
   async function log(type) {

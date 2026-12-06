@@ -60,6 +60,7 @@ export const CONFIG_DOCS: Record<string, Record<string, string>> = {
     items: 'list: the type of each item',
     properties: 'object: the named values it holds',
     maxItems: `list: at most (default ${DEFAULT_MAX_ITEMS})`,
+    off: 'number/time: a value taken outside min..max, meaning off',
   },
   FieldsSchema: {
     '': 'Typed inputs filled into {{ name }}; a whole-string placeholder takes the typed value.',

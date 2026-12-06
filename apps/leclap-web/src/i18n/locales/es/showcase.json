@@ -117,11 +117,68 @@
     "clips": {
       "eyebrow": "La referencia",
       "title": "Renderizados desde una configuración",
-      "subtitle": "Un archivo de configuración y la plantilla de evidencia incluida en LeClap: el cambio de la tienda de demostración, en escritorio y móvil en un solo render.",
+      "subtitle": "Dos tipos de clip a partir de un único archivo de configuración y de la plantilla de evidencia que incluye LeClap: una comparación cuando hay un antes, un recorrido cuando no lo hay.",
       "items": {
         "phone": {
+          "kind": "Comparación",
           "title": "Escritorio y móvil en un solo clip",
+          "when": "Úsalo cuando hay un antes que mostrar.",
           "body": "El mismo cambio en escritorio y luego en móvil, con el texto en una columna al lado. El mismo render escribe también la vista previa en bucle y el bloque de descripción. 18 segundos."
+        },
+        "walkthrough": {
+          "kind": "Recorrido",
+          "title": "Una captura, explicada paso a paso",
+          "when": "Úsalo cuando no hay nada que comparar: una pantalla nueva, o un movimiento que un lado a lado no muestra.",
+          "body": "Subtítulos temporizados con contador, un zoom a la zona que nombra cada paso y una tarjeta final opcional que resume el cambio en tres puntos. Este es LeClap explicando su propio modo recorrido. 29 segundos."
+        }
+      }
+    },
+    "capabilities": {
+      "eyebrow": "Cursor y sonido",
+      "title": "Un puntero al que seguir, un sonido que no molesta",
+      "subtitle": "Una grabación de Playwright nunca muestra el ratón, así que un flujo recorrido a clics parece moverse solo. LeClap dibuja el puntero.",
+      "groups": {
+        "cursor": {
+          "title": "Cursor",
+          "items": {
+            "glide": {
+              "title": "Se desliza, nunca salta",
+              "body": "Dibujado bajo el zoom, avanza a cuartos de píxel, y los movimientos rápidos dejan un breve desenfoque de movimiento. Las comparaciones también lo llevan."
+            },
+            "click": {
+              "title": "Clics que se ven",
+              "body": "El puntero se encoge al pulsar, y un anillo se desvanece donde cae el clic."
+            },
+            "text": {
+              "title": "Cursor de texto sobre el texto",
+              "body": "Sobre el texto de la página y los campos se vuelve un cursor en I, sobre un enlace una mano, como en el navegador."
+            },
+            "override": {
+              "title": "Ajustable por viewport",
+              "body": "Muéstralo en el clip de escritorio y ocúltalo en el del móvil, o al revés."
+            },
+            "image": {
+              "title": "Tu propio puntero",
+              "body": "Cambia la flecha integrada por una imagen PNG o WebP tuya."
+            },
+            "synthesize": {
+              "title": "¿Sin pista de puntero? Se la fabrica",
+              "body": "Da a cada paso una zona de foco: el puntero se desliza a cada una y hace clic. Funciona con capturas que ya tienes."
+            }
+          }
+        },
+        "sound": {
+          "title": "Sonido",
+          "items": {
+            "clickSound": {
+              "title": "Un clic que se oye",
+              "body": "Un tic suave en cada pulsación, generado por el motor, así que suena igual en todas partes. Desactivado hasta que lo actives."
+            },
+            "music": {
+              "title": "Una música de fondo, si quieres",
+              "body": "Desactivada por defecto. Trae tu archivo (src) o elige una pista de la biblioteca integrada (track); true elige la predeterminada."
+            }
+          }
         }
       }
     },

@@ -117,11 +117,68 @@
     "clips": {
       "eyebrow": "La référence",
       "title": "Rendus depuis une configuration",
-      "subtitle": "Un fichier de configuration et le modèle de preuve fourni par LeClap : la modification de la boutique de démo, sur ordinateur et téléphone, en un seul rendu.",
+      "subtitle": "Deux types de clip à partir d'un seul fichier de configuration et du modèle de preuve fourni avec LeClap : une comparaison quand il y a un avant, un pas-à-pas quand il n'y en a pas.",
       "items": {
         "phone": {
+          "kind": "Comparaison",
           "title": "Ordinateur et téléphone dans un seul clip",
+          "when": "À utiliser quand il y a un avant à montrer.",
           "body": "La même modification sur ordinateur, puis sur téléphone, le texte en colonne à côté. Le même rendu écrit aussi l'aperçu en boucle et le bloc de description. 18 secondes."
+        },
+        "walkthrough": {
+          "kind": "Pas-à-pas",
+          "title": "Une capture, expliquée étape par étape",
+          "when": "À utiliser quand il n'y a rien à comparer : un nouvel écran, ou un mouvement qu'un côte-à-côte ne montre pas.",
+          "body": "Des légendes minutées avec compteur, un zoom sur la zone que nomme chaque étape, et une carte de fin facultative qui résume le changement en trois points. Celui-ci, c'est LeClap qui explique son propre mode pas-à-pas. 29 secondes."
+        }
+      }
+    },
+    "capabilities": {
+      "eyebrow": "Curseur et son",
+      "title": "Un pointeur à suivre, un son qui reste discret",
+      "subtitle": "Un enregistrement Playwright ne montre jamais la souris : le parcours semble se dérouler tout seul. LeClap dessine le pointeur.",
+      "groups": {
+        "cursor": {
+          "title": "Curseur",
+          "items": {
+            "glide": {
+              "title": "Il glisse, il ne saute jamais",
+              "body": "Dessiné sous le zoom, il avance au quart de pixel, et les mouvements rapides laissent un léger flou de mouvement. Les comparaisons l'ont aussi."
+            },
+            "click": {
+              "title": "Des clics qu'on voit",
+              "body": "Le pointeur se rétracte à l'appui, et un anneau s'efface là où le clic tombe."
+            },
+            "text": {
+              "title": "Curseur de texte sur le texte",
+              "body": "Sur le texte et les champs il devient un curseur en I, sur un lien une main, comme dans le navigateur."
+            },
+            "override": {
+              "title": "Réglable par viewport",
+              "body": "Affichez-le sur le clip desktop et masquez-le sur le mobile, ou l'inverse."
+            },
+            "image": {
+              "title": "Votre propre pointeur",
+              "body": "Remplacez la flèche intégrée par une image PNG ou WebP à vous."
+            },
+            "synthesize": {
+              "title": "Pas de piste de pointeur ? Il en fabrique une",
+              "body": "Donnez une zone de focus à chaque étape : le pointeur glisse vers chacune et clique dessus. Ça marche sur des captures que vous avez déjà."
+            }
+          }
+        },
+        "sound": {
+          "title": "Son",
+          "items": {
+            "clickSound": {
+              "title": "Un clic qu'on entend",
+              "body": "Un léger tic à chaque appui, produit par le moteur, donc identique partout. Désactivé tant que vous ne l'activez pas."
+            },
+            "music": {
+              "title": "Une musique de fond, si vous voulez",
+              "body": "Désactivée par défaut. Apportez votre fichier (src) ou choisissez un morceau de la bibliothèque intégrée (track) ; true prend celui par défaut."
+            }
+          }
         }
       }
     },

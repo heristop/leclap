@@ -117,11 +117,68 @@
     "clips": {
       "eyebrow": "Il riferimento",
       "title": "Renderizzati da una configurazione",
-      "subtitle": "Un file di configurazione e il template di evidenza incluso in LeClap: la modifica del negozio demo, su desktop e telefono in un solo render.",
+      "subtitle": "Due tipi di clip da un solo file di configurazione e dal modello di evidenza incluso in LeClap: un confronto quando c'è un prima, una dimostrazione guidata quando non c'è.",
       "items": {
         "phone": {
+          "kind": "Confronto",
           "title": "Desktop e telefono in un solo clip",
+          "when": "Da usare quando c'è un prima da mostrare.",
           "body": "La stessa modifica su desktop, poi su telefono, con il testo in una colonna accanto. Lo stesso render scrive anche l'anteprima in loop e il blocco della descrizione. 18 secondi."
+        },
+        "walkthrough": {
+          "kind": "Passo dopo passo",
+          "title": "Una cattura, spiegata passo dopo passo",
+          "when": "Da usare quando non c'è nulla da confrontare: una schermata nuova, o un movimento che un affiancamento non mostra.",
+          "body": "Didascalie a tempo con contatore, uno zoom sull'area che ogni passo indica e una scheda finale facoltativa che riassume la modifica in tre punti. Questa è LeClap che spiega la propria modalità passo dopo passo. 29 secondi."
+        }
+      }
+    },
+    "capabilities": {
+      "eyebrow": "Cursore e suono",
+      "title": "Un puntatore da seguire, un suono che resta basso",
+      "subtitle": "Una registrazione di Playwright non mostra mai il mouse, quindi un flusso cliccato sembra andare da solo. LeClap disegna il puntatore.",
+      "groups": {
+        "cursor": {
+          "title": "Cursore",
+          "items": {
+            "glide": {
+              "title": "Scivola, non salta mai",
+              "body": "Disegnato sotto lo zoom, si muove a quarti di pixel, e i movimenti veloci lasciano una breve sfocatura di movimento. Anche i confronti lo hanno."
+            },
+            "click": {
+              "title": "Clic che si vedono",
+              "body": "Il puntatore si restringe alla pressione, e un anello svanisce dove cade il clic."
+            },
+            "text": {
+              "title": "Cursore di testo sul testo",
+              "body": "Sul testo della pagina e sui campi diventa un cursore a I, su un link una mano, come nel browser."
+            },
+            "override": {
+              "title": "Regolabile per viewport",
+              "body": "Mostralo nella clip desktop e nascondilo in quella mobile, o il contrario."
+            },
+            "image": {
+              "title": "Il tuo puntatore",
+              "body": "Sostituisci la freccia integrata con un'immagine PNG o WebP tua."
+            },
+            "synthesize": {
+              "title": "Nessuna traccia del puntatore? Se la crea",
+              "body": "Dai a ogni passo un'area di focus: il puntatore scivola verso ciascuna e ci clicca. Funziona su catture che hai già."
+            }
+          }
+        },
+        "sound": {
+          "title": "Suono",
+          "items": {
+            "clickSound": {
+              "title": "Un clic che si sente",
+              "body": "Un tic leggero a ogni pressione, generato dal motore, quindi uguale ovunque. Disattivato finché non lo attivi."
+            },
+            "music": {
+              "title": "Un sottofondo musicale, se vuoi",
+              "body": "Disattivato per impostazione predefinita. Porta il tuo file (src) o scegli un brano dalla libreria integrata (track); true sceglie quello predefinito."
+            }
+          }
         }
       }
     },

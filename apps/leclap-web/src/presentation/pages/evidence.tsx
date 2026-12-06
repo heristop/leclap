@@ -5,6 +5,7 @@ import { ArrowRight, Github } from '@/presentation/components/icons';
 import { Button } from '@/presentation/components/ui';
 import { VideoPlayer } from '@/presentation/components/player/video-player';
 import { EvidenceScroll } from '@/presentation/components/evidence/evidence-scroll';
+import { EvidenceCapabilities } from '@/presentation/components/evidence/evidence-capabilities-list';
 import { EvidenceTrust } from '@/presentation/components/evidence/evidence-trust';
 import { EVIDENCE_CLIPS } from '@/presentation/components/evidence/evidence-clips';
 import { FilmPlayer } from '@/presentation/components/home/film-player';
@@ -48,7 +49,10 @@ const Hero = () => {
   );
 };
 
-/** The demo shop's SHOP-123 change as one render, from a configuration file and the packaged evidence template. */
+/**
+ * The two kinds of clip, side by side: the demo shop's change as a comparison (desktop, then phone), and LeClap's own
+ * walkthrough of one capture. Each says in one line when to reach for it. Both are 16:9, so the box is reserved.
+ */
 const Clips = () => {
   const { t } = useTranslation('showcase', { keyPrefix: 'evidencePage' });
 
@@ -59,10 +63,10 @@ const Clips = () => {
       title={t('clips.title')}
       subtitle={t('clips.subtitle')}
       intro={
-        <ul className="mx-auto max-w-4xl">
-          {EVIDENCE_CLIPS.map(({ id, file }) => (
+        <ul className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-2 lg:gap-8">
+          {EVIDENCE_CLIPS.map(({ id, file }, index) => (
             <li key={id}>
-              <Settle step={0}>
+              <Settle step={index}>
                 <VideoPlayer
                   src={`/videos/home/evidence/${file}.mp4`}
                   poster={`/videos/home/evidence/${file}.webp`}
@@ -70,10 +74,16 @@ const Clips = () => {
                   className="aspect-video w-full overflow-hidden rounded-2xl shadow-xl shadow-brand-900/15 ring-1 ring-foreground/10"
                   videoClassName="h-full w-full object-cover"
                 />
-                <div className="mx-auto mt-6 max-w-2xl text-center">
-                  <h3 className="font-display text-xl font-bold uppercase leading-tight tracking-[0.02em] text-balance">
+                <div className="mt-6 text-center lg:text-left">
+                  <p className="text-xs font-semibold uppercase tracking-[0.3em] text-brand-700 dark:text-brand-300">
+                    {t(`clips.items.${id}.kind`)}
+                  </p>
+                  <h3 className="mt-2 font-display text-xl font-bold uppercase leading-tight tracking-[0.02em] text-balance">
                     {t(`clips.items.${id}.title`)}
                   </h3>
+                  <p className="mt-2 text-base font-medium leading-relaxed text-foreground text-pretty">
+                    {t(`clips.items.${id}.when`)}
+                  </p>
                   <p className="mt-2 text-base leading-relaxed text-gray-400 text-pretty">
                     {t(`clips.items.${id}.body`)}
                   </p>
@@ -83,6 +93,21 @@ const Clips = () => {
           ))}
         </ul>
       }
+    />
+  );
+};
+
+/** What the cursor and the sound add, listed as short user benefits. */
+const Capabilities = () => {
+  const { t } = useTranslation('showcase', { keyPrefix: 'evidencePage' });
+
+  return (
+    <PillarSection
+      id="capabilities"
+      eyebrow={t('capabilities.eyebrow')}
+      title={t('capabilities.title')}
+      subtitle={t('capabilities.subtitle')}
+      intro={<EvidenceCapabilities />}
     />
   );
 };
@@ -170,7 +195,7 @@ const Film = () => {
 
 // /evidence: the homepage's "pull request evidence in CI" card, told in full. The hero states it with the film
 // under it, one pull request fills in as the page scrolls (the landing's scroll system, pinned on desktop, panel by
-// panel on a phone), the demo shop's change rendered from configuration follows, then why the clip can be trusted,
+// panel on a phone), the two kinds of clip follow (a comparison and a walkthrough), then what the cursor and the sound add, then why the clip can be trusted,
 // each claim beside its proof, and how to start. Every block stands finished at rest, in the prerender and under
 // reduced motion. overflow-x-clip, not overflow-hidden, so the pinned stage still sticks.
 export const Evidence = () => {
@@ -193,6 +218,7 @@ export const Evidence = () => {
           intro={<EvidenceScroll />}
         />
         <Clips />
+        <Capabilities />
         <Trust />
         <Cta />
       </div>

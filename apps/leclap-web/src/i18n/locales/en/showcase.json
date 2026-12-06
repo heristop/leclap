@@ -117,11 +117,68 @@
     "clips": {
       "eyebrow": "The reference",
       "title": "Rendered from configuration",
-      "subtitle": "One config file and LeClap's packaged evidence template: the demo shop's change, on a desktop and a phone in a single render.",
+      "subtitle": "Two kinds of clip from one config file and LeClap's packaged evidence template: a comparison when there is a before, a walkthrough when there is not.",
       "items": {
         "phone": {
+          "kind": "Compare",
           "title": "Desktop and phone in one clip",
+          "when": "Use it when there is a before to show.",
           "body": "The same change on a desktop, then on a phone with its copy in a column beside it. One render also writes the looping preview and the description block. 18 seconds."
+        },
+        "walkthrough": {
+          "kind": "Walkthrough",
+          "title": "One capture, explained step by step",
+          "when": "Use it when there is nothing to compare: a new screen, or motion a side-by-side cannot show.",
+          "body": "Timed captions with a counter, a zoom on the area each step names, and an optional closing card that sums up the change in three points. This one is LeClap explaining its own walkthrough mode. 29 seconds."
+        }
+      }
+    },
+    "capabilities": {
+      "eyebrow": "Cursor and sound",
+      "title": "A pointer to follow, sound that stays low",
+      "subtitle": "A Playwright recording never shows the mouse, so a clicked-through flow looks like it runs by itself. LeClap draws the pointer.",
+      "groups": {
+        "cursor": {
+          "title": "Cursor",
+          "items": {
+            "glide": {
+              "title": "It glides, it never jumps",
+              "body": "Drawn under the zoom, it moves by quarter pixels, and fast moves leave a short motion blur. Comparisons get it too."
+            },
+            "click": {
+              "title": "Clicks you can see",
+              "body": "The pointer shrinks on the press, and a ring fades out where the click lands."
+            },
+            "text": {
+              "title": "Text cursor over text",
+              "body": "Over page text and fields it becomes an I-beam, over a link a hand, as in the browser."
+            },
+            "override": {
+              "title": "Set per viewport",
+              "body": "Show it on the desktop clip and hide it on the phone one, or the other way round."
+            },
+            "image": {
+              "title": "Your own pointer",
+              "body": "Swap the built-in arrow for a PNG or WebP image of yours."
+            },
+            "synthesize": {
+              "title": "No pointer track? It makes one",
+              "body": "Give each step a focus area: the pointer glides to each and clicks it. It works on captures you already have."
+            }
+          }
+        },
+        "sound": {
+          "title": "Sound",
+          "items": {
+            "clickSound": {
+              "title": "A click you can hear",
+              "body": "A soft tick at each press, made by the engine, so it sounds the same everywhere. Off until you turn it on."
+            },
+            "music": {
+              "title": "An optional music bed",
+              "body": "Off by default. Bring your own file (src) or pick a track from the built-in library (track); true picks the default one."
+            }
+          }
         }
       }
     },

@@ -117,11 +117,68 @@
     "clips": {
       "eyebrow": "Die Referenz",
       "title": "Aus einer Konfiguration gerendert",
-      "subtitle": "Eine Konfigurationsdatei und LeClaps mitgelieferte Evidence-Vorlage: die Änderung im Demo-Shop, auf Desktop und Smartphone in einem einzigen Render.",
+      "subtitle": "Zwei Arten von Clip aus einer Konfigurationsdatei und der mitgelieferten Nachweis-Vorlage von LeClap: ein Vergleich, wenn es ein Vorher gibt, ein Rundgang, wenn nicht.",
       "items": {
         "phone": {
+          "kind": "Vergleich",
           "title": "Desktop und Smartphone in einem Clip",
+          "when": "Passt, wenn es ein Vorher zu zeigen gibt.",
           "body": "Dieselbe Änderung auf dem Desktop, dann auf dem Smartphone, der Text in einer Spalte daneben. Derselbe Render schreibt auch die Endlosvorschau und den Beschreibungsblock. 18 Sekunden."
+        },
+        "walkthrough": {
+          "kind": "Rundgang",
+          "title": "Eine Aufnahme, Schritt für Schritt erklärt",
+          "when": "Passt, wenn es nichts zu vergleichen gibt: ein neuer Screen oder Bewegung, die ein Nebeneinander nicht zeigt.",
+          "body": "Zeitgesteuerte Untertitel mit Zähler, ein Zoom auf den Bereich, den jeder Schritt nennt, und eine optionale Schlusskarte, die die Änderung in drei Punkten zusammenfasst. Dieser Clip zeigt LeClap, wie es seinen eigenen Rundgang-Modus erklärt. 29 Sekunden."
+        }
+      }
+    },
+    "capabilities": {
+      "eyebrow": "Cursor und Ton",
+      "title": "Ein Zeiger zum Mitverfolgen, Ton, der leise bleibt",
+      "subtitle": "Eine Playwright-Aufnahme zeigt nie die Maus, ein durchgeklickter Ablauf wirkt daher wie von selbst gesteuert. LeClap zeichnet den Zeiger.",
+      "groups": {
+        "cursor": {
+          "title": "Cursor",
+          "items": {
+            "glide": {
+              "title": "Er gleitet, er springt nie",
+              "body": "Unter dem Zoom gezeichnet, bewegt er sich in Viertelpixeln, und schnelle Bewegungen ziehen eine kurze Bewegungsunschärfe nach sich. Vergleiche bekommen ihn auch."
+            },
+            "click": {
+              "title": "Klicks, die man sieht",
+              "body": "Der Zeiger schrumpft beim Drücken, und ein Ring blendet dort aus, wo der Klick landet."
+            },
+            "text": {
+              "title": "Textcursor über Text",
+              "body": "Über Seitentext und Feldern wird er zum I-Cursor, über einem Link zur Hand, wie im Browser."
+            },
+            "override": {
+              "title": "Pro Viewport einstellbar",
+              "body": "Im Desktop-Clip zeigen und im Handy-Clip ausblenden, oder umgekehrt."
+            },
+            "image": {
+              "title": "Ihr eigener Zeiger",
+              "body": "Den eingebauten Pfeil durch ein eigenes PNG- oder WebP-Bild ersetzen."
+            },
+            "synthesize": {
+              "title": "Keine Zeigerspur? Er erzeugt eine",
+              "body": "Geben Sie jedem Schritt einen Fokusbereich: Der Zeiger gleitet zu jedem und klickt darauf. Funktioniert mit Aufnahmen, die Sie schon haben."
+            }
+          }
+        },
+        "sound": {
+          "title": "Ton",
+          "items": {
+            "clickSound": {
+              "title": "Ein Klick, den man hört",
+              "body": "Ein leises Ticken bei jedem Druck, vom Engine erzeugt und deshalb überall gleich. Aus, bis Sie es einschalten."
+            },
+            "music": {
+              "title": "Optional ein Musikteppich",
+              "body": "Standardmäßig aus. Eigene Datei (src) mitbringen oder einen Titel aus der eingebauten Bibliothek (track) wählen; true nimmt den Standardtitel."
+            }
+          }
         }
       }
     },

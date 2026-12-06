@@ -1,8 +1,8 @@
 {
   "meta": {
     "name": "Evidence (LeClap house)",
-    "description": "LeClap's own before / after evidence video: the dark canvas with kinetic cards in the brand gradient, a clap, a label row over each pane and a player bar under the poster. Rendered with `leclap render evidence-house --content content.json`; every piece is a key of the evidence block of leclap.config.json, so a repository can switch any of it off.",
-    "creativeDirection": "Audience: a reviewer reading a pull request. Hierarchy: the headline, the one-line summary, then the before and after of each viewport, held on the change. Motion: fades only between sections, one hold per comparison with the changed region framed and a callout on each side; nothing moves under text that is being read. No look and no grade: a colour grade would shift the very UI colours the video is there to prove. Every choice is a key of the evidence block of leclap.config.json, overridable from the content file of one render."
+    "description": "LeClap's own before / after evidence video: the dark canvas with kinetic cards in the brand gradient, a clap, a label row over each pane and a player bar under the poster. Rendered with `leclap render evidence-house --content content.json`; every piece is a key of the evidence block of leclap.config.json, so a repository can switch any of it off. A viewport with `mode: \"walkthrough\"` explains one capture with timed step captions instead, and a `synthesis` field adds a closing card before the outro.",
+    "creativeDirection": "Audience: a reviewer reading a pull request. Hierarchy: the headline, the one-line summary, then the before and after of each viewport, held on the change. Motion: fades only between sections, one hold per comparison with the changed region framed and a callout on each side; nothing moves under text that is being read. No look and no grade: a colour grade would shift the very UI colours the video is there to prove. A walkthrough viewport shows its one capture whole, with a short caption per step that fades in at its moment; the synthesis card sums the change up in up to three points. Every choice is a key of the evidence block of leclap.config.json, overridable from the content file of one render."
   },
   "sections": [
     {
@@ -14,17 +14,6 @@
         "muteSection": true
       },
       "inputs": [
-        {
-          "name": "glow",
-          "type": "html",
-          "width": 1280,
-          "height": 720,
-          "html": "<div class=\"stage\"></div>",
-          "css": ".stage { width: 1280px; height: 720px; background-color: #7c83fd29; mask-image: radial-gradient(70% 60% at 50% 42%, #000000, transparent) }",
-          "options": {
-            "position": "0:0"
-          }
-        },
         {
           "name": "card",
           "type": "html",
@@ -148,12 +137,6 @@
           "x": 208,
           "y": 328,
           "delay": 0.5,
-          "fill": {
-            "gradient": {
-              "stops": ["#aeb2fb", "#ffa8bf", "#fff685"],
-              "angle": 90
-            }
-          },
           "maxWidth": 864,
           "maxLines": 1,
           "role": "headline"
@@ -203,23 +186,6 @@
           "color": "#323337",
           "from": "left",
           "ease": "linear"
-        },
-        {
-          "type": "fx",
-          "effect": "sheen",
-          "target": {
-            "x": 160,
-            "y": 192,
-            "w": 960,
-            "h": 384,
-            "radius": 20
-          },
-          "at": 3.2,
-          "duration": 0.7,
-          "width": 0.16,
-          "tilt": 18,
-          "color": "#aeb2fb",
-          "intensity": 0.9
         }
       ]
     },
@@ -275,7 +241,7 @@
           "top": 76,
           "bottom": 20,
           "labelHeight": 36,
-          "letterbox": "#0c0d11",
+          "letterbox": "$color.bg",
           "border": 1,
           "borderColor": "#323337"
         },
@@ -297,7 +263,8 @@
           "thickness": 4,
           "radius": 8,
           "clearance": 8,
-          "trace": "fade",
+          "paneInset": 0,
+          "trace": "path",
           "exit": "fade",
           "contrast": "shadow",
           "color": "$color.accent"
@@ -311,7 +278,8 @@
           "thickness": 4,
           "radius": 8,
           "clearance": 8,
-          "trace": "fade",
+          "paneInset": 0,
+          "trace": "path",
           "exit": "fade",
           "contrast": "shadow",
           "color": "$color.brand"
@@ -332,8 +300,8 @@
           "type": "html",
           "width": 236,
           "height": 72,
-          "html": "<div class=\"h\"><span class=\"k\">SHOP-123</span><span class=\"s\">Made with LeClap</span></div>",
-          "css": ".h { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 0px; width: 236px; height: 72px } .p { font: 500 22px Oswald; letter-spacing: 0px; color: $color.fg } .k { font: 400 16px Roboto Mono; letter-spacing: 0px; color: $color.accent2 } .v { font: 400 16px Roboto Mono; letter-spacing: 0px; color: $color.muted } .s { font: 400 14px Roboto Mono; letter-spacing: 0px; color: $color.muted }",
+          "html": "<div class=\"h\"><span class=\"k\">SHOP-123</span></div>",
+          "css": ".h { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 0px; width: 236px; height: 72px } .p { font: 500 22px Oswald; letter-spacing: 0px; color: $color.fg } .k { font: 400 16px Roboto Mono; letter-spacing: 0px; color: $color.accent2 } .v { font: 400 16px Roboto Mono; letter-spacing: 0px; color: $color.muted }",
           "options": {
             "position": "76:8"
           }
@@ -434,17 +402,6 @@
       },
       "inputs": [
         {
-          "name": "glow",
-          "type": "html",
-          "width": 1280,
-          "height": 720,
-          "html": "<div class=\"stage\"></div>",
-          "css": ".stage { width: 1280px; height: 720px; background-color: #ff8aae1f; mask-image: radial-gradient(70% 60% at 50% 42%, #000000, transparent) }",
-          "options": {
-            "position": "0:0"
-          }
-        },
-        {
           "name": "card",
           "type": "html",
           "width": 960,
@@ -527,12 +484,6 @@
           "x": 208,
           "y": 328,
           "delay": 0.2,
-          "fill": {
-            "gradient": {
-              "stops": ["#aeb2fb", "#ffa8bf", "#fff685"],
-              "angle": 90
-            }
-          },
           "maxWidth": 864,
           "maxLines": 1,
           "role": "headline"
@@ -588,40 +539,25 @@
           "color": "#323337",
           "from": "left",
           "ease": "linear"
-        },
-        {
-          "type": "fx",
-          "effect": "sheen",
-          "target": {
-            "x": 160,
-            "y": 192,
-            "w": 960,
-            "h": 384,
-            "radius": 20
-          },
-          "at": 1.9,
-          "duration": 0.8,
-          "width": 0.14,
-          "tilt": 18,
-          "color": "#ffa8bf",
-          "intensity": 0.7
         }
       ]
     }
   ],
   "global": {
     "orientation": "landscape",
-    "musicEnabled": false,
     "fps": 5,
     "transition": {
       "type": "fade",
       "duration": 0.5
     },
     "fonts": [],
+    "cover": {
+      "at": "evidence_intro.end-0.6"
+    },
     "poster": {
       "footer": {
-        "html": "<div class=\"bar\"><div class=\"play\"><div class=\"tri\"></div></div><div class=\"what\"><span class=\"title\">Play the evidence video</span><div class=\"meta\"><span>{{ poster.name }}</span><span>\u00b7</span><span>{{ poster.duration }}</span><span>\u00b7</span><span>{{ poster.megabytes }} MB</span></div></div><div class=\"track\"><div class=\"holes\"></div><div class=\"rail\"><div class=\"fill\" style=\"transform: scaleX({{ poster.progress }})\"></div><div class=\"head\" style=\"transform: translateX({{ poster.progress }}%)\"><div class=\"cursor\"></div></div></div><div class=\"holes\"></div></div><div class=\"dl\"><div class=\"arrow\"><div class=\"shaft\"></div><div class=\"tip\"></div></div><span class=\"label\">DOWNLOAD MP4</span></div></div>",
-        "css": ".bar { display: flex; align-items: center; width: 1280px; height: 88px; padding: 0 24px; background-color: #0c0d11; border-top: 1px solid #323337 } .play { display: flex; width: 56px; height: 56px; border-radius: 28px; background-image: linear-gradient(90deg, #9298fb, #ffa8bf) } .tri { width: 56px; height: 56px; background-color: #141416; clip-path: polygon(12px 12px, 40px 28px, 12px 44px) } .what { display: flex; flex-direction: column; width: 440px; margin-left: 18px } .title { font: 400 23px Oswald; line-height: 32px; color: #f7f7f8 } .meta { display: flex; gap: 15.6px; font: 400 13px Roboto Mono; line-height: 22px; color: #afb0b4 } .track { display: flex; flex-direction: column; justify-content: space-between; width: 490px; height: 28px; margin-left: 22px } .holes { width: 490px; height: 4px; background-image: repeating-linear-gradient(90deg, #323337 0px, #323337 5px, rgba(0, 0, 0, 0) 5px, rgba(0, 0, 0, 0) 15px) } .rail { display: flex; position: relative; width: 490px; height: 3px; background-color: #323337 } .fill { width: 490px; height: 3px; background-color: #9298fb; transform-origin: left } .head { position: absolute; left: 0; top: -7px; width: 49000px; height: 17px } .cursor { width: 3px; height: 17px; margin-left: -1px; background-color: #f7f7f8 } .dl { display: flex; align-items: center; width: 160px; height: 44px; margin-left: 45px; border: 1.5px solid #9298fb } .arrow { display: flex; flex-direction: column; align-items: center; width: 14px; margin-left: 13px } .shaft { width: 2px; height: 13px; background-color: #9298fb } .tip { width: 14px; height: 11px; background-color: #9298fb; clip-path: polygon(0px 0px, 14px 0px, 7px 11px) } .label { margin-left: 11px; font: 400 17px Oswald; color: #9298fb }",
+        "html": "<div class=\"bar\"><div class=\"play\"><div class=\"tri\"></div></div><div class=\"what\"><span class=\"title\">Play the evidence video</span><div class=\"meta\"><span>{{ poster.name }}</span><span>·</span><span>{{ poster.duration }}</span><span>·</span><span>{{ poster.megabytes }} MB</span></div></div><div class=\"track\"><div class=\"holes\"></div><div class=\"rail\"><div class=\"fill\" style=\"transform: scaleX({{ poster.progress }})\"></div><div class=\"head\" style=\"transform: translateX({{ poster.progress }}%)\"><div class=\"cursor\"></div></div></div><div class=\"holes\"></div></div><div class=\"dl\"><div class=\"arrow\"><div class=\"shaft\"></div><div class=\"tip\"></div></div><span class=\"label\">DOWNLOAD MP4</span></div></div>",
+        "css": ".bar { display: flex; align-items: center; width: 1280px; height: 88px; padding: 0 24px; background-color: #0c0d11; border-top: 1px solid #323337 } .play { display: flex; width: 56px; height: 56px; border-radius: 28px; background-image: linear-gradient(90deg, #9298fb, #ffa8bf) } .tri { width: 56px; height: 56px; background-color: #141416; clip-path: polygon(12px 12px, 40px 28px, 12px 44px) } .what { display: flex; flex-direction: column; width: 440px; margin-left: 18px } .title { font: 400 23px Oswald; line-height: 32px; color: #f7f7f8 } .meta { display: flex; gap: 15.6px; font: 400 13px Roboto Mono; line-height: 22px; color: #afb0b4 } .track { display: flex; flex-direction: column; justify-content: space-between; width: 490px; height: 28px; margin-left: 22px } .holes { width: 490px; height: 4px; background-image: repeating-linear-gradient(90deg, #323337 0px, #323337 5px, rgba(0, 0, 0, 0) 5px, rgba(0, 0, 0, 0) 15px) } .rail { display: flex; position: relative; width: 490px; height: 3px; background-color: #323337 } .fill { width: 490px; height: 3px; background-color: #9298fb; transform-origin: left } .head { position: absolute; left: 0; top: -7px; width: 49000px; height: 17px } .cursor { width: 3px; height: 17px; margin-left: -1px; background-color: #f7f7f8 } .dl { display: flex; align-items: center; justify-content: flex-start; width: 160px; height: 44px; margin-left: 45px; border: 1.5px solid #9298fb } .arrow { display: flex; flex-direction: column; align-items: center; width: 14px; margin-left: 13px } .shaft { width: 2px; height: 13px; background-color: #9298fb } .tip { width: 14px; height: 11px; background-color: #9298fb; clip-path: polygon(0px 0px, 14px 0px, 7px 11px) } .label { margin-left: 11px; font: 400 17px Oswald; color: #9298fb }",
         "height": 88
       }
     },
@@ -634,9 +570,6 @@
         "brand": "#9298fb",
         "accent2": "#aeb2fb"
       }
-    },
-    "cover": {
-      "at": "evidence_intro.end-0.6"
     }
   }
 }

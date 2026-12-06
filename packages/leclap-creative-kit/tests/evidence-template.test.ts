@@ -418,34 +418,36 @@ describe('evidence template: the LeClap house look', () => {
   const inputNames = (holder: Bag): string[] => holder.inputs.map((input: Bag) => input.name);
   const house = (values: Bag = CONTENT, project: Bag = LECLAP) => expanded(values, project, 'evidence-house');
 
-  it('opens on kinetic cards: mark, wordmark, gradient headline on one line, glow, rules, sheen and a clap', () => {
+  it('opens on kinetic cards: mark, wordmark, a flat headline on one line, rules and a clap', () => {
     const intro = section(house(), 'evidence_intro');
     const [headline, ticket] = intro.kinetic;
 
-    expect(inputNames(intro)).toEqual(['glow', 'card', 'card_mark', 'head', 'summary', 'before_field', 'after_field']);
+    expect(inputNames(intro)).toEqual(['card', 'card_mark', 'head', 'summary', 'before_field', 'after_field']);
     expect(layer(intro, 'card_mark').url).toBe('brand/icon.svg');
     expect(layer(intro, 'head').html).toContain('<span class="brand">LeClap</span>');
     expect(headline).toMatchObject({
       preset: 'cascade',
       font: 'oswald',
       maxLines: 1,
-      fill: { gradient: { stops: ['#aeb2fb', '#ffa8bf', '#fff685'], angle: 90 } },
     });
+    expect(headline).not.toHaveProperty('fill');
     expect(ticket).toMatchObject({ preset: 'scramble', text: { en: CONTENT.ticket } });
     expect(intro.sfx).toEqual([{ id: 'clap', at: 'end - 1', volume: 0.5 }]);
-    expect(intro.graphics.map((g: Bag) => g.type)).toEqual(['panel', 'panel', 'fx']);
+    expect(intro.graphics.map((g: Bag) => g.type)).toEqual(['panel', 'panel']);
     expect(intro.options.duration).toBe(4.4);
   });
 
   it('closes on the outro with the summary again and a typed signature', () => {
     const outro = section(house(), 'evidence_outro');
 
-    expect(inputNames(outro)).toEqual(['glow', 'card', 'card_mark', 'head', 'summary', 'subtitle']);
+    expect(inputNames(outro)).toEqual(['card', 'card_mark', 'head', 'summary', 'subtitle']);
     expect(layer(outro, 'summary').html).toContain(CONTENT.summary);
     expect(outro.kinetic.map((block: Bag) => block.preset)).toEqual(['rise', 'fade', 'typewriter']);
+    expect(outro.kinetic[0]).not.toHaveProperty('fill');
+    expect(outro.graphics.map((g: Bag) => g.type)).toEqual(['panel', 'panel']);
   });
 
-  it('lays each pane out with a label row, the callout at its end, a hairline and the signature in the header', () => {
+  it('lays each pane out with a label row, the callout at its end, a hairline and no signature in the header', () => {
     const compare = section(house(), 'compare_desktop');
     const row = layer(compare, 'before_row');
 
@@ -463,7 +465,7 @@ describe('evidence template: the LeClap house look', () => {
     ]);
     expect(layer(compare, 'before_text').html).not.toContain('class="title"');
     expect(layer(compare, 'before_text').css).toContain('font: 300 20px Rubik');
-    expect(layer(compare, 'header').html).toContain('<span class="s">Made with LeClap</span>');
+    expect(layer(compare, 'header').html).not.toContain('Made with LeClap');
     expect(layer(compare, 'header').html).not.toContain('desktop');
     expect(layer(compare, 'header').options.position).toBe('76:28');
     expect(inputNames(compare)).not.toContain('before_callout');
@@ -521,7 +523,7 @@ describe('evidence template: the LeClap house look', () => {
   it('lets a project switch any piece off, and the plain shells take the same knobs', () => {
     const plainCards = house(CONTENT, { ...LECLAP, evidence: { cards: { style: 'card' }, audio: { clap: null } } });
 
-    expect(inputNames(section(plainCards, 'evidence_intro'))).toEqual(['glow', 'card']);
+    expect(inputNames(section(plainCards, 'evidence_intro'))).toEqual(['card']);
     expect(section(plainCards, 'evidence_intro').sfx).toEqual([]);
 
     const light = expanded(
@@ -551,6 +553,106 @@ describe('evidence template: the LeClap house look', () => {
     const intro = section(house(with_({ intro: { headline: "50% : 'OK' {{ X }}" } })), 'evidence_intro');
 
     expect(intro.kinetic[0].text).toEqual({ en: "50% : 'OK' {{ X }}" });
+  });
+
+  // Plan T1, subtract: the house signs once (the outro), keeps the gradient on the logo mark only, and gives the
+  // accents their meaning (yellow is a click). Every key still exists: a project sets the old look back.
+  describe('subtracts the decoration', () => {
+    const [desktop] = CONTENT.viewports;
+    const tour = {
+      name: 'tour',
+      mode: 'walkthrough',
+      clipSeconds: 6,
+      steps: [{ at: 1, text: 'Open the cart', focus: { x: 10, y: 10, w: 100, h: 50 } }],
+      sides: [{ capture: 'raw/tour.webm', cursor: 'raw/tour.cursor.json' }],
+    };
+    const lit = {
+      ...desktop,
+      spotlight: { x: 10, y: 10, w: 200, h: 80 },
+      sides: desktop.sides.map((side: Bag) => ({ ...side, cursor: 'raw/side.cursor.json' })),
+    };
+    const content = with_({ viewports: [lit, tour] });
+    const OLD = {
+      cards: { glow: true, sheen: true, headlineGradient: ['#aeb2fb', '#ffa8bf', '#fff685'] },
+      header: { signature: 'Made with LeClap' },
+      theme: { letterbox: '#0c0d11' },
+      motion: { focus: 'spotlight', spotlight: { dim: 0.5 } },
+      highlight: { trace: 'fade' },
+      cursor: { click: { color: '#7C83FD' } },
+    };
+    const look = (evidence: Bag = { motion: { focus: 'spotlight' } }) => {
+      const out = house(content, { ...LECLAP, evidence });
+      const compare = section(out, 'compare_desktop');
+      const walk = section(out, 'compare_tour');
+
+      return {
+        intro: section(out, 'evidence_intro'),
+        outro: section(out, 'evidence_outro'),
+        compare,
+        walk,
+        letterbox: [compare.layout.geometry.letterbox, walk.layout.geometry.letterbox],
+        dim: [compare.layout.spotlight.dim, walk.layout.focus.dim],
+        trace: compare.graphics.map((mark: Bag) => mark.trace),
+        click: [...compare.layout.panes.map((pane: Bag) => pane.cursor.click.color), walk.layout.cursor.click.color],
+      };
+    };
+
+    it('draws no glow, no sheen and no gradient on either card', () => {
+      const { intro, outro } = look();
+
+      for (const card of [intro, outro]) {
+        expect(inputNames(card)).not.toContain('glow');
+        expect(card.graphics.filter((g: Bag) => g.type === 'fx')).toEqual([]);
+        expect(card.kinetic.filter((block: Bag) => block.fill)).toEqual([]);
+      }
+    });
+
+    it('signs once, on the outro', () => {
+      const { compare, walk, outro } = look();
+
+      expect(layer(compare, 'header').html).not.toContain('Made with LeClap');
+      expect(JSON.stringify(walk)).not.toContain('Made with LeClap');
+      expect(outro.kinetic.map((block: Bag) => block.text.en)).toContain('Made with LeClap');
+    });
+
+    it('fills behind a capture with the surface colour, so no slab sits beside it', () => {
+      const { compare, letterbox } = look();
+
+      // The very token the section is filled with, so a brand theme moves both together.
+      expect(letterbox).toEqual([compare.options.backgroundColor, compare.options.backgroundColor]);
+      expect(letterbox[0]).toBe('$color.bg');
+    });
+
+    it('dims a spotlight to 0.3, draws the ring along its path and ripples a click in yellow', () => {
+      const { dim, trace, click } = look();
+
+      expect(dim).toEqual([0.3, 0.3]);
+      expect(trace).toEqual(['path', 'path']);
+      expect(click).toEqual(['#FFF685', '#FFF685', '#FFF685']);
+    });
+
+    it('takes the old look back from the project, key by key', () => {
+      const old = look(OLD);
+
+      expect(inputNames(old.intro)).toContain('glow');
+      expect(inputNames(old.outro)).toContain('glow');
+      expect(old.intro.graphics.map((g: Bag) => g.type)).toEqual(['panel', 'panel', 'fx']);
+      expect(old.intro.kinetic[0].fill).toEqual({ gradient: { stops: OLD.cards.headlineGradient, angle: 90 } });
+      expect(layer(old.compare, 'header').html).toContain('<span class="s">Made with LeClap</span>');
+      expect(old.letterbox).toEqual(['#0c0d11', '#0c0d11']);
+      expect(old.dim).toEqual([0.5, 0.5]);
+      expect(old.trace).toEqual(['fade', 'fade']);
+      expect(old.click).toEqual(['#7C83FD', '#7C83FD', '#7C83FD']);
+    });
+
+    it('validates with the new defaults', () => {
+      const result = new TemplateValidator().validateTemplate(template('evidence-house'), {
+        fields: content,
+        project: LECLAP,
+      });
+
+      expect(result.errors ?? []).toEqual([]);
+    });
   });
 });
 
@@ -1434,8 +1536,8 @@ describe('evidence template: the walkthrough and synthesis branches', () => {
           click: { effect: 'ripple', pressScale: 0.85 },
           idle: { after: 1.5, fade: 0.25 },
         });
-        // A theme token, resolved with the theme at render time.
-        expect(cursor?.click.color).toBe('#7C83FD');
+        // The plain shells ripple in the after colour; the house in yellow, the colour of a click (plan T1).
+        expect(cursor?.click.color).toBe(id === 'evidence-house' ? '#FFF685' : '#7C83FD');
       }
     );
 
@@ -1747,7 +1849,7 @@ describe('evidence template: the walkthrough and synthesis branches', () => {
 
         expect(before.cursor).toMatchObject({ track: 'raw/before.cursor.json', offset: -0.04, skin: 'arrow' });
         expect(after.cursor).toMatchObject({ track: 'raw/after.cursor.json', idle: { after: 1.5, fade: 0.25 } });
-        expect(after.cursor.click.color).toBe('#7C83FD');
+        expect(after.cursor.click.color).toBe(id === 'evidence-house' ? '#FFF685' : '#7C83FD');
       }
     );
 

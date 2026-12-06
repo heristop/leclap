@@ -38727,10 +38727,10 @@
                 "icon": "{{ project.brand.icon }}",
                 "product": null,
                 "viewport": false,
-                "signature": "Made with LeClap"
+                "signature": null
               },
               "theme": {
-                "letterbox": "#0c0d11",
+                "letterbox": "$color.bg",
                 "hairline": "#323337",
                 "neutral": "$color.accent2",
                 "fallbackFont": null,
@@ -38744,13 +38744,9 @@
                 "introDuration": 4.4,
                 "mark": "{{ project.brand.icon }}",
                 "wordmark": "{{ project.name }}",
-                "headlineGradient": [
-                  "#aeb2fb",
-                  "#ffa8bf",
-                  "#fff685"
-                ],
-                "glow": true,
-                "sheen": true,
+                "headlineGradient": null,
+                "glow": false,
+                "sheen": false,
                 "logoBeat": {
                   "$when": "cards.logoBeat.media",
                   "width": 960,
@@ -38783,6 +38779,19 @@
               },
               "callout": {
                 "delay": 0.15
+              },
+              "motion": {
+                "spotlight": {
+                  "dim": 0.3
+                }
+              },
+              "highlight": {
+                "trace": "path"
+              },
+              "cursor": {
+                "click": {
+                  "color": "#FFF685"
+                }
               },
               "text": {
                 "descWeight": 300,

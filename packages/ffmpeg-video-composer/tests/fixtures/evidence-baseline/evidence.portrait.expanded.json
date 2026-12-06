@@ -175,11 +175,11 @@
           "name": "before_callout",
           "type": "html",
           "width": 200,
-          "height": 32,
-          "html": "<div class=\"c before\">Hidden</div>",
-          "css": ".c { display: flex; align-items: center; justify-content: center; width: 200px; height: 32px; border-radius: 6px; color: $color.bg; font: 500 16px Rubik; line-clamp: 1 } .before { background-color: $color.accent } .after { background-color: $color.brand }",
+          "height": 52,
+          "html": "<div class=\"cw\"><div class=\"c before\">Hidden</div></div>",
+          "css": ".cw { display: flex; flex-direction: column; justify-content: flex-end; width: 200px; height: 52px } .c { display: flex; align-items: center; justify-content: center; min-height: 32px; padding: 4px 10px; border-radius: 6px; color: $color.bg; font: 500 16px Rubik; line-clamp: 1; line-height: 20px; text-align: center } .before { background-color: $color.accent } .after { background-color: $color.brand }",
           "options": {
-            "position": "344:560",
+            "position": "344:540",
             "animate": {
               "opacity": [
                 {
@@ -206,11 +206,11 @@
           "name": "after_callout",
           "type": "html",
           "width": 200,
-          "height": 32,
-          "html": "<div class=\"c after\">In view</div>",
-          "css": ".c { display: flex; align-items: center; justify-content: center; width: 200px; height: 32px; border-radius: 6px; color: $color.bg; font: 500 16px Rubik; line-clamp: 1 } .before { background-color: $color.accent } .after { background-color: $color.brand }",
+          "height": 52,
+          "html": "<div class=\"cw\"><div class=\"c after\">In view</div></div>",
+          "css": ".cw { display: flex; flex-direction: column; justify-content: flex-end; width: 200px; height: 52px } .c { display: flex; align-items: center; justify-content: center; min-height: 32px; padding: 4px 10px; border-radius: 6px; color: $color.bg; font: 500 16px Rubik; line-clamp: 1; line-height: 20px; text-align: center } .before { background-color: $color.accent } .after { background-color: $color.brand }",
           "options": {
-            "position": "664:560",
+            "position": "664:540",
             "animate": {
               "opacity": [
                 {

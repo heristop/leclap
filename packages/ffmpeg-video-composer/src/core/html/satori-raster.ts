@@ -182,6 +182,47 @@ export async function measureHtmlLayout(
   return naturalHeight(satori, { ...request, density: 1 }, satoriFonts(request.fonts, hb, MEASURE_INSTANCES));
 }
 
+/** Where Satori placed one element of a layer, in output pixels from the layer's top left corner. */
+export interface HtmlNodeBox {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+// Each element keyed by its path in the tree ("0", "0.2", "0.2.1"): Satori reports the key of every node it lays
+// out, so a box can be matched back to the element it belongs to.
+function keyed(element: LayerElement, key: string): LayerElement {
+  const children = element.props.children?.map((child, index) =>
+    typeof child === 'string' ? child : keyed(child, `${key}.${index}`)
+  );
+
+  return { ...element, key, props: { ...element.props, ...(children && { children }) } } as LayerElement;
+}
+
+/**
+ * The box of every element of the layer laid out in its box (width and height), keyed by its path in the tree
+ * (`"0"` the root, `"0.1"` its second child): a layout pass, nothing drawn.
+ */
+export async function layoutHtmlNodes(
+  request: Omit<HtmlRasterRequest, 'density'>,
+  loadWasm: HtmlWasmLoader
+): Promise<Map<string, HtmlNodeBox>> {
+  const { satori, hb } = await sharedEngines(loadWasm);
+  const boxes = new Map<string, HtmlNodeBox>();
+
+  await satori(keyed(request.element, '0') as unknown as SatoriNode, {
+    width: request.width,
+    height: request.height,
+    fonts: satoriFonts(request.fonts, hb, MEASURE_INSTANCES),
+    onNodeDetected: ({ key, left, top, width, height }) => {
+      if (typeof key === 'string') boxes.set(key, { left, top, width, height });
+    },
+  });
+
+  return boxes;
+}
+
 /** A rasteriser with its own cache of instanced faces; the WebAssembly engines are shared. */
 export function createSatoriRasteriser(loadWasm: HtmlWasmLoader): HtmlRasteriser {
   const instances = new Map<string, Uint8Array>();

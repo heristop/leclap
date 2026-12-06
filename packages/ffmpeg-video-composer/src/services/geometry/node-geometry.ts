@@ -9,6 +9,7 @@ import { TemplateValidator } from '../TemplateValidator';
 import { createBundledFontLoader, type FontLoader } from './bundled-font-loader';
 import type { GeometryWarning } from './rules';
 import { htmlOverflowWarnings } from '../html-node/html-overflow-node';
+import { nodeTextFitErrors } from '../html-node/html-text-fit-node';
 import { labelFit, type LabelFit, type LabelFitOptions } from './label-fit';
 
 // Node-only: the one place the geometry check is allowed to reach disk and network. Exported from
@@ -158,14 +159,18 @@ export async function nodeGeometryWarnings(
 }
 
 /**
- * label_overflow (errors) and label_unmeasured (warnings) of every comparison pane label and chip, measured
- * with the fonts the renderer will use. Defaults to the Node font loader.
+ * The copy fit of a template, measured with the fonts the renderer will use: label_overflow (errors) and
+ * label_unmeasured (warnings) of every comparison pane label and chip, and html_text_overflow (errors) for copy an
+ * HTML layer would cut at a box edge. Defaults to the Node font loader.
  */
-export function nodeLabelFit(
+export async function nodeLabelFit(
   template: unknown,
   options: Omit<LabelFitOptions, 'loadFont'> & { loadFont?: FontLoader; format?: string } = {}
 ): Promise<LabelFit> {
   // Measured in the format the render selects (`ProjectConfig.format`: its canvas and its `formats` entry), resolved
   // after the expansion as in the build.
-  return labelFit(template, { ...options, loadFont: options.loadFont ?? nodeFontLoader() });
+  const measured = { ...options, loadFont: options.loadFont ?? nodeFontLoader() };
+  const [labels, copy] = await Promise.all([labelFit(template, measured), nodeTextFitErrors(template, measured)]);
+
+  return { errors: [...labels.errors, ...copy], warnings: labels.warnings };
 }

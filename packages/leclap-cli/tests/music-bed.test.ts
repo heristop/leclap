@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { TemplateDescriptor } from 'ffmpeg-video-composer';
+import { EVIDENCE_MUSIC_DEFAULT_TRACK, type TemplateDescriptor } from 'ffmpeg-video-composer';
 import { MUSIC_BED_BYTES, loadMusicBed, musicBedAdvisories, musicBedRefusals } from '../src/music-bed';
 import { bindChecked } from '../src/render-args';
 
@@ -183,5 +183,107 @@ describe('the advisory of a bed a logo beat takes the slot of', () => {
   it('says nothing without a bed or without a beat', () => {
     expect(musicBedAdvisories({}, { evidence: beat })).toEqual([]);
     expect(musicBedAdvisories({}, { evidence: { music: { src: 'bed.mp3' } } })).toEqual([]);
+  });
+});
+
+describe('the music bed from the library', () => {
+  let tmp: string;
+  let root: string;
+  let content: string;
+
+  beforeEach(async () => {
+    tmp = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'music-track-')));
+    root = path.join(tmp, 'project');
+    content = path.join(root, 'pr');
+    await fs.mkdir(content, { recursive: true });
+  });
+
+  afterEach(async () => {
+    await fs.rm(tmp, { recursive: true, force: true });
+  });
+
+  type Bound = { fields?: unknown; project?: unknown; trustedFiles?: string[] };
+  const bind = (config: Bound) => bindChecked(config, template, { root, base: content });
+  const houseOf = (bound: Bound) => (bound.project as { evidence: { music: unknown } }).evidence.music;
+
+  it('reads no file for a track: nothing is opened, copied or trusted, so no user-file check can refuse it', async () => {
+    expect(await loadMusicBed({}, root, content, { evidence: { music: { track: 'lofi-chill' } } })).toEqual({
+      refusals: [],
+      bed: null,
+    });
+    expect(await loadMusicBed({ music: { track: 'lofi-chill' } }, root, content, {})).toEqual({
+      refusals: [],
+      bed: null,
+    });
+
+    const bound = await bind({ fields: {}, project: { evidence: { music: { track: 'lofi-chill', volume: 0.2 } } } });
+
+    expect(houseOf(bound)).toEqual({ track: 'lofi-chill', volume: 0.2 });
+    expect(bound.trustedFiles).toBeUndefined();
+  });
+
+  it('turns true into the default track, in the project file or in the content', async () => {
+    const fromHouse = await bind({ fields: {}, project: { evidence: { music: true } } });
+    const fromContent = await bind({ fields: { music: true }, project: {} });
+
+    expect(EVIDENCE_MUSIC_DEFAULT_TRACK).toBe('afterword-zen-lofi');
+    expect(houseOf(fromHouse)).toEqual({ track: EVIDENCE_MUSIC_DEFAULT_TRACK });
+    expect((fromContent.fields as { music: unknown }).music).toEqual({ track: EVIDENCE_MUSIC_DEFAULT_TRACK });
+  });
+
+  it('leaves false and an absent music as they are', async () => {
+    const off = await bind({ fields: { music: false }, project: { evidence: { music: false } } });
+
+    expect(houseOf(off)).toBe(false);
+    expect((off.fields as { music: unknown }).music).toBe(false);
+    expect(await loadMusicBed({}, root, content, {})).toEqual({ refusals: [], bed: null });
+  });
+
+  it('refuses an unknown id, listing a few valid ones, and an id that is a path', async () => {
+    const refused = await musicBedRefusals({ music: { track: 'no-such-track' } }, root, content, {});
+
+    expect(refused).toMatchObject([{ path: 'music.track', code: 'music_bed_unreadable' }]);
+    expect(refused[0]?.message).toContain('no-such-track');
+    expect(refused[0]?.message).toContain('afterword-zen-lofi');
+    expect(
+      await musicBedRefusals({}, root, content, { evidence: { music: { track: '../../etc/passwd' } } })
+    ).toMatchObject([{ path: 'evidence.music.track' }]);
+    await expect(bind({ fields: { music: { track: 'nope' } }, project: {} })).rejects.toThrow(/music\.track: .*nope/);
+  });
+
+  it('refuses a src and a track named together', async () => {
+    const refused = await musicBedRefusals({ music: { src: 'a.mp3', track: 'lofi-chill' } }, root, content, {});
+
+    expect(refused).toMatchObject([{ path: 'music', code: 'music_bed_unreadable' }]);
+  });
+
+  it('lets the content win over the project file, whichever of src or track each names', async () => {
+    await fs.writeFile(path.join(root, 'bed.mp3'), MP3);
+
+    const trackOverSrc = await bind({
+      fields: { music: { track: 'lofi-chill' } },
+      project: { evidence: { music: { src: 'bed.mp3', volume: 0.3 } } },
+    });
+    const srcOverTrack = await bind({
+      fields: { music: { src: '../bed.mp3' } },
+      project: { evidence: { music: { track: 'lofi-chill', volume: 0.3 } } },
+    });
+    const trueOverSrc = await bind({ fields: { music: true }, project: { evidence: { music: { src: 'bed.mp3' } } } });
+
+    expect(houseOf(trackOverSrc)).toEqual({ volume: 0.3 });
+    expect((trackOverSrc.fields as { music: unknown }).music).toEqual({ track: 'lofi-chill' });
+    expect(houseOf(srcOverTrack)).toEqual({ volume: 0.3 });
+    expect(trackOverSrc.trustedFiles).toBeUndefined();
+    expect(srcOverTrack.trustedFiles).toHaveLength(1);
+    expect(houseOf(trueOverSrc)).toEqual({});
+  });
+
+  it('warns that a logo beat with media leaves a track out, like a file bed', () => {
+    const beat = { cards: { logoBeat: { media: 'beat.mp4' } } };
+
+    expect(musicBedAdvisories({}, { evidence: { music: { track: 'lofi-chill' }, ...beat } })).toMatchObject([
+      { code: 'music_bed_ignored', path: 'evidence.music.track' },
+    ]);
+    expect(musicBedAdvisories({ music: true, ...beat }, {})).toMatchObject([{ path: 'music' }]);
   });
 });

@@ -299,6 +299,11 @@
                   "type": "enum",
                   "options": ["on", "off"],
                   "description": "on: hide the pointer when it rests (the house timing, else after 1.5 s); off: keep it on."
+                },
+                "synthesize": {
+                  "type": "enum",
+                  "options": ["on", "off"],
+                  "description": "A walkthrough only. on: make this viewport's cursor from its steps' focus regions when no track is given (the pointer glides to each region and clicks it); off: not here, whatever evidence.cursor.synthesize says."
                 }
               }
             },
@@ -794,6 +799,7 @@
             "cursorVisible": "{{ evidence.cursor.visible }}",
             "cursorLoop": "{{ evidence.cursor.loop }}",
             "cursorMotionBlur": "{{ evidence.cursor.motionBlur }}",
+            "cursorSynthesize": "{{ evidence.cursor.synthesize }}",
             "viewCursorSkin": "{{ item.cursor.skin }}",
             "viewCursorSize": "{{ item.cursor.size }}",
             "viewCursorColor": "{{ item.cursor.color }}",
@@ -805,6 +811,7 @@
             "viewCursorSmoothing": "{{ item.cursor.smoothing }}",
             "viewCursorClickEffect": "{{ item.cursor.click.effect }}",
             "viewCursorIdle": "{{ item.cursor.idle }}",
+            "viewCursorSynthesize": "{{ item.cursor.synthesize }}",
             "viewportName": "{{ item.name }}",
             "viewportWidth": "{{ item.width }}",
             "viewportHeight": "{{ item.height }}",

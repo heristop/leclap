@@ -128,8 +128,22 @@ function cursorSchema() {
     .strict();
 }
 
-export const WalkthroughCursorSchema = cursorSchema();
-/** The cursor of a comparison pane (`panes[i].cursor`): the same keys. */
+// A walkthrough's cursor may be made from the focus steps (`synthesize`), so it needs a track only when it does not.
+export const WalkthroughCursorSchema = (() => {
+  const shape = cursorSchema();
+
+  return shape
+    .extend({
+      track: shape.shape.track.optional(),
+      synthesize: z.boolean().optional(),
+    })
+    .strict()
+    .refine((cursor) => cursor.track !== undefined || cursor.synthesize === true, {
+      message: 'a cursor needs a `track`, or `synthesize: true` to make one from the focus steps',
+      path: ['track'],
+    });
+})();
+/** The cursor of a comparison pane (`panes[i].cursor`): the same keys, with a track (a pane has no steps). */
 export const PaneCursorSchema = cursorSchema();
 
 export type WalkthroughCursor = z.infer<typeof WalkthroughCursorSchema>;

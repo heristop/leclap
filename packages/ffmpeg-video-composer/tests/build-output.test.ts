@@ -409,6 +409,8 @@ describe('Build Output', () => {
     // 346 KB keeps 4 KB.
     // 2026-12-05 (#260): the cursor image skin schema brought it to 341.6 KB, its review fixes (the field `off` key,
     // the pinned image input) to 341.75 KB; 346 KB still keeps 4 KB.
+    // 2026-12-05 (#261): the cursor synthesizer and the walkthrough `synthesize` key brought it to 342.1 KB (350 289
+    // bytes); 346 KB keeps 4 KB.
     it('browser entry eager load leaves room for new keys', async () => {
       const total = [...(await browserEagerFiles()).values()].reduce((sum, file) => sum + Buffer.byteLength(file), 0);
 

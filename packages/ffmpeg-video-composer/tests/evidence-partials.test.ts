@@ -609,6 +609,50 @@ describe('evidence partials: the walkthrough and the synthesis card', () => {
     }
   );
 
+  describe('a walkthrough cursor synthesized from its steps', () => {
+    const steps = [{ ...STEPS[0], focus: { x: 40, y: 40, w: 200, h: 100 } }, STEPS[1]];
+    const cursorOf = (variables: Bag) =>
+      (
+        (expanded(single('evidence-walkthrough', { steps, clipSeconds: 6, ...variables })).sections as Bag[])[0]
+          .layout as Bag | undefined
+      )?.cursor;
+
+    it('is drawn with no track when the house asks for it', () => {
+      expect(cursorOf({ cursorSynthesize: true })).toMatchObject({ synthesize: true, skin: 'arrow', offset: -0.04 });
+      expect(cursorOf({ cursorSynthesize: true }).track).toBeUndefined();
+    });
+
+    it('is off by default, and without a focus step to follow', () => {
+      expect(cursorOf({})).toBeUndefined();
+      expect(cursorOf({ cursorSynthesize: true, steps: STEPS })).toBeUndefined();
+    });
+
+    it('lets a viewport switch it on or off, both ways', () => {
+      expect(cursorOf({ viewCursorSynthesize: 'on' })).toMatchObject({ synthesize: true });
+      expect(cursorOf({ cursorSynthesize: true, viewCursorSynthesize: 'off' })).toBeUndefined();
+    });
+
+    it('keeps the recorded track, which wins in the engine', () => {
+      expect(cursorOf({ cursorSynthesize: true, cursor: 'raw/a.cursor.json' })).toMatchObject({
+        track: 'raw/a.cursor.json',
+        synthesize: true,
+      });
+    });
+
+    it.each([{ cursorVisible: false }, { viewCursorSkin: 'none' }, { viewCursorVisible: 'off' }])(
+      'stays hidden when %o hides the cursor',
+      (hidden) => {
+        expect(cursorOf({ cursorSynthesize: true, ...hidden })).toBeUndefined();
+      }
+    );
+
+    it('a viewport can show it over a hidden house cursor', () => {
+      expect(cursorOf({ cursorSynthesize: true, cursorVisible: false, viewCursorVisible: 'on' })).toMatchObject({
+        synthesize: true,
+      });
+    });
+  });
+
   it('a walkthrough with a focus and no cursor gives its layout no cursor', () => {
     const steps = [{ ...STEPS[0], focus: { x: 40, y: 40, w: 200, h: 100 } }, STEPS[1]];
     const layout = (expanded(single('evidence-walkthrough', { steps, clipSeconds: 6 })).sections as Bag[])[0]

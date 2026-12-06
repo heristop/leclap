@@ -1,0 +1,238 @@
+{
+  "$schema": "../../packages/leclap-creative-kit/src/templates/evidence/evidence.content.schema.json",
+  "_note": "Trims and rects are written by record.ts from the page; edit the copy here, not the numbers. freeze.at is read after the slow motion: the desktop's 4.3 s is 3.35 s of capture, the drawer just open.",
+  "ticket": "SHOP-482",
+  "summary": "Add to cart opens a drawer you can check out from",
+  "intro": {
+    "headline": "A CART YOU CAN FINISH"
+  },
+  "outro": {
+    "headline": "REVIEW THE CART DRAWER",
+    "subtitle": "Start with the button, then the checkout form"
+  },
+  "music": {
+    "track": "afterword-zen-lofi"
+  },
+  "viewports": [
+    {
+      "name": "desktop",
+      "clipSeconds": 6,
+      "freeze": {
+        "at": 4.3
+      },
+      "hold": 3.2,
+      "slowmo": {
+        "at": 2.4,
+        "span": 1
+      },
+      "sides": [
+        {
+          "capture": "build/raw/desktop-before.webm",
+          "cursor": "raw/desktop-before.cursor.json",
+          "trim": 0.43,
+          "callout": "Only the count moves",
+          "pane": {
+            "title": "A link nobody sees"
+          },
+          "highlight": {
+            "x": 933,
+            "y": 18,
+            "w": 59,
+            "h": 31
+          }
+        },
+        {
+          "capture": "build/raw/desktop-after.webm",
+          "cursor": "raw/desktop-after.cursor.json",
+          "trim": 0.41,
+          "callout": "The cart opens",
+          "pane": {
+            "title": "One obvious button"
+          },
+          "highlight": {
+            "x": 624,
+            "y": 0,
+            "w": 400,
+            "h": 768
+          }
+        }
+      ]
+    },
+    {
+      "name": "phone",
+      "orientation": "portrait",
+      "clipSeconds": 5,
+      "freeze": {
+        "at": 2
+      },
+      "hold": 2.6,
+      "cursor": {
+        "skin": "dot",
+        "click": {
+          "sound": "off"
+        }
+      },
+      "sides": [
+        {
+          "capture": "build/raw/phone-before.webm",
+          "cursor": "raw/phone-before.cursor.json",
+          "trim": 0.42,
+          "pane": {
+            "title": "Hidden under the copy"
+          },
+          "highlight": {
+            "x": 12,
+            "y": 752,
+            "w": 80,
+            "h": 32
+          }
+        },
+        {
+          "capture": "build/raw/phone-after.webm",
+          "cursor": "raw/phone-after.cursor.json",
+          "trim": 0.41,
+          "pane": {
+            "title": "Pinned in reach"
+          },
+          "highlight": {
+            "x": 144,
+            "y": 752,
+            "w": 234,
+            "h": 74
+          }
+        }
+      ],
+      "spotlight": {
+        "x": 142,
+        "y": 750,
+        "w": 238,
+        "h": 78
+      }
+    },
+    {
+      "name": "checkout",
+      "clipSeconds": 6,
+      "freeze": {
+        "at": 3.4
+      },
+      "hold": 3,
+      "cursor": {
+        "skin": "arrow",
+        "follow": "page"
+      },
+      "sides": [
+        {
+          "capture": "build/raw/checkout-before.webm",
+          "cursor": "raw/checkout-before.cursor.json",
+          "trim": 0.42,
+          "pane": {
+            "title": "Errors after submit"
+          },
+          "redact": [
+            {
+              "x": 62,
+              "y": 252,
+              "w": 552,
+              "h": 50
+            },
+            {
+              "x": 62,
+              "y": 364,
+              "w": 552,
+              "h": 50
+            }
+          ],
+          "highlight": {
+            "x": 56,
+            "y": 358,
+            "w": 564,
+            "h": 62
+          }
+        },
+        {
+          "capture": "build/raw/checkout-after.webm",
+          "cursor": "raw/checkout-after.cursor.json",
+          "trim": 0.42,
+          "callout": "Checked as you type",
+          "pane": {
+            "title": "Errors where they happen"
+          },
+          "highlight": {
+            "x": 56,
+            "y": 358,
+            "w": 564,
+            "h": 84
+          },
+          "redact": [
+            {
+              "x": 62,
+              "y": 252,
+              "w": 552,
+              "h": 50
+            },
+            {
+              "x": 62,
+              "y": 364,
+              "w": 552,
+              "h": 50
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tour",
+      "mode": "walkthrough",
+      "clipSeconds": 14,
+      "cursor": {
+        "synthesize": "on"
+      },
+      "steps": [
+        {
+          "at": 0.6,
+          "text": "Add to cart is one button",
+          "focus": {
+            "x": 877,
+            "y": 289,
+            "w": 403,
+            "h": 200
+          }
+        },
+        {
+          "at": 1.6,
+          "text": "The drawer opens in place"
+        },
+        {
+          "at": 6,
+          "text": "Quantity edits without a reload",
+          "focus": {
+            "x": 970,
+            "y": 72,
+            "w": 310,
+            "h": 200
+          }
+        },
+        {
+          "at": 10,
+          "text": "Check out is one click away",
+          "focus": {
+            "x": 965,
+            "y": 199,
+            "w": 315,
+            "h": 200
+          }
+        }
+      ],
+      "sides": [
+        {
+          "capture": "build/raw/tour.webm",
+          "trim": 0.41
+        }
+      ]
+    }
+  ],
+  "synthesis": {
+    "title": "In short",
+    "points": ["Add to cart is a real button", "The drawer keeps you on the page", "Checkout validates as you type"]
+  }
+}

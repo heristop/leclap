@@ -1,0 +1,295 @@
+<!doctype html>
+<!--
+  Kiln & Co. checkout, the page the evidence showcase's checkout viewport records.
+  ?v=before  nothing is checked until "Pay" is pressed; then a banner and the field errors appear at once.
+  ?v=after   each field is checked as it is typed: a mistyped card number is flagged under the field, in place.
+  ?qty=N     the quantity carried over from the cart drawer.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Checkout · Kiln &amp; Co.</title>
+    <style>
+      :root {
+        --bg: #faf7f2;
+        --ink: #2b2622;
+        --muted: #8a8178;
+        --line: #e7dfd4;
+        --brand: #b4532a;
+        --error: #b3261e;
+        --error-bg: #fbeceb;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: -apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        overflow: hidden;
+      }
+      header {
+        height: 68px;
+        display: flex;
+        align-items: center;
+        padding: 0 64px;
+        border-bottom: 1px solid var(--line);
+        background: #fff;
+      }
+      .logo {
+        font-family: Georgia, 'Times New Roman', serif;
+        font-size: 26px;
+        letter-spacing: 0.5px;
+      }
+      .logo b {
+        color: var(--brand);
+        font-weight: 400;
+      }
+      .secure {
+        margin-left: auto;
+        font-size: 14px;
+        color: var(--muted);
+      }
+      main {
+        display: grid;
+        grid-template-columns: 1fr 300px;
+        gap: 48px;
+        padding: 26px 64px 0;
+      }
+      h1 {
+        font-family: Georgia, 'Times New Roman', serif;
+        font-weight: 400;
+        font-size: 32px;
+        margin: 0 0 16px;
+      }
+      /* the banner keeps its room when hidden, so the fields never move under their redaction */
+      .banner {
+        visibility: hidden;
+        margin: 0 0 16px;
+        padding: 12px 16px;
+        border-radius: 10px;
+        background: var(--error-bg);
+        color: var(--error);
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .banner.show {
+        visibility: visible;
+      }
+      h2 {
+        font-size: 13px;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        color: var(--muted);
+        font-weight: 600;
+        margin: 18px 0 10px;
+      }
+      label {
+        display: block;
+        font-size: 14px;
+        color: #544c45;
+        margin: 0 0 6px;
+      }
+      input {
+        width: 100%;
+        height: 46px;
+        border: 1px solid #d9cfc2;
+        border-radius: 10px;
+        padding: 0 14px;
+        font: inherit;
+        font-size: 16px;
+        color: var(--ink);
+        background: #fff;
+        outline: none;
+      }
+      input:focus {
+        border-color: var(--ink);
+        box-shadow: 0 0 0 3px rgba(43, 38, 34, 0.08);
+      }
+      input.bad {
+        border-color: var(--error);
+        box-shadow: 0 0 0 3px rgba(179, 38, 30, 0.1);
+      }
+      .field {
+        margin-bottom: 12px;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .error {
+        display: none;
+        margin-top: 6px;
+        font-size: 14px;
+        color: var(--error);
+      }
+      .error.show {
+        display: block;
+      }
+      .pay {
+        width: 100%;
+        height: 54px;
+        margin-top: 8px;
+        border: 0;
+        border-radius: 12px;
+        background: var(--brand);
+        color: #fff;
+        font-size: 17px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      aside {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 20px 22px;
+        align-self: start;
+      }
+      aside h3 {
+        font-family: Georgia, serif;
+        font-weight: 400;
+        font-size: 21px;
+        margin: 0 0 14px;
+      }
+      .item {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        padding-bottom: 14px;
+        border-bottom: 1px solid var(--line);
+      }
+      .pic {
+        width: 58px;
+        height: 58px;
+        border-radius: 10px;
+        background: #efe7da;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 26px;
+      }
+      .sum {
+        display: flex;
+        justify-content: space-between;
+        font-size: 15px;
+        margin-top: 12px;
+        color: #544c45;
+      }
+      .sum.total {
+        font-size: 18px;
+        color: var(--ink);
+        font-weight: 600;
+        padding-top: 12px;
+        border-top: 1px solid var(--line);
+      }
+      .muted {
+        color: var(--muted);
+        font-size: 13px;
+        margin-top: 3px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="logo">kiln <b>&amp;</b> co.</div>
+      <div class="secure">Secure checkout</div>
+    </header>
+    <main>
+      <form id="form" novalidate>
+        <h1>Checkout</h1>
+        <div class="banner" id="banner">Please fix the fields marked below.</div>
+        <h2>Contact</h2>
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" type="email" autocomplete="off" />
+          <div class="error" id="emailError">Enter an email like name@example.com</div>
+        </div>
+        <h2>Payment</h2>
+        <div class="field">
+          <label for="card">Card number</label>
+          <input id="card" inputmode="numeric" autocomplete="off" placeholder="1234 1234 1234 1234" />
+          <div class="error" id="cardError">This card number has a typo: check the digits</div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="exp">Expiry</label>
+            <input id="exp" value="08 / 28" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="cvc">CVC</label>
+            <input id="cvc" value="314" autocomplete="off" />
+          </div>
+        </div>
+        <button class="pay" id="pay" type="submit">Pay €29</button>
+      </form>
+      <aside>
+        <h3>Your order</h3>
+        <div class="item">
+          <div class="pic" id="pic"></div>
+          <div>
+            <div>Moo Mug</div>
+            <div class="muted" id="qtyLine">Oat · Qty 1</div>
+          </div>
+          <div style="margin-left: auto" id="lineAmt">€24</div>
+        </div>
+        <div class="sum"><span>Subtotal</span><span id="subtotal">€24</span></div>
+        <div class="sum"><span>Shipping</span><span>€5</span></div>
+        <div class="sum total"><span>Total</span><span id="total">€29</span></div>
+      </aside>
+    </main>
+    <script>
+      const params = new URLSearchParams(location.search);
+      const variant = params.get('v') === 'after' ? 'after' : 'before';
+      const qty = Math.min(9, Math.max(1, Number(params.get('qty')) || 1));
+      document.body.classList.add(variant);
+      document.getElementById('qtyLine').textContent = `Oat · Qty ${qty}`;
+      document.getElementById('lineAmt').textContent = `€${24 * qty}`;
+      document.getElementById('subtotal').textContent = `€${24 * qty}`;
+      document.getElementById('total').textContent = `€${24 * qty + 5}`;
+      document.getElementById('pay').textContent = `Pay €${24 * qty + 5}`;
+      document.getElementById('pic').innerHTML =
+        '<svg width="40" height="40" viewBox="0 0 40 40"><path d="M9 10 L10 31 C10 34 12 35 15 35 L25 35 C28 35 30 34 30 31 L31 10 Z" fill="#f5efe4" stroke="#262120" stroke-width="2"/><path d="M12 14 C16 13 19 15 18 19 C17 22 13 22 11 20 Z" fill="#262120"/><path d="M30 15 C37 14 37 28 30 27" fill="none" stroke="#262120" stroke-width="3"/></svg>';
+
+      const email = document.getElementById('email');
+      const card = document.getElementById('card');
+      const emailOk = () => /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email.value.trim());
+      // Luhn over the digits: a 16-digit number with one digit off fails it.
+      const cardOk = () => {
+        const digits = card.value.replace(/\D/g, '');
+        if (digits.length !== 16) return false;
+        const sum = [...digits].reverse().reduce((total, char, index) => {
+          const value = Number(char) * (index % 2 === 1 ? 2 : 1);
+          return total + (value > 9 ? value - 9 : value);
+        }, 0);
+        return sum % 10 === 0;
+      };
+      const mark = (input, error, ok) => {
+        input.classList.toggle('bad', !ok);
+        document.getElementById(error).classList.toggle('show', !ok);
+      };
+
+      // Groups the digits by four as they are typed.
+      card.addEventListener('input', () => {
+        const digits = card.value.replace(/\D/g, '').slice(0, 16);
+        card.value = digits.replace(/(\d{4})(?=\d)/g, '$1 ');
+        if (variant === 'after' && digits.length === 16) mark(card, 'cardError', cardOk());
+      });
+      email.addEventListener('blur', () => {
+        if (variant === 'after' && email.value !== '') mark(email, 'emailError', emailOk());
+      });
+
+      document.getElementById('form').addEventListener('submit', (event) => {
+        event.preventDefault();
+        const okEmail = emailOk();
+        const okCard = cardOk();
+        mark(email, 'emailError', okEmail);
+        mark(card, 'cardError', okCard);
+        document.getElementById('banner').classList.toggle('show', variant === 'before' && !(okEmail && okCard));
+        if (!okCard) card.focus();
+      });
+    </script>
+  </body>
+</html>

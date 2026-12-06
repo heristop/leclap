@@ -1,0 +1,657 @@
+<!doctype html>
+<!--
+  Kiln & Co., the evidence showcase's product page: examples/agentic-pr-video/demo-shop grown a phone layout, a
+  quantity stepper in the cart drawer and a checkout page (checkout.html).
+  ?v=before  the "add to cart" is a tiny grey link under the copy; clicking it only bumps a small "Cart (1)" label.
+  ?v=after   a primary "Add to cart" button (pinned to the bottom on a phone) that confirms and opens the drawer.
+  No drawn cursor: the evidence video draws it from the pointer track record.mjs writes. Everything is local.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Moo Mug · Kiln &amp; Co.</title>
+    <style>
+      :root {
+        --bg: #faf7f2;
+        --ink: #2b2622;
+        --muted: #8a8178;
+        --line: #e7dfd4;
+        --brand: #b4532a;
+        --glaze: #f5efe4;
+        --patch: #262120;
+      }
+      body[data-color='sage'] {
+        --glaze: #c9d3bd;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: -apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        overflow: hidden;
+      }
+      header {
+        height: 68px;
+        display: flex;
+        align-items: center;
+        padding: 0 64px;
+        border-bottom: 1px solid var(--line);
+        background: #fff;
+      }
+      .logo {
+        font-family: Georgia, 'Times New Roman', serif;
+        font-size: 26px;
+        letter-spacing: 0.5px;
+      }
+      .logo b {
+        color: var(--brand);
+        font-weight: 400;
+      }
+      nav {
+        display: flex;
+        gap: 34px;
+        margin-left: 72px;
+        font-size: 15px;
+        color: #544c45;
+      }
+      .icons {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 26px;
+        color: #544c45;
+        font-size: 15px;
+      }
+      .cart {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .cart .count-plain {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .cart .badge {
+        position: absolute;
+        right: -10px;
+        top: -8px;
+        min-width: 20px;
+        height: 20px;
+        border-radius: 10px;
+        background: var(--brand);
+        color: #fff;
+        font-size: 12px;
+        font-weight: 700;
+        display: none;
+        align-items: center;
+        justify-content: center;
+      }
+      .cart .badge.show {
+        display: flex;
+        animation: pop 0.45s cubic-bezier(0.2, 1.8, 0.4, 1);
+      }
+      @keyframes pop {
+        from {
+          transform: scale(0.2);
+        }
+        to {
+          transform: scale(1);
+        }
+      }
+      .crumbs {
+        padding: 18px 64px 0;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      main {
+        display: grid;
+        grid-template-columns: 600px 1fr;
+        gap: 64px;
+        padding: 18px 64px 0;
+      }
+      .hero {
+        height: 470px;
+        border-radius: 18px;
+        background: radial-gradient(420px 300px at 50% 60%, #f6efe4, #ece2d3);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .thumbs {
+        display: flex;
+        gap: 12px;
+        margin-top: 14px;
+      }
+      .thumbs div {
+        width: 92px;
+        height: 70px;
+        border-radius: 10px;
+        background: #efe7da;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 2px solid transparent;
+      }
+      .thumbs div:first-child {
+        border-color: var(--ink);
+      }
+      .kicker {
+        font-size: 12px;
+        letter-spacing: 2px;
+        color: var(--muted);
+        text-transform: uppercase;
+        margin-top: 6px;
+      }
+      h1 {
+        font-family: Georgia, 'Times New Roman', serif;
+        font-weight: 400;
+        font-size: 40px;
+        margin: 10px 0 8px;
+      }
+      .rating {
+        font-size: 14px;
+        color: #b88a1b;
+      }
+      .rating span {
+        color: var(--muted);
+        margin-left: 6px;
+      }
+      .price {
+        font-size: 28px;
+        margin: 18px 0 20px;
+      }
+      .swatches {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 14px;
+        color: #544c45;
+      }
+      /* a swatch is the colourway, not just the colour: its glaze with a patch on it */
+      .swatch {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        border: 2px solid #fff;
+        box-shadow: 0 0 0 1px var(--line);
+        cursor: pointer;
+        background-color: var(--swatch);
+        background-image:
+          radial-gradient(11px 9px at 88% 22%, var(--spot, var(--patch)) 92%, transparent 100%),
+          radial-gradient(6px 5px at 66% 36%, var(--spot, var(--patch)) 92%, transparent 100%),
+          radial-gradient(8px 7px at 12% 90%, var(--spot, var(--patch)) 92%, transparent 100%);
+      }
+      .swatch.on {
+        box-shadow: 0 0 0 2px var(--ink);
+      }
+      .desc {
+        font-size: 15px;
+        line-height: 1.6;
+        color: #544c45;
+        margin: 22px 0 0;
+        max-width: 470px;
+      }
+      /* before: the add-to-cart is an afterthought at the end of the copy */
+      .ship {
+        margin-top: 18px;
+        font-size: 13px;
+        color: var(--muted);
+        line-height: 1.7;
+      }
+      .tiny-add {
+        display: inline-block;
+        margin-top: 10px;
+        font-size: 12px;
+        color: #a39a91;
+        text-decoration: underline;
+        cursor: pointer;
+      }
+      /* after: a primary action where the eye already is */
+      .buy {
+        display: none;
+        margin-top: 24px;
+        gap: 12px;
+        align-items: center;
+      }
+      .qty {
+        display: flex;
+        align-items: center;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        height: 58px;
+        font-size: 18px;
+        background: #fff;
+      }
+      .qty span {
+        width: 44px;
+        text-align: center;
+        color: var(--muted);
+      }
+      .qty b {
+        width: 30px;
+        text-align: center;
+        font-weight: 500;
+      }
+      .add {
+        flex: 1;
+        height: 58px;
+        border: 0;
+        border-radius: 12px;
+        background: var(--brand);
+        color: #fff;
+        font-size: 18px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.25s;
+        box-shadow: 0 10px 24px rgba(180, 83, 42, 0.28);
+      }
+      .add.done {
+        background: #3f7d4d;
+        box-shadow: 0 10px 24px rgba(63, 125, 77, 0.28);
+      }
+      .perks {
+        display: none;
+        margin-top: 14px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      body.after .buy {
+        display: flex;
+      }
+      body.after .perks {
+        display: block;
+      }
+      body.after .tiny-add,
+      body.after .ship {
+        display: none;
+      }
+      /* the drawer */
+      .scrim {
+        position: fixed;
+        inset: 0;
+        background: rgba(43, 38, 34, 0.28);
+        opacity: 0;
+        transition: opacity 0.3s;
+        pointer-events: none;
+      }
+      .drawer {
+        position: fixed;
+        top: 0;
+        right: 0;
+        width: 400px;
+        height: 100%;
+        background: #fff;
+        box-shadow: -20px 0 50px rgba(0, 0, 0, 0.18);
+        transform: translateX(105%);
+        transition: transform 0.42s cubic-bezier(0.2, 0.9, 0.2, 1);
+        padding: 28px 30px;
+      }
+      body.open .scrim {
+        opacity: 1;
+      }
+      body.open .drawer {
+        transform: translateX(0);
+      }
+      .drawer h2 {
+        font-family: Georgia, serif;
+        font-weight: 400;
+        font-size: 26px;
+        margin: 0 0 24px;
+      }
+      .line {
+        display: flex;
+        gap: 16px;
+        align-items: center;
+        padding: 16px 0;
+        border-top: 1px solid var(--line);
+        border-bottom: 1px solid var(--line);
+      }
+      .line .pic {
+        width: 76px;
+        height: 76px;
+        border-radius: 12px;
+        background: #efe7da;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .line .name {
+        font-size: 16px;
+      }
+      .line .sub {
+        font-size: 13px;
+        color: var(--muted);
+        margin-top: 4px;
+      }
+      .line .amt {
+        margin-left: auto;
+        font-size: 16px;
+      }
+      .total {
+        display: flex;
+        justify-content: space-between;
+        margin: 22px 0;
+        font-size: 17px;
+      }
+      .checkout {
+        width: 100%;
+        height: 56px;
+        border: 0;
+        border-radius: 12px;
+        background: var(--ink);
+        color: #fff;
+        font-size: 17px;
+        font-weight: 600;
+      }
+      .checkout.hover {
+        background: #000;
+      }
+      .continue {
+        text-align: center;
+        font-size: 14px;
+        color: var(--muted);
+        margin-top: 16px;
+        text-decoration: underline;
+      }
+      /* the drawer's quantity stepper */
+      .stepper {
+        display: inline-flex;
+        align-items: center;
+        margin-top: 8px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        height: 36px;
+        font-size: 15px;
+      }
+      .stepper button {
+        width: 36px;
+        height: 34px;
+        border: 0;
+        background: none;
+        font-size: 18px;
+        color: #544c45;
+        cursor: pointer;
+      }
+      .stepper b {
+        width: 26px;
+        text-align: center;
+        font-weight: 500;
+      }
+      .checkout {
+        cursor: pointer;
+      }
+      /* a 1024 px window: a narrower picture column so the copy keeps its measure */
+      @media (min-width: 521px) and (max-width: 1100px) {
+        header,
+        .crumbs {
+          padding-left: 40px;
+          padding-right: 40px;
+        }
+        nav {
+          margin-left: 48px;
+          gap: 26px;
+        }
+        main {
+          grid-template-columns: 440px 1fr;
+          gap: 44px;
+          padding: 18px 40px 0;
+        }
+        .hero {
+          height: 440px;
+        }
+        .hero svg {
+          width: 340px;
+          height: 340px;
+        }
+        .thumbs div {
+          width: 98px;
+        }
+      }
+      /* a phone: one column, the copy first; the fixed action bar is the after side only */
+      @media (max-width: 520px) {
+        header {
+          height: 56px;
+          padding: 0 20px;
+        }
+        .logo {
+          font-size: 22px;
+        }
+        nav,
+        .icons > span:not(.cart) {
+          display: none;
+        }
+        .crumbs {
+          padding: 12px 20px 0;
+        }
+        main {
+          display: block;
+          padding: 10px 20px 120px;
+        }
+        .hero {
+          height: 300px;
+        }
+        .hero svg {
+          width: 250px;
+          height: 250px;
+        }
+        .thumbs {
+          display: none;
+        }
+        h1 {
+          font-size: 32px;
+        }
+        .price {
+          margin: 12px 0 14px;
+        }
+        .desc {
+          margin-top: 16px;
+        }
+        .tiny-add {
+          font-size: 13px;
+        }
+        body.after .buy {
+          position: fixed;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          margin: 0;
+          padding: 14px 20px 26px;
+          background: #fff;
+          border-top: 1px solid var(--line);
+          box-shadow: 0 -10px 30px rgba(43, 38, 34, 0.08);
+        }
+        body.after .perks {
+          margin-top: 10px;
+        }
+        .drawer {
+          width: 100%;
+          height: auto;
+          top: auto;
+          bottom: 0;
+          border-radius: 20px 20px 0 0;
+          transform: translateY(105%);
+          padding: 24px 20px 30px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="logo">kiln <b>&amp;</b> co.</div>
+      <nav><span>Shop</span><span>Collections</span><span>Journal</span><span>About</span></nav>
+      <div class="icons">
+        <span>Search</span>
+        <span>Account</span>
+        <span class="cart" id="cart">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+            <path d="M5 7h14l-1.2 11.5a2 2 0 0 1-2 1.5H8.2a2 2 0 0 1-2-1.5z" />
+            <path d="M9 7V5.5a3 3 0 0 1 6 0V7" />
+          </svg>
+          <span class="count-plain" id="countPlain">Cart (0)</span>
+          <span class="badge" id="badge">1</span>
+        </span>
+      </div>
+    </header>
+    <div class="crumbs">Shop / Mugs / Moo Mug</div>
+    <main>
+      <section>
+        <div class="hero" id="hero"></div>
+        <div class="thumbs">
+          <div></div>
+          <div></div>
+          <div></div>
+          <div></div>
+        </div>
+      </section>
+      <section>
+        <div class="kicker">Stoneware · Handmade in Lisbon</div>
+        <h1>Moo Mug</h1>
+        <div class="rating">★★★★★<span>128 reviews</span></div>
+        <div class="price">€24</div>
+        <div class="swatches">
+          <span class="swatch on" id="oat" style="--swatch: #efe7da"></span>
+          <span class="swatch" id="sage" style="--swatch: #9aab88"></span>
+          <span class="swatch" style="--swatch: #3b3632; --spot: #f5efe4"></span>
+          <span id="colorName">Oat</span>
+        </div>
+        <div class="buy">
+          <div class="qty"><span>−</span><b>1</b><span>+</span></div>
+          <button class="add" id="add">Add to cart — €24</button>
+        </div>
+        <div class="perks">Free shipping over €50 · Ships in 2 days · 30-day returns</div>
+        <p class="desc">
+          Wheel-thrown stoneware with hand-painted cow patches. Holds 350&nbsp;ml, comfortable handle, dishwasher safe.
+          Does not moo.
+        </p>
+        <div class="ship">
+          Shipping calculated at checkout. Orders ship within 2 business days.<br />Returns accepted within 30 days in
+          original packaging.
+        </div>
+        <span class="tiny-add" id="tinyAdd">add to cart</span>
+      </section>
+    </main>
+    <div class="scrim"></div>
+    <aside class="drawer">
+      <h2>Your cart</h2>
+      <div class="line">
+        <div class="pic" id="linePic"></div>
+        <div>
+          <div class="name">Moo Mug</div>
+          <div class="sub" id="lineSub">Oat</div>
+          <div class="stepper">
+            <button id="minus" aria-label="One less">−</button><b id="lineQty">1</b
+            ><button id="plus" aria-label="One more">+</button>
+          </div>
+        </div>
+        <div class="amt" id="lineAmt">€24</div>
+      </div>
+      <div class="total"><span>Subtotal</span><span id="subtotal">€24</span></div>
+      <button class="checkout" id="checkout">Checkout</button>
+      <div class="continue">Continue shopping</div>
+    </aside>
+    <script>
+      const variant = new URLSearchParams(location.search).get('v') === 'after' ? 'after' : 'before';
+      document.body.classList.add(variant);
+
+      // The Moo Mug: a pale glaze with hand-painted cow patches, a pink inside and a patch that runs
+      // onto the handle. The patches are clipped to the mug's outline so they wrap round its edges, over
+      // the rim and under the base, the way a painted print would. The glaze colour follows the selected
+      // swatch; the patches stay dark so every glaze still reads as a cow.
+      const PATCH = 'var(--patch)';
+      const BODY =
+        'M70 80 L75 226 C76 248 92 262 116 262 L184 262 C208 262 224 248 225 226 L230 80 A80 16 0 0 0 70 80 Z';
+      const HANDLE = 'M226 116 C276 106 280 212 222 206';
+      const SPOTS = [
+        // over the rim at the front left, running off the left edge
+        'M50 56 C74 50 100 52 120 60 C134 66 136 76 126 84 C119 90 128 98 120 106 C112 113 102 106 98 116 C94 126 102 136 94 146 C88 154 80 146 74 152 C66 160 58 152 50 150 Z',
+        // the big one on the right, wrapping round to the back
+        'M248 100 C238 102 230 110 218 108 C204 106 190 110 184 122 C178 134 186 144 180 154 C174 164 162 168 164 182 C166 196 180 198 188 208 C196 218 210 224 222 218 C232 214 240 222 248 226 Z',
+        // under the base
+        'M82 204 C92 198 101 208 112 204 C124 199 129 212 139 216 C149 220 156 231 151 243 C147 253 157 262 159 274 L78 274 C74 262 70 250 72 237 C74 224 74 210 82 204 Z',
+        // a fleck
+        'M192 240 C194 232 202 234 206 230 C211 226 216 232 213 238 C210 243 212 249 204 249 C198 249 190 247 192 240 Z',
+      ];
+      // Each copy gets its own ids: the page draws the mug six times, and url(#…) resolves to the first
+      // element in the document with that id.
+      let mugs = 0;
+      const mug = (size) => {
+        mugs += 1;
+        const id = `mug-${mugs}`;
+        return `<svg width="${size}" height="${size}" viewBox="0 0 300 300">
+          <defs>
+            <clipPath id="${id}-body"><path d="${BODY}"/></clipPath>
+            <mask id="${id}-handle" maskUnits="userSpaceOnUse" x="0" y="0" width="300" height="300">
+              <path d="${HANDLE}" fill="none" stroke="#fff" stroke-width="18" stroke-linecap="round"/>
+            </mask>
+            <linearGradient id="${id}-inside" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#d9868b"/>
+              <stop offset="1" stop-color="#f4b9b6"/>
+            </linearGradient>
+          </defs>
+          <ellipse cx="150" cy="270" rx="92" ry="10" fill="${PATCH}" opacity="0.1"/>
+          <path d="${HANDLE}" fill="none" stroke="${PATCH}" stroke-width="30" stroke-linecap="round"/>
+          <g mask="url(#${id}-handle)">
+            <path d="${HANDLE}" fill="none" stroke="var(--glaze)" stroke-width="18" stroke-linecap="round"/>
+            <path d="M214 96 C240 92 262 100 270 124 C274 140 262 150 252 156 C242 162 234 150 222 150 Z" fill="${PATCH}"/>
+          </g>
+          <path d="${BODY}" fill="var(--glaze)"/>
+          <g clip-path="url(#${id}-body)">
+            ${SPOTS.map((spot) => `<path d="${spot}" fill="${PATCH}"/>`).join('')}
+            <path d="M196 70 L240 70 L240 270 L182 270 C204 250 212 230 212 204 L210 96 C210 84 204 76 196 70 Z" fill="#5a4632" opacity="0.13"/>
+            <path d="M88 108 C88 98 91 92 98 89" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity="0.75"/>
+          </g>
+          <path d="${BODY}" fill="none" stroke="${PATCH}" stroke-width="5" stroke-linejoin="round"/>
+          <ellipse cx="150" cy="80" rx="70" ry="11.5" fill="url(#${id}-inside)" stroke="${PATCH}" stroke-width="3.5"/>
+        </svg>`;
+      };
+      document.getElementById('hero').innerHTML = mug(380);
+      document.querySelectorAll('.thumbs div').forEach((thumb) => (thumb.innerHTML = mug(58)));
+      document.getElementById('linePic').innerHTML = mug(62);
+
+      document.getElementById('sage').addEventListener('click', () => {
+        document.body.dataset.color = 'sage';
+        document.getElementById('oat').classList.remove('on');
+        document.getElementById('sage').classList.add('on');
+        document.getElementById('colorName').textContent = 'Sage';
+        document.getElementById('lineSub').textContent = 'Sage';
+      });
+
+      // The drawer's stepper edits the line and the subtotal in place, without a reload.
+      let qty = 1;
+      const setQty = (next) => {
+        qty = Math.min(9, Math.max(1, next));
+        document.getElementById('lineQty').textContent = String(qty);
+        document.getElementById('lineAmt').textContent = `€${24 * qty}`;
+        document.getElementById('subtotal').textContent = `€${24 * qty}`;
+        document.getElementById('badge').textContent = String(qty);
+      };
+      document.getElementById('plus').addEventListener('click', () => setQty(qty + 1));
+      document.getElementById('minus').addEventListener('click', () => setQty(qty - 1));
+      document.getElementById('checkout').addEventListener('click', () => {
+        location.href = `checkout.html?v=${variant}&qty=${qty}`;
+      });
+
+      // Before: the only feedback is a small grey label changing.
+      document.getElementById('tinyAdd').addEventListener('click', () => {
+        document.getElementById('countPlain').textContent = 'Cart (1)';
+      });
+
+      // After: the button confirms, the badge pops, the drawer slides in.
+      document.getElementById('add').addEventListener('click', (event) => {
+        event.currentTarget.textContent = '✓ Added to cart';
+        event.currentTarget.classList.add('done');
+        document.getElementById('countPlain').textContent = '';
+        document.getElementById('badge').classList.add('show');
+        setTimeout(() => document.body.classList.add('open'), 180);
+      });
+      document
+        .getElementById('checkout')
+        .addEventListener('mouseenter', (event) => event.currentTarget.classList.add('hover'));
+    </script>
+  </body>
+</html>

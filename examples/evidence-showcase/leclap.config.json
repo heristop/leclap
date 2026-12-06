@@ -1,0 +1,39 @@
+{
+  "$schema": "../../packages/leclap-creative-kit/src/templates/evidence/evidence.config.schema.json",
+  "project": { "name": "kiln & co." },
+  "brand": { "icon": "assets/brand/mark.png" },
+  "assets": "assets",
+  "evidence": {
+    "cards": {
+      "logoBeat": {
+        "media": "assets/brand/logo-intro.webm",
+        "width": 960,
+        "duration": 3.2,
+        "until": 2.4,
+        "audio": "assets/brand/jingle.m4a",
+        "text": { "image": "assets/brand/logo-text.png", "fade": 0.3 },
+        "mark": {
+          "image": "assets/brand/mark.png",
+          "from": [370, 300],
+          "size": 120,
+          "to": [64, 48],
+          "scale": 0.4,
+          "move": 0.6,
+          "opacity": 1
+        }
+      }
+    },
+    "watermark": null,
+    "cornerMark": { "url": "assets/brand/mark.png", "position": [64, 48], "width": 48 },
+    "header": { "icon": null },
+    "music": { "volume": 0.1 },
+    "labels": { "position": { "landscape": "row", "portrait": "column" } },
+    "layout": { "portrait": { "ring": 3, "paneRadius": 28 } },
+    "motion": { "focus": "zoom", "zoom": { "target": "highlight" } },
+    "cursor": {
+      "skin": { "image": "assets/cursors/pointer.png", "hotspot": [3, 2] },
+      "motionBlur": true,
+      "click": { "sound": true }
+    }
+  }
+}

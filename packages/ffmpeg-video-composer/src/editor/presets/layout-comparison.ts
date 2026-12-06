@@ -36,6 +36,8 @@ import { followMarks } from './layout-comparison-marks';
 import { redactedLegs, skippedPane } from './layout-comparison-redact';
 import { roundedChains, type PaneBuild } from './layout-comparison-corners';
 import { assertWipeable, wipePlaced } from './layout-comparison-wipe';
+import { paneCursorLegs } from './layout-comparison-cursor';
+import { slowmoFilter } from './layout-comparison-slowmo';
 
 const P = 'cmp_';
 const LETTERBOX = '#000000';
@@ -54,17 +56,6 @@ function knownSize(pane: Pane, index: number, env: PlaceEnv): Size | null {
   if (pane.size === undefined) return null;
 
   return { w: pane.size[0], h: pane.size[1] };
-}
-
-function slowmoFilter(layout: ComparisonLayout): Filter[] {
-  const { slowmo } = layout;
-
-  if (!slowmo) return [];
-
-  const [at, span, factor] = [fmt(slowmo.at), fmt(slowmo.span), fmt(slowmo.factor)];
-  const expr = `if(lt(T,${at}),T,if(lt(T,${at}+${span}),${at}+(T-${at})/${factor},T+${span}*(1/${factor}-1)))/TB`;
-
-  return [{ type: 'setpts', value: `'${expr}'` }];
 }
 
 function fitFilters(pane: Pane, size: Size | null, rect: Rect, fit: Fit | null, letterbox: string): Filter[] {
@@ -127,20 +118,22 @@ function supersampledFit(fit: Fit, rect: Rect, letterbox: string): Filter[] {
   ];
 }
 
-// `motion` is the pass with the slow-motion beat, the hold and the focus zoom; the overview pass is plain.
-function bodyFilters(ctx: PaneContext, motion: boolean, note: (message: string) => void): Filter[] {
-  const { layout, index, rect, env, place, plan } = ctx;
+// `motion` is the pass with the slow-motion beat, the hold and the focus zoom; the overview pass is plain. `drawn`:
+// the cursor's chain already slowed the capture and resampled it to the section rate.
+function bodyFilters(ctx: PaneContext, motion: boolean, drawn: boolean): Filter[] {
+  const { layout, index, rect, env, place, plan, note } = ctx;
   const letterbox = env.color(layout.geometry?.letterbox ?? LETTERBOX);
-  const fps: Filter = { type: 'fps', value: String(env.fps) };
+  const fps: Filter[] = drawn ? [] : [{ type: 'fps', value: String(env.fps) }];
   const fitted = fitFilters(layout.panes[index], place.size, rect, place.cover ? null : place.fit, letterbox);
 
-  if (!motion) return [fps, ...fitted];
+  if (!motion) return [...fps, ...fitted];
 
   const marks = followMarks(layout, place, plan, env, note);
+  const slowed = [...(drawn ? [] : slowmoFilter(layout)), ...fps];
 
-  if (!plan) return [...slowmoFilter(layout), fps, ...fitted, ...holdFilters(layout, env), ...marks];
+  if (!plan) return [...slowed, ...fitted, ...holdFilters(layout, env), ...marks];
 
-  const held = [...slowmoFilter(layout), fps, ...holdFilters(layout, env)];
+  const held = [...slowed, ...holdFilters(layout, env)];
 
   if (plan.frame === 'pane' && place.fit) {
     return [...held, ...supersampledFit(place.fit, rect, letterbox), ...marks, ...plan.filters];
@@ -171,19 +164,63 @@ function paneLegs(ctx: PaneContext, label: string, out: string): FilterGraphChai
   );
 }
 
+// With a cursor, its chain trims the capture, slows it and draws it first (layout-comparison-cursor.ts); the body then
+// reads it already trimmed, slowed and at the section rate.
 function bodyLegs(ctx: PaneContext, label: string, out: string): FilterGraphChain[] {
-  if (!overviewWanted(ctx)) {
-    return [{ inputs: [label], filters: [...trimFilters(ctx), ...bodyFilters(ctx, true, ctx.note)], outputs: [out] }];
-  }
+  if (overviewWanted(ctx)) return overviewLegs(ctx, label, out);
 
-  // The trimmed capture plays twice: once plain, then once with the slow motion, the hold and the zoom.
-  const [one, two, plain, focused] = ['a', 'b', 'o', 'f'].map((tag) => `${P}s${ctx.index}${tag}`);
+  const cursor = paneCursorLegs(ctx.layout, ctx.place, ctx.env, label, { motion: true });
+
+  const filters = cursor ? bodyFilters(ctx, true, true) : [...trimFilters(ctx), ...bodyFilters(ctx, true, false)];
+
+  return [...(cursor?.chains ?? []), { inputs: [cursor?.out ?? label], filters, outputs: [out] }];
+}
+
+// Under slow motion an overview's two passes each draw the cursor, since it is drawn after the slow motion only the
+// second pass has: the capture is split first, and each pass trims (and the second slows) its own copy.
+function slowedPassLegs(ctx: PaneContext, label: string, passes: string[]): FilterGraphChain[] | null {
+  const [raw, slow] = [`${P}s${ctx.index}c`, `${P}s${ctx.index}d`];
+  const focused = paneCursorLegs(ctx.layout, ctx.place, ctx.env, slow, { motion: true });
+  const plain =
+    focused && paneCursorLegs(ctx.layout, ctx.place, ctx.env, raw, { motion: false, tag: 'o', quiet: true });
+
+  if (!focused || !plain) return null;
 
   return [
-    { inputs: [label], filters: [...trimFilters(ctx), { type: 'split', value: '2' }], outputs: [one, two] },
-    { inputs: [one], filters: bodyFilters(ctx, false, ctx.note), outputs: [plain] },
-    { inputs: [two], filters: bodyFilters(ctx, true, ctx.note), outputs: [focused] },
-    { inputs: [plain, focused], filters: [{ type: 'concat', value: 'n=2:v=1:a=0' }], outputs: [out] },
+    { inputs: [label], filters: [{ type: 'split', value: '2' }], outputs: [raw, slow] },
+    ...plain.chains,
+    ...focused.chains,
+    { inputs: [plain.out], filters: bodyFilters(ctx, false, true), outputs: [passes[0]] },
+    { inputs: [focused.out], filters: bodyFilters(ctx, true, true), outputs: [passes[1]] },
+  ];
+}
+
+// The trimmed capture plays twice: once plain, then once with the slow motion, the hold and the zoom. A cursor is drawn
+// once, before the split, or under slow motion once on each pass.
+function overviewLegs(ctx: PaneContext, label: string, out: string): FilterGraphChain[] {
+  const [one, two, plain, focused] = ['a', 'b', 'o', 'f'].map((tag) => `${P}s${ctx.index}${tag}`);
+  const concat: FilterGraphChain = {
+    inputs: [plain, focused],
+    filters: [{ type: 'concat', value: 'n=2:v=1:a=0' }],
+    outputs: [out],
+  };
+  const slowed = ctx.layout.slowmo ? slowedPassLegs(ctx, label, [plain, focused]) : null;
+
+  if (slowed) return [...slowed, concat];
+
+  const cursor = ctx.layout.slowmo ? null : paneCursorLegs(ctx.layout, ctx.place, ctx.env, label, { motion: true });
+  const drawn = cursor !== null;
+
+  return [
+    ...(cursor?.chains ?? []),
+    {
+      inputs: [cursor?.out ?? label],
+      filters: [...(drawn ? [] : trimFilters(ctx)), { type: 'split', value: '2' }],
+      outputs: [one, two],
+    },
+    { inputs: [one], filters: bodyFilters(ctx, false, drawn), outputs: [plain] },
+    { inputs: [two], filters: bodyFilters(ctx, true, drawn), outputs: [focused] },
+    concat,
   ];
 }
 

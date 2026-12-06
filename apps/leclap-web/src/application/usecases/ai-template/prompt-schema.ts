@@ -6,8 +6,8 @@
 //   property pointing at them, so a cue's "id or sound" becomes "id required".
 // - `subtitles.transcribe` needs the Node transcription pass (the browser reports transcribe_unavailable),
 //   and `meta.resolved` is written by resolve passes, not by hand.
-// - A walkthrough layout's `cursor` draws a pointer track recorded with the capture (up to 5000 events): a one-shot
-//   generation has no recording to give it.
+// - A walkthrough layout's or comparison pane's `cursor` draws a pointer track recorded with the capture (up to 5000
+//   events): a one-shot generation has no recording to give it.
 // The engine schema and MCP get_template_schema keep the full vocabulary.
 
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json };

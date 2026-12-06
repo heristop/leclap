@@ -5,7 +5,7 @@
 import type { CursorEvent } from '../../core/cursor/cursor-track';
 import { fmt } from '../../core/motion/hermite';
 import type { CursorSkin } from './cursor-sprite';
-import type { LayoutEnv } from './layout-env';
+import type { CursorEnv } from './layout-cursor-env';
 
 /** Page cursor switches drawn per clip at most (each adds a window to an overlay's enable): later ones hold the last. */
 const MAX_SWITCHES = 48;
@@ -36,7 +36,7 @@ function skinOfKind(kind: CursorEvent['kind'], chosen: CursorSkin): CursorSkin {
 // The skins the page cursor switches through, from the first frame at or after each event that names another one;
 // an event at or after the clip end changes nothing, and at most MAX_SWITCHES switches count (an advisory past them,
 // and the last skin held).
-export function pageSpans(events: readonly CursorEvent[], chosen: CursorSkin, env: LayoutEnv): SkinSpan[] {
+export function pageSpans(events: readonly CursorEvent[], chosen: CursorSkin, env: CursorEnv): SkinSpan[] {
   const spans: SkinSpan[] = [{ skin: chosen, from: 0 }];
 
   for (const event of events) {
@@ -61,7 +61,7 @@ export function pageSpans(events: readonly CursorEvent[], chosen: CursorSkin, en
   if (merged.length - 1 <= MAX_SWITCHES) return merged;
 
   env.warn?.(
-    `[cursor_kind_switches_capped] walkthrough pane: the page cursor changes ${merged.length - 1} times in the clip, the first ${MAX_SWITCHES} switch the sprite; it keeps the last one after them`
+    `[cursor_kind_switches_capped] ${env.owner}: the page cursor changes ${merged.length - 1} times in the clip, the first ${MAX_SWITCHES} switch the sprite; it keeps the last one after them`
   );
 
   return merged.slice(0, MAX_SWITCHES + 1);

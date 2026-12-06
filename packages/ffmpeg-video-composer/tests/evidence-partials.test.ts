@@ -527,6 +527,33 @@ describe('evidence partials: the walkthrough and the synthesis card', () => {
     });
   });
 
+  it('a comparison draws a cursor on each pane that names a track, with the walkthrough look (#259)', () => {
+    const variables = {
+      beforeSource: 'before.webm',
+      afterSource: 'after.webm',
+      afterCursor: 'raw/after.cursor.json',
+      cursorSkin: 'hand',
+      cursorMotionBlur: true,
+    };
+    const comparison = (expanded(single('evidence-comparison', variables)).sections as Bag[]).find(
+      (section) => (section.layout as Bag | undefined)?.type === 'comparison'
+    ) as Bag;
+    const [before, after] = (comparison.layout as Bag).panes as Bag[];
+
+    expect(before.cursor).toBeUndefined();
+    expect(after.cursor).toEqual({
+      track: 'raw/after.cursor.json',
+      offset: -0.04,
+      skin: 'hand',
+      size: 1,
+      shadow: true,
+      smoothing: 'medium',
+      click: { effect: 'ripple', pressScale: 0.85, color: '#7C83FD' },
+      idle: { after: 1.5, fade: 0.25 },
+      motionBlur: true,
+    });
+  });
+
   it('a walkthrough cursor takes the house look, and idle false keeps it on', () => {
     const variables = {
       steps: [{ ...STEPS[0], focus: { x: 40, y: 40, w: 200, h: 100 } }, STEPS[1]],

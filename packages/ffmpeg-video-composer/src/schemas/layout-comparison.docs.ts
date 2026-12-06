@@ -3,7 +3,23 @@
 // stays out of the browser's eager load. `focus` and `spotlight` share their `rects` and `space` schemas: one
 // entry (under `focus`) describes both.
 
+import { WALKTHROUGH_DOCS } from './layout-walkthrough.docs';
+
+// A pane's cursor takes the walkthrough cursor's keys: the same prose, under `panes.`.
+const PANE_CURSOR_DOCS = Object.fromEntries(
+  Object.entries(WALKTHROUGH_DOCS)
+    .filter(([path]) => path.startsWith('cursor.'))
+    .map(([path, prose]) => [`panes.${path}`, prose])
+);
+
 export const COMPARISON_DOCS: Record<string, string> = {
+  ...PANE_CURSOR_DOCS,
+  'panes.cursor':
+    "A pointer drawn over this pane's capture from a recorded track, with the walkthrough cursor's keys. It is " +
+    'drawn on the trimmed capture after the slow motion (timed on the capture clock, then slowed with it) and before the fit, the hold ' +
+    'and the zoom, so each carries it (a hold freezes it without its blur trail); in a ' +
+    "wipe each pane keeps its own and the reveal shows the visible side's. Needs the capture size " +
+    '([cursor_unavailable] without it).',
   '':
     'Two captures side by side, before then after, with an optional hold (a freeze), a focus zoom, slow ' +
     'motion, a spotlight and an outline. Both panes run the same chain, so they stay in step; the section ' +

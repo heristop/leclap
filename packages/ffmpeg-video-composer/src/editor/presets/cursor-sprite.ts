@@ -24,6 +24,12 @@ export interface CursorSpriteSpec {
   color: string;
   outline: string;
   shadow: boolean;
+  /**
+   * Supersampled (2 or 4): the sprite is drawn at `scale` (already that many times its on-screen size) with a fully
+   * transparent margin of two grid cells and sides a multiple of two cells, so a leg can crop it by up to two cells
+   * and scale it down by the grid to place it between pixels (layout-cursor-subpixel.ts).
+   */
+  grid?: number;
 }
 
 /** The sprite's size and its hotspot (the pixel that points), in sprite pixels. */
@@ -78,6 +84,7 @@ const MAX_SCALE = 8;
  */
 export const RING_MAX_SCALE = 24;
 const HEX = /^[0-9a-f]{6}$/;
+const GRIDS = [2, 4];
 
 /** Each skin's body and rim when the template names neither: dark on white, or white on a dark rim for the light ones. */
 export const CURSOR_SKIN_COLORS: Record<Exclude<CursorSkin, 'ring'>, { color: string; outline: string }> = {
@@ -256,17 +263,19 @@ function metricsOf(spec: CursorSpriteSpec): Metrics {
   return { rim, offset, soft, pad: Math.ceil(rim + offset + 2 * soft + 1) };
 }
 
-function evenUp(value: number): number {
-  return 2 * Math.ceil(value / 2);
+function roundUp(value: number, step: number): number {
+  return step * Math.ceil(value / step);
 }
 
 export function cursorSpriteLayout(spec: CursorSpriteSpec): CursorSpriteLayout {
   const { bounds, hotspot } = SKIN_SHAPES[spec.skin];
-  const { pad } = metricsOf(spec);
+  const grid = spec.grid ?? 1;
+  // A gridded sprite keeps two clear cells on every side, which a sub-pixel crop may take off.
+  const pad = metricsOf(spec).pad + (grid > 1 ? 2 * grid : 0);
 
   return {
-    w: evenUp((bounds.x1 - bounds.x0) * spec.scale + 2 * pad),
-    h: evenUp((bounds.y1 - bounds.y0) * spec.scale + 2 * pad),
+    w: roundUp((bounds.x1 - bounds.x0) * spec.scale + 2 * pad, 2 * grid),
+    h: roundUp((bounds.y1 - bounds.y0) * spec.scale + 2 * pad, 2 * grid),
     hx: pad + (hotspot[0] - bounds.x0) * spec.scale,
     hy: pad + (hotspot[1] - bounds.y0) * spec.scale,
   };
@@ -354,7 +363,9 @@ export function cursorSpritePng(spec: CursorSpriteSpec): Uint8Array {
 export function cursorSpriteUrl(spec: CursorSpriteSpec): string {
   const scale = Number(spec.scale.toFixed(3));
 
-  return `${SCHEME}skin=${spec.skin},s=${scale},c=${spec.color},o=${spec.outline},sh=${spec.shadow ? 1 : 0}`;
+  const grid = spec.grid && spec.grid > 1 ? `,g=${spec.grid}` : '';
+
+  return `${SCHEME}skin=${spec.skin},s=${scale},c=${spec.color},o=${spec.outline},sh=${spec.shadow ? 1 : 0}${grid}`;
 }
 
 /** The spec of a `cursor:` URL; null for any other string or an invalid spec. */
@@ -371,13 +382,18 @@ export function parseCursorSpriteUrl(url: string): CursorSpriteSpec | null {
   const scale = Number(pairs.get('s'));
   const [color, outline, shadow] = [pairs.get('c') ?? '', pairs.get('o') ?? '', pairs.get('sh') ?? ''];
 
-  if (!SKINS.includes(skin) || !validScale(scale, skin) || !validColors(color, outline, shadow)) return null;
+  const grid = pairs.has('g') ? Number(pairs.get('g')) : 1;
 
-  return { skin, scale, color, outline, shadow: shadow === '1' };
+  if (!SKINS.includes(skin) || !validScale(scale, skin, grid) || !validColors(color, outline, shadow)) return null;
+
+  return { skin, scale, color, outline, shadow: shadow === '1', ...(grid > 1 && { grid }) };
 }
 
-function validScale(scale: number, skin: CursorSkin): boolean {
-  return scale >= MIN_SCALE && scale <= (skin === 'ring' ? RING_MAX_SCALE : MAX_SCALE);
+// A gridded sprite is that many times larger: the cap grows with it (a 192 px cursor at grid 4 is 768 px tall).
+function validScale(scale: number, skin: CursorSkin, grid: number): boolean {
+  if (grid !== 1 && (skin === 'ring' || !GRIDS.includes(grid))) return false;
+
+  return scale >= MIN_SCALE && scale <= (skin === 'ring' ? RING_MAX_SCALE : MAX_SCALE * grid);
 }
 
 function validColors(color: string, outline: string, shadow: string): boolean {

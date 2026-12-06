@@ -213,7 +213,7 @@
             },
             "cursor": {
               "type": "object",
-              "description": "Walkthrough only: this viewport's cursor look, over evidence.cursor key by key (skin none: no cursor here).",
+              "description": "This viewport's cursor look (a walkthrough's and both compare panes'), over evidence.cursor key by key (skin none: no cursor here).",
               "properties": {
                 "skin": {
                   "type": "enum",
@@ -310,7 +310,7 @@
                   "cursor": {
                     "type": "text",
                     "maxLength": 1024,
-                    "description": "The pointer track of this capture (a .cursor.json file, relative to the content file): a walkthrough draws the cursor from it. The look is evidence.cursor."
+                    "description": "The pointer track of this capture (a .cursor.json file, relative to the content file): a walkthrough, or this side's compare pane, draws the cursor from it. The look is evidence.cursor."
                   },
                   "callout": {
                     "type": "text",
@@ -654,6 +654,7 @@
             "cursorFollow": "{{ evidence.cursor.follow }}",
             "cursorVisible": "{{ evidence.cursor.visible }}",
             "cursorLoop": "{{ evidence.cursor.loop }}",
+            "cursorMotionBlur": "{{ evidence.cursor.motionBlur }}",
             "viewCursorSkin": "{{ item.cursor.skin }}",
             "viewCursorSize": "{{ item.cursor.size }}",
             "viewCursorColor": "{{ item.cursor.color }}",
@@ -718,6 +719,29 @@
             "afterSize": ["{{ item.width }}", "{{ item.height }}"],
             "beforeRedact": "{{ item.sides.0.redact }}",
             "afterRedact": "{{ item.sides.1.redact }}",
+            "beforeCursor": "{{ item.sides.0.cursor }}",
+            "afterCursor": "{{ item.sides.1.cursor }}",
+            "cursorOffset": "{{ evidence.cursor.offset }}",
+            "cursorSkin": "{{ evidence.cursor.skin }}",
+            "cursorSize": "{{ evidence.cursor.size }}",
+            "cursorColor": "{{ evidence.cursor.color }}",
+            "cursorOutline": "{{ evidence.cursor.outline }}",
+            "cursorShadow": "{{ evidence.cursor.shadow }}",
+            "cursorSmoothing": "{{ evidence.cursor.smoothing }}",
+            "cursorClickEffect": "{{ evidence.cursor.click.effect }}",
+            "cursorPressScale": "{{ evidence.cursor.click.pressScale }}",
+            "cursorClickColor": "{{ evidence.cursor.click.color }}",
+            "cursorIdle": "{{ evidence.cursor.idle }}",
+            "cursorFollow": "{{ evidence.cursor.follow }}",
+            "cursorVisible": "{{ evidence.cursor.visible }}",
+            "cursorLoop": "{{ evidence.cursor.loop }}",
+            "cursorMotionBlur": "{{ evidence.cursor.motionBlur }}",
+            "viewCursorSkin": "{{ item.cursor.skin }}",
+            "viewCursorSize": "{{ item.cursor.size }}",
+            "viewCursorColor": "{{ item.cursor.color }}",
+            "viewCursorOutline": "{{ item.cursor.outline }}",
+            "viewCursorFollow": "{{ item.cursor.follow }}",
+            "viewCursorLoop": "{{ item.cursor.loop }}",
             "redactBlock": "{{ evidence.redact.block }}",
             "duration": "{{ item.clipSeconds }}",
             "holdAt": "{{ item.freeze.at }}",

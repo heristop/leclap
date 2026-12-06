@@ -405,10 +405,12 @@ describe('Build Output', () => {
     // (346 590 bytes); 343 KB keeps 4 KB.
     // 2026-12-05: the walkthrough cursor (its layout and evidence schemas, the track schema, skins and loop) on top
     // brought it to 341.0 KB (349 206 bytes); 345 KB keeps 4 KB.
+    // 2026-12-05 (#259): the comparison pane cursor schema and `motionBlur` brought it to 341.3 KB (349 480 bytes);
+    // 346 KB keeps 4 KB.
     it('browser entry eager load leaves room for new keys', async () => {
       const total = [...(await browserEagerFiles()).values()].reduce((sum, file) => sum + Buffer.byteLength(file), 0);
 
-      expect(total).toBeLessThan(345 * 1024);
+      expect(total).toBeLessThan(346 * 1024);
     });
 
     // HTML layers render with Satori + resvg (WebAssembly, megabytes): never part of the eager load.

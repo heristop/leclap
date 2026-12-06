@@ -10,7 +10,7 @@
 // the video shows those areas pixelated. Unset, the side's list is cleared. Redact anything private in a capture.
 // EVIDENCE_CURSOR=1 records the pointer: drive the mouse through `cursor` in `walkThrough` (cursor.move, cursor.click)
 // and the spec writes pr/raw/<viewport>-<side>.cursor.json and names it as the side's `cursor`, which a walkthrough
-// draws as a styled cursor with click ripples. Unset, the side's cursor is cleared.
+// or that side's compare pane draws as a styled cursor with click ripples. Unset, the side's cursor is cleared.
 // Edit `walkThrough` to drive your own change. `leclap.config.json` lists the viewports: { name, width, height }.
 import { test, type Browser, type Page } from '@playwright/test';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';

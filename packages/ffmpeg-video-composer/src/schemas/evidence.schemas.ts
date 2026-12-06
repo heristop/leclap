@@ -291,7 +291,7 @@ export const EvidenceConfigSchema = group(
     ),
     cursor: group(
       CURSOR_SHAPE,
-      'The pointer a walkthrough draws from the track a viewport side gives in cursor: the house says how it looks.'
+      'The pointer a walkthrough or a compare pane draws from the track a viewport side gives in cursor: the house says how it looks.'
     ),
   },
   'The house style of the evidence videos of a project.'

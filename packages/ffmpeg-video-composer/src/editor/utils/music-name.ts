@@ -1,3 +1,4 @@
+import path from 'node:path';
 import type { MusicConfig } from '@/core/types';
 
 /** Strip the final extension from a filename or URL basename. */
@@ -15,11 +16,33 @@ function toSafeFileName(name: string): string {
 
 /** Format the staged music filename from the config's display name, else the URL's basename. */
 export function formatMusicName(music: MusicConfig): string {
-  if (music.name) {
-    return toSafeFileName(removeExtension(music.name));
+  const fileName = music.name || (music.url?.split('/').at(-1) ?? '');
+  const name = toSafeFileName(removeExtension(fileName));
+
+  assertPlainMusicName(name);
+
+  return name;
+}
+
+/** The formatted name is joined into a catalog URL and a staging path: refuse what climbs out of either. */
+export function assertPlainMusicName(formattedName: string): void {
+  const climbs = /[\\/]/.test(formattedName) || formattedName.includes('..') || path.isAbsolute(formattedName);
+
+  if (climbs) {
+    throw new Error(
+      `Music "${formattedName}" is not a plain track name: it must not contain / or \\ or .. or be absolute`
+    );
   }
+}
 
-  const fileName = music.url?.split('/').at(-1) ?? '';
+/** The handler of a failed download of a track: it throws an error naming the track, the download and the mirror knob. */
+export function downloadFailure(name: string, url: string): (error: unknown) => never {
+  return (error) => {
+    const reason = error instanceof Error ? error.message : String(error);
 
-  return toSafeFileName(removeExtension(fileName));
+    throw new Error(
+      `Could not download the music track "${name}" from ${url}: ${reason}. Outside a LeClap checkout a library track is ` +
+        'downloaded at render time; set FVC_ASSET_BASE_URL to point at a mirror, or play a local file instead.'
+    );
+  };
 }

@@ -13,7 +13,7 @@ import { parseFormatFlag } from './render-formats.js';
 import { assertBindableMedia, houseEntries, mediaEntries } from './bound-media.js';
 import { loadCursorTracks } from './cursor-tracks.js';
 import { loadCursorImages } from './cursor-images.js';
-import { loadMusicBed, withBedPath } from './music-bed.js';
+import { loadMusicBed, withBedPath, withMusicTrack } from './music-bed.js';
 import { assertOutputIsNotInput } from './render-manifest.js';
 
 // Pure assembly of a render's ProjectConfig from CLI flags — kept out of the command so it is unit
@@ -365,7 +365,8 @@ async function cursorInputs(fields: unknown, project: unknown, root: string, bas
 }
 
 // The music bed the content or the project file names, read; throws one error listing why it was refused. The config
-// then holds the checked real path in place of the string written, and the file is the one to trust.
+// then holds the checked real path in place of the string written, and the file is the one to trust. A library track
+// is no file: `true` is written out as the default track, and the engine plays the track by its id.
 async function musicInput<T extends { fields?: unknown; project?: unknown }>(
   fields: unknown,
   config: T,
@@ -376,7 +377,7 @@ async function musicInput<T extends { fields?: unknown; project?: unknown }>(
 
   if (refusals.length > 0) throw new Error(refusals.map((refusal) => `${refusal.path}: ${refusal.message}`).join('\n'));
 
-  const checked = fields === config.fields ? config : { ...config, fields };
+  const checked = withMusicTrack(fields === config.fields ? config : { ...config, fields });
 
   return bed ? { config: withBedPath(checked, bed), files: [bed.real] } : { config: checked, files: [] };
 }

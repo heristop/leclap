@@ -341,6 +341,11 @@ export {
   FontInputSchema,
 } from './schemas/global.schemas';
 export type { Orientation } from './schemas/global.schemas';
+export {
+  EVIDENCE_MUSIC_DEFAULT_TRACK,
+  EVIDENCE_MUSIC_TRACKS,
+  unknownTrackMessage as unknownMusicTrackMessage,
+} from './schemas/evidence-music-tracks';
 export { CaptureModeSchema } from './schemas/section.schemas';
 export type { CaptureMode } from './schemas/section.schemas';
 export * from './core/determinism';

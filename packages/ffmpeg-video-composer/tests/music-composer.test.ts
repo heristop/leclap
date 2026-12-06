@@ -184,6 +184,35 @@ describe('MusicComposer.loadMusic', () => {
     expect(project.buildInfos.musicPath).toBe('/build/assets/orphan.mp3');
   });
 
+  it('names the track, the download and the mirror knob when the catalog fetch fails', async () => {
+    const project = makeProject({ music: { name: 'lofi-chill' } });
+    const filesystem = makeFilesystem();
+    filesystem.stat.mockResolvedValue(false);
+    filesystem.fetch.mockRejectedValue(new Error('getaddrinfo ENOTFOUND github.com'));
+    const { composer } = makeComposer({ project, filesystem });
+
+    const failure = await composer.loadMusic().catch((error: Error) => error);
+
+    expect(failure).toBeInstanceOf(Error);
+    expect((failure as Error).message).toContain('lofi-chill');
+    expect((failure as Error).message).toMatch(/download/i);
+    expect((failure as Error).message).toContain('FVC_ASSET_BASE_URL');
+    expect((failure as Error).message).toContain('ENOTFOUND');
+  });
+
+  it.each(['../evil', 'a/b', String.raw`a\b`, '/abs/path', 'x..'])(
+    'refuses the track name %s as a path',
+    async (name) => {
+      const project = makeProject({ music: { name } });
+      const filesystem = makeFilesystem();
+      filesystem.stat.mockResolvedValue(false);
+      const { composer } = makeComposer({ project, filesystem });
+
+      await expect(composer.loadMusic()).rejects.toThrow(/not a plain track name/);
+      expect(filesystem.fetch).not.toHaveBeenCalled();
+    }
+  );
+
   it('treats a relative music url as a name hint and fetches it by name from the asset source', async () => {
     // Catalog templates carry `{ name, url: 'musics/<file>.mp3' }` — the url is an assets-dir hint, not
     // a fetchable URL. When the file is not local, fetch by name from the canonical remote, never the

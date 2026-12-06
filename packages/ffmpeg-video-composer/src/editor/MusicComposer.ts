@@ -11,7 +11,7 @@ import type Project from '../core/models/Project';
 import { resolveVideoInput, type VideoSource } from './utils/video-input';
 import { resolveMusicFade } from './utils/music-fade';
 import { finalizeLeg, type PendingLeg } from './utils/music-leg';
-import { formatMusicName, removeExtension } from './utils/music-name';
+import { formatMusicName, downloadFailure, removeExtension } from './utils/music-name';
 import { musicAssetUrl } from '@/core/asset-source';
 import { loudnessTarget, musicMixGraph, musicPassBound, normalizeSuffix, sfxOnlyGraph } from './utils/music-mix';
 import { normalizeWithTruePeakGuard } from './utils/true-peak-guard';
@@ -146,7 +146,7 @@ class MusicComposer {
     const url = isRemoteUrl ? (music.url as string) : musicAssetUrl(`${formattedName}.mp3`);
     this.logger.info(`[Music] Fetching ${url}`);
     const destination = `${this.buildAssetsDir}/${formattedName}.mp3`;
-    await this.downloadAndSaveMusic(url, destination);
+    await this.downloadAndSaveMusic(url, destination).catch(downloadFailure(formattedName, url));
 
     return destination;
   }

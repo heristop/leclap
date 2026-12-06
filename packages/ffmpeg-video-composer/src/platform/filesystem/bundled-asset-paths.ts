@@ -1,3 +1,4 @@
+import { promises as fs } from 'node:fs';
 import path from 'node:path';
 
 // Where `@leclap/creative-kit`'s library might sit relative to this module, checked at every ancestor
@@ -44,4 +45,31 @@ export function sourceLayoutCandidates(moduleDir: string, kind: string, file: st
 // against, so the guard belongs here rather than at any one call site.
 export function isBundledAssetName(file: string): boolean {
   return file.length > 0 && !file.startsWith('.') && !file.includes('/') && !file.includes('\\');
+}
+
+const LFS_POINTER_PREFIX = 'version https://git-lfs';
+
+// A candidate that exists and is not a Git LFS pointer stub (a checkout without LFS content holds a ~130-byte text file
+// in place of each track, which ffmpeg cannot read): only its first bytes are read.
+async function isUsableBundledFile(candidate: string): Promise<boolean> {
+  const handle = await fs.open(candidate, 'r').catch(() => null);
+
+  if (handle === null) return false;
+
+  try {
+    const head = Buffer.alloc(LFS_POINTER_PREFIX.length);
+    const { bytesRead } = await handle.read(head, 0, head.length, 0);
+
+    return head.subarray(0, bytesRead).toString('latin1') !== LFS_POINTER_PREFIX;
+  } finally {
+    await handle.close();
+  }
+}
+
+/** The first candidate that is a real file, or null. */
+export async function firstUsable(candidates: string[]): Promise<string | null> {
+  const present = await Promise.all(candidates.map(isUsableBundledFile));
+  const index = present.findIndex(Boolean);
+
+  return index === -1 ? null : candidates[index];
 }

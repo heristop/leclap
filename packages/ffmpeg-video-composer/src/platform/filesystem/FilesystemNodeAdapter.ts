@@ -10,7 +10,7 @@ import { finished } from 'node:stream/promises';
 import axios, { type AxiosResponse, type ResponseType } from 'axios';
 import AbstractFilesystem from './AbstractFilesystem';
 import { assertSafeRemoteUrl } from './url-guard';
-import { creativeKitCandidates, isBundledAssetName, sourceLayoutCandidates } from './bundled-asset-paths';
+import { creativeKitCandidates, firstUsable, isBundledAssetName, sourceLayoutCandidates } from './bundled-asset-paths';
 import { catalogAssetUrl, catalogMissError, isCatalogAssetPath } from '../../core/asset-source';
 import type AbstractLogger from '../../platform/logging/AbstractLogger';
 
@@ -337,10 +337,8 @@ class FilesystemNodeAdapter extends AbstractFilesystem {
     }
 
     const candidates = [path.join(moduleDir, kind, file), ...libraryCandidates(moduleDir, kind, file)];
-    const present = await Promise.all(candidates.map((candidate) => this.stat(candidate)));
-    const index = present.findIndex(Boolean);
 
-    return index === -1 ? null : candidates[index];
+    return firstUsable(candidates);
   }
 
   // The directory this module runs from: `src/platform/filesystem/` under vitest, `dist/` once built.

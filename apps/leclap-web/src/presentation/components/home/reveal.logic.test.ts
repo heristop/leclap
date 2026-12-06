@@ -71,15 +71,15 @@ describe('startReveal', () => {
     const [observer] = FakeObserver.instances;
 
     expect(el.dataset.reveal).toBe('pending');
-    expect(observer?.observed).toEqual([el]);
+    expect(observer.observed).toEqual([el]);
 
-    observer?.callback([{ isIntersecting: false }]);
+    observer.callback([{ isIntersecting: false }]);
     expect(el.dataset.reveal).toBe('pending');
-    expect(observer?.disconnected).toBe(false);
+    expect(observer.disconnected).toBe(false);
 
-    observer?.callback([{ isIntersecting: true }]);
+    observer.callback([{ isIntersecting: true }]);
     expect(el.dataset.reveal).toBe('done');
-    expect(observer?.disconnected).toBe(true);
+    expect(observer.disconnected).toBe(true);
   });
 
   it('never leaves a block hidden once it is cleaned up', () => {
@@ -90,6 +90,6 @@ describe('startReveal', () => {
     stop();
 
     expect(el.dataset.reveal).toBeUndefined();
-    expect(FakeObserver.instances[0]?.disconnected).toBe(true);
+    expect(FakeObserver.instances[0].disconnected).toBe(true);
   });
 });

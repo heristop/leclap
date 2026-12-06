@@ -124,7 +124,7 @@
         {
           "capture": "raw/checkout-before.webm",
           "cursor": "raw/checkout-before.cursor.json",
-          "trim": 0.42,
+          "trim": 0.46,
           "pane": {
             "title": "Errors after submit"
           },
@@ -140,6 +140,18 @@
               "y": 364,
               "w": 552,
               "h": 50
+            },
+            {
+              "x": 62,
+              "y": 444,
+              "w": 272,
+              "h": 72
+            },
+            {
+              "x": 342,
+              "y": 444,
+              "w": 272,
+              "h": 72
             }
           ],
           "highlight": {
@@ -175,6 +187,18 @@
               "y": 364,
               "w": 552,
               "h": 50
+            },
+            {
+              "x": 62,
+              "y": 444,
+              "w": 272,
+              "h": 72
+            },
+            {
+              "x": 342,
+              "y": 444,
+              "w": 272,
+              "h": 72
             }
           ]
         }

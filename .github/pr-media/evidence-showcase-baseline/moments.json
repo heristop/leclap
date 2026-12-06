@@ -8,6 +8,11 @@
       "time": 0
     },
     {
+      "frame": 1,
+      "label": "f1 first motion",
+      "time": 0.03333333333333333
+    },
+    {
       "frame": 15,
       "label": "0.5 s",
       "time": 0.5

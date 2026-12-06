@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type CSSProperties, type HTMLAttributes } from 'react';
 import { cn } from '@/lib/utils';
-import { startReveal, type RevealEnv, type RevealTarget } from './reveal.logic';
+import { startReveal, type RevealEnv } from './reveal.logic';
 import './reveal.css';
 
 /**
@@ -16,7 +16,7 @@ export const Reveal = ({ step, className, style, ...props }: HTMLAttributes<HTML
   useLayoutEffect(() => {
     if (!ref.current) return;
 
-    return startReveal(ref.current as RevealTarget, window as unknown as RevealEnv);
+    return startReveal(ref.current, window as unknown as RevealEnv);
   }, []);
 
   return (

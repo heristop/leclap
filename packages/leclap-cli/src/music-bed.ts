@@ -7,6 +7,9 @@ import { pipeline } from 'node:stream/promises';
 import { looksLikeAudio } from './bound-media.js';
 import { copyDir } from './cursor-images.js';
 import { projectRoots, realInside } from './cursor-tracks.js';
+import { chosen, trackRefusal, type Chosen } from './music-track.js';
+
+export { withMusicTrack } from './music-track.js';
 
 // The music bed of an evidence video (`music.src` in the content file, `evidence.music.src` in leclap.config.json) is
 // an audio file of the project. The engine plays a track it is given by path, so the CLI reads the bed the way it reads a
@@ -15,6 +18,7 @@ import { projectRoots, realInside } from './cursor-tracks.js';
 // on a FIFO swapped in) and every check runs on that handle; its bytes are copied from it to a plain-named file
 // (`music-<sha8>.<ext>`: no space, no `%` for FFmpeg's image2 patterns) in the private folder the cursor images use, and
 // the engine is handed that copy, trusted by exact path, in place of the string written.
+// A library track is no file and skips all of this (music-track.ts).
 
 export interface MusicBedRefusal {
   path: string;
@@ -42,27 +46,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function srcOf(holder: unknown): string | undefined {
-  const music = isRecord(holder) ? holder.music : undefined;
-  const src = isRecord(music) ? music.src : undefined;
-
-  return typeof src === 'string' && src !== '' ? src : undefined;
-}
-
-// The bed the content names (read against its folder), else the project file's (read against the project root).
-function named(fields: unknown, base: string, root: string, project: unknown) {
-  const own = srcOf(fields);
-
-  if (own !== undefined) return { at: 'music.src' as const, value: own, file: path.resolve(base, own) };
-
-  const house = srcOf(isRecord(project) ? project.evidence : undefined);
-
-  return house === undefined
-    ? null
-    : { at: 'evidence.music.src' as const, value: house, file: path.resolve(root, house) };
-}
-
-function refused(at: MusicBed['at'], message: string): { bed: null; refusals: MusicBedRefusal[] } {
+function refused(at: string, message: string): { bed: null; refusals: MusicBedRefusal[] } {
   return { bed: null, refusals: [{ path: at, code: 'music_bed_unreadable', message }] };
 }
 
@@ -142,6 +126,15 @@ async function copyFrom(handle: fs.FileHandle, head: Buffer): Promise<string> {
   return copy;
 }
 
+// A bed that is no file (none, off, a library track): nothing is read, and a refused track or a pair is why.
+function unread(entry: Chosen | null): { bed: null; refusals: MusicBedRefusal[] } {
+  const problem = entry === null ? undefined : trackRefusal(entry);
+
+  return entry !== null && 'at' in entry && problem !== undefined
+    ? refused(entry.at, problem)
+    : { bed: null, refusals: [] };
+}
+
 async function load(
   fields: unknown,
   root: string,
@@ -149,19 +142,20 @@ async function load(
   project: unknown,
   keep: boolean
 ): Promise<{ bed: MusicBed | null; refusals: MusicBedRefusal[] }> {
-  const entry = named(fields, base, root, project);
+  const entry = chosen(fields, project);
 
-  if (entry === null) return { bed: null, refusals: [] };
+  if (entry?.kind !== 'src') return unread(entry);
 
   if (URL_SCHEME.test(entry.value)) {
     return refused(entry.at, `${entry.value}: a music bed is a file inside the project, not a URL`);
   }
 
-  const found = await realInside(entry.file, await projectRoots(root));
+  const file = path.resolve(entry.at === 'music.src' ? base : root, entry.value);
+  const found = await realInside(file, await projectRoots(root));
 
   if ('problem' in found) return refused(entry.at, found.problem);
 
-  const read = await readOnce(found.real, entry.file, keep).catch((error: Error) => ({ problem: error.message }));
+  const read = await readOnce(found.real, file, keep).catch((error: Error) => ({ problem: error.message }));
 
   if ('problem' in read) return refused(entry.at, read.problem);
 
@@ -204,6 +198,8 @@ export function withBedPath<T extends { fields?: unknown; project?: unknown }>(c
   return { ...config, project: { ...project, evidence: { ...evidence, music: { ...music, src: bed.real } } } };
 }
 
+// A bed the content names replaces the project file's, whichever of src or track each names: what the content does not
+// name stays (the volume). `true` is written out as the default track.
 function logoBeatMedia(holder: unknown): boolean {
   const cards = isRecord(holder) ? holder.cards : undefined;
   const beat = isRecord(cards) ? cards.logoBeat : undefined;
@@ -219,14 +215,14 @@ export function musicBedAdvisories(
   fields: unknown,
   project?: unknown
 ): Array<{ path: string; code: string; message: string; severity: 'warn'; approx: false }> {
-  const named = srcOf(fields) ?? srcOf(isRecord(project) ? project.evidence : undefined);
+  const named = chosen(fields, project);
   const beat = logoBeatMedia(fields) || logoBeatMedia(isRecord(project) ? project.evidence : undefined);
 
-  if (named === undefined || !beat) return [];
+  if (named === null || named.kind === 'off' || !beat) return [];
 
   return [
     {
-      path: srcOf(fields) === undefined ? 'evidence.music.src' : 'music.src',
+      path: named.at,
       code: 'music_bed_ignored',
       message:
         'a logo beat (cards.logoBeat.media) takes the music slot: the bed is not played, the beat plays its own sound or none',

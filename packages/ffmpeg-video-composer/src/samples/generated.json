@@ -25185,6 +25185,19 @@
                   },
                   {
                     "$when": [
+                      "music.track",
+                      "!cards.logoBeat.media"
+                    ],
+                    "enabled": true,
+                    "track": {
+                      "name": "{{ music.track }}"
+                    },
+                    "audio": {
+                      "musicVolume": "{{ music.volume }}"
+                    }
+                  },
+                  {
+                    "$when": [
                       "music.src",
                       "!cards.logoBeat.media"
                     ],
@@ -31957,6 +31970,19 @@
                     "audio": {
                       "musicVolume": 0,
                       "ducking": true
+                    }
+                  },
+                  {
+                    "$when": [
+                      "music.track",
+                      "!cards.logoBeat.media"
+                    ],
+                    "enabled": true,
+                    "track": {
+                      "name": "{{ music.track }}"
+                    },
+                    "audio": {
+                      "musicVolume": "{{ music.volume }}"
                     }
                   },
                   {
@@ -38779,6 +38805,19 @@
                     "audio": {
                       "musicVolume": 0,
                       "ducking": true
+                    }
+                  },
+                  {
+                    "$when": [
+                      "music.track",
+                      "!cards.logoBeat.media"
+                    ],
+                    "enabled": true,
+                    "track": {
+                      "name": "{{ music.track }}"
+                    },
+                    "audio": {
+                      "musicVolume": "{{ music.volume }}"
                     }
                   },
                   {

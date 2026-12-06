@@ -14,7 +14,7 @@ export const Reveal = ({ step, className, style, ...props }: HTMLAttributes<HTML
   const ref = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
-    if (!ref.current) return undefined;
+    if (!ref.current) return () => {};
 
     return startReveal(ref.current, window as unknown as RevealEnv);
   }, []);

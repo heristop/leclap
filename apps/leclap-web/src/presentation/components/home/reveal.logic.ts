@@ -33,7 +33,9 @@ export const startReveal = (target: RevealTarget, env: RevealEnv): (() => void) 
   const Observer = env.IntersectionObserver;
 
   if (!Observer) return noop;
+
   if (env.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return noop;
+
   if (target.getBoundingClientRect().top < env.innerHeight * ON_SCREEN_SHARE) return noop;
 
   target.dataset.reveal = 'pending';

@@ -1,5 +1,7 @@
 # "LeClap for agentic development": film rework
 
+> **Status: shelved (2026-12-07).** After seeing phases A to D, the user kept the current film. The work is on the `feat/agentic-film-rework` branch of the brand-motion repo (closed draft PR #2) for reference; nothing here is scheduled.
+
 Status: plan, nothing implemented. Scope: the `LeClapAgentic` film (EN, FR, landscape and portrait) in the private repo `leclap-brand-motion`, and its web exports under `apps/leclap-web/public/videos/films/`. Companion to [`2026-12-06-evidence-video-motion.md`](./2026-12-06-evidence-video-motion.md): the film adopts that plan's editorial slate and shows its reworked evidence video as the payoff.
 
 How this was reviewed: contact sheets at 2 fps (EN landscape) and 1 fps (FR landscape, EN portrait) of `out/leclap-agentic*.mp4`, four full-size frames, the scene sources under `src/agentic/`, the storyboard, `timeline.ts`, `voice-lines.ts`, `copy.ts`, `voice-manifest.json` and `audio/scores/agentic.ts`. The files served by the site (`leclap-agentic.{en,fr}.mp4`, 6.9 MB each, plus two portrait cuts) are real exports of those renders, not pointers. The sound was read from the scripts and measured (`ebur128`: -16.0 LUFS integrated, 3.5 LU range), not auditioned. Nothing in the brand-motion repo was touched.

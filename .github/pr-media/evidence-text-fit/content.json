@@ -1,0 +1,51 @@
+{
+  "$schema": "../../../packages/leclap-creative-kit/src/templates/evidence/evidence.content.schema.json",
+  "ticket": "EVIDENCE",
+  "summary": "Viewport cursor switches both ways, the I-beam over page text, your own cursor image",
+  "intro": {
+    "headline": "YOUR CURSOR, YOUR RULES"
+  },
+  "outro": {
+    "headline": "YOUR CURSOR, YOUR RULES",
+    "subtitle": "Viewport cursor switches both ways, the I-beam over page text, your own cursor image set"
+  },
+  "viewports": [
+    {
+      "name": "desktop",
+      "clipSeconds": 4,
+      "freeze": {
+        "at": 2
+      },
+      "sides": [
+        {
+          "capture": "../../../build/evidence-text-fit/tour.mp4",
+          "highlight": {
+            "x": 400,
+            "y": 200,
+            "w": 300,
+            "h": 120
+          },
+          "callout": "The I-beam shows over page text, live",
+          "pane": {
+            "title": "Before",
+            "desc": "The arrow everywhere."
+          }
+        },
+        {
+          "capture": "../../../build/evidence-text-fit/tour.mp4",
+          "highlight": {
+            "x": 400,
+            "y": 200,
+            "w": 300,
+            "h": 120
+          },
+          "callout": "The I-beam shows over page text, live",
+          "pane": {
+            "title": "After",
+            "desc": "The cursor follows the page."
+          }
+        }
+      ]
+    }
+  ]
+}

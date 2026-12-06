@@ -6,7 +6,12 @@ import { createRequire } from 'node:module';
 import { container } from 'tsyringe';
 import { HTML_RASTERISER, type HtmlRasteriser, type HtmlRasterRequest } from '@/core/html/html-rasteriser';
 import { HTML_WASM_FILES, type HtmlWasm } from '@/core/html/html-engine';
-import { createSatoriRasteriser, measureHtmlLayout } from '@/core/html/satori-raster';
+import {
+  createSatoriRasteriser,
+  layoutHtmlNodes,
+  measureHtmlLayout,
+  type HtmlNodeBox,
+} from '@/core/html/satori-raster';
 
 export { HTML_RENDERER_VERSION } from '@/core/html/html-engine';
 
@@ -28,6 +33,11 @@ async function readWasm(): Promise<HtmlWasm> {
 /** The content's natural height in output pixels at the box width: a layout pass, nothing drawn. */
 export function measureHtmlContent(request: Omit<HtmlRasterRequest, 'density'>): Promise<number> {
   return measureHtmlLayout(request, readWasm);
+}
+
+/** The box of every element of the layer, laid out in its box: a layout pass, nothing drawn. */
+export function layoutHtmlBoxes(request: Omit<HtmlRasterRequest, 'density'>): Promise<Map<string, HtmlNodeBox>> {
+  return layoutHtmlNodes(request, readWasm);
 }
 
 /** A rasteriser with its own cache of instanced faces; the WebAssembly engines are shared. */

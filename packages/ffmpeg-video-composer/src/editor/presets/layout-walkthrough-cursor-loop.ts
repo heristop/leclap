@@ -11,7 +11,7 @@ import type { WalkthroughCursor } from '../../schemas/layout-cursor.schemas';
 import { findLast } from '../../core/array-compat';
 import { fmt } from '../../core/motion/hermite';
 import { frameAt, type SkinSpan } from './layout-walkthrough-cursor-follow';
-import type { LayoutEnv } from './layout-env';
+import type { CursorEnv } from './layout-cursor-env';
 
 const DEFAULT_GLIDE = 0.6;
 /** The spring's stiffness over the glide: settled (within 0.1 %) at its end. */
@@ -23,14 +23,14 @@ export interface Loop {
 }
 
 /** The loop a cursor asks for, or null (with an advisory when the clip cannot take it). */
-export function loopOf(cursor: WalkthroughCursor, env: LayoutEnv, span: number): Loop | null {
+export function loopOf(cursor: WalkthroughCursor, env: CursorEnv, span: number): Loop | null {
   if (!cursor.loop) return null;
 
   const glide = (typeof cursor.loop === 'object' ? cursor.loop.duration : undefined) ?? DEFAULT_GLIDE;
   const reason = skipReason(env.duration, glide, span);
 
   if (reason) {
-    env.warn?.(`[cursor_loop_skipped] walkthrough pane: ${reason}, so the cursor does not glide back`);
+    env.warn?.(`[cursor_loop_skipped] ${env.owner}: ${reason}, so the cursor does not glide back`);
 
     return null;
   }

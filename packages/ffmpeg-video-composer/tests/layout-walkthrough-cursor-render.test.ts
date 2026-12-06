@@ -154,5 +154,6 @@ describe('walkthrough cursor, real render', () => {
 
     expect(ring(1.2).every(white)).toBe(true);
     expect(ring(1.8).some((rgb) => !white(rgb))).toBe(true);
-  });
+    // 32 real FFmpeg probes: past the 5 s default on a loaded CI runner.
+  }, 60_000);
 });

@@ -66,35 +66,49 @@ export const CursorTrackSchema = z
 
 export type CursorTrack = z.infer<typeof CursorTrackSchema>;
 
-export const WalkthroughCursorSchema = z
-  .object({
-    // A track the host loaded, by the string it is known by (ProjectConfig.cursorTracks), or the track itself.
-    track: z.union([z.string().min(1), CursorTrackSchema]),
-    visible: z.boolean().optional(),
-    offset: z.number().min(-2).max(2).optional(),
-    skin: z.enum(CURSOR_SKINS).optional(),
-    follow: z.enum(CURSOR_FOLLOW).optional(),
-    size: z.number().min(0.5).max(4).optional(),
-    color: ColorToken.optional(),
-    outline: ColorToken.optional(),
-    shadow: z.boolean().optional(),
-    smoothing: z.enum(CURSOR_SMOOTHING).optional(),
-    click: z
-      .object({
-        effect: z.enum(['ripple', 'none']).optional(),
-        pressScale: z.number().min(0.5).max(1).optional(),
-        color: ColorToken.optional(),
-      })
-      .strict()
-      .optional(),
-    loop: z.union([z.boolean(), z.object({ duration: z.number().min(0.1).max(5).optional() }).strict()]).optional(),
-    idle: z
-      .union([
-        z.literal(false),
-        z.object({ after: z.number().min(0.2).max(30).optional(), fade: z.number().min(0).max(2).optional() }).strict(),
-      ])
-      .optional(),
-  })
-  .strict();
+// A fresh schema per call: a walkthrough's cursor and a comparison pane's carry their own prose (schema-docs.ts
+// attaches it per schema object).
+function cursorSchema() {
+  return z
+    .object({
+      // A track the host loaded, by the string it is known by (ProjectConfig.cursorTracks), or the track itself.
+      track: z.union([z.string().min(1), CursorTrackSchema]),
+      visible: z.boolean().optional(),
+      offset: z.number().min(-2).max(2).optional(),
+      skin: z.enum(CURSOR_SKINS).optional(),
+      follow: z.enum(CURSOR_FOLLOW).optional(),
+      size: z.number().min(0.5).max(4).optional(),
+      color: ColorToken.optional(),
+      outline: ColorToken.optional(),
+      shadow: z.boolean().optional(),
+      smoothing: z.enum(CURSOR_SMOOTHING).optional(),
+      click: z
+        .object({
+          effect: z.enum(['ripple', 'none']).optional(),
+          pressScale: z.number().min(0.5).max(1).optional(),
+          color: ColorToken.optional(),
+        })
+        .strict()
+        .optional(),
+      loop: z.union([z.boolean(), z.object({ duration: z.number().min(0.1).max(5).optional() }).strict()]).optional(),
+      // Fast moves leave a short trail of fading ghosts; `threshold` is the speed (output px per frame) it starts at.
+      motionBlur: z
+        .union([z.boolean(), z.object({ threshold: z.number().min(2).max(200).optional() }).strict()])
+        .optional(),
+      idle: z
+        .union([
+          z.literal(false),
+          z
+            .object({ after: z.number().min(0.2).max(30).optional(), fade: z.number().min(0).max(2).optional() })
+            .strict(),
+        ])
+        .optional(),
+    })
+    .strict();
+}
+
+export const WalkthroughCursorSchema = cursorSchema();
+/** The cursor of a comparison pane (`panes[i].cursor`): the same keys. */
+export const PaneCursorSchema = cursorSchema();
 
 export type WalkthroughCursor = z.infer<typeof WalkthroughCursorSchema>;

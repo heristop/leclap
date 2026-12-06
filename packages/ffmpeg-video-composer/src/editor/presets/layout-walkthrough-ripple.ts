@@ -2,13 +2,12 @@ import type { Filter, FilterGraphChain } from '../../core/types';
 import type { PressWindow } from '../../core/cursor/cursor-path';
 import { fmt } from '../../core/motion/hermite';
 import { RING_MAX_SCALE, cursorSpriteLayout, cursorSpriteUrl, evenSize, type CursorSpriteSpec } from './cursor-sprite';
-import type { LayoutEnv } from './layout-env';
+import type { CursorEnv } from './layout-cursor-env';
 
 // The ripple of the walkthrough cursor: one fine ring per press, centred on the press point in pane pixels. It starts
 // on the release, when the page reacts to the click, grows from RING_START of its radius with a quartic ease-out and
 // fades as (1 - p)², drawn under the cursor sprite.
 
-const P = 'wlk_';
 /** The ring's life, its starting share of the final radius, its radius per cursor height, its peak opacity. */
 const RING_LIFE = 0.5;
 const RING_START = 0.3;
@@ -30,7 +29,8 @@ function round2(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
-function ringLeg(press: PressWindow, index: number, side: number, fps: number): FilterGraphChain {
+function ringLeg(press: PressWindow, index: number, side: number, env: CursorEnv): FilterGraphChain {
+  const [P, fps] = [env.prefix, env.fps];
   const start = Math.max(0, press.up);
   const ramp = 3 / fps;
   // A quartic ease-out: the ring leaves fast and settles, as the fx ripple's release does, in a short expression.
@@ -58,15 +58,17 @@ function ringLeg(press: PressWindow, index: number, side: number, fps: number): 
 /** The chains that lay a ripple per press on `picture`, and the label they end on (`picture` when there is none). */
 export function rippleChains(
   look: RippleLook,
-  env: LayoutEnv,
+  env: CursorEnv,
   picture: string
 ): { chains: FilterGraphChain[]; out: string } {
+  const P = env.prefix;
   // The caller capped the presses (layout-walkthrough-cursor.ts MAX_PRESSES).
   const presses = look.presses;
 
   if (presses.length === 0) return { chains: [], out: picture };
 
-  // The ring is drawn at its size up to the largest cursor; past the sprite's cap (never, within the height clamp) the leg scales it up.
+  // The ring is drawn at its size up to the sprite's cap; past it (a cursor drawn on a supersampled or unfitted capture,
+  // whose canvas height passes the clamp) the leg scales it up, and the zoom or the fit brings it back down.
   const wanted = (RING_RADIUS * look.height) / RING_DESIGN;
   const scale = Number(Math.min(RING_MAX_SCALE, wanted).toFixed(3));
   const spec: CursorSpriteSpec = { skin: 'ring', scale, color: look.color, outline: look.outline, shadow: false };
@@ -97,7 +99,7 @@ export function rippleChains(
   }));
 
   return {
-    chains: [prep, ...presses.map((press, i) => ringLeg(press, i, side, env.fps)), ...overlays],
+    chains: [prep, ...presses.map((press, i) => ringLeg(press, i, side, env)), ...overlays],
     out: `${P}ro${presses.length - 1}`,
   };
 }

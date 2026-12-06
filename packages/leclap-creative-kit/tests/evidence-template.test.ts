@@ -1533,6 +1533,80 @@ describe('evidence template: the walkthrough and synthesis branches', () => {
     });
   });
 
+  // #259: a compare side's cursor draws on its own pane, with the same house look.
+  describe('the compare pane cursors', () => {
+    const compare = (sides: Bag[], extra: Bag = {}): Bag => ({
+      ...CONTENT,
+      viewports: [{ name: 'desktop', sides, ...extra }],
+    });
+    const panesOf = (values: Bag, project?: Bag, id: ShellId = 'evidence'): Bag[] =>
+      expanded(values, project, id).sections.find((entry: Bag) => entry.layout?.type === 'comparison')?.layout.panes;
+    const valid = (project: Bag | undefined, values: Bag) =>
+      new TemplateValidator().validateTemplate(template(), { fields: values, project }).errors ?? [];
+
+    it.each(['evidence', 'evidence-dark', 'evidence-house'] as const)(
+      '%s draws each side its own cursor, with the house defaults',
+      (id) => {
+        const values = compare([
+          { capture: 'raw/before.webm', cursor: 'raw/before.cursor.json' },
+          { capture: 'raw/after.webm', cursor: 'raw/after.cursor.json' },
+        ]);
+        const [before, after] = panesOf(values, undefined, id);
+
+        expect(before.cursor).toMatchObject({ track: 'raw/before.cursor.json', offset: -0.04, skin: 'arrow' });
+        expect(after.cursor).toMatchObject({ track: 'raw/after.cursor.json', idle: { after: 1.5, fade: 0.25 } });
+        expect(after.cursor.click.color).toBe('#7C83FD');
+      }
+    );
+
+    it('draws only the side that gives a track, and leaves a compare without one as it was', () => {
+      const one = panesOf(
+        compare([{ capture: 'raw/before.webm' }, { capture: 'raw/after.webm', cursor: 'raw/a.json' }])
+      );
+      const none = panesOf(compare([{ capture: 'raw/before.webm' }, { capture: 'raw/after.webm' }]));
+
+      expect(one[0].cursor).toBeUndefined();
+      expect(one[1].cursor.track).toBe('raw/a.json');
+      expect(none.every((pane: Bag) => pane.cursor === undefined)).toBe(true);
+    });
+
+    it('takes the house look and motionBlur, the viewport look, and hides with visible false or skin none', () => {
+      const sides = [
+        { capture: 'raw/before.webm', cursor: 'raw/before.cursor.json', pane: { title: 'Before' } },
+        { capture: 'raw/after.webm', cursor: 'raw/after.cursor.json', pane: { title: 'After' } },
+      ];
+      const project = { evidence: { cursor: { skin: 'hand', motionBlur: { threshold: 8 } } } };
+      const [own] = panesOf(compare(sides, { cursor: { skin: 'arrow-light', size: 1.5 } }), project);
+
+      expect(own.cursor).toMatchObject({ skin: 'arrow-light', size: 1.5, motionBlur: { threshold: 8 } });
+      expect(valid(project, compare(sides, { reveal: 'wipe' }))).toEqual([]);
+      expect(panesOf(compare(sides), { evidence: { cursor: { visible: false } } })[1].cursor).toBeUndefined();
+      expect(panesOf(compare(sides, { cursor: { skin: 'none' } }))[0].cursor).toBeUndefined();
+    });
+
+    it('validates a walkthrough cursor with motionBlur from the house look', () => {
+      const values = {
+        ...CONTENT,
+        viewports: [
+          {
+            name: 'tour',
+            mode: 'walkthrough',
+            clipSeconds: 6,
+            steps: [{ at: 1, text: 'Go' }],
+            sides: [{ capture: 'raw/t.webm', cursor: 'raw/t.json' }],
+          },
+        ],
+      };
+      const project = { evidence: { cursor: { motionBlur: true } } };
+      const layout = expanded(values, project).sections.find(
+        (entry: Bag) => entry.layout?.type === 'walkthrough'
+      )?.layout;
+
+      expect(layout.cursor.motionBlur).toBe(true);
+      expect(valid(project, values)).toEqual([]);
+    });
+  });
+
   const fieldsOf = (id: ShellId): Bag => TEMPLATE_DESCRIPTORS[id].global.fields;
   const refs = (node: unknown, ref: string): number => {
     if (Array.isArray(node)) return node.reduce((sum: number, item) => sum + refs(item, ref), 0);

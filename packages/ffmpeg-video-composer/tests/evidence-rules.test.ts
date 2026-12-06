@@ -562,7 +562,7 @@ describe('evidence rules: viewport mode and its sides', () => {
     ]);
   });
 
-  it('a cursor on a compare side warns evidence_cursor_unused; on a walkthrough it is drawn', () => {
+  it('a cursor is drawn on a compare side as on a walkthrough: no finding either way', () => {
     const compare = rule([
       { name: 'desktop', sides: [capture('a'), { ...capture('b'), cursor: 'raw/desktop-after.cursor.json' }] },
     ]);
@@ -570,7 +570,7 @@ describe('evidence rules: viewport mode and its sides', () => {
       { name: 'tour', mode: 'walkthrough', sides: [{ ...capture('a'), cursor: 'raw/tour.cursor.json' }] },
     ]);
 
-    expect(compare).toEqual(['warn evidence_cursor_unused viewports[0].sides[1].cursor']);
+    expect(compare).toEqual([]);
     expect(walkthrough).toEqual([]);
   });
 

@@ -19,6 +19,7 @@ import { redactedSourceLegs } from './layout-comparison-redact';
 import type { LayoutEnv } from './layout-env';
 import { highlightMarks, spotlightMarks } from './layout-walkthrough-marks';
 import { cameraFilters } from './layout-walkthrough-camera';
+import { SUPERSAMPLE } from './layout-comparison-focus';
 import { cursorChains } from './layout-walkthrough-cursor';
 
 const P = 'wlk_';
@@ -75,13 +76,39 @@ function captureInput(layout: WalkthroughLayout, env: LayoutEnv): string {
 }
 
 // The pane's picture after the trim and the section rate: the zoom style's camera (supersample + zoompan) then the
-// pad, or the plain fit, which is also where a camera that cannot run degrades to.
-function paneFilters(layout: WalkthroughLayout, place: WalkthroughPlace, env: LayoutEnv, letterbox: string): Filter[] {
+// pad, or the plain fit, which is also where a camera that cannot run degrades to. With a cursor under the camera,
+// the chain is cut after the supersample: the cursor is drawn on the capture the camera films, so it rides the zoom.
+function paneChains(layout: WalkthroughLayout, place: WalkthroughPlace, env: LayoutEnv, picture: string) {
   const { rect, fit } = place;
+  const letterbox = env.color(layout.geometry?.letterbox ?? LETTERBOX);
   const camera = layout.focus?.style === 'zoom' ? cameraFilters(layout, place, env, warnOf(env)) : null;
-  const framed = camera && fit ? [...camera, padFilter(rect, fit, letterbox)] : fitFilters(rect, fit, letterbox);
+  const head = [...trimFilters(layout, env), { type: 'fps', value: String(env.fps) }];
 
-  return [...trimFilters(layout, env), { type: 'fps', value: String(env.fps) }, ...framed];
+  if (!camera || !fit) {
+    const plain = [...head, ...fitFilters(rect, fit, letterbox)];
+
+    return { chains: [{ inputs: [picture], filters: plain, outputs: [`${P}p`] }], filmed: false };
+  }
+
+  const [supersample, ...film] = camera;
+  const tail = [...film, padFilter(rect, fit, letterbox)];
+  const labels = { picture: `${P}s`, out: `${P}z` };
+  const cursor = cursorChains(layout, place, env, labels, SUPERSAMPLE);
+
+  if (!cursor) {
+    const whole = [...head, ...camera, padFilter(rect, fit, letterbox)];
+
+    return { chains: [{ inputs: [picture], filters: whole, outputs: [`${P}p`] }], filmed: true };
+  }
+
+  return {
+    chains: [
+      { inputs: [picture], filters: [...head, supersample], outputs: [labels.picture] },
+      ...cursor,
+      { inputs: [labels.out], filters: tail, outputs: [`${P}p`] },
+    ],
+    filmed: true,
+  };
 }
 
 function warnOf(env: LayoutEnv): (message: string) => void {
@@ -108,12 +135,16 @@ export function walkthroughGraph(layout: WalkthroughLayout, env: LayoutEnv): Fil
   const raw = captureInput(layout, env);
   const place = walkthroughPlace(layout, env);
   const { rect } = place;
-  const letterbox = env.color(layout.geometry?.letterbox ?? LETTERBOX);
+  // Built inside the redaction's legs: the zoom reads the redacted capture (and the cursor is drawn on it before the
+  // camera), and a redaction that cannot be applied stops the render before any focus advisory.
+  const camera = { filmed: false };
 
-  // Built inside the redaction's legs: the zoom reads the redacted capture, and a redaction that cannot be applied
-  // stops the render before any focus advisory.
   function body(picture: string): FilterGraphChain[] {
-    return [{ inputs: [picture], filters: paneFilters(layout, place, env, letterbox), outputs: [`${P}p`] }];
+    const pane = paneChains(layout, place, env, picture);
+
+    camera.filmed = pane.filmed;
+
+    return pane.chains;
   }
 
   // A redaction clamps to the probed capture, never to the declared `size`.
@@ -129,8 +160,9 @@ export function walkthroughGraph(layout: WalkthroughLayout, env: LayoutEnv): Fil
 
   // Built after the redaction legs: a redaction that cannot be applied stops the render before any focus advisory.
   const legs = redactedSourceLegs(site, raw, body);
-  // The cursor reads the fitted pane and hands the frame overlay the same label, so without one nothing changes.
-  const cursor = cursorChains(layout, place, env, `${P}q`, `${P}p`);
+  // Unless the camera carries it, the cursor reads the fitted pane and hands the frame overlay the same label, so
+  // without one nothing changes.
+  const cursor = camera.filmed ? null : cursorChains(layout, place, env, { picture: `${P}q`, out: `${P}p` });
   const pane = cursor
     ? [...legs.map((chain) => ({ ...chain, outputs: chain.outputs?.map(paneLabel) })), ...cursor]
     : legs;

@@ -2,8 +2,8 @@ import { z } from 'zod';
 import { ColorToken } from './color-token.schemas';
 import { CURSOR_FOLLOW, CURSOR_SKINS, CURSOR_SMOOTHING } from './layout-cursor.schemas';
 
-// The keys of the `evidence.cursor` group: how the pointer a walkthrough draws from a side's recorded track looks.
-// The template maps each one onto the walkthrough layout's `cursor`. Spread into the group of
+// The keys of the `evidence.cursor` group: how the pointer a walkthrough or a compare pane draws from a side's
+// recorded track looks. The template maps each one onto the layout's `cursor` (a compare pane's `panes[i].cursor`). Spread into the group of
 // schemas/evidence.schemas.ts.
 
 function group<T extends z.ZodRawShape>(shape: T, description: string) {
@@ -23,7 +23,7 @@ export const CURSOR_SHAPE = {
       'pointer (default): always the skin. page: the page cursor the capture recorded picks it (the skin, the hand, ' +
         'the I-beam).'
     ),
-  visible: z.boolean().describe('false: no cursor in any walkthrough, whatever the tracks (default true).'),
+  visible: z.boolean().describe('false: no cursor in any viewport, whatever the tracks (default true).'),
   size: z.number().min(0.5).max(4).describe('Size factor (default 1: a little over an OS pointer).'),
   color: ColorToken.describe("Body colour of the pointer (default: the skin's own, #111111 for arrow)."),
   outline: ColorToken.describe(
@@ -53,6 +53,21 @@ export const CURSOR_SHAPE = {
       ),
     ])
     .describe('Hide the pointer when it stops moving; false keeps it on.'),
+  motionBlur: z
+    .union([
+      z.boolean(),
+      group(
+        {
+          threshold: z
+            .number()
+            .min(2)
+            .max(200)
+            .describe('Output px per frame past which a move leaves a trail (default 12).'),
+        },
+        'The trail on fast moves.'
+      ),
+    ])
+    .describe('A short trail of fading ghosts behind a fast move (default false).'),
   loop: z
     .union([
       z.boolean(),

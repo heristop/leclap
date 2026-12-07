@@ -41,6 +41,22 @@ describe('createNodeFontLoader', () => {
     expect(fetchBytes).not.toHaveBeenCalled();
   });
 
+  // The render stages every font through the shared font cache, so a font it already cached is read from there:
+  // a network that fails the in-memory download (a TLS-intercepting proxy) cannot take it away.
+  it('reads a font the renders cached before it downloads', async () => {
+    const fetchBytes = vi.fn();
+    const loader = createNodeFontLoader(
+      fakeFilesystem({
+        resolveCachedFont: vi.fn().mockResolvedValue('/cache/Oswald.ttf'),
+        readFile: vi.fn().mockResolvedValue(oswald),
+        fetchBytes,
+      })
+    );
+
+    await expect(loader('Oswald.ttf')).resolves.toBe(oswald);
+    expect(fetchBytes).not.toHaveBeenCalled();
+  });
+
   // A published install ships no fonts, so this is the path every `pnpm dlx @leclap/cli validate`
   // takes — the same catalog URL the renderer's AssetManager stages from, but read into memory under
   // a deadline rather than through the temp file a concurrent render stages the same font with.

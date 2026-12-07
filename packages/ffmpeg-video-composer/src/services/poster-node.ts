@@ -24,6 +24,8 @@ import { templateFaces } from './geometry/label-fit';
 import { declaredFontFaces, templateFontSpecs } from '@/core/html/template-fonts';
 import { createNodeHtmlRasteriser } from './html-node/html-rasteriser-node';
 
+type FontLoader = ReturnType<typeof nodeFontLoader>;
+
 const run = promisify(execFile);
 const WEBP_QUALITY = '88';
 export const WEBP_MISSING = /Unknown encoder 'libwebp'|Encoder \(codec webp\) not found|Unrecognized option 'quality'/i;
@@ -175,7 +177,12 @@ let rasteriser: HtmlRasteriser | undefined;
 export interface FontRoots {
   assetsDir?: string;
   fontDirs?: string[];
+  /** Reads a registry face by file name; defaults to the Node loader (bundled, then the font cache, then a download). */
+  loadFont?: FontLoader;
 }
+
+/** The footer's faces could not be read: the poster is written without the footer. */
+class FooterFontsError extends Error {}
 
 async function rasteriseFooter(
   footer: NonNullable<Poster['footer']>,
@@ -184,7 +191,7 @@ async function rasteriseFooter(
   descriptor: TemplateDescriptor,
   target: { file: string } & FontRoots
 ): Promise<void> {
-  const { file, ...dirs } = target;
+  const { file, loadFont: reader = nodeFontLoader(), ...dirs } = target;
   const global = isBag(descriptor) ? descriptor.global : undefined;
   const family = defaultHtmlFamily(global);
   const prepared = prepareHtmlLayer(
@@ -192,11 +199,11 @@ async function rasteriseFooter(
     family,
     declaredFontFaces(templateFontSpecs(global))
   );
-  const { load: loadFont } = await templateFaces(global, { loadFont: nodeFontLoader(), ...dirs });
+  const { load: loadFont } = await templateFaces(global, { loadFont: reader, ...dirs });
   const fonts = await Promise.all(prepared.faces.map(async (face) => ({ ...face, data: await loadFont(face.file) })));
 
   if (fonts.some((font) => font.data === null)) {
-    throw new PosterError('a bundled font of the poster footer could not be read', 'poster_failed');
+    throw new FooterFontsError('a font of the poster footer could not be read');
   }
 
   rasteriser ??= createNodeHtmlRasteriser();
@@ -312,14 +319,27 @@ export async function renderPoster(
   await fs.mkdir(path.dirname(options.out), { recursive: true });
 
   if (footer && footer.height > 0) {
-    await withFooter(video, descriptor, footer, info, {
-      at,
-      out: options.out,
-      assetsDir: options.assetsDir,
-      fontDirs: options.fontDirs,
-    });
+    try {
+      await withFooter(video, descriptor, footer, info, {
+        at,
+        out: options.out,
+        assetsDir: options.assetsDir,
+        fontDirs: options.fontDirs,
+        loadFont: options.loadFont,
+      });
 
-    return result;
+      return result;
+    } catch (error) {
+      if (!(error instanceof FooterFontsError)) throw error;
+
+      // Offline, or behind a proxy that fails the download: the frame is still the poster. Said, never silent.
+      await encode(encodeArgs(video, at, options.out));
+
+      return {
+        ...result,
+        warnings: [...(result.warnings ?? []), `${error.message} (no network or font cache): the poster has no footer`],
+      };
+    }
   }
 
   await encode(encodeArgs(video, at, options.out));

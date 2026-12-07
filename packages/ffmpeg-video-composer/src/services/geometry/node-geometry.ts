@@ -47,10 +47,23 @@ const FONT_FETCH_LIMITS = { timeoutMs: 5000, maxBytes: 4 * 1024 * 1024 };
 // beside a render (an MCP compose_video worker, another `leclap` process) truncated and deleted the
 // file the render was about to stage.
 export interface NodeFontSource extends Pick<AbstractFilesystem, 'resolveBundledFont' | 'readFile'> {
+  // A font an earlier render cached (the render stages through the same cache, so it is there after one).
+  resolveCachedFont?: AbstractFilesystem['resolveCachedFont'];
   fetchBytes(url: string, limits: { timeoutMs: number; maxBytes: number }): Promise<Uint8Array>;
 }
 
-// Bundled first, then the catalog URL the renderer stages from (AssetManager.stageFont). A published
+async function cachedBytes(filesystem: NodeFontSource, fontFile: string): Promise<Uint8Array | null> {
+  try {
+    const cached = await filesystem.resolveCachedFont?.(fontFile);
+    const bytes = cached ? await filesystem.readFile(cached) : null;
+
+    return bytes && parseFontMetrics(bytes) ? bytes : null;
+  } catch {
+    return null;
+  }
+}
+
+// Bundled first, then the font cache the renders fill, then the catalog URL the renderer stages from (AssetManager.stageFont). A published
 // install ships no fonts, so without the fetch every `pnpm dlx @leclap/cli validate` measured the
 // estimate while the render used the real typeface. Offline, or a file the catalog does not know,
 // degrades to null — the caller measures approximately and flags it.
@@ -62,6 +75,12 @@ export function createNodeFontLoader(filesystem: NodeFontSource): FontLoader {
 
     if (local || !findFontByFile(fontFile)) {
       return local;
+    }
+
+    const cached = await cachedBytes(filesystem, fontFile);
+
+    if (cached) {
+      return cached;
     }
 
     try {

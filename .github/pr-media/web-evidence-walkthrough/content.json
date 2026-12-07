@@ -22,15 +22,16 @@
       "sides": [
         {
           "capture": "../../../build/web-evidence/before.webm",
-          "trim": 4.1,
+          "trim": 5.2,
           "pane": {
             "title": "One clip",
             "desc": "Only the comparison, desktop and phone."
-          }
+          },
+          "cursor": "../../../build/web-evidence/before.cursor.json"
         },
         {
           "capture": "../../../build/web-evidence/after.webm",
-          "trim": 4.1,
+          "trim": 5.3,
           "highlight": {
             "x": 530,
             "y": 307,
@@ -41,7 +42,8 @@
           "pane": {
             "title": "Two kinds of clip",
             "desc": "Compare, and a Walkthrough with timed captions."
-          }
+          },
+          "cursor": "../../../build/web-evidence/after.cursor.json"
         }
       ]
     },
@@ -54,20 +56,44 @@
       "clipSeconds": 21,
       "steps": [
         {
-          "at": 2.0,
-          "text": "Cursor: it glides, shows each click, follows the page text"
+          "at": 3.5,
+          "text": "Cursor: it glides, shows each click, follows the page text",
+          "focus": {
+            "x": 27,
+            "y": 16,
+            "w": 970,
+            "h": 549
+          }
         },
         {
-          "at": 7.4,
-          "text": "Sound: a click you can hear, plus an optional music bed"
+          "at": 8.9,
+          "text": "Sound: a click you can hear, plus an optional music bed",
+          "focus": {
+            "x": 27,
+            "y": 17,
+            "w": 474,
+            "h": 637
+          }
         },
         {
-          "at": 11.6,
-          "text": "Privacy: redacted regions are pixelated, or the render stops"
+          "at": 13.2,
+          "text": "Privacy: redacted regions are pixelated, or the render stops",
+          "focus": {
+            "x": 523,
+            "y": 17,
+            "w": 474,
+            "h": 637
+          }
         },
         {
-          "at": 16.2,
-          "text": "Your brand: set once in a file, themed from your site"
+          "at": 17.8,
+          "text": "Your brand: set once in a file, themed from your site",
+          "focus": {
+            "x": 27,
+            "y": 17,
+            "w": 970,
+            "h": 491
+          }
         }
       ],
       "sides": [
@@ -76,7 +102,8 @@
           "trim": 2.5,
           "pane": {
             "title": "Beyond the capture section"
-          }
+          },
+          "cursor": "../../../build/web-evidence/walk.cursor.json"
         }
       ]
     }

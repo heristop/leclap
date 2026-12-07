@@ -27,11 +27,12 @@ import { recordCursor } from '../../evidence-ci/capture-cursor.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const shop = pathToFileURL(path.join(here, 'index.html')).href;
-const flag = (name) => {
+function flag(name) {
   const index = process.argv.indexOf(name);
 
   return index === -1 ? undefined : process.argv[index + 1];
-};
+}
+
 const outDir = path.resolve(flag('--out') ?? 'evidence');
 const templateFile = flag('--template');
 const SIZE = { width: 1280, height: 720 };
@@ -58,7 +59,9 @@ function loadChromium() {
   );
 }
 
-const easeInOut = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
+function easeInOut(t) {
+  return t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
+}
 
 /**
  * A hand-like glide from the pointer's position to (x, y) over `ms`: a gentle arc (a quadratic curve bowed to one
@@ -69,21 +72,25 @@ async function glide(walk, x, y, ms, bow = 0.12) {
   const dx = x - from.x;
   const dy = y - from.y;
   const control = { x: from.x + dx / 2 - dy * bow, y: from.y + dy / 2 + dx * bow };
-  const started = performance.now();
-  let t = 0;
-
-  while (t < 1) {
-    await walk.page.waitForTimeout(SAMPLE_MS);
-    t = Math.min(1, (performance.now() - started) / ms);
-    const e = easeInOut(t);
-    const point = {
+  function curve(e) {
+    return {
       x: (1 - e) ** 2 * from.x + 2 * (1 - e) * e * control.x + e ** 2 * x,
       y: (1 - e) ** 2 * from.y + 2 * (1 - e) * e * control.y + e ** 2 * y,
     };
-    await walk.cursor.move(point.x, point.y, { steps: 1 });
   }
 
+  await glideStep(walk, curve, performance.now(), ms);
   walk.at = { x, y };
+}
+
+/** One sample of a glide, then the next until the curve's end: each waits for the clock, so they run in turn. */
+async function glideStep(walk, curve, started, ms) {
+  await walk.page.waitForTimeout(SAMPLE_MS);
+  const t = Math.min(1, (performance.now() - started) / ms);
+  const point = curve(easeInOut(t));
+  await walk.cursor.move(point.x, point.y, { steps: 1 });
+
+  if (t < 1) await glideStep(walk, curve, started, ms);
 }
 
 async function centerOf(page, selector, nudge = { x: 0, y: 0 }) {
@@ -149,6 +156,23 @@ function shifted(track, head) {
   return { ...track, events };
 }
 
+/** Open the shop in the given variant, without the page's own drawn pointer (LeClap draws it from the track). */
+async function openShop(page, variant) {
+  await page.goto(`${shop}?v=${variant}`);
+  await page.waitForLoadState('load');
+  await page.addStyleTag({ content: '#cursor, .ripple { display: none !important; }' });
+  await page.waitForTimeout(100);
+}
+
+/** Write the trimmed clip and its pointer track on the clip's clock. */
+async function saveTake(video, cursor, head, variant) {
+  transcode(await video.path(), head, path.join(outDir, `${variant}.mp4`));
+  const track = shifted(cursor.track(), head);
+  writeFileSync(path.join(outDir, `${variant}.cursor.json`), `${JSON.stringify(track)}\n`);
+
+  return track;
+}
+
 /** Record one walkthrough of the shop in the given variant: its clip and its pointer track. */
 async function record(chromium, variant, walk) {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'leclap-demo-shop-'));
@@ -160,22 +184,15 @@ async function record(chromium, variant, walk) {
     // The video starts with the page: the recorder's clock starts there too.
     const started = performance.now();
     const cursor = recordCursor(page, { size: SIZE });
-    await page.goto(`${shop}?v=${variant}`);
-    await page.waitForLoadState('load');
-    // LeClap draws the cursor from the track: the page's own drawn pointer would double it.
-    await page.addStyleTag({ content: '#cursor, .ripple { display: none !important; }' });
-    await page.waitForTimeout(100);
+    await openShop(page, variant);
     const head = (performance.now() - started) / 1000;
     await cursor.move(START.x, START.y);
     await page.waitForTimeout(250);
     await walk({ page, cursor, at: START });
     const video = page.video();
     await context.close();
-    transcode(await video.path(), head, path.join(outDir, `${variant}.mp4`));
-    const track = shifted(cursor.track(), head);
-    writeFileSync(path.join(outDir, `${variant}.cursor.json`), `${JSON.stringify(track)}\n`);
 
-    return track;
+    return await saveTake(video, cursor, head, variant);
   } finally {
     await browser.close();
     rmSync(dir, { recursive: true, force: true });
@@ -203,9 +220,11 @@ function trackJson(track, indent) {
 /** Write each track into the template's section of the same name, as `layout.cursor.track`. */
 function inlineTracks(file, tracks) {
   const template = JSON.parse(readFileSync(file, 'utf8'));
-  const marker = (name) => `"@@track:${name}@@"`;
+  function marker(name) {
+    return `"@@track:${name}@@"`;
+  }
 
-  for (const [name, track] of Object.entries(tracks)) {
+  for (const name of Object.keys(tracks)) {
     const section = template.sections.find((item) => item.name === name);
 
     if (!section?.layout?.cursor) throw new Error(`${file}: section "${name}" has no layout.cursor to write into`);

@@ -107,17 +107,25 @@ function captureOf(
 ): Promise<ComparisonSource | null> {
   const classify = walkthrough ? walkthroughCapture : classifyLayoutSource;
   const source = classify(pane.source, sections, owner, deps.userVideoPaths);
-  // A walkthrough on a project_video section naming itself reads the section's own binding.
-  const own = source?.kind === 'clip' && source.section === owner ? deps.userVideoPaths?.[owner] : undefined;
+  const path = ownBinding(source, owner, deps) ?? boundMedia(source, pane.source, deps);
 
-  if (own) return probeSource(own, deps);
+  return path ? probeSource(path, deps) : Promise.resolve(null);
+}
 
-  if (source?.kind !== 'media' || source.still) return Promise.resolve(null);
+type ClassifiedSource = ReturnType<typeof classifyLayoutSource>;
 
-  // Only a --video binding is probed.
-  if (deps.userVideoPaths?.[pane.source] !== source.url) return Promise.resolve(null);
+/** A walkthrough on a project_video section naming itself reads the section's own binding. */
+function ownBinding(source: ClassifiedSource, owner: string, deps: ComparisonProbeDeps): string | undefined {
+  if (source?.kind !== 'clip' || source.section !== owner) return undefined;
 
-  return probeSource(source.url, deps);
+  return deps.userVideoPaths?.[owner];
+}
+
+/** Only a --video binding is probed: a moving media source whose URL is the one bound to its name. */
+function boundMedia(source: ClassifiedSource, name: string, deps: ComparisonProbeDeps): string | undefined {
+  if (source?.kind !== 'media' || source.still) return undefined;
+
+  return deps.userVideoPaths?.[name] === source.url ? source.url : undefined;
 }
 
 function assertLongEnough(section: string, layout: ComparisonLayout, captures: (ComparisonSource | null)[]): void {

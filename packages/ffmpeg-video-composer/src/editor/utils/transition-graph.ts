@@ -67,6 +67,19 @@ export function buildNormalizeGraph(segmentCount: number, scale: string, commonT
 }
 
 /**
+ * Whether the segments join on one timebase (AVTB): a designed transition composes through concat/zoompan, and
+ * a cut joins through concat, which both hand their output on in AV_TIME_BASE; an xfade fed by that output
+ * refuses the segment's own timebase beside it. An xfade before every cut keeps the historical command.
+ */
+export function needsCommonTimebase(transitions: Transition[]): boolean {
+  const firstCut = transitions.findIndex((transition) => transition.type === 'cut');
+  const xfadeAfterCut =
+    firstCut >= 0 && transitions.slice(firstCut + 1).some((transition) => transition.type !== 'cut');
+
+  return transitions.some((transition) => isDesignedTransition(transition.type)) || xfadeAfterCut;
+}
+
+/**
  * offset_k = (Σ_{i≤k} d_i) − (Σ_{i≤k} effTr_i). The cumulative subtraction of prior transition
  * durations keeps every clip starting where the previous cross-dissolve ends, so later boundaries
  * don't drift.

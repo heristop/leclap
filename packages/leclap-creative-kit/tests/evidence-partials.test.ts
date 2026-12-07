@@ -94,6 +94,8 @@ describe('evidence partials', () => {
     );
     expect(byId['evidence-comparison'].variants?.landscapeCapturesHouse).toEqual({
       headerPosition: '76:28',
+      headerTop: 28,
+      headerReach: 1224,
       iconPosition: '32:32',
     });
     expect(Object.keys(byId['evidence-cards'].variants ?? {})).toEqual(['portrait']);

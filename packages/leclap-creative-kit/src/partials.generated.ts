@@ -857,7 +857,11 @@ export const APP_PARTIALS: TemplatePartial[] = [
       productColor: null,
       headerXY: null,
       headerPlace: {
-        $first: [{ $when: 'headerXY', at: '{{ headerXY.0 }}:{{ headerXY.1 }}' }, { at: '{{ headerPosition }}' }],
+        $first: [
+          { $when: 'headerXY', at: '{{ headerXY.0 }}:{{ headerXY.1 }}' },
+          { $when: 'cornerMark', at: '24:{{ headerTop }}' },
+          { at: '{{ headerPosition }}' },
+        ],
       },
       productColorStyle: { $when: 'productColor', css: ' .p { color: {{ productColor }} }' },
       metaSize: 16,
@@ -865,6 +869,18 @@ export const APP_PARTIALS: TemplatePartial[] = [
       metaSpacing: 0,
       headerSize: [1172, 40],
       headerPosition: '76:22',
+      headerTop: 22,
+      headerReach: 1224,
+      headerFrame: {
+        $first: [
+          {
+            $when: ['cornerMark', '!headerXY'],
+            width: '{{ headerReach }}',
+            css: ' .h { box-sizing: border-box; padding-left: {{ cornerMark.position.0 }}px; border-left: {{ cornerMark.width }}px solid transparent }',
+          },
+          { width: '{{ headerSize.0 }}', css: '' },
+        ],
+      },
       headerDirection: 'row',
       headerAlign: 'center',
       headerJustify: 'space-between',
@@ -1010,7 +1026,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
         callout:
           '.cw { display: flex; flex-direction: column; justify-content: flex-end; width: {{ calloutBox.0 }}px; height: {{ calloutBox.1 }}px } .c { display: flex; align-items: center; justify-content: center; min-height: {{ calloutSize.1 }}px; padding: 4px 10px; border-radius: {{ calloutRadius }}px; color: {{ calloutInkPick.color }}; font: {{ calloutWeight }} {{ calloutFontSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-clamp: {{ calloutLines }}; line-height: {{ calloutLeading }}px; text-align: center } .before { background-color: {{ beforeCalloutColorPick.color }} } .after { background-color: {{ afterCalloutColorPick.color }} }',
         header:
-          '.h { display: flex; flex-direction: {{ headerDirection }}; align-items: {{ headerAlign }}; justify-content: {{ headerJustify }}; gap: {{ headerGap }}px; width: {{ headerSize.0 }}px; height: {{ headerSize.1 }}px } .p { font: {{ productWeight }} {{ productSize }}px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: {{ productSpacing }}px; color: {{ ink }} } .k { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ neutral }} } .v { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ inkSubtle }} }',
+          '.h { display: flex; flex-direction: {{ headerDirection }}; align-items: {{ headerAlign }}; justify-content: {{ headerJustify }}; gap: {{ headerGap }}px; width: {{ headerFrame.width }}px; height: {{ headerSize.1 }}px } .p { font: {{ productWeight }} {{ productSize }}px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: {{ productSpacing }}px; color: {{ ink }} } .k { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ neutral }} } .v { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ inkSubtle }} }',
         row: '.r { display: flex; align-items: flex-start; width: 100%; height: {{ labelHeight }}px } .b { display: flex; flex-shrink: 0; justify-content: center; align-items: center; width: {{ rowBadgeWidth }}px; height: {{ labelHeight }}px; padding-bottom: 2px; border-radius: {{ rowBadgeRadius }}px; font: {{ rowBadgeWeight }} {{ labelSize }}px {{ labelFont }}{{ fallbackStack.css }}; color: {{ labelInkPick.color }} } .before { background-color: {{ before }} } .after { background-color: {{ after }} } .t { margin-left: {{ rowGap }}px; font: {{ rowTitleWeight }} {{ titleSize }}px {{ displayFont }}{{ fallbackStack.css }}; line-height: 30px; color: {{ ink }}; line-clamp: 1{{ wrapAll.css }} } .g { flex-grow: 1 } .co { display: flex; flex-direction: row-reverse; align-items: center; height: {{ labelHeight }}px; margin-top: {{ rowCalloutTop }}px; gap: {{ rowMarkGap }}px; font: {{ rowCalloutWeight }} {{ calloutFontSize }}px {{ monoFont }}{{ fallbackStack.css }} } .sq { width: {{ rowMarkSize }}px; height: {{ rowMarkSize }}px; border-width: {{ rowMarkStroke }}px; border-style: solid } .cb { color: {{ before }}; border-color: {{ before }} } .ca { color: {{ after }}; border-color: {{ after }} }',
         rowText:
           '.t { display: flex; flex-direction: column; width: 100%; height: {{ rowTextHeight }}px } .desc { margin: 0; font: {{ descWeight }} {{ descSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ descLeading }}px; color: {{ inkSubtle }}; line-clamp: {{ descLines }}{{ wrapLegacy.css }} }',
@@ -1048,7 +1064,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
       ticketItem: { $when: ['ticket', 'showTicket'], html: '<span class="k">{{ ticket }}</span>' },
       viewportItem: { $when: ['viewportName', 'showViewport'], html: '<span class="v">{{ viewportName }}</span>' },
       headerIcon: {
-        $when: ['header', 'icon', 'showIcon', '!headerBand'],
+        $when: ['header', 'icon', 'showIcon', '!headerBand', '!cornerMark'],
         name: 'header_icon',
         type: 'image',
         url: '{{ icon }}',
@@ -1058,10 +1074,10 @@ export const APP_PARTIALS: TemplatePartial[] = [
         $when: ['header', '!headerBand'],
         name: 'header',
         type: 'html',
-        width: '{{ headerSize.0 }}',
+        width: '{{ headerFrame.width }}',
         height: '{{ headerSize.1 }}',
         html: '<div class="h">{{ productItem.html }}{{ ticketItem.html }}{{ viewportItem.html }}{{ metaItem.html }}{{ signatureItem.html }}</div>',
-        css: '{{ styles.header }}{{ signatureStyle.css }}{{ metaStyle.css }}{{ productColorStyle.css }}',
+        css: '{{ styles.header }}{{ signatureStyle.css }}{{ metaStyle.css }}{{ productColorStyle.css }}{{ headerFrame.css }}',
         options: { position: '{{ headerPlace.at }}' },
       },
       beforeTitleItem: { $when: 'beforeTitle', html: '<p class="title">{{ beforeTitle }}</p>' },
@@ -1423,6 +1439,8 @@ export const APP_PARTIALS: TemplatePartial[] = [
         pane: [312, 676],
         headerSize: [612, 40],
         headerPosition: '76:32',
+        headerTop: 32,
+        headerReach: 664,
         iconPosition: '32:36',
         textSize: [312, 380],
         beforeTextPosition: '32:868',
@@ -1444,6 +1462,8 @@ export const APP_PARTIALS: TemplatePartial[] = [
         iconPosition: '32:12',
         headerSize: [236, 72],
         headerPosition: '76:8',
+        headerTop: 8,
+        headerReach: 288,
         headerDirection: 'column',
         headerAlign: 'flex-start',
         headerJustify: 'flex-start',
@@ -1460,7 +1480,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
         columnCapable: true,
         ringPane: [288, 624],
       },
-      landscapeCapturesHouse: { headerPosition: '76:28', iconPosition: '32:32' },
+      landscapeCapturesHouse: { headerPosition: '76:28', headerTop: 28, headerReach: 1224, iconPosition: '32:32' },
       portraitCapturesHouse: {
         orientation: 'portrait',
         top: 76,
@@ -1468,6 +1488,8 @@ export const APP_PARTIALS: TemplatePartial[] = [
         iconPosition: '32:12',
         headerSize: [236, 72],
         headerPosition: '76:8',
+        headerTop: 8,
+        headerReach: 288,
         headerDirection: 'column',
         headerAlign: 'flex-start',
         headerJustify: 'flex-start',
@@ -1826,7 +1848,11 @@ export const APP_PARTIALS: TemplatePartial[] = [
       productColor: null,
       headerXY: null,
       headerPlace: {
-        $first: [{ $when: 'headerXY', at: '{{ headerXY.0 }}:{{ headerXY.1 }}' }, { at: '{{ headerPosition }}' }],
+        $first: [
+          { $when: 'headerXY', at: '{{ headerXY.0 }}:{{ headerXY.1 }}' },
+          { $when: 'cornerMark', at: '24:{{ headerTop }}' },
+          { at: '{{ headerPosition }}' },
+        ],
       },
       productColorStyle: { $when: 'productColor', css: ' .p { color: {{ productColor }} }' },
       metaSize: 16,
@@ -1834,6 +1860,18 @@ export const APP_PARTIALS: TemplatePartial[] = [
       metaSpacing: 0,
       headerSize: [1172, 40],
       headerPosition: '76:22',
+      headerTop: 22,
+      headerReach: 1224,
+      headerFrame: {
+        $first: [
+          {
+            $when: ['cornerMark', '!headerXY'],
+            width: '{{ headerReach }}',
+            css: ' .h { box-sizing: border-box; padding-left: {{ cornerMark.position.0 }}px; border-left: {{ cornerMark.width }}px solid transparent }',
+          },
+          { width: '{{ headerSize.0 }}', css: '' },
+        ],
+      },
       headerDirection: 'row',
       headerAlign: 'center',
       headerJustify: 'space-between',
@@ -1861,7 +1899,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
       bandInset: 24,
       styles: {
         header:
-          '.h { display: flex; flex-direction: {{ headerDirection }}; align-items: {{ headerAlign }}; justify-content: {{ headerJustify }}; gap: {{ headerGap }}px; width: {{ headerSize.0 }}px; height: {{ headerSize.1 }}px } .p { font: {{ productWeight }} {{ productSize }}px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: {{ productSpacing }}px; color: {{ ink }} } .k { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ neutral }} } .v { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ inkSubtle }} }',
+          '.h { display: flex; flex-direction: {{ headerDirection }}; align-items: {{ headerAlign }}; justify-content: {{ headerJustify }}; gap: {{ headerGap }}px; width: {{ headerFrame.width }}px; height: {{ headerSize.1 }}px } .p { font: {{ productWeight }} {{ productSize }}px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: {{ productSpacing }}px; color: {{ ink }} } .k { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ neutral }} } .v { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ inkSubtle }} }',
         band: '.hb { display: flex; align-items: baseline; width: {{ frameSize.0 }}px; height: 57px; padding: {{ bandTop }}px {{ bandInset }}px 0; border-bottom: 1px solid {{ paneBorderColor }} } .i { width: {{ iconSize }}px; margin-right: 12px } .p { font: 700 18px {{ displayFont }}{{ fallbackStack.css }}; color: {{ ink }} } .k { margin-left: 16px; font: 500 14px {{ monoFont }}{{ fallbackStack.css }}; color: {{ neutral }} } .g { flex-grow: 1 } .m { font: 500 12px {{ monoFont }}{{ fallbackStack.css }}; color: {{ inkFaint }}; text-transform: uppercase } .d { margin: 0 5px }',
         caption:
           '.cap { display: flex; flex-direction: {{ captionDirection }}; justify-content: {{ captionJustify }}; gap: {{ captionGap }}px; width: {{ captionSize.0 }}px; height: {{ captionSize.1 }}px } .n { width: {{ counterWidth }}px; padding-top: {{ counterPad }}px; font: {{ metaWeight }} {{ counterSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ inkSubtle }} } .t { margin: 0; font: {{ captionWeight }} {{ captionTextSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ captionLeading }}px; color: {{ ink }}; line-clamp: {{ captionLines }} }',
@@ -1883,7 +1921,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
       },
       bandIconSpace: { $when: ['icon', 'showIcon'], html: '<span class="i"></span>' },
       headerIcon: {
-        $when: ['header', 'icon', 'showIcon', '!headerBand'],
+        $when: ['header', 'icon', 'showIcon', '!headerBand', '!cornerMark'],
         name: 'header_icon',
         type: 'image',
         url: '{{ icon }}',
@@ -1893,10 +1931,10 @@ export const APP_PARTIALS: TemplatePartial[] = [
         $when: ['header', '!headerBand'],
         name: 'header',
         type: 'html',
-        width: '{{ headerSize.0 }}',
+        width: '{{ headerFrame.width }}',
         height: '{{ headerSize.1 }}',
         html: '<div class="h">{{ productItem.html }}{{ ticketItem.html }}{{ viewportItem.html }}{{ metaItem.html }}{{ signatureItem.html }}</div>',
-        css: '{{ styles.header }}{{ signatureStyle.css }}{{ metaStyle.css }}{{ productColorStyle.css }}',
+        css: '{{ styles.header }}{{ signatureStyle.css }}{{ metaStyle.css }}{{ productColorStyle.css }}{{ headerFrame.css }}',
         options: { position: '{{ headerPlace.at }}' },
       },
       bandIcon: {
@@ -2042,7 +2080,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
     escape: true,
     variants: {
       landscapeCaptures: {},
-      landscapeCapturesHouse: { headerPosition: '76:28', iconPosition: '32:32' },
+      landscapeCapturesHouse: { headerPosition: '76:28', headerTop: 28, headerReach: 1224, iconPosition: '32:32' },
       portraitCaptures: {
         orientation: 'portrait',
         top: 84,
@@ -2051,6 +2089,8 @@ export const APP_PARTIALS: TemplatePartial[] = [
         iconPosition: '32:12',
         headerSize: [236, 72],
         headerPosition: '76:8',
+        headerTop: 8,
+        headerReach: 288,
         headerDirection: 'column',
         headerAlign: 'flex-start',
         headerJustify: 'flex-start',
@@ -2074,6 +2114,8 @@ export const APP_PARTIALS: TemplatePartial[] = [
         iconPosition: '32:36',
         headerSize: [612, 40],
         headerPosition: '76:32',
+        headerTop: 32,
+        headerReach: 664,
         captionPosition: '32:868',
         captionSize: [656, 380],
         captionTextSize: 28,
@@ -2092,6 +2134,8 @@ export const APP_PARTIALS: TemplatePartial[] = [
         iconPosition: '32:12',
         headerSize: [236, 72],
         headerPosition: '76:8',
+        headerTop: 8,
+        headerReach: 288,
         headerDirection: 'column',
         headerAlign: 'flex-start',
         headerJustify: 'flex-start',

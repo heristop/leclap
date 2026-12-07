@@ -218,6 +218,36 @@ describe('VideoEditor.assembleWithTransitions', () => {
     expect(command).not.toContain('xfade');
   });
 
+  // concat hands its output on in AV_TIME_BASE while a segment keeps its own (1/15360): an xfade after a cut
+  // refused the mismatch ("First input link main timebase ... do not match"). Every segment joins on AVTB then.
+  it('puts every segment on one timebase when a cut feeds an xfade', async () => {
+    const { editor, ffmpeg } = makeEditor();
+
+    await editor.assembleWithTransitions(
+      ['/build/s0.mp4', '/build/s1.mp4', '/build/s2.mp4'],
+      [
+        { type: 'cut', duration: 0 },
+        { type: 'fade', duration: 0.25 },
+      ]
+    );
+
+    const command = ffmpeg.execute.mock.calls[0][0] as string;
+    expect(command).toContain('setsar=1,settb=AVTB[vs0]');
+    expect(command).toContain('setsar=1,settb=AVTB[vs2]');
+    expect(command).toContain('[vs0][vs1]concat=n=2:v=1:a=0[v0]');
+    expect(command).toContain('[v0][vs2]xfade=transition=fade');
+  });
+
+  it('keeps the historical graph for xfades alone and for cuts alone', async () => {
+    const fades = makeEditor();
+    const cuts = makeEditor();
+
+    await fades.editor.assembleWithTransitions(['/build/s0.mp4', '/build/s1.mp4'], [{ type: 'fade', duration: 0.5 }]);
+    await cuts.editor.assembleWithTransitions(['/build/s0.mp4', '/build/s1.mp4'], [{ type: 'cut', duration: 0 }]);
+
+    for (const { ffmpeg } of [fades, cuts]) expect(ffmpeg.execute.mock.calls[0][0]).not.toContain('settb');
+  });
+
   it('throws when the transitions list length does not equal segments-1', async () => {
     const { editor, ffmpeg } = makeEditor();
 

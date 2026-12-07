@@ -6,7 +6,7 @@ class FakeObserver {
   static instances: FakeObserver[] = [];
   observed: RevealTarget[] = [];
   disconnected = false;
-  constructor(public callback: (entries: { isIntersecting: boolean }[]) => void) {
+  constructor(public callback: (entries: { isIntersecting: boolean; boundingClientRect: { top: number } }[]) => void) {
     FakeObserver.instances.push(this);
   }
   observe(target: RevealTarget) {
@@ -62,7 +62,7 @@ describe('startReveal', () => {
     }
   });
 
-  it('hides a block below the fold, then reveals it once, the first time it meets the viewport', () => {
+  it('hides a block below the fold and reveals it when it meets the viewport', () => {
     FakeObserver.instances = [];
     const el = target(2000);
 
@@ -73,13 +73,55 @@ describe('startReveal', () => {
     expect(el.dataset.reveal).toBe('pending');
     expect(observer.observed).toEqual([el]);
 
-    observer.callback([{ isIntersecting: false }]);
+    observer.callback([{ isIntersecting: false, boundingClientRect: { top: 1200 } }]);
     expect(el.dataset.reveal).toBe('pending');
-    expect(observer.disconnected).toBe(false);
 
-    observer.callback([{ isIntersecting: true }]);
+    observer.callback([{ isIntersecting: true, boundingClientRect: { top: 600 } }]);
     expect(el.dataset.reveal).toBe('done');
-    expect(observer.disconnected).toBe(true);
+    expect(observer.disconnected).toBe(false);
+  });
+
+  it('hides the block again when scrolling up takes it back below the fold, and replays on the way down', () => {
+    FakeObserver.instances = [];
+    const el = target(2000);
+
+    startReveal(el, env());
+    const [observer] = FakeObserver.instances;
+
+    observer.callback([{ isIntersecting: true, boundingClientRect: { top: 600 } }]);
+    observer.callback([{ isIntersecting: false, boundingClientRect: { top: 900 } }]);
+    expect(el.dataset.reveal).toBe('pending');
+
+    observer.callback([{ isIntersecting: true, boundingClientRect: { top: 650 } }]);
+    expect(el.dataset.reveal).toBe('done');
+  });
+
+  it('keeps a block finished when scrolling down carries it above the viewport', () => {
+    FakeObserver.instances = [];
+    const el = target(2000);
+
+    startReveal(el, env());
+    const [observer] = FakeObserver.instances;
+
+    observer.callback([{ isIntersecting: true, boundingClientRect: { top: 600 } }]);
+    observer.callback([{ isIntersecting: false, boundingClientRect: { top: -400 } }]);
+    expect(el.dataset.reveal).toBe('done');
+  });
+
+  it('watches a block that was on screen at mount, so scrolling up past it hides it and coming back reveals it', () => {
+    FakeObserver.instances = [];
+    const el = target(300);
+
+    startReveal(el, env());
+    const [observer] = FakeObserver.instances;
+
+    expect(el.dataset.reveal).toBeUndefined();
+
+    observer.callback([{ isIntersecting: false, boundingClientRect: { top: 900 } }]);
+    expect(el.dataset.reveal).toBe('pending');
+
+    observer.callback([{ isIntersecting: true, boundingClientRect: { top: 500 } }]);
+    expect(el.dataset.reveal).toBe('done');
   });
 
   it('never leaves a block hidden once it is cleaned up', () => {

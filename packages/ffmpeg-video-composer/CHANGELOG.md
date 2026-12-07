@@ -5,10 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [3.4.0] - 2026-12-07
 
 ### Added
 
+- `trimSilence: true` on a video section cuts its silent edges and internal pauses with the default thresholds and margins (the same as `{ gaps: {} }`); the object form still takes custom ones. Switching between `true` and an equivalent object keeps pinned captions, saved fingerprints with explicit defaults included, and standalone transcription drops the words inside a cut and shifts later words onto the edited timeline.
+- A `project_video` section's `walkthrough` layout may name the section itself as its `source` (`"source": "before"`): it draws the section's own recording, so a template can bind its captures with `--video before=… --video after=…` and still draw a recorded cursor over each.
 - `cursor.click.sound` on a walkthrough cursor and a comparison pane cursor (`true` or `{ volume }`, off by default), and `evidence.cursor.click.sound` with a viewport's `cursor.click.sound: on | off`: a soft click, a short sample the engine synthesizes (no file, no asset), at each planned press of the cursor (a recorded track, a synthesized cursor, a slowed pane), about -24 dBFS by default, at most 24 a section and 96 a render, mixed with the sound effects on the joined timeline; in a wipe each pane clicks only while it shows, and presses past the caps are dropped with `[cursor_clicks_capped]`; the output QC counts planned clicks as expected audio. `evidence.music: { src, volume }` (content `music`) lays a quiet music bed under the whole evidence video through `global.music` (`volume` 0.12 by default; the logo beat keeps the music slot). A render without the keys is unchanged.
 - `cursor.synthesize` on a walkthrough layout (and `evidence.cursor.synthesize`, a viewport's `cursor.synthesize: on | off`): a capture with no pointer track gets a cursor made from the `focus` steps, which glides to each region, clicks it and rests, through the same cursor drawing as a recorded track; `cursor.track` becomes optional with it, and a recorded track always wins. Content without the key renders as before.
 - `html_text_overflow`, an error of the copy fit (`nodeLabelFit`, which `leclap validate`, `leclap render` and the MCP `validate_template` and `compose_video` run): each paragraph or span of an HTML layer is laid out in its box with the faces the render draws it with, then on its own at the width it was given; copy that needs more than its room (its box, within the layer and every element with a set height) by more than half its leading would be cut at a box edge or run over its neighbours, and is refused at the content field it came from, with the lines it wraps onto and the lines the box holds ("the copy wraps onto 2 lines in the summary layer of evidence_intro, its 864×40 px box holds 1: it is cut at the box edge"). A layer whose face cannot be loaded is not judged.
@@ -36,6 +38,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The `evidence-house` header keeps clear of a corner mark: with `cornerMark` set, the ticket line and its icon started under the mark at the default position and at `[64, 48]`; the header copy now starts to the right of the mark (explicit `header.position` and `header.band` are left as set).
+- A hard cut followed by a dissolve no longer fails the render: the segments feeding an `xfade` are put on a common timebase, which a cut before them had left mismatched.
 - The `evidence-house` intro and outro cut a summary that wrapped onto two lines: the `kinetic` cards gave it a 40 px box holding one line, so both lines were clipped, the first under the headline. The summary box now holds two lines of 32 px, centred where one line sat, so a one-line summary draws as before. The outro subtitle gets two lines in a 600 px box that keeps clear of the signature instead of running under it.
 - The callout pill of the `evidence` templates cut a callout of more than about 25 characters (the content allows 44): its 32 px pill held one line. It now grows upwards to a second line, and a one-line callout keeps its pill.
 - The BEFORE and AFTER badge of the `evidence-house` label row no longer shrinks under a long pane title (it was squeezed to a third of its width, its word cut).

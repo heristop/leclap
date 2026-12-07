@@ -1,0 +1,33 @@
+{
+  "$schema": "../../../packages/leclap-creative-kit/src/templates/evidence/evidence.content.schema.json",
+  "ticket": "HERO",
+  "summary": "The home hero leads with Composition, not generation",
+  "intro": { "headline": "THE HERO, RESTATED" },
+  "outro": { "headline": "COMPOSITION, NOT GENERATION", "subtitle": "Now the home hero eyebrow, in six languages" },
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1024,
+      "height": 768,
+      "title": "Home hero",
+      "clipSeconds": 5,
+      "freeze": { "at": 2.5 },
+      "sides": [
+        {
+          "capture": "../../../build/hero-eyebrow/before.webm",
+          "trim": 2.9,
+          "pane": { "title": "A category label", "desc": "The video engine for AI agents." },
+          "cursor": "../../../build/hero-eyebrow/before.cursor.json"
+        },
+        {
+          "capture": "../../../build/hero-eyebrow/after.webm",
+          "trim": 3.8,
+          "highlight": { "x": 340, "y": 172, "w": 345, "h": 32 },
+          "callout": "New eyebrow",
+          "pane": { "title": "The difference", "desc": "Composition, not generation." },
+          "cursor": "../../../build/hero-eyebrow/after.cursor.json"
+        }
+      ]
+    }
+  ]
+}

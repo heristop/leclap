@@ -1,7 +1,7 @@
 {
   "hero": {
     "reuseHeadline": "Eine *Vorlage*. Viele *Videos*.",
-    "eyebrow": "Die Video-Engine für KI-Agenten",
+    "eyebrow": "Komponiert, nicht generiert",
     "headlineA": "*Gleiches JSON*, gleiches Video. *Kein Code.*",
     "subtagline": "Nutze dieselbe JSON-Vorlage mit verschiedenen Coding-Agenten. Dein KI-Agent verbraucht Tokens, um sie zu erstellen. Rendere ein Video erneut oder ändere die Eingaben für Varianten. Jeder Rendervorgang verbraucht null Tokens.",
     "tally": "LeClap · Auf dem Gerät",

@@ -1,7 +1,7 @@
 {
   "hero": {
     "reuseHeadline": "Um *modelo*. Muitos *vídeos*.",
-    "eyebrow": "O motor de vídeo para agentes de IA",
+    "eyebrow": "Composição, não geração",
     "headlineA": "*Mesmo JSON*, mesmo vídeo. *Sem código.*",
     "subtagline": "Use o mesmo modelo JSON com diferentes agentes de programação. Seu agente de IA usa tokens para escrevê-lo. Renderize o vídeo novamente ou troque os dados de entrada para criar variações. Cada renderização usa zero tokens.",
     "tally": "LeClap · No dispositivo",

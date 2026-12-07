@@ -1,7 +1,7 @@
 {
   "hero": {
     "reuseHeadline": "One *template*. Many *videos*.",
-    "eyebrow": "The video engine for AI agents",
+    "eyebrow": "Composition, not generation",
     "headlineA": "*Same JSON*, same video. *No code.*",
     "subtagline": "Use the same JSON template with different coding agents. Your AI agent uses tokens to write it. Rerender a video or swap inputs to make variations, with zero tokens per render.",
     "tally": "LeClap · On-device",

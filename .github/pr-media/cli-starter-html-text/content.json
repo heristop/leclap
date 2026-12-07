@@ -1,0 +1,37 @@
+{
+  "ticket": "PR 280",
+  "summary": "The starter title is an HTML layer, so a new project renders without drawtext",
+  "intro": { "headline": "A starter that needs no drawtext" },
+  "sides": {
+    "before": { "badge": "BEFORE", "chip": "drawtext filter" },
+    "after": { "badge": "AFTER", "chip": "HTML layer" }
+  },
+  "viewports": [
+    {
+      "name": "desktop",
+      "clipSeconds": 3,
+      "freeze": { "at": 2 },
+      "sides": [
+        {
+          "capture": "build/pr280/before.mp4",
+          "highlight": { "x": 420, "y": 305, "w": 440, "h": 100 },
+          "pane": { "title": "Title from a drawtext filter", "desc": "Needs an FFmpeg built with libfreetype" }
+        },
+        {
+          "capture": "build/pr280/after.mp4",
+          "highlight": { "x": 205, "y": 280, "w": 870, "h": 160 },
+          "pane": { "title": "Title from an HTML layer", "desc": "Kicker, rule and motion, no drawtext" }
+        }
+      ]
+    }
+  ],
+  "synthesis": {
+    "title": "In short",
+    "points": [
+      "The starter title is an HTML layer with a kicker and a rule",
+      "A new project renders with plain FFmpeg, no libfreetype",
+      "The README now asks only for FFmpeg on PATH"
+    ]
+  },
+  "outro": { "headline": "Start with HTML text", "subtitle": "leclap init" }
+}

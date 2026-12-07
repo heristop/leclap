@@ -124,6 +124,9 @@ Above the raw FFmpeg layer sits a structured tier — \`transition\`, \`look\`, 
 raw escape hatch: it takes FFmpeg-native keys, and a mistake there surfaces as a filtergraph error
 rather than a validation one.
 
+Text is an HTML layer (see Motion below), not a \`drawtext\` filter: it is prettier, animates, and needs
+no FFmpeg built with libfreetype.
+
 Reference for the tier: ${REFERENCE_URL}
 
 ## Motion

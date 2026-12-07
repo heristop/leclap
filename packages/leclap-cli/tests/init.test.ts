@@ -54,7 +54,7 @@ describe('starter creative direction', () => {
     const files = starterFiles('demo', { creativeDirection: '  Quiet editorial. Hold the final line.  ' });
     const descriptor = JSON.parse(files['template.json']);
     expect(descriptor.meta.creativeDirection).toBe('Quiet editorial. Hold the final line.');
-    expect(descriptor.sections[0].filters[0].values.text.en).toBe('Hello, LeClap');
+    expect(descriptor.sections[0].inputs[0].html).toContain('Hello, LeClap');
     expect(TemplateDescriptorSchema.safeParse(descriptor).success).toBe(true);
   });
 
@@ -62,7 +62,16 @@ describe('starter creative direction', () => {
     const files = starterFiles('demo');
     expect(JSON.parse(files['template.json']).meta.creativeDirection.length).toBeGreaterThan(0);
     expect(files['README.md']).toContain('meta.creativeDirection');
-    expect(files['README.md']).toContain('Run `npx leclap diagnose` if `leclap render` stops on drawtext.');
+    expect(files['README.md']).toContain('Needs FFmpeg on your PATH. Run `npx leclap diagnose` if `leclap render` stops.');
+    expect(files['README.md']).not.toMatch(/drawtext|libfreetype/);
+  });
+
+  it('draws the starter title as an html layer, with no drawtext filter', () => {
+    const section = JSON.parse(starterFiles('demo')['template.json']).sections[0];
+    expect(section.filters).toBeUndefined();
+    expect(section.inputs).toHaveLength(1);
+    expect(section.inputs[0].type).toBe('html');
+    expect(section.inputs[0].css).toContain('Bebas Neue');
   });
 
   it.each([' ', 'x'.repeat(4001)])('rejects a supplied brief that cannot validate', (creativeDirection) => {

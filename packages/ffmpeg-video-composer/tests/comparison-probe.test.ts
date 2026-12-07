@@ -302,6 +302,18 @@ describe('probeComparisonSources', () => {
     expect(probed).toEqual(['/w/before.webm']);
   });
 
+  it("a project_video walkthrough naming itself probes the section's own binding", async () => {
+    const section = {
+      name: 'before-desktop',
+      type: 'project_video',
+      options: { duration: 3 },
+      layout: { type: 'walkthrough', source: 'before-desktop' },
+    } as unknown as Section;
+    const result = await probeComparisonSources([section], deps({ '/w/before.webm': DESKTOP }));
+
+    expect(result['before-desktop']).toEqual([DESKTOP]);
+  });
+
   it('a walkthrough step rect outside the capture stops', async () => {
     const steps = [
       { at: 0.5, rect: { x: 40, y: 40, w: 200, h: 100 } },

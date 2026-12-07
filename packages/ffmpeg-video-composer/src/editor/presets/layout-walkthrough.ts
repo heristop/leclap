@@ -12,7 +12,7 @@ import type { Fit, Rect } from '@/core/layout/comparison-geometry';
 import type { WalkthroughLayout } from '../../schemas/layout-walkthrough.schemas';
 import { REDACT_DEFAULT_BLOCK } from '../../schemas/redact.schemas';
 import { walkthroughPlace, type WalkthroughPlace } from '../../core/layout/walkthrough-geometry';
-import { classifyLayoutSource } from '../../core/layout/sources';
+import { walkthroughCapture, type LayoutSource } from '../../core/layout/sources';
 import { fmt } from '../../core/motion/hermite';
 import { RedactError } from './redact-chain';
 import { redactedSourceLegs } from './layout-comparison-redact';
@@ -57,10 +57,16 @@ function trimFilters(layout: WalkthroughLayout, env: LayoutEnv): Filter[] {
   ];
 }
 
+// A media capture's input, or a project_video section's own recording; null for anything else.
+function captureLabel(source: LayoutSource | null, env: LayoutEnv): string | null {
+  if (source?.kind === 'media') return env.input(`${P}0`, { url: source.url, still: source.still });
+
+  return source?.kind === 'clip' && source.section === env.self ? env.input(`${P}0`, { clip: source.section }) : null;
+}
+
 // The capture's input label; a source that is not a media capture stops the render (a redaction says so first).
 function captureInput(layout: WalkthroughLayout, env: LayoutEnv): string {
-  const source = classifyLayoutSource(layout.source, env.sections, env.self, env.bindings);
-  const label = source?.kind === 'media' ? env.input(`${P}0`, { url: source.url, still: source.still }) : null;
+  const label = captureLabel(walkthroughCapture(layout.source, env.sections, env.self, env.bindings), env);
 
   if (label) return label;
 
@@ -72,7 +78,9 @@ function captureInput(layout: WalkthroughLayout, env: LayoutEnv): string {
     );
   }
 
-  throw new Error(`[walkthrough] "${layout.source}" is not a capture: name a media path or a --video binding`);
+  throw new Error(
+    `[walkthrough] "${layout.source}" is not a capture: name a media path, a --video binding or the project_video section itself`
+  );
 }
 
 // The pane's picture after the trim and the section rate: the zoom style's camera (supersample + zoompan) then the

@@ -87,14 +87,15 @@ function walkthroughSourceErrors(
 
   const source = classifyLayoutSource(layout.source, sections, owner.name ?? '', bindings);
 
-  if (!source || source.kind === 'media') return [];
+  // A project_video section naming itself shows its own recording, bound at render.
+  if (!source || source.kind === 'media' || (source.kind === 'self' && owner.type === 'project_video')) return [];
 
   return [
     {
       path: `${path}.layout.source`,
       message: `"${layout.source}" names ${NOT_A_CAPTURE[source.kind]}, and a walkthrough shows one capture`,
       code: 'walkthrough_source_not_capture',
-      hint: 'Name the capture: a media path or URL, or a --video binding.',
+      hint: 'Name the capture: a media path or URL, a --video binding, or the project_video section itself.',
     },
   ];
 }

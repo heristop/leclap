@@ -7,7 +7,7 @@
 import type { FFMpegInfos, Section } from '@/core/types';
 import type { ComparisonLayout, WalkthroughLayout } from '../schemas/layout.schemas';
 import { BaseError } from '../core/errors/BaseError';
-import { classifyLayoutSource, type LayoutSectionRef } from '@/core/layout/sources';
+import { classifyLayoutSource, walkthroughCapture, type LayoutSectionRef } from '@/core/layout/sources';
 import type AbstractFFmpeg from '../platform/ffmpeg/AbstractFFmpeg';
 
 export interface ComparisonSource {
@@ -102,12 +102,19 @@ function captureOf(
   pane: { source: string },
   owner: string,
   sections: readonly LayoutSectionRef[],
-  deps: ComparisonProbeDeps
+  deps: ComparisonProbeDeps,
+  walkthrough: boolean
 ): Promise<ComparisonSource | null> {
-  const source = classifyLayoutSource(pane.source, sections, owner, deps.userVideoPaths);
+  const classify = walkthrough ? walkthroughCapture : classifyLayoutSource;
+  const source = classify(pane.source, sections, owner, deps.userVideoPaths);
+  // A walkthrough on a project_video section naming itself reads the section's own binding.
+  const own = source?.kind === 'clip' && source.section === owner ? deps.userVideoPaths?.[owner] : undefined;
+
+  if (own) return probeSource(own, deps);
 
   if (source?.kind !== 'media' || source.still) return Promise.resolve(null);
 
+  // Only a --video binding is probed.
   if (deps.userVideoPaths?.[pane.source] !== source.url) return Promise.resolve(null);
 
   return probeSource(source.url, deps);
@@ -263,7 +270,9 @@ export async function probeComparisonSources(
       const panes = probedPanes(layout);
       const captures = cannotProbe
         ? panes.map(() => null)
-        : await Promise.all(panes.map((pane) => captureOf(pane, section.name, refs, deps)));
+        : await Promise.all(
+            panes.map((pane) => captureOf(pane, section.name, refs, deps, layout.type === 'walkthrough'))
+          );
 
       return { section, layout, captures };
     })

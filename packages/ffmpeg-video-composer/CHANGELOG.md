@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- `leclap render --poster` no longer fails after a good render with "a bundled font of the poster footer could not be read" when the engine is installed from npm (which ships no fonts) and the font download fails, as it does behind a TLS-intercepting proxy. The Node font loader now reads a face an earlier render cached (`~/.cache/leclap/fonts`, or `FVC_FONT_CACHE_DIR`) before it downloads, so the faces the render just staged serve the footer; if a face still cannot be read, the poster is written without its footer and says so in its warnings instead of failing.
+
 ## [3.4.0] - 2026-12-07
 
 ### Added

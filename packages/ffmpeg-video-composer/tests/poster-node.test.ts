@@ -196,6 +196,21 @@ describe('renderPoster', () => {
     expect(sizeOf(out)).toEqual({ width: 1280, height: 808 });
   }, 60000);
 
+  // A published install ships no fonts and the download can fail behind a TLS-intercepting proxy: the poster is
+  // still written, without the bar, and says so.
+  it('writes the frame without the footer when its faces cannot be read', async () => {
+    const descriptor = expanded([section('a', 2)]) as TemplateDescriptor & { global: Record<string, unknown> };
+
+    descriptor.global.poster = {
+      footer: { html: '<span>{{ poster.name }}</span>', css: 'span { font: 32px Rubik }', height: 88 },
+    };
+    const out = path.join(root, 'footer-no-fonts.webp');
+    const result = await renderPoster(video, descriptor, { at: 1, out, loadFont: async () => null });
+
+    expect(sizeOf(out)).toEqual({ width: 1280, height: 720 });
+    expect(result.warnings).toEqual([expect.stringContaining('footer')]);
+  }, 60000);
+
   it('resolves the theme tokens of the footer styles, as an HTML layer does', async () => {
     const descriptor = expanded([section('a', 2)]) as TemplateDescriptor & { global: Record<string, unknown> };
 

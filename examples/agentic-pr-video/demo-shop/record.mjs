@@ -1,26 +1,43 @@
-// Record before/after walkthroughs of the demo shop — the evidence the before/after template expects.
+// Record before/after walkthroughs of the demo shop, with their pointer tracks — the evidence the before/after
+// template expects.
 //
-//   node demo-shop/record.mjs                 → ./evidence/before.mp4, ./evidence/after.mp4
+//   node demo-shop/record.mjs                 → ./evidence/before.mp4, after.mp4, before.cursor.json, after.cursor.json
 //   node demo-shop/record.mjs --out ./clips
+//   node demo-shop/record.mjs --template before-after.json
 //
 // Needs Playwright (resolved from the project you run this in: `npm i -D @playwright/test` then
 // `npx playwright install chromium`) and ffmpeg on PATH, to trim the page load and write H.264.
 //
-// Each walkthrough is timed to its section of ../before-after.json (BEFORE 3.8 s, AFTER 4.2 s) and
-// recorded at 16:9, so the template's cover-crop keeps the header's cart in frame. In a real change,
-// point the same two walkthroughs at your app on the base branch and on your branch.
+// Playwright's screencast never paints the mouse, so the pointer is driven through the evidence recorder
+// (../../evidence-ci/capture-cursor.mjs): every position, press and page cursor (arrow, hand over a link, I-beam over
+// text) lands in `<variant>.cursor.json`, on the clip's clock, and LeClap draws the cursor from it. `--template` also
+// writes both tracks into that template's `before` and `after` sections (`layout.cursor.track`), which is how
+// ../before-after.json carries them.
+//
+// Each walkthrough is timed to its section of ../before-after.json (BEFORE 3.8 s, AFTER 4.2 s) and recorded at
+// 1280x720, the size of the template's frame. In a real change, point the same two walkthroughs at your app on the
+// base branch and on your branch.
 import path from 'node:path';
 import os from 'node:os';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { recordCursor } from '../../evidence-ci/capture-cursor.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const shop = pathToFileURL(path.join(here, 'index.html')).href;
-const outFlag = process.argv.indexOf('--out');
-const outDir = path.resolve(outFlag === -1 ? 'evidence' : process.argv[outFlag + 1]);
+const flag = (name) => {
+  const index = process.argv.indexOf(name);
+
+  return index === -1 ? undefined : process.argv[index + 1];
+};
+const outDir = path.resolve(flag('--out') ?? 'evidence');
+const templateFile = flag('--template');
 const SIZE = { width: 1280, height: 720 };
+const START = { x: 420, y: 400 };
+// A pointer sample every 25 ms while it glides: smooth enough for the engine's spring, few enough events to inline.
+const SAMPLE_MS = 25;
 
 /** Playwright's chromium, from the current project first, then from next to this script. */
 function loadChromium() {
@@ -41,108 +58,184 @@ function loadChromium() {
   );
 }
 
-let pointer = { x: 380, y: 400 };
+const easeInOut = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 
-/** Glide the pointer to (x, y) over `ms` with an ease-in-out, like a hand would. */
-async function glide(page, x, y, ms) {
-  const from = pointer;
-  const steps = Math.max(1, Math.round(ms / 16));
+/**
+ * A hand-like glide from the pointer's position to (x, y) over `ms`: a gentle arc (a quadratic curve bowed to one
+ * side by `bow` of the distance), eased in and out, logged by the recorder at every sample.
+ */
+async function glide(walk, x, y, ms, bow = 0.12) {
+  const from = walk.at;
+  const dx = x - from.x;
+  const dy = y - from.y;
+  const control = { x: from.x + dx / 2 - dy * bow, y: from.y + dy / 2 + dx * bow };
+  const started = performance.now();
+  let t = 0;
 
-  await Array.from({ length: steps }, (_, index) => index + 1).reduce(
-    (previous, step) =>
-      previous.then(async () => {
-        const t = step / steps;
-        const eased = t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
-        await page.mouse.move(from.x + (x - from.x) * eased, from.y + (y - from.y) * eased);
-        await page.waitForTimeout(16);
-      }),
-    Promise.resolve()
-  );
-  pointer = { x, y };
+  while (t < 1) {
+    await walk.page.waitForTimeout(SAMPLE_MS);
+    t = Math.min(1, (performance.now() - started) / ms);
+    const e = easeInOut(t);
+    const point = {
+      x: (1 - e) ** 2 * from.x + 2 * (1 - e) * e * control.x + e ** 2 * x,
+      y: (1 - e) ** 2 * from.y + 2 * (1 - e) * e * control.y + e ** 2 * y,
+    };
+    await walk.cursor.move(point.x, point.y, { steps: 1 });
+  }
+
+  walk.at = { x, y };
 }
 
-async function centerOf(page, selector) {
+async function centerOf(page, selector, nudge = { x: 0, y: 0 }) {
   const box = await page.locator(selector).boundingBox();
 
   if (!box) throw new Error(`${selector} not on screen`);
 
-  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  return { x: Math.round(box.x + box.width / 2 + nudge.x), y: Math.round(box.y + box.height / 2 + nudge.y) };
 }
 
-async function click(page) {
-  await page.mouse.down();
-  await page.waitForTimeout(70);
-  await page.mouse.up();
-}
+// Before: past the swatches, across the product copy (the I-beam), down to the faint link at the end of it (the
+// hand); clicking it changes nothing but a small grey "Cart (1)" in the header, where the pointer goes to look.
+async function before(walk) {
+  const { page } = walk;
+  const sage = await centerOf(page, '#sage');
+  const link = await centerOf(page, '#tinyAdd', { x: -6, y: 1 });
+  const cart = await centerOf(page, '#countPlain', { x: -4, y: 2 });
 
-// Before: the eye goes to the price, the swatches… the add-to-cart is a faint link under the copy.
-// Clicking it changes nothing but a small grey "Cart (1)" in the header.
-async function before(page) {
-  const swatches = await centerOf(page, '.swatches');
-  const link = await centerOf(page, '#tinyAdd');
-  const cart = await centerOf(page, '#countPlain');
-
-  await glide(page, 830, 300, 500);
-  await page.waitForTimeout(200);
-  await glide(page, swatches.x + 40, swatches.y, 450);
-  await glide(page, link.x - 8, link.y + 2, 500);
+  await glide(walk, sage.x, sage.y, 450);
   await page.waitForTimeout(150);
-  await click(page);
+  await glide(walk, 905, 360, 400, -0.1);
+  await page.waitForTimeout(250);
+  await glide(walk, link.x, link.y, 350);
+  await page.waitForTimeout(100);
+  await walk.cursor.click(link);
+  await page.waitForTimeout(250);
+  await glide(walk, cart.x, cart.y, 550, -0.14);
+  await page.waitForTimeout(1500);
+}
+
+// After: one obvious button where the eye already is (the hand); it confirms, the badge pops, the drawer opens, and
+// the pointer rests on its checkout.
+async function after(walk) {
+  const { page } = walk;
+  const add = await centerOf(page, '#add', { x: -40, y: 4 });
+
+  await glide(walk, add.x, add.y, 600);
+  await page.waitForTimeout(150);
+  await walk.cursor.click(add);
   await page.waitForTimeout(350);
-  await glide(page, cart.x, cart.y + 4, 550);
-  await page.waitForTimeout(700);
-}
-
-// After: one obvious button where the eye already is; it confirms, the badge pops, the drawer opens.
-async function after(page) {
-  const add = await centerOf(page, '#add');
-
-  await glide(page, add.x - 30, add.y + 4, 600);
-  await page.waitForTimeout(150);
-  await click(page);
-  await page.waitForTimeout(750);
-  const checkout = await centerOf(page, '#checkout');
-  await glide(page, checkout.x - 40, checkout.y + 4, 600);
-  await page.waitForTimeout(1700);
+  // The drawer slides in under the resting pointer: a nudge reads the page cursor again (the arrow, not the hand).
+  await glide(walk, add.x + 4, add.y + 2, 100, 0);
+  await page.waitForTimeout(300);
+  const checkout = await centerOf(page, '#checkout', { x: -30, y: 4 });
+  await glide(walk, checkout.x, checkout.y, 600, -0.12);
+  await page.waitForTimeout(1900);
 }
 
 /** Trim the page load off Playwright's webm and write the H.264 clip the template takes. */
 function transcode(webm, head, out) {
-  const args = ['-v', 'error', '-y', '-ss', head.toFixed(2), '-i', webm, '-r', '30'];
+  const args = ['-v', 'error', '-y', '-ss', head.toFixed(3), '-i', webm, '-r', '30'];
   execFileSync('ffmpeg', [...args, '-c:v', 'libx264', '-crf', '16', '-pix_fmt', 'yuv420p', '-an', out]);
   console.log(`Recorded ${path.relative(process.cwd(), out)}`);
 }
 
-/** Record one walkthrough of the shop in the given variant. */
+/** The track on the trimmed clip's clock: every event `head` seconds earlier, none before the clip starts. */
+function shifted(track, head) {
+  const events = track.events.map((event) => ({
+    ...event,
+    t: Math.max(0, Math.round((event.t - head) * 1000) / 1000),
+  }));
+
+  return { ...track, events };
+}
+
+/** Record one walkthrough of the shop in the given variant: its clip and its pointer track. */
 async function record(chromium, variant, walk) {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'leclap-demo-shop-'));
   const browser = await chromium.launch();
 
   try {
     const context = await browser.newContext({ viewport: SIZE, recordVideo: { dir, size: SIZE } });
-    const started = Date.now();
     const page = await context.newPage();
+    // The video starts with the page: the recorder's clock starts there too.
+    const started = performance.now();
+    const cursor = recordCursor(page, { size: SIZE });
     await page.goto(`${shop}?v=${variant}`);
     await page.waitForLoadState('load');
-    pointer = { x: 380, y: 400 };
-    await page.mouse.move(pointer.x, pointer.y);
+    // LeClap draws the cursor from the track: the page's own drawn pointer would double it.
+    await page.addStyleTag({ content: '#cursor, .ripple { display: none !important; }' });
+    await page.waitForTimeout(100);
+    const head = (performance.now() - started) / 1000;
+    await cursor.move(START.x, START.y);
     await page.waitForTimeout(250);
-    const head = (Date.now() - started) / 1000;
-    await walk(page);
+    await walk({ page, cursor, at: START });
     const video = page.video();
     await context.close();
     transcode(await video.path(), head, path.join(outDir, `${variant}.mp4`));
+    const track = shifted(cursor.track(), head);
+    writeFileSync(path.join(outDir, `${variant}.cursor.json`), `${JSON.stringify(track)}\n`);
+
+    return track;
   } finally {
     await browser.close();
     rmSync(dir, { recursive: true, force: true });
   }
 }
 
+/** One event per line, so the inlined track stays readable and the formatter leaves it as written. */
+function trackJson(track, indent) {
+  const pad = ' '.repeat(indent);
+  const events = track.events.map(
+    (event) => `${pad}    ${JSON.stringify(event).replaceAll(',"', ', "').replaceAll('":', '": ')}`
+  );
+
+  return [
+    '{',
+    `${pad}  "version": ${track.version},`,
+    `${pad}  "size": [${track.size.join(', ')}],`,
+    `${pad}  "events": [`,
+    events.join(',\n'),
+    `${pad}  ]`,
+    `${pad}}`,
+  ].join('\n');
+}
+
+/** Write each track into the template's section of the same name, as `layout.cursor.track`. */
+function inlineTracks(file, tracks) {
+  const template = JSON.parse(readFileSync(file, 'utf8'));
+  const marker = (name) => `"@@track:${name}@@"`;
+
+  for (const [name, track] of Object.entries(tracks)) {
+    const section = template.sections.find((item) => item.name === name);
+
+    if (!section?.layout?.cursor) throw new Error(`${file}: section "${name}" has no layout.cursor to write into`);
+
+    section.layout.cursor.track = `@@track:${name}@@`;
+  }
+
+  const text = Object.keys(tracks).reduce(
+    (json, name) => {
+      const line = json.split('\n').find((row) => row.includes(marker(name)));
+      const indent = line.length - line.trimStart().length;
+
+      return json.replace(marker(name), trackJson(tracks[name], indent).trimStart());
+    },
+    JSON.stringify(template, null, 2)
+  );
+
+  writeFileSync(file, `${text}\n`);
+  console.log(`Wrote the pointer tracks into ${path.relative(process.cwd(), file)}`);
+}
+
 try {
   const chromium = loadChromium();
   mkdirSync(outDir, { recursive: true });
-  await record(chromium, 'before', before);
-  await record(chromium, 'after', after);
+  const tracks = {
+    before: await record(chromium, 'before', before),
+    after: await record(chromium, 'after', after),
+  };
+
+  if (templateFile) inlineTracks(path.resolve(templateFile), tracks);
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   process.exitCode = 1;

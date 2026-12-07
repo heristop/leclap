@@ -21,6 +21,7 @@
       "sides": [
         {
           "capture": "raw/before.mp4",
+          "cursor": "raw/before.cursor.json",
           "trim": 1.2,
           "highlight": { "x": 1140, "y": 18, "w": 84, "h": 32 },
           "callout": "Only the count moves",
@@ -31,6 +32,7 @@
         },
         {
           "capture": "raw/after.mp4",
+          "cursor": "raw/after.cursor.json",
           "trim": 0.1,
           "highlight": { "x": 906, "y": 24, "w": 348, "h": 292 },
           "callout": "The cart opens",

@@ -176,8 +176,9 @@ Prefer a **hermetic** capture: stub the backend in the browser context (Playwrig
 recorded HAR), so nothing another session does can disturb it and no customer data reaches the frame.
 
 Record with Playwright `recordVideo`, both runs at the **same size**. The LeClap demo shop's
-[`record.mjs`](../demo-shop/record.mjs) shows the choreography: a drawn cursor (headless recordings show
-none), eased pointer glides, the page load trimmed off, H.264 out.
+[`record.mjs`](../demo-shop/record.mjs) shows the choreography: eased, curved pointer glides logged by the
+pointer-track recorder (`../../evidence-ci/capture-cursor.mjs`, headless recordings show no cursor, so LeClap
+draws it from `<side>.cursor.json`), the page load trimmed off, H.264 out.
 
 Keep the captures **inside the project** (the folder of `leclap.config.json`), under a git-ignored path:
 the CLI refuses a capture outside it, or one that is not an image or a video by its content.

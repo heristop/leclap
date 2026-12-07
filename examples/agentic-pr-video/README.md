@@ -57,6 +57,7 @@ The label sits in the bottom-right corner, over the page's empty margin. Over bo
 - `before`: the walkthrough on the base branch (the first 3.8 s are used)
 - `after`: the same walkthrough on the branch under review (the first 4.2 s are used)
 - `project`, `ticket`, `change`, `beforeCaption`, `afterCaption`, `reviewFocus`: the card and badge texts, set in the template's `global.variables`
+- `beforeLabel`, `afterLabel`, `reviewLabel`, `recordedNote`, `reviewNote`: the template's own words (the chips, the card headers and the card notes), in English by default; set them to render the evidence in another language
 
 Copy the template next to your evidence and edit those variables to describe your change. The inline pointer tracks belong to the demo shop's recordings: record your own with [`capture-cursor.mjs`](../evidence-ci/capture-cursor.mjs) at the size of your captures and paste them in (`record.mjs --template` shows how), or delete the two `cursor` blocks to render without a cursor.
 
@@ -82,6 +83,8 @@ npx @leclap/cli render before-after.json \
 ```
 
 [`media/pr-evidence.mp4`](./media/pr-evidence.mp4) is this render on the demo shop's recordings (10.8 s), with project `Kiln & Co. — shop`, ticket `PR #482`, change `Make Add to cart obvious`, beforeCaption `A faint link, and no feedback`, afterCaption `One button, instant cart drawer` and reviewFocus `Button contrast and drawer focus`.
+
+[`media/pr-evidence.fr.mp4`](./media/pr-evidence.fr.mp4) is the same render in French: the same recordings and pointer tracks, with the French values for these variables and for the template's words (`AVANT`, `APRÈS`, `À VÉRIFIER`), rendered with `--locale fr`.
 
 Mapping two clips needs a `@leclap/cli` release newer than 0.2.4; earlier versions keep only the last `--video` (and `--field`) flag.
 

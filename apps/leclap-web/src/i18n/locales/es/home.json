@@ -1,7 +1,7 @@
 {
   "hero": {
     "reuseHeadline": "Una *plantilla*. Muchos *vídeos*.",
-    "eyebrow": "El motor de vídeo para agentes de IA",
+    "eyebrow": "Composición, no generación",
     "headlineA": "*Mismo JSON*, mismo vídeo. *Sin código.*",
     "subtagline": "Usa la misma plantilla JSON con distintos agentes de programación. Tu agente de IA usa tokens para escribirla. Vuelve a renderizar un vídeo o cambia los datos de entrada para crear variantes. Cada renderizado usa cero tokens.",
     "tally": "LeClap · En tu dispositivo",

@@ -357,14 +357,13 @@
     {
       "id": "before-after",
       "source": "examples/agentic-pr-video/before-after.json",
-      "duration": 13.791995,
+      "duration": 10.82,
       "hasAudio": true,
       "orientation": "landscape",
-      "backend": "native",
-      "sha256": "43774d0048c8e390c9d5a430a9ccd6a343efe32b22296b30e03e9ab1ebc72184",
-      "templateSha256": "07ea922a0570d21f072f2aaf504dcd4847644fd0b83fe5c0c84211eee2ad2403",
+      "sha256": "51d69b1b056ba526ccfb377c6247d3ee810ef8602b5888bb283aa088a38d9032",
+      "templateSha256": "ffa7de16c36ea117ba99177a1d1d3183b03a3c9af466d26093e61fe1a189d975",
       "media": "Synthetic demo-shop captures and house cards",
-      "bytes": 230852
+      "bytes": 198260
     },
     {
       "id": "fx-pack",

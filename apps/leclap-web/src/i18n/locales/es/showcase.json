@@ -117,11 +117,102 @@
     "clips": {
       "eyebrow": "La referencia",
       "title": "Renderizados desde una configuración",
-      "subtitle": "Un archivo de configuración y la plantilla de evidencia incluida en LeClap: el cambio de la tienda de demostración, en escritorio y móvil en un solo render.",
+      "subtitle": "Dos tipos de clip a partir de un único archivo de configuración y de la plantilla de evidencia que incluye LeClap: una comparación cuando hay un antes, un recorrido cuando no lo hay.",
       "items": {
         "phone": {
+          "kind": "Comparación",
           "title": "Escritorio y móvil en un solo clip",
-          "body": "El mismo cambio en escritorio y luego en móvil, con el texto en una columna al lado. El mismo render escribe también la vista previa en bucle y el bloque de descripción. 18 segundos."
+          "when": "Úsalo cuando hay un antes que mostrar.",
+          "body": "El mismo cambio en escritorio y luego en móvil, con el texto en una columna al lado. El mismo render escribe también la vista previa en bucle y el bloque de descripción. En la imagen congelada, un marco señala la zona cambiada y una etiqueta corta la nombra. 18 segundos."
+        },
+        "walkthrough": {
+          "kind": "Recorrido",
+          "title": "Una captura, explicada paso a paso",
+          "when": "Úsalo cuando no hay nada que comparar: una pantalla nueva, o un movimiento que un lado a lado no muestra.",
+          "body": "Subtítulos temporizados con contador, un zoom a la zona que nombra cada paso y una tarjeta final opcional que resume el cambio en tres puntos. Este es LeClap explicando su propio modo recorrido. 29 segundos."
+        }
+      }
+    },
+    "capabilities": {
+      "eyebrow": "Más allá de la captura",
+      "title": "Cursor, sonido, privacidad, marca",
+      "subtitle": "Una grabación de Playwright no muestra el ratón y no protege ni un píxel privado. LeClap dibuja el puntero, oculta los secretos y pone tu marca en el resultado.",
+      "groups": {
+        "cursor": {
+          "title": "Cursor",
+          "items": {
+            "glide": {
+              "title": "Se desliza, nunca salta",
+              "body": "Dibujado bajo el zoom, avanza a cuartos de píxel, y los movimientos rápidos dejan un breve desenfoque de movimiento. Las comparaciones también lo llevan."
+            },
+            "click": {
+              "title": "Clics que se ven",
+              "body": "El puntero se encoge al pulsar, y un anillo se desvanece donde cae el clic."
+            },
+            "text": {
+              "title": "Cursor de texto sobre el texto",
+              "body": "Sobre el texto de la página y los campos se vuelve un cursor en I, sobre un enlace una mano, como en el navegador."
+            },
+            "override": {
+              "title": "Ajustable por viewport",
+              "body": "Muéstralo en el clip de escritorio y ocúltalo en el del móvil, o al revés."
+            },
+            "image": {
+              "title": "Tu propio puntero",
+              "body": "Cambia la flecha integrada por una imagen PNG o WebP tuya."
+            },
+            "synthesize": {
+              "title": "¿Sin pista de puntero? Se la fabrica",
+              "body": "Da a cada paso una zona de foco: el puntero se desliza a cada una y hace clic. Funciona con capturas que ya tienes."
+            }
+          }
+        },
+        "sound": {
+          "title": "Sonido",
+          "items": {
+            "clickSound": {
+              "title": "Un clic que se oye",
+              "body": "Un tic suave en cada pulsación, generado por el motor, así que suena igual en todas partes. Desactivado hasta que lo actives."
+            },
+            "music": {
+              "title": "Una música de fondo, si quieres",
+              "body": "Desactivada por defecto. Trae tu archivo (src) o elige una pista de la biblioteca integrada (track); true elige la predeterminada."
+            }
+          }
+        },
+        "privacy": {
+          "title": "Privacidad",
+          "items": {
+            "redact": {
+              "title": "Oculta lo que no debe verse",
+              "body": "Marca hasta 8 zonas de una captura: un correo, un token, el nombre de un cliente. Se pixelan antes del ajuste, el zoom y la imagen congelada, así que ningún fotograma muestra los píxeles originales. Si el ocultado no se puede aplicar, el render se detiene en vez de entregar el secreto."
+            },
+            "selectors": {
+              "title": "Márcalas desde la página",
+              "body": "Da selectores en lugar de coordenadas y la receta de captura escribe las zonas. Un selector que no encuentra nada hace fallar la ejecución, en vez de grabar una captura sin ocultar."
+            }
+          }
+        },
+        "brand": {
+          "title": "Tu marca",
+          "items": {
+            "house": {
+              "title": "Se escribe una vez, se usa en todas partes",
+              "body": "Nombre del proyecto, logotipo, logo, icono y tema viven en un solo archivo. Cada pull request solo escribe su propio contenido."
+            },
+            "theme": {
+              "title": "Un tema sacado de tu web",
+              "body": "Apunta la CLI a una URL y saca un tema del sitio en vivo."
+            },
+            "logoBeat": {
+              "title": "Un logo animado de apertura",
+              "body": "Un logo animado antes de la tarjeta de intro, con jingle opcional."
+            },
+            "looks": {
+              "title": "Tres estilos incluidos",
+              "body": "Claro, oscuro o el estilo propio de LeClap, elegido por id de plantilla."
+            }
+          }
         }
       }
     },

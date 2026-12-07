@@ -7,7 +7,7 @@
 import type { FFMpegInfos, Section } from '@/core/types';
 import type { ComparisonLayout, WalkthroughLayout } from '../schemas/layout.schemas';
 import { BaseError } from '../core/errors/BaseError';
-import { classifyLayoutSource, type LayoutSectionRef } from '@/core/layout/sources';
+import { classifyLayoutSource, walkthroughCapture, type LayoutSectionRef } from '@/core/layout/sources';
 import type AbstractFFmpeg from '../platform/ffmpeg/AbstractFFmpeg';
 
 export interface ComparisonSource {
@@ -102,15 +102,30 @@ function captureOf(
   pane: { source: string },
   owner: string,
   sections: readonly LayoutSectionRef[],
-  deps: ComparisonProbeDeps
+  deps: ComparisonProbeDeps,
+  walkthrough: boolean
 ): Promise<ComparisonSource | null> {
-  const source = classifyLayoutSource(pane.source, sections, owner, deps.userVideoPaths);
+  const classify = walkthrough ? walkthroughCapture : classifyLayoutSource;
+  const source = classify(pane.source, sections, owner, deps.userVideoPaths);
+  const path = ownBinding(source, owner, deps) ?? boundMedia(source, pane.source, deps);
 
-  if (source?.kind !== 'media' || source.still) return Promise.resolve(null);
+  return path ? probeSource(path, deps) : Promise.resolve(null);
+}
 
-  if (deps.userVideoPaths?.[pane.source] !== source.url) return Promise.resolve(null);
+type ClassifiedSource = ReturnType<typeof classifyLayoutSource>;
 
-  return probeSource(source.url, deps);
+/** A walkthrough on a project_video section naming itself reads the section's own binding. */
+function ownBinding(source: ClassifiedSource, owner: string, deps: ComparisonProbeDeps): string | undefined {
+  if (source?.kind !== 'clip' || source.section !== owner) return undefined;
+
+  return deps.userVideoPaths?.[owner];
+}
+
+/** Only a --video binding is probed: a moving media source whose URL is the one bound to its name. */
+function boundMedia(source: ClassifiedSource, name: string, deps: ComparisonProbeDeps): string | undefined {
+  if (source?.kind !== 'media' || source.still) return undefined;
+
+  return deps.userVideoPaths?.[name] === source.url ? source.url : undefined;
 }
 
 function assertLongEnough(section: string, layout: ComparisonLayout, captures: (ComparisonSource | null)[]): void {
@@ -263,7 +278,9 @@ export async function probeComparisonSources(
       const panes = probedPanes(layout);
       const captures = cannotProbe
         ? panes.map(() => null)
-        : await Promise.all(panes.map((pane) => captureOf(pane, section.name, refs, deps)));
+        : await Promise.all(
+            panes.map((pane) => captureOf(pane, section.name, refs, deps, layout.type === 'walkthrough'))
+          );
 
       return { section, layout, captures };
     })

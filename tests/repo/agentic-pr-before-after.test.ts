@@ -25,6 +25,22 @@ describe('agentic PR before/after example', () => {
     });
   });
 
+  it('keeps its own words in variables, so a render can set them in any language', () => {
+    expect(load().global.variables).toMatchObject({
+      beforeLabel: 'BEFORE',
+      afterLabel: 'AFTER',
+      reviewLabel: 'WHAT TO REVIEW',
+      recordedNote: expect.any(String),
+      reviewNote: expect.any(String),
+    });
+    const html = load()
+      .sections.flatMap((section) => section.inputs ?? [])
+      .map((input) => input.html ?? '')
+      .join('\n');
+
+    expect(html).not.toMatch(/>(BEFORE|AFTER|WHAT TO REVIEW)</);
+  });
+
   it('plays a BEFORE recording, wipes to an AFTER recording, then hands back to review', () => {
     const sections = load().sections;
     const names = sections.map((section) => section.name);
@@ -38,8 +54,8 @@ describe('agentic PR before/after example', () => {
 
     expect(before).toMatchObject({ type: 'project_video' });
     expect(after).toMatchObject({ type: 'project_video' });
-    expect(badge(before)).toContain('>BEFORE<');
-    expect(badge(after)).toContain('>AFTER<');
+    expect(badge(before)).toContain('>{{ beforeLabel }}<');
+    expect(badge(after)).toContain('>{{ afterLabel }}<');
     expect(before?.transition?.type).toMatch(/^wipe/);
   });
 });

@@ -1,0 +1,119 @@
+{
+  "$schema": "../../../packages/leclap-creative-kit/src/templates/evidence/evidence.content.schema.json",
+  "ticket": "EVIDENCE",
+  "summary": "The /evidence page gains a Walkthrough clip and a Beyond the capture section",
+  "intro": {
+    "headline": "THE EVIDENCE PAGE, COMPLETE"
+  },
+  "outro": {
+    "headline": "WALKTHROUGH, CURSOR, PRIVACY",
+    "subtitle": "Now on the /evidence page of the web app"
+  },
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1024,
+      "height": 768,
+      "title": "Rendered from configuration",
+      "clipSeconds": 5,
+      "freeze": {
+        "at": 2.2
+      },
+      "sides": [
+        {
+          "capture": "../../../build/web-evidence/before.webm",
+          "trim": 5.2,
+          "pane": {
+            "title": "One clip",
+            "desc": "Only the comparison, desktop and phone."
+          },
+          "cursor": "../../../build/web-evidence/before.cursor.json"
+        },
+        {
+          "capture": "../../../build/web-evidence/after.webm",
+          "trim": 5.3,
+          "highlight": {
+            "x": 530,
+            "y": 307,
+            "w": 467,
+            "h": 461
+          },
+          "callout": "New: the Walkthrough clip",
+          "pane": {
+            "title": "Two kinds of clip",
+            "desc": "Compare, and a Walkthrough with timed captions."
+          },
+          "cursor": "../../../build/web-evidence/after.cursor.json"
+        }
+      ]
+    },
+    {
+      "name": "beyond-capture",
+      "width": 1024,
+      "height": 768,
+      "mode": "walkthrough",
+      "title": "Beyond the capture",
+      "clipSeconds": 21,
+      "steps": [
+        {
+          "at": 3.5,
+          "text": "Cursor: it glides, shows each click, follows the page text",
+          "focus": {
+            "x": 27,
+            "y": 16,
+            "w": 970,
+            "h": 549
+          }
+        },
+        {
+          "at": 8.9,
+          "text": "Sound: a click you can hear, plus an optional music bed",
+          "focus": {
+            "x": 27,
+            "y": 17,
+            "w": 474,
+            "h": 637
+          }
+        },
+        {
+          "at": 13.2,
+          "text": "Privacy: redacted regions are pixelated, or the render stops",
+          "focus": {
+            "x": 523,
+            "y": 17,
+            "w": 474,
+            "h": 637
+          }
+        },
+        {
+          "at": 17.8,
+          "text": "Your brand: set once in a file, themed from your site",
+          "focus": {
+            "x": 27,
+            "y": 17,
+            "w": 970,
+            "h": 491
+          }
+        }
+      ],
+      "sides": [
+        {
+          "capture": "../../../build/web-evidence/walk.webm",
+          "trim": 2.5,
+          "pane": {
+            "title": "Beyond the capture section"
+          },
+          "cursor": "../../../build/web-evidence/walk.cursor.json"
+        }
+      ]
+    }
+  ],
+  "synthesis": {
+    "title": "In short",
+    "points": [
+      "The reference gets a second clip: Walkthrough, next to Compare",
+      "A new section lists cursor, sound, privacy and brand options",
+      "Copy ships in six languages; the clip is a real render"
+    ]
+  }
+}

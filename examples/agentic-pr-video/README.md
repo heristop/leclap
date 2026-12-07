@@ -50,13 +50,16 @@ For a UI change, a single walkthrough still leaves the reviewer comparing agains
 3. a wipe to the `after` recording, labelled **AFTER**
 4. a card that says what to review
 
+The label sits in the bottom-right corner, over the page's empty margin. Over both recordings LeClap draws the pointer that drove them: it glides, shows the hand over a link or a button and the I-beam over text, and clicks with a ripple and a soft click sound. Each recording section lays its own capture out with the [`walkthrough` layout](../../docs/template-configuration.md#walkthrough-layout) (`"source"` names the section itself) and carries its pointer track inline in `layout.cursor.track`.
+
 ### Inputs
 
 - `before`: the walkthrough on the base branch (the first 3.8 s are used)
-- `after`: the same walkthrough on the branch under review (the first 4.8 s are used)
+- `after`: the same walkthrough on the branch under review (the first 4.2 s are used)
 - `project`, `ticket`, `change`, `beforeCaption`, `afterCaption`, `reviewFocus`: the card and badge texts, set in the template's `global.variables`
+- `beforeLabel`, `afterLabel`, `reviewLabel`, `recordedNote`, `reviewNote`: the template's own words (the chips, the card headers and the card notes), in English by default; set them to render the evidence in another language
 
-Copy the template next to your evidence and edit those variables to describe your change.
+Copy the template next to your evidence and edit those variables to describe your change. The inline pointer tracks belong to the demo shop's recordings: record your own with [`capture-cursor.mjs`](../evidence-ci/capture-cursor.mjs) at the size of your captures and paste them in (`record.mjs --template` shows how), or delete the two `cursor` blocks to render without a cursor.
 
 ### Try it on the demo shop
 
@@ -67,7 +70,7 @@ npm i -D @playwright/test && npx playwright install chromium
 node demo-shop/record.mjs
 ```
 
-This writes `./evidence/before.mp4` and `./evidence/after.mp4`. The demo shop's texts, if you want to reproduce the example exactly: project `Kiln & Co. shop`, ticket `SHOP-123`, change `Make add to cart obvious`, beforeCaption `A faint link, no feedback`, afterCaption `One button, then the cart`, reviewFocus `Button contrast, then the drawer`. The showcase preview uses exactly these.
+This writes `./evidence/before.mp4` and `./evidence/after.mp4`, and beside them the pointer tracks `before.cursor.json` and `after.cursor.json` (the page's own drawn pointer is hidden: LeClap draws it from the track). `node demo-shop/record.mjs --template before-after.json` also writes both tracks into the template. The demo shop's texts, if you want to reproduce the example exactly: project `Kiln & Co. shop`, ticket `SHOP-123`, change `Make add to cart obvious`, beforeCaption `A faint link, no feedback`, afterCaption `One button, then the cart`, reviewFocus `Button contrast, then the drawer`. The showcase preview uses exactly these.
 
 ### Validate and render
 
@@ -78,6 +81,10 @@ npx @leclap/cli render before-after.json \
   --video after=./evidence/after.mp4 \
   --output ./build/pr-evidence.mp4
 ```
+
+[`media/pr-evidence.mp4`](./media/pr-evidence.mp4) is this render on the demo shop's recordings (10.8 s), with project `Kiln & Co. — shop`, ticket `PR #482`, change `Make Add to cart obvious`, beforeCaption `A faint link, and no feedback`, afterCaption `One button, instant cart drawer` and reviewFocus `Button contrast and drawer focus`.
+
+[`media/pr-evidence.fr.mp4`](./media/pr-evidence.fr.mp4) is the same render in French: the same recordings and pointer tracks, with the French values for these variables and for the template's words (`AVANT`, `APRÈS`, `À VÉRIFIER`), rendered with `--locale fr`.
 
 Mapping two clips needs a `@leclap/cli` release newer than 0.2.4; earlier versions keep only the last `--video` (and `--field`) flag.
 

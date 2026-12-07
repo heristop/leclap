@@ -9,7 +9,7 @@ const clipPath = (file: string, extension: string) => join(publicDir, 'videos/ho
 
 const pageBundle = async (language: string) =>
   (await import(`../../../i18n/locales/${language}/showcase.json`)).default.evidencePage as {
-    clips: { items: Record<string, { title: string; body: string }> };
+    clips: { items: Record<string, { kind: string; title: string; when: string; body: string }> };
   };
 
 describe('evidence clips', () => {
@@ -20,11 +20,22 @@ describe('evidence clips', () => {
     }
   });
 
-  it('ships the one desktop-and-phone render, with no pull request attached', () => {
+  it('ships the compare render and the walkthrough render, with no pull request attached', () => {
     expect(EVIDENCE_CLIPS.map(({ id, file }) => ({ id, file }))).toEqual([
       { id: 'phone', file: 'shop-123-desktop-phone' },
+      { id: 'walkthrough', file: 'leclap-walkthrough' },
     ]);
-    expect(EVIDENCE_CLIPS[0]).not.toHaveProperty('pr');
+    expect(EVIDENCE_CLIPS.map(({ kind }) => kind)).toEqual(['compare', 'walkthrough']);
+
+    for (const clip of EVIDENCE_CLIPS) {
+      expect(clip).not.toHaveProperty('pr');
+    }
+  });
+
+  it('is a 16:9 frame, so the page can reserve its box', () => {
+    for (const { width, height } of EVIDENCE_CLIPS) {
+      expect(width / height).toBeCloseTo(16 / 9, 2);
+    }
   });
 
   it('is titled and described in every language', async () => {
@@ -33,6 +44,8 @@ describe('evidence clips', () => {
 
       for (const { id } of EVIDENCE_CLIPS) {
         expect(clips.items[id]?.title, `${language} ${id}`).toBeTruthy();
+        expect(clips.items[id]?.kind, `${language} ${id}`).toBeTruthy();
+        expect(clips.items[id]?.when, `${language} ${id}`).toBeTruthy();
         expect(clips.items[id]?.body, `${language} ${id}`).toBeTruthy();
       }
     }

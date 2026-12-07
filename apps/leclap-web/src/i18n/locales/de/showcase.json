@@ -117,11 +117,102 @@
     "clips": {
       "eyebrow": "Die Referenz",
       "title": "Aus einer Konfiguration gerendert",
-      "subtitle": "Eine Konfigurationsdatei und LeClaps mitgelieferte Evidence-Vorlage: die Änderung im Demo-Shop, auf Desktop und Smartphone in einem einzigen Render.",
+      "subtitle": "Zwei Arten von Clip aus einer Konfigurationsdatei und der mitgelieferten Nachweis-Vorlage von LeClap: ein Vergleich, wenn es ein Vorher gibt, ein Rundgang, wenn nicht.",
       "items": {
         "phone": {
+          "kind": "Vergleich",
           "title": "Desktop und Smartphone in einem Clip",
-          "body": "Dieselbe Änderung auf dem Desktop, dann auf dem Smartphone, der Text in einer Spalte daneben. Derselbe Render schreibt auch die Endlosvorschau und den Beschreibungsblock. 18 Sekunden."
+          "when": "Passt, wenn es ein Vorher zu zeigen gibt.",
+          "body": "Dieselbe Änderung auf dem Desktop, dann auf dem Smartphone, der Text in einer Spalte daneben. Derselbe Render schreibt auch die Endlosvorschau und den Beschreibungsblock. Im Standbild markiert ein Rahmen den geänderten Bereich und ein kurzer Hinweis benennt ihn. 18 Sekunden."
+        },
+        "walkthrough": {
+          "kind": "Rundgang",
+          "title": "Eine Aufnahme, Schritt für Schritt erklärt",
+          "when": "Passt, wenn es nichts zu vergleichen gibt: ein neuer Screen oder Bewegung, die ein Nebeneinander nicht zeigt.",
+          "body": "Zeitgesteuerte Untertitel mit Zähler, ein Zoom auf den Bereich, den jeder Schritt nennt, und eine optionale Schlusskarte, die die Änderung in drei Punkten zusammenfasst. Dieser Clip zeigt LeClap, wie es seinen eigenen Rundgang-Modus erklärt. 29 Sekunden."
+        }
+      }
+    },
+    "capabilities": {
+      "eyebrow": "Über die Aufnahme hinaus",
+      "title": "Cursor, Ton, Datenschutz, Marke",
+      "subtitle": "Eine Playwright-Aufnahme zeigt keine Maus und schützt keinen privaten Pixel. LeClap zeichnet den Zeiger, verdeckt die Geheimnisse und setzt Ihre Marke auf das Ergebnis.",
+      "groups": {
+        "cursor": {
+          "title": "Cursor",
+          "items": {
+            "glide": {
+              "title": "Er gleitet, er springt nie",
+              "body": "Unter dem Zoom gezeichnet, bewegt er sich in Viertelpixeln, und schnelle Bewegungen ziehen eine kurze Bewegungsunschärfe nach sich. Vergleiche bekommen ihn auch."
+            },
+            "click": {
+              "title": "Klicks, die man sieht",
+              "body": "Der Zeiger schrumpft beim Drücken, und ein Ring blendet dort aus, wo der Klick landet."
+            },
+            "text": {
+              "title": "Textcursor über Text",
+              "body": "Über Seitentext und Feldern wird er zum I-Cursor, über einem Link zur Hand, wie im Browser."
+            },
+            "override": {
+              "title": "Pro Viewport einstellbar",
+              "body": "Im Desktop-Clip zeigen und im Handy-Clip ausblenden, oder umgekehrt."
+            },
+            "image": {
+              "title": "Ihr eigener Zeiger",
+              "body": "Den eingebauten Pfeil durch ein eigenes PNG- oder WebP-Bild ersetzen."
+            },
+            "synthesize": {
+              "title": "Keine Zeigerspur? Er erzeugt eine",
+              "body": "Geben Sie jedem Schritt einen Fokusbereich: Der Zeiger gleitet zu jedem und klickt darauf. Funktioniert mit Aufnahmen, die Sie schon haben."
+            }
+          }
+        },
+        "sound": {
+          "title": "Ton",
+          "items": {
+            "clickSound": {
+              "title": "Ein Klick, den man hört",
+              "body": "Ein leises Ticken bei jedem Druck, vom Engine erzeugt und deshalb überall gleich. Aus, bis Sie es einschalten."
+            },
+            "music": {
+              "title": "Optional ein Musikteppich",
+              "body": "Standardmäßig aus. Eigene Datei (src) mitbringen oder einen Titel aus der eingebauten Bibliothek (track) wählen; true nimmt den Standardtitel."
+            }
+          }
+        },
+        "privacy": {
+          "title": "Datenschutz",
+          "items": {
+            "redact": {
+              "title": "Verdecken, was niemand sehen soll",
+              "body": "Markieren Sie bis zu 8 Bereiche einer Aufnahme: eine E-Mail-Adresse, ein Token, einen Kundennamen. Sie werden vor Anpassung, Zoom und Standbild verpixelt, kein Bild zeigt also die Originalpixel. Lässt sich die Schwärzung nicht anwenden, bricht das Rendern ab, statt das Geheimnis auszuliefern."
+            },
+            "selectors": {
+              "title": "Direkt von der Seite markieren",
+              "body": "Geben Sie Selektoren statt Koordinaten an, das Aufnahmerezept schreibt die Bereiche. Ein Selektor ohne Treffer lässt den Lauf scheitern, statt eine unverdeckte Aufnahme zu speichern."
+            }
+          }
+        },
+        "brand": {
+          "title": "Ihre Marke",
+          "items": {
+            "house": {
+              "title": "Einmal geschrieben, überall genutzt",
+              "body": "Projektname, Wortmarke, Logo, Icon und Theme stehen in einer Datei. Jeder Pull Request schreibt nur seinen eigenen Inhalt."
+            },
+            "theme": {
+              "title": "Ein Theme von Ihrer Website",
+              "body": "Richten Sie die CLI auf eine URL, und sie zieht ein Theme von der Live-Seite."
+            },
+            "logoBeat": {
+              "title": "Ein Logo-Auftakt",
+              "body": "Ein animiertes Logo vor der Intro-Karte, auf Wunsch mit Jingle."
+            },
+            "looks": {
+              "title": "Drei Looks im Paket",
+              "body": "Hell, dunkel oder der Hauslook von LeClap, per Vorlagen-ID gewählt."
+            }
+          }
         }
       }
     },

@@ -117,11 +117,102 @@
     "clips": {
       "eyebrow": "A referência",
       "title": "Renderizados a partir de uma configuração",
-      "subtitle": "Um arquivo de configuração e o template de evidência incluído no LeClap: a mudança da loja de demonstração, no desktop e no celular em uma só renderização.",
+      "subtitle": "Dois tipos de clipe a partir de um único arquivo de configuração e do modelo de evidência que acompanha o LeClap: uma comparação quando há um antes, um passo a passo quando não há.",
       "items": {
         "phone": {
+          "kind": "Comparação",
           "title": "Desktop e celular em um só clipe",
-          "body": "A mesma mudança no desktop, depois no celular, com o texto numa coluna ao lado. A mesma renderização também gera a prévia em loop e o bloco de descrição. 18 segundos."
+          "when": "Use quando há um antes para mostrar.",
+          "body": "A mesma mudança no desktop, depois no celular, com o texto numa coluna ao lado. A mesma renderização também gera a prévia em loop e o bloco de descrição. No quadro congelado, uma moldura marca a área alterada e um rótulo curto a nomeia. 18 segundos."
+        },
+        "walkthrough": {
+          "kind": "Passo a passo",
+          "title": "Uma captura, explicada passo a passo",
+          "when": "Use quando não há nada para comparar: uma tela nova, ou um movimento que um lado a lado não mostra.",
+          "body": "Legendas cronometradas com contador, um zoom na área que cada passo nomeia e um cartão final opcional que resume a mudança em três pontos. Este é o LeClap explicando o próprio modo passo a passo. 29 segundos."
+        }
+      }
+    },
+    "capabilities": {
+      "eyebrow": "Além da captura",
+      "title": "Cursor, som, privacidade, marca",
+      "subtitle": "Uma gravação do Playwright não mostra o mouse e não protege um pixel privado sequer. O LeClap desenha o ponteiro, esconde os segredos e põe a sua marca no resultado.",
+      "groups": {
+        "cursor": {
+          "title": "Cursor",
+          "items": {
+            "glide": {
+              "title": "Ele desliza, nunca pula",
+              "body": "Desenhado sob o zoom, anda em quartos de pixel, e movimentos rápidos deixam um leve borrão de movimento. As comparações também o têm."
+            },
+            "click": {
+              "title": "Cliques que se veem",
+              "body": "O ponteiro encolhe ao pressionar, e um anel some onde o clique cai."
+            },
+            "text": {
+              "title": "Cursor de texto sobre o texto",
+              "body": "Sobre o texto da página e os campos vira um cursor em I, sobre um link uma mão, como no navegador."
+            },
+            "override": {
+              "title": "Ajustável por viewport",
+              "body": "Mostre no clipe de desktop e esconda no do celular, ou o contrário."
+            },
+            "image": {
+              "title": "Seu próprio ponteiro",
+              "body": "Troque a seta integrada por uma imagem PNG ou WebP sua."
+            },
+            "synthesize": {
+              "title": "Sem trilha de ponteiro? Ele cria uma",
+              "body": "Dê a cada passo uma área de foco: o ponteiro desliza até cada uma e clica nela. Funciona com capturas que você já tem."
+            }
+          }
+        },
+        "sound": {
+          "title": "Som",
+          "items": {
+            "clickSound": {
+              "title": "Um clique que se ouve",
+              "body": "Um tique suave a cada pressão, gerado pelo motor, igual em qualquer lugar. Desligado até você ligar."
+            },
+            "music": {
+              "title": "Uma trilha de fundo, se quiser",
+              "body": "Desligada por padrão. Traga seu arquivo (src) ou escolha uma faixa da biblioteca integrada (track); true escolhe a padrão."
+            }
+          }
+        },
+        "privacy": {
+          "title": "Privacidade",
+          "items": {
+            "redact": {
+              "title": "Esconda o que não deve ser visto",
+              "body": "Marque até 8 regiões de uma captura: um e-mail, um token, o nome de um cliente. Elas são pixeladas antes do ajuste, do zoom e do quadro congelado, então nenhum quadro mostra os pixels originais. Se a ocultação não puder ser aplicada, a renderização para em vez de entregar o segredo."
+            },
+            "selectors": {
+              "title": "Marque a partir da página",
+              "body": "Dê seletores em vez de coordenadas e a receita de captura escreve as regiões. Um seletor que não encontra nada faz a execução falhar, em vez de gravar uma captura sem ocultação."
+            }
+          }
+        },
+        "brand": {
+          "title": "Sua marca",
+          "items": {
+            "house": {
+              "title": "Escrito uma vez, usado em todo lugar",
+              "body": "Nome do projeto, logotipo, logo, ícone e tema ficam em um só arquivo. Cada pull request escreve apenas o próprio conteúdo."
+            },
+            "theme": {
+              "title": "Um tema tirado do seu site",
+              "body": "Aponte a CLI para uma URL e ela tira um tema do site no ar."
+            },
+            "logoBeat": {
+              "title": "Um logo animado de abertura",
+              "body": "Um logo animado antes do cartão de intro, com jingle opcional."
+            },
+            "looks": {
+              "title": "Três estilos incluídos",
+              "body": "Claro, escuro ou o estilo próprio do LeClap, escolhido pelo id do modelo."
+            }
+          }
         }
       }
     },

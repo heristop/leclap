@@ -170,6 +170,46 @@ describe('walkthrough layout', () => {
     expect(codes('captures/capture.webm')).toEqual([]);
   });
 
+  it("accepts a project_video section naming itself: it shows the section's own recording", () => {
+    const template = (type: string) =>
+      ({
+        sections: [
+          { name: 'before', type, options: { duration: 2 }, layout: { type: 'walkthrough', source: 'before' } },
+        ],
+      }) as unknown as TemplateDescriptor;
+    const codes = (type: string) => validateLayouts(template(type)).map((e) => `${e.code}@${e.path}`);
+
+    expect(codes('project_video')).toEqual([]);
+    expect(codes('color_background')).toEqual(['walkthrough_source_not_capture@sections[0].layout.source']);
+  });
+
+  it("draws a project_video section's own recording, read like the section's clip", () => {
+    const sections = [{ name: 'before', type: 'project_video' }];
+    const inputs: unknown[] = [];
+    const graph = walkthroughGraph(
+      layout({ source: 'before' }),
+      env({
+        self: 'before',
+        sections,
+        input: (key, media) => {
+          inputs.push({ key, media });
+
+          return `input:${key}`;
+        },
+      })
+    );
+
+    expect(inputs).toEqual([{ key: 'wlk_0', media: { clip: 'before' } }]);
+    expect(readers(graph, RAW)).toHaveLength(1);
+    // Another project_video section is still no capture of this one.
+    expect(() =>
+      walkthroughGraph(
+        layout({ source: 'before' }),
+        env({ self: 'after', sections: [...sections, { name: 'after', type: 'project_video' }] })
+      )
+    ).toThrow(/not a capture/);
+  });
+
   it.each([
     ['padding wider than a portrait frame', { orientation: 'portrait' }, { padding: 400 }],
     ['a top and bottom that meet', {}, { top: 400, bottom: 400 }],

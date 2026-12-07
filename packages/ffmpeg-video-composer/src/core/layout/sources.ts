@@ -65,3 +65,19 @@ export function classifyLayoutSource(
 
   return /[./]/.test(ref) ? { kind: 'media', url: ref, still: STILL.test(ref) } : null;
 }
+
+/**
+ * A walkthrough's capture: what its source names, except that a project_video section naming itself shows its own
+ * recording (a `clip`, read like the section's: its `--video` binding, else the host's staged copy).
+ */
+export function walkthroughCapture(
+  ref: string,
+  sections: readonly LayoutSectionRef[],
+  self: string,
+  bindings?: Readonly<Record<string, string>>
+): LayoutSource | null {
+  const source = classifyLayoutSource(ref, sections, self, bindings);
+  const own = sections.find((candidate) => candidate.name === self);
+
+  return source?.kind === 'self' && own?.type === 'project_video' ? { kind: 'clip', section: self } : source;
+}

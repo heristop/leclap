@@ -12072,10 +12072,12 @@
           "name": "before",
           "duration": 3.8,
           "title": {
-            "en": "Before the change"
+            "en": "Before the change",
+            "fr": "Avant le changement"
           },
           "description": {
-            "en": "The behavior the change fixes, on the base branch"
+            "en": "The behavior the change fixes, on the base branch",
+            "fr": "Le comportement corrigé, sur la branche de base"
           },
           "forceAspectRatio": true
         },
@@ -12083,10 +12085,12 @@
           "name": "after",
           "duration": 4.2,
           "title": {
-            "en": "After the change"
+            "en": "After the change",
+            "fr": "Après le changement"
           },
           "description": {
-            "en": "The same walkthrough on the branch under review"
+            "en": "The same walkthrough on the branch under review",
+            "fr": "Le même parcours, sur la branche à relire"
           },
           "forceAspectRatio": true
         }
@@ -12140,6 +12144,46 @@
             "{{ reviewFocus }}"
           ],
           "source": "global"
+        },
+        {
+          "name": "beforeLabel",
+          "default": "BEFORE",
+          "placeholders": [
+            "{{ beforeLabel }}"
+          ],
+          "source": "global"
+        },
+        {
+          "name": "afterLabel",
+          "default": "AFTER",
+          "placeholders": [
+            "{{ afterLabel }}"
+          ],
+          "source": "global"
+        },
+        {
+          "name": "reviewLabel",
+          "default": "WHAT TO REVIEW",
+          "placeholders": [
+            "{{ reviewLabel }}"
+          ],
+          "source": "global"
+        },
+        {
+          "name": "recordedNote",
+          "default": "both runs recorded for review",
+          "placeholders": [
+            "{{ recordedNote }}"
+          ],
+          "source": "global"
+        },
+        {
+          "name": "reviewNote",
+          "default": "Watch both runs, then read the diff.",
+          "placeholders": [
+            "{{ reviewNote }}"
+          ],
+          "source": "global"
         }
       ],
       "assets": [],
@@ -12163,7 +12207,12 @@
           "change": "Describe the change",
           "beforeCaption": "What was wrong",
           "afterCaption": "What changed",
-          "reviewFocus": "What the reviewer should check"
+          "reviewFocus": "What the reviewer should check",
+          "beforeLabel": "BEFORE",
+          "afterLabel": "AFTER",
+          "reviewLabel": "WHAT TO REVIEW",
+          "recordedNote": "both runs recorded for review",
+          "reviewNote": "Watch both runs, then read the diff."
         },
         "musicEnabled": false,
         "transition": {
@@ -12216,7 +12265,7 @@
               "type": "html",
               "width": 480,
               "height": 40,
-              "html": "<div class=\"head\"><img class=\"mark\" src=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAAAC7IEhfAAABgFBMVEWnm7q+s9+IX6m8sHHmsLoBAQDwzefp1O/VyvTY1PluV6z0d5b5iaTxytn/+pO2o9Pp2K3+lq3tyErza4r//KR0abcTEQnqxor+0zn/92vv2pKGesrl18/Wyq3rxXByZzL35ov/51D92UhZS6yTh8r75XOEdq7x46cyKxP6yzbIveVrVx64rG2ylzjv2HDZyc5zac9XRxhdUa2waKQjIBRvaEZVTSTvyLYhHAnbt0LkuzvJtdz/9FpiWCqLgU+3dajk1IO4rLTGt615cLfPZ5aomcvo4PnOgqxWUThrXCOEbCVvTqORUpz+g5xjXkCdkci1pVUzMCKpiix3cE3bsjS1YZqIdi/TeqV/dMmtW5immKbCpM3Qcp/a1tyShuGznUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4T0J0AAAAYHRSTlP///+u/wD+//7+/////v///P/y////Dvz///b//P38bPH//v//+v/+LP//aq2u7P3/U///HGVP/RzX5f//WoL/1/////////9OZID///9Y/60sqXXi/4P////////9/60XG9eQAAAChElEQVR42n3V53qiQBgFYJJdcZgEJKwUQZBqixo1do0tvdfNJtl2/3ex4wwiYNzzS31ez4w4fFCJWB4v2s/P7YvH+OdU+I10V1G5NA6nVu6kDVAam0gUsjgF9NIcS5/Btslx/G8mSJbnOLO9BqUviDGxIFqRorA15QphksRhsiY3bYVhy+R4EFW+5Tm1tYLSNOwIOWOAL6crWFlzZ+AeOqe+rCxhjlNBZINnwIXinIKkU+VyBEqeCSKFZc1x3HT6o0lg1vQkDMdoYRBmME+5Wh7CFPk9NM+NF1CqoUJfJpmU6MBZupB3RJ/hypqE4FGGX0KQEuHH6R/UdryVXIVWM0cIPmQOfIiYyKd12NSGyXDobOYBwZoHcJitplN33Tx0y8lYaK+WoIqeShwQtw+3m1AbgiB0sLZXpDpki4Apw/OvEweKMJTTYJMdKpfRl3BycCi69VlB17R5Yf6m6XNI+xcokwsgAPD95Ob4vu7qulundF2rz2YY0nQUMpoDY3HyxBE4WsLjyV4s56iRxnCUozoj1V9anOztRrL3A7IEqqMOVbQCeLgbSwBrVpFKCF4Ab3ciuf3lQ9YT0D/z1zrw4fedWE4giwu7VnVxKCz5PxA3ytbiUCQEG1fSbzffYnkXcSNrC/jgvpJKegivo5fxGv5EhSwqfCW3Aq5E3yynYhlihwrJrZC4tAyAN51cO18LZ1iXy9u1avtyLWiPhl1dTYq+LW9yst0PjZSeoBifOtZQhF54SPX6isCu13UFpd+LzceqLcgxysoC2V90kO4PFMHoBpbtGoIy2P90NF8NlJJgyDiGUFIGV9KGYZ9oPL2USgpKqfTy1Nj8VFik2NhHaRTjj49/UxdnhjUzvaUAAAAASUVORK5CYII=\" width=\"40\" height=\"40\" /><span class=\"brand\">LeClap</span><span class=\"kind\">BEFORE / AFTER</span></div>",
+              "html": "<div class=\"head\"><img class=\"mark\" src=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAAAC7IEhfAAABgFBMVEWnm7q+s9+IX6m8sHHmsLoBAQDwzefp1O/VyvTY1PluV6z0d5b5iaTxytn/+pO2o9Pp2K3+lq3tyErza4r//KR0abcTEQnqxor+0zn/92vv2pKGesrl18/Wyq3rxXByZzL35ov/51D92UhZS6yTh8r75XOEdq7x46cyKxP6yzbIveVrVx64rG2ylzjv2HDZyc5zac9XRxhdUa2waKQjIBRvaEZVTSTvyLYhHAnbt0LkuzvJtdz/9FpiWCqLgU+3dajk1IO4rLTGt615cLfPZ5aomcvo4PnOgqxWUThrXCOEbCVvTqORUpz+g5xjXkCdkci1pVUzMCKpiix3cE3bsjS1YZqIdi/TeqV/dMmtW5immKbCpM3Qcp/a1tyShuGznUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4T0J0AAAAYHRSTlP///+u/wD+//7+/////v///P/y////Dvz///b//P38bPH//v//+v/+LP//aq2u7P3/U///HGVP/RzX5f//WoL/1/////////9OZID///9Y/60sqXXi/4P////////9/60XG9eQAAAChElEQVR42n3V53qiQBgFYJJdcZgEJKwUQZBqixo1do0tvdfNJtl2/3ex4wwiYNzzS31ez4w4fFCJWB4v2s/P7YvH+OdU+I10V1G5NA6nVu6kDVAam0gUsjgF9NIcS5/Btslx/G8mSJbnOLO9BqUviDGxIFqRorA15QphksRhsiY3bYVhy+R4EFW+5Tm1tYLSNOwIOWOAL6crWFlzZ+AeOqe+rCxhjlNBZINnwIXinIKkU+VyBEqeCSKFZc1x3HT6o0lg1vQkDMdoYRBmME+5Wh7CFPk9NM+NF1CqoUJfJpmU6MBZupB3RJ/hypqE4FGGX0KQEuHH6R/UdryVXIVWM0cIPmQOfIiYyKd12NSGyXDobOYBwZoHcJitplN33Tx0y8lYaK+WoIqeShwQtw+3m1AbgiB0sLZXpDpki4Apw/OvEweKMJTTYJMdKpfRl3BycCi69VlB17R5Yf6m6XNI+xcokwsgAPD95Ob4vu7qulundF2rz2YY0nQUMpoDY3HyxBE4WsLjyV4s56iRxnCUozoj1V9anOztRrL3A7IEqqMOVbQCeLgbSwBrVpFKCF4Ab3ciuf3lQ9YT0D/z1zrw4fedWE4giwu7VnVxKCz5PxA3ytbiUCQEG1fSbzffYnkXcSNrC/jgvpJKegivo5fxGv5EhSwqfCW3Aq5E3yynYhlihwrJrZC4tAyAN51cO18LZ1iXy9u1avtyLWiPhl1dTYq+LW9yst0PjZSeoBifOtZQhF54SPX6isCu13UFpd+LzceqLcgxysoC2V90kO4PFMHoBpbtGoIy2P90NF8NlJJgyDiGUFIGV9KGYZ9oPL2USgpKqfTy1Nj8VFik2NhHaRTjj49/UxdnhjUzvaUAAAAASUVORK5CYII=\" width=\"40\" height=\"40\" /><span class=\"brand\">LeClap</span><span class=\"kind\">{{ beforeLabel }} / {{ afterLabel }}</span></div>",
               "css": ".head { display: flex; align-items: center; width: 480px; height: 40px; gap: 12px } .mark { width: 40px; height: 40px } .brand { font: 500 28px Oswald; line-height: 40px; color: #f7f7f8 } .kind { margin-left: 18px; font: 400 14px Roboto Mono; letter-spacing: 3px; line-height: 42px; color: #afb0b4 }",
               "options": {
                 "position": "206:230",
@@ -12235,7 +12284,7 @@
               "type": "html",
               "width": 864,
               "height": 40,
-              "html": "<p class=\"summary\">{{ project }}, both runs recorded for review</p>",
+              "html": "<p class=\"summary\">{{ project }}, {{ recordedNote }}</p>",
               "css": ".summary { margin: 0; width: 864px; height: 40px; font: 400 24px Rubik; line-height: 40px; white-space: nowrap; color: #f7f7f8 }",
               "options": {
                 "position": "208:408",
@@ -12254,7 +12303,7 @@
               "type": "html",
               "width": 416,
               "height": 40,
-              "html": "<div class=\"field\"><span class=\"chip before\">BEFORE</span><span class=\"copy\">{{ beforeCaption }}</span></div>",
+              "html": "<div class=\"field\"><span class=\"chip before\">{{ beforeLabel }}</span><span class=\"copy\">{{ beforeCaption }}</span></div>",
               "css": ".field { display: flex; align-items: center; width: 416px; height: 40px; gap: 16px } .chip { display: flex; justify-content: center; align-items: center; height: 36px; padding: 0 14px; border-radius: 6px; font: 400 20px Oswald; letter-spacing: 1px; color: #141416 } .before { background-color: #f96f99 } .after { background-color: #9298fb } .copy { font: 400 20px Rubik; white-space: nowrap; color: #afb0b4 }",
               "options": {
                 "position": "208:496",
@@ -12273,7 +12322,7 @@
               "type": "html",
               "width": 416,
               "height": 40,
-              "html": "<div class=\"field\"><span class=\"chip after\">AFTER</span><span class=\"copy\">{{ afterCaption }}</span></div>",
+              "html": "<div class=\"field\"><span class=\"chip after\">{{ afterLabel }}</span><span class=\"copy\">{{ afterCaption }}</span></div>",
               "css": ".field { display: flex; align-items: center; width: 416px; height: 40px; gap: 16px } .chip { display: flex; justify-content: center; align-items: center; height: 36px; padding: 0 14px; border-radius: 6px; font: 400 20px Oswald; letter-spacing: 1px; color: #141416 } .before { background-color: #f96f99 } .after { background-color: #9298fb } .copy { font: 400 20px Rubik; white-space: nowrap; color: #afb0b4 }",
               "options": {
                 "position": "656:496",
@@ -12291,7 +12340,8 @@
           "kinetic": [
             {
               "text": {
-                "en": "{{ change }}"
+                "en": "{{ change }}",
+                "fr": "{{ change }}"
               },
               "preset": "cascade",
               "font": "oswald",
@@ -12316,7 +12366,8 @@
             },
             {
               "text": {
-                "en": "{{ ticket }}"
+                "en": "{{ ticket }}",
+                "fr": "{{ ticket }}"
               },
               "preset": "scramble",
               "font": "mono",
@@ -12380,10 +12431,12 @@
             "duration": 0.6
           },
           "title": {
-            "en": "Before the change"
+            "en": "Before the change",
+            "fr": "Avant le changement"
           },
           "description": {
-            "en": "The behavior the change fixes, on the base branch"
+            "en": "The behavior the change fixes, on the base branch",
+            "fr": "Le comportement corrigé, sur la branche de base"
           },
           "options": {
             "duration": 3.8,
@@ -12764,7 +12817,7 @@
               "type": "html",
               "width": 800,
               "height": 56,
-              "html": "<div class=\"wrap\"><div class=\"bar\"><span class=\"chip before\">BEFORE</span><span class=\"title\">{{ beforeCaption }}</span></div></div>",
+              "html": "<div class=\"wrap\"><div class=\"bar\"><span class=\"chip before\">{{ beforeLabel }}</span><span class=\"title\">{{ beforeCaption }}</span></div></div>",
               "css": ".wrap { display: flex; justify-content: flex-end; width: 800px; height: 56px } .bar { display: flex; align-items: center; height: 56px; gap: 14px; padding: 0 22px 0 10px; background-color: rgba(20, 20, 22, 0.92); border: 1px solid #323337; border-radius: 12px } .chip { display: flex; justify-content: center; align-items: center; height: 36px; padding: 0 12px; border-radius: 6px; font: 400 20px Oswald; letter-spacing: 1px; color: #141416 } .before { background-color: #f96f99 } .after { background-color: #9298fb } .title { font: 400 24px Oswald; white-space: nowrap; color: #f7f7f8 }",
               "options": {
                 "position": "448:632",
@@ -12784,10 +12837,12 @@
           "name": "after",
           "type": "project_video",
           "title": {
-            "en": "After the change"
+            "en": "After the change",
+            "fr": "Après le changement"
           },
           "description": {
-            "en": "The same walkthrough on the branch under review"
+            "en": "The same walkthrough on the branch under review",
+            "fr": "Le même parcours, sur la branche à relire"
           },
           "options": {
             "duration": 4.2,
@@ -13062,7 +13117,7 @@
               "type": "html",
               "width": 800,
               "height": 56,
-              "html": "<div class=\"wrap\"><div class=\"bar\"><span class=\"chip after\">AFTER</span><span class=\"title\">{{ afterCaption }}</span></div></div>",
+              "html": "<div class=\"wrap\"><div class=\"bar\"><span class=\"chip after\">{{ afterLabel }}</span><span class=\"title\">{{ afterCaption }}</span></div></div>",
               "css": ".wrap { display: flex; justify-content: flex-end; width: 800px; height: 56px } .bar { display: flex; align-items: center; height: 56px; gap: 14px; padding: 0 22px 0 10px; background-color: rgba(20, 20, 22, 0.92); border: 1px solid #323337; border-radius: 12px } .chip { display: flex; justify-content: center; align-items: center; height: 36px; padding: 0 12px; border-radius: 6px; font: 400 20px Oswald; letter-spacing: 1px; color: #141416 } .before { background-color: #f96f99 } .after { background-color: #9298fb } .title { font: 400 24px Oswald; white-space: nowrap; color: #f7f7f8 }",
               "options": {
                 "position": "448:632",
@@ -13113,7 +13168,7 @@
               "type": "html",
               "width": 480,
               "height": 40,
-              "html": "<div class=\"head\"><img class=\"mark\" src=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAAAC7IEhfAAABgFBMVEWnm7q+s9+IX6m8sHHmsLoBAQDwzefp1O/VyvTY1PluV6z0d5b5iaTxytn/+pO2o9Pp2K3+lq3tyErza4r//KR0abcTEQnqxor+0zn/92vv2pKGesrl18/Wyq3rxXByZzL35ov/51D92UhZS6yTh8r75XOEdq7x46cyKxP6yzbIveVrVx64rG2ylzjv2HDZyc5zac9XRxhdUa2waKQjIBRvaEZVTSTvyLYhHAnbt0LkuzvJtdz/9FpiWCqLgU+3dajk1IO4rLTGt615cLfPZ5aomcvo4PnOgqxWUThrXCOEbCVvTqORUpz+g5xjXkCdkci1pVUzMCKpiix3cE3bsjS1YZqIdi/TeqV/dMmtW5immKbCpM3Qcp/a1tyShuGznUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4T0J0AAAAYHRSTlP///+u/wD+//7+/////v///P/y////Dvz///b//P38bPH//v//+v/+LP//aq2u7P3/U///HGVP/RzX5f//WoL/1/////////9OZID///9Y/60sqXXi/4P////////9/60XG9eQAAAChElEQVR42n3V53qiQBgFYJJdcZgEJKwUQZBqixo1do0tvdfNJtl2/3ex4wwiYNzzS31ez4w4fFCJWB4v2s/P7YvH+OdU+I10V1G5NA6nVu6kDVAam0gUsjgF9NIcS5/Btslx/G8mSJbnOLO9BqUviDGxIFqRorA15QphksRhsiY3bYVhy+R4EFW+5Tm1tYLSNOwIOWOAL6crWFlzZ+AeOqe+rCxhjlNBZINnwIXinIKkU+VyBEqeCSKFZc1x3HT6o0lg1vQkDMdoYRBmME+5Wh7CFPk9NM+NF1CqoUJfJpmU6MBZupB3RJ/hypqE4FGGX0KQEuHH6R/UdryVXIVWM0cIPmQOfIiYyKd12NSGyXDobOYBwZoHcJitplN33Tx0y8lYaK+WoIqeShwQtw+3m1AbgiB0sLZXpDpki4Apw/OvEweKMJTTYJMdKpfRl3BycCi69VlB17R5Yf6m6XNI+xcokwsgAPD95Ob4vu7qulundF2rz2YY0nQUMpoDY3HyxBE4WsLjyV4s56iRxnCUozoj1V9anOztRrL3A7IEqqMOVbQCeLgbSwBrVpFKCF4Ab3ciuf3lQ9YT0D/z1zrw4fedWE4giwu7VnVxKCz5PxA3ytbiUCQEG1fSbzffYnkXcSNrC/jgvpJKegivo5fxGv5EhSwqfCW3Aq5E3yynYhlihwrJrZC4tAyAN51cO18LZ1iXy9u1avtyLWiPhl1dTYq+LW9yst0PjZSeoBifOtZQhF54SPX6isCu13UFpd+LzceqLcgxysoC2V90kO4PFMHoBpbtGoIy2P90NF8NlJJgyDiGUFIGV9KGYZ9oPL2USgpKqfTy1Nj8VFik2NhHaRTjj49/UxdnhjUzvaUAAAAASUVORK5CYII=\" width=\"40\" height=\"40\" /><span class=\"brand\">LeClap</span><span class=\"kind\">WHAT TO REVIEW</span></div>",
+              "html": "<div class=\"head\"><img class=\"mark\" src=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAMAAAC7IEhfAAABgFBMVEWnm7q+s9+IX6m8sHHmsLoBAQDwzefp1O/VyvTY1PluV6z0d5b5iaTxytn/+pO2o9Pp2K3+lq3tyErza4r//KR0abcTEQnqxor+0zn/92vv2pKGesrl18/Wyq3rxXByZzL35ov/51D92UhZS6yTh8r75XOEdq7x46cyKxP6yzbIveVrVx64rG2ylzjv2HDZyc5zac9XRxhdUa2waKQjIBRvaEZVTSTvyLYhHAnbt0LkuzvJtdz/9FpiWCqLgU+3dajk1IO4rLTGt615cLfPZ5aomcvo4PnOgqxWUThrXCOEbCVvTqORUpz+g5xjXkCdkci1pVUzMCKpiix3cE3bsjS1YZqIdi/TeqV/dMmtW5immKbCpM3Qcp/a1tyShuGznUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4T0J0AAAAYHRSTlP///+u/wD+//7+/////v///P/y////Dvz///b//P38bPH//v//+v/+LP//aq2u7P3/U///HGVP/RzX5f//WoL/1/////////9OZID///9Y/60sqXXi/4P////////9/60XG9eQAAAChElEQVR42n3V53qiQBgFYJJdcZgEJKwUQZBqixo1do0tvdfNJtl2/3ex4wwiYNzzS31ez4w4fFCJWB4v2s/P7YvH+OdU+I10V1G5NA6nVu6kDVAam0gUsjgF9NIcS5/Btslx/G8mSJbnOLO9BqUviDGxIFqRorA15QphksRhsiY3bYVhy+R4EFW+5Tm1tYLSNOwIOWOAL6crWFlzZ+AeOqe+rCxhjlNBZINnwIXinIKkU+VyBEqeCSKFZc1x3HT6o0lg1vQkDMdoYRBmME+5Wh7CFPk9NM+NF1CqoUJfJpmU6MBZupB3RJ/hypqE4FGGX0KQEuHH6R/UdryVXIVWM0cIPmQOfIiYyKd12NSGyXDobOYBwZoHcJitplN33Tx0y8lYaK+WoIqeShwQtw+3m1AbgiB0sLZXpDpki4Apw/OvEweKMJTTYJMdKpfRl3BycCi69VlB17R5Yf6m6XNI+xcokwsgAPD95Ob4vu7qulundF2rz2YY0nQUMpoDY3HyxBE4WsLjyV4s56iRxnCUozoj1V9anOztRrL3A7IEqqMOVbQCeLgbSwBrVpFKCF4Ab3ciuf3lQ9YT0D/z1zrw4fedWE4giwu7VnVxKCz5PxA3ytbiUCQEG1fSbzffYnkXcSNrC/jgvpJKegivo5fxGv5EhSwqfCW3Aq5E3yynYhlihwrJrZC4tAyAN51cO18LZ1iXy9u1avtyLWiPhl1dTYq+LW9yst0PjZSeoBifOtZQhF54SPX6isCu13UFpd+LzceqLcgxysoC2V90kO4PFMHoBpbtGoIy2P90NF8NlJJgyDiGUFIGV9KGYZ9oPL2USgpKqfTy1Nj8VFik2NhHaRTjj49/UxdnhjUzvaUAAAAASUVORK5CYII=\" width=\"40\" height=\"40\" /><span class=\"brand\">LeClap</span><span class=\"kind\">{{ reviewLabel }}</span></div>",
               "css": ".head { display: flex; align-items: center; width: 480px; height: 40px; gap: 12px } .mark { width: 40px; height: 40px } .brand { font: 500 28px Oswald; line-height: 40px; color: #f7f7f8 } .kind { margin-left: 18px; font: 400 14px Roboto Mono; letter-spacing: 3px; line-height: 42px; color: #afb0b4 }",
               "options": {
                 "position": "206:230"
@@ -13124,7 +13179,7 @@
               "type": "html",
               "width": 864,
               "height": 40,
-              "html": "<p class=\"summary\">Watch both runs, then read the diff.</p>",
+              "html": "<p class=\"summary\">{{ reviewNote }}</p>",
               "css": ".summary { margin: 0; width: 864px; height: 40px; font: 400 24px Rubik; line-height: 40px; white-space: nowrap; color: #f7f7f8 }",
               "options": {
                 "position": "208:408",
@@ -13142,7 +13197,8 @@
           "kinetic": [
             {
               "text": {
-                "en": "{{ reviewFocus }}"
+                "en": "{{ reviewFocus }}",
+                "fr": "{{ reviewFocus }}"
               },
               "preset": "rise",
               "font": "oswald",
@@ -13167,7 +13223,8 @@
             },
             {
               "text": {
-                "en": "{{ ticket }}"
+                "en": "{{ ticket }}",
+                "fr": "{{ ticket }}"
               },
               "preset": "fade",
               "font": "mono",
@@ -13180,7 +13237,8 @@
             },
             {
               "text": {
-                "en": "Made with LeClap"
+                "en": "Made with LeClap",
+                "fr": "Fait avec LeClap"
               },
               "preset": "typewriter",
               "font": "mono",

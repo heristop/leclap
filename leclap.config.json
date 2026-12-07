@@ -12,5 +12,15 @@
       "width": 1280,
       "height": 720
     }
-  ]
+  ],
+  "evidence": {
+    "cursor": {
+      "follow": "page",
+      "synthesize": true,
+      "click": {
+        "effect": "ripple",
+        "sound": true
+      }
+    }
+  }
 }

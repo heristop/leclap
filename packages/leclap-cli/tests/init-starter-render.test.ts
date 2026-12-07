@@ -3,24 +3,35 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { drawtextFfmpeg, runCli } from './helpers/ffmpeg-without-drawtext';
+import { fakeFfmpegDir, runCli } from './helpers/ffmpeg-without-drawtext';
 
-const real = drawtextFfmpeg();
+function anyFfmpeg(): string | null {
+  try {
+    return execFileSync('which', ['ffmpeg'], { encoding: 'utf8' }).trim() || null;
+  } catch {
+    return null;
+  }
+}
 
-it('has a drawtext-capable FFmpeg to render the starter with (required in CI)', () => {
+const real = anyFfmpeg();
+
+it('has an FFmpeg to render the starter with (required in CI)', () => {
   expect(real !== null || !process.env.CI).toBe(true);
 });
 
-// The starter's "Hello, LeClap" title must be in the rendered video: a render without drawtext used to ship a
-// blank navy card and report success.
+// The starter's "Hello, LeClap" title is an html layer, so it must be in the rendered video even on an FFmpeg
+// without drawtext (no libfreetype): the fake below hides drawtext and fails any command that uses it.
 describe.skipIf(real === null)('the init starter render', () => {
-  it('draws its title in the centre of the frame at 1.5 s', async () => {
+  it('draws its title in the centre of the frame at 1.5 s with no drawtext', async () => {
     const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'leclap-init-render-'));
     const init = await runCli(['init', 'demo', '--yes', '--no-mcp'], { cwd });
     expect(init.code, init.stderr).toBe(0);
 
     const project = path.join(cwd, 'demo');
-    const rendered = await runCli(['render', 'template.json', '-o', 'out.mp4'], { cwd: project });
+    const rendered = await runCli(['render', 'template.json', '-o', 'out.mp4'], {
+      cwd: project,
+      pathPrefix: fakeFfmpegDir(real as string),
+    });
     expect(rendered.code, rendered.stderr).toBe(0);
 
     const raw = execFileSync(

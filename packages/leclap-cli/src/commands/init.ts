@@ -60,24 +60,59 @@ export interface StarterOptions {
   packageManager?: PackageManager;
 }
 
-// A title card that renders with no external media — `BebasNeue.ttf` resolves from the engine's
-// bundled fonts.
+// A title card that renders with no external media. The title is an HTML layer, drawn by the engine into a PNG
+// with its bundled Bebas Neue and Rubik faces, so it needs no FFmpeg drawtext (libfreetype).
+const STARTER_CARD_CSS =
+  '.card { position: relative; display: flex; width: 100%; height: 100% } ' +
+  '.frame { position: absolute; left: 44px; top: 44px; right: 44px; bottom: 44px; border: 1px solid #2c4057 } ' +
+  '.stack { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: flex; flex-direction: column; ' +
+  'align-items: center; justify-content: center } ' +
+  '.kicker { color: #8fa8ff; font: 500 22px Rubik; letter-spacing: 8px; text-transform: uppercase } ' +
+  '.title { margin-top: 18px; color: #ffffff; font: 180px Bebas Neue; letter-spacing: 6px; line-height: 1 } ' +
+  '.rule { margin-top: 24px; width: 96px; height: 5px; background: #8fa8ff }';
+
 function starterTemplate(creativeDirection?: string) {
   const meta = starterMeta(creativeDirection);
   const titleCard = {
     name: 'title',
     type: 'color_background',
     options: { backgroundColor: '#0d1b2a', duration: 3 },
-    filters: [
+    inputs: [
       {
-        type: 'drawtext',
-        values: {
-          text: { en: 'Hello, LeClap' },
-          fontcolor: '#ffffff',
-          fontsize: 96,
-          x: '(w-text_w)/2',
-          y: '(h-text_h)/2',
-          fontfile: 'BebasNeue.ttf',
+        name: 'title_card',
+        type: 'html',
+        html:
+          '<div class="card"><div class="frame"></div><div class="stack">' +
+          '<div class="kicker" data-motion="kicker">Your first video</div>' +
+          '<div class="title" data-motion="title">Hello, LeClap</div>' +
+          '<div class="rule" data-motion="rule"></div></div></div>',
+        css: STARTER_CARD_CSS,
+        width: 1280,
+        height: 720,
+        options: { position: '0:0' },
+        motion: {
+          kicker: {
+            opacity: [
+              { t: 0, v: 0 },
+              { t: 0.4, v: 1 },
+            ],
+          },
+          title: {
+            y: [
+              { t: 0.1, v: 36 },
+              { t: 0.7, v: 0, ease: 'ease-out-cubic' },
+            ],
+            opacity: [
+              { t: 0.1, v: 0 },
+              { t: 0.7, v: 1, ease: 'ease-out-cubic' },
+            ],
+          },
+          rule: {
+            opacity: [
+              { t: 0.5, v: 0 },
+              { t: 0.9, v: 1 },
+            ],
+          },
         },
       },
     ],
@@ -147,7 +182,7 @@ ${install}
 ${run}
 \`\`\`
 
-Needs an FFmpeg with drawtext (libfreetype). Run \`npx leclap diagnose\` if \`leclap render\` stops on drawtext.
+Needs FFmpeg on your PATH. Run \`npx leclap diagnose\` if \`leclap render\` stops.
 
 ## Creative direction
 

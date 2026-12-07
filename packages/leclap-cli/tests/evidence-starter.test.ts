@@ -39,6 +39,8 @@ describe('evidence starter', () => {
     expect(skill).toContain(
       'pnpm exec leclap render evidence --content pr/content.json --poster --qc --pr-block gitlab -o pr/out/evidence.mp4'
     );
+    expect(skill).toContain('an FFmpeg with `libwebp`, for the poster and preview, must be on PATH');
+    expect(skill).not.toContain('drawtext');
     expect(skill).toContain('attach-gitlab.mjs');
     expect(skill).not.toContain('attach-github.js');
     expect(skill).not.toMatch(/build\.py|wrap\.py|python/i);

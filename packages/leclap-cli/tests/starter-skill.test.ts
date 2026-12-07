@@ -47,6 +47,11 @@ describe('starterSkill', () => {
     expect(skill).toMatch(/transition.+look.+grade.+motion/s);
   });
 
+  it('draws text as an html layer rather than a drawtext filter', () => {
+    expect(skill).toMatch(/text.+html layer/is);
+    expect(skill).toMatch(/not.+drawtext/is);
+  });
+
   it('warns that a non-cut transition forces a full re-encode', () => {
     expect(skill).toMatch(/re-encode/i);
     expect(skill).toMatch(/stream[- ]copy/i);

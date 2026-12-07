@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- `leclap init` starts a project with its title drawn as an HTML layer (Bebas Neue and Rubik, a short entrance) instead of a `drawtext` filter, so the starter renders on an FFmpeg without libfreetype. The README and the agent skill it writes no longer ask for `drawtext`, and the evidence skill asks only for `libwebp` (poster and preview).
+
 ## [0.8.0] - 2026-12-07
 
 ### Added

@@ -155,7 +155,7 @@ export function evidenceSkill(traits: RepositoryTraits): string {
     '',
     '## Record',
     '',
-    `Install the tools once: \`${installCommand(runner)}\` (an FFmpeg with \`drawtext\` and \`libwebp\` must be on PATH).`,
+    `Install the tools once: \`${installCommand(runner)}\` (an FFmpeg with \`libwebp\`, for the poster and preview, must be on PATH).`,
     '',
     `Copy these files of [the recipes](${RECIPES}) into \`evidence/\`: ${recipeFiles(host)
       .map((file) => `\`${file}\``)

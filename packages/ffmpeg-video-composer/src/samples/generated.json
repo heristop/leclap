@@ -28519,6 +28519,10 @@
                   "at": "{{ headerXY.0 }}:{{ headerXY.1 }}"
                 },
                 {
+                  "$when": "cornerMark",
+                  "at": "24:{{ headerTop }}"
+                },
+                {
                   "at": "{{ headerPosition }}"
                 }
               ]
@@ -28535,6 +28539,24 @@
               40
             ],
             "headerPosition": "76:22",
+            "headerTop": 22,
+            "headerReach": 1224,
+            "headerFrame": {
+              "$first": [
+                {
+                  "$when": [
+                    "cornerMark",
+                    "!headerXY"
+                  ],
+                  "width": "{{ headerReach }}",
+                  "css": " .h { box-sizing: border-box; padding-left: {{ cornerMark.position.0 }}px; border-left: {{ cornerMark.width }}px solid transparent }"
+                },
+                {
+                  "width": "{{ headerSize.0 }}",
+                  "css": ""
+                }
+              ]
+            },
             "headerDirection": "row",
             "headerAlign": "center",
             "headerJustify": "space-between",
@@ -28835,7 +28857,7 @@
             "styles": {
               "text": ".t { display: flex; flex-direction: column; width: {{ textSize.0 }}px; height: {{ textSize.1 }}px } .title { margin: 0; font: {{ titleWeight }} {{ titleSize }}px {{ displayFont }}{{ fallbackStack.css }}; line-height: {{ titleLeading }}px; letter-spacing: {{ titleSpacing }}px; color: {{ ink }}; line-clamp: {{ titleLines }}{{ wrapAll.css }} } .desc { margin: {{ descMargin }}px 0 0; font: {{ descWeight }} {{ descSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ descLeading }}px; color: {{ inkSubtle }}; line-clamp: {{ descLines }}{{ wrapAll.css }} }",
               "callout": ".cw { display: flex; flex-direction: column; justify-content: flex-end; width: {{ calloutBox.0 }}px; height: {{ calloutBox.1 }}px } .c { display: flex; align-items: center; justify-content: center; min-height: {{ calloutSize.1 }}px; padding: 4px 10px; border-radius: {{ calloutRadius }}px; color: {{ calloutInkPick.color }}; font: {{ calloutWeight }} {{ calloutFontSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-clamp: {{ calloutLines }}; line-height: {{ calloutLeading }}px; text-align: center } .before { background-color: {{ beforeCalloutColorPick.color }} } .after { background-color: {{ afterCalloutColorPick.color }} }",
-              "header": ".h { display: flex; flex-direction: {{ headerDirection }}; align-items: {{ headerAlign }}; justify-content: {{ headerJustify }}; gap: {{ headerGap }}px; width: {{ headerSize.0 }}px; height: {{ headerSize.1 }}px } .p { font: {{ productWeight }} {{ productSize }}px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: {{ productSpacing }}px; color: {{ ink }} } .k { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ neutral }} } .v { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ inkSubtle }} }",
+              "header": ".h { display: flex; flex-direction: {{ headerDirection }}; align-items: {{ headerAlign }}; justify-content: {{ headerJustify }}; gap: {{ headerGap }}px; width: {{ headerFrame.width }}px; height: {{ headerSize.1 }}px } .p { font: {{ productWeight }} {{ productSize }}px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: {{ productSpacing }}px; color: {{ ink }} } .k { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ neutral }} } .v { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ inkSubtle }} }",
               "row": ".r { display: flex; align-items: flex-start; width: 100%; height: {{ labelHeight }}px } .b { display: flex; flex-shrink: 0; justify-content: center; align-items: center; width: {{ rowBadgeWidth }}px; height: {{ labelHeight }}px; padding-bottom: 2px; border-radius: {{ rowBadgeRadius }}px; font: {{ rowBadgeWeight }} {{ labelSize }}px {{ labelFont }}{{ fallbackStack.css }}; color: {{ labelInkPick.color }} } .before { background-color: {{ before }} } .after { background-color: {{ after }} } .t { margin-left: {{ rowGap }}px; font: {{ rowTitleWeight }} {{ titleSize }}px {{ displayFont }}{{ fallbackStack.css }}; line-height: 30px; color: {{ ink }}; line-clamp: 1{{ wrapAll.css }} } .g { flex-grow: 1 } .co { display: flex; flex-direction: row-reverse; align-items: center; height: {{ labelHeight }}px; margin-top: {{ rowCalloutTop }}px; gap: {{ rowMarkGap }}px; font: {{ rowCalloutWeight }} {{ calloutFontSize }}px {{ monoFont }}{{ fallbackStack.css }} } .sq { width: {{ rowMarkSize }}px; height: {{ rowMarkSize }}px; border-width: {{ rowMarkStroke }}px; border-style: solid } .cb { color: {{ before }}; border-color: {{ before }} } .ca { color: {{ after }}; border-color: {{ after }} }",
               "rowText": ".t { display: flex; flex-direction: column; width: 100%; height: {{ rowTextHeight }}px } .desc { margin: 0; font: {{ descWeight }} {{ descSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ descLeading }}px; color: {{ inkSubtle }}; line-clamp: {{ descLines }}{{ wrapLegacy.css }} }",
               "column": ".c { display: flex; flex-direction: column; width: {{ columnSize.0 }}px; height: {{ columnSize.1 }}px } .b { display: flex; justify-content: center; align-items: center; width: {{ rowBadgeWidth }}px; height: {{ labelHeight }}px; border-radius: {{ columnBadgeRadius }}px; font: {{ rowBadgeWeight }} {{ labelSize }}px {{ labelFont }}{{ fallbackStack.css }}; color: {{ labelInkPick.color }} } .before { background-color: {{ before }} } .after { background-color: {{ after }} } .title { margin: {{ columnGaps.0 }}px 0 0; font: {{ titleWeight }} {{ titleSize }}px {{ displayFont }}{{ fallbackStack.css }}; line-height: {{ titleLeading }}px; color: {{ ink }}; line-clamp: {{ titleLines }}{{ wrapLegacy.css }} } .desc { margin: {{ columnGaps.1 }}px 0 0; font: {{ descWeight }} {{ descSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ descLeading }}px; color: {{ inkSubtle }}; line-clamp: {{ descLines }}{{ wrapAll.css }} } .co { display: flex; align-items: center; margin-top: {{ columnGaps.2 }}px; gap: {{ rowMarkGap }}px; font: {{ rowCalloutWeight }} {{ calloutFontSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ ink }} } .sq { width: {{ rowMarkSize }}px; height: {{ rowMarkSize }}px; border-width: {{ rowMarkStroke }}px; border-style: solid } .cb { border-color: {{ before }} } .ca { border-color: {{ after }} }",
@@ -28911,7 +28933,8 @@
                 "header",
                 "icon",
                 "showIcon",
-                "!headerBand"
+                "!headerBand",
+                "!cornerMark"
               ],
               "name": "header_icon",
               "type": "image",
@@ -28928,10 +28951,10 @@
               ],
               "name": "header",
               "type": "html",
-              "width": "{{ headerSize.0 }}",
+              "width": "{{ headerFrame.width }}",
               "height": "{{ headerSize.1 }}",
               "html": "<div class=\"h\">{{ productItem.html }}{{ ticketItem.html }}{{ viewportItem.html }}{{ metaItem.html }}{{ signatureItem.html }}</div>",
-              "css": "{{ styles.header }}{{ signatureStyle.css }}{{ metaStyle.css }}{{ productColorStyle.css }}",
+              "css": "{{ styles.header }}{{ signatureStyle.css }}{{ metaStyle.css }}{{ productColorStyle.css }}{{ headerFrame.css }}",
               "options": {
                 "position": "{{ headerPlace.at }}"
               }
@@ -29589,6 +29612,8 @@
                 40
               ],
               "headerPosition": "76:32",
+              "headerTop": 32,
+              "headerReach": 664,
               "iconPosition": "32:36",
               "textSize": [
                 312,
@@ -29628,6 +29653,8 @@
                 72
               ],
               "headerPosition": "76:8",
+              "headerTop": 8,
+              "headerReach": 288,
               "headerDirection": "column",
               "headerAlign": "flex-start",
               "headerJustify": "flex-start",
@@ -29658,6 +29685,8 @@
             },
             "landscapeCapturesHouse": {
               "headerPosition": "76:28",
+              "headerTop": 28,
+              "headerReach": 1224,
               "iconPosition": "32:32"
             },
             "portraitCapturesHouse": {
@@ -29670,6 +29699,8 @@
                 72
               ],
               "headerPosition": "76:8",
+              "headerTop": 8,
+              "headerReach": 288,
               "headerDirection": "column",
               "headerAlign": "flex-start",
               "headerJustify": "flex-start",
@@ -30564,6 +30595,10 @@
                   "at": "{{ headerXY.0 }}:{{ headerXY.1 }}"
                 },
                 {
+                  "$when": "cornerMark",
+                  "at": "24:{{ headerTop }}"
+                },
+                {
                   "at": "{{ headerPosition }}"
                 }
               ]
@@ -30580,6 +30615,24 @@
               40
             ],
             "headerPosition": "76:22",
+            "headerTop": 22,
+            "headerReach": 1224,
+            "headerFrame": {
+              "$first": [
+                {
+                  "$when": [
+                    "cornerMark",
+                    "!headerXY"
+                  ],
+                  "width": "{{ headerReach }}",
+                  "css": " .h { box-sizing: border-box; padding-left: {{ cornerMark.position.0 }}px; border-left: {{ cornerMark.width }}px solid transparent }"
+                },
+                {
+                  "width": "{{ headerSize.0 }}",
+                  "css": ""
+                }
+              ]
+            },
             "headerDirection": "row",
             "headerAlign": "center",
             "headerJustify": "space-between",
@@ -30606,7 +30659,7 @@
             "bandTop": 17,
             "bandInset": 24,
             "styles": {
-              "header": ".h { display: flex; flex-direction: {{ headerDirection }}; align-items: {{ headerAlign }}; justify-content: {{ headerJustify }}; gap: {{ headerGap }}px; width: {{ headerSize.0 }}px; height: {{ headerSize.1 }}px } .p { font: {{ productWeight }} {{ productSize }}px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: {{ productSpacing }}px; color: {{ ink }} } .k { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ neutral }} } .v { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ inkSubtle }} }",
+              "header": ".h { display: flex; flex-direction: {{ headerDirection }}; align-items: {{ headerAlign }}; justify-content: {{ headerJustify }}; gap: {{ headerGap }}px; width: {{ headerFrame.width }}px; height: {{ headerSize.1 }}px } .p { font: {{ productWeight }} {{ productSize }}px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: {{ productSpacing }}px; color: {{ ink }} } .k { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ neutral }} } .v { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ inkSubtle }} }",
               "band": ".hb { display: flex; align-items: baseline; width: {{ frameSize.0 }}px; height: 57px; padding: {{ bandTop }}px {{ bandInset }}px 0; border-bottom: 1px solid {{ paneBorderColor }} } .i { width: {{ iconSize }}px; margin-right: 12px } .p { font: 700 18px {{ displayFont }}{{ fallbackStack.css }}; color: {{ ink }} } .k { margin-left: 16px; font: 500 14px {{ monoFont }}{{ fallbackStack.css }}; color: {{ neutral }} } .g { flex-grow: 1 } .m { font: 500 12px {{ monoFont }}{{ fallbackStack.css }}; color: {{ inkFaint }}; text-transform: uppercase } .d { margin: 0 5px }",
               "caption": ".cap { display: flex; flex-direction: {{ captionDirection }}; justify-content: {{ captionJustify }}; gap: {{ captionGap }}px; width: {{ captionSize.0 }}px; height: {{ captionSize.1 }}px } .n { width: {{ counterWidth }}px; padding-top: {{ counterPad }}px; font: {{ metaWeight }} {{ counterSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ inkSubtle }} } .t { margin: 0; font: {{ captionWeight }} {{ captionTextSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ captionLeading }}px; color: {{ ink }}; line-clamp: {{ captionLines }} }"
             },
@@ -30667,7 +30720,8 @@
                 "header",
                 "icon",
                 "showIcon",
-                "!headerBand"
+                "!headerBand",
+                "!cornerMark"
               ],
               "name": "header_icon",
               "type": "image",
@@ -30684,10 +30738,10 @@
               ],
               "name": "header",
               "type": "html",
-              "width": "{{ headerSize.0 }}",
+              "width": "{{ headerFrame.width }}",
               "height": "{{ headerSize.1 }}",
               "html": "<div class=\"h\">{{ productItem.html }}{{ ticketItem.html }}{{ viewportItem.html }}{{ metaItem.html }}{{ signatureItem.html }}</div>",
-              "css": "{{ styles.header }}{{ signatureStyle.css }}{{ metaStyle.css }}{{ productColorStyle.css }}",
+              "css": "{{ styles.header }}{{ signatureStyle.css }}{{ metaStyle.css }}{{ productColorStyle.css }}{{ headerFrame.css }}",
               "options": {
                 "position": "{{ headerPlace.at }}"
               }
@@ -30941,6 +30995,8 @@
             "landscapeCaptures": {},
             "landscapeCapturesHouse": {
               "headerPosition": "76:28",
+              "headerTop": 28,
+              "headerReach": 1224,
               "iconPosition": "32:32"
             },
             "portraitCaptures": {
@@ -30957,6 +31013,8 @@
                 72
               ],
               "headerPosition": "76:8",
+              "headerTop": 8,
+              "headerReach": 288,
               "headerDirection": "column",
               "headerAlign": "flex-start",
               "headerJustify": "flex-start",
@@ -30989,6 +31047,8 @@
                 40
               ],
               "headerPosition": "76:32",
+              "headerTop": 32,
+              "headerReach": 664,
               "captionPosition": "32:868",
               "captionSize": [
                 656,
@@ -31016,6 +31076,8 @@
                 72
               ],
               "headerPosition": "76:8",
+              "headerTop": 8,
+              "headerReach": 288,
               "headerDirection": "column",
               "headerAlign": "flex-start",
               "headerJustify": "flex-start",
@@ -35308,6 +35370,10 @@
                   "at": "{{ headerXY.0 }}:{{ headerXY.1 }}"
                 },
                 {
+                  "$when": "cornerMark",
+                  "at": "24:{{ headerTop }}"
+                },
+                {
                   "at": "{{ headerPosition }}"
                 }
               ]
@@ -35324,6 +35390,24 @@
               40
             ],
             "headerPosition": "76:22",
+            "headerTop": 22,
+            "headerReach": 1224,
+            "headerFrame": {
+              "$first": [
+                {
+                  "$when": [
+                    "cornerMark",
+                    "!headerXY"
+                  ],
+                  "width": "{{ headerReach }}",
+                  "css": " .h { box-sizing: border-box; padding-left: {{ cornerMark.position.0 }}px; border-left: {{ cornerMark.width }}px solid transparent }"
+                },
+                {
+                  "width": "{{ headerSize.0 }}",
+                  "css": ""
+                }
+              ]
+            },
             "headerDirection": "row",
             "headerAlign": "center",
             "headerJustify": "space-between",
@@ -35624,7 +35708,7 @@
             "styles": {
               "text": ".t { display: flex; flex-direction: column; width: {{ textSize.0 }}px; height: {{ textSize.1 }}px } .title { margin: 0; font: {{ titleWeight }} {{ titleSize }}px {{ displayFont }}{{ fallbackStack.css }}; line-height: {{ titleLeading }}px; letter-spacing: {{ titleSpacing }}px; color: {{ ink }}; line-clamp: {{ titleLines }}{{ wrapAll.css }} } .desc { margin: {{ descMargin }}px 0 0; font: {{ descWeight }} {{ descSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ descLeading }}px; color: {{ inkSubtle }}; line-clamp: {{ descLines }}{{ wrapAll.css }} }",
               "callout": ".cw { display: flex; flex-direction: column; justify-content: flex-end; width: {{ calloutBox.0 }}px; height: {{ calloutBox.1 }}px } .c { display: flex; align-items: center; justify-content: center; min-height: {{ calloutSize.1 }}px; padding: 4px 10px; border-radius: {{ calloutRadius }}px; color: {{ calloutInkPick.color }}; font: {{ calloutWeight }} {{ calloutFontSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-clamp: {{ calloutLines }}; line-height: {{ calloutLeading }}px; text-align: center } .before { background-color: {{ beforeCalloutColorPick.color }} } .after { background-color: {{ afterCalloutColorPick.color }} }",
-              "header": ".h { display: flex; flex-direction: {{ headerDirection }}; align-items: {{ headerAlign }}; justify-content: {{ headerJustify }}; gap: {{ headerGap }}px; width: {{ headerSize.0 }}px; height: {{ headerSize.1 }}px } .p { font: {{ productWeight }} {{ productSize }}px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: {{ productSpacing }}px; color: {{ ink }} } .k { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ neutral }} } .v { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ inkSubtle }} }",
+              "header": ".h { display: flex; flex-direction: {{ headerDirection }}; align-items: {{ headerAlign }}; justify-content: {{ headerJustify }}; gap: {{ headerGap }}px; width: {{ headerFrame.width }}px; height: {{ headerSize.1 }}px } .p { font: {{ productWeight }} {{ productSize }}px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: {{ productSpacing }}px; color: {{ ink }} } .k { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ neutral }} } .v { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ inkSubtle }} }",
               "row": ".r { display: flex; align-items: flex-start; width: 100%; height: {{ labelHeight }}px } .b { display: flex; flex-shrink: 0; justify-content: center; align-items: center; width: {{ rowBadgeWidth }}px; height: {{ labelHeight }}px; padding-bottom: 2px; border-radius: {{ rowBadgeRadius }}px; font: {{ rowBadgeWeight }} {{ labelSize }}px {{ labelFont }}{{ fallbackStack.css }}; color: {{ labelInkPick.color }} } .before { background-color: {{ before }} } .after { background-color: {{ after }} } .t { margin-left: {{ rowGap }}px; font: {{ rowTitleWeight }} {{ titleSize }}px {{ displayFont }}{{ fallbackStack.css }}; line-height: 30px; color: {{ ink }}; line-clamp: 1{{ wrapAll.css }} } .g { flex-grow: 1 } .co { display: flex; flex-direction: row-reverse; align-items: center; height: {{ labelHeight }}px; margin-top: {{ rowCalloutTop }}px; gap: {{ rowMarkGap }}px; font: {{ rowCalloutWeight }} {{ calloutFontSize }}px {{ monoFont }}{{ fallbackStack.css }} } .sq { width: {{ rowMarkSize }}px; height: {{ rowMarkSize }}px; border-width: {{ rowMarkStroke }}px; border-style: solid } .cb { color: {{ before }}; border-color: {{ before }} } .ca { color: {{ after }}; border-color: {{ after }} }",
               "rowText": ".t { display: flex; flex-direction: column; width: 100%; height: {{ rowTextHeight }}px } .desc { margin: 0; font: {{ descWeight }} {{ descSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ descLeading }}px; color: {{ inkSubtle }}; line-clamp: {{ descLines }}{{ wrapLegacy.css }} }",
               "column": ".c { display: flex; flex-direction: column; width: {{ columnSize.0 }}px; height: {{ columnSize.1 }}px } .b { display: flex; justify-content: center; align-items: center; width: {{ rowBadgeWidth }}px; height: {{ labelHeight }}px; border-radius: {{ columnBadgeRadius }}px; font: {{ rowBadgeWeight }} {{ labelSize }}px {{ labelFont }}{{ fallbackStack.css }}; color: {{ labelInkPick.color }} } .before { background-color: {{ before }} } .after { background-color: {{ after }} } .title { margin: {{ columnGaps.0 }}px 0 0; font: {{ titleWeight }} {{ titleSize }}px {{ displayFont }}{{ fallbackStack.css }}; line-height: {{ titleLeading }}px; color: {{ ink }}; line-clamp: {{ titleLines }}{{ wrapLegacy.css }} } .desc { margin: {{ columnGaps.1 }}px 0 0; font: {{ descWeight }} {{ descSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ descLeading }}px; color: {{ inkSubtle }}; line-clamp: {{ descLines }}{{ wrapAll.css }} } .co { display: flex; align-items: center; margin-top: {{ columnGaps.2 }}px; gap: {{ rowMarkGap }}px; font: {{ rowCalloutWeight }} {{ calloutFontSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ ink }} } .sq { width: {{ rowMarkSize }}px; height: {{ rowMarkSize }}px; border-width: {{ rowMarkStroke }}px; border-style: solid } .cb { border-color: {{ before }} } .ca { border-color: {{ after }} }",
@@ -35700,7 +35784,8 @@
                 "header",
                 "icon",
                 "showIcon",
-                "!headerBand"
+                "!headerBand",
+                "!cornerMark"
               ],
               "name": "header_icon",
               "type": "image",
@@ -35717,10 +35802,10 @@
               ],
               "name": "header",
               "type": "html",
-              "width": "{{ headerSize.0 }}",
+              "width": "{{ headerFrame.width }}",
               "height": "{{ headerSize.1 }}",
               "html": "<div class=\"h\">{{ productItem.html }}{{ ticketItem.html }}{{ viewportItem.html }}{{ metaItem.html }}{{ signatureItem.html }}</div>",
-              "css": "{{ styles.header }}{{ signatureStyle.css }}{{ metaStyle.css }}{{ productColorStyle.css }}",
+              "css": "{{ styles.header }}{{ signatureStyle.css }}{{ metaStyle.css }}{{ productColorStyle.css }}{{ headerFrame.css }}",
               "options": {
                 "position": "{{ headerPlace.at }}"
               }
@@ -36378,6 +36463,8 @@
                 40
               ],
               "headerPosition": "76:32",
+              "headerTop": 32,
+              "headerReach": 664,
               "iconPosition": "32:36",
               "textSize": [
                 312,
@@ -36417,6 +36504,8 @@
                 72
               ],
               "headerPosition": "76:8",
+              "headerTop": 8,
+              "headerReach": 288,
               "headerDirection": "column",
               "headerAlign": "flex-start",
               "headerJustify": "flex-start",
@@ -36447,6 +36536,8 @@
             },
             "landscapeCapturesHouse": {
               "headerPosition": "76:28",
+              "headerTop": 28,
+              "headerReach": 1224,
               "iconPosition": "32:32"
             },
             "portraitCapturesHouse": {
@@ -36459,6 +36550,8 @@
                 72
               ],
               "headerPosition": "76:8",
+              "headerTop": 8,
+              "headerReach": 288,
               "headerDirection": "column",
               "headerAlign": "flex-start",
               "headerJustify": "flex-start",
@@ -37353,6 +37446,10 @@
                   "at": "{{ headerXY.0 }}:{{ headerXY.1 }}"
                 },
                 {
+                  "$when": "cornerMark",
+                  "at": "24:{{ headerTop }}"
+                },
+                {
                   "at": "{{ headerPosition }}"
                 }
               ]
@@ -37369,6 +37466,24 @@
               40
             ],
             "headerPosition": "76:22",
+            "headerTop": 22,
+            "headerReach": 1224,
+            "headerFrame": {
+              "$first": [
+                {
+                  "$when": [
+                    "cornerMark",
+                    "!headerXY"
+                  ],
+                  "width": "{{ headerReach }}",
+                  "css": " .h { box-sizing: border-box; padding-left: {{ cornerMark.position.0 }}px; border-left: {{ cornerMark.width }}px solid transparent }"
+                },
+                {
+                  "width": "{{ headerSize.0 }}",
+                  "css": ""
+                }
+              ]
+            },
             "headerDirection": "row",
             "headerAlign": "center",
             "headerJustify": "space-between",
@@ -37395,7 +37510,7 @@
             "bandTop": 17,
             "bandInset": 24,
             "styles": {
-              "header": ".h { display: flex; flex-direction: {{ headerDirection }}; align-items: {{ headerAlign }}; justify-content: {{ headerJustify }}; gap: {{ headerGap }}px; width: {{ headerSize.0 }}px; height: {{ headerSize.1 }}px } .p { font: {{ productWeight }} {{ productSize }}px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: {{ productSpacing }}px; color: {{ ink }} } .k { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ neutral }} } .v { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ inkSubtle }} }",
+              "header": ".h { display: flex; flex-direction: {{ headerDirection }}; align-items: {{ headerAlign }}; justify-content: {{ headerJustify }}; gap: {{ headerGap }}px; width: {{ headerFrame.width }}px; height: {{ headerSize.1 }}px } .p { font: {{ productWeight }} {{ productSize }}px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: {{ productSpacing }}px; color: {{ ink }} } .k { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ neutral }} } .v { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ inkSubtle }} }",
               "band": ".hb { display: flex; align-items: baseline; width: {{ frameSize.0 }}px; height: 57px; padding: {{ bandTop }}px {{ bandInset }}px 0; border-bottom: 1px solid {{ paneBorderColor }} } .i { width: {{ iconSize }}px; margin-right: 12px } .p { font: 700 18px {{ displayFont }}{{ fallbackStack.css }}; color: {{ ink }} } .k { margin-left: 16px; font: 500 14px {{ monoFont }}{{ fallbackStack.css }}; color: {{ neutral }} } .g { flex-grow: 1 } .m { font: 500 12px {{ monoFont }}{{ fallbackStack.css }}; color: {{ inkFaint }}; text-transform: uppercase } .d { margin: 0 5px }",
               "caption": ".cap { display: flex; flex-direction: {{ captionDirection }}; justify-content: {{ captionJustify }}; gap: {{ captionGap }}px; width: {{ captionSize.0 }}px; height: {{ captionSize.1 }}px } .n { width: {{ counterWidth }}px; padding-top: {{ counterPad }}px; font: {{ metaWeight }} {{ counterSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ inkSubtle }} } .t { margin: 0; font: {{ captionWeight }} {{ captionTextSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ captionLeading }}px; color: {{ ink }}; line-clamp: {{ captionLines }} }"
             },
@@ -37456,7 +37571,8 @@
                 "header",
                 "icon",
                 "showIcon",
-                "!headerBand"
+                "!headerBand",
+                "!cornerMark"
               ],
               "name": "header_icon",
               "type": "image",
@@ -37473,10 +37589,10 @@
               ],
               "name": "header",
               "type": "html",
-              "width": "{{ headerSize.0 }}",
+              "width": "{{ headerFrame.width }}",
               "height": "{{ headerSize.1 }}",
               "html": "<div class=\"h\">{{ productItem.html }}{{ ticketItem.html }}{{ viewportItem.html }}{{ metaItem.html }}{{ signatureItem.html }}</div>",
-              "css": "{{ styles.header }}{{ signatureStyle.css }}{{ metaStyle.css }}{{ productColorStyle.css }}",
+              "css": "{{ styles.header }}{{ signatureStyle.css }}{{ metaStyle.css }}{{ productColorStyle.css }}{{ headerFrame.css }}",
               "options": {
                 "position": "{{ headerPlace.at }}"
               }
@@ -37730,6 +37846,8 @@
             "landscapeCaptures": {},
             "landscapeCapturesHouse": {
               "headerPosition": "76:28",
+              "headerTop": 28,
+              "headerReach": 1224,
               "iconPosition": "32:32"
             },
             "portraitCaptures": {
@@ -37746,6 +37864,8 @@
                 72
               ],
               "headerPosition": "76:8",
+              "headerTop": 8,
+              "headerReach": 288,
               "headerDirection": "column",
               "headerAlign": "flex-start",
               "headerJustify": "flex-start",
@@ -37778,6 +37898,8 @@
                 40
               ],
               "headerPosition": "76:32",
+              "headerTop": 32,
+              "headerReach": 664,
               "captionPosition": "32:868",
               "captionSize": [
                 656,
@@ -37805,6 +37927,8 @@
                 72
               ],
               "headerPosition": "76:8",
+              "headerTop": 8,
+              "headerReach": 288,
               "headerDirection": "column",
               "headerAlign": "flex-start",
               "headerJustify": "flex-start",
@@ -42143,6 +42267,10 @@
                   "at": "{{ headerXY.0 }}:{{ headerXY.1 }}"
                 },
                 {
+                  "$when": "cornerMark",
+                  "at": "24:{{ headerTop }}"
+                },
+                {
                   "at": "{{ headerPosition }}"
                 }
               ]
@@ -42159,6 +42287,24 @@
               40
             ],
             "headerPosition": "76:22",
+            "headerTop": 22,
+            "headerReach": 1224,
+            "headerFrame": {
+              "$first": [
+                {
+                  "$when": [
+                    "cornerMark",
+                    "!headerXY"
+                  ],
+                  "width": "{{ headerReach }}",
+                  "css": " .h { box-sizing: border-box; padding-left: {{ cornerMark.position.0 }}px; border-left: {{ cornerMark.width }}px solid transparent }"
+                },
+                {
+                  "width": "{{ headerSize.0 }}",
+                  "css": ""
+                }
+              ]
+            },
             "headerDirection": "row",
             "headerAlign": "center",
             "headerJustify": "space-between",
@@ -42459,7 +42605,7 @@
             "styles": {
               "text": ".t { display: flex; flex-direction: column; width: {{ textSize.0 }}px; height: {{ textSize.1 }}px } .title { margin: 0; font: {{ titleWeight }} {{ titleSize }}px {{ displayFont }}{{ fallbackStack.css }}; line-height: {{ titleLeading }}px; letter-spacing: {{ titleSpacing }}px; color: {{ ink }}; line-clamp: {{ titleLines }}{{ wrapAll.css }} } .desc { margin: {{ descMargin }}px 0 0; font: {{ descWeight }} {{ descSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ descLeading }}px; color: {{ inkSubtle }}; line-clamp: {{ descLines }}{{ wrapAll.css }} }",
               "callout": ".cw { display: flex; flex-direction: column; justify-content: flex-end; width: {{ calloutBox.0 }}px; height: {{ calloutBox.1 }}px } .c { display: flex; align-items: center; justify-content: center; min-height: {{ calloutSize.1 }}px; padding: 4px 10px; border-radius: {{ calloutRadius }}px; color: {{ calloutInkPick.color }}; font: {{ calloutWeight }} {{ calloutFontSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-clamp: {{ calloutLines }}; line-height: {{ calloutLeading }}px; text-align: center } .before { background-color: {{ beforeCalloutColorPick.color }} } .after { background-color: {{ afterCalloutColorPick.color }} }",
-              "header": ".h { display: flex; flex-direction: {{ headerDirection }}; align-items: {{ headerAlign }}; justify-content: {{ headerJustify }}; gap: {{ headerGap }}px; width: {{ headerSize.0 }}px; height: {{ headerSize.1 }}px } .p { font: {{ productWeight }} {{ productSize }}px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: {{ productSpacing }}px; color: {{ ink }} } .k { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ neutral }} } .v { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ inkSubtle }} }",
+              "header": ".h { display: flex; flex-direction: {{ headerDirection }}; align-items: {{ headerAlign }}; justify-content: {{ headerJustify }}; gap: {{ headerGap }}px; width: {{ headerFrame.width }}px; height: {{ headerSize.1 }}px } .p { font: {{ productWeight }} {{ productSize }}px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: {{ productSpacing }}px; color: {{ ink }} } .k { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ neutral }} } .v { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ inkSubtle }} }",
               "row": ".r { display: flex; align-items: flex-start; width: 100%; height: {{ labelHeight }}px } .b { display: flex; flex-shrink: 0; justify-content: center; align-items: center; width: {{ rowBadgeWidth }}px; height: {{ labelHeight }}px; padding-bottom: 2px; border-radius: {{ rowBadgeRadius }}px; font: {{ rowBadgeWeight }} {{ labelSize }}px {{ labelFont }}{{ fallbackStack.css }}; color: {{ labelInkPick.color }} } .before { background-color: {{ before }} } .after { background-color: {{ after }} } .t { margin-left: {{ rowGap }}px; font: {{ rowTitleWeight }} {{ titleSize }}px {{ displayFont }}{{ fallbackStack.css }}; line-height: 30px; color: {{ ink }}; line-clamp: 1{{ wrapAll.css }} } .g { flex-grow: 1 } .co { display: flex; flex-direction: row-reverse; align-items: center; height: {{ labelHeight }}px; margin-top: {{ rowCalloutTop }}px; gap: {{ rowMarkGap }}px; font: {{ rowCalloutWeight }} {{ calloutFontSize }}px {{ monoFont }}{{ fallbackStack.css }} } .sq { width: {{ rowMarkSize }}px; height: {{ rowMarkSize }}px; border-width: {{ rowMarkStroke }}px; border-style: solid } .cb { color: {{ before }}; border-color: {{ before }} } .ca { color: {{ after }}; border-color: {{ after }} }",
               "rowText": ".t { display: flex; flex-direction: column; width: 100%; height: {{ rowTextHeight }}px } .desc { margin: 0; font: {{ descWeight }} {{ descSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ descLeading }}px; color: {{ inkSubtle }}; line-clamp: {{ descLines }}{{ wrapLegacy.css }} }",
               "column": ".c { display: flex; flex-direction: column; width: {{ columnSize.0 }}px; height: {{ columnSize.1 }}px } .b { display: flex; justify-content: center; align-items: center; width: {{ rowBadgeWidth }}px; height: {{ labelHeight }}px; border-radius: {{ columnBadgeRadius }}px; font: {{ rowBadgeWeight }} {{ labelSize }}px {{ labelFont }}{{ fallbackStack.css }}; color: {{ labelInkPick.color }} } .before { background-color: {{ before }} } .after { background-color: {{ after }} } .title { margin: {{ columnGaps.0 }}px 0 0; font: {{ titleWeight }} {{ titleSize }}px {{ displayFont }}{{ fallbackStack.css }}; line-height: {{ titleLeading }}px; color: {{ ink }}; line-clamp: {{ titleLines }}{{ wrapLegacy.css }} } .desc { margin: {{ columnGaps.1 }}px 0 0; font: {{ descWeight }} {{ descSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ descLeading }}px; color: {{ inkSubtle }}; line-clamp: {{ descLines }}{{ wrapAll.css }} } .co { display: flex; align-items: center; margin-top: {{ columnGaps.2 }}px; gap: {{ rowMarkGap }}px; font: {{ rowCalloutWeight }} {{ calloutFontSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ ink }} } .sq { width: {{ rowMarkSize }}px; height: {{ rowMarkSize }}px; border-width: {{ rowMarkStroke }}px; border-style: solid } .cb { border-color: {{ before }} } .ca { border-color: {{ after }} }",
@@ -42535,7 +42681,8 @@
                 "header",
                 "icon",
                 "showIcon",
-                "!headerBand"
+                "!headerBand",
+                "!cornerMark"
               ],
               "name": "header_icon",
               "type": "image",
@@ -42552,10 +42699,10 @@
               ],
               "name": "header",
               "type": "html",
-              "width": "{{ headerSize.0 }}",
+              "width": "{{ headerFrame.width }}",
               "height": "{{ headerSize.1 }}",
               "html": "<div class=\"h\">{{ productItem.html }}{{ ticketItem.html }}{{ viewportItem.html }}{{ metaItem.html }}{{ signatureItem.html }}</div>",
-              "css": "{{ styles.header }}{{ signatureStyle.css }}{{ metaStyle.css }}{{ productColorStyle.css }}",
+              "css": "{{ styles.header }}{{ signatureStyle.css }}{{ metaStyle.css }}{{ productColorStyle.css }}{{ headerFrame.css }}",
               "options": {
                 "position": "{{ headerPlace.at }}"
               }
@@ -43213,6 +43360,8 @@
                 40
               ],
               "headerPosition": "76:32",
+              "headerTop": 32,
+              "headerReach": 664,
               "iconPosition": "32:36",
               "textSize": [
                 312,
@@ -43252,6 +43401,8 @@
                 72
               ],
               "headerPosition": "76:8",
+              "headerTop": 8,
+              "headerReach": 288,
               "headerDirection": "column",
               "headerAlign": "flex-start",
               "headerJustify": "flex-start",
@@ -43282,6 +43433,8 @@
             },
             "landscapeCapturesHouse": {
               "headerPosition": "76:28",
+              "headerTop": 28,
+              "headerReach": 1224,
               "iconPosition": "32:32"
             },
             "portraitCapturesHouse": {
@@ -43294,6 +43447,8 @@
                 72
               ],
               "headerPosition": "76:8",
+              "headerTop": 8,
+              "headerReach": 288,
               "headerDirection": "column",
               "headerAlign": "flex-start",
               "headerJustify": "flex-start",
@@ -44188,6 +44343,10 @@
                   "at": "{{ headerXY.0 }}:{{ headerXY.1 }}"
                 },
                 {
+                  "$when": "cornerMark",
+                  "at": "24:{{ headerTop }}"
+                },
+                {
                   "at": "{{ headerPosition }}"
                 }
               ]
@@ -44204,6 +44363,24 @@
               40
             ],
             "headerPosition": "76:22",
+            "headerTop": 22,
+            "headerReach": 1224,
+            "headerFrame": {
+              "$first": [
+                {
+                  "$when": [
+                    "cornerMark",
+                    "!headerXY"
+                  ],
+                  "width": "{{ headerReach }}",
+                  "css": " .h { box-sizing: border-box; padding-left: {{ cornerMark.position.0 }}px; border-left: {{ cornerMark.width }}px solid transparent }"
+                },
+                {
+                  "width": "{{ headerSize.0 }}",
+                  "css": ""
+                }
+              ]
+            },
             "headerDirection": "row",
             "headerAlign": "center",
             "headerJustify": "space-between",
@@ -44230,7 +44407,7 @@
             "bandTop": 17,
             "bandInset": 24,
             "styles": {
-              "header": ".h { display: flex; flex-direction: {{ headerDirection }}; align-items: {{ headerAlign }}; justify-content: {{ headerJustify }}; gap: {{ headerGap }}px; width: {{ headerSize.0 }}px; height: {{ headerSize.1 }}px } .p { font: {{ productWeight }} {{ productSize }}px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: {{ productSpacing }}px; color: {{ ink }} } .k { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ neutral }} } .v { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ inkSubtle }} }",
+              "header": ".h { display: flex; flex-direction: {{ headerDirection }}; align-items: {{ headerAlign }}; justify-content: {{ headerJustify }}; gap: {{ headerGap }}px; width: {{ headerFrame.width }}px; height: {{ headerSize.1 }}px } .p { font: {{ productWeight }} {{ productSize }}px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: {{ productSpacing }}px; color: {{ ink }} } .k { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ neutral }} } .v { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ inkSubtle }} }",
               "band": ".hb { display: flex; align-items: baseline; width: {{ frameSize.0 }}px; height: 57px; padding: {{ bandTop }}px {{ bandInset }}px 0; border-bottom: 1px solid {{ paneBorderColor }} } .i { width: {{ iconSize }}px; margin-right: 12px } .p { font: 700 18px {{ displayFont }}{{ fallbackStack.css }}; color: {{ ink }} } .k { margin-left: 16px; font: 500 14px {{ monoFont }}{{ fallbackStack.css }}; color: {{ neutral }} } .g { flex-grow: 1 } .m { font: 500 12px {{ monoFont }}{{ fallbackStack.css }}; color: {{ inkFaint }}; text-transform: uppercase } .d { margin: 0 5px }",
               "caption": ".cap { display: flex; flex-direction: {{ captionDirection }}; justify-content: {{ captionJustify }}; gap: {{ captionGap }}px; width: {{ captionSize.0 }}px; height: {{ captionSize.1 }}px } .n { width: {{ counterWidth }}px; padding-top: {{ counterPad }}px; font: {{ metaWeight }} {{ counterSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ inkSubtle }} } .t { margin: 0; font: {{ captionWeight }} {{ captionTextSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ captionLeading }}px; color: {{ ink }}; line-clamp: {{ captionLines }} }"
             },
@@ -44291,7 +44468,8 @@
                 "header",
                 "icon",
                 "showIcon",
-                "!headerBand"
+                "!headerBand",
+                "!cornerMark"
               ],
               "name": "header_icon",
               "type": "image",
@@ -44308,10 +44486,10 @@
               ],
               "name": "header",
               "type": "html",
-              "width": "{{ headerSize.0 }}",
+              "width": "{{ headerFrame.width }}",
               "height": "{{ headerSize.1 }}",
               "html": "<div class=\"h\">{{ productItem.html }}{{ ticketItem.html }}{{ viewportItem.html }}{{ metaItem.html }}{{ signatureItem.html }}</div>",
-              "css": "{{ styles.header }}{{ signatureStyle.css }}{{ metaStyle.css }}{{ productColorStyle.css }}",
+              "css": "{{ styles.header }}{{ signatureStyle.css }}{{ metaStyle.css }}{{ productColorStyle.css }}{{ headerFrame.css }}",
               "options": {
                 "position": "{{ headerPlace.at }}"
               }
@@ -44565,6 +44743,8 @@
             "landscapeCaptures": {},
             "landscapeCapturesHouse": {
               "headerPosition": "76:28",
+              "headerTop": 28,
+              "headerReach": 1224,
               "iconPosition": "32:32"
             },
             "portraitCaptures": {
@@ -44581,6 +44761,8 @@
                 72
               ],
               "headerPosition": "76:8",
+              "headerTop": 8,
+              "headerReach": 288,
               "headerDirection": "column",
               "headerAlign": "flex-start",
               "headerJustify": "flex-start",
@@ -44613,6 +44795,8 @@
                 40
               ],
               "headerPosition": "76:32",
+              "headerTop": 32,
+              "headerReach": 664,
               "captionPosition": "32:868",
               "captionSize": [
                 656,
@@ -44640,6 +44824,8 @@
                 72
               ],
               "headerPosition": "76:8",
+              "headerTop": 8,
+              "headerReach": 288,
               "headerDirection": "column",
               "headerAlign": "flex-start",
               "headerJustify": "flex-start",

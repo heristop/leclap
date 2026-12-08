@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import { container } from 'tsyringe';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as htmlRasteriser from '@/platform/html/html-rasteriser-browser';
 import type { HtmlWasm } from '@/core/html/html-engine';
 import { expandSectionsSafe } from '@/core/expand-sections';
 import { encodeArgs } from '@/core/poster/poster-plan';
@@ -130,6 +131,122 @@ describe('renderPosterInBrowser', () => {
       'a font of the poster footer could not be read (no network or font cache): the poster has no footer',
     ]);
     expect(result.bytes).toEqual(WEBP);
+  });
+
+  describe('with a footer', () => {
+    const rasterised: number[] = [];
+    // A one-pixel-wide stub for the rasteriser's WebAssembly: the footer strip is a fixed PNG.
+    const fakeWasm = (async () => ({ stub: true })) as unknown as () => Promise<HtmlWasm>;
+
+    beforeEach(() => {
+      rasterised.length = 0;
+      vi.spyOn(htmlRasteriser, 'createBrowserHtmlRasteriser').mockImplementation(
+        () =>
+          ({
+            render: async ({ width }: { width: number }) => {
+              rasterised.push(width);
+
+              return { png: new Uint8Array([137, 80, 78, 71]) };
+            },
+          }) as never
+      );
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('stacks the footer under the frame at the width of a landscape canvas', async () => {
+      const result = await renderPosterInBrowser(OUTPUT, descriptor({ poster: { footer: FOOTER } }), {
+        at: 4,
+        name: 'run.mp4',
+        sizeBytes: 2_500_000,
+        loadHtmlWasm: fakeWasm,
+        loadFont: async () => new Uint8Array([1]),
+      });
+
+      expect(ffmpeg.commands[0]).toContain('overlay');
+      expect(ffmpeg.commands[0]).toContain('footer.png');
+      expect(rasterised).toEqual([1280]);
+      expect(result.warnings).toBeUndefined();
+    });
+
+    it('follows a portrait canvas for the footer width', async () => {
+      await renderPosterInBrowser(OUTPUT, descriptor({ poster: { footer: FOOTER }, orientation: 'portrait' }), {
+        at: 4,
+        name: 'run.mp4',
+        sizeBytes: 2_500_000,
+        loadHtmlWasm: fakeWasm,
+        loadFont: async () => new Uint8Array([1]),
+      });
+
+      expect(rasterised).toEqual([720]);
+      expect(ffmpeg.commands[0]).toContain('overlay');
+    });
+  });
+
+  it('reads the size back from the filesystem when sizeBytes is absent', async () => {
+    const reads: string[] = [];
+    const read = filesystem.readFile;
+    filesystem.readFile = async (path: string) => {
+      reads.push(path);
+
+      return read(path);
+    };
+    vi.spyOn(htmlRasteriser, 'createBrowserHtmlRasteriser').mockImplementation(
+      () => ({ render: async () => ({ png: new Uint8Array([1]) }) }) as never
+    );
+
+    await renderPosterInBrowser(OUTPUT, descriptor({ poster: { footer: FOOTER } }), {
+      at: 4,
+      name: 'run.mp4',
+      loadHtmlWasm: (async () => ({})) as never,
+      loadFont: async () => new Uint8Array([1]),
+    });
+    vi.restoreAllMocks();
+
+    expect(reads).toContain(OUTPUT);
+  });
+
+  it('does not read the video when sizeBytes is given', async () => {
+    const reads: string[] = [];
+    const read = filesystem.readFile;
+    filesystem.readFile = async (path: string) => {
+      reads.push(path);
+
+      return read(path);
+    };
+    vi.spyOn(htmlRasteriser, 'createBrowserHtmlRasteriser').mockImplementation(
+      () => ({ render: async () => ({ png: new Uint8Array([1]) }) }) as never
+    );
+
+    await renderPosterInBrowser(OUTPUT, descriptor({ poster: { footer: FOOTER } }), {
+      at: 4,
+      name: 'run.mp4',
+      sizeBytes: 5,
+      loadHtmlWasm: (async () => ({})) as never,
+      loadFont: async () => new Uint8Array([1]),
+    });
+    vi.restoreAllMocks();
+
+    expect(reads).not.toContain(OUTPUT);
+  });
+
+  it('uses a scratch folder of its own for each call', async () => {
+    const seen: string[] = [];
+    ffmpeg.execute = async (command: string) => {
+      seen.push(command.split(' ').at(-1) as string);
+      await filesystem.writeFile(seen.at(-1) as string, WEBP);
+
+      return { rc: 0 };
+    };
+
+    await Promise.all([
+      renderPosterInBrowser(OUTPUT, descriptor(), { at: 4, name: 'a.mp4' }),
+      renderPosterInBrowser(OUTPUT, descriptor(), { at: 4, name: 'b.mp4' }),
+    ]);
+
+    expect(new Set(seen).size).toBe(2);
   });
 
   it('drops the footer when no loadHtmlWasm is given, naming it', async () => {

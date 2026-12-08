@@ -65,7 +65,11 @@ export async function renderHtmlLayerPreview(
  * The WebP poster of the video `compile` returned (`outputPath`), through the adapters that compile registered:
  * the same moment and FFmpeg arguments as `leclap render --poster`. The poster code loads on first use.
  * `descriptor` is the expanded, format-resolved template. A footer needs `options.loadHtmlWasm`; without it,
- * or when a font cannot be read, the poster is written without the footer, with a warning.
+ * or when a font cannot be read, the poster is written without the footer, with a warning. Pass `sizeBytes` (the
+ * video's size) so the engine does not read the whole video back to measure it.
+ *
+ * Failures are PosterError, which is deliberately not a static export (it would pull the poster code into the eager
+ * graph): match on `error.name === 'PosterError'` and `error.code` (the `PosterErrorCode` type is exported).
  */
 export async function renderPosterBrowser(
   outputPath: string,

@@ -53,6 +53,9 @@ export interface BrowserPosterResult {
 
 const SCRATCH_DIR = '/tmp/poster';
 
+// Two calls in the same millisecond must not share a scratch folder.
+let scratchCounter = 0;
+
 export const WEBP_UNAVAILABLE_BROWSER_HINT = `this FFmpeg core has no WebP encoder: serve @ffmpeg/core ${FFMPEG_CORE_VERSION}`;
 
 /** The footer cannot be drawn here: the poster is written without it. */
@@ -200,7 +203,9 @@ export async function renderPosterInBrowser(
   const info = await probe(ffmpeg, outputPath, descriptor);
   const { at, warnings } = placed(posterTime(descriptor, options.at), info, fpsOf(descriptor));
   const footer = posterOf(resolveThemeDescriptor(descriptor))?.footer;
-  const scratch = `${SCRATCH_DIR}/${Date.now().toString(36)}`;
+  scratchCounter += 1;
+
+  const scratch = `${SCRATCH_DIR}/${Date.now().toString(36)}-${scratchCounter.toString(36)}`;
   const out = `${scratch}/poster.webp`;
   const footerPng = `${scratch}/footer.png`;
   const notes = [...warnings];

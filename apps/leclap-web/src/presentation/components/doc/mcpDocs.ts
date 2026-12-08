@@ -170,7 +170,7 @@ export const mcpDoc: McpDoc = {
     },
     {
       name: 'record_capture',
-      args: 'side, url, viewports?, steps?, redact?, highlight?',
+      args: 'side, url, viewports, steps, highlight?, redact?, cursor?',
       purpose:
         'Records one side (before or after) of an evidence comparison from a running web app in a local Chromium: a video per viewport, highlight and redact rects in capture pixels and a pointer track, saved under the output dir in captures/<captureId>/.',
       when: 'Use to film a change in a web app you have started yourself (it never builds or serves). Pass its videos, rects and tracks to compose_video. It reaches only the capture hosts, so the operator must start the server with --allow-capture.',

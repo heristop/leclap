@@ -43,10 +43,13 @@ export const PosterAction = ({ processedVideo, fileName }: { processedVideo: Com
   useEffect(() => {
     alive.current = true;
 
+    // The same array for the component's life: pushes land here.
+    const pending = timers.current;
+
     return () => {
       alive.current = false;
 
-      for (const timer of timers.current) window.clearTimeout(timer);
+      for (const timer of pending) window.clearTimeout(timer);
     };
   }, []);
 

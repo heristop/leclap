@@ -56,11 +56,24 @@ export interface CompilationProgress {
   estimatedTimeRemaining?: number;
 }
 
+/** What the poster is drawn from: the template as it compiled, the answers it was filled with, and the video's path. */
+export interface PosterSource {
+  outputPath: string;
+  descriptor: TemplateDescriptor;
+  fields: Record<string, unknown>;
+}
+
+export interface PosterImage {
+  blob: Blob;
+  warnings: string[];
+}
+
 export interface CompilationResult {
   blob: Blob;
   url: string;
   size: number;
   duration?: number;
+  poster?: PosterSource;
 }
 
 class CoreCompilationService {
@@ -115,6 +128,11 @@ class CoreCompilationService {
       checkpoint();
 
       const result = await this.finalizeResult(outputPath, onProgress);
+      result.poster = {
+        outputPath,
+        descriptor: templateDescriptor,
+        fields: renderFields(config.template.descriptor, config.formData) ?? {},
+      };
 
       await this.cleanupFiles(outputPath, userVideoPaths);
 
@@ -492,6 +510,15 @@ class CoreCompilationService {
     });
 
     return { blob, url, size: blob.size };
+  }
+
+  // The WebP still of an export. The render's output is removed from the filesystem once its bytes are in the blob
+  // (and the next render clears the filesystem), so the video is written back for the poster and removed after.
+  async renderPoster(result: CompilationResult, name: string): Promise<PosterImage> {
+    // Loaded on first use: a viewer who never asks for a poster never fetches its code.
+    const { renderPosterImage } = await import('./poster-render');
+
+    return renderPosterImage(this.filesystemAdapter, result, name);
   }
 
   private async cleanupFiles(outputPath: string, userVideoPaths: Record<string, string>): Promise<void> {

@@ -19,6 +19,8 @@ export default defineConfig({
       // import (e.g. `@/core/fonts`, `@/core/partials`) pulled into a test must resolve to the core
       // src, not this app's src. Must precede the general `@`.
       '@/core': path.resolve(projectDir, '../../packages/ffmpeg-video-composer/src/core'),
+      '@/schemas': path.resolve(projectDir, '../../packages/ffmpeg-video-composer/src/schemas'),
+      '@/services/geometry': path.resolve(projectDir, '../../packages/ffmpeg-video-composer/src/services/geometry'),
       '@': path.resolve(projectDir, 'src'),
     },
   },

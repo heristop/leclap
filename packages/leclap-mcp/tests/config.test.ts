@@ -14,6 +14,8 @@ const ENV_KEYS = [
   'LECLAP_MCP_EFFECT_CATALOG',
   'LECLAP_MCP_EFFECT_CACHE_MAX_BYTES',
   'LECLAP_MCP_ALLOW_NETWORK',
+  'LECLAP_MCP_ALLOW_CAPTURE',
+  'LECLAP_MCP_CAPTURE_HOSTS',
 ] as const;
 
 describe('loadConfig', () => {
@@ -72,6 +74,48 @@ describe('loadConfig', () => {
 
     process.env.LECLAP_MCP_ALLOW_NETWORK = '1';
     expect(loadConfig([]).allowNetwork).toBe(true);
+  });
+
+  it('keeps capture off unless the operator opts in', () => {
+    expect(loadConfig([]).allowCapture).toBe(false);
+    expect(loadConfig(['--allow-capture']).allowCapture).toBe(true);
+    expect(loadConfig(['--allow-capture=false']).allowCapture).toBe(false);
+
+    process.env.LECLAP_MCP_ALLOW_CAPTURE = '1';
+    expect(loadConfig([]).allowCapture).toBe(true);
+  });
+
+  it('allows only the local hosts for a capture by default', () => {
+    expect(loadConfig([]).captureHosts).toEqual(['localhost', '127.0.0.1', '[::1]']);
+  });
+
+  it('reads the capture hosts from the flag, then the env var, trimmed and lowercased', () => {
+    process.env.LECLAP_MCP_CAPTURE_HOSTS = 'staging.example.com, Preview.Example.com';
+    expect(loadConfig([]).captureHosts).toEqual(['staging.example.com', 'preview.example.com']);
+
+    expect(loadConfig(['--capture-hosts', 'localhost,app.test']).captureHosts).toEqual(['localhost', 'app.test']);
+    expect(loadConfig(['--capture-hosts=app.test']).captureHosts).toEqual(['app.test']);
+  });
+
+  it('falls back to the default capture hosts when the list is empty', () => {
+    const defaults = ['localhost', '127.0.0.1', '[::1]'];
+
+    expect(loadConfig(['--capture-hosts', '']).captureHosts).toEqual(defaults);
+    expect(loadConfig(['--capture-hosts', ' , ,']).captureHosts).toEqual(defaults);
+
+    process.env.LECLAP_MCP_CAPTURE_HOSTS = ' ';
+    expect(loadConfig([]).captureHosts).toEqual(defaults);
+  });
+
+  it('warns at startup, naming the hosts, when capture is on', () => {
+    expect(startupWarnings(loadConfig([]))).toEqual([]);
+
+    const warnings = startupWarnings(loadConfig(['--allow-capture', '--capture-hosts', 'app.test']));
+
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toMatch(/allow-capture/);
+    expect(warnings[0]).toMatch(/app\.test/);
+    expect(warnings[0]).toMatch(/every port/);
   });
 
   it.each(['--allow-remotion', '--remotion-entry', '--remotion-browser', '--effect-catalog'])(

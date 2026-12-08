@@ -25,12 +25,14 @@ const ALWAYS = [
   'validate_template',
 ];
 
-async function toolNames(allowNetwork = false): Promise<string[]> {
+async function toolNames(options: { allowNetwork?: boolean; allowCapture?: boolean } = {}): Promise<string[]> {
   const server = createServer({
     mediaDir: '/unused',
     outputDir: '/unused',
     renderTimeoutMs: 1000,
-    allowNetwork,
+    allowNetwork: options.allowNetwork ?? false,
+    allowCapture: options.allowCapture ?? false,
+    captureHosts: ['localhost'],
   });
   const client = new Client({ name: 'surface-client', version: '1.0.0' });
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
@@ -55,6 +57,11 @@ describe('the MCP tool surface', () => {
   });
 
   it('adds extract_brand only when the network is allowed', async () => {
-    expect(await toolNames(true)).toEqual([...ALWAYS, 'extract_brand'].sort());
+    expect(await toolNames({ allowNetwork: true })).toEqual([...ALWAYS, 'extract_brand'].sort());
+  });
+
+  it('adds record_capture only when capture is allowed, and leaves it out of the list otherwise', async () => {
+    expect(await toolNames()).not.toContain('record_capture');
+    expect(await toolNames({ allowCapture: true })).toEqual([...ALWAYS, 'record_capture'].sort());
   });
 });

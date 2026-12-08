@@ -28,6 +28,9 @@ const outputSchema = z.object({
   rawFilters: z
     .object({ mode: z.enum(['allow-list', 'trusted']), detail: z.string() })
     .describe('Whether raw template filters are allow-listed (agent default) or trusted by the operator.'),
+  capture: z
+    .object({ enabled: z.boolean(), hosts: z.array(z.string()) })
+    .describe('Whether record_capture is on (--allow-capture) and the hosts it may reach.'),
 });
 
 function rawFilters(allowRawFilters: boolean | undefined): { mode: 'allow-list' | 'trusted'; detail: string } {
@@ -50,7 +53,10 @@ function rawFilters(allowRawFilters: boolean | undefined): { mode: 'allow-list' 
 
 // The capability doctor as a tool: what the local FFmpeg really renders (listings plus one-frame probes),
 // the same JSON as `leclap diagnose --json`. Read-only; the probe is cached for the server's lifetime.
-export function registerGetCapabilities(server: McpServer, options: { allowRawFilters?: boolean } = {}): void {
+export function registerGetCapabilities(
+  server: McpServer,
+  options: { allowRawFilters?: boolean; allowCapture?: boolean; captureHosts?: string[] } = {}
+): void {
   server.registerTool(
     'get_capabilities',
     {
@@ -67,7 +73,14 @@ export function registerGetCapabilities(server: McpServer, options: { allowRawFi
       annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     },
     async () => {
-      const report = { ...(await localCapabilities()), rawFilters: rawFilters(options.allowRawFilters) };
+      const report = {
+        ...(await localCapabilities()),
+        rawFilters: rawFilters(options.allowRawFilters),
+        capture: {
+          enabled: Boolean(options.allowCapture),
+          hosts: options.allowCapture ? (options.captureHosts ?? []) : [],
+        },
+      };
 
       return {
         content: [{ type: 'text' as const, text: JSON.stringify(report, null, 2) }],

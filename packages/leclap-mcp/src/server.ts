@@ -12,6 +12,7 @@ import { registerSamples } from './tools/samples.js';
 import { registerComposeGuide } from './prompts/composeGuide.js';
 import { registerInspectTools } from './tools/inspectTools.js';
 import { registerExtractBrand } from './tools/extract-brand.js';
+import { registerRecordCapture } from './tools/record-capture.js';
 import { registerOpenInBuilder } from './tools/open-in-builder.js';
 import { setRawFiltersTrusted } from './compose/validation.js';
 import { budgetToolCalls } from './compose/request-budget.js';
@@ -38,7 +39,11 @@ const SERVER_VERSION = packageJson.version ?? 'unknown';
 
 // Config-free tools: the local FFmpeg capability report and the builder hand-off link.
 function registerStandaloneTools(server: McpServer, config: McpConfig): void {
-  registerGetCapabilities(server, { allowRawFilters: config.allowRawFilters });
+  registerGetCapabilities(server, {
+    allowRawFilters: config.allowRawFilters,
+    allowCapture: config.allowCapture,
+    captureHosts: config.captureHosts,
+  });
   registerOpenInBuilder(server);
 }
 
@@ -74,6 +79,11 @@ export function createServer(config: McpConfig): McpServer {
   // extract_brand fetches websites: register it only when the operator opted into network access.
   if (config.allowNetwork) {
     registerExtractBrand(server, config);
+  }
+
+  // record_capture drives a local browser: register it only when the operator opted in (absent from the list otherwise).
+  if (config.allowCapture) {
+    registerRecordCapture(server, config);
   }
 
   registerComposeGuide(server);

@@ -4,12 +4,25 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import type { McpServer, ServerContext } from '@modelcontextprotocol/server';
-import { type ProjectConfig, type QcReport, type TemplateDescriptor, templateRevision } from 'ffmpeg-video-composer';
+import {
+  declaredFields,
+  type CursorTrack,
+  type ProjectConfig,
+  type QcReport,
+  type TemplateDescriptor,
+  templateRevision,
+} from 'ffmpeg-video-composer';
 import { z } from 'zod';
 
 import type { McpConfig } from '../config.js';
 import { effectBackendError } from '../compose/effect-backend.js';
-import { assertWithinMediaDir } from '../compose/pathGuard.js';
+import {
+  capturedFiles,
+  captureRootOf,
+  type CapturedFile,
+  loadCursorTracks,
+  resolveClipPath,
+} from '../compose/capture-root.js';
 import { assertDescriptorSafe } from '../compose/descriptorGuard.js';
 import { labelFitError, labelFitFindings, mediaRoots, withReadableFonts } from '../compose/template-fonts.js';
 import { fieldsArg, fieldValues, type FieldArgs } from '../compose/field-values.js';
@@ -25,6 +38,13 @@ const inputSchema = z.object({
   expectedRevision: z.string().optional(),
   fields: fieldsArg,
   userVideoPaths: z.record(z.string(), z.string()).optional(),
+  cursorTracks: z
+    .record(z.string(), z.string())
+    .optional()
+    .describe(
+      'Pointer tracks by name: each value is a `.cursor.json` that record_capture returned. A template names one by ' +
+        "the same string in `cursor.track` (a walkthrough or compare side's `cursor` field)."
+    ),
   locale: z.string().optional(),
   format: formatArg,
   resolution: resolutionArg,
@@ -66,6 +86,7 @@ export type ComposeArgs = {
   expectedRevision?: string;
   fields?: FieldArgs;
   userVideoPaths?: Record<string, string>;
+  cursorTracks?: Record<string, string>;
   locale?: string;
   format?: 'landscape' | 'portrait' | 'square' | 'feed' | 'classic' | 'cinema' | 'tall';
   resolution?: '720p' | '1080p' | '4k';
@@ -124,23 +145,29 @@ export function checkSectionCoverage(
 
 type SectionResolution = { section: string; real: string } | { section: string; error: string };
 
-async function resolveOne(section: string, value: string, mediaDir: string): Promise<SectionResolution> {
+async function resolveOne(
+  section: string,
+  value: string,
+  mediaDir: string,
+  captureRoot?: string
+): Promise<SectionResolution> {
   try {
-    return { section, real: await assertWithinMediaDir(value, mediaDir) };
+    return { section, real: await resolveClipPath(value, mediaDir, captureRoot) };
   } catch (error) {
     return { section, error: error instanceof Error ? error.message : String(error) };
   }
 }
 
-// Realpath-check every provided clip against the media dir (rejects traversal/symlink escape),
-// returning the canonicalized map the worker will receive. Checks run in parallel; the first
+// Realpath-check every provided clip against the media dir, or the capture root when given (rejects
+// traversal/symlink escape), returning the canonicalized map the worker will receive. Checks run in parallel; the first
 // rejection wins.
 export async function resolveVideoPaths(
   provided: Record<string, string>,
-  mediaDir: string
+  mediaDir: string,
+  captureRoot?: string
 ): Promise<{ ok: true; paths: Record<string, string> } | ToolError> {
   const resolutions = await Promise.all(
-    Object.entries(provided).map(([section, value]) => resolveOne(section, value, mediaDir))
+    Object.entries(provided).map(([section, value]) => resolveOne(section, value, mediaDir, captureRoot))
   );
 
   const failure = resolutions.find((entry): entry is { section: string; error: string } => 'error' in entry);
@@ -156,13 +183,26 @@ export async function resolveVideoPaths(
   return { ok: true, paths };
 }
 
+// The values the engine gets. A template with scopes (the evidence template's `evidence` block) is checked again by the
+// engine against the values it is given: the descriptor is already filled and no longer declares its fields, so a
+// declared one would be reported as "not a key" of its scope. It is left out there; the descriptor carries it.
+function engineFields(args: ComposeArgs): ReturnType<typeof fieldValues> {
+  const values = fieldValues(args.fields);
+  const global = args.template.global as { scopes?: unknown } | undefined;
+
+  if (!values || !global?.scopes) return values;
+  const declared = new Set(declaredFields(global).map((field) => field.name));
+
+  return Object.fromEntries(Object.entries(values).filter(([name]) => !declared.has(name)));
+}
+
 function newRenderId(): string {
   return `${Date.now()}-${randomBytes(3).toString('hex')}`;
 }
 
 async function buildProjectConfig(
   args: ComposeArgs,
-  userVideoPaths: Record<string, string>,
+  prepared: PreparedCompose,
   config: McpConfig,
   renderId: string
 ): Promise<ProjectConfig> {
@@ -177,8 +217,16 @@ async function buildProjectConfig(
     // to make the engine reject descriptor assets under LECLAP_MCP_MEDIA_DIR that probe_media
     // and the fontfile guard both explicitly allow.
     ...mediaRoots(config),
-    userVideoPaths,
-    fields: fieldValues(args.fields),
+    // The captures the fields name are bound under their own path, as `leclap render` binds them: the engine only
+    // probes a source its host vouches for (a redaction needs the capture's size), and reads it by exact path
+    // (trustedFiles). Nothing else outside its own directories is readable.
+    userVideoPaths: {
+      ...Object.fromEntries(prepared.captures.map((file) => [file.written, file.real])),
+      ...prepared.paths,
+    },
+    ...(prepared.captures.length > 0 ? { trustedFiles: prepared.captures.map((file) => file.real) } : {}),
+    ...(Object.keys(prepared.cursorTracks).length > 0 ? { cursorTracks: prepared.cursorTracks } : {}),
+    fields: engineFields(args),
     currentLocale: args.locale,
     // Agent renders are evidence: the same descriptor must yield the same bytes (bit-exact muxing,
     // pinned encoder threads; see the engine's core/determinism/command-tap.ts).
@@ -238,7 +286,27 @@ type PreparedCompose = {
   ok: true;
   descriptor: TemplateDescriptor;
   paths: Record<string, string>;
+  captures: CapturedFile[];
+  cursorTracks: Record<string, CursorTrack>;
 };
+
+// What the recorded captures bring to a render: the clip files its fields name under the capture root, and the
+// pointer tracks `cursorTracks` names there. Anything outside the root, or resolving outside it, is refused.
+async function captureInputs(
+  args: ComposeArgs,
+  captureRoot: string
+): Promise<{ captures: CapturedFile[]; cursorTracks: Record<string, CursorTrack> } | ToolError> {
+  const captures = await capturedFiles(args.fields, captureRoot).catch((error: unknown) =>
+    errorResult(error instanceof Error ? error.message : String(error))
+  );
+
+  if (!Array.isArray(captures)) return captures;
+  const tracks = await loadCursorTracks(args.cursorTracks ?? {}, captureRoot);
+
+  if (!tracks.ok) return errorResult(tracks.message);
+
+  return { captures, cursorTracks: tracks.tracks };
+}
 
 // Validate the descriptor, contain its raw filter chain, check section coverage, and realpath-guard
 // every supplied clip — returning either the render-ready inputs or the first tool error.
@@ -269,11 +337,15 @@ export async function prepareCompose(authored: ComposeArgs, config: McpConfig): 
   const bindingError = checkSectionCoverage(descriptor.descriptor, provided);
 
   if (bindingError) return bindingError;
-  const resolved = await resolveVideoPaths(provided, config.mediaDir);
+  const captureRoot = captureRootOf(config.outputDir);
+  const resolved = await resolveVideoPaths(provided, config.mediaDir, captureRoot);
 
   if ('isError' in resolved) return resolved;
+  const captures = await captureInputs(args, captureRoot);
 
-  return { ok: true, descriptor: descriptor.descriptor, paths: resolved.paths };
+  if ('isError' in captures) return captures;
+
+  return { ok: true, descriptor: descriptor.descriptor, paths: resolved.paths, ...captures };
 }
 
 // Name the deliverable and prune the render dir down to it, then build the success payload.
@@ -308,7 +380,7 @@ async function handleCompose(args: ComposeArgs, config: McpConfig, ctx?: ServerC
 
   const renderId = newRenderId();
   const buildDir = path.join(config.outputDir, renderId);
-  const projectConfig = await buildProjectConfig(args, prepared.paths, config, renderId);
+  const projectConfig = await buildProjectConfig(args, prepared, config, renderId);
   const result = await runRender(
     { projectConfig, template: prepared.descriptor },
     {
@@ -339,7 +411,7 @@ export function registerCompose(server: McpServer, config: McpConfig): void {
         'userVideoPaths (absolute paths under the configured media dir) for each project_video ' +
         'section, optional form `fields`, an optional `locale` and an optional `format` (the template ' +
         'composition for landscape | portrait | square | feed | classic | cinema | tall) and an optional `resolution` (720p | 1080p, the frame short side; ' +
-        'overrides global.resolution). Renders in a forked worker and ' +
+        "overrides global.resolution). Clips recorded by record_capture (under the output dir's captures folder) go in the template fields, e.g. viewports[].sides[].capture, with `cursorTracks` naming their .cursor.json files. Renders in a forked worker and " +
         'returns the output mp4 path plus duration/codec metadata.',
       inputSchema,
       outputSchema,

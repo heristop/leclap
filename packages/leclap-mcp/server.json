@@ -57,6 +57,20 @@
           "isSecret": false
         },
         {
+          "name": "LECLAP_MCP_ALLOW_CAPTURE",
+          "description": "Enable record_capture, which drives a local Chromium against the capture hosts to record evidence clips (needs Playwright in the project the server runs in). Off by default.",
+          "format": "boolean",
+          "isRequired": false,
+          "isSecret": false
+        },
+        {
+          "name": "LECLAP_MCP_CAPTURE_HOSTS",
+          "description": "Comma-separated hosts record_capture may reach. Per host: every port of an allowed host is reachable. Defaults to localhost,127.0.0.1,[::1].",
+          "format": "string",
+          "isRequired": false,
+          "isSecret": false
+        },
+        {
           "name": "LECLAP_MCP_CATALOG_GAP_LOG",
           "description": "JSONL log of get_motion_catalog queries that matched nothing, relative to and always under the output dir. Defaults to catalog-gaps.jsonl.",
           "format": "filepath",
@@ -138,12 +152,16 @@
             "description": "Read a website (https only) into a brand kit: name, colours, fonts and logo as a theme and binding rules. Gated \u2014 see notes."
           },
           {
+            "name": "record_capture",
+            "description": "Record one side of an evidence comparison from a running web app in a local Chromium: videos, highlight and redact rects and a pointer track. Gated \u2014 see notes."
+          },
+          {
             "name": "edit_template",
             "description": "Apply a JSON Patch (RFC 6902) to inline template JSON atomically using an expected revision; the result must validate."
           }
         ],
         "prompts": ["compose-video"],
-        "notes": "Fifteen tools are always registered. extract_brand fetches websites and requires the network opt-in (--allow-network). The server ships no effect renderer: a template with an \"effect\" section is refused with effect_backend_unavailable; animate the look with an HTML layer (inputs[].type \"html\" with a motion map) instead."
+        "notes": "Fifteen tools are always registered. extract_brand fetches websites and requires the network opt-in (--allow-network). record_capture drives a local browser and requires the capture opt-in (--allow-capture); it reaches only the --capture-hosts (every port of an allowed host). The server ships no effect renderer: a template with an \"effect\" section is refused with effect_backend_unavailable; animate the look with an HTML layer (inputs[].type \"html\" with a motion map) instead."
       }
     }
   }

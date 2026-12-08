@@ -82,6 +82,21 @@ describe('get_capabilities', () => {
     expect(result.structuredContent.rawFilters).toMatchObject({ mode: 'allow-list' });
   });
 
+  it('reports that capture is off by default, and its hosts when the server opted in', async () => {
+    expect((await handler().run()).structuredContent.capture).toEqual({ enabled: false, hosts: [] });
+
+    let captured: Handler | undefined;
+    registerGetCapabilities(
+      { registerTool: (_name: string, _meta: unknown, run: Handler) => (captured = run) } as never,
+      { allowCapture: true, captureHosts: ['localhost', 'app.test'] }
+    );
+
+    expect((await captured?.())?.structuredContent.capture).toEqual({
+      enabled: true,
+      hosts: ['localhost', 'app.test'],
+    });
+  });
+
   it('reports trusted raw filters when the server opted in', async () => {
     let captured: Handler | undefined;
     registerGetCapabilities(

@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 import type { ProjectConfig, QcReport, RenderedGeometry, TemplateDescriptor } from 'ffmpeg-video-composer';
 
+import { posterFields } from './poster-request.js';
 import type { GeometryJob } from '../worker/geometry-job.js';
 import type { SnapshotJob, SnapshotOutcome as SnapshotJobOutcome } from '../worker/snapshot-job.js';
 import type { ProgressMessage } from '../worker/progress-reporter.js';
@@ -14,6 +15,8 @@ import type { ProgressMessage } from '../worker/progress-reporter.js';
 export interface RenderJob {
   projectConfig: ProjectConfig;
   template: TemplateDescriptor;
+  // Write the poster beside the video once it compiled (worker/poster-job.ts).
+  poster?: { at?: number };
 }
 
 // The worker's success payload includes ffmpeg metadata under `infos`; the runner flattens the
@@ -31,6 +34,10 @@ export interface WorkerMessage {
   sizeBytes?: number;
   // The engine's output QC report, when the job's ProjectConfig asked for one.
   qc?: QcReport;
+  // The poster the worker wrote, or why it could not (the video is kept either way).
+  posterPath?: string;
+  posterAt?: number;
+  posterWarnings?: string[];
   // A geometry job's result (worker/geometry-job.ts) in place of the render fields.
   geometry?: RenderedGeometry;
   // A snapshot job's frames and sheets (worker/snapshot-job.ts).
@@ -49,6 +56,9 @@ export type RenderResult =
       videoCodec: string | null;
       audioCodec: string | null;
       qc?: QcReport;
+      posterPath?: string;
+      posterAt?: number;
+      posterWarnings?: string[];
     }
   | WorkerFailure;
 
@@ -186,6 +196,7 @@ function successResult(msg: WorkerMessage): RenderResult {
     videoCodec: msg.infos?.videoCodec ?? null,
     audioCodec: msg.infos?.audioCodec ?? null,
     ...(msg.qc && { qc: msg.qc }),
+    ...posterFields(msg),
   };
 }
 

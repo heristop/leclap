@@ -119,7 +119,7 @@ const GUIDE = [
     'options.freeze [{at,hold,flash}] holds frames. Ramps and freezes change the section length. ' +
     'get_motion_catalog lists footage presets and rules.',
   'Poster: global.poster { at?, footer? { html, css?, height 0..400 } } shapes the WebP still `leclap render --poster` ' +
-    'writes next to the video (default: the middle of the first comparison hold). Footer placeholders: ' +
+    'and compose_video `poster` write next to the video (default: the middle of the first comparison hold). Footer placeholders: ' +
     '{{ poster.name }}, {{ poster.duration }}, {{ poster.megabytes }}, {{ poster.progress }}.',
   'Delivery platforms: set global.platform (tiktok, reels/ig, shorts/yt-shorts, youtube, x/twitter, linkedin, ' +
     'facebook, square-feed, instagram-feed/ig-feed, pinterest) when the video has a destination. It defaults the orientation (portrait for ' +

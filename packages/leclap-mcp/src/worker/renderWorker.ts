@@ -13,6 +13,7 @@ import {
 } from 'ffmpeg-video-composer';
 
 import { isGeometryJob, runGeometryJob, type GeometryJob, type GeometryJobResult } from './geometry-job.js';
+import { writePoster, type PosterOutcome, type PosterRequest } from './poster-job.js';
 import { createProgressReporter, type ProgressMessage } from './progress-reporter.js';
 import { isSnapshotJob, runSnapshotJob, type SnapshotJob, type SnapshotJobResult } from './snapshot-job.js';
 
@@ -22,10 +23,11 @@ import { isSnapshotJob, runSnapshotJob, type SnapshotJob, type SnapshotJobResult
 interface RenderJob {
   projectConfig: ProjectConfig;
   template: TemplateDescriptor;
+  poster?: PosterRequest;
 }
 
 type WorkerResult =
-  | { ok: true; outputPath: string; infos: unknown; sizeBytes: number; qc?: QcReport }
+  | ({ ok: true; outputPath: string; infos: unknown; sizeBytes: number; qc?: QcReport } & PosterOutcome)
   | { ok: false; error?: string };
 
 // process.send is asynchronous: the message is queued on the IPC channel and flushed on the next
@@ -82,8 +84,9 @@ async function runJob(job: RenderJob): Promise<WorkerResult> {
   }
 
   const described = await describeOutput(outputPath);
+  const poster = job.poster ? await writePoster(outputPath, job.template, job.projectConfig, job.poster) : {};
 
-  return described.ok && failure.qc ? { ...described, qc: failure.qc } : described;
+  return { ...described, ...poster, ...(failure.qc ? { qc: failure.qc } : {}) };
 }
 
 async function resolveResult(job: RenderJob): Promise<WorkerResult> {

@@ -4,7 +4,9 @@ import { withServedApp } from '../../../src/served-app.ts';
 const { mode, env, ...options } = JSON.parse(process.argv[2]);
 
 Object.assign(process.env, env);
-const say = (value) => process.stdout.write(`${JSON.stringify(value)}\n`);
+function say(value) {
+  process.stdout.write(`${JSON.stringify(value)}\n`);
+}
 
 try {
   await withServedApp(options, async (url) => {

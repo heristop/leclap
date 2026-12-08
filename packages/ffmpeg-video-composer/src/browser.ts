@@ -4,6 +4,7 @@ import { setResolutionPlatform } from './core/resolution';
 import type { FFmpegCoreLoader } from './platform/ffmpeg/FFmpegWasmAdapter';
 import type { ProjectConfig, TemplateDescriptor } from './core/types';
 import type { HtmlWasmLoader } from './core/html/html-engine';
+import type { BrowserPosterOptions, BrowserPosterResult } from './platform/poster/poster-browser';
 import type { HtmlLayerPreview, HtmlLayerPreviewRequest } from './services/html-raster/html-layer-preview';
 import type { TemplateFontFace, TemplateFontSpec } from './core/html/template-fonts';
 import type { TemplateFontReader } from './core/html/template-font-load';
@@ -60,6 +61,24 @@ export async function renderHtmlLayerPreview(
   return previewHtmlLayerInBrowser(request, options.loadHtmlWasm);
 }
 
+/**
+ * The WebP poster of the video `compile` returned (`outputPath`), through the adapters that compile registered:
+ * the same moment and FFmpeg arguments as `leclap render --poster`. The poster code loads on first use.
+ * `descriptor` is the expanded, format-resolved template. A footer needs `options.loadHtmlWasm`; without it,
+ * or when a font cannot be read, the poster is written without the footer, with a warning.
+ */
+export async function renderPosterBrowser(
+  outputPath: string,
+  descriptor: TemplateDescriptor,
+  options: BrowserPosterOptions
+): Promise<BrowserPosterResult> {
+  const { renderPosterInBrowser } = await import('./platform/poster/poster-browser');
+
+  return renderPosterInBrowser(outputPath, descriptor, options);
+}
+
+export type { BrowserPosterOptions, BrowserPosterResult } from './platform/poster/poster-browser';
+export type { PosterErrorCode } from './core/poster/poster-plan';
 export type { HtmlLayerPreview, HtmlLayerPreviewRequest, HtmlWasmLoader };
 export type { HtmlLayerFinding } from './services/html-raster/html-layer-findings';
 export {

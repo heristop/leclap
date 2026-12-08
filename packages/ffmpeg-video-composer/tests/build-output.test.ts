@@ -389,6 +389,22 @@ describe('Build Output', () => {
       expect(code).toMatch(/\bBaseTemplateValidator = class\b/);
     });
 
+    // The poster (its plan, the footer rasteriser, the FFmpeg arguments) loads with renderPosterBrowser, never up front.
+    it('poster chunk is loaded on demand', async () => {
+      const entry = await readFile(path.join(DIST_DIR, 'browser.js'), 'utf-8');
+      const chunk = /import\(["']\.\/(poster-browser-[^"']+\.js)["']\)/.exec(entry)?.[1];
+
+      expect(chunk).toBeDefined();
+      expect((await browserEagerFiles()).has(chunk as string)).toBe(false);
+
+      const eager = [...(await browserEagerFiles()).values()].join('\n');
+      const lazy = [...(await chunkGraph('browser.js')).values()].join('\n');
+
+      expect(eager).not.toContain('PosterError = class');
+      expect(lazy).toContain('PosterError = class');
+      expect(lazy).toContain('-quality');
+    });
+
     // Validation needs the schemas, not their authoring prose: the fx rows' descriptions and intent
     // (schemas/fx-docs.ts) and the JSON schema built from them (template.schemas.ts) load only where read.
     it('browser entry eager load carries neither the fx prose nor the JSON schema build', async () => {

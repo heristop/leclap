@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CURSOR_MAX_EVENTS, parseCursorTrack } from '@/core/cursor/cursor-track';
 import { TemplateValidator } from '@/services/TemplateValidator';
 
-// The pointer track a capture script writes (examples/evidence-ci/capture-cursor.mjs): versioned, in capture pixels,
+// The pointer track a capture script writes (`recordCursor`): versioned, in capture pixels,
 // seconds from the start of the capture.
 
 const move = (t: number, x = 10, y = 10) => ({ t, x, y, type: 'move' });

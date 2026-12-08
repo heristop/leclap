@@ -61,7 +61,7 @@ export type CaptureSide = 'before' | 'after';
 
 export interface FlowContext {
   page: PageLike;
-  /** Always given, as in capture.spec.ts; its track is written only with `cursor: true`. */
+  /** Always given; its track is written only with `cursor: true`. */
   cursor: CursorRecorder;
   viewport: CaptureViewport;
   /** Also the context's baseURL, so `page.goto('/')` works. */

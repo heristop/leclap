@@ -1,4 +1,4 @@
-// What capture.spec.ts does to the content file once a side is recorded, as one pure step: the recorded rects,
+// What `leclap capture` does to the content file once a side is recorded, as one pure step: the recorded rects,
 // redact regions and pointer track go onto that side of each viewport, and a side recorded without them is cleared.
 import path from 'node:path';
 import { withCapturedCursor, type EvidenceContent } from './cursor';

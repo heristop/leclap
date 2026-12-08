@@ -7,7 +7,7 @@ set -euo pipefail
 here=.github/pr-media/evidence-cursor-render
 work=build/evidence-cursor-render
 mkdir -p "$work"
-# 1. Five captures and their pointer tracks: a fixture page driven through capture-cursor.mjs.
+# 1. Five captures and their pointer tracks: a fixture page driven through recordCursor.
 [ -f "$work/after.cursor.json" ] || node "$here/record.mjs" "$work"
 # 2. The house zooms on a step's focus and blurs the cursor's fast moves.
 echo '{"project":{"name":"LeClap"},"evidence":{"motion":{"focus":"zoom"},"cursor":{"motionBlur":true}}}' > "$work/leclap.config.json"

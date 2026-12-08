@@ -1,4 +1,4 @@
-// A product-like fixture page (a light canvas with a dark sidebar), driven through capture-cursor.mjs, recorded with
+// A product-like fixture page (a light canvas with a dark sidebar), driven through recordCursor, recorded with
 // the page cursor (kind) in each track: <dir>/zoom (into a text field and onto a button, for the walkthrough zoom),
 // <dir>/glide (a slow crawl a pixel at a time, for the sub-pixel placement), <dir>/flick (fast throws across the page,
 // for the motion blur), and <dir>/before and <dir>/after (the same clicks on a blue and a green button, for the
@@ -7,7 +7,7 @@
 import { createRequire } from 'node:module';
 import { renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { recordCursor } from '../../../examples/evidence-ci/capture-cursor.mjs';
+import { recordCursor } from '../../../packages/ffmpeg-video-composer/dist/index.js';
 
 const require = createRequire(path.resolve('apps/leclap-web/package.json'));
 const { chromium } = require('@playwright/test');

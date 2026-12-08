@@ -8,7 +8,7 @@ set -euo pipefail
 here=.github/pr-media/evidence-cursor-authoring
 work=build/evidence-cursor-authoring
 mkdir -p "$work"
-# 1. Three captures and their pointer tracks (a fixture page driven through capture-cursor.mjs), and pen.png.
+# 1. Three captures and their pointer tracks (a fixture page driven through recordCursor), and pen.png.
 [ -f "$work/pen.png" ] || node "$here/record.mjs" "$work"
 # 2. The house hides the cursor, loops it and draws pen.png (relative to the project root, the config's folder).
 echo '{"project":{"name":"LeClap"},"evidence":{"cursor":{"visible":false,"loop":true,"skin":{"image":"pen.png","hotspot":[6,4]}}}}' \

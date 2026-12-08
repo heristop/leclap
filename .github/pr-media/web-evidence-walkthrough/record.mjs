@@ -1,6 +1,6 @@
 // Records the /evidence page for the PR video, three captures at 1024x768 (what the evidence template fills a
 // pane with): the walkthrough of the new "Beyond the capture" section (after), and the "Rendered from configuration"
-// section before and after, scrolled to the same place. The mouse is driven through the evidence-ci pointer recorder,
+// section before and after, scrolled to the same place. The mouse is driven through the engine's pointer recorder (recordCursor),
 // so each capture gets its track: <out>/{walk,before,after}.webm and .cursor.json, plus <out>/timing.json. The trims,
 // step times, focus regions, highlight and track paths are then written into content.json beside this script.
 //
@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 
-import { recordCursor, withCapturedCursor } from '../../../examples/evidence-ci/capture-cursor.mjs';
+import { recordCursor, withCapturedCursor } from '../../../packages/ffmpeg-video-composer/dist/index.js';
 
 const ROOT = path.resolve(import.meta.dirname, '../../..');
 const require = createRequire(path.join(ROOT, 'apps/leclap-web/package.json'));

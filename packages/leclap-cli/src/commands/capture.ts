@@ -20,7 +20,7 @@ import { fail, step, success } from '../ui.js';
 
 // `leclap capture <before|after> --flow <file.mjs>`: record one side of an evidence comparison by running the flow
 // file's default export in Chromium at each viewport of leclap.config.json. With `--serve` the CLI builds and serves
-// the app first (what examples/evidence-ci/capture.sh did) and stops it afterwards, on Ctrl-C too.
+// the app first and stops it afterwards, on Ctrl-C too.
 
 export interface CaptureOptions {
   side: string;
@@ -174,7 +174,7 @@ async function plan(options: CaptureOptions): Promise<Plan | CaptureReport> {
 }
 
 async function recordAt(baseUrl: string, options: CaptureOptions, wanted: Plan, deps: CaptureDeps) {
-  // Like capture.sh, no allowlist unless asked: `--allow-host` turns the guard on for the base host and those.
+  // No allowlist unless asked: `--allow-host` turns the guard on for the base host and those.
   const extra = options.allowHost ?? [];
   const guard = extra.length > 0 ? { allowHosts: [new URL(baseUrl).hostname, ...extra] } : {};
   const browser = await (deps.launch ?? launchCaptureBrowser)({ ...guard, resolveFrom: options.cwd });

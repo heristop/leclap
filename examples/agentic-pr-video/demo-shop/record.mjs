@@ -5,11 +5,11 @@
 //   node demo-shop/record.mjs --out ./clips
 //   node demo-shop/record.mjs --template before-after.json
 //
-// Needs Playwright (resolved from the project you run this in: `npm i -D @playwright/test` then
+// Needs ffmpeg-video-composer (`npm i -D ffmpeg-video-composer`), Playwright (resolved from the project you run this in: `npm i -D @playwright/test` then
 // `npx playwright install chromium`) and ffmpeg on PATH, to trim the page load and write H.264.
 //
 // Playwright's screencast never paints the mouse, so the pointer is driven through the evidence recorder
-// (../../evidence-ci/capture-cursor.mjs): every position, press and page cursor (arrow, hand over a link, I-beam over
+// (`recordCursor` from ffmpeg-video-composer): every position, press and page cursor (arrow, hand over a link, I-beam over
 // text) lands in `<variant>.cursor.json`, on the clip's clock, and LeClap draws the cursor from it. `--template` also
 // writes both tracks into that template's `before` and `after` sections (`layout.cursor.track`), which is how
 // ../before-after.json carries them.
@@ -23,7 +23,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { recordCursor } from '../../evidence-ci/capture-cursor.mjs';
+import { recordCursor } from 'ffmpeg-video-composer';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const shop = pathToFileURL(path.join(here, 'index.html')).href;

@@ -1,6 +1,6 @@
 # Render the evidence video of a pull request and leave a sticky comment with the artifact link.
 # GitHub has no API for an attachment, so this job cannot embed the video: the inline player comes from
-# attach-github.js, run in a logged-in browser on the pull request page (see README.md).
+# `leclap attach github --script`, run in a logged-in browser on the pull request page (see README.md).
 name: evidence
 on:
   pull_request:

@@ -5,7 +5,7 @@
 set -euo pipefail
 here=.github/pr-media/evidence-cursor
 mkdir -p build/evidence-cursor
-# 1. Two captures and their pointer tracks (with the page cursor): a fixture page driven through capture-cursor.mjs.
+# 1. Two captures and their pointer tracks (with the page cursor): a fixture page driven through recordCursor.
 node "$here/record.mjs" build/evidence-cursor
 # 2. The evidence: the default arrow following the page cursor, then a light arrow on the dark sidebar that loops.
 node packages/leclap-cli/dist/index.js render evidence-house --content "$here/content.json" \

@@ -1,5 +1,5 @@
 // One flow, recorded at the size of each viewport, for one side of a comparison: the engine's form of
-// examples/evidence-ci/capture.spec.ts, without the content-file lines (see content.ts).
+// the former examples/evidence-ci recipe, without the content-file lines (see content.ts).
 import { mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { recordCursor, type CursorRecorder } from './cursor';

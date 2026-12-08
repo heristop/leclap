@@ -1,4 +1,4 @@
-// Reads a pointer track (the file examples/evidence-ci/capture-cursor.mjs writes). Pure: the CLI reads the file and
+// Reads a pointer track (the file recordCursor in services/capture/cursor.ts writes). Pure: the CLI reads the file and
 // hands the parsed JSON here, the layout lowering reads an inline track the same way. Beyond its shape, a track must
 // run forward in time and pair every press with a release, or the click effects would not know where they end.
 

@@ -268,6 +268,20 @@ describe('Build Output', () => {
     });
   });
 
+  describe('Capture stays out of the browser and React Native builds', () => {
+    it.each(['browser.js', 'reactnative.js'])('%s reaches no Playwright code', async (entry) => {
+      for (const [file, code] of await chunkGraph(entry)) {
+        expect(code, file).not.toMatch(/playwright|capture_playwright_missing/);
+      }
+    });
+
+    it('the Node entry exports recordCursor', async () => {
+      const mod = await import(path.join(DIST_DIR, 'index.js'));
+
+      expect(mod.recordCursor).toBeTypeOf('function');
+    });
+  });
+
   describe('Sourcemaps', () => {
     it('index.js.map should be valid JSON', async () => {
       const content = await readFile(path.join(DIST_DIR, 'index.js.map'), 'utf-8');

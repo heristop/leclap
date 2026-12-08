@@ -11,6 +11,8 @@ import { describe, expect, it } from 'vitest';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const src = path.resolve(here, '../src');
 const COMPILE_PATH_DIRS = ['core', 'director', 'editor', 'schemas', 'services'];
+// The capture helpers drive a live browser on the wall clock; they never run inside a compile.
+const RECORDING_DIRS = [path.join(src, 'services', 'capture')];
 const BANNED = [/\bMath\.random\s*\(/, /\bDate\.now\s*\(/, /\bnew Date\s*\(/, /\bperformance\.now\s*\(/];
 
 function sourceFiles(dir: string): string[] {
@@ -29,7 +31,9 @@ function stripComments(code: string): string {
 
 describe('compile path purity', () => {
   it('never reads the clock or Math.random', () => {
-    const offenders = COMPILE_PATH_DIRS.flatMap((dir) => sourceFiles(path.join(src, dir))).flatMap((file) => {
+    const files = COMPILE_PATH_DIRS.flatMap((dir) => sourceFiles(path.join(src, dir)));
+    const compiled = files.filter((file) => !RECORDING_DIRS.some((dir) => file.startsWith(dir + path.sep)));
+    const offenders = compiled.flatMap((file) => {
       const code = stripComments(fs.readFileSync(file, 'utf8'));
 
       return BANNED.filter((pattern) => pattern.test(code)).map((pattern) => `${path.relative(src, file)}: ${pattern}`);

@@ -115,3 +115,5 @@ export type {
   ResolvedEffectProvenance,
   ResolvedTemplateEffects,
 } from './core/resolve-template-effects';
+// The evidence capture helpers (pointer recorder, rect converters) a Playwright flow drives; Node only.
+export * from './services/capture';

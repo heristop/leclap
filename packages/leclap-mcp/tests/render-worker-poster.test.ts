@@ -40,7 +40,10 @@ describe('render worker poster', () => {
     vi.restoreAllMocks();
   });
 
-  async function run(job: Record<string, unknown>): Promise<Record<string, unknown>> {
+  async function run(
+    job: Record<string, unknown>,
+    options: { infosFail?: boolean } = {}
+  ): Promise<Record<string, unknown>> {
     const fs = await import('node:fs');
     const os = await import('node:os');
     const path = await import('node:path');
@@ -50,7 +53,13 @@ describe('render worker poster', () => {
     vi.resetModules();
     const { container } = await import('ffmpeg-video-composer');
 
-    vi.mocked(container.resolve).mockReturnValue({ getInfos: async () => ({ duration: 1 }) } as never);
+    vi.mocked(container.resolve).mockReturnValue({
+      getInfos: async () => {
+        if (options.infosFail) throw new Error('unreadable');
+
+        return { duration: 1 };
+      },
+    } as never);
     compileMock.mockImplementation(async () => output);
     vi.spyOn(process, 'exit').mockImplementation((() => undefined) as never);
     const sent = new Promise<Record<string, unknown>>((resolve) => {
@@ -93,6 +102,13 @@ describe('render worker poster', () => {
       expect.anything(),
       expect.objectContaining({ at: 9, out: expect.stringMatching(/output\.webp$/), assetsDir: '/a', fontDirs: ['/f'] })
     );
+  });
+
+  it('does not write a poster for an output it could not describe', async () => {
+    const result = await run({ projectConfig: {}, template: {}, poster: {} }, { infosFail: true });
+
+    expect(result).toMatchObject({ ok: false });
+    expect(renderPosterMock).not.toHaveBeenCalled();
   });
 
   it('writes no poster unless the job asks for one', async () => {

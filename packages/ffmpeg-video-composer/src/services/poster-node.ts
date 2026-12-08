@@ -251,6 +251,15 @@ async function encode(args: string[]): Promise<void> {
 
     throw new PosterError(`the poster could not be encoded: ${stderr.trim().split('\n').at(-1)}`, 'poster_failed');
   }
+
+  // FFmpeg exits 0 with an empty file when the seek lands past the last frame: that is a failure, not a poster.
+  const out = args.at(-1) as string;
+  const size = await fs.stat(out).then(
+    (stat) => stat.size,
+    () => 0
+  );
+
+  if (size === 0) throw new PosterError('the poster could not be encoded: ffmpeg wrote no frame', 'poster_failed');
 }
 
 export interface PosterResult {
@@ -266,8 +275,6 @@ function placed(requested: number, info: Probe, fps: number): { at: number; warn
   if (requested <= lastFrame) return { at: requested, warnings: [] };
 
   return {
-    // Rounded DOWN to the millisecond: rounding up (0.9667 -> 0.967) seeks past the last frame, and FFmpeg then
-    // writes an empty file without failing.
     // Rounded DOWN to the millisecond: rounding up (0.9667 -> 0.967) seeks past the last frame, and FFmpeg then
     // writes an empty file without failing.
     at: Math.floor(lastFrame * 1000) / 1000,

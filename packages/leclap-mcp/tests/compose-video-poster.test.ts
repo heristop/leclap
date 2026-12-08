@@ -140,6 +140,7 @@ describe.skipIf(reason !== undefined)('compose_video poster', () => {
   it('writes the poster at the last frame and warns when the moment is past the end', async () => {
     const { structuredContent } = await compose({ template: tiny, poster: 999 });
 
+    expect((await fs.stat(structuredContent.posterPath as string)).size).toBeGreaterThan(0);
     expect(await head(structuredContent.posterPath as string)).toBe('RIFF|WEBP');
     expect((structuredContent.posterWarnings as string[]).join(' ')).toMatch(/clamp|past the end|last frame/i);
     expect(structuredContent.posterAt).toBeLessThan(2);

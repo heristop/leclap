@@ -84,6 +84,9 @@ async function runJob(job: RenderJob): Promise<WorkerResult> {
   }
 
   const described = await describeOutput(outputPath);
+
+  if (!described.ok) return described;
+
   const poster = job.poster ? await writePoster(outputPath, job.template, job.projectConfig, job.poster) : {};
 
   return { ...described, ...poster, ...(failure.qc ? { qc: failure.qc } : {}) };

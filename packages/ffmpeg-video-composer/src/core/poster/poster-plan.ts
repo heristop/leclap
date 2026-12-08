@@ -3,8 +3,8 @@
 // this same plan, so a poster is the same frame, encoded with the same arguments, on every surface.
 import { escapeHtml } from '@/core/html/html-entities';
 import { HTML_LAYER_DENSITY } from '@/core/html/html-layer';
-import type { Poster } from '@/schemas/poster.schemas';
-import { CAPTION_FADE } from '@/schemas/evidence-mode-rules';
+import type { Poster } from '../../schemas/poster.schemas';
+import { CAPTION_FADE } from '../../schemas/evidence-mode-rules';
 import { sectionHolds } from '@/core/timing/section-holds';
 import { snapshotMoments } from '@/core/timing/snapshot-times';
 import { videoTimeline } from '@/core/timing/video-timeline';

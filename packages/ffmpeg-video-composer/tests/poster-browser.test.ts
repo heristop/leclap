@@ -76,6 +76,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   container.reset();
 });
 
@@ -152,10 +153,6 @@ describe('renderPosterInBrowser', () => {
       );
     });
 
-    afterEach(() => {
-      vi.restoreAllMocks();
-    });
-
     it('stacks the footer under the frame at the width of a landscape canvas', async () => {
       const result = await renderPosterInBrowser(OUTPUT, descriptor({ poster: { footer: FOOTER } }), {
         at: 4,
@@ -203,7 +200,6 @@ describe('renderPosterInBrowser', () => {
       loadHtmlWasm: (async () => ({})) as never,
       loadFont: async () => new Uint8Array([1]),
     });
-    vi.restoreAllMocks();
 
     expect(reads).toContain(OUTPUT);
   });
@@ -227,12 +223,14 @@ describe('renderPosterInBrowser', () => {
       loadHtmlWasm: (async () => ({})) as never,
       loadFont: async () => new Uint8Array([1]),
     });
-    vi.restoreAllMocks();
 
     expect(reads).not.toContain(OUTPUT);
   });
 
   it('uses a scratch folder of its own for each call', async () => {
+    // The same millisecond for both calls: only the counter can tell the scratch folders apart.
+    vi.spyOn(Date, 'now').mockReturnValue(1_700_000_000_000);
+
     const seen: string[] = [];
     ffmpeg.execute = async (command: string) => {
       seen.push(command.split(' ').at(-1) as string);

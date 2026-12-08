@@ -1,7 +1,8 @@
 // The context-level half of the host guard, for what the proxy cannot see: schemes (`file:`, `chrome:`), a popup
 // that loaded something off the allowlist, and service workers (the context blocks them). It shares its refusals with
 // the browser's proxy guard, so a run fails with `capture_host_refused` whichever layer caught the page.
-import { createHostGuard, type HostGuard } from './host-guard';
+import { CaptureError } from './errors';
+import { createHostGuard, normalizeHost, type HostGuard } from './host-guard';
 import type { ContextLike } from './types';
 
 export interface RunGuard {
@@ -25,10 +26,29 @@ function watchPopups(context: ContextLike, guard: HostGuard): void {
   });
 }
 
+function sameHosts(a: readonly string[], b: readonly string[]): boolean {
+  const left = new Set(a.map(normalizeHost));
+  const right = new Set(b.map(normalizeHost));
+
+  return left.size === right.size && [...left].every((host) => right.has(host));
+}
+
+/**
+ * The guard of one run. `allowHosts` is only honoured on a browser launched with the same list by
+ * `launchCaptureBrowser`: without its proxy a redirect hop to another host is not stopped, and two lists would make
+ * the proxy and the errors disagree.
+ */
 export function createRunGuard(allowHosts: string[], network: HostGuard | undefined): RunGuard {
+  if (!network || !sameHosts(allowHosts, network.allowHosts)) {
+    throw new CaptureError(
+      'capture_host_refused',
+      'allowHosts needs a browser from launchCaptureBrowser({ allowHosts }) with the same hosts: its proxy is the network guard'
+    );
+  }
+
   const guard = createHostGuard(allowHosts);
 
-  network?.reset();
+  network.reset();
 
   return {
     install: async (context) => {
@@ -43,6 +63,6 @@ export function createRunGuard(allowHosts: string[], network: HostGuard | undefi
       });
       watchPopups(context, guard);
     },
-    refused: () => [...new Set([...guard.refused, ...(network?.refused ?? [])])],
+    refused: () => [...new Set([...guard.refused, ...network.refused])],
   };
 }

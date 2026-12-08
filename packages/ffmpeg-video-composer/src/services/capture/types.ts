@@ -42,6 +42,7 @@ export interface ContextLike {
 export interface BrowserLike {
   newContext(options: Record<string, unknown>): Promise<ContextLike>;
   close(): Promise<void>;
+  on?(event: 'disconnected', listener: () => void): void;
   /** Set by `launchCaptureBrowser({ allowHosts })`: what the network layer refused during a run. */
   guard?: HostGuard;
 }

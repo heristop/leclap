@@ -104,6 +104,10 @@ async function measure(page: PageLike, options: RecordEvidenceOptions, viewport:
   return { highlight: box ? captureRect(box, 1) : undefined, redact: rects, warnings };
 }
 
+function assertNotAborted(options: RecordEvidenceOptions): void {
+  if (options.signal?.aborted) throw new CaptureError('capture_aborted', 'the capture was aborted');
+}
+
 function noop(): void {
   // A close that fails has nothing left to close.
 }
@@ -183,6 +187,9 @@ async function recordViewport(
   viewport: CaptureViewport,
   guard: RunGuard | null
 ): Promise<RecordedSide> {
+  // An abort between two viewports opens no further context.
+  assertNotAborted(options);
+
   const context = await openContext(options, viewport, guard !== null);
   const held: { recording: VideoLike | null } = { recording: null };
   const timeout = options.actionTimeoutMs ?? DEFAULT_ACTION_TIMEOUT;
@@ -251,11 +258,11 @@ function finish(
 export async function recordEvidence(options: RecordEvidenceOptions): Promise<RecordedSide[]> {
   validate(options);
 
-  if (options.signal?.aborted) throw new CaptureError('capture_aborted', 'the capture was aborted');
-
-  mkdirSync(options.rawDir, { recursive: true });
+  assertNotAborted(options);
 
   const guard = options.allowHosts ? createRunGuard(options.allowHosts, options.browser.guard) : null;
+
+  mkdirSync(options.rawDir, { recursive: true });
 
   // One viewport after the other: they share the browser and, with a guard, its refusals.
   return options.viewports.reduce<Promise<RecordedSide[]>>(

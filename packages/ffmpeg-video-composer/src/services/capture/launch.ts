@@ -21,6 +21,8 @@ export interface LaunchOptions {
   resolveFrom?: string;
   /** Test seam: replaces the loader. */
   load?: (resolveFrom: string) => Promise<Loaded>;
+  /** Test seam: replaces `createRequire`, to pin what the project resolves. */
+  makeRequire?: typeof createRequire;
 }
 
 function chromiumOf(mod: unknown): ChromiumLike | null {
@@ -29,8 +31,8 @@ function chromiumOf(mod: unknown): ChromiumLike | null {
   return found?.chromium ?? found?.default?.chromium ?? null;
 }
 
-async function loadPlaywright(resolveFrom: string): Promise<Loaded> {
-  const project = createRequire(path.join(resolveFrom, 'package.json'));
+async function loadPlaywright(resolveFrom: string, makeRequire: typeof createRequire = createRequire): Promise<Loaded> {
+  const project = makeRequire(path.join(resolveFrom, 'package.json'));
 
   for (const name of CANDIDATES) {
     try {
@@ -53,7 +55,7 @@ async function loadPlaywright(resolveFrom: string): Promise<Loaded> {
 
 async function loadChromium(options: LaunchOptions, resolveFrom: string): Promise<ChromiumLike> {
   try {
-    return (await (options.load ?? loadPlaywright)(resolveFrom)).chromium;
+    return (await (options.load ?? ((from) => loadPlaywright(from, options.makeRequire)))(resolveFrom)).chromium;
   } catch {
     throw new CaptureError('capture_playwright_missing', MISSING_PLAYWRIGHT);
   }
@@ -71,16 +73,29 @@ export async function launchCaptureBrowser(options: LaunchOptions = {}): Promise
 
   const guard = createHostGuard(options.allowHosts);
   const proxy = await startHostProxy(guard);
-  const args = [`--proxy-server=http://127.0.0.1:${proxy.port}`, '--proxy-bypass-list=<-loopback>'];
+  const args = [
+    `--proxy-server=http://127.0.0.1:${proxy.port}`,
+    '--proxy-bypass-list=<-loopback>',
+    // WebRTC sends UDP around an HTTP proxy: only proxied traffic may leave.
+    '--force-webrtc-ip-handling-policy=disable_non_proxied_udp',
+  ];
 
   try {
     const browser = await launchBrowser(chromium, { args });
 
+    // The proxy ends with the browser, however the browser ends.
+    browser.on?.('disconnected', () => {
+      proxy.close().catch(noop);
+    });
+
     return {
       newContext: (contextOptions) => browser.newContext(contextOptions),
       close: async () => {
-        await browser.close();
-        await proxy.close();
+        try {
+          await browser.close();
+        } finally {
+          await proxy.close();
+        }
       },
       guard,
     };
@@ -89,6 +104,10 @@ export async function launchCaptureBrowser(options: LaunchOptions = {}): Promise
 
     throw error;
   }
+}
+
+function noop(): void {
+  // The proxy is already closed.
 }
 
 async function launchBrowser(chromium: ChromiumLike, launchOptions: { args?: string[] }): Promise<BrowserLike> {

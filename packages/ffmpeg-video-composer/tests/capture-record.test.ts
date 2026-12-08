@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { parseCursorTrack } from '@/core/cursor/cursor-track';
+import { createHostGuard } from '@/services/capture/host-guard';
 import { applyRecordedSides, recordEvidence, type BrowserLike, type RecordedSide } from '@/services/capture';
 
 type Box = { x: number; y: number; width: number; height: number };
@@ -213,13 +214,46 @@ describe('recordEvidence', () => {
         throw new Error('page.goto: net::ERR_TUNNEL_CONNECTION_FAILED');
       },
     });
-    const guarded = { ...browser, guard: undefined } as BrowserLike;
+    const guarded = { ...browser, guard: createHostGuard(['localhost']) } as BrowserLike;
     const attempt = recordEvidence({ browser: guarded, ...base });
 
     // The flow's own error stays when nothing was refused: the guard blames the network only when it blocked something.
     await expect(attempt).rejects.toThrow('ERR_TUNNEL_CONNECTION_FAILED');
     expect(log.routes).toBe(1);
     expect(log.contexts[0].options).toMatchObject({ serviceWorkers: 'block' });
+  });
+
+  it('allowHosts on a browser without the launch guard throws capture_host_refused, before any file', async () => {
+    const { browser, log } = fakeBrowser();
+    const base = options({ allowHosts: ['localhost'] });
+
+    await expect(recordEvidence({ browser, ...base })).rejects.toMatchObject({ code: 'capture_host_refused' });
+    expect(existsSync(base.rawDir)).toBe(false);
+    expect(log.contexts).toEqual([]);
+  });
+
+  it('allowHosts that differ from the launch hosts throw capture_host_refused', async () => {
+    const { browser } = fakeBrowser();
+    const guarded = { ...browser, guard: createHostGuard(['localhost']) } as BrowserLike;
+
+    await expect(
+      recordEvidence({ browser: guarded, ...options({ allowHosts: ['localhost', '127.0.0.1'] }) })
+    ).rejects.toMatchObject({ code: 'capture_host_refused' });
+  });
+
+  it('a signal aborted between viewports opens no further context', async () => {
+    const { browser, log } = fakeBrowser();
+    const controller = new AbortController();
+    const base = options({
+      viewports: [desktop, { name: 'mobile', width: 390, height: 844 }],
+      signal: controller.signal,
+      flow: async () => {
+        controller.abort();
+      },
+    });
+
+    await expect(recordEvidence({ browser, ...base })).rejects.toMatchObject({ code: 'capture_aborted' });
+    expect(log.contexts).toHaveLength(1);
   });
 });
 

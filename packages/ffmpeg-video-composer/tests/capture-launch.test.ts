@@ -1,7 +1,8 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
+import { createRequire } from 'node:module';
 import { CaptureError, launchCaptureBrowser } from '@/services/capture';
 
 const stubBrowser = { newContext: vi.fn(), close: vi.fn(async () => undefined) };
@@ -42,19 +43,34 @@ describe('launchCaptureBrowser', () => {
     await expect(launchCaptureBrowser({ load: async () => ({ chromium: { launch } }) })).rejects.toThrow('boom');
   });
 
-  it('resolves from the project first', async () => {
-    const project = mkdtempSync(path.join(tmpdir(), 'capture-launch-'));
-    const pkg = path.join(project, 'node_modules', 'playwright-core');
+  it('resolves from the project first, falling through the candidates', async () => {
+    const project = realpathSync(mkdtempSync(path.join(tmpdir(), 'capture-launch-')));
+    const pkg = path.join(project, 'node_modules', '@playwright', 'test');
 
     mkdirSync(pkg, { recursive: true });
     writeFileSync(path.join(project, 'package.json'), '{"name":"project"}');
-    writeFileSync(path.join(pkg, 'package.json'), '{"name":"playwright-core","main":"index.js"}');
+    writeFileSync(path.join(pkg, 'package.json'), '{"name":"@playwright/test","main":"index.js"}');
     writeFileSync(
       path.join(pkg, 'index.js'),
       'exports.chromium = { launch: async (options) => ({ fromProject: true, options }) };'
     );
 
-    const browser = await launchCaptureBrowser({ resolveFrom: project });
+    // Vitest's own resolution falls back to this repo's playwright-core: only what the project holds counts here.
+    const projectOnly: typeof createRequire = (file) => {
+      const real = createRequire(file);
+      const pinned = Object.assign((id: string) => real(id), real, {
+        resolve: Object.assign((id: string) => {
+          const found = real.resolve(id);
+
+          if (!found.startsWith(project)) throw new Error(`Cannot find module '${id}'`);
+
+          return found;
+        }, real.resolve),
+      });
+
+      return pinned as unknown as NodeJS.Require;
+    };
+    const browser = await launchCaptureBrowser({ resolveFrom: project, makeRequire: projectOnly });
 
     expect(browser).toMatchObject({ fromProject: true });
   });
@@ -78,11 +94,46 @@ describe('launchCaptureBrowser', () => {
     expect(args).toEqual([
       expect.stringMatching(/^--proxy-server=http:\/\/127\.0\.0\.1:\d+$/),
       '--proxy-bypass-list=<-loopback>',
+      '--force-webrtc-ip-handling-policy=disable_non_proxied_udp',
     ]);
     expect(browser.guard?.allowsHost('localhost')).toBe(true);
 
     await browser.close();
 
     expect(stubBrowser.close).toHaveBeenCalled();
+  });
+
+  it('stops the proxy when browser.close fails', async () => {
+    const failing = { newContext: vi.fn(), close: vi.fn().mockRejectedValue(new Error('close failed')), on: vi.fn() };
+    const launch = vi.fn(async () => failing);
+    const browser = await launchCaptureBrowser({
+      allowHosts: ['localhost'],
+      load: async () => ({ chromium: { launch } }),
+    });
+    const [flag] = (launch.mock.calls[0] as unknown as [{ args: string[] }])[0].args;
+    const port = Number(flag.split(':').pop());
+
+    await expect(browser.close()).rejects.toThrow('close failed');
+    await expect(fetch(`http://127.0.0.1:${port}/`, { signal: AbortSignal.timeout(1000) })).rejects.toThrow();
+  });
+
+  it('stops the proxy when the browser disconnects', async () => {
+    const listeners: Record<string, () => void> = {};
+    const crashing = {
+      newContext: vi.fn(),
+      close: vi.fn(),
+      on: (event: string, listener: () => void) => {
+        listeners[event] = listener;
+      },
+    };
+    const launch = vi.fn(async () => crashing);
+
+    await launchCaptureBrowser({ allowHosts: ['localhost'], load: async () => ({ chromium: { launch } }) });
+
+    const [flag] = (launch.mock.calls[0] as unknown as [{ args: string[] }])[0].args;
+    const port = Number(flag.split(':').pop());
+
+    listeners.disconnected();
+    await expect(fetch(`http://127.0.0.1:${port}/`, { signal: AbortSignal.timeout(1000) })).rejects.toThrow();
   });
 });

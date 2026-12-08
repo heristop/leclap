@@ -1,6 +1,7 @@
 // The host guard on a real Chromium: a capture allowed on `localhost` must not load anything from `127.0.0.1`,
 // however the page reaches for it. Skipped, with the reason printed, when no Chromium is installed.
 import { existsSync, mkdtempSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -29,6 +30,7 @@ describe.runIf(!installed)('the capture host guard', () => {
 
 describe.skipIf(!installed)('the capture host guard, on a real Chromium', () => {
   const hitsOther: string[] = [];
+  const hitsAllowed: string[] = [];
   let allowed: http.Server;
   let other: http.Server;
   let allowedUrl = '';
@@ -48,6 +50,8 @@ describe.skipIf(!installed)('the capture host guard, on a real Chromium', () => 
     otherUrl = `http://127.0.0.1:${(other.address() as AddressInfo).port}`;
 
     allowed = http.createServer((req, res) => {
+      hitsAllowed.push(req.url ?? '');
+
       if (req.url === '/redirect') {
         res.writeHead(302, { location: `${otherUrl}/redirected` });
         res.end();
@@ -59,8 +63,19 @@ describe.skipIf(!installed)('the capture host guard, on a real Chromium', () => 
       res.end(
         {
           '/ws': `<script>new WebSocket('ws://${otherUrl.slice(7)}/socket')</script>ws`,
+          '/relay': `<script>new WebSocket('ws://localhost:' + location.port + '/socket').onopen = () => fetch('/opened')</script>relay`,
           '/fetch': `<script>fetch('${otherUrl}/fetched').catch(() => {})</script>fetch`,
         }[req.url ?? ''] ?? 'home'
+      );
+    });
+    // A minimal WebSocket handshake: an allowed ws:// relay goes through the proxy's CONNECT path (Vite HMR does).
+    allowed.on('upgrade', (req, socket) => {
+      const accept = createHash('sha1')
+        .update(`${req.headers['sec-websocket-key']}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`)
+        .digest('base64');
+
+      socket.write(
+        `HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`
       );
     });
     await new Promise<void>((resolve) => allowed.listen(0, '127.0.0.1', resolve));
@@ -96,6 +111,17 @@ describe.skipIf(!installed)('the capture host guard, on a real Chromium', () => 
     });
 
     expect(side.video).toMatch(/desktop-after\.webm$/);
+  }, 60_000);
+
+  it('lets a WebSocket to the allowed host through', async () => {
+    hitsAllowed.length = 0;
+
+    await run(async ({ page }) => {
+      await page.goto('/relay');
+      await page.waitForTimeout(1000);
+    });
+
+    expect(hitsAllowed).toContain('/opened');
   }, 60_000);
 
   it('refuses a 302 from the allowed host to the other one', async () => {

@@ -79,8 +79,8 @@ No `leclap.config.json` is needed for a first render: every key has a default. A
 
 ```bash
 git worktree add ../base "$(git merge-base origin/main HEAD)"
-leclap capture before --flow evidence/flow.mjs --app ../base --cursor
-leclap capture after --flow evidence/flow.mjs --cursor --highlight '#add' --focus spotlight
+leclap capture before --flow evidence/flow.mjs --app ../base --build 'npm ci && npm run build' --serve 'npx vite preview --port $PORT --strictPort' --cursor
+leclap capture after --flow evidence/flow.mjs --build 'npm run build' --serve 'npx vite preview --port $PORT --strictPort' --cursor --highlight '#add' --focus spotlight
 ```
 
 The app comes from `--base-url` (default `http://localhost:4173`), or from `--serve '<command>'`: the command is started in `--app` (default `.`) with `$PORT` set (`--port`, default 4173), after `--build '<command>'`, and stopped when the run ends, on Ctrl-C too. A flow runs the same on both sides, so the size check passes by construction. A viewport shows `clipSeconds` of each capture and a shorter capture is refused, so keep the flow longer than that (an idle page records sparsely). `--allow-host <host>` (repeatable) restricts the page to the app host plus the hosts you name: a redirect, popup, WebSocket or `file:` URL elsewhere is refused. Without `--allow-host`, nothing is restricted, so run a flow you did not write only with it.

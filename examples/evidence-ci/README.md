@@ -23,8 +23,8 @@ export default async function flow({ page, cursor }) {
 
 ```bash
 git worktree add ../base "$(git merge-base origin/main HEAD)"
-npx leclap capture before --flow evidence/flow.mjs --app ../base --cursor
-npx leclap capture after --flow evidence/flow.mjs --cursor --highlight '#add' --focus spotlight
+npx leclap capture before --flow evidence/flow.mjs --app ../base --build 'npm ci && npm run build' --serve 'npx vite preview --port $PORT --strictPort' --cursor
+npx leclap capture after --flow evidence/flow.mjs --build 'npm run build' --serve 'npx vite preview --port $PORT --strictPort' --cursor --highlight '#add' --focus spotlight
 git worktree remove ../base
 ```
 

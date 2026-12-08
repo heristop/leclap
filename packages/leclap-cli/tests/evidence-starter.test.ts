@@ -61,6 +61,23 @@ describe('evidence starter', () => {
     }
   });
 
+  it('records commands that run: single-quoted --serve reading $PORT, --build, and a content skeleton', () => {
+    for (const host of ['github', 'gitlab', 'both'] as const) {
+      const skill = evidenceSkill({ runner: 'npx leclap', host });
+      const captures = skill.split('\n').filter((line) => line.startsWith('npx leclap capture'));
+
+      expect(captures).toHaveLength(2);
+      for (const line of captures) {
+        expect(line).toMatch(/--serve '[^']*\$PORT[^']*'/);
+        expect(line).toContain('--build');
+      }
+      expect(skill).not.toMatch(/--serve "/);
+      expect(skill).toContain('"sides": [{}, {}]');
+      expect(skill).toContain('raw/<viewport>-<side>.webm');
+      expect(skill).not.toContain('`--serve` builds');
+    }
+  });
+
   it('attaches with leclap attach, per host', () => {
     const skill = (host: 'github' | 'gitlab' | 'both') => evidenceSkill({ runner: 'npx leclap', host });
 

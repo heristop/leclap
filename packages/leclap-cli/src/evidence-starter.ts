@@ -104,14 +104,22 @@ function attachSection(runner: string, host: EvidenceHost): string[] {
 }
 
 function recordSection(runner: string): string[] {
+  const serve = `--serve 'npx vite preview --port $PORT --strictPort'`;
+
   return [
     '## Record',
     '',
     `Install the tools once: \`${installCommand(runner)}\` (an FFmpeg with \`libwebp\`, for the poster and preview, must be on PATH).`,
-    'List the `viewports` (`{ name, width, height }`) in `leclap.config.json` and start `pr/content.json` with one',
-    '`viewports[]` item per name and two empty `sides` (`leclap capture` updates that file, it does not create it).',
-    'Then write `evidence/flow.mjs`: the',
-    'steps that reach the change, the same on each side. `page` is a Playwright page, `cursor` records the pointer.',
+    'List the `viewports` (`{ name, width, height }`) in `leclap.config.json`. `leclap capture` updates `pr/content.json`',
+    'and does not create it, so start it with one item per viewport name and two `sides` objects (before first):',
+    '',
+    '```json',
+    '{ "ticket": "T-1", "summary": "<the change>", "viewports": [{ "name": "desktop", "sides": [{}, {}] }] }',
+    '```',
+    '',
+    "Each run then writes the side's `capture` as `raw/<viewport>-<side>.webm`, relative to the content file. Write",
+    '`evidence/flow.mjs`: the steps that reach the change, the same on each side. `page` is a Playwright page, `cursor`',
+    'records the pointer.',
     '',
     '```js',
     'export default async function flow({ page, cursor }) {',
@@ -121,18 +129,19 @@ function recordSection(runner: string): string[] {
     '}',
     '```',
     '',
-    'Record both sides, the same flow, state and data on each (`--serve` builds and serves the app, then stops it):',
+    'Record both sides, the same flow, state and data on each. `--build` builds the app first, `--serve` starts it and',
+    'stops it afterwards; the serve command must stay in the foreground and read `$PORT` (single quotes, so your shell',
+    'leaves `$PORT` to the CLI). Replace both commands with your own:',
     '',
     '```bash',
     'git worktree add ../base "$(git merge-base origin/main HEAD)"',
-    `${runner} capture before --flow evidence/flow.mjs --app ../base --serve "<serve command on $PORT>" --cursor`,
-    `${runner} capture after --flow evidence/flow.mjs --serve "<serve command on $PORT>" --cursor --highlight '<css selector>'`,
+    `${runner} capture before --flow evidence/flow.mjs --app ../base --build 'npm ci && npm run build' ${serve} --cursor`,
+    `${runner} capture after --flow evidence/flow.mjs --build 'npm run build' ${serve} --cursor --highlight '<css selector>'`,
     '```',
     '',
     'The rects of the changed element come from the DOM (`--highlight`), never from a guess at pixels. `--redact',
     "'<selectors>'` pixelates what must not be seen. Pass `--base-url` instead of `--serve` for an app that already runs;",
-    '`--allow-host` (repeatable) restricts the page to the app host plus those hosts. Each run writes',
-    '`pr/raw/<viewport>-<side>.webm` and updates `pr/content.json`.',
+    '`--allow-host` (repeatable) restricts the page to the app host plus those hosts.',
     '',
   ];
 }

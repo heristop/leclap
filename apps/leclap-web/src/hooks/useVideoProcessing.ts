@@ -3,6 +3,7 @@ import {
   coreCompilationService,
   type CompilationConfig,
   type MediaChoices,
+  type PosterSource,
 } from '@/application/usecases/coreCompilationService';
 import { classifyCompileFailure, type CompileFailure } from '@/application/usecases/compile-failure';
 import { type Template } from '@/services/templateService';
@@ -38,6 +39,7 @@ export interface ProcessedVideo {
   url: string;
   size: number;
   duration?: number;
+  poster?: PosterSource;
 }
 
 const initialProgress: ProcessingProgress = {

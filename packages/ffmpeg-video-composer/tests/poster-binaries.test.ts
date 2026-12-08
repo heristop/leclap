@@ -75,6 +75,18 @@ describe.runIf(process.platform !== 'win32')('renderPoster binaries', () => {
     );
   });
 
+  it('fails when ffmpeg exits 0 without writing a frame', async () => {
+    selected.binaries = {
+      ffmpeg: wrapper('empty-ffmpeg', ffmpegBinary(), 0),
+      ffprobe: wrapper('real-ffprobe', ffprobeBinary()),
+    };
+
+    await expect(renderPoster(video, descriptor, { out: path.join(root, 'd.webp'), at: 1 })).rejects.toMatchObject({
+      code: 'poster_failed',
+      message: expect.stringMatching(/wrote no frame/),
+    });
+  });
+
   it('says ffprobe is missing when the selected adapter has none', async () => {
     selected.binaries = { ffmpeg: ffmpegBinary(), ffprobe: null };
 

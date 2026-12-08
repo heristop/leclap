@@ -15,24 +15,25 @@ video models, which sample rather than render.
 
 ## Tools
 
-| Tool                  | Description                                                                                                                                                                                                                                                                                                        |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `get_samples`         | Without `id`: sample metadata and required inputs, filtered by category/query → `{ samples }`; with `id`: that sample with its self-contained `template` JSON                                                                                                                                                      |
-| `get_template_schema` | The JSON Schema for a template descriptor + a short authoring guide                                                                                                                                                                                                                                                |
-| `get_motion_catalog`  | Motion presets, camera, graphics, transitions, easing/time grammar, themes, platforms, genre doctrine and scene blueprints; `{ query, kind? }` → ranked matches (a query matching nothing is logged to the catalog gap log)                                                                                        |
-| `validate_template`   | Dry-run an inline descriptor (no render) → `{ valid, sectionCount, orientation, requiredClips, formFields, fields?, geometry?, featureWarnings? }`; `include: ["resolved"]` adds `resolved` (the descriptor for `fields`/`format`), `include: ["timeline"]` adds `timeline` (sections, motion events, beats, cues) |
-| `compose_video`       | Validate an inline descriptor and render (one `format` of it, optionally, at `resolution` 720p, 1080p or 4k) → `{ outputPath, durationSeconds, sizeBytes, videoCodec, audioCodec, renderId }`, plus a `resource_link` to the mp4                                                                                   |
-| `render_frames`       | Render a native template and return still frames as PNG images + paths: `at`, `atTransitions`, `perSection`, `sheet`, `safe`, `zoom`, `variants`, `looks`                                                                                                                                                          |
-| `edit_template`       | JSON Patch `operations` over inline JSON, under `expectedRevision`, all-or-nothing → `{ template, revision, changedPaths }`                                                                                                                                                                                        |
-| `probe_media`         | Inspect a local media file → codecs, duration, sample rate, size, and HDR / colour / bit depth / VFR / rotation traits                                                                                                                                                                                             |
-| `extract_style`       | Reference image/clip under the media dir → `{ theme, styleGuide, confidence }`: palette roles + WCAG contrast, grain, pacing (palette and pacing only)                                                                                                                                                             |
-| `extract_structure`   | A reference clip's format (shots, rhythm, transitions, grounds, layout) as binding rules for a template. Format only; samples every 0.25 s for up to 2 minutes.                                                                                                                                                    |
-| `extract_brand`       | A website's brand kit (name, colours, fonts, logo) as a theme and binding rules, saved under `<media-dir>/brand-kits/<host>/`. Needs `--allow-network`.                                                                                                                                                            |
-| `analyze_music`       | Measure a local music file → `{ bpm, offset, beatsPerBar, confidence, usable, cues, globalBeats }` for `global.beats` and `cue:drop`                                                                                                                                                                               |
-| `analyze_sound`       | Render an `sfx[].sound` (composed, or a preset with variations) → length, peak/RMS dBFS, centroid, high/low energy shares, attack, advisories + spectrogram and waveform PNGs                                                                                                                                      |
-| `transcribe_media`    | Transcribe a local audio/video file's speech with whisper.cpp, locally → `{ words, srt, language, confidence, advice }` to pin into `subtitles.words`                                                                                                                                                              |
-| `get_capabilities`    | Local FFmpeg capability report (listings + one-frame probes) → each feature yes/no/unknown with a fix                                                                                                                                                                                                              |
-| `open_in_builder`     | Template → a `leclap.dev/studio/builder#t=…` link for a person to edit it; the template rides in the URL fragment (never sent to a server) → `{ url, length, mediaToRebind, warnings }`                                                                                                                            |
+| Tool                  | Description                                                                                                                                                                                                                                                                                                                                   |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `get_samples`         | Without `id`: sample metadata and required inputs, filtered by category/query → `{ samples }`; with `id`: that sample with its self-contained `template` JSON                                                                                                                                                                                 |
+| `get_template_schema` | The JSON Schema for a template descriptor + a short authoring guide                                                                                                                                                                                                                                                                           |
+| `get_motion_catalog`  | Motion presets, camera, graphics, transitions, easing/time grammar, themes, platforms, genre doctrine and scene blueprints; `{ query, kind? }` → ranked matches (a query matching nothing is logged to the catalog gap log)                                                                                                                   |
+| `validate_template`   | Dry-run an inline descriptor (no render) → `{ valid, sectionCount, orientation, requiredClips, formFields, fields?, geometry?, featureWarnings? }`; `include: ["resolved"]` adds `resolved` (the descriptor for `fields`/`format`), `include: ["timeline"]` adds `timeline` (sections, motion events, beats, cues)                            |
+| `compose_video`       | Validate an inline descriptor and render (one `format` of it, optionally, at `resolution` 720p, 1080p or 4k) → `{ outputPath, durationSeconds, sizeBytes, videoCodec, audioCodec, renderId }`, plus a `resource_link` to the mp4; `poster: true` (or seconds) also writes a WebP still beside it (`posterPath`, `posterAt`, `posterWarnings`) |
+| `render_frames`       | Render a native template and return still frames as PNG images + paths: `at`, `atTransitions`, `perSection`, `sheet`, `safe`, `zoom`, `variants`, `looks`                                                                                                                                                                                     |
+| `edit_template`       | JSON Patch `operations` over inline JSON, under `expectedRevision`, all-or-nothing → `{ template, revision, changedPaths }`                                                                                                                                                                                                                   |
+| `probe_media`         | Inspect a local media file → codecs, duration, sample rate, size, and HDR / colour / bit depth / VFR / rotation traits                                                                                                                                                                                                                        |
+| `extract_style`       | Reference image/clip under the media dir → `{ theme, styleGuide, confidence }`: palette roles + WCAG contrast, grain, pacing (palette and pacing only)                                                                                                                                                                                        |
+| `extract_structure`   | A reference clip's format (shots, rhythm, transitions, grounds, layout) as binding rules for a template. Format only; samples every 0.25 s for up to 2 minutes.                                                                                                                                                                               |
+| `extract_brand`       | A website's brand kit (name, colours, fonts, logo) as a theme and binding rules, saved under `<media-dir>/brand-kits/<host>/`. Needs `--allow-network`.                                                                                                                                                                                       |
+| `record_capture`      | Record one side (`before` or `after`) of an evidence comparison from a running web app in a local Chromium → `{ captureId, sides[] }`: video, highlight/redact rects in capture pixels and a pointer track under `<output-dir>/captures/<captureId>/`. Needs `--allow-capture`.                                                               |
+| `analyze_music`       | Measure a local music file → `{ bpm, offset, beatsPerBar, confidence, usable, cues, globalBeats }` for `global.beats` and `cue:drop`                                                                                                                                                                                                          |
+| `analyze_sound`       | Render an `sfx[].sound` (composed, or a preset with variations) → length, peak/RMS dBFS, centroid, high/low energy shares, attack, advisories + spectrogram and waveform PNGs                                                                                                                                                                 |
+| `transcribe_media`    | Transcribe a local audio/video file's speech with whisper.cpp, locally → `{ words, srt, language, confidence, advice }` to pin into `subtitles.words`                                                                                                                                                                                         |
+| `get_capabilities`    | Local FFmpeg capability report (listings + one-frame probes) → each feature yes/no/unknown with a fix                                                                                                                                                                                                                                         |
+| `open_in_builder`     | Template → a `leclap.dev/studio/builder#t=…` link for a person to edit it; the template rides in the URL fragment (never sent to a server) → `{ url, length, mediaToRebind, warnings }`                                                                                                                                                       |
 
 `analyze_sound` seeds a sound's noise and jitter with `seed` (default 0). To hear the exact render a template
 will play, pass the template's `global.seed` as `seed` and the cue's path as `cue`: `"sections.intro.sfx[0]"`
@@ -98,15 +99,24 @@ outside MCP, use `leclap samples export <id> --output <new-file>`.
 
 ### Recipe: video evidence for a pull or merge request
 
-An agent working on a code change can use LeClap to package visual evidence for review:
+An agent working on a code change can use LeClap to package visual evidence for review. With `--allow-capture`, it
+records the change itself:
 
-1. Collect a short, real screen recording and state what the reviewer should inspect.
-2. Author or reuse a review template such as [`examples/agentic-pr-video`](../../examples/agentic-pr-video), or its
-   [evidence-video skill](../../examples/agentic-pr-video/evidence-skill), which renders the packaged before/after
-   evidence template from one content file.
-3. Call `validate_template` until the descriptor is valid.
-4. Call `compose_video` with the recording in `userVideoPaths` and the review context in `fields`.
-5. Attach the returned `outputPath` to the PR or MR beside the diff.
+1. Start the app (before the change, then after it) with your own tools; `record_capture` never builds or serves.
+2. Call `record_capture` for `side: "before"` and again for `side: "after"`, with the same `viewports`, the `steps`
+   that reach the change, and `highlight` / `redact` selectors. Each call returns `{ captureId, sides[] }`: a video, a
+   pointer track (`cursorFile`) and the rects, in capture pixels.
+3. Take the `evidence` sample (`get_samples { id: "evidence" }`) and call `validate_template`, then `compose_video`
+   with its declared fields: per viewport, `viewports[].sides[]` takes `capture` (the `video` path), `highlight` and
+   `redact` (the rects), and `cursor` (a name of your choice) with `cursorTracks: { "<that name>": "<cursorFile>" }`
+   as an argument of `compose_video`. The videos and tracks must come from `record_capture`: `compose_video` reads
+   captures from the media dir or from `<output-dir>/captures/` and nowhere else in the output dir.
+4. Attach the returned `outputPath` to the PR or MR beside the diff.
+
+Without `--allow-capture`, record a short screen recording yourself, put it under the media dir, and pass it in
+`userVideoPaths` (or a `capture` field) with the review context in `fields`; see
+[`examples/agentic-pr-video`](../../examples/agentic-pr-video) and its
+[evidence-video skill](../../examples/agentic-pr-video/evidence-skill) for a review template.
 
 The MCP server renders and returns a local artifact. It **does not upload to GitHub or GitLab**;
 that remains an explicit step in the surrounding agent workflow.
@@ -162,12 +172,25 @@ keep working — the stdio entry serves both eras from the same tool definitions
 | Template fonts dir            | `--fonts-dir`         | `LECLAP_MCP_FONTS_DIR`         | Unset; `global.fonts` read from the media dir     |
 | Raw filters opt-in            | `--allow-raw-filters` | `LECLAP_MCP_ALLOW_RAW_FILTERS` | Off; raw `filters` are allow-listed               |
 | Network opt-in                | `--allow-network`     | `LECLAP_MCP_ALLOW_NETWORK`     | Off                                               |
+| Capture opt-in                | `--allow-capture`     | `LECLAP_MCP_ALLOW_CAPTURE`     | Off                                               |
+| Capture hosts                 | `--capture-hosts`     | `LECLAP_MCP_CAPTURE_HOSTS`     | `localhost,127.0.0.1,[::1]`                       |
 | Stage/worker timeout          | `--render-timeout-ms` | `LECLAP_MCP_RENDER_TIMEOUT_MS` | `600000` ms (10 min)                              |
 | Catalog gap log               | `--catalog-gap-log`   | `LECLAP_MCP_CATALOG_GAP_LOG`   | `catalog-gaps.jsonl`, always under the output dir |
 
 `--allow-network` lets `extract_brand` fetch websites over HTTPS from public hosts only (private, loopback and
 link-local addresses, credentials in the URL and non-HTTPS redirects are refused; size and time are capped). Off
 by default, and the tool is not registered without it.
+
+`--allow-capture` registers `record_capture`, which drives a local Chromium (Playwright resolved from the directory
+the server runs in: `npm i -D playwright-core && npx playwright-core install chromium`) against the hosts in
+`--capture-hosts` and nothing else: every request, redirect, popup, worker and WebSocket goes through a filtering
+proxy. The allowlist is per host, so **every port on an allowed host is reachable**: anything listening on `localhost`
+can be opened and recorded. Only `http:` and `https:` URLs are allowed. The tool takes data, not code: a flow of at
+most 50 steps (`goto`, `click`, `type`, `press`, `waitFor`, `wait`), 1 to 4 viewports, each action and the navigation
+limited to 10 s, the whole call to `--render-timeout-ms`. It never starts or builds the app: start it with your own
+tools first. Files are written only under `<output-dir>/captures/<captureId>/`, the one folder of the output dir
+`compose_video` may read besides the media dir (realpath-checked, so a link out is refused). Off by default, and the
+tool is not registered without it.
 
 The fonts dir is read-only: a template's `global.fonts[].src` resolves there first, then in the media
 dir, and nowhere else (realpath-checked, so a traversal or a symlink out is refused); fonts are never
@@ -209,7 +232,7 @@ and four layout recipes under `html`.
 
 Fifteen tools are always registered: `get_samples`, `get_template_schema`, `get_motion_catalog`,
 `validate_template`, `edit_template`, `compose_video`, `render_frames`, `probe_media`, `extract_style`,
-`extract_structure`, `analyze_music`, `analyze_sound`, `transcribe_media`, `get_capabilities` and `open_in_builder`. `--allow-network` adds `extract_brand`. The server ships no effect renderer: a template
+`extract_structure`, `analyze_music`, `analyze_sound`, `transcribe_media`, `get_capabilities` and `open_in_builder`. `--allow-network` adds `extract_brand`; `--allow-capture` adds `record_capture`. The server ships no effect renderer: a template
 with a `type: "effect"` section is refused by `validate_template` and `compose_video` with
 `effect_backend_unavailable`; animate the look with an HTML layer (`inputs[].type "html"` with a motion map).
 Every tool's name and description is sent to the agent on each turn, so the

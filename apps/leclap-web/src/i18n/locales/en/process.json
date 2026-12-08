@@ -96,11 +96,21 @@
       "download": "Download video",
       "saving": "Saving…",
       "saved": "Saved",
-      "started": "Download started"
+      "started": "Download started",
+      "poster": "Save poster (WebP)",
+      "posterBusy": "Creating poster…",
+      "posterSaved": "Poster saved"
     },
     "fileType": "MP4 video",
     "share": {
       "text": "Made with LeClap — rendered right in my browser."
+    },
+    "posterErrors": {
+      "webp": "The poster could not be created: this browser's video engine has no WebP encoder. Try reloading the page; if it persists, download the video instead.",
+      "failed": "The poster could not be created. Your video is not affected: try again, or download the video."
+    },
+    "posterNotes": {
+      "noFooter": "Saved without its footer: a font could not be loaded."
     }
   }
 }

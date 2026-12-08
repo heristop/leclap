@@ -49,3 +49,25 @@ export async function applyOutputName(outputPath: string, outputBaseName: string
     return outputPath;
   }
 }
+
+// The poster follows the video's name: `<outputBaseName>.webp` beside `<outputBaseName>.mp4`. Same fallback as
+// the video: a failed rename keeps the poster where the worker wrote it.
+export async function applyPosterName(posterPath: string, outputBaseName: string | undefined): Promise<string> {
+  if (!outputBaseName) {
+    return posterPath;
+  }
+
+  const named = path.join(path.dirname(posterPath), `${outputBaseName}.webp`);
+
+  if (named === posterPath) {
+    return posterPath;
+  }
+
+  try {
+    await fs.rename(posterPath, named);
+
+    return named;
+  } catch {
+    return posterPath;
+  }
+}

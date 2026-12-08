@@ -9,6 +9,10 @@ build
 # own asset directories (e.g. apps/leclap-expo/assets), which are tracked.
 assets/
 !apps/**/assets/
+# The GitHub attach script the CLI ships (`leclap attach github --script`).
+!packages/leclap-cli/assets/
+packages/leclap-cli/assets/*
+!packages/leclap-cli/assets/attach-github.js
 coverage
 node_modules
 dist

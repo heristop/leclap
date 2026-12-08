@@ -44,7 +44,10 @@ export default defineConfig([
     target: 'es2024',
     platform: 'node',
     banner: { js: '#!/usr/bin/env node' },
-    copy: [{ from: EVIDENCE_SCHEMAS, to: 'schemas' }],
+    copy: [
+      { from: EVIDENCE_SCHEMAS, to: 'schemas' },
+      { from: 'assets/attach-github.js', to: 'dist/assets' },
+    ],
     deps: { onlyBundle: false, neverBundle: external },
   },
 ]);

@@ -7,22 +7,7 @@ import { readFileSync } from 'node:fs';
 import { defineCommand, runMain } from 'citty';
 import { rewriteArgv, KNOWN_COMMANDS } from './args.js';
 import { wordmark } from './theme.js';
-import { render } from './commands/render.js';
-import { init } from './commands/init.js';
-import { diagnose } from './commands/diagnose.js';
-import { validate } from './commands/validate.js';
-import { samples } from './commands/samples.js';
-import { verify } from './commands/verify.js';
-import { style } from './commands/style.js';
-import { reference } from './commands/reference.js';
-import { brand } from './commands/brand.js';
-import { studio } from './commands/studio.js';
-import { beats } from './commands/beats.js';
-import { snapshot } from './commands/snapshot.js';
-import { compare } from './commands/compare.js';
-import { timeline } from './commands/timeline.js';
-import { resolve } from './commands/resolve.js';
-import { transcribe } from './commands/transcribe.js';
+import { subCommands } from './commands/sub-commands.js';
 import { inNewRequestBudget } from 'ffmpeg-video-composer';
 
 const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as {
@@ -31,24 +16,7 @@ const { version } = JSON.parse(readFileSync(new URL('../package.json', import.me
 
 const main = defineCommand({
   meta: { name: 'leclap', version, description: 'create videos from JSON templates' },
-  subCommands: {
-    render,
-    init,
-    diagnose,
-    validate,
-    samples,
-    verify,
-    style,
-    reference,
-    brand,
-    studio,
-    beats,
-    snapshot,
-    compare,
-    timeline,
-    resolve,
-    transcribe,
-  },
+  subCommands,
 });
 
 const rawArgs = rewriteArgv(process.argv.slice(2), KNOWN_COMMANDS);

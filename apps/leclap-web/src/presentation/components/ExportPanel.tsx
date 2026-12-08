@@ -4,6 +4,9 @@ import { Check, Share2, Download as DownloadIcon } from '@/presentation/componen
 import { useIconHover } from '@/presentation/components/icons/useIconHover';
 import { logger } from '@/lib/logger';
 import { Button } from '@/presentation/components/ui';
+import { anchorDownload } from '@/lib/anchor-download';
+import { PosterAction } from '@/presentation/components/PosterAction';
+import type { PosterSource } from '@/application/usecases/coreCompilationService';
 import { formatBytes } from '@/presentation/components/builder/file-size';
 
 interface ProcessedVideo {
@@ -11,6 +14,8 @@ interface ProcessedVideo {
   url: string;
   size: number;
   duration?: number;
+  // What the poster is drawn from; absent for a video that was not rendered here.
+  poster?: PosterSource;
 }
 
 interface ExportPanelProps {
@@ -33,15 +38,6 @@ const CONFIRM_MS = 2500;
 const canShareFile = (file: File): boolean =>
   typeof navigator !== 'undefined' && typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] });
 
-const anchorDownload = (url: string, fileName: string): void => {
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = fileName;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-};
-
 const DownloadLabel = ({ state }: { state: SaveState }) => {
   const { t } = useTranslation('process');
 
@@ -55,7 +51,7 @@ const DownloadLabel = ({ state }: { state: SaveState }) => {
 };
 
 // The export rail of the result screen: the file's facts, then Download (the screen's one primary
-// action) and — only where the platform can actually share a video file — Share. There is no "copy
+// action), Share (only where the platform can actually share a video file) and the poster still. There is no "copy
 // link": a render lives in this tab as a blob: URL, which opens nowhere else.
 export const ExportPanel = ({ processedVideo, fileName, title, frame }: ExportPanelProps) => {
   const { t, i18n } = useTranslation('process');
@@ -159,6 +155,8 @@ export const ExportPanel = ({ processedVideo, fileName, title, frame }: ExportPa
           {t('actions.share', { ns: 'common' })}
         </Button>
       )}
+
+      {processedVideo.poster && <PosterAction processedVideo={processedVideo} fileName={fileName} />}
     </div>
   );
 };

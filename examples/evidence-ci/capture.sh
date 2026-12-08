@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Deprecated since @leclap/cli 0.9.0: use `leclap capture` / `leclap attach`; this file is removed in the next minor.
 # Build an app, serve it, record one side of the comparison against it, then stop the server.
 #
 #   bash evidence/capture.sh before ../base       # the merge base, checked out in a worktree

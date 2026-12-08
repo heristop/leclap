@@ -96,11 +96,21 @@
       "download": "Scarica il video",
       "saving": "Salvataggio…",
       "saved": "Salvato",
-      "started": "Download avviato"
+      "started": "Download avviato",
+      "poster": "Salva il poster (WebP)",
+      "posterBusy": "Creazione del poster…",
+      "posterSaved": "Poster salvato"
     },
     "fileType": "Video MP4",
     "share": {
       "text": "Fatto con LeClap — renderizzato direttamente nel mio browser."
+    },
+    "posterErrors": {
+      "webp": "Impossibile creare il poster: il motore video di questo browser non sa codificare in WebP. Prova a ricaricare la pagina; se il problema persiste, scarica invece il video.",
+      "failed": "Impossibile creare il poster. Il tuo video non è stato modificato: riprova, oppure scarica il video."
+    },
+    "posterNotes": {
+      "noFooter": "Salvato senza piè di pagina: non è stato possibile caricare un carattere."
     }
   }
 }

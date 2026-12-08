@@ -118,4 +118,55 @@ describe('createRenderQueue', () => {
 
     expect(seen).toBe(false);
   });
+
+  describe('exclusive', () => {
+    it('makes a render started after it wait for it to settle', async () => {
+      const queue = createRenderQueue();
+      const poster = deferred();
+      const started: string[] = [];
+
+      const one = queue.exclusive(async () => {
+        started.push('poster');
+        await poster.promise;
+      });
+      const two = queue.run(() => {
+        started.push('render');
+
+        return Promise.resolve();
+      });
+
+      await tick();
+      expect(started).toEqual(['poster']);
+
+      poster.resolve();
+      await Promise.all([one, two]);
+      expect(started).toEqual(['poster', 'render']);
+    });
+
+    it('waits for a render in flight without voiding it', async () => {
+      const queue = createRenderQueue();
+      const render = deferred();
+      let current = true;
+
+      const one = queue.run(async (isCurrent) => {
+        await render.promise;
+        current = isCurrent();
+      });
+      const two = queue.exclusive(() => Promise.resolve('poster'));
+
+      render.resolve();
+      await one;
+
+      expect(current).toBe(true);
+      await expect(two).resolves.toBe('poster');
+    });
+
+    it('does not stop the next render when it fails', async () => {
+      const queue = createRenderQueue();
+      const failed = queue.exclusive(() => Promise.reject(new Error('no encoder')));
+
+      await expect(failed).rejects.toThrow('no encoder');
+      await expect(queue.run(() => Promise.resolve('video.mp4'))).resolves.toBe('video.mp4');
+    });
+  });
 });

@@ -1,3 +1,4 @@
+// Deprecated since @leclap/cli 0.9.0: use `leclap capture` / `leclap attach`; this file is removed in the next minor.
 // Record one flow at the size of each viewport of leclap.config.json, for one side of the comparison.
 //
 //   bash capture.sh before ../base     builds and serves the merge base, then runs this spec against it

@@ -68,3 +68,19 @@ export function formFields(descriptor: TemplateDescriptor): string[] {
     .flatMap((section) => section.options?.fields ?? [])
     .map((field) => field.name);
 }
+
+/**
+ * The values the engine gets with a descriptor already filled. A template with scopes (the evidence template's
+ * `evidence` block) is checked again by the engine against the values it is given: the descriptor no longer declares
+ * its fields, so a declared one would be reported as "not a key" of its scope. It is left out there (the descriptor
+ * carries it); a template without scopes is passed everything.
+ */
+export function engineFields(template: { global?: unknown }, fields: FieldArgs): ReturnType<typeof fieldValues> {
+  const values = fieldValues(fields);
+  const global = template.global as { scopes?: unknown } | undefined;
+
+  if (!values || !global?.scopes) return values;
+  const declared = new Set(declaredFields(global).map((field) => field.name));
+
+  return Object.fromEntries(Object.entries(values).filter(([name]) => !declared.has(name)));
+}

@@ -5,6 +5,13 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- The capture API on the Node entry: `recordEvidence` records one side of an evidence comparison in a local Chromium (a flow function, or data steps through `flowFromSteps`), `applyRecordedSides` writes the videos, rects and pointer tracks into the comparison copy, and `launchCaptureBrowser`, `recordCursor`, `captureRect` and the other cursor and rect helpers are exported with `CaptureError` and its codes (`capture_playwright_missing`, `capture_browser_missing`, `capture_host_refused`, `capture_name_invalid`, `capture_timeout`, `capture_aborted`). `playwright-core` is an optional peer dependency, resolved from the project first; the browser and React Native entries never load it.
+- `renderPosterBrowser(outputPath, descriptor, options)` in the browser entry: the WebP poster of the video `compile` wrote, with the same moment (`at`, else `global.poster.at`, else the middle of the first comparison hold) and the same FFmpeg arguments (quality 88, BT.601) as `leclap render --poster`. It runs on the adapters the compile registered, clamps a time past the end to the last frame with the Node warning, and fails with a `PosterError` (`poster_webp_unavailable` when the served `@ffmpeg/core` has no libwebp, `poster_failed` on an empty frame). A footer needs `options.loadHtmlWasm`; without it, or when a font cannot be read, the poster is written without the footer and says so in `warnings`. The poster code loads on first use, so the entry's eager size is unchanged. `PosterError` is not a static export of the browser entry (that would enlarge its eager graph): match on `error.name === 'PosterError'` and `error.code` (the `PosterErrorCode` type is exported), and pass `sizeBytes` so the video is not read back just to measure it.
+
 ## [3.4.1] - 2026-12-07
 
 ### Fixed

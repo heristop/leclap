@@ -276,6 +276,10 @@ The Expo host injects a `NativeEngine` into `compileReactNative`, stages media l
 
 Reproducibility requires preserving the descriptor, media, fonts, bindings, resolved host configuration, effect renderer contracts, dependencies and runtime versions. A JSON revision guards edits; provenance and cache identity help track inputs, but do not provide a strict replay lock or guarantee identical bytes across platforms.
 
+## Capture API (Node only)
+
+The Node entry exports what `leclap capture` and the MCP `record_capture` tool run on, so a script can record evidence without the CLI: `recordEvidence` (one side of a comparison, at every viewport, with a flow function or `flowFromSteps` data steps), `launchCaptureBrowser`, `applyRecordedSides` (writes each side's `capture` path when it is not set, and the rects and pointer tracks, into the comparison copy), `recordCursor`, `captureRect`, `redactRects` and the other cursor and rect helpers, and `CaptureError`. Playwright is an optional peer dependency (`playwright-core`, `playwright` or `@playwright/test`), resolved from the project first and never loaded by the browser or React Native entries. Match a failure on `error.name === 'CaptureError'` and `error.code`: `capture_playwright_missing` and `capture_browser_missing` carry the install command, `capture_host_refused` means the page left the allowed hosts (the allowlist is opt-in: none given, the network is not restricted), and `capture_name_invalid` (a viewport name that is not a safe file name; the side is always `before` or `after`), `capture_timeout` and `capture_aborted` name a flow past its deadline and a cancelled run. See [evidence videos](./evidence-video.md#record-the-captures).
+
 ## Descriptor-side knobs
 
 Three `global` fields on the template descriptor resolve onto `ProjectConfig.videoConfig` at construct time (see above):

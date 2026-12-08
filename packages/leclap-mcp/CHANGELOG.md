@@ -5,6 +5,19 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `record_capture`, behind `--allow-capture` (`LECLAP_MCP_ALLOW_CAPTURE`): records one side of an evidence comparison from a running web app in a local Chromium, from a flow of data steps, and returns the videos, the highlight and redact rects and the pointer track under `<output-dir>/captures/<captureId>/`. The browser reaches only `--capture-hosts` (`LECLAP_MCP_CAPTURE_HOSTS`, default `localhost,127.0.0.1,[::1]`; every port of an allowed host); the tool is absent from the tool list without the opt-in.
+- `compose_video` reads clips from `<output-dir>/captures/` as well as the media dir (only with `--allow-capture`), binds the captures its `fields` name, and takes `cursorTracks` (a name to a `.cursor.json` under the captures folder) for a walkthrough or compare side's `cursor`.
+- `compose_video` takes `poster` (`true` or seconds): the render worker writes a WebP still beside the video (`<outputBaseName>.webp`) and returns `posterPath`, `posterAt` and `posterWarnings`. A poster that cannot be written (an FFmpeg without libwebp) is a warning, never a failed render.
+- `get_capabilities` reports whether capture is on and its hosts.
+
+### Fixed
+
+- `compose_video` renders a template with scopes and declared fields (the `evidence` template) instead of stopping with `"viewports" is not a key of evidence`.
+
 ## [0.9.0] - 2026-12-07
 
 ### Added

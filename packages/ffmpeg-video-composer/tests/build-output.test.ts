@@ -268,6 +268,25 @@ describe('Build Output', () => {
     });
   });
 
+  describe('Capture stays out of the browser and React Native builds', () => {
+    it.each(['browser.js', 'reactnative.js'])('%s reaches no Playwright code', async (entry) => {
+      for (const [file, code] of await chunkGraph(entry)) {
+        expect(code, file).not.toMatch(/playwright|capture_playwright_missing/);
+      }
+    });
+
+    it('the Node entry exports the capture helpers', async () => {
+      const mod = await import(path.join(DIST_DIR, 'index.js'));
+
+      expect(mod.recordCursor).toBeTypeOf('function');
+      expect(mod.captureRect).toBeTypeOf('function');
+      expect(mod.cursorTrack).toBeTypeOf('function');
+      expect(mod.pageCursorAt).toBeTypeOf('function');
+      expect(mod.recordEvidence).toBeTypeOf('function');
+      expect(mod.launchCaptureBrowser).toBeTypeOf('function');
+    });
+  });
+
   describe('Sourcemaps', () => {
     it('index.js.map should be valid JSON', async () => {
       const content = await readFile(path.join(DIST_DIR, 'index.js.map'), 'utf-8');
@@ -370,6 +389,22 @@ describe('Build Output', () => {
       const code = [...(await chunkGraph(chunk as string)).values()].join('\n');
 
       expect(code).toMatch(/\bBaseTemplateValidator = class\b/);
+    });
+
+    // The poster (its plan, the footer rasteriser, the FFmpeg arguments) loads with renderPosterBrowser, never up front.
+    it('poster chunk is loaded on demand', async () => {
+      const entry = await readFile(path.join(DIST_DIR, 'browser.js'), 'utf-8');
+      const chunk = /import\(["']\.\/(poster-browser-[^"']+\.js)["']\)/.exec(entry)?.[1];
+
+      expect(chunk).toBeDefined();
+      expect((await browserEagerFiles()).has(chunk as string)).toBe(false);
+
+      const eager = [...(await browserEagerFiles()).values()].join('\n');
+      const lazy = [...(await chunkGraph('browser.js')).values()].join('\n');
+
+      expect(eager).not.toContain('PosterError = class');
+      expect(lazy).toContain('PosterError = class');
+      expect(lazy).toContain('-quality');
     });
 
     // Validation needs the schemas, not their authoring prose: the fx rows' descriptions and intent

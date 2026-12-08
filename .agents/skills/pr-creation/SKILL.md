@@ -26,7 +26,7 @@ A PR merges as **one squash commit: the PR title as the subject**, and, only whe
 Readers are reviewers on GitHub, not `git log`. Keep it scannable:
 
 1. **The reason first**, in plain words: the defect, or what users couldn't do. Never lead with the change list, stars or download counts.
-2. **The evidence** right after, when the diff touches `apps/leclap-web` or `apps/leclap-expo`: before/after snapshots and a LeClap-made video, playing inline. Follow the **pr-evidence** skill (`attach-video.js` through the user's browser). With no visible change, say so in one line: `No visible change: <why>`.
+2. **The evidence** right after, when the diff touches `apps/leclap-web` or `apps/leclap-expo`: before/after snapshots and a LeClap-made video, playing inline. Follow the **pr-evidence** skill (`leclap attach github --script`, run through the user's browser). With no visible change, say so in one line: `No visible change: <why>`.
 3. **The change**: API, how it lowers, on-device status, one short section each.
 4. **Tests**, with what was measured, not just "tests pass".
 5. **Limits and follow-ups.**

@@ -1,3 +1,4 @@
+// Deprecated since @leclap/cli 0.9.0: use `leclap capture` / `leclap attach`; this file is removed in the next minor.
 // The pointer track of a capture: Playwright's screencast never paints the cursor, so the flow drives the mouse through
 // this recorder, which logs every position it sets and every press, on the capture clock. The file it writes,
 // `pr/raw/<viewport>-<side>.cursor.json`, is what the walkthrough draws the cursor from (docs/evidence-video.md).

@@ -5,6 +5,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { assertWithinMediaDir } from '../src/compose/pathGuard.js';
+import { resolveVideoPaths } from '../src/tools/composeVideo.js';
 
 let mediaDir: string;
 let outsideDir: string;
@@ -60,5 +61,53 @@ describe('assertWithinMediaDir', () => {
     await fs.writeFile(clip, 'x');
 
     await expect(assertWithinMediaDir(clip, mediaDir)).resolves.toBe(await fs.realpath(clip));
+  });
+});
+
+describe('the capture root', () => {
+  let captures: string;
+
+  beforeEach(async () => {
+    captures = path.join(outsideDir, 'captures');
+    await fs.mkdir(path.join(captures, 'c1'), { recursive: true });
+  });
+
+  it('accepts a clip under the capture root as well as one under the media dir', async () => {
+    const recorded = path.join(captures, 'c1', 'desktop-before.webm');
+    const own = path.join(mediaDir, 'clip.mp4');
+    await fs.writeFile(recorded, 'x');
+    await fs.writeFile(own, 'x');
+
+    const result = await resolveVideoPaths({ a: recorded, b: own }, mediaDir, captures);
+
+    expect(result).toEqual({ ok: true, paths: { a: await fs.realpath(recorded), b: await fs.realpath(own) } });
+  });
+
+  it('refuses a symlink from the capture root to a file outside it', async () => {
+    const secret = path.join(mediaDir, '..', 'secret-outside.mp4');
+    await fs.writeFile(secret, 'x');
+    await fs.symlink(secret, path.join(captures, 'c1', 'link.webm'));
+
+    const result = await resolveVideoPaths({ a: path.join(captures, 'c1', 'link.webm') }, mediaDir, captures);
+
+    expect(result).toMatchObject({ isError: true });
+    await fs.rm(secret, { force: true });
+  });
+
+  it('refuses another folder of the output dir', async () => {
+    const render = path.join(outsideDir, 'render-1');
+    await fs.mkdir(render);
+    await fs.writeFile(path.join(render, 'output.mp4'), 'x');
+
+    const result = await resolveVideoPaths({ a: path.join(render, 'output.mp4') }, mediaDir, captures);
+
+    expect(result).toMatchObject({ isError: true });
+  });
+
+  it('keeps the media dir as the only root without a capture root', async () => {
+    const recorded = path.join(captures, 'c1', 'desktop-before.webm');
+    await fs.writeFile(recorded, 'x');
+
+    expect(await resolveVideoPaths({ a: recorded }, mediaDir)).toMatchObject({ isError: true });
   });
 });

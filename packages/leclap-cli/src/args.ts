@@ -17,6 +17,8 @@ export const KNOWN_COMMANDS = [
   'compare',
   'timeline',
   'resolve',
+  'attach',
+  'capture',
 ] as const;
 
 const STUDIO_SUBCOMMANDS = new Set(['open', 'status', 'pass']);

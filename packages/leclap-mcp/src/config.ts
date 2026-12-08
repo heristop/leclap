@@ -25,6 +25,16 @@ export interface McpConfig {
    */
   allowNetwork?: boolean;
   /**
+   * Enable record_capture, which drives a local Chromium against `captureHosts` to record evidence clips
+   * (--allow-capture / LECLAP_MCP_ALLOW_CAPTURE). Off by default: the tool is then absent from the tool list.
+   */
+  allowCapture?: boolean;
+  /**
+   * The hosts a capture may reach (--capture-hosts / LECLAP_MCP_CAPTURE_HOSTS, comma-separated). Per host, not per
+   * origin: every port of an allowed host is reachable. Defaults to the local machine only.
+   */
+  captureHosts?: string[];
+  /**
    * JSONL log get_motion_catalog appends unmatched queries to, relative to (and always under) outputDir. Defaults to
    * `catalog-gaps.jsonl`.
    */
@@ -32,6 +42,7 @@ export interface McpConfig {
 }
 
 const DEFAULT_RENDER_TIMEOUT_MS = 600_000;
+export const DEFAULT_CAPTURE_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
 
 // A boolean flag: present as a bare `--flag` (or `--flag=true`/`1`), else the env var when truthy.
 // Self-contained (no positional readFlag lookup) so a bare `--flag` never swallows the next argv.
@@ -105,6 +116,19 @@ function fontsDirConfig(argv: readonly string[]): Pick<McpConfig, 'fontsDir'> {
   return fontsDir ? { fontsDir: path.resolve(fontsDir) } : {};
 }
 
+// A comma-separated host list, trimmed and lowercased; an empty list reads as unset (the local hosts).
+function captureHostsConfig(argv: readonly string[]): string[] {
+  const raw = readFlag(argv, '--capture-hosts') ?? process.env.LECLAP_MCP_CAPTURE_HOSTS ?? '';
+  const hosts = raw
+    .split(',')
+    .map((host) => host.trim().toLowerCase())
+    .filter((host) => host !== '')
+    // A bare IPv6 literal is written the way a URL's hostname is: in brackets.
+    .map((host) => (host.includes(':') && !host.startsWith('[') ? `[${host}]` : host));
+
+  return hosts.length > 0 ? hosts : [...DEFAULT_CAPTURE_HOSTS];
+}
+
 function gapLogConfig(argv: readonly string[]): Pick<McpConfig, 'catalogGapLog'> {
   const catalogGapLog = nonEmpty(readFlag(argv, '--catalog-gap-log') ?? process.env.LECLAP_MCP_CATALOG_GAP_LOG);
 
@@ -166,16 +190,32 @@ export function loadConfig(argv: readonly string[] = process.argv): McpConfig {
     renderTimeoutMs,
     allowRawFilters,
     allowNetwork,
+    allowCapture: readBoolean(argv, '--allow-capture', process.env.LECLAP_MCP_ALLOW_CAPTURE),
+    captureHosts: captureHostsConfig(argv),
     ...gapLogConfig(argv),
   };
 }
 
 /** One-line operator warnings printed on stderr at start-up (an opt-in that widens what templates may do). */
-export function startupWarnings(config: Pick<McpConfig, 'allowRawFilters'>): string[] {
-  if (!config.allowRawFilters) return [];
+export function startupWarnings(
+  config: Pick<McpConfig, 'allowRawFilters' | 'allowCapture' | 'captureHosts'>
+): string[] {
+  const warnings: string[] = [];
 
-  return [
-    'leclap-mcp: --allow-raw-filters is on: templates are trusted to run any raw FFmpeg filter, which can ' +
-      'write files anywhere this process can and reach the network. Use it with local templates only.',
-  ];
+  if (config.allowRawFilters) {
+    warnings.push(
+      'leclap-mcp: --allow-raw-filters is on: templates are trusted to run any raw FFmpeg filter, which can ' +
+        'write files anywhere this process can and reach the network. Use it with local templates only.'
+    );
+  }
+
+  if (config.allowCapture) {
+    warnings.push(
+      `leclap-mcp: --allow-capture is on: record_capture drives a local browser against ${(config.captureHosts ?? DEFAULT_CAPTURE_HOSTS).join(', ')}. ` +
+        'The allowlist is per host, so every port on those hosts is reachable: anything listening there can be ' +
+        'opened and recorded.'
+    );
+  }
+
+  return warnings;
 }

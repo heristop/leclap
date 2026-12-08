@@ -311,7 +311,41 @@ describe('renderPoster', () => {
     expect(result.at).toBeLessThan(2);
     expect(result.at).toBeGreaterThan(1.9);
     expect((result as { warnings?: string[] }).warnings?.[0]).toMatch(/past the end/);
-    expect(fs.existsSync(out)).toBe(true);
+    expect(fs.statSync(out).size).toBeGreaterThan(0);
+  }, 60000);
+
+  it('writes a frame, not an empty file, when the last frame falls between milliseconds', async () => {
+    const out = path.join(root, 'ragged.webp');
+    const short = path.join(root, 'short.mp4');
+
+    // One second at 30 fps: the last frame sits at 0.9667 s, which 3 decimals round UP to a seek past it.
+    execFileSync(
+      ffmpegBinary(),
+      [
+        '-y',
+        '-f',
+        'lavfi',
+        '-i',
+        'testsrc=size=320x240:rate=30:duration=1',
+        '-f',
+        'lavfi',
+        '-i',
+        'anullsrc',
+        '-t',
+        '1',
+        '-shortest',
+        '-c:a',
+        'aac',
+        '-pix_fmt',
+        'yuv420p',
+        short,
+      ],
+      { stdio: 'ignore' }
+    );
+    const result = await renderPoster(short, plain, { at: 99, out });
+
+    expect(result.at * 1000).toBe(Math.floor(result.at * 1000));
+    expect(fs.statSync(out).size).toBeGreaterThan(0);
   }, 60000);
 
   it('uses global.poster.at, then the default time, when no time is given', async () => {

@@ -1,3 +1,4 @@
+// Deprecated since @leclap/cli 0.9.0: use `leclap capture` / `leclap attach`; this file is removed in the next minor.
 // Upload the evidence video to a GitLab project and print the Markdown that plays it in a merge request note.
 //
 //   node attach-gitlab.mjs out/evidence.mp4         prints ![evidence](/uploads/<hash>/evidence.mp4)

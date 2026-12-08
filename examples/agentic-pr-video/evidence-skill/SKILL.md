@@ -177,7 +177,7 @@ recorded HAR), so nothing another session does can disturb it and no customer da
 
 Record with Playwright `recordVideo`, both runs at the **same size**. The LeClap demo shop's
 [`record.mjs`](../demo-shop/record.mjs) shows the choreography: eased, curved pointer glides logged by the
-pointer-track recorder (`../../evidence-ci/capture-cursor.mjs`, headless recordings show no cursor, so LeClap
+pointer-track recorder (`leclap capture --cursor`, or `recordCursor` of `ffmpeg-video-composer`; headless recordings show no cursor, so LeClap
 draws it from `<side>.cursor.json`), the page load trimmed off, H.264 out.
 
 Keep the captures **inside the project** (the folder of `leclap.config.json`), under a git-ignored path:

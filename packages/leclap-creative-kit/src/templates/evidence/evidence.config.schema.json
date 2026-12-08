@@ -2238,7 +2238,7 @@
               "type": "number",
               "minimum": -2,
               "maximum": 2,
-              "description": "Seconds added to every track event to line it up with the capture (default -0.04, measured for capture-cursor.mjs recordings)."
+              "description": "Seconds added to every track event to line it up with the capture (default -0.04, measured for leclap capture recordings)."
             }
           },
           "additionalProperties": false,

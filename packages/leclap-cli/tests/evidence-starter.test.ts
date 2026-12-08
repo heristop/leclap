@@ -41,39 +41,35 @@ describe('evidence starter', () => {
     );
     expect(skill).toContain('an FFmpeg with `libwebp`, for the poster and preview, must be on PATH');
     expect(skill).not.toContain('drawtext');
-    expect(skill).toContain('attach-gitlab.mjs');
     expect(skill).not.toContain('attach-github.js');
     expect(skill).not.toMatch(/build\.py|wrap\.py|python/i);
-    expect(skill.split('\n').length).toBeLessThanOrEqual(120);
+    expect(skill.split('\n').length).toBeLessThanOrEqual(130);
   });
 
-  it('writes both attach paths and the github block for both hosts', () => {
-    const skill = evidenceSkill({ runner: 'npx leclap', host: 'both' });
+  it('records both sides with leclap capture and a flow file, for every host', () => {
+    for (const host of ['github', 'gitlab', 'both'] as const) {
+      const skill = evidenceSkill({ runner: 'npx leclap', host });
 
-    expect(skill).toContain('--pr-block github');
-    expect(skill).toContain('attach-github.js');
-    expect(skill).toContain('attach-gitlab.mjs');
-    expect(skill).toContain('`gitlab`');
+      expect(skill).toContain('leclap capture before');
+      expect(skill).toContain('leclap capture after');
+      expect(skill).toContain('--app ../base');
+      expect(skill).toContain('--highlight');
+      expect(skill).toContain('export default async');
+      expect(skill).not.toContain('examples/evidence-ci');
+      expect(skill).not.toContain('capture.sh');
+      expect(skill).not.toContain('attach-gitlab.mjs');
+    }
   });
 
-  it('copies every recipe file the skill later runs, per host', () => {
-    const files = (host: 'github' | 'gitlab' | 'both') => evidenceSkill({ runner: 'npx leclap', host });
-    const gitlabOnly = ['attach-gitlab.mjs', 'attach-gitlab.d.mts'];
+  it('attaches with leclap attach, per host', () => {
+    const skill = (host: 'github' | 'gitlab' | 'both') => evidenceSkill({ runner: 'npx leclap', host });
 
-    for (const file of [
-      'capture.spec.ts',
-      'capture.sh',
-      'capture-rects.mjs',
-      'capture-rects.d.mts',
-      'playwright.config.ts',
-    ]) {
-      expect(files('github')).toContain(`\`${file}\``);
-    }
-    for (const file of gitlabOnly) {
-      expect(files('github')).not.toContain(file);
-      expect(files('gitlab')).toContain(`\`${file}\``);
-      expect(files('both')).toContain(`\`${file}\``);
-    }
+    expect(skill('github')).toContain('leclap attach github --script');
+    expect(skill('both')).toContain('leclap attach github --script');
+    expect(skill('github')).not.toContain('leclap attach gitlab');
+    expect(skill('gitlab')).toContain('leclap attach gitlab');
+    expect(skill('both')).toContain('leclap attach gitlab');
+    expect(skill('gitlab')).not.toContain('leclap attach github');
   });
 
   it('installs @leclap/cli with the runner of the repository before running it', () => {
@@ -96,7 +92,7 @@ describe('evidence starter', () => {
     const skill = evidenceSkill({ runner: 'npx leclap', host: 'gitlab' });
 
     for (const name of ['CI_API_V4_URL', 'CI_PROJECT_ID', 'GITLAB_TOKEN']) expect(skill).toContain(name);
-    expect(skill).toContain('node evidence/attach-gitlab.mjs --url pr/out/evidence.mp4');
+    expect(skill).toContain('npx leclap attach gitlab --url pr/out/evidence.mp4');
     expect(skill).toContain('{{PREVIEW_URL}}');
     expect(skill).toContain('evidence.preview.webp');
   });
@@ -115,10 +111,11 @@ describe('evidence starter', () => {
     });
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
     const { port } = server.address() as { port: number };
-    const recipe = fileURLToPath(new URL('../../../examples/evidence-ci/attach-gitlab.mjs', import.meta.url));
-    await fs.mkdir(path.join(tmp, 'evidence'));
+    const cli = fileURLToPath(new URL('../dist/index.js', import.meta.url));
+    const bin = path.join(tmp, 'bin');
+    await fs.mkdir(bin);
+    await fs.writeFile(path.join(bin, 'npx'), `#!/bin/sh\nshift\nexec node ${cli} "$@"\n`, { mode: 0o755 });
     await fs.mkdir(path.join(tmp, 'pr/out'), { recursive: true });
-    await fs.copyFile(recipe, path.join(tmp, 'evidence/attach-gitlab.mjs'));
     await fs.writeFile(path.join(tmp, 'pr/out/evidence.mp4'), 'video');
     await fs.writeFile(path.join(tmp, 'pr/out/evidence.preview.webp'), 'preview');
     await fs.writeFile(
@@ -130,6 +127,7 @@ describe('evidence starter', () => {
     const script = /```bash\n([\s\S]*?)```/.exec(attach)?.[1] ?? '';
     const env = {
       ...process.env,
+      PATH: `${bin}:${process.env.PATH}`,
       CI_API_V4_URL: `http://127.0.0.1:${port}/api/v4`,
       CI_PROJECT_ID: 'group/app',
       GITLAB_TOKEN: 'secret',
@@ -149,7 +147,7 @@ describe('evidence starter', () => {
     expect(block).toContain('![Evidence video: SHOP-1](/uploads/f0/file)');
     expect(block).toContain('![Before and after, looping](/uploads/f1/file)');
     expect(block).not.toMatch(/\{\{|\]\(!\[/);
-  });
+  }, 30_000);
 
   it('keeps the inline video mandatory and never suggests a gif', () => {
     const skill = evidenceSkill({ runner: 'npx leclap', host: 'github' });

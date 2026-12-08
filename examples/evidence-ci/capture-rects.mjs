@@ -1,3 +1,4 @@
+// Deprecated since @leclap/cli 0.9.0: use `leclap capture` / `leclap attach`; this file is removed in the next minor.
 // Pure helpers that turn a Playwright bounding box into the rect `pr/content.json` takes.
 
 const MAX_REDACT = 8;

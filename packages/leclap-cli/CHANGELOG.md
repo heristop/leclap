@@ -5,6 +5,21 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `leclap capture <before|after> --flow <file.mjs>`: records one side of an evidence comparison in Chromium at every viewport of `leclap.config.json`, writes `pr/raw/<viewport>-<side>.webm` and updates `pr/content.json` with the highlight, zoom or spotlight, redact rects and pointer track (`--highlight`, `--focus`, `--redact`, `--cursor`). `--serve`, `--app`, `--build` and `--port` build and serve the app and stop it on Ctrl-C; `--base-url` records one that runs; the opt-in, repeatable `--allow-host` restricts the page to the app host plus the hosts named.
+- `leclap attach gitlab <file>` uploads a file to a GitLab project and prints the Markdown or, with `--url`, the path (the token comes only from `GITLAB_TOKEN`; the API and project from `CI_API_V4_URL` and `CI_PROJECT_ID`, or `--api` and `--project`). `leclap attach github --script` prints the browser script that attaches a video on a pull request page.
+
+### Changed
+
+- The skill `leclap init --evidence` writes records with `leclap capture` from a short `evidence/flow.mjs` and attaches with `leclap attach`, instead of asking to copy the files of `examples/evidence-ci`.
+
+### Deprecated
+
+- The copied recipes of `examples/evidence-ci/` (`capture.spec.ts`, `capture.sh`, `capture-rects.mjs`, `capture-cursor.mjs`, `playwright.config.ts`, `attach-gitlab.mjs`, `attach-github.js`): use `leclap capture` and `leclap attach`. They are removed in the next minor; the README of the folder lists the migration.
+
 ## [0.8.1] - 2026-12-07
 
 ### Changed

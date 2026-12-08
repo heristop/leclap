@@ -109,6 +109,6 @@ export const CURSOR_SHAPE = {
     .max(2)
     .describe(
       'Seconds added to every track event to line it up with the capture (default -0.04, measured for ' +
-        'capture-cursor.mjs recordings).'
+        'leclap capture recordings).'
     ),
 };

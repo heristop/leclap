@@ -36,6 +36,8 @@ leclap snapshot <template> # render and save still frames (PNG) of chosen moment
 leclap compare <a> <b>    # the same moment of several templates in one labelled grid
 leclap timeline <template> # sections, motion events, beats and cues on video seconds (--json)
 leclap resolve <template>  # the descriptor a render would see, global.fields filled (--set name=value)
+leclap capture <side>     # record the before or after side of an evidence comparison from a Playwright flow (--flow, --serve, --highlight, --cursor)
+leclap attach <host>      # github --script prints the PR-page upload script; gitlab <file> uploads and prints the Markdown (--url)
 leclap diagnose           # check your FFmpeg setup and what it can render (--json for the report)
 leclap --help             # usage (per-command help with `leclap <command> --help`)
 leclap --version

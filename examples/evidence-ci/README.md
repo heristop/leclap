@@ -1,8 +1,62 @@
 # Evidence in CI
 
-Recipes for a repository that records its own before/after captures, places the highlight from the page, renders the
-evidence video in CI and attaches it to the pull request. The guide is [`docs/evidence-video.md`](../../docs/evidence-video.md);
-these are the files it points to. Capturing stays out of the `leclap` CLI: the spec runs in your repository.
+Record the before/after captures of a pull request, render the evidence video and attach it. The guide is
+[`docs/evidence-video.md`](../../docs/evidence-video.md). Recording and attaching are `leclap` commands now; the files in
+this folder are the **deprecated** copy-and-own recipes they replace. Each carries the notice "Deprecated since
+@leclap/cli 0.9.0: use `leclap capture` / `leclap attach`; this file is removed in the next minor". They stay
+self-contained until then, so a project that links to them keeps working.
+
+## Record and attach with leclap
+
+Install `@leclap/cli` and Playwright once (`npm i -D @leclap/cli @playwright/test`, then `npx playwright install chromium`;
+an FFmpeg with `libwebp` on `PATH`, `npx leclap diagnose` says what yours can do). List the `viewports` in
+`leclap.config.json`, write the steps that reach the change in `evidence/flow.mjs`, then record both sides:
+
+```js
+// evidence/flow.mjs
+export default async function flow({ page, cursor }) {
+  await page.goto('/');
+  await cursor.click(page.locator('#add'));
+  await page.getByText('Your cart').waitFor();
+}
+```
+
+```bash
+git worktree add ../base "$(git merge-base origin/main HEAD)"
+npx leclap capture before --flow evidence/flow.mjs --app ../base --cursor
+npx leclap capture after --flow evidence/flow.mjs --cursor --highlight '#add' --focus spotlight
+git worktree remove ../base
+```
+
+`leclap capture` builds and serves the app with `--serve` / `--build` / `--port` (or records an app that already runs with
+`--base-url`), writes `pr/raw/<viewport>-<side>.webm` and updates `pr/content.json`: the highlight (`--highlight`, per side),
+the zoom or spotlight (`--focus`), the redact rects (`--redact '<selector>[,<selector>…]'`, at most 8) and the pointer track
+(`--cursor`). `--allow-host` (repeatable) restricts the page to the app host plus the hosts you name; without it nothing is
+restricted. Render as usual, then attach:
+
+```bash
+npx leclap render evidence --content pr/content.json --poster --manifest --qc -o out/evidence.mp4
+npx leclap attach gitlab --url out/evidence.mp4     # GITLAB_TOKEN, CI_API_V4_URL, CI_PROJECT_ID (or --api, --project)
+npx leclap attach github --script                   # prints the script to run on the pull request page
+```
+
+`github-actions.yml` and `gitlab-ci.yml` are the CI jobs; the GitLab one already uses `leclap attach gitlab`.
+
+## Migrating from copied helpers
+
+1. Delete the copied files from your `evidence/` folder: `capture.spec.ts`, `capture.sh`, `playwright.config.ts`,
+   `capture-rects.mjs` and `capture-rects.d.mts`, `capture-cursor.mjs` and `capture-cursor.d.mts`, `attach-gitlab.mjs`
+   and `attach-gitlab.d.mts`, and `attach-github.js`.
+2. Move the flow of your `walkThrough` into `evidence/flow.mjs`: its default export takes `{ page, cursor, viewport, baseUrl }`.
+3. Replace the recording steps (`bash evidence/capture.sh before ../base`) with `leclap capture before --flow evidence/flow.mjs --app ../base`.
+   `EVIDENCE_HIGHLIGHT`, `EVIDENCE_FOCUS`, `EVIDENCE_REDACT` and `EVIDENCE_CURSOR=1` become `--highlight`, `--focus`, `--redact`
+   and `--cursor`; `PORT`, `BUILD_CMD` and `SERVE_CMD` become `--port`, `--build` and `--serve`.
+4. Replace `node evidence/attach-gitlab.mjs --url <file>` with `leclap attach gitlab --url <file>`, and paste the output of
+   `leclap attach github --script` instead of `attach-github.js`.
+
+## Deprecated: the copied recipe
+
+Everything below describes the files of this folder. Use the commands above instead.
 
 | File                   | What it is                                                                                                  | Where it goes in your repository           |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
@@ -16,7 +70,7 @@ these are the files it points to. Capturing stays out of the `leclap` CLI: the s
 | `attach-github.js`     | The inline player on GitHub: run in a logged-in browser on the pull request page                            | anywhere (it is pasted into a page)        |
 | `attach-gitlab.mjs`    | `uploadToGitlab` and a command line that prints the Markdown (+ `attach-gitlab.d.mts`)                      | `evidence/attach-gitlab.mjs`               |
 
-## Adopt it
+### Adopt it
 
 1. Copy this folder into the repository (for example as `evidence/`). The paths below assume that; the spec and the
    scripts are plain files you own and edit.
@@ -28,7 +82,7 @@ these are the files it points to. Capturing stays out of the `leclap` CLI: the s
 4. In the CI file, point the `leclap` steps at your paths. The GitHub job needs nothing else; the GitLab job needs a masked
    `GITLAB_TOKEN` (see Tokens).
 
-## Record both sides
+### Record both sides
 
 `capture.sh <side> [app-dir]` builds the app in `app-dir`, starts its server, waits until it answers, records, and stops the
 server on the way out, even when the recording fails. It refuses a port that already answers, so a stale server is never
@@ -46,7 +100,7 @@ Defaults: `PORT=4173`, `BUILD_CMD='npm run build'`, `SERVE_CMD='npx vite preview
 `RECORD_CMD='npx playwright test --config <this folder>/playwright.config.ts'`. The default records with the spec and config next to the script, so it works wherever the folder is copied, and your own Playwright config and `testDir` do not matter. Both runs read the same
 viewport list, and `recordVideo.size` is the viewport, so the capture is the size `leclap validate` expects.
 
-### The highlight, per side
+#### The highlight, per side
 
 `EVIDENCE_HIGHLIGHT=<css selector>` writes that element's bounding box into `pr/content.json` as the highlight of the side
 being recorded, for each viewport. Each run names its own selector, so the before side may frame a different element than
@@ -60,7 +114,7 @@ bash evidence/capture.sh before ../base                                         
 
 `EVIDENCE_FOCUS=zoom|spotlight` also writes the after rect as the viewport's `zoom` or `spotlight`.
 
-### Redact what is private
+#### Redact what is private
 
 `EVIDENCE_REDACT='<selector>[,<selector>…]'` writes the bounding box of every node each selector matches (all of them, not
 the first) into `pr/content.json` as the `redact` list of the side being recorded, in capture pixels, clamped to the capture,
@@ -74,7 +128,7 @@ EVIDENCE_REDACT='#email,.card-number' bash evidence/capture.sh after .
 
 `leclap validate` refuses a redact rect that is not fully inside the capture (`evidence_redact_outside_capture`).
 
-### Draw the cursor
+#### Draw the cursor
 
 Playwright's screencast never paints the mouse pointer. With `EVIDENCE_CURSOR=1`, the spec records it: drive the mouse
 through the `cursor` recorder that `walkThrough` receives (`await cursor.click(page.locator('#add'))`,
@@ -90,7 +144,7 @@ capture's size; `leclap validate` refuses one that is not (`cursor_track_size_mi
 EVIDENCE_CURSOR=1 bash evidence/capture.sh after .
 ```
 
-### Caveats
+#### Caveats
 
 - **`clipSeconds` must match the flow.** A viewport shows `clipSeconds` (default 6) of each capture, and a capture shorter
   than that is refused (`comparison_source_too_short`). Playwright records an idle page sparsely, so a short flow can come
@@ -101,7 +155,7 @@ EVIDENCE_CURSOR=1 bash evidence/capture.sh after .
 - **A spotlight is per viewport.** It brightens the same region on the before pane too, where that region may hold something
   else. Use `highlight` alone when the two panes differ.
 
-## Render
+### Render
 
 ```bash
 npx leclap validate evidence --content pr/content.json
@@ -109,7 +163,7 @@ npx leclap render evidence --content pr/content.json --poster --manifest --qc -o
 npx leclap snapshot evidence --content pr/content.json --per-section   # look before you attach
 ```
 
-## Attach
+### Attach
 
 - **GitHub** has no API for an attachment, so a CI job cannot embed the video. Commit and push `out/evidence.mp4`, open
   the pull request in your logged-in browser, paste `attach-github.js` into the page with the browser tool's JavaScript
@@ -120,7 +174,7 @@ npx leclap snapshot evidence --content pr/content.json --per-section   # look be
 - **GitLab** can do it in the job: `node attach-gitlab.mjs out/evidence.mp4` uploads to `POST /projects/:id/uploads` and
   prints the Markdown; a merge request note with it plays the video inline.
 
-## Tokens
+### Tokens
 
 The GitHub job uses the job token with `pull-requests: write` only. The GitLab job uses a masked `GITLAB_TOKEN`, a
 project access token with the `api` scope (the job token cannot call the uploads endpoint). Neither is printed;

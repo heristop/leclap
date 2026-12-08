@@ -1,3 +1,4 @@
+// Deprecated since @leclap/cli 0.9.0: use `leclap capture` / `leclap attach`; this file is removed in the next minor.
 // Upload a committed evidence video as a GitHub attachment and return its `user-attachments` URL, the only kind of
 // video link GitHub plays inline. Run it in the PR's own page, in the user's logged-in browser, through the agent's
 // browser tool (Claude in Chrome's JavaScript tool, or the equivalent in Codex). There is no API for these uploads:

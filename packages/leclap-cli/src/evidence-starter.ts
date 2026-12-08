@@ -12,7 +12,6 @@ export interface RepositoryTraits {
 
 const SKILL_PATH = '.agents/skills/leclap-evidence/SKILL.md';
 const RAW = 'https://raw.githubusercontent.com/heristop/leclap/main';
-const RECIPES = `${RAW}/examples/evidence-ci`;
 const GUIDE = `${RAW}/docs/evidence-video.md`;
 
 const LOCKFILES: [string[], string][] = [
@@ -50,20 +49,6 @@ export async function repositoryTraits(dir: string): Promise<RepositoryTraits> {
   return { runner, host: 'both' };
 }
 
-const CAPTURE_FILES = [
-  'capture.spec.ts',
-  'capture.sh',
-  'capture-rects.mjs',
-  'capture-rects.d.mts',
-  'playwright.config.ts',
-];
-const GITLAB_FILES = ['attach-gitlab.mjs', 'attach-gitlab.d.mts'];
-
-/** The recipe files the skill runs later, per host (attach-github.js is pasted into a page, not copied). */
-function recipeFiles(host: EvidenceHost): string[] {
-  return host === 'github' ? CAPTURE_FILES : [...CAPTURE_FILES, ...GITLAB_FILES];
-}
-
 /** Installs `@leclap/cli` as a dev dependency so the runner resolves it (`npx leclap` alone means another package). */
 function installCommand(runner: string): string {
   const tools = '@leclap/cli @playwright/test';
@@ -77,27 +62,30 @@ function installCommand(runner: string): string {
   return `npm i -D ${tools} && npx playwright install chromium`;
 }
 
-const GITLAB_ATTACH = [
-  '```bash',
-  'url=$(node evidence/attach-gitlab.mjs --url pr/out/evidence.mp4)',
-  'sed -i.bak "s#{{VIDEO_URL}}#$url#" pr/out/evidence.pr.md',
-  '# with --preview only: the looping WebP goes up the same way',
-  'preview=$(node evidence/attach-gitlab.mjs --url pr/out/evidence.preview.webp)',
-  'sed -i.bak "s#{{PREVIEW_URL}}#$preview#" pr/out/evidence.pr.md',
-  '```',
-  '',
-];
+function gitlabAttach(runner: string): string[] {
+  return [
+    '```bash',
+    `url=$(${runner} attach gitlab --url pr/out/evidence.mp4)`,
+    'sed -i.bak "s#{{VIDEO_URL}}#$url#" pr/out/evidence.pr.md',
+    '# with --preview only: the looping WebP goes up the same way',
+    `preview=$(${runner} attach gitlab --url pr/out/evidence.preview.webp)`,
+    'sed -i.bak "s#{{PREVIEW_URL}}#$preview#" pr/out/evidence.pr.md',
+    '```',
+    '',
+  ];
+}
 
-function attachSection(host: EvidenceHost): string[] {
+function attachSection(runner: string, host: EvidenceHost): string[] {
   const github = [
-    `- GitHub: open the pull request page in a logged-in browser and run \`await attachVideo('<raw URL of the mp4>')\``,
-    `  from [attach-github.js](${RECIPES}/attach-github.js) there. It returns a \`user-attachments\` URL.`,
+    `- GitHub: \`${runner} attach github --script\` prints a browser script (GitHub has no upload API). Open the pull`,
+    "  request page in a logged-in browser, run the script there, then `await attachVideo('<raw URL of the mp4>')`. It",
+    '  returns a `user-attachments` URL. For a private repository, the script takes the file itself (its file-input mode).',
   ];
   const gitlab = [
-    `- GitLab: [attach-gitlab.mjs](${RECIPES}/attach-gitlab.mjs) uploads a file to the project; \`--url\` prints its path`,
-    '  alone. It reads `GITLAB_TOKEN` (a project access token with the `api` scope), `CI_API_V4_URL` and `CI_PROJECT_ID`.',
-    '  A GitLab CI job sets the last two; on a laptop export them: `https://<gitlab host>/api/v4` and the project id',
-    '  (or its `group/project` path). Then fill the block:',
+    `- GitLab: \`${runner} attach gitlab <file>\` uploads a file to the project; \`--url\` prints its path alone.`,
+    '  It reads `GITLAB_TOKEN` (a project access token with the `api` scope, never a flag), `CI_API_V4_URL` and',
+    '  `CI_PROJECT_ID`. A GitLab CI job sets the last two; on a laptop export them (`https://<gitlab host>/api/v4` and',
+    '  the project id or its `group/project` path) or pass `--api` and `--project`. Then fill the block:',
   ];
   const lines = { github, gitlab, both: [...github, ...gitlab] }[host];
 
@@ -106,12 +94,46 @@ function attachSection(host: EvidenceHost): string[] {
     '',
     ...lines,
     '',
-    ...(host === 'github' ? [] : GITLAB_ATTACH),
+    ...(host === 'github' ? [] : gitlabAttach(runner)),
     'Put the bare URL, not Markdown, in `pr/out/evidence.pr.md` in place of `{{VIDEO_URL}}`: the block already wraps it.',
     'With `--preview` the block also holds `{{PREVIEW_URL}}`: upload `pr/out/evidence.preview.webp` like the video and',
     'put its URL there, or delete that line. Then paste the block into the description.',
     'The inline video is mandatory: a link to a file is not evidence. The animated WebP preview may sit above it, never',
     'instead of it. No GIF.',
+  ];
+}
+
+function recordSection(runner: string): string[] {
+  return [
+    '## Record',
+    '',
+    `Install the tools once: \`${installCommand(runner)}\` (an FFmpeg with \`libwebp\`, for the poster and preview, must be on PATH).`,
+    'List the `viewports` (`{ name, width, height }`) in `leclap.config.json` and start `pr/content.json` with one',
+    '`viewports[]` item per name and two empty `sides` (`leclap capture` updates that file, it does not create it).',
+    'Then write `evidence/flow.mjs`: the',
+    'steps that reach the change, the same on each side. `page` is a Playwright page, `cursor` records the pointer.',
+    '',
+    '```js',
+    'export default async function flow({ page, cursor }) {',
+    "  await page.goto('/');",
+    "  await cursor.click(page.getByRole('button', { name: 'Add to cart' }));",
+    "  await page.getByText('Your cart').waitFor();",
+    '}',
+    '```',
+    '',
+    'Record both sides, the same flow, state and data on each (`--serve` builds and serves the app, then stops it):',
+    '',
+    '```bash',
+    'git worktree add ../base "$(git merge-base origin/main HEAD)"',
+    `${runner} capture before --flow evidence/flow.mjs --app ../base --serve "<serve command on $PORT>" --cursor`,
+    `${runner} capture after --flow evidence/flow.mjs --serve "<serve command on $PORT>" --cursor --highlight '<css selector>'`,
+    '```',
+    '',
+    'The rects of the changed element come from the DOM (`--highlight`), never from a guess at pixels. `--redact',
+    "'<selectors>'` pixelates what must not be seen. Pass `--base-url` instead of `--serve` for an app that already runs;",
+    '`--allow-host` (repeatable) restricts the page to the app host plus those hosts. Each run writes',
+    '`pr/raw/<viewport>-<side>.webm` and updates `pr/content.json`.',
+    '',
   ];
 }
 
@@ -153,27 +175,10 @@ export function evidenceSkill(traits: RepositoryTraits): string {
     '',
     `Every key and its default: [evidence-video.md](${GUIDE}). Run the commands from the repository root.`,
     '',
-    '## Record',
-    '',
-    `Install the tools once: \`${installCommand(runner)}\` (an FFmpeg with \`libwebp\`, for the poster and preview, must be on PATH).`,
-    '',
-    `Copy these files of [the recipes](${RECIPES}) into \`evidence/\`: ${recipeFiles(host)
-      .map((file) => `\`${file}\``)
-      .join(', ')}.`,
-    'List the `viewports` (`{ name, width, height }`) in `leclap.config.json`, point the spec at the',
-    'change, then record both sides, the same flow, state and data on each:',
-    '',
-    '```bash',
-    'git worktree add ../base "$(git merge-base origin/main HEAD)"',
-    'bash evidence/capture.sh before ../base',
-    "EVIDENCE_HIGHLIGHT='<css selector>' bash evidence/capture.sh after .",
-    '```',
-    '',
-    'The rects of the changed element come from the DOM (`EVIDENCE_HIGHLIGHT`), never from a guess at pixels.',
-    '',
+    ...recordSection(runner),
     '## Write the content',
     '',
-    'Write `pr/content.json` (merge into it: recording already wrote the rects): `ticket`, `summary` (the change in one line) and one `viewports[]` item per recorded',
+    'Complete `pr/content.json` (merge into it: recording already wrote the rects): `ticket`, `summary` (the change in one line) and one `viewports[]` item per recorded',
     'viewport, with a `capture` and a `pane.title` per side. Start it with the schema for autocompletion:',
     '`"$schema": "../node_modules/@leclap/cli/schemas/evidence.content.schema.json"`.',
     '',
@@ -194,7 +199,7 @@ export function evidenceSkill(traits: RepositoryTraits): string {
     'Look at the stills: both sides read clearly, the highlight frames the change, the after side is the branch.',
     '',
     ...renderSection(runner, host),
-    ...attachSection(host),
+    ...attachSection(runner, host),
     '',
   ].join('\n');
 }

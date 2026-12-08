@@ -15,7 +15,7 @@ evidence:
     - npx leclap diagnose
     - npx leclap validate evidence --content pr/content.json
     - npx leclap render evidence --content pr/content.json --poster --manifest --qc --pr-block gitlab -o out/evidence.mp4
-    - url=$(node evidence/attach-gitlab.mjs --url out/evidence.mp4)
+    - url=$(npx leclap attach gitlab --url out/evidence.mp4)
     - markdown=$(sed "s#{{VIDEO_URL}}#$url#" out/evidence.pr.md)
     - >
       curl --fail --silent --show-error --output /dev/null

@@ -1,3 +1,4 @@
+// Deprecated since @leclap/cli 0.9.0: use `leclap capture` / `leclap attach`; this file is removed in the next minor.
 export type CursorEventType = 'move' | 'down' | 'up';
 export type CursorKind = 'arrow' | 'hand' | 'ibeam';
 export interface CursorEvent {

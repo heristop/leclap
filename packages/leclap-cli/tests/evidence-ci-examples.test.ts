@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { createServer } from 'node:http';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -203,6 +203,31 @@ describe('evidence CI examples', () => {
 
     expect(workflow).not.toMatch(/if:.*hashFiles/);
     expect(workflow).not.toMatch(/^    if:/m);
+  });
+});
+
+describe('deprecated example recipes', () => {
+  const folder = path.join(root, 'examples/evidence-ci');
+  const files = readdirSync(folder).filter((file) => !/\.ya?ml$/.test(file) && file !== 'README.md');
+
+  it('import nothing from LeClap', () => {
+    for (const file of files) {
+      const text = readFileSync(path.join(folder, file), 'utf8');
+
+      const loads = text
+        .split('\n')
+        .filter((line) => /^\s*(import|export)\b.*\bfrom\b|\brequire\(|\bimport\(/.test(line));
+
+      expect(loads.join('\n'), file).not.toMatch(/ffmpeg-video-composer|@leclap\//);
+    }
+  });
+
+  it('carry the deprecation header', () => {
+    for (const file of files) {
+      expect(readFileSync(path.join(folder, file), 'utf8'), file).toContain(
+        'Deprecated since @leclap/cli 0.9.0: use `leclap capture` / `leclap attach`; this file is removed in the next minor'
+      );
+    }
   });
 });
 

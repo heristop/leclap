@@ -1,6 +1,6 @@
 {
   "name": "@leclap/cli",
-  "version": "0.8.1",
+  "version": "0.9.0",
   "description": "LeClap CLI for people and AI agents: discover, validate, preview and render editable JSON video templates locally.",
   "homepage": "https://leclap.dev",
   "author": "heristop",
@@ -32,7 +32,7 @@
   },
   "dependencies": {
     "citty": "^0.2.2",
-    "ffmpeg-video-composer": "^3.4.1",
+    "ffmpeg-video-composer": "^3.5.0",
     "picocolors": "^1.1.1",
     "reflect-metadata": "^0.2.2"
   },

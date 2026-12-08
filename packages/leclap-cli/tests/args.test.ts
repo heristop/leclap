@@ -17,6 +17,11 @@ describe('rewriteArgv', () => {
     expect(rewriteArgv(['validate', 'x.json'], KNOWN_COMMANDS)).toEqual(['validate', 'x.json']);
     expect(rewriteArgv(['samples', 'list'], KNOWN_COMMANDS)).toEqual(['samples', 'list']);
     expect(rewriteArgv(['reference', 'clip.mp4'], KNOWN_COMMANDS)).toEqual(['reference', 'clip.mp4']);
+    expect(rewriteArgv(['attach', 'gitlab', 'out/evidence.mp4'], KNOWN_COMMANDS)).toEqual([
+      'attach',
+      'gitlab',
+      'out/evidence.mp4',
+    ]);
   });
 
   it('leaves flags and empty argv untouched', () => {

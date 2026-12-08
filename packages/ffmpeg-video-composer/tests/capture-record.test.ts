@@ -290,6 +290,40 @@ describe('applyRecordedSides', () => {
     expect(content.viewports[0].sides[1]).toEqual({ capture: 'raw/desktop-after.webm' });
   });
 
+  it('writes sides[].capture relative to the content directory when it is absent', () => {
+    const bare = { viewports: [{ name: 'desktop', sides: [{}, {}] }] };
+    const result = applyRecordedSides(bare, recorded({ video: '/p/pr/raw/desktop-after.webm' }), {
+      side: 'after',
+      contentDir: '/p/pr',
+    });
+
+    expect(result.viewports[0].sides[1]).toEqual({ capture: 'raw/desktop-after.webm' });
+    expect(result.viewports[0].sides[0]).toEqual({});
+  });
+
+  it('follows a custom raw directory and keeps a capture already written', () => {
+    const bare = { viewports: [{ name: 'desktop', sides: [{}, { capture: 'mine.webm' }] }] };
+    const moved = applyRecordedSides(bare, recorded({ video: '/p/pr/out/raw/desktop-before.webm' }), {
+      side: 'before',
+      contentDir: '/p/pr',
+    });
+    const kept = applyRecordedSides(bare, recorded({ video: '/p/pr/raw/x.webm' }), {
+      side: 'after',
+      contentDir: '/p/pr',
+    });
+
+    expect(moved.viewports[0].sides[0]).toEqual({ capture: 'out/raw/desktop-before.webm' });
+    expect(kept.viewports[0].sides[1]).toEqual({ capture: 'mine.webm' });
+  });
+
+  it('names the viewport when recording the after side of a one-side walkthrough', () => {
+    const walkthrough = { viewports: [{ name: 'desktop', sides: [{ capture: 'a.webm' }] }] };
+
+    expect(() => applyRecordedSides(walkthrough, recorded({}), { side: 'after', contentDir: '/p/pr' })).toThrow(
+      'viewport desktop has no side 1 (a walkthrough has one side: record `before`)'
+    );
+  });
+
   it('a second call without highlight, redact or cursor clears them', () => {
     const first = applyRecordedSides(
       content,

@@ -228,6 +228,15 @@ export function recordCursor(
   return { move, click, track: () => cursorTrack(size, events) };
 }
 
+/** Throws a plain error when the viewport has no such side (a walkthrough has one side: `before`). */
+export function assertSide(content: EvidenceContent, viewportIndex: number, side: number): void {
+  if (content.viewports[viewportIndex].sides[side]) return;
+
+  throw new Error(
+    `viewport ${content.viewports[viewportIndex].name} has no side ${side} (a walkthrough has one side: record \`before\`)`
+  );
+}
+
 /** A copy of the content with the track path as viewports[name].sides[side].cursor; null clears it. */
 export function withCapturedCursor(
   content: EvidenceContent,
@@ -237,6 +246,8 @@ export function withCapturedCursor(
   const index = content.viewports.findIndex((item) => item.name === viewport);
 
   if (index === -1) throw new Error(`pr/content.json has no viewport named ${viewport}`);
+
+  assertSide(content, index, side);
 
   const copy = structuredClone(content);
   const target = copy.viewports[index].sides[side];

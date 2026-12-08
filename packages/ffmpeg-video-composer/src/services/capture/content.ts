@@ -8,6 +8,24 @@ import type { CaptureSide } from './types';
 
 const SIDE_INDEX: Record<CaptureSide, number> = { before: 0, after: 1 };
 
+// The recorded file as the side's `capture`, relative to the content file (so it follows --raw-dir); one already
+// written is kept.
+function withCapturedFile(
+  content: EvidenceContent,
+  item: RecordedSide,
+  index: number,
+  contentDir: string
+): EvidenceContent {
+  const copy = structuredClone(content);
+  const side = copy.viewports.find((viewport) => viewport.name === item.viewport)?.sides[index];
+
+  if (!side || side.capture) return content;
+
+  side.capture = path.relative(contentDir, item.video).split(path.sep).join('/');
+
+  return copy;
+}
+
 export function applyRecordedSides(
   content: EvidenceContent,
   recorded: RecordedSide[],
@@ -25,9 +43,10 @@ export function applyRecordedSides(
       focus: side === 'after' ? focus : undefined,
     });
     const withRedact = withCapturedRedact(withRect, { viewport: item.viewport, side: index, rects: item.redact });
+    const withCapture = withCapturedFile(withRedact, item, index, contentDir);
     // Relative to the content file, which the CLI reads it against.
     const cursor = item.cursorFile ? path.relative(contentDir, item.cursorFile).split(path.sep).join('/') : null;
 
-    return withCapturedCursor(withRedact, { viewport: item.viewport, side: index, cursor });
+    return withCapturedCursor(withCapture, { viewport: item.viewport, side: index, cursor });
   }, content);
 }

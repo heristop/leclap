@@ -1,5 +1,5 @@
 // Pure helpers that turn a Playwright bounding box into the rect a content file takes.
-import type { EvidenceContent } from './cursor';
+import { assertSide, type EvidenceContent } from './cursor';
 
 export interface BoundingBox {
   x: number;
@@ -44,6 +44,9 @@ export function withCapturedRect(
 ): EvidenceContent {
   const { viewport, side, rect, focus } = options;
   const index = viewportIndex(content, viewport);
+
+  assertSide(content, index, side);
+
   const copy = structuredClone(content);
   const target = copy.viewports[index];
 
@@ -132,6 +135,9 @@ export function withCapturedRedact(
 ): EvidenceContent {
   const { viewport, side, rects } = options;
   const index = viewportIndex(content, viewport);
+
+  assertSide(content, index, side);
+
   const copy = structuredClone(content);
   const target = copy.viewports[index].sides[side];
 

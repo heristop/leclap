@@ -29,7 +29,9 @@ export async function uploadToGitlab({
 
   if (!response.ok) throw new Error(`GitLab refused the upload: ${response.status}`);
 
-  const { url, markdown } = (await response.json()) as { url: string; markdown: string };
+  const { url, markdown } = (await response.json()) as { url?: unknown; markdown?: unknown };
 
-  return { url, markdown };
+  if (typeof url !== 'string') throw new Error('GitLab answered without an upload url');
+
+  return { url, markdown: typeof markdown === 'string' ? markdown : url };
 }

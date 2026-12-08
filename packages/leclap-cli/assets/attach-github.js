@@ -19,6 +19,12 @@
 // or, when the browser tool times out a single call before the upload ends (around 45 s), start it and poll:
 //   startAttachVideo('<raw-url>')   // returns 'started', or 'busy' while a run is pending
 //   attachVideoResult()             // 'pending', the URL, or 'error: …' (stop polling on either)
+//
+// A private repo's raw URLs 404 in the page, and GitHub's CSP blocks blob: and localhost, so hand the file over
+// through the page instead:
+//   attachFileInput()               // adds <input type="file" id="leclap-attach-file">, returns '#leclap-attach-file'
+//   (fill that input with the browser tool's file upload)
+//   startAttachFile(name?)          // uploads input.files[0]; poll attachVideoResult() as above
 
 {
   const ATTACHMENT = /https:\/\/github\.com\/user-attachments\/assets\/[0-9a-f-]+/g;
@@ -26,6 +32,7 @@
   const COMPOSER_WAIT_MS = 15_000;
   const HAND_WAIT_MS = 8_000;
   const LATE_LINK_MS = 3_000;
+  const FILE_INPUT_ID = 'leclap-attach-file';
 
   function pause(ms) {
     return new Promise((resolve) => {
@@ -74,16 +81,20 @@
     return [...text.matchAll(ATTACHMENT)].map((match) => match[0]).filter((link) => !before.includes(link));
   }
 
+  function transferOf(blob, name) {
+    const transfer = new DataTransfer();
+
+    transfer.items.add(new File([blob], name, { type: 'video/mp4' }));
+
+    return transfer;
+  }
+
   async function fetchVideo(rawUrl, name) {
     const response = await fetch(rawUrl);
 
     if (!response.ok) throw new Error(`Fetching ${rawUrl} failed: ${response.status}. Is the commit pushed?`);
 
-    const transfer = new DataTransfer();
-
-    transfer.items.add(new File([await response.blob()], name, { type: 'video/mp4' }));
-
-    return transfer;
+    return transferOf(await response.blob(), name);
   }
 
   // The editor's own file input when it has one (the classic page); a paste otherwise (both pages upload a pasted file).
@@ -157,11 +168,12 @@
     box.dispatchEvent(new Event('input', { bubbles: true }));
   }
 
-  globalThis.attachVideo = async (rawUrl, name = rawUrl.split('/').pop()) => {
+  async function upload(getTransfer) {
+    const transfer = await getTransfer();
     const box = await waitForComposer();
     const before = box.value;
 
-    await handUntilUploading(box, await fetchVideo(rawUrl, name), before);
+    await handUntilUploading(box, transfer, before);
     const link = await waitForLink(box, before, Date.now() + TIMEOUT_MS);
 
     takeBack(await current(box), before);
@@ -170,14 +182,13 @@
     takeBack(await current(box), before);
 
     return link;
-  };
+  }
 
-  globalThis.startAttachVideo = (rawUrl, name) => {
+  function track(run) {
     if (globalThis.__attachVideoResult === 'pending') return 'busy';
 
     globalThis.__attachVideoResult = 'pending';
-    globalThis
-      .attachVideo(rawUrl, name)
+    run()
       .then((link) => {
         globalThis.__attachVideoResult = link;
       })
@@ -186,7 +197,41 @@
       });
 
     return 'started';
+  }
+
+  function fileInput() {
+    return document.getElementById(FILE_INPUT_ID);
+  }
+
+  globalThis.attachVideo = (rawUrl, name = rawUrl.split('/').pop()) => upload(() => fetchVideo(rawUrl, name));
+
+  globalThis.startAttachVideo = (rawUrl, name) => track(() => globalThis.attachVideo(rawUrl, name));
+
+  globalThis.attachFileInput = () => {
+    if (fileInput()) return `#${FILE_INPUT_ID}`;
+
+    const input = document.createElement('input');
+
+    input.type = 'file';
+    input.id = FILE_INPUT_ID;
+    input.style.display = 'none';
+    document.body.appendChild(input);
+
+    return `#${FILE_INPUT_ID}`;
   };
+
+  globalThis.attachFile = (name) =>
+    upload(async () => {
+      const file = fileInput()?.files?.[0];
+
+      if (!file) {
+        throw new Error(`no file in #${FILE_INPUT_ID}: fill it with the browser tool's file upload first`);
+      }
+
+      return transferOf(file, name ?? file.name);
+    });
+
+  globalThis.startAttachFile = (name) => track(() => globalThis.attachFile(name));
 
   globalThis.attachVideoResult = () => globalThis.__attachVideoResult ?? 'not started';
 }

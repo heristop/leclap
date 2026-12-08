@@ -1,8 +1,12 @@
 import { mkdtemp, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
-import { attachGitlabReport } from '../src/commands/attach';
+import { readFileSync } from 'node:fs';
+import { attachGitlabReport, attachGithubScript } from '../src/commands/attach';
+import { subCommands } from '../src/commands/sub-commands';
+import { KNOWN_COMMANDS } from '../src/args';
 
 const TOKEN = 'glpat-secret-value';
 const ENV = { CI_API_V4_URL: 'https://gl.test/api/v4', CI_PROJECT_ID: '7', GITLAB_TOKEN: TOKEN };
@@ -66,5 +70,38 @@ describe('leclap attach gitlab', () => {
     expect(reports[2].ok).toBe(false);
 
     for (const report of reports) expect(JSON.stringify(report)).not.toContain(TOKEN);
+  });
+});
+
+it('redacts the token from a rejected fetch error', async () => {
+  const boom = vi.fn(async () => {
+    throw new Error(`socket hang up for ${TOKEN}`);
+  });
+  const report = await attachGitlabReport({ file: await evidenceFile() }, ENV, boom);
+
+  expect(report.ok).toBe(false);
+  expect(report.stderr.join('\n')).toContain('socket hang up');
+  expect(JSON.stringify(report)).not.toContain(TOKEN);
+});
+
+it('rejects a GitLab response whose url is not a string', async () => {
+  const odd = vi.fn(async () => new Response(JSON.stringify({ markdown: 'x' }), { status: 201 }));
+  const report = await attachGitlabReport({ file: await evidenceFile() }, ENV, odd);
+
+  expect(report.ok).toBe(false);
+  expect(report.stderr.join('\n')).toContain('url');
+});
+
+describe('leclap attach github', () => {
+  it('--script prints the shipped script', async () => {
+    const asset = readFileSync(fileURLToPath(new URL('../assets/attach-github.js', import.meta.url)), 'utf8');
+
+    expect(await attachGithubScript()).toBe(asset);
+  });
+});
+
+describe('subcommand registry', () => {
+  it('matches KNOWN_COMMANDS', () => {
+    expect(new Set(Object.keys(subCommands))).toEqual(new Set(KNOWN_COMMANDS));
   });
 });

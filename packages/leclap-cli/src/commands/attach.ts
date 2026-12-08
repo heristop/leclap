@@ -1,7 +1,9 @@
+import { readFile } from 'node:fs/promises';
 import { defineCommand } from 'citty';
 import { uploadToGitlab } from '../attach-gitlab.js';
 import { fail, step } from '../ui.js';
 
+// `leclap attach github --script` prints the browser script that uploads to a GitHub PR page.
 // `leclap attach gitlab <file> [--url] [--api URL] [--project ID]`: uploads the evidence video to a GitLab
 // project and prints the Markdown that plays it in a merge request note (or the URL with --url). `--api` and
 // `--project` default to CI_API_V4_URL and CI_PROJECT_ID; the token is read from GITLAB_TOKEN only, never a flag.
@@ -72,6 +74,44 @@ function emit(report: AttachReport): void {
   process.exitCode = 1;
 }
 
+// The script sits in dist/assets next to the bundle (and in assets/ at the package root when run from source).
+export async function attachGithubScript(): Promise<string> {
+  const candidates = ['./assets/attach-github.js', '../../assets/attach-github.js'];
+  const reads = candidates.map((candidate) => readFile(new URL(candidate, import.meta.url), 'utf8').catch(() => null));
+  const script = (await Promise.all(reads)).find((text) => text !== null);
+
+  if (script === undefined) throw new Error('attach-github.js is missing from this install');
+
+  return script;
+}
+
+const github = defineCommand({
+  meta: {
+    name: 'github',
+    description: 'Print the script that uploads a video as a GitHub attachment, from the PR page in your browser',
+  },
+  args: {
+    script: { type: 'boolean', description: 'Print the script to stdout (GitHub has no upload API)' },
+  },
+  async run({ args }) {
+    if (!args.script) {
+      emit({
+        ok: false,
+        stdout: '',
+        stderr: ['GitHub has no upload API: run `leclap attach github --script` and run it in the PR page'],
+      });
+
+      return;
+    }
+
+    try {
+      process.stdout.write(await attachGithubScript());
+    } catch (error) {
+      emit({ ok: false, stdout: '', stderr: [error instanceof Error ? error.message : String(error)] });
+    }
+  },
+});
+
 const gitlab = defineCommand({
   meta: { name: 'gitlab', description: 'Upload a file to a GitLab project and print the Markdown that embeds it' },
   args: {
@@ -89,5 +129,5 @@ const gitlab = defineCommand({
 
 export const attach = defineCommand({
   meta: { name: 'attach', description: 'Upload evidence to a code host so a pull request can play it' },
-  subCommands: { gitlab },
+  subCommands: { github, gitlab },
 });

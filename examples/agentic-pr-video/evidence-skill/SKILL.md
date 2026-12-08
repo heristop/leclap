@@ -226,7 +226,7 @@ outward-facing, so do them only once the user has approved publishing:
   links do not play. There is no REST or `gh` API for these uploads: it takes the web editor of a
   logged-in browser: the user's own, driven by the agent's browser tool (Claude in Chrome, or the
   equivalent in Codex). Keep the file under 10 MB (the attachment cap on free plans). Automate it
-  with LeClap's [`attach-video.js`](../../../.agents/skills/pr-evidence/attach-video.js): run in the
+  with LeClap's attach script (`leclap attach github --script`, or `packages/leclap-cli/assets/attach-github.js` in the LeClap repo): run in the
   PR page, it fetches the pushed `.mp4` from its raw URL, drops it into the comment box like a
   drag-and-drop, returns the `user-attachments` link and posts nothing. Then write the link into the
   description with `gh pr edit` and check the page shows a `<video>` player. With no browser tool

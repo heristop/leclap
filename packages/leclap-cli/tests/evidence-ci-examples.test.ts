@@ -204,10 +204,6 @@ describe('evidence CI examples', () => {
     expect(workflow).not.toMatch(/if:.*hashFiles/);
     expect(workflow).not.toMatch(/^    if:/m);
   });
-
-  it('ships the GitHub attach helper byte for byte as the skill uses it', () => {
-    expect(read('examples/evidence-ci/attach-github.js')).toBe(read('.agents/skills/pr-evidence/attach-video.js'));
-  });
 });
 
 describe('capture.sh', () => {

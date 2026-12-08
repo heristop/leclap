@@ -122,4 +122,22 @@ describe('renderPoster', () => {
       coreCompilationService.renderPoster({ ...(result() as object), poster: undefined } as never, 'a')
     ).rejects.toThrow('no poster source');
   });
+
+  it('makes a render started after it wait for it', async () => {
+    let finish!: (value: unknown) => void;
+    mocks.renderPoster.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    mocks.compile.mockResolvedValue('/tmp/build/out.mp4');
+
+    const poster = coreCompilationService.renderPoster(result(), 'clip.mp4');
+    await vi.waitFor(() => expect(mocks.renderPoster).toHaveBeenCalled());
+    const render = coreCompilationService.compileVideo(config, vi.fn());
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(mocks.clear).not.toHaveBeenCalled();
+    expect(mocks.compile).not.toHaveBeenCalled();
+
+    finish({ bytes: WEBP, at: 1 });
+    await Promise.all([poster, render]);
+    expect(mocks.compile).toHaveBeenCalledTimes(1);
+  });
 });

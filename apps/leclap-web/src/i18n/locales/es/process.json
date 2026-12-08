@@ -105,10 +105,12 @@
     "share": {
       "text": "Hecho con LeClap — renderizado en mi propio navegador."
     },
-    "posterFileType": "Imagen WebP",
     "posterErrors": {
-      "webp": "No se pudo crear el póster: el motor de vídeo de este navegador no sabe codificar WebP. Recarga la página para volver a obtener el motor y reinténtalo.",
+      "webp": "No se pudo crear el póster: el motor de vídeo de este navegador no sabe codificar WebP. Prueba a recargar la página; si el problema continúa, descarga el vídeo en su lugar.",
       "failed": "No se pudo crear el póster. Tu vídeo no se ve afectado: inténtalo de nuevo o descarga el vídeo."
+    },
+    "posterNotes": {
+      "noFooter": "Guardado sin su pie: no se pudo cargar una fuente."
     }
   }
 }

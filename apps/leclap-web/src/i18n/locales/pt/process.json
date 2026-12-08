@@ -97,18 +97,20 @@
       "saving": "Salvando…",
       "saved": "Salvo",
       "started": "Download iniciado",
-      "poster": "Guardar póster (WebP)",
-      "posterBusy": "A criar o póster…",
-      "posterSaved": "Póster guardado"
+      "poster": "Salvar pôster (WebP)",
+      "posterBusy": "Criando o pôster…",
+      "posterSaved": "Pôster salvo"
     },
     "fileType": "Vídeo MP4",
     "share": {
       "text": "Feito com LeClap — renderizado direto no meu navegador."
     },
-    "posterFileType": "Imagem WebP",
     "posterErrors": {
-      "webp": "Não foi possível criar o póster: o motor de vídeo deste navegador não sabe codificar WebP. Recarregue a página para obter o motor de novo e tente outra vez.",
-      "failed": "Não foi possível criar o póster. O seu vídeo não é afetado: tente novamente ou transfira o vídeo."
+      "webp": "Não foi possível criar o pôster: o mecanismo de vídeo deste navegador não codifica WebP. Tente recarregar a página; se persistir, baixe o vídeo em vez disso.",
+      "failed": "Não foi possível criar o pôster. Seu vídeo não foi afetado: tente de novo ou baixe o vídeo."
+    },
+    "posterNotes": {
+      "noFooter": "Salvo sem o rodapé: não foi possível carregar uma fonte."
     }
   }
 }

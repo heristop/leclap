@@ -61,7 +61,7 @@ describe('Save poster action', () => {
         exported.actions.poster,
         exported.actions.posterBusy,
         exported.actions.posterSaved,
-        exported.posterFileType,
+        exported.posterNotes.noFooter,
         exported.posterErrors.webp,
         exported.posterErrors.failed,
       ]) {

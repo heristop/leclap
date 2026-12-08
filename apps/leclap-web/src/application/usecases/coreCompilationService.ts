@@ -518,7 +518,8 @@ class CoreCompilationService {
     // Loaded on first use: a viewer who never asks for a poster never fetches its code.
     const { renderPosterImage } = await import('./poster-render');
 
-    return renderPosterImage(this.filesystemAdapter, result, name);
+    // One engine, one filesystem: the poster waits for a render in flight, and a render waits for the poster.
+    return this.renders.exclusive(() => renderPosterImage(this.filesystemAdapter, result, name));
   }
 
   private async cleanupFiles(outputPath: string, userVideoPaths: Record<string, string>): Promise<void> {

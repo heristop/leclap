@@ -105,10 +105,12 @@
     "share": {
       "text": "Faite avec LeClap — rendue directement dans mon navigateur."
     },
-    "posterFileType": "Image WebP",
     "posterErrors": {
-      "webp": "L’affiche n’a pas pu être créée : le moteur vidéo de ce navigateur ne sait pas encoder en WebP. Rechargez la page pour récupérer le moteur, puis réessayez.",
+      "webp": "L’affiche n’a pas pu être créée : le moteur vidéo de ce navigateur ne sait pas encoder en WebP. Essayez de recharger la page ; si le problème persiste, téléchargez plutôt la vidéo.",
       "failed": "L’affiche n’a pas pu être créée. Votre vidéo n’est pas touchée : réessayez, ou téléchargez la vidéo."
+    },
+    "posterNotes": {
+      "noFooter": "Enregistrée sans son bandeau : une police n’a pas pu être chargée."
     }
   }
 }

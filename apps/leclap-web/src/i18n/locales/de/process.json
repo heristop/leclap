@@ -98,17 +98,19 @@
       "saved": "Gespeichert",
       "started": "Download gestartet",
       "poster": "Poster speichern (WebP)",
-      "posterBusy": "Poster wird erstellt…",
+      "posterBusy": "Poster wird erstellt …",
       "posterSaved": "Poster gespeichert"
     },
     "fileType": "MP4-Video",
     "share": {
       "text": "Mit LeClap gemacht — direkt in meinem Browser gerendert."
     },
-    "posterFileType": "WebP-Bild",
     "posterErrors": {
-      "webp": "Das Poster konnte nicht erstellt werden: Die Video-Engine dieses Browsers kann kein WebP kodieren. Laden Sie die Seite neu, damit die Engine erneut geholt wird, und versuchen Sie es dann noch einmal.",
-      "failed": "Das Poster konnte nicht erstellt werden. Ihr Video ist davon nicht betroffen: Versuchen Sie es erneut oder laden Sie das Video herunter."
+      "webp": "Das Poster konnte nicht erstellt werden: Die Video-Engine dieses Browsers kann kein WebP kodieren. Lade die Seite neu; besteht das Problem weiter, lade stattdessen das Video herunter.",
+      "failed": "Das Poster konnte nicht erstellt werden. Dein Video ist davon nicht betroffen: Versuche es erneut oder lade das Video herunter."
+    },
+    "posterNotes": {
+      "noFooter": "Ohne Fußzeile gespeichert: Eine Schrift konnte nicht geladen werden."
     }
   }
 }

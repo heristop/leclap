@@ -66,12 +66,6 @@ export default defineConfig({
       // this build must resolve to the core src, not this app's src. (Type-only `@/core/types` was
       // erased and never needed this; value imports do.)
       { find: '@/core', replacement: path.resolve(projectDir, '../../packages/ffmpeg-video-composer/src/core') },
-      // The browser poster (a lazy chunk of the engine) imports these two engine folders the same way.
-      { find: '@/schemas', replacement: path.resolve(projectDir, '../../packages/ffmpeg-video-composer/src/schemas') },
-      {
-        find: '@/services/geometry',
-        replacement: path.resolve(projectDir, '../../packages/ffmpeg-video-composer/src/services/geometry'),
-      },
       { find: '@', replacement: path.resolve(projectDir, 'src') },
       // Satori's `import … from "harfbuzzjs"` (exactly that, not its files): the package's entry fetches
       // hb.wasm next to the page as soon as it loads; the engine's shim waits for the bytes the HTML layer

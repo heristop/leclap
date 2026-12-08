@@ -105,10 +105,12 @@
     "share": {
       "text": "Fatto con LeClap — renderizzato direttamente nel mio browser."
     },
-    "posterFileType": "Immagine WebP",
     "posterErrors": {
-      "webp": "Impossibile creare il poster: il motore video di questo browser non sa codificare in WebP. Ricarica la pagina per recuperare il motore, poi riprova.",
-      "failed": "Impossibile creare il poster. Il video non è toccato: riprova, oppure scarica il video."
+      "webp": "Impossibile creare il poster: il motore video di questo browser non sa codificare in WebP. Prova a ricaricare la pagina; se il problema persiste, scarica invece il video.",
+      "failed": "Impossibile creare il poster. Il tuo video non è stato modificato: riprova, oppure scarica il video."
+    },
+    "posterNotes": {
+      "noFooter": "Salvato senza piè di pagina: non è stato possibile caricare un carattere."
     }
   }
 }

@@ -9,3 +9,7 @@ export function posterFailureKey(error: unknown): PosterFailureKey {
 
   return 'export.posterErrors.failed';
 }
+
+/** Whether the engine left the footer out of a poster it still wrote (its warning ends `the poster has no footer`). */
+export const footerDropped = (warnings: readonly string[]): boolean =>
+  warnings.some((warning) => warning.endsWith('the poster has no footer'));

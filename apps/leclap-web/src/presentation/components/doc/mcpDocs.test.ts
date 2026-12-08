@@ -75,7 +75,7 @@ describe('mcpDoc', () => {
   it('marks only extract_brand as opt-in', () => {
     const optIn = mcpDoc.tools.filter((tool) => tool.optIn).map((tool) => tool.name);
 
-    expect(optIn).toEqual(['extract_brand']);
+    expect(optIn).toEqual(['extract_brand', 'record_capture']);
   });
 
   it('names each tool arguments so an agent knows what to pass', () => {

@@ -168,6 +168,14 @@ export const mcpDoc: McpDoc = {
       when: 'Use when the video is for a brand with a website: set the returned theme, write the name exactly, show the logo unaltered. It fetches over HTTPS from public hosts only, with size and time caps, so the operator must start the server with --allow-network.',
       optIn: true,
     },
+    {
+      name: 'record_capture',
+      args: 'side, url, viewports?, steps?, redact?, highlight?',
+      purpose:
+        'Records one side (before or after) of an evidence comparison from a running web app in a local Chromium: a video per viewport, highlight and redact rects in capture pixels and a pointer track, saved under the output dir in captures/<captureId>/.',
+      when: 'Use to film a change in a web app you have started yourself (it never builds or serves). Pass its videos, rects and tracks to compose_video. It reaches only the capture hosts, so the operator must start the server with --allow-capture.',
+      optIn: true,
+    },
   ],
   config: [
     {
@@ -200,6 +208,22 @@ export const mcpDoc: McpDoc = {
       fallback: 'off',
       detail:
         'Registers extract_brand, which fetches a website over HTTPS from public hosts only (private, loopback and link-local addresses are refused on every redirect), with size and time caps.',
+    },
+    {
+      label: 'Capture opt-in',
+      flag: '--allow-capture',
+      env: 'LECLAP_MCP_ALLOW_CAPTURE',
+      fallback: 'off',
+      detail:
+        'Registers record_capture, which drives a local Chromium (Playwright resolved from the directory the server runs in) and writes only under the output dir.',
+    },
+    {
+      label: 'Capture hosts',
+      flag: '--capture-hosts',
+      env: 'LECLAP_MCP_CAPTURE_HOSTS',
+      fallback: 'localhost,127.0.0.1,[::1]',
+      detail:
+        'The hosts record_capture may reach: every request, redirect, popup and WebSocket is filtered to them. The list is per host, so every port of an allowed host is reachable; only http: and https: URLs are allowed.',
     },
     {
       label: 'Render timeout',

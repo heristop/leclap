@@ -16,6 +16,7 @@ import { timeline } from './timeline.js';
 import { resolve } from './resolve.js';
 import { transcribe } from './transcribe.js';
 import { attach } from './attach.js';
+import { capture } from './capture.js';
 
 export const subCommands = {
   render,
@@ -35,4 +36,5 @@ export const subCommands = {
   resolve,
   transcribe,
   attach,
+  capture,
 };

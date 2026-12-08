@@ -32,7 +32,7 @@
   },
   "dependencies": {
     "citty": "^0.2.2",
-    "ffmpeg-video-composer": "^3.4.1",
+    "ffmpeg-video-composer": "^3.5.0",
     "picocolors": "^1.1.1",
     "reflect-metadata": "^0.2.2"
   },

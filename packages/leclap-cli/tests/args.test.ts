@@ -24,6 +24,10 @@ describe('rewriteArgv', () => {
     ]);
   });
 
+  it('does not rewrite capture to render', () => {
+    expect(rewriteArgv(['capture', 'after'], KNOWN_COMMANDS)).toEqual(['capture', 'after']);
+  });
+
   it('leaves flags and empty argv untouched', () => {
     expect(rewriteArgv(['--help'], KNOWN_COMMANDS)).toEqual(['--help']);
     expect(rewriteArgv(['-v'], KNOWN_COMMANDS)).toEqual(['-v']);

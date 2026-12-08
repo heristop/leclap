@@ -280,6 +280,8 @@ describe('Build Output', () => {
 
       expect(mod.recordCursor).toBeTypeOf('function');
       expect(mod.captureRect).toBeTypeOf('function');
+      expect(mod.cursorTrack).toBeTypeOf('function');
+      expect(mod.pageCursorAt).toBeTypeOf('function');
       expect(mod.recordEvidence).toBeTypeOf('function');
       expect(mod.launchCaptureBrowser).toBeTypeOf('function');
     });

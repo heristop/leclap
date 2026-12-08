@@ -1,6 +1,17 @@
 // The evidence capture API: the pointer recorder and rect converters a Playwright flow drives, and the recorder that
 // runs a flow per viewport. Node only; Playwright itself is loaded from the project by launch.ts alone.
-export { recordCursor, withCapturedCursor, type CursorRecorder, type EvidenceContent } from './cursor';
+export {
+  cursorEvent,
+  cursorKindOf,
+  cursorTrack,
+  pageCursorAt,
+  recordCursor,
+  withCapturedCursor,
+  type CursorPage,
+  type CursorRecorder,
+  type EvidenceContent,
+  type PageCursor,
+} from './cursor';
 export {
   captureRect,
   redactMatches,

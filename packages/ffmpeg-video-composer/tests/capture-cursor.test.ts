@@ -8,7 +8,7 @@ import {
   pageCursorAt,
   recordCursor,
   withCapturedCursor,
-} from '@/services/capture/cursor';
+} from '@/services/capture';
 
 const content = {
   ticket: 'T-1',

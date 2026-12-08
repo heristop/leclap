@@ -13,6 +13,7 @@ import {
   type FlowContext,
   type RecordedSide,
 } from 'ffmpeg-video-composer';
+import { collectRepeated } from '../render-args.js';
 import { CONFIG_ARG, projectFileFor } from '../project-file.js';
 import { withServedApp } from '../served-app.js';
 import { fail, step, success } from '../ui.js';
@@ -27,6 +28,8 @@ export interface CaptureOptions {
   cwd: string;
   config?: string;
   baseUrl?: string;
+  /** Hosts besides the base URL's that the page may reach; none given, the network is not restricted. */
+  allowHost?: string[];
   content?: string;
   rawDir?: string;
   highlight?: string;
@@ -113,12 +116,33 @@ interface Plan {
   focus?: 'zoom' | 'spotlight';
 }
 
+// The flags that only mean something with `--serve`, and the one that contradicts it.
+function serveFlagProblem(options: CaptureOptions): string | null {
+  if (options.serve !== undefined) {
+    return options.baseUrl === undefined
+      ? null
+      : '--base-url cannot be used with --serve: the served app has its own url';
+  }
+
+  const stray = [
+    options.app === undefined ? '' : '--app',
+    options.build === undefined ? '' : '--build',
+    options.port === undefined ? '' : '--port',
+  ].filter(Boolean);
+
+  return stray.length > 0 ? `${stray.join(', ')} only apply with --serve` : null;
+}
+
 async function plan(options: CaptureOptions): Promise<Plan | CaptureReport> {
   if (!isSide(options.side)) return problem('capture side must be before or after');
 
   if (options.focus !== undefined && options.focus !== 'zoom' && options.focus !== 'spotlight') {
     return problem('--focus must be zoom or spotlight');
   }
+
+  const stray = serveFlagProblem(options);
+
+  if (stray) return problem(stray);
 
   const redact = (options.redact ?? '')
     .split(',')
@@ -137,8 +161,10 @@ async function plan(options: CaptureOptions): Promise<Plan | CaptureReport> {
 }
 
 async function recordAt(baseUrl: string, options: CaptureOptions, wanted: Plan, deps: CaptureDeps) {
-  const allowHosts = [new URL(baseUrl).hostname];
-  const browser = await (deps.launch ?? launchCaptureBrowser)({ allowHosts, resolveFrom: options.cwd });
+  // Like capture.sh, no allowlist unless asked: `--allow-host` turns the guard on for the base host and those.
+  const extra = options.allowHost ?? [];
+  const guard = extra.length > 0 ? { allowHosts: [new URL(baseUrl).hostname, ...extra] } : {};
+  const browser = await (deps.launch ?? launchCaptureBrowser)({ ...guard, resolveFrom: options.cwd });
 
   try {
     return await (deps.record ?? recordEvidence)({
@@ -151,7 +177,7 @@ async function recordAt(baseUrl: string, options: CaptureOptions, wanted: Plan, 
       highlight: options.highlight,
       redact: wanted.redact,
       cursor: options.cursor,
-      allowHosts,
+      ...guard,
     });
   } finally {
     await browser.close();
@@ -179,9 +205,9 @@ function describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-function summary(recorded: RecordedSide[], side: CaptureSide): string {
+function summary(recorded: RecordedSide[], side: CaptureSide, cwd: string): string {
   return recorded
-    .map((item) => success(`${item.viewport} ${side}: ${path.relative(process.cwd(), item.video) || item.video}`))
+    .map((item) => success(`${item.viewport} ${side}: ${path.relative(cwd, item.video) || item.video}`))
     .join('\n');
 }
 
@@ -204,7 +230,9 @@ export async function runCapture(options: CaptureOptions, deps: CaptureDeps = {}
 
     return {
       ok: true,
-      stdout: options.json ? `${JSON.stringify(recorded, null, 2)}\n` : `${summary(recorded, wanted.side)}\n`,
+      stdout: options.json
+        ? `${JSON.stringify(recorded, null, 2)}\n`
+        : `${summary(recorded, wanted.side, options.cwd)}\n`,
       stderr: recorded.flatMap((item) => item.warnings.map((warning) => `${item.viewport} ${wanted.side}: ${warning}`)),
     };
   } catch (error) {
@@ -221,6 +249,10 @@ export const capture = defineCommand({
   args: {
     side: { type: 'positional', description: 'before or after', required: true },
     flow: { type: 'string', description: 'A .mjs file whose default export is (ctx) => Promise<void>', required: true },
+    'allow-host': {
+      type: 'string',
+      description: 'Restrict the page to the app host plus this host (repeatable); without it nothing is restricted',
+    },
     'base-url': { type: 'string', description: 'The app to record (default http://localhost:4173)' },
     content: { type: 'string', description: 'The comparison copy to update (default pr/content.json)' },
     'raw-dir': { type: 'string', description: 'Where the videos go (default pr/raw)' },
@@ -235,13 +267,14 @@ export const capture = defineCommand({
     json: { type: 'boolean', description: 'Print the recorded sides as JSON' },
     ...CONFIG_ARG,
   },
-  async run({ args }) {
+  async run({ args, rawArgs }) {
     const report = await runCapture({
       side: args.side,
       flow: args.flow,
       cwd: process.cwd(),
       config: args.config,
       baseUrl: args['base-url'],
+      allowHost: collectRepeated(rawArgs, 'allow-host'),
       content: args.content,
       rawDir: args['raw-dir'],
       highlight: args.highlight,

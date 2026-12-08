@@ -7,12 +7,16 @@ import { spawn, type ChildProcess } from 'node:child_process';
 // POSIX process groups only. On Windows the direct child is stopped and a note says its children may remain: that
 // path is best effort and untested (there is no Windows CI).
 
-export type ServeErrorCode = 'capture_port_busy' | 'capture_server_exited' | 'capture_server_timeout';
+export type ServeErrorCode =
+  | 'capture_port_busy'
+  | 'capture_server_exited'
+  | 'capture_server_timeout'
+  | 'capture_build_failed';
 
 export class ServeError extends Error {
-  readonly code: ServeErrorCode | 'capture_build_failed';
+  readonly code: ServeErrorCode;
 
-  constructor(code: ServeError['code'], message: string) {
+  constructor(code: ServeErrorCode, message: string) {
     super(message);
     this.name = 'ServeError';
     this.code = code;
@@ -50,14 +54,23 @@ async function answers(url: string): Promise<boolean> {
   }
 }
 
+// What went wrong with a finished command: empty when it exited 0.
+function endedWith(code: number | null, signal: NodeJS.Signals | null): string {
+  if (signal) return `signal ${signal}`;
+
+  return code === 0 ? '' : `exit ${code}`;
+}
+
 async function runBuild(command: string, dir: string): Promise<void> {
   const child = spawn(command, { cwd: dir, shell: true, stdio: ['ignore', 2, 2] });
-  const code = await new Promise<number | null>((resolve, reject) => {
+  const ended = await new Promise<string>((resolve, reject) => {
     child.on('error', reject);
-    child.on('close', resolve);
+    child.on('close', (code, signal) => {
+      resolve(endedWith(code, signal));
+    });
   });
 
-  if (code !== 0) throw new ServeError('capture_build_failed', `the build command failed (${command}, exit ${code})`);
+  if (ended) throw new ServeError('capture_build_failed', `the build command failed (${command}, ${ended})`);
 }
 
 function sendToGroup(child: ChildProcess, signal: NodeJS.Signals): void {
@@ -129,7 +142,7 @@ function startServer(options: ServedAppOptions): ChildProcess {
 }
 
 async function waitForAnswer(url: string, child: ChildProcess, timeoutMs: number): Promise<void> {
-  const state = { exited: false };
+  const state = { exited: false, answered: false };
 
   function markExited(): void {
     state.exited = true;
@@ -140,13 +153,19 @@ async function waitForAnswer(url: string, child: ChildProcess, timeoutMs: number
   child.on('error', markExited);
 
   // Answered, or gone: either ends the wait.
-  const settled = await pollUntil(async () => (await answers(url)) || state.exited, Date.now() + timeoutMs, POLL_MS);
+  async function settled(): Promise<boolean> {
+    state.answered = await answers(url);
 
-  if (!settled) throw new ServeError('capture_server_timeout', `${url} did not answer within ${timeoutMs / 1000} s`);
-
-  if (!(await answers(url))) {
-    throw new ServeError('capture_server_exited', `the server exited before answering on ${url}`);
+    return state.answered || state.exited;
   }
+
+  const done = await pollUntil(settled, Date.now() + timeoutMs, POLL_MS);
+
+  if (state.answered) return;
+
+  if (!done) throw new ServeError('capture_server_timeout', `${url} did not answer within ${timeoutMs / 1000} s`);
+
+  throw new ServeError('capture_server_exited', `the server exited before answering on ${url}`);
 }
 
 // The stop follows every way the process can end: a signal (then re-raised, so the exit status is the signal's),

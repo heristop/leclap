@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { CaptureError, type BrowserLike, type RecordedSide } from 'ffmpeg-video-composer';
+import { CaptureError, type BrowserLike, type LaunchOptions, type RecordedSide } from 'ffmpeg-video-composer';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { runCapture, type CaptureOptions } from '../src/commands/capture';
 import { KNOWN_COMMANDS } from '../src/args';
@@ -78,7 +78,7 @@ describe('leclap capture', () => {
     });
     const record = vi.fn(async () => [recorded('desktop'), recorded('mobile')]);
     const opened = browser();
-    const launch = vi.fn(async () => opened);
+    const launch = vi.fn(async (_options?: LaunchOptions) => opened);
     const report = await runCapture(options({ json: true, highlight: '#add', baseUrl: 'http://localhost:5000' }), {
       launch,
       record,
@@ -86,13 +86,12 @@ describe('leclap capture', () => {
 
     expect(report.ok).toBe(true);
     expect(JSON.parse(report.stdout)).toHaveLength(2);
-    expect(launch).toHaveBeenCalledWith(expect.objectContaining({ allowHosts: ['localhost'] }));
+    expect(launch.mock.calls[0][0]).not.toHaveProperty('allowHosts');
     expect(record).toHaveBeenCalledWith(
       expect.objectContaining({
         side: 'after',
         baseUrl: 'http://localhost:5000',
         highlight: '#add',
-        allowHosts: ['localhost'],
         rawDir: path.join(dir, 'pr', 'raw'),
         viewports: [
           { name: 'desktop', width: 1280, height: 720 },
@@ -105,6 +104,31 @@ describe('leclap capture', () => {
     const content = JSON.parse(await readFile(path.join(dir, 'pr', 'content.json'), 'utf8'));
 
     expect(content.viewports[0].sides[1].highlight).toBeDefined();
+  });
+
+  it('guards the base host and every --allow-host when given', async () => {
+    const record = vi.fn(async () => []);
+    const launch = vi.fn(async () => browser());
+
+    await runCapture(options({ baseUrl: 'http://localhost:5000', allowHost: ['fonts.example'] }), { launch, record });
+
+    const hosts = ['localhost', 'fonts.example'];
+
+    expect(launch).toHaveBeenCalledWith(expect.objectContaining({ allowHosts: hosts }));
+    expect(record).toHaveBeenCalledWith(expect.objectContaining({ allowHosts: hosts }));
+  });
+
+  it('refuses --app, --build and --port without --serve', async () => {
+    const report = await runCapture(options({ app: 'x', port: '1' }), {});
+
+    expect(report).toMatchObject({ ok: false, stderr: ['--app, --port only apply with --serve'] });
+  });
+
+  it('refuses --base-url together with --serve', async () => {
+    const report = await runCapture(options({ serve: 'x', baseUrl: 'http://localhost:1' }), {});
+
+    expect(report.ok).toBe(false);
+    expect(report.stderr[0]).toContain('--base-url cannot be used with --serve');
   });
 
   it('asks for a viewport when the project has none', async () => {

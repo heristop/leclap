@@ -122,6 +122,14 @@ describe('withServedApp', () => {
     expect(lines[0]).toMatchObject({ error: 'capture_server_exited' });
   });
 
+  it('names the signal that killed the build', async () => {
+    const { base } = await scenario({ build: 'kill -TERM $$' });
+    const { lines } = await startRunner(base).finished;
+
+    expect(lines[0]).toMatchObject({ error: 'capture_build_failed' });
+    expect(String(lines[0].message)).toContain('signal SIGTERM');
+  });
+
   it('times out on a serve that never answers', async () => {
     const { base } = await scenario({ serve: 'sleep 30', timeoutMs: 1000 });
     const { lines } = await startRunner(base).finished;

@@ -275,10 +275,13 @@ describe('Build Output', () => {
       }
     });
 
-    it('the Node entry exports recordCursor', async () => {
+    it('the Node entry exports the capture helpers', async () => {
       const mod = await import(path.join(DIST_DIR, 'index.js'));
 
       expect(mod.recordCursor).toBeTypeOf('function');
+      expect(mod.captureRect).toBeTypeOf('function');
+      expect(mod.recordEvidence).toBeTypeOf('function');
+      expect(mod.launchCaptureBrowser).toBeTypeOf('function');
     });
   });
 

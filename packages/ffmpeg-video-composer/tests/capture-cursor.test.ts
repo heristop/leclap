@@ -111,7 +111,7 @@ describe('capture-cursor', () => {
 
     await cursor.click(locator, { steps: 1 });
 
-    expect(cursor.track().events.map((event: { x: number; y: number; type: string }) => event)).toMatchObject([
+    expect(cursor.track().events).toMatchObject([
       { x: 60, y: 60, type: 'move' },
       { x: 60, y: 60, type: 'down' },
       { x: 60, y: 60, type: 'up' },

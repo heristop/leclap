@@ -167,7 +167,7 @@ export function recordCursor(
   const start = now();
   const events: CursorEvent[] = [];
   // Unknown until the flow first points somewhere: that first position is set, not glided to from the corner.
-  let at = null as Point | null;
+  let at: Point | null = null;
   // The last page cursor written: a kind goes on the events where it changes only.
   let shown: CursorKind | null = null;
 

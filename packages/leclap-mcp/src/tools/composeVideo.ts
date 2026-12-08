@@ -5,7 +5,6 @@ import { pathToFileURL } from 'node:url';
 
 import type { McpServer, ServerContext } from '@modelcontextprotocol/server';
 import {
-  declaredFields,
   type CursorTrack,
   type ProjectConfig,
   type QcReport,
@@ -16,16 +15,10 @@ import { z } from 'zod';
 
 import type { McpConfig } from '../config.js';
 import { effectBackendError } from '../compose/effect-backend.js';
-import {
-  capturedFiles,
-  captureRootOf,
-  type CapturedFile,
-  loadCursorTracks,
-  resolveClipPath,
-} from '../compose/capture-root.js';
+import { captureInputs, realCaptureRoot, type CapturedFile, resolveClipPath } from '../compose/capture-root.js';
 import { assertDescriptorSafe } from '../compose/descriptorGuard.js';
 import { labelFitError, labelFitFindings, mediaRoots, withReadableFonts } from '../compose/template-fonts.js';
-import { fieldsArg, fieldValues, type FieldArgs } from '../compose/field-values.js';
+import { engineFields, fieldsArg, fieldValues, type FieldArgs } from '../compose/field-values.js';
 import { validateTemplate } from '../compose/validation.js';
 import { runRender, type RenderResult } from '../compose/renderRunner.js';
 import { applyOutputName, pruneRenderDir, removeDir } from '../compose/renderDir.js';
@@ -183,19 +176,6 @@ export async function resolveVideoPaths(
   return { ok: true, paths };
 }
 
-// The values the engine gets. A template with scopes (the evidence template's `evidence` block) is checked again by the
-// engine against the values it is given: the descriptor is already filled and no longer declares its fields, so a
-// declared one would be reported as "not a key" of its scope. It is left out there; the descriptor carries it.
-function engineFields(args: ComposeArgs): ReturnType<typeof fieldValues> {
-  const values = fieldValues(args.fields);
-  const global = args.template.global as { scopes?: unknown } | undefined;
-
-  if (!values || !global?.scopes) return values;
-  const declared = new Set(declaredFields(global).map((field) => field.name));
-
-  return Object.fromEntries(Object.entries(values).filter(([name]) => !declared.has(name)));
-}
-
 function newRenderId(): string {
   return `${Date.now()}-${randomBytes(3).toString('hex')}`;
 }
@@ -226,7 +206,7 @@ async function buildProjectConfig(
     },
     ...(prepared.captures.length > 0 ? { trustedFiles: prepared.captures.map((file) => file.real) } : {}),
     ...(Object.keys(prepared.cursorTracks).length > 0 ? { cursorTracks: prepared.cursorTracks } : {}),
-    fields: engineFields(args),
+    fields: engineFields(args.template, args.fields),
     currentLocale: args.locale,
     // Agent renders are evidence: the same descriptor must yield the same bytes (bit-exact muxing,
     // pinned encoder threads; see the engine's core/determinism/command-tap.ts).
@@ -290,22 +270,29 @@ type PreparedCompose = {
   cursorTracks: Record<string, CursorTrack>;
 };
 
-// What the recorded captures bring to a render: the clip files its fields name under the capture root, and the
-// pointer tracks `cursorTracks` names there. Anything outside the root, or resolving outside it, is refused.
-async function captureInputs(
+type ClipInputs = Pick<PreparedCompose, 'paths' | 'captures' | 'cursorTracks'>;
+
+// The clips a render reads: the supplied section clips (media dir, or the captures folder when capture is on) and
+// what the recorded captures bring (the files its fields name, the pointer tracks `cursorTracks` names).
+async function resolveClipInputs(
   args: ComposeArgs,
-  captureRoot: string
-): Promise<{ captures: CapturedFile[]; cursorTracks: Record<string, CursorTrack> } | ToolError> {
-  const captures = await capturedFiles(args.fields, captureRoot).catch((error: unknown) =>
-    errorResult(error instanceof Error ? error.message : String(error))
-  );
+  descriptor: TemplateDescriptor,
+  config: McpConfig
+): Promise<ClipInputs | ToolError> {
+  const provided = args.userVideoPaths ?? {};
+  const bindingError = checkSectionCoverage(descriptor, provided);
 
-  if (!Array.isArray(captures)) return captures;
-  const tracks = await loadCursorTracks(args.cursorTracks ?? {}, captureRoot);
+  if (bindingError) return bindingError;
+  // The captures folder is read only when the operator turned capture on and it is a real folder of the output dir.
+  const root = config.allowCapture ? await realCaptureRoot(config.outputDir) : null;
+  const resolved = await resolveVideoPaths(provided, config.mediaDir, root ?? undefined);
 
-  if (!tracks.ok) return errorResult(tracks.message);
+  if ('isError' in resolved) return resolved;
+  const captured = await captureInputs(args, root, config.outputDir);
 
-  return { captures, cursorTracks: tracks.tracks };
+  if (!captured.ok) return errorResult(captured.message);
+
+  return { paths: resolved.paths, captures: captured.captures, cursorTracks: captured.cursorTracks };
 }
 
 // Validate the descriptor, contain its raw filter chain, check section coverage, and realpath-guard
@@ -333,19 +320,11 @@ export async function prepareCompose(authored: ComposeArgs, config: McpConfig): 
 
   if (!safety.ok) return errorResult(safety.message);
 
-  const provided = args.userVideoPaths ?? {};
-  const bindingError = checkSectionCoverage(descriptor.descriptor, provided);
+  const clips = await resolveClipInputs(args, descriptor.descriptor, config);
 
-  if (bindingError) return bindingError;
-  const captureRoot = captureRootOf(config.outputDir);
-  const resolved = await resolveVideoPaths(provided, config.mediaDir, captureRoot);
+  if ('isError' in clips) return clips;
 
-  if ('isError' in resolved) return resolved;
-  const captures = await captureInputs(args, captureRoot);
-
-  if ('isError' in captures) return captures;
-
-  return { ok: true, descriptor: descriptor.descriptor, paths: resolved.paths, ...captures };
+  return { ok: true, descriptor: descriptor.descriptor, ...clips };
 }
 
 // Name the deliverable and prune the render dir down to it, then build the success payload.

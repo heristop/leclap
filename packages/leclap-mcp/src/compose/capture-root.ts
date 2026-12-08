@@ -15,6 +15,19 @@ export function captureRootOf(outputDir: string): string {
   return path.join(outputDir, 'captures');
 }
 
+/**
+ * The real capture root of an output dir, or null when there is none to read: it is not created here, and it must be a
+ * real folder directly inside the output dir (a link out of it would turn the grant into a read of its target).
+ */
+export async function realCaptureRoot(outputDir: string): Promise<string | null> {
+  const [root, output] = await Promise.all([
+    fs.realpath(captureRootOf(outputDir)).catch(() => null),
+    fs.realpath(outputDir).catch(() => null),
+  ]);
+
+  return root !== null && output !== null && path.dirname(root) === output ? root : null;
+}
+
 /** The realpath of `p` when it sits under the capture root, symlinks resolved; else a clear error. */
 export async function assertWithinCaptureRoot(p: string, root: string): Promise<string> {
   try {
@@ -66,10 +79,13 @@ export interface CapturedFile {
  * each resolved through symlinks and kept inside the root, so the engine may read them by exact path. A value that
  * names a file there but resolves outside it refuses the render. Values outside the root are not captures: untouched.
  */
-export async function capturedFiles(fields: unknown, root: string): Promise<CapturedFile[]> {
-  const named = [
-    ...new Set([...stringLeaves(fields)].filter((value) => path.isAbsolute(value) && lexicallyInside(value, root))),
-  ];
+export async function capturedFiles(fields: unknown, root: string, alias?: string): Promise<CapturedFile[]> {
+  // `root` is the real root: record_capture returns real paths. `alias` is the root as the output dir is written.
+  function inside(value: string): boolean {
+    return lexicallyInside(value, root) || (alias !== undefined && lexicallyInside(value, alias));
+  }
+
+  const named = [...new Set([...stringLeaves(fields)].filter((value) => path.isAbsolute(value) && inside(value)))];
 
   return Promise.all(named.map(async (written) => ({ written, real: await assertWithinCaptureRoot(written, root) })));
 }
@@ -112,4 +128,37 @@ export async function loadCursorTracks(
     ok: true,
     tracks: Object.fromEntries(read.flatMap((entry) => ('track' in entry ? [[entry.name, entry.track]] : []))),
   };
+}
+
+/**
+ * What the recorded captures bring to a render: the clip files its fields name under the capture root, and the pointer
+ * tracks `cursorTracks` names there. Without a capture root (capture off, or no real folder) nothing is granted, and a
+ * non-empty `cursorTracks` is refused. Anything outside the root, or resolving outside it, is refused.
+ */
+export async function captureInputs(
+  args: { fields?: unknown; cursorTracks?: Record<string, string> },
+  root: string | null,
+  outputDir: string
+): Promise<
+  { ok: true; captures: CapturedFile[]; cursorTracks: Record<string, CursorTrack> } | { ok: false; message: string }
+> {
+  const named = args.cursorTracks ?? {};
+
+  if (root === null && Object.keys(named).length === 0) return { ok: true, captures: [], cursorTracks: {} };
+
+  if (root === null) {
+    return {
+      ok: false,
+      message: 'cursorTracks reads files recorded by record_capture: it needs --allow-capture and a captures folder.',
+    };
+  }
+
+  try {
+    const captures = await capturedFiles(args.fields, root, captureRootOf(outputDir));
+    const tracks = await loadCursorTracks(named, root);
+
+    return tracks.ok ? { ok: true, captures, cursorTracks: tracks.tracks } : tracks;
+  } catch (error) {
+    return { ok: false, message: error instanceof Error ? error.message : String(error) };
+  }
 }

@@ -20,7 +20,7 @@ import {
 } from 'ffmpeg-video-composer';
 import { z } from 'zod';
 
-import { captureRootOf } from '../compose/capture-root.js';
+import { captureRootOf, realCaptureRoot } from '../compose/capture-root.js';
 import type { McpConfig } from '../config.js';
 
 const ACTION_TIMEOUT_MS = 10_000;
@@ -143,15 +143,13 @@ function newCaptureId(): string {
 
 // The capture root is created by this tool: it must be a real folder of the output dir, not a link out of it.
 async function ensureCaptureRoot(outputDir: string): Promise<string> {
-  const root = captureRootOf(outputDir);
+  await fs.mkdir(captureRootOf(outputDir), { recursive: true });
 
-  await fs.mkdir(root, { recursive: true });
+  const root = await realCaptureRoot(outputDir);
 
-  const [realRoot, realOutput] = await Promise.all([fs.realpath(root), fs.realpath(outputDir)]);
+  if (root === null) throw new Error('the captures folder is not a real folder inside the output dir');
 
-  if (path.dirname(realRoot) !== realOutput) throw new Error('the captures folder is not inside the output dir');
-
-  return realRoot;
+  return root;
 }
 
 function failure(error: unknown) {
@@ -183,10 +181,11 @@ async function runCapture(
 ) {
   const hosts = config.captureHosts ?? [];
   const captureId = newCaptureId();
-  const rawDir = path.join(await ensureCaptureRoot(config.outputDir), captureId);
+  let rawDir: string | undefined;
   let browser: BrowserLike | undefined;
 
   try {
+    rawDir = path.join(await ensureCaptureRoot(config.outputDir), captureId);
     browser = await deps.launch({ allowHosts: hosts });
 
     const sides = await deps.record({
@@ -210,7 +209,7 @@ async function runCapture(
     };
   } catch (error) {
     // Nothing usable was recorded: the half-written folder does not stay behind.
-    await fs.rm(rawDir, { recursive: true, force: true });
+    if (rawDir) await fs.rm(rawDir, { recursive: true, force: true });
 
     return failure(error);
   } finally {
@@ -234,6 +233,8 @@ export async function handleRecordCapture(
 
   // Before anything is launched or written.
   if (refused) return hostRefused(refused);
+
+  if (requestSignal?.aborted) return errorResult('capture_aborted: the capture was aborted');
 
   // The whole call runs inside the render timeout and stops with the request.
   const limits = [AbortSignal.timeout(config.renderTimeoutMs), ...(requestSignal ? [requestSignal] : [])];

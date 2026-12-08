@@ -107,6 +107,11 @@ describe('loadConfig', () => {
     expect(loadConfig([]).captureHosts).toEqual(defaults);
   });
 
+  it('writes a bare IPv6 host the way a URL does', () => {
+    expect(loadConfig(['--capture-hosts', '::1,localhost']).captureHosts).toEqual(['[::1]', 'localhost']);
+    expect(loadConfig(['--capture-hosts', '[::1]']).captureHosts).toEqual(['[::1]']);
+  });
+
   it('warns at startup, naming the hosts, when capture is on', () => {
     expect(startupWarnings(loadConfig([]))).toEqual([]);
 

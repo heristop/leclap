@@ -2,13 +2,7 @@ import 'reflect-metadata';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import {
-  CaptureError,
-  recordEvidence,
-  type BrowserLike,
-  type RecordEvidenceOptions,
-  type RecordedSide,
-} from 'ffmpeg-video-composer';
+import { CaptureError, type BrowserLike, type RecordEvidenceOptions, type RecordedSide } from 'ffmpeg-video-composer';
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 
 import type { McpConfig } from '../src/config.js';
@@ -217,16 +211,42 @@ describe('record_capture failures', () => {
     expect(text(result)).toContain('npx playwright-core install chromium');
   });
 
-  it('returns an error result and closes the browser when the request was aborted', async () => {
+  it('launches nothing when the request was already aborted', async () => {
     const controller = new AbortController();
 
     controller.abort();
-    const real: CaptureDeps = { launch, record: recordEvidence } as unknown as CaptureDeps;
-    const result = (await handleRecordCapture(base, config, real, controller.signal)) as Result;
+    const result = (await handleRecordCapture(base, config, deps(), controller.signal)) as Result;
+
+    expect(result.isError).toBe(true);
+    expect(text(result)).toContain('capture_aborted');
+    expect(launch).not.toHaveBeenCalled();
+  });
+
+  it('closes the browser when the request is aborted during the run', async () => {
+    const controller = new AbortController();
+
+    record.mockImplementation(async () => {
+      controller.abort();
+      throw new CaptureError('capture_aborted', 'the capture was aborted');
+    });
+    const result = (await handleRecordCapture(base, config, deps(), controller.signal)) as Result;
 
     expect(result.isError).toBe(true);
     expect(text(result)).toContain('capture_aborted');
     expect(close).toHaveBeenCalledTimes(1);
+  });
+
+  it('returns an error result, not an exception, when the captures folder is a link out of the output dir', async () => {
+    const elsewhere = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'leclap-rec-else-')));
+
+    await fs.symlink(elsewhere, path.join(outputDir, 'captures'));
+    const result = (await handleRecordCapture(base, config, deps())) as Result;
+
+    expect(result.isError).toBe(true);
+    expect(text(result)).toMatch(/captures folder/);
+    expect(launch).not.toHaveBeenCalled();
+    expect(await fs.readdir(elsewhere)).toEqual([]);
+    await fs.rm(elsewhere, { recursive: true, force: true });
   });
 
   it('stops a run that outlasts the render timeout', async () => {

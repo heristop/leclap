@@ -122,7 +122,9 @@ function captureHostsConfig(argv: readonly string[]): string[] {
   const hosts = raw
     .split(',')
     .map((host) => host.trim().toLowerCase())
-    .filter((host) => host !== '');
+    .filter((host) => host !== '')
+    // A bare IPv6 literal is written the way a URL's hostname is: in brackets.
+    .map((host) => (host.includes(':') && !host.startsWith('[') ? `[${host}]` : host));
 
   return hosts.length > 0 ? hosts : [...DEFAULT_CAPTURE_HOSTS];
 }

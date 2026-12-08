@@ -266,7 +266,11 @@ function placed(requested: number, info: Probe, fps: number): { at: number; warn
   if (requested <= lastFrame) return { at: requested, warnings: [] };
 
   return {
-    at: Number(lastFrame.toFixed(3)),
+    // Rounded DOWN to the millisecond: rounding up (0.9667 -> 0.967) seeks past the last frame, and FFmpeg then
+    // writes an empty file without failing.
+    // Rounded DOWN to the millisecond: rounding up (0.9667 -> 0.967) seeks past the last frame, and FFmpeg then
+    // writes an empty file without failing.
+    at: Math.floor(lastFrame * 1000) / 1000,
     warnings: [
       `poster time ${requested}s is past the end of the video (${info.duration.toFixed(2)}s): using the last frame`,
     ],

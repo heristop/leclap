@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `applyRecordedSides` throws a message ("the content file has no viewports[]: start from the skeleton in the evidence skill", or `viewport "phone" is not in the content file's viewports[]`) when the comparison copy has no `viewports` or lacks a recorded viewport, instead of a raw `TypeError` on `findIndex`.
+
 ### Added
 
 - `posterDescriptor(template, { fields?, project?, format? })` on the Node entry, and `posterDescriptorBrowser` on the browser entry (loaded on first use): the template as the render drew it (expanded with its fields, then resolved for the format), which the poster reads its moment from. `leclap render --poster`, the MCP `compose_video` poster and the web export now build it here, so the three surfaces cannot land on different moments.

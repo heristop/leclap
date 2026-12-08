@@ -98,6 +98,19 @@ async function readContent(file: string): Promise<EvidenceContent> {
   }
 }
 
+// Before the browser launches: a content file that cannot take the recording fails now, not after minutes of video.
+function assertContentFits(content: EvidenceContent, file: string, viewports: CaptureViewport[], cwd: string): void {
+  const shown = path.relative(cwd, file) || file;
+
+  if (!Array.isArray(content.viewports)) {
+    throw new Error(`${shown} has no viewports[]: start from the skeleton in the evidence skill`);
+  }
+
+  const missing = viewports.find((wanted) => !content.viewports.some((item) => item.name === wanted.name));
+
+  if (missing) throw new Error(`viewport "${missing.name}" is not in ${shown}`);
+}
+
 function parsePort(port: string | undefined): number {
   const value = port === undefined ? DEFAULT_PORT : Number(port);
 
@@ -219,6 +232,9 @@ export async function runCapture(options: CaptureOptions, deps: CaptureDeps = {}
     if ('ok' in wanted) return wanted;
 
     const content = await readContent(wanted.contentFile);
+
+    assertContentFits(content, wanted.contentFile, wanted.viewports, options.cwd);
+
     const recorded = await recordSide(options, wanted, deps);
     const updated = applyRecordedSides(content, recorded, {
       side: wanted.side,

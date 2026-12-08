@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- `leclap capture` checks the content file before it launches the browser: a file without `viewports[]`, or without one of the project's viewports, now fails at once with `pr/content.json has no viewports[]: start from the skeleton in the evidence skill` (or `viewport "phone" is not in pr/content.json`), instead of crashing with a `TypeError` after the video was recorded.
+
 ## [0.9.0] - 2026-12-08
 
 ### Added

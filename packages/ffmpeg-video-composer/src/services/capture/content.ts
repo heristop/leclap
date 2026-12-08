@@ -26,6 +26,17 @@ function withCapturedFile(
   return copy;
 }
 
+// A content file without viewports, or without a recorded viewport, fails here with a message, not a TypeError.
+function assertRecordable(content: EvidenceContent, recorded: RecordedSide[]): void {
+  if (!Array.isArray(content.viewports)) {
+    throw new Error('the content file has no viewports[]: start from the skeleton in the evidence skill');
+  }
+
+  const missing = recorded.find((item) => !content.viewports.some((viewport) => viewport.name === item.viewport));
+
+  if (missing) throw new Error(`viewport "${missing.viewport}" is not in the content file's viewports[]`);
+}
+
 export function applyRecordedSides(
   content: EvidenceContent,
   recorded: RecordedSide[],
@@ -33,6 +44,8 @@ export function applyRecordedSides(
 ): EvidenceContent {
   const { side, focus, contentDir } = options;
   const index = SIDE_INDEX[side];
+
+  assertRecordable(content, recorded);
 
   return recorded.reduce((current, item) => {
     const withRect = withCapturedRect(current, {

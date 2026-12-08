@@ -324,6 +324,18 @@ describe('applyRecordedSides', () => {
     );
   });
 
+  it('names a content file without viewports instead of throwing a TypeError', () => {
+    expect(() => applyRecordedSides({} as never, recorded({}), { side: 'after', contentDir: '/p/pr' })).toThrow(
+      'has no viewports[]: start from the skeleton in the evidence skill'
+    );
+  });
+
+  it('names a recorded viewport that the content does not list', () => {
+    expect(() =>
+      applyRecordedSides(content, recorded({ viewport: 'phone' }), { side: 'after', contentDir: '/p/pr' })
+    ).toThrow('viewport "phone" is not in the content file');
+  });
+
   it('a second call without highlight, redact or cursor clears them', () => {
     const first = applyRecordedSides(
       content,

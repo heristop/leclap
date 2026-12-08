@@ -15,8 +15,7 @@ class PosterError extends Error {
 vi.mock('ffmpeg-video-composer', () => ({
   compile: (...args: unknown[]) => compileMock(...args),
   container: { resolve: vi.fn() },
-  expandSectionsSafe: (template: unknown) => ({ ok: true, data: { expanded: template } }),
-  resolveFormat: (descriptor: unknown) => ({ descriptor }),
+  posterDescriptor: (template: unknown) => ({ expanded: template }),
   renderPoster: (...args: unknown[]) => renderPosterMock(...args),
   PosterError,
 }));

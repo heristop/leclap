@@ -3,9 +3,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import pc from 'picocolors';
 import {
-  expandSectionsSafe,
+  posterDescriptor,
   renderPoster,
-  resolveFormat,
   PosterError,
   type FieldInput,
   type PosterResult,
@@ -142,9 +141,7 @@ function assertPosterIsNotInput(target: string, context: PosterContext): void {
 
 /** The template filled and resolved for the format, as the build does: moments are read from the video drawn. */
 export function drawnDescriptor(template: TemplateDescriptor, context: PosterContext): TemplateDescriptor {
-  const expansion = expandSectionsSafe(template, context.fields, { project: context.project });
-
-  return resolveFormat((expansion.ok ? expansion.data : template) as TemplateDescriptor, context.format).descriptor;
+  return posterDescriptor(template, { fields: context.fields, project: context.project, format: context.format });
 }
 
 /** Writes the poster of `output` when `--poster` is on; a failure throws a PosterFailure naming the kept video. */

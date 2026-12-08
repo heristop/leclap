@@ -22,6 +22,8 @@ export {
   type PosterResult,
   type PosterErrorCode,
 } from './services/poster-node';
+// The template as the render drew it (fields expanded, format resolved): the poster moment is read from it.
+export { posterDescriptor, type PosterDescriptorOptions } from './core/poster/poster-plan';
 // The looping WebP preview `leclap render --preview` writes next to the video, and the FFmpeg the platform selected.
 export {
   renderPreview,

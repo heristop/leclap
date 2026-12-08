@@ -1,9 +1,7 @@
 // The poster of an export: what it is drawn from, and the engine call that draws it in the browser.
-import { renderPosterBrowser } from 'ffmpeg-video-composer/src/browser.ts';
+import { posterDescriptorBrowser, renderPosterBrowser } from 'ffmpeg-video-composer/src/browser.ts';
 import type BrowserFilesystemAdapter from 'ffmpeg-video-composer/src/platform/filesystem/BrowserFilesystemAdapter.ts';
 import type { TemplateDescriptor } from 'ffmpeg-video-composer/src/core/types.d.ts';
-import { expandSectionsSafe } from 'ffmpeg-video-composer/src/core/expand-sections.ts';
-import { resolveFormat } from 'ffmpeg-video-composer/src/core/formats/resolve.ts';
 import { compilationLogger } from '@/lib/logger';
 import { loadSelfHostedHtmlWasm } from '@/infrastructure/html-engine';
 
@@ -27,11 +25,12 @@ async function loadPosterFont(file: string): Promise<Uint8Array | null> {
 
 // The template as the render drew it, as the poster reads its moment and footer from; the authored template
 // stands when it does not expand (the render reports that itself).
-function drawnDescriptor(descriptor: TemplateDescriptor, fields: Record<string, unknown>): TemplateDescriptor {
+async function drawnDescriptor(
+  descriptor: TemplateDescriptor,
+  fields: Record<string, unknown>
+): Promise<TemplateDescriptor> {
   try {
-    const expansion = expandSectionsSafe(descriptor, fields);
-
-    return resolveFormat((expansion.ok ? expansion.data : descriptor) as TemplateDescriptor).descriptor;
+    return await posterDescriptorBrowser(descriptor, { fields });
   } catch {
     return descriptor;
   }
@@ -51,12 +50,16 @@ export async function renderPosterImage(
   await filesystem.writeFile(source.outputPath, new Uint8Array(await result.blob.arrayBuffer()));
 
   try {
-    const poster = await renderPosterBrowser(source.outputPath, drawnDescriptor(source.descriptor, source.fields), {
-      name,
-      sizeBytes: result.blob.size,
-      loadHtmlWasm: loadSelfHostedHtmlWasm,
-      loadFont: loadPosterFont,
-    });
+    const poster = await renderPosterBrowser(
+      source.outputPath,
+      await drawnDescriptor(source.descriptor, source.fields),
+      {
+        name,
+        sizeBytes: result.blob.size,
+        loadHtmlWasm: loadSelfHostedHtmlWasm,
+        loadFont: loadPosterFont,
+      }
+    );
 
     return { blob: new Blob([new Uint8Array(poster.bytes)], { type: 'image/webp' }), warnings: poster.warnings ?? [] };
   } finally {

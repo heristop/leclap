@@ -2,9 +2,8 @@ import path from 'node:path';
 
 import {
   PosterError,
-  expandSectionsSafe,
+  posterDescriptor,
   renderPoster,
-  resolveFormat,
   type ProjectConfig,
   type TemplateDescriptor,
 } from 'ffmpeg-video-composer';
@@ -23,15 +22,6 @@ export interface PosterOutcome {
   posterWarnings?: string[];
 }
 
-// The moment is read from the video as drawn: sections expanded with the render's values, the format resolved
-// (compose_video already applied it, so this is the base composition), exactly as `leclap render --poster` does.
-function drawnDescriptor(template: TemplateDescriptor, config: ProjectConfig): TemplateDescriptor {
-  // The values and project the render itself expands with (the director's own call), never a re-derived set.
-  const expansion = expandSectionsSafe(template, config.fields, { project: config.project });
-
-  return resolveFormat((expansion.ok ? expansion.data : template) as TemplateDescriptor).descriptor;
-}
-
 export async function writePoster(
   outputPath: string,
   template: TemplateDescriptor,
@@ -42,12 +32,16 @@ export async function writePoster(
   const out = path.join(dir, `${name}.webp`);
 
   try {
-    const result = await renderPoster(outputPath, drawnDescriptor(template, projectConfig), {
-      at: request.at,
-      out,
-      assetsDir: projectConfig.assetsDir,
-      fontDirs: projectConfig.fontDirs,
-    });
+    const result = await renderPoster(
+      outputPath,
+      posterDescriptor(template, { fields: projectConfig.fields, project: projectConfig.project }),
+      {
+        at: request.at,
+        out,
+        assetsDir: projectConfig.assetsDir,
+        fontDirs: projectConfig.fontDirs,
+      }
+    );
 
     return {
       posterPath: result.path,

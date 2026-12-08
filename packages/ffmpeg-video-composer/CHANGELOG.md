@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `posterDescriptor(template, { fields?, project?, format? })` on the Node entry, and `posterDescriptorBrowser` on the browser entry (loaded on first use): the template as the render drew it (expanded with its fields, then resolved for the format), which the poster reads its moment from. `leclap render --poster`, the MCP `compose_video` poster and the web export now build it here, so the three surfaces cannot land on different moments.
+
 ## [3.5.0] - 2026-12-08
 
 ### Added

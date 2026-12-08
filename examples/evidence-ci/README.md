@@ -40,7 +40,7 @@ npx leclap attach gitlab --url out/evidence.mp4     # GITLAB_TOKEN, CI_API_V4_UR
 npx leclap attach github --script                   # prints the script to run on the pull request page
 ```
 
-`github-actions.yml` and `gitlab-ci.yml` are the CI jobs; the GitLab one already uses `leclap attach gitlab`.
+`github-actions.yml` and `gitlab-ci.yml` are the CI jobs; the GitLab one runs `node evidence/attach-gitlab.mjs` today and will use `leclap attach gitlab` (the recommended replacement, shown above) once `@leclap/cli` 0.9.0 is published.
 
 ## Migrating from copied helpers
 

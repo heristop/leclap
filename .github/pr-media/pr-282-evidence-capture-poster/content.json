@@ -1,0 +1,78 @@
+{
+  "ticket": "PR #282",
+  "summary": "The export result gains a Save poster (WebP) action",
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1024,
+      "height": 768,
+      "clipSeconds": 8,
+      "freeze": {
+        "at": 4.7
+      },
+      "sides": [
+        {
+          "pane": {
+            "title": "Only the video to take away",
+            "desc": "Download is the one action on a finished export."
+          },
+          "capture": "../../../build/pr-282/raw/desktop-before.webm",
+          "cursor": "../../../build/pr-282/raw/desktop-before.cursor.json",
+          "trim": 73.0,
+          "highlight": {
+            "x": 682,
+            "y": 493,
+            "w": 324,
+            "h": 39
+          }
+        },
+        {
+          "pane": {
+            "title": "A poster too",
+            "desc": "Save poster (WebP) draws the still on demand: busy, then saved."
+          },
+          "highlight": {
+            "x": 682,
+            "y": 493,
+            "w": 324,
+            "h": 39
+          },
+          "capture": "../../../build/pr-282/raw/desktop-after.webm",
+          "cursor": "../../../build/pr-282/raw/desktop-after.cursor.json",
+          "trim": 72.5,
+          "callout": "New: Save poster (WebP)"
+        }
+      ],
+      "title": "The export result",
+      "slowmo": {
+        "at": 3.2,
+        "span": 1.4
+      }
+    }
+  ],
+  "intro": {
+    "headline": "SAVE A POSTER FROM THE EXPORT"
+  },
+  "outro": {
+    "headline": "POSTER, CAPTURE, ATTACH",
+    "subtitle": "Web export action, CLI capture, MCP record_capture"
+  },
+  "sides": {
+    "before": {
+      "badge": "BEFORE",
+      "chip": "Download only"
+    },
+    "after": {
+      "badge": "AFTER",
+      "chip": "With poster"
+    }
+  },
+  "synthesis": {
+    "title": "Beyond the web app",
+    "points": [
+      "leclap capture and leclap attach replace the copied capture scripts",
+      "MCP record_capture is opt-in: an agent records a flow only when enabled",
+      "The poster comes from MCP and the browser, with the same moment and footer"
+    ]
+  }
+}

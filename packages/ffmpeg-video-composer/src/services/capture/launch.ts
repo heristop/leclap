@@ -19,9 +19,13 @@ export interface LaunchOptions {
   allowHosts?: string[];
   /** Where Playwright is resolved from (its `package.json`'s directory). Default `process.cwd()`. */
   resolveFrom?: string;
-  /** Test seam: replaces the loader. */
+}
+
+/** Test seams, kept off the public options (and the published declarations). */
+export interface LaunchSeams {
+  /** Replaces the loader. */
   load?: (resolveFrom: string) => Promise<Loaded>;
-  /** Test seam: replaces `createRequire`, to pin what the project resolves. */
+  /** Replaces `createRequire`, to pin what the project resolves. */
   makeRequire?: typeof createRequire;
 }
 
@@ -53,9 +57,9 @@ async function loadPlaywright(resolveFrom: string, makeRequire: typeof createReq
   return { chromium };
 }
 
-async function loadChromium(options: LaunchOptions, resolveFrom: string): Promise<ChromiumLike> {
+async function loadChromium(seams: LaunchSeams, resolveFrom: string): Promise<ChromiumLike> {
   try {
-    return (await (options.load ?? ((from) => loadPlaywright(from, options.makeRequire)))(resolveFrom)).chromium;
+    return (await (seams.load ?? ((from) => loadPlaywright(from, seams.makeRequire)))(resolveFrom)).chromium;
   } catch {
     throw new CaptureError('capture_playwright_missing', MISSING_PLAYWRIGHT);
   }
@@ -66,8 +70,13 @@ async function loadChromium(options: LaunchOptions, resolveFrom: string): Promis
  * WebSocket through a local proxy that forwards to those hosts only (Chromium's own loopback exemption is removed, so
  * `localhost` and `127.0.0.1` are told apart). The caller closes the browser, which stops the proxy.
  */
-export async function launchCaptureBrowser(options: LaunchOptions = {}): Promise<BrowserLike> {
-  const chromium = await loadChromium(options, options.resolveFrom ?? process.cwd());
+export function launchCaptureBrowser(options: LaunchOptions = {}): Promise<BrowserLike> {
+  return launchWithSeams(options, {});
+}
+
+/** `launchCaptureBrowser` with its test seams: not part of the public entry. */
+export async function launchWithSeams(options: LaunchOptions, seams: LaunchSeams): Promise<BrowserLike> {
+  const chromium = await loadChromium(seams, options.resolveFrom ?? process.cwd());
 
   if (!options.allowHosts) return launchBrowser(chromium, {});
 

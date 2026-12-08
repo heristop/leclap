@@ -3,17 +3,21 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { createRequire } from 'node:module';
-import { CaptureError, launchCaptureBrowser } from '@/services/capture';
+import { CaptureError } from '@/services/capture';
+import { launchWithSeams } from '@/services/capture/launch';
 
 const stubBrowser = { newContext: vi.fn(), close: vi.fn(async () => undefined) };
 
 describe('launchCaptureBrowser', () => {
   it('capture_playwright_missing: names the install command when Playwright cannot be loaded', async () => {
-    const attempt = launchCaptureBrowser({
-      load: async () => {
-        throw new Error("Cannot find module 'playwright-core'");
-      },
-    });
+    const attempt = launchWithSeams(
+      {},
+      {
+        load: async () => {
+          throw new Error("Cannot find module 'playwright-core'");
+        },
+      }
+    );
 
     await expect(attempt).rejects.toMatchObject({
       name: 'CaptureError',
@@ -29,7 +33,7 @@ describe('launchCaptureBrowser', () => {
       throw new Error("browserType.launch: Executable doesn't exist at /x/chromium");
     });
 
-    await expect(launchCaptureBrowser({ load: async () => ({ chromium: { launch } }) })).rejects.toMatchObject({
+    await expect(launchWithSeams({}, { load: async () => ({ chromium: { launch } }) })).rejects.toMatchObject({
       code: 'capture_browser_missing',
       message: 'Playwright is installed but Chromium is not: npx playwright-core install chromium',
     });
@@ -40,7 +44,7 @@ describe('launchCaptureBrowser', () => {
       throw new Error('boom');
     });
 
-    await expect(launchCaptureBrowser({ load: async () => ({ chromium: { launch } }) })).rejects.toThrow('boom');
+    await expect(launchWithSeams({}, { load: async () => ({ chromium: { launch } }) })).rejects.toThrow('boom');
   });
 
   it('resolves from the project first, falling through the candidates', async () => {
@@ -70,7 +74,7 @@ describe('launchCaptureBrowser', () => {
 
       return pinned as unknown as NodeJS.Require;
     };
-    const browser = await launchCaptureBrowser({ resolveFrom: project, makeRequire: projectOnly });
+    const browser = await launchWithSeams({ resolveFrom: project }, { makeRequire: projectOnly });
 
     expect(browser).toMatchObject({ fromProject: true });
   });
@@ -78,17 +82,17 @@ describe('launchCaptureBrowser', () => {
   it('without allowHosts it launches without a proxy', async () => {
     const launch = vi.fn(async () => stubBrowser);
 
-    await launchCaptureBrowser({ load: async () => ({ chromium: { launch } }) });
+    await launchWithSeams({}, { load: async () => ({ chromium: { launch } }) });
 
     expect(launch).toHaveBeenCalledWith({});
   });
 
   it('with allowHosts it routes the browser through the host proxy, closed with the browser', async () => {
     const launch = vi.fn(async () => stubBrowser);
-    const browser = await launchCaptureBrowser({
-      allowHosts: ['localhost'],
-      load: async () => ({ chromium: { launch } }),
-    });
+    const browser = await launchWithSeams(
+      { allowHosts: ['localhost'] },
+      { load: async () => ({ chromium: { launch } }) }
+    );
     const args: string[] = (launch.mock.calls[0] as unknown as [{ args: string[] }])[0].args;
 
     expect(args).toEqual([
@@ -106,10 +110,10 @@ describe('launchCaptureBrowser', () => {
   it('stops the proxy when browser.close fails', async () => {
     const failing = { newContext: vi.fn(), close: vi.fn().mockRejectedValue(new Error('close failed')), on: vi.fn() };
     const launch = vi.fn(async () => failing);
-    const browser = await launchCaptureBrowser({
-      allowHosts: ['localhost'],
-      load: async () => ({ chromium: { launch } }),
-    });
+    const browser = await launchWithSeams(
+      { allowHosts: ['localhost'] },
+      { load: async () => ({ chromium: { launch } }) }
+    );
     const [flag] = (launch.mock.calls[0] as unknown as [{ args: string[] }])[0].args;
     const port = Number(flag.split(':').pop());
 
@@ -128,7 +132,7 @@ describe('launchCaptureBrowser', () => {
     };
     const launch = vi.fn(async () => crashing);
 
-    await launchCaptureBrowser({ allowHosts: ['localhost'], load: async () => ({ chromium: { launch } }) });
+    await launchWithSeams({ allowHosts: ['localhost'] }, { load: async () => ({ chromium: { launch } }) });
 
     const [flag] = (launch.mock.calls[0] as unknown as [{ args: string[] }])[0].args;
     const port = Number(flag.split(':').pop());

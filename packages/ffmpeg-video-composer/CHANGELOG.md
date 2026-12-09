@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.6.1] - 2026-12-09
+
+### Fixed
+
+- The pacing lint counts an HTML layer's per-element `motion.<element>.<property>` tracks as motion. A layer animated only through them, like the title card of the `leclap init` starter, no longer gets a false `dead_air` warning ("nothing moves for 3s") on its first render.
+
 ## [3.6.0] - 2026-12-09
 
 ### Fixed

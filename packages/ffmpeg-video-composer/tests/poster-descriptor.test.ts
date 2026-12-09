@@ -27,15 +27,17 @@ describe('posterDescriptor', () => {
 
   it('resolves the requested format, else the base composition', () => {
     const template = {
-      global: { fps: 30, formats: { square: { global: { width: 1080, height: 1080 } } } },
+      global: { fps: 30, orientation: 'landscape' },
       sections: [section('a', 2)],
+      formats: { portrait: { global: { fps: 25 } } },
     } as unknown as TemplateDescriptor;
 
     const base = posterDescriptor(template, {});
-    const square = posterDescriptor(template, { format: 'square' });
+    const portrait = posterDescriptor(template, { format: 'portrait' });
 
     expect(base.sections?.at(0)?.name).toBe('a');
-    expect(square).not.toBe(template);
+    expect(base.global).toMatchObject({ fps: 30, orientation: 'landscape' });
+    expect(portrait.global).toMatchObject({ fps: 25, orientation: 'portrait' });
   });
 
   it('keeps a template without fields as authored', () => {

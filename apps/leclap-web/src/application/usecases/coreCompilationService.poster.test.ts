@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   compile: vi.fn(),
   renderPoster: vi.fn(),
+  posterDescriptor: vi.fn(async (descriptor: unknown) => ({ ...(descriptor as object), drawn: true })),
   writeFile: vi.fn(() => Promise.resolve()),
   remove: vi.fn(() => Promise.resolve()),
   emit: vi.fn(),
@@ -18,6 +19,7 @@ vi.mock('reflect-metadata', () => ({}));
 vi.mock('ffmpeg-video-composer/src/browser.ts', () => ({
   compileBrowser: mocks.compile,
   renderPosterBrowser: mocks.renderPoster,
+  posterDescriptorBrowser: mocks.posterDescriptor,
   container: { resolve: () => ({ connect: () => ({ emit: mocks.emit }) }) },
 }));
 vi.mock('ffmpeg-video-composer/src/platform/filesystem/BrowserFilesystemAdapter.ts', () => ({
@@ -90,9 +92,10 @@ describe('renderPoster', () => {
     const poster = await coreCompilationService.renderPoster(result(), 'clip.mp4');
 
     expect(mocks.writeFile).toHaveBeenCalledWith('/tmp/build/out.mp4', new Uint8Array([1, 2, 3]));
+    expect(mocks.posterDescriptor).toHaveBeenCalledWith(descriptor, { fields: {} });
     expect(mocks.renderPoster).toHaveBeenCalledWith(
       '/tmp/build/out.mp4',
-      expect.objectContaining({ sections: [] }),
+      expect.objectContaining({ sections: [], drawn: true }),
       expect.objectContaining({ name: 'clip.mp4', sizeBytes: 3, loadHtmlWasm: expect.any(Function) })
     );
     expect(mocks.remove).toHaveBeenCalledWith('/tmp/build/out.mp4');

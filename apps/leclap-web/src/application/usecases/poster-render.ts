@@ -31,7 +31,9 @@ async function drawnDescriptor(
 ): Promise<TemplateDescriptor> {
   try {
     return await posterDescriptorBrowser(descriptor, { fields });
-  } catch {
+  } catch (error) {
+    console.warn('poster: the template did not expand, reading the moment from the authored one', error);
+
     return descriptor;
   }
 }

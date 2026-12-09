@@ -1,4 +1,4 @@
-import { createContext, useContext, useRef, type RefObject } from 'react';
+import { createContext, useContext, useEffect, useRef, type RefObject } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { CopyPageButton } from '@/presentation/components/doc/CopyPageButton';
 import { Eyebrow } from '@/presentation/components/doc/DocBlocks';
@@ -42,19 +42,79 @@ export const DocPageHeader = ({
   );
 };
 
+const EDGE_FADE = '2rem';
+
+// Fade an end of the sidebar only while there is more of the list past it.
+const fadeEdges = (nav: HTMLElement) => {
+  const more = nav.scrollHeight - nav.clientHeight;
+
+  nav.style.setProperty('--edge-t', nav.scrollTop > 1 ? EDGE_FADE : '0px');
+  nav.style.setProperty('--edge-b', more - nav.scrollTop > 1 ? EDGE_FADE : '0px');
+};
+
+// Bring the current page into the sidebar's view when it starts out past either end (a deep page in a
+// short window), without scrolling the document: scrollIntoView would move the page as well.
+const revealCurrent = (nav: HTMLElement) => {
+  const active = nav.querySelector<HTMLElement>('a[aria-current="page"]');
+
+  if (!active) return;
+
+  const top = active.getBoundingClientRect().top - nav.getBoundingClientRect().top + nav.scrollTop;
+  const bottom = top + active.offsetHeight;
+  const margin = nav.clientHeight / 3;
+
+  if (top >= nav.scrollTop && bottom <= nav.scrollTop + nav.clientHeight) return;
+
+  nav.scrollTop = Math.max(0, top - margin);
+};
+
 // The desktop sidebar, from `lg`. Below that the phone doc bar carries the same list. It scrolls on
-// its own when a short window can't hold it, and the 6px of side padding (pulled back out by the
-// negative margin, so nothing moves) is the room the focus outline needs: a scroll container clips
-// whatever overhangs it, and the global ring sits 4px outside each link. Until `xl` the doc bar still
-// pins the outline above it, so the sidebar sticks that much lower.
-const DocSidebar = () => (
-  <nav
-    aria-label="Documentation"
-    className="hidden lg:sticky lg:top-[8.25rem] lg:-mx-1.5 lg:block lg:max-h-[calc(100vh-9.25rem)] lg:self-start lg:overflow-y-auto lg:px-1.5 lg:pb-6 xl:top-28 xl:max-h-[calc(100vh-8rem)]"
-  >
-    <DocNavList />
-  </nav>
-);
+// its own when a short window can't hold it, with no scrollbar: its ends fade where there is more to
+// read (`rail-edge-fade`). The 6px of side padding (pulled back out by the negative margin, so nothing
+// moves) is the room the focus outline needs: a scroll container clips whatever overhangs it, and the
+// global ring sits 4px outside each link. Until `xl` the doc bar still pins the outline above it, so
+// the sidebar sticks that much lower.
+const watchEdges = (nav: HTMLElement | null) => {
+  if (!nav) return () => {};
+
+  const update = () => {
+    fadeEdges(nav);
+  };
+  const resize = new ResizeObserver(update);
+
+  resize.observe(nav);
+  nav.addEventListener('scroll', update, { passive: true });
+
+  return () => {
+    resize.disconnect();
+    nav.removeEventListener('scroll', update);
+  };
+};
+
+const DocSidebar = ({ pathname }: { pathname: string }) => {
+  const navRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const nav = navRef.current;
+
+    if (!nav) return;
+
+    revealCurrent(nav);
+    fadeEdges(nav);
+  }, [pathname]);
+
+  useEffect(() => watchEdges(navRef.current), []);
+
+  return (
+    <nav
+      ref={navRef}
+      aria-label="Documentation"
+      className="rail-edge-fade hidden lg:sticky lg:top-[8.25rem] lg:-mx-1.5 lg:block lg:max-h-[calc(100vh-9.25rem)] lg:self-start lg:overflow-y-auto lg:overscroll-contain lg:px-1.5 lg:pb-6 xl:top-28 xl:max-h-[calc(100vh-8rem)]"
+    >
+      <DocNavList />
+    </nav>
+  );
+};
 
 export const DocLayout = () => {
   const { pathname } = useLocation();
@@ -84,7 +144,7 @@ export const DocLayout = () => {
             column is `auto` and sizes to max-content — a wide table or code line would then stretch
             the column and push the whole page into horizontal scroll instead of scrolling itself. */}
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-[13rem_minmax(0,1fr)] xl:grid-cols-[13rem_minmax(0,1fr)_12rem]">
-          <DocSidebar />
+          <DocSidebar pathname={pathname} />
           <div className="min-w-0">
             <DocContentContext value={contentRef}>
               {/* Keyed by route so each page replays a gentle enter. */}

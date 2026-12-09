@@ -81,6 +81,32 @@ describe('leclap capture', () => {
     expect(launch).not.toHaveBeenCalled();
   });
 
+  it('names a viewport without the recorded side before the browser launches', async () => {
+    await writeFile(
+      path.join(dir, 'pr', 'content.json'),
+      JSON.stringify({ viewports: [{ name: 'desktop', sides: [{}] }, { name: 'mobile' }] })
+    );
+
+    const launch = vi.fn(async () => browser());
+    const report = await runCapture(options(), { launch });
+
+    expect(report.ok).toBe(false);
+    expect(report.stderr.join('\n')).toContain('viewport "desktop"');
+    expect(report.stderr.join('\n')).toContain('has no after side');
+    expect(launch).not.toHaveBeenCalled();
+  });
+
+  it('names a content file that is not an object before the browser launches', async () => {
+    await writeFile(path.join(dir, 'pr', 'content.json'), 'null');
+
+    const launch = vi.fn(async () => browser());
+    const report = await runCapture(options(), { launch });
+
+    expect(report.ok).toBe(false);
+    expect(report.stderr.join('\n')).toContain('has no viewports[]');
+    expect(launch).not.toHaveBeenCalled();
+  });
+
   it('refuses a side that is not before or after', async () => {
     const report = await runCapture(options({ side: 'during' }), {});
 

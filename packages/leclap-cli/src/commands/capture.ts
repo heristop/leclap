@@ -99,16 +99,32 @@ async function readContent(file: string): Promise<EvidenceContent> {
 }
 
 // Before the browser launches: a content file that cannot take the recording fails now, not after minutes of video.
-function assertContentFits(content: EvidenceContent, file: string, viewports: CaptureViewport[], cwd: string): void {
+function assertContentFits(content: EvidenceContent, file: string, wanted: Plan, cwd: string): void {
   const shown = path.relative(cwd, file) || file;
 
-  if (!Array.isArray(content.viewports)) {
+  // The parsed JSON may be anything, `null` included.
+  const viewports: unknown = (content as { viewports?: unknown } | null)?.viewports;
+
+  if (!Array.isArray(viewports)) {
     throw new Error(`${shown} has no viewports[]: start from the skeleton in the evidence skill`);
   }
 
-  const missing = viewports.find((wanted) => !content.viewports.some((item) => item.name === wanted.name));
+  const entries = viewports as ({ name?: unknown; sides?: unknown[] } | null)[];
+  function listed(name: string) {
+    return entries.find((item) => item?.name === name);
+  }
+  const missing = wanted.viewports.find((viewport) => !listed(viewport.name));
 
   if (missing) throw new Error(`viewport "${missing.name}" is not in ${shown}`);
+
+  const sideIndex = wanted.side === 'before' ? 0 : 1;
+  const sideless = wanted.viewports.find((viewport) => !listed(viewport.name)?.sides?.[sideIndex]);
+
+  if (sideless) {
+    throw new Error(
+      `viewport "${sideless.name}" in ${shown} has no ${wanted.side} side (a walkthrough has one side: record \`before\`)`
+    );
+  }
 }
 
 function parsePort(port: string | undefined): number {
@@ -233,7 +249,7 @@ export async function runCapture(options: CaptureOptions, deps: CaptureDeps = {}
 
     const content = await readContent(wanted.contentFile);
 
-    assertContentFits(content, wanted.contentFile, wanted.viewports, options.cwd);
+    assertContentFits(content, wanted.contentFile, wanted, options.cwd);
 
     const recorded = await recordSide(options, wanted, deps);
     const updated = applyRecordedSides(content, recorded, {

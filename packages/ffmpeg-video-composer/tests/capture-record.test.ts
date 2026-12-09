@@ -330,6 +330,12 @@ describe('applyRecordedSides', () => {
     );
   });
 
+  it('names a content file that is not an object instead of throwing a TypeError', () => {
+    expect(() => applyRecordedSides(null as never, recorded({}), { side: 'after', contentDir: '/p/pr' })).toThrow(
+      'has no viewports[]'
+    );
+  });
+
   it('names a recorded viewport that the content does not list', () => {
     expect(() =>
       applyRecordedSides(content, recorded({ viewport: 'phone' }), { side: 'after', contentDir: '/p/pr' })

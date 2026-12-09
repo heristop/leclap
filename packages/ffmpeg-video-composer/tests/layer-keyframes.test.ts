@@ -485,3 +485,60 @@ describe('layerKeyframes: a source that ends early', () => {
     expect(layerKeyframes({ animate: { x: [{ v: 0 }, { t: 1, v: 300 }] } }, 30, 18).legFilters).toEqual([]);
   });
 });
+
+describe('motion timeline: an html layer animated through its per-element motion tracks', () => {
+  const descriptor = {
+    global: { orientation: 'landscape' },
+    sections: [
+      {
+        name: 'title',
+        type: 'color_background',
+        options: { backgroundColor: '#0d1b2a', duration: 3 },
+        inputs: [
+          {
+            name: 'card',
+            type: 'html',
+            html: '<div data-motion="title">Hello</div><div data-motion="rule"></div>',
+            width: 1280,
+            height: 720,
+            options: { position: '0:0' },
+            motion: {
+              title: {
+                opacity: [
+                  { t: 0.1, v: 0 },
+                  { t: 0.7, v: 1, ease: 'ease-out-cubic' },
+                ],
+              },
+              rule: {
+                opacity: [
+                  { t: 0.5, v: 0 },
+                  { t: 2, v: 1 },
+                ],
+              },
+            },
+          },
+        ],
+      },
+    ],
+  };
+
+  it('is one animate event from the first key to the last across its elements', () => {
+    const [event] = motionTimeline(descriptor).sections[0].events;
+
+    expect(event).toMatchObject({
+      path: 'sections[0].inputs[0].motion',
+      element: 'inputs[0]',
+      kind: 'animate',
+      start: 0.1,
+      end: 2,
+      visibleFrom: 0,
+      visibleUntil: 3,
+    });
+  });
+
+  it('counts as motion for the pacing lint (the starter card reports no dead air)', () => {
+    const warnings = new TemplateValidator().getMotionWarnings(descriptor as never);
+
+    expect(warnings.map((warning) => warning.code)).not.toContain('dead_air');
+  });
+});

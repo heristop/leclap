@@ -120,6 +120,7 @@ Repo-specific skills live in [`.agents/skills/`](./.agents/skills/). Load the ma
 - **engine-performance** — measuring or optimizing engine speed or memory: scaling and memory probes, the known hot paths, the leak checklist (caches, singletons, listeners, MEMFS, native objects, temp files), keeping optimizations byte-identical.
 - **pr-creation** — committing, opening, updating or merging a PR: subject-only conventional commits, the title as the squash commit, the description shape, CI, and squash merges with no commit body.
 - **pr-evidence** — opening or updating a PR that touches `apps/leclap-web` or `apps/leclap-expo`: its description must carry before/after snapshots and a before/after evidence video rendered with LeClap.
+- **release** — preparing or shipping a release of the engine, the CLI or the MCP server: the versions, every file a bump touches, the check that nothing still names the old versions, the npm order, tags, GitHub releases, the MCP registry and the README badges.
 
 ## Gotchas
 

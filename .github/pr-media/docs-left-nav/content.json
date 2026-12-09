@@ -1,0 +1,59 @@
+{
+  "$schema": "../../../packages/leclap-creative-kit/src/templates/evidence/evidence.content.schema.json",
+  "ticket": "DOCS-NAV",
+  "summary": "The docs sidebar indicator glides to the page you open, and its scroll edges fade",
+  "intro": {
+    "headline": "A SIDEBAR THAT MOVES WITH YOU"
+  },
+  "outro": {
+    "headline": "GLIDE, FADE, STAY IN VIEW",
+    "subtitle": "The docs sidebar of the web app, desktop and phone"
+  },
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1024,
+      "height": 768,
+      "title": "Docs sidebar",
+      "clipSeconds": 7,
+      "freeze": {
+        "at": 3.4
+      },
+      "sides": [
+        {
+          "capture": "../../../build/docs-left-nav/before.webm",
+          "trim": 1.5,
+          "pane": {
+            "title": "A thin bar that jumps",
+            "desc": "The bar snaps between pages; a scrollbar shows."
+          },
+          "cursor": "../../../build/docs-left-nav/before.cursor.json"
+        },
+        {
+          "capture": "../../../build/docs-left-nav/after.webm",
+          "trim": 1.4,
+          "highlight": {
+            "x": 11,
+            "y": 217,
+            "w": 248,
+            "h": 551
+          },
+          "callout": "The pill glides to the page",
+          "pane": {
+            "title": "A pill that glides",
+            "desc": "One indicator slides over; the edges fade."
+          },
+          "cursor": "../../../build/docs-left-nav/after.cursor.json"
+        }
+      ]
+    }
+  ],
+  "synthesis": {
+    "title": "What changed",
+    "points": [
+      "One indicator glides between pages instead of a bar per link",
+      "The scrollbar is gone; the top and bottom edges fade instead",
+      "The current page is scrolled into view without moving the page"
+    ]
+  }
+}

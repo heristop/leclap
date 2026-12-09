@@ -962,6 +962,33 @@ body {
   );
 }
 
+/* The docs sidebar when a short window can't hold it: no scrollbar beside the list (a grey gutter that   */
+/* belonged to no design), the ends fade instead, and only on the side where there is more to read. The */
+/* vars are set from JS on scroll (DocSidebar).                                                          */
+@utility rail-edge-fade {
+  --edge-t: 0px;
+  --edge-b: 0px;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 var(--edge-t),
+    #000 calc(100% - var(--edge-b)),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 var(--edge-t),
+    #000 calc(100% - var(--edge-b)),
+    transparent 100%
+  );
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 /* View Transitions (driven by withViewTransition): the picked template title morphs into the studio   */
 /* titlebar via the shared `studio-title` name, while the rest of the page cross-fades. Reduced-motion  */
 /* is handled in JS (the transition is skipped entirely there).                                         */

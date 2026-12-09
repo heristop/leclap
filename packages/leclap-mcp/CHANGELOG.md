@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.1] - 2026-12-09
+
+### Changed
+
+- The `compose_video` poster reads its moment from the engine's `posterDescriptor` (ffmpeg-video-composer 3.6.0), the same function `leclap render --poster` and the web export use. No visible change.
+
 ## [0.10.0] - 2026-12-08
 
 ### Added

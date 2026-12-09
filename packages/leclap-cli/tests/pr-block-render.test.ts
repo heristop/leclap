@@ -29,7 +29,9 @@ const content = {
   ],
 };
 
-describe('render --pr-block', () => {
+// Each render expands and validates the evidence template for real (only the compile is replaced): a few
+// seconds on a busy runner, past vitest's 5 s default.
+describe('render --pr-block', { timeout: 30_000 }, () => {
   let tmp: string;
   let stdout: string[];
   let previousCwd: string;

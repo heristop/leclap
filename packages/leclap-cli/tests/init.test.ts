@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { TemplateDescriptorSchema } from 'ffmpeg-video-composer';
+import { TemplateDescriptorSchema, TemplateValidator } from 'ffmpeg-video-composer';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -62,7 +62,9 @@ describe('starter creative direction', () => {
     const files = starterFiles('demo');
     expect(JSON.parse(files['template.json']).meta.creativeDirection.length).toBeGreaterThan(0);
     expect(files['README.md']).toContain('meta.creativeDirection');
-    expect(files['README.md']).toContain('Needs FFmpeg on your PATH. Run `npx leclap diagnose` if `leclap render` stops.');
+    expect(files['README.md']).toContain(
+      'Needs FFmpeg on your PATH. Run `npx leclap diagnose` if `leclap render` stops.'
+    );
     expect(files['README.md']).not.toMatch(/drawtext|libfreetype/);
   });
 
@@ -220,5 +222,13 @@ describe('leclap init --remotion', () => {
     const result = await runCli(['init', 'demo', '--no-remotion'], { cwd });
     expect(result.code, result.stderr).toBe(0);
     expect(fs.existsSync(path.join(cwd, 'demo', 'template.json'))).toBe(true);
+  });
+});
+
+describe('starterFiles (pacing)', () => {
+  it('renders a starter the pacing lint has nothing to say about', () => {
+    const template = JSON.parse(starterFiles('demo')['template.json']);
+
+    expect(new TemplateValidator().getMotionWarnings(template)).toEqual([]);
   });
 });

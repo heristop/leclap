@@ -1,5 +1,5 @@
-// Records the home hero at 1024x768 with the engine's pointer recorder (recordCursor): the pointer glides over the eyebrow, then the
-// headline. Usage: node record.mjs <outDir> <name>   (BASE defaults to http://localhost:5733)
+// Records the home hero at 1024x768 with the engine's pointer recorder (recordCursor): the pointer glides over the
+// eyebrow, then the headline. Usage: node record.mjs <outDir> <name>   (BASE defaults to http://localhost:5733)
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';

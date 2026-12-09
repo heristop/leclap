@@ -1,8 +1,9 @@
 // Records the /evidence page for the PR video, three captures at 1024x768 (what the evidence template fills a
 // pane with): the walkthrough of the new "Beyond the capture" section (after), and the "Rendered from configuration"
-// section before and after, scrolled to the same place. The mouse is driven through the engine's pointer recorder (recordCursor),
-// so each capture gets its track: <out>/{walk,before,after}.webm and .cursor.json, plus <out>/timing.json. The trims,
-// step times, focus regions, highlight and track paths are then written into content.json beside this script.
+// section before and after, scrolled to the same place. The mouse is driven through the engine's pointer recorder
+// (recordCursor), so each capture gets its track: <out>/{walk,before,after}.webm and .cursor.json, plus
+// <out>/timing.json. The trims, step times, focus regions, highlight and track paths are then written into
+// content.json beside this script.
 //
 // Usage: node record.mjs <outDir>   with BEFORE (default http://localhost:5612) and AFTER (http://localhost:5611)
 import fs from 'node:fs';

@@ -63,10 +63,10 @@ Copy the template next to your evidence and edit those variables to describe you
 
 ### Try it on the demo shop
 
-[`demo-shop/`](./demo-shop) is a fake e-commerce product page, Kiln & Co. With `?v=before` its "add to cart" is a faint grey link that gives no feedback; with `?v=after` it is a primary button that confirms and opens a cart drawer. [`record.mjs`](./demo-shop/record.mjs) records both walkthroughs with Playwright and needs ffmpeg on your PATH. Playwright is resolved from the directory you run it in:
+[`demo-shop/`](./demo-shop) is a fake e-commerce product page, Kiln & Co. With `?v=before` its "add to cart" is a faint grey link that gives no feedback; with `?v=after` it is a primary button that confirms and opens a cart drawer. [`record.mjs`](./demo-shop/record.mjs) records both walkthroughs with Playwright and needs ffmpeg on your PATH. Playwright and the engine's pointer recorder are resolved from the directory you run it in (inside this repository, the engine's build is used):
 
 ```bash
-npm i -D @playwright/test && npx playwright install chromium
+npm i -D ffmpeg-video-composer @playwright/test && npx playwright install chromium
 node demo-shop/record.mjs
 ```
 

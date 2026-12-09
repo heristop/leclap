@@ -4,6 +4,7 @@ import { setResolutionPlatform } from './core/resolution';
 import type { FFmpegCoreLoader } from './platform/ffmpeg/FFmpegWasmAdapter';
 import type { ProjectConfig, TemplateDescriptor } from './core/types';
 import type { HtmlWasmLoader } from './core/html/html-engine';
+import type { PosterDescriptorOptions } from './core/poster/poster-plan';
 import type { BrowserPosterOptions, BrowserPosterResult } from './platform/poster/poster-browser';
 import type { HtmlLayerPreview, HtmlLayerPreviewRequest } from './services/html-raster/html-layer-preview';
 import type { TemplateFontFace, TemplateFontSpec } from './core/html/template-fonts';
@@ -82,7 +83,20 @@ export async function renderPosterBrowser(
 }
 
 export type { BrowserPosterOptions, BrowserPosterResult } from './platform/poster/poster-browser';
-export type { PosterErrorCode } from './core/poster/poster-plan';
+export type { PosterErrorCode, PosterDescriptorOptions } from './core/poster/poster-plan';
+
+/**
+ * The template as the render drew it (fields expanded, format resolved): what `renderPosterBrowser` takes, and the
+ * same descriptor `posterDescriptor` builds on the Node entry. Loaded on first use, like the poster itself.
+ */
+export async function posterDescriptorBrowser(
+  descriptor: TemplateDescriptor,
+  options?: PosterDescriptorOptions
+): Promise<TemplateDescriptor> {
+  const { posterDescriptor } = await import('./core/poster/poster-plan');
+
+  return posterDescriptor(descriptor, options);
+}
 export type { HtmlLayerPreview, HtmlLayerPreviewRequest, HtmlWasmLoader };
 export type { HtmlLayerFinding } from './services/html-raster/html-layer-findings';
 export {

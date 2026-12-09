@@ -20,7 +20,7 @@ import { fail, step, success } from '../ui.js';
 
 // `leclap capture <before|after> --flow <file.mjs>`: record one side of an evidence comparison by running the flow
 // file's default export in Chromium at each viewport of leclap.config.json. With `--serve` the CLI builds and serves
-// the app first (what examples/evidence-ci/capture.sh did) and stops it afterwards, on Ctrl-C too.
+// the app first and stops it afterwards, on Ctrl-C too.
 
 export interface CaptureOptions {
   side: string;
@@ -98,6 +98,35 @@ async function readContent(file: string): Promise<EvidenceContent> {
   }
 }
 
+// Before the browser launches: a content file that cannot take the recording fails now, not after minutes of video.
+function assertContentFits(content: EvidenceContent, file: string, wanted: Plan, cwd: string): void {
+  const shown = path.relative(cwd, file) || file;
+
+  // The parsed JSON may be anything, `null` included.
+  const viewports: unknown = (content as { viewports?: unknown } | null)?.viewports;
+
+  if (!Array.isArray(viewports)) {
+    throw new Error(`${shown} has no viewports[]: start from the skeleton in the evidence skill`);
+  }
+
+  const entries = viewports as ({ name?: unknown; sides?: unknown[] } | null)[];
+  function listed(name: string) {
+    return entries.find((item) => item?.name === name);
+  }
+  const missing = wanted.viewports.find((viewport) => !listed(viewport.name));
+
+  if (missing) throw new Error(`viewport "${missing.name}" is not in ${shown}`);
+
+  const sideIndex = wanted.side === 'before' ? 0 : 1;
+  const sideless = wanted.viewports.find((viewport) => !listed(viewport.name)?.sides?.[sideIndex]);
+
+  if (sideless) {
+    throw new Error(
+      `viewport "${sideless.name}" in ${shown} has no ${wanted.side} side (a walkthrough has one side: record \`before\`)`
+    );
+  }
+}
+
 function parsePort(port: string | undefined): number {
   const value = port === undefined ? DEFAULT_PORT : Number(port);
 
@@ -161,7 +190,7 @@ async function plan(options: CaptureOptions): Promise<Plan | CaptureReport> {
 }
 
 async function recordAt(baseUrl: string, options: CaptureOptions, wanted: Plan, deps: CaptureDeps) {
-  // Like capture.sh, no allowlist unless asked: `--allow-host` turns the guard on for the base host and those.
+  // No allowlist unless asked: `--allow-host` turns the guard on for the base host and those.
   const extra = options.allowHost ?? [];
   const guard = extra.length > 0 ? { allowHosts: [new URL(baseUrl).hostname, ...extra] } : {};
   const browser = await (deps.launch ?? launchCaptureBrowser)({ ...guard, resolveFrom: options.cwd });
@@ -219,6 +248,9 @@ export async function runCapture(options: CaptureOptions, deps: CaptureDeps = {}
     if ('ok' in wanted) return wanted;
 
     const content = await readContent(wanted.contentFile);
+
+    assertContentFits(content, wanted.contentFile, wanted, options.cwd);
+
     const recorded = await recordSide(options, wanted, deps);
     const updated = applyRecordedSides(content, recorded, {
       side: wanted.side,

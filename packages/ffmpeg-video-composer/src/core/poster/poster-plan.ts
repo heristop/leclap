@@ -5,6 +5,8 @@ import { escapeHtml } from '@/core/html/html-entities';
 import { HTML_LAYER_DENSITY } from '@/core/html/html-layer';
 import type { Poster } from '../../schemas/poster.schemas';
 import { CAPTION_FADE } from '../../schemas/evidence-mode-rules';
+import { expandSectionsSafe } from '@/core/expand-sections';
+import { resolveFormat } from '@/core/formats/resolve';
 import { sectionHolds } from '@/core/timing/section-holds';
 import { snapshotMoments } from '@/core/timing/snapshot-times';
 import { videoTimeline } from '@/core/timing/video-timeline';
@@ -98,6 +100,30 @@ export function posterTime(descriptor: TemplateDescriptor, at?: number): number 
   if (authored === undefined) return defaultPosterTime(descriptor);
 
   return snapshotMoments(descriptor, { at: [authored] }).at(0)?.time ?? defaultPosterTime(descriptor);
+}
+
+/** The render's values the poster's video was drawn with. */
+export interface PosterDescriptorOptions {
+  /** The field values the render expanded the template with (`ProjectConfig.fields`). */
+  fields?: Readonly<Record<string, unknown>>;
+  /** The `{{ project.* }}` values of the render (`ProjectConfig.project`). */
+  project?: Readonly<Record<string, unknown>>;
+  /** The format the render selected; the base composition without it. */
+  format?: string;
+}
+
+/**
+ * The template as the render drew it: expanded with its fields, then resolved for the format. The poster reads its
+ * moment and footer from this, so every surface builds it here. A template that does not expand stands as authored
+ * (the render reports that itself).
+ */
+export function posterDescriptor(
+  template: TemplateDescriptor,
+  options: PosterDescriptorOptions = {}
+): TemplateDescriptor {
+  const expansion = expandSectionsSafe(template, options.fields, { project: options.project });
+
+  return resolveFormat((expansion.ok ? expansion.data : template) as TemplateDescriptor, options.format).descriptor;
 }
 
 /** What the poster reads of the rendered video. */

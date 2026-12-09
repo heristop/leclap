@@ -55,6 +55,58 @@ describe('leclap capture', () => {
     expect(report.stderr.join('\n')).not.toContain('    at ');
   });
 
+  it('names a content file without viewports before the browser launches', async () => {
+    await writeFile(path.join(dir, 'pr', 'content.json'), JSON.stringify({ title: 'x' }));
+
+    const launch = vi.fn(async () => browser());
+    const report = await runCapture(options(), { launch });
+
+    expect(report.ok).toBe(false);
+    expect(report.stderr.join('\n')).toContain(`${path.join('pr', 'content.json')} has no viewports[]`);
+    expect(report.stderr.join('\n')).not.toContain('findIndex');
+    expect(launch).not.toHaveBeenCalled();
+  });
+
+  it('names a project viewport that the content does not list before the browser launches', async () => {
+    await writeFile(
+      path.join(dir, 'pr', 'content.json'),
+      JSON.stringify({ viewports: [{ name: 'desktop', sides: [{}, {}] }] })
+    );
+
+    const launch = vi.fn(async () => browser());
+    const report = await runCapture(options(), { launch });
+
+    expect(report.ok).toBe(false);
+    expect(report.stderr.join('\n')).toContain(`viewport "mobile" is not in ${path.join('pr', 'content.json')}`);
+    expect(launch).not.toHaveBeenCalled();
+  });
+
+  it('names a viewport without the recorded side before the browser launches', async () => {
+    await writeFile(
+      path.join(dir, 'pr', 'content.json'),
+      JSON.stringify({ viewports: [{ name: 'desktop', sides: [{}] }, { name: 'mobile' }] })
+    );
+
+    const launch = vi.fn(async () => browser());
+    const report = await runCapture(options(), { launch });
+
+    expect(report.ok).toBe(false);
+    expect(report.stderr.join('\n')).toContain('viewport "desktop"');
+    expect(report.stderr.join('\n')).toContain('has no after side');
+    expect(launch).not.toHaveBeenCalled();
+  });
+
+  it('names a content file that is not an object before the browser launches', async () => {
+    await writeFile(path.join(dir, 'pr', 'content.json'), 'null');
+
+    const launch = vi.fn(async () => browser());
+    const report = await runCapture(options(), { launch });
+
+    expect(report.ok).toBe(false);
+    expect(report.stderr.join('\n')).toContain('has no viewports[]');
+    expect(launch).not.toHaveBeenCalled();
+  });
+
   it('refuses a side that is not before or after', async () => {
     const report = await runCapture(options({ side: 'during' }), {});
 

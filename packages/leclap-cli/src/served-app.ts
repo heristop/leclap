@@ -1,7 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 
 // `leclap capture --serve`: build an app, serve it, run a capture against it, then stop it, replacing the
-// examples' capture.sh. The server runs in a process group of its own, so the whole tree (a `vite preview` behind
+// the old capture.sh recipe. The server runs in a process group of its own, so the whole tree (a `vite preview` behind
 // `npx`) stops with it, on success, on failure and on SIGINT / SIGTERM / SIGHUP, never an orphan holding the port.
 //
 // POSIX process groups only. On Windows the direct child is stopped and a note says its children may remain: that

@@ -68,7 +68,7 @@ describe('cursor path', () => {
   });
 
   it('pins the press on its target, easing into it rather than snapping', () => {
-    // A recorded glide (20 steps over 0.32 s, as capture-cursor.mjs writes it), pressed 0.1 s after it ends: the
+    // A recorded glide (20 steps over 0.32 s, as recordCursor writes it), pressed 0.1 s after it ends: the
     // spring alone would still be tens of pixels behind.
     const glide = Array.from({ length: 20 }, (_, i) => move(0.3 + (i + 1) * 0.016, (i + 1) * 15));
     const events = [move(0, 0), ...glide, down(0.72, 300), up(0.81, 300)];

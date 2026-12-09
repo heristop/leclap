@@ -1,11 +1,11 @@
-// A product-like fixture page (a light canvas with a dark sidebar), driven through capture-cursor.mjs, recorded twice
+// A product-like fixture page (a light canvas with a dark sidebar), driven through recordCursor, recorded twice
 // with the page cursor (kind) in each track: <dir>/ui (over a link, into a text field, onto a button, then a rest)
 // and <dir>/sidebar (switches in the dark sidebar, for the light arrow and the loop).
 // usage (from the repository root): node .github/pr-media/evidence-cursor/record.mjs build/evidence-cursor
 import { createRequire } from 'node:module';
 import { renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { recordCursor } from '../../../examples/evidence-ci/capture-cursor.mjs';
+import { recordCursor } from '../../../packages/ffmpeg-video-composer/dist/index.js';
 
 const require = createRequire(path.resolve('apps/leclap-web/package.json'));
 const { chromium } = require('@playwright/test');

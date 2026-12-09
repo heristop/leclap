@@ -5,13 +5,14 @@
 //   node demo-shop/record.mjs --out ./clips
 //   node demo-shop/record.mjs --template before-after.json
 //
-// Needs Playwright (resolved from the project you run this in: `npm i -D @playwright/test` then
-// `npx playwright install chromium`) and ffmpeg on PATH, to trim the page load and write H.264.
+// Needs ffmpeg-video-composer and Playwright, both resolved from the project you run this in (`npm i -D
+// ffmpeg-video-composer @playwright/test` then `npx playwright install chromium`; inside the LeClap repository the
+// engine's build is used), and ffmpeg on PATH, to trim the page load and write H.264.
 //
 // Playwright's screencast never paints the mouse, so the pointer is driven through the evidence recorder
-// (../../evidence-ci/capture-cursor.mjs): every position, press and page cursor (arrow, hand over a link, I-beam over
-// text) lands in `<variant>.cursor.json`, on the clip's clock, and LeClap draws the cursor from it. `--template` also
-// writes both tracks into that template's `before` and `after` sections (`layout.cursor.track`), which is how
+// (`recordCursor` from ffmpeg-video-composer): every position, press and page cursor (arrow, hand over a link, I-beam
+// over text) lands in `<variant>.cursor.json`, on the clip's clock, and LeClap draws the cursor from it. `--template`
+// also writes both tracks into that template's `before` and `after` sections (`layout.cursor.track`), which is how
 // ../before-after.json carries them.
 //
 // Each walkthrough is timed to its section of ../before-after.json (BEFORE 3.8 s, AFTER 4.2 s) and recorded at
@@ -23,7 +24,6 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { recordCursor } from '../../evidence-ci/capture-cursor.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const shop = pathToFileURL(path.join(here, 'index.html')).href;
@@ -39,6 +39,27 @@ const SIZE = { width: 1280, height: 720 };
 const START = { x: 420, y: 400 };
 // A pointer sample every 25 ms while it glides: smooth enough for the engine's spring, few enough events to inline.
 const SAMPLE_MS = 25;
+
+/** The engine's pointer recorder: from the current project, then from next to this script, then the repo build. */
+function loadRecordCursor() {
+  const requirers = [createRequire(path.join(process.cwd(), 'package.json')), createRequire(import.meta.url)];
+
+  for (const requireFrom of requirers) {
+    try {
+      return requireFrom('ffmpeg-video-composer').recordCursor;
+    } catch {
+      // try the next candidate
+    }
+  }
+
+  try {
+    return createRequire(import.meta.url)('../../../packages/ffmpeg-video-composer/dist/index.cjs').recordCursor;
+  } catch {
+    throw new Error('ffmpeg-video-composer not found. In your project: npm i -D ffmpeg-video-composer');
+  }
+}
+
+const recordCursor = loadRecordCursor();
 
 /** Playwright's chromium, from the current project first, then from next to this script. */
 function loadChromium() {

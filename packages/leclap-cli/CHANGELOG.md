@@ -5,6 +5,16 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.0] - 2026-12-09
+
+### Removed
+
+- The copied recipes of `examples/evidence-ci/` (`capture.spec.ts`, `capture.sh`, `playwright.config.ts`, `capture-rects.mjs`, `capture-cursor.mjs`, `attach-gitlab.mjs`, their `.d.mts` types and `attach-github.js`), deprecated in 0.9.0: use `leclap capture` and `leclap attach` (`leclap attach github --script` prints the former `attach-github.js`). The folder keeps the README and the two CI jobs; the GitLab one now runs `npx leclap attach gitlab`.
+
+### Fixed
+
+- `leclap capture` checks the content file before it launches the browser: a file without `viewports[]`, or without one of the project's viewports, now fails at once with `pr/content.json has no viewports[]: start from the skeleton in the evidence skill` (or `viewport "phone" is not in pr/content.json`, or names a viewport without the side being recorded), instead of crashing with a `TypeError` after the video was recorded.
+
 ## [0.9.0] - 2026-12-08
 
 ### Added
@@ -18,7 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Deprecated
 
-- The copied recipes of `examples/evidence-ci/` (`capture.spec.ts`, `capture.sh`, `capture-rects.mjs`, `capture-cursor.mjs`, `playwright.config.ts`, `attach-gitlab.mjs`, `attach-github.js`): use `leclap capture` and `leclap attach`. They are removed in the next minor; the README of the folder lists the migration.
+- The copied recipes of `examples/evidence-ci/` (`capture.spec.ts`, `capture.sh`, `capture-rects.mjs`, `capture-cursor.mjs`, `playwright.config.ts`, `attach-gitlab.mjs`, `attach-github.js`): use `leclap capture` and `leclap attach`. They are removed in 0.10.0; the README of the folder lists the migration.
 
 ## [0.8.1] - 2026-12-07
 

@@ -1,4 +1,4 @@
-// What capture.spec.ts does to the content file once a side is recorded, as one pure step: the recorded rects,
+// What `leclap capture` does to the content file once a side is recorded, as one pure step: the recorded rects,
 // redact regions and pointer track go onto that side of each viewport, and a side recorded without them is cleared.
 import path from 'node:path';
 import { withCapturedCursor, type EvidenceContent } from './cursor';
@@ -26,6 +26,21 @@ function withCapturedFile(
   return copy;
 }
 
+// A content file without viewports, or without a recorded viewport, fails here with a message, not a TypeError.
+function assertRecordable(content: EvidenceContent, recorded: RecordedSide[]): void {
+  // The parsed JSON may be anything, `null` included.
+  const viewports: unknown = (content as { viewports?: unknown } | null)?.viewports;
+
+  if (!Array.isArray(viewports)) {
+    throw new Error('the content file has no viewports[]: start from the skeleton in the evidence skill');
+  }
+
+  const names = (viewports as ({ name?: unknown } | null)[]).map((viewport) => viewport?.name);
+  const missing = recorded.find((item) => !names.includes(item.viewport));
+
+  if (missing) throw new Error(`viewport "${missing.viewport}" is not in the content file's viewports[]`);
+}
+
 export function applyRecordedSides(
   content: EvidenceContent,
   recorded: RecordedSide[],
@@ -33,6 +48,8 @@ export function applyRecordedSides(
 ): EvidenceContent {
   const { side, focus, contentDir } = options;
   const index = SIDE_INDEX[side];
+
+  assertRecordable(content, recorded);
 
   return recorded.reduce((current, item) => {
     const withRect = withCapturedRect(current, {

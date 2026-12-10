@@ -1,21 +1,23 @@
 # Render the evidence video of a merge request and post it inline. GitLab plays an uploaded video in a note.
 # GITLAB_TOKEN: a masked CI/CD variable holding a project access token with the `api` scope (the job token cannot
 # call the uploads endpoint).
-# Needs @leclap/cli in the project: the upload is `leclap attach gitlab` (see README.md).
+# LeClap runs zero-install with npx, pinned in LECLAP_CLI: nothing is added to the project's dependencies. The upload
+# is `leclap attach gitlab` (see README.md).
 evidence:
   image: node:24
+  variables:
+    LECLAP_CLI: '@leclap/cli@0.10.1'
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
       exists:
         - pr/content.json
   before_script:
     - apt-get update && apt-get install -y --no-install-recommends ffmpeg
-    - npm ci
   script:
-    - npx leclap diagnose
-    - npx leclap validate evidence --content pr/content.json
-    - npx leclap render evidence --content pr/content.json --poster --manifest --qc --pr-block gitlab -o out/evidence.mp4
-    - url=$(npx leclap attach gitlab --url out/evidence.mp4)
+    - npx -y "$LECLAP_CLI" diagnose
+    - npx -y "$LECLAP_CLI" validate evidence --content pr/content.json
+    - npx -y "$LECLAP_CLI" render evidence --content pr/content.json --poster --manifest --qc --pr-block gitlab -o out/evidence.mp4
+    - url=$(npx -y "$LECLAP_CLI" attach gitlab --url out/evidence.mp4)
     - markdown=$(sed "s#{{VIDEO_URL}}#$url#" out/evidence.pr.md)
     - >
       curl --fail --silent --show-error --output /dev/null

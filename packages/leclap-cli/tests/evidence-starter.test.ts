@@ -10,6 +10,9 @@ import { prBlock } from '../src/pr-block';
 import { evidenceSkill, repositoryTraits, writeEvidenceStarter } from '../src/evidence-starter';
 
 const SKILL = '.agents/skills/leclap-evidence/SKILL.md';
+// Any version: the starter pins whatever version it is given; the CLI passes its own.
+const VERSION = '1.2.3';
+const CLI = `npx -y @leclap/cli@${VERSION}`;
 let tmp: string;
 let emptyTmp: string;
 
@@ -29,15 +32,15 @@ describe('evidence starter', () => {
     expect(await fs.readdir(tmp)).toEqual(['.agents']);
   });
 
-  it('walks the six steps with the repository runner and host', () => {
-    const skill = evidenceSkill({ runner: 'pnpm exec leclap', host: 'gitlab' });
+  it('walks the six steps with the pinned CLI and the repository host', () => {
+    const skill = evidenceSkill({ version: VERSION, playwright: true, host: 'gitlab' });
 
     expect(skill).toMatch(/^---\nname: leclap-evidence\ndescription: .+\n---\n/);
     for (const step of ['Record', 'Write the content', 'Validate', 'Check the hold', 'Render', 'Attach']) {
       expect(skill).toContain(`## ${step}`);
     }
     expect(skill).toContain(
-      'pnpm exec leclap render evidence --content pr/content.json --poster --qc --pr-block gitlab -o pr/out/evidence.mp4'
+      `${CLI} render evidence --content pr/content.json --poster --qc --pr-block gitlab -o pr/out/evidence.mp4`
     );
     expect(skill).toContain('an FFmpeg with `libwebp`, for the poster and preview, must be on PATH');
     expect(skill).not.toContain('drawtext');
@@ -48,10 +51,10 @@ describe('evidence starter', () => {
 
   it('records both sides with leclap capture and a flow file, for every host', () => {
     for (const host of ['github', 'gitlab', 'both'] as const) {
-      const skill = evidenceSkill({ runner: 'npx leclap', host });
+      const skill = evidenceSkill({ version: VERSION, playwright: true, host });
 
-      expect(skill).toContain('leclap capture before');
-      expect(skill).toContain('leclap capture after');
+      expect(skill).toContain(`${CLI} capture before`);
+      expect(skill).toContain(`${CLI} capture after`);
       expect(skill).toContain('--app ../base');
       expect(skill).toContain('--highlight');
       expect(skill).toContain('export default async');
@@ -63,8 +66,8 @@ describe('evidence starter', () => {
 
   it('records commands that run: single-quoted --serve reading $PORT, --build, and a content skeleton', () => {
     for (const host of ['github', 'gitlab', 'both'] as const) {
-      const skill = evidenceSkill({ runner: 'npx leclap', host });
-      const captures = skill.split('\n').filter((line) => line.startsWith('npx leclap capture'));
+      const skill = evidenceSkill({ version: VERSION, playwright: true, host });
+      const captures = skill.split('\n').filter((line) => line.startsWith(`${CLI} capture`));
 
       expect(captures).toHaveLength(2);
       for (const line of captures) {
@@ -79,37 +82,47 @@ describe('evidence starter', () => {
   });
 
   it('attaches with leclap attach, per host', () => {
-    const skill = (host: 'github' | 'gitlab' | 'both') => evidenceSkill({ runner: 'npx leclap', host });
+    const skill = (host: 'github' | 'gitlab' | 'both') => evidenceSkill({ version: VERSION, playwright: true, host });
 
-    expect(skill('github')).toContain('leclap attach github --script');
-    expect(skill('both')).toContain('leclap attach github --script');
-    expect(skill('github')).not.toContain('leclap attach gitlab');
-    expect(skill('gitlab')).toContain('leclap attach gitlab');
-    expect(skill('both')).toContain('leclap attach gitlab');
-    expect(skill('gitlab')).not.toContain('leclap attach github');
+    expect(skill('github')).toContain(`${CLI} attach github --script`);
+    expect(skill('both')).toContain(`${CLI} attach github --script`);
+    expect(skill('github')).not.toContain('attach gitlab');
+    expect(skill('gitlab')).toContain(`${CLI} attach gitlab`);
+    expect(skill('both')).toContain(`${CLI} attach gitlab`);
+    expect(skill('gitlab')).not.toContain('attach github');
   });
 
-  it('installs @leclap/cli with the runner of the repository before running it', () => {
-    const installs: [string, string][] = [
-      ['pnpm exec leclap', 'pnpm add -D @leclap/cli @playwright/test && pnpm exec playwright install chromium'],
-      ['yarn leclap', 'yarn add -D @leclap/cli @playwright/test && yarn playwright install chromium'],
-      ['bunx leclap', 'bun add -D @leclap/cli @playwright/test && bunx playwright install chromium'],
-      ['npx leclap', 'npm i -D @leclap/cli @playwright/test && npx playwright install chromium'],
-    ];
+  it('runs the CLI zero-install, pinned to its own version, and never adds it to the project', () => {
+    const skill = evidenceSkill({ version: VERSION, playwright: true, host: 'github' });
 
-    for (const [runner, install] of installs) {
-      const skill = evidenceSkill({ runner, host: 'github' });
+    expect(skill).toContain(`${CLI} render evidence`);
+    expect(skill).toContain(`${CLI} validate evidence`);
+    expect(skill).not.toMatch(/add -D|i -D|npm install|devDependenc/);
+    expect(skill).not.toMatch(/(pnpm exec|yarn|bunx|npx) leclap /);
+    expect(skill).toContain(`https://unpkg.com/@leclap/cli@${VERSION}/schemas/evidence.content.schema.json`);
+    expect(skill).not.toContain('node_modules/@leclap/cli');
+  });
 
-      expect(skill).toContain(install);
-      expect(skill.indexOf(install)).toBeLessThan(skill.indexOf(`${runner} render`));
-    }
+  it("captures with the project's own Playwright when it has one, else brings playwright-core along", () => {
+    const own = evidenceSkill({ version: VERSION, playwright: true, host: 'github' });
+    const none = evidenceSkill({ version: VERSION, playwright: false, host: 'github' });
+
+    expect(own).toContain('npx playwright install chromium');
+    expect(own).toContain(`${CLI} capture before`);
+    expect(none).toContain('npx -y playwright-core install chromium');
+    expect(none).toContain(`npx -y -p @leclap/cli@${VERSION} -p playwright-core leclap capture before`);
+    expect(none.indexOf('install chromium')).toBeLessThan(none.indexOf('capture before'));
+  });
+
+  it('falls back to the latest CLI when its version is unknown', () => {
+    expect(evidenceSkill({ playwright: true, host: 'github' })).toContain('npx -y @leclap/cli@latest render evidence');
   });
 
   it('names what the GitLab upload reads, locally and in CI, and asks for the bare URL', () => {
-    const skill = evidenceSkill({ runner: 'npx leclap', host: 'gitlab' });
+    const skill = evidenceSkill({ version: VERSION, playwright: true, host: 'gitlab' });
 
     for (const name of ['CI_API_V4_URL', 'CI_PROJECT_ID', 'GITLAB_TOKEN']) expect(skill).toContain(name);
-    expect(skill).toContain('npx leclap attach gitlab --url pr/out/evidence.mp4');
+    expect(skill).toContain(`${CLI} attach gitlab --url pr/out/evidence.mp4`);
     expect(skill).toContain('{{PREVIEW_URL}}');
     expect(skill).toContain('evidence.preview.webp');
   });
@@ -131,7 +144,7 @@ describe('evidence starter', () => {
     const cli = fileURLToPath(new URL('../dist/index.js', import.meta.url));
     const bin = path.join(tmp, 'bin');
     await fs.mkdir(bin);
-    await fs.writeFile(path.join(bin, 'npx'), `#!/bin/sh\nshift\nexec node ${cli} "$@"\n`, { mode: 0o755 });
+    await fs.writeFile(path.join(bin, 'npx'), `#!/bin/sh\nshift 2\nexec node ${cli} "$@"\n`, { mode: 0o755 });
     await fs.mkdir(path.join(tmp, 'pr/out'), { recursive: true });
     await fs.writeFile(path.join(tmp, 'pr/out/evidence.mp4'), 'video');
     await fs.writeFile(path.join(tmp, 'pr/out/evidence.preview.webp'), 'preview');
@@ -139,7 +152,7 @@ describe('evidence starter', () => {
       path.join(tmp, 'pr/out/evidence.pr.md'),
       prBlock({ host: 'gitlab', ticket: 'SHOP-1', viewports: ['desktop'], preview: true })
     );
-    const skill = evidenceSkill({ runner: 'npx leclap', host: 'gitlab' });
+    const skill = evidenceSkill({ version: VERSION, playwright: true, host: 'gitlab' });
     const attach = skill.slice(skill.indexOf('## Attach'));
     const script = /```bash\n([\s\S]*?)```/.exec(attach)?.[1] ?? '';
     const env = {
@@ -167,7 +180,7 @@ describe('evidence starter', () => {
   }, 30_000);
 
   it('keeps the inline video mandatory and never suggests a gif', () => {
-    const skill = evidenceSkill({ runner: 'npx leclap', host: 'github' });
+    const skill = evidenceSkill({ version: VERSION, playwright: true, host: 'github' });
 
     expect(skill).toMatch(/inline video is mandatory/i);
     expect(skill).toContain('--preview');
@@ -176,25 +189,33 @@ describe('evidence starter', () => {
     expect(skill).not.toContain('attach-gitlab.mjs');
   });
 
-  it('picks the runner from the lockfile and the host from the CI files', async () => {
-    await fs.writeFile(path.join(tmp, 'pnpm-lock.yaml'), '');
+  it('reads the host from the CI files and Playwright from package.json', async () => {
     await fs.writeFile(path.join(tmp, '.gitlab-ci.yml'), '');
+    await fs.writeFile(
+      path.join(tmp, 'package.json'),
+      JSON.stringify({ devDependencies: { '@playwright/test': '^1' } })
+    );
 
-    expect(await repositoryTraits(tmp)).toEqual({ runner: 'pnpm exec leclap', host: 'gitlab' });
-    expect(await repositoryTraits(emptyTmp)).toEqual({ runner: 'npx leclap', host: 'both' });
+    expect(await repositoryTraits(tmp, VERSION)).toEqual({ version: VERSION, playwright: true, host: 'gitlab' });
+    expect(await repositoryTraits(emptyTmp, VERSION)).toEqual({ version: VERSION, playwright: false, host: 'both' });
   });
 
-  it('maps the other lockfiles and a github folder', async () => {
-    await fs.writeFile(path.join(tmp, 'yarn.lock'), '');
+  it('counts playwright and playwright-core, in dependencies too, and survives a broken package.json', async () => {
     await fs.mkdir(path.join(tmp, '.github'));
 
-    expect(await repositoryTraits(tmp)).toEqual({ runner: 'yarn leclap', host: 'github' });
+    for (const deps of [{ dependencies: { playwright: '^1' } }, { devDependencies: { 'playwright-core': '^1' } }]) {
+      await fs.writeFile(path.join(tmp, 'package.json'), JSON.stringify(deps));
+      expect(await repositoryTraits(tmp)).toEqual({ version: undefined, playwright: true, host: 'github' });
+    }
 
-    await fs.rm(path.join(tmp, 'yarn.lock'));
-    await fs.writeFile(path.join(tmp, 'bun.lockb'), '');
-    await fs.writeFile(path.join(tmp, '.gitlab-ci.yml'), '');
+    await fs.writeFile(path.join(tmp, 'package.json'), '{ not json');
+    expect(await repositoryTraits(tmp)).toEqual({ version: undefined, playwright: false, host: 'github' });
+  });
 
-    expect(await repositoryTraits(tmp)).toEqual({ runner: 'bunx leclap', host: 'both' });
+  it('writes a skill with the version it is given', async () => {
+    await writeEvidenceStarter(tmp, VERSION);
+
+    expect(await fs.readFile(path.join(tmp, SKILL), 'utf8')).toContain(`${CLI} render`);
   });
 
   it('never overwrites the skill', async () => {

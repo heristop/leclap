@@ -17,7 +17,17 @@ describe('evidence CI examples', () => {
   it('attaches on GitLab with leclap attach, not a copied script', () => {
     const workflow = read('examples/evidence-ci/gitlab-ci.yml');
 
-    expect(workflow).toContain('npx leclap attach gitlab --url out/evidence.mp4');
+    expect(workflow).toContain('npx -y "$LECLAP_CLI" attach gitlab --url out/evidence.mp4');
     expect(workflow).not.toContain('attach-gitlab.mjs');
+  });
+
+  it('runs leclap zero-install, pinned once per job, never from the project dependencies', () => {
+    for (const file of ['examples/evidence-ci/github-actions.yml', 'examples/evidence-ci/gitlab-ci.yml']) {
+      const workflow = read(file);
+
+      expect(workflow).toMatch(/LECLAP_CLI: '@leclap\/cli@\d+\.\d+\.\d+'/);
+      expect(workflow).not.toMatch(/npx leclap /);
+      expect(workflow).not.toMatch(/Needs @leclap\/cli in the project/);
+    }
   });
 });

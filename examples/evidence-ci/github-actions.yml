@@ -9,6 +9,10 @@ permissions:
   contents: read
   pull-requests: write
 
+# LeClap runs zero-install with npx, pinned here: nothing is added to the project's dependencies.
+env:
+  LECLAP_CLI: '@leclap/cli@0.10.1'
+
 jobs:
   render:
     runs-on: ubuntu-latest
@@ -22,16 +26,14 @@ jobs:
         if: steps.gate.outputs.run == 'true'
         with:
           node-version: 24
-      - run: npm ci
-        if: steps.gate.outputs.run == 'true'
       # An FFmpeg with drawtext and libwebp; `leclap diagnose` lists what a build can do.
       - uses: FedericoCarboni/setup-ffmpeg@v3
         if: steps.gate.outputs.run == 'true'
-      - run: npx leclap diagnose
+      - run: npx -y "$LECLAP_CLI" diagnose
         if: steps.gate.outputs.run == 'true'
-      - run: npx leclap validate evidence --content pr/content.json
+      - run: npx -y "$LECLAP_CLI" validate evidence --content pr/content.json
         if: steps.gate.outputs.run == 'true'
-      - run: npx leclap render evidence --content pr/content.json --poster --manifest --qc -o out/evidence.mp4
+      - run: npx -y "$LECLAP_CLI" render evidence --content pr/content.json --poster --manifest --qc -o out/evidence.mp4
         if: steps.gate.outputs.run == 'true'
       - id: upload
         if: steps.gate.outputs.run == 'true'

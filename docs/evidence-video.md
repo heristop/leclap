@@ -28,7 +28,7 @@ The video is an intro card, one comparison **or one walkthrough** per viewport, 
 
 ## Quick start
 
-1. Install the CLI in the repository (`npm i -D @leclap/cli`), with an FFmpeg that has `drawtext` and `libwebp` on `PATH` (`leclap diagnose` tells you what yours can do). `leclap init --evidence` writes an agent skill (`.agents/skills/leclap-evidence/SKILL.md`) that walks an agent through the whole flow, with your package runner and host.
+1. Run the CLI zero-install, pinned to one version (`npx -y @leclap/cli@<version> <command>`), so LeClap stays out of your app's dependencies; it needs an FFmpeg that has `drawtext` and `libwebp` on `PATH` (`npx -y @leclap/cli@<version> diagnose` tells you what yours can do). `npx -y @leclap/cli@<version> init --evidence` writes an agent skill (`.agents/skills/leclap-evidence/SKILL.md`) that walks an agent through the whole flow with those commands, for your host. `leclap capture` uses the project's Playwright when it has one; without it, add `-p playwright-core` to the same `npx` call.
 2. Record the same flow twice, once on the merge base and once on the branch, as two video files of the same size (`.webm`, `.mp4`, `.mov`).
 3. Write `content.json` next to the captures, inside the project root (the folder of `leclap.config.json`, else the working directory; see [Limits](#limits)):
 
@@ -1044,12 +1044,12 @@ The two templates are packaged to be rendered by id. They appear in `leclap samp
 
 The CLI package ships a JSON Schema for each file, generated from the schemas that validate them:
 
-| File                 | `$schema`                                                         |
-| -------------------- | ----------------------------------------------------------------- |
-| `leclap.config.json` | `./node_modules/@leclap/cli/schemas/evidence.config.schema.json`  |
-| `content.json`       | `./node_modules/@leclap/cli/schemas/evidence.content.schema.json` |
+| File                 | `$schema`                                                                      |
+| -------------------- | ------------------------------------------------------------------------------ |
+| `leclap.config.json` | `https://unpkg.com/@leclap/cli@<version>/schemas/evidence.config.schema.json`  |
+| `content.json`       | `https://unpkg.com/@leclap/cli@<version>/schemas/evidence.content.schema.json` |
 
-The path is relative to the file that carries it: a content file in `pr/` writes `../node_modules/@leclap/cli/schemas/evidence.content.schema.json`. A tool resolves the same files as `@leclap/cli/schemas/evidence.config.schema.json` and `@leclap/cli/schemas/evidence.content.schema.json`. The schemas are not served at a URL: reference the installed copy, which always matches the CLI that renders.
+Use the version you run with `npx`, so the editor checks against the CLI that renders. A project that installs the CLI can reference the installed copy instead, relative to the file that carries it (`./node_modules/@leclap/cli/schemas/evidence.config.schema.json`; a content file in `pr/` writes `../node_modules/…`), and a tool resolves the same files as `@leclap/cli/schemas/evidence.config.schema.json` and `@leclap/cli/schemas/evidence.content.schema.json`.
 
 `$schema` is for the editor. The CLI ignores it in both files and validates with the same rules itself.
 

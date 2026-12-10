@@ -296,7 +296,7 @@ export const init = defineCommand({
 
     if (args.studio) return runStudioInit(args.studio);
 
-    if (args.evidence) return runEvidenceInit(args.name);
+    if (args.evidence) return runEvidenceInit(args.name, resolveCliVersion());
 
     const name = args.name?.length ? args.name : 'my-leclap-video';
     const dir = path.resolve(process.cwd(), name);

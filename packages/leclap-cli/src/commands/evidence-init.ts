@@ -6,7 +6,7 @@ import { fail, hint, step, success } from '../ui.js';
 import { wordmark } from '../theme.js';
 
 /** `leclap init --evidence [dir]`: write the evidence skill into an existing repository (default: the current one). */
-export async function runEvidenceInit(target: string | undefined): Promise<void> {
+export async function runEvidenceInit(target: string | undefined, version?: string): Promise<void> {
   const dir = path.resolve(process.cwd(), target ?? '.');
 
   process.stdout.write(wordmark());
@@ -18,7 +18,7 @@ export async function runEvidenceInit(target: string | undefined): Promise<void>
     process.exit(1);
   }
 
-  const { written, skipped } = await writeEvidenceStarter(dir);
+  const { written, skipped } = await writeEvidenceStarter(dir, version);
 
   for (const file of written) console.log(success(`Wrote ${pc.bold(file)}`));
 

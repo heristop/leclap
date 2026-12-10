@@ -5,6 +5,13 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.1] - 2026-12-10
+
+### Changed
+
+- `leclap init --evidence` writes a skill that runs the CLI zero-install, pinned to the version that wrote it (`npx -y @leclap/cli@<version> …`), instead of telling the project to add `@leclap/cli` and `@playwright/test` as dev dependencies. Capture uses the project's own Playwright when its `package.json` lists one, otherwise it brings `playwright-core` in the same `npx` call (`npx -y -p @leclap/cli@<version> -p playwright-core leclap capture …`). The content file's `$schema` points at the pinned schema on unpkg rather than at `node_modules`.
+- `examples/evidence-ci/` runs `npx -y "$LECLAP_CLI"`, pinned once per job, and no longer installs the project's dependencies to render.
+
 ## [0.10.0] - 2026-12-09
 
 ### Removed

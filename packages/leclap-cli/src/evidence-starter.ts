@@ -6,19 +6,17 @@ import path from 'node:path';
 export type EvidenceHost = 'github' | 'gitlab' | 'both';
 
 export interface RepositoryTraits {
-  runner: string;
+  /** The CLI version the skill pins (the running CLI's own); `latest` when unknown. */
+  version?: string;
+  /** The project already has Playwright, which `leclap capture` loads first. */
+  playwright: boolean;
   host: EvidenceHost;
 }
 
 const SKILL_PATH = '.agents/skills/leclap-evidence/SKILL.md';
 const RAW = 'https://raw.githubusercontent.com/heristop/leclap/main';
 const GUIDE = `${RAW}/docs/evidence-video.md`;
-
-const LOCKFILES: [string[], string][] = [
-  [['pnpm-lock.yaml'], 'pnpm exec leclap'],
-  [['yarn.lock'], 'yarn leclap'],
-  [['bun.lock', 'bun.lockb'], 'bunx leclap'],
-];
+const PLAYWRIGHTS = ['playwright', '@playwright/test', 'playwright-core'];
 
 async function exists(file: string): Promise<boolean> {
   return fs.access(file).then(
@@ -27,39 +25,55 @@ async function exists(file: string): Promise<boolean> {
   );
 }
 
-async function anyExists(dir: string, names: string[]): Promise<boolean> {
-  const found = await Promise.all(names.map((name) => exists(path.join(dir, name))));
+async function hasPlaywright(dir: string): Promise<boolean> {
+  try {
+    const pkg = JSON.parse(await fs.readFile(path.join(dir, 'package.json'), 'utf8')) as {
+      dependencies?: Record<string, string>;
+      devDependencies?: Record<string, string>;
+    };
+    const deps = { ...pkg.dependencies, ...pkg.devDependencies };
 
-  return found.some(Boolean);
+    return PLAYWRIGHTS.some((name) => name in deps);
+  } catch {
+    return false;
+  }
 }
 
-/** The package runner from the lockfile and the host from the CI files of `dir`. */
-export async function repositoryTraits(dir: string): Promise<RepositoryTraits> {
-  const locks = await Promise.all(LOCKFILES.map(async ([names]) => anyExists(dir, names)));
-  const runner = LOCKFILES.find((_, index) => locks[index])?.[1] ?? 'npx leclap';
-  const [gitlab, github] = await Promise.all([
+/** Whether `dir` already has Playwright, and its host from the CI files. */
+export async function repositoryTraits(dir: string, version?: string): Promise<RepositoryTraits> {
+  const [playwright, gitlab, github] = await Promise.all([
+    hasPlaywright(dir),
     exists(path.join(dir, '.gitlab-ci.yml')),
     exists(path.join(dir, '.github')),
   ]);
 
-  if (gitlab && !github) return { runner, host: 'gitlab' };
+  if (gitlab && !github) return { version, playwright, host: 'gitlab' };
 
-  if (github && !gitlab) return { runner, host: 'github' };
+  if (github && !gitlab) return { version, playwright, host: 'github' };
 
-  return { runner, host: 'both' };
+  return { version, playwright, host: 'both' };
 }
 
-/** Installs `@leclap/cli` as a dev dependency so the runner resolves it (`npx leclap` alone means another package). */
-function installCommand(runner: string): string {
-  const tools = '@leclap/cli @playwright/test';
+interface Commands {
+  /** Runs any leclap command: zero-install, pinned, so LeClap never enters the project's dependencies. */
+  cli: string;
+  /** Runs `capture`: the project's Playwright when it has one, else playwright-core in the same npx install. */
+  capture: string;
+  /** Installs Chromium for the Playwright the capture uses. */
+  browsers: string;
+  schema: string;
+}
 
-  if (runner.startsWith('pnpm')) return `pnpm add -D ${tools} && pnpm exec playwright install chromium`;
+function commandsFor({ version, playwright }: RepositoryTraits): Commands {
+  const pinned = `@leclap/cli@${version ?? 'latest'}`;
+  const cli = `npx -y ${pinned}`;
 
-  if (runner.startsWith('yarn')) return `yarn add -D ${tools} && yarn playwright install chromium`;
-
-  if (runner.startsWith('bunx')) return `bun add -D ${tools} && bunx playwright install chromium`;
-
-  return `npm i -D ${tools} && npx playwright install chromium`;
+  return {
+    cli,
+    capture: playwright ? `${cli} capture` : `npx -y -p ${pinned} -p playwright-core leclap capture`,
+    browsers: playwright ? 'npx playwright install chromium' : 'npx -y playwright-core install chromium',
+    schema: `https://unpkg.com/${pinned}/schemas/evidence.content.schema.json`,
+  };
 }
 
 function gitlabAttach(runner: string): string[] {
@@ -103,13 +117,14 @@ function attachSection(runner: string, host: EvidenceHost): string[] {
   ];
 }
 
-function recordSection(runner: string): string[] {
+function recordSection({ capture, browsers }: Commands): string[] {
   const serve = `--serve 'npx vite preview --port $PORT --strictPort'`;
 
   return [
     '## Record',
     '',
-    `Install the tools once: \`${installCommand(runner)}\` (an FFmpeg with \`libwebp\`, for the poster and preview, must be on PATH).`,
+    'LeClap runs with `npx`, pinned to one version: nothing is added to the project. Install Chromium once:',
+    `\`${browsers}\` (an FFmpeg with \`libwebp\`, for the poster and preview, must be on PATH).`,
     'List the `viewports` (`{ name, width, height }`) in `leclap.config.json`. `leclap capture` updates `pr/content.json`',
     'and does not create it, so start it with one item per viewport name and two `sides` objects (before first):',
     '',
@@ -136,8 +151,8 @@ function recordSection(runner: string): string[] {
     '',
     '```bash',
     'git worktree add ../base "$(git merge-base origin/main HEAD)"',
-    `${runner} capture before --flow evidence/flow.mjs --app ../base --build 'npm ci && npm run build' ${serve} --cursor`,
-    `${runner} capture after --flow evidence/flow.mjs --build 'npm run build' ${serve} --cursor --highlight '<css selector>'`,
+    `${capture} before --flow evidence/flow.mjs --app ../base --build 'npm ci && npm run build' ${serve} --cursor`,
+    `${capture} after --flow evidence/flow.mjs --build 'npm run build' ${serve} --cursor --highlight '<css selector>'`,
     '```',
     '',
     'The rects of the changed element come from the DOM (`--highlight`), never from a guess at pixels. `--redact',
@@ -173,7 +188,9 @@ function renderSection(runner: string, host: EvidenceHost): string[] {
 
 /** The skill text: pure, no IO. */
 export function evidenceSkill(traits: RepositoryTraits): string {
-  const { runner, host } = traits;
+  const { host } = traits;
+  const commands = commandsFor(traits);
+  const runner = commands.cli;
 
   return [
     '---',
@@ -185,12 +202,12 @@ export function evidenceSkill(traits: RepositoryTraits): string {
     '',
     `Every key and its default: [evidence-video.md](${GUIDE}). Run the commands from the repository root.`,
     '',
-    ...recordSection(runner),
+    ...recordSection(commands),
     '## Write the content',
     '',
     'Complete `pr/content.json` (merge into it: recording already wrote the rects): `ticket`, `summary` (the change in one line) and one `viewports[]` item per recorded',
     'viewport, with a `capture` and a `pane.title` per side. Start it with the schema for autocompletion:',
-    '`"$schema": "../node_modules/@leclap/cli/schemas/evidence.content.schema.json"`.',
+    `\`"$schema": "${commands.schema}"\`.`,
     '',
     '## Validate',
     '',
@@ -215,13 +232,16 @@ export function evidenceSkill(traits: RepositoryTraits): string {
 }
 
 /** Write the skill into `dir`, never over an existing file; a skipped file is listed. */
-export async function writeEvidenceStarter(dir: string): Promise<{ written: string[]; skipped: string[] }> {
+export async function writeEvidenceStarter(
+  dir: string,
+  version?: string
+): Promise<{ written: string[]; skipped: string[] }> {
   const target = path.join(dir, SKILL_PATH);
 
   if (await exists(target)) return { written: [], skipped: [SKILL_PATH] };
 
   await fs.mkdir(path.dirname(target), { recursive: true });
-  await fs.writeFile(target, evidenceSkill(await repositoryTraits(dir)), { flag: 'wx' });
+  await fs.writeFile(target, evidenceSkill(await repositoryTraits(dir, version)), { flag: 'wx' });
 
   return { written: [SKILL_PATH], skipped: [] };
 }

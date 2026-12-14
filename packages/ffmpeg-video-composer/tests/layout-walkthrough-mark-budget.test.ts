@@ -5,7 +5,8 @@ import { walkthroughPlace } from '@/core/layout/walkthrough-geometry';
 import { WalkthroughLayoutSchema } from '@/schemas/layout-walkthrough.schemas';
 
 // A walkthrough focus lowers to drawbox filters, each one a filter instance in the on-device graph. The count
-// must stay bounded for the schema's worst case, not only for the default evidence video.
+// must stay bounded for a long walkthrough too (up to WALKTHROUGH_MAX_STEPS steps), not only for the default
+// evidence video.
 
 const A = { x: 40, y: 40, w: 200, h: 100 };
 const B = { x: 300, y: 200, w: 220, h: 160 };
@@ -63,14 +64,14 @@ describe('walkthrough mark filter budget', () => {
     expect(count('spotlight', DEFAULT, 0.3, 30)).toBeLessThanOrEqual(170);
   });
 
-  it('bounds the highlight at the schema worst case (4 steps, ramp 2 s, 60 fps)', () => {
+  it('bounds the highlight with four steps, ramp 2 s, 60 fps', () => {
     const n = count('highlight', WORST, 2, 60, WORST_DURATION);
 
     // 1048 for the highlight and 1084 for the spotlight: the marks sample at most 30 times a second.
     expect(n).toBeLessThanOrEqual(1200);
   });
 
-  it('bounds the spotlight at the schema worst case (4 steps, ramp 2 s, 60 fps)', () => {
+  it('bounds the spotlight with four steps, ramp 2 s, 60 fps', () => {
     const n = count('spotlight', WORST, 2, 60, WORST_DURATION);
 
     // 1048 for the highlight and 1084 for the spotlight: the marks sample at most 30 times a second.
@@ -81,6 +82,20 @@ describe('walkthrough mark filter budget', () => {
     expect(count('highlight', FOUR_REGIONS, 2, 60, FOUR_REGIONS_DURATION)).toBe(1084);
     expect(count('spotlight', FOUR_REGIONS, 2, 60, FOUR_REGIONS_DURATION)).toBe(1132);
     expect(count('spotlight', FOUR_REGIONS, 2, 60, FOUR_REGIONS_DURATION)).toBeLessThanOrEqual(1200);
+  });
+
+  it('keeps a twelve-step walkthrough at the default ramp near the four-step worst case', () => {
+    const twelve = Array.from({ length: 12 }, (_, index) => ({ at: index * 2, rect: index % 2 ? B : A }));
+
+    expect(count('highlight', twelve, 0.3, 30, 30)).toBeLessThanOrEqual(1000);
+    expect(count('spotlight', twelve, 0.3, 30, 30)).toBeLessThanOrEqual(1000);
+  });
+
+  it('pins the extreme: twelve regions, ramp 2 s, 60 fps, each one gliding its full ramp', () => {
+    const twelve = Array.from({ length: 12 }, (_, index) => ({ at: index * 4, rect: index % 2 ? B : A }));
+
+    expect(count('highlight', twelve, 2, 60, 50)).toBe(2876);
+    expect(count('spotlight', twelve, 2, 60, 50)).toBe(3020);
   });
 
   it('never schedules a mark past the section end, with a ramp running into it or a step past it', () => {

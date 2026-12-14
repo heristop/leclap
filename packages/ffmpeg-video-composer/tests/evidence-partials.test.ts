@@ -425,7 +425,7 @@ describe('evidence partials: the walkthrough and the synthesis card', () => {
   }
 
   const captions = (section: Bag): Bag[] =>
-    (section.inputs as Bag[]).filter((input) => /^caption_\d$/.test(String(input.name)));
+    (section.inputs as Bag[]).filter((input) => /^caption_\d+$/.test(String(input.name)));
   const opacity = (layer: Bag): Array<{ t: number | string; v: number }> =>
     (layer.options as Bag).animate.opacity as Array<{ t: number | string; v: number }>;
 
@@ -740,15 +740,105 @@ describe('evidence partials: the walkthrough and the synthesis card', () => {
     expect(first.html).toContain('One &lt;b&gt;bold&lt;/b&gt; claim');
   });
 
-  it('renders at most 4 captions: a fifth step is not drawn', () => {
-    const steps = [...STEPS, { at: 4.5, text: 'Four' }, { at: 5, text: 'Five' }];
-    const sections = expanded(single('evidence-walkthrough', { steps, clipSeconds: 6 })).sections as Bag[];
+  it('renders at most 12 captions: a thirteenth step is not drawn', () => {
+    const steps = Array.from({ length: 13 }, (_, index) => ({ at: 1 + index, text: `Step number ${index + 1}` }));
+    const sections = expanded(single('evidence-walkthrough', { steps, clipSeconds: 20 })).sections as Bag[];
     const layers = captions(sections[0]);
 
-    expect(layers).toHaveLength(4);
-    expect(layers.map((layer) => opacity(layer)[0].t)).toEqual([0.5, 2, 4, 4.5]);
-    expect(JSON.stringify(sections[0])).not.toContain('Five');
-    expect(sections[0].cues).toEqual({ walkthrough: 0.5, step2: 2, step3: 4, step4: 4.5 });
+    expect(layers).toHaveLength(12);
+    expect(layers.map((layer) => opacity(layer)[0].t)).toEqual(steps.slice(0, 12).map((step) => step.at));
+    expect(JSON.stringify(sections[0])).not.toContain('Step number 13');
+    expect(Object.keys(sections[0].cues as Bag)).toHaveLength(12);
+  });
+
+  it('draws a fifth step, the old boundary', () => {
+    const steps = [...STEPS, { at: 4.5, text: 'Four' }, { at: 5, text: 'Five' }];
+    const sections = expanded(single('evidence-walkthrough', { steps, clipSeconds: 6 })).sections as Bag[];
+
+    expect(captions(sections[0])).toHaveLength(5);
+    expect(sections[0].cues).toEqual({ walkthrough: 0.5, step2: 2, step3: 4, step4: 4.5, step5: 5 });
+    expect(
+      captions(sections[0]).map((layer) =>
+        String(layer.html)
+          .match(/(\d+)\/(\d+)/)
+          ?.slice(1)
+      )
+    ).toEqual([1, 2, 3, 4, 5].map((n) => [String(n), '5']));
+  });
+
+  describe('a ten-step walkthrough', () => {
+    const at = (index: number) => 1 + index * 2.5;
+    const focus = (index: number) => ({ x: 10 * index, y: 20, w: 100, h: 50 });
+    const steps = Array.from({ length: 10 }, (_, index) => ({
+      at: at(index),
+      text: `Step ${index + 1} copy`,
+      focus: focus(index),
+    }));
+    const section = (variables: Bag = {}, variant?: string) =>
+      (
+        expanded(single('evidence-walkthrough', { steps, clipSeconds: 30, ...variables }, variant)).sections as Bag[]
+      )[0];
+
+    it('fades caption n in at its step and out at the next, and counts n/10', () => {
+      const layers = captions(section());
+
+      expect(layers).toHaveLength(10);
+      for (const [index, layer] of layers.entries()) {
+        const keys = opacity(layer);
+
+        expect(keys[0]).toEqual({ t: at(index), v: 0 });
+        expect(String(layer.html)).toContain(`<span class="n">${index + 1}/10</span>`);
+        expect(String(layer.html)).toContain(`Step ${index + 1} copy`);
+        expect(keys.at(-1)).toEqual(index < 9 ? { t: `cue:step${index + 2}`, v: 0 } : { t: 30, v: 1 });
+      }
+      expect(section().cues).toEqual({
+        walkthrough: at(0),
+        ...Object.fromEntries(Array.from({ length: 9 }, (_, index) => [`step${index + 2}`, at(index + 1)])),
+      });
+    });
+
+    it('carries all ten focus steps to the layout, and to a synthesized cursor', () => {
+      const layout = section({ cursorSynthesize: true }).layout as Bag;
+
+      expect(layout.focus.steps).toEqual(steps.map((step, index) => ({ at: at(index), rect: focus(index) })));
+      expect(layout.cursor).toMatchObject({ synthesize: true });
+      expect(layout.cursor.track).toBeUndefined();
+    });
+
+    it('lets a recorded pointer track win over the synthesized one', () => {
+      const layout = section({ cursorSynthesize: true, cursor: 'raw/a.cursor.json' }).layout as Bag;
+
+      expect(layout.cursor).toMatchObject({ track: 'raw/a.cursor.json', synthesize: true });
+      expect(layout.focus.steps).toHaveLength(10);
+    });
+
+    it('widens the counter column so 10/10 fits, in every variant', () => {
+      // The portrait variants set the counter above the caption at 96 px, wide enough for 10/10 already.
+      for (const variant of ['landscapeCaptures', 'landscapeCapturesHouse', 'portraitCaptures', 'portrait']) {
+        const wide = String(captions(section({}, variant))[0].css);
+        const narrow = String(
+          captions(
+            (
+              expanded(single('evidence-walkthrough', { steps: steps.slice(0, 9), clipSeconds: 30 }, variant))
+                .sections as Bag[]
+            )[0]
+          )[0].css
+        );
+        const width = (css: string) => Number(/\.n \{ width: (\d+)px/.exec(css)?.[1]);
+
+        expect(width(wide)).toBeGreaterThanOrEqual(width(narrow));
+        expect(width(wide)).toBeGreaterThanOrEqual(76);
+        if (variant.startsWith('landscape')) expect(width(wide)).toBeGreaterThan(width(narrow));
+      }
+    });
+  });
+
+  it.each([1, 2, 3, 4])('a %i-step walkthrough keeps its counter column', (count) => {
+    const steps = STEPS.concat([{ at: 4.5, text: 'Four' }]).slice(0, count);
+    const layers = captions((expanded(single('evidence-walkthrough', { steps, clipSeconds: 6 })).sections as Bag[])[0]);
+
+    expect(layers).toHaveLength(count);
+    expect(String(layers[0].css)).toMatch(/\.n \{ width: 56px/);
   });
 
   it.each([

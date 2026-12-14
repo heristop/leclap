@@ -1,0 +1,240 @@
+{
+  "$schema": "../packages/leclap-creative-kit/src/templates/evidence/evidence.content.schema.json",
+  "_note": "A ten-step walkthrough on a desktop and a mobile viewport, each step with its own fixed focus region (capture pixels, no browser needed). Four steps read best in a short clip; a walkthrough takes up to twelve. Paths are relative to this file. The captures are placeholder clips: make them with `mkdir -p build/evidence-walkthrough-captures && ffmpeg -f lavfi -i testsrc2=size=1280x720:rate=30 -t 30 -pix_fmt yuv420p build/evidence-walkthrough-captures/desktop.mp4 && ffmpeg -f lavfi -i testsrc2=size=390x844:rate=30 -t 30 -pix_fmt yuv420p build/evidence-walkthrough-captures/mobile.mp4`. Render with `leclap render evidence-house --content examples/evidence-walkthrough-ten-steps.content.json --qc -o build/evidence-walkthrough-ten-steps.mp4`.",
+  "ticket": "CHAT-210",
+  "summary": "The chat history opens, resumes and starts a temporary chat",
+  "intro": {
+    "headline": "TEN STEPS, ONE TOUR"
+  },
+  "outro": {
+    "headline": "REVIEW THE HISTORY PANEL",
+    "subtitle": "Every step names its own region"
+  },
+  "viewports": [
+    {
+      "name": "desktop",
+      "mode": "walkthrough",
+      "clipSeconds": 28,
+      "steps": [
+        {
+          "at": 1.0,
+          "text": "Open the history panel",
+          "focus": {
+            "x": 20,
+            "y": 100,
+            "w": 300,
+            "h": 60
+          }
+        },
+        {
+          "at": 3.5,
+          "text": "Pick the latest thread",
+          "focus": {
+            "x": 340,
+            "y": 100,
+            "w": 300,
+            "h": 60
+          }
+        },
+        {
+          "at": 6.0,
+          "text": "Resume where you left off",
+          "focus": {
+            "x": 660,
+            "y": 100,
+            "w": 300,
+            "h": 60
+          }
+        },
+        {
+          "at": 8.5,
+          "text": "Scroll to the last reply",
+          "focus": {
+            "x": 20,
+            "y": 220,
+            "w": 300,
+            "h": 60
+          }
+        },
+        {
+          "at": 11.0,
+          "text": "Edit the draft message",
+          "focus": {
+            "x": 340,
+            "y": 220,
+            "w": 300,
+            "h": 60
+          }
+        },
+        {
+          "at": 13.5,
+          "text": "Attach a file",
+          "focus": {
+            "x": 660,
+            "y": 220,
+            "w": 300,
+            "h": 60
+          }
+        },
+        {
+          "at": 16.0,
+          "text": "Send a temporary message",
+          "focus": {
+            "x": 20,
+            "y": 340,
+            "w": 300,
+            "h": 60
+          }
+        },
+        {
+          "at": 18.5,
+          "text": "Start a temporary chat",
+          "focus": {
+            "x": 340,
+            "y": 340,
+            "w": 300,
+            "h": 60
+          }
+        },
+        {
+          "at": 21.0,
+          "text": "Rename the thread",
+          "focus": {
+            "x": 660,
+            "y": 340,
+            "w": 300,
+            "h": 60
+          }
+        },
+        {
+          "at": 23.5,
+          "text": "Archive it for later",
+          "focus": {
+            "x": 20,
+            "y": 460,
+            "w": 300,
+            "h": 60
+          }
+        }
+      ],
+      "sides": [
+        {
+          "capture": "../build/evidence-walkthrough-captures/desktop.mp4"
+        }
+      ]
+    },
+    {
+      "name": "mobile",
+      "mode": "walkthrough",
+      "clipSeconds": 28,
+      "steps": [
+        {
+          "at": 1.0,
+          "text": "Open the history panel",
+          "focus": {
+            "x": 20,
+            "y": 100,
+            "w": 200,
+            "h": 50
+          }
+        },
+        {
+          "at": 3.5,
+          "text": "Pick the latest thread",
+          "focus": {
+            "x": 80,
+            "y": 100,
+            "w": 200,
+            "h": 50
+          }
+        },
+        {
+          "at": 6.0,
+          "text": "Resume where you left off",
+          "focus": {
+            "x": 140,
+            "y": 100,
+            "w": 200,
+            "h": 50
+          }
+        },
+        {
+          "at": 8.5,
+          "text": "Scroll to the last reply",
+          "focus": {
+            "x": 20,
+            "y": 240,
+            "w": 200,
+            "h": 50
+          }
+        },
+        {
+          "at": 11.0,
+          "text": "Edit the draft message",
+          "focus": {
+            "x": 80,
+            "y": 240,
+            "w": 200,
+            "h": 50
+          }
+        },
+        {
+          "at": 13.5,
+          "text": "Attach a file",
+          "focus": {
+            "x": 140,
+            "y": 240,
+            "w": 200,
+            "h": 50
+          }
+        },
+        {
+          "at": 16.0,
+          "text": "Send a temporary message",
+          "focus": {
+            "x": 20,
+            "y": 380,
+            "w": 200,
+            "h": 50
+          }
+        },
+        {
+          "at": 18.5,
+          "text": "Start a temporary chat",
+          "focus": {
+            "x": 80,
+            "y": 380,
+            "w": 200,
+            "h": 50
+          }
+        },
+        {
+          "at": 21.0,
+          "text": "Rename the thread",
+          "focus": {
+            "x": 140,
+            "y": 380,
+            "w": 200,
+            "h": 50
+          }
+        },
+        {
+          "at": 23.5,
+          "text": "Archive it for later",
+          "focus": {
+            "x": 20,
+            "y": 520,
+            "w": 200,
+            "h": 50
+          }
+        }
+      ],
+      "sides": [
+        {
+          "capture": "../build/evidence-walkthrough-captures/mobile.mp4"
+        }
+      ],
+      "orientation": "portrait"
+    }
+  ]
+}

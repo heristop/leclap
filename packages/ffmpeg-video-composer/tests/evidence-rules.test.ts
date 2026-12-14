@@ -705,25 +705,35 @@ describe('evidence rules: viewport mode and its sides', () => {
     expect(rule(example.viewports)).toEqual([]);
   });
 
-  it('refuses a fifth walkthrough step in content validation', () => {
+  describe('the walkthrough step cap', () => {
     const evidence = JSON.parse(
       readFileSync(
         path.resolve(import.meta.dirname, '../../leclap-creative-kit/src/templates/evidence/evidence.json'),
         'utf8'
       )
     ) as { global: { fields: object } };
-    const steps = [1, 2, 3, 4, 5].map((at) => ({ at, text: `Step ${at}` }));
-    const out = resolveFields(
-      { global: { fields: evidence.global.fields }, sections: [] },
-      {
-        summary: 'x',
-        viewports: [{ name: 'tour', mode: 'walkthrough', clipSeconds: 8, sides: [{ capture: 'a.webm' }], steps }],
-      }
-    );
+    const tooLong = (count: number) => {
+      const steps = Array.from({ length: count }, (_, index) => ({ at: index + 1, text: `Step ${index + 1}` }));
+      const out = resolveFields(
+        { global: { fields: evidence.global.fields }, sections: [] },
+        {
+          summary: 'x',
+          viewports: [{ name: 'tour', mode: 'walkthrough', clipSeconds: 20, sides: [{ capture: 'a.webm' }], steps }],
+        }
+      );
 
-    expect(out.issues.map((issue) => `${issue.code} ${issue.path}`)).toContain(
-      'field_list_too_long viewports[0].steps'
-    );
+      return out.issues
+        .map((issue) => `${issue.code} ${issue.path}`)
+        .includes('field_list_too_long viewports[0].steps');
+    };
+
+    it('takes a fifth step, the old boundary, up to twelve', () => {
+      expect([1, 4, 5, 10, 12].map(tooLong)).toEqual([false, false, false, false, false]);
+    });
+
+    it('refuses a thirteenth step', () => {
+      expect(tooLong(13)).toBe(true);
+    });
   });
 });
 

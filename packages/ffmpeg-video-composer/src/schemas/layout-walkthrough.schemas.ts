@@ -35,13 +35,16 @@ export const WALKTHROUGH_FOCUS_RAMP = 0.3;
 /** The zoom's own default: the camera takes a little longer than a mark to travel. */
 export const WALKTHROUGH_ZOOM_RAMP = 0.4;
 
+/** The most timed steps (a caption and a focus each) one walkthrough draws; four reads best in a short clip. */
+export const WALKTHROUGH_MAX_STEPS = 12;
+
 const WalkthroughFocusSchema = z
   .object({
     style: z.enum(['highlight', 'spotlight', 'zoom']),
     steps: z
       .array(z.object({ at: z.number().min(0), rect: WalkthroughFocusRectSchema.optional() }).strict())
       .min(1)
-      .max(4),
+      .max(WALKTHROUGH_MAX_STEPS),
     ramp: z.number().gt(0).max(2).optional(),
     color: ColorToken.optional(),
     thickness: z.number().min(1).max(32).optional(),

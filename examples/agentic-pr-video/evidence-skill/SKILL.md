@@ -28,8 +28,8 @@ to miss.
 
 **Compare or walk through.** Compare before and after by default. When there is nothing meaningful to
 compare (a brand-new screen or section, motion a side-by-side cannot show, a change whose before is
-empty), set `"mode": "walkthrough"` on the viewport with one `sides` entry and up to four timed
-`steps` (`{ "at": <seconds>, "text": "<what to look at>" }`); a walkthrough ignores `freeze`, `slowmo` and
+empty), set `"mode": "walkthrough"` on the viewport with one `sides` entry and up to twelve timed
+`steps` (four reads best in a short clip) (`{ "at": <seconds>, "text": "<what to look at>" }`); a walkthrough ignores `freeze`, `slowmo` and
 `zoom`. Add a `synthesis` (`{ "title"?, "points": [one to three review points] }`) when the change is not
 obvious from the frames: it is drawn as a card before the outro. Keep the before/after stills in the
 description either way.

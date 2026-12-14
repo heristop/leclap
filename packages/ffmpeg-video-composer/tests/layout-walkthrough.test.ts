@@ -5,7 +5,7 @@ import { walkthroughGraph } from '@/editor/presets/layout-walkthrough';
 import { walkthroughPlace, walkthroughRect } from '@/core/layout/walkthrough-geometry';
 import { containFit } from '@/core/layout/comparison-geometry';
 import { SectionLayoutSchema } from '@/schemas/layout.schemas';
-import { WalkthroughLayoutSchema } from '@/schemas/layout-walkthrough.schemas';
+import { WALKTHROUGH_MAX_STEPS, WalkthroughLayoutSchema } from '@/schemas/layout-walkthrough.schemas';
 import { validateLayouts } from '@/services/layout-validation';
 import type { TemplateDescriptor } from '@/schemas/template.schemas';
 
@@ -249,6 +249,20 @@ describe('walkthrough layout', () => {
     } as unknown as TemplateDescriptor;
 
     expect(validateLayouts(template)).toEqual([]);
+  });
+
+  it('takes up to twelve focus steps and refuses a thirteenth', () => {
+    const steps = (count: number) => Array.from({ length: count }, (_, index) => ({ at: index + 1, rect: RECT }));
+    const parse = (count: number) =>
+      WalkthroughLayoutSchema.safeParse({
+        type: 'walkthrough',
+        source: 'capture.webm',
+        focus: { style: 'highlight', steps: steps(count) },
+      }).success;
+
+    expect(WALKTHROUGH_MAX_STEPS).toBe(12);
+    expect([4, 5, 12].map(parse)).toEqual([true, true, true]);
+    expect(parse(13)).toBe(false);
   });
 
   it('draws the step highlight on the composed frame, after the overlay', () => {

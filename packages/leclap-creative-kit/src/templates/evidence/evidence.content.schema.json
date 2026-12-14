@@ -2232,7 +2232,7 @@
               "required": ["at", "text"],
               "additionalProperties": false
             },
-            "maxItems": 4,
+            "maxItems": 12,
             "description": "Walkthrough only: what to look at, and when."
           },
           "orientation": {

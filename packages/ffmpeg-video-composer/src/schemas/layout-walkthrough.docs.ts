@@ -46,7 +46,7 @@ export const WALKTHROUGH_DOCS: Record<string, string> = {
     'next region. zoom: a camera that grows the region where it sits, reading the redacted capture, then pulls ' +
     'out and pushes in to the next region. Marks release before the section ends.',
   'focus.steps':
-    '1 to 4 steps, read in time order. Each holds its region from its `at` until the next step, or the end of the ' +
+    '1 to 12 steps, read in time order. Each holds its region from its `at` until the next step, or the end of the ' +
     'section.',
   'focus.steps.at': 'Section seconds where the step starts: the mark eases toward its region over `ramp`.',
   'focus.steps.rect': 'The region to point at, in capture pixels; leave it out to show the whole capture.',

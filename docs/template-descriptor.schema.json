@@ -36335,7 +36335,7 @@
                 },
                 "steps": {
                   "minItems": 1,
-                  "maxItems": 4,
+                  "maxItems": 12,
                   "type": "array",
                   "items": {
                     "type": "object",
@@ -36377,7 +36377,7 @@
                     "required": ["at"],
                     "additionalProperties": false
                   },
-                  "description": "1 to 4 steps, read in time order. Each holds its region from its `at` until the next step, or the end of the section."
+                  "description": "1 to 12 steps, read in time order. Each holds its region from its `at` until the next step, or the end of the section."
                 },
                 "ramp": {
                   "description": "Seconds the mark takes to ease in or glide at each step, a release two thirds of it (default 0.3, the caption fade; 0.4 for the zoom, whose camera travels).",

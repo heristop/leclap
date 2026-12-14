@@ -11,7 +11,7 @@ permissions:
 
 # LeClap runs zero-install with npx, pinned here: nothing is added to the project's dependencies.
 env:
-  LECLAP_CLI: '@leclap/cli@0.10.1'
+  LECLAP_CLI: '@leclap/cli@0.11.0'
 
 jobs:
   render:

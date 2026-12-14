@@ -29,7 +29,7 @@ The only exemption is a change with no visible effect, such as tests, types, lin
 ### Compare or walk through
 
 - **Compare** (before/after, the default) when the screen existed before and the change is a difference you can see between two runs.
-- **Walk through** (`"mode": "walkthrough"` on the viewport, one `sides` entry, up to four timed `steps` of `{ at, text }`) when there is nothing meaningful to compare: a brand-new screen or section, motion that a side-by-side cannot show, a change whose before is empty. A walkthrough ignores `freeze`, `slowmo` and `zoom`. A video may mix both modes.
+- **Walk through** (`"mode": "walkthrough"` on the viewport, one `sides` entry, up to twelve timed `steps` of `{ at, text }`, four reads best in a short clip) when there is nothing meaningful to compare: a brand-new screen or section, motion that a side-by-side cannot show, a change whose before is empty. A walkthrough ignores `freeze`, `slowmo` and `zoom`. A video may mix both modes.
 - **Always add a `synthesis`** (`{ title?, points }`, one to three review points) when the change is not obvious from the frames: it renders as a card before the outro.
 - The before/after snapshots stay in the PR description either way; a walkthrough replaces the comparison in the video, not the stills. See [`docs/evidence-video.md`](../../../docs/evidence-video.md#walkthrough-viewports).
 

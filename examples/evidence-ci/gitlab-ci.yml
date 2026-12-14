@@ -6,7 +6,7 @@
 evidence:
   image: node:24
   variables:
-    LECLAP_CLI: '@leclap/cli@0.10.1'
+    LECLAP_CLI: '@leclap/cli@0.11.0'
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
       exists:

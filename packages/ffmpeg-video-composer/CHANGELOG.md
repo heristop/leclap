@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.7.0] - 2026-12-14
+
+### Changed
+
+- An evidence walkthrough viewport takes up to twelve timed steps, up from four ([#289](https://github.com/heristop/leclap/issues/289)). The `walkthrough` layout's focus `steps`, the `evidence-walkthrough` partial (a caption, a focus and a cue per step), the three evidence templates and their content schema all move together; from ten steps the counter column widens so `10/12` stays legible. Only the active step's caption is on screen, so four remains the recommendation for a short clip. One to four steps lay out exactly as before. At the default focus ramp a twelve-step walkthrough stays under about 1,000 filter instances; the extreme (twelve regions, a 2 s ramp, 60 fps) reaches about 3,000.
+
 ## [3.6.1] - 2026-12-09
 
 ### Fixed

@@ -19,7 +19,7 @@ The video is three parts, joined by 0.5 s fades:
 3. **The outro card.** What to review, where to look first, and the signature.
 
 It is an example from the LeClap repo, written to be dropped into `.agents/skills/evidence-video/` of
-the app under review: copy `SKILL.md` and `content.example.json` only. The template is packaged with
+the app under review: copy `SKILL.md` and `content.example.json` only (plus `measure-focus.mjs`, `apply-focus.mjs` and `verify-focus.mjs` to measure step focus). The template is packaged with
 LeClap, so the render needs no script and no template file.
 
 The published artifact is the final `.mp4`, played inline in the description. **No GIF anywhere**, not
@@ -206,6 +206,39 @@ the video shows them pixelated, in every frame, whatever the zoom. Look at the r
 
 **Trim hard.** Every second that is not the change or its immediate aftermath is a second the reviewer
 spends not seeing the point.
+
+---
+
+## Measure step focus
+
+A walkthrough step's `focus` is a rect in capture pixels. Estimated bounds drift: after a loading state and a
+transition they cross the wrong row, and the `role="dialog"` wrapper measures as the whole screen. For a Playwright
+flow, measure the visible panel once it has settled, per viewport and step, with [`measure-focus.mjs`](./measure-focus.mjs):
+
+```js
+const log = createFocusLog('pr/focus.json');
+await page.getByText('Order 6').waitFor(); // the real content first
+await log.measure(viewport.name, 0, page.getByRole('region', { name: 'History' }), page);
+log.clear(viewport.name, 1); // an unframed transition: this step points at nothing
+log.save();
+```
+
+`measure` waits for fonts and for animations to end, requires exactly one visible match, and returns once the box
+holds still. It pads by 8 CSS px, rounds outwards, scales to the recording (`{ scale: 2 }` for a 2x recording) and
+clips to its edges. It refuses a missing, ambiguous, off-screen or moving target, and a box that fills the viewport
+(point at the panel, not the backdrop). Run order, after the capture has finished writing the content file:
+
+```bash
+leclap capture before --flow evidence-skill/focus-flow.mjs --content pr/content.json  # 1. capture and measure
+node evidence-skill/apply-focus.mjs --content pr/content.json --focus pr/focus.json   # 2. write steps[i].focus
+node evidence-skill/verify-focus.mjs --content pr/content.json --out pr/focus-frames  # 3. frames with the rect drawn
+```
+
+`apply-focus` sets a `focus` from a rect and deletes it on `null` (clear it when the target disappears); timing,
+text, cursor tracks and other viewports are untouched, so re-running it changes nothing. `verify-focus` writes two
+frames per step, at source time `trim + step.at` plus the ramp and just before the next step: look at both. The
+[`focus-fixture`](./focus-fixture/index.html) and [`focus-flow.mjs`](./focus-flow.mjs) show a delayed dialog, a mobile
+bottom sheet and a full-screen wrapper. Native recordings (no Playwright locator) keep the manual measuring above.
 
 ---
 

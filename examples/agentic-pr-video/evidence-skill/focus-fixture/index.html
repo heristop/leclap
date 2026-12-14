@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Order history</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          16px system-ui,
+          sans-serif;
+        background: #f4f4f6;
+        height: 100vh;
+      }
+      /* A full-screen wrapper with the dialog role: measuring it returns the whole viewport. */
+      #wrapper {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgb(0 0 0 / 0.4);
+      }
+      .panel {
+        width: 448px;
+        height: 160px;
+        background: #fff;
+        border-radius: 12px;
+        overflow: hidden;
+        transition: height 400ms ease-out;
+        animation: enter 300ms ease-out;
+      }
+      .panel.loaded {
+        height: 485px;
+      }
+      .panel h2 {
+        margin: 0;
+        padding: 20px;
+        font-size: 18px;
+      }
+      .rows {
+        list-style: none;
+        margin: 0;
+        padding: 0 20px;
+      }
+      .rows li {
+        padding: 14px 0;
+        border-top: 1px solid #e3e3e8;
+      }
+      .loading {
+        padding: 0 20px;
+        color: #777;
+      }
+      @keyframes enter {
+        from {
+          opacity: 0;
+          transform: translateY(24px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      /* Narrow screens: a bottom sheet, full width, hugging the bottom edge. */
+      @media (max-width: 600px) {
+        #wrapper {
+          align-items: flex-end;
+        }
+        .panel {
+          width: 100%;
+          border-radius: 12px 12px 0 0;
+        }
+        .panel.loaded {
+          height: 471px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="wrapper" role="dialog" aria-label="Orders">
+      <section class="panel" aria-label="History">
+        <h2>Order history</h2>
+        <p class="loading">Loading orders...</p>
+        <ul class="rows" hidden></ul>
+      </section>
+    </div>
+    <script>
+      // A short loading state, then the rows arrive and the panel grows with a transition.
+      setTimeout(() => {
+        const rows = document.querySelector('.rows');
+        const panel = document.querySelector('.panel');
+
+        document.querySelector('.loading').remove();
+        for (let index = 1; index <= 6; index++) {
+          const row = document.createElement('li');
+
+          row.textContent = 'Order ' + index;
+          rows.append(row);
+        }
+        rows.hidden = false;
+        panel.getBoundingClientRect();
+        panel.classList.add('loaded');
+      }, 500);
+    </script>
+  </body>
+</html>

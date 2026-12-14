@@ -1631,7 +1631,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
   {
     id: 'evidence-walkthrough',
     description:
-      'Walkthrough evidence: one capture, shown whole, with a short caption for each step that fades in at its moment and out at the next. Each caption carries a step counter ("1/3"). It takes the house look of the comparison (theme, fonts, padding, header, cornerMark) and fades only: nothing moves under the text being read. source is a media path; trim.from skips the head of the capture; clipSeconds is how much of it is shown; steps is up to 4 { at, text } entries, in time order, each at seconds from the start of the clip. The section cue "walkthrough" marks the first step. A ref picks the frame with "variant": "landscapeCaptures" (the default), "portraitCaptures" (a tall capture in a 1280x720 video, the captions beside it) or "portrait" (a 720x1280 video), plus the "House" spellings of the first two. One variable switches a feature off with what depends on it: header, showIcon, showTicket, showViewport take false; product, signature and cornerMark take null. Only the first four steps are drawn; the template field caps the list. A step may give a focus { x, y, w, h } in capture pixels: the section then lays the capture out with the engine walkthrough layout and points at each region in focusStyle (spotlight, the default: the rest dimmed by focusDim in focusDimColor around a lit hole; or highlight: a box in focusColor and focusThickness), easing in with its caption and gliding to the next region; a step without one shows the whole capture. focusStyle zoom moves a camera onto each region instead, over focusRamp seconds (default 0.4) at focusScale (null fits the region), and back to the whole capture at a step without one. A cursor names a pointer track (the file `leclap capture --cursor` writes): the section then draws the recorded pointer over the capture, under the focus (with focusStyle zoom, on the capture the camera films, so it rides the zoom), in cursorSkin (arrow, arrow-light, arrow-bold, arrow-sketch, hand, dot, ibeam, or the project\'s own image { image, hotspot } the host loaded), cursorSize, cursorColor and cursorOutline (null: the skin\'s own) with cursorShadow, smoothed by cursorSmoothing, pressed to cursorPressScale with a cursorClickEffect ring in cursorClickColor on each click, hidden after cursorIdle.after seconds still (false keeps it on), with a trail of ghosts on fast moves when cursorMotionBlur is true or { threshold }; cursorOffset lines the track up with the capture (-0.04 s for that recorder). The viewCursor variables override that look for one viewport, both ways: viewCursorSkin, viewCursorSize, viewCursorColor, viewCursorOutline, viewCursorFollow, viewCursorSmoothing and viewCursorClickEffect replace the house value, viewCursorVisible, viewCursorShadow and viewCursorIdle take on or off (viewCursorVisible on draws the cursor even when cursorVisible is false), viewCursorLoop takes seconds, 0 switching the loop off, and viewCursorSynthesize takes on or off. With cursorSynthesize true (or viewCursorSynthesize on) a step that gives a focus and no cursor track gets a cursor made from the steps: it glides to each focus region, clicks it and rests (a recorded track always wins). cursorClickSound true or { volume } (0.01 to 1, default 0.063, about -24 dBFS) plays a soft generated click at each press of the drawn cursor, at most 24 a section; viewCursorClickSound on or off overrides it for one viewport, both ways.',
+      'Walkthrough evidence: one capture, shown whole, with a short caption for each step that fades in at its moment and out at the next. Each caption carries a step counter ("1/3"). It takes the house look of the comparison (theme, fonts, padding, header, cornerMark) and fades only: nothing moves under the text being read. source is a media path; trim.from skips the head of the capture; clipSeconds is how much of it is shown; steps is up to 12 { at, text } entries, in time order, each at seconds from the start of the clip. The section cue "walkthrough" marks the first step. A ref picks the frame with "variant": "landscapeCaptures" (the default), "portraitCaptures" (a tall capture in a 1280x720 video, the captions beside it) or "portrait" (a 720x1280 video), plus the "House" spellings of the first two. One variable switches a feature off with what depends on it: header, showIcon, showTicket, showViewport take false; product, signature and cornerMark take null. Only the first twelve steps are drawn; the template field caps the list. Four reads best in a short clip; the step counter widens its column from ten steps. A step may give a focus { x, y, w, h } in capture pixels: the section then lays the capture out with the engine walkthrough layout and points at each region in focusStyle (spotlight, the default: the rest dimmed by focusDim in focusDimColor around a lit hole; or highlight: a box in focusColor and focusThickness), easing in with its caption and gliding to the next region; a step without one shows the whole capture. focusStyle zoom moves a camera onto each region instead, over focusRamp seconds (default 0.4) at focusScale (null fits the region), and back to the whole capture at a step without one. A cursor names a pointer track (the file `leclap capture --cursor` writes): the section then draws the recorded pointer over the capture, under the focus (with focusStyle zoom, on the capture the camera films, so it rides the zoom), in cursorSkin (arrow, arrow-light, arrow-bold, arrow-sketch, hand, dot, ibeam, or the project\'s own image { image, hotspot } the host loaded), cursorSize, cursorColor and cursorOutline (null: the skin\'s own) with cursorShadow, smoothed by cursorSmoothing, pressed to cursorPressScale with a cursorClickEffect ring in cursorClickColor on each click, hidden after cursorIdle.after seconds still (false keeps it on), with a trail of ghosts on fast moves when cursorMotionBlur is true or { threshold }; cursorOffset lines the track up with the capture (-0.04 s for that recorder). The viewCursor variables override that look for one viewport, both ways: viewCursorSkin, viewCursorSize, viewCursorColor, viewCursorOutline, viewCursorFollow, viewCursorSmoothing and viewCursorClickEffect replace the house value, viewCursorVisible, viewCursorShadow and viewCursorIdle take on or off (viewCursorVisible on draws the cursor even when cursorVisible is false), viewCursorLoop takes seconds, 0 switching the loop off, and viewCursorSynthesize takes on or off. With cursorSynthesize true (or viewCursorSynthesize on) a step that gives a focus and no cursor track gets a cursor made from the steps: it glides to each focus region, clicks it and rests (a recorded track always wins). cursorClickSound true or { volume } (0.01 to 1, default 0.063, about -24 dBFS) plays a soft generated click at each press of the drawn cursor, at most 24 a section; viewCursorClickSound on or off overrides it for one viewport, both ways.',
     variables: {
       source: 'captures/capture.webm',
       trim: { from: 0 },
@@ -1765,6 +1765,14 @@ export const APP_PARTIALS: TemplatePartial[] = [
           { $when: 'steps.1.focus', on: true },
           { $when: 'steps.2.focus', on: true },
           { $when: 'steps.3.focus', on: true },
+          { $when: 'steps.4.focus', on: true },
+          { $when: 'steps.5.focus', on: true },
+          { $when: 'steps.6.focus', on: true },
+          { $when: 'steps.7.focus', on: true },
+          { $when: 'steps.8.focus', on: true },
+          { $when: 'steps.9.focus', on: true },
+          { $when: 'steps.10.focus', on: true },
+          { $when: 'steps.11.focus', on: true },
         ],
       },
       layoutOn: {
@@ -1802,14 +1810,91 @@ export const APP_PARTIALS: TemplatePartial[] = [
             { at: '{{ steps.3.at }}' },
           ],
         },
+        {
+          $when: 'steps.4',
+          $first: [
+            { $when: 'steps.4.focus', at: '{{ steps.4.at }}', rect: '{{ steps.4.focus }}' },
+            { at: '{{ steps.4.at }}' },
+          ],
+        },
+        {
+          $when: 'steps.5',
+          $first: [
+            { $when: 'steps.5.focus', at: '{{ steps.5.at }}', rect: '{{ steps.5.focus }}' },
+            { at: '{{ steps.5.at }}' },
+          ],
+        },
+        {
+          $when: 'steps.6',
+          $first: [
+            { $when: 'steps.6.focus', at: '{{ steps.6.at }}', rect: '{{ steps.6.focus }}' },
+            { at: '{{ steps.6.at }}' },
+          ],
+        },
+        {
+          $when: 'steps.7',
+          $first: [
+            { $when: 'steps.7.focus', at: '{{ steps.7.at }}', rect: '{{ steps.7.focus }}' },
+            { at: '{{ steps.7.at }}' },
+          ],
+        },
+        {
+          $when: 'steps.8',
+          $first: [
+            { $when: 'steps.8.focus', at: '{{ steps.8.at }}', rect: '{{ steps.8.focus }}' },
+            { at: '{{ steps.8.at }}' },
+          ],
+        },
+        {
+          $when: 'steps.9',
+          $first: [
+            { $when: 'steps.9.focus', at: '{{ steps.9.at }}', rect: '{{ steps.9.focus }}' },
+            { at: '{{ steps.9.at }}' },
+          ],
+        },
+        {
+          $when: 'steps.10',
+          $first: [
+            { $when: 'steps.10.focus', at: '{{ steps.10.at }}', rect: '{{ steps.10.focus }}' },
+            { at: '{{ steps.10.at }}' },
+          ],
+        },
+        {
+          $when: 'steps.11',
+          $first: [
+            { $when: 'steps.11.focus', at: '{{ steps.11.at }}', rect: '{{ steps.11.focus }}' },
+            { at: '{{ steps.11.at }}' },
+          ],
+        },
       ],
       stepTotal: {
-        $first: [{ $when: 'steps.3', n: 4 }, { $when: 'steps.2', n: 3 }, { $when: 'steps.1', n: 2 }, { n: 1 }],
+        $first: [
+          { $when: 'steps.11', n: 12 },
+          { $when: 'steps.10', n: 11 },
+          { $when: 'steps.9', n: 10 },
+          { $when: 'steps.8', n: 9 },
+          { $when: 'steps.7', n: 8 },
+          { $when: 'steps.6', n: 7 },
+          { $when: 'steps.5', n: 6 },
+          { $when: 'steps.4', n: 5 },
+          { $when: 'steps.3', n: 4 },
+          { $when: 'steps.2', n: 3 },
+          { $when: 'steps.1', n: 2 },
+          { n: 1 },
+        ],
       },
       cueFirst: { $when: 'steps.0', at: '{{ steps.0.at }}' },
       cueSecond: { $when: 'steps.1', at: '{{ steps.1.at }}' },
       cueThird: { $when: 'steps.2', at: '{{ steps.2.at }}' },
       cueFourth: { $when: 'steps.3', at: '{{ steps.3.at }}' },
+      cueFifth: { $when: 'steps.4', at: '{{ steps.4.at }}' },
+      cueSixth: { $when: 'steps.5', at: '{{ steps.5.at }}' },
+      cueSeventh: { $when: 'steps.6', at: '{{ steps.6.at }}' },
+      cueEighth: { $when: 'steps.7', at: '{{ steps.7.at }}' },
+      cueNinth: { $when: 'steps.8', at: '{{ steps.8.at }}' },
+      cueTenth: { $when: 'steps.9', at: '{{ steps.9.at }}' },
+      cueEleventh: { $when: 'steps.10', at: '{{ steps.10.at }}' },
+      cueTwelfth: { $when: 'steps.11', at: '{{ steps.11.at }}' },
       frameSize: [1280, 720],
       padding: 32,
       top: 152,
@@ -1832,6 +1917,10 @@ export const APP_PARTIALS: TemplatePartial[] = [
       counterSize: 18,
       counterWidth: 56,
       counterPad: 6,
+      counterWideWidth: 76,
+      counterColumn: {
+        $first: [{ $when: 'steps.9', value: '{{ counterWideWidth }}' }, { value: '{{ counterWidth }}' }],
+      },
       header: true,
       icon: 'pictures/logo.png',
       showIcon: true,
@@ -1902,7 +1991,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
           '.h { display: flex; flex-direction: {{ headerDirection }}; align-items: {{ headerAlign }}; justify-content: {{ headerJustify }}; gap: {{ headerGap }}px; width: {{ headerFrame.width }}px; height: {{ headerSize.1 }}px } .p { font: {{ productWeight }} {{ productSize }}px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: {{ productSpacing }}px; color: {{ ink }} } .k { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ neutral }} } .v { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ inkSubtle }} }',
         band: '.hb { display: flex; align-items: baseline; width: {{ frameSize.0 }}px; height: 57px; padding: {{ bandTop }}px {{ bandInset }}px 0; border-bottom: 1px solid {{ paneBorderColor }} } .i { width: {{ iconSize }}px; margin-right: 12px } .p { font: 700 18px {{ displayFont }}{{ fallbackStack.css }}; color: {{ ink }} } .k { margin-left: 16px; font: 500 14px {{ monoFont }}{{ fallbackStack.css }}; color: {{ neutral }} } .g { flex-grow: 1 } .m { font: 500 12px {{ monoFont }}{{ fallbackStack.css }}; color: {{ inkFaint }}; text-transform: uppercase } .d { margin: 0 5px }',
         caption:
-          '.cap { display: flex; flex-direction: {{ captionDirection }}; justify-content: {{ captionJustify }}; gap: {{ captionGap }}px; width: {{ captionSize.0 }}px; height: {{ captionSize.1 }}px } .n { width: {{ counterWidth }}px; padding-top: {{ counterPad }}px; font: {{ metaWeight }} {{ counterSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ inkSubtle }} } .t { margin: 0; font: {{ captionWeight }} {{ captionTextSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ captionLeading }}px; color: {{ ink }}; line-clamp: {{ captionLines }} }',
+          '.cap { display: flex; flex-direction: {{ captionDirection }}; justify-content: {{ captionJustify }}; gap: {{ captionGap }}px; width: {{ captionSize.0 }}px; height: {{ captionSize.1 }}px } .n { width: {{ counterColumn.value }}px; padding-top: {{ counterPad }}px; font: {{ metaWeight }} {{ counterSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ inkSubtle }} } .t { margin: 0; font: {{ captionWeight }} {{ captionTextSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ captionLeading }}px; color: {{ ink }}; line-clamp: {{ captionLines }} }',
       },
       fallbackStack: { $when: 'fallbackFont', css: ', "{{ fallbackFont }}"' },
       productItem: { $when: 'product', html: '<span class="p">{{ product }}</span>' },
@@ -2028,8 +2117,168 @@ export const APP_PARTIALS: TemplatePartial[] = [
       captionFade4: {
         $first: [
           {
+            $when: 'steps.4',
             keys: [
               { t: '{{ steps.3.at }}', v: 0 },
+              { t: '+{{ captionFade }}', v: 1 },
+              { t: 'cue:step5 - {{ captionFade }}', v: 1 },
+              { t: 'cue:step5', v: 0 },
+            ],
+          },
+          {
+            keys: [
+              { t: '{{ steps.3.at }}', v: 0 },
+              { t: '+{{ captionFade }}', v: 1 },
+              { t: '{{ clipSeconds }}', v: 1 },
+            ],
+          },
+        ],
+      },
+      captionFade5: {
+        $first: [
+          {
+            $when: 'steps.5',
+            keys: [
+              { t: '{{ steps.4.at }}', v: 0 },
+              { t: '+{{ captionFade }}', v: 1 },
+              { t: 'cue:step6 - {{ captionFade }}', v: 1 },
+              { t: 'cue:step6', v: 0 },
+            ],
+          },
+          {
+            keys: [
+              { t: '{{ steps.4.at }}', v: 0 },
+              { t: '+{{ captionFade }}', v: 1 },
+              { t: '{{ clipSeconds }}', v: 1 },
+            ],
+          },
+        ],
+      },
+      captionFade6: {
+        $first: [
+          {
+            $when: 'steps.6',
+            keys: [
+              { t: '{{ steps.5.at }}', v: 0 },
+              { t: '+{{ captionFade }}', v: 1 },
+              { t: 'cue:step7 - {{ captionFade }}', v: 1 },
+              { t: 'cue:step7', v: 0 },
+            ],
+          },
+          {
+            keys: [
+              { t: '{{ steps.5.at }}', v: 0 },
+              { t: '+{{ captionFade }}', v: 1 },
+              { t: '{{ clipSeconds }}', v: 1 },
+            ],
+          },
+        ],
+      },
+      captionFade7: {
+        $first: [
+          {
+            $when: 'steps.7',
+            keys: [
+              { t: '{{ steps.6.at }}', v: 0 },
+              { t: '+{{ captionFade }}', v: 1 },
+              { t: 'cue:step8 - {{ captionFade }}', v: 1 },
+              { t: 'cue:step8', v: 0 },
+            ],
+          },
+          {
+            keys: [
+              { t: '{{ steps.6.at }}', v: 0 },
+              { t: '+{{ captionFade }}', v: 1 },
+              { t: '{{ clipSeconds }}', v: 1 },
+            ],
+          },
+        ],
+      },
+      captionFade8: {
+        $first: [
+          {
+            $when: 'steps.8',
+            keys: [
+              { t: '{{ steps.7.at }}', v: 0 },
+              { t: '+{{ captionFade }}', v: 1 },
+              { t: 'cue:step9 - {{ captionFade }}', v: 1 },
+              { t: 'cue:step9', v: 0 },
+            ],
+          },
+          {
+            keys: [
+              { t: '{{ steps.7.at }}', v: 0 },
+              { t: '+{{ captionFade }}', v: 1 },
+              { t: '{{ clipSeconds }}', v: 1 },
+            ],
+          },
+        ],
+      },
+      captionFade9: {
+        $first: [
+          {
+            $when: 'steps.9',
+            keys: [
+              { t: '{{ steps.8.at }}', v: 0 },
+              { t: '+{{ captionFade }}', v: 1 },
+              { t: 'cue:step10 - {{ captionFade }}', v: 1 },
+              { t: 'cue:step10', v: 0 },
+            ],
+          },
+          {
+            keys: [
+              { t: '{{ steps.8.at }}', v: 0 },
+              { t: '+{{ captionFade }}', v: 1 },
+              { t: '{{ clipSeconds }}', v: 1 },
+            ],
+          },
+        ],
+      },
+      captionFade10: {
+        $first: [
+          {
+            $when: 'steps.10',
+            keys: [
+              { t: '{{ steps.9.at }}', v: 0 },
+              { t: '+{{ captionFade }}', v: 1 },
+              { t: 'cue:step11 - {{ captionFade }}', v: 1 },
+              { t: 'cue:step11', v: 0 },
+            ],
+          },
+          {
+            keys: [
+              { t: '{{ steps.9.at }}', v: 0 },
+              { t: '+{{ captionFade }}', v: 1 },
+              { t: '{{ clipSeconds }}', v: 1 },
+            ],
+          },
+        ],
+      },
+      captionFade11: {
+        $first: [
+          {
+            $when: 'steps.11',
+            keys: [
+              { t: '{{ steps.10.at }}', v: 0 },
+              { t: '+{{ captionFade }}', v: 1 },
+              { t: 'cue:step12 - {{ captionFade }}', v: 1 },
+              { t: 'cue:step12', v: 0 },
+            ],
+          },
+          {
+            keys: [
+              { t: '{{ steps.10.at }}', v: 0 },
+              { t: '+{{ captionFade }}', v: 1 },
+              { t: '{{ clipSeconds }}', v: 1 },
+            ],
+          },
+        ],
+      },
+      captionFade12: {
+        $first: [
+          {
+            keys: [
+              { t: '{{ steps.11.at }}', v: 0 },
               { t: '+{{ captionFade }}', v: 1 },
               { t: '{{ clipSeconds }}', v: 1 },
             ],
@@ -2076,6 +2325,86 @@ export const APP_PARTIALS: TemplatePartial[] = [
         css: '{{ styles.caption }}',
         options: { position: '{{ captionPosition }}', animate: { opacity: '{{ captionFade4.keys }}' } },
       },
+      caption5: {
+        $when: 'steps.4',
+        name: 'caption_5',
+        type: 'html',
+        width: '{{ captionSize.0 }}',
+        height: '{{ captionSize.1 }}',
+        html: '<div class="cap"><span class="n">5/{{ stepTotal.n }}</span><p class="t">{{ steps.4.text }}</p></div>',
+        css: '{{ styles.caption }}',
+        options: { position: '{{ captionPosition }}', animate: { opacity: '{{ captionFade5.keys }}' } },
+      },
+      caption6: {
+        $when: 'steps.5',
+        name: 'caption_6',
+        type: 'html',
+        width: '{{ captionSize.0 }}',
+        height: '{{ captionSize.1 }}',
+        html: '<div class="cap"><span class="n">6/{{ stepTotal.n }}</span><p class="t">{{ steps.5.text }}</p></div>',
+        css: '{{ styles.caption }}',
+        options: { position: '{{ captionPosition }}', animate: { opacity: '{{ captionFade6.keys }}' } },
+      },
+      caption7: {
+        $when: 'steps.6',
+        name: 'caption_7',
+        type: 'html',
+        width: '{{ captionSize.0 }}',
+        height: '{{ captionSize.1 }}',
+        html: '<div class="cap"><span class="n">7/{{ stepTotal.n }}</span><p class="t">{{ steps.6.text }}</p></div>',
+        css: '{{ styles.caption }}',
+        options: { position: '{{ captionPosition }}', animate: { opacity: '{{ captionFade7.keys }}' } },
+      },
+      caption8: {
+        $when: 'steps.7',
+        name: 'caption_8',
+        type: 'html',
+        width: '{{ captionSize.0 }}',
+        height: '{{ captionSize.1 }}',
+        html: '<div class="cap"><span class="n">8/{{ stepTotal.n }}</span><p class="t">{{ steps.7.text }}</p></div>',
+        css: '{{ styles.caption }}',
+        options: { position: '{{ captionPosition }}', animate: { opacity: '{{ captionFade8.keys }}' } },
+      },
+      caption9: {
+        $when: 'steps.8',
+        name: 'caption_9',
+        type: 'html',
+        width: '{{ captionSize.0 }}',
+        height: '{{ captionSize.1 }}',
+        html: '<div class="cap"><span class="n">9/{{ stepTotal.n }}</span><p class="t">{{ steps.8.text }}</p></div>',
+        css: '{{ styles.caption }}',
+        options: { position: '{{ captionPosition }}', animate: { opacity: '{{ captionFade9.keys }}' } },
+      },
+      caption10: {
+        $when: 'steps.9',
+        name: 'caption_10',
+        type: 'html',
+        width: '{{ captionSize.0 }}',
+        height: '{{ captionSize.1 }}',
+        html: '<div class="cap"><span class="n">10/{{ stepTotal.n }}</span><p class="t">{{ steps.9.text }}</p></div>',
+        css: '{{ styles.caption }}',
+        options: { position: '{{ captionPosition }}', animate: { opacity: '{{ captionFade10.keys }}' } },
+      },
+      caption11: {
+        $when: 'steps.10',
+        name: 'caption_11',
+        type: 'html',
+        width: '{{ captionSize.0 }}',
+        height: '{{ captionSize.1 }}',
+        html: '<div class="cap"><span class="n">11/{{ stepTotal.n }}</span><p class="t">{{ steps.10.text }}</p></div>',
+        css: '{{ styles.caption }}',
+        options: { position: '{{ captionPosition }}', animate: { opacity: '{{ captionFade11.keys }}' } },
+      },
+      caption12: {
+        $when: 'steps.11',
+        name: 'caption_12',
+        type: 'html',
+        width: '{{ captionSize.0 }}',
+        height: '{{ captionSize.1 }}',
+        html: '<div class="cap"><span class="n">12/{{ stepTotal.n }}</span><p class="t">{{ steps.11.text }}</p></div>',
+        css: '{{ styles.caption }}',
+        options: { position: '{{ captionPosition }}', animate: { opacity: '{{ captionFade12.keys }}' } },
+      },
     },
     escape: true,
     variants: {
@@ -2105,6 +2434,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
         counterSize: 20,
         counterWidth: 96,
         counterPad: 0,
+        counterWideWidth: 96,
       },
       portrait: {
         orientation: 'portrait',
@@ -2125,6 +2455,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
         captionGap: 8,
         counterWidth: 96,
         counterPad: 0,
+        counterWideWidth: 96,
       },
       portraitCapturesHouse: {
         orientation: 'portrait',
@@ -2150,6 +2481,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
         counterSize: 20,
         counterWidth: 96,
         counterPad: 0,
+        counterWideWidth: 96,
       },
     },
     jobs: ['prove'],

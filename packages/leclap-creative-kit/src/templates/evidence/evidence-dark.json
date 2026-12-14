@@ -74,7 +74,7 @@
             },
             "steps": {
               "type": "list",
-              "maxItems": 4,
+              "maxItems": 12,
               "description": "Walkthrough only: what to look at, and when.",
               "items": {
                 "type": "object",

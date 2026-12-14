@@ -54,7 +54,7 @@ describe('evidence content schema: viewport mode', () => {
 
     expect(viewport?.sides).toMatchObject({ minItems: 1, maxItems: 2 });
     expect(viewport?.mode).toMatchObject({ enum: ['compare', 'walkthrough'] });
-    expect(viewport?.steps).toMatchObject({ maxItems: 4 });
+    expect(viewport?.steps).toMatchObject({ maxItems: 12 });
   });
 
   it('takes reveal side-by-side or wipe on a viewport, and refuses slide', () => {

@@ -1650,8 +1650,38 @@ export const APP_PARTIALS: TemplatePartial[] = [
       focusDimColor: '#000000',
       focusRamp: 0.4,
       focusScale: null,
-      focusTravel: { $first: [{ $when: 'focusStyle=zoom', value: '{{ focusRamp }}' }, { value: '{{ captionFade }}' }] },
-      focusZoom: { $when: 'focusStyle=zoom', scale: '{{ focusScale }}' },
+      focusFollow: 'region',
+      focusDeadZone: null,
+      focusIdle: null,
+      focusMinDwell: null,
+      focusEasing: null,
+      focusDamping: null,
+      followOn: { $when: ['focusFollow=cursor', 'cursorOn', 'steps.0'], on: true },
+      focusLayer: {
+        $first: [
+          { $when: 'focusOn', on: true },
+          { $when: 'followOn', on: true },
+        ],
+      },
+      focusLook: {
+        $first: [
+          { $when: 'followOn', style: 'zoom', follow: 'cursor' },
+          { style: '{{ focusStyle }}', follow: null },
+        ],
+      },
+      focusTravel: {
+        $first: [
+          { $when: 'followOn', value: '{{ focusRamp }}' },
+          { $when: 'focusStyle=zoom', value: '{{ focusRamp }}' },
+          { value: '{{ captionFade }}' },
+        ],
+      },
+      focusZoom: {
+        $first: [
+          { $when: 'followOn', scale: '{{ focusScale }}' },
+          { $when: 'focusStyle=zoom', scale: '{{ focusScale }}' },
+        ],
+      },
       cursor: null,
       cursorOffset: -0.04,
       cursorSkin: 'arrow',

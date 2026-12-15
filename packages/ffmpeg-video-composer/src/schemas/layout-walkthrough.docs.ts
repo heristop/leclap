@@ -65,6 +65,26 @@ export const WALKTHROUGH_DOCS: Record<string, string> = {
   'focus.padding':
     'Pane px the zoom keeps around the region, 0 to 400: it stops where the region and this margin fill the ' +
     'pane, and `scale` becomes its most. The other styles ignore it.',
+  'focus.follow':
+    'What the zoom camera follows. region (default): the step regions. cursor: the pointer of `cursor` (its track, ' +
+    'or the one it synthesizes): the camera pushes in to `scale` (default 2) around it where it dwells or clicks, ' +
+    'holds while it moves within the dead zone, pans when it moves further within the window, pulls out on a longer ' +
+    'move and back to the whole capture after `idle`. Step regions then no longer place the camera: they only lead a ' +
+    'synthesized pointer. It moves with a caption or after it has been read (1 s), never while it is read, holds a ' +
+    'view 1 s at least, and makes at most 12 moves. Without a cursor it follows the steps ' +
+    '([walkthrough_follow_unavailable]). The other styles ignore it.',
+  'focus.deadZone':
+    'follow cursor: how far the pointer may move from the centre of the window, as a share of its size on each ' +
+    'axis, before the camera moves, above 0 to 0.5 (default 0.3).',
+  'focus.idle':
+    'follow cursor: seconds without a move or a click before the camera pulls back to the whole capture (default 1.5).',
+  'focus.minDwell':
+    'follow cursor: seconds the pointer must stay slow (under 5 % of the capture width a second) after a move for ' +
+    'the camera to push in (default 0.4); a click pushes in at once.',
+  'focus.easing':
+    'How the zoom camera moves: ease (default) eases in and out on a cubic curve; spring settles like a damped ' +
+    'spring with a slight overshoot (under 3 %, zoompan keeps the window inside the capture).',
+  'focus.damping': 'The spring damping ratio, 0.75 to 2 (default 0.8, about 1.5 % overshoot; from 1, none).',
   cursor:
     'A pointer drawn over the capture from a recorded track, under the focus marks: it glides (smoothed, never ' +
     'overshooting) between pixels, presses and ripples on each click, and fades when idle. Under the zoom focus ' +

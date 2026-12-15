@@ -260,11 +260,7 @@
             }
           }
         }
-      ],
-      "camera": {
-        "preset": "push-in",
-        "amount": 0.04
-      }
+      ]
     }
   ],
   "global": {

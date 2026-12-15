@@ -746,6 +746,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
       cursorVisible: true,
       cursorLoop: null,
       cursorMotionBlur: null,
+      cursorHold: null,
       portraitSkin: null,
       viewCursorSkin: null,
       viewCursorSize: null,

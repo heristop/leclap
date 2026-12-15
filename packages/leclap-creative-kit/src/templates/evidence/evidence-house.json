@@ -933,6 +933,7 @@
             "cursorVisible": "{{ evidence.cursor.visible }}",
             "cursorLoop": "{{ evidence.cursor.loop }}",
             "cursorMotionBlur": "{{ evidence.cursor.motionBlur }}",
+            "cursorHold": "{{ evidence.cursor.hold }}",
             "viewCursorSkin": "{{ item.cursor.skin }}",
             "viewCursorSize": "{{ item.cursor.size }}",
             "viewCursorColor": "{{ item.cursor.color }}",

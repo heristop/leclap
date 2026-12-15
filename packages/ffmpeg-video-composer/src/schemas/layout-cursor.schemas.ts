@@ -148,6 +148,11 @@ export const WalkthroughCursorSchema = (() => {
     });
 })();
 /** The cursor of a comparison pane (`panes[i].cursor`): the same keys, with a track (a pane has no steps). */
-export const PaneCursorSchema = cursorSchema();
+export const PaneCursorSchema = cursorSchema()
+  .extend({
+    // What the pointer does while the pane's hold freezes the picture: stays on it (the default), or fades out.
+    hold: z.enum(['keep', 'fade']).optional(),
+  })
+  .strict();
 
 export type WalkthroughCursor = z.infer<typeof WalkthroughCursorSchema>;

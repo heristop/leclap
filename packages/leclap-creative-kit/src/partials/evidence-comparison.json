@@ -224,6 +224,7 @@
     "cursorVisible": true,
     "cursorLoop": null,
     "cursorMotionBlur": null,
+    "cursorHold": null,
     "portraitSkin": null,
     "viewCursorSkin": null,
     "viewCursorSize": null,
@@ -1618,7 +1619,8 @@
               },
               "idle": "{{ cursorIdleOf.value }}",
               "loop": "{{ cursorLoopOf.value }}",
-              "motionBlur": "{{ cursorMotionBlur }}"
+              "motionBlur": "{{ cursorMotionBlur }}",
+              "hold": "{{ cursorHold }}"
             }
           },
           {
@@ -1650,7 +1652,8 @@
               },
               "idle": "{{ cursorIdleOf.value }}",
               "loop": "{{ cursorLoopOf.value }}",
-              "motionBlur": "{{ cursorMotionBlur }}"
+              "motionBlur": "{{ cursorMotionBlur }}",
+              "hold": "{{ cursorHold }}"
             }
           }
         ],

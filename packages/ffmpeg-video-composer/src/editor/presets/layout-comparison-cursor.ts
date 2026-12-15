@@ -3,7 +3,8 @@
 // so the capture is resampled once, after it (a capture faster than the section keeps its slow frames); the cursor is
 // planned on the capture's own clock (its offset, smoothing, idle fades and presses at the capture's pace) and the plan
 // put on the slowed one. Every later step treats the cursor as part of the capture: the hold freezes it (sharp:
-// no motion-blur trail on the held frame), the zoom magnifies it, and in a wipe each side keeps its own, so the reveal
+// no motion-blur trail, no ripple and no pressed pointer on the held frame; `hold: "fade"` instead draws the pointer
+// after the hold, on the held picture, and fades it out over it), the zoom magnifies it, and in a wipe each side keeps its own, so the reveal
 // shows the visible side's. The canvas is the capture itself, so the track needs no mapping, and the sprite is sized
 // so that once fitted it reads at the pane size of a walkthrough's.
 
@@ -14,12 +15,16 @@ import { comparisonTimeline, comparisonWipe } from '../../core/layout/comparison
 import { fmt } from '../../core/motion/hermite';
 import { cursorBlocked, drawCursor } from './layout-walkthrough-cursor';
 import { slowmoFilter } from './layout-comparison-slowmo';
+import { fadesOnHold, holdFilters } from './layout-comparison-hold';
 import type { CursorCanvas, CursorPlan } from './layout-cursor-canvas';
 import type { CursorEnv } from './layout-cursor-env';
 import type { PanePlace } from './layout-comparison-focus';
 import type { LayoutEnv } from './layout-env';
 
 type Slowmo = NonNullable<ComparisonLayout['slowmo']>;
+
+/** Seconds the pointer takes to fade out as a hold starts, and back in as it ends (`cursor.hold: "fade"`). */
+const HOLD_FADE = 0.25;
 
 /** Which pass of the pane the cursor is drawn for. */
 export interface CursorPass {
@@ -96,6 +101,65 @@ function slowedPlan(plan: CursorPlan, slowmo: Slowmo): CursorPlan {
   };
 }
 
+// The plan put on the clock of a picture that was held: everything from the frozen frame `at` on is `gap` seconds
+// later, the pointer waits where it was, and (`fade` seconds) fades out as the hold starts and back in as it ends.
+function heldSeries<T extends { t: number }>(
+  series: readonly T[],
+  at: number,
+  gap: number,
+  mix: (a: T, b: T, k: number) => Omit<T, 't'>
+): { before: T[]; atFrozen: T; after: T[]; sample: (t: number) => T } {
+  function sample(t: number): T {
+    const next = series.findIndex((point) => point.t >= t);
+
+    if (next === 0) return { ...series[0], t };
+
+    if (next === -1) return { ...(series.at(-1) as T), t };
+
+    const [a, b] = [series[next - 1], series[next]];
+
+    return { ...mix(a, b, b.t === a.t ? 1 : (t - a.t) / (b.t - a.t)), t } as T;
+  }
+
+  return {
+    before: series.filter((point) => point.t < at),
+    atFrozen: sample(at),
+    after: series.filter((point) => point.t > at).map((point) => ({ ...point, t: point.t + gap })),
+    sample,
+  };
+}
+
+function heldPlan(plan: CursorPlan, at: number, gap: number): CursorPlan {
+  function later(t: number): number {
+    return t < at ? t : t + gap;
+  }
+
+  function press(window: PressWindow): PressWindow {
+    return { ...window, down: later(window.down), up: later(window.up) };
+  }
+
+  const keys = heldSeries(plan.keys, at, gap, (a, b, k) => ({ x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k) }));
+  const shown = heldSeries(plan.visible, at, gap, (a, b, k) => ({ v: lerp(a.v, b.v, k) }));
+  const fade = Math.min(HOLD_FADE, gap / 2);
+  const resumed = shown.sample(at + fade);
+
+  return {
+    ...plan,
+    keys: [...keys.before, keys.atFrozen, { ...keys.atFrozen, t: at + gap }, ...keys.after],
+    visible: [
+      ...shown.before,
+      shown.atFrozen,
+      { t: at + fade, v: 0 },
+      { t: at + gap, v: 0 },
+      { t: at + gap + fade, v: resumed.v },
+      ...shown.after.filter((point) => point.t > at + gap + fade),
+    ],
+    presses: plan.presses.map(press),
+    rings: plan.rings.map(press),
+    spans: plan.spans.map((span) => ({ ...span, from: later(span.from) })),
+  };
+}
+
 // In a wipe, the before pane shows until the sweep has covered it and the after pane from where it starts; the
 // presses of a pane that is not on screen make no sound. Null off a wipe.
 function shownDuring(layout: ComparisonLayout, index: number, fps: number): CursorEnv['shownDuring'] | null {
@@ -124,7 +188,22 @@ function paneCursorEnv(layout: ComparisonLayout, index: number, env: LayoutEnv, 
   const shown = shownDuring(layout, index, env.fps);
   const withShown = shown ? { ...host, shownDuring: shown } : host;
 
-  return pass.motion && layout.hold ? { ...withShown, freezeAt: timeline.holdStartFrame / env.fps } : withShown;
+  if (!pass.motion || !layout.hold) return withShown;
+
+  const frozen = { ...withShown, freezeAt: timeline.holdStartFrame / env.fps };
+
+  if (!fadesOnHold(layout, index, env)) return frozen;
+
+  const gap = timeline.holdFrames / env.fps;
+
+  return { ...frozen, holdGap: gap, duration: frozen.duration + gap };
+}
+
+// Where the hold freezes the picture the pointer is drawn on, and for how long; undefined unless it fades on the hold.
+function heldClock(host: CursorEnv): { at: number; gap: number } | undefined {
+  if (host.holdGap === undefined) return undefined;
+
+  return { at: host.freezeAt ?? 0, gap: host.holdGap };
 }
 
 // The pane's capture as the cursor's canvas: the capture itself, the sprite sized for the fit, and on a slowed pass
@@ -133,7 +212,8 @@ function paneCanvas(
   fit: { scale: number },
   size: CursorCanvas['size'],
   clip: { from: number; duration: number },
-  slowmo?: Slowmo
+  slowmo?: Slowmo,
+  held?: { at: number; gap: number }
 ): CursorCanvas {
   const [trimFrom, duration] = [clip.from, clip.duration];
   const canvas: CursorCanvas = {
@@ -144,9 +224,17 @@ function paneCanvas(
     trimFrom,
   };
 
-  if (!slowmo) return canvas;
+  if (!slowmo && !held) return canvas;
 
-  return { ...canvas, retime: { duration, plan: (plan) => slowedPlan(plan, slowmo) } };
+  function slowed(plan: CursorPlan): CursorPlan {
+    return slowmo ? slowedPlan(plan, slowmo) : plan;
+  }
+
+  function timed(plan: CursorPlan): CursorPlan {
+    return held ? heldPlan(slowed(plan), held.at, held.gap) : slowed(plan);
+  }
+
+  return { ...canvas, retime: { duration, plan: timed } };
 }
 
 // The pane's cursor and its host when it can be drawn here; null when hidden (silently, like a walkthrough's) or
@@ -183,10 +271,11 @@ export function paneCursorLegs(
 
   const { cursor, host, fit, size } = ready;
   const trimFrom = layout.panes[index].trim?.from ?? 0;
-  const slowed = pass.motion ? slowmoFilter(layout) : [];
   const [picture, out] = [`cmp_u${index}${pass.tag ?? ''}`, `cmp_v${index}${pass.tag ?? ''}`];
   const clip = { from: trimFrom, duration: layout.duration };
-  const canvas = paneCanvas(fit, size, clip, pass.motion ? layout.slowmo : undefined);
+  const held = heldClock(host);
+  const slowmo = pass.motion ? layout.slowmo : undefined;
+  const canvas = paneCanvas(fit, size, clip, slowmo, held);
   const drawn = drawCursor(cursor, canvas, host, picture, out);
 
   if (!drawn) return null;
@@ -196,8 +285,10 @@ export function paneCursorLegs(
     filters: [
       { type: 'trim', value: `start=${fmt(trimFrom)}:duration=${fmt(layout.duration)}` },
       { type: 'setpts', value: 'PTS-STARTPTS' },
-      ...slowed,
+      ...(pass.motion ? slowmoFilter(layout) : []),
       { type: 'fps', value: String(env.fps) },
+      // A pointer that fades on the hold is drawn on the held picture.
+      ...(held ? holdFilters(layout, env) : []),
     ],
     outputs: [picture],
   };

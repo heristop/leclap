@@ -114,22 +114,37 @@ function assertSameSize(track: CursorTrack, size: Size, env: CursorEnv): void {
 // 1 at rest, the press scale while the button is down: in over PRESS_IN (two frames: linear reads the same), out over
 // PRESS_OUT with a cubic ease-out, so the release springs back. Short on purpose: it is evaluated per frame. Presses
 // that overlap add up, so the sum is capped at one: the factor never falls under the press scale (nor reaches 0).
-function pressFactor(presses: CursorPlan['presses'], depth: number): string {
+function pressFactor(presses: CursorPlan['presses'], depth: number, held: string | null): string {
   const terms = presses.map((press) => {
     const up = Math.max(press.up, press.down + PRESS_IN);
     const release = `pow(1-clip((t-${fmt(up)})/${fmt(PRESS_OUT)},0,1),3)`;
 
     return `clip((t-${fmt(press.down)})/${fmt(PRESS_IN)},0,1)-1+${release}`;
   });
+  // The frame a hold freezes on (every frame of the hold, when the pointer is drawn on it) is never a pressed one.
+  const gate = held ? `*(1-${held})` : '';
 
-  return `1-${fmt(1 - depth)}*min(1,${terms.join('+')})`;
+  return `1-${fmt(1 - depth)}*min(1,${terms.join('+')})${gate}`;
+}
+
+// The frames a hold freezes on, as a 0/1 expression in t: the one frame, or the whole hold of a pointer drawn on it.
+function heldFrames(env: CursorEnv): string | null {
+  const at = env.freezeAt;
+
+  if (at === undefined) return null;
+
+  if (env.holdGap !== undefined) return `between(t,${fmt(at)},${fmt(at + env.holdGap)})`;
+
+  const half = 0.5 / env.fps;
+
+  return `between(t,${fmt(at - half)},${fmt(at + half)})`;
 }
 
 // The press factor expression, or null when the cursor is not pressed.
-function factorOf(plan: CursorPlan, cursor: WalkthroughCursor): string | null {
+function factorOf(plan: CursorPlan, cursor: WalkthroughCursor, env: CursorEnv): string | null {
   const depth = cursor.click?.pressScale ?? DEFAULT_PRESS;
 
-  return depth < 1 && plan.presses.length > 0 ? pressFactor(plan.presses, depth) : null;
+  return depth < 1 && plan.presses.length > 0 ? pressFactor(plan.presses, depth, heldFrames(env)) : null;
 }
 
 interface Leg {
@@ -275,7 +290,8 @@ export function cursorBlocked(cursor: WalkthroughCursor, host: CursorEnv, known:
 // The press of each click the cursor makes a sound for, on the section's clock: once per time the clip plays, none from
 // the frame a hold freezes it.
 function heardPresses(plan: CursorPlan, volume: number, env: CursorEnv) {
-  const frozen = env.freezeAt ?? Number.POSITIVE_INFINITY;
+  // A pointer drawn on the held picture has its presses on the held clock already: all of them land where they are.
+  const frozen = env.holdGap === undefined ? (env.freezeAt ?? Number.POSITIVE_INFINITY) : Number.POSITIVE_INFINITY;
 
   const { from, until } = env.shownDuring ?? { from: 0, until: Number.POSITIVE_INFINITY };
 
@@ -324,7 +340,7 @@ export function drawCursor(
   const P = env.prefix;
   const draw: Draw = {
     plan,
-    factor: factorOf(plan, cursor),
+    factor: factorOf(plan, cursor, env),
     blur: blurWindows(plan.keys, blurThreshold(cursor), canvas.ratio, env),
     env,
   };

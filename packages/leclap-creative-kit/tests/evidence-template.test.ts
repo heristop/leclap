@@ -413,6 +413,28 @@ describe('evidence template: a clear config', () => {
   });
 });
 
+describe('evidence template: the logo beat volume', () => {
+  const beat = (logoBeat: Bag = {}) => ({
+    evidence: {
+      cards: { logoBeat: { media: 'brand/logo.gif', audio: 'brand/jingle.m4a', ...logoBeat } },
+    },
+  });
+  const musicVolume = (project: Bag, id: ShellId): number | undefined =>
+    section(expanded(CONTENT, project, id), 'evidence_logo').options.musicVolume;
+
+  it.each(['evidence', 'evidence-dark', 'evidence-house'] as const)(
+    '%s plays the beat sound at 0.25 of its level by default',
+    (id) => {
+      expect(musicVolume(beat(), id)).toBe(0.25);
+    }
+  );
+
+  it('follows cards.logoBeat.volume', () => {
+    expect(musicVolume(beat({ volume: 0.15 }), 'evidence')).toBe(0.15);
+    expect(musicVolume(beat({ volume: 1 }), 'evidence-house')).toBe(1);
+  });
+});
+
 describe('evidence template: the LeClap house look', () => {
   const LECLAP = { name: 'LeClap', brand: { icon: 'brand/icon.svg' } };
   const inputNames = (holder: Bag): string[] => holder.inputs.map((input: Bag) => input.name);
@@ -584,7 +606,7 @@ describe('the lineage knobs: flat cards, a logo beat, a corner mark, a weight pe
     const beat = section(out, 'evidence_logo');
 
     expect(names(out).slice(0, 2)).toEqual(['evidence_logo', 'evidence_intro']);
-    expect(beat.options).toMatchObject({ duration: 4.2, musicVolume: 1 });
+    expect(beat.options).toMatchObject({ duration: 4.2, musicVolume: 0.25 });
     expect(inputNames(beat)).toEqual(['logo', 'logo_text', 'logo_mark']);
     expect(layer(beat, 'logo').options).toMatchObject({ scale: '960:-2', duration: 3.1 });
     expect(layer(beat, 'logo_text').options.animate.opacity).toEqual([

@@ -25847,6 +25847,7 @@
                   "duration": 4.2,
                   "until": null,
                   "audio": null,
+                  "volume": 0.25,
                   "text": {
                     "$when": "cards.logoBeat.text.image",
                     "fade": 0.3
@@ -25965,6 +25966,7 @@
             "badgeWeight": "{{ evidence.cards.badgeWeight }}",
             "cornerMark": "{{ evidence.cornerMark }}",
             "logoBeat": "{{ evidence.cards.logoBeat }}",
+            "logoVolume": "{{ evidence.cards.logoBeat.volume }}",
             "logoUntil": "{{ evidence.cards.logoBeat.until }}",
             "logoText": "{{ evidence.cards.logoBeat.text }}",
             "logoMark": "{{ evidence.cards.logoBeat.mark }}",
@@ -26571,6 +26573,7 @@
             "sheen": false,
             "cornerMark": null,
             "logoBeat": null,
+            "logoVolume": 1,
             "logoUntil": null,
             "logoText": null,
             "logoMark": null,
@@ -27380,7 +27383,7 @@
                 "duration": "{{ logoBeat.duration }}",
                 "backgroundColor": "{{ surface }}",
                 "muteSection": "{{ muteSection }}",
-                "musicVolume": 1
+                "musicVolume": "{{ logoVolume }}"
               },
               "inputs": [
                 "{{ logoMediaHeld }}",
@@ -33412,6 +33415,7 @@
                   "duration": 4.2,
                   "until": null,
                   "audio": null,
+                  "volume": 0.25,
                   "text": {
                     "$when": "cards.logoBeat.text.image",
                     "fade": 0.3
@@ -33530,6 +33534,7 @@
             "badgeWeight": "{{ evidence.cards.badgeWeight }}",
             "cornerMark": "{{ evidence.cornerMark }}",
             "logoBeat": "{{ evidence.cards.logoBeat }}",
+            "logoVolume": "{{ evidence.cards.logoBeat.volume }}",
             "logoUntil": "{{ evidence.cards.logoBeat.until }}",
             "logoText": "{{ evidence.cards.logoBeat.text }}",
             "logoMark": "{{ evidence.cards.logoBeat.mark }}",
@@ -34136,6 +34141,7 @@
             "sheen": false,
             "cornerMark": null,
             "logoBeat": null,
+            "logoVolume": 1,
             "logoUntil": null,
             "logoText": null,
             "logoMark": null,
@@ -34945,7 +34951,7 @@
                 "duration": "{{ logoBeat.duration }}",
                 "backgroundColor": "{{ surface }}",
                 "muteSection": "{{ muteSection }}",
-                "musicVolume": 1
+                "musicVolume": "{{ logoVolume }}"
               },
               "inputs": [
                 "{{ logoMediaHeld }}",
@@ -40999,6 +41005,7 @@
                   "duration": 4.2,
                   "until": null,
                   "audio": null,
+                  "volume": 0.25,
                   "text": {
                     "$when": "cards.logoBeat.text.image",
                     "fade": 0.3
@@ -41144,6 +41151,7 @@
             "badgeWeight": "{{ evidence.cards.badgeWeight }}",
             "cornerMark": "{{ evidence.cornerMark }}",
             "logoBeat": "{{ evidence.cards.logoBeat }}",
+            "logoVolume": "{{ evidence.cards.logoBeat.volume }}",
             "logoUntil": "{{ evidence.cards.logoBeat.until }}",
             "logoText": "{{ evidence.cards.logoBeat.text }}",
             "logoMark": "{{ evidence.cards.logoBeat.mark }}",
@@ -41750,6 +41758,7 @@
             "sheen": false,
             "cornerMark": null,
             "logoBeat": null,
+            "logoVolume": 1,
             "logoUntil": null,
             "logoText": null,
             "logoMark": null,
@@ -42559,7 +42568,7 @@
                 "duration": "{{ logoBeat.duration }}",
                 "backgroundColor": "{{ surface }}",
                 "muteSection": "{{ muteSection }}",
-                "musicVolume": 1
+                "musicVolume": "{{ logoVolume }}"
               },
               "inputs": [
                 "{{ logoMediaHeld }}",

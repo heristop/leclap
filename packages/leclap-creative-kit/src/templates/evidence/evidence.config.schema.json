@@ -1178,6 +1178,12 @@
                       ],
                       "description": "A sound file played from the start of the beat; null: silent."
                     },
+                    "volume": {
+                      "description": "How loud `audio` plays, as a multiplier of the sound's own level (default 0.25, about -12 dB).",
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
                     "text": {
                       "anyOf": [
                         {

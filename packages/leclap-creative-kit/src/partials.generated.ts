@@ -120,6 +120,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
       sheen: false,
       cornerMark: null,
       logoBeat: null,
+      logoVolume: 1,
       logoUntil: null,
       logoText: null,
       logoMark: null,

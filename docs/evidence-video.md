@@ -785,6 +785,7 @@ The look of the cursor a walkthrough or a compare pane draws from a side's `curs
       "duration": 4.2,
       "until": 3.1,
       "audio": "assets/brand/jingle.m4a",
+      "volume": 0.25,
       "text": { "image": "assets/brand/logo-text.png", "fade": 0.3 },
       "mark": {
         "image": "assets/brand/logo-mark.png",
@@ -808,6 +809,7 @@ The look of the cursor a walkthrough or a compare pane draws from a side's `curs
 | `duration` | `4.2`    | Seconds of the beat                                                                                                                                         |
 | `until`    | `null`   | Seconds the media plays; then the lockup layers take over. `null`: the media holds its last frame to the end                                                |
 | `audio`    | `null`   | A sound file (any audio format) played from the start of the beat, the video's only sound: the rest of the video is silent                                  |
+| `volume`   | `0.25`   | How loud `audio` plays, 0 to 1, as a multiplier of the sound's own level (about -12 dB softer than full)                                                    |
 | `text`     | `null`   | `{ image, fade }`: the lockup without its mark, drawn like the media from `until`, fading out over `fade` s (`0.3`)                                         |
 | `mark`     | `null`   | `{ image, from, size, to, scale, move, opacity }`: the square mark, `size` px wide at `from`, moving to `to` at `scale` and `opacity` over `move` s (`0.6`) |
 
@@ -1075,7 +1077,7 @@ Use the version you run with `npx`, so the editor checks against the CLI that re
 - **Flat cards are laid out for 1280 × 720** at fixed baselines (the lineage of the earlier build script's templates with centred cards): each line of copy has a one-line box, and copy that would wrap past it is refused (`html_text_overflow`), never cut.
 - **Document cards are laid out for 1280 × 720** at the fixed baselines of the earlier build script's left-aligned cards (band at 40, ticket at 236, headline at 272, rule at 360, summary at 384, rows at 460 and 516): each line of copy has a one-line box, and copy that would wrap past it is refused (`html_text_overflow`), never cut.
 - **Slate cards are laid out for 1280 × 720** (padding 56/76, an 80 px mark, a 38 px wordmark, a 58 px headline, a 27 px summary): a long headline wraps, nothing clamps it; keep it to two lines. A zoom or a spotlight on the highlights needs a highlight on both sides of the viewport (`evidence_highlight_missing`); `highlight.follow` draws a square frame, ignoring `highlight.radius`, `clearance`, `delay`, `trace` and `exit`.
-- **A logo beat's sound is the video's only sound.** `cards.logoBeat.audio` plays as the video's music, at full volume on the beat and silent after it; it fades in over the transition length at the very start.
+- **A logo beat's sound is the video's only sound.** `cards.logoBeat.audio` plays as the video's music, at `cards.logoBeat.volume` (0.25 of its own level by default) on the beat and silent after it; it fades in over the transition length at the very start.
 - **Exactly two panes in a comparison.** Before and after; no third state. A walkthrough has one capture and no panes.
 - **A cursor without a recorded track is synthesized only from step `focus` regions** (`cursor.synthesize`), so a walkthrough with neither draws no pointer. Besides the built-in sprites (`arrow`, `arrow-light`, `arrow-bold`, `arrow-sketch`, `hand`, `dot`, `ibeam`), a cursor image is a PNG or still WebP inside the project, at most 512 px a side and 1 MB (no SVG, no animated PNG or WebP, no URL), the click sound (`cursor.click.sound`) is the engine's own tick, and the cursor moves by quarter pixels, not finer.
 - **A walkthrough does not read `freeze`, `slowmo` or `zoom`.** It draws at most twelve captions (28 px, counter 18 px) that only fade in; a viewport that needs a highlight, a callout or a zoom is a comparison.

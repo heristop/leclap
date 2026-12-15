@@ -596,6 +596,7 @@
               "duration": 4.2,
               "until": null,
               "audio": null,
+              "volume": 0.25,
               "text": {
                 "$when": "cards.logoBeat.text.image",
                 "fade": 0.3
@@ -708,6 +709,7 @@
         "badgeWeight": "{{ evidence.cards.badgeWeight }}",
         "cornerMark": "{{ evidence.cornerMark }}",
         "logoBeat": "{{ evidence.cards.logoBeat }}",
+        "logoVolume": "{{ evidence.cards.logoBeat.volume }}",
         "logoUntil": "{{ evidence.cards.logoBeat.until }}",
         "logoText": "{{ evidence.cards.logoBeat.text }}",
         "logoMark": "{{ evidence.cards.logoBeat.mark }}",

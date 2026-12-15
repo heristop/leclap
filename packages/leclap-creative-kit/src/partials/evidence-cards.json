@@ -129,6 +129,7 @@
     "sheen": false,
     "cornerMark": null,
     "logoBeat": null,
+    "logoVolume": 1,
     "logoUntil": null,
     "logoText": null,
     "logoMark": null,
@@ -781,7 +782,7 @@
         "duration": "{{ logoBeat.duration }}",
         "backgroundColor": "{{ surface }}",
         "muteSection": "{{ muteSection }}",
-        "musicVolume": 1
+        "musicVolume": "{{ logoVolume }}"
       },
       "inputs": ["{{ logoMediaHeld }}", "{{ logoMediaUntil }}", "{{ logoTextLayer }}", "{{ logoMarkLayer }}"]
     },

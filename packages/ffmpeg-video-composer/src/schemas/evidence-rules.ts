@@ -18,6 +18,8 @@ const ROW_UNUSED = ['labels.chipSize', 'text.titleLines', 'text.titleLeading', '
 // viewport draws the row.
 const ROW_ONLY = [
   'labels.badgeWidth',
+  'labels.badgeStyle',
+  'labels.badgeRadius',
   'labels.weight',
   'labels.gap',
   'callout.markSize',
@@ -30,7 +32,14 @@ const ROW_ONLY = [
 // landscape; a landscape viewport keeps the pane labels, and these keys apply there.
 const COLUMN_UNUSED = ['labels.chipSize', 'callout.lines', 'callout.radius'];
 // Keys of ROW_ONLY the copy column reads too: its badge and the square of its callout.
-const COLUMN_READS = ['labels.badgeWidth', 'labels.weight', 'callout.markSize', 'callout.markStroke'];
+const COLUMN_READS = [
+  'labels.badgeWidth',
+  'labels.badgeStyle',
+  'labels.badgeRadius',
+  'labels.weight',
+  'callout.markSize',
+  'callout.markStroke',
+];
 // Keys of ROW_ONLY the caption labels read: the badge weight, its gap above the pane, the text's gap below.
 const CAPTION_READS = ['labels.weight', 'labels.gap', 'text.descGap'];
 const KINETIC_FACES: Record<string, string> = { displayFont: 'Oswald', monoFont: 'Roboto Mono' };

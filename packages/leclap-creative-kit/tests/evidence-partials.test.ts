@@ -373,6 +373,63 @@ describe('evidence comparison: every choice is a variable', () => {
   ];
   const count = (text: string, part: string): number => text.split(part).length - 1;
 
+  describe('the label badge style (labels.badgeStyle)', () => {
+    const PLACES: Array<[string, Bag, 'landscape' | 'portrait', string | undefined]> = [
+      ['row', { labelPosition: 'row' }, 'landscape', undefined],
+      ['column', { labelPosition: 'column' }, 'portrait', 'portraitCaptures'],
+    ];
+    const badge = (variables: Bag, orientation: 'landscape' | 'portrait', variant?: string): Bag => {
+      const input = expanded('evidence-comparison', { variables: { ...SHOWN, ...variables }, orientation, variant })[0]
+        .inputs.filter((entry: Bag) => entry.name.startsWith('before_') && entry.type === 'html')
+        .find((entry: Bag) => String(entry.html).includes('BEFORE'));
+
+      return input as Bag;
+    };
+
+    it.each(PLACES)('%s: solid, named or left out, keeps the square accent block', (_, vars, orientation, variant) => {
+      const plain = badge(vars, orientation, variant);
+      const solid = badge({ ...vars, badgeStyle: 'solid' }, orientation, variant);
+
+      expect(solid).toEqual(plain);
+      expect(plain.html).toContain('<span class="b before">BEFORE</span>');
+      expect(plain.css).toContain('width: 96px');
+      expect(plain.css).not.toContain('999px');
+      expect(plain.css).not.toContain('letter-spacing: 0.08em');
+    });
+
+    it.each(PLACES)(
+      '%s: tint draws a pill with a tinted fill, a hairline and a dot',
+      (_, vars, orientation, variant) => {
+        const tint = badge({ ...vars, badgeStyle: 'tint' }, orientation, variant);
+
+        expect(tint.html).toContain('<i class="dot db"></i><span class="bt">BEFORE</span>');
+        expect(tint.css).toContain('border-radius: 999px');
+        expect(tint.css).toContain('letter-spacing: 0.08em');
+        expect(tint.css).toContain('font-weight: 600');
+        expect(tint.css).toContain('text-transform: uppercase');
+        expect(tint.css).toContain('min-width: 96px');
+        expect(tint.css).toContain('padding: 0 14px');
+        // Html colours take no @alpha: the tint and the hairline are full accent layers at 8 % and 22 % opacity.
+        expect(tint.css).toContain('.bf { position: absolute');
+        expect(tint.css).toContain('opacity: 0.08');
+        expect(tint.css).toContain('border-width: 1px; border-style: solid; opacity: 0.22');
+        expect(tint.css).not.toContain('@0');
+        expect(tint.css).toContain('.bt { font-size: 0.8em }');
+        expect(tint.css).toContain('.dot { width: 7px; height: 7px; border-radius: 999px');
+      }
+    );
+
+    it.each(PLACES)('%s: badgeRadius overrides the radius of either style', (_, vars, orientation, variant) => {
+      const tint = badge({ ...vars, badgeStyle: 'tint', badgeRadius: 6 }, orientation, variant);
+      const solid = badge({ ...vars, badgeRadius: 6 }, orientation, variant);
+
+      expect(tint.css).toContain('border-radius: 6px');
+      expect(tint.css).not.toMatch(/\.b \{[^}]*999px/);
+      expect(solid.css).toContain('border-radius: 6px');
+      expect(solid.html).not.toContain('dot');
+    });
+  });
+
   it('keeps each place as it is today when text.wrap is left out', () => {
     const row = wrapStyles({ labelPosition: 'row' }, 'landscape');
     const column = wrapStyles({ labelPosition: 'column' }, 'portrait', 'portraitCaptures');

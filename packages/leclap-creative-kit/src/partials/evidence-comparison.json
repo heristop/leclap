@@ -224,6 +224,7 @@
     "cursorVisible": true,
     "cursorLoop": null,
     "cursorMotionBlur": null,
+    "portraitSkin": null,
     "viewCursorSkin": null,
     "viewCursorSize": null,
     "viewCursorColor": null,
@@ -241,6 +242,10 @@
         {
           "$when": "viewCursorSkin",
           "value": "{{ viewCursorSkin }}"
+        },
+        {
+          "$when": ["viewportOrientation=portrait", "portraitSkin"],
+          "value": "{{ portraitSkin }}"
         },
         {
           "value": "{{ cursorSkin }}"

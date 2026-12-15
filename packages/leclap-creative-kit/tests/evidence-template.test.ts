@@ -432,7 +432,7 @@ describe('evidence template: the LeClap house look', () => {
       fill: { gradient: { stops: ['#aeb2fb', '#ffa8bf', '#fff685'], angle: 90 } },
     });
     expect(ticket).toMatchObject({ preset: 'scramble', text: { en: CONTENT.ticket } });
-    expect(intro.sfx).toEqual([{ id: 'clap', at: 'end - 1', volume: 0.5 }]);
+    expect(intro.sfx).toEqual([{ id: 'clap', at: 'end - 1', volume: 0.2 }]);
     expect(intro.graphics.map((g: Bag) => g.type)).toEqual(['panel', 'panel', 'fx']);
     expect(intro.options.duration).toBe(4.4);
   });
@@ -1453,6 +1453,53 @@ describe('evidence template: the walkthrough and synthesis branches', () => {
       const errors = new TemplateValidator().validateTemplate(template(), { fields: values, project }).errors ?? [];
 
       expect(errors).toEqual([]);
+    });
+
+    describe('on a phone viewport (evidence.cursor.portraitSkin)', () => {
+      const phone = (orientation: string, viewCursor?: Bag): Bag => ({
+        ...CONTENT,
+        viewports: [
+          {
+            name: 'tour',
+            mode: 'walkthrough',
+            orientation,
+            clipSeconds: 6,
+            steps: [{ at: 1, text: 'Open the cart' }],
+            ...(viewCursor && { cursor: viewCursor }),
+            sides: [{ capture: 'raw/tour.webm', cursor: 'raw/tour.cursor.json' }],
+          },
+        ],
+      });
+      const skinOf = (values: Bag, id: ShellId, project?: Bag) => cursorOf(values, project, id)?.skin;
+
+      it('the house shell draws a portrait viewport with the touch dot and a landscape one with the arrow', () => {
+        expect(skinOf(phone('portrait'), 'evidence-house')).toBe('dot');
+        expect(skinOf(phone('landscape'), 'evidence-house')).toBe('arrow');
+      });
+
+      it('the viewport own cursor.skin wins over portraitSkin', () => {
+        expect(skinOf(phone('portrait', { skin: 'hand' }), 'evidence-house')).toBe('hand');
+      });
+
+      it('the plain shells keep the arrow on a portrait viewport', () => {
+        expect(skinOf(phone('portrait'), 'evidence')).toBe('arrow');
+        expect(skinOf(phone('portrait'), 'evidence-dark')).toBe('arrow');
+      });
+
+      it('evidence.cursor.portraitSkin sets it in a plain shell, and null in the house shell gives it back', () => {
+        const set = { evidence: { cursor: { portraitSkin: 'hand' } } };
+        const off = { evidence: { cursor: { portraitSkin: null } } };
+
+        expect(skinOf(phone('portrait'), 'evidence', set)).toBe('hand');
+        expect(skinOf(phone('landscape'), 'evidence', set)).toBe('arrow');
+        expect(skinOf(phone('portrait'), 'evidence-house', off)).toBe('arrow');
+      });
+
+      it('falls back to evidence.cursor.skin when portraitSkin is null', () => {
+        const project = { evidence: { cursor: { skin: 'hand', portraitSkin: null } } };
+
+        expect(skinOf(phone('portrait'), 'evidence', project)).toBe('hand');
+      });
     });
 
     it('leaves a walkthrough without a cursor as it was', () => {

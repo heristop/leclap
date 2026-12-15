@@ -19,6 +19,13 @@ export const CURSOR_SHAPE = {
         'SVG refused; inside the project (relative to the content file, or to the project root in leclap.config.json), at most ' +
         '512 px a side and 1 MB, the hotspot [x, y] in its pixels.'
     ),
+  portraitSkin: z
+    .union([z.enum(CURSOR_SKINS), CursorImageSkinSchema])
+    .nullable()
+    .describe(
+      'The pointer drawn in a viewport with "orientation": "portrait", same values as skin (a touch dot, say: dot). ' +
+        'The viewport own cursor.skin wins over it; null (default): a portrait viewport uses skin.'
+    ),
   follow: z
     .enum(CURSOR_FOLLOW)
     .describe(

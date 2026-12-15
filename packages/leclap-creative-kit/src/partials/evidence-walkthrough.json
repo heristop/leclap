@@ -57,6 +57,8 @@
     "cursorLoop": null,
     "cursorMotionBlur": null,
     "cursorSynthesize": false,
+    "portraitSkin": null,
+    "viewportOrientation": "landscape",
     "viewCursorSkin": null,
     "viewCursorSize": null,
     "viewCursorColor": null,
@@ -118,6 +120,10 @@
         {
           "$when": "viewCursorSkin",
           "value": "{{ viewCursorSkin }}"
+        },
+        {
+          "$when": ["viewportOrientation=portrait", "portraitSkin"],
+          "value": "{{ portraitSkin }}"
         },
         {
           "value": "{{ cursorSkin }}"

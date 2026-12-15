@@ -621,10 +621,13 @@
           "outro": {
             "summary": true
           },
+          "cursor": {
+            "portraitSkin": "dot"
+          },
           "audio": {
             "clap": {
               "at": "end - 1",
-              "volume": 0.5
+              "volume": 0.2
             }
           },
           "labels": {
@@ -818,7 +821,9 @@
             "redactBlock": "{{ evidence.redact.block }}",
             "cursor": "{{ item.sides.0.cursor }}",
             "cursorOffset": "{{ evidence.cursor.offset }}",
+            "viewportOrientation": "{{ item.orientation }}",
             "cursorSkin": "{{ evidence.cursor.skin }}",
+            "portraitSkin": "{{ evidence.cursor.portraitSkin }}",
             "cursorSize": "{{ evidence.cursor.size }}",
             "cursorColor": "{{ evidence.cursor.color }}",
             "cursorOutline": "{{ evidence.cursor.outline }}",
@@ -909,6 +914,7 @@
             "afterCursor": "{{ item.sides.1.cursor }}",
             "cursorOffset": "{{ evidence.cursor.offset }}",
             "cursorSkin": "{{ evidence.cursor.skin }}",
+            "portraitSkin": "{{ evidence.cursor.portraitSkin }}",
             "cursorSize": "{{ evidence.cursor.size }}",
             "cursorColor": "{{ evidence.cursor.color }}",
             "cursorOutline": "{{ evidence.cursor.outline }}",

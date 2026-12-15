@@ -595,6 +595,52 @@ describe('evidence cards', () => {
     expect(outro?.options).not.toHaveProperty('zoom');
   });
 
+  describe('the legend badge style (labels.badgeStyle)', () => {
+    const STYLES = ['card', 'kinetic', 'flat', 'document'];
+    const introOf = (variables: Bag): Bag[] => cards({ outro: false, ...variables });
+    const badgeLayers = (variables: Bag): Bag[] =>
+      introOf(variables)
+        .flatMap((section) => section.inputs as Bag[])
+        .filter((input) => input.type === 'html' && String(input.html).includes('badge'));
+
+    it.each(STYLES)('%s: solid is identical to leaving the key out', (style) => {
+      expect(introOf({ cardStyle: style, badgeStyle: 'solid' })).toEqual(introOf({ cardStyle: style }));
+    });
+
+    it.each(STYLES)('%s: tint draws a pill with a tinted fill, a hairline and a dot', (style) => {
+      const layers = badgeLayers({ cardStyle: style, badgeStyle: 'tint' });
+      const html = layers.map((layer) => layer.html).join('');
+      const css = layers.map((layer) => layer.css).join('');
+
+      expect(layers.length).toBeGreaterThan(0);
+      expect(html).toContain(
+        '<i class="bf db"></i><i class="bo db"></i><i class="dot db"></i><span class="bt">BEFORE</span>'
+      );
+      expect(html).toContain(
+        '<i class="bf da"></i><i class="bo da"></i><i class="dot da"></i><span class="bt">AFTER</span>'
+      );
+      expect(css).toContain('border-radius: 999px');
+      expect(css).toContain('font-weight: 600');
+      expect(css).toContain('text-transform: uppercase');
+      expect(css).toContain('opacity: 0.08');
+      expect(css).toContain('border-width: 1px; border-style: solid; opacity: 0.22');
+      expect(css).toContain('.dot { width: 7px; height: 7px');
+      expect(css).not.toContain('@0');
+    });
+
+    it.each(STYLES)('%s: badgeRadius overrides the pill radius', (style) => {
+      const css = badgeLayers({ cardStyle: style, badgeStyle: 'tint', tintRadius: 6 })
+        .map((layer) => layer.css)
+        .join('');
+
+      expect(css).toContain('border-radius: 6px');
+    });
+
+    it('slate draws no legend, so tint changes nothing', () => {
+      expect(introOf({ cardStyle: 'slate', badgeStyle: 'tint' })).toEqual(introOf({ cardStyle: 'slate' }));
+    });
+  });
+
   it('removes the signature with its rule', () => {
     const [outro] = cards({ intro: false, signature: null, kindLine: false });
 

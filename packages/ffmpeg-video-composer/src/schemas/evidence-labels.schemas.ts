@@ -27,14 +27,14 @@ export const LABELS_SHAPE = {
   badgeStyle: z
     .enum(['solid', 'tint'])
     .describe(
-      'labels.position row or column: solid (default) is a square accent block with white text; tint is a quiet pill: ' +
+      'solid (default) is a square accent block with white text; tint is a quiet pill, on the intro card legend and the row and column labels: ' +
         'the accent at 8 % behind the text, a 1 px accent hairline at 22 %, a dot, the label in the accent colour, ' +
         'about 0.8 of labels.size, and as wide as its text (labels.badgeWidth is then a minimum).'
     ),
   badgeRadius: px(100)
     .nullable()
     .describe(
-      'labels.position row or column: corner radius of the badge in px; null (default) keeps the radius of its style.'
+      'corner radius of the badge in px; null (default) keeps the radius of its style. Reaches the intro card legend only with badgeStyle tint.'
     ),
   gap: px(200).describe('labels.position row: px between the row and the pane (default 16).'),
   position: z

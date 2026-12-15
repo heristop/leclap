@@ -673,6 +673,8 @@
         "summary": "{{ evidence.summary }}",
         "rows": "{{ evidence.cards.rows }}",
         "badges": "{{ evidence.labels.badges }}",
+        "badgeStyle": "{{ evidence.labels.badgeStyle }}",
+        "tintRadius": "{{ evidence.labels.badgeRadius }}",
         "chips": "{{ evidence.labels.chips }}",
         "beforeBadge": "{{ evidence.sides.before.badge }}",
         "afterBadge": "{{ evidence.sides.after.badge }}",

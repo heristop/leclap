@@ -5,6 +5,7 @@ import {
   FOLLOW_DEFAULTS,
   FOLLOW_SCALE,
   cursorCameraMoves,
+  heldMoves,
   type FollowInput,
   type PointerSample,
 } from '@/core/layout/cursor-camera';
@@ -241,5 +242,51 @@ describe('cursor camera', () => {
     expect(follow(track, { cues: [1], duration: 3 })[0].at).toBeCloseTo(1, 6);
     // Wanted while the caption is read (after its arrival ramp): it waits for the read to end.
     expect(follow(track, { cues: [0.6], duration: 3 })[0].at).toBeCloseTo(0.6 + RAMP + CAMERA_HOLD, 6);
+  });
+});
+
+// A comparison's hold freezes the picture: the camera does not move while it holds, and shows the whole capture, so
+// what the hold draws on the capture (highlights, spotlight, callout) lands where it is drawn.
+describe('the camera around a hold', () => {
+  const zoomed = around(500, 300);
+  const later = around(200, 600);
+  const moves = [
+    { at: 1, span: RAMP, from: WHOLE, to: zoomed },
+    { at: 4, span: RAMP, from: zoomed, to: later },
+  ];
+
+  function viewAt(list: ReturnType<typeof heldMoves>, t: number): CameraView {
+    const done = list.filter((move) => move.at + move.span <= t + 1e-9);
+
+    return done.at(-1)?.to ?? WHOLE;
+  }
+
+  it('pulls out to the whole capture by the hold, holds still through it, then goes on one hold later', () => {
+    const held = heldMoves(moves, { at: 3, span: 2 }, RAMP);
+
+    expect(held.some((move) => move.at < 5 && move.at + move.span > 3)).toBe(false);
+    expect(viewAt(held, 3)).toEqual(WHOLE);
+    expect(viewAt(held, 2)).toEqual(zoomed);
+    expect(held.at(-1)).toEqual({ at: 6, span: RAMP, from: WHOLE, to: later });
+  });
+
+  it('drops a move the hold cuts through, and leaves the moves before an unzoomed hold as they are', () => {
+    const held = heldMoves([{ at: 2.8, span: RAMP, from: WHOLE, to: zoomed }], { at: 3, span: 1 }, RAMP);
+
+    expect(held).toEqual([]);
+    expect(heldMoves(moves.slice(0, 1), { at: 0.5, span: 1 }, RAMP)).toEqual([
+      { at: 2, span: RAMP, from: WHOLE, to: zoomed },
+    ]);
+  });
+
+  it('keeps the moves chained and apart', () => {
+    const held = heldMoves(moves, { at: 2, span: 1.5 }, RAMP);
+
+    const previous = [{ at: 0, span: 0, from: WHOLE, to: WHOLE }, ...held];
+
+    for (const [index, move] of held.entries()) {
+      expect(move.from).toEqual(previous[index].to);
+      expect(move.at).toBeGreaterThanOrEqual(previous[index].at + previous[index].span);
+    }
   });
 });

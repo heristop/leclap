@@ -349,3 +349,28 @@ export function cursorCameraMoves(input: FollowInput): CameraMove[] {
 
   return scheduled(merged(intentsOf(follow, rests), input.ramp), input);
 }
+
+/**
+ * The moves of a picture that a hold freezes for `hold.span` seconds from `hold.at` (a comparison pane's): the camera
+ * is back on the whole capture when the hold starts (a pull-out of one ramp, when it was zoomed) and stays still through
+ * it, so what the hold draws on the capture lands where it is drawn; the moves after it play one hold later, the first
+ * from the whole capture. A move the hold, or the pull-out, would cut through is dropped.
+ */
+export function heldMoves(
+  moves: readonly CameraMove[],
+  hold: { at: number; span: number },
+  ramp: number
+): CameraMove[] {
+  const out = Math.max(0, hold.at - ramp);
+  const before = moves.filter((move) => move.at + move.span <= out + EPSILON);
+  const last = before.at(-1);
+  const pullOut = last && last.to.scale !== 1 ? [{ at: out, span: hold.at - out, from: last.to, to: WHOLE }] : [];
+  const after = moves.filter((move) => move.at >= hold.at - EPSILON);
+  const shifted = after.map((move, index) => ({
+    ...move,
+    at: move.at + hold.span,
+    from: index === 0 ? WHOLE : move.from,
+  }));
+
+  return [...before, ...pullOut.filter((move) => move.span > EPSILON), ...shifted];
+}

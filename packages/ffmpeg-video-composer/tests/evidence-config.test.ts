@@ -308,6 +308,8 @@ describe('the evidence block of leclap.config.json', () => {
       issuesOf(zoom({ follow: 'cursor', deadZone: 0.3, idle: 1.5, minDwell: 0.4, easing: 'spring', damping: 0.8 }))
     ).toEqual([]);
     expect(issuesOf(zoom({ follow: 'region', easing: 'ease' }))).toEqual([]);
+    expect(issuesOf(zoom({ follow: 'before' }))).toEqual([]);
+    expect(issuesOf(zoom({ follow: 'after' }))).toEqual([]);
     expect(issuesOf(zoom({ follow: 'pointer' }))).not.toEqual([]);
     expect(issuesOf(zoom({ deadZone: 0.8 }))).not.toEqual([]);
     expect(issuesOf(zoom({ idle: 0 }))).not.toEqual([]);

@@ -16,6 +16,14 @@ export interface CameraView {
   y: number;
 }
 
+/** One move of the camera: from the view it is on to the next, over `span` seconds from `at`. */
+export interface CameraMove {
+  at: number;
+  span: number;
+  from: CameraView;
+  to: CameraView;
+}
+
 /** The view at path parameter q in [0, 1] (0: the first view, 1: the second). */
 export type CameraPath = (q: number) => CameraView;
 

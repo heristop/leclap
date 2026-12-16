@@ -301,6 +301,20 @@ describe('the evidence block of leclap.config.json', () => {
     expect(properties.from).toMatchObject({ enum: ['right', 'left', 'top', 'bottom'] });
   });
 
+  it('takes a camera that follows the cursor and a spring in motion.zoom, and refuses what the layout would', () => {
+    const zoom = (value: Bag) => ({ evidence: { motion: { zoom: value } } });
+
+    expect(
+      issuesOf(zoom({ follow: 'cursor', deadZone: 0.3, idle: 1.5, minDwell: 0.4, easing: 'spring', damping: 0.8 }))
+    ).toEqual([]);
+    expect(issuesOf(zoom({ follow: 'region', easing: 'ease' }))).toEqual([]);
+    expect(issuesOf(zoom({ follow: 'pointer' }))).not.toEqual([]);
+    expect(issuesOf(zoom({ deadZone: 0.8 }))).not.toEqual([]);
+    expect(issuesOf(zoom({ idle: 0 }))).not.toEqual([]);
+    expect(issuesOf(zoom({ minDwell: 0 }))).not.toEqual([]);
+    expect(issuesOf(zoom({ damping: 0.5 }))).not.toEqual([]);
+  });
+
   it('takes the factor rule from the comparison layout: one schema, the same message', () => {
     const layout = ComparisonLayoutSchema.safeParse({
       type: 'comparison',

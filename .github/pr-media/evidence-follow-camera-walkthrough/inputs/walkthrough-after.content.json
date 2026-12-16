@@ -1,0 +1,48 @@
+{
+  "$schema": "../../../../packages/leclap-creative-kit/src/templates/evidence/evidence.content.schema.json",
+  "ticket": "EVIDENCE",
+  "summary": "The walkthrough camera follows the pointer",
+  "intro": {
+    "headline": "FOLLOW THE CURSOR"
+  },
+  "outro": {
+    "headline": "FOLLOW THE CURSOR",
+    "subtitle": "motion.zoom.follow: cursor, easing: spring"
+  },
+  "viewports": [
+    {
+      "name": "app",
+      "width": 1280,
+      "height": 720,
+      "mode": "walkthrough",
+      "clipSeconds": 12,
+      "steps": [
+        {
+          "at": 0.5,
+          "text": "The pointer heads for New project and clicks it"
+        },
+        {
+          "at": 3.5,
+          "text": "A long move: the camera pulls out, then pushes in"
+        },
+        {
+          "at": 7,
+          "text": "Idle: the camera lets go of the pointer"
+        },
+        {
+          "at": 9.8,
+          "text": "Then it follows it to Settings"
+        }
+      ],
+      "sides": [
+        {
+          "capture": "capture.mp4",
+          "cursor": "capture.cursor.json",
+          "pane": {
+            "title": "follow: cursor"
+          }
+        }
+      ]
+    }
+  ]
+}

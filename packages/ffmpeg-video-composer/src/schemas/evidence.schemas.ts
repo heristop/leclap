@@ -25,6 +25,7 @@ import {
   OUTRO_LENGTH_KEYS,
   SLATE_CARD_KEYS,
   SPOTLIGHT_PANE_KEYS,
+  ZOOM_FOLLOW_KEYS,
   ZOOM_PANE_KEYS,
 } from './evidence-slate.schemas';
 
@@ -255,8 +256,9 @@ export const EvidenceConfigSchema = group(
               .enum(['focus', 'overview-then-focus'])
               .describe('Zoom straight in, or show the whole capture first.'),
             ...ZOOM_PANE_KEYS,
+            ...ZOOM_FOLLOW_KEYS,
           },
-          'The zoom on a viewport that gives a zoom region.'
+          'The zoom on a viewport that gives a zoom region, and the camera of a walkthrough.'
         ).nullable(),
         slowmo: group(
           {

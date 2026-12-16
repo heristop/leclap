@@ -32,6 +32,7 @@ import {
   type PanePlace,
 } from './layout-comparison-focus';
 import { followMarks } from './layout-comparison-marks';
+import { followPlan, followsPointer } from './layout-comparison-camera-follow';
 import { redactedLegs, skippedPane } from './layout-comparison-redact';
 import { roundedChains, type PaneBuild } from './layout-comparison-corners';
 import { assertWipeable, wipePlaced } from './layout-comparison-wipe';
@@ -259,7 +260,9 @@ function paneContexts(layout: ComparisonLayout, rects: Rect[], env: LayoutEnv, n
   return rects.map((rect, index) => {
     const place = placeOf(layout, index, rects, env);
 
-    return { layout, index, rect, env, place, plan: focusPlan(layout, place, env, note), note };
+    const plan = followPlan(layout, place, env, note) ?? focusPlan(layout, place, env, note);
+
+    return { layout, index, rect, env, place, plan, note };
   });
 }
 
@@ -310,7 +313,8 @@ export function mapCaptureRect(
 
   if (!place.fit) return null;
 
-  const view = focusPlan(layout, place, env, ignore)?.view ?? null;
+  // A camera that follows the pointer shows the whole capture through the hold, where the graphics are drawn.
+  const view = followsPointer(layout) ? null : (focusPlan(layout, place, env, ignore)?.view ?? null);
   const [x, y, w, h] = target.rect;
 
   const mapped = mapSourceRect({ x, y, w, h }, place.fit, place.rect, view, target.inset ?? GRAPHIC_CLEARANCE);

@@ -615,6 +615,12 @@ export const APP_PARTIALS: TemplatePartial[] = [
         delay: '{{ focusDelay }}',
         padding: '{{ focusPadding }}',
         frame: '{{ focusFrame }}',
+        follow: '{{ focusTrack.value }}',
+        deadZone: '{{ focusDeadZone }}',
+        idle: '{{ focusIdle }}',
+        minDwell: '{{ focusMinDwell }}',
+        easing: '{{ focusEasing }}',
+        damping: '{{ focusDamping }}',
       },
       zoom: true,
       reveal: null,
@@ -641,12 +647,25 @@ export const APP_PARTIALS: TemplatePartial[] = [
       focusDelay: null,
       focusPadding: null,
       focusFrame: null,
+      focusFollow: 'region',
+      focusDeadZone: null,
+      focusIdle: null,
+      focusMinDwell: null,
+      focusEasing: null,
+      focusDamping: null,
+      focusTrack: {
+        $first: [
+          { $when: 'focusFollow=cursor', value: 'cursor' },
+          { $when: 'focusFollow=before', value: 'before' },
+          { $when: 'focusFollow=after', value: 'after' },
+        ],
+      },
       zoomTarget: 'region',
       focusPanes: {
         $when: ['zoomTarget=highlight', 'beforeRect', 'afterRect'],
         rects: ['{{ beforeRect }}', '{{ afterRect }}'],
       },
-      focusNone: { $when: ['!focusRect', '!focusPanes'], on: true },
+      focusNone: { $when: ['!focusRect', '!focusPanes', '!focusTrack'], on: true },
       slowmo: {
         $when: ['slowmoAt', 'slowmoSpan', 'slowmoFactor'],
         at: '{{ slowmoAt }}',
@@ -777,7 +796,11 @@ export const APP_PARTIALS: TemplatePartial[] = [
         $first: [{ $when: 'viewCursorOutline', value: '{{ viewCursorOutline }}' }, { value: '{{ cursorOutline }}' }],
       },
       cursorFollowOf: {
-        $first: [{ $when: 'viewCursorFollow', value: '{{ viewCursorFollow }}' }, { value: '{{ cursorFollow }}' }],
+        $first: [
+          { $when: 'viewCursorFollow', value: '{{ viewCursorFollow }}' },
+          { $when: ['viewportOrientation=portrait', 'portraitSkin', '!viewCursorSkin'], value: 'pointer' },
+          { value: '{{ cursorFollow }}' },
+        ],
       },
       cursorLoopOf: {
         $first: [
@@ -1744,8 +1767,44 @@ export const APP_PARTIALS: TemplatePartial[] = [
       focusDimColor: '#000000',
       focusRamp: 0.4,
       focusScale: null,
-      focusTravel: { $first: [{ $when: 'focusStyle=zoom', value: '{{ focusRamp }}' }, { value: '{{ captionFade }}' }] },
-      focusZoom: { $when: 'focusStyle=zoom', scale: '{{ focusScale }}' },
+      focusFollow: 'region',
+      focusDeadZone: null,
+      focusIdle: null,
+      focusMinDwell: null,
+      focusEasing: null,
+      focusDamping: null,
+      followOn: {
+        $first: [
+          { $when: ['focusFollow=cursor', 'cursorOn', 'steps.0'], on: true },
+          { $when: ['focusFollow=before', 'cursorOn', 'steps.0'], on: true },
+          { $when: ['focusFollow=after', 'cursorOn', 'steps.0'], on: true },
+        ],
+      },
+      focusLayer: {
+        $first: [
+          { $when: 'focusOn', on: true },
+          { $when: 'followOn', on: true },
+        ],
+      },
+      focusLook: {
+        $first: [
+          { $when: 'followOn', style: 'zoom', follow: 'cursor' },
+          { style: '{{ focusStyle }}', follow: null },
+        ],
+      },
+      focusTravel: {
+        $first: [
+          { $when: 'followOn', value: '{{ focusRamp }}' },
+          { $when: 'focusStyle=zoom', value: '{{ focusRamp }}' },
+          { value: '{{ captionFade }}' },
+        ],
+      },
+      focusZoom: {
+        $first: [
+          { $when: 'followOn', scale: '{{ focusScale }}' },
+          { $when: 'focusStyle=zoom', scale: '{{ focusScale }}' },
+        ],
+      },
       cursor: null,
       cursorOffset: -0.04,
       cursorSkin: 'arrow',
@@ -1811,7 +1870,11 @@ export const APP_PARTIALS: TemplatePartial[] = [
         $first: [{ $when: 'viewCursorOutline', value: '{{ viewCursorOutline }}' }, { value: '{{ cursorOutline }}' }],
       },
       cursorFollowOf: {
-        $first: [{ $when: 'viewCursorFollow', value: '{{ viewCursorFollow }}' }, { value: '{{ cursorFollow }}' }],
+        $first: [
+          { $when: 'viewCursorFollow', value: '{{ viewCursorFollow }}' },
+          { $when: ['viewportOrientation=portrait', 'portraitSkin', '!viewCursorSkin'], value: 'pointer' },
+          { value: '{{ cursorFollow }}' },
+        ],
       },
       cursorLoopOf: {
         $first: [

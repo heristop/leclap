@@ -497,6 +497,61 @@ describe('evidence partials: the walkthrough and the synthesis card', () => {
     expect(layout.focus.scale).toBeUndefined();
   });
 
+  it('a walkthrough that follows the cursor films it with the zoom camera, whatever the focus style', () => {
+    const variables = {
+      steps: STEPS,
+      clipSeconds: 6,
+      cursor: '/repo/pr/raw/desktop-after.cursor.json',
+      focusFollow: 'cursor',
+      focusDeadZone: 0.2,
+      focusIdle: 2,
+      focusMinDwell: 0.5,
+      focusEasing: 'spring',
+      focusDamping: 0.9,
+    };
+    const layout = (expanded(single('evidence-walkthrough', variables)).sections as Bag[])[0].layout as Bag;
+
+    expect(layout.focus).toMatchObject({
+      style: 'zoom',
+      follow: 'cursor',
+      ramp: 0.4,
+      deadZone: 0.2,
+      idle: 2,
+      minDwell: 0.5,
+      easing: 'spring',
+      damping: 0.9,
+      steps: STEPS.map((step) => ({ at: step.at })),
+    });
+  });
+
+  it('a followed, sprung walkthrough validates: its easing is the camera enum, not a motion easing', () => {
+    const variables = {
+      steps: STEPS,
+      clipSeconds: 6,
+      cursor: '/repo/pr/raw/desktop-after.cursor.json',
+      focusFollow: 'cursor',
+      focusEasing: 'spring',
+    };
+    const result = new BaseTemplateValidator().validateTemplate(single('evidence-walkthrough', variables) as never);
+
+    expect(result.errors ?? []).toEqual([]);
+  });
+
+  it('follow region, or follow cursor without a cursor, keeps the walkthrough as it was', () => {
+    const steps = [{ ...STEPS[0], focus: { x: 40, y: 40, w: 200, h: 100 } }, STEPS[1]];
+    const base = { steps, clipSeconds: 6, focusStyle: 'zoom' };
+    const plain = expanded(single('evidence-walkthrough', base));
+
+    expect(expanded(single('evidence-walkthrough', { ...base, focusFollow: 'region' }))).toEqual(plain);
+    expect((plain.sections as Bag[])[0].layout.focus.follow).toBeUndefined();
+
+    const bare = { steps: STEPS, clipSeconds: 6 };
+
+    expect(expanded(single('evidence-walkthrough', { ...bare, focusFollow: 'cursor' }))).toEqual(
+      expanded(single('evidence-walkthrough', bare))
+    );
+  });
+
   it('a spotlight walkthrough keeps the caption fade as its ramp and takes no zoom scale', () => {
     const steps = [{ ...STEPS[0], focus: { x: 40, y: 40, w: 200, h: 100 } }, STEPS[1]];
     const variables = { steps, clipSeconds: 6, focusRamp: 0.6, focusScale: 2 };
@@ -524,6 +579,52 @@ describe('evidence partials: the walkthrough and the synthesis card', () => {
       smoothing: 'medium',
       click: { effect: 'ripple', pressScale: 0.85, color: '#7C83FD' },
       idle: { after: 1.5, fade: 0.25 },
+    });
+  });
+
+  describe('a comparison camera that follows the cursor', () => {
+    const panes = {
+      beforeSource: 'before.webm',
+      afterSource: 'after.webm',
+      beforeCursor: 'raw/before.cursor.json',
+      afterCursor: 'raw/after.cursor.json',
+    };
+    const focusOf = (variables: Bag) =>
+      (
+        (expanded(single('evidence-comparison', { ...panes, ...variables })).sections as Bag[]).find(
+          (section) => (section.layout as Bag | undefined)?.type === 'comparison'
+        ) as Bag
+      ).layout.focus as Bag | undefined;
+
+    it('zooms with no rect, on the pointer, with the follow tuning', () => {
+      const variables = { focusFollow: 'after', focusIdle: 2, focusEasing: 'spring', focusDamping: 1 };
+
+      expect(focusOf(variables)).toEqual({ follow: 'after', idle: 2, easing: 'spring', damping: 1 });
+      expect(focusOf({ focusFollow: 'cursor', focusRect: [10, 10, 100, 50] })).toMatchObject({
+        follow: 'cursor',
+        rect: [10, 10, 100, 50],
+      });
+    });
+
+    it('follow region leaves the comparison as it was, and a followed one validates', () => {
+      expect(focusOf({ focusFollow: 'region', focusRect: [10, 10, 100, 50] })).toEqual(
+        focusOf({ focusRect: [10, 10, 100, 50] })
+      );
+      expect(focusOf({ focusFollow: 'region' })).toBeUndefined();
+
+      const result = new BaseTemplateValidator().validateTemplate(
+        single('evidence-comparison', { ...panes, focusFollow: 'cursor', focusEasing: 'spring' }) as never
+      );
+
+      expect(result.errors ?? []).toEqual([]);
+    });
+
+    it('a walkthrough follows its one pointer whichever pane follow names', () => {
+      const bare = { steps: STEPS, clipSeconds: 6, cursor: 'raw/a.cursor.json' };
+      const cursor = expanded(single('evidence-walkthrough', { ...bare, focusFollow: 'cursor' }));
+
+      expect(expanded(single('evidence-walkthrough', { ...bare, focusFollow: 'before' }))).toEqual(cursor);
+      expect(expanded(single('evidence-walkthrough', { ...bare, focusFollow: 'after' }))).toEqual(cursor);
     });
   });
 

@@ -21,8 +21,59 @@
     "focusDimColor": "#000000",
     "focusRamp": 0.4,
     "focusScale": null,
+    "focusFollow": "region",
+    "focusDeadZone": null,
+    "focusIdle": null,
+    "focusMinDwell": null,
+    "focusEasing": null,
+    "focusDamping": null,
+    "followOn": {
+      "$first": [
+        {
+          "$when": ["focusFollow=cursor", "cursorOn", "steps.0"],
+          "on": true
+        },
+        {
+          "$when": ["focusFollow=before", "cursorOn", "steps.0"],
+          "on": true
+        },
+        {
+          "$when": ["focusFollow=after", "cursorOn", "steps.0"],
+          "on": true
+        }
+      ]
+    },
+    "focusLayer": {
+      "$first": [
+        {
+          "$when": "focusOn",
+          "on": true
+        },
+        {
+          "$when": "followOn",
+          "on": true
+        }
+      ]
+    },
+    "focusLook": {
+      "$first": [
+        {
+          "$when": "followOn",
+          "style": "zoom",
+          "follow": "cursor"
+        },
+        {
+          "style": "{{ focusStyle }}",
+          "follow": null
+        }
+      ]
+    },
     "focusTravel": {
       "$first": [
+        {
+          "$when": "followOn",
+          "value": "{{ focusRamp }}"
+        },
         {
           "$when": "focusStyle=zoom",
           "value": "{{ focusRamp }}"
@@ -33,8 +84,16 @@
       ]
     },
     "focusZoom": {
-      "$when": "focusStyle=zoom",
-      "scale": "{{ focusScale }}"
+      "$first": [
+        {
+          "$when": "followOn",
+          "scale": "{{ focusScale }}"
+        },
+        {
+          "$when": "focusStyle=zoom",
+          "scale": "{{ focusScale }}"
+        }
+      ]
     },
     "cursor": null,
     "cursorOffset": -0.04,
@@ -168,6 +227,10 @@
         {
           "$when": "viewCursorFollow",
           "value": "{{ viewCursorFollow }}"
+        },
+        {
+          "$when": ["viewportOrientation=portrait", "portraitSkin", "!viewCursorSkin"],
+          "value": "pointer"
         },
         {
           "value": "{{ cursorFollow }}"
@@ -1701,14 +1764,20 @@
           "letterbox": "{{ letterbox }}"
         },
         "focus": {
-          "$when": "focusOn",
-          "style": "{{ focusStyle }}",
+          "$when": "focusLayer",
+          "style": "{{ focusLook.style }}",
           "steps": "{{ stepFocus }}",
           "ramp": "{{ focusTravel.value }}",
           "scale": "{{ focusZoom.scale }}",
           "color": "{{ focusPaint.value }}",
           "thickness": "{{ focusThickness }}",
-          "dim": "{{ focusDim }}"
+          "dim": "{{ focusDim }}",
+          "follow": "{{ focusLook.follow }}",
+          "deadZone": "{{ focusDeadZone }}",
+          "idle": "{{ focusIdle }}",
+          "minDwell": "{{ focusMinDwell }}",
+          "easing": "{{ focusEasing }}",
+          "damping": "{{ focusDamping }}"
         },
         "cursor": {
           "$when": "cursorOn",

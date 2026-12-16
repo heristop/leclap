@@ -38,6 +38,13 @@ describe('promptSchema', () => {
     expect(trimmed).toContain('"focus"');
   });
 
+  it('drops the comparison camera that follows the cursor and its tuning, keeping the spotlight that follows the zoom', () => {
+    expect(full).toContain('"minDwell"');
+    expect(trimmed).not.toContain('"minDwell"');
+    expect(trimmed).not.toContain('"deadZone"');
+    expect(trimmed).toMatch(/"follow":\{[^}]*"type":"boolean"/);
+  });
+
   it('drops the walkthrough layout and its focus styles: a one-shot generation has no capture to explain', () => {
     const layouts = (schema: unknown) =>
       (

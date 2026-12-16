@@ -40,8 +40,14 @@ The video is an intro card, one comparison **or one walkthrough** per viewport, 
        {
          "name": "desktop",
          "sides": [
-           { "capture": "raw/before.webm", "pane": { "title": "A link nobody sees" } },
-           { "capture": "raw/after.webm", "pane": { "title": "One obvious button" } }
+           {
+             "capture": "raw/before.webm",
+             "pane": { "title": "A link nobody sees" }
+           },
+           {
+             "capture": "raw/after.webm",
+             "pane": { "title": "One obvious button" }
+           }
          ]
        }
      ]
@@ -200,7 +206,14 @@ A capture shorter than `trim + clipSeconds`, or two captures of different sizes 
 A real capture may show an email, a token or a customer name. `viewports[].sides[].redact` lists up to 8 regions that the video shows pixelated, on comparisons and on walkthroughs:
 
 ```json
-{ "sides": [{ "capture": "raw/after.webm", "redact": [{ "x": 820, "y": 96, "w": 300, "h": 28 }] }] }
+{
+  "sides": [
+    {
+      "capture": "raw/after.webm",
+      "redact": [{ "x": 820, "y": 96, "w": 300, "h": 28 }]
+    }
+  ]
+}
 ```
 
 - **Capture pixels.** The rects are in the pixels of the capture itself (integers, `w` and `h` at least 1), whatever size the pane or the frame draws it at, so a letterboxed capture is redacted where the pixels are.
@@ -214,7 +227,11 @@ A real capture may show an email, a token or a customer name. `viewports[].sides
 `viewports[].reveal: "wipe"` replaces the two side-by-side panes with one. The before shows first; a divider then sweeps across the pane (from right to left unless told otherwise) and uncovers the after in its wake. It helps when the change is a few pixels in one place (a colour, a shift, a missing border) that is hard to find by looking from one pane to the other. It suits landscape captures: the single pane takes the room of both, so a portrait capture is letterboxed heavily inside it.
 
 ```json
-{ "name": "desktop", "reveal": "wipe", "sides": [{ "capture": "raw/before.webm" }, { "capture": "raw/after.webm" }] }
+{
+  "name": "desktop",
+  "reveal": "wipe",
+  "sides": [{ "capture": "raw/before.webm" }, { "capture": "raw/after.webm" }]
+}
 ```
 
 - **Direction.** The after enters from the right by default: the edge sweeps right to left. `motion.wipe.from` in `leclap.config.json` sets it for every wipe (`right`, `left`, `top` or `bottom`), and `viewports[].wipeFrom` turns one viewport. From `top` or `bottom` the edge sweeps along the height; the labels stay above the pane either way. The edge crosses the capture itself, not the letterbox around it, so the whole sweep plays over the picture.
@@ -257,7 +274,11 @@ A comparison needs a before. When there is nothing meaningful to compare (a bran
   ],
   "synthesis": {
     "title": "In short",
-    "points": ["Add to cart is a real button", "It opens the drawer", "Check out takes one click"]
+    "points": [
+      "Add to cart is a real button",
+      "It opens the drawer",
+      "Check out takes one click"
+    ]
   }
 }
 ```
@@ -297,9 +318,17 @@ Give a step a `focus` to point at a region of the capture while its caption show
   "mode": "walkthrough",
   "clipSeconds": 7,
   "steps": [
-    { "at": 0.5, "text": "Add to cart is now one obvious button", "focus": { "x": 820, "y": 410, "w": 240, "h": 64 } },
+    {
+      "at": 0.5,
+      "text": "Add to cart is now one obvious button",
+      "focus": { "x": 820, "y": 410, "w": 240, "h": 64 }
+    },
     { "at": 2.5, "text": "The cart drawer opens in place" },
-    { "at": 5, "text": "Check out is a single click away", "focus": { "x": 960, "y": 600, "w": 260, "h": 72 } }
+    {
+      "at": 5,
+      "text": "Check out is a single click away",
+      "focus": { "x": 960, "y": 600, "w": 260, "h": 72 }
+    }
   ],
   "sides": [{ "capture": "captures/tour.mp4" }]
 }
@@ -308,6 +337,22 @@ Give a step a `focus` to point at a region of the capture while its caption show
 The spotlight eases in with the step's caption, over the caption's own 0.3 s fade: the capture dims around the region, and the lit hole, its edge feathered, settles onto it from slightly larger. It holds there until the next step, then the hole glides to the next step's region on the same curve as the zoom camera. During a step without a `focus` (step 2 above) the whole capture shows: the dim lifts in 0.2 s, most of it at once, and comes back at the next region; it never glides across the frame. The last mark releases the same way just before the clip ends, rather than cutting with it, even when its step sits close to the end. The feather and the highlight's soft corners come in over two samples (at 30 fps, two frames) once the mark has settled. The look is `motion.focus`: `spotlight` (the default, dimmed by `motion.spotlight.dim` in `motion.spotlight.color`), `highlight` (a box in `highlight.afterColor`, `highlight.thickness` px thick) or `zoom` (see below). `motion.spotlight: null` does not switch the walkthrough spotlight off: it keeps 0.5 and black, so choose `highlight` to avoid the dim. A walkthrough with no `focus` on any step renders exactly as before.
 
 With `motion.focus: zoom` nothing is drawn over the capture: a camera moves onto each step's region instead, over `motion.zoom.ramp` (0.4 s by default, eased in and out), to `motion.zoom.scale` or the factor that fits the region (at most 4). The zoom keeps the region where it sits on screen as it grows, at one perceived speed. It holds there until the next step, pulls out, travels and pushes back in from one region to the next, and pulls back to the whole capture at a step without a `focus` and, like the marks, just before the clip ends. A capture past 8192 px a side is not zoomed. The zoom films the redacted capture, so a region over a `redact` rect magnifies the mosaic. Each step needs more than the ramp before the next step and before the end of the clip, and the ramp itself must be above 0 and at most 2 s (`evidence_focus_ramp`). `motion.zoom: null` switches off the comparison zoom only; the walkthrough zoom then fits each region in 0.4 s.
+
+### Follow the cursor
+
+With `"motion": { "zoom": { "follow": "cursor" } }` a walkthrough with a cursor (a recorded track, or one synthesized from the steps) is filmed by a camera that follows the pointer, whatever `motion.focus` says:
+
+- **Push in.** Where the pointer slows down (under 5 % of the capture width a second) for `motion.zoom.minDwell` seconds after it moved, or where it clicks, the camera pushes in to `motion.zoom.scale` (2 when it names none) around it, over `motion.zoom.ramp`. A pointer that never moves gives no move.
+- **Hold, pan or pull out.** While the pointer stays within the dead zone (`motion.zoom.deadZone` of the window from its centre, on each axis) the view holds. When it leaves it, the camera pans at the same zoom if the whole travel fits in the window, and otherwise pulls out to the whole capture and pushes back in where the pointer stops.
+- **Let go.** After `motion.zoom.idle` seconds without a move or a click, and before the clip ends, the camera pulls back to the whole capture.
+- **Read first.** A view is held 1 s at least. A move wanted within the ramp after a step's caption arrives starts with it; none runs in the second after that, while the caption is read: it waits.
+- **Bounded.** Moves wanted closer together than the ramp merge into the later one, and a clip makes 12 at most. Every view is the window centred on the pointer, slid inside the capture.
+
+**In a comparison.** `follow: "cursor"` gives each pane of a compared viewport a camera that follows its own `beforeCursor` / `afterCursor` track by the same rules, without a `zoom` region; `follow: "before"` or `"after"` makes both panes follow that side's track, so the two cameras move together. The camera does not move during `motion.hold`: it is back on the whole capture when the hold starts and stays there, so the highlights and the callout sit where they are drawn, then goes on. A pane without a track keeps the `zoom` region.
+
+**Steps and the cursor.** The rule is simple: the cursor wins. With `follow: cursor`, a step's `focus` no longer places the camera and draws no mark; it still leads a synthesized pointer (with `cursor.synthesize`), which glides to the region and clicks it, so the camera ends up there anyway. A walkthrough without a cursor keeps the step regions (`[walkthrough_follow_unavailable]` at render).
+
+`motion.zoom.easing: "spring"` settles every move of the walkthrough camera, followed or not, like a damped spring (`motion.zoom.damping`, 0.8 by default, about 1.5 % overshoot; under 0.75 is refused, from 1 it does not overshoot). `zoompan` keeps the window inside the capture, so an overshoot never shows past its edge. Left at `region` and `ease`, the render is the same, byte for byte.
 
 With a `focus`, the walkthrough is laid out by the engine's [`walkthrough` layout](./template-configuration.md#walkthrough-layout), which needs the capture size: a host that cannot probe the capture draws the plain capture and prints a `[walkthrough_focus_unavailable]` warning. A `redact` on the same capture still stops the render when it cannot be applied. A region past the capture is the `evidence_rect_outside_capture` warning at `leclap validate`, and stops the render with `walkthrough_rect_outside_source`. A capture shorter than `trim` plus `clipSeconds` is the `walkthrough_capture_too_short` warning at `leclap validate`, and the `[walkthrough_source_too_short]` warning at render: the tail freezes on the last frame.
 
@@ -326,14 +371,23 @@ A screen recording made by Playwright never shows the mouse pointer, so a walkth
   "name": "desktop",
   "mode": "walkthrough",
   "steps": [{ "at": 0.8, "text": "Add a clip from the project card" }],
-  "sides": [{ "capture": "raw/desktop-after.webm", "cursor": "raw/desktop-after.cursor.json" }]
+  "sides": [
+    {
+      "capture": "raw/desktop-after.webm",
+      "cursor": "raw/desktop-after.cursor.json"
+    }
+  ]
 }
 ```
 
 The track is a JSON file in capture pixels, written by `leclap capture --cursor` (see [Record the captures](#record-the-captures)) or by any tool that writes the same format:
 
 ```json
-{ "version": 1, "size": [1024, 768], "events": [{ "t": 0.62, "x": 512.5, "y": 300, "type": "move" }] }
+{
+  "version": 1,
+  "size": [1024, 768],
+  "events": [{ "t": 0.62, "x": 512.5, "y": 300, "type": "move" }]
+}
 ```
 
 An event may carry `kind` (`arrow`, `hand` or `ibeam`): the page cursor from that event on. The recipe records it where it changes, from the computed `cursor` of the element under the pointer (a text field, editable text, or a glyph of selectable page text is `ibeam`, as a browser shows it although the computed cursor stays `auto`; a link or a `pointer` cursor is `hand`; text inside a link or a button, or with `user-select: none`, keeps its own cursor); `evidence.cursor.follow: page` draws it.
@@ -377,8 +431,16 @@ A capture recorded without a pointer track gets no cursor, even when every step 
       "name": "desktop",
       "mode": "walkthrough",
       "steps": [
-        { "at": 0.8, "text": "Pick a project", "focus": { "x": 80, "y": 120, "w": 360, "h": 90 } },
-        { "at": 3, "text": "Open the editor", "focus": { "x": 620, "y": 420, "w": 220, "h": 60 } }
+        {
+          "at": 0.8,
+          "text": "Pick a project",
+          "focus": { "x": 80, "y": 120, "w": 360, "h": 90 }
+        },
+        {
+          "at": 3,
+          "text": "Open the editor",
+          "focus": { "x": 620, "y": 420, "w": 220, "h": 60 }
+        }
       ],
       "sides": [{ "capture": "raw/desktop-after.webm" }]
     }
@@ -448,7 +510,9 @@ Each pane draws its own cursor on its capture after the slow motion and before t
   "mode": "walkthrough",
   "cursor": { "skin": "arrow-light", "follow": "page", "loop": 0.6 },
   "steps": [{ "at": 0.8, "text": "Open the project from the sidebar" }],
-  "sides": [{ "capture": "raw/sidebar.webm", "cursor": "raw/sidebar.cursor.json" }]
+  "sides": [
+    { "capture": "raw/sidebar.webm", "cursor": "raw/sidebar.cursor.json" }
+  ]
 }
 ```
 
@@ -470,7 +534,13 @@ A key the viewport leaves out keeps the house value. `skin: "none"` wins over `v
 `cursor.skin` takes your own image instead of a built-in sprite: `{ "image": "<path>", "hotspot": [x, y] }`, the hotspot being the pixel that points, in image pixels from the top-left corner.
 
 ```json
-{ "evidence": { "cursor": { "skin": { "image": "assets/cursors/pen.png", "hotspot": [3, 2] } } } }
+{
+  "evidence": {
+    "cursor": {
+      "skin": { "image": "assets/cursors/pen.png", "hotspot": [3, 2] }
+    }
+  }
+}
 ```
 
 - **Where it is read from.** In `leclap.config.json` the path is relative to the project root; at the top level of `content.json` (`"cursor": { "skin": { … } }`), relative to the content file, and it wins over the house one. `leclap validate` and `leclap render` read it like a pointer track: inside the project only (a missing file and one outside the project, through a link or not, get the same `cursor_skin_unreadable` message), read once (a regular file, never a FIFO or a link swapped in after the check), at most 1 MB. Every check then runs on those bytes: a PNG or a still WebP, its size taken from the chunk FFmpeg decodes (a WebP whose extended header gives another size than its bitstream is refused), 1 to 512 px a side. A URL, an SVG, an animated PNG or an animated WebP (its flag or its animation chunks) is refused. The engine never opens the path: the CLI writes the checked bytes to a plain-named copy in a private temp folder (`cursor-<hash>.png` or `.webp`, so a `%d` in the name is never read as an image sequence) and hands it that copy, which FFmpeg reads by its type alone, frames capped at 512 x 512 pixels. A viewport that hides its cursor or sets a built-in skin of its own needs no image: when every shown viewport does, the house image is not read at all.
@@ -685,30 +755,36 @@ Frame 0 of the video is the drawn intro card, which inline players show before p
 
 ### Motion
 
-| Key                       | Type                                   | Default         | Effect                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| ------------------------- | -------------------------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `motion.hold`             | number, above 0 to 10 \| `null`        | `2.4`           | Seconds every comparison freezes on the change; `null`: no hold                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `motion.zoom`             | object \| `null`                       | on              | The zoom of a viewport that gives a `zoom` region; `null` switches every zoom off                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `motion.zoom.ramp`        | number, 0 to 5                         | `0.4`           | Seconds of the zoom in and out. The zoom runs from the start of the hold to its end                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `motion.zoom.scale`       | number, 1 to 4 \| `null`               | fits the region | Zoom factor                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `motion.zoom.mode`        | `focus` \| `overview-then-focus`       | `focus`         | Zoom straight in, or play the whole capture once first (adds `clipSeconds` to the comparison)                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `motion.slowmo`           | object \| `null`                       | on              | The slow motion of a viewport that gives a `slowmo` window; `null` switches it off                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `motion.slowmo.factor`    | number, above 0 to 4, not 1            | `0.5`           | Playback speed of the slow passage: `0.5` is half speed                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `motion.spotlight`        | object \| `null`                       | on              | The spotlight of a viewport that gives a `spotlight` region; `null` switches it off                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `motion.spotlight.dim`    | number, between 0 and 1                | `0.5`           | Darkness around the region                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `motion.spotlight.color`  | colour                                 | black           | Colour of the dimming                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `motion.zoom.target`      | `region` \| `highlight`                | `region`        | `region`: the `zoom` of the viewport, shared by both panes. `highlight`: each pane zooms on its own highlight                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `motion.zoom.delay`       | number, 0 to 10                        | none            | Seconds the hold shows the whole capture before the zoom; the zoom then ramps in and out inside the hold (`delay` + 2 × `ramp` within the hold)                                                                                                                                                                                                                                                                                                                                                                         |
-| `motion.zoom.padding`     | number, 0 to 400                       | none            | Px of the pane kept around the region: `scale` becomes the most the zoom reaches                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `motion.zoom.frame`       | `capture` \| `pane`                    | `capture`       | `capture`: zoom inside the fitted capture. `pane`: zoom the whole pane, letterbox included, its centre moving to the region                                                                                                                                                                                                                                                                                                                                                                                             |
-| `motion.spotlight.target` | `region` \| `highlight`                | `region`        | `region`: the `spotlight` of the viewport. `highlight`: each pane lit around its own highlight                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `motion.spotlight.follow` | boolean                                | `false`         | Dim on the capture for the whole hold, moving with the zoom (no fade)                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `motion.focus`            | `highlight` \| `spotlight` \| `zoom`   | `spotlight`     | How a walkthrough points at the region of each step that gives a `focus`: `spotlight` dims the rest of the capture (`motion.spotlight.dim`, `motion.spotlight.color`) around a hole that eases in with the caption and glides to the next region; `highlight` frames it with a box in `highlight.afterColor` and `highlight.thickness` that does the same; `zoom` moves a camera onto the region over `motion.zoom.ramp` at `motion.zoom.scale`, then on to the next region ([Point at each step](#point-at-each-step)) |
-| `motion.wipe.from`        | `right` \| `left` \| `top` \| `bottom` | `right`         | The edge the after of a `reveal: "wipe"` viewport enters from; `viewports[].wipeFrom` turns one viewport                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `motion.wipe.duration`    | number, above 0 to 10                  | `0.8`           | Seconds the edge takes to cross the capture, at most half the hold                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `motion.wipe.ease`        | `in-out` \| `out` \| `linear`          | `in-out`        | How the edge moves: slow, fast, soft; fast then settling; or even                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `motion.wipe.handle`      | boolean                                | `true`          | A round knob with two chevrons on the divider, a third of the way across                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `motion.wipe.color`       | colour                                 | white           | Colour of the divider and the knob                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Key                       | Type                                        | Default         | Effect                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ------------------------- | ------------------------------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `motion.hold`             | number, above 0 to 10 \| `null`             | `2.4`           | Seconds every comparison freezes on the change; `null`: no hold                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `motion.zoom`             | object \| `null`                            | on              | The zoom of a viewport that gives a `zoom` region; `null` switches every zoom off                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `motion.zoom.ramp`        | number, 0 to 5                              | `0.4`           | Seconds of the zoom in and out. The zoom runs from the start of the hold to its end                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `motion.zoom.scale`       | number, 1 to 4 \| `null`                    | fits the region | Zoom factor                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `motion.zoom.mode`        | `focus` \| `overview-then-focus`            | `focus`         | Zoom straight in, or play the whole capture once first (adds `clipSeconds` to the comparison)                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `motion.slowmo`           | object \| `null`                            | on              | The slow motion of a viewport that gives a `slowmo` window; `null` switches it off                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `motion.slowmo.factor`    | number, above 0 to 4, not 1                 | `0.5`           | Playback speed of the slow passage: `0.5` is half speed                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `motion.spotlight`        | object \| `null`                            | on              | The spotlight of a viewport that gives a `spotlight` region; `null` switches it off                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `motion.spotlight.dim`    | number, between 0 and 1                     | `0.5`           | Darkness around the region                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `motion.spotlight.color`  | colour                                      | black           | Colour of the dimming                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `motion.zoom.target`      | `region` \| `highlight`                     | `region`        | `region`: the `zoom` of the viewport, shared by both panes. `highlight`: each pane zooms on its own highlight                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `motion.zoom.delay`       | number, 0 to 10                             | none            | Seconds the hold shows the whole capture before the zoom; the zoom then ramps in and out inside the hold (`delay` + 2 × `ramp` within the hold)                                                                                                                                                                                                                                                                                                                                                                         |
+| `motion.zoom.padding`     | number, 0 to 400                            | none            | Px of the pane kept around the region: `scale` becomes the most the zoom reaches                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `motion.zoom.frame`       | `capture` \| `pane`                         | `capture`       | `capture`: zoom inside the fitted capture. `pane`: zoom the whole pane, letterbox included, its centre moving to the region                                                                                                                                                                                                                                                                                                                                                                                             |
+| `motion.zoom.follow`      | `region` \| `cursor` \| `before` \| `after` | `region`        | What the zoom camera follows: the step regions or the zoom region, or the pointer; in a comparison `before`/`after` share one side's track ([Follow the cursor](#follow-the-cursor))                                                                                                                                                                                                                                                                                                                                    |
+| `motion.zoom.deadZone`    | number, above 0 to 0.5                      | `0.3`           | `follow: cursor`: how far the pointer moves from the window centre, as a share of the window on each axis, before the camera moves                                                                                                                                                                                                                                                                                                                                                                                      |
+| `motion.zoom.idle`        | number, above 0 to 10                       | `1.5`           | `follow: cursor`: seconds without a move or a click before the camera pulls back to the whole capture                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `motion.zoom.minDwell`    | number, above 0 to 5                        | `0.4`           | `follow: cursor`: seconds the pointer stays slow before the camera pushes in; a click pushes in at once                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `motion.zoom.easing`      | `ease` \| `spring`                          | `ease`          | How the walkthrough camera, or a comparison camera that follows the cursor, moves: eased in and out on a cubic, or settled like a spring (under 3 % overshoot)                                                                                                                                                                                                                                                                                                                                                          |
+| `motion.zoom.damping`     | number, 0.75 to 2                           | `0.8`           | The spring's damping ratio: 0.8 overshoots about 1.5 %, 1 and above not at all                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `motion.spotlight.target` | `region` \| `highlight`                     | `region`        | `region`: the `spotlight` of the viewport. `highlight`: each pane lit around its own highlight                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `motion.spotlight.follow` | boolean                                     | `false`         | Dim on the capture for the whole hold, moving with the zoom (no fade)                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `motion.focus`            | `highlight` \| `spotlight` \| `zoom`        | `spotlight`     | How a walkthrough points at the region of each step that gives a `focus`: `spotlight` dims the rest of the capture (`motion.spotlight.dim`, `motion.spotlight.color`) around a hole that eases in with the caption and glides to the next region; `highlight` frames it with a box in `highlight.afterColor` and `highlight.thickness` that does the same; `zoom` moves a camera onto the region over `motion.zoom.ramp` at `motion.zoom.scale`, then on to the next region ([Point at each step](#point-at-each-step)) |
+| `motion.wipe.from`        | `right` \| `left` \| `top` \| `bottom`      | `right`         | The edge the after of a `reveal: "wipe"` viewport enters from; `viewports[].wipeFrom` turns one viewport                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `motion.wipe.duration`    | number, above 0 to 10                       | `0.8`           | Seconds the edge takes to cross the capture, at most half the hold                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `motion.wipe.ease`        | `in-out` \| `out` \| `linear`               | `in-out`        | How the edge moves: slow, fast, soft; fast then settling; or even                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `motion.wipe.handle`      | boolean                                     | `true`          | A round knob with two chevrons on the divider, a third of the way across                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `motion.wipe.color`       | colour                                      | white           | Colour of the divider and the knob                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 
 ### Redact
 
@@ -720,27 +796,27 @@ Frame 0 of the video is the drawn intro card, which inline players show before p
 
 The look of the cursor a walkthrough or a compare pane draws from a side's `cursor` track (see [Draw the cursor](#draw-the-cursor)); one look for the whole video.
 
-| Key                       | Type                                                                                                             | Default                          | Effect                                                                                                                                                                                                                                                                                                                     |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cursor.skin`             | `arrow` \| `arrow-light` \| `arrow-bold` \| `arrow-sketch` \| `hand` \| `dot` \| `ibeam` \| `{ image, hotspot }` | `arrow`                          | The sprite: the pointer arrow; `arrow-light`, white on a dark rim for a dark interface; `arrow-bold`, larger with a thick outline; `arrow-sketch`, drawn in pen strokes; a pointing hand; a round dot; or a text I-beam, each drawn at render time. Or your own image: see [Bring your own cursor](#bring-your-own-cursor) |
-| `cursor.portraitSkin`     | same as `cursor.skin`, or `null`                                                                                 | `null`                           | The sprite for a viewport with `"orientation": "portrait"`. A viewport's own `cursor.skin` wins over it, then this, then `cursor.skin`. `null`: portrait viewports use `cursor.skin`. `evidence-house` sets `dot`, a touch dot                                                                                             |
-| `cursor.follow`           | `pointer` \| `page`                                                                                              | `pointer`                        | `page`: the page cursor the capture recorded picks the sprite (the skin over a plain page, the hand over a link, the I-beam over text), cut on the frame it changes                                                                                                                                                        |
-| `cursor.size`             | number, 0.5 to 4                                                                                                 | `1`                              | The size against the default: 28 capture pixels tall, scaled with the capture like the page it points at, and never under 18 px in the video                                                                                                                                                                               |
-| `cursor.color`            | colour                                                                                                           | the skin's own                   | The fill of the sprite: `#111111`, or `#ffffff` for the light, bold and sketch arrows                                                                                                                                                                                                                                      |
-| `cursor.outline`          | colour                                                                                                           | the skin's own                   | The rim around it: `#ffffff`, or `#111111` for the light and bold arrows and `#1d1d1f` for the sketch                                                                                                                                                                                                                      |
-| `cursor.shadow`           | boolean                                                                                                          | `true`                           | A soft drop shadow under the sprite (the ripple ring has none)                                                                                                                                                                                                                                                             |
-| `cursor.smoothing`        | `off` \| `low` \| `medium` \| `high`                                                                             | `medium`                         | How much the spring smooths the recorded path: `off` follows the track as recorded, `high` glides the most                                                                                                                                                                                                                 |
-| `cursor.click.effect`     | `ripple` \| `none`                                                                                               | `ripple`                         | The ring that grows and fades around each click; `none` keeps only the press                                                                                                                                                                                                                                               |
-| `cursor.click.pressScale` | number, 0.5 to 1                                                                                                 | `0.85`                           | How small the cursor gets on a press; `1` switches the press off                                                                                                                                                                                                                                                           |
-| `cursor.click.color`      | colour                                                                                                           | `#7C83FD`                        | The colour of the ripple ring                                                                                                                                                                                                                                                                                              |
-| `cursor.click.sound`      | `true` \| `{ volume }`                                                                                           | off                              | A soft click at each press of the drawn cursor, generated by the engine: `true` plays it at about -24 dBFS, `{ volume }` (0.01 to 1) sets its peak. A viewport's `cursor.click.sound` (`on` or `off`) overrides it both ways (see [Sound](#sound-clicks-and-a-music-bed))                                                  |
-| `cursor.idle`             | `{ after, fade }` \| `false`                                                                                     | `{ "after": 1.5, "fade": 0.25 }` | The cursor fades out over `fade` seconds once it has not moved for `after` seconds; `false` keeps it on screen                                                                                                                                                                                                             |
-| `cursor.loop`             | boolean \| `{ duration }`                                                                                        | `false`                          | Glide back to the first position over the last `duration` seconds of the clip (0.1 to 5, default 0.6), so the clip loops                                                                                                                                                                                                   |
-|                           | `cursor.hold`                                                                                                    | `keep` \| `fade`                 | `keep`                                                                                                                                                                                                                                                                                                                     | What a compare pane's pointer does while the hold freezes the picture. `keep` leaves it on; the frozen frame never carries a click ripple or a pressed pointer. `fade` draws the pointer on the held picture instead: it fades out over about 0.25 s as the hold starts, stays hidden through it and fades back in as the capture plays on (a press after the hold then clicks where it lands). A walkthrough has no hold. |
-| `cursor.motionBlur`       | boolean \| `{ threshold }`                                                                                       | `false`                          | A trail of three fading ghosts behind a move at or past `threshold` output pixels a frame (2 to 200, default 12), for at most 24 fast moves a clip                                                                                                                                                                         |
-| `cursor.offset`           | seconds, -2 to 2                                                                                                 | `-0.04`                          | Shifts the track against the capture: negative draws each event earlier. The default makes up for the recipe logging a move after the frame that shows it                                                                                                                                                                  |
-| `cursor.visible`          | boolean                                                                                                          | `true`                           | `false` draws no cursor in any viewport, whatever the tracks, with no warning                                                                                                                                                                                                                                              |
-| `cursor.synthesize`       | boolean                                                                                                          | `false`                          | A walkthrough viewport with focus steps and no cursor track gets a cursor made from them: it glides to each region and clicks it (see [Synthesize the cursor from the steps](#synthesize-the-cursor-from-the-steps)); a recorded track wins                                                                                |
+| Key                       | Type                                                                                                             | Default                          | Effect                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cursor.skin`             | `arrow` \| `arrow-light` \| `arrow-bold` \| `arrow-sketch` \| `hand` \| `dot` \| `ibeam` \| `{ image, hotspot }` | `arrow`                          | The sprite: the pointer arrow; `arrow-light`, white on a dark rim for a dark interface; `arrow-bold`, larger with a thick outline; `arrow-sketch`, drawn in pen strokes; a pointing hand; a round dot; or a text I-beam, each drawn at render time. Or your own image: see [Bring your own cursor](#bring-your-own-cursor)                                                                                                 |
+| `cursor.portraitSkin`     | same as `cursor.skin`, or `null`                                                                                 | `null`                           | The sprite for a viewport with `"orientation": "portrait"`. A viewport's own `cursor.skin` wins over it, then this, then `cursor.skin`. `null`: portrait viewports use `cursor.skin`. Where it applies, `follow: "page"` does not swap in the hand or I-beam (a phone has no hover); the viewport's own `cursor.follow` still wins. `evidence-house` sets `dot`, a touch dot                                               |
+| `cursor.follow`           | `pointer` \| `page`                                                                                              | `pointer`                        | `page`: the page cursor the capture recorded picks the sprite (the skin over a plain page, the hand over a link, the I-beam over text), cut on the frame it changes                                                                                                                                                                                                                                                        |
+| `cursor.size`             | number, 0.5 to 4                                                                                                 | `1`                              | The size against the default: 28 capture pixels tall, scaled with the capture like the page it points at, and never under 18 px in the video                                                                                                                                                                                                                                                                               |
+| `cursor.color`            | colour                                                                                                           | the skin's own                   | The fill of the sprite: `#111111`, or `#ffffff` for the light, bold and sketch arrows                                                                                                                                                                                                                                                                                                                                      |
+| `cursor.outline`          | colour                                                                                                           | the skin's own                   | The rim around it: `#ffffff`, or `#111111` for the light and bold arrows and `#1d1d1f` for the sketch                                                                                                                                                                                                                                                                                                                      |
+| `cursor.shadow`           | boolean                                                                                                          | `true`                           | A soft drop shadow under the sprite (the ripple ring has none)                                                                                                                                                                                                                                                                                                                                                             |
+| `cursor.smoothing`        | `off` \| `low` \| `medium` \| `high`                                                                             | `medium`                         | How much the spring smooths the recorded path: `off` follows the track as recorded, `high` glides the most                                                                                                                                                                                                                                                                                                                 |
+| `cursor.click.effect`     | `ripple` \| `none`                                                                                               | `ripple`                         | The ring that grows and fades around each click; `none` keeps only the press                                                                                                                                                                                                                                                                                                                                               |
+| `cursor.click.pressScale` | number, 0.5 to 1                                                                                                 | `0.85`                           | How small the cursor gets on a press; `1` switches the press off                                                                                                                                                                                                                                                                                                                                                           |
+| `cursor.click.color`      | colour                                                                                                           | `#7C83FD`                        | The colour of the ripple ring                                                                                                                                                                                                                                                                                                                                                                                              |
+| `cursor.click.sound`      | `true` \| `{ volume }`                                                                                           | off                              | A soft click at each press of the drawn cursor, generated by the engine: `true` plays it at about -24 dBFS, `{ volume }` (0.01 to 1) sets its peak. A viewport's `cursor.click.sound` (`on` or `off`) overrides it both ways (see [Sound](#sound-clicks-and-a-music-bed))                                                                                                                                                  |
+| `cursor.idle`             | `{ after, fade }` \| `false`                                                                                     | `{ "after": 1.5, "fade": 0.25 }` | The cursor fades out over `fade` seconds once it has not moved for `after` seconds; `false` keeps it on screen                                                                                                                                                                                                                                                                                                             |
+| `cursor.loop`             | boolean \| `{ duration }`                                                                                        | `false`                          | Glide back to the first position over the last `duration` seconds of the clip (0.1 to 5, default 0.6), so the clip loops                                                                                                                                                                                                                                                                                                   |
+| `cursor.hold`             | `keep` \| `fade`                                                                                                 | `keep`                           | What a compare pane's pointer does while the hold freezes the picture. `keep` leaves it on; the frozen frame never carries a click ripple or a pressed pointer. `fade` draws the pointer on the held picture instead: it fades out over about 0.25 s as the hold starts, stays hidden through it and fades back in as the capture plays on (a press after the hold then clicks where it lands). A walkthrough has no hold. |
+| `cursor.motionBlur`       | boolean \| `{ threshold }`                                                                                       | `false`                          | A trail of three fading ghosts behind a move at or past `threshold` output pixels a frame (2 to 200, default 12), for at most 24 fast moves a clip                                                                                                                                                                                                                                                                         |
+| `cursor.offset`           | seconds, -2 to 2                                                                                                 | `-0.04`                          | Shifts the track against the capture: negative draws each event earlier. The default makes up for the recipe logging a move after the frame that shows it                                                                                                                                                                                                                                                                  |
+| `cursor.visible`          | boolean                                                                                                          | `true`                           | `false` draws no cursor in any viewport, whatever the tracks, with no warning                                                                                                                                                                                                                                                                                                                                              |
+| `cursor.synthesize`       | boolean                                                                                                          | `false`                          | A walkthrough viewport with focus steps and no cursor track gets a cursor made from them: it glides to each region and clicks it (see [Synthesize the cursor from the steps](#synthesize-the-cursor-from-the-steps)); a recorded track wins                                                                                                                                                                                |
 
 ## The LeClap house look
 
@@ -760,7 +836,11 @@ The look of the cursor a walkthrough or a compare pane draws from a side's `curs
   "outro": { "summary": true },
   "cursor": { "portraitSkin": "dot" },
   "audio": { "clap": { "at": "end - 1", "volume": 0.2 } },
-  "header": { "product": null, "viewport": false, "signature": "Made with LeClap" },
+  "header": {
+    "product": null,
+    "viewport": false,
+    "signature": "Made with LeClap"
+  },
   "labels": { "position": "row" },
   "callout": { "delay": 0.15 },
   "text": { "descWeight": 300, "descLeading": 28, "descLines": 2 },
@@ -768,7 +848,13 @@ The look of the cursor a walkthrough or a compare pane draws from a side's `curs
   "theme": { "card": "#1d1e21", "labelFont": "Oswald" },
   "poster": {
     "style": "player",
-    "player": { "background": "#0c0d11", "disc": ["#9298fb", "#ffa8bf"], "holes": "#323337", "arrow": true, "…": "…" }
+    "player": {
+      "background": "#0c0d11",
+      "disc": ["#9298fb", "#ffa8bf"],
+      "holes": "#323337",
+      "arrow": true,
+      "…": "…"
+    }
   }
 }
 ```
@@ -802,7 +888,12 @@ The look of the cursor a walkthrough or a compare pane draws from a side's `curs
     }
   },
   "watermark": null,
-  "cornerMark": { "url": "assets/brand/mark.png", "position": [32, 32], "width": 56, "opacity": 0.9 }
+  "cornerMark": {
+    "url": "assets/brand/mark.png",
+    "position": [32, 32],
+    "width": 56,
+    "opacity": 0.9
+  }
 }
 ```
 
@@ -832,8 +923,14 @@ No project file. One viewport, the defaults everywhere: the light theme, a 2.4 s
     {
       "name": "desktop",
       "sides": [
-        { "capture": "raw/before.webm", "pane": { "title": "A link nobody sees" } },
-        { "capture": "raw/after.webm", "pane": { "title": "One obvious button" } }
+        {
+          "capture": "raw/before.webm",
+          "pane": { "title": "A link nobody sees" }
+        },
+        {
+          "capture": "raw/after.webm",
+          "pane": { "title": "One obvious button" }
+        }
       ]
     }
   ]
@@ -970,13 +1067,19 @@ A repository with its own brand, fonts, colours, wording and motion, a desktop a
           "capture": "raw/mobile-before.webm",
           "highlight": { "x": 24, "y": 560, "w": 340, "h": 60 },
           "callout": "Below the fold",
-          "pane": { "title": "Hidden under the copy", "desc": "The link sits below the fold on a phone." }
+          "pane": {
+            "title": "Hidden under the copy",
+            "desc": "The link sits below the fold on a phone."
+          }
         },
         {
           "capture": "raw/mobile-after.webm",
           "highlight": { "x": 24, "y": 520, "w": 340, "h": 80 },
           "callout": "Pinned in reach",
-          "pane": { "title": "Pinned to the bottom", "desc": "The button stays in reach of the thumb." }
+          "pane": {
+            "title": "Pinned to the bottom",
+            "desc": "The button stays in reach of the thumb."
+          }
         }
       ]
     }
@@ -1000,11 +1103,20 @@ One video with a desktop viewport and a phone viewport: the label row above the 
     "fps": 30,
     "transition": { "type": "fade", "duration": 0.5 },
     "cards": { "introDuration": 2, "outroDuration": 1.5 },
-    "labels": { "position": { "landscape": "row", "portrait": "column" }, "columnSide": "right" },
+    "labels": {
+      "position": { "landscape": "row", "portrait": "column" },
+      "columnSide": "right"
+    },
     "layout": {
       "padding": 32,
       "gap": 32,
-      "portrait": { "top": 120, "bottom": 54, "paneRadius": 24, "ring": 6, "ringColor": "$color.fg" }
+      "portrait": {
+        "top": 120,
+        "bottom": 54,
+        "paneRadius": 24,
+        "ring": 6,
+        "ringColor": "$color.fg"
+      }
     },
     "text": { "descLeading": 29 },
     "motion": { "hold": 2.4 }

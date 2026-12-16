@@ -134,6 +134,24 @@ export const COMPARISON_DOCS: Record<string, string> = {
   'focus.frame':
     'What the zoom scales: capture (default) zooms the capture inside its fitted box; pane zooms the whole ' +
     'pane, letterbox included.',
+  'focus.follow':
+    'What the zoom camera follows. region (default): the rect. cursor: each pane follows its own pointer ' +
+    '(panes[].cursor): it pushes in on a dwell or a click, holds inside the dead zone, pans or pulls out on a long ' +
+    "move and pulls back after `idle`. before or after: both panes follow that pane's pointer. The camera stays " +
+    "still on the whole capture through the hold, so the hold's marks land where they are drawn; the overview pass " +
+    'stays plain, and the rect, at, until, delay, padding and frame are not read. A pane without a cursor keeps the ' +
+    'rect ([comparison_follow_unavailable]).',
+  'focus.deadZone':
+    'follow: how far the pointer may move from the centre of the window, as a share of its size on each axis, ' +
+    'before the camera moves (default 0.3).',
+  'focus.idle':
+    'follow: seconds without a move or a click before the camera pulls back to the whole capture (default 1.5).',
+  'focus.minDwell':
+    'follow: seconds the pointer must stay slow after a move for the camera to push in on it (default 0.4).',
+  'focus.easing':
+    'follow: how each camera move eases. ease (default): the eased curve. spring: a damped spring that settles ' +
+    'with a bounded overshoot, never past the capture.',
+  'focus.damping': 'The spring damping ratio, 0.75 to 2 (default 0.8, about 1.5 % overshoot; from 1, none).',
   slowmo:
     'Plays `span` seconds of both captures from `at` at `factor` speed; the stretch lengthens the section by ' +
     'the extra time.',

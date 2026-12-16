@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ColorToken } from './color-token.schemas';
 import { weight } from './evidence-brand.schemas';
+import { WALKTHROUGH_SPRING_DAMPING } from './layout-walkthrough.schemas';
 
 // The keys of the `evidence` block that lineage C brings (slate cards and their title slates, a heading line, the
 // pane captions, a zoom and marks per pane), and the two enums the block switches looks with. Spread into the groups
@@ -94,6 +95,49 @@ export const ZOOM_PANE_KEYS = {
   frame: z
     .enum(['capture', 'pane'])
     .describe('capture: zoom inside the capture; pane: zoom the whole pane, letterbox included.'),
+};
+
+/** The camera that follows the pointer, a walkthrough's or a comparison's, and its easing (layout-walkthrough.schemas.ts). */
+export const ZOOM_FOLLOW_KEYS = {
+  follow: z
+    .enum(['region', 'cursor', 'before', 'after'])
+    .describe(
+      'What the zoom camera follows: region (default) the step regions or the zoom region; cursor the pointer. A ' +
+        'walkthrough follows its pointer (its track, or the one synthesized from the steps) whatever motion.focus ' +
+        'says: it pushes in at motion.zoom.scale (default 2) where the pointer dwells or clicks and pulls back after ' +
+        'idle, and its step regions only lead a synthesized pointer. A comparison pane follows its own track (cursor), ' +
+        'or both panes follow the before or the after one, and the camera stays on the whole capture through the ' +
+        'hold. Without a cursor the steps or the region apply.'
+    ),
+  deadZone: z
+    .number()
+    .gt(0)
+    .max(0.5)
+    .describe(
+      'follow cursor: how far the pointer moves from the window centre, a share of it, before the camera does (default 0.3).'
+    ),
+  idle: z
+    .number()
+    .gt(0)
+    .max(10)
+    .describe('follow cursor: seconds without a move or a click before the camera pulls back (default 1.5).'),
+  minDwell: z
+    .number()
+    .gt(0)
+    .max(5)
+    .describe(
+      'follow cursor: seconds of slow motion before the camera pushes in (default 0.4); a click pushes at once.'
+    ),
+  easing: z
+    .enum(['ease', 'spring'])
+    .describe(
+      "How the camera that follows the cursor moves (a walkthrough's also on its steps): ease (default) or spring, which settles with under 3 % overshoot."
+    ),
+  damping: z
+    .number()
+    .min(WALKTHROUGH_SPRING_DAMPING.min)
+    .max(WALKTHROUGH_SPRING_DAMPING.max)
+    .describe('The spring damping ratio, 0.75 to 2 (default 0.8; from 1, no overshoot).'),
 };
 
 export const SPOTLIGHT_PANE_KEYS = {

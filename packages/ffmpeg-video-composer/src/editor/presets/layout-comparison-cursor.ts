@@ -13,7 +13,8 @@ import type { PressWindow } from '../../core/cursor/cursor-path';
 import type { ComparisonLayout } from '../../schemas/layout.schemas';
 import { comparisonTimeline, comparisonWipe } from '../../core/layout/comparison-timeline';
 import { fmt } from '../../core/motion/hermite';
-import { cursorBlocked, drawCursor } from './layout-walkthrough-cursor';
+import { checkedTrack, cursorBlocked, drawCursor } from './layout-walkthrough-cursor';
+import { cursorPlan } from './layout-cursor-plan';
 import { slowmoFilter } from './layout-comparison-slowmo';
 import { fadesOnHold, holdFilters } from './layout-comparison-hold';
 import type { CursorCanvas, CursorPlan } from './layout-cursor-canvas';
@@ -294,4 +295,32 @@ export function paneCursorLegs(
   };
 
   return { chains: [head, ...drawn], out };
+}
+
+/**
+ * The pointer of pane `index` as its motion pass draws it (trimmed, smoothed, pinned on each press, on the slowed clock),
+ * on its capture of `size`, for a camera to follow; null when the pane has no cursor. Planned quietly: the cursor's own
+ * lowering says what is wrong with it.
+ */
+export function panePointer(
+  layout: ComparisonLayout,
+  index: number,
+  capture: { size: CursorCanvas['size']; fit: { scale: number } },
+  env: LayoutEnv
+): CursorPlan | null {
+  const cursor = layout.panes[index].cursor;
+
+  if (!cursor) return null;
+
+  const host: CursorEnv = { ...paneCursorEnv(layout, index, env, { motion: true }), warn: undefined };
+  const track = checkedTrack(cursor, host);
+
+  if (!track) return null;
+
+  const clip = { from: layout.panes[index].trim?.from ?? 0, duration: layout.duration };
+  const canvas = paneCanvas(capture.fit, capture.size, clip, layout.slowmo);
+  const clock = canvas.retime;
+  const made = cursorPlan(cursor, track, canvas, clock ? { ...host, duration: clock.duration } : host);
+
+  return made && clock ? clock.plan(made) : made;
 }

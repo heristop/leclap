@@ -2018,7 +2018,7 @@
                       "type": "number",
                       "exclusiveMinimum": 0,
                       "exclusiveMaximum": 1,
-                      "description": "Darkness around the region."
+                      "description": "Darkness around the region (the walkthrough look gives it if unset)."
                     },
                     "color": {
                       "type": "string",
@@ -2033,6 +2033,88 @@
                     "follow": {
                       "type": "boolean",
                       "description": "Dim on the capture for the whole hold, moving with the zoom (no fade)."
+                    },
+                    "look": {
+                      "type": "string",
+                      "enum": ["classic", "soft", "rounded", "ring", "lift"],
+                      "description": "The walkthrough spotlight look: rounded (the house default: the rest dimmed at 0.3 and drained of colour, a rounded soft-edged hole, a light bounce on arrival), classic (black at 0.5 around a square hole), soft (rounded without corners nor bounce), ring (rounded with a brand ring) or lift (ring with the region raised over a shadow). Each key below adjusts one value of it."
+                    },
+                    "desaturate": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1,
+                      "description": "How much colour the rest of the capture loses, 0 to 1 (0.85)."
+                    },
+                    "radius": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 40,
+                      "description": "Corner radius of the hole in px, 0 to 40 (rounded: 14)."
+                    },
+                    "feather": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 30,
+                      "description": "Soft edge of the hole in px, 0 to 30 (rounded: 10)."
+                    },
+                    "settle": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1,
+                      "description": "The bounce of the region on arrival, 0 to 1 (rounded: 0.4, lift: 0.6)."
+                    },
+                    "glide": {
+                      "type": "boolean",
+                      "description": "Glide the hole from one region to the next (true), or fade out and in."
+                    },
+                    "ring": {
+                      "type": "object",
+                      "properties": {
+                        "width": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 8,
+                          "description": "Stroke in px, 0 to 8 (0: no ring; ring and lift: 2)."
+                        },
+                        "color": {
+                          "type": "string",
+                          "pattern": "^(?:[#$A-Za-z0-9@._]+|\\{\\{ ?[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)* ?\\}\\}(?:@[0-9.]+)?)$",
+                          "description": "Colour of the ring and its glow (#7C83FD)."
+                        },
+                        "glow": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1,
+                          "description": "Strength of the glow, 0 to 1 (0.55)."
+                        },
+                        "delay": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1,
+                          "description": "Seconds after the dim, 0 to 1 (0.08)."
+                        }
+                      },
+                      "additionalProperties": false,
+                      "description": "The ring around the region (the ring and lift looks)."
+                    },
+                    "lift": {
+                      "type": "object",
+                      "properties": {
+                        "scale": {
+                          "type": "number",
+                          "minimum": 1,
+                          "maximum": 1.06,
+                          "description": "Scale the region rises to, 1 to 1.06 (lift: 1.02)."
+                        },
+                        "shadow": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1,
+                          "description": "Strength of its shadow, 0 to 1 (lift: 0.35)."
+                        }
+                      },
+                      "additionalProperties": false,
+                      "description": "The region raised over a shadow (the lift look)."
                     }
                   },
                   "additionalProperties": false,

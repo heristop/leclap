@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { ColorToken } from './color-token.schemas';
 import { REDACT_MAX_RECTS, RedactBlockSchema } from './redact.schemas';
 import { WalkthroughCursorSchema } from './layout-cursor.schemas';
+import { FOCUS_LOOK_BOUNDS, FOCUS_LOOKS } from './focus-looks';
 
 // The `walkthrough` section layout: one capture, shown whole in a pane of the section frame, as the evidence
 // walkthrough shows it. Its prose lives in layout-walkthrough.docs.ts, attached by describeSchemaDocs()
@@ -70,6 +71,28 @@ const WalkthroughFocusSchema = z
     padding: z.number().min(0).max(400).optional(),
     follow: z.enum(['region', 'cursor']).optional(),
     ...followTuning(),
+    look: z.enum(FOCUS_LOOKS).optional(),
+    desaturate: z.number().min(0).max(1).optional(),
+    radius: z.number().min(FOCUS_LOOK_BOUNDS.radius.min).max(FOCUS_LOOK_BOUNDS.radius.max).optional(),
+    feather: z.number().min(FOCUS_LOOK_BOUNDS.feather.min).max(FOCUS_LOOK_BOUNDS.feather.max).optional(),
+    glide: z.boolean().optional(),
+    ring: z
+      .object({
+        width: z.number().min(FOCUS_LOOK_BOUNDS.ringWidth.min).max(FOCUS_LOOK_BOUNDS.ringWidth.max).optional(),
+        color: ColorToken.optional(),
+        glow: z.number().min(0).max(1).optional(),
+        delay: z.number().min(FOCUS_LOOK_BOUNDS.ringDelay.min).max(FOCUS_LOOK_BOUNDS.ringDelay.max).optional(),
+      })
+      .strict()
+      .optional(),
+    lift: z
+      .object({
+        scale: z.number().min(FOCUS_LOOK_BOUNDS.liftScale.min).max(FOCUS_LOOK_BOUNDS.liftScale.max).optional(),
+        shadow: z.number().min(0).max(1).optional(),
+      })
+      .strict()
+      .optional(),
+    settle: z.number().min(0).max(1).optional(),
   })
   .strict();
 

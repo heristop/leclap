@@ -3,6 +3,7 @@ import type { LayoutEnv } from '@/editor/presets/layout-env';
 import { highlightMarks, spotlightMarks } from '@/editor/presets/layout-walkthrough-marks';
 import { walkthroughPlace } from '@/core/layout/walkthrough-geometry';
 import { WalkthroughLayoutSchema } from '@/schemas/layout-walkthrough.schemas';
+import { walkthroughGraph } from '@/editor/presets/layout-walkthrough';
 
 // A walkthrough focus lowers to drawbox filters, each one a filter instance in the on-device graph. The count
 // must stay bounded for a long walkthrough too (up to WALKTHROUGH_MAX_STEPS steps), not only for the default
@@ -156,5 +157,60 @@ describe('walkthrough mark filter budget', () => {
         )
       )
     ).toBeGreaterThan(5);
+  });
+});
+
+// The looks past classic draw each step with a few sprites and chains instead of stepped drawboxes: a step costs a
+// fixed number of filters, and only the dim's ramps are sampled (at most 30 times a second).
+describe('walkthrough look filter budget', () => {
+  function filters(
+    look: string,
+    steps: Array<{ at: number; rect?: typeof A }>,
+    ramp: number,
+    fps: number,
+    duration: number
+  ) {
+    const layout = WalkthroughLayoutSchema.parse({
+      type: 'walkthrough',
+      source: 'capture.webm',
+      geometry: { padding: 32, top: 152, bottom: 124 },
+      focus: { style: 'spotlight', look, steps, ramp },
+    });
+    const env: LayoutEnv = {
+      width: 1280,
+      height: 720,
+      fps,
+      duration,
+      self: 'walkthrough',
+      sections: [],
+      input: (key) => `input:${key}`,
+      color: (c) => c,
+      sizes: [{ w: 640, h: 480 }],
+    };
+
+    return walkthroughGraph(layout, env).reduce((n, chain) => n + chain.filters.length, 0);
+  }
+
+  const TWELVE = Array.from({ length: 12 }, (_, index) => ({ at: index * 4, rect: index % 2 ? B : A }));
+
+  it('keeps the default evidence walkthrough under the classic spotlight it replaces', () => {
+    const classic = filters('classic', DEFAULT, 0.3, 30, 7.5);
+
+    for (const look of ['soft', 'rounded', 'ring', 'lift']) {
+      expect(filters(look, DEFAULT, 0.3, 30, 7.5), look).toBeLessThan(classic);
+    }
+  });
+
+  it('costs no more at a higher frame rate', () => {
+    for (const look of ['soft', 'rounded', 'ring', 'lift']) {
+      expect(filters(look, TWELVE, 2, 120, 50), look).toBe(filters(look, TWELVE, 2, 30, 50));
+    }
+  });
+
+  it('pins twelve regions, ramp 2 s, at 60 fps', () => {
+    expect(filters('soft', TWELVE, 2, 60, 50)).toBe(180);
+    expect(filters('rounded', TWELVE, 2, 60, 50)).toBe(288);
+    expect(filters('ring', TWELVE, 2, 60, 50)).toBe(444);
+    expect(filters('lift', TWELVE, 2, 60, 50)).toBe(528);
   });
 });

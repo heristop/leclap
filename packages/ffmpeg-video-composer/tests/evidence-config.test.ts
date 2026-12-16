@@ -31,6 +31,33 @@ describe('the evidence block of leclap.config.json', () => {
     expect(issuesOf({ evidence: {} })).toEqual([]);
   });
 
+  it('takes the walkthrough spotlight look and each key that adjusts it, within their bounds', () => {
+    const spotlight = (value: Record<string, unknown>) => ({ evidence: { motion: { spotlight: value } } });
+
+    expect(
+      issuesOf(
+        spotlight({
+          look: 'lift',
+          dim: 0.4,
+          color: '#101010',
+          desaturate: 0.5,
+          radius: 20,
+          feather: 8,
+          settle: 0.3,
+          glide: false,
+          ring: { width: 3, color: '#ff8800', glow: 0.4, delay: 0.1 },
+          lift: { scale: 1.03, shadow: 0.2 },
+        })
+      )
+    ).toEqual([]);
+    expect(issuesOf(spotlight({ look: 'neon' }))).not.toEqual([]);
+    expect(issuesOf(spotlight({ radius: 41 }))).not.toEqual([]);
+    expect(issuesOf(spotlight({ feather: 31 }))).not.toEqual([]);
+    expect(issuesOf(spotlight({ settle: 2 }))).not.toEqual([]);
+    expect(issuesOf(spotlight({ ring: { width: 9 } }))).not.toEqual([]);
+    expect(issuesOf(spotlight({ lift: { scale: 1.2 } }))).not.toEqual([]);
+  });
+
   it('takes a click sound and a music bed (#262), and refuses what the engine would not play', () => {
     const evidence = (extra: Record<string, unknown>) => ({ evidence: extra });
 

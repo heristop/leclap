@@ -57,10 +57,12 @@ export const WALKTHROUGH_DOCS: Record<string, string> = {
   'focus.ramp':
     'Seconds the mark takes to ease in or glide at each step, a release two thirds of it (default 0.3, the ' +
     'caption fade; 0.4 for the zoom, whose camera travels).',
-  'focus.color': 'Colour of the highlight box (default #7C83FD) or of the spotlight dimming (default #000000).',
+  'focus.color':
+    'Colour of the highlight box (default #7C83FD) or of the spotlight dimming (default #000000), in every look.',
   'focus.thickness': 'Stroke of the highlight box in px, 1 to 32 (default 3); the spotlight ignores it.',
   'focus.dim':
-    'Darkness of the spotlight around the region, between 0 and 1 exclusive (default 0.5); highlight ignores it.',
+    'Darkness of the spotlight around the region, between 0 and 1 exclusive (classic: 0.5; the other looks: 0.3); ' +
+    'highlight ignores it.',
   'focus.scale': 'Zoom factor of the zoom style, 1 to 4 (default: fits the region); the other styles ignore it.',
   'focus.padding':
     'Pane px the zoom keeps around the region, 0 to 400: it stops where the region and this margin fill the ' +
@@ -85,6 +87,31 @@ export const WALKTHROUGH_DOCS: Record<string, string> = {
     'How the zoom camera moves: ease (default) eases in and out on a cubic curve; spring settles like a damped ' +
     'spring with a slight overshoot (under 3 %, zoompan keeps the window inside the capture).',
   'focus.damping': 'The spring damping ratio, 0.75 to 2 (default 0.8, about 1.5 % overshoot; from 1, none).',
+  'focus.look':
+    'How the spotlight looks: a preset that gives every value below, each key given adjusting one of them. ' +
+    'classic (default): the dim as it always was, black at 0.5 around a square hole with a feathered edge. ' +
+    'soft: dimmed at 0.3 and drained of colour (0.85), the region keeps its colours, square and crisp. ' +
+    'rounded: soft with a rounded (14 px), soft-edged (10 px) hole and a light bounce on arrival (settle 0.4). ' +
+    'ring: rounded with a 2 px #7C83FD ring and its glow arriving just after the dim. lift: ring with the region ' +
+    'rising (1.02) over a shadow (0.35), and a fuller bounce (settle 0.6). The highlight and the zoom ignore it.',
+  'focus.desaturate':
+    'How much colour the rest of the pane loses, 0 (none) to 1 (grey); a look past classic only (soft: 0.85).',
+  'focus.radius': 'Corner radius of the hole in px, 0 to 40; a look past classic only (rounded: 14).',
+  'focus.feather': 'Soft edge of the hole in px, 0 to 30 (0: crisp); a look past classic only (rounded: 10).',
+  'focus.glide':
+    'true: the hole glides from one region to the next over 0.5 s; false: it fades out, then in. A look past ' +
+    'classic only (default true).',
+  'focus.ring': 'A ring around the region, following its glides; a look past classic only.',
+  'focus.ring.width': 'Stroke in px, 0 to 8 (0: no ring; ring and lift: 2).',
+  'focus.ring.color': 'Colour of the stroke and its glow (default #7C83FD).',
+  'focus.ring.glow': 'Strength of the glow around the stroke, 0 to 1 (default 0.55).',
+  'focus.ring.delay': 'Seconds the ring arrives after the dim, from 4 % larger, 0 to 1 (default 0.08).',
+  'focus.lift': 'The region rising off the pane over its shadow; a look past classic only.',
+  'focus.lift.scale': 'Scale the region rises to, 1 to 1.06 (1: no rise; lift: 1.02).',
+  'focus.lift.shadow': 'Strength of the shadow under the region, 0 to 1 (0: none; lift: 0.35).',
+  'focus.settle':
+    'The light bounce of the region as it arrives, 0 to 1: it grows to 1 + 0.0375 × settle, springs slightly past ' +
+    'and holds; it comes back as the hole glides away. A look past classic only (rounded and ring: 0.4; lift: 0.6).',
   cursor:
     'A pointer drawn over the capture from a recorded track, under the focus marks: it glides (smoothed, never ' +
     'overshooting) between pixels, presses and ripples on each click, and fades when idle. Under the zoom focus ' +

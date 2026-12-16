@@ -1362,22 +1362,36 @@ describe('evidence template: the walkthrough and synthesis branches', () => {
     const valid = (project?: Bag) =>
       new TemplateValidator().validateTemplate(template(), { fields: focused, project }).errors ?? [];
 
-    it('keeps the spotlight with motion.spotlight null, dim and colour left to the layout defaults (0.5, black)', () => {
+    it('keeps the spotlight with motion.spotlight null, in the house look, dim and colour left to it', () => {
       const project = { evidence: { motion: { spotlight: null } } };
       const focus = focusOf(project);
 
       // The null switch drops the keys rather than writing a null the layout would refuse.
       expect(focus.style).toBe('spotlight');
-      expect(focus.dim ?? 0.5).toBe(0.5);
+      expect(focus.look).toBe('rounded');
+      expect(focus.dim).toBeUndefined();
       expect(focus.color ?? '#000000').toBe('#000000');
       expect(valid(project)).toEqual([]);
     });
 
-    it('takes the colour given and the default dim when dim is left out', () => {
+    it("takes the colour given and leaves the dim to the look's when dim is left out", () => {
       const project = { evidence: { motion: { spotlight: { color: '#ff0000' } } } };
       const focus = focusOf(project);
 
-      expect(focus).toMatchObject({ style: 'spotlight', dim: 0.5, color: '#ff0000' });
+      expect(focus).toMatchObject({ style: 'spotlight', look: 'rounded', color: '#ff0000' });
+      expect(focus.dim).toBeUndefined();
+      expect(valid(project)).toEqual([]);
+    });
+
+    it('takes the look and the keys that adjust it', () => {
+      const project = {
+        evidence: {
+          motion: { spotlight: { look: 'lift', dim: 0.4, radius: 20, ring: { width: 3 }, lift: { shadow: 0.2 } } },
+        },
+      };
+      const focus = focusOf(project);
+
+      expect(focus).toMatchObject({ look: 'lift', dim: 0.4, radius: 20, ring: { width: 3 }, lift: { shadow: 0.2 } });
       expect(valid(project)).toEqual([]);
     });
   });

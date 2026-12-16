@@ -320,7 +320,14 @@ describe('LGPL device filter audit', () => {
       { at: 1.4 },
       { at: 2, rect: { x: 40, y: 40, w: 80, h: 80 } },
     ];
-    const walkthrough = ['highlight', 'spotlight', 'zoom'].flatMap((style) =>
+    // The spotlight in each look (classic, soft, rounded, ring, lift): the looks past classic draw with sprites, a
+    // lutyuv backdrop, alphamerge, zoompan and fade, never geq nor boxblur.
+    const focuses = [
+      { style: 'highlight' },
+      { style: 'zoom' },
+      ...['classic', 'soft', 'rounded', 'ring', 'lift'].map((look) => ({ style: 'spotlight', look })),
+    ];
+    const walkthrough = focuses.flatMap((focus) =>
       [{ w: 640, h: 480 }, null].flatMap((size) =>
         layoutToFilters(
           {
@@ -329,7 +336,7 @@ describe('LGPL device filter audit', () => {
             trim: { from: 0.5 },
             redact: size ? [{ x: 10, y: 10, w: 100, h: 40 }] : undefined,
             geometry: { padding: 16, top: 40, bottom: 40, letterbox: '#0c0d11' },
-            focus: { style, steps },
+            focus: { ...focus, steps },
           } as never,
           { ...env, self: 'x', sections: [], sizes: [size], input: (key: string) => `input:${key}` }
         )
@@ -432,6 +439,10 @@ describe('LGPL device filter audit', () => {
     expect(types(walkthrough)).toContain('trim');
     expect(types(walkthrough)).toContain('drawbox');
     expect(types(walkthrough)).toContain('zoompan');
+    expect(types(walkthrough)).toContain('lutyuv');
+    expect(types(walkthrough)).toContain('alphamerge');
+    expect(types(walkthrough)).not.toContain('geq');
+    expect(types(walkthrough)).not.toContain('boxblur');
     expect(types(chrome)).toEqual(expect.arrayContaining(['fade', 'fps', 'format', 'color', 'overlay']));
 
     for (const type of types([...fill, ...layouts, ...wipe, ...chrome, ...walkthrough, ...cursors])) {

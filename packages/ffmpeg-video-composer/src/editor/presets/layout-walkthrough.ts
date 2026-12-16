@@ -21,6 +21,8 @@ import { highlightMarks, spotlightMarks } from './layout-walkthrough-marks';
 import { cameraFilters } from './layout-walkthrough-camera';
 import { SUPERSAMPLE } from './layout-comparison-focus';
 import { cursorChains } from './layout-walkthrough-cursor';
+import { lookChains } from './layout-walkthrough-looks';
+import { ignoredByClassic } from '../../schemas/focus-looks';
 
 const P = 'wlk_';
 const LETTERBOX = '#000000';
@@ -123,7 +125,7 @@ function warnOf(env: LayoutEnv): (message: string) => void {
   return (message) => env.warn?.(message);
 }
 
-// The marks drawn on the composed frame: a highlight box or spotlight veils; the zoom draws none.
+// The marks drawn on the composed frame: a highlight box or classic spotlight veils; the zoom draws none.
 function frameMarks(layout: WalkthroughLayout, place: WalkthroughPlace, env: LayoutEnv): Filter[] {
   const style = layout.focus?.style;
 
@@ -132,6 +134,26 @@ function frameMarks(layout: WalkthroughLayout, place: WalkthroughPlace, env: Lay
   const draw = style === 'spotlight' ? spotlightMarks : highlightMarks;
 
   return draw(layout, place, env, warnOf(env));
+}
+
+// A spotlight in a look past classic, drawn on the pane picture before it is laid on the frame; null draws classic.
+function paneLook(layout: WalkthroughLayout, place: WalkthroughPlace, env: LayoutEnv): FilterGraphChain[] | null {
+  const focus = layout.focus;
+
+  if (focus?.style !== 'spotlight') return null;
+
+  const ignored = ignoredByClassic(focus);
+
+  if (ignored.length > 0) {
+    env.warn?.(
+      `[walkthrough_look_ignored] walkthrough pane: the classic spotlight does not draw ${ignored.join(', ')}; ` +
+        'set focus.look to soft, rounded, ring or lift'
+    );
+  }
+
+  if ((focus.look ?? 'classic') === 'classic') return null;
+
+  return lookChains(layout, place, env, { picture: `${P}p`, out: `${P}f` }, warnOf(env));
 }
 
 function paneLabel(label: string): string {
@@ -174,6 +196,17 @@ export function walkthroughGraph(layout: WalkthroughLayout, env: LayoutEnv): Fil
   const pane = cursor
     ? [...legs.map((chain) => ({ ...chain, outputs: chain.outputs?.map(paneLabel) })), ...cursor]
     : legs;
+  const look = paneLook(layout, place, env);
+
+  if (look) {
+    return [
+      { filters: [{ type: 'null' }], outputs: [`${P}c`] },
+      ...pane,
+      ...look,
+      { inputs: [`${P}c`, `${P}f`], filters: [{ type: 'overlay', value: `${rect.x}:${rect.y}` }] },
+    ];
+  }
+
   const marks = frameMarks(layout, place, env);
 
   return [

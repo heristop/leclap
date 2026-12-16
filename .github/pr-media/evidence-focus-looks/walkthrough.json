@@ -1,0 +1,62 @@
+{
+  "$schema": "../../../packages/leclap-creative-kit/src/templates/evidence/evidence.content.schema.json",
+  "ticket": "FOCUS",
+  "summary": "The walkthrough spotlight gets five looks; rounded is the house default",
+  "intro": {
+    "headline": "FOCUS LOOKS"
+  },
+  "outro": {
+    "headline": "ROUNDED BY DEFAULT",
+    "subtitle": "classic, soft, rounded, ring and lift"
+  },
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1440,
+      "height": 1094,
+      "mode": "walkthrough",
+      "title": "Beyond the capture",
+      "clipSeconds": 11,
+      "steps": [
+        {
+          "at": 0.6,
+          "text": "The title says what the page is about",
+          "focus": {
+            "x": 408,
+            "y": 153,
+            "w": 624,
+            "h": 324
+          }
+        },
+        {
+          "at": 4.2,
+          "text": "A click shows: the ring fades where it lands",
+          "focus": {
+            "x": 512,
+            "y": 643,
+            "w": 394,
+            "h": 134
+          }
+        },
+        {
+          "at": 7.6,
+          "text": "No pointer track? LeClap makes one",
+          "focus": {
+            "x": 914,
+            "y": 820,
+            "w": 414,
+            "h": 214
+          }
+        }
+      ],
+      "sides": [
+        {
+          "capture": "../../../build/pr/evidence-focus-looks/capabilities.mp4",
+          "pane": {
+            "title": "Capabilities"
+          }
+        }
+      ]
+    }
+  ]
+}

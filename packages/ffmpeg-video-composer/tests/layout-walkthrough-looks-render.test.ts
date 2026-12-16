@@ -202,14 +202,19 @@ describe('walkthrough rounded spotlight, real render', () => {
   it('softens the edge, with no lighter band around the hole', () => {
     const a = view.frame(A);
     const y = a.y + Math.round(a.h / 2);
-    const across = view.row(1.2, a.x + a.w - 4, y, 40).map(luma);
-
-    const [inside, far] = [across[0], across.at(-1) as number];
+    const pixels = view.row(1.2, a.x + a.w - 12, y, 40);
+    const across = pixels.map(luma);
+    const colour = pixels.map(chroma);
 
     // From the region out, the light only ever falls: no lighter band around it.
     expect(across.every((value, i) => i === 0 || value <= across[i - 1] + 2)).toBe(true);
-    // Past the region's crisp edge it falls to the full dim over several pixels, not in one step.
-    expect(across.filter((value) => value < inside - 1 && value > far + 0.5).length).toBeGreaterThanOrEqual(4);
+
+    // The colour drains over several pixels: no single step carries most of it (a crisp edge would carry ~80 %).
+    const drop = colour[0] - (colour.at(-1) as number);
+    const steepest = Math.max(...colour.slice(1).map((value, i) => colour[i] - value));
+
+    expect(drop).toBeGreaterThan(chroma(RED) * 0.6);
+    expect(steepest).toBeLessThan(drop * 0.4);
   });
 
   it('glides the hole to the next region', () => {

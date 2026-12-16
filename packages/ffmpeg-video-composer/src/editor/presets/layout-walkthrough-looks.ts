@@ -73,10 +73,10 @@ interface Hole {
 }
 
 function contextOf(look: ResolvedFocusLook, env: LayoutEnv, pane: Rect, ramp: number): LookContext {
-  // The margin a settled region's canvas keeps around it: its growth, and the lift's shadow.
+  // The margin a settled region's canvas keeps around it: its growth plus the hole's feather, and the lift's shadow.
   function margin(rect: Rect): number {
     const growth = FOCUS_SETTLE_GAIN * look.settle * 1.2 + (look.lift.scale - 1);
-    const settle = Math.ceil((Math.max(rect.w, rect.h) / 2) * growth) + 2;
+    const settle = Math.ceil((Math.max(rect.w, rect.h) / 2) * growth) + featherPad(look.feather * FEATHER_SPREAD) + 2;
     const shadow = look.lift.shadow > 0 ? SHADOW_DROP + featherPad(SHADOW_SPREAD) : 0;
 
     return Math.max(settle, shadow);
@@ -116,7 +116,10 @@ function stepSprites(ctx: LookContext, hole: Hole, step: LookStep, index: number
 
   return {
     hole: holeSprite,
-    region: ctx.settles ? input('region', spriteUrl(canvas.w, canvas.h, roundedRect(inCanvas, radius), 0)) : null,
+    // The settled region fades out with the hole's feather: a crisp mask would cut a hard edge over the soft one.
+    region: ctx.settles
+      ? input('region', spriteUrl(canvas.w, canvas.h, roundedRect(inCanvas, radius), hole.feather))
+      : null,
     shadow: lift.shadow > 0 ? input('shadow', shadowUrl) : null,
     ring: ring.width > 0 ? input('ring', spriteUrl(w, h, stroke, 0)) : null,
     glow: ring.width > 0 ? input('glow', spriteUrl(w, h, stroke, GLOW_SPREAD)) : null,

@@ -101,14 +101,15 @@ describe('walkthrough spotlight looks', () => {
     expect(used.has('lutyuv')).toBe(true);
     expect(used.has('alphamerge')).toBe(true);
     expect(used.has('zoompan')).toBe(true);
-    // One rounded, feathered hole per step, and one crisp rounded region for its settle.
+    // One rounded, feathered hole per step, and a rounded region for its settle that fades with the same feather,
+    // so the settled crop never cuts a hard edge over the soft one.
     const holes = [...registered].filter(([key]) => key.includes('hole'));
     const regions = [...registered].filter(([key]) => key.includes('region'));
 
     expect(holes).toHaveLength(2);
     expect(regions).toHaveLength(2);
     expect(parseMaskUrl(holes[0][1])?.feather).toBeGreaterThan(0);
-    expect(parseMaskUrl(regions[0][1])?.feather).toBe(0);
+    expect(parseMaskUrl(regions[0][1])?.feather).toBe(parseMaskUrl(holes[0][1])?.feather);
     expect(holes[0][1]).toContain('C');
   });
 

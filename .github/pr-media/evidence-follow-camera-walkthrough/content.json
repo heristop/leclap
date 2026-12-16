@@ -1,7 +1,7 @@
 {
   "$schema": "../../../packages/leclap-creative-kit/src/templates/evidence/evidence.content.schema.json",
-  "ticket": "EVIDENCE",
-  "summary": "The walkthrough camera follows the pointer",
+  "ticket": "PR-297",
+  "summary": "The walkthrough camera follows the cursor, with a spring",
   "intro": {
     "headline": "FOLLOW THE CURSOR"
   },
@@ -11,38 +11,39 @@
   },
   "viewports": [
     {
-      "name": "app",
+      "name": "walkthrough",
       "width": 1280,
       "height": 720,
-      "mode": "walkthrough",
+      "mode": "compare",
       "clipSeconds": 12,
-      "steps": [
-        {
-          "at": 0.5,
-          "text": "The pointer heads for New project and clicks it"
-        },
-        {
-          "at": 3.5,
-          "text": "A long move: the camera pulls out, then pushes in"
-        },
-        {
-          "at": 7,
-          "text": "Idle: the camera lets go of the pointer"
-        },
-        {
-          "at": 9.8,
-          "text": "Then it follows it to Settings"
-        }
-      ],
+      "freeze": {
+        "at": 2.5
+      },
       "sides": [
         {
-          "capture": "capture.mp4",
-          "cursor": "capture.cursor.json",
+          "capture": "before.mp4",
+          "trim": 4.4,
           "pane": {
-            "title": "follow: cursor"
+            "title": "follow: region",
+            "desc": "The camera ignores the pointer"
+          }
+        },
+        {
+          "capture": "after.mp4",
+          "trim": 4.4,
+          "pane": {
+            "title": "follow: cursor",
+            "desc": "Pushes in where it clicks"
           }
         }
       ]
     }
-  ]
+  ],
+  "synthesis": {
+    "points": [
+      "Pushes in on a dwell or click, holds in the dead zone, pulls out on a long move",
+      "It waits for each caption to be read, and lets go when the pointer idles",
+      "The spring settles each move; left at region, the render is byte-identical"
+    ]
+  }
 }

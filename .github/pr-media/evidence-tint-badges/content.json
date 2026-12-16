@@ -1,0 +1,83 @@
+{
+  "$schema": "../../../packages/leclap-creative-kit/src/templates/evidence/evidence.content.schema.json",
+  "ticket": "LECLAP",
+  "summary": "A quiet tint pill for the BEFORE and AFTER label badges",
+  "intro": {
+    "headline": "TINT PILL BADGES"
+  },
+  "outro": {
+    "headline": "LABELS THAT READ AS LABELS",
+    "subtitle": "labels.badgeStyle: tint"
+  },
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1280,
+      "height": 720,
+      "title": "Row badges",
+      "clipSeconds": 5,
+      "freeze": {
+        "at": 2.2
+      },
+      "sides": [
+        {
+          "capture": "../../../build/pr-296/landscape.mp4",
+          "trim": 0,
+          "pane": {
+            "title": "Before",
+            "desc": "Placeholder clip"
+          }
+        },
+        {
+          "capture": "../../../build/pr-296/landscape.mp4",
+          "trim": 8,
+          "pane": {
+            "title": "After",
+            "desc": "Same clip, later"
+          }
+        }
+      ]
+    },
+    {
+      "name": "phone",
+      "width": 720,
+      "height": 1280,
+      "orientation": "portrait",
+      "title": "Column badges",
+      "clipSeconds": 5,
+      "freeze": {
+        "at": 2.2
+      },
+      "sides": [
+        {
+          "capture": "../../../build/pr-296/portrait.mp4",
+          "trim": 0,
+          "pane": {
+            "title": "Before",
+            "desc": "Placeholder clip"
+          }
+        },
+        {
+          "capture": "../../../build/pr-296/portrait.mp4",
+          "trim": 6,
+          "pane": {
+            "title": "After",
+            "desc": "Same clip, later"
+          }
+        }
+      ]
+    }
+  ],
+  "synthesis": {
+    "title": "In short",
+    "points": ["A pill, not a stamp", "Accent dot and hairline", "Solid stays the default"]
+  },
+  "labels": {
+    "badgeStyle": "tint",
+    "position": {
+      "landscape": "row",
+      "portrait": "column"
+    },
+    "columnSide": "right"
+  }
+}

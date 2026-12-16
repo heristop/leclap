@@ -252,6 +252,7 @@
     "cursorVisible": true,
     "cursorLoop": null,
     "cursorMotionBlur": null,
+    "portraitSkin": null,
     "viewCursorSkin": null,
     "viewCursorSize": null,
     "viewCursorColor": null,
@@ -269,6 +270,10 @@
         {
           "$when": "viewCursorSkin",
           "value": "{{ viewCursorSkin }}"
+        },
+        {
+          "$when": ["viewportOrientation=portrait", "portraitSkin"],
+          "value": "{{ portraitSkin }}"
         },
         {
           "value": "{{ cursorSkin }}"
@@ -313,6 +318,10 @@
         {
           "$when": "viewCursorFollow",
           "value": "{{ viewCursorFollow }}"
+        },
+        {
+          "$when": ["viewportOrientation=portrait", "portraitSkin", "!viewCursorSkin"],
+          "value": "pointer"
         },
         {
           "value": "{{ cursorFollow }}"

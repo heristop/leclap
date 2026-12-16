@@ -15,7 +15,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
   {
     id: 'evidence-cards',
     description:
-      'The intro and outro cards of an evidence video: an intro with the headline, the summary and the BEFORE and AFTER rows, and an outro with a headline, a subtitle and a signature. Every look and timing choice is a variable with a default, and the values are escaped. intro or outro false leaves that card out, so one ref can open the video and another close it. kindLine, rows, beforeRow, afterRow, badges and chips take false, and a piece of copy (kind, ticket, headline, summary, a badge, a chip, the signature) takes null: the element goes with it. Colours default to the theme (global.theme). A ref lays the card out for a 720x1280 video with "variant": "portrait". signatureAlign is flex-start, center or flex-end. cardStyle slate draws a still page (mark, wordmark and its accent end, kind, a dashed rule, the headline, a brush mark in marker, the summary, a footer and a tag in accent); slate true with a slateTitle adds a title slate of slateDuration seconds with that title over the summary. legend is { on: false } to draw no BEFORE/AFTER row at all (a video with nothing to compare).',
+      'The intro and outro cards of an evidence video: an intro with the headline, the summary and the BEFORE and AFTER rows, and an outro with a headline, a subtitle and a signature. The default card style pushes its intro in slowly; no outro moves the camera, so the card and its mark stay the same size. Every look and timing choice is a variable with a default, and the values are escaped. intro or outro false leaves that card out, so one ref can open the video and another close it. kindLine, rows, beforeRow, afterRow, badges and chips take false, and a piece of copy (kind, ticket, headline, summary, a badge, a chip, the signature) takes null: the element goes with it. Colours default to the theme (global.theme). A ref lays the card out for a 720x1280 video with "variant": "portrait". signatureAlign is flex-start, center or flex-end. cardStyle slate draws a still page (mark, wordmark and its accent end, kind, a dashed rule, the headline, a brush mark in marker, the summary, a footer and a tag in accent); slate true with a slateTitle adds a title slate of slateDuration seconds with that title over the summary. legend is { on: false } to draw no BEFORE/AFTER row at all (a video with nothing to compare).',
     variables: {
       intro: true,
       outro: true,
@@ -120,6 +120,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
       sheen: false,
       cornerMark: null,
       logoBeat: null,
+      logoVolume: 1,
       logoUntil: null,
       logoText: null,
       logoMark: null,
@@ -715,6 +716,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
       cursorVisible: true,
       cursorLoop: null,
       cursorMotionBlur: null,
+      portraitSkin: null,
       viewCursorSkin: null,
       viewCursorSize: null,
       viewCursorColor: null,
@@ -728,7 +730,11 @@ export const APP_PARTIALS: TemplatePartial[] = [
       viewCursorClickSound: null,
       viewCursorIdle: null,
       cursorSkinOf: {
-        $first: [{ $when: 'viewCursorSkin', value: '{{ viewCursorSkin }}' }, { value: '{{ cursorSkin }}' }],
+        $first: [
+          { $when: 'viewCursorSkin', value: '{{ viewCursorSkin }}' },
+          { $when: ['viewportOrientation=portrait', 'portraitSkin'], value: '{{ portraitSkin }}' },
+          { value: '{{ cursorSkin }}' },
+        ],
       },
       cursorSizeOf: {
         $first: [{ $when: 'viewCursorSize', value: '{{ viewCursorSize }}' }, { value: '{{ cursorSize }}' }],
@@ -740,7 +746,11 @@ export const APP_PARTIALS: TemplatePartial[] = [
         $first: [{ $when: 'viewCursorOutline', value: '{{ viewCursorOutline }}' }, { value: '{{ cursorOutline }}' }],
       },
       cursorFollowOf: {
-        $first: [{ $when: 'viewCursorFollow', value: '{{ viewCursorFollow }}' }, { value: '{{ cursorFollow }}' }],
+        $first: [
+          { $when: 'viewCursorFollow', value: '{{ viewCursorFollow }}' },
+          { $when: ['viewportOrientation=portrait', 'portraitSkin', '!viewCursorSkin'], value: 'pointer' },
+          { value: '{{ cursorFollow }}' },
+        ],
       },
       cursorLoopOf: {
         $first: [
@@ -1725,6 +1735,8 @@ export const APP_PARTIALS: TemplatePartial[] = [
       cursorLoop: null,
       cursorMotionBlur: null,
       cursorSynthesize: false,
+      portraitSkin: null,
+      viewportOrientation: 'landscape',
       viewCursorSkin: null,
       viewCursorSize: null,
       viewCursorColor: null,
@@ -1754,7 +1766,11 @@ export const APP_PARTIALS: TemplatePartial[] = [
         ],
       },
       cursorSkinOf: {
-        $first: [{ $when: 'viewCursorSkin', value: '{{ viewCursorSkin }}' }, { value: '{{ cursorSkin }}' }],
+        $first: [
+          { $when: 'viewCursorSkin', value: '{{ viewCursorSkin }}' },
+          { $when: ['viewportOrientation=portrait', 'portraitSkin'], value: '{{ portraitSkin }}' },
+          { value: '{{ cursorSkin }}' },
+        ],
       },
       cursorSizeOf: {
         $first: [{ $when: 'viewCursorSize', value: '{{ viewCursorSize }}' }, { value: '{{ cursorSize }}' }],
@@ -1766,7 +1782,11 @@ export const APP_PARTIALS: TemplatePartial[] = [
         $first: [{ $when: 'viewCursorOutline', value: '{{ viewCursorOutline }}' }, { value: '{{ cursorOutline }}' }],
       },
       cursorFollowOf: {
-        $first: [{ $when: 'viewCursorFollow', value: '{{ viewCursorFollow }}' }, { value: '{{ cursorFollow }}' }],
+        $first: [
+          { $when: 'viewCursorFollow', value: '{{ viewCursorFollow }}' },
+          { $when: ['viewportOrientation=portrait', 'portraitSkin', '!viewCursorSkin'], value: 'pointer' },
+          { value: '{{ cursorFollow }}' },
+        ],
       },
       cursorLoopOf: {
         $first: [

@@ -25847,6 +25847,7 @@
                   "duration": 4.2,
                   "until": null,
                   "audio": null,
+                  "volume": 0.25,
                   "text": {
                     "$when": "cards.logoBeat.text.image",
                     "fade": 0.3
@@ -25965,6 +25966,7 @@
             "badgeWeight": "{{ evidence.cards.badgeWeight }}",
             "cornerMark": "{{ evidence.cornerMark }}",
             "logoBeat": "{{ evidence.cards.logoBeat }}",
+            "logoVolume": "{{ evidence.cards.logoBeat.volume }}",
             "logoUntil": "{{ evidence.cards.logoBeat.until }}",
             "logoText": "{{ evidence.cards.logoBeat.text }}",
             "logoMark": "{{ evidence.cards.logoBeat.mark }}",
@@ -26049,7 +26051,9 @@
                 "redactBlock": "{{ evidence.redact.block }}",
                 "cursor": "{{ item.sides.0.cursor }}",
                 "cursorOffset": "{{ evidence.cursor.offset }}",
+                "viewportOrientation": "{{ item.orientation }}",
                 "cursorSkin": "{{ evidence.cursor.skin }}",
+                "portraitSkin": "{{ evidence.cursor.portraitSkin }}",
                 "cursorSize": "{{ evidence.cursor.size }}",
                 "cursorColor": "{{ evidence.cursor.color }}",
                 "cursorOutline": "{{ evidence.cursor.outline }}",
@@ -26148,6 +26152,7 @@
                 "afterCursor": "{{ item.sides.1.cursor }}",
                 "cursorOffset": "{{ evidence.cursor.offset }}",
                 "cursorSkin": "{{ evidence.cursor.skin }}",
+                "portraitSkin": "{{ evidence.cursor.portraitSkin }}",
                 "cursorSize": "{{ evidence.cursor.size }}",
                 "cursorColor": "{{ evidence.cursor.color }}",
                 "cursorOutline": "{{ evidence.cursor.outline }}",
@@ -26427,7 +26432,7 @@
       "partials": [
         {
           "id": "evidence-cards",
-          "description": "The intro and outro cards of an evidence video: an intro with the headline, the summary and the BEFORE and AFTER rows, and an outro with a headline, a subtitle and a signature. Every look and timing choice is a variable with a default, and the values are escaped. intro or outro false leaves that card out, so one ref can open the video and another close it. kindLine, rows, beforeRow, afterRow, badges and chips take false, and a piece of copy (kind, ticket, headline, summary, a badge, a chip, the signature) takes null: the element goes with it. Colours default to the theme (global.theme). A ref lays the card out for a 720x1280 video with \"variant\": \"portrait\". signatureAlign is flex-start, center or flex-end. cardStyle slate draws a still page (mark, wordmark and its accent end, kind, a dashed rule, the headline, a brush mark in marker, the summary, a footer and a tag in accent); slate true with a slateTitle adds a title slate of slateDuration seconds with that title over the summary. legend is { on: false } to draw no BEFORE/AFTER row at all (a video with nothing to compare).",
+          "description": "The intro and outro cards of an evidence video: an intro with the headline, the summary and the BEFORE and AFTER rows, and an outro with a headline, a subtitle and a signature. The default card style pushes its intro in slowly; no outro moves the camera, so the card and its mark stay the same size. Every look and timing choice is a variable with a default, and the values are escaped. intro or outro false leaves that card out, so one ref can open the video and another close it. kindLine, rows, beforeRow, afterRow, badges and chips take false, and a piece of copy (kind, ticket, headline, summary, a badge, a chip, the signature) takes null: the element goes with it. Colours default to the theme (global.theme). A ref lays the card out for a 720x1280 video with \"variant\": \"portrait\". signatureAlign is flex-start, center or flex-end. cardStyle slate draws a still page (mark, wordmark and its accent end, kind, a dashed rule, the headline, a brush mark in marker, the summary, a footer and a tag in accent); slate true with a slateTitle adds a title slate of slateDuration seconds with that title over the summary. legend is { on: false } to draw no BEFORE/AFTER row at all (a video with nothing to compare).",
           "escape": true,
           "variables": {
             "intro": true,
@@ -26580,6 +26585,7 @@
             "sheen": false,
             "cornerMark": null,
             "logoBeat": null,
+            "logoVolume": 1,
             "logoUntil": null,
             "logoText": null,
             "logoMark": null,
@@ -27389,7 +27395,7 @@
                 "duration": "{{ logoBeat.duration }}",
                 "backgroundColor": "{{ surface }}",
                 "muteSection": "{{ muteSection }}",
-                "musicVolume": 1
+                "musicVolume": "{{ logoVolume }}"
               },
               "inputs": [
                 "{{ logoMediaHeld }}",
@@ -28033,8 +28039,7 @@
                     "motion": "{{ cardMotion }}"
                   }
                 }
-              ],
-              "camera": "{{ cardCamera }}"
+              ]
             },
             {
               "$when": [
@@ -28872,6 +28877,7 @@
             "cursorVisible": true,
             "cursorLoop": null,
             "cursorMotionBlur": null,
+            "portraitSkin": null,
             "viewCursorSkin": null,
             "viewCursorSize": null,
             "viewCursorColor": null,
@@ -28889,6 +28895,13 @@
                 {
                   "$when": "viewCursorSkin",
                   "value": "{{ viewCursorSkin }}"
+                },
+                {
+                  "$when": [
+                    "viewportOrientation=portrait",
+                    "portraitSkin"
+                  ],
+                  "value": "{{ portraitSkin }}"
                 },
                 {
                   "value": "{{ cursorSkin }}"
@@ -28933,6 +28946,14 @@
                 {
                   "$when": "viewCursorFollow",
                   "value": "{{ viewCursorFollow }}"
+                },
+                {
+                  "$when": [
+                    "viewportOrientation=portrait",
+                    "portraitSkin",
+                    "!viewCursorSkin"
+                  ],
+                  "value": "pointer"
                 },
                 {
                   "value": "{{ cursorFollow }}"
@@ -30956,6 +30977,8 @@
             "cursorLoop": null,
             "cursorMotionBlur": null,
             "cursorSynthesize": false,
+            "portraitSkin": null,
+            "viewportOrientation": "landscape",
             "viewCursorSkin": null,
             "viewCursorSize": null,
             "viewCursorColor": null,
@@ -31044,6 +31067,13 @@
                   "value": "{{ viewCursorSkin }}"
                 },
                 {
+                  "$when": [
+                    "viewportOrientation=portrait",
+                    "portraitSkin"
+                  ],
+                  "value": "{{ portraitSkin }}"
+                },
+                {
                   "value": "{{ cursorSkin }}"
                 }
               ]
@@ -31086,6 +31116,14 @@
                 {
                   "$when": "viewCursorFollow",
                   "value": "{{ viewCursorFollow }}"
+                },
+                {
+                  "$when": [
+                    "viewportOrientation=portrait",
+                    "portraitSkin",
+                    "!viewCursorSkin"
+                  ],
+                  "value": "pointer"
                 },
                 {
                   "value": "{{ cursorFollow }}"
@@ -33511,6 +33549,7 @@
                   "duration": 4.2,
                   "until": null,
                   "audio": null,
+                  "volume": 0.25,
                   "text": {
                     "$when": "cards.logoBeat.text.image",
                     "fade": 0.3
@@ -33629,6 +33668,7 @@
             "badgeWeight": "{{ evidence.cards.badgeWeight }}",
             "cornerMark": "{{ evidence.cornerMark }}",
             "logoBeat": "{{ evidence.cards.logoBeat }}",
+            "logoVolume": "{{ evidence.cards.logoBeat.volume }}",
             "logoUntil": "{{ evidence.cards.logoBeat.until }}",
             "logoText": "{{ evidence.cards.logoBeat.text }}",
             "logoMark": "{{ evidence.cards.logoBeat.mark }}",
@@ -33713,7 +33753,9 @@
                 "redactBlock": "{{ evidence.redact.block }}",
                 "cursor": "{{ item.sides.0.cursor }}",
                 "cursorOffset": "{{ evidence.cursor.offset }}",
+                "viewportOrientation": "{{ item.orientation }}",
                 "cursorSkin": "{{ evidence.cursor.skin }}",
+                "portraitSkin": "{{ evidence.cursor.portraitSkin }}",
                 "cursorSize": "{{ evidence.cursor.size }}",
                 "cursorColor": "{{ evidence.cursor.color }}",
                 "cursorOutline": "{{ evidence.cursor.outline }}",
@@ -33812,6 +33854,7 @@
                 "afterCursor": "{{ item.sides.1.cursor }}",
                 "cursorOffset": "{{ evidence.cursor.offset }}",
                 "cursorSkin": "{{ evidence.cursor.skin }}",
+                "portraitSkin": "{{ evidence.cursor.portraitSkin }}",
                 "cursorSize": "{{ evidence.cursor.size }}",
                 "cursorColor": "{{ evidence.cursor.color }}",
                 "cursorOutline": "{{ evidence.cursor.outline }}",
@@ -34091,7 +34134,7 @@
       "partials": [
         {
           "id": "evidence-cards",
-          "description": "The intro and outro cards of an evidence video: an intro with the headline, the summary and the BEFORE and AFTER rows, and an outro with a headline, a subtitle and a signature. Every look and timing choice is a variable with a default, and the values are escaped. intro or outro false leaves that card out, so one ref can open the video and another close it. kindLine, rows, beforeRow, afterRow, badges and chips take false, and a piece of copy (kind, ticket, headline, summary, a badge, a chip, the signature) takes null: the element goes with it. Colours default to the theme (global.theme). A ref lays the card out for a 720x1280 video with \"variant\": \"portrait\". signatureAlign is flex-start, center or flex-end. cardStyle slate draws a still page (mark, wordmark and its accent end, kind, a dashed rule, the headline, a brush mark in marker, the summary, a footer and a tag in accent); slate true with a slateTitle adds a title slate of slateDuration seconds with that title over the summary. legend is { on: false } to draw no BEFORE/AFTER row at all (a video with nothing to compare).",
+          "description": "The intro and outro cards of an evidence video: an intro with the headline, the summary and the BEFORE and AFTER rows, and an outro with a headline, a subtitle and a signature. The default card style pushes its intro in slowly; no outro moves the camera, so the card and its mark stay the same size. Every look and timing choice is a variable with a default, and the values are escaped. intro or outro false leaves that card out, so one ref can open the video and another close it. kindLine, rows, beforeRow, afterRow, badges and chips take false, and a piece of copy (kind, ticket, headline, summary, a badge, a chip, the signature) takes null: the element goes with it. Colours default to the theme (global.theme). A ref lays the card out for a 720x1280 video with \"variant\": \"portrait\". signatureAlign is flex-start, center or flex-end. cardStyle slate draws a still page (mark, wordmark and its accent end, kind, a dashed rule, the headline, a brush mark in marker, the summary, a footer and a tag in accent); slate true with a slateTitle adds a title slate of slateDuration seconds with that title over the summary. legend is { on: false } to draw no BEFORE/AFTER row at all (a video with nothing to compare).",
           "escape": true,
           "variables": {
             "intro": true,
@@ -34244,6 +34287,7 @@
             "sheen": false,
             "cornerMark": null,
             "logoBeat": null,
+            "logoVolume": 1,
             "logoUntil": null,
             "logoText": null,
             "logoMark": null,
@@ -35053,7 +35097,7 @@
                 "duration": "{{ logoBeat.duration }}",
                 "backgroundColor": "{{ surface }}",
                 "muteSection": "{{ muteSection }}",
-                "musicVolume": 1
+                "musicVolume": "{{ logoVolume }}"
               },
               "inputs": [
                 "{{ logoMediaHeld }}",
@@ -35697,8 +35741,7 @@
                     "motion": "{{ cardMotion }}"
                   }
                 }
-              ],
-              "camera": "{{ cardCamera }}"
+              ]
             },
             {
               "$when": [
@@ -36536,6 +36579,7 @@
             "cursorVisible": true,
             "cursorLoop": null,
             "cursorMotionBlur": null,
+            "portraitSkin": null,
             "viewCursorSkin": null,
             "viewCursorSize": null,
             "viewCursorColor": null,
@@ -36553,6 +36597,13 @@
                 {
                   "$when": "viewCursorSkin",
                   "value": "{{ viewCursorSkin }}"
+                },
+                {
+                  "$when": [
+                    "viewportOrientation=portrait",
+                    "portraitSkin"
+                  ],
+                  "value": "{{ portraitSkin }}"
                 },
                 {
                   "value": "{{ cursorSkin }}"
@@ -36597,6 +36648,14 @@
                 {
                   "$when": "viewCursorFollow",
                   "value": "{{ viewCursorFollow }}"
+                },
+                {
+                  "$when": [
+                    "viewportOrientation=portrait",
+                    "portraitSkin",
+                    "!viewCursorSkin"
+                  ],
+                  "value": "pointer"
                 },
                 {
                   "value": "{{ cursorFollow }}"
@@ -38620,6 +38679,8 @@
             "cursorLoop": null,
             "cursorMotionBlur": null,
             "cursorSynthesize": false,
+            "portraitSkin": null,
+            "viewportOrientation": "landscape",
             "viewCursorSkin": null,
             "viewCursorSize": null,
             "viewCursorColor": null,
@@ -38708,6 +38769,13 @@
                   "value": "{{ viewCursorSkin }}"
                 },
                 {
+                  "$when": [
+                    "viewportOrientation=portrait",
+                    "portraitSkin"
+                  ],
+                  "value": "{{ portraitSkin }}"
+                },
+                {
                   "value": "{{ cursorSkin }}"
                 }
               ]
@@ -38750,6 +38818,14 @@
                 {
                   "$when": "viewCursorFollow",
                   "value": "{{ viewCursorFollow }}"
+                },
+                {
+                  "$when": [
+                    "viewportOrientation=portrait",
+                    "portraitSkin",
+                    "!viewCursorSkin"
+                  ],
+                  "value": "pointer"
                 },
                 {
                   "value": "{{ cursorFollow }}"
@@ -41197,6 +41273,7 @@
                   "duration": 4.2,
                   "until": null,
                   "audio": null,
+                  "volume": 0.25,
                   "text": {
                     "$when": "cards.logoBeat.text.image",
                     "fade": 0.3
@@ -41212,10 +41289,13 @@
               "outro": {
                 "summary": true
               },
+              "cursor": {
+                "portraitSkin": "dot"
+              },
               "audio": {
                 "clap": {
                   "at": "end - 1",
-                  "volume": 0.5
+                  "volume": 0.2
                 }
               },
               "labels": {
@@ -41339,6 +41419,7 @@
             "badgeWeight": "{{ evidence.cards.badgeWeight }}",
             "cornerMark": "{{ evidence.cornerMark }}",
             "logoBeat": "{{ evidence.cards.logoBeat }}",
+            "logoVolume": "{{ evidence.cards.logoBeat.volume }}",
             "logoUntil": "{{ evidence.cards.logoBeat.until }}",
             "logoText": "{{ evidence.cards.logoBeat.text }}",
             "logoMark": "{{ evidence.cards.logoBeat.mark }}",
@@ -41423,7 +41504,9 @@
                 "redactBlock": "{{ evidence.redact.block }}",
                 "cursor": "{{ item.sides.0.cursor }}",
                 "cursorOffset": "{{ evidence.cursor.offset }}",
+                "viewportOrientation": "{{ item.orientation }}",
                 "cursorSkin": "{{ evidence.cursor.skin }}",
+                "portraitSkin": "{{ evidence.cursor.portraitSkin }}",
                 "cursorSize": "{{ evidence.cursor.size }}",
                 "cursorColor": "{{ evidence.cursor.color }}",
                 "cursorOutline": "{{ evidence.cursor.outline }}",
@@ -41522,6 +41605,7 @@
                 "afterCursor": "{{ item.sides.1.cursor }}",
                 "cursorOffset": "{{ evidence.cursor.offset }}",
                 "cursorSkin": "{{ evidence.cursor.skin }}",
+                "portraitSkin": "{{ evidence.cursor.portraitSkin }}",
                 "cursorSize": "{{ evidence.cursor.size }}",
                 "cursorColor": "{{ evidence.cursor.color }}",
                 "cursorOutline": "{{ evidence.cursor.outline }}",
@@ -41801,7 +41885,7 @@
       "partials": [
         {
           "id": "evidence-cards",
-          "description": "The intro and outro cards of an evidence video: an intro with the headline, the summary and the BEFORE and AFTER rows, and an outro with a headline, a subtitle and a signature. Every look and timing choice is a variable with a default, and the values are escaped. intro or outro false leaves that card out, so one ref can open the video and another close it. kindLine, rows, beforeRow, afterRow, badges and chips take false, and a piece of copy (kind, ticket, headline, summary, a badge, a chip, the signature) takes null: the element goes with it. Colours default to the theme (global.theme). A ref lays the card out for a 720x1280 video with \"variant\": \"portrait\". signatureAlign is flex-start, center or flex-end. cardStyle slate draws a still page (mark, wordmark and its accent end, kind, a dashed rule, the headline, a brush mark in marker, the summary, a footer and a tag in accent); slate true with a slateTitle adds a title slate of slateDuration seconds with that title over the summary. legend is { on: false } to draw no BEFORE/AFTER row at all (a video with nothing to compare).",
+          "description": "The intro and outro cards of an evidence video: an intro with the headline, the summary and the BEFORE and AFTER rows, and an outro with a headline, a subtitle and a signature. The default card style pushes its intro in slowly; no outro moves the camera, so the card and its mark stay the same size. Every look and timing choice is a variable with a default, and the values are escaped. intro or outro false leaves that card out, so one ref can open the video and another close it. kindLine, rows, beforeRow, afterRow, badges and chips take false, and a piece of copy (kind, ticket, headline, summary, a badge, a chip, the signature) takes null: the element goes with it. Colours default to the theme (global.theme). A ref lays the card out for a 720x1280 video with \"variant\": \"portrait\". signatureAlign is flex-start, center or flex-end. cardStyle slate draws a still page (mark, wordmark and its accent end, kind, a dashed rule, the headline, a brush mark in marker, the summary, a footer and a tag in accent); slate true with a slateTitle adds a title slate of slateDuration seconds with that title over the summary. legend is { on: false } to draw no BEFORE/AFTER row at all (a video with nothing to compare).",
           "escape": true,
           "variables": {
             "intro": true,
@@ -41954,6 +42038,7 @@
             "sheen": false,
             "cornerMark": null,
             "logoBeat": null,
+            "logoVolume": 1,
             "logoUntil": null,
             "logoText": null,
             "logoMark": null,
@@ -42763,7 +42848,7 @@
                 "duration": "{{ logoBeat.duration }}",
                 "backgroundColor": "{{ surface }}",
                 "muteSection": "{{ muteSection }}",
-                "musicVolume": 1
+                "musicVolume": "{{ logoVolume }}"
               },
               "inputs": [
                 "{{ logoMediaHeld }}",
@@ -43407,8 +43492,7 @@
                     "motion": "{{ cardMotion }}"
                   }
                 }
-              ],
-              "camera": "{{ cardCamera }}"
+              ]
             },
             {
               "$when": [
@@ -44246,6 +44330,7 @@
             "cursorVisible": true,
             "cursorLoop": null,
             "cursorMotionBlur": null,
+            "portraitSkin": null,
             "viewCursorSkin": null,
             "viewCursorSize": null,
             "viewCursorColor": null,
@@ -44263,6 +44348,13 @@
                 {
                   "$when": "viewCursorSkin",
                   "value": "{{ viewCursorSkin }}"
+                },
+                {
+                  "$when": [
+                    "viewportOrientation=portrait",
+                    "portraitSkin"
+                  ],
+                  "value": "{{ portraitSkin }}"
                 },
                 {
                   "value": "{{ cursorSkin }}"
@@ -44307,6 +44399,14 @@
                 {
                   "$when": "viewCursorFollow",
                   "value": "{{ viewCursorFollow }}"
+                },
+                {
+                  "$when": [
+                    "viewportOrientation=portrait",
+                    "portraitSkin",
+                    "!viewCursorSkin"
+                  ],
+                  "value": "pointer"
                 },
                 {
                   "value": "{{ cursorFollow }}"
@@ -46330,6 +46430,8 @@
             "cursorLoop": null,
             "cursorMotionBlur": null,
             "cursorSynthesize": false,
+            "portraitSkin": null,
+            "viewportOrientation": "landscape",
             "viewCursorSkin": null,
             "viewCursorSize": null,
             "viewCursorColor": null,
@@ -46418,6 +46520,13 @@
                   "value": "{{ viewCursorSkin }}"
                 },
                 {
+                  "$when": [
+                    "viewportOrientation=portrait",
+                    "portraitSkin"
+                  ],
+                  "value": "{{ portraitSkin }}"
+                },
+                {
                   "value": "{{ cursorSkin }}"
                 }
               ]
@@ -46460,6 +46569,14 @@
                 {
                   "$when": "viewCursorFollow",
                   "value": "{{ viewCursorFollow }}"
+                },
+                {
+                  "$when": [
+                    "viewportOrientation=portrait",
+                    "portraitSkin",
+                    "!viewCursorSkin"
+                  ],
+                  "value": "pointer"
                 },
                 {
                   "value": "{{ cursorFollow }}"

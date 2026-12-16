@@ -521,6 +521,23 @@ describe('evidence cards', () => {
     expect(intro.inputs[0].html).toBe(html);
   });
 
+  it('pushes the intro card in slowly and leaves the outro card still, so its mark never zooms', () => {
+    const [intro, outro] = cards();
+
+    expect(intro.camera).toEqual({ preset: 'push-in', amount: 0.04 });
+    expect(outro).not.toHaveProperty('camera');
+  });
+
+  it.each(['card', 'kinetic', 'flat', 'document', 'slate'])('the %s style ends on an outro with no camera', (style) => {
+    const outro = cards({ cardStyle: style, intro: false }).find((entry) =>
+      String(entry.name).endsWith('evidence_outro')
+    );
+
+    expect(outro).toBeDefined();
+    expect(outro).not.toHaveProperty('camera');
+    expect(outro?.options).not.toHaveProperty('zoom');
+  });
+
   it('removes the signature with its rule', () => {
     const [outro] = cards({ intro: false, signature: null, kindLine: false });
 

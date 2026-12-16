@@ -413,6 +413,28 @@ describe('evidence template: a clear config', () => {
   });
 });
 
+describe('evidence template: the logo beat volume', () => {
+  const beat = (logoBeat: Bag = {}) => ({
+    evidence: {
+      cards: { logoBeat: { media: 'brand/logo.gif', audio: 'brand/jingle.m4a', ...logoBeat } },
+    },
+  });
+  const musicVolume = (project: Bag, id: ShellId): number | undefined =>
+    section(expanded(CONTENT, project, id), 'evidence_logo').options.musicVolume;
+
+  it.each(['evidence', 'evidence-dark', 'evidence-house'] as const)(
+    '%s plays the beat sound at 0.25 of its level by default',
+    (id) => {
+      expect(musicVolume(beat(), id)).toBe(0.25);
+    }
+  );
+
+  it('follows cards.logoBeat.volume', () => {
+    expect(musicVolume(beat({ volume: 0.15 }), 'evidence')).toBe(0.15);
+    expect(musicVolume(beat({ volume: 1 }), 'evidence-house')).toBe(1);
+  });
+});
+
 describe('evidence template: the LeClap house look', () => {
   const LECLAP = { name: 'LeClap', brand: { icon: 'brand/icon.svg' } };
   const inputNames = (holder: Bag): string[] => holder.inputs.map((input: Bag) => input.name);
@@ -432,7 +454,7 @@ describe('evidence template: the LeClap house look', () => {
       fill: { gradient: { stops: ['#aeb2fb', '#ffa8bf', '#fff685'], angle: 90 } },
     });
     expect(ticket).toMatchObject({ preset: 'scramble', text: { en: CONTENT.ticket } });
-    expect(intro.sfx).toEqual([{ id: 'clap', at: 'end - 1', volume: 0.5 }]);
+    expect(intro.sfx).toEqual([{ id: 'clap', at: 'end - 1', volume: 0.2 }]);
     expect(intro.graphics.map((g: Bag) => g.type)).toEqual(['panel', 'panel', 'fx']);
     expect(intro.options.duration).toBe(4.4);
   });
@@ -584,7 +606,7 @@ describe('the lineage knobs: flat cards, a logo beat, a corner mark, a weight pe
     const beat = section(out, 'evidence_logo');
 
     expect(names(out).slice(0, 2)).toEqual(['evidence_logo', 'evidence_intro']);
-    expect(beat.options).toMatchObject({ duration: 4.2, musicVolume: 1 });
+    expect(beat.options).toMatchObject({ duration: 4.2, musicVolume: 0.25 });
     expect(inputNames(beat)).toEqual(['logo', 'logo_text', 'logo_mark']);
     expect(layer(beat, 'logo').options).toMatchObject({ scale: '960:-2', duration: 3.1 });
     expect(layer(beat, 'logo_text').options.animate.opacity).toEqual([
@@ -1453,6 +1475,77 @@ describe('evidence template: the walkthrough and synthesis branches', () => {
       const errors = new TemplateValidator().validateTemplate(template(), { fields: values, project }).errors ?? [];
 
       expect(errors).toEqual([]);
+    });
+
+    describe('on a phone viewport (evidence.cursor.portraitSkin)', () => {
+      const phone = (orientation: string, viewCursor?: Bag): Bag => ({
+        ...CONTENT,
+        viewports: [
+          {
+            name: 'tour',
+            mode: 'walkthrough',
+            orientation,
+            clipSeconds: 6,
+            steps: [{ at: 1, text: 'Open the cart' }],
+            ...(viewCursor && { cursor: viewCursor }),
+            sides: [{ capture: 'raw/tour.webm', cursor: 'raw/tour.cursor.json' }],
+          },
+        ],
+      });
+      const skinOf = (values: Bag, id: ShellId, project?: Bag) => cursorOf(values, project, id)?.skin;
+
+      it('the house shell draws a portrait viewport with the touch dot and a landscape one with the arrow', () => {
+        expect(skinOf(phone('portrait'), 'evidence-house')).toBe('dot');
+        expect(skinOf(phone('landscape'), 'evidence-house')).toBe('arrow');
+      });
+
+      it('the viewport own cursor.skin wins over portraitSkin', () => {
+        expect(skinOf(phone('portrait', { skin: 'hand' }), 'evidence-house')).toBe('hand');
+      });
+
+      it('the plain shells keep the arrow on a portrait viewport', () => {
+        expect(skinOf(phone('portrait'), 'evidence')).toBe('arrow');
+        expect(skinOf(phone('portrait'), 'evidence-dark')).toBe('arrow');
+      });
+
+      it('evidence.cursor.portraitSkin sets it in a plain shell, and null in the house shell gives it back', () => {
+        const set = { evidence: { cursor: { portraitSkin: 'hand' } } };
+        const off = { evidence: { cursor: { portraitSkin: null } } };
+
+        expect(skinOf(phone('portrait'), 'evidence', set)).toBe('hand');
+        expect(skinOf(phone('landscape'), 'evidence', set)).toBe('arrow');
+        expect(skinOf(phone('portrait'), 'evidence-house', off)).toBe('arrow');
+      });
+
+      it('falls back to evidence.cursor.skin when portraitSkin is null', () => {
+        const project = { evidence: { cursor: { skin: 'hand', portraitSkin: null } } };
+
+        expect(skinOf(phone('portrait'), 'evidence', project)).toBe('hand');
+      });
+
+      describe('with follow: page (a phone has no hover, so the page sprites never replace the dot)', () => {
+        const followOf = (values: Bag, id: ShellId, project?: Bag) => cursorOf(values, project, id)?.follow;
+        const page = { evidence: { cursor: { follow: 'page' } } };
+
+        it('keeps the touch dot on a portrait viewport', () => {
+          expect(followOf(phone('portrait'), 'evidence-house', page)).toBe('pointer');
+          expect(skinOf(phone('portrait'), 'evidence-house', page)).toBe('dot');
+        });
+
+        it('still follows the page on a landscape viewport', () => {
+          expect(followOf(phone('landscape'), 'evidence-house', page)).toBe('page');
+        });
+
+        it('lets the viewport own cursor.follow win', () => {
+          expect(followOf(phone('portrait', { follow: 'page' }), 'evidence-house', page)).toBe('page');
+        });
+
+        it('follows the page on a portrait viewport when portraitSkin is null', () => {
+          const off = { evidence: { cursor: { follow: 'page', portraitSkin: null } } };
+
+          expect(followOf(phone('portrait'), 'evidence-house', off)).toBe('page');
+        });
+      });
     });
 
     it('leaves a walkthrough without a cursor as it was', () => {

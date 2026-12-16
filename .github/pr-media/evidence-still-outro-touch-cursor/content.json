@@ -1,0 +1,48 @@
+{
+  "$schema": "../../../packages/leclap-creative-kit/src/templates/evidence/evidence.content.schema.json",
+  "ticket": "LECLAP",
+  "summary": "Still outro card, a touch dot on phone viewports, a quieter clap",
+  "intro": { "headline": "STILL OUTRO, TOUCH DOT" },
+  "outro": { "headline": "THE CARD HOLDS STILL", "subtitle": "No camera push on the closing card" },
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1280,
+      "height": 720,
+      "title": "Desktop keeps the arrow",
+      "clipSeconds": 5,
+      "freeze": { "at": 2.2 },
+      "sides": [
+        {
+          "capture": "../../../build/pr-294/landscape.mp4",
+          "trim": 0,
+          "pane": { "title": "Before", "desc": "Placeholder clip" }
+        },
+        {
+          "capture": "../../../build/pr-294/landscape.mp4",
+          "trim": 8,
+          "pane": { "title": "After", "desc": "Same clip, later" }
+        }
+      ]
+    },
+    {
+      "name": "phone",
+      "width": 720,
+      "height": 1280,
+      "orientation": "portrait",
+      "mode": "walkthrough",
+      "title": "Phone gets a touch dot",
+      "clipSeconds": 8,
+      "steps": [
+        { "at": 0.5, "text": "A phone has no mouse arrow", "focus": { "x": 60, "y": 200, "w": 600, "h": 400 } },
+        { "at": 3, "text": "The pointer is a touch dot", "focus": { "x": 100, "y": 700, "w": 500, "h": 350 } },
+        { "at": 5.5, "text": "It still taps and glides", "focus": { "x": 180, "y": 300, "w": 360, "h": 300 } }
+      ],
+      "sides": [{ "capture": "../../../build/pr-294/portrait.mp4" }]
+    }
+  ],
+  "synthesis": {
+    "title": "In short",
+    "points": ["Closing card is still", "Phone viewports show a dot", "House clap is quieter"]
+  }
+}

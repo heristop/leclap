@@ -1178,6 +1178,12 @@
                       ],
                       "description": "A sound file played from the start of the beat; null: silent."
                     },
+                    "volume": {
+                      "description": "How loud `audio` plays, as a multiplier of the sound's own level (default 0.25, about -12 dB).",
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
                     "text": {
                       "anyOf": [
                         {
@@ -2115,6 +2121,53 @@
                 }
               ],
               "description": "The pointer drawn: arrow (default), arrow-light (white on a dark rim), arrow-bold (larger, thick outline), arrow-sketch (pen strokes), hand, dot or ibeam; or your own image, { image, hotspot }: a PNG or still WebP; SVG refused; inside the project (relative to the content file, or to the project root in leclap.config.json), at most 512 px a side and 1 MB, the hotspot [x, y] in its pixels."
+            },
+            "portraitSkin": {
+              "anyOf": [
+                {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": ["arrow", "arrow-light", "arrow-bold", "arrow-sketch", "hand", "dot", "ibeam"]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "image": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 1024,
+                          "description": "A PNG or still WebP the host loaded, by this string; SVG refused."
+                        },
+                        "hotspot": {
+                          "type": "array",
+                          "prefixItems": [
+                            {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 512
+                            },
+                            {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 512
+                            }
+                          ],
+                          "items": false,
+                          "minItems": 2,
+                          "maxItems": 2
+                        }
+                      },
+                      "required": ["image", "hotspot"],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The pointer drawn in a viewport with \"orientation\": \"portrait\", same values as skin (a touch dot, say: dot). The viewport own cursor.skin wins over it; null (default): a portrait viewport uses skin. A phone has no hover, so where it applies follow: page does not swap in the hand or I-beam (the viewport own cursor.follow still wins)."
             },
             "follow": {
               "type": "string",

@@ -33,6 +33,12 @@ export const LogoBeatSchema = z
       .nullable()
       .describe('Seconds the media plays before the lockup layers take over; null: the whole beat.'),
     audio: z.string().min(1).nullable().describe('A sound file played from the start of the beat; null: silent.'),
+    volume: z
+      .number()
+      .min(0)
+      .max(1)
+      .optional()
+      .describe("How loud `audio` plays, as a multiplier of the sound's own level (default 0.25, about -12 dB)."),
     text: z
       .object({
         image: z.string().min(1).describe('The lockup without its mark, drawn like the media.'),

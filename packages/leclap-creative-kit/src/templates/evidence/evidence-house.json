@@ -606,6 +606,7 @@
               "duration": 4.2,
               "until": null,
               "audio": null,
+              "volume": 0.25,
               "text": {
                 "$when": "cards.logoBeat.text.image",
                 "fade": 0.3
@@ -621,10 +622,13 @@
           "outro": {
             "summary": true
           },
+          "cursor": {
+            "portraitSkin": "dot"
+          },
           "audio": {
             "clap": {
               "at": "end - 1",
-              "volume": 0.5
+              "volume": 0.2
             }
           },
           "labels": {
@@ -742,6 +746,7 @@
         "badgeWeight": "{{ evidence.cards.badgeWeight }}",
         "cornerMark": "{{ evidence.cornerMark }}",
         "logoBeat": "{{ evidence.cards.logoBeat }}",
+        "logoVolume": "{{ evidence.cards.logoBeat.volume }}",
         "logoUntil": "{{ evidence.cards.logoBeat.until }}",
         "logoText": "{{ evidence.cards.logoBeat.text }}",
         "logoMark": "{{ evidence.cards.logoBeat.mark }}",
@@ -824,7 +829,9 @@
             "redactBlock": "{{ evidence.redact.block }}",
             "cursor": "{{ item.sides.0.cursor }}",
             "cursorOffset": "{{ evidence.cursor.offset }}",
+            "viewportOrientation": "{{ item.orientation }}",
             "cursorSkin": "{{ evidence.cursor.skin }}",
+            "portraitSkin": "{{ evidence.cursor.portraitSkin }}",
             "cursorSize": "{{ evidence.cursor.size }}",
             "cursorColor": "{{ evidence.cursor.color }}",
             "cursorOutline": "{{ evidence.cursor.outline }}",
@@ -915,6 +922,7 @@
             "afterCursor": "{{ item.sides.1.cursor }}",
             "cursorOffset": "{{ evidence.cursor.offset }}",
             "cursorSkin": "{{ evidence.cursor.skin }}",
+            "portraitSkin": "{{ evidence.cursor.portraitSkin }}",
             "cursorSize": "{{ evidence.cursor.size }}",
             "cursorColor": "{{ evidence.cursor.color }}",
             "cursorOutline": "{{ evidence.cursor.outline }}",

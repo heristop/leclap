@@ -1826,10 +1826,44 @@
                   "type": "string",
                   "enum": ["capture", "pane"],
                   "description": "capture: zoom inside the capture; pane: zoom the whole pane, letterbox included."
+                },
+                "follow": {
+                  "type": "string",
+                  "enum": ["region", "cursor"],
+                  "description": "What a walkthrough camera follows: region (default) the step regions; cursor the pointer (its track, or the one synthesized from the steps), whatever motion.focus says: it pushes in at motion.zoom.scale (default 2) where the pointer dwells or clicks and pulls back after idle. Step regions then only lead a synthesized pointer. A walkthrough without a cursor keeps the steps."
+                },
+                "deadZone": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 0.5,
+                  "description": "follow cursor: how far the pointer moves from the window centre, a share of it, before the camera does (default 0.3)."
+                },
+                "idle": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 10,
+                  "description": "follow cursor: seconds without a move or a click before the camera pulls back (default 1.5)."
+                },
+                "minDwell": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 5,
+                  "description": "follow cursor: seconds of slow motion before the camera pushes in (default 0.4); a click pushes at once."
+                },
+                "easing": {
+                  "type": "string",
+                  "enum": ["ease", "spring"],
+                  "description": "How a walkthrough camera moves: ease (default) or spring, which settles with under 3 % overshoot."
+                },
+                "damping": {
+                  "type": "number",
+                  "minimum": 0.75,
+                  "maximum": 2,
+                  "description": "The spring damping ratio, 0.75 to 2 (default 0.8; from 1, no overshoot)."
                 }
               },
               "additionalProperties": false,
-              "description": "The zoom on a viewport that gives a zoom region."
+              "description": "The zoom on a viewport that gives a zoom region, and the camera of a walkthrough."
             },
             {
               "type": "null"

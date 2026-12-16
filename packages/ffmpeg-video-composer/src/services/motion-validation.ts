@@ -50,11 +50,16 @@ function elementMotionUses(key: string, motion: unknown, path: string, owner: Re
 }
 
 // A comparison wipe's `ease` is its own enum (in-out, out, linear), checked by the layout schema; the before-after
-// layout's wipe takes a motion easing, checked here.
+// layout's wipe takes a motion easing, checked here. So is a walkthrough camera's `easing` (ease, spring).
 const OWN_EASE = /\.layout\.wipe$/;
+const OWN_EASING = /\.layout\.focus$/;
 
 function ownEase(path: string, parent: Record<string, unknown> | null): boolean {
   return OWN_EASE.test(path) && parent?.type === 'comparison';
+}
+
+function ownEasing(path: string, parent: Record<string, unknown> | null): boolean {
+  return OWN_EASING.test(path) && parent?.type === 'walkthrough';
 }
 
 function collectRecord(
@@ -65,7 +70,7 @@ function collectRecord(
 ): void {
   for (const [key, child] of Object.entries(record)) {
     const childPath = `${path}.${key}`;
-    const easing = key === 'easing' || (key === 'ease' && !ownEase(path, parent));
+    const easing = (key === 'easing' && !ownEasing(path, parent)) || (key === 'ease' && !ownEase(path, parent));
 
     if (easing) uses.push({ path: childPath, kind: 'easing', value: child, owner: record });
 

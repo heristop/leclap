@@ -1,0 +1,52 @@
+{
+  "ticket": "EVIDENCE",
+  "summary": "The comparison on #297: no camera follows the pointer",
+  "intro": {
+    "headline": "FOLLOW, COMPARED"
+  },
+  "outro": {
+    "headline": "FOLLOW, COMPARED",
+    "subtitle": "#297: follow left at region"
+  },
+  "viewports": [
+    {
+      "name": "app",
+      "width": 1920,
+      "height": 1080,
+      "mode": "compare",
+      "clipSeconds": 10,
+      "freeze": {
+        "at": 5
+      },
+      "sides": [
+        {
+          "capture": "before.mp4",
+          "cursor": "before.cursor.json",
+          "highlight": {
+            "x": 1400,
+            "y": 100,
+            "w": 240,
+            "h": 80
+          },
+          "pane": {
+            "title": "Before: no camera"
+          }
+        },
+        {
+          "capture": "after.mp4",
+          "cursor": "after.cursor.json",
+          "highlight": {
+            "x": 1400,
+            "y": 100,
+            "w": 240,
+            "h": 80
+          },
+          "pane": {
+            "title": "After: no camera"
+          }
+        }
+      ]
+    }
+  ],
+  "$schema": "../../../../packages/leclap-creative-kit/src/templates/evidence/evidence.content.schema.json"
+}

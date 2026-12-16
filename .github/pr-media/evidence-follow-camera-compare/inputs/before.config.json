@@ -1,0 +1,14 @@
+{
+  "project": {
+    "name": "LeClap"
+  },
+  "evidence": {
+    "motion": {
+      "hold": 1.5
+    },
+    "cursor": {
+      "skin": "arrow",
+      "smoothing": "high"
+    }
+  }
+}

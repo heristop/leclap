@@ -1,0 +1,18 @@
+{
+  "project": {
+    "name": "LeClap"
+  },
+  "evidence": {
+    "motion": {
+      "zoom": {
+        "follow": "cursor",
+        "easing": "spring"
+      }
+    },
+    "cursor": {
+      "skin": "arrow",
+      "smoothing": "high",
+      "motionBlur": true
+    }
+  }
+}

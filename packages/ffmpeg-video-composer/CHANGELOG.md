@@ -5,6 +5,13 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- The walkthrough spotlight has five looks, `focus.look`: `classic` (the spotlight as it was, and the engine default, so a template that names no look renders byte for byte as before), `soft`, `rounded`, `ring` and `lift`. Each preset gives every value; `dim`, `color`, `desaturate`, `radius`, `feather`, `glide`, `settle`, `ring.{width,color,glow,delay}` and `lift.{scale,shadow}` adjust one value within validated bounds. The looks past classic drain and darken the rest of the pane in one `lutyuv` laid through a mask whose hole is a pre-rendered rounded, feathered sprite that glides between regions; the region settles with a light spring bounce (`settle`, 1.015 at 0.4), the ring follows the glides and the lift rises over a shadow. On-device filters only, and a step's branches are trimmed to its window: the house walkthrough renders as fast as with classic. A build missing one of those filters draws classic (`walkthrough_look_unavailable`); look keys under classic warn `walkthrough_look_ignored`.
+- The evidence block takes the same keys under `motion.spotlight` (`look`, `desaturate`, `radius`, `feather`, `settle`, `glide`, `ring.*`, `lift.*`), and the `evidence`, `evidence-dark` and `evidence-house` shells draw the walkthrough spotlight in `rounded`: no more washed-out grey halo around the region.
+
 ## [3.7.0] - 2026-12-14
 
 ### Changed

@@ -28,8 +28,20 @@
     "focusEasing": null,
     "focusDamping": null,
     "followOn": {
-      "$when": ["focusFollow=cursor", "cursorOn", "steps.0"],
-      "on": true
+      "$first": [
+        {
+          "$when": ["focusFollow=cursor", "cursorOn", "steps.0"],
+          "on": true
+        },
+        {
+          "$when": ["focusFollow=before", "cursorOn", "steps.0"],
+          "on": true
+        },
+        {
+          "$when": ["focusFollow=after", "cursorOn", "steps.0"],
+          "on": true
+        }
+      ]
     },
     "focusLayer": {
       "$first": [

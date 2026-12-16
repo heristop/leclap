@@ -41,6 +41,20 @@ export const WALKTHROUGH_MAX_STEPS = 12;
 /** The spring's damping ratio: from 0.75 it overshoots under 3 % (core/motion/focus-easing.ts). */
 export const WALKTHROUGH_SPRING_DAMPING = { min: 0.75, max: 2 } as const;
 
+/**
+ * How a camera that follows the cursor reads it, and how its moves ease: the walkthrough's and a comparison's. Fresh
+ * schemas on each call, so each layout attaches its own prose.
+ */
+export function followTuning() {
+  return {
+    deadZone: z.number().gt(0).max(0.5).optional(),
+    idle: z.number().gt(0).max(10).optional(),
+    minDwell: z.number().gt(0).max(5).optional(),
+    easing: z.enum(['ease', 'spring']).optional(),
+    damping: z.number().min(WALKTHROUGH_SPRING_DAMPING.min).max(WALKTHROUGH_SPRING_DAMPING.max).optional(),
+  };
+}
+
 const WalkthroughFocusSchema = z
   .object({
     style: z.enum(['highlight', 'spotlight', 'zoom']),
@@ -55,11 +69,7 @@ const WalkthroughFocusSchema = z
     scale: z.number().min(1).max(4).optional(),
     padding: z.number().min(0).max(400).optional(),
     follow: z.enum(['region', 'cursor']).optional(),
-    deadZone: z.number().gt(0).max(0.5).optional(),
-    idle: z.number().gt(0).max(10).optional(),
-    minDwell: z.number().gt(0).max(5).optional(),
-    easing: z.enum(['ease', 'spring']).optional(),
-    damping: z.number().min(WALKTHROUGH_SPRING_DAMPING.min).max(WALKTHROUGH_SPRING_DAMPING.max).optional(),
+    ...followTuning(),
   })
   .strict();
 

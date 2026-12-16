@@ -3,7 +3,7 @@ import { ColorToken } from './color-token.schemas';
 import { EasingSpecSchema } from './motion.schemas';
 import { FontInputSchema } from './global.schemas';
 import { REDACT_MAX_RECTS, RedactBlockSchema } from './redact.schemas';
-import { WalkthroughLayoutSchema } from './layout-walkthrough.schemas';
+import { followTuning, WalkthroughLayoutSchema } from './layout-walkthrough.schemas';
 import { PaneCursorSchema } from './layout-cursor.schemas';
 
 // The prose of these schemas lives in layout.docs.ts and layout-comparison.docs.ts, attached by describeSchemaDocs() (schema-docs.ts)
@@ -172,6 +172,8 @@ export const ComparisonLayoutSchema = z
         delay: z.number().min(0).max(10).optional(),
         padding: z.number().min(0).max(400).optional(),
         frame: z.enum(['capture', 'pane']).optional(),
+        follow: z.enum(['region', 'cursor', 'before', 'after']).optional(),
+        ...followTuning(),
       })
       .strict()
       .optional(),

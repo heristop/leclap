@@ -40,7 +40,13 @@
       "mode": "{{ focusMode }}",
       "delay": "{{ focusDelay }}",
       "padding": "{{ focusPadding }}",
-      "frame": "{{ focusFrame }}"
+      "frame": "{{ focusFrame }}",
+      "follow": "{{ focusTrack.value }}",
+      "deadZone": "{{ focusDeadZone }}",
+      "idle": "{{ focusIdle }}",
+      "minDwell": "{{ focusMinDwell }}",
+      "easing": "{{ focusEasing }}",
+      "damping": "{{ focusDamping }}"
     },
     "zoom": true,
     "reveal": null,
@@ -82,13 +88,35 @@
     "focusDelay": null,
     "focusPadding": null,
     "focusFrame": null,
+    "focusFollow": "region",
+    "focusDeadZone": null,
+    "focusIdle": null,
+    "focusMinDwell": null,
+    "focusEasing": null,
+    "focusDamping": null,
+    "focusTrack": {
+      "$first": [
+        {
+          "$when": "focusFollow=cursor",
+          "value": "cursor"
+        },
+        {
+          "$when": "focusFollow=before",
+          "value": "before"
+        },
+        {
+          "$when": "focusFollow=after",
+          "value": "after"
+        }
+      ]
+    },
     "zoomTarget": "region",
     "focusPanes": {
       "$when": ["zoomTarget=highlight", "beforeRect", "afterRect"],
       "rects": ["{{ beforeRect }}", "{{ afterRect }}"]
     },
     "focusNone": {
-      "$when": ["!focusRect", "!focusPanes"],
+      "$when": ["!focusRect", "!focusPanes", "!focusTrack"],
       "on": true
     },
     "slowmo": {

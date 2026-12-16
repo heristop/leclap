@@ -566,6 +566,12 @@ export const APP_PARTIALS: TemplatePartial[] = [
         delay: '{{ focusDelay }}',
         padding: '{{ focusPadding }}',
         frame: '{{ focusFrame }}',
+        follow: '{{ focusTrack.value }}',
+        deadZone: '{{ focusDeadZone }}',
+        idle: '{{ focusIdle }}',
+        minDwell: '{{ focusMinDwell }}',
+        easing: '{{ focusEasing }}',
+        damping: '{{ focusDamping }}',
       },
       zoom: true,
       reveal: null,
@@ -592,12 +598,25 @@ export const APP_PARTIALS: TemplatePartial[] = [
       focusDelay: null,
       focusPadding: null,
       focusFrame: null,
+      focusFollow: 'region',
+      focusDeadZone: null,
+      focusIdle: null,
+      focusMinDwell: null,
+      focusEasing: null,
+      focusDamping: null,
+      focusTrack: {
+        $first: [
+          { $when: 'focusFollow=cursor', value: 'cursor' },
+          { $when: 'focusFollow=before', value: 'before' },
+          { $when: 'focusFollow=after', value: 'after' },
+        ],
+      },
       zoomTarget: 'region',
       focusPanes: {
         $when: ['zoomTarget=highlight', 'beforeRect', 'afterRect'],
         rects: ['{{ beforeRect }}', '{{ afterRect }}'],
       },
-      focusNone: { $when: ['!focusRect', '!focusPanes'], on: true },
+      focusNone: { $when: ['!focusRect', '!focusPanes', '!focusTrack'], on: true },
       slowmo: {
         $when: ['slowmoAt', 'slowmoSpan', 'slowmoFactor'],
         at: '{{ slowmoAt }}',
@@ -1666,7 +1685,13 @@ export const APP_PARTIALS: TemplatePartial[] = [
       focusMinDwell: null,
       focusEasing: null,
       focusDamping: null,
-      followOn: { $when: ['focusFollow=cursor', 'cursorOn', 'steps.0'], on: true },
+      followOn: {
+        $first: [
+          { $when: ['focusFollow=cursor', 'cursorOn', 'steps.0'], on: true },
+          { $when: ['focusFollow=before', 'cursorOn', 'steps.0'], on: true },
+          { $when: ['focusFollow=after', 'cursorOn', 'steps.0'], on: true },
+        ],
+      },
       focusLayer: {
         $first: [
           { $when: 'focusOn', on: true },

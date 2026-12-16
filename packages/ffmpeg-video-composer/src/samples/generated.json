@@ -26324,6 +26324,12 @@
                 "focusDelay": "{{ evidence.motion.zoom.delay }}",
                 "focusPadding": "{{ evidence.motion.zoom.padding }}",
                 "focusFrame": "{{ evidence.motion.zoom.frame }}",
+                "focusFollow": "{{ evidence.motion.zoom.follow }}",
+                "focusDeadZone": "{{ evidence.motion.zoom.deadZone }}",
+                "focusIdle": "{{ evidence.motion.zoom.idle }}",
+                "focusMinDwell": "{{ evidence.motion.zoom.minDwell }}",
+                "focusEasing": "{{ evidence.motion.zoom.easing }}",
+                "focusDamping": "{{ evidence.motion.zoom.damping }}",
                 "spotlightTarget": "{{ evidence.motion.spotlight.target }}",
                 "spotlightFollow": "{{ evidence.motion.spotlight.follow }}",
                 "highlightFollow": "{{ evidence.highlight.follow }}",
@@ -28628,7 +28634,13 @@
               "mode": "{{ focusMode }}",
               "delay": "{{ focusDelay }}",
               "padding": "{{ focusPadding }}",
-              "frame": "{{ focusFrame }}"
+              "frame": "{{ focusFrame }}",
+              "follow": "{{ focusTrack.value }}",
+              "deadZone": "{{ focusDeadZone }}",
+              "idle": "{{ focusIdle }}",
+              "minDwell": "{{ focusMinDwell }}",
+              "easing": "{{ focusEasing }}",
+              "damping": "{{ focusDamping }}"
             },
             "zoom": true,
             "reveal": null,
@@ -28670,6 +28682,28 @@
             "focusDelay": null,
             "focusPadding": null,
             "focusFrame": null,
+            "focusFollow": "region",
+            "focusDeadZone": null,
+            "focusIdle": null,
+            "focusMinDwell": null,
+            "focusEasing": null,
+            "focusDamping": null,
+            "focusTrack": {
+              "$first": [
+                {
+                  "$when": "focusFollow=cursor",
+                  "value": "cursor"
+                },
+                {
+                  "$when": "focusFollow=before",
+                  "value": "before"
+                },
+                {
+                  "$when": "focusFollow=after",
+                  "value": "after"
+                }
+              ]
+            },
             "zoomTarget": "region",
             "focusPanes": {
               "$when": [
@@ -28685,7 +28719,8 @@
             "focusNone": {
               "$when": [
                 "!focusRect",
-                "!focusPanes"
+                "!focusPanes",
+                "!focusTrack"
               ],
               "on": true
             },
@@ -30842,12 +30877,32 @@
             "focusEasing": null,
             "focusDamping": null,
             "followOn": {
-              "$when": [
-                "focusFollow=cursor",
-                "cursorOn",
-                "steps.0"
-              ],
-              "on": true
+              "$first": [
+                {
+                  "$when": [
+                    "focusFollow=cursor",
+                    "cursorOn",
+                    "steps.0"
+                  ],
+                  "on": true
+                },
+                {
+                  "$when": [
+                    "focusFollow=before",
+                    "cursorOn",
+                    "steps.0"
+                  ],
+                  "on": true
+                },
+                {
+                  "$when": [
+                    "focusFollow=after",
+                    "cursorOn",
+                    "steps.0"
+                  ],
+                  "on": true
+                }
+              ]
             },
             "focusLayer": {
               "$first": [
@@ -33971,6 +34026,12 @@
                 "focusDelay": "{{ evidence.motion.zoom.delay }}",
                 "focusPadding": "{{ evidence.motion.zoom.padding }}",
                 "focusFrame": "{{ evidence.motion.zoom.frame }}",
+                "focusFollow": "{{ evidence.motion.zoom.follow }}",
+                "focusDeadZone": "{{ evidence.motion.zoom.deadZone }}",
+                "focusIdle": "{{ evidence.motion.zoom.idle }}",
+                "focusMinDwell": "{{ evidence.motion.zoom.minDwell }}",
+                "focusEasing": "{{ evidence.motion.zoom.easing }}",
+                "focusDamping": "{{ evidence.motion.zoom.damping }}",
                 "spotlightTarget": "{{ evidence.motion.spotlight.target }}",
                 "spotlightFollow": "{{ evidence.motion.spotlight.follow }}",
                 "highlightFollow": "{{ evidence.highlight.follow }}",
@@ -36275,7 +36336,13 @@
               "mode": "{{ focusMode }}",
               "delay": "{{ focusDelay }}",
               "padding": "{{ focusPadding }}",
-              "frame": "{{ focusFrame }}"
+              "frame": "{{ focusFrame }}",
+              "follow": "{{ focusTrack.value }}",
+              "deadZone": "{{ focusDeadZone }}",
+              "idle": "{{ focusIdle }}",
+              "minDwell": "{{ focusMinDwell }}",
+              "easing": "{{ focusEasing }}",
+              "damping": "{{ focusDamping }}"
             },
             "zoom": true,
             "reveal": null,
@@ -36317,6 +36384,28 @@
             "focusDelay": null,
             "focusPadding": null,
             "focusFrame": null,
+            "focusFollow": "region",
+            "focusDeadZone": null,
+            "focusIdle": null,
+            "focusMinDwell": null,
+            "focusEasing": null,
+            "focusDamping": null,
+            "focusTrack": {
+              "$first": [
+                {
+                  "$when": "focusFollow=cursor",
+                  "value": "cursor"
+                },
+                {
+                  "$when": "focusFollow=before",
+                  "value": "before"
+                },
+                {
+                  "$when": "focusFollow=after",
+                  "value": "after"
+                }
+              ]
+            },
             "zoomTarget": "region",
             "focusPanes": {
               "$when": [
@@ -36332,7 +36421,8 @@
             "focusNone": {
               "$when": [
                 "!focusRect",
-                "!focusPanes"
+                "!focusPanes",
+                "!focusTrack"
               ],
               "on": true
             },
@@ -38489,12 +38579,32 @@
             "focusEasing": null,
             "focusDamping": null,
             "followOn": {
-              "$when": [
-                "focusFollow=cursor",
-                "cursorOn",
-                "steps.0"
-              ],
-              "on": true
+              "$first": [
+                {
+                  "$when": [
+                    "focusFollow=cursor",
+                    "cursorOn",
+                    "steps.0"
+                  ],
+                  "on": true
+                },
+                {
+                  "$when": [
+                    "focusFollow=before",
+                    "cursorOn",
+                    "steps.0"
+                  ],
+                  "on": true
+                },
+                {
+                  "$when": [
+                    "focusFollow=after",
+                    "cursorOn",
+                    "steps.0"
+                  ],
+                  "on": true
+                }
+              ]
             },
             "focusLayer": {
               "$first": [
@@ -41667,6 +41777,12 @@
                 "focusDelay": "{{ evidence.motion.zoom.delay }}",
                 "focusPadding": "{{ evidence.motion.zoom.padding }}",
                 "focusFrame": "{{ evidence.motion.zoom.frame }}",
+                "focusFollow": "{{ evidence.motion.zoom.follow }}",
+                "focusDeadZone": "{{ evidence.motion.zoom.deadZone }}",
+                "focusIdle": "{{ evidence.motion.zoom.idle }}",
+                "focusMinDwell": "{{ evidence.motion.zoom.minDwell }}",
+                "focusEasing": "{{ evidence.motion.zoom.easing }}",
+                "focusDamping": "{{ evidence.motion.zoom.damping }}",
                 "spotlightTarget": "{{ evidence.motion.spotlight.target }}",
                 "spotlightFollow": "{{ evidence.motion.spotlight.follow }}",
                 "highlightFollow": "{{ evidence.highlight.follow }}",
@@ -43971,7 +44087,13 @@
               "mode": "{{ focusMode }}",
               "delay": "{{ focusDelay }}",
               "padding": "{{ focusPadding }}",
-              "frame": "{{ focusFrame }}"
+              "frame": "{{ focusFrame }}",
+              "follow": "{{ focusTrack.value }}",
+              "deadZone": "{{ focusDeadZone }}",
+              "idle": "{{ focusIdle }}",
+              "minDwell": "{{ focusMinDwell }}",
+              "easing": "{{ focusEasing }}",
+              "damping": "{{ focusDamping }}"
             },
             "zoom": true,
             "reveal": null,
@@ -44013,6 +44135,28 @@
             "focusDelay": null,
             "focusPadding": null,
             "focusFrame": null,
+            "focusFollow": "region",
+            "focusDeadZone": null,
+            "focusIdle": null,
+            "focusMinDwell": null,
+            "focusEasing": null,
+            "focusDamping": null,
+            "focusTrack": {
+              "$first": [
+                {
+                  "$when": "focusFollow=cursor",
+                  "value": "cursor"
+                },
+                {
+                  "$when": "focusFollow=before",
+                  "value": "before"
+                },
+                {
+                  "$when": "focusFollow=after",
+                  "value": "after"
+                }
+              ]
+            },
             "zoomTarget": "region",
             "focusPanes": {
               "$when": [
@@ -44028,7 +44172,8 @@
             "focusNone": {
               "$when": [
                 "!focusRect",
-                "!focusPanes"
+                "!focusPanes",
+                "!focusTrack"
               ],
               "on": true
             },
@@ -46185,12 +46330,32 @@
             "focusEasing": null,
             "focusDamping": null,
             "followOn": {
-              "$when": [
-                "focusFollow=cursor",
-                "cursorOn",
-                "steps.0"
-              ],
-              "on": true
+              "$first": [
+                {
+                  "$when": [
+                    "focusFollow=cursor",
+                    "cursorOn",
+                    "steps.0"
+                  ],
+                  "on": true
+                },
+                {
+                  "$when": [
+                    "focusFollow=before",
+                    "cursorOn",
+                    "steps.0"
+                  ],
+                  "on": true
+                },
+                {
+                  "$when": [
+                    "focusFollow=after",
+                    "cursorOn",
+                    "steps.0"
+                  ],
+                  "on": true
+                }
+              ]
             },
             "focusLayer": {
               "$first": [

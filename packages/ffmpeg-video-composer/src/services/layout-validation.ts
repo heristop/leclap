@@ -120,6 +120,11 @@ function wipeErrors(owner: LayoutOwner, path: string): ValidationError[] {
 type Comparison = Extract<SectionLayout, { type: 'comparison' }>;
 type Check = (layout: Comparison, timeline: ComparisonTimeline) => { message: string; hint: string } | undefined;
 
+// A focus aimed at its rect, at a time; one that follows a pointer reads neither (layout-comparison-camera-follow.ts).
+function aimed(focus: Comparison['focus']): Comparison['focus'] {
+  return focus?.follow && focus.follow !== 'region' ? undefined : focus;
+}
+
 const comparisonChecks: Array<[string, Check]> = [
   [
     'comparison_hold_out_of_range',
@@ -134,7 +139,7 @@ const comparisonChecks: Array<[string, Check]> = [
   [
     'comparison_focus_window',
     ({ focus }, { zoom, focus: pass }) =>
-      focus &&
+      aimed(focus) &&
       zoom &&
       !(zoom.ramp > 0 && zoom.ramp <= zoom.at && zoom.at < zoom.until && zoom.until + zoom.ramp <= pass)
         ? {
@@ -146,7 +151,7 @@ const comparisonChecks: Array<[string, Check]> = [
   [
     'comparison_rect_missing',
     ({ focus, spotlight }) =>
-      [focus, spotlight].some((entry) => entry && !entry.rect && !entry.rects)
+      [aimed(focus), spotlight].some((entry) => entry && !entry.rect && !entry.rects)
         ? {
             message: 'a focus or spotlight names no rect: give rect, or rects for one per pane',
             hint: 'Add rect: [x, y, w, h], or rects: [before, after].',

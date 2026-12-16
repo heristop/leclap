@@ -582,6 +582,52 @@ describe('evidence partials: the walkthrough and the synthesis card', () => {
     });
   });
 
+  describe('a comparison camera that follows the cursor', () => {
+    const panes = {
+      beforeSource: 'before.webm',
+      afterSource: 'after.webm',
+      beforeCursor: 'raw/before.cursor.json',
+      afterCursor: 'raw/after.cursor.json',
+    };
+    const focusOf = (variables: Bag) =>
+      (
+        (expanded(single('evidence-comparison', { ...panes, ...variables })).sections as Bag[]).find(
+          (section) => (section.layout as Bag | undefined)?.type === 'comparison'
+        ) as Bag
+      ).layout.focus as Bag | undefined;
+
+    it('zooms with no rect, on the pointer, with the follow tuning', () => {
+      const variables = { focusFollow: 'after', focusIdle: 2, focusEasing: 'spring', focusDamping: 1 };
+
+      expect(focusOf(variables)).toEqual({ follow: 'after', idle: 2, easing: 'spring', damping: 1 });
+      expect(focusOf({ focusFollow: 'cursor', focusRect: [10, 10, 100, 50] })).toMatchObject({
+        follow: 'cursor',
+        rect: [10, 10, 100, 50],
+      });
+    });
+
+    it('follow region leaves the comparison as it was, and a followed one validates', () => {
+      expect(focusOf({ focusFollow: 'region', focusRect: [10, 10, 100, 50] })).toEqual(
+        focusOf({ focusRect: [10, 10, 100, 50] })
+      );
+      expect(focusOf({ focusFollow: 'region' })).toBeUndefined();
+
+      const result = new BaseTemplateValidator().validateTemplate(
+        single('evidence-comparison', { ...panes, focusFollow: 'cursor', focusEasing: 'spring' }) as never
+      );
+
+      expect(result.errors ?? []).toEqual([]);
+    });
+
+    it('a walkthrough follows its one pointer whichever pane follow names', () => {
+      const bare = { steps: STEPS, clipSeconds: 6, cursor: 'raw/a.cursor.json' };
+      const cursor = expanded(single('evidence-walkthrough', { ...bare, focusFollow: 'cursor' }));
+
+      expect(expanded(single('evidence-walkthrough', { ...bare, focusFollow: 'before' }))).toEqual(cursor);
+      expect(expanded(single('evidence-walkthrough', { ...bare, focusFollow: 'after' }))).toEqual(cursor);
+    });
+  });
+
   it('a comparison draws a cursor on each pane that names a track, with the walkthrough look (#259)', () => {
     const variables = {
       beforeSource: 'before.webm',

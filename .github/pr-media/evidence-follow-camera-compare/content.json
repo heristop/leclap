@@ -1,0 +1,49 @@
+{
+  "$schema": "../../../packages/leclap-creative-kit/src/templates/evidence/evidence.content.schema.json",
+  "ticket": "PR-298",
+  "summary": "Comparison panes follow the cursor, and hold still on the freeze",
+  "intro": {
+    "headline": "FOLLOW, COMPARED"
+  },
+  "outro": {
+    "headline": "FOLLOW, COMPARED",
+    "subtitle": "motion.zoom.follow: cursor, easing: spring"
+  },
+  "viewports": [
+    {
+      "name": "comparison",
+      "width": 1280,
+      "height": 720,
+      "mode": "compare",
+      "clipSeconds": 11,
+      "freeze": {
+        "at": 6
+      },
+      "sides": [
+        {
+          "capture": "before.mp4",
+          "trim": 4.3,
+          "pane": {
+            "title": "follow: region",
+            "desc": "Both panes stay whole"
+          }
+        },
+        {
+          "capture": "after.mp4",
+          "trim": 4.3,
+          "pane": {
+            "title": "follow: cursor",
+            "desc": "Each pane on its pointer"
+          }
+        }
+      ]
+    }
+  ],
+  "synthesis": {
+    "points": [
+      "Each pane pushes in on its own pointer; before or after shares one track",
+      "The camera is back on the whole capture for the hold and stays still",
+      "Left at region, the comparison renders as before, byte for byte"
+    ]
+  }
+}

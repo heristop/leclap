@@ -97,15 +97,17 @@ export const ZOOM_PANE_KEYS = {
     .describe('capture: zoom inside the capture; pane: zoom the whole pane, letterbox included.'),
 };
 
-/** The walkthrough camera that follows the pointer, and its easing (layout-walkthrough.schemas.ts). */
+/** The camera that follows the pointer, a walkthrough's or a comparison's, and its easing (layout-walkthrough.schemas.ts). */
 export const ZOOM_FOLLOW_KEYS = {
   follow: z
-    .enum(['region', 'cursor'])
+    .enum(['region', 'cursor', 'before', 'after'])
     .describe(
-      'What a walkthrough camera follows: region (default) the step regions; cursor the pointer (its track, or the ' +
-        'one synthesized from the steps), whatever motion.focus says: it pushes in at motion.zoom.scale (default 2) ' +
-        'where the pointer dwells or clicks and pulls back after idle. Step regions then only lead a synthesized ' +
-        'pointer. A walkthrough without a cursor keeps the steps.'
+      'What the zoom camera follows: region (default) the step regions or the zoom region; cursor the pointer. A ' +
+        'walkthrough follows its pointer (its track, or the one synthesized from the steps) whatever motion.focus ' +
+        'says: it pushes in at motion.zoom.scale (default 2) where the pointer dwells or clicks and pulls back after ' +
+        'idle, and its step regions only lead a synthesized pointer. A comparison pane follows its own track (cursor), ' +
+        'or both panes follow the before or the after one, and the camera stays on the whole capture through the ' +
+        'hold. Without a cursor the steps or the region apply.'
     ),
   deadZone: z
     .number()
@@ -128,7 +130,9 @@ export const ZOOM_FOLLOW_KEYS = {
     ),
   easing: z
     .enum(['ease', 'spring'])
-    .describe('How a walkthrough camera moves: ease (default) or spring, which settles with under 3 % overshoot.'),
+    .describe(
+      "How the camera that follows the cursor moves (a walkthrough's also on its steps): ease (default) or spring, which settles with under 3 % overshoot."
+    ),
   damping: z
     .number()
     .min(WALKTHROUGH_SPRING_DAMPING.min)

@@ -14,6 +14,9 @@
 // - A comparison pane's `redact` (and `redactBlock`) pixelates rects of a capture, in capture pixels, from a probed
 //   `--video` binding: a one-shot generation can't know where a recording's secrets are. The comparison's wipe, hold,
 //   focus and overview stay: they work on any two clips the builder renders.
+// - A comparison focus `follow` other than region (cursor, before, after) and its tuning (deadZone, idle, minDwell,
+//   easing, damping) move the camera along those recorded pointer tracks, so they go with `cursor`. The spotlight's
+//   boolean `follow` (ride the zoom) stays.
 // The engine schema and MCP get_template_schema keep the full vocabulary.
 
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
@@ -22,6 +25,14 @@ const SOUND_DEF = /^Sound/;
 const SOUND_REF = '#/$defs/Sound';
 const HOST_ONLY = new Set(['transcribe', 'resolved', 'cursor', 'redact', 'redactBlock']);
 const CAPTURE_ONLY_LAYOUTS = new Set(['walkthrough']);
+const CURSOR_FOLLOW_KEYS = new Set(['follow', 'deadZone', 'idle', 'minDwell', 'easing', 'damping']);
+
+// A `properties` map whose `follow` picks a pointer track (its enum offers "cursor"), as a camera focus does.
+function followsCursor(properties: JsonObject): boolean {
+  const follow = properties.follow;
+
+  return isObject(follow) && Array.isArray(follow.enum) && follow.enum.includes('cursor');
+}
 
 // A `oneOf` branch that selects a capture-only layout (`properties.type.const`).
 function isCaptureLayout(node: Json): boolean {
@@ -72,6 +83,17 @@ function settleChoice(node: JsonObject): JsonObject {
   return { ...rest, required: [...new Set([...requiredOf(node), ...requiredOf(kept[0])])] };
 }
 
+const NONE = new Set<string>();
+
+// The property names a `properties` map loses: the host-only ones, and a cursor-following camera's keys.
+function droppedProperties(node: JsonObject, inProperties: boolean): Set<string> {
+  if (!inProperties) return NONE;
+
+  if (!followsCursor(node)) return HOST_ONLY;
+
+  return new Set([...HOST_ONLY, ...CURSOR_FOLLOW_KEYS]);
+}
+
 // `inProperties`: `node` is a `properties` map, whose keys are property names (not schema keywords).
 function strip(node: Json, inProperties = false): Json {
   if (Array.isArray(node)) return node.filter((child) => !isCaptureLayout(child)).map((child) => strip(child));
@@ -79,11 +101,10 @@ function strip(node: Json, inProperties = false): Json {
   if (!isObject(node)) return node;
 
   const out: JsonObject = {};
+  const dropped = droppedProperties(node, inProperties);
 
   for (const [key, value] of Object.entries(node)) {
-    if (pointsAtSound(value)) continue;
-
-    if (inProperties && HOST_ONLY.has(key)) continue;
+    if (pointsAtSound(value) || dropped.has(key)) continue;
 
     out[key] = strip(value, key === 'properties' && !inProperties);
   }

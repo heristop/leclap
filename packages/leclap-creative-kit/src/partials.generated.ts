@@ -727,7 +727,11 @@ export const APP_PARTIALS: TemplatePartial[] = [
         $first: [{ $when: 'viewCursorOutline', value: '{{ viewCursorOutline }}' }, { value: '{{ cursorOutline }}' }],
       },
       cursorFollowOf: {
-        $first: [{ $when: 'viewCursorFollow', value: '{{ viewCursorFollow }}' }, { value: '{{ cursorFollow }}' }],
+        $first: [
+          { $when: 'viewCursorFollow', value: '{{ viewCursorFollow }}' },
+          { $when: ['viewportOrientation=portrait', 'portraitSkin', '!viewCursorSkin'], value: 'pointer' },
+          { value: '{{ cursorFollow }}' },
+        ],
       },
       cursorLoopOf: {
         $first: [
@@ -1723,7 +1727,11 @@ export const APP_PARTIALS: TemplatePartial[] = [
         $first: [{ $when: 'viewCursorOutline', value: '{{ viewCursorOutline }}' }, { value: '{{ cursorOutline }}' }],
       },
       cursorFollowOf: {
-        $first: [{ $when: 'viewCursorFollow', value: '{{ viewCursorFollow }}' }, { value: '{{ cursorFollow }}' }],
+        $first: [
+          { $when: 'viewCursorFollow', value: '{{ viewCursorFollow }}' },
+          { $when: ['viewportOrientation=portrait', 'portraitSkin', '!viewCursorSkin'], value: 'pointer' },
+          { value: '{{ cursorFollow }}' },
+        ],
       },
       cursorLoopOf: {
         $first: [

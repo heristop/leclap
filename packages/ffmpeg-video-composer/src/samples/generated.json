@@ -28907,6 +28907,14 @@
                   "value": "{{ viewCursorFollow }}"
                 },
                 {
+                  "$when": [
+                    "viewportOrientation=portrait",
+                    "portraitSkin",
+                    "!viewCursorSkin"
+                  ],
+                  "value": "pointer"
+                },
+                {
                   "value": "{{ cursorFollow }}"
                 }
               ]
@@ -30996,6 +31004,14 @@
                 {
                   "$when": "viewCursorFollow",
                   "value": "{{ viewCursorFollow }}"
+                },
+                {
+                  "$when": [
+                    "viewportOrientation=portrait",
+                    "portraitSkin",
+                    "!viewCursorSkin"
+                  ],
+                  "value": "pointer"
                 },
                 {
                   "value": "{{ cursorFollow }}"
@@ -36475,6 +36491,14 @@
                   "value": "{{ viewCursorFollow }}"
                 },
                 {
+                  "$when": [
+                    "viewportOrientation=portrait",
+                    "portraitSkin",
+                    "!viewCursorSkin"
+                  ],
+                  "value": "pointer"
+                },
+                {
                   "value": "{{ cursorFollow }}"
                 }
               ]
@@ -38564,6 +38588,14 @@
                 {
                   "$when": "viewCursorFollow",
                   "value": "{{ viewCursorFollow }}"
+                },
+                {
+                  "$when": [
+                    "viewportOrientation=portrait",
+                    "portraitSkin",
+                    "!viewCursorSkin"
+                  ],
+                  "value": "pointer"
                 },
                 {
                   "value": "{{ cursorFollow }}"
@@ -44092,6 +44124,14 @@
                   "value": "{{ viewCursorFollow }}"
                 },
                 {
+                  "$when": [
+                    "viewportOrientation=portrait",
+                    "portraitSkin",
+                    "!viewCursorSkin"
+                  ],
+                  "value": "pointer"
+                },
+                {
                   "value": "{{ cursorFollow }}"
                 }
               ]
@@ -46181,6 +46221,14 @@
                 {
                   "$when": "viewCursorFollow",
                   "value": "{{ viewCursorFollow }}"
+                },
+                {
+                  "$when": [
+                    "viewportOrientation=portrait",
+                    "portraitSkin",
+                    "!viewCursorSkin"
+                  ],
+                  "value": "pointer"
                 },
                 {
                   "value": "{{ cursorFollow }}"

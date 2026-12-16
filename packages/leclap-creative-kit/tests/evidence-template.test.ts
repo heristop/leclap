@@ -1522,6 +1522,30 @@ describe('evidence template: the walkthrough and synthesis branches', () => {
 
         expect(skinOf(phone('portrait'), 'evidence', project)).toBe('hand');
       });
+
+      describe('with follow: page (a phone has no hover, so the page sprites never replace the dot)', () => {
+        const followOf = (values: Bag, id: ShellId, project?: Bag) => cursorOf(values, project, id)?.follow;
+        const page = { evidence: { cursor: { follow: 'page' } } };
+
+        it('keeps the touch dot on a portrait viewport', () => {
+          expect(followOf(phone('portrait'), 'evidence-house', page)).toBe('pointer');
+          expect(skinOf(phone('portrait'), 'evidence-house', page)).toBe('dot');
+        });
+
+        it('still follows the page on a landscape viewport', () => {
+          expect(followOf(phone('landscape'), 'evidence-house', page)).toBe('page');
+        });
+
+        it('lets the viewport own cursor.follow win', () => {
+          expect(followOf(phone('portrait', { follow: 'page' }), 'evidence-house', page)).toBe('page');
+        });
+
+        it('follows the page on a portrait viewport when portraitSkin is null', () => {
+          const off = { evidence: { cursor: { follow: 'page', portraitSkin: null } } };
+
+          expect(followOf(phone('portrait'), 'evidence-house', off)).toBe('page');
+        });
+      });
     });
 
     it('leaves a walkthrough without a cursor as it was', () => {

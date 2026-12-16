@@ -292,6 +292,10 @@
           "value": "{{ viewCursorFollow }}"
         },
         {
+          "$when": ["viewportOrientation=portrait", "portraitSkin", "!viewCursorSkin"],
+          "value": "pointer"
+        },
+        {
           "value": "{{ cursorFollow }}"
         }
       ]

@@ -83,6 +83,55 @@ export const APP_PARTIALS: TemplatePartial[] = [
       badgeHeight: 36,
       badgeWidth: 96,
       badgeRadius: 6,
+      badgeStyle: 'solid',
+      tintRadius: null,
+      tintRadiusOf: { $first: [{ $when: 'tintRadius', value: '{{ tintRadius }}' }, { value: 999 }] },
+      tintField: {
+        $first: [
+          {
+            $when: 'badgeStyle=tint',
+            css: ' .badge { position: relative; width: auto; min-width: {{ badgeWidth }}px; padding: 0 14px; gap: 8px; border-radius: {{ tintRadiusOf.value }}px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase } .badge.before { background-color: transparent; color: {{ before }} } .badge.after { background-color: transparent; color: {{ after }} } .bf { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: {{ tintRadiusOf.value }}px; opacity: 0.08 } .bo { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: {{ tintRadiusOf.value }}px; border-width: 1px; border-style: solid; opacity: 0.22 } .bt { font-size: 0.8em } .dot { width: 7px; height: 7px; border-radius: 999px } .db { background-color: {{ before }} } .da { background-color: {{ after }} } .bo.db { background-color: transparent; border-color: {{ before }} } .bo.da { background-color: transparent; border-color: {{ after }} }',
+          },
+          { css: '' },
+        ],
+      },
+      tintFlat: {
+        $first: [
+          {
+            $when: 'badgeStyle=tint',
+            css: ' .badge { position: relative; width: auto; padding: 0 14px; gap: 8px; border-radius: {{ tintRadiusOf.value }}px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase } .badge.before { background-color: transparent; color: {{ before }} } .badge.after { background-color: transparent; color: {{ after }} } .bf { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: {{ tintRadiusOf.value }}px; opacity: 0.08 } .bo { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: {{ tintRadiusOf.value }}px; border-width: 1px; border-style: solid; opacity: 0.22 } .bt { font-size: 0.8em } .dot { width: 7px; height: 7px; border-radius: 999px } .db { background-color: {{ before }} } .da { background-color: {{ after }} } .bo.db { background-color: transparent; border-color: {{ before }} } .bo.da { background-color: transparent; border-color: {{ after }} }',
+          },
+          { css: '' },
+        ],
+      },
+      tintDocument: {
+        $first: [
+          {
+            $when: 'badgeStyle=tint',
+            css: ' .badge { position: relative; width: auto; min-width: 96px; padding: 0 14px; gap: 8px; border-radius: {{ tintRadiusOf.value }}px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase } .badge.before { background-color: transparent; color: {{ before }} } .badge.after { background-color: transparent; color: {{ after }} } .bf { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: {{ tintRadiusOf.value }}px; opacity: 0.08 } .bo { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: {{ tintRadiusOf.value }}px; border-width: 1px; border-style: solid; opacity: 0.22 } .bt { font-size: 0.8em } .dot { width: 7px; height: 7px; border-radius: 999px } .db { background-color: {{ before }} } .da { background-color: {{ after }} } .bo.db { background-color: transparent; border-color: {{ before }} } .bo.da { background-color: transparent; border-color: {{ after }} }',
+          },
+          { css: '' },
+        ],
+      },
+      beforeDot: {
+        $first: [
+          {
+            $when: 'badgeStyle=tint',
+            html: '<i class="bf db"></i><i class="bo db"></i><i class="dot db"></i><span class="bt">',
+          },
+          { html: '' },
+        ],
+      },
+      afterDot: {
+        $first: [
+          {
+            $when: 'badgeStyle=tint',
+            html: '<i class="bf da"></i><i class="bo da"></i><i class="dot da"></i><span class="bt">',
+          },
+          { html: '' },
+        ],
+      },
+      dotEnd: { $first: [{ $when: 'badgeStyle=tint', html: '</span>' }, { html: '' }] },
       badgeSpacing: 1,
       badgeWeight: 400,
       chipSize: 20,
@@ -166,19 +215,19 @@ export const APP_PARTIALS: TemplatePartial[] = [
       icon: null,
       product: null,
       styles: {
-        card: '.card { display: flex; flex-direction: column; justify-content: space-between; width: {{ cardSize.0 }}px; height: {{ cardSize.1 }}px; padding: {{ cardPadding.0 }}px {{ cardPadding.1 }}px; background-color: {{ card }}; border: {{ cardBorder }}px solid {{ hairline }}; border-radius: {{ cardRadius }}px } .top { display: flex; justify-content: space-between; align-items: center } .kind { font: {{ metaWeight }} {{ kindSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ kindSpacing }}px; color: {{ inkSubtle }} } .ticket { font: {{ metaWeight }} {{ ticketSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ neutral }} } .rule { height: {{ ruleHeight }}px; background-color: {{ hairline }} } .headline { margin: 0; font: {{ headlineWeight }} {{ headlineSize }}px {{ displayFont }}{{ fallbackStack.css }}; line-height: {{ headlineLeading }}px; letter-spacing: {{ headlineSpacing }}px; color: {{ ink }}; line-clamp: {{ headlineLines }} } .summary { margin: 0; font: {{ summaryWeight }} {{ summarySize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ summaryLeading }}px; color: {{ ink }}; line-clamp: {{ summaryLines }} } .subtitle { margin: 0; font: {{ summaryWeight }} {{ summarySize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ summaryLeading }}px; color: {{ inkSubtle }}; line-clamp: {{ summaryLines }} } .rows { display: flex; flex-direction: {{ rowsDirection }}; gap: {{ rowGap }}px } .row { display: flex; align-items: center; gap: {{ rowGap }}px; width: {{ rowWidth }}px } .badge { display: flex; justify-content: center; align-items: center; width: {{ badgeWidth }}px; height: {{ badgeHeight }}px; border-radius: {{ badgeRadius }}px; font: {{ badgeWeight }} {{ badgeSize }}px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: {{ badgeSpacing }}px; color: {{ onAccent }} } .before { background-color: {{ before }} } .after { background-color: {{ after }} } .copy { font: {{ summaryWeight }} {{ chipSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-clamp: {{ chipLines }}; color: {{ inkSubtle }} } .signature { margin: 0; font: {{ metaWeight }} {{ signatureSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ neutral }}; align-self: {{ signatureAlign }} }',
+        card: '.card { display: flex; flex-direction: column; justify-content: space-between; width: {{ cardSize.0 }}px; height: {{ cardSize.1 }}px; padding: {{ cardPadding.0 }}px {{ cardPadding.1 }}px; background-color: {{ card }}; border: {{ cardBorder }}px solid {{ hairline }}; border-radius: {{ cardRadius }}px } .top { display: flex; justify-content: space-between; align-items: center } .kind { font: {{ metaWeight }} {{ kindSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ kindSpacing }}px; color: {{ inkSubtle }} } .ticket { font: {{ metaWeight }} {{ ticketSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ neutral }} } .rule { height: {{ ruleHeight }}px; background-color: {{ hairline }} } .headline { margin: 0; font: {{ headlineWeight }} {{ headlineSize }}px {{ displayFont }}{{ fallbackStack.css }}; line-height: {{ headlineLeading }}px; letter-spacing: {{ headlineSpacing }}px; color: {{ ink }}; line-clamp: {{ headlineLines }} } .summary { margin: 0; font: {{ summaryWeight }} {{ summarySize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ summaryLeading }}px; color: {{ ink }}; line-clamp: {{ summaryLines }} } .subtitle { margin: 0; font: {{ summaryWeight }} {{ summarySize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ summaryLeading }}px; color: {{ inkSubtle }}; line-clamp: {{ summaryLines }} } .rows { display: flex; flex-direction: {{ rowsDirection }}; gap: {{ rowGap }}px } .row { display: flex; align-items: center; gap: {{ rowGap }}px; width: {{ rowWidth }}px } .badge { display: flex; justify-content: center; align-items: center; width: {{ badgeWidth }}px; height: {{ badgeHeight }}px; border-radius: {{ badgeRadius }}px; font: {{ badgeWeight }} {{ badgeSize }}px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: {{ badgeSpacing }}px; color: {{ onAccent }} } .before { background-color: {{ before }} } .after { background-color: {{ after }} } .copy { font: {{ summaryWeight }} {{ chipSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-clamp: {{ chipLines }}; color: {{ inkSubtle }} } .signature { margin: 0; font: {{ metaWeight }} {{ signatureSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ neutral }}; align-self: {{ signatureAlign }} }{{ tintField.css }}',
         plate:
           '.plate { width: {{ cardSize.0 }}px; height: {{ cardSize.1 }}px; background-color: {{ card }}; border: {{ cardBorder }}px solid {{ hairline }}; border-radius: {{ cardRadius }}px }',
         head: '.head { display: flex; align-items: center; width: {{ headSize.0 }}px; height: {{ headSize.1 }}px; gap: 12px } .m { width: {{ markSize }}px; height: {{ markSize }}px } .brand { font: {{ wordmarkWeight }} {{ wordmarkSize }}px {{ displayFont }}{{ fallbackStack.css }}; line-height: {{ headSize.1 }}px; color: {{ ink }} } .kind { margin-left: 18px; font: {{ metaWeight }} {{ kindSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ kindSpacing }}px; line-height: 42px; color: {{ inkSubtle }} }',
         line: '.line { display: flex; align-items: center; width: {{ summaryBox.0 }}px; height: {{ summaryBox.1 }}px } .summary { margin: 0; font: {{ summaryWeight }} {{ summarySize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ summaryLeading }}px; color: {{ ink }} } .sub { display: flex; align-items: center; width: {{ subtitleBox.0 }}px; height: {{ subtitleBox.1 }}px } .subtitle { margin: 0; font: {{ summaryWeight }} {{ chipSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ subtitleLeading }}px; color: {{ inkSubtle }} }',
         field:
-          '.field { display: flex; align-items: center; width: {{ rowWidth }}px; height: {{ lineSize.1 }}px; gap: {{ rowGap }}px } .badge { display: flex; justify-content: center; align-items: center; width: {{ badgeWidth }}px; height: {{ badgeHeight }}px; border-radius: {{ badgeRadius }}px; font: {{ badgeWeight }} {{ badgeSize }}px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: {{ badgeSpacing }}px; color: {{ onAccent }} } .before { background-color: {{ before }} } .after { background-color: {{ after }} } .copy { font: {{ summaryWeight }} {{ chipSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-clamp: {{ chipLines }}; color: {{ inkSubtle }} }',
+          '.field { display: flex; align-items: center; width: {{ rowWidth }}px; height: {{ lineSize.1 }}px; gap: {{ rowGap }}px } .badge { display: flex; justify-content: center; align-items: center; width: {{ badgeWidth }}px; height: {{ badgeHeight }}px; border-radius: {{ badgeRadius }}px; font: {{ badgeWeight }} {{ badgeSize }}px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: {{ badgeSpacing }}px; color: {{ onAccent }} } .before { background-color: {{ before }} } .after { background-color: {{ after }} } .copy { font: {{ summaryWeight }} {{ chipSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-clamp: {{ chipLines }}; color: {{ inkSubtle }} }{{ tintField.css }}',
         flat: '.l { display: flex; justify-content: center; width: {{ frameSize.0 }}px } .k { font: {{ metaWeight }} {{ flatSizes.kicker }}px {{ monoFont }}{{ fallbackStack.css }}; line-height: 40px; color: {{ neutral }} } .h { margin: 0; font: {{ headlineWeight }} {{ flatSizes.headline }}px {{ displayFont }}{{ fallbackStack.css }}; line-height: 72px; letter-spacing: {{ headlineSpacing }}px; color: {{ ink }}; line-clamp: 1 } .s { margin: 0; font: {{ summaryWeight }} {{ flatSizes.summary }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: 40px; color: {{ ink }}; line-clamp: 1 } .u { margin: 0; font: {{ flatBodyWeight }} {{ flatSizes.summary }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: 40px; color: {{ inkSubtle }}; line-clamp: 1 }',
         flatRule: '.r { width: {{ flatRule.1 }}px; height: {{ flatRule.2 }}px; background-color: {{ neutral }} }',
         flatRows:
-          '.l { display: flex; justify-content: center; width: {{ frameSize.0 }}px } .col { display: flex; flex-direction: column; gap: {{ flatBadge.2 }}px } .badge { display: flex; justify-content: center; align-items: center; height: {{ flatBadge.0 }}px; padding: 0 {{ flatBadge.1 }}px; font: {{ badgeWeight }} {{ flatSizes.badge }}px {{ displayFont }}{{ fallbackStack.css }}; color: {{ onAccent }} } .before { background-color: {{ before }} } .after { background-color: {{ after }} } .copy { margin-left: {{ flatBadge.3 }}px; height: {{ flatBadge.0 }}px; font: {{ flatBodyWeight }} {{ flatSizes.chip }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ flatBadge.0 }}px; color: {{ inkSubtle }}; line-clamp: 1 }',
+          '.l { display: flex; justify-content: center; width: {{ frameSize.0 }}px } .col { display: flex; flex-direction: column; gap: {{ flatBadge.2 }}px } .badge { display: flex; justify-content: center; align-items: center; height: {{ flatBadge.0 }}px; padding: 0 {{ flatBadge.1 }}px; font: {{ badgeWeight }} {{ flatSizes.badge }}px {{ displayFont }}{{ fallbackStack.css }}; color: {{ onAccent }} } .before { background-color: {{ before }} } .after { background-color: {{ after }} } .copy { margin-left: {{ flatBadge.3 }}px; height: {{ flatBadge.0 }}px; font: {{ flatBodyWeight }} {{ flatSizes.chip }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ flatBadge.0 }}px; color: {{ inkSubtle }}; line-clamp: 1 }{{ tintFlat.css }}',
         document:
-          '.hd { display: flex; align-items: center; width: 1088px; height: 40px; gap: 12px } .i { width: 40px; height: 40px } .p { font: 700 20px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: 1px; line-height: 40px; color: {{ ink }} } .kd { margin-left: 4px; font: 500 14px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: 2px; line-height: 40px; color: {{ inkSubtle }} } .hr { width: 1088px; height: 1px; background-color: {{ hairline }} } .kk { margin: 0; width: 1088px; height: 32px; font: {{ metaWeight }} 20px {{ monoFont }}{{ fallbackStack.css }}; line-height: 32px; color: {{ neutral }}; line-clamp: 1 } .h { margin: 0; width: 1088px; height: 72px; font: {{ headlineWeight }} 56px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: -0.4px; line-height: 72px; color: {{ ink }}; line-clamp: 1 } .s { margin: 0; width: 1088px; height: 40px; font: {{ summaryWeight }} 24px {{ bodyFont }}{{ fallbackStack.css }}; line-height: 40px; color: {{ ink }}; line-clamp: 1 } .field { display: flex; align-items: center; width: 1088px; height: 40px; gap: 16px } .badge { display: flex; justify-content: center; align-items: center; width: 96px; height: 32px; border-radius: 4px; font: {{ badgeWeight }} 14px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: 1px; color: {{ onAccent }} } .before { background-color: {{ before }} } .after { background-color: {{ after }} } .copy { font: {{ flatBodyWeight }} 20px {{ bodyFont }}{{ fallbackStack.css }}; color: {{ inkSubtle }}; line-clamp: 1 } .row { display: flex; align-items: center; width: 1088px; height: 40px; gap: 12px } .tick { width: 12px; height: 12px; border-radius: 2px; background-color: {{ after }} } .focus { font: {{ flatBodyWeight }} 20px {{ bodyFont }}{{ fallbackStack.css }}; color: {{ inkSubtle }}; line-clamp: 1 }',
+          '.hd { display: flex; align-items: center; width: 1088px; height: 40px; gap: 12px } .i { width: 40px; height: 40px } .p { font: 700 20px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: 1px; line-height: 40px; color: {{ ink }} } .kd { margin-left: 4px; font: 500 14px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: 2px; line-height: 40px; color: {{ inkSubtle }} } .hr { width: 1088px; height: 1px; background-color: {{ hairline }} } .kk { margin: 0; width: 1088px; height: 32px; font: {{ metaWeight }} 20px {{ monoFont }}{{ fallbackStack.css }}; line-height: 32px; color: {{ neutral }}; line-clamp: 1 } .h { margin: 0; width: 1088px; height: 72px; font: {{ headlineWeight }} 56px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: -0.4px; line-height: 72px; color: {{ ink }}; line-clamp: 1 } .s { margin: 0; width: 1088px; height: 40px; font: {{ summaryWeight }} 24px {{ bodyFont }}{{ fallbackStack.css }}; line-height: 40px; color: {{ ink }}; line-clamp: 1 } .field { display: flex; align-items: center; width: 1088px; height: 40px; gap: 16px } .badge { display: flex; justify-content: center; align-items: center; width: 96px; height: 32px; border-radius: 4px; font: {{ badgeWeight }} 14px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: 1px; color: {{ onAccent }} } .before { background-color: {{ before }} } .after { background-color: {{ after }} } .copy { font: {{ flatBodyWeight }} 20px {{ bodyFont }}{{ fallbackStack.css }}; color: {{ inkSubtle }}; line-clamp: 1 } .row { display: flex; align-items: center; width: 1088px; height: 40px; gap: 12px } .tick { width: 12px; height: 12px; border-radius: 2px; background-color: {{ after }} } .focus { font: {{ flatBodyWeight }} 20px {{ bodyFont }}{{ fallbackStack.css }}; color: {{ inkSubtle }}; line-clamp: 1 }{{ tintDocument.css }}',
         slate:
           '.sl { display: flex; flex-direction: column; width: 1280px; height: 720px; padding: 56px 76px; background-color: {{ surface }}; color: {{ ink }} } .hd { display: flex; align-items: center; height: 88px } .i { width: 80px; height: 80px; margin-right: 20px } .b { display: flex; font: 700 38px {{ displayFont }}{{ fallbackStack.css }} } .wa { color: {{ accent }} } .kd { margin-left: auto; font: 400 20px {{ bodyFont }}{{ fallbackStack.css }}; color: {{ inkSubtle }} } .rl { display: flex; width: 1128px; margin-top: 24px; border-top: 2px dashed {{ hairline }} } .h { margin: 42px 0 18px; max-width: 1080px; font: {{ headlineWeight }} 58px {{ displayFont }}{{ fallbackStack.css }}; line-height: 1.14; letter-spacing: -1px } .s { margin: 0; max-width: 1050px; font: {{ summaryWeight }} 27px {{ bodyFont }}{{ fallbackStack.css }}; line-height: 1.45; color: {{ inkSubtle }} } .ft { display: flex; align-items: center; margin-top: auto; padding-top: 24px; font: 400 19px {{ bodyFont }}{{ fallbackStack.css }}; color: {{ inkSubtle }} } .tg { margin-left: auto; color: {{ accent }} }',
       },
@@ -193,7 +242,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
       summaryItem: { $when: 'summary', html: '<p class="summary">{{ summary }}</p>' },
       beforeBadgeItem: {
         $when: ['beforeBadge', 'badges', 'legend.on'],
-        html: '<span class="badge before">{{ beforeBadge }}</span>',
+        html: '<span class="badge before">{{ beforeDot.html }}{{ beforeBadge }}{{ dotEnd.html }}</span>',
       },
       beforeChipItem: {
         $when: ['beforeChip', 'chips', 'legend.on'],
@@ -205,7 +254,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
       },
       afterBadgeItem: {
         $when: ['afterBadge', 'badges', 'legend.on'],
-        html: '<span class="badge after">{{ afterBadge }}</span>',
+        html: '<span class="badge after">{{ afterDot.html }}{{ afterBadge }}{{ dotEnd.html }}</span>',
       },
       afterChipItem: { $when: ['afterChip', 'chips', 'legend.on'], html: '<span class="copy">{{ afterChip }}</span>' },
       afterRowItem: {
@@ -373,7 +422,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
       flatSummaryShown: { $when: ['summary', 'outroSummary'], on: true },
       flatBeforeBadge: {
         $when: ['beforeBadge', 'badges', 'beforeRow', 'legend.on'],
-        html: '<span class="badge before" data-motion="b0">{{ beforeBadge }}</span>',
+        html: '<span class="badge before" data-motion="b0">{{ beforeDot.html }}{{ beforeBadge }}{{ dotEnd.html }}</span>',
       },
       flatBeforeChip: {
         $when: ['beforeChip', 'chips', 'beforeRow', 'legend.on'],
@@ -381,7 +430,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
       },
       flatAfterBadge: {
         $when: ['afterBadge', 'badges', 'afterRow', 'legend.on'],
-        html: '<span class="badge after" data-motion="b1">{{ afterBadge }}</span>',
+        html: '<span class="badge after" data-motion="b1">{{ afterDot.html }}{{ afterBadge }}{{ dotEnd.html }}</span>',
       },
       flatAfterChip: {
         $when: ['afterChip', 'chips', 'afterRow', 'legend.on'],
@@ -716,6 +765,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
       cursorVisible: true,
       cursorLoop: null,
       cursorMotionBlur: null,
+      cursorHold: null,
       portraitSkin: null,
       viewCursorSkin: null,
       viewCursorSize: null,
@@ -936,6 +986,38 @@ export const APP_PARTIALS: TemplatePartial[] = [
       rowAnchorGap: 16,
       rowBadgeWidth: 96,
       rowBadgeRadius: 0,
+      badgeStyle: 'solid',
+      badgeRadius: null,
+      badgeRadiusOf: { $first: [{ $when: 'badgeRadius', value: '{{ badgeRadius }}' }, { value: 999 }] },
+      badgeCss: {
+        $first: [
+          {
+            $when: 'badgeStyle=tint',
+            css: ' .b { position: relative; width: auto; min-width: {{ rowBadgeWidth }}px; padding: 0 14px; gap: 8px; border-radius: {{ badgeRadiusOf.value }}px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase } .before.b { background-color: transparent; color: {{ before }} } .after.b { background-color: transparent; color: {{ after }} } .bf { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: {{ badgeRadiusOf.value }}px; opacity: 0.08 } .bo { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: {{ badgeRadiusOf.value }}px; border-width: 1px; border-style: solid; opacity: 0.22 } .bt { font-size: 0.8em } .dot { width: 7px; height: 7px; border-radius: 999px } .db { background-color: {{ before }} } .da { background-color: {{ after }} } .bo.db { background-color: transparent; border-color: {{ before }} } .bo.da { background-color: transparent; border-color: {{ after }} }',
+          },
+          { $when: 'badgeRadius', css: ' .b { border-radius: {{ badgeRadius }}px }' },
+          { css: '' },
+        ],
+      },
+      badgeEnd: { $first: [{ $when: 'badgeStyle=tint', html: '</span>' }, { html: '' }] },
+      beforeBadgeDot: {
+        $first: [
+          {
+            $when: 'badgeStyle=tint',
+            html: '<i class="bf db"></i><i class="bo db"></i><i class="dot db"></i><span class="bt">',
+          },
+          { html: '' },
+        ],
+      },
+      afterBadgeDot: {
+        $first: [
+          {
+            $when: 'badgeStyle=tint',
+            html: '<i class="bf da"></i><i class="bo da"></i><i class="dot da"></i><span class="bt">',
+          },
+          { html: '' },
+        ],
+      },
       rowGap: 16,
       rowTitleWeight: 400,
       rowBadgeWeight: 400,
@@ -1056,11 +1138,11 @@ export const APP_PARTIALS: TemplatePartial[] = [
           '.cw { display: flex; flex-direction: column; justify-content: flex-end; width: {{ calloutBox.0 }}px; height: {{ calloutBox.1 }}px } .c { display: flex; align-items: center; justify-content: center; min-height: {{ calloutSize.1 }}px; padding: 4px 10px; border-radius: {{ calloutRadius }}px; color: {{ calloutInkPick.color }}; font: {{ calloutWeight }} {{ calloutFontSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-clamp: {{ calloutLines }}; line-height: {{ calloutLeading }}px; text-align: center } .before { background-color: {{ beforeCalloutColorPick.color }} } .after { background-color: {{ afterCalloutColorPick.color }} }',
         header:
           '.h { display: flex; flex-direction: {{ headerDirection }}; align-items: {{ headerAlign }}; justify-content: {{ headerJustify }}; gap: {{ headerGap }}px; width: {{ headerFrame.width }}px; height: {{ headerSize.1 }}px } .p { font: {{ productWeight }} {{ productSize }}px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: {{ productSpacing }}px; color: {{ ink }} } .k { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ neutral }} } .v { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ inkSubtle }} }',
-        row: '.r { display: flex; align-items: flex-start; width: 100%; height: {{ labelHeight }}px } .b { display: flex; flex-shrink: 0; justify-content: center; align-items: center; width: {{ rowBadgeWidth }}px; height: {{ labelHeight }}px; padding-bottom: 2px; border-radius: {{ rowBadgeRadius }}px; font: {{ rowBadgeWeight }} {{ labelSize }}px {{ labelFont }}{{ fallbackStack.css }}; color: {{ labelInkPick.color }} } .before { background-color: {{ before }} } .after { background-color: {{ after }} } .t { margin-left: {{ rowGap }}px; font: {{ rowTitleWeight }} {{ titleSize }}px {{ displayFont }}{{ fallbackStack.css }}; line-height: 30px; color: {{ ink }}; line-clamp: 1{{ wrapAll.css }} } .g { flex-grow: 1 } .co { display: flex; flex-direction: row-reverse; align-items: center; height: {{ labelHeight }}px; margin-top: {{ rowCalloutTop }}px; gap: {{ rowMarkGap }}px; font: {{ rowCalloutWeight }} {{ calloutFontSize }}px {{ monoFont }}{{ fallbackStack.css }} } .sq { width: {{ rowMarkSize }}px; height: {{ rowMarkSize }}px; border-width: {{ rowMarkStroke }}px; border-style: solid } .cb { color: {{ before }}; border-color: {{ before }} } .ca { color: {{ after }}; border-color: {{ after }} }',
+        row: '.r { display: flex; align-items: flex-start; width: 100%; height: {{ labelHeight }}px } .b { display: flex; flex-shrink: 0; justify-content: center; align-items: center; width: {{ rowBadgeWidth }}px; height: {{ labelHeight }}px; padding-bottom: 2px; border-radius: {{ rowBadgeRadius }}px; font: {{ rowBadgeWeight }} {{ labelSize }}px {{ labelFont }}{{ fallbackStack.css }}; color: {{ labelInkPick.color }} } .before { background-color: {{ before }} } .after { background-color: {{ after }} } .t { margin-left: {{ rowGap }}px; font: {{ rowTitleWeight }} {{ titleSize }}px {{ displayFont }}{{ fallbackStack.css }}; line-height: 30px; color: {{ ink }}; line-clamp: 1{{ wrapAll.css }} } .g { flex-grow: 1 } .co { display: flex; flex-direction: row-reverse; align-items: center; height: {{ labelHeight }}px; margin-top: {{ rowCalloutTop }}px; gap: {{ rowMarkGap }}px; font: {{ rowCalloutWeight }} {{ calloutFontSize }}px {{ monoFont }}{{ fallbackStack.css }} } .sq { width: {{ rowMarkSize }}px; height: {{ rowMarkSize }}px; border-width: {{ rowMarkStroke }}px; border-style: solid } .cb { color: {{ before }}; border-color: {{ before }} } .ca { color: {{ after }}; border-color: {{ after }} }{{ badgeCss.css }}',
         rowText:
           '.t { display: flex; flex-direction: column; width: 100%; height: {{ rowTextHeight }}px } .desc { margin: 0; font: {{ descWeight }} {{ descSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ descLeading }}px; color: {{ inkSubtle }}; line-clamp: {{ descLines }}{{ wrapLegacy.css }} }',
         column:
-          '.c { display: flex; flex-direction: column; width: {{ columnSize.0 }}px; height: {{ columnSize.1 }}px } .b { display: flex; justify-content: center; align-items: center; width: {{ rowBadgeWidth }}px; height: {{ labelHeight }}px; border-radius: {{ columnBadgeRadius }}px; font: {{ rowBadgeWeight }} {{ labelSize }}px {{ labelFont }}{{ fallbackStack.css }}; color: {{ labelInkPick.color }} } .before { background-color: {{ before }} } .after { background-color: {{ after }} } .title { margin: {{ columnGaps.0 }}px 0 0; font: {{ titleWeight }} {{ titleSize }}px {{ displayFont }}{{ fallbackStack.css }}; line-height: {{ titleLeading }}px; color: {{ ink }}; line-clamp: {{ titleLines }}{{ wrapLegacy.css }} } .desc { margin: {{ columnGaps.1 }}px 0 0; font: {{ descWeight }} {{ descSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ descLeading }}px; color: {{ inkSubtle }}; line-clamp: {{ descLines }}{{ wrapAll.css }} } .co { display: flex; align-items: center; margin-top: {{ columnGaps.2 }}px; gap: {{ rowMarkGap }}px; font: {{ rowCalloutWeight }} {{ calloutFontSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ ink }} } .sq { width: {{ rowMarkSize }}px; height: {{ rowMarkSize }}px; border-width: {{ rowMarkStroke }}px; border-style: solid } .cb { border-color: {{ before }} } .ca { border-color: {{ after }} }',
+          '.c { display: flex; flex-direction: column; width: {{ columnSize.0 }}px; height: {{ columnSize.1 }}px } .b { display: flex; justify-content: center; align-items: center; width: {{ rowBadgeWidth }}px; height: {{ labelHeight }}px; border-radius: {{ columnBadgeRadius }}px; font: {{ rowBadgeWeight }} {{ labelSize }}px {{ labelFont }}{{ fallbackStack.css }}; color: {{ labelInkPick.color }} } .before { background-color: {{ before }} } .after { background-color: {{ after }} } .title { margin: {{ columnGaps.0 }}px 0 0; font: {{ titleWeight }} {{ titleSize }}px {{ displayFont }}{{ fallbackStack.css }}; line-height: {{ titleLeading }}px; color: {{ ink }}; line-clamp: {{ titleLines }}{{ wrapLegacy.css }} } .desc { margin: {{ columnGaps.1 }}px 0 0; font: {{ descWeight }} {{ descSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ descLeading }}px; color: {{ inkSubtle }}; line-clamp: {{ descLines }}{{ wrapAll.css }} } .co { display: flex; align-items: center; margin-top: {{ columnGaps.2 }}px; gap: {{ rowMarkGap }}px; font: {{ rowCalloutWeight }} {{ calloutFontSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ ink }} } .sq { width: {{ rowMarkSize }}px; height: {{ rowMarkSize }}px; border-width: {{ rowMarkStroke }}px; border-style: solid } .cb { border-color: {{ before }} } .ca { border-color: {{ after }} }{{ badgeCss.css }}',
         columnEnd: ' .c { align-items: flex-end; text-align: right }',
         columnStart: ' .c { align-items: flex-start; text-align: left } .co { flex-direction: row-reverse }',
         columnBeside: ' .c { width: 100%; height: 100% }',
@@ -1210,7 +1292,10 @@ export const APP_PARTIALS: TemplatePartial[] = [
         $when: 'signature',
         css: ' .s { font: {{ metaWeight }} {{ signatureSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ inkSubtle }} }',
       },
-      beforeRowBadge: { $when: ['badges', 'beforeBadge'], html: '<span class="b before">{{ beforeBadge }}</span>' },
+      beforeRowBadge: {
+        $when: ['badges', 'beforeBadge'],
+        html: '<span class="b before">{{ beforeBadgeDot.html }}{{ beforeBadge }}{{ badgeEnd.html }}</span>',
+      },
       beforeRowTitle: { $when: 'beforeTitle', html: '<span class="t">{{ beforeTitle }}</span>' },
       beforeRowCallout: {
         $when: ['hold', 'callout', 'beforeCalloutText'],
@@ -1250,7 +1335,10 @@ export const APP_PARTIALS: TemplatePartial[] = [
         css: '{{ styles.rowText }}',
         options: { anchor: { pane: 0, edge: 'below', gap: '{{ rowTextGap }}' } },
       },
-      afterRowBadge: { $when: ['badges', 'afterBadge'], html: '<span class="b after">{{ afterBadge }}</span>' },
+      afterRowBadge: {
+        $when: ['badges', 'afterBadge'],
+        html: '<span class="b after">{{ afterBadgeDot.html }}{{ afterBadge }}{{ badgeEnd.html }}</span>',
+      },
       afterRowTitle: { $when: 'afterTitle', html: '<span class="t">{{ afterTitle }}</span>' },
       afterRowCallout: {
         $when: ['hold', 'callout', 'afterCalloutText'],

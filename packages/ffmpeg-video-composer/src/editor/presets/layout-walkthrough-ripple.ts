@@ -55,6 +55,17 @@ function ringLeg(press: PressWindow, index: number, side: number, env: CursorEnv
   };
 }
 
+// A ring that is mid-expansion on the frame a hold freezes on would stay over the held picture: it is cut from that
+// frame on. A ring that ended, or has not begun, is left whole.
+function cutAtHold(press: PressWindow, env: CursorEnv): string {
+  const at = env.freezeAt;
+  const start = Math.max(0, press.up);
+
+  if (at === undefined || at < start || at >= start + RING_LIFE) return '';
+
+  return `:enable='lt(t,${fmt(at)})'`;
+}
+
 /** The chains that lay a ripple per press on `picture`, and the label they end on (`picture` when there is none). */
 export function rippleChains(
   look: RippleLook,
@@ -92,7 +103,7 @@ export function rippleChains(
     filters: [
       {
         type: 'overlay',
-        value: `x='floor(${fmt(round2(press.x))}-w/2+0.5)':y='floor(${fmt(round2(press.y))}-h/2+0.5)':eof_action=pass:format=yuv444`,
+        value: `x='floor(${fmt(round2(press.x))}-w/2+0.5)':y='floor(${fmt(round2(press.y))}-h/2+0.5)':eof_action=pass:format=yuv444${cutAtHold(press, env)}`,
       },
     ],
     outputs: [`${P}ro${i}`],

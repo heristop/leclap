@@ -442,3 +442,130 @@ describe('comparison pane cursor', () => {
     expect(evaluateExpr(gate, { t: 0.65 })).not.toBe(0);
   });
 });
+
+// The frame a hold freezes on never carries a click ripple nor a pressed pointer; `cursor.hold: "fade"` hides the
+// pointer over the hold (it is drawn after the hold then, on the frozen picture, not baked in before it).
+describe('comparison pane cursor on a hold', () => {
+  const rippleOf = (chains: FilterGraphChain[]) =>
+    String(
+      (chains.find((c) => c.inputs?.[1] === 'cmp_k0_rg0') as FilterGraphChain | undefined)?.filters[0].value ?? ''
+    );
+  const widthAt = (chains: FilterGraphChain[], t: number) => {
+    const scale = String(chainTo(chains, 'cmp_k0_cur').filters.find((f) => f.type === 'scale')?.value);
+    const expr = /^w='([^']*)'/.exec(scale)?.[1] as string;
+
+    return evaluateExpr(expr, { t }) as number;
+  };
+  const opacityAt = (chains: FilterGraphChain[], t: number) => {
+    const steps = chainTo(chains, 'cmp_k0_cur').filters.filter((f) => f.type === 'colorchannelmixer');
+    const on = steps.find((f) => {
+      const gate = /enable='([^']*)'/.exec(String(f.value))?.[1];
+
+      return gate === undefined || evaluateExpr(gate, { t }) !== 0;
+    });
+
+    return on ? Number(/aa=([0-9.]+)/.exec(String(on.value))?.[1]) : 1;
+  };
+  const cursor = (extra: Record<string, unknown> = {}) => ({ track: TRACK, idle: false, smoothing: 'off', ...extra });
+
+  it('cuts the ripple a hold lands in, from the frozen frame on, and leaves the others whole', () => {
+    // The press comes up at 1.7 s: its ring lives until 2.2 s.
+    const inside = comparisonGraph(layout([cursor(), undefined], { hold: { at: 1.8, for: 1 } }), env());
+    const before = comparisonGraph(layout([cursor(), undefined], { hold: { at: 1.5, for: 1 } }), env());
+    const after = comparisonGraph(layout([cursor(), undefined], { hold: { at: 3, for: 1 } }), env());
+
+    expect(rippleOf(inside)).toContain("enable='lt(t,1.8)'");
+    expect(rippleOf(before)).not.toContain('enable');
+    expect(rippleOf(after)).not.toContain('enable');
+  });
+
+  it('puts the press scale back to 1 on the frozen frame, and keeps it on the live frames', () => {
+    const chains = comparisonGraph(layout([cursor(), undefined], { hold: { at: 1.65, for: 1 } }), env());
+    const frozen = 50 / 30;
+
+    expect(widthAt(chains, frozen)).toBe(widthAt(chains, 0.5));
+    expect(widthAt(chains, frozen - 1 / 30)).toBeLessThan(widthAt(chains, 0.5));
+  });
+
+  it('draws the same graph for hold: keep as for no choice', () => {
+    const hold = { hold: { at: 1.8, for: 1 } };
+
+    expect(comparisonGraph(layout([cursor({ hold: 'keep' }), undefined], hold), env())).toEqual(
+      comparisonGraph(layout([cursor(), undefined], hold), env())
+    );
+  });
+
+  it('takes keep or fade on a pane cursor, and nothing else', () => {
+    const parse = (hold: unknown) => ComparisonLayoutSchema.safeParse(layout([cursor({ hold }), undefined]));
+
+    expect(parse('fade').success).toBe(true);
+    expect(parse('keep').success).toBe(true);
+    expect(
+      ComparisonLayoutSchema.safeParse({
+        ...layout([cursor(), undefined]),
+        panes: [{ source: 'a.webm', cursor: { track: TRACK, hold: 'gone' } }, { source: 'b.webm' }],
+      }).success
+    ).toBe(false);
+  });
+
+  describe('hold: fade', () => {
+    const held = { hold: { at: 1, for: 2 } };
+    const fade = (extra: Record<string, unknown> = {}, over: Record<string, unknown> = {}, e = env()) =>
+      comparisonGraph(layout([cursor({ hold: 'fade', ...extra }), undefined], { ...held, ...over }), e);
+
+    it('draws the pointer on the held picture: the hold is made before the cursor, not after it', () => {
+      const chains = fade();
+
+      expect(chainTo(chains, 'cmp_u0').filters.map((f) => f.type)).toEqual(['trim', 'setpts', 'fps', 'loop', 'setpts']);
+      expect(chainFrom(chains, 'cmp_v0').filters.some((f) => f.type === 'loop')).toBe(false);
+    });
+
+    it('fades out over a quarter second at the hold start, stays hidden, and fades back in on resume', () => {
+      const chains = fade();
+
+      expect(opacityAt(chains, 0.9)).toBe(1);
+      expect(opacityAt(chains, 1.1)).toBeLessThan(1);
+      expect(opacityAt(chains, 1.1)).toBeGreaterThan(0);
+      expect(opacityAt(chains, 1.5)).toBe(0);
+      expect(opacityAt(chains, 2.9)).toBe(0);
+      expect(opacityAt(chains, 3.1)).toBeLessThan(1);
+      expect(opacityAt(chains, 3.5)).toBe(1);
+    });
+
+    it('keeps the pointer where it was while hidden, and plays the track on after the hold', () => {
+      const e = env();
+      const chains = fade({}, { hold: { at: 0.6, for: 1 } }, e);
+      const plain = env();
+      const keep = comparisonGraph(layout([cursor(), undefined], { hold: { at: 0.6, for: 1 } }), plain);
+
+      expect(shownAt(chains, e, 1.0, 0).x).toBeCloseTo(shownAt(keep, plain, 0.6, 0).x, 0);
+      // 0.2 s into the resumed capture: the track at 0.8 s, 1 s of hold later.
+      expect(shownAt(chains, e, 1.8, 0).x).toBeCloseTo(shownAt(keep, plain, 0.8, 0).x, 0);
+    });
+
+    it('moves the clicks after the hold to where they land, and keeps a ripple off the frozen frame', () => {
+      const cues: Array<{ at: number }> = [];
+      const e = env({ clicks: (_key, list) => cues.push(...list) });
+      const chains = fade({ click: { sound: true } }, { hold: { at: 1, for: 2 } }, e);
+
+      // The press at 1.6 s of the capture is 3.6 s into the section.
+      expect(cues.map((cue) => Number(cue.at.toFixed(2)))).toEqual([3.6]);
+      expect(rippleOf(chains)).not.toContain('enable');
+    });
+
+    it('draws no cursor and no hold in a build without loop, as before', () => {
+      const chains = fade({}, {}, env({ missing: new Set(['loop']), warn: () => undefined }));
+
+      expect(json(chains)).not.toMatch(/cmp_k0_|loop=/);
+    });
+
+    it('draws once per pass of an overview then focus, with its own labels', () => {
+      const chains = fade({}, { focus: { mode: 'overview-then-focus' } });
+      const labels = chains.flatMap((c) => c.outputs ?? []);
+
+      expect(new Set(labels).size).toBe(labels.length);
+      expect(chains.filter((c) => c.outputs?.includes('cmp_k0_cur')).length).toBe(1);
+      expect(chains.filter((c) => c.outputs?.includes('cmp_k0o_cur')).length).toBe(1);
+    });
+  });
+});

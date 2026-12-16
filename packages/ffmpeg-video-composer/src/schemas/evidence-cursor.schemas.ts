@@ -102,6 +102,13 @@ export const CURSOR_SHAPE = {
       ),
     ])
     .describe('A short trail of fading ghosts behind a fast move (default false).'),
+  hold: z
+    .enum(['keep', 'fade'])
+    .describe(
+      'What the pointer of a compare pane does while the hold freezes the picture: keep (default) leaves it on, ' +
+        'without a click ripple or a pressed pointer on the frozen frame; fade hides it over about 0.25 s at the hold start ' +
+        'and shows it again when the capture plays on. A walkthrough has no hold.'
+    ),
   loop: z
     .union([
       z.boolean(),

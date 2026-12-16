@@ -89,7 +89,7 @@ Run it from the repository root: the house style is the root [`leclap.config.jso
 - **Watch it** at full speed and on a frame sheet: `ffmpeg -i evidence.mp4 -vf fps=1,scale=480:-2,tile=6x4 sheet.png`.
   - Check both sides read clearly and the labels are right.
   - Check the after side really is the branch.
-  - Check the cursor: it shows, glides (no jumps, no flicker), and clicks where the page reacts.
+  - Check the cursor: it shows, glides (no jumps, no flicker), and clicks where the page reacts. On a compare pane's hold the pointer sits on the element the highlight frames: set `cursor.hold: "fade"` so it fades out over the hold and returns when the capture plays on (the frozen frame never carries a ripple either way).
 - **Reconstructed before**: if the before can't be recorded (the base branch doesn't build any more), say so in the description. Never pass a reconstruction off as a recording.
 
 ## 5. Store and embed

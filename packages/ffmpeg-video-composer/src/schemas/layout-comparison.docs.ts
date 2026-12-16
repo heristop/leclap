@@ -15,10 +15,15 @@ const PANE_CURSOR_DOCS = Object.fromEntries(
 
 export const COMPARISON_DOCS: Record<string, string> = {
   ...PANE_CURSOR_DOCS,
+  'panes.cursor.hold':
+    'keep (default): the pointer stays on the frozen picture, apart from the frame the hold freezes on, which never ' +
+    'carries a click ripple nor a pressed pointer. fade: the pointer is drawn after the hold, on the held picture: it ' +
+    'fades out over about 0.25 s as the hold starts, stays hidden through it and fades back in as the capture plays on; ' +
+    'a press after the hold then clicks where it lands. A build without loop draws no hold and no cursor.',
   'panes.cursor':
     "A pointer drawn over this pane's capture from a recorded track, with the walkthrough cursor's keys. It is " +
     'drawn on the trimmed capture after the slow motion (timed on the capture clock, then slowed with it) and before the fit, the hold ' +
-    'and the zoom, so each carries it (a hold freezes it without its blur trail); in a ' +
+    'and the zoom, so each carries it (a hold freezes it without its blur trail, its ripple or its press); in a ' +
     "wipe each pane keeps its own and the reveal shows the visible side's. Needs the capture size " +
     '([cursor_unavailable] without it).',
   '':

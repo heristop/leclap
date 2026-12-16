@@ -18,7 +18,6 @@ import {
   type Rect,
   type Size,
 } from '@/core/layout/comparison-geometry';
-import { comparisonTimeline } from '@/core/layout/comparison-timeline';
 import { wipeBox } from '@/core/layout/comparison-wipe-options';
 import { classifyLayoutSource } from '@/core/layout/sources';
 import { fmt } from '@/core/motion/hermite';
@@ -39,6 +38,7 @@ import { roundedChains, type PaneBuild } from './layout-comparison-corners';
 import { assertWipeable, wipePlaced } from './layout-comparison-wipe';
 import { PLAYS_PLAIN, paneCursorLegs, playsAfter } from './layout-comparison-cursor';
 import { slowmoFilter } from './layout-comparison-slowmo';
+import { fadesOnHold, holdFilters } from './layout-comparison-hold';
 
 const P = 'cmp_';
 const LETTERBOX = '#000000';
@@ -77,20 +77,6 @@ function fitFilters(pane: Pane, size: Size | null, rect: Rect, fit: Fit | null, 
   ];
 }
 
-function holdFilters(layout: ComparisonLayout, env: LayoutEnv): Filter[] {
-  if (!layout.hold) return [];
-
-  const { holdFrames, holdStartFrame } = comparisonTimeline(layout, env.fps);
-
-  if (env.missing?.has('loop')) return [];
-
-  return [
-    // start+1: FFmpeg's loop freezes the frame just before `start` (same on 6.0 and 9.0), and hold.at is that frame.
-    { type: 'loop', value: `loop=${holdFrames}:size=1:start=${holdStartFrame + 1}` },
-    { type: 'setpts', value: `N/(${env.fps}*TB)` },
-  ];
-}
-
 interface PaneContext {
   layout: ComparisonLayout;
   index: number;
@@ -119,6 +105,13 @@ function supersampledFit(fit: Fit, rect: Rect, letterbox: string): Filter[] {
   ];
 }
 
+// The hold's filters, none when a cursor that fades on the hold was drawn on the held picture: its chain made the hold.
+function heldBy({ layout, index, env }: PaneContext, drawn: boolean): Filter[] {
+  if (drawn && fadesOnHold(layout, index, env)) return [];
+
+  return holdFilters(layout, env);
+}
+
 // `motion` is the pass with the slow-motion beat, the hold and the focus zoom; the overview pass is plain. `drawn`:
 // the cursor's chain already slowed the capture and resampled it to the section rate.
 function bodyFilters(ctx: PaneContext, motion: boolean, drawn: boolean): Filter[] {
@@ -131,10 +124,11 @@ function bodyFilters(ctx: PaneContext, motion: boolean, drawn: boolean): Filter[
 
   const marks = followMarks(layout, place, plan, env, note);
   const slowed = [...(drawn ? [] : slowmoFilter(layout)), ...fps];
+  const hold = heldBy(ctx, drawn);
 
-  if (!plan) return [...slowed, ...fitted, ...holdFilters(layout, env), ...marks];
+  if (!plan) return [...slowed, ...fitted, ...hold, ...marks];
 
-  const held = [...slowed, ...holdFilters(layout, env)];
+  const held = [...slowed, ...hold];
 
   if (plan.frame === 'pane' && place.fit) {
     return [...held, ...supersampledFit(place.fit, rect, letterbox), ...marks, ...plan.filters];
@@ -207,15 +201,14 @@ function overviewLegs(ctx: PaneContext, label: string, out: string): FilterGraph
     filters: [{ type: 'concat', value: 'n=2:v=1:a=0' }],
     outputs: [out],
   };
-  const slowed = ctx.layout.slowmo ? slowedPassLegs(ctx, label, [plain, focused]) : null;
+  const redrawn = ctx.layout.slowmo !== undefined || fadesOnHold(ctx.layout, ctx.index, ctx.env);
+  const slowed = redrawn ? slowedPassLegs(ctx, label, [plain, focused]) : null;
 
   if (slowed) return [...slowed, concat];
 
   // One drawing feeds both passes: the capture plays plain, then again with the hold.
   const playsAt = [...PLAYS_PLAIN, ...playsAfter(ctx.layout.duration)];
-  const cursor = ctx.layout.slowmo
-    ? null
-    : paneCursorLegs(ctx.layout, ctx.place, ctx.env, label, { motion: true, playsAt });
+  const cursor = redrawn ? null : paneCursorLegs(ctx.layout, ctx.place, ctx.env, label, { motion: true, playsAt });
   const drawn = cursor !== null;
 
   return [

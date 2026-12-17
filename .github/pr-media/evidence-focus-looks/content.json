@@ -1,0 +1,37 @@
+{
+  "$schema": "../../../packages/leclap-creative-kit/src/templates/evidence/evidence.content.schema.json",
+  "ticket": "FOCUS",
+  "summary": "The walkthrough spotlight loses its grey halo: rounded is the new house look",
+  "intro": {
+    "headline": "FOCUS LOOKS"
+  },
+  "outro": {
+    "headline": "ROUNDED BY DEFAULT",
+    "subtitle": "Also: classic, soft, ring and lift, each key adjustable"
+  },
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 592,
+      "height": 444,
+      "title": "The walkthrough spotlight",
+      "clipSeconds": 11,
+      "sides": [
+        {
+          "capture": "../../../build/pr/evidence-focus-looks/before.mp4",
+          "pane": {
+            "title": "classic",
+            "desc": "Black at 0.5, a grey halo, square corners."
+          }
+        },
+        {
+          "capture": "../../../build/pr/evidence-focus-looks/after.mp4",
+          "pane": {
+            "title": "rounded",
+            "desc": "Drained surroundings, rounded soft edge, a light settle."
+          }
+        }
+      ]
+    }
+  ]
+}

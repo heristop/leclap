@@ -40,3 +40,40 @@ export function focusSpring(damping: number): CurveFn {
     return p >= 1 ? 1 : springPosition(params, p) / end;
   };
 }
+
+// The spotlight looks (soft, rounded, ring, lift; layout-walkthrough-looks.ts) share the vocabulary above and add
+// a longer glide, a shorter release and the settle: a light spring bounce of the region as it arrives.
+
+/** Seconds a spotlight look's hole takes to glide from one region to the next. */
+export const FOCUS_GLIDE = 0.5;
+/** A look's release takes this share of the step's ramp. */
+export const FOCUS_LOOK_EXIT_SHARE = 0.6;
+/** Seconds after the dim starts that a region it enters begins to settle. */
+export const FOCUS_ARRIVE_DELAY = 0.05;
+/** Seconds a settled region takes to come back to its size as the hole glides away. */
+export const FOCUS_UNSETTLE = 0.12;
+/** The growth of a settled region per unit of `settle`: 1.015 at the rounded look's 0.4. */
+export const FOCUS_SETTLE_GAIN = 0.0375;
+/** Seconds the settle's spring takes to come to rest. */
+export const FOCUS_SETTLE_SPAN = 1;
+/** How much larger a ring starts at an entry, before it settles on its region. */
+export const FOCUS_RING_SETTLE = 1.04;
+
+// The settle's spring, over FOCUS_SETTLE_SPAN: released with some speed, about 16 % past its rest before it lands (the approved preview's curve).
+const SETTLE_DECAY = 7;
+const SETTLE_FREQUENCY = 11;
+const SETTLE_END = 1 - Math.exp(-SETTLE_DECAY) * Math.cos(SETTLE_FREQUENCY);
+
+/** The settle's progress at p in [0, 1]: from 0, slightly past 1, and exactly 1 at the end. */
+export function settleBounce(p: number): number {
+  if (p <= 0) return 0;
+
+  if (p >= 1) return 1;
+
+  return (1 - Math.exp(-SETTLE_DECAY * p) * Math.cos(SETTLE_FREQUENCY * p)) / SETTLE_END;
+}
+
+/** The scale a region settles to for a look's `settle`. */
+export function settleScale(settle: number): number {
+  return 1 + FOCUS_SETTLE_GAIN * settle;
+}

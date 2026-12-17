@@ -16,6 +16,7 @@ import { EvidencePosterSchema } from './evidence-poster.schemas';
 import { LABELS_SHAPE } from './evidence-labels.schemas';
 import { LAYOUT_SHAPE } from './evidence-layout.schemas';
 import { WIPE_MOTION_KEYS } from './evidence-wipe.schemas';
+import { SPOTLIGHT_LOOK_KEYS } from './evidence-spotlight.schemas';
 import {
   CARD_STYLES,
   CARD_STYLE_NOTE,
@@ -268,9 +269,14 @@ export const EvidenceConfigSchema = group(
         ).nullable(),
         spotlight: group(
           {
-            dim: z.number().gt(0).lt(1).describe('Darkness around the region.'),
+            dim: z
+              .number()
+              .gt(0)
+              .lt(1)
+              .describe('Darkness around the region (the walkthrough look gives it if unset).'),
             color: ColorToken.describe('Colour of the dimming.'),
             ...SPOTLIGHT_PANE_KEYS,
+            ...SPOTLIGHT_LOOK_KEYS,
           },
           'The spotlight of a viewport that gives a spotlight region. null switches off that comparison spotlight only: ' +
             'the walkthrough spotlight (motion.focus) keeps its dim and colour; set motion.focus to highlight to avoid it.'

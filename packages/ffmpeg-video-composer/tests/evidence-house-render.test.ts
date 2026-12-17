@@ -574,6 +574,36 @@ describe('evidence house: a walkthrough with a step focus', () => {
     expect(commands).not.toContain('$color');
   }, 120_000);
 
+  it('compiles the house spotlight in the rounded look: a drained backdrop through a mask, and no veils', async () => {
+    const commands = await walkCommands(focused, { name: 'Shop' });
+
+    expect(commands).toContain('lutyuv=y=val*0.7');
+    expect(commands).toContain('alphamerge');
+    expect(commands).toContain('zoompan=');
+    expect(commands).toContain('[wlk_c][wlk_f]overlay=32:152');
+    expect(commands).not.toContain('drawbox=');
+  }, 120_000);
+
+  it('takes the look and its keys from evidence.motion.spotlight', async () => {
+    const classic = await walkCommands(focused, {
+      name: 'Shop',
+      evidence: { motion: { spotlight: { look: 'classic' } } },
+    });
+    const ring = await walkCommands(focused, {
+      name: 'Shop',
+      evidence: { motion: { spotlight: { look: 'ring', dim: 0.4, ring: { color: '#ff8800' } } } },
+    });
+
+    expect(classic).toContain('[wlk_c][wlk_p]overlay=32:152,drawbox=');
+    expect(classic).not.toContain('lutyuv');
+    expect(ring).toContain('lutyuv=y=val*0.6');
+    const house = await walkCommands(focused, { name: 'Shop', evidence: { motion: { spotlight: { look: 'ring' } } } });
+    const colours = (commands: string) => new Set(commands.match(/color=c=[^:]*/g));
+
+    // The ring's own colour, as the house theme resolves it, in place of the brand's.
+    expect(colours(ring)).not.toEqual(colours(house));
+  }, 120_000);
+
   it('compiles the zoom style to a camera on the capture, with no marks', async () => {
     const commands = await walkCommands(focused, { name: 'Shop', evidence: { motion: { focus: 'zoom' } } });
 

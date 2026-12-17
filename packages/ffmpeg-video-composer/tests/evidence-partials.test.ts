@@ -455,7 +455,9 @@ describe('evidence partials: the walkthrough and the synthesis card', () => {
     expect(layout.type).toBe('walkthrough');
     expect(layout.source).toBe('captures/capture.webm');
     expect(layout.focus.style).toBe('spotlight');
-    expect(layout.focus.dim).toBe(0.5);
+    // The house spotlight is the rounded look; its dim is the look's own (0.3), not classic's 0.5.
+    expect(layout.focus.look).toBe('rounded');
+    expect(layout.focus.dim).toBeUndefined();
     expect(layout.focus.color).toBe('#000000');
     expect(layout.focus.steps).toEqual([{ at: 0.5, rect: focus }, { at: 2 }]);
     expect((sections[0].options as Bag).duration).toBe(6);
@@ -478,6 +480,50 @@ describe('evidence partials: the walkthrough and the synthesis card', () => {
     const layout = (expanded(single('evidence-walkthrough', variables)).sections as Bag[])[0].layout as Bag;
 
     expect(layout.focus).toMatchObject({ style: 'spotlight', dim: 0.7, color: '#101010' });
+  });
+
+  it('a spotlight walkthrough takes its look and each key that adjusts it', () => {
+    const steps = [{ ...STEPS[0], focus: { x: 40, y: 40, w: 200, h: 100 } }, STEPS[1]];
+    const variables = {
+      steps,
+      clipSeconds: 6,
+      focusLook: 'lift',
+      focusDesaturate: 0.5,
+      focusRadius: 20,
+      focusFeather: 6,
+      focusGlide: false,
+      focusSettle: 0.2,
+      focusRingWidth: 3,
+      focusRingColor: '#ff8800',
+      focusRingGlow: 0.3,
+      focusRingDelay: 0.1,
+      focusLiftScale: 1.04,
+      focusLiftShadow: 0.5,
+    };
+    const layout = (expanded(single('evidence-walkthrough', variables)).sections as Bag[])[0].layout as Bag;
+
+    expect(layout.focus).toMatchObject({
+      look: 'lift',
+      desaturate: 0.5,
+      radius: 20,
+      feather: 6,
+      glide: false,
+      settle: 0.2,
+      ring: { width: 3, color: '#ff8800', glow: 0.3, delay: 0.1 },
+      lift: { scale: 1.04, shadow: 0.5 },
+    });
+  });
+
+  it('a classic spotlight walkthrough keeps the look it always had', () => {
+    const steps = [{ ...STEPS[0], focus: { x: 40, y: 40, w: 200, h: 100 } }, STEPS[1]];
+    const layout = (
+      expanded(single('evidence-walkthrough', { steps, clipSeconds: 6, focusLook: 'classic' })).sections as Bag[]
+    )[0].layout as Bag;
+
+    expect(layout.focus).toMatchObject({ style: 'spotlight', look: 'classic' });
+    // Nothing a classic spotlight would not draw: no key of a ring or a lift, so the render warns of nothing.
+    expect(Object.keys((layout.focus.ring ?? {}) as Bag)).toEqual([]);
+    expect(Object.keys((layout.focus.lift ?? {}) as Bag)).toEqual([]);
   });
 
   it('a zoom walkthrough takes its ramp and scale', () => {

@@ -71,8 +71,8 @@ for renderer in drawtext html; do
   done
 done
 out="$here/leclap-evidence-label-renderer-evidence.mp4"
-echo '{"project":{"name":"LeClap"}}' > "$work/config.json"
-$leclap render evidence --content "$here/content.json" --config "$work/config.json" --qc -o "$out"
+# The house template, with the house style of the root leclap.config.json and the web app's public assets.
+$leclap render evidence-house --content "$here/content.json" --assets apps/leclap-web/public --qc -o "$out"
 ffmpeg -y -v error -ss 9 -i "$out" -frames:v 1 -vf scale=640:-2 -c:v libwebp -quality 82 \
   "$here/leclap-evidence-label-renderer-evidence.webp"
 # Checks of the final file: format, black frames.

@@ -5,11 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.11.0] - 2026-12-14
+## [0.11.0] - 2026-12-17
 
 ### Changed
 
-- `leclap validate evidence` and `leclap render evidence` accept up to twelve timed steps per walkthrough viewport, up from four ([#289](https://github.com/heristop/leclap/issues/289)); the published `schemas/evidence.content.schema.json` says so. Needs `ffmpeg-video-composer` 3.7.0, which draws them: the range moves to `^3.7.0`.
+- `leclap validate evidence` and `leclap render evidence` accept up to twelve timed steps per walkthrough viewport, up from four ([#289](https://github.com/heristop/leclap/issues/289)); the published `schemas/evidence.content.schema.json` says so. Needs `ffmpeg-video-composer` 3.8.0, which draws them: the range moves to `^3.8.0`.
+- The published `schemas/evidence.config.schema.json` and `schemas/evidence.content.schema.json` take the options of `ffmpeg-video-composer` 3.8.0, so an editor validating against them accepts them: the spotlight looks under `motion.spotlight` (`look`, `desaturate`, `radius`, `feather`, `settle`, `glide`, `ring`, `lift`), `motion.zoom.follow` and its tuning, `cursor.portraitSkin`, `cursor.hold`, and `labels.badgeStyle` and `badgeRadius`.
 
 ## [0.10.1] - 2026-12-10
 

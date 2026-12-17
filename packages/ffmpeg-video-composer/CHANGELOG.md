@@ -7,16 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.8.0] - 2026-12-17
+
 ### Added
 
-- The walkthrough spotlight has five looks, `focus.look`: `classic` (the spotlight as it was, and the engine default, so a template that names no look renders byte for byte as before), `soft`, `rounded`, `ring` and `lift`. Each preset gives every value; `dim`, `color`, `desaturate`, `radius`, `feather`, `glide`, `settle`, `ring.{width,color,glow,delay}` and `lift.{scale,shadow}` adjust one value within validated bounds. The looks past classic drain and darken the rest of the pane in one `lutyuv` laid through a mask whose hole is a pre-rendered rounded, feathered sprite that glides between regions; the region settles with a light spring bounce (`settle`, 1.015 at 0.4), the ring follows the glides and the lift rises over a shadow. On-device filters only, and a step's branches are trimmed to its window: the house walkthrough renders as fast as with classic. A build missing one of those filters draws classic (`walkthrough_look_unavailable`); look keys under classic warn `walkthrough_look_ignored`.
-- The evidence block takes the same keys under `motion.spotlight` (`look`, `desaturate`, `radius`, `feather`, `settle`, `glide`, `ring.*`, `lift.*`), and the `evidence`, `evidence-dark` and `evidence-house` shells draw the walkthrough spotlight in `rounded`: no more washed-out grey halo around the region.
-
-## [3.7.0] - 2026-12-14
+- The walkthrough zoom camera can follow the pointer, `focus.follow: "cursor"` (`motion.zoom.follow` in the evidence block), instead of only the regions the content names ([#297](https://github.com/heristop/leclap/pull/297)). It reads the track the pane already draws, recorded or synthesized from the steps: it pushes in on a dwell or a click, holds inside a dead zone, pans when the travel fits the window and otherwise pulls out and back in, and pulls back after an idle spell. `deadZone`, `idle`, `minDwell`, `easing` (`ease` or `spring`, a damped spring under 3 % overshoot) and `damping` tune it.
+- The comparison camera follows the pointer too ([#298](https://github.com/heristop/leclap/pull/298), closes [#295](https://github.com/heristop/leclap/issues/295)): `follow: "cursor"` gives each pane its own track, `before` or `after` makes both panes follow one; the panes hold still on the whole capture through the hold. `region` stays the default and renders as before.
+- `evidence.cursor.portraitSkin`: the pointer drawn on `"orientation": "portrait"` viewports ([#294](https://github.com/heristop/leclap/pull/294)). `evidence-house` sets it to `dot`, a touch dot, since a phone has no mouse arrow; where it applies, `follow: "page"` no longer swaps in the hand or the I-beam. A viewport's own `cursor.skin` or `cursor.follow` still wins.
+- `labels.badgeStyle: "tint"`, a quiet pill for the BEFORE and AFTER badges and the intro legend: accent fill at 8 %, a 1 px accent hairline, an accent dot ([#296](https://github.com/heristop/leclap/pull/296)). `labels.badgeRadius` overrides either style's corners; `solid` stays the default.
+- `cursor.hold: "keep" | "fade"` on a compared pane: the pointer can fade out over the hold and back in after it ([#296](https://github.com/heristop/leclap/pull/296)).
+- The walkthrough spotlight has five looks, `focus.look`: `classic` (the spotlight as it was, and the engine default, so a template that names no look renders byte for byte as before), `soft`, `rounded`, `ring` and `lift`. Each preset gives every value; `dim`, `color`, `desaturate`, `radius`, `feather`, `glide`, `settle`, `ring.{width,color,glow,delay}` and `lift.{scale,shadow}` adjust one value within validated bounds. The looks past classic drain and darken the rest of the pane in one `lutyuv` laid through a mask whose hole is a pre-rendered rounded, feathered sprite that glides between regions; the region settles with a light spring bounce (`settle`, 1.015 at 0.4), the ring follows the glides and the lift rises over a shadow. On-device filters only, and a step's branches are trimmed to its window: the house walkthrough renders as fast as with classic. A build missing one of those filters draws classic (`walkthrough_look_unavailable`); look keys under classic warn `walkthrough_look_ignored`. ([#299](https://github.com/heristop/leclap/pull/299))
+- The evidence block takes the same keys under `motion.spotlight` (`look`, `desaturate`, `radius`, `feather`, `settle`, `glide`, `ring.*`, `lift.*`), and the `evidence`, `evidence-dark` and `evidence-house` shells draw the walkthrough spotlight in `rounded`: no more washed-out grey halo around the region ([#299](https://github.com/heristop/leclap/pull/299)).
 
 ### Changed
 
 - An evidence walkthrough viewport takes up to twelve timed steps, up from four ([#289](https://github.com/heristop/leclap/issues/289)). The `walkthrough` layout's focus `steps`, the `evidence-walkthrough` partial (a caption, a focus and a cue per step), the three evidence templates and their content schema all move together; from ten steps the counter column widens so `10/12` stays legible. Only the active step's caption is on screen, so four remains the recommendation for a short clip. One to four steps lay out exactly as before. At the default focus ramp a twelve-step walkthrough stays under about 1,000 filter instances; the extreme (twelve regions, a 2 s ramp, 60 fps) reaches about 3,000.
+- The evidence closing card is still: the `card` style and the synthesis card no longer push the camera in on the outro, so the logo no longer zooms with it; the intro keeps its push ([#294](https://github.com/heristop/leclap/pull/294)).
+- The house clap is quieter: `audio.clap.volume` 0.5 to 0.2, about 8 dB ([#294](https://github.com/heristop/leclap/pull/294)).
+
+### Fixed
+
+- A compared pane froze a half-drawn click ripple or a pressed pointer over the highlight for the whole hold; the frame a hold freezes on now shows neither ([#296](https://github.com/heristop/leclap/pull/296)).
 
 ## [3.6.1] - 2026-12-09
 

@@ -1043,7 +1043,7 @@
                   "type": "null"
                 }
               ],
-              "description": "A family appended to the font stacks of the cards and the comparison text, for glyphs the theme fonts lack; null: none. Badges and chips are not covered."
+              "description": "A family appended to the font stacks of the cards, the comparison text and the badges and chips, for glyphs the theme fonts lack; null: none."
             },
             "introGlow": {
               "type": "string",

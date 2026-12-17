@@ -1154,22 +1154,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
           '.cb { margin: 0; font: {{ rowBadgeWeight }} {{ labelSize }}px {{ labelFont }}{{ fallbackStack.css }}; line-height: {{ labelHeight }}px; color: {{ ink }} }',
         captionText:
           '.t { display: flex; flex-direction: column; width: 100%; height: {{ rowTextHeight }}px } .title { margin: 0; font: {{ titleWeight }} {{ titleSize }}px {{ displayFont }}{{ fallbackStack.css }}; line-height: {{ titleLeading }}px; color: {{ ink }}; line-clamp: {{ titleLines }}{{ wrapAll.css }} } .desc { margin: {{ descMargin }}px 0 0; font: {{ descWeight }} {{ descSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ descLeading }}px; color: {{ inkSubtle }}; line-clamp: {{ descLines }}{{ wrapAll.css }} }',
-      },
-      beforeBadgeLabel: {
-        $when: ['badges', 'beforeBadge', '!rowLabels', '!columnLabels', '!captionLabels'],
-        text: '{{ beforeBadge }}',
-      },
-      beforeChipLabel: {
-        $when: ['chips', 'beforeChip', '!rowLabels', '!columnLabels', '!captionLabels'],
-        text: '{{ beforeChip }}',
-      },
-      afterBadgeLabel: {
-        $when: ['badges', 'afterBadge', '!rowLabels', '!columnLabels', '!captionLabels'],
-        text: '{{ afterBadge }}',
-      },
-      afterChipLabel: {
-        $when: ['chips', 'afterChip', '!rowLabels', '!columnLabels', '!captionLabels'],
-        text: '{{ afterChip }}',
+        pane: '.pl { display: flex; align-items: baseline; gap: 16px; width: 100%; height: {{ labelHeight }}px } .b { display: flex; flex-shrink: 0; justify-content: center; align-items: center; min-width: 96px; height: {{ labelHeight }}px; padding: 0 14px; border-radius: {{ rowBadgeRadius }}px; font: 400 {{ labelSize }}px {{ labelFont }}{{ fallbackStack.css }}; color: {{ labelInkPick.color }} } .before { background-color: {{ before }} } .after { background-color: {{ after }} } .ch { font: 400 {{ chipSize }}px {{ labelFont }}{{ fallbackStack.css }}; color: {{ chipInk }} }{{ badgeCss.css }} .pl .b { min-width: 96px }',
       },
       productItem: { $when: 'product', html: '<span class="p">{{ product }}</span>' },
       ticketItem: { $when: ['ticket', 'showTicket'], html: '<span class="k">{{ ticket }}</span>' },
@@ -1545,6 +1530,54 @@ export const APP_PARTIALS: TemplatePartial[] = [
         html: '<div class="t">{{ afterTitleItem.html }}{{ afterDescriptionItem.html }}</div>',
         css: '{{ styles.captionText }}',
         options: { anchor: { pane: 1, edge: 'below', gap: '{{ rowTextGap }}' } },
+      },
+      paneLabels: { $when: ['!rowLabels', '!columnLabels', '!captionLabels'], on: true },
+      paneTint: { $when: 'badgeStyle=tint', css: ' .pl { align-items: center }' },
+      beforePillChip: { $when: ['chips', 'beforeChip'], html: '<span class="ch">{{ beforeChip }}</span>' },
+      afterPillChip: { $when: ['chips', 'afterChip'], html: '<span class="ch">{{ afterChip }}</span>' },
+      beforePillCopy: {
+        $first: [
+          { $when: 'beforeRowBadge', on: true },
+          { $when: 'beforePillChip', on: true },
+        ],
+      },
+      afterPillCopy: {
+        $first: [
+          { $when: 'afterRowBadge', on: true },
+          { $when: 'afterPillChip', on: true },
+        ],
+      },
+      beforePillMirror: {
+        $first: [
+          { $when: ['reveal=wipe', 'wipeFrom=left'], css: ' .pl { flex-direction: row-reverse }' },
+          { $when: ['reveal=wipe', '!wipeFrom', 'wipeDirection=left'], css: ' .pl { flex-direction: row-reverse }' },
+        ],
+      },
+      afterPillMirror: {
+        $first: [
+          { $when: ['reveal=wipe', 'wipeFrom', '!wipeFrom=left'], css: ' .pl { flex-direction: row-reverse }' },
+          { $when: ['reveal=wipe', '!wipeFrom', '!wipeDirection=left'], css: ' .pl { flex-direction: row-reverse }' },
+        ],
+      },
+      beforePill: {
+        $when: ['paneLabels', 'beforePillCopy'],
+        name: 'before_pill',
+        type: 'html',
+        width: 592,
+        height: '{{ labelHeight }}',
+        html: '<div class="pl">{{ beforeRowBadge.html }}{{ beforePillChip.html }}</div>',
+        css: '{{ styles.pane }}{{ paneTint.css }}{{ beforePillMirror.css }}',
+        options: { anchor: { pane: 0, edge: 'above', gap: 16 } },
+      },
+      afterPill: {
+        $when: ['paneLabels', 'afterPillCopy'],
+        name: 'after_pill',
+        type: 'html',
+        width: 592,
+        height: '{{ labelHeight }}',
+        html: '<div class="pl">{{ afterRowBadge.html }}{{ afterPillChip.html }}</div>',
+        css: '{{ styles.pane }}{{ paneTint.css }}{{ afterPillMirror.css }}',
+        options: { anchor: { pane: 1, edge: 'above', gap: 16 } },
       },
     },
     escape: true,

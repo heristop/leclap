@@ -9,7 +9,7 @@ import { prepareHtmlLayer } from '@/core/html/html-layer';
 import { renderPoster } from '@/services/poster-node';
 import { expandSectionsSafe } from '@/core/expand-sections';
 import { sectionLayoutFilters } from '@/editor/presets/layout';
-import { labelFilters, paneLabelGeometry } from '@/editor/presets/layout-labels';
+import { labelFilters } from '@/editor/presets/layout-labels';
 import { comparisonRects } from '@/core/layout/comparison-geometry';
 import { ComparisonLayoutSchema } from '@/schemas/layout.schemas';
 import type { ProjectConfig, TemplateDescriptor } from '@/core/types';
@@ -221,7 +221,8 @@ describe('evidence house: a wipe viewport', () => {
   });
 
   // The house shell defaults its labels to the row: on a wipe the row would sit above the shared pane with the after
-  // copy only, so the wipe falls back to the engine pills, before at the left and after mirrored to the right edge.
+  // copy only, so the wipe falls back to the html pane pills, before at the left and after mirrored to the right edge,
+  // and the layout draws no drawtext pill.
   it.each<[string, Record<string, unknown>]>([
     ['row', { labelPosition: 'row' }],
     ['caption', { labelPosition: 'caption' }],
@@ -262,15 +263,20 @@ describe('evidence house: a wipe viewport', () => {
     } as never)
       .filter((f) => f.type === 'drawbox')
       .map((f) => f.values as Record<string, unknown>);
-    const { width } = paneLabelGeometry(layout, frame, 'After');
+    const pill = (name: string) => (section.inputs as Array<Record<string, any>>).find((input) => input.name === name);
 
     for (const element of ['_row', '_label', '_column']) {
       expect(names.filter((n) => n.endsWith(element))).toEqual([]);
     }
-    expect(layout.panes.map((pane) => pane.label)).toEqual(['Before', 'After']);
-    expect(boxes).toHaveLength(2);
-    expect(Number(boxes[0].x)).toBe(rects[0].x);
-    expect(Number(boxes[1].x)).toBe(rects[1].x + rects[1].w - width);
+    expect(layout.panes.map((pane) => pane.label)).toEqual([undefined, undefined]);
+    expect(boxes).toEqual([]);
+    expect(pill('before_pill')?.html).toContain('>Before</span>');
+    expect(pill('after_pill')?.html).toContain('>After</span>');
+    expect(pill('before_pill')?.options.position).toBe(`${rects[0].x}:${rects[0].y - 16 - 36}`);
+    expect(pill('after_pill')?.options.position).toBe(pill('before_pill')?.options.position);
+    expect(pill('after_pill')).toMatchObject({ width: rects[1].w });
+    expect(pill('before_pill')?.css).not.toContain('row-reverse');
+    expect(pill('after_pill')?.css).toContain('.pl { flex-direction: row-reverse }');
   });
 });
 

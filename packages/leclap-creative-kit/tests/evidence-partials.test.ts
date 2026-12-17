@@ -73,7 +73,17 @@ const COPY: Bag = {
   afterChip: 'One button, then the cart',
 };
 
-const ALL_LAYERS = ['header_icon', 'header', 'before_text', 'after_text', 'before_callout', 'after_callout'];
+const ALL_LAYERS = [
+  'header_icon',
+  'header',
+  'before_text',
+  'after_text',
+  'before_callout',
+  'after_callout',
+  'before_pill',
+  'after_pill',
+];
+const PILLS = ['before_pill', 'after_pill'];
 
 describe('evidence partials', () => {
   it('both partials are registered, escape their values and carry a portrait variant', () => {
@@ -142,7 +152,7 @@ describe('evidence comparison: one variable per feature', () => {
     expect(section.layout).not.toHaveProperty('hold');
     expect(section.cues).toEqual({});
     expect(section.graphics).toEqual([]);
-    expect(names(section)).toEqual(['header_icon', 'header', 'before_text', 'after_text']);
+    expect(names(section)).toEqual(['header_icon', 'header', 'before_text', 'after_text', ...PILLS]);
     expect(JSON.stringify(section)).not.toContain('cue:hold');
 
     const validator = new TemplateValidator();
@@ -155,7 +165,7 @@ describe('evidence comparison: one variable per feature', () => {
     const section = bare();
 
     expect(section.graphics).toEqual([]);
-    expect(names(section)).toEqual(['header_icon', 'header', 'before_text', 'after_text']);
+    expect(names(section)).toEqual(['header_icon', 'header', 'before_text', 'after_text', ...PILLS]);
     expect(section.layout.hold).toEqual({ at: 1.7, for: 2.4 });
   });
 
@@ -196,9 +206,9 @@ describe('evidence comparison: one variable per feature', () => {
     const section = comparison({ badges: false, showTicket: false, showViewport: false });
     const [intro] = cards({ outro: false, chips: false });
 
-    expect(section.layout.panes.map((pane: Bag) => [pane.label, pane.chip])).toEqual([
-      [undefined, 'Merge base'],
-      [undefined, 'This branch'],
+    expect(PILLS.map((name) => layer(section, name).html)).toEqual([
+      '<div class="pl"><span class="ch">Merge base</span></div>',
+      '<div class="pl"><span class="ch">This branch</span></div>',
     ]);
     expect(layer(section, 'header').html).toBe('<div class="h"><span class="p">PRODUCT</span></div>');
     expect(layer(intro, 'card').html).toContain('<span class="badge before">BEFORE</span></div>');
@@ -231,9 +241,9 @@ describe('evidence comparison: one variable per feature', () => {
 
   it.each<[string, Bag, string[], number]>([
     ['highlight', { highlight: false }, ALL_LAYERS, 0],
-    ['callout', { callout: false }, ALL_LAYERS.slice(0, 4), 2],
+    ['callout', { callout: false }, [...ALL_LAYERS.slice(0, 4), ...PILLS], 2],
     ['header', { header: false }, ALL_LAYERS.slice(2), 2],
-    ['text', { text: false }, ['header_icon', 'header', 'before_callout', 'after_callout'], 2],
+    ['text', { text: false }, ['header_icon', 'header', 'before_callout', 'after_callout', ...PILLS], 2],
   ])('%s false switches the whole feature off', (_name, variables, layers, frames) => {
     const section = comparison(variables);
 
@@ -245,7 +255,7 @@ describe('evidence comparison: one variable per feature', () => {
     const section = comparison({ beforeRect: null, afterCalloutText: null, icon: null });
 
     expect(section.graphics.map((graphic: Bag) => graphic.target)).toEqual(['pane:1']);
-    expect(names(section)).toEqual(['header', 'before_text', 'after_text', 'before_callout']);
+    expect(names(section)).toEqual(['header', 'before_text', 'after_text', 'before_callout', ...PILLS]);
   });
 
   it('removes a header item, a title or a description with its element', () => {
@@ -262,9 +272,8 @@ describe('evidence comparison: one variable per feature', () => {
   it('removes a badge or a chip from its pane', () => {
     const section = comparison({ beforeBadge: null, afterChip: null });
 
-    expect(section.layout.panes[0]).not.toHaveProperty('label');
-    expect(section.layout.panes[0]).toHaveProperty('chip', 'Merge base');
-    expect(section.layout.panes[1]).not.toHaveProperty('chip');
+    expect(layer(section, 'before_pill').html).toBe('<div class="pl"><span class="ch">Merge base</span></div>');
+    expect(layer(section, 'after_pill').html).toBe('<div class="pl"><span class="b after">AFTER</span></div>');
   });
 });
 
@@ -505,8 +514,10 @@ describe('evidence partials: copy is untrusted', () => {
     expect(intro.inputs[0].html).toContain('&lt;script&gt;x&lt;/script&gt;');
   });
 
-  it('leaves the copy of the drawn labels as given: the engine draws it literally', () => {
-    expect(comparison({ beforeBadge: "100% 'ok' <b>" }).layout.panes[0].label).toBe("100% 'ok' <b>");
+  it('escapes the copy of the pane pill, an html layer like the rest', () => {
+    expect(layer(comparison({ beforeBadge: "100% 'ok' <b>" }), 'before_pill').html).toContain(
+      '<span class="b before">100% &#39;ok&#39; &lt;b&gt;</span>'
+    );
   });
 
   it.each<[string, string, Bag]>([
@@ -728,5 +739,120 @@ describe('fallbackFont', () => {
     for (const value of ['Rubik; color: red', 'Rubik /*', 'url(x)', 'Rubik"} body{', 'Rubik\\']) {
       expect(refusal('evidence-cards', { fallbackFont: value }), value).toBeDefined();
     }
+  });
+});
+
+// The default placement (`labelPosition: pane`): the BEFORE / AFTER pill and its chip above each pane are an html
+// layer, as the row, column and caption badges are, so they take the same looks (solid, tint, badgeRadius), sizes,
+// colours and fallback font. The comparison layout gets no `label` or `chip`, so it draws no drawtext pill.
+describe('evidence comparison: the pane pill and chip are html', () => {
+  const pill = (section: Bag, side: 'before' | 'after'): Bag => layer(section, `${side}_pill`);
+  const view = (variables: Bag, variant?: string): Bag =>
+    expanded('evidence-comparison', {
+      variables: { ...SHOWN, ...variables },
+      variant,
+      orientation: variant === 'portrait' ? 'portrait' : 'landscape',
+    })[0];
+  const VIEWS: Array<[string, string | undefined, string[], number]> = [
+    ['landscape', undefined, ['32:100', '656:100'], 592],
+    ['portrait', 'portrait', ['32:116', '376:116'], 312],
+  ];
+
+  it.each(VIEWS)('%s: no label or chip reaches the layout panes', (_, variant) => {
+    const section = view({}, variant);
+
+    for (const pane of section.layout.panes) {
+      expect(pane).not.toHaveProperty('label');
+      expect(pane).not.toHaveProperty('chip');
+    }
+  });
+
+  it.each(VIEWS)('%s: a pill and its chip sit 16 px above each pane, as wide as it', (_, variant, at, width) => {
+    const section = view({}, variant);
+
+    expect([pill(section, 'before'), pill(section, 'after')].map((found) => found.options.position)).toEqual(at);
+    expect(pill(section, 'before')).toMatchObject({ type: 'html', width, height: 36 });
+    expect(pill(section, 'before').html).toBe(
+      '<div class="pl"><span class="b before">BEFORE</span><span class="ch">Merge base</span></div>'
+    );
+    expect(pill(section, 'after').html).toBe(
+      '<div class="pl"><span class="b after">AFTER</span><span class="ch">This branch</span></div>'
+    );
+  });
+
+  it.each(VIEWS)('%s: solid is the accent block in the label font and ink', (_, variant) => {
+    const section = view(
+      { before: '#aa0000', after: '#00aa00', labelInk: '#ffffff', chipInk: '#eeeeee', labelSize: 22, chipSize: 18 },
+      variant
+    );
+    const { css } = pill(section, 'before');
+
+    expect(css).toContain('min-width: 96px; height: 36px; padding: 0 14px; border-radius: 0px');
+    expect(css).toContain('font: 400 22px rubik; color: #ffffff');
+    expect(css).toContain('.before { background-color: #aa0000 } .after { background-color: #00aa00 }');
+    expect(css).toContain('.ch { font: 400 18px rubik; color: #eeeeee');
+    expect(css).not.toContain('999px');
+    expect(css).not.toContain('@');
+    expect(css).toContain('.pl { display: flex; align-items: baseline;');
+    expect(css).not.toContain('.pl { align-items: center }');
+  });
+
+  it.each(VIEWS)('%s: tint is the quiet pill with its dot, as the row badge draws it', (_, variant) => {
+    const section = view({ badgeStyle: 'tint' }, variant);
+    const { html, css } = pill(section, 'before');
+
+    expect(html).toContain(
+      '<span class="b before"><i class="bf db"></i><i class="bo db"></i><i class="dot db"></i><span class="bt">BEFORE</span></span>'
+    );
+    expect(css).toContain('border-radius: 999px');
+    expect(css).toContain('opacity: 0.08');
+    expect(css).toContain('opacity: 0.22');
+    expect(css).toContain('.pl .b { min-width: 96px }');
+    // Its label is 0.8 of labels.size: a shared baseline would push the pill down, so the chip is centred on it.
+    expect(css).toContain('.pl { align-items: center }');
+  });
+
+  it.each(VIEWS)('%s: badgeRadius rounds either style', (_, variant) => {
+    for (const style of ['solid', 'tint']) {
+      const { css } = pill(view({ badgeStyle: style, badgeRadius: 10 }, variant), 'after');
+
+      expect(css, style).toContain('border-radius: 10px');
+      expect(css, style).not.toMatch(/\.b \{[^}]*999px/);
+    }
+  });
+
+  it('sets the pill and the chip in the fallback font too', () => {
+    const { css } = pill(comparison({ fallbackFont: 'Noto Sans' }), 'before');
+
+    expect(css).toContain('font: 400 20px rubik, "Noto Sans"; color:');
+    expect(css).toContain('.ch { font: 400 20px rubik, "Noto Sans"');
+  });
+
+  it('drops the layer of a pane with neither a badge nor a chip', () => {
+    expect(names(comparison({ badges: false, chips: false }))).not.toContain('before_pill');
+    expect(names(comparison({ beforeBadge: null, beforeChip: null }))).not.toContain('before_pill');
+  });
+
+  it.each([
+    ['row', { labelPosition: 'row' }, undefined],
+    ['caption', { labelPosition: 'caption' }, undefined],
+    ['column', { labelPosition: 'column' }, 'portraitCaptures'],
+  ])('draws no pane pill where the %s labels draw', (_, variables, variant) => {
+    expect(names(comparison(variables, variant))).not.toContain('before_pill');
+    expect(names(comparison(variables, variant))).not.toContain('after_pill');
+  });
+
+  it('mirrors the pill of the side a wipe enters from to the right edge of the one pane', () => {
+    const right = comparison({ reveal: 'wipe' });
+    const left = comparison({ reveal: 'wipe', wipeFrom: 'left' });
+
+    expect(pill(right, 'before').css).not.toContain('row-reverse');
+    expect(pill(right, 'after').css).toContain('.pl { flex-direction: row-reverse }');
+    expect(pill(left, 'before').css).toContain('.pl { flex-direction: row-reverse }');
+    expect(pill(left, 'after').css).not.toContain('row-reverse');
+    expect([pill(right, 'before'), pill(right, 'after')].map((found) => found.options.position)).toEqual([
+      '32:100',
+      '32:100',
+    ]);
   });
 });

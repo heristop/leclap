@@ -1,0 +1,71 @@
+{
+  "$schema": "../../../packages/leclap-creative-kit/src/templates/evidence/evidence.content.schema.json",
+  "ticket": "EVIDENCE",
+  "summary": "The BEFORE / AFTER pill above each pane is an html layer, like every other badge",
+  "intro": { "headline": "PANE PILLS IN HTML" },
+  "outro": {
+    "headline": "ONE BADGE RENDERER",
+    "subtitle": "badgeStyle, badgeRadius and the fallback font reach the pane pill"
+  },
+  "sides": {
+    "before": { "badge": "BEFORE", "chip": "drawtext" },
+    "after": { "badge": "AFTER", "chip": "html" }
+  },
+  "viewports": [
+    {
+      "name": "tint",
+      "width": 640,
+      "height": 480,
+      "clipSeconds": 3,
+      "freeze": { "at": 1.2 },
+      "sides": [
+        {
+          "capture": "../../../build/evidence-html-pane-badges/base-tint.mp4",
+          "highlight": { "x": 16, "y": 28, "w": 360, "h": 64 },
+          "pane": {
+            "title": "labels.badgeStyle: tint",
+            "desc": "Ignored: a square block, a width guessed from the glyphs."
+          }
+        },
+        {
+          "capture": "../../../build/evidence-html-pane-badges/branch-tint.mp4",
+          "highlight": { "x": 16, "y": 28, "w": 360, "h": 64 },
+          "pane": {
+            "title": "labels.badgeStyle: tint",
+            "desc": "The quiet pill of the row badges, as wide as its text."
+          }
+        }
+      ]
+    },
+    {
+      "name": "rounded",
+      "width": 640,
+      "height": 480,
+      "clipSeconds": 3,
+      "freeze": { "at": 1.2 },
+      "sides": [
+        {
+          "capture": "../../../build/evidence-html-pane-badges/base-rounded.mp4",
+          "highlight": { "x": 16, "y": 28, "w": 360, "h": 64 },
+          "pane": { "title": "labels.badgeRadius: 8", "desc": "Ignored: the drawtext pill has square corners." }
+        },
+        {
+          "capture": "../../../build/evidence-html-pane-badges/branch-rounded.mp4",
+          "highlight": { "x": 16, "y": 28, "w": 360, "h": 64 },
+          "pane": {
+            "title": "labels.badgeRadius: 8",
+            "desc": "The solid pill takes the radius, the chip its baseline."
+          }
+        }
+      ]
+    }
+  ],
+  "synthesis": {
+    "title": "What changed",
+    "points": [
+      "The pane pill and chip are an html layer 16 px above the pane",
+      "badgeStyle, badgeRadius and the fallback font now reach them",
+      "The comparison layout keeps its drawtext labels outside evidence"
+    ]
+  }
+}

@@ -112,8 +112,9 @@ describe('the project as render reads it', () => {
       (finding: { code: string }) => finding.code
     );
 
+    // The evidence pane chip is an HTML layer: its copy fit is html_text_overflow, measured like the label was.
     expect(codes).not.toContain('label_unmeasured');
-    expect(codes).toContain('label_overflow');
+    expect(codes).toContain('html_text_overflow');
   });
 
   it('validate: opens the font files the project declares, as render would', async () => {

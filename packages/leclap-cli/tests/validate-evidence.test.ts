@@ -189,7 +189,8 @@ describe('validate evidence --content', () => {
     };
     const refused = await run({ ...content, labels: { position: 'row' } });
 
-    expect(refused.errors?.map((e) => e.code)).toContain('label_overflow');
+    // The pane pill and chip are an HTML layer: a chip too long for its line fails html_text_overflow.
+    expect(refused.errors?.map((e) => e.code)).toContain('html_text_overflow');
 
     out = [];
     const result = await run({ ...content, labels: { position: { landscape: 'row', portrait: 'column' } } });

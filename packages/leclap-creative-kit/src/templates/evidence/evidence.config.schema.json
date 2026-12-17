@@ -1043,7 +1043,7 @@
                   "type": "null"
                 }
               ],
-              "description": "A family appended to the font stacks of the cards, the comparison text and the badges and chips, for glyphs the theme fonts lack; null: none."
+              "description": "A family appended to the font stacks of the cards, the comparison text and the badges and chips, for glyphs the theme fonts lack; null: none. The pane pill and chip take it with labels.renderer html only: drawtext draws them in the label font alone."
             },
             "introGlow": {
               "type": "string",
@@ -1554,6 +1554,11 @@
                 }
               ],
               "description": "corner radius of the badge in px; null (default) keeps the radius of its style. Reaches the intro card legend only with badgeStyle tint."
+            },
+            "renderer": {
+              "type": "string",
+              "enum": ["html", "drawtext"],
+              "description": "What draws the BEFORE / AFTER pill and its chip above each pane (labels.position pane, and a wipe): html (default) is an html layer that takes badgeStyle, badgeRadius and theme.fallbackFont and refuses a chip too long for its line (html_text_overflow); drawtext is the comparison layout's own label and chip, a square pill sized from an average glyph, which takes none of the three and refuses a long chip as label_overflow. The row, column and caption labels are html either way."
             },
             "gap": {
               "type": "number",

@@ -16,6 +16,7 @@ function px(max: number) {
 }
 
 export const COLUMN_SIDES = ['outer', 'right'] as const;
+export const LABEL_RENDERERS = ['html', 'drawtext'] as const;
 
 export const LABELS_SHAPE = {
   badges: z.boolean().describe('The BEFORE / AFTER badges.'),
@@ -35,6 +36,14 @@ export const LABELS_SHAPE = {
     .nullable()
     .describe(
       'corner radius of the badge in px; null (default) keeps the radius of its style. Reaches the intro card legend only with badgeStyle tint.'
+    ),
+  renderer: z
+    .enum(LABEL_RENDERERS)
+    .describe(
+      'What draws the BEFORE / AFTER pill and its chip above each pane (labels.position pane, and a wipe): html (default) is an html layer ' +
+        'that takes badgeStyle, badgeRadius and theme.fallbackFont and refuses a chip too long for its line (html_text_overflow); ' +
+        "drawtext is the comparison layout's own label and chip, a square pill sized from an average glyph, which takes none of the three " +
+        'and refuses a long chip as label_overflow. The row, column and caption labels are html either way.'
     ),
   gap: px(200).describe('labels.position row: px between the row and the pane (default 16).'),
   position: z

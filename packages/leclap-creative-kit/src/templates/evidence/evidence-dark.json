@@ -1039,6 +1039,7 @@
             "rowBadgeWidth": "{{ evidence.labels.badgeWidth }}",
             "badgeStyle": "{{ evidence.labels.badgeStyle }}",
             "badgeRadius": "{{ evidence.labels.badgeRadius }}",
+            "labelRenderer": "{{ evidence.labels.renderer }}",
             "calloutWeight": "{{ evidence.callout.weight }}",
             "rowCalloutWeight": "{{ evidence.callout.weight }}",
             "rowMarkSize": "{{ evidence.callout.markSize }}",

@@ -842,6 +842,41 @@ describe('evidence comparison: the pane pill and chip are html', () => {
     expect(names(comparison(variables, variant))).not.toContain('after_pill');
   });
 
+  // labelRenderer drawtext keeps the layout's own label and chip, as before the pill became html.
+  it.each(VIEWS)('%s: labelRenderer html is the default', (_, variant) => {
+    expect(view({ labelRenderer: 'html' }, variant)).toEqual(view({}, variant));
+  });
+
+  it.each(VIEWS)('%s: labelRenderer drawtext hands the label and chip to the panes, no pill layer', (_, variant) => {
+    const section = view({ labelRenderer: 'drawtext' }, variant);
+
+    expect(section.layout.panes.map((pane: Bag) => [pane.label, pane.chip])).toEqual([
+      ['BEFORE', 'Merge base'],
+      ['AFTER', 'This branch'],
+    ]);
+    expect(names(section)).not.toContain('before_pill');
+    expect(names(section)).not.toContain('after_pill');
+  });
+
+  it('labelRenderer drawtext keeps the old conditions of the label and the chip', () => {
+    const panes = (variables: Bag) =>
+      comparison({ labelRenderer: 'drawtext', ...variables }).layout.panes.map((pane: Bag) => [pane.label, pane.chip]);
+
+    expect(panes({ chips: false })).toEqual([
+      ['BEFORE', undefined],
+      ['AFTER', undefined],
+    ]);
+    expect(panes({ badges: false, afterChip: null })).toEqual([
+      [undefined, 'Merge base'],
+      [undefined, undefined],
+    ]);
+    expect(panes({ labelPosition: 'row' })).toEqual([
+      [undefined, undefined],
+      [undefined, undefined],
+    ]);
+    expect(names(comparison({ labelRenderer: 'drawtext', labelPosition: 'row' }))).toContain('before_row');
+  });
+
   it('mirrors the pill of the side a wipe enters from to the right edge of the one pane', () => {
     const right = comparison({ reveal: 'wipe' });
     const left = comparison({ reveal: 'wipe', wipeFrom: 'left' });

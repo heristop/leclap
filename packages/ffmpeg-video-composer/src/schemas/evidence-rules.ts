@@ -1,6 +1,7 @@
 import type { ScopeRuleFinding } from '../core/scopes';
 import { columnSideFindings, portraitFitFindings } from './evidence-column-rules';
 import { fallbackFontFindings } from './evidence-font-rules';
+import { labelRendererFindings } from './evidence-label-rules';
 import { slateScopeFindings } from './evidence-slate-rules';
 import { modeSideFindings } from './evidence-mode-rules';
 import { musicFindings } from './evidence-music-rules';
@@ -379,6 +380,7 @@ export function evidenceScopeRule(
     ...kineticFindings(merged, given, template),
     ...slateScopeFindings(merged, given, values),
     ...fallbackFontFindings(merged),
+    ...labelRendererFindings(merged),
     ...modeSideFindings(values, merged),
   ];
 

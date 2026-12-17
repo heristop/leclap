@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `labels.renderer: "html" | "drawtext"` in the evidence block picks what draws the BEFORE and AFTER pill and its chip of the default `labels.position: pane` (and of a wipe). `html`, the default, is the HTML layer below, byte for byte. `drawtext` hands the label and chip back to the `comparison` layout, as 3.7.0 drew them: a square block in the label font, a long chip refused as `label_overflow`. The row, column and caption labels are HTML either way. With `drawtext`, `labels.badgeStyle: tint`, `labels.badgeRadius` and `theme.fallbackFont` do not reach the pane pill, and the advisory `evidence_label_renderer_ignored` says so.
+
 ### Changed
 
 - The BEFORE and AFTER pill and its chip above each evidence pane (the default `labels.position: pane`) are an HTML layer, like the row, column and caption badges: they take `labels.badgeStyle` (`solid` or `tint`), `labels.badgeRadius`, the label font with `theme.fallbackFont`, and the pill fits its text instead of a width estimated from an average glyph. They sit where the drawtext pill sat, 16 px above the pane, the chip on the label's baseline (centred on a `tint` pill, whose label is smaller), mirrored on the side a wipe enters from. A chip too long for its line is refused as `html_text_overflow` instead of `label_overflow`. The `comparison` layout keeps its drawtext labels for other templates, unchanged.

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.8.0] - 2026-12-17
+
 ### Changed
 
 - The BEFORE and AFTER pill and its chip above each evidence pane (the default `labels.position: pane`) are an HTML layer, like the row, column and caption badges: they take `labels.badgeStyle` (`solid` or `tint`), `labels.badgeRadius`, the label font with `theme.fallbackFont`, and the pill fits its text instead of a width estimated from an average glyph. They sit where the drawtext pill sat, 16 px above the pane, the chip on the label's baseline (centred on a `tint` pill, whose label is smaller), mirrored on the side a wipe enters from. A chip too long for its line is refused as `html_text_overflow` instead of `label_overflow`. The `comparison` layout keeps its drawtext labels for other templates, unchanged.

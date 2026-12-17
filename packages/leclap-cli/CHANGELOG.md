@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.11.1] - 2026-12-17
+
+### Changed
+
+- Needs `ffmpeg-video-composer` 3.8.0, which draws the BEFORE and AFTER pill and its chip above each evidence pane as an HTML layer: `labels.badgeStyle`, `labels.badgeRadius` and the fallback font reach them, and a chip too long for its line fails `html_text_overflow`. The range moves to `^3.8.0`, and the published `schemas/evidence.{config,content}.schema.json` say so.
+
 ## [0.11.0] - 2026-12-17
 
 ### Changed

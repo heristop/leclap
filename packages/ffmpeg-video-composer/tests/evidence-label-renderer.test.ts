@@ -192,10 +192,21 @@ describe('evidence labels.renderer drawtext: what the drawtext pill ignores', ()
     },
     sections: [{ name: 'a', type: 'color_background', options: { duration: 1, backgroundColor: '#000000' } }],
   };
-  const warnings = (evidence: Bag) =>
+  const viewport = {
+    type: 'object',
+    properties: { name: { type: 'text' }, orientation: { type: 'text' }, reveal: { type: 'text' } },
+  };
+  const withViewports: Bag = {
+    ...template,
+    global: { ...template.global, fields: { ticket: { type: 'text' }, viewports: { type: 'list', items: viewport } } },
+  };
+  // Without viewports, the template is validated alone; with them, each viewport's placement is resolved.
+  const warnings = (evidence: Bag, viewports?: Bag[]) =>
     (
-      new BaseTemplateValidator().validateTemplate(template, { fields: { ticket: 'T-1' }, project: { evidence } })
-        .warnings ?? []
+      new BaseTemplateValidator().validateTemplate(viewports ? withViewports : template, {
+        fields: viewports ? { ticket: 'T-1', viewports } : { ticket: 'T-1' },
+        project: { evidence },
+      }).warnings ?? []
     )
       .filter((warning) => warning.code === 'evidence_label_renderer_ignored')
       .map((warning) => warning.path);
@@ -220,5 +231,42 @@ describe('evidence labels.renderer drawtext: what the drawtext pill ignores', ()
     expect(warnings({ labels: { renderer: 'drawtext' } })).toEqual([]);
     expect(warnings({ labels: { renderer: 'drawtext', badgeStyle: 'solid', badgeRadius: null } })).toEqual([]);
     expect(warnings({ labels: { renderer: 'drawtext' }, theme: { fallbackFont: null } })).toEqual([]);
+  });
+
+  // The renderer reaches the pane pill only: where every viewport draws the row, the column or the caption labels,
+  // the html badges take the tint, the radius and the fallback font, and nothing is ignored.
+  describe('only where a viewport draws the pane placement', () => {
+    const DESKTOP = { name: 'desktop' };
+    const PHONE = { name: 'mobile', orientation: 'portrait' };
+    const tint = (labels: Bag = {}) => ({ labels: { renderer: 'drawtext', badgeStyle: 'tint', ...labels } });
+
+    it('stays quiet when every viewport draws the row, the caption or the column', () => {
+      expect(warnings(tint({ position: 'row' }), [DESKTOP])).toEqual([]);
+      expect(warnings(tint({ position: 'row' }))).toEqual([]);
+      expect(warnings(tint({ position: 'caption' }), [DESKTOP])).toEqual([]);
+      expect(warnings(tint({ position: { portrait: 'column' } }), [PHONE])).toEqual([]);
+      expect(warnings(tint({ position: { landscape: 'row', portrait: 'column' } }), [DESKTOP, PHONE])).toEqual([]);
+    });
+
+    it('advises when one viewport in use resolves to pane', () => {
+      expect(warnings(tint({ position: { landscape: 'row', portrait: 'pane' } }), [DESKTOP, PHONE])).toEqual([
+        'evidence.labels.badgeStyle',
+      ]);
+      expect(warnings(tint({ position: { landscape: 'row', portrait: 'pane' } }), [PHONE])).toEqual([
+        'evidence.labels.badgeStyle',
+      ]);
+      // A scalar row has no portrait form: the phone keeps the pane pill.
+      expect(warnings(tint({ position: 'row' }), [DESKTOP, PHONE])).toEqual(['evidence.labels.badgeStyle']);
+      // A wipe labels both sides with the pane pills whatever the position says.
+      expect(warnings(tint({ position: 'row' }), [{ ...DESKTOP, reveal: 'wipe' }])).toEqual([
+        'evidence.labels.badgeStyle',
+      ]);
+    });
+
+    it('advises with the default position', () => {
+      expect(warnings(tint(), [DESKTOP])).toEqual(['evidence.labels.badgeStyle']);
+      expect(warnings(tint(), [PHONE])).toEqual(['evidence.labels.badgeStyle']);
+      expect(warnings(tint())).toEqual(['evidence.labels.badgeStyle']);
+    });
   });
 });

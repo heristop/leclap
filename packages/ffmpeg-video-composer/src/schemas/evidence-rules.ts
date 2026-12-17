@@ -380,7 +380,7 @@ export function evidenceScopeRule(
     ...kineticFindings(merged, given, template),
     ...slateScopeFindings(merged, given, values),
     ...fallbackFontFindings(merged),
-    ...labelRendererFindings(merged),
+    ...labelRendererFindings(merged, values),
     ...modeSideFindings(values, merged),
   ];
 

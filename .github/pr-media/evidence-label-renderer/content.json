@@ -1,0 +1,74 @@
+{
+  "$schema": "../../../packages/leclap-creative-kit/src/templates/evidence/evidence.content.schema.json",
+  "ticket": "EVIDENCE",
+  "summary": "labels.renderer picks the pane pill: html by default, or the drawtext pill of 3.7.0",
+  "intro": { "headline": "PICK THE PILL RENDERER" },
+  "outro": {
+    "headline": "HTML BY DEFAULT",
+    "subtitle": "labels.renderer drawtext keeps the square pill of 3.7.0"
+  },
+  "sides": {
+    "before": { "badge": "DRAWTEXT", "chip": "opt-in" },
+    "after": { "badge": "HTML", "chip": "default" }
+  },
+  "viewports": [
+    {
+      "name": "solid",
+      "width": 640,
+      "height": 480,
+      "clipSeconds": 3,
+      "freeze": { "at": 1.2 },
+      "sides": [
+        {
+          "capture": "../../../build/evidence-label-renderer/drawtext-solid.mp4",
+          "highlight": { "x": 16, "y": 28, "w": 360, "h": 64 },
+          "pane": {
+            "title": "labels.renderer: drawtext",
+            "desc": "The layout's square pill, as 3.7.0 drew it."
+          }
+        },
+        {
+          "capture": "../../../build/evidence-label-renderer/html-solid.mp4",
+          "highlight": { "x": 16, "y": 28, "w": 360, "h": 64 },
+          "pane": {
+            "title": "labels.renderer: html",
+            "desc": "The html pill, as wide as its text."
+          }
+        }
+      ]
+    },
+    {
+      "name": "tint",
+      "width": 640,
+      "height": 480,
+      "clipSeconds": 3,
+      "freeze": { "at": 1.2 },
+      "sides": [
+        {
+          "capture": "../../../build/evidence-label-renderer/drawtext-tint.mp4",
+          "highlight": { "x": 16, "y": 28, "w": 360, "h": 64 },
+          "pane": {
+            "title": "drawtext with badgeStyle: tint",
+            "desc": "Ignored, and evidence_label_renderer_ignored says so."
+          }
+        },
+        {
+          "capture": "../../../build/evidence-label-renderer/html-tint.mp4",
+          "highlight": { "x": 16, "y": 28, "w": 360, "h": 64 },
+          "pane": {
+            "title": "html with badgeStyle: tint",
+            "desc": "The quiet pill of the row badges."
+          }
+        }
+      ]
+    }
+  ],
+  "synthesis": {
+    "title": "What changed",
+    "points": [
+      "labels.renderer takes html (the default) or drawtext",
+      "drawtext hands the label and chip back to the layout",
+      "Row, column and caption labels stay html either way"
+    ]
+  }
+}

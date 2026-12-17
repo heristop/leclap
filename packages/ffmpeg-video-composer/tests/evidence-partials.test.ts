@@ -166,7 +166,8 @@ describe('evidence partials on the engine', () => {
     const named = (list: Bag[]) => list.map((item) => String(item.name ?? ''));
 
     expect((section.layout as Bag).reveal).toBe('wipe');
-    expect(named(section.inputs as Bag[]).filter((name) => name.startsWith('before'))).toEqual([]);
+    // Of the before side only its pill is left, on the left of the one pane.
+    expect(named(section.inputs as Bag[]).filter((name) => name.startsWith('before'))).toEqual(['before_pill']);
     expect(named(section.inputs as Bag[])).toContain('after_text');
     expect(named(section.inputs as Bag[])).toContain('after_callout');
     expect(section.graphics).toHaveLength(1);

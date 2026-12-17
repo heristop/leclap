@@ -65,8 +65,6 @@
             "fit": "contain",
             "radius": 8,
             "size": [640, 480],
-            "label": "BEFORE",
-            "chip": "Merge base",
             "accent": "$color.accent"
           },
           {
@@ -77,8 +75,6 @@
             "fit": "contain",
             "radius": 8,
             "size": [640, 480],
-            "label": "AFTER",
-            "chip": "This branch",
             "accent": "$color.brand"
           }
         ],
@@ -232,6 +228,28 @@
               ]
             }
           }
+        },
+        {
+          "name": "before_pill",
+          "type": "html",
+          "width": 592,
+          "height": 36,
+          "html": "<div class=\"pl\"><span class=\"b before\">BEFORE</span><span class=\"ch\">Merge base</span></div>",
+          "css": ".pl { display: flex; align-items: baseline; gap: 16px; width: 100%; height: 36px } .b { display: flex; flex-shrink: 0; justify-content: center; align-items: center; min-width: 96px; height: 36px; padding: 0 14px; border-radius: 0px; font: 400 20px rubik; color: $color.bg } .before { background-color: $color.accent } .after { background-color: $color.brand } .ch { font: 400 20px rubik; color: $color.fg } .pl .b { min-width: 96px }",
+          "options": {
+            "position": "32:100"
+          }
+        },
+        {
+          "name": "after_pill",
+          "type": "html",
+          "width": 592,
+          "height": 36,
+          "html": "<div class=\"pl\"><span class=\"b after\">AFTER</span><span class=\"ch\">This branch</span></div>",
+          "css": ".pl { display: flex; align-items: baseline; gap: 16px; width: 100%; height: 36px } .b { display: flex; flex-shrink: 0; justify-content: center; align-items: center; min-width: 96px; height: 36px; padding: 0 14px; border-radius: 0px; font: 400 20px rubik; color: $color.bg } .before { background-color: $color.accent } .after { background-color: $color.brand } .ch { font: 400 20px rubik; color: $color.fg } .pl .b { min-width: 96px }",
+          "options": {
+            "position": "656:100"
+          }
         }
       ]
     },
@@ -264,8 +282,6 @@
             "fit": "contain",
             "radius": 8,
             "size": [392, 850],
-            "label": "BEFORE",
-            "chip": "Merge base",
             "accent": "$color.accent"
           },
           {
@@ -276,8 +292,6 @@
             "fit": "contain",
             "radius": 8,
             "size": [392, 850],
-            "label": "AFTER",
-            "chip": "This branch",
             "accent": "$color.brand"
           }
         ],
@@ -430,6 +444,28 @@
                 }
               ]
             }
+          }
+        },
+        {
+          "name": "before_pill",
+          "type": "html",
+          "width": 288,
+          "height": 36,
+          "html": "<div class=\"pl\"><span class=\"b before\">BEFORE</span><span class=\"ch\">Merge base</span></div>",
+          "css": ".pl { display: flex; align-items: baseline; gap: 16px; width: 100%; height: 36px } .b { display: flex; flex-shrink: 0; justify-content: center; align-items: center; min-width: 96px; height: 36px; padding: 0 14px; border-radius: 0px; font: 400 20px rubik; color: $color.bg } .before { background-color: $color.accent } .after { background-color: $color.brand } .ch { font: 400 20px rubik; color: $color.fg } .pl .b { min-width: 96px }",
+          "options": {
+            "position": "336:24"
+          }
+        },
+        {
+          "name": "after_pill",
+          "type": "html",
+          "width": 288,
+          "height": 36,
+          "html": "<div class=\"pl\"><span class=\"b after\">AFTER</span><span class=\"ch\">This branch</span></div>",
+          "css": ".pl { display: flex; align-items: baseline; gap: 16px; width: 100%; height: 36px } .b { display: flex; flex-shrink: 0; justify-content: center; align-items: center; min-width: 96px; height: 36px; padding: 0 14px; border-radius: 0px; font: 400 20px rubik; color: $color.bg } .before { background-color: $color.accent } .after { background-color: $color.brand } .ch { font: 400 20px rubik; color: $color.fg } .pl .b { min-width: 96px }",
+          "options": {
+            "position": "656:24"
           }
         }
       ]

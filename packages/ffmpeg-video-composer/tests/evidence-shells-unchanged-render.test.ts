@@ -24,6 +24,9 @@ import { testBuildDir } from './fixtures/build-dir';
 // The callout pills, the house label-row badge and the kinetic summary and subtitle boxes were rebaselined when they
 // were given room for the copy the content allows (html_text_overflow): one-line copy sits where it sat, but its layer
 // is taller, so the edge of a pill is resampled from another image and the digests moved.
+//
+// The pane pill and chip of the default placement became an html layer (before_pill, after_pill): the baselines that
+// draw them lost their panes' label and chip and gained those two layers, as the kit expands them, and nothing else.
 
 const execFileAsync = promisify(execFile);
 const here = path.dirname(fileURLToPath(import.meta.url));

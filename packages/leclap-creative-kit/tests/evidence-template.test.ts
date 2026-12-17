@@ -60,6 +60,16 @@ const names = (descriptor: Bag): string[] => descriptor.sections.map((section: B
 const section = (descriptor: Bag, name: string): Bag => descriptor.sections.find((entry: Bag) => entry.name === name);
 const layer = (holder: Bag, name: string): Bag => holder.inputs.find((input: Bag) => input.name === name);
 const with_ = (over: Bag): Bag => ({ ...CONTENT, ...over });
+// The badge (or the chip) of the html pill above a pane, in the default placement; undefined when not drawn.
+const pillCopy = (holder: Bag, pane: 0 | 1, part: 'b' | 'ch' = 'b'): string | undefined => {
+  const pill = holder.inputs.find((input: Bag) => input.name === (pane === 0 ? 'before_pill' : 'after_pill')) as
+    | Bag
+    | undefined;
+  const html: string = pill?.html ?? '';
+  const found = new RegExp(`<span class="${part}[^"]*">([^<]*)</span>`).exec(html);
+
+  return found?.[1];
+};
 
 function omit(value: Bag, paths: string[]): Bag {
   const copy = structuredClone(value);
@@ -171,11 +181,13 @@ describe('evidence template: content', () => {
     expect(section(out, 'compare_desktop').layout).toMatchObject({
       duration: 6,
       hold: { at: 2.4, for: 2.4 },
-      panes: [
-        { source: 'raw/desktop-before.webm', trim: { from: 0 }, label: 'BEFORE' },
-        { source: 'raw/desktop-after.webm', label: 'AFTER' },
-      ],
+      panes: [{ source: 'raw/desktop-before.webm', trim: { from: 0 } }, { source: 'raw/desktop-after.webm' }],
     });
+    expect([pillCopy(section(out, 'compare_desktop'), 0), pillCopy(section(out, 'compare_desktop'), 1)]).toEqual([
+      'BEFORE',
+      'AFTER',
+    ]);
+    expect(section(out, 'compare_desktop').layout.panes[0]).not.toHaveProperty('label');
     expect(section(out, 'compare_desktop').graphics.map((frame: Bag) => frame.frame)).toEqual([
       [820, 420, 300, 90],
       [820, 400, 320, 120],
@@ -212,7 +224,13 @@ describe('evidence template: content', () => {
     const compare = section(out, 'compare_desktop');
 
     expect(compare.graphics).toEqual([]);
-    expect(compare.inputs.map((input: Bag) => input.name)).toEqual(['header', 'before_text', 'after_text']);
+    expect(compare.inputs.map((input: Bag) => input.name)).toEqual([
+      'header',
+      'before_text',
+      'after_text',
+      'before_pill',
+      'after_pill',
+    ]);
     expect(compare.layout).not.toHaveProperty('focus');
     expect(compare.layout).not.toHaveProperty('slowmo');
     expect(compare.layout).not.toHaveProperty('spotlight');
@@ -268,7 +286,7 @@ describe('evidence template: three layers', () => {
     const compare = section(out, 'compare_desktop');
 
     expect(out.global).toMatchObject({ fps: 25, transition: { type: 'fade', duration: 0.3 } });
-    expect(compare.layout.panes.map((pane: Bag) => pane.label)).toEqual(['AVANT', 'APRÈS']);
+    expect([pillCopy(compare, 0), pillCopy(compare, 1)]).toEqual(['AVANT', 'APRÈS']);
     expect(compare.layout.panes[0].accent).toBe('#aa0000');
     expect(compare.graphics[0].thickness).toBe(6);
     expect(section(out, 'evidence_intro').options.duration).toBe(5);
@@ -279,7 +297,7 @@ describe('evidence template: three layers', () => {
     const compare = section(out, 'compare_desktop');
 
     expect(out.global.fps).toBe(24);
-    expect(compare.layout.panes.map((pane: Bag) => pane.label)).toEqual(['OLD', 'APRÈS']);
+    expect([pillCopy(compare, 0), pillCopy(compare, 1)]).toEqual(['OLD', 'APRÈS']);
     expect(compare.graphics[0]).toMatchObject({ thickness: 6, radius: 2 });
   });
 
@@ -291,7 +309,13 @@ describe('evidence template: three layers', () => {
     expect(off.layout).not.toHaveProperty('hold');
     expect(off.cues).toEqual({});
     expect(off.graphics).toEqual([]);
-    expect(off.inputs.map((input: Bag) => input.name)).toEqual(['header', 'before_text', 'after_text']);
+    expect(off.inputs.map((input: Bag) => input.name)).toEqual([
+      'header',
+      'before_text',
+      'after_text',
+      'before_pill',
+      'after_pill',
+    ]);
   });
 
   it('switches a card, the header items, the badges and the callouts off with one key each', () => {
@@ -308,8 +332,8 @@ describe('evidence template: three layers', () => {
 
     expect(names(out)).toEqual(['compare_desktop', 'compare_mobile', 'evidence_outro']);
     expect(layer(compare, 'header').html).toBe('<div class="h"></div>');
-    expect(compare.layout.panes[0]).not.toHaveProperty('label');
-    expect(compare.layout.panes[0].chip).toBe('Merge base');
+    expect(pillCopy(compare, 0)).toBeUndefined();
+    expect(pillCopy(compare, 0, 'ch')).toBe('Merge base');
     expect(compare.inputs.map((input: Bag) => input.name)).not.toContain('before_callout');
   });
 
@@ -536,7 +560,7 @@ describe('evidence template: the LeClap house look', () => {
     const [desktop] = CONTENT.viewports;
     const compare = section(house(with_({ viewports: [{ ...desktop, orientation: 'portrait' }] })), 'compare_desktop');
 
-    expect(compare.layout.panes[0].label).toBe('BEFORE');
+    expect(pillCopy(compare, 0)).toBe('BEFORE');
     expect(inputNames(compare)).not.toContain('before_row');
   });
 
@@ -779,7 +803,7 @@ describe('the lineage-B knobs: document cards, the copy column, the ring, the he
     expect(before.css).toContain('.sq { width: 12px; height: 12px; border-width: 6px');
     expect(before.motion.callout.opacity.at(-1)).toEqual({ t: 'cue:hold-end', v: 0 });
     // A landscape viewport has no column beside it: it keeps the pane labels.
-    expect(section(out, 'compare_desktop').layout.panes[0].label).toBe('BEFORE');
+    expect(pillCopy(section(out, 'compare_desktop'), 0)).toBe('BEFORE');
     expect(inputNames(section(out, 'compare_desktop'))).not.toContain('before_column');
   });
 
@@ -1028,7 +1052,7 @@ describe('the label position per orientation', () => {
 
     if (names.includes('before_column')) return 'column';
 
-    return 'pane';
+    return names.includes('before_pill') ? 'pane' : 'none';
   };
 
   it('draws the row on the desktop viewport and the column on the phone viewport of one video', () => {
@@ -1065,7 +1089,8 @@ describe('the label position per orientation', () => {
     });
     const fit = await nodeLabelFit(template(), { fields: with_({ ...chips, ...BOTH }) });
 
-    expect(row.errors.map((error) => error.code)).toContain('label_overflow');
+    // The phone keeps the html pane pill: its long chip wraps past the pill's line, measured as html copy.
+    expect(row.errors.map((error) => error.code)).toContain('html_text_overflow');
     expect(fit.errors).toEqual([]);
   });
 });

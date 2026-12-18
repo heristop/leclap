@@ -132,12 +132,35 @@
       ]
     }
   ],
-  "synthesis": {
-    "title": "What changed",
-    "points": [
-      "labels.renderer takes html (the default) or drawtext",
-      "The shells draw the tint pill by default; solid stays one key away",
-      "Eight badge keys tune the fill, hairline, dot, colour and type"
-    ]
-  }
+  "sections": [
+    {
+      "at": "intro",
+      "card": {
+        "title": "Context",
+        "body": "The pane pill was drawn by FFmpeg. An HTML layer now draws it by default; labels.renderer picks one."
+      }
+    },
+    {
+      "at": "tint",
+      "section": {
+        "name": "tuning",
+        "type": "color_background",
+        "options": {
+          "duration": 2.5,
+          "backgroundColor": "#141416"
+        },
+        "titleCard": {
+          "kicker": {
+            "en": "NEXT"
+          },
+          "headline": {
+            "en": "Tune the tint pill"
+          },
+          "subtitle": {
+            "en": "Eight badge keys, one look"
+          }
+        }
+      }
+    }
+  ]
 }

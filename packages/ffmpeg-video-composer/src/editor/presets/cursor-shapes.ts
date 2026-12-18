@@ -2,108 +2,19 @@
 // negative inside, where the arrow is about 24 px tall with its rim. Original drawings, corners rounded the way a
 // current desktop pointer's are, the fingers of the hands told apart by creases in the rim's colour.
 
-export type Point = [number, number];
+import {
+  capsule,
+  circle,
+  polygon,
+  rounded,
+  union,
+  type CursorShape,
+  type Distance,
+  type Point,
+} from './cursor-distance';
+import { GRAB, GRABBING, HAND } from './cursor-hands';
 
-/** Signed distance (design px) to a shape: negative inside. */
-export type Distance = (x: number, y: number) => number;
-
-export interface CursorShape {
-  distance: Distance;
-  bounds: { x0: number; y0: number; x1: number; y1: number };
-  /** The design point that points. */
-  hotspot: Point;
-  /**
-   * A line, not a body: `distance` is to its centre line and it is drawn this many design px either side, but never
-   * wider than `max` sprite px, with a rim of at most `rim` px; so a ring scaled up stays a fine line.
-   */
-  stroke?: { half: number; max: number; rim: number };
-  /** The rim's width in design px (cursor-sprite.ts RIM by default). */
-  rim?: number;
-  /** Lines in the rim's colour over the body (the creases between fingers). */
-  crease?: Distance;
-  /** A translucent body: its opacity at a signed distance from the edge (design px, negative inside). */
-  glass?: (distance: number) => number;
-  /**
-   * Hand-drawn ink instead of a rim: the signed distance in sprite px (design point, scale) to its strokes, drawn over
-   * the body.
-   */
-  ink?: (x: number, y: number, scale: number) => number;
-}
-
-const ROUNDING_STEPS = 4;
-
-// A polygon with each corner replaced by a curve that starts `radius` px before it and ends `radius` px after it.
-function rounded(corners: ReadonlyArray<[number, number, number]>): Point[] {
-  return corners.flatMap(([x, y, radius], i) => {
-    const before = corners[(i + corners.length - 1) % corners.length];
-    const after = corners[(i + 1) % corners.length];
-
-    function along([nx, ny]: readonly number[]): Point {
-      const reach = radius / Math.hypot(nx - x, ny - y);
-
-      return [x + (nx - x) * reach, y + (ny - y) * reach];
-    }
-
-    const [from, to] = [along(before), along(after)];
-
-    return Array.from({ length: ROUNDING_STEPS + 1 }, (_, step): Point => {
-      const p = step / ROUNDING_STEPS;
-      const [a, b, c] = [(1 - p) * (1 - p), 2 * p * (1 - p), p * p];
-
-      return [a * from[0] + b * x + c * to[0], a * from[1] + b * y + c * to[1]];
-    });
-  });
-}
-
-function polygon(points: readonly Point[]): Distance {
-  return (x, y) => {
-    let best = Infinity;
-    let inside = false;
-
-    for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
-      const [ax, ay] = points[j];
-      const [bx, by] = points[i];
-      const [ex, ey] = [bx - ax, by - ay];
-      const p = Math.min(1, Math.max(0, ((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey)));
-      const [dx, dy] = [x - ax - ex * p, y - ay - ey * p];
-
-      best = Math.min(best, dx * dx + dy * dy);
-
-      if (ay > y !== by > y && x < ax + ((y - ay) * ex) / ey) inside = !inside;
-    }
-
-    return inside ? -Math.sqrt(best) : Math.sqrt(best);
-  };
-}
-
-function capsule(a: Point, b: Point, r: number): Distance {
-  const [ex, ey] = [b[0] - a[0], b[1] - a[1]];
-  const square = ex * ex + ey * ey;
-
-  return (x, y) => {
-    const p = Math.min(1, Math.max(0, ((x - a[0]) * ex + (y - a[1]) * ey) / square));
-
-    return Math.hypot(x - a[0] - ex * p, y - a[1] - ey * p) - r;
-  };
-}
-
-function circle(cx: number, cy: number, r: number): Distance {
-  return (x, y) => Math.hypot(x - cx, y - cy) - r;
-}
-
-function union(...shapes: Distance[]): Distance {
-  return (x, y) => shapes.reduce((best, shape) => Math.min(best, shape(x, y)), Infinity);
-}
-
-// A union whose joints are filleted over `k` px.
-function blend(k: number, a: Distance, b: Distance): Distance {
-  return (x, y) => {
-    const [da, db] = [a(x, y), b(x, y)];
-    const h = Math.max(0, k - Math.abs(da - db)) / k;
-
-    return Math.min(da, db) - (h * h * k) / 4;
-  };
-}
+export type { CursorShape };
 
 // The pointer: tip at the origin, the left edge straight down, the tail out to the lower right.
 const ARROW: Distance = polygon(
@@ -179,88 +90,6 @@ function sketchInk(x: number, y: number, scale: number): number {
 
   return best;
 }
-
-const CREASE = 0.42;
-
-// The palm the three hands share: wide under the knuckles, narrower at the wrist.
-function palm(top: number): Distance {
-  return polygon(
-    rounded([
-      [4.6, top, 1],
-      [18.6, top, 1],
-      [18.6, 16.2, 3.4],
-      [16.2, 21.4, 2],
-      [8, 21.4, 2],
-      [4.6, 16.4, 2.6],
-    ])
-  );
-}
-
-// A pointing hand: the index finger up (its tip is the hotspot), three curled fingers, the palm and the thumb.
-const HAND: CursorShape = {
-  distance: blend(
-    3,
-    union(
-      capsule([6.8, 2.1], [6.8, 14], 2.1),
-      capsule([10.8, 8.7], [10.8, 14], 1.95),
-      capsule([14.3, 9.5], [14.3, 14], 1.85),
-      capsule([17, 10.7], [17, 14], 1.6),
-      palm(12)
-    ),
-    capsule([2.2, 12.3], [5.8, 17.2], 1.9)
-  ),
-  crease: union(
-    capsule([8.85, 8.3], [8.85, 13.6], CREASE),
-    capsule([12.6, 8], [12.6, 13.6], CREASE),
-    capsule([15.6, 9], [15.6, 13.8], CREASE)
-  ),
-  bounds: { x0: 0.3, y0: 0, x1: 18.6, y1: 21.4 },
-  hotspot: [6.8, 0],
-};
-
-// An open hand, ready to grab: four fingers up, the thumb out; it points with its palm.
-const GRAB: CursorShape = {
-  distance: blend(
-    3,
-    union(
-      capsule([6.2, 4.6], [6.9, 13], 1.75),
-      capsule([9.9, 2], [10.1, 13], 1.8),
-      capsule([13.8, 2.5], [13.5, 13], 1.8),
-      capsule([17.4, 5.2], [16.8, 14], 1.65),
-      palm(11.5)
-    ),
-    capsule([1.9, 11], [5.8, 16.8], 1.8)
-  ),
-  crease: union(
-    capsule([8, 3], [8.45, 12], CREASE),
-    capsule([11.85, 2], [11.8, 12], CREASE),
-    capsule([15.7, 3.4], [15.2, 12], CREASE)
-  ),
-  bounds: { x0: 0.1, y0: 0.2, x1: 19.1, y1: 21.4 },
-  hotspot: [11.4, 12],
-};
-
-// The same hand closed on what it holds: four knuckles on the palm.
-const GRABBING: CursorShape = {
-  distance: blend(
-    3,
-    union(
-      capsule([6.9, 9.2], [6.9, 13], 1.8),
-      capsule([10.3, 8.2], [10.3, 13], 1.85),
-      capsule([13.8, 8.4], [13.8, 13], 1.85),
-      capsule([17, 9.6], [17, 14], 1.65),
-      palm(11)
-    ),
-    capsule([3.6, 13], [6, 17], 1.8)
-  ),
-  crease: union(
-    capsule([8.6, 7.4], [8.6, 12.4], CREASE),
-    capsule([12.05, 6.6], [12.05, 12.4], CREASE),
-    capsule([15.45, 7.6], [15.45, 12.6], CREASE)
-  ),
-  bounds: { x0: 1.8, y0: 6.3, x1: 18.7, y1: 21.4 },
-  hotspot: [11.4, 12],
-};
 
 // A text I-beam: a stem that opens into a curved serif on each side, top and bottom; its hotspot is its middle.
 const SERIF = 0.75;

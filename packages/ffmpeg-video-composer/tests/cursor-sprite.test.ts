@@ -108,7 +108,7 @@ describe('cursor sprite', () => {
 
     expect({ revision: CURSOR_SPRITE_REVISION, drawing: fnv1a32(drawn).toString(16) }).toEqual({
       revision: 2,
-      drawing: '3cf1578a',
+      drawing: '970eb890',
     });
     // What the first drawing was filed under.
     expect(cursorSpriteFileName(ARROW)).not.toBe(

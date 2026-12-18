@@ -1536,8 +1536,8 @@ describe('evidence template: the walkthrough and synthesis branches', () => {
       });
       const skinOf = (values: Bag, id: ShellId, project?: Bag) => cursorOf(values, project, id)?.skin;
 
-      it('the house shell draws a portrait viewport with the touch dot and a landscape one with the arrow', () => {
-        expect(skinOf(phone('portrait'), 'evidence-house')).toBe('dot');
+      it('the house shell draws a portrait viewport with the touch point and a landscape one with the arrow', () => {
+        expect(skinOf(phone('portrait'), 'evidence-house')).toBe('touch');
         expect(skinOf(phone('landscape'), 'evidence-house')).toBe('arrow');
       });
 
@@ -1565,13 +1565,13 @@ describe('evidence template: the walkthrough and synthesis branches', () => {
         expect(skinOf(phone('portrait'), 'evidence', project)).toBe('hand');
       });
 
-      describe('with follow: page (a phone has no hover, so the page sprites never replace the dot)', () => {
+      describe('with follow: page (a phone has no hover, so the page sprites never replace the touch point)', () => {
         const followOf = (values: Bag, id: ShellId, project?: Bag) => cursorOf(values, project, id)?.follow;
         const page = { evidence: { cursor: { follow: 'page' } } };
 
-        it('keeps the touch dot on a portrait viewport', () => {
+        it('keeps the touch point on a portrait viewport', () => {
           expect(followOf(phone('portrait'), 'evidence-house', page)).toBe('pointer');
-          expect(skinOf(phone('portrait'), 'evidence-house', page)).toBe('dot');
+          expect(skinOf(phone('portrait'), 'evidence-house', page)).toBe('touch');
         });
 
         it('still follows the page on a landscape viewport', () => {

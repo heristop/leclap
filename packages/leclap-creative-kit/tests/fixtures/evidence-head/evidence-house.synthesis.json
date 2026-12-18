@@ -445,7 +445,7 @@
             }
           },
           "outro": { "summary": true },
-          "cursor": { "portraitSkin": "dot" },
+          "cursor": { "portraitSkin": "touch" },
           "audio": { "clap": { "at": "end - 1", "volume": 0.2 } },
           "labels": { "position": "row", "badgeStyle": "tint" },
           "cardFrame": { "left": 160, "width": 960 },

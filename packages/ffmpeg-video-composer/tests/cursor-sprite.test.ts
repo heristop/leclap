@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CURSOR_SKIN_COLORS,
+  CURSOR_SPRITE_REVISION,
+  cursorSpriteFileName,
   cursorSpriteImage,
   cursorSpriteLayout,
   cursorSpriteUrl,
   parseCursorSpriteUrl,
   type CursorSpriteSpec,
 } from '@/editor/presets/cursor-sprite';
+import { CURSOR_SKINS } from '@/schemas/layout-cursor.schemas';
+import { fnv1a32 } from '@/core/determinism/hash';
 import { generatedImage, isGeneratedUrl } from '@/editor/presets/generated-images';
 
 // The built-in cursor skins, rasterised at compile time at their on-screen size with the rim and the shadow baked in:
@@ -13,11 +18,14 @@ import { generatedImage, isGeneratedUrl } from '@/editor/presets/generated-image
 
 const ARROW: CursorSpriteSpec = { skin: 'arrow', scale: 1, color: '111111', outline: 'ffffff', shadow: true };
 
-function pixel(spec: CursorSpriteSpec, x: number, y: number): number[] {
-  const image = cursorSpriteImage(spec);
+function pixelOf(image: ReturnType<typeof cursorSpriteImage>, x: number, y: number): number[] {
   const at = (y * image.width + x) * 4;
 
   return Array.from(image.data.subarray(at, at + 4));
+}
+
+function pixel(spec: CursorSpriteSpec, x: number, y: number): number[] {
+  return pixelOf(cursorSpriteImage(spec), x, y);
 }
 
 describe('cursor sprite', () => {
@@ -91,6 +99,23 @@ describe('cursor sprite', () => {
     expect(parseCursorSpriteUrl('cursor:skin=arrow,s=99,c=111111,o=ffffff,sh=1')).toBeNull();
   });
 
+  // A build folder keeps its sprites between renders and reads them back by name: a redrawn skin under the old name
+  // would be laid out as the new one and drawn as the old one (a crop past its edge fails the render).
+  it('names its file by how it is drawn too: a new drawing is a new file, so bump CURSOR_SPRITE_REVISION with it', () => {
+    const drawn = CURSOR_SKINS.filter((skin) => skin !== 'arrow-sketch')
+      .map((skin) => Array.from(cursorSpriteImage({ ...ARROW, skin }).data).join())
+      .join(';');
+
+    expect({ revision: CURSOR_SPRITE_REVISION, drawing: fnv1a32(drawn).toString(16) }).toEqual({
+      revision: 2,
+      drawing: '3cf1578a',
+    });
+    // What the first drawing was filed under.
+    expect(cursorSpriteFileName(ARROW)).not.toBe(
+      `cursor-arrow-${fnv1a32(cursorSpriteUrl(ARROW)).toString(16).padStart(8, '0')}.png`
+    );
+  });
+
   it('is a generated image the asset stage writes', () => {
     const url = cursorSpriteUrl(ARROW);
     const generated = generatedImage(url);
@@ -117,7 +142,7 @@ describe('cursor sprite', () => {
   });
 
   describe('skins', () => {
-    const SKINS = ['arrow', 'arrow-light', 'arrow-bold', 'arrow-sketch', 'hand', 'dot', 'ibeam'] as const;
+    const SKINS = CURSOR_SKINS;
     // The share of opaque pixels whose colour is the rim's: how much outline a skin shows.
     function rimShare(spec: CursorSpriteSpec): number {
       const image = cursorSpriteImage(spec);
@@ -172,6 +197,78 @@ describe('cursor sprite', () => {
       );
     });
 
+    it('offers every skin the rasteriser draws, and draws every skin it offers', () => {
+      expect([...CURSOR_SKINS].toSorted()).toEqual(Object.keys(CURSOR_SKIN_COLORS).toSorted());
+    });
+
+    it('keeps every silhouette and its rim clear of the sprite edges', () => {
+      for (const skin of SKINS) {
+        const image = cursorSpriteImage({ ...ARROW, skin, scale: 2 });
+        const edge = Array.from({ length: image.width * image.height }, (_, i) => i)
+          .filter((i) => i % image.width === 0 || i % image.width === image.width - 1 || i < image.width)
+          .map((i) => image.data[i * 4 + 3]);
+
+        expect(Math.max(...edge), skin).toBe(0);
+      }
+    });
+
+    it('rounds the corners of the arrow body, not only its rim', () => {
+      const spec: CursorSpriteSpec = { ...ARROW, scale: 8, shadow: false };
+      const { hx, hy } = cursorSpriteLayout(spec);
+      // The lower left corner of the body, where a sharp polygon is dark.
+      const corner = pixel(spec, Math.round(hx + 0.2 * 8), Math.round(hy + 16.7 * 8));
+
+      expect(corner.slice(0, 3).every((c) => c > 200)).toBe(true);
+    });
+
+    it('tells the fingers of the hands apart with creases in the rim colour', () => {
+      for (const [skin, dy] of [
+        ['hand', 12],
+        ['grab', -4],
+        ['grabbing', -1.5],
+      ] as const) {
+        const spec: CursorSpriteSpec = { ...ARROW, skin, scale: 8, shadow: false };
+        const { hx, hy, w } = cursorSpriteLayout(spec);
+        const image = cursorSpriteImage(spec);
+        const row = Array.from({ length: w }, (_, x) => pixelOf(image, x, Math.round(hy + dy * 8)));
+        const opaque = row.filter((p) => p[3] === 255).map((p) => p[0] > 128);
+        const bands = opaque.filter((light, i) => light && !opaque[i - 1]).length;
+
+        expect(hx).toBeGreaterThan(0);
+        // The rim on both sides, and three creases between.
+        expect(bands, skin).toBe(5);
+      }
+    });
+
+    it('draws the touch point as glass: the page shows through it, its rim does not, and it hides its own shadow', () => {
+      const spec: CursorSpriteSpec = { ...ARROW, skin: 'touch', color: '6e6e78', scale: 4 };
+      const { hx, hy } = cursorSpriteLayout(spec);
+      const centre = pixel(spec, Math.round(hx), Math.round(hy));
+      const rim = pixel(spec, Math.round(hx + 18.6 * 4), Math.round(hy));
+
+      expect(centre[3]).toBeGreaterThan(50);
+      expect(centre[3]).toBeLessThan(130);
+      expect(centre[0]).toBeCloseTo(0x6e, -1);
+      expect(rim).toEqual([255, 255, 255, 255]);
+      // As wide as a fingertip: half again the arrow's height.
+      expect(cursorSpriteLayout({ ...spec, scale: 1, shadow: false }).w).toBeGreaterThanOrEqual(38);
+    });
+
+    it('lifts the pointer on a wide soft shadow: it fades out well below the rim, without a hard edge', () => {
+      const spec: CursorSpriteSpec = { ...ARROW, skin: 'dot', scale: 4 };
+      const image = cursorSpriteImage(spec);
+      const { hx, hy } = cursorSpriteLayout(spec);
+      const column = Array.from(
+        { length: image.height - Math.ceil(hy + 8 * 4) },
+        (_, i) => pixelOf(image, Math.round(hx), Math.ceil(hy + 8 * 4) + i)[3]
+      );
+      const steps = column.slice(1).map((alpha, i) => column[i] - alpha);
+
+      expect(column.filter((alpha) => alpha > 4).length).toBeGreaterThan(12);
+      expect(Math.max(...steps)).toBeLessThan(20);
+      expect(steps.every((step) => step >= 0)).toBe(true);
+    });
+
     it('draws the sketch arrow with an uneven, deterministic ink line', () => {
       const sketch = { ...ARROW, skin: 'arrow-sketch' as const, color: 'ffffff', outline: '1d1d1f', scale: 3 };
       const plain = { ...sketch, skin: 'arrow-light' as const };
@@ -184,7 +281,7 @@ describe('cursor sprite', () => {
 
   describe('supersampled grid (#259)', () => {
     it('draws a gridded sprite at its full scale with a transparent margin of two grid cells, sides a multiple of 2 grids', () => {
-      for (const skin of ['arrow', 'hand', 'dot', 'ibeam'] as const) {
+      for (const skin of CURSOR_SKINS) {
         for (const shadow of [true, false]) {
           const spec: CursorSpriteSpec = { ...ARROW, skin, shadow, scale: 4, grid: 4 };
           const plain = cursorSpriteLayout({ ...spec, grid: undefined });

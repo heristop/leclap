@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Eight cursor skins: `arrow-round` (a tailless dart), `touch` (a translucent fingertip with a bright rim, for a phone or a till), and the page cursors `grab`, `grabbing`, `crosshair`, `not-allowed`, `resize-x` and `resize-y`. They work wherever `cursor.skin` does, and take its colours, size and shadow.
+- `cursor.follow: "page"` draws those page cursors: a track event's `kind` takes their names, and the capture recorder writes them from the CSS cursor under the pointer (`grab`, `grabbing`, `crosshair` and `cell`, `not-allowed` and `no-drop`, the `ew`/`col` and `ns`/`row` resizes), which were recorded as an arrow.
+- `recordCursor` takes `drag(from, to, { steps, hold })`: it presses at `from`, glides to `to` with the button held and releases, so the track shows the page's `grabbing` hand.
+
+### Changed
+
+- The cursor skins are redrawn: the arrows have rounded corners on the body, not only on the rim, the pointing hand shows its fingers, the I-beam has curved serifs, and every skin stands on a two-layer shadow, tight at its foot and wide below, instead of one short hard one. A video that draws a cursor looks different; nothing to change in a template.
+- `evidence-house` draws `touch` instead of `dot` on a portrait viewport.
+- A cursor sprite's file name carries the revision of its drawing, so a build folder kept from an older engine is never read back as the new skin.
+
 ## [3.8.0] - 2026-12-17
 
 ### Added

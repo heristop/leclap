@@ -5,8 +5,8 @@
 //   { version: 1, size: [w, h], events: [{ t, x, y, type: 'move' | 'down' | 'up', kind? }] }
 //
 // `kind` is the page's own cursor under the pointer, written on the events where it changes: `hand` over a link (CSS
-// `pointer`), `ibeam` over text (`text`, or `auto` in a field or on a glyph of selectable page text), `arrow` for the
-// rest. A walkthrough with `cursor.follow: "page"` switches its sprite there; it needs a page that can `evaluate`
+// `pointer`), `ibeam` over text (`text`, or `auto` in a field or on a glyph of selectable page text), the hands of a
+// drag, the crosshair, the barred circle and the two resize arrows (KIND_OF_CSS), `arrow` for the rest. A walkthrough with `cursor.follow: "page"` switches its sprite there; it needs a page that can `evaluate`
 // (Playwright's can).
 //
 // `t` is seconds since the recorder was created (create it right after `context.newPage()`, when the video starts),
@@ -17,10 +17,11 @@ import {
   CURSOR_MAX_EVENTS,
   CURSOR_TRACK_VERSION,
   type CursorEvent,
+  type CursorKind,
   type CursorTrack,
 } from '@/schemas/layout-cursor.schemas';
 
-export type CursorKind = 'arrow' | 'hand' | 'ibeam';
+export type { CursorKind };
 
 export interface Point {
   x: number;
@@ -46,6 +47,7 @@ export interface Boxed {
 export interface CursorRecorder {
   move(x: number, y: number, options?: { steps?: number }): Promise<void>;
   click(target: Point | Boxed, options?: { steps?: number; hold?: number }): Promise<void>;
+  drag(from: Point | Boxed, to: Point | Boxed, options?: { steps?: number; hold?: number }): Promise<void>;
   track(): CursorTrack;
 }
 
@@ -64,16 +66,37 @@ function round(value: number, digits: number): number {
   return Math.round(value * unit) / unit;
 }
 
+// The CSS cursors with a kind of their own; `auto` depends on what is under the pointer, any other is an arrow.
+const KIND_OF_CSS = new Map<string, CursorKind>([
+  ['pointer', 'hand'],
+  ['text', 'ibeam'],
+  ['vertical-text', 'ibeam'],
+  ['grab', 'grab'],
+  ['-webkit-grab', 'grab'],
+  ['grabbing', 'grabbing'],
+  ['-webkit-grabbing', 'grabbing'],
+  ['crosshair', 'crosshair'],
+  ['cell', 'crosshair'],
+  ['not-allowed', 'not-allowed'],
+  ['no-drop', 'not-allowed'],
+  ['ew-resize', 'resize-x'],
+  ['e-resize', 'resize-x'],
+  ['w-resize', 'resize-x'],
+  ['col-resize', 'resize-x'],
+  ['ns-resize', 'resize-y'],
+  ['n-resize', 'resize-y'],
+  ['s-resize', 'resize-y'],
+  ['row-resize', 'resize-y'],
+]);
+
 /**
  * The track kind of a computed CSS cursor; `editable` when the element under the pointer takes text, `text` when the
  * pointer is on a glyph of selectable page text (the browser shows an I-beam there while the cursor computes `auto`).
  */
 export function cursorKindOf(cursor: string, editable: boolean, text = false): CursorKind {
-  if (cursor === 'pointer') return 'hand';
+  if (cursor === 'auto' && (editable || text)) return 'ibeam';
 
-  if (cursor === 'text' || cursor === 'vertical-text' || (cursor === 'auto' && (editable || text))) return 'ibeam';
-
-  return 'arrow';
+  return KIND_OF_CSS.get(cursor) ?? 'arrow';
 }
 
 /**
@@ -157,6 +180,7 @@ async function centreOf(target: Point | Boxed): Promise<Point> {
  * Drives the page's mouse and logs it. `move(x, y, { steps })` glides in `steps` straight moves from the last position
  * (the first call sets the position in one move: the cursor appears there instead of flying in from 0, 0),
  * `click(target, { steps, hold })` glides to a point or to the centre of a locator, then presses for `hold` ms.
+ * `drag(from, to, { steps, hold })` glides to `from`, presses, glides to `to` with the button held, and releases.
  * `track()` is the file body. Positions are CSS px; `scale` is capture px per CSS px.
  */
 export function recordCursor(
@@ -210,10 +234,7 @@ export function recordCursor(
     }, Promise.resolve());
   }
 
-  async function click(
-    target: Point | Boxed,
-    { steps = DEFAULT_STEPS, hold = DEFAULT_HOLD }: { steps?: number; hold?: number } = {}
-  ): Promise<void> {
+  async function press(target: Point | Boxed, steps: number, hold: number): Promise<void> {
     const point = await centreOf(target);
 
     if (!at || point.x !== at.x || point.y !== at.y) await move(point.x, point.y, { steps });
@@ -221,11 +242,36 @@ export function recordCursor(
     await page.mouse.down();
     await log('down');
     await page.waitForTimeout(hold);
+  }
+
+  async function release(): Promise<void> {
     await page.mouse.up();
     await log('up');
   }
 
-  return { move, click, track: () => cursorTrack(size, events) };
+  async function click(
+    target: Point | Boxed,
+    { steps = DEFAULT_STEPS, hold = DEFAULT_HOLD }: { steps?: number; hold?: number } = {}
+  ): Promise<void> {
+    await press(target, steps, hold);
+    await release();
+  }
+
+  async function drag(
+    from: Point | Boxed,
+    to: Point | Boxed,
+    { steps = DEFAULT_STEPS, hold = DEFAULT_HOLD }: { steps?: number; hold?: number } = {}
+  ): Promise<void> {
+    // Where it goes, read before the press: the drag may move the page under it.
+    const end = await centreOf(to);
+
+    await press(from, steps, hold);
+    await move(end.x, end.y, { steps });
+    await page.waitForTimeout(hold);
+    await release();
+  }
+
+  return { move, click, drag, track: () => cursorTrack(size, events) };
 }
 
 /** Throws a plain error when the viewport has no such side (a walkthrough has one side: `before`). */

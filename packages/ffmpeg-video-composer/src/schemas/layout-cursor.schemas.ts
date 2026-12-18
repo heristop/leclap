@@ -6,10 +6,22 @@ import { ColorToken } from './color-token.schemas';
 
 export const CURSOR_TRACK_VERSION = 1;
 export const CURSOR_MAX_EVENTS = 5000;
-export const CURSOR_SKINS = ['arrow', 'arrow-light', 'arrow-bold', 'arrow-sketch', 'hand', 'dot', 'ibeam'] as const;
+/** The page cursors a track records that draw a skin of their own; `arrow` draws the chosen one. */
+const PAGE_SKINS = ['hand', 'ibeam', 'grab', 'grabbing', 'crosshair', 'not-allowed', 'resize-x', 'resize-y'] as const;
+export const CURSOR_SKINS = [
+  'arrow',
+  'arrow-light',
+  'arrow-bold',
+  'arrow-round',
+  'arrow-sketch',
+  'dot',
+  'touch',
+  ...PAGE_SKINS,
+] as const;
 export const CURSOR_SMOOTHING = ['off', 'low', 'medium', 'high'] as const;
-/** The page cursor a recorder saw at an event: an arrow, a link's hand, a text I-beam. */
-export const CURSOR_KINDS = ['arrow', 'hand', 'ibeam'] as const;
+/** The page cursor a recorder saw at an event: an arrow, or one of the skins of its own. */
+export const CURSOR_KINDS = ['arrow', ...PAGE_SKINS] as const;
+export type CursorKind = (typeof CURSOR_KINDS)[number];
 export const CURSOR_FOLLOW = ['pointer', 'page'] as const;
 
 const Dimension = z.number().positive().max(16_384);

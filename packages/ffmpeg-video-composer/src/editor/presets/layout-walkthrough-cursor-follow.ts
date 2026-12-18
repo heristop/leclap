@@ -1,9 +1,10 @@
-// The page cursor of a walkthrough cursor (`follow: "page"`): the kinds a track recorded (`arrow`, `hand`, `ibeam`)
+// The page cursor of a walkthrough cursor (`follow: "page"`): the kinds a track recorded (CURSOR_KINDS)
 // as the skins the cursor switches through, and the frames each one shows on. layout-walkthrough-cursor.ts draws one
 // leg and one overlay per skin, each enabled over its own frames: a cut on the frame of the event, like the page's.
 
 import type { CursorEvent } from '../../core/cursor/cursor-track';
 import { fmt } from '../../core/motion/hermite';
+import type { CursorKind } from '../../schemas/layout-cursor.schemas';
 import type { CursorSkin } from './cursor-sprite';
 import type { CursorEnv } from './layout-cursor-env';
 
@@ -29,11 +30,9 @@ function edge(t: number, fps: number): string {
   return fmt(t - 0.5 / fps);
 }
 
-// The skin a page cursor kind draws: the chosen skin for the arrow, the hand over a link, the I-beam over text.
-function skinOfKind(kind: CursorEvent['kind'], chosen: SpanSkin): SpanSkin {
-  if (kind === 'hand' || kind === 'ibeam') return kind;
-
-  return chosen;
+// The skin a page cursor kind draws: the chosen skin for the arrow, the skin of the same name for any other.
+function skinOfKind(kind: CursorKind, chosen: SpanSkin): SpanSkin {
+  return kind === 'arrow' ? chosen : kind;
 }
 
 // The skins the page cursor switches through, from the first frame at or after each event that names another one;

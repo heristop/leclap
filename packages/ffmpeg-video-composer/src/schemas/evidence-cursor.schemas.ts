@@ -15,7 +15,8 @@ export const CURSOR_SHAPE = {
     .union([z.enum(CURSOR_SKINS), CursorImageSkinSchema])
     .describe(
       'The pointer drawn: arrow (default), arrow-light (white on a dark rim), arrow-bold (larger, thick outline), ' +
-        'arrow-sketch (pen strokes), hand, dot or ibeam; or your own image, { image, hotspot }: a PNG or still WebP; ' +
+        'arrow-round (a tailless dart), arrow-sketch (pen strokes), dot, touch (a translucent fingertip), or one of the ' +
+        'page cursors: hand, ibeam, grab, grabbing, crosshair, not-allowed, resize-x, resize-y; or your own image, { image, hotspot }: a PNG or still WebP; ' +
         'SVG refused; inside the project (relative to the content file, or to the project root in leclap.config.json), at most ' +
         '512 px a side and 1 MB, the hotspot [x, y] in its pixels.'
     ),
@@ -23,15 +24,15 @@ export const CURSOR_SHAPE = {
     .union([z.enum(CURSOR_SKINS), CursorImageSkinSchema])
     .nullable()
     .describe(
-      'The pointer drawn in a viewport with "orientation": "portrait", same values as skin (a touch dot, say: dot). ' +
+      'The pointer drawn in a viewport with "orientation": "portrait", same values as skin (a fingertip, say: touch). ' +
         'The viewport own cursor.skin wins over it; null (default): a portrait viewport uses skin. A phone has no hover, ' +
         'so where it applies follow: page does not swap in the hand or I-beam (the viewport own cursor.follow still wins).'
     ),
   follow: z
     .enum(CURSOR_FOLLOW)
     .describe(
-      'pointer (default): always the skin. page: the page cursor the capture recorded picks it (the skin, the hand, ' +
-        'the I-beam).'
+      'pointer (default): always the skin. page: the page cursor the capture recorded picks it: the skin over a plain ' +
+        'page, else the hand, the I-beam, the grabbing hands, the crosshair, the barred circle or a resize arrow.'
     ),
   visible: z.boolean().describe('false: no cursor in any viewport, whatever the tracks (default true).'),
   synthesize: z

@@ -7,17 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed
-
-- The published `schemas/evidence.config.schema.json` and `schemas/evidence.content.schema.json` take the new cursor skins of the next `ffmpeg-video-composer` (`arrow-round`, `touch`, `grab`, `grabbing`, `crosshair`, `not-allowed`, `resize-x`, `resize-y`), and `leclap capture --cursor` records the page cursors among them.
-
-## [0.11.1] - 2026-12-17
+## [0.11.1] - 2026-12-18
 
 ### Changed
 
 - Needs `ffmpeg-video-composer` 3.8.0, which draws the BEFORE and AFTER pill and its chip above each evidence pane as an HTML layer: `labels.badgeStyle`, `labels.badgeRadius` and the fallback font reach them, and a chip too long for its line fails `html_text_overflow`. The range moves to `^3.8.0`, and the published `schemas/evidence.{config,content}.schema.json` say so.
 - The published `schemas/evidence.config.schema.json` and `schemas/evidence.content.schema.json` take `labels.renderer` (`html` or `drawtext`) of `ffmpeg-video-composer` 3.8.0, which picks what draws the pane pill and chip, and say that the pane pill follows `theme.fallbackFont` with `html` only. They take the badge keys of 3.8.0 too (`labels.badgeFill`, `badgeBorder`, `badgeBorderOpacity`, `badgeDot`, `badgeText`, `badgePadding`, `badgeCase`, `badgeTracking`), and describe `tint` as the default style of the evidence templates.
 - The published `schemas/evidence.content.schema.json` takes `sections` of `ffmpeg-video-composer` 3.8.0: cards and template sections the author adds at an anchor (`intro`, a viewport name or `end`). `leclap validate evidence` and `leclap render evidence` check and bind the files a section names like a capture (inside the project, an image, a video or a sound), and the `leclap init --evidence` skill says the synthesis is optional and the structure is the author's.
+- The published `schemas/evidence.config.schema.json` and `schemas/evidence.content.schema.json` take the new cursor skins of `ffmpeg-video-composer` 3.8.0 (`arrow-round`, `touch`, `grab`, `grabbing`, `crosshair`, `not-allowed`, `resize-x`, `resize-y`), and `leclap capture --cursor` records the page cursors among them.
 
 ## [0.11.0] - 2026-12-17
 

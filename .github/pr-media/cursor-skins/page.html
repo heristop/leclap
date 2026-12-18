@@ -1,0 +1,127 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Cut list</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+  }
+  body {
+    width: 1280px;
+    height: 720px;
+    display: grid;
+    grid-template-columns: 300px 12px 1fr;
+    background: #f4f4f8;
+    color: #1d1d24;
+    font:
+      500 18px/1.4 system-ui,
+      sans-serif;
+    overflow: hidden;
+  }
+  aside,
+  main {
+    padding: 36px 32px;
+  }
+  aside {
+    background: #fff;
+    width: auto;
+  }
+  h1 {
+    font-size: 26px;
+    letter-spacing: -0.01em;
+    margin-bottom: 22px;
+  }
+  nav a {
+    display: block;
+    padding: 12px 14px;
+    border-radius: 10px;
+    color: inherit;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  nav a.on,
+  nav a:hover {
+    background: #ecebff;
+    color: #4a44c4;
+  }
+  .split {
+    cursor: col-resize;
+    background: linear-gradient(#d9d9e3, #d9d9e3) center / 2px 100% no-repeat;
+  }
+  input {
+    width: 420px;
+    padding: 14px 16px;
+    border: 1.5px solid #cfcfdb;
+    border-radius: 10px;
+    font: inherit;
+    background: #fff;
+  }
+  input:focus {
+    outline: 3px solid #c9c6ff;
+    border-color: #7c83fd;
+  }
+  .track {
+    position: relative;
+    height: 150px;
+    margin: 30px 0;
+    border-radius: 14px;
+    background: #e6e6ef;
+    cursor: crosshair;
+  }
+  .clip {
+    position: absolute;
+    left: 24px;
+    top: 24px;
+    width: 230px;
+    height: 102px;
+    padding: 16px 18px;
+    border-radius: 12px;
+    background: #7c83fd;
+    color: #fff;
+    cursor: grab;
+    user-select: none;
+  }
+  .clip.held {
+    cursor: grabbing;
+    box-shadow: 0 14px 30px #3b3f8f55;
+  }
+  button {
+    padding: 14px 24px;
+    border: 0;
+    border-radius: 10px;
+    font: inherit;
+    background: #dcdce6;
+    color: #8b8b99;
+    cursor: not-allowed;
+  }
+</style>
+<aside>
+  <h1>Cut list</h1>
+  <nav><a href="#intro">Intro</a><a href="#demo" id="demo">Demo</a><a href="#outro">Outro</a></nav>
+</aside>
+<div class="split" id="split"></div>
+<main>
+  <h1>Demo</h1>
+  <input id="name" type="text" placeholder="Name this cut" />
+  <div class="track" id="track"><div class="clip" id="clip">take-02.mp4</div></div>
+  <button id="export" disabled>Export</button>
+</main>
+<script>
+  const clip = document.querySelector('#clip');
+  let grip = null;
+  clip.addEventListener('pointerdown', (e) => {
+    grip = e.clientX - clip.offsetLeft;
+    clip.classList.add('held');
+  });
+  addEventListener('pointermove', (e) => {
+    if (grip !== null) clip.style.left = `${e.clientX - grip}px`;
+  });
+  addEventListener('pointerup', () => {
+    grip = null;
+    clip.classList.remove('held');
+  });
+  document.querySelector('#demo').addEventListener('click', (e) => {
+    e.preventDefault();
+    e.currentTarget.classList.add('on');
+  });
+</script>

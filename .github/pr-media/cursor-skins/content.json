@@ -1,0 +1,64 @@
+{
+  "$schema": "../../../packages/leclap-creative-kit/src/templates/evidence/evidence.content.schema.json",
+  "ticket": "CURSORS",
+  "summary": "Redrawn cursor skins, eight new ones, and every page cursor followed",
+  "intro": { "headline": "BETTER CURSORS" },
+  "outro": { "headline": "FIFTEEN SKINS", "subtitle": "evidence.cursor.skin picks one, follow: page switches" },
+  "sides": {
+    "before": { "badge": "BEFORE", "chip": "Merge base" },
+    "after": { "badge": "AFTER", "chip": "This branch" }
+  },
+  "viewports": [
+    {
+      "name": "skins",
+      "width": 720,
+      "height": 480,
+      "clipSeconds": 4,
+      "sides": [
+        {
+          "capture": "../../../build/cursor-skins/before.mp4",
+          "pane": { "title": "arrow, hand, ibeam", "desc": "Sharp bodies, a mitten, one short hard shadow." }
+        },
+        {
+          "capture": "../../../build/cursor-skins/after.mp4",
+          "pane": { "title": "arrow, hand, ibeam", "desc": "Rounded bodies, fingers, a soft two-layer shadow." }
+        }
+      ]
+    },
+    {
+      "name": "page",
+      "mode": "walkthrough",
+      "width": 1280,
+      "height": 720,
+      "clipSeconds": 9,
+      "cursor": { "size": 2.8 },
+      "steps": [
+        { "at": 0.4, "text": "The hand over a link" },
+        { "at": 1.7, "text": "A resize arrow on the splitter" },
+        { "at": 3, "text": "The I-beam in a field" },
+        { "at": 4.3, "text": "A crosshair on the track" },
+        { "at": 5.4, "text": "It grabs, then holds the clip" },
+        { "at": 7, "text": "Barred on a disabled button" }
+      ],
+      "sides": [
+        {
+          "capture": "../../../build/cursor-skins/page.mp4",
+          "cursor": "../../../build/cursor-skins/page.cursor.json"
+        }
+      ]
+    },
+    {
+      "name": "phone",
+      "mode": "walkthrough",
+      "orientation": "portrait",
+      "width": 390,
+      "height": 844,
+      "clipSeconds": 5,
+      "steps": [
+        { "at": 0.4, "text": "On a phone: a fingertip", "focus": { "x": 24, "y": 150, "w": 342, "h": 64 } },
+        { "at": 2.6, "text": "The button shows through", "focus": { "x": 24, "y": 730, "w": 342, "h": 64 } }
+      ],
+      "sides": [{ "capture": "../../../build/cursor-skins/phone.mp4" }]
+    }
+  ]
+}

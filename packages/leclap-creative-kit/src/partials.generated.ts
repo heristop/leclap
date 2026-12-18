@@ -58,8 +58,10 @@ export const APP_PARTIALS: TemplatePartial[] = [
       outroSubtitle: 'Where to look first',
       signature: 'Made with LeClap',
       signatureAlign: 'flex-end',
-      cardPosition: '160:192',
-      cardSize: [960, 384],
+      cardLeft: 160,
+      cardTop: 192,
+      cardWidth: 960,
+      cardSize: ['{{ cardWidth }}', 384],
       cardPadding: [40, 48],
       cardRadius: 20,
       cardBorder: 2,
@@ -86,6 +88,58 @@ export const APP_PARTIALS: TemplatePartial[] = [
       badgeStyle: 'solid',
       tintRadius: null,
       tintRadiusOf: { $first: [{ $when: 'tintRadius', value: '{{ tintRadius }}' }, { value: 999 }] },
+      badgeFill: null,
+      badgeBorder: null,
+      badgeBorderOpacity: null,
+      badgeDot: 'auto',
+      badgeText: null,
+      badgePadding: null,
+      badgeCase: null,
+      badgeTracking: null,
+      badgeLayers: {
+        $first: [
+          { $when: 'badgeStyle=tint', on: true },
+          { $when: 'badgeFill', on: true },
+          { $when: 'badgeBorder', on: true },
+          { $when: 'badgeBorderOpacity', on: true },
+          { $when: ['badgeDot', '!badgeDot=auto'], on: true },
+        ],
+      },
+      solidLayerRadius: {
+        $first: [
+          { $when: 'cardStyle=flat', value: 0 },
+          { $when: 'cardStyle=document', value: 4 },
+          { value: '{{ badgeRadius }}' },
+        ],
+      },
+      legendSolid: {
+        $when: ['badgeLayers', '!badgeStyle=tint'],
+        css: ' .badge { position: relative; overflow: hidden; gap: 8px } .badge.before { background-color: transparent } .badge.after { background-color: transparent } .bf { position: absolute; left: 0; top: 0; width: 100%; height: 100%; opacity: 1 } .bo { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: {{ solidLayerRadius.value }}px; border-width: 0px; border-style: solid; opacity: 1 } .dot { width: 7px; height: 7px; border-radius: 999px; display: none } .db { background-color: {{ before }} } .da { background-color: {{ after }} } .bo.db { background-color: transparent; border-color: {{ before }} } .bo.da { background-color: transparent; border-color: {{ after }} }',
+      },
+      badgeCaseOf: { $first: [{ $when: 'badgeCase=none', value: 'none' }, { value: 'uppercase' }] },
+      badgeDotCss: {
+        $first: [
+          { $when: 'badgeDot=auto', css: '' },
+          { $when: 'badgeDot', css: ' .dot { display: flex }' },
+          { css: ' .dot { display: none }' },
+        ],
+      },
+      badgeFillCss: { $when: 'badgeFill', css: ' .bf { opacity: {{ badgeFill }} }' },
+      badgeBorderCss: { $when: 'badgeBorder', css: ' .bo { border-width: {{ badgeBorder }}px }' },
+      badgeBorderOpacityCss: { $when: 'badgeBorderOpacity', css: ' .bo { opacity: {{ badgeBorderOpacity }} }' },
+      badgeTextCss: {
+        $when: 'badgeText',
+        css: ' .badge.before { color: {{ badgeText }} } .badge.after { color: {{ badgeText }} }',
+      },
+      badgePaddingCss: {
+        $when: 'badgePadding',
+        css: ' .badge { padding-left: {{ badgePadding }}px; padding-right: {{ badgePadding }}px }',
+      },
+      badgeCaseCss: { $when: 'badgeCase', css: ' .badge { text-transform: {{ badgeCaseOf.value }} }' },
+      badgeTrackingCss: { $when: 'badgeTracking', css: ' .badge { letter-spacing: {{ badgeTracking }}em }' },
+      legendTune: {
+        css: '{{ legendSolid.css }}{{ badgeFillCss.css }}{{ badgeBorderCss.css }}{{ badgeBorderOpacityCss.css }}{{ badgeDotCss.css }}{{ badgeTextCss.css }}{{ badgePaddingCss.css }}{{ badgeCaseCss.css }}{{ badgeTrackingCss.css }}',
+      },
       tintField: {
         $first: [
           {
@@ -116,7 +170,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
       beforeDot: {
         $first: [
           {
-            $when: 'badgeStyle=tint',
+            $when: 'badgeLayers',
             html: '<i class="bf db"></i><i class="bo db"></i><i class="dot db"></i><span class="bt">',
           },
           { html: '' },
@@ -125,13 +179,13 @@ export const APP_PARTIALS: TemplatePartial[] = [
       afterDot: {
         $first: [
           {
-            $when: 'badgeStyle=tint',
+            $when: 'badgeLayers',
             html: '<i class="bf da"></i><i class="bo da"></i><i class="dot da"></i><span class="bt">',
           },
           { html: '' },
         ],
       },
-      dotEnd: { $first: [{ $when: 'badgeStyle=tint', html: '</span>' }, { html: '' }] },
+      dotEnd: { $first: [{ $when: 'badgeLayers', html: '</span>' }, { html: '' }] },
       badgeSpacing: 1,
       badgeWeight: 400,
       chipSize: 20,
@@ -202,7 +256,13 @@ export const APP_PARTIALS: TemplatePartial[] = [
       subtitleLeading: 26,
       subtitlePosition: '208:490',
       signatureAt: [1074, 508],
-      cardRect: { x: 160, y: 192, w: '{{ cardSize.0 }}', h: '{{ cardSize.1 }}', radius: '{{ cardRadius }}' },
+      cardRect: {
+        x: '{{ cardLeft }}',
+        y: 192,
+        w: '{{ cardSize.0 }}',
+        h: '{{ cardSize.1 }}',
+        radius: '{{ cardRadius }}',
+      },
       slate: false,
       slateDuration: 3,
       slateTitle: null,
@@ -215,19 +275,19 @@ export const APP_PARTIALS: TemplatePartial[] = [
       icon: null,
       product: null,
       styles: {
-        card: '.card { display: flex; flex-direction: column; justify-content: space-between; width: {{ cardSize.0 }}px; height: {{ cardSize.1 }}px; padding: {{ cardPadding.0 }}px {{ cardPadding.1 }}px; background-color: {{ card }}; border: {{ cardBorder }}px solid {{ hairline }}; border-radius: {{ cardRadius }}px } .top { display: flex; justify-content: space-between; align-items: center } .kind { font: {{ metaWeight }} {{ kindSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ kindSpacing }}px; color: {{ inkSubtle }} } .ticket { font: {{ metaWeight }} {{ ticketSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ neutral }} } .rule { height: {{ ruleHeight }}px; background-color: {{ hairline }} } .headline { margin: 0; font: {{ headlineWeight }} {{ headlineSize }}px {{ displayFont }}{{ fallbackStack.css }}; line-height: {{ headlineLeading }}px; letter-spacing: {{ headlineSpacing }}px; color: {{ ink }}; line-clamp: {{ headlineLines }} } .summary { margin: 0; font: {{ summaryWeight }} {{ summarySize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ summaryLeading }}px; color: {{ ink }}; line-clamp: {{ summaryLines }} } .subtitle { margin: 0; font: {{ summaryWeight }} {{ summarySize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ summaryLeading }}px; color: {{ inkSubtle }}; line-clamp: {{ summaryLines }} } .rows { display: flex; flex-direction: {{ rowsDirection }}; gap: {{ rowGap }}px } .row { display: flex; align-items: center; gap: {{ rowGap }}px; width: {{ rowWidth }}px } .badge { display: flex; justify-content: center; align-items: center; width: {{ badgeWidth }}px; height: {{ badgeHeight }}px; border-radius: {{ badgeRadius }}px; font: {{ badgeWeight }} {{ badgeSize }}px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: {{ badgeSpacing }}px; color: {{ onAccent }} } .before { background-color: {{ before }} } .after { background-color: {{ after }} } .copy { font: {{ summaryWeight }} {{ chipSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-clamp: {{ chipLines }}; color: {{ inkSubtle }} } .signature { margin: 0; font: {{ metaWeight }} {{ signatureSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ neutral }}; align-self: {{ signatureAlign }} }{{ tintField.css }}',
+        card: '.card { display: flex; flex-direction: column; justify-content: space-between; width: {{ cardSize.0 }}px; height: {{ cardSize.1 }}px; padding: {{ cardPadding.0 }}px {{ cardPadding.1 }}px; background-color: {{ card }}; border: {{ cardBorder }}px solid {{ hairline }}; border-radius: {{ cardRadius }}px } .top { display: flex; justify-content: space-between; align-items: center } .kind { font: {{ metaWeight }} {{ kindSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ kindSpacing }}px; color: {{ inkSubtle }} } .ticket { font: {{ metaWeight }} {{ ticketSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ neutral }} } .rule { height: {{ ruleHeight }}px; background-color: {{ hairline }} } .headline { margin: 0; font: {{ headlineWeight }} {{ headlineSize }}px {{ displayFont }}{{ fallbackStack.css }}; line-height: {{ headlineLeading }}px; letter-spacing: {{ headlineSpacing }}px; color: {{ ink }}; line-clamp: {{ headlineLines }} } .summary { margin: 0; font: {{ summaryWeight }} {{ summarySize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ summaryLeading }}px; color: {{ ink }}; line-clamp: {{ summaryLines }} } .subtitle { margin: 0; font: {{ summaryWeight }} {{ summarySize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ summaryLeading }}px; color: {{ inkSubtle }}; line-clamp: {{ summaryLines }} } .rows { display: flex; flex-direction: {{ rowsDirection }}; gap: {{ rowGap }}px } .row { display: flex; align-items: center; gap: {{ rowGap }}px; width: {{ rowWidth }}px } .badge { display: flex; justify-content: center; align-items: center; width: {{ badgeWidth }}px; height: {{ badgeHeight }}px; border-radius: {{ badgeRadius }}px; font: {{ badgeWeight }} {{ badgeSize }}px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: {{ badgeSpacing }}px; color: {{ onAccent }} } .before { background-color: {{ before }} } .after { background-color: {{ after }} } .copy { font: {{ summaryWeight }} {{ chipSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-clamp: {{ chipLines }}; color: {{ inkSubtle }} } .signature { margin: 0; font: {{ metaWeight }} {{ signatureSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ neutral }}; align-self: {{ signatureAlign }} }{{ tintField.css }}{{ legendTune.css }}',
         plate:
           '.plate { width: {{ cardSize.0 }}px; height: {{ cardSize.1 }}px; background-color: {{ card }}; border: {{ cardBorder }}px solid {{ hairline }}; border-radius: {{ cardRadius }}px }',
         head: '.head { display: flex; align-items: center; width: {{ headSize.0 }}px; height: {{ headSize.1 }}px; gap: 12px } .m { width: {{ markSize }}px; height: {{ markSize }}px } .brand { font: {{ wordmarkWeight }} {{ wordmarkSize }}px {{ displayFont }}{{ fallbackStack.css }}; line-height: {{ headSize.1 }}px; color: {{ ink }} } .kind { margin-left: 18px; font: {{ metaWeight }} {{ kindSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ kindSpacing }}px; line-height: 42px; color: {{ inkSubtle }} }',
         line: '.line { display: flex; align-items: center; width: {{ summaryBox.0 }}px; height: {{ summaryBox.1 }}px } .summary { margin: 0; font: {{ summaryWeight }} {{ summarySize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ summaryLeading }}px; color: {{ ink }} } .sub { display: flex; align-items: center; width: {{ subtitleBox.0 }}px; height: {{ subtitleBox.1 }}px } .subtitle { margin: 0; font: {{ summaryWeight }} {{ chipSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ subtitleLeading }}px; color: {{ inkSubtle }} }',
         field:
-          '.field { display: flex; align-items: center; width: {{ rowWidth }}px; height: {{ lineSize.1 }}px; gap: {{ rowGap }}px } .badge { display: flex; justify-content: center; align-items: center; width: {{ badgeWidth }}px; height: {{ badgeHeight }}px; border-radius: {{ badgeRadius }}px; font: {{ badgeWeight }} {{ badgeSize }}px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: {{ badgeSpacing }}px; color: {{ onAccent }} } .before { background-color: {{ before }} } .after { background-color: {{ after }} } .copy { font: {{ summaryWeight }} {{ chipSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-clamp: {{ chipLines }}; color: {{ inkSubtle }} }{{ tintField.css }}',
+          '.field { display: flex; align-items: center; width: {{ rowWidth }}px; height: {{ lineSize.1 }}px; gap: {{ rowGap }}px } .badge { display: flex; justify-content: center; align-items: center; width: {{ badgeWidth }}px; height: {{ badgeHeight }}px; border-radius: {{ badgeRadius }}px; font: {{ badgeWeight }} {{ badgeSize }}px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: {{ badgeSpacing }}px; color: {{ onAccent }} } .before { background-color: {{ before }} } .after { background-color: {{ after }} } .copy { font: {{ summaryWeight }} {{ chipSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-clamp: {{ chipLines }}; color: {{ inkSubtle }} }{{ tintField.css }}{{ legendTune.css }}',
         flat: '.l { display: flex; justify-content: center; width: {{ frameSize.0 }}px } .k { font: {{ metaWeight }} {{ flatSizes.kicker }}px {{ monoFont }}{{ fallbackStack.css }}; line-height: 40px; color: {{ neutral }} } .h { margin: 0; font: {{ headlineWeight }} {{ flatSizes.headline }}px {{ displayFont }}{{ fallbackStack.css }}; line-height: 72px; letter-spacing: {{ headlineSpacing }}px; color: {{ ink }}; line-clamp: 1 } .s { margin: 0; font: {{ summaryWeight }} {{ flatSizes.summary }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: 40px; color: {{ ink }}; line-clamp: 1 } .u { margin: 0; font: {{ flatBodyWeight }} {{ flatSizes.summary }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: 40px; color: {{ inkSubtle }}; line-clamp: 1 }',
         flatRule: '.r { width: {{ flatRule.1 }}px; height: {{ flatRule.2 }}px; background-color: {{ neutral }} }',
         flatRows:
-          '.l { display: flex; justify-content: center; width: {{ frameSize.0 }}px } .col { display: flex; flex-direction: column; gap: {{ flatBadge.2 }}px } .badge { display: flex; justify-content: center; align-items: center; height: {{ flatBadge.0 }}px; padding: 0 {{ flatBadge.1 }}px; font: {{ badgeWeight }} {{ flatSizes.badge }}px {{ displayFont }}{{ fallbackStack.css }}; color: {{ onAccent }} } .before { background-color: {{ before }} } .after { background-color: {{ after }} } .copy { margin-left: {{ flatBadge.3 }}px; height: {{ flatBadge.0 }}px; font: {{ flatBodyWeight }} {{ flatSizes.chip }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ flatBadge.0 }}px; color: {{ inkSubtle }}; line-clamp: 1 }{{ tintFlat.css }}',
+          '.l { display: flex; justify-content: center; width: {{ frameSize.0 }}px } .col { display: flex; flex-direction: column; gap: {{ flatBadge.2 }}px } .badge { display: flex; justify-content: center; align-items: center; height: {{ flatBadge.0 }}px; padding: 0 {{ flatBadge.1 }}px; font: {{ badgeWeight }} {{ flatSizes.badge }}px {{ displayFont }}{{ fallbackStack.css }}; color: {{ onAccent }} } .before { background-color: {{ before }} } .after { background-color: {{ after }} } .copy { margin-left: {{ flatBadge.3 }}px; height: {{ flatBadge.0 }}px; font: {{ flatBodyWeight }} {{ flatSizes.chip }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ flatBadge.0 }}px; color: {{ inkSubtle }}; line-clamp: 1 }{{ tintFlat.css }}{{ legendTune.css }}',
         document:
-          '.hd { display: flex; align-items: center; width: 1088px; height: 40px; gap: 12px } .i { width: 40px; height: 40px } .p { font: 700 20px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: 1px; line-height: 40px; color: {{ ink }} } .kd { margin-left: 4px; font: 500 14px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: 2px; line-height: 40px; color: {{ inkSubtle }} } .hr { width: 1088px; height: 1px; background-color: {{ hairline }} } .kk { margin: 0; width: 1088px; height: 32px; font: {{ metaWeight }} 20px {{ monoFont }}{{ fallbackStack.css }}; line-height: 32px; color: {{ neutral }}; line-clamp: 1 } .h { margin: 0; width: 1088px; height: 72px; font: {{ headlineWeight }} 56px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: -0.4px; line-height: 72px; color: {{ ink }}; line-clamp: 1 } .s { margin: 0; width: 1088px; height: 40px; font: {{ summaryWeight }} 24px {{ bodyFont }}{{ fallbackStack.css }}; line-height: 40px; color: {{ ink }}; line-clamp: 1 } .field { display: flex; align-items: center; width: 1088px; height: 40px; gap: 16px } .badge { display: flex; justify-content: center; align-items: center; width: 96px; height: 32px; border-radius: 4px; font: {{ badgeWeight }} 14px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: 1px; color: {{ onAccent }} } .before { background-color: {{ before }} } .after { background-color: {{ after }} } .copy { font: {{ flatBodyWeight }} 20px {{ bodyFont }}{{ fallbackStack.css }}; color: {{ inkSubtle }}; line-clamp: 1 } .row { display: flex; align-items: center; width: 1088px; height: 40px; gap: 12px } .tick { width: 12px; height: 12px; border-radius: 2px; background-color: {{ after }} } .focus { font: {{ flatBodyWeight }} 20px {{ bodyFont }}{{ fallbackStack.css }}; color: {{ inkSubtle }}; line-clamp: 1 }{{ tintDocument.css }}',
+          '.hd { display: flex; align-items: center; width: 1088px; height: 40px; gap: 12px } .i { width: 40px; height: 40px } .p { font: 700 20px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: 1px; line-height: 40px; color: {{ ink }} } .kd { margin-left: 4px; font: 500 14px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: 2px; line-height: 40px; color: {{ inkSubtle }} } .hr { width: 1088px; height: 1px; background-color: {{ hairline }} } .kk { margin: 0; width: 1088px; height: 32px; font: {{ metaWeight }} 20px {{ monoFont }}{{ fallbackStack.css }}; line-height: 32px; color: {{ neutral }}; line-clamp: 1 } .h { margin: 0; width: 1088px; height: 72px; font: {{ headlineWeight }} 56px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: -0.4px; line-height: 72px; color: {{ ink }}; line-clamp: 1 } .s { margin: 0; width: 1088px; height: 40px; font: {{ summaryWeight }} 24px {{ bodyFont }}{{ fallbackStack.css }}; line-height: 40px; color: {{ ink }}; line-clamp: 1 } .field { display: flex; align-items: center; width: 1088px; height: 40px; gap: 16px } .badge { display: flex; justify-content: center; align-items: center; width: 96px; height: 32px; border-radius: 4px; font: {{ badgeWeight }} 14px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: 1px; color: {{ onAccent }} } .before { background-color: {{ before }} } .after { background-color: {{ after }} } .copy { font: {{ flatBodyWeight }} 20px {{ bodyFont }}{{ fallbackStack.css }}; color: {{ inkSubtle }}; line-clamp: 1 } .row { display: flex; align-items: center; width: 1088px; height: 40px; gap: 12px } .tick { width: 12px; height: 12px; border-radius: 2px; background-color: {{ after }} } .focus { font: {{ flatBodyWeight }} 20px {{ bodyFont }}{{ fallbackStack.css }}; color: {{ inkSubtle }}; line-clamp: 1 }{{ tintDocument.css }}{{ legendTune.css }}',
         slate:
           '.sl { display: flex; flex-direction: column; width: 1280px; height: 720px; padding: 56px 76px; background-color: {{ surface }}; color: {{ ink }} } .hd { display: flex; align-items: center; height: 88px } .i { width: 80px; height: 80px; margin-right: 20px } .b { display: flex; font: 700 38px {{ displayFont }}{{ fallbackStack.css }} } .wa { color: {{ accent }} } .kd { margin-left: auto; font: 400 20px {{ bodyFont }}{{ fallbackStack.css }}; color: {{ inkSubtle }} } .rl { display: flex; width: 1128px; margin-top: 24px; border-top: 2px dashed {{ hairline }} } .h { margin: 42px 0 18px; max-width: 1080px; font: {{ headlineWeight }} 58px {{ displayFont }}{{ fallbackStack.css }}; line-height: 1.14; letter-spacing: -1px } .s { margin: 0; max-width: 1050px; font: {{ summaryWeight }} 27px {{ bodyFont }}{{ fallbackStack.css }}; line-height: 1.45; color: {{ inkSubtle }} } .ft { display: flex; align-items: center; margin-top: auto; padding-top: 24px; font: 400 19px {{ bodyFont }}{{ fallbackStack.css }}; color: {{ inkSubtle }} } .tg { margin-left: auto; color: {{ accent }} }',
       },
@@ -566,8 +626,10 @@ export const APP_PARTIALS: TemplatePartial[] = [
     escape: true,
     variants: {
       portrait: {
-        cardPosition: '40:360',
-        cardSize: [640, 560],
+        cardLeft: 40,
+        cardTop: 360,
+        cardWidth: 640,
+        cardSize: ['{{ cardWidth }}', 560],
         cardPadding: [36, 40],
         headlineSize: 52,
         headlineLeading: 60,
@@ -586,7 +648,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
   {
     id: 'evidence-comparison',
     description:
-      'Before / after evidence: two captures side by side, held and highlighted on the change, with a header, a title and a description for each pane and a callout that shows during the hold. Every look and timing choice is a variable with a default, and the values are escaped. beforeSource and afterSource take a media path or a --video binding name (a binding is probed, so focus, the highlights and the fit follow the real capture size). The hold is holdAt for holdFor seconds; a zoom, a slow passage and a spotlight appear once focusRect, slowmoAt and slowmoSpan, or spotlightRect are given (their look is focusRamp, focusScale, focusMode, slowmoFactor, spotlightDim, spotlightColor). One variable switches a feature off with everything that depends on it: hold, focus, slowmo and spotlight take null (or holdFor null, zoom false, dim false); badges, chips, showIcon, showTicket and showViewport take false; highlight, callout, header and text take false; a piece of copy, a badge, a chip, a highlight rect or the icon takes null and leaves no empty element; the highlight rects and the callout texts are null until a ref gives them. Colours default to the theme (global.theme), so one palette serves the whole video. A ref picks another frame with "variant": "portrait" (a 720x1280 video of tall captures) "portraitCaptures" (tall captures in a 1280x720 video) or "landscapeCaptures" (the default frame, by name); keep the chips short there, or give them null. holdLength replaces holdFor for one ref. zoomTarget and spotlightTarget "highlight" zoom and light each pane on its own highlight rect; focusDelay, focusPadding and focusFrame ("pane") wait inside the hold, keep a margin and zoom the letterbox too; spotlightFollow and highlightFollow draw the dimming and the frame on the capture for the whole hold. labelPosition "caption" puts the badge as text above each pane and the title under it; headerXY places the header line and productColor colours the product. reveal "wipe" shows one pane where a divider sweeps across the hold and shows the after: it enters from wipeDirection (right, left, top or bottom; wipeFrom turns it for one ref) in wipeDuration seconds with the wipeEase ease, a shadow, a wipeColor divider and, with wipeHandle, a knob on it; it keeps the after side\'s title, description and callout only (its highlight and callout appear once the sweep is over), labels both sides with the pane pills whatever labelPosition says, needs both captures at the same size, and refuses a separate highlight, zoom or spotlight rect for each side. beforeCursor and afterCursor name each pane\'s pointer track (the file `leclap capture --cursor` writes): the pane then draws the recorded pointer on its capture after the slow motion and before the hold, which freezes it, and in a wipe each side keeps its own; the look is the walkthrough\'s cursor variables (cursorSkin, cursorSize, cursorColor, cursorOutline, cursorShadow, cursorSmoothing, cursorPressScale, cursorClickEffect, cursorClickColor, cursorIdle, cursorFollow, cursorLoop, cursorMotionBlur, cursorOffset, the viewCursor overrides, which switch the house look both ways (viewCursorVisible, viewCursorShadow and viewCursorIdle take on or off, viewCursorLoop 0 switches the loop off), and cursorVisible). cursorClickSound true or { volume } (0.01 to 1, default 0.063, about -24 dBFS) plays a soft generated click at each press of a pane\'s cursor, at most 24 a section, and viewCursorClickSound on or off overrides it for one viewport.',
+      'Before / after evidence: two captures side by side, held and highlighted on the change, with a header, a title and a description for each pane and a callout that shows during the hold. Every look and timing choice is a variable with a default, and the values are escaped. beforeSource and afterSource take a media path or a --video binding name (a binding is probed, so focus, the highlights and the fit follow the real capture size). The hold is holdAt for holdFor seconds; a zoom, a slow passage and a spotlight appear once focusRect, slowmoAt and slowmoSpan, or spotlightRect are given (their look is focusRamp, focusScale, focusMode, slowmoFactor, spotlightDim, spotlightColor). One variable switches a feature off with everything that depends on it: hold, focus, slowmo and spotlight take null (or holdFor null, zoom false, dim false); badges, chips, showIcon, showTicket and showViewport take false; highlight, callout, header and text take false; a piece of copy, a badge, a chip, a highlight rect or the icon takes null and leaves no empty element; the highlight rects and the callout texts are null until a ref gives them. Colours default to the theme (global.theme), so one palette serves the whole video. A ref picks another frame with "variant": "portrait" (a 720x1280 video of tall captures) "portraitCaptures" (tall captures in a 1280x720 video) or "landscapeCaptures" (the default frame, by name); keep the chips short there, or give them null. holdLength replaces holdFor for one ref. zoomTarget and spotlightTarget "highlight" zoom and light each pane on its own highlight rect; focusDelay, focusPadding and focusFrame ("pane") wait inside the hold, keep a margin and zoom the letterbox too; spotlightFollow and highlightFollow draw the dimming and the frame on the capture for the whole hold. labelPosition "caption" puts the badge as text above each pane and the title under it; the pane pill and chip of labelPosition "pane" (and of a wipe) are an html layer, or with labelRenderer "drawtext" the layout\'s own drawtext label and chip, which take no badgeStyle, badgeRadius or fallbackFont; headerXY places the header line and productColor colours the product. reveal "wipe" shows one pane where a divider sweeps across the hold and shows the after: it enters from wipeDirection (right, left, top or bottom; wipeFrom turns it for one ref) in wipeDuration seconds with the wipeEase ease, a shadow, a wipeColor divider and, with wipeHandle, a knob on it; it keeps the after side\'s title, description and callout only (its highlight and callout appear once the sweep is over), labels both sides with the pane pills whatever labelPosition says, needs both captures at the same size, and refuses a separate highlight, zoom or spotlight rect for each side. beforeCursor and afterCursor name each pane\'s pointer track (the file `leclap capture --cursor` writes): the pane then draws the recorded pointer on its capture after the slow motion and before the hold, which freezes it, and in a wipe each side keeps its own; the look is the walkthrough\'s cursor variables (cursorSkin, cursorSize, cursorColor, cursorOutline, cursorShadow, cursorSmoothing, cursorPressScale, cursorClickEffect, cursorClickColor, cursorIdle, cursorFollow, cursorLoop, cursorMotionBlur, cursorOffset, the viewCursor overrides, which switch the house look both ways (viewCursorVisible, viewCursorShadow and viewCursorIdle take on or off, viewCursorLoop 0 switches the loop off), and cursorVisible). cursorClickSound true or { volume } (0.01 to 1, default 0.063, about -24 dBFS) plays a soft generated click at each press of a pane\'s cursor, at most 24 a section, and viewCursorClickSound on or off overrides it for one viewport.',
     variables: {
       beforeSource: 'captures/before.webm',
       afterSource: 'captures/after.webm',
@@ -975,6 +1037,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
       bodyFont: 'Rubik',
       monoFont: 'Roboto Mono',
       labelPosition: 'pane',
+      labelRenderer: 'html',
       rowCapable: true,
       rowLabels: { $when: ['labelPosition=row', 'rowCapable', 'orientation=landscape', '!reveal=wipe'], on: true },
       paneBorder: 0,
@@ -989,6 +1052,57 @@ export const APP_PARTIALS: TemplatePartial[] = [
       badgeStyle: 'solid',
       badgeRadius: null,
       badgeRadiusOf: { $first: [{ $when: 'badgeRadius', value: '{{ badgeRadius }}' }, { value: 999 }] },
+      badgeFill: null,
+      badgeBorder: null,
+      badgeBorderOpacity: null,
+      badgeDot: 'auto',
+      badgeText: null,
+      badgePadding: null,
+      badgeCase: null,
+      badgeTracking: null,
+      badgeLayers: {
+        $first: [
+          { $when: 'badgeStyle=tint', on: true },
+          { $when: 'badgeFill', on: true },
+          { $when: 'badgeBorder', on: true },
+          { $when: 'badgeBorderOpacity', on: true },
+          { $when: ['badgeDot', '!badgeDot=auto'], on: true },
+        ],
+      },
+      solidLayerRadius: {
+        $first: [{ $when: 'badgeRadius', value: '{{ badgeRadius }}' }, { value: '{{ rowBadgeRadius }}' }],
+      },
+      solidColumnRadius: {
+        $first: [{ $when: 'badgeRadius', value: '{{ badgeRadius }}' }, { value: '{{ columnBadgeRadius }}' }],
+      },
+      badgeSolidLayers: {
+        $when: ['badgeLayers', '!badgeStyle=tint'],
+        css: ' .b { position: relative; overflow: hidden; gap: 8px } .before.b { background-color: transparent } .after.b { background-color: transparent } .bf { position: absolute; left: 0; top: 0; width: 100%; height: 100%; opacity: 1 } .bo { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: {{ solidLayerRadius.value }}px; border-width: 0px; border-style: solid; opacity: 1 } .c .bo { border-radius: {{ solidColumnRadius.value }}px } .dot { width: 7px; height: 7px; border-radius: 999px; display: none } .db { background-color: {{ before }} } .da { background-color: {{ after }} } .bo.db { background-color: transparent; border-color: {{ before }} } .bo.da { background-color: transparent; border-color: {{ after }} }',
+      },
+      badgeCaseOf: { $first: [{ $when: 'badgeCase=none', value: 'none' }, { value: 'uppercase' }] },
+      badgeDotCss: {
+        $first: [
+          { $when: 'badgeDot=auto', css: '' },
+          { $when: 'badgeDot', css: ' .dot { display: flex }' },
+          { css: ' .dot { display: none }' },
+        ],
+      },
+      badgeTune: {
+        css: '{{ badgeSolidLayers.css }}{{ badgeFillCss.css }}{{ badgeBorderCss.css }}{{ badgeBorderOpacityCss.css }}{{ badgeDotCss.css }}{{ badgeTextCss.css }}{{ badgePaddingCss.css }}{{ badgeCaseCss.css }}{{ badgeTrackingCss.css }}',
+      },
+      badgeFillCss: { $when: 'badgeFill', css: ' .bf { opacity: {{ badgeFill }} }' },
+      badgeBorderCss: { $when: 'badgeBorder', css: ' .bo { border-width: {{ badgeBorder }}px }' },
+      badgeBorderOpacityCss: { $when: 'badgeBorderOpacity', css: ' .bo { opacity: {{ badgeBorderOpacity }} }' },
+      badgeTextCss: {
+        $when: 'badgeText',
+        css: ' .before.b { color: {{ badgeText }} } .after.b { color: {{ badgeText }} }',
+      },
+      badgePaddingCss: {
+        $when: 'badgePadding',
+        css: ' .b { padding-left: {{ badgePadding }}px; padding-right: {{ badgePadding }}px }',
+      },
+      badgeCaseCss: { $when: 'badgeCase', css: ' .b { text-transform: {{ badgeCaseOf.value }} }' },
+      badgeTrackingCss: { $when: 'badgeTracking', css: ' .b { letter-spacing: {{ badgeTracking }}em }' },
       badgeCss: {
         $first: [
           {
@@ -999,11 +1113,11 @@ export const APP_PARTIALS: TemplatePartial[] = [
           { css: '' },
         ],
       },
-      badgeEnd: { $first: [{ $when: 'badgeStyle=tint', html: '</span>' }, { html: '' }] },
+      badgeEnd: { $first: [{ $when: 'badgeLayers', html: '</span>' }, { html: '' }] },
       beforeBadgeDot: {
         $first: [
           {
-            $when: 'badgeStyle=tint',
+            $when: 'badgeLayers',
             html: '<i class="bf db"></i><i class="bo db"></i><i class="dot db"></i><span class="bt">',
           },
           { html: '' },
@@ -1012,7 +1126,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
       afterBadgeDot: {
         $first: [
           {
-            $when: 'badgeStyle=tint',
+            $when: 'badgeLayers',
             html: '<i class="bf da"></i><i class="bo da"></i><i class="dot da"></i><span class="bt">',
           },
           { html: '' },
@@ -1138,11 +1252,11 @@ export const APP_PARTIALS: TemplatePartial[] = [
           '.cw { display: flex; flex-direction: column; justify-content: flex-end; width: {{ calloutBox.0 }}px; height: {{ calloutBox.1 }}px } .c { display: flex; align-items: center; justify-content: center; min-height: {{ calloutSize.1 }}px; padding: 4px 10px; border-radius: {{ calloutRadius }}px; color: {{ calloutInkPick.color }}; font: {{ calloutWeight }} {{ calloutFontSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-clamp: {{ calloutLines }}; line-height: {{ calloutLeading }}px; text-align: center } .before { background-color: {{ beforeCalloutColorPick.color }} } .after { background-color: {{ afterCalloutColorPick.color }} }',
         header:
           '.h { display: flex; flex-direction: {{ headerDirection }}; align-items: {{ headerAlign }}; justify-content: {{ headerJustify }}; gap: {{ headerGap }}px; width: {{ headerFrame.width }}px; height: {{ headerSize.1 }}px } .p { font: {{ productWeight }} {{ productSize }}px {{ displayFont }}{{ fallbackStack.css }}; letter-spacing: {{ productSpacing }}px; color: {{ ink }} } .k { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ neutral }} } .v { font: {{ metaWeight }} {{ metaSize }}px {{ monoFont }}{{ fallbackStack.css }}; letter-spacing: {{ metaSpacing }}px; color: {{ inkSubtle }} }',
-        row: '.r { display: flex; align-items: flex-start; width: 100%; height: {{ labelHeight }}px } .b { display: flex; flex-shrink: 0; justify-content: center; align-items: center; width: {{ rowBadgeWidth }}px; height: {{ labelHeight }}px; padding-bottom: 2px; border-radius: {{ rowBadgeRadius }}px; font: {{ rowBadgeWeight }} {{ labelSize }}px {{ labelFont }}{{ fallbackStack.css }}; color: {{ labelInkPick.color }} } .before { background-color: {{ before }} } .after { background-color: {{ after }} } .t { margin-left: {{ rowGap }}px; font: {{ rowTitleWeight }} {{ titleSize }}px {{ displayFont }}{{ fallbackStack.css }}; line-height: 30px; color: {{ ink }}; line-clamp: 1{{ wrapAll.css }} } .g { flex-grow: 1 } .co { display: flex; flex-direction: row-reverse; align-items: center; height: {{ labelHeight }}px; margin-top: {{ rowCalloutTop }}px; gap: {{ rowMarkGap }}px; font: {{ rowCalloutWeight }} {{ calloutFontSize }}px {{ monoFont }}{{ fallbackStack.css }} } .sq { width: {{ rowMarkSize }}px; height: {{ rowMarkSize }}px; border-width: {{ rowMarkStroke }}px; border-style: solid } .cb { color: {{ before }}; border-color: {{ before }} } .ca { color: {{ after }}; border-color: {{ after }} }{{ badgeCss.css }}',
+        row: '.r { display: flex; align-items: flex-start; width: 100%; height: {{ labelHeight }}px } .b { display: flex; flex-shrink: 0; justify-content: center; align-items: center; width: {{ rowBadgeWidth }}px; height: {{ labelHeight }}px; padding-bottom: 2px; border-radius: {{ rowBadgeRadius }}px; font: {{ rowBadgeWeight }} {{ labelSize }}px {{ labelFont }}{{ fallbackStack.css }}; color: {{ labelInkPick.color }} } .before { background-color: {{ before }} } .after { background-color: {{ after }} } .t { margin-left: {{ rowGap }}px; font: {{ rowTitleWeight }} {{ titleSize }}px {{ displayFont }}{{ fallbackStack.css }}; line-height: 30px; color: {{ ink }}; line-clamp: 1{{ wrapAll.css }} } .g { flex-grow: 1 } .co { display: flex; flex-direction: row-reverse; align-items: center; height: {{ labelHeight }}px; margin-top: {{ rowCalloutTop }}px; gap: {{ rowMarkGap }}px; font: {{ rowCalloutWeight }} {{ calloutFontSize }}px {{ monoFont }}{{ fallbackStack.css }} } .sq { width: {{ rowMarkSize }}px; height: {{ rowMarkSize }}px; border-width: {{ rowMarkStroke }}px; border-style: solid } .cb { color: {{ before }}; border-color: {{ before }} } .ca { color: {{ after }}; border-color: {{ after }} }{{ badgeCss.css }}{{ badgeTune.css }}',
         rowText:
           '.t { display: flex; flex-direction: column; width: 100%; height: {{ rowTextHeight }}px } .desc { margin: 0; font: {{ descWeight }} {{ descSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ descLeading }}px; color: {{ inkSubtle }}; line-clamp: {{ descLines }}{{ wrapLegacy.css }} }',
         column:
-          '.c { display: flex; flex-direction: column; width: {{ columnSize.0 }}px; height: {{ columnSize.1 }}px } .b { display: flex; justify-content: center; align-items: center; width: {{ rowBadgeWidth }}px; height: {{ labelHeight }}px; border-radius: {{ columnBadgeRadius }}px; font: {{ rowBadgeWeight }} {{ labelSize }}px {{ labelFont }}{{ fallbackStack.css }}; color: {{ labelInkPick.color }} } .before { background-color: {{ before }} } .after { background-color: {{ after }} } .title { margin: {{ columnGaps.0 }}px 0 0; font: {{ titleWeight }} {{ titleSize }}px {{ displayFont }}{{ fallbackStack.css }}; line-height: {{ titleLeading }}px; color: {{ ink }}; line-clamp: {{ titleLines }}{{ wrapLegacy.css }} } .desc { margin: {{ columnGaps.1 }}px 0 0; font: {{ descWeight }} {{ descSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ descLeading }}px; color: {{ inkSubtle }}; line-clamp: {{ descLines }}{{ wrapAll.css }} } .co { display: flex; align-items: center; margin-top: {{ columnGaps.2 }}px; gap: {{ rowMarkGap }}px; font: {{ rowCalloutWeight }} {{ calloutFontSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ ink }} } .sq { width: {{ rowMarkSize }}px; height: {{ rowMarkSize }}px; border-width: {{ rowMarkStroke }}px; border-style: solid } .cb { border-color: {{ before }} } .ca { border-color: {{ after }} }{{ badgeCss.css }}',
+          '.c { display: flex; flex-direction: column; width: {{ columnSize.0 }}px; height: {{ columnSize.1 }}px } .b { display: flex; justify-content: center; align-items: center; width: {{ rowBadgeWidth }}px; height: {{ labelHeight }}px; border-radius: {{ columnBadgeRadius }}px; font: {{ rowBadgeWeight }} {{ labelSize }}px {{ labelFont }}{{ fallbackStack.css }}; color: {{ labelInkPick.color }} } .before { background-color: {{ before }} } .after { background-color: {{ after }} } .title { margin: {{ columnGaps.0 }}px 0 0; font: {{ titleWeight }} {{ titleSize }}px {{ displayFont }}{{ fallbackStack.css }}; line-height: {{ titleLeading }}px; color: {{ ink }}; line-clamp: {{ titleLines }}{{ wrapLegacy.css }} } .desc { margin: {{ columnGaps.1 }}px 0 0; font: {{ descWeight }} {{ descSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ descLeading }}px; color: {{ inkSubtle }}; line-clamp: {{ descLines }}{{ wrapAll.css }} } .co { display: flex; align-items: center; margin-top: {{ columnGaps.2 }}px; gap: {{ rowMarkGap }}px; font: {{ rowCalloutWeight }} {{ calloutFontSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ ink }} } .sq { width: {{ rowMarkSize }}px; height: {{ rowMarkSize }}px; border-width: {{ rowMarkStroke }}px; border-style: solid } .cb { border-color: {{ before }} } .ca { border-color: {{ after }} }{{ badgeCss.css }}{{ badgeTune.css }}',
         columnEnd: ' .c { align-items: flex-end; text-align: right }',
         columnStart: ' .c { align-items: flex-start; text-align: left } .co { flex-direction: row-reverse }',
         columnBeside: ' .c { width: 100%; height: 100% }',
@@ -1154,7 +1268,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
           '.cb { margin: 0; font: {{ rowBadgeWeight }} {{ labelSize }}px {{ labelFont }}{{ fallbackStack.css }}; line-height: {{ labelHeight }}px; color: {{ ink }} }',
         captionText:
           '.t { display: flex; flex-direction: column; width: 100%; height: {{ rowTextHeight }}px } .title { margin: 0; font: {{ titleWeight }} {{ titleSize }}px {{ displayFont }}{{ fallbackStack.css }}; line-height: {{ titleLeading }}px; color: {{ ink }}; line-clamp: {{ titleLines }}{{ wrapAll.css }} } .desc { margin: {{ descMargin }}px 0 0; font: {{ descWeight }} {{ descSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ descLeading }}px; color: {{ inkSubtle }}; line-clamp: {{ descLines }}{{ wrapAll.css }} }',
-        pane: '.pl { display: flex; align-items: baseline; gap: 16px; width: 100%; height: {{ labelHeight }}px } .b { display: flex; flex-shrink: 0; justify-content: center; align-items: center; min-width: 96px; height: {{ labelHeight }}px; padding: 0 14px; border-radius: {{ rowBadgeRadius }}px; font: 400 {{ labelSize }}px {{ labelFont }}{{ fallbackStack.css }}; color: {{ labelInkPick.color }} } .before { background-color: {{ before }} } .after { background-color: {{ after }} } .ch { font: 400 {{ chipSize }}px {{ labelFont }}{{ fallbackStack.css }}; color: {{ chipInk }} }{{ badgeCss.css }} .pl .b { min-width: 96px }',
+        pane: '.pl { display: flex; align-items: baseline; gap: 16px; width: 100%; height: {{ labelHeight }}px } .b { display: flex; flex-shrink: 0; justify-content: center; align-items: center; min-width: 96px; height: {{ labelHeight }}px; padding: 0 14px; border-radius: {{ rowBadgeRadius }}px; font: 400 {{ labelSize }}px {{ labelFont }}{{ fallbackStack.css }}; color: {{ labelInkPick.color }} } .before { background-color: {{ before }} } .after { background-color: {{ after }} } .ch { font: 400 {{ chipSize }}px {{ labelFont }}{{ fallbackStack.css }}; color: {{ chipInk }} }{{ badgeCss.css }}{{ badgeTune.css }} .pl .b { min-width: 96px }',
       },
       productItem: { $when: 'product', html: '<span class="p">{{ product }}</span>' },
       ticketItem: { $when: ['ticket', 'showTicket'], html: '<span class="k">{{ ticket }}</span>' },
@@ -1531,7 +1645,23 @@ export const APP_PARTIALS: TemplatePartial[] = [
         css: '{{ styles.captionText }}',
         options: { anchor: { pane: 1, edge: 'below', gap: '{{ rowTextGap }}' } },
       },
-      paneLabels: { $when: ['!rowLabels', '!columnLabels', '!captionLabels'], on: true },
+      beforeBadgeLabel: {
+        $when: ['labelRenderer=drawtext', 'badges', 'beforeBadge', '!rowLabels', '!columnLabels', '!captionLabels'],
+        text: '{{ beforeBadge }}',
+      },
+      beforeChipLabel: {
+        $when: ['labelRenderer=drawtext', 'chips', 'beforeChip', '!rowLabels', '!columnLabels', '!captionLabels'],
+        text: '{{ beforeChip }}',
+      },
+      afterBadgeLabel: {
+        $when: ['labelRenderer=drawtext', 'badges', 'afterBadge', '!rowLabels', '!columnLabels', '!captionLabels'],
+        text: '{{ afterBadge }}',
+      },
+      afterChipLabel: {
+        $when: ['labelRenderer=drawtext', 'chips', 'afterChip', '!rowLabels', '!columnLabels', '!captionLabels'],
+        text: '{{ afterChip }}',
+      },
+      paneLabels: { $when: ['!labelRenderer=drawtext', '!rowLabels', '!columnLabels', '!captionLabels'], on: true },
       paneTint: { $when: 'badgeStyle=tint', css: ' .pl { align-items: center }' },
       beforePillChip: { $when: ['chips', 'beforeChip'], html: '<span class="ch">{{ beforeChip }}</span>' },
       afterPillChip: { $when: ['chips', 'afterChip'], html: '<span class="ch">{{ afterChip }}</span>' },
@@ -1665,22 +1795,43 @@ export const APP_PARTIALS: TemplatePartial[] = [
   {
     id: 'evidence-synthesis',
     description:
-      'Synthesis card: closes an evidence video with its title ("In short") and up to 3 points as a numbered list, each fading in 0.4 s after the one before. One card in the house card style of the cards partial (card, hairline, theme, fonts, cornerMark); it lasts max(3, 1.5 + 1.2 × points) seconds. title is 40 characters at most and each point 90. variant "portrait" is the 720x1280 frame. cornerMark takes null. Only the first three points are drawn; the template field caps the list.',
+      'Synthesis card: sums an evidence video up with its title ("In short") and up to 3 points as a numbered list, each fading in 0.4 s after the one before, and an optional short body paragraph (body) under them. The evidence shells also draw the cards of the content\'s sections with it. One card in the house card style of the cards partial (card, hairline, theme, fonts, cornerMark); it lasts max(3, 1.5 + 1.2 × points) seconds, 4.5 with a body and no second point, or seconds when given. sectionName names the section. title is 40 characters at most, each point 90 and the body 140. variant "portrait" is the 720x1280 frame. cornerMark takes null. Only the first three points are drawn; the template field caps the list.',
     variables: {
       title: 'In short',
       points: ['The change in one sentence', 'What to check first'],
+      body: null,
+      seconds: null,
+      sectionName: 'evidence_synthesis',
       pointAt: [0.6, 1, 1.4],
       pointFade: 0.3,
-      duration: { $first: [{ $when: 'points.2', value: 5.1 }, { $when: 'points.1', value: 3.9 }, { value: 3 }] },
+      bodyAt: {
+        $first: [
+          { $when: 'points.2', value: 1.8 },
+          { $when: 'points.1', value: 1.4 },
+          { $when: 'points.0', value: 1 },
+          { value: 0.6 },
+        ],
+      },
+      duration: {
+        $first: [
+          { $when: 'seconds', value: '{{ seconds }}' },
+          { $when: 'points.2', value: 5.1 },
+          { $when: 'points.1', value: 3.9 },
+          { $when: 'body', value: 4.5 },
+          { value: 3 },
+        ],
+      },
       muteSection: true,
-      cardPosition: '160:132',
-      cardSize: [960, 456],
+      cardLeft: 160,
+      cardTop: 132,
+      cardWidth: 960,
+      cardSize: ['{{ cardWidth }}', 456],
       cardPadding: [40, 48],
       cardRadius: 20,
       cardBorder: 2,
       ruleHeight: 2,
       cardMotion: { type: 'fade', delay: 0, duration: 0.3 },
-      cardCamera: { preset: 'push-in', amount: 0.04 },
+      cardCamera: null,
       titleSize: 44,
       titleLeading: 52,
       titleLines: 1,
@@ -1688,6 +1839,9 @@ export const APP_PARTIALS: TemplatePartial[] = [
       pointLeading: 36,
       pointLines: 2,
       pointGap: 18,
+      bodySize: 26,
+      bodyLeading: 34,
+      bodyLines: 3,
       numberWidth: 44,
       numberSize: 20,
       headlineWeight: 500,
@@ -1722,6 +1876,10 @@ export const APP_PARTIALS: TemplatePartial[] = [
       styles: {
         card: '.card { display: flex; flex-direction: column; justify-content: space-between; width: {{ cardSize.0 }}px; height: {{ cardSize.1 }}px; padding: {{ cardPadding.0 }}px {{ cardPadding.1 }}px; background-color: {{ card }}; border: {{ cardBorder }}px solid {{ hairline }}; border-radius: {{ cardRadius }}px } .title { margin: 0 0 20px; font: {{ headlineWeight }} {{ titleSize }}px {{ displayFont }}{{ fallbackStack.css }}; line-height: {{ titleLeading }}px; letter-spacing: {{ headlineSpacing }}px; color: {{ ink }}; line-clamp: {{ titleLines }} } .rule { height: {{ ruleHeight }}px; background-color: {{ hairline }} } .list { display: flex; flex-direction: column; justify-content: center; flex-grow: 1; gap: {{ pointGap }}px } .pt { display: flex; align-items: flex-start; gap: 16px } .nm { width: {{ numberWidth }}px; padding-top: 8px; font: {{ metaWeight }} {{ numberSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ neutral }} } .tx { margin: 0; font: {{ summaryWeight }} {{ pointSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ pointLeading }}px; color: {{ ink }}; line-clamp: {{ pointLines }} }',
       },
+      bodyStyle: {
+        $when: 'body',
+        css: ' .bd { margin: 0; font: {{ summaryWeight }} {{ bodySize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ bodyLeading }}px; color: {{ inkSubtle }}; line-clamp: {{ bodyLines }} }',
+      },
       titleItem: { $when: 'title', html: '<p class="title">{{ title }}</p>' },
       pointItem1: {
         $when: 'points.0',
@@ -1735,6 +1893,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
         $when: 'points.2',
         html: '<div class="pt" data-motion="p3"><span class="nm">3</span><p class="tx">{{ points.2 }}</p></div>',
       },
+      bodyItem: { $when: 'body', html: '<p class="bd" data-motion="bd">{{ body }}</p>' },
       pointMotion1: {
         $when: 'points.0',
         opacity: [
@@ -1756,12 +1915,21 @@ export const APP_PARTIALS: TemplatePartial[] = [
           { t: '+{{ pointFade }}', v: 1 },
         ],
       },
+      bodyMotion: {
+        $when: 'body',
+        opacity: [
+          { t: '{{ bodyAt.value }}', v: 0 },
+          { t: '+{{ pointFade }}', v: 1 },
+        ],
+      },
     },
     escape: true,
     variants: {
       portrait: {
-        cardPosition: '40:320',
-        cardSize: [640, 640],
+        cardLeft: 40,
+        cardTop: 320,
+        cardWidth: 640,
+        cardSize: ['{{ cardWidth }}', 640],
         cardPadding: [36, 40],
         titleSize: 40,
         titleLeading: 48,
@@ -1771,6 +1939,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
         pointLines: 3,
         numberWidth: 40,
         frameSize: [720, 1280],
+        bodyLines: 4,
       },
     },
     jobs: ['close'],

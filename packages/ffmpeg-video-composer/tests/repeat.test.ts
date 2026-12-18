@@ -106,6 +106,14 @@ describe('expandRepeats', () => {
     expect(out.errors[0]).toMatchObject({ code: 'repeat_empty', path: 'sections[1].repeat.over' });
   });
 
+  it('validating without content, repeats an empty default once as a stand-in, as it does a list with no value', () => {
+    const gated = template({ $when: 'viewports.0', name: 'c', repeat: { over: 'viewports' } });
+    const out = expandRepeats(gated, { viewports: [] }, { lenient: true });
+
+    expect(out.errors).toEqual([]);
+    expect(sectionsOf(out.descriptor).map((section) => section.name)).toEqual(['intro', 'c_0']);
+  });
+
   it('reports repeat_empty for an optional list with no value', () => {
     const out = expandRepeats(template({ name: 'c', repeat: { over: 'viewports' } }), {});
 

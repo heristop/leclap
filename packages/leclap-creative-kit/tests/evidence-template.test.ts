@@ -499,7 +499,10 @@ describe('evidence template: the LeClap house look', () => {
     expect(compare.layout.panes[0]).not.toHaveProperty('chip');
     expect(compare.layout.panes[0].radius).toBe(0);
     expect(compare.layout.geometry).toMatchObject({ border: 1, borderColor: '#323337' });
-    expect(row.html).toContain('<span class="b before">BEFORE</span>');
+    // The tint pill, the default badge style of the evidence shells.
+    expect(row.html).toContain(
+      '<span class="b before"><i class="bf db"></i><i class="bo db"></i><i class="dot db"></i><span class="bt">BEFORE</span></span>'
+    );
     expect(row.html).toContain('data-motion="callout"');
     expect(row.motion.callout.opacity.map((key: Bag) => key.t)).toEqual([
       'cue:hold + 0.15',
@@ -1985,7 +1988,9 @@ describe('evidence template: the walkthrough and synthesis branches', () => {
       expect(properties.steps.maxItems).toBe(12);
       expect(fieldsOf(id).synthesis.properties.points).toMatchObject({ minItems: 1, maxItems: 3, required: true });
       expect(refs(TEMPLATE_DESCRIPTORS[id].sections, 'evidence-walkthrough')).toBe(1);
-      expect(refs(TEMPLATE_DESCRIPTORS[id].sections, 'evidence-synthesis')).toBe(1);
+      // The synthesis, and the cards of the content's sections at each anchor: after the intro, after a viewport, at
+      // the end (tests/evidence-sections.test.ts).
+      expect(refs(TEMPLATE_DESCRIPTORS[id].sections, 'evidence-synthesis')).toBe(4);
     }
   );
 });

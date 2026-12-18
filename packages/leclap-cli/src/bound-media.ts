@@ -49,12 +49,25 @@ function declaredFields(template: TemplateDescriptor): Record<string, FieldDecla
   return isRecord(fields) ? (fields as Record<string, FieldDeclaration>) : {};
 }
 
+// A file a section of the content names (a `section` field, any template section): every absolute string inside
+// it, which the content loader made of each relative path naming a file next to the content file. It may be an
+// image, a video or a sound; a relative string or a url is the engine's to resolve, under the assets directory.
+function sectionEntries(value: unknown, at: string): CheckedFile[] {
+  if (typeof value === 'string') return fileEntry(value, at).map((entry) => ({ ...entry, anyMedia: true }));
+
+  if (Array.isArray(value)) return value.flatMap((item, index) => sectionEntries(item, `${at}[${index}]`));
+
+  return isRecord(value) ? Object.entries(value).flatMap(([key, item]) => sectionEntries(item, `${at}.${key}`)) : [];
+}
+
 // Lists and objects walked. A relative path is resolved against `base`, the content file's folder: the content
 // loader already made absolute every path that names a file there, so one still relative is a miss to report
 // (media_missing, with its key), never a file the engine would look up under the assets directory. Without a
 // base, a relative path is skipped.
-function entriesOf(field: FieldDeclaration | undefined, value: unknown, at: string, base?: string): WrittenEntry[] {
+function entriesOf(field: FieldDeclaration | undefined, value: unknown, at: string, base?: string): CheckedFile[] {
   if (field?.type === 'media') return fileEntry(value, at, base);
+
+  if (field?.type === 'section') return sectionEntries(value, at);
 
   if (field?.type === 'list') return listEntries(field, value, at, base);
 
@@ -71,13 +84,13 @@ function fileEntry(value: unknown, at: string, base?: string): WrittenEntry[] {
   return base === undefined || URL_SCHEME.test(value) ? [] : [{ path: at, file: path.resolve(base, value), value }];
 }
 
-function listEntries(field: FieldDeclaration, value: unknown, at: string, base?: string): WrittenEntry[] {
+function listEntries(field: FieldDeclaration, value: unknown, at: string, base?: string): CheckedFile[] {
   return Array.isArray(value)
     ? value.flatMap((item, index) => entriesOf(field.items, item, `${at}[${index}]`, base))
     : [];
 }
 
-function objectEntries(field: FieldDeclaration, value: unknown, at: string, base?: string): WrittenEntry[] {
+function objectEntries(field: FieldDeclaration, value: unknown, at: string, base?: string): CheckedFile[] {
   if (!isRecord(value)) return [];
 
   return Object.entries(field.properties ?? {}).flatMap(([key, property]) =>
@@ -96,6 +109,8 @@ const HOUSE_FILES: ReadonlyArray<[at: string, audio: boolean]> = [
 
 interface CheckedFile extends WrittenEntry {
   audio?: boolean;
+  /** A file a content section names: an image, a video or a sound. */
+  anyMedia?: boolean;
 }
 
 function valueAt(values: unknown, at: string): unknown {
@@ -121,7 +136,7 @@ function withHouseRealPath(value: unknown, keys: string[], reals: RealPaths): un
   return { ...value, [keys[0]]: withHouseRealPath(value[keys[0]], keys.slice(1), reals) };
 }
 
-function writtenEntries(template: TemplateDescriptor, fields: unknown, base?: string): WrittenEntry[] {
+function writtenEntries(template: TemplateDescriptor, fields: unknown, base?: string): CheckedFile[] {
   const values = isRecord(fields) ? fields : {};
 
   return Object.entries(declaredFields(template)).flatMap(([name, field]) =>
@@ -202,11 +217,27 @@ function inside(root: string, file: string): boolean {
 
 type Checked = { refusal: MediaRefusal } | { real: string };
 
+// What a file must be by its first bytes, and what to call it when it is not.
+function kindOf(entry: CheckedFile): { fits: (head: Buffer, size: number) => boolean; what: string; noun: string } {
+  if (entry.anyMedia) {
+    return {
+      fits: (head, size) => isMediaHead(head, size) || isAudioHead(head, size),
+      what: 'an image, a video or a sound',
+      noun: 'file',
+    };
+  }
+
+  if (entry.audio) return { fits: isAudioHead, what: 'an audio file', noun: 'file' };
+
+  return { fits: isMediaHead, what: 'an image or a video', noun: entry.audio === undefined ? 'capture' : 'file' };
+}
+
 async function checkedEntry(entry: CheckedFile, root: string): Promise<Checked> {
   function refuse(code: MediaRefusal['code'], message: string): Checked {
     return { refusal: { path: entry.path, code, message } };
   }
 
+  const kind = kindOf(entry);
   const real = await fs.realpath(entry.file).catch(() => null);
 
   if (real === null) return refuse('media_missing', `${entry.file} does not exist`);
@@ -218,19 +249,13 @@ async function checkedEntry(entry: CheckedFile, root: string): Promise<Checked> 
   if (!inside(root, real)) {
     return refuse(
       'media_outside_project',
-      `${entry.file} is outside the project (${root}): move the ${entry.audio === undefined ? 'capture' : 'file'} into the project folder`
+      `${entry.file} is outside the project (${root}): move the ${kind.noun} into the project folder`
     );
   }
 
   const head = await readHead(real);
 
-  if (entry.audio) {
-    return isAudioHead(head, stats.size) ? { real } : refuse('media_not_media', `${entry.file} is not an audio file`);
-  }
-
-  return isMediaHead(head, stats.size)
-    ? { real }
-    : refuse('media_not_media', `${entry.file} is not an image or a video`);
+  return kind.fits(head, stats.size) ? { real } : refuse('media_not_media', `${entry.file} is not ${kind.what}`);
 }
 
 async function checkedEntries(template: TemplateDescriptor, fields: unknown, root: string, base: string) {
@@ -264,11 +289,23 @@ type Rebind = (field: FieldDeclaration, value: unknown, reals: RealPaths) => unk
 // The value with each file a `media` field holds replaced by its checked real path; the same walk as entriesOf.
 const REBIND: Record<string, Rebind> = {
   media: (_field, value, reals) => (typeof value === 'string' ? (reals.get(value) ?? value) : value),
+  section: (_field, value, reals) => sectionWithRealPaths(value, reals),
   list: (field, value, reals) =>
     Array.isArray(value) ? value.map((item) => withRealPaths(field.items, item, reals)) : value,
   object: (field, value, reals) =>
     isRecord(value) ? objectWithRealPaths(field.properties ?? {}, value, reals) : value,
 };
+
+// A content section with each file it names replaced by its checked real path.
+function sectionWithRealPaths(value: unknown, reals: RealPaths): unknown {
+  if (typeof value === 'string') return reals.get(value) ?? value;
+
+  if (Array.isArray(value)) return value.map((item) => sectionWithRealPaths(item, reals));
+
+  return isRecord(value)
+    ? Object.fromEntries(Object.entries(value).map(([key, item]) => [key, sectionWithRealPaths(item, reals)]))
+    : value;
+}
 
 function withRealPaths(field: FieldDeclaration | undefined, value: unknown, reals: RealPaths): unknown {
   const type = field?.type ?? '';

@@ -11,6 +11,7 @@ import type { FieldSpec } from '../schemas/fields.schemas';
 import type { ValidationError } from '../services/validation/types';
 import type { VariableBudget } from './partial-budget';
 import { requestBudget } from './request-budget';
+import { keptSlot, slotted } from './section-slot';
 
 // Repeatable sections: a section carrying `repeat: { over, as? }` becomes one copy per item of the list,
 // with the item's `{{ item.* }}` placeholders filled. A pre-pass of the resolver (core/expand-sections.ts), so
@@ -135,6 +136,14 @@ function standIn(over: string, walk: Walk): FieldValue {
   return listed ? (standInOf(listed) as FieldValue) : {};
 }
 
+// Nothing to repeat over (an empty list, or a declared one with no value): validating without content, one
+// stand-in item; else repeat_empty.
+function missing(list: string, over: string, walk: Walk): Resolved {
+  return walk.lenient
+    ? { kind: 'items', items: [standIn(list, walk)], standIn: true }
+    : { kind: 'error', error: emptyList(list, over) };
+}
+
 function itemsOf(repeat: Repeat, scopes: Scope[], path: string, walk: Walk): Resolved {
   const over = `${path}.repeat.over`;
   const found = resolveList(repeat.over, scopes, walk);
@@ -142,20 +151,14 @@ function itemsOf(repeat: Repeat, scopes: Scope[], path: string, walk: Walk): Res
   const derived = scopes.some((scope) => scope.name === first && scope.standIn === true);
 
   if (Array.isArray(found)) {
-    return found.length === 0
-      ? { kind: 'error', error: emptyList(repeat.over, over) }
-      : { kind: 'items', items: found, standIn: derived };
+    return found.length === 0 ? missing(repeat.over, over, walk) : { kind: 'items', items: found, standIn: derived };
   }
 
   const head = repeat.over.split('.')[0];
   const enclosing = scopes.some((scope) => scope.name === head) || walk.rootNames.includes(head);
   const declared = walk.listNames.includes(repeat.over) || (head !== repeat.over && enclosing);
 
-  if (found === undefined && declared) {
-    return walk.lenient
-      ? { kind: 'items', items: [standIn(repeat.over, walk)], standIn: true }
-      : { kind: 'error', error: emptyList(repeat.over, over) };
-  }
+  if (found === undefined && declared) return missing(repeat.over, over, walk);
 
   return { kind: 'error', error: unknownList(repeat.over, over, walk) };
 }
@@ -320,13 +323,13 @@ function walkSections(
 
     if (outcome.kind === 'drop') return dropSection(authored, walk, at);
 
+    const slot = keptSlot(outcome);
+
+    if (slot) return slotted(slot, scopes, at, walk);
+
     const entry = outcome.kind === 'keep' ? outcome.section : authored;
 
-    if (entry.repeat !== undefined) {
-      const expanded = expandOne(entry, scopes, at, walk);
-
-      return expanded ?? [entry];
-    }
+    if (entry.repeat !== undefined) return expandOne(entry, scopes, at, walk) ?? [entry];
 
     const gated = gateElements(entry, scopes, at, walk);
 

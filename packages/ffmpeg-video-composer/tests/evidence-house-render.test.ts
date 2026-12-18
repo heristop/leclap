@@ -454,6 +454,31 @@ describe('evidence shells: the walkthrough and synthesis branches', () => {
     expect(given.at(at(given) + 1)?.name).toBe(without.at(-1)?.name);
   });
 
+  // The synthesis card fades into the outro card: one frame (left edge and width) and no camera on either, so the
+  // fade never reads as a zoom.
+  it.each(['evidence', 'evidence-dark', 'evidence-house'])(
+    '%s gives the synthesis and the outro card one frame, and moves neither',
+    (shell) => {
+      const sections = sectionsOf(
+        expandShell(
+          { ...BRANCH_CONTENT, viewports: [COMPARE_VIEWPORT], synthesis: { title: 'In short', points: ['One'] } },
+          shell
+        )
+      );
+      const named = (part: string): Bag => sections.find((entry) => String(entry.name).endsWith(part)) as Bag;
+      const frame = (section: Bag): number[] => {
+        const card = (section.inputs as Bag[]).find((input) => input.name === 'card') as Bag;
+
+        return [Number(String(card.options.position).split(':')[0]), card.width];
+      };
+
+      expect(frame(named('evidence_synthesis'))).toEqual([160, 960]);
+      expect(frame(named('evidence_outro'))).toEqual([160, 960]);
+      expect(named('evidence_synthesis')).not.toHaveProperty('camera');
+      expect(named('evidence_outro')).not.toHaveProperty('camera');
+    }
+  );
+
   it.each(['evidence', 'evidence-dark', 'evidence-house'])(
     '%s draws the before and after legend only when some viewport compares',
     (shell) => {

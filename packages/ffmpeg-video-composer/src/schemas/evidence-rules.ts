@@ -1,8 +1,10 @@
 import type { ScopeRuleFinding } from '../core/scopes';
 import { columnSideFindings, portraitFitFindings } from './evidence-column-rules';
 import { fallbackFontFindings } from './evidence-font-rules';
+import { labelRendererFindings } from './evidence-label-rules';
 import { slateScopeFindings } from './evidence-slate-rules';
 import { modeSideFindings } from './evidence-mode-rules';
+import { sectionFindings } from './evidence-section-rules';
 import { musicFindings } from './evidence-music-rules';
 import { labelPositionFor } from './evidence-slate.schemas';
 
@@ -379,11 +381,16 @@ export function evidenceScopeRule(
     ...kineticFindings(merged, given, template),
     ...slateScopeFindings(merged, given, values),
     ...fallbackFontFindings(merged),
+    ...labelRendererFindings(merged, given, values),
     ...modeSideFindings(values, merged),
+    ...sectionFindings(values),
   ];
 
-  // A path into the viewports is the content's (`viewports[0].sides`); `evidence.viewports` is a config key.
+  // A path into the viewports or the sections is the content's (`viewports[0].sides`, `sections[1].at`);
+  // `evidence.viewports` is a config key.
   return findings.map((found) =>
-    found.path.startsWith('viewports[') ? { ...found, root: 'content' as const } : found
+    ['viewports[', 'sections['].some((head) => found.path.startsWith(head))
+      ? { ...found, root: 'content' as const }
+      : found
   );
 }

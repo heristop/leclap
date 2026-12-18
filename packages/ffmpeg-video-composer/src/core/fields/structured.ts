@@ -7,8 +7,10 @@ import {
   type TemplateField,
 } from '../../schemas/fields.schemas';
 import { coerceScalar, type Coerced, type FieldCoercers, type FieldValue } from './coerce';
+import { coerceSection } from './section-field';
 
-// List and object fields: a value recursed into `items` / `properties`, each leaf coerced by its scalar type.
+// List and object fields: a value recursed into `items` / `properties`, each leaf coerced by its scalar type (a
+// `section` leaf by core/fields/section-field.ts).
 // Pure, so the repeat expansion can ask for the coerced values without resolving a whole descriptor.
 
 type Bag = Record<string, unknown>;
@@ -24,7 +26,7 @@ function owns(record: object, key: string): boolean {
 type ScalarField = TemplateField & { type: ScalarFieldType };
 
 function isStructured(spec: FieldSpec): boolean {
-  return spec.type === 'list' || spec.type === 'object';
+  return spec.type === 'list' || spec.type === 'object' || spec.type === 'section';
 }
 
 function fail(
@@ -70,6 +72,8 @@ function coerceAt(spec: FieldSpec, raw: unknown, path: string, coercers: FieldCo
   if (spec.type === 'list') return coerceList(spec, raw, path, coercers);
 
   if (spec.type === 'object') return coerceObject(spec, raw, path, coercers);
+
+  if (spec.type === 'section') return coerceSection(raw, path);
 
   const coerced = coerceScalar({ name: path, ...spec } as ScalarField, raw, coercers);
 

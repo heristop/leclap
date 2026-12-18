@@ -9,6 +9,7 @@ export const FontFamily = z
   .max(64)
   .regex(/^[\p{L}\p{N} -]+$/u, 'a font family name');
 
-/** The family the cards, the comparison text and the badges and chips fall back to: all are html layers. */
+/** The family the cards, the comparison text and the badges and chips fall back to: the html layers (not the drawtext pane pill). */
 export const FALLBACK_FONT_NOTE =
-  'A family appended to the font stacks of the cards, the comparison text and the badges and chips, for glyphs the theme fonts lack; null: none.';
+  'A family appended to the font stacks of the cards, the comparison text and the badges and chips, for glyphs the theme fonts lack; null: none. ' +
+  'The pane pill and chip take it with labels.renderer html only: drawtext draws them in the label font alone.';

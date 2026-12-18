@@ -231,6 +231,53 @@ describe('mediaRefusals', () => {
     ).toEqual(['media_missing']);
   });
 
+  describe('the files a section of the content names', () => {
+    const sectioned = {
+      global: {
+        fields: {
+          sections: { type: 'list', items: { type: 'object', properties: { section: { type: 'section' } } } },
+        },
+      },
+      sections: [],
+    } as unknown as TemplateDescriptor;
+    const still = (url: string) => ({
+      sections: [{ section: { name: 'still', type: 'image_background', options: { duration: 2 }, inputs: [{ url }] } }],
+    });
+
+    it('checks every absolute path inside the section, by its place in the content', async () => {
+      const inside = await write(path.join(root, 'raw', 'still.png'), MAGIC.png);
+      const outside = await write(path.join(tmp, 'outside.png'), MAGIC.png);
+
+      expect(await mediaRefusals(sectioned, still(inside), root)).toEqual([]);
+      expect((await mediaRefusals(sectioned, still(outside), root)).map((r) => [r.path, r.code])).toEqual([
+        ['sections[0].section.inputs[0].url', 'media_outside_project'],
+      ]);
+    });
+
+    it('takes a sound as well as an image or a video, and binds the real path', async () => {
+      const real = await write(
+        path.join(root, 'raw', 'deep', 'tick.wav'),
+        Buffer.concat([Buffer.from('RIFF'), Buffer.from([0, 0, 0, 0]), Buffer.from('WAVE')])
+      );
+      const link = path.join(root, 'raw', 'tick.wav');
+      await fs.symlink(real, link);
+      const text = await write(path.join(root, 'raw', 'notes.png'), 'not media\n');
+
+      expect((await mediaRefusals(sectioned, still(text), root)).map((r) => r.code)).toEqual(['media_not_media']);
+
+      const bound = await bindChecked(
+        { fields: still(link) } as { fields: unknown; trustedFiles?: string[] },
+        sectioned,
+        {
+          root,
+        }
+      );
+
+      expect(bound.fields).toEqual(still(real));
+      expect(bound.trustedFiles).toEqual([real]);
+    });
+  });
+
   describe('the house-style files a content file names (logo beat, corner mark)', () => {
     const AUDIO: Record<string, Buffer> = {
       mp3: Buffer.from('ID3\x04\0\0\0\0\0\0\0\0'),

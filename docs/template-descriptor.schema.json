@@ -136,7 +136,7 @@
                   },
                   "type": {
                     "type": "string",
-                    "enum": ["text", "color", "url", "media", "number", "enum", "time", "list", "object"]
+                    "enum": ["text", "color", "url", "media", "number", "enum", "time", "list", "object", "section"]
                   },
                   "default": {
                     "anyOf": [
@@ -26874,7 +26874,7 @@
       "properties": {
         "type": {
           "type": "string",
-          "enum": ["text", "color", "url", "media", "number", "enum", "time", "list", "object"]
+          "enum": ["text", "color", "url", "media", "number", "enum", "time", "list", "object", "section"]
         },
         "default": {
           "anyOf": [

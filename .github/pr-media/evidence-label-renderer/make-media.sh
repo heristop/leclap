@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Regenerates this PR's evidence: the BEFORE / AFTER pill above an evidence pane with labels.renderer drawtext (the
-# comparison layout's own label and chip) and html (the default html layer), rendered by LeClap itself.
+# comparison layout's own label and chip) and html (the default html layer), then the tint pill the evidence shells
+# now draw by default next to one tuned with the badge keys, rendered by LeClap itself.
 # Run from the repository root once the engine and the CLI are built, with an FFmpeg that has drawtext (mise's or
 # ffmpeg-static) on PATH. Both sides render this branch's evidence-comparison partial: only labelRenderer differs.
 set -euo pipefail
@@ -70,6 +71,11 @@ for renderer in drawtext html; do
       -pix_fmt yuv420p "$work/$renderer-$look.mp4"
   done
 done
+# The tint pill the shells default to, and one tuned with the badge keys: a stronger fill, no dot, the label as written.
+node "$work/pills.mjs" "$work/html-custom-full.mp4" \
+  '{"badgeStyle":"tint","badgeFill":0.16,"badgeDot":false,"badgeCase":"none","beforeBadge":"Before","afterBadge":"After"}'
+ffmpeg -y -v error -i "$work/html-custom-full.mp4" -vf "crop=640:480:8:60" -c:v libx264 -crf 14 -pix_fmt yuv420p \
+  "$work/html-custom.mp4"
 out="$here/leclap-evidence-label-renderer-evidence.mp4"
 # The house template, with the house style of the root leclap.config.json and the web app's public assets.
 $leclap render evidence-house --content "$here/content.json" --assets apps/leclap-web/public --qc -o "$out"

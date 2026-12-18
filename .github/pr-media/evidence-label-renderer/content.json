@@ -1,15 +1,23 @@
 {
   "$schema": "../../../packages/leclap-creative-kit/src/templates/evidence/evidence.content.schema.json",
   "ticket": "EVIDENCE",
-  "summary": "labels.renderer picks the pane pill: html by default, or the drawtext pill of 3.7.0",
-  "intro": { "headline": "PICK THE PILL RENDERER" },
+  "summary": "labels.renderer picks the pane pill; the shells now draw a tunable tint pill by default",
+  "intro": {
+    "headline": "PICK AND TUNE THE PILL"
+  },
   "outro": {
-    "headline": "HTML BY DEFAULT",
-    "subtitle": "labels.renderer drawtext keeps the square pill of 3.7.0"
+    "headline": "TINT BY DEFAULT",
+    "subtitle": "badgeFill, badgeDot, badgeCase and five more tune it"
   },
   "sides": {
-    "before": { "badge": "DRAWTEXT", "chip": "opt-in" },
-    "after": { "badge": "HTML", "chip": "default" }
+    "before": {
+      "badge": "DRAWTEXT",
+      "chip": "opt-in"
+    },
+    "after": {
+      "badge": "HTML",
+      "chip": "default"
+    }
   },
   "viewports": [
     {
@@ -17,11 +25,18 @@
       "width": 640,
       "height": 480,
       "clipSeconds": 3,
-      "freeze": { "at": 1.2 },
+      "freeze": {
+        "at": 1.2
+      },
       "sides": [
         {
           "capture": "../../../build/evidence-label-renderer/drawtext-solid.mp4",
-          "highlight": { "x": 16, "y": 28, "w": 360, "h": 64 },
+          "highlight": {
+            "x": 16,
+            "y": 28,
+            "w": 360,
+            "h": 64
+          },
           "pane": {
             "title": "labels.renderer: drawtext",
             "desc": "The layout's square pill, as 3.7.0 drew it."
@@ -29,7 +44,12 @@
         },
         {
           "capture": "../../../build/evidence-label-renderer/html-solid.mp4",
-          "highlight": { "x": 16, "y": 28, "w": 360, "h": 64 },
+          "highlight": {
+            "x": 16,
+            "y": 28,
+            "w": 360,
+            "h": 64
+          },
           "pane": {
             "title": "labels.renderer: html",
             "desc": "The html pill, as wide as its text."
@@ -42,11 +62,18 @@
       "width": 640,
       "height": 480,
       "clipSeconds": 3,
-      "freeze": { "at": 1.2 },
+      "freeze": {
+        "at": 1.2
+      },
       "sides": [
         {
           "capture": "../../../build/evidence-label-renderer/drawtext-tint.mp4",
-          "highlight": { "x": 16, "y": 28, "w": 360, "h": 64 },
+          "highlight": {
+            "x": 16,
+            "y": 28,
+            "w": 360,
+            "h": 64
+          },
           "pane": {
             "title": "drawtext with badgeStyle: tint",
             "desc": "Ignored, and evidence_label_renderer_ignored says so."
@@ -54,10 +81,52 @@
         },
         {
           "capture": "../../../build/evidence-label-renderer/html-tint.mp4",
-          "highlight": { "x": 16, "y": 28, "w": 360, "h": 64 },
+          "highlight": {
+            "x": 16,
+            "y": 28,
+            "w": 360,
+            "h": 64
+          },
           "pane": {
             "title": "html with badgeStyle: tint",
             "desc": "The quiet pill of the row badges."
+          }
+        }
+      ]
+    },
+    {
+      "name": "tuned",
+      "width": 640,
+      "height": 480,
+      "clipSeconds": 3,
+      "freeze": {
+        "at": 1.2
+      },
+      "sides": [
+        {
+          "capture": "../../../build/evidence-label-renderer/html-tint.mp4",
+          "highlight": {
+            "x": 16,
+            "y": 28,
+            "w": 360,
+            "h": 64
+          },
+          "pane": {
+            "title": "The default: tint",
+            "desc": "Accent at 8 %, a hairline, a dot."
+          }
+        },
+        {
+          "capture": "../../../build/evidence-label-renderer/html-custom.mp4",
+          "highlight": {
+            "x": 16,
+            "y": 28,
+            "w": 360,
+            "h": 64
+          },
+          "pane": {
+            "title": "badgeFill 0.16, no dot",
+            "desc": "badgeCase none keeps Before as written."
           }
         }
       ]
@@ -67,8 +136,8 @@
     "title": "What changed",
     "points": [
       "labels.renderer takes html (the default) or drawtext",
-      "drawtext hands the label and chip back to the layout",
-      "Row, column and caption labels stay html either way"
+      "The shells draw the tint pill by default; solid stays one key away",
+      "Eight badge keys tune the fill, hairline, dot, colour and type"
     ]
   }
 }

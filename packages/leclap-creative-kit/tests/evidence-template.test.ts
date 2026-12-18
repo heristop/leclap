@@ -499,7 +499,10 @@ describe('evidence template: the LeClap house look', () => {
     expect(compare.layout.panes[0]).not.toHaveProperty('chip');
     expect(compare.layout.panes[0].radius).toBe(0);
     expect(compare.layout.geometry).toMatchObject({ border: 1, borderColor: '#323337' });
-    expect(row.html).toContain('<span class="b before">BEFORE</span>');
+    // The tint pill, the default badge style of the evidence shells.
+    expect(row.html).toContain(
+      '<span class="b before"><i class="bf db"></i><i class="bo db"></i><i class="dot db"></i><span class="bt">BEFORE</span></span>'
+    );
     expect(row.html).toContain('data-motion="callout"');
     expect(row.motion.callout.opacity.map((key: Bag) => key.t)).toEqual([
       'cue:hold + 0.15',

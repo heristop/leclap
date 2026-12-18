@@ -27,6 +27,9 @@ import { testBuildDir } from './fixtures/build-dir';
 //
 // The pane pill and chip of the default placement became an html layer (before_pill, after_pill): the baselines that
 // draw them lost their panes' label and chip and gained those two layers, as the kit expands them, and nothing else.
+//
+// The shells draw the tint pill by default since 3.8.0: the contents set labels.badgeStyle solid, the look the
+// baselines drew, so the solid pills, row badges and legends still render frame for frame as they did.
 
 const execFileAsync = promisify(execFile);
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -46,6 +49,7 @@ const CONTENT: Bag = {
   intro: { headline: 'MAKE ADD TO CART OBVIOUS' },
   outro: { headline: 'REVIEW THE CART DRAWER', subtitle: 'Button contrast first, then focus in the drawer' },
   fps: 5,
+  labels: { badgeStyle: 'solid' },
   cards: { introDuration: 1, outroDuration: 1 },
   motion: { hold: 0.6 },
   viewports: [

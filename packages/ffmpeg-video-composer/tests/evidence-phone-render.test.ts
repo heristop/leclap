@@ -17,6 +17,8 @@ import { frameCount } from './fixtures/pixel-compare';
 // viewport (a column at the right of each phone, a heavy ring in the foreground colour, rounded panes) with the portrait
 // layout keys of `layout.portrait`. The fixture is a project file and a content file (tests/fixtures/evidence-phone/);
 // the captures are lavfi `testsrc2` clips made here.
+// Its project file keeps `labels.badgeStyle: solid`, the square badges this look was pinned with (the shells draw the
+// tint pill by default since 3.8.0).
 //
 // Duration, by the guide's formula (docs/evidence-video.md#duration), 30 fps, a 0.5 s fade at every boundary:
 //   intro 2 + desktop (clip 7.2 + hold 2.4) + phone (clip 7.12 + hold 2.4) + outro 1.5 - 0.5 x (4 sections - 1)

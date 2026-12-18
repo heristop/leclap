@@ -22,8 +22,10 @@
       ]
     },
     "muteSection": true,
-    "cardPosition": "160:132",
-    "cardSize": [960, 456],
+    "cardLeft": 160,
+    "cardTop": 132,
+    "cardWidth": 960,
+    "cardSize": ["{{ cardWidth }}", 456],
     "cardPadding": [40, 48],
     "cardRadius": 20,
     "cardBorder": 2,
@@ -33,10 +35,7 @@
       "delay": 0,
       "duration": 0.3
     },
-    "cardCamera": {
-      "preset": "push-in",
-      "amount": 0.04
-    },
+    "cardCamera": null,
     "titleSize": 44,
     "titleLeading": 52,
     "titleLines": 1,
@@ -139,8 +138,10 @@
   },
   "variants": {
     "portrait": {
-      "cardPosition": "40:320",
-      "cardSize": [640, 640],
+      "cardLeft": 40,
+      "cardTop": 320,
+      "cardWidth": 640,
+      "cardSize": ["{{ cardWidth }}", 640],
       "cardPadding": [36, 40],
       "titleSize": 40,
       "titleLeading": 48,
@@ -174,7 +175,7 @@
           "html": "<div class=\"card\">{{ titleItem.html }}<div class=\"rule\"></div><div class=\"list\">{{ pointItem1.html }}{{ pointItem2.html }}{{ pointItem3.html }}</div></div>",
           "css": "{{ styles.card }}",
           "options": {
-            "position": "{{ cardPosition }}",
+            "position": "{{ cardLeft }}:{{ cardTop }}",
             "motion": "{{ cardMotion }}"
           },
           "motion": {

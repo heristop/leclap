@@ -574,6 +574,13 @@
               ]
             }
           },
+          "labels": {
+            "badgeStyle": "tint"
+          },
+          "cardFrame": {
+            "left": 160,
+            "width": 960
+          },
           "fonts": [],
           "summary": null,
           "header": {
@@ -674,6 +681,14 @@
         "badges": "{{ evidence.labels.badges }}",
         "badgeStyle": "{{ evidence.labels.badgeStyle }}",
         "tintRadius": "{{ evidence.labels.badgeRadius }}",
+        "badgeFill": "{{ evidence.labels.badgeFill }}",
+        "badgeBorder": "{{ evidence.labels.badgeBorder }}",
+        "badgeBorderOpacity": "{{ evidence.labels.badgeBorderOpacity }}",
+        "badgeDot": "{{ evidence.labels.badgeDot }}",
+        "badgeText": "{{ evidence.labels.badgeText }}",
+        "badgePadding": "{{ evidence.labels.badgePadding }}",
+        "badgeCase": "{{ evidence.labels.badgeCase }}",
+        "badgeTracking": "{{ evidence.labels.badgeTracking }}",
         "chips": "{{ evidence.labels.chips }}",
         "beforeBadge": "{{ evidence.sides.before.badge }}",
         "afterBadge": "{{ evidence.sides.after.badge }}",
@@ -720,7 +735,9 @@
         "footer": "{{ evidence.cards.footer }}",
         "tag": "{{ evidence.cards.tag }}",
         "wordmarkAccent": "{{ evidence.cards.wordmarkAccent }}",
-        "accent": "{{ evidence.theme.accent }}"
+        "accent": "{{ evidence.theme.accent }}",
+        "cardLeft": "{{ evidence.cardFrame.left }}",
+        "cardWidth": "{{ evidence.cardFrame.width }}"
       }
     },
     {
@@ -760,7 +777,9 @@
             "bodyFont": "{{ evidence.theme.bodyFont }}",
             "headlineWeight": "{{ evidence.cards.headlineWeight }}",
             "summaryWeight": "{{ evidence.cards.summaryWeight }}",
-            "cornerMark": "{{ evidence.cornerMark }}"
+            "cornerMark": "{{ evidence.cornerMark }}",
+            "cardLeft": "{{ evidence.cardFrame.left }}",
+            "cardWidth": "{{ evidence.cardFrame.width }}"
           }
         },
         {
@@ -1039,6 +1058,14 @@
             "rowBadgeWidth": "{{ evidence.labels.badgeWidth }}",
             "badgeStyle": "{{ evidence.labels.badgeStyle }}",
             "badgeRadius": "{{ evidence.labels.badgeRadius }}",
+            "badgeFill": "{{ evidence.labels.badgeFill }}",
+            "badgeBorder": "{{ evidence.labels.badgeBorder }}",
+            "badgeBorderOpacity": "{{ evidence.labels.badgeBorderOpacity }}",
+            "badgeDot": "{{ evidence.labels.badgeDot }}",
+            "badgeText": "{{ evidence.labels.badgeText }}",
+            "badgePadding": "{{ evidence.labels.badgePadding }}",
+            "badgeCase": "{{ evidence.labels.badgeCase }}",
+            "badgeTracking": "{{ evidence.labels.badgeTracking }}",
             "labelRenderer": "{{ evidence.labels.renderer }}",
             "calloutWeight": "{{ evidence.callout.weight }}",
             "rowCalloutWeight": "{{ evidence.callout.weight }}",
@@ -1104,7 +1131,9 @@
         "bodyFont": "{{ evidence.theme.bodyFont }}",
         "monoFont": "{{ evidence.theme.monoFont }}",
         "fallbackFont": "{{ evidence.theme.fallbackFont }}",
-        "cornerMark": "{{ evidence.cornerMark }}"
+        "cornerMark": "{{ evidence.cornerMark }}",
+        "cardLeft": "{{ evidence.cardFrame.left }}",
+        "cardWidth": "{{ evidence.cardFrame.width }}"
       }
     },
     {
@@ -1155,7 +1184,9 @@
         "footer": "{{ evidence.cards.footer }}",
         "tag": "{{ evidence.cards.tag }}",
         "wordmarkAccent": "{{ evidence.cards.wordmarkAccent }}",
-        "accent": "{{ evidence.theme.accent }}"
+        "accent": "{{ evidence.theme.accent }}",
+        "cardLeft": "{{ evidence.cardFrame.left }}",
+        "cardWidth": "{{ evidence.cardFrame.width }}"
       }
     },
     {

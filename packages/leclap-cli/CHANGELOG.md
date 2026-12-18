@@ -7,9 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-17
+
 ### Changed
 
-- The published `schemas/evidence.config.schema.json` and `schemas/evidence.content.schema.json` take `labels.renderer` (`html` or `drawtext`) of the next `ffmpeg-video-composer`, which picks what draws the pane pill and chip, and say that the pane pill follows `theme.fallbackFont` with `html` only.
+- Needs `ffmpeg-video-composer` 3.8.0, which draws the BEFORE and AFTER pill and its chip above each evidence pane as an HTML layer: `labels.badgeStyle`, `labels.badgeRadius` and the fallback font reach them, and a chip too long for its line fails `html_text_overflow`. The range moves to `^3.8.0`, and the published `schemas/evidence.{config,content}.schema.json` say so.
+- The published `schemas/evidence.config.schema.json` and `schemas/evidence.content.schema.json` take `labels.renderer` (`html` or `drawtext`) of `ffmpeg-video-composer` 3.8.0, which picks what draws the pane pill and chip, and say that the pane pill follows `theme.fallbackFont` with `html` only.
 
 ## [0.11.0] - 2026-12-17
 

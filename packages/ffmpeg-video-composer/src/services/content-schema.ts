@@ -48,8 +48,13 @@ function listSchema(spec: FieldSpec): Json {
   };
 }
 
+// A section the content gives: its keys are the section schema's, which validation applies (core/fields/section-field.ts).
+const SECTION_SHAPE: Json = { type: 'object', properties: { type: { type: 'string' } }, required: ['type'] };
+
 function shapeOf(spec: FieldSpec): Json {
   if (spec.type === 'list') return listSchema(spec);
+
+  if (spec.type === 'section') return SECTION_SHAPE;
 
   if (spec.type === 'object') return objectSchema(spec.properties ?? {});
 

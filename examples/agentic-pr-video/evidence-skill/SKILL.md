@@ -30,8 +30,10 @@ to miss.
 compare (a brand-new screen or section, motion a side-by-side cannot show, a change whose before is
 empty), set `"mode": "walkthrough"` on the viewport with one `sides` entry and up to twelve timed
 `steps` (four reads best in a short clip) (`{ "at": <seconds>, "text": "<what to look at>" }`); a walkthrough ignores `freeze`, `slowmo` and
-`zoom`. Add a `synthesis` (`{ "title"?, "points": [one to three review points] }`) when the change is not
-obvious from the frames: it is drawn as a card before the outro. Keep the before/after stills in the
+`zoom`. The rest of the structure is yours: a `synthesis` (`{ "title"?, "points": [one to three review
+points] }`, a card before the outro) is optional, for when a recap helps the reviewer, and `sections`
+inserts more where you choose (`at`: `"intro"`, a viewport name or `"end"`), each a house `card`
+(`{ "title", "points"?, "body"? }`) or any template `section`. Keep the before/after stills in the
 description either way.
 
 ---

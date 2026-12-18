@@ -6,7 +6,18 @@ import { z } from 'zod';
 // The template's typed input contract (core/fields). Descriptions stay short: the web AI prompt embeds the
 // JSON schema under a tight size budget.
 
-export const FIELD_TYPES = ['text', 'color', 'url', 'media', 'number', 'enum', 'time', 'list', 'object'] as const;
+export const FIELD_TYPES = [
+  'text',
+  'color',
+  'url',
+  'media',
+  'number',
+  'enum',
+  'time',
+  'list',
+  'object',
+  'section',
+] as const;
 
 export const FIELD_NAME_PATTERN = /^\w+$/;
 
@@ -17,7 +28,7 @@ export const MAX_ITEMS_LIMIT = 64;
 const Translated = z.record(z.string(), z.string());
 
 export type FieldType = (typeof FIELD_TYPES)[number];
-export type ScalarFieldType = Exclude<FieldType, 'list' | 'object'>;
+export type ScalarFieldType = Exclude<FieldType, 'list' | 'object' | 'section'>;
 
 export interface FieldSpec {
   type: FieldType;

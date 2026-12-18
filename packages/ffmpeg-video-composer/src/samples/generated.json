@@ -25176,7 +25176,7 @@
       "assets": [],
       "effects": [],
       "setup": [
-        "Supply the declared fields (global.fields) as field values, in a content file for the CLI (leclap render <id> --content content.json) or as fields: ticket, summary, viewports, synthesis. The {{ project.* }} values come from leclap.config.json (project). Validate them with the template before rendering.",
+        "Supply the declared fields (global.fields) as field values, in a content file for the CLI (leclap render <id> --content content.json) or as fields: ticket, summary, viewports, synthesis, sections. The {{ project.* }} values come from leclap.config.json (project). Validate them with the template before rendering.",
         "Render with an available FFmpeg backend: Node/system FFmpeg, browser/WASM, or the on-device engine. Provide the fonts and media used by the descriptor."
       ]
     },
@@ -25671,6 +25671,59 @@
                 }
               }
             }
+          },
+          "sections": {
+            "type": "list",
+            "maxItems": 8,
+            "default": [],
+            "description": "Sections the author adds to the video, each at an anchor: a house card (card) or any template section (section). Optional, like the synthesis: the video is the intro card, the viewports, these sections where their anchors put them, the synthesis and the outro.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "text",
+                  "maxLength": 24,
+                  "default": "end",
+                  "description": "Where the entry goes: \"intro\" (right after the intro card), a viewport name (right after that viewport) or \"end\" (after the last viewport, before the outro; the default). Entries at one anchor keep their order; at \"end\" they come after the synthesis."
+                },
+                "card": {
+                  "type": "object",
+                  "description": "A house card, drawn like the synthesis card (its partial, frame and width): a title, then up to 3 points, or one point and a short body. Give a card or a section, not both.",
+                  "properties": {
+                    "title": {
+                      "type": "text",
+                      "maxLength": 40,
+                      "required": true
+                    },
+                    "points": {
+                      "type": "list",
+                      "maxItems": 3,
+                      "default": [],
+                      "items": {
+                        "type": "text",
+                        "maxLength": 90
+                      },
+                      "description": "Up to 3 numbered points, 90 characters each."
+                    },
+                    "body": {
+                      "type": "text",
+                      "maxLength": 140,
+                      "description": "A short paragraph under the points; with a body, one point at most."
+                    },
+                    "duration": {
+                      "type": "time",
+                      "min": 1,
+                      "max": 12,
+                      "description": "Seconds on screen; default max(3, 1.5 + 1.2 x points), 4.5 for a body alone."
+                    }
+                  }
+                },
+                "section": {
+                  "type": "section",
+                  "description": "Any LeClap template section (a color_background with a titleCard, an image_background, a video, html inputs), inserted as written with the shell transition and validated by the engine section schema. Files are relative to the content file and inside the project; no remote url, no partial, no placeholder. Give it a name."
+                }
+              }
+            }
           }
         },
         "scopes": {
@@ -25997,6 +26050,53 @@
             "cardLeft": "{{ evidence.cardFrame.left }}",
             "cardWidth": "{{ evidence.cardFrame.width }}"
           }
+        },
+        {
+          "$when": "sections.0",
+          "type": "partial",
+          "prefix": "section{{ entry.index }}_",
+          "repeat": {
+            "over": "sections",
+            "as": "entry"
+          },
+          "sections": [
+            {
+              "$when": [
+                "entry.at=intro",
+                "entry.card"
+              ],
+              "type": "partial",
+              "ref": "evidence-synthesis",
+              "variables": {
+                "title": "{{ entry.card.title }}",
+                "points": "{{ entry.card.points }}",
+                "body": "{{ entry.card.body }}",
+                "seconds": "{{ entry.card.duration }}",
+                "sectionName": "card",
+                "card": "{{ evidence.theme.card }}",
+                "hairline": "{{ evidence.theme.hairline }}",
+                "surface": "{{ evidence.theme.surface }}",
+                "ink": "{{ evidence.theme.ink }}",
+                "inkSubtle": "{{ evidence.theme.inkSubtle }}",
+                "neutral": "{{ evidence.theme.neutral }}",
+                "onAccent": "{{ evidence.theme.onAccent }}",
+                "displayFont": "{{ evidence.theme.displayFont }}",
+                "bodyFont": "{{ evidence.theme.bodyFont }}",
+                "monoFont": "{{ evidence.theme.monoFont }}",
+                "fallbackFont": "{{ evidence.theme.fallbackFont }}",
+                "cornerMark": "{{ evidence.cornerMark }}",
+                "cardLeft": "{{ evidence.cardFrame.left }}",
+                "cardWidth": "{{ evidence.cardFrame.width }}"
+              }
+            },
+            {
+              "$when": [
+                "entry.at=intro",
+                "entry.section"
+              ],
+              "$section": "entry.section"
+            }
+          ]
         },
         {
           "type": "partial",
@@ -26383,6 +26483,53 @@
                 "productColor": "{{ evidence.header.productColor }}",
                 "headerXY": "{{ evidence.header.position }}"
               }
+            },
+            {
+              "$when": "sections.0",
+              "type": "partial",
+              "prefix": "_section{{ entry.index }}_",
+              "repeat": {
+                "over": "sections",
+                "as": "entry"
+              },
+              "sections": [
+                {
+                  "$when": [
+                    "entry.at={{ item.name }}",
+                    "entry.card"
+                  ],
+                  "type": "partial",
+                  "ref": "evidence-synthesis",
+                  "variables": {
+                    "title": "{{ entry.card.title }}",
+                    "points": "{{ entry.card.points }}",
+                    "body": "{{ entry.card.body }}",
+                    "seconds": "{{ entry.card.duration }}",
+                    "sectionName": "card",
+                    "card": "{{ evidence.theme.card }}",
+                    "hairline": "{{ evidence.theme.hairline }}",
+                    "surface": "{{ evidence.theme.surface }}",
+                    "ink": "{{ evidence.theme.ink }}",
+                    "inkSubtle": "{{ evidence.theme.inkSubtle }}",
+                    "neutral": "{{ evidence.theme.neutral }}",
+                    "onAccent": "{{ evidence.theme.onAccent }}",
+                    "displayFont": "{{ evidence.theme.displayFont }}",
+                    "bodyFont": "{{ evidence.theme.bodyFont }}",
+                    "monoFont": "{{ evidence.theme.monoFont }}",
+                    "fallbackFont": "{{ evidence.theme.fallbackFont }}",
+                    "cornerMark": "{{ evidence.cornerMark }}",
+                    "cardLeft": "{{ evidence.cardFrame.left }}",
+                    "cardWidth": "{{ evidence.cardFrame.width }}"
+                  }
+                },
+                {
+                  "$when": [
+                    "entry.at={{ item.name }}",
+                    "entry.section"
+                  ],
+                  "$section": "entry.section"
+                }
+              ]
             }
           ]
         },
@@ -26410,6 +26557,53 @@
             "cardLeft": "{{ evidence.cardFrame.left }}",
             "cardWidth": "{{ evidence.cardFrame.width }}"
           }
+        },
+        {
+          "$when": "sections.0",
+          "type": "partial",
+          "prefix": "section{{ entry.index }}_",
+          "repeat": {
+            "over": "sections",
+            "as": "entry"
+          },
+          "sections": [
+            {
+              "$when": [
+                "entry.at=end",
+                "entry.card"
+              ],
+              "type": "partial",
+              "ref": "evidence-synthesis",
+              "variables": {
+                "title": "{{ entry.card.title }}",
+                "points": "{{ entry.card.points }}",
+                "body": "{{ entry.card.body }}",
+                "seconds": "{{ entry.card.duration }}",
+                "sectionName": "card",
+                "card": "{{ evidence.theme.card }}",
+                "hairline": "{{ evidence.theme.hairline }}",
+                "surface": "{{ evidence.theme.surface }}",
+                "ink": "{{ evidence.theme.ink }}",
+                "inkSubtle": "{{ evidence.theme.inkSubtle }}",
+                "neutral": "{{ evidence.theme.neutral }}",
+                "onAccent": "{{ evidence.theme.onAccent }}",
+                "displayFont": "{{ evidence.theme.displayFont }}",
+                "bodyFont": "{{ evidence.theme.bodyFont }}",
+                "monoFont": "{{ evidence.theme.monoFont }}",
+                "fallbackFont": "{{ evidence.theme.fallbackFont }}",
+                "cornerMark": "{{ evidence.cornerMark }}",
+                "cardLeft": "{{ evidence.cardFrame.left }}",
+                "cardWidth": "{{ evidence.cardFrame.width }}"
+              }
+            },
+            {
+              "$when": [
+                "entry.at=end",
+                "entry.section"
+              ],
+              "$section": "entry.section"
+            }
+          ]
         },
         {
           "type": "partial",
@@ -31197,7 +31391,7 @@
         },
         {
           "id": "evidence-synthesis",
-          "description": "Synthesis card: closes an evidence video with its title (\"In short\") and up to 3 points as a numbered list, each fading in 0.4 s after the one before. One card in the house card style of the cards partial (card, hairline, theme, fonts, cornerMark); it lasts max(3, 1.5 + 1.2 × points) seconds. title is 40 characters at most and each point 90. variant \"portrait\" is the 720x1280 frame. cornerMark takes null. Only the first three points are drawn; the template field caps the list.",
+          "description": "Synthesis card: sums an evidence video up with its title (\"In short\") and up to 3 points as a numbered list, each fading in 0.4 s after the one before, and an optional short body paragraph (body) under them. The evidence shells also draw the cards of the content's sections with it. One card in the house card style of the cards partial (card, hairline, theme, fonts, cornerMark); it lasts max(3, 1.5 + 1.2 × points) seconds, 4.5 with a body and no second point, or seconds when given. sectionName names the section. title is 40 characters at most, each point 90 and the body 140. variant \"portrait\" is the 720x1280 frame. cornerMark takes null. Only the first three points are drawn; the template field caps the list.",
           "escape": true,
           "variables": {
             "title": "In short",
@@ -31205,14 +31399,40 @@
               "The change in one sentence",
               "What to check first"
             ],
+            "body": null,
+            "seconds": null,
+            "sectionName": "evidence_synthesis",
             "pointAt": [
               0.6,
               1,
               1.4
             ],
             "pointFade": 0.3,
+            "bodyAt": {
+              "$first": [
+                {
+                  "$when": "points.2",
+                  "value": 1.8
+                },
+                {
+                  "$when": "points.1",
+                  "value": 1.4
+                },
+                {
+                  "$when": "points.0",
+                  "value": 1
+                },
+                {
+                  "value": 0.6
+                }
+              ]
+            },
             "duration": {
               "$first": [
+                {
+                  "$when": "seconds",
+                  "value": "{{ seconds }}"
+                },
                 {
                   "$when": "points.2",
                   "value": 5.1
@@ -31220,6 +31440,10 @@
                 {
                   "$when": "points.1",
                   "value": 3.9
+                },
+                {
+                  "$when": "body",
+                  "value": 4.5
                 },
                 {
                   "value": 3
@@ -31254,6 +31478,9 @@
             "pointLeading": 36,
             "pointLines": 2,
             "pointGap": 18,
+            "bodySize": 26,
+            "bodyLeading": 34,
+            "bodyLines": 3,
             "numberWidth": 44,
             "numberSize": 20,
             "headlineWeight": 500,
@@ -31294,6 +31521,10 @@
             "styles": {
               "card": ".card { display: flex; flex-direction: column; justify-content: space-between; width: {{ cardSize.0 }}px; height: {{ cardSize.1 }}px; padding: {{ cardPadding.0 }}px {{ cardPadding.1 }}px; background-color: {{ card }}; border: {{ cardBorder }}px solid {{ hairline }}; border-radius: {{ cardRadius }}px } .title { margin: 0 0 20px; font: {{ headlineWeight }} {{ titleSize }}px {{ displayFont }}{{ fallbackStack.css }}; line-height: {{ titleLeading }}px; letter-spacing: {{ headlineSpacing }}px; color: {{ ink }}; line-clamp: {{ titleLines }} } .rule { height: {{ ruleHeight }}px; background-color: {{ hairline }} } .list { display: flex; flex-direction: column; justify-content: center; flex-grow: 1; gap: {{ pointGap }}px } .pt { display: flex; align-items: flex-start; gap: 16px } .nm { width: {{ numberWidth }}px; padding-top: 8px; font: {{ metaWeight }} {{ numberSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ neutral }} } .tx { margin: 0; font: {{ summaryWeight }} {{ pointSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ pointLeading }}px; color: {{ ink }}; line-clamp: {{ pointLines }} }"
             },
+            "bodyStyle": {
+              "$when": "body",
+              "css": " .bd { margin: 0; font: {{ summaryWeight }} {{ bodySize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ bodyLeading }}px; color: {{ inkSubtle }}; line-clamp: {{ bodyLines }} }"
+            },
             "titleItem": {
               "$when": "title",
               "html": "<p class=\"title\">{{ title }}</p>"
@@ -31309,6 +31540,10 @@
             "pointItem3": {
               "$when": "points.2",
               "html": "<div class=\"pt\" data-motion=\"p3\"><span class=\"nm\">3</span><p class=\"tx\">{{ points.2 }}</p></div>"
+            },
+            "bodyItem": {
+              "$when": "body",
+              "html": "<p class=\"bd\" data-motion=\"bd\">{{ body }}</p>"
             },
             "pointMotion1": {
               "$when": "points.0",
@@ -31348,6 +31583,19 @@
                   "v": 1
                 }
               ]
+            },
+            "bodyMotion": {
+              "$when": "body",
+              "opacity": [
+                {
+                  "t": "{{ bodyAt.value }}",
+                  "v": 0
+                },
+                {
+                  "t": "+{{ pointFade }}",
+                  "v": 1
+                }
+              ]
             }
           },
           "variants": {
@@ -31373,7 +31621,8 @@
               "frameSize": [
                 720,
                 1280
-              ]
+              ],
+              "bodyLines": 4
             }
           },
           "jobs": [
@@ -31383,7 +31632,7 @@
           "avoidWhen": "There is nothing to add to the headline and the summary of the cards.",
           "sections": [
             {
-              "name": "evidence_synthesis",
+              "name": "{{ sectionName }}",
               "type": "color_background",
               "options": {
                 "duration": "{{ duration.value }}",
@@ -31397,8 +31646,8 @@
                   "type": "html",
                   "width": "{{ cardSize.0 }}",
                   "height": "{{ cardSize.1 }}",
-                  "html": "<div class=\"card\">{{ titleItem.html }}<div class=\"rule\"></div><div class=\"list\">{{ pointItem1.html }}{{ pointItem2.html }}{{ pointItem3.html }}</div></div>",
-                  "css": "{{ styles.card }}",
+                  "html": "<div class=\"card\">{{ titleItem.html }}<div class=\"rule\"></div><div class=\"list\">{{ pointItem1.html }}{{ pointItem2.html }}{{ pointItem3.html }}{{ bodyItem.html }}</div></div>",
+                  "css": "{{ styles.card }}{{ bodyStyle.css }}",
                   "options": {
                     "position": "{{ cardLeft }}:{{ cardTop }}",
                     "motion": "{{ cardMotion }}"
@@ -31406,7 +31655,8 @@
                   "motion": {
                     "p1": "{{ pointMotion1 }}",
                     "p2": "{{ pointMotion2 }}",
-                    "p3": "{{ pointMotion3 }}"
+                    "p3": "{{ pointMotion3 }}",
+                    "bd": "{{ bodyMotion }}"
                   }
                 }
               ],
@@ -33486,7 +33736,7 @@
       "assets": [],
       "effects": [],
       "setup": [
-        "Supply the declared fields (global.fields) as field values, in a content file for the CLI (leclap render <id> --content content.json) or as fields: ticket, summary, viewports, synthesis. The {{ project.* }} values come from leclap.config.json (project). Validate them with the template before rendering.",
+        "Supply the declared fields (global.fields) as field values, in a content file for the CLI (leclap render <id> --content content.json) or as fields: ticket, summary, viewports, synthesis, sections. The {{ project.* }} values come from leclap.config.json (project). Validate them with the template before rendering.",
         "Render with an available FFmpeg backend: Node/system FFmpeg, browser/WASM, or the on-device engine. Provide the fonts and media used by the descriptor."
       ]
     },
@@ -33980,6 +34230,59 @@
                 }
               }
             }
+          },
+          "sections": {
+            "type": "list",
+            "maxItems": 8,
+            "default": [],
+            "description": "Sections the author adds to the video, each at an anchor: a house card (card) or any template section (section). Optional, like the synthesis: the video is the intro card, the viewports, these sections where their anchors put them, the synthesis and the outro.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "text",
+                  "maxLength": 24,
+                  "default": "end",
+                  "description": "Where the entry goes: \"intro\" (right after the intro card), a viewport name (right after that viewport) or \"end\" (after the last viewport, before the outro; the default). Entries at one anchor keep their order; at \"end\" they come after the synthesis."
+                },
+                "card": {
+                  "type": "object",
+                  "description": "A house card, drawn like the synthesis card (its partial, frame and width): a title, then up to 3 points, or one point and a short body. Give a card or a section, not both.",
+                  "properties": {
+                    "title": {
+                      "type": "text",
+                      "maxLength": 40,
+                      "required": true
+                    },
+                    "points": {
+                      "type": "list",
+                      "maxItems": 3,
+                      "default": [],
+                      "items": {
+                        "type": "text",
+                        "maxLength": 90
+                      },
+                      "description": "Up to 3 numbered points, 90 characters each."
+                    },
+                    "body": {
+                      "type": "text",
+                      "maxLength": 140,
+                      "description": "A short paragraph under the points; with a body, one point at most."
+                    },
+                    "duration": {
+                      "type": "time",
+                      "min": 1,
+                      "max": 12,
+                      "description": "Seconds on screen; default max(3, 1.5 + 1.2 x points), 4.5 for a body alone."
+                    }
+                  }
+                },
+                "section": {
+                  "type": "section",
+                  "description": "Any LeClap template section (a color_background with a titleCard, an image_background, a video, html inputs), inserted as written with the shell transition and validated by the engine section schema. Files are relative to the content file and inside the project; no remote url, no partial, no placeholder. Give it a name."
+                }
+              }
+            }
           }
         },
         "scopes": {
@@ -34306,6 +34609,53 @@
             "cardLeft": "{{ evidence.cardFrame.left }}",
             "cardWidth": "{{ evidence.cardFrame.width }}"
           }
+        },
+        {
+          "$when": "sections.0",
+          "type": "partial",
+          "prefix": "section{{ entry.index }}_",
+          "repeat": {
+            "over": "sections",
+            "as": "entry"
+          },
+          "sections": [
+            {
+              "$when": [
+                "entry.at=intro",
+                "entry.card"
+              ],
+              "type": "partial",
+              "ref": "evidence-synthesis",
+              "variables": {
+                "title": "{{ entry.card.title }}",
+                "points": "{{ entry.card.points }}",
+                "body": "{{ entry.card.body }}",
+                "seconds": "{{ entry.card.duration }}",
+                "sectionName": "card",
+                "card": "{{ evidence.theme.card }}",
+                "hairline": "{{ evidence.theme.hairline }}",
+                "surface": "{{ evidence.theme.surface }}",
+                "ink": "{{ evidence.theme.ink }}",
+                "inkSubtle": "{{ evidence.theme.inkSubtle }}",
+                "neutral": "{{ evidence.theme.neutral }}",
+                "onAccent": "{{ evidence.theme.onAccent }}",
+                "displayFont": "{{ evidence.theme.displayFont }}",
+                "bodyFont": "{{ evidence.theme.bodyFont }}",
+                "monoFont": "{{ evidence.theme.monoFont }}",
+                "fallbackFont": "{{ evidence.theme.fallbackFont }}",
+                "cornerMark": "{{ evidence.cornerMark }}",
+                "cardLeft": "{{ evidence.cardFrame.left }}",
+                "cardWidth": "{{ evidence.cardFrame.width }}"
+              }
+            },
+            {
+              "$when": [
+                "entry.at=intro",
+                "entry.section"
+              ],
+              "$section": "entry.section"
+            }
+          ]
         },
         {
           "type": "partial",
@@ -34692,6 +35042,53 @@
                 "productColor": "{{ evidence.header.productColor }}",
                 "headerXY": "{{ evidence.header.position }}"
               }
+            },
+            {
+              "$when": "sections.0",
+              "type": "partial",
+              "prefix": "_section{{ entry.index }}_",
+              "repeat": {
+                "over": "sections",
+                "as": "entry"
+              },
+              "sections": [
+                {
+                  "$when": [
+                    "entry.at={{ item.name }}",
+                    "entry.card"
+                  ],
+                  "type": "partial",
+                  "ref": "evidence-synthesis",
+                  "variables": {
+                    "title": "{{ entry.card.title }}",
+                    "points": "{{ entry.card.points }}",
+                    "body": "{{ entry.card.body }}",
+                    "seconds": "{{ entry.card.duration }}",
+                    "sectionName": "card",
+                    "card": "{{ evidence.theme.card }}",
+                    "hairline": "{{ evidence.theme.hairline }}",
+                    "surface": "{{ evidence.theme.surface }}",
+                    "ink": "{{ evidence.theme.ink }}",
+                    "inkSubtle": "{{ evidence.theme.inkSubtle }}",
+                    "neutral": "{{ evidence.theme.neutral }}",
+                    "onAccent": "{{ evidence.theme.onAccent }}",
+                    "displayFont": "{{ evidence.theme.displayFont }}",
+                    "bodyFont": "{{ evidence.theme.bodyFont }}",
+                    "monoFont": "{{ evidence.theme.monoFont }}",
+                    "fallbackFont": "{{ evidence.theme.fallbackFont }}",
+                    "cornerMark": "{{ evidence.cornerMark }}",
+                    "cardLeft": "{{ evidence.cardFrame.left }}",
+                    "cardWidth": "{{ evidence.cardFrame.width }}"
+                  }
+                },
+                {
+                  "$when": [
+                    "entry.at={{ item.name }}",
+                    "entry.section"
+                  ],
+                  "$section": "entry.section"
+                }
+              ]
             }
           ]
         },
@@ -34719,6 +35116,53 @@
             "cardLeft": "{{ evidence.cardFrame.left }}",
             "cardWidth": "{{ evidence.cardFrame.width }}"
           }
+        },
+        {
+          "$when": "sections.0",
+          "type": "partial",
+          "prefix": "section{{ entry.index }}_",
+          "repeat": {
+            "over": "sections",
+            "as": "entry"
+          },
+          "sections": [
+            {
+              "$when": [
+                "entry.at=end",
+                "entry.card"
+              ],
+              "type": "partial",
+              "ref": "evidence-synthesis",
+              "variables": {
+                "title": "{{ entry.card.title }}",
+                "points": "{{ entry.card.points }}",
+                "body": "{{ entry.card.body }}",
+                "seconds": "{{ entry.card.duration }}",
+                "sectionName": "card",
+                "card": "{{ evidence.theme.card }}",
+                "hairline": "{{ evidence.theme.hairline }}",
+                "surface": "{{ evidence.theme.surface }}",
+                "ink": "{{ evidence.theme.ink }}",
+                "inkSubtle": "{{ evidence.theme.inkSubtle }}",
+                "neutral": "{{ evidence.theme.neutral }}",
+                "onAccent": "{{ evidence.theme.onAccent }}",
+                "displayFont": "{{ evidence.theme.displayFont }}",
+                "bodyFont": "{{ evidence.theme.bodyFont }}",
+                "monoFont": "{{ evidence.theme.monoFont }}",
+                "fallbackFont": "{{ evidence.theme.fallbackFont }}",
+                "cornerMark": "{{ evidence.cornerMark }}",
+                "cardLeft": "{{ evidence.cardFrame.left }}",
+                "cardWidth": "{{ evidence.cardFrame.width }}"
+              }
+            },
+            {
+              "$when": [
+                "entry.at=end",
+                "entry.section"
+              ],
+              "$section": "entry.section"
+            }
+          ]
         },
         {
           "type": "partial",
@@ -39506,7 +39950,7 @@
         },
         {
           "id": "evidence-synthesis",
-          "description": "Synthesis card: closes an evidence video with its title (\"In short\") and up to 3 points as a numbered list, each fading in 0.4 s after the one before. One card in the house card style of the cards partial (card, hairline, theme, fonts, cornerMark); it lasts max(3, 1.5 + 1.2 × points) seconds. title is 40 characters at most and each point 90. variant \"portrait\" is the 720x1280 frame. cornerMark takes null. Only the first three points are drawn; the template field caps the list.",
+          "description": "Synthesis card: sums an evidence video up with its title (\"In short\") and up to 3 points as a numbered list, each fading in 0.4 s after the one before, and an optional short body paragraph (body) under them. The evidence shells also draw the cards of the content's sections with it. One card in the house card style of the cards partial (card, hairline, theme, fonts, cornerMark); it lasts max(3, 1.5 + 1.2 × points) seconds, 4.5 with a body and no second point, or seconds when given. sectionName names the section. title is 40 characters at most, each point 90 and the body 140. variant \"portrait\" is the 720x1280 frame. cornerMark takes null. Only the first three points are drawn; the template field caps the list.",
           "escape": true,
           "variables": {
             "title": "In short",
@@ -39514,14 +39958,40 @@
               "The change in one sentence",
               "What to check first"
             ],
+            "body": null,
+            "seconds": null,
+            "sectionName": "evidence_synthesis",
             "pointAt": [
               0.6,
               1,
               1.4
             ],
             "pointFade": 0.3,
+            "bodyAt": {
+              "$first": [
+                {
+                  "$when": "points.2",
+                  "value": 1.8
+                },
+                {
+                  "$when": "points.1",
+                  "value": 1.4
+                },
+                {
+                  "$when": "points.0",
+                  "value": 1
+                },
+                {
+                  "value": 0.6
+                }
+              ]
+            },
             "duration": {
               "$first": [
+                {
+                  "$when": "seconds",
+                  "value": "{{ seconds }}"
+                },
                 {
                   "$when": "points.2",
                   "value": 5.1
@@ -39529,6 +39999,10 @@
                 {
                   "$when": "points.1",
                   "value": 3.9
+                },
+                {
+                  "$when": "body",
+                  "value": 4.5
                 },
                 {
                   "value": 3
@@ -39563,6 +40037,9 @@
             "pointLeading": 36,
             "pointLines": 2,
             "pointGap": 18,
+            "bodySize": 26,
+            "bodyLeading": 34,
+            "bodyLines": 3,
             "numberWidth": 44,
             "numberSize": 20,
             "headlineWeight": 500,
@@ -39603,6 +40080,10 @@
             "styles": {
               "card": ".card { display: flex; flex-direction: column; justify-content: space-between; width: {{ cardSize.0 }}px; height: {{ cardSize.1 }}px; padding: {{ cardPadding.0 }}px {{ cardPadding.1 }}px; background-color: {{ card }}; border: {{ cardBorder }}px solid {{ hairline }}; border-radius: {{ cardRadius }}px } .title { margin: 0 0 20px; font: {{ headlineWeight }} {{ titleSize }}px {{ displayFont }}{{ fallbackStack.css }}; line-height: {{ titleLeading }}px; letter-spacing: {{ headlineSpacing }}px; color: {{ ink }}; line-clamp: {{ titleLines }} } .rule { height: {{ ruleHeight }}px; background-color: {{ hairline }} } .list { display: flex; flex-direction: column; justify-content: center; flex-grow: 1; gap: {{ pointGap }}px } .pt { display: flex; align-items: flex-start; gap: 16px } .nm { width: {{ numberWidth }}px; padding-top: 8px; font: {{ metaWeight }} {{ numberSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ neutral }} } .tx { margin: 0; font: {{ summaryWeight }} {{ pointSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ pointLeading }}px; color: {{ ink }}; line-clamp: {{ pointLines }} }"
             },
+            "bodyStyle": {
+              "$when": "body",
+              "css": " .bd { margin: 0; font: {{ summaryWeight }} {{ bodySize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ bodyLeading }}px; color: {{ inkSubtle }}; line-clamp: {{ bodyLines }} }"
+            },
             "titleItem": {
               "$when": "title",
               "html": "<p class=\"title\">{{ title }}</p>"
@@ -39618,6 +40099,10 @@
             "pointItem3": {
               "$when": "points.2",
               "html": "<div class=\"pt\" data-motion=\"p3\"><span class=\"nm\">3</span><p class=\"tx\">{{ points.2 }}</p></div>"
+            },
+            "bodyItem": {
+              "$when": "body",
+              "html": "<p class=\"bd\" data-motion=\"bd\">{{ body }}</p>"
             },
             "pointMotion1": {
               "$when": "points.0",
@@ -39657,6 +40142,19 @@
                   "v": 1
                 }
               ]
+            },
+            "bodyMotion": {
+              "$when": "body",
+              "opacity": [
+                {
+                  "t": "{{ bodyAt.value }}",
+                  "v": 0
+                },
+                {
+                  "t": "+{{ pointFade }}",
+                  "v": 1
+                }
+              ]
             }
           },
           "variants": {
@@ -39682,7 +40180,8 @@
               "frameSize": [
                 720,
                 1280
-              ]
+              ],
+              "bodyLines": 4
             }
           },
           "jobs": [
@@ -39692,7 +40191,7 @@
           "avoidWhen": "There is nothing to add to the headline and the summary of the cards.",
           "sections": [
             {
-              "name": "evidence_synthesis",
+              "name": "{{ sectionName }}",
               "type": "color_background",
               "options": {
                 "duration": "{{ duration.value }}",
@@ -39706,8 +40205,8 @@
                   "type": "html",
                   "width": "{{ cardSize.0 }}",
                   "height": "{{ cardSize.1 }}",
-                  "html": "<div class=\"card\">{{ titleItem.html }}<div class=\"rule\"></div><div class=\"list\">{{ pointItem1.html }}{{ pointItem2.html }}{{ pointItem3.html }}</div></div>",
-                  "css": "{{ styles.card }}",
+                  "html": "<div class=\"card\">{{ titleItem.html }}<div class=\"rule\"></div><div class=\"list\">{{ pointItem1.html }}{{ pointItem2.html }}{{ pointItem3.html }}{{ bodyItem.html }}</div></div>",
+                  "css": "{{ styles.card }}{{ bodyStyle.css }}",
                   "options": {
                     "position": "{{ cardLeft }}:{{ cardTop }}",
                     "motion": "{{ cardMotion }}"
@@ -39715,7 +40214,8 @@
                   "motion": {
                     "p1": "{{ pointMotion1 }}",
                     "p2": "{{ pointMotion2 }}",
-                    "p3": "{{ pointMotion3 }}"
+                    "p3": "{{ pointMotion3 }}",
+                    "bd": "{{ bodyMotion }}"
                   }
                 }
               ],
@@ -41796,12 +42296,12 @@
         {
           "kind": "font",
           "reference": "Oswald",
-          "path": "sections[2].layout.labels.font"
+          "path": "sections[3].layout.labels.font"
         }
       ],
       "effects": [],
       "setup": [
-        "Supply the declared fields (global.fields) as field values, in a content file for the CLI (leclap render <id> --content content.json) or as fields: ticket, summary, viewports, synthesis. The {{ project.* }} values come from leclap.config.json (project). Validate them with the template before rendering.",
+        "Supply the declared fields (global.fields) as field values, in a content file for the CLI (leclap render <id> --content content.json) or as fields: ticket, summary, viewports, synthesis, sections. The {{ project.* }} values come from leclap.config.json (project). Validate them with the template before rendering.",
         "Preview media is not included. Supply or replace the listed authored asset references; relative references remain unchanged and must resolve in your configured assets/media directory.",
         "Render with an available FFmpeg backend: Node/system FFmpeg, browser/WASM, or the on-device engine. Provide the fonts and media used by the descriptor."
       ]
@@ -42296,6 +42796,59 @@
                 }
               }
             }
+          },
+          "sections": {
+            "type": "list",
+            "maxItems": 8,
+            "default": [],
+            "description": "Sections the author adds to the video, each at an anchor: a house card (card) or any template section (section). Optional, like the synthesis: the video is the intro card, the viewports, these sections where their anchors put them, the synthesis and the outro.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "text",
+                  "maxLength": 24,
+                  "default": "end",
+                  "description": "Where the entry goes: \"intro\" (right after the intro card), a viewport name (right after that viewport) or \"end\" (after the last viewport, before the outro; the default). Entries at one anchor keep their order; at \"end\" they come after the synthesis."
+                },
+                "card": {
+                  "type": "object",
+                  "description": "A house card, drawn like the synthesis card (its partial, frame and width): a title, then up to 3 points, or one point and a short body. Give a card or a section, not both.",
+                  "properties": {
+                    "title": {
+                      "type": "text",
+                      "maxLength": 40,
+                      "required": true
+                    },
+                    "points": {
+                      "type": "list",
+                      "maxItems": 3,
+                      "default": [],
+                      "items": {
+                        "type": "text",
+                        "maxLength": 90
+                      },
+                      "description": "Up to 3 numbered points, 90 characters each."
+                    },
+                    "body": {
+                      "type": "text",
+                      "maxLength": 140,
+                      "description": "A short paragraph under the points; with a body, one point at most."
+                    },
+                    "duration": {
+                      "type": "time",
+                      "min": 1,
+                      "max": 12,
+                      "description": "Seconds on screen; default max(3, 1.5 + 1.2 x points), 4.5 for a body alone."
+                    }
+                  }
+                },
+                "section": {
+                  "type": "section",
+                  "description": "Any LeClap template section (a color_background with a titleCard, an image_background, a video, html inputs), inserted as written with the shell transition and validated by the engine section schema. Files are relative to the content file and inside the project; no remote url, no partial, no placeholder. Give it a name."
+                }
+              }
+            }
           }
         },
         "scopes": {
@@ -42662,6 +43215,53 @@
             "cardLeft": "{{ evidence.cardFrame.left }}",
             "cardWidth": "{{ evidence.cardFrame.width }}"
           }
+        },
+        {
+          "$when": "sections.0",
+          "type": "partial",
+          "prefix": "section{{ entry.index }}_",
+          "repeat": {
+            "over": "sections",
+            "as": "entry"
+          },
+          "sections": [
+            {
+              "$when": [
+                "entry.at=intro",
+                "entry.card"
+              ],
+              "type": "partial",
+              "ref": "evidence-synthesis",
+              "variables": {
+                "title": "{{ entry.card.title }}",
+                "points": "{{ entry.card.points }}",
+                "body": "{{ entry.card.body }}",
+                "seconds": "{{ entry.card.duration }}",
+                "sectionName": "card",
+                "card": "{{ evidence.theme.card }}",
+                "hairline": "{{ evidence.theme.hairline }}",
+                "surface": "{{ evidence.theme.surface }}",
+                "ink": "{{ evidence.theme.ink }}",
+                "inkSubtle": "{{ evidence.theme.inkSubtle }}",
+                "neutral": "{{ evidence.theme.neutral }}",
+                "onAccent": "{{ evidence.theme.onAccent }}",
+                "displayFont": "{{ evidence.theme.displayFont }}",
+                "bodyFont": "{{ evidence.theme.bodyFont }}",
+                "monoFont": "{{ evidence.theme.monoFont }}",
+                "fallbackFont": "{{ evidence.theme.fallbackFont }}",
+                "cornerMark": "{{ evidence.cornerMark }}",
+                "cardLeft": "{{ evidence.cardFrame.left }}",
+                "cardWidth": "{{ evidence.cardFrame.width }}"
+              }
+            },
+            {
+              "$when": [
+                "entry.at=intro",
+                "entry.section"
+              ],
+              "$section": "entry.section"
+            }
+          ]
         },
         {
           "type": "partial",
@@ -43048,6 +43648,53 @@
                 "productColor": "{{ evidence.header.productColor }}",
                 "headerXY": "{{ evidence.header.position }}"
               }
+            },
+            {
+              "$when": "sections.0",
+              "type": "partial",
+              "prefix": "_section{{ entry.index }}_",
+              "repeat": {
+                "over": "sections",
+                "as": "entry"
+              },
+              "sections": [
+                {
+                  "$when": [
+                    "entry.at={{ item.name }}",
+                    "entry.card"
+                  ],
+                  "type": "partial",
+                  "ref": "evidence-synthesis",
+                  "variables": {
+                    "title": "{{ entry.card.title }}",
+                    "points": "{{ entry.card.points }}",
+                    "body": "{{ entry.card.body }}",
+                    "seconds": "{{ entry.card.duration }}",
+                    "sectionName": "card",
+                    "card": "{{ evidence.theme.card }}",
+                    "hairline": "{{ evidence.theme.hairline }}",
+                    "surface": "{{ evidence.theme.surface }}",
+                    "ink": "{{ evidence.theme.ink }}",
+                    "inkSubtle": "{{ evidence.theme.inkSubtle }}",
+                    "neutral": "{{ evidence.theme.neutral }}",
+                    "onAccent": "{{ evidence.theme.onAccent }}",
+                    "displayFont": "{{ evidence.theme.displayFont }}",
+                    "bodyFont": "{{ evidence.theme.bodyFont }}",
+                    "monoFont": "{{ evidence.theme.monoFont }}",
+                    "fallbackFont": "{{ evidence.theme.fallbackFont }}",
+                    "cornerMark": "{{ evidence.cornerMark }}",
+                    "cardLeft": "{{ evidence.cardFrame.left }}",
+                    "cardWidth": "{{ evidence.cardFrame.width }}"
+                  }
+                },
+                {
+                  "$when": [
+                    "entry.at={{ item.name }}",
+                    "entry.section"
+                  ],
+                  "$section": "entry.section"
+                }
+              ]
             }
           ]
         },
@@ -43075,6 +43722,53 @@
             "cardLeft": "{{ evidence.cardFrame.left }}",
             "cardWidth": "{{ evidence.cardFrame.width }}"
           }
+        },
+        {
+          "$when": "sections.0",
+          "type": "partial",
+          "prefix": "section{{ entry.index }}_",
+          "repeat": {
+            "over": "sections",
+            "as": "entry"
+          },
+          "sections": [
+            {
+              "$when": [
+                "entry.at=end",
+                "entry.card"
+              ],
+              "type": "partial",
+              "ref": "evidence-synthesis",
+              "variables": {
+                "title": "{{ entry.card.title }}",
+                "points": "{{ entry.card.points }}",
+                "body": "{{ entry.card.body }}",
+                "seconds": "{{ entry.card.duration }}",
+                "sectionName": "card",
+                "card": "{{ evidence.theme.card }}",
+                "hairline": "{{ evidence.theme.hairline }}",
+                "surface": "{{ evidence.theme.surface }}",
+                "ink": "{{ evidence.theme.ink }}",
+                "inkSubtle": "{{ evidence.theme.inkSubtle }}",
+                "neutral": "{{ evidence.theme.neutral }}",
+                "onAccent": "{{ evidence.theme.onAccent }}",
+                "displayFont": "{{ evidence.theme.displayFont }}",
+                "bodyFont": "{{ evidence.theme.bodyFont }}",
+                "monoFont": "{{ evidence.theme.monoFont }}",
+                "fallbackFont": "{{ evidence.theme.fallbackFont }}",
+                "cornerMark": "{{ evidence.cornerMark }}",
+                "cardLeft": "{{ evidence.cardFrame.left }}",
+                "cardWidth": "{{ evidence.cardFrame.width }}"
+              }
+            },
+            {
+              "$when": [
+                "entry.at=end",
+                "entry.section"
+              ],
+              "$section": "entry.section"
+            }
+          ]
         },
         {
           "type": "partial",
@@ -47862,7 +48556,7 @@
         },
         {
           "id": "evidence-synthesis",
-          "description": "Synthesis card: closes an evidence video with its title (\"In short\") and up to 3 points as a numbered list, each fading in 0.4 s after the one before. One card in the house card style of the cards partial (card, hairline, theme, fonts, cornerMark); it lasts max(3, 1.5 + 1.2 × points) seconds. title is 40 characters at most and each point 90. variant \"portrait\" is the 720x1280 frame. cornerMark takes null. Only the first three points are drawn; the template field caps the list.",
+          "description": "Synthesis card: sums an evidence video up with its title (\"In short\") and up to 3 points as a numbered list, each fading in 0.4 s after the one before, and an optional short body paragraph (body) under them. The evidence shells also draw the cards of the content's sections with it. One card in the house card style of the cards partial (card, hairline, theme, fonts, cornerMark); it lasts max(3, 1.5 + 1.2 × points) seconds, 4.5 with a body and no second point, or seconds when given. sectionName names the section. title is 40 characters at most, each point 90 and the body 140. variant \"portrait\" is the 720x1280 frame. cornerMark takes null. Only the first three points are drawn; the template field caps the list.",
           "escape": true,
           "variables": {
             "title": "In short",
@@ -47870,14 +48564,40 @@
               "The change in one sentence",
               "What to check first"
             ],
+            "body": null,
+            "seconds": null,
+            "sectionName": "evidence_synthesis",
             "pointAt": [
               0.6,
               1,
               1.4
             ],
             "pointFade": 0.3,
+            "bodyAt": {
+              "$first": [
+                {
+                  "$when": "points.2",
+                  "value": 1.8
+                },
+                {
+                  "$when": "points.1",
+                  "value": 1.4
+                },
+                {
+                  "$when": "points.0",
+                  "value": 1
+                },
+                {
+                  "value": 0.6
+                }
+              ]
+            },
             "duration": {
               "$first": [
+                {
+                  "$when": "seconds",
+                  "value": "{{ seconds }}"
+                },
                 {
                   "$when": "points.2",
                   "value": 5.1
@@ -47885,6 +48605,10 @@
                 {
                   "$when": "points.1",
                   "value": 3.9
+                },
+                {
+                  "$when": "body",
+                  "value": 4.5
                 },
                 {
                   "value": 3
@@ -47919,6 +48643,9 @@
             "pointLeading": 36,
             "pointLines": 2,
             "pointGap": 18,
+            "bodySize": 26,
+            "bodyLeading": 34,
+            "bodyLines": 3,
             "numberWidth": 44,
             "numberSize": 20,
             "headlineWeight": 500,
@@ -47959,6 +48686,10 @@
             "styles": {
               "card": ".card { display: flex; flex-direction: column; justify-content: space-between; width: {{ cardSize.0 }}px; height: {{ cardSize.1 }}px; padding: {{ cardPadding.0 }}px {{ cardPadding.1 }}px; background-color: {{ card }}; border: {{ cardBorder }}px solid {{ hairline }}; border-radius: {{ cardRadius }}px } .title { margin: 0 0 20px; font: {{ headlineWeight }} {{ titleSize }}px {{ displayFont }}{{ fallbackStack.css }}; line-height: {{ titleLeading }}px; letter-spacing: {{ headlineSpacing }}px; color: {{ ink }}; line-clamp: {{ titleLines }} } .rule { height: {{ ruleHeight }}px; background-color: {{ hairline }} } .list { display: flex; flex-direction: column; justify-content: center; flex-grow: 1; gap: {{ pointGap }}px } .pt { display: flex; align-items: flex-start; gap: 16px } .nm { width: {{ numberWidth }}px; padding-top: 8px; font: {{ metaWeight }} {{ numberSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ neutral }} } .tx { margin: 0; font: {{ summaryWeight }} {{ pointSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ pointLeading }}px; color: {{ ink }}; line-clamp: {{ pointLines }} }"
             },
+            "bodyStyle": {
+              "$when": "body",
+              "css": " .bd { margin: 0; font: {{ summaryWeight }} {{ bodySize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ bodyLeading }}px; color: {{ inkSubtle }}; line-clamp: {{ bodyLines }} }"
+            },
             "titleItem": {
               "$when": "title",
               "html": "<p class=\"title\">{{ title }}</p>"
@@ -47974,6 +48705,10 @@
             "pointItem3": {
               "$when": "points.2",
               "html": "<div class=\"pt\" data-motion=\"p3\"><span class=\"nm\">3</span><p class=\"tx\">{{ points.2 }}</p></div>"
+            },
+            "bodyItem": {
+              "$when": "body",
+              "html": "<p class=\"bd\" data-motion=\"bd\">{{ body }}</p>"
             },
             "pointMotion1": {
               "$when": "points.0",
@@ -48013,6 +48748,19 @@
                   "v": 1
                 }
               ]
+            },
+            "bodyMotion": {
+              "$when": "body",
+              "opacity": [
+                {
+                  "t": "{{ bodyAt.value }}",
+                  "v": 0
+                },
+                {
+                  "t": "+{{ pointFade }}",
+                  "v": 1
+                }
+              ]
             }
           },
           "variants": {
@@ -48038,7 +48786,8 @@
               "frameSize": [
                 720,
                 1280
-              ]
+              ],
+              "bodyLines": 4
             }
           },
           "jobs": [
@@ -48048,7 +48797,7 @@
           "avoidWhen": "There is nothing to add to the headline and the summary of the cards.",
           "sections": [
             {
-              "name": "evidence_synthesis",
+              "name": "{{ sectionName }}",
               "type": "color_background",
               "options": {
                 "duration": "{{ duration.value }}",
@@ -48062,8 +48811,8 @@
                   "type": "html",
                   "width": "{{ cardSize.0 }}",
                   "height": "{{ cardSize.1 }}",
-                  "html": "<div class=\"card\">{{ titleItem.html }}<div class=\"rule\"></div><div class=\"list\">{{ pointItem1.html }}{{ pointItem2.html }}{{ pointItem3.html }}</div></div>",
-                  "css": "{{ styles.card }}",
+                  "html": "<div class=\"card\">{{ titleItem.html }}<div class=\"rule\"></div><div class=\"list\">{{ pointItem1.html }}{{ pointItem2.html }}{{ pointItem3.html }}{{ bodyItem.html }}</div></div>",
+                  "css": "{{ styles.card }}{{ bodyStyle.css }}",
                   "options": {
                     "position": "{{ cardLeft }}:{{ cardTop }}",
                     "motion": "{{ cardMotion }}"
@@ -48071,7 +48820,8 @@
                   "motion": {
                     "p1": "{{ pointMotion1 }}",
                     "p2": "{{ pointMotion2 }}",
-                    "p3": "{{ pointMotion3 }}"
+                    "p3": "{{ pointMotion3 }}",
+                    "bd": "{{ bodyMotion }}"
                   }
                 }
               ],

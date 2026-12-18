@@ -203,7 +203,7 @@ interface GlobalAudio {
 }
 
 interface TypedFieldSpec {
-  type: 'text' | 'color' | 'url' | 'media' | 'number' | 'enum' | 'time' | 'list' | 'object';
+  type: 'text' | 'color' | 'url' | 'media' | 'number' | 'enum' | 'time' | 'list' | 'object' | 'section';
   default?: string | number | unknown[] | Record<string, unknown>;
   required?: boolean;
   maxLength?: number;

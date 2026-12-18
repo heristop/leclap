@@ -2778,6 +2778,65 @@
       "required": ["points"],
       "additionalProperties": false,
       "description": "A closing card that sums the change up, before the outro."
+    },
+    "sections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "maxLength": 24,
+            "description": "Where the entry goes: \"intro\" (right after the intro card), a viewport name (right after that viewport) or \"end\" (after the last viewport, before the outro; the default). Entries at one anchor keep their order; at \"end\" they come after the synthesis.",
+            "default": "end"
+          },
+          "card": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "points": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 90
+                },
+                "maxItems": 3,
+                "description": "Up to 3 numbered points, 90 characters each.",
+                "default": []
+              },
+              "body": {
+                "type": "string",
+                "maxLength": 140,
+                "description": "A short paragraph under the points; with a body, one point at most."
+              },
+              "duration": {
+                "type": ["number", "string"],
+                "description": "Seconds on screen; default max(3, 1.5 + 1.2 x points), 4.5 for a body alone."
+              }
+            },
+            "required": ["title"],
+            "additionalProperties": false,
+            "description": "A house card, drawn like the synthesis card (its partial, frame and width): a title, then up to 3 points, or one point and a short body. Give a card or a section, not both."
+          },
+          "section": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string"
+              }
+            },
+            "required": ["type"],
+            "description": "Any LeClap template section (a color_background with a titleCard, an image_background, a video, html inputs), inserted as written with the shell transition and validated by the engine section schema. Files are relative to the content file and inside the project; no remote url, no partial, no placeholder. Give it a name."
+          }
+        },
+        "additionalProperties": false
+      },
+      "maxItems": 8,
+      "description": "Sections the author adds to the video, each at an anchor: a house card (card) or any template section (section). Optional, like the synthesis: the video is the intro card, the viewports, these sections where their anchors put them, the synthesis and the outro.",
+      "default": []
     }
   },
   "patternProperties": {

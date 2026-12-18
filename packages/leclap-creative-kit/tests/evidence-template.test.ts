@@ -1988,7 +1988,9 @@ describe('evidence template: the walkthrough and synthesis branches', () => {
       expect(properties.steps.maxItems).toBe(12);
       expect(fieldsOf(id).synthesis.properties.points).toMatchObject({ minItems: 1, maxItems: 3, required: true });
       expect(refs(TEMPLATE_DESCRIPTORS[id].sections, 'evidence-walkthrough')).toBe(1);
-      expect(refs(TEMPLATE_DESCRIPTORS[id].sections, 'evidence-synthesis')).toBe(1);
+      // The synthesis, and the cards of the content's sections at each anchor: after the intro, after a viewport, at
+      // the end (tests/evidence-sections.test.ts).
+      expect(refs(TEMPLATE_DESCRIPTORS[id].sections, 'evidence-synthesis')).toBe(4);
     }
   );
 });

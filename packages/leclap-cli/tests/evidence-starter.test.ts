@@ -49,6 +49,15 @@ describe('evidence starter', () => {
     expect(skill.split('\n').length).toBeLessThanOrEqual(130);
   });
 
+  it('leaves the structure to the author: an optional synthesis and sections, never always', () => {
+    const skill = evidenceSkill({ version: VERSION, playwright: true, host: 'github' });
+
+    expect(skill).toContain('`synthesis`');
+    expect(skill).toContain('`sections`');
+    expect(skill).toMatch(/only when a recap helps/);
+    expect(skill).not.toMatch(/\balways\b/i);
+  });
+
   it('records both sides with leclap capture and a flow file, for every host', () => {
     for (const host of ['github', 'gitlab', 'both'] as const) {
       const skill = evidenceSkill({ version: VERSION, playwright: true, host });

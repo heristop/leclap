@@ -1,0 +1,809 @@
+{
+  "global": {
+    "orientation": "landscape",
+    "fps": 30,
+    "transition": { "type": "fade", "duration": 0.5 },
+    "fonts": [],
+    "cover": { "at": "evidence_intro.end-0.6" },
+    "poster": {
+      "footer": {
+        "html": "<div class=\"bar\"><span class=\"name\">{{ poster.name }}</span><span class=\"time\">{{ poster.duration }}</span></div>",
+        "css": ".bar { display: flex; align-items: center; justify-content: space-between; width: 1280px; height: 88px; padding: 0 32px; background-color: $color.bg; border-top: 2px solid $color.muted } .name { font: 500 22px Rubik; color: $color.fg } .time { font: 400 20px Roboto Mono; color: $color.muted }",
+        "height": 88
+      }
+    },
+    "theme": {
+      "colors": {
+        "bg": "#141416",
+        "fg": "#f7f7f8",
+        "muted": "#afb0b4",
+        "accent": "#f96f99",
+        "brand": "#9298fb",
+        "accent2": "#aeb2fb"
+      }
+    },
+    "fields": {
+      "ticket": {
+        "type": "text",
+        "maxLength": 32,
+        "required": true,
+        "description": "The ticket or pull request the video is evidence for."
+      },
+      "summary": { "type": "text", "maxLength": 90, "description": "One line on what the change does for the user." },
+      "viewports": {
+        "type": "list",
+        "required": true,
+        "minItems": 1,
+        "maxItems": 4,
+        "description": "One comparison per viewport, in order.",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "text",
+              "maxLength": 24,
+              "required": true,
+              "description": "The viewport name, shown in the header and used in the section name (letters, digits, - and _)."
+            },
+            "mode": {
+              "type": "enum",
+              "options": ["compare", "walkthrough"],
+              "default": "compare",
+              "description": "compare: before and after side by side (2 sides). walkthrough: one capture explained by its steps (1 side)."
+            },
+            "reveal": {
+              "type": "enum",
+              "options": ["side-by-side", "wipe"],
+              "default": "side-by-side",
+              "description": "side-by-side: the two captures next to each other. wipe: one pane where a divider sweeps across and shows the after (from the right by default: motion.wipe.from, or wipeFrom); needs both sides the same size, and refuses a highlight rect for each side."
+            },
+            "wipeFrom": {
+              "type": "enum",
+              "options": ["right", "left", "top", "bottom"],
+              "description": "With reveal wipe: the edge the after enters from for this viewport; default motion.wipe.from (right)."
+            },
+            "steps": {
+              "type": "list",
+              "maxItems": 12,
+              "description": "Walkthrough only: what to look at, and when.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "at": { "type": "time", "required": true, "min": 0 },
+                  "text": { "type": "text", "required": true, "maxLength": 90 },
+                  "focus": {
+                    "type": "object",
+                    "description": "The region to point at during this step, in capture pixels; without one the whole capture shows.",
+                    "properties": {
+                      "x": { "type": "number", "min": 0, "required": true },
+                      "y": { "type": "number", "min": 0, "required": true },
+                      "w": { "type": "number", "min": 1, "required": true },
+                      "h": { "type": "number", "min": 1, "required": true }
+                    }
+                  }
+                }
+              }
+            },
+            "orientation": {
+              "type": "enum",
+              "options": ["landscape", "portrait"],
+              "default": "landscape",
+              "description": "The shape of its captures: portrait lays tall captures out in the landscape frame."
+            },
+            "title": {
+              "type": "text",
+              "maxLength": 40,
+              "description": "The headline of the title slate that opens this comparison (cards.slates)."
+            },
+            "width": {
+              "type": "number",
+              "min": 1,
+              "description": "Capture width in px, for a host that cannot probe the file."
+            },
+            "height": { "type": "number", "min": 1, "description": "Capture height in px." },
+            "clipSeconds": {
+              "type": "time",
+              "default": 6,
+              "min": 1,
+              "max": 60,
+              "description": "Seconds of each capture shown."
+            },
+            "freeze": {
+              "type": "object",
+              "description": "Where the comparison holds. How long it holds is motion.hold, for every viewport.",
+              "properties": {
+                "at": {
+                  "type": "time",
+                  "required": true,
+                  "min": 0.5,
+                  "description": "Seconds from the start of the clip where the picture freezes (0.5 at least: the zoom and the callouts ramp in before it)."
+                }
+              }
+            },
+            "hold": {
+              "type": "time",
+              "min": 0.1,
+              "max": 10,
+              "description": "Seconds this comparison holds on the change; default motion.hold."
+            },
+            "zoom": {
+              "type": "object",
+              "description": "A region to zoom on, in capture pixels: during the hold, or over the whole clip with motion.hold null.",
+              "properties": {
+                "x": { "type": "number", "min": 0, "required": true },
+                "y": { "type": "number", "min": 0, "required": true },
+                "w": { "type": "number", "min": 1, "required": true },
+                "h": { "type": "number", "min": 1, "required": true }
+              }
+            },
+            "slowmo": {
+              "type": "object",
+              "description": "A passage played slowly.",
+              "properties": {
+                "at": {
+                  "type": "time",
+                  "required": true,
+                  "min": 0,
+                  "description": "Seconds from the start of the clip where it begins."
+                },
+                "span": {
+                  "type": "time",
+                  "required": true,
+                  "min": 0.1,
+                  "description": "Seconds of the capture it covers."
+                }
+              }
+            },
+            "spotlight": {
+              "type": "object",
+              "description": "A region kept bright while the rest dims, in capture pixels.",
+              "properties": {
+                "x": { "type": "number", "min": 0, "required": true },
+                "y": { "type": "number", "min": 0, "required": true },
+                "w": { "type": "number", "min": 1, "required": true },
+                "h": { "type": "number", "min": 1, "required": true }
+              }
+            },
+            "cursor": {
+              "type": "object",
+              "description": "This viewport's cursor look (a walkthrough's and both compare panes'), over evidence.cursor key by key: each key it gives replaces the house one, both ways (visible on brings back a cursor the house hides; loop 0, shadow off, idle off switch the house ones off).",
+              "properties": {
+                "skin": {
+                  "type": "enum",
+                  "options": ["arrow", "arrow-light", "arrow-bold", "arrow-sketch", "hand", "dot", "ibeam", "none"],
+                  "description": "The pointer drawn; none draws no cursor in this viewport."
+                },
+                "size": { "type": "number", "min": 0.5, "max": 4, "description": "Size factor." },
+                "color": { "type": "color", "description": "Body colour of the pointer." },
+                "outline": { "type": "color", "description": "Rim colour around the pointer." },
+                "follow": {
+                  "type": "enum",
+                  "options": ["pointer", "page"],
+                  "description": "page: the page cursor the capture recorded picks the pointer."
+                },
+                "loop": {
+                  "type": "time",
+                  "min": 0.1,
+                  "max": 5,
+                  "off": 0,
+                  "description": "Seconds the pointer takes to glide back to where it began at the end of the clip, so the clip loops (0.1 to 5); 0 switches the house loop off."
+                },
+                "visible": {
+                  "type": "enum",
+                  "options": ["on", "off"],
+                  "description": "on: draw this viewport's cursor even when evidence.cursor.visible is false; off: draw none here."
+                },
+                "shadow": {
+                  "type": "enum",
+                  "options": ["on", "off"],
+                  "description": "The soft drop shadow under the pointer, on or off."
+                },
+                "smoothing": {
+                  "type": "enum",
+                  "options": ["off", "low", "medium", "high"],
+                  "description": "How softly the pointer glides: off (the recording as is), low, medium or high."
+                },
+                "click": {
+                  "type": "object",
+                  "description": "What a click shows here.",
+                  "properties": {
+                    "effect": {
+                      "type": "enum",
+                      "options": ["ripple", "none"],
+                      "description": "ripple: a ring at the hotspot; none: no ring."
+                    },
+                    "sound": {
+                      "type": "enum",
+                      "options": ["on", "off"],
+                      "description": "on: a soft click at each press here (the house volume, else about -24 dBFS); off: none here, whatever evidence.cursor.click.sound says."
+                    }
+                  }
+                },
+                "idle": {
+                  "type": "enum",
+                  "options": ["on", "off"],
+                  "description": "on: hide the pointer when it rests (the house timing, else after 1.5 s); off: keep it on."
+                },
+                "synthesize": {
+                  "type": "enum",
+                  "options": ["on", "off"],
+                  "description": "A walkthrough only. on: make this viewport's cursor from its steps' focus regions when no track is given (the pointer glides to each region and clicks it); off: not here, whatever evidence.cursor.synthesize says."
+                }
+              }
+            },
+            "sides": {
+              "type": "list",
+              "required": true,
+              "minItems": 1,
+              "maxItems": 2,
+              "description": "Before, then after (compare); the one capture (walkthrough)",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "capture": {
+                    "type": "media",
+                    "required": true,
+                    "description": "The capture of this side: a video file, relative to the content file."
+                  },
+                  "trim": {
+                    "type": "time",
+                    "default": 0,
+                    "min": 0,
+                    "description": "Seconds skipped at the start of the capture."
+                  },
+                  "highlight": {
+                    "type": "object",
+                    "description": "The changed region, in capture pixels: framed during the hold.",
+                    "properties": {
+                      "x": { "type": "number", "min": 0, "required": true },
+                      "y": { "type": "number", "min": 0, "required": true },
+                      "w": { "type": "number", "min": 1, "required": true },
+                      "h": { "type": "number", "min": 1, "required": true }
+                    }
+                  },
+                  "redact": {
+                    "type": "list",
+                    "maxItems": 8,
+                    "description": "Regions of this capture to pixelate in every frame, in capture pixels (at most 8): emails, names, tokens. The block size is evidence.redact.block.",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "x": { "type": "number", "min": 0, "required": true },
+                        "y": { "type": "number", "min": 0, "required": true },
+                        "w": { "type": "number", "min": 1, "required": true },
+                        "h": { "type": "number", "min": 1, "required": true }
+                      }
+                    }
+                  },
+                  "cursor": {
+                    "type": "text",
+                    "maxLength": 1024,
+                    "description": "The pointer track of this capture (a .cursor.json file, relative to the content file): a walkthrough, or this side's compare pane, draws the cursor from it. The look is evidence.cursor."
+                  },
+                  "callout": { "type": "text", "maxLength": 44, "description": "The callout shown during the hold." },
+                  "pane": {
+                    "type": "object",
+                    "properties": {
+                      "title": {
+                        "type": "text",
+                        "maxLength": 60,
+                        "description": "The title under the pane. Each compared side needs one; a walkthrough draws no pane and ignores it."
+                      },
+                      "desc": {
+                        "type": "text",
+                        "maxLength": 200,
+                        "description": "The description under the title; left out, none is drawn.",
+                        "default": ""
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "synthesis": {
+        "type": "object",
+        "description": "A closing card that sums the change up, before the outro.",
+        "properties": {
+          "title": { "type": "text", "maxLength": 40 },
+          "points": {
+            "type": "list",
+            "minItems": 1,
+            "maxItems": 3,
+            "required": true,
+            "items": { "type": "text", "maxLength": 90 }
+          }
+        }
+      }
+    },
+    "scopes": {
+      "evidence": {
+        "project": "evidence",
+        "defaults": {
+          "fps": 30,
+          "music": { "volume": 0.12 },
+          "transition": { "type": "fade", "duration": 0.5 },
+          "watermark": {
+            "$when": "watermark.url",
+            "url": "{{ project.brand.logo }}",
+            "position": "bottom-right",
+            "scale": 0.08,
+            "opacity": 0.9,
+            "margin": 24
+          },
+          "bumper": false,
+          "cornerMark": { "$when": "cornerMark.url", "position": [32, 32], "width": 56, "opacity": 1 },
+          "cover": { "$first": [{ "$when": ["cards.intro", "!cards.style=slate"], "at": "evidence_intro.end-0.6" }] },
+          "poster": {
+            "bar": true,
+            "style": "bar",
+            "player": {
+              "background": "$color.bg",
+              "line": "{{ evidence.theme.hairline }}",
+              "ink": "$color.fg",
+              "meta": "$color.muted",
+              "accent": "$color.accent2",
+              "disc": ["$color.accent2", "$color.accent2"],
+              "glyph": "$color.bg",
+              "holes": "transparent",
+              "triangle": [20, 16.9, 39.2, 39.1],
+              "titleFont": "Rubik",
+              "titleWeight": 500,
+              "metaFont": "Roboto Mono",
+              "metaWeight": 400,
+              "metaGap": 8,
+              "labelFont": "Rubik",
+              "labelWeight": 500,
+              "arrow": false,
+              "titleLeading": 32,
+              "metaLeading": 22
+            },
+            "footer": {
+              "$first": [
+                {
+                  "$when": ["poster.bar", "!poster.style=player"],
+                  "html": "<div class=\"bar\"><span class=\"name\">{{ poster.name }}</span><span class=\"time\">{{ poster.duration }}</span></div>",
+                  "css": ".bar { display: flex; align-items: center; justify-content: space-between; width: 1280px; height: 88px; padding: 0 32px; background-color: $color.bg; border-top: 2px solid $color.muted } .name { font: 500 22px Rubik; color: $color.fg } .time { font: 400 20px Roboto Mono; color: $color.muted }",
+                  "height": 88
+                },
+                {
+                  "$when": ["poster.bar", "poster.style=player"],
+                  "html": "<div class=\"bar\"><div class=\"play\"><div class=\"tri\"></div></div><div class=\"what\"><span class=\"title\">Play the evidence video</span><div class=\"meta\"><span>{{ poster.name }}</span><span>·</span><span>{{ poster.duration }}</span><span>·</span><span>{{ poster.megabytes }} MB</span></div></div><div class=\"track\"><div class=\"holes\"></div><div class=\"rail\"><div class=\"fill\" style=\"transform: scaleX({{ poster.progress }})\"></div><div class=\"head\" style=\"transform: translateX({{ poster.progress }}%)\"><div class=\"cursor\"></div></div></div><div class=\"holes\"></div></div><div class=\"dl\">{{ posterArrow.html }}<span class=\"label\">DOWNLOAD MP4</span></div></div>",
+                  "css": ".bar { display: flex; align-items: center; width: 1280px; height: 88px; padding: 0 24px; background-color: {{ poster.player.background }}; border-top: 1px solid {{ poster.player.line }} } .play { display: flex; width: 56px; height: 56px; border-radius: 28px; background-image: linear-gradient(90deg, {{ poster.player.disc.0 }}, {{ poster.player.disc.1 }}) } .tri { width: 56px; height: 56px; background-color: {{ poster.player.glyph }}; clip-path: polygon({{ poster.player.triangle.0 }}px {{ poster.player.triangle.1 }}px, {{ poster.player.triangle.2 }}px 28px, {{ poster.player.triangle.0 }}px {{ poster.player.triangle.3 }}px) } .what { display: flex; flex-direction: column; width: 440px; margin-left: 18px } .title { font: {{ poster.player.titleWeight }} 23px {{ poster.player.titleFont }}; line-height: {{ poster.player.titleLeading }}px; color: {{ poster.player.ink }} } .meta { display: flex; gap: {{ poster.player.metaGap }}px; font: {{ poster.player.metaWeight }} 13px {{ poster.player.metaFont }}; line-height: {{ poster.player.metaLeading }}px; color: {{ poster.player.meta }} } .track { display: flex; flex-direction: column; justify-content: space-between; width: 490px; height: 28px; margin-left: 22px } .holes { width: 490px; height: 4px; background-image: repeating-linear-gradient(90deg, {{ poster.player.holes }} 0px, {{ poster.player.holes }} 5px, rgba(0, 0, 0, 0) 5px, rgba(0, 0, 0, 0) 15px) } .rail { display: flex; position: relative; width: 490px; height: 3px; background-color: {{ poster.player.line }} } .fill { width: 490px; height: 3px; background-color: {{ poster.player.accent }}; transform-origin: left } .head { position: absolute; left: 0; top: -7px; width: 49000px; height: 17px } .cursor { width: 3px; height: 17px; margin-left: -1px; background-color: {{ poster.player.ink }} } .dl { display: flex; align-items: center; justify-content: {{ posterArrow.justify }}; width: 160px; height: 44px; margin-left: 45px; border: 1.5px solid {{ poster.player.accent }} }{{ posterArrow.css }} .label { margin-left: {{ posterArrow.gap }}px; font: {{ poster.player.labelWeight }} 17px {{ poster.player.labelFont }}; color: {{ poster.player.accent }} }",
+                  "height": 88
+                }
+              ]
+            }
+          },
+          "posterArrow": {
+            "$first": [
+              {
+                "$when": "poster.player.arrow",
+                "html": "<div class=\"arrow\"><div class=\"shaft\"></div><div class=\"tip\"></div></div>",
+                "css": " .arrow { display: flex; flex-direction: column; align-items: center; width: 14px; margin-left: 13px } .shaft { width: 2px; height: 13px; background-color: {{ poster.player.accent }} } .tip { width: 14px; height: 11px; background-color: {{ poster.player.accent }}; clip-path: polygon(0px 0px, 14px 0px, 7px 11px) }",
+                "justify": "flex-start",
+                "gap": 11
+              },
+              { "html": "", "css": "", "justify": "center", "gap": 0 }
+            ]
+          },
+          "labelsBy": {
+            "landscape": {
+              "$first": [
+                { "$when": "labels.position.landscape=row", "position": "row" },
+                { "$when": "labels.position.landscape=caption", "position": "caption" },
+                { "$when": "labels.position=row", "position": "row" },
+                { "$when": "labels.position=caption", "position": "caption" },
+                { "position": "pane" }
+              ]
+            },
+            "portrait": {
+              "$first": [
+                { "$when": "labels.position.portrait=column", "position": "column" },
+                { "$when": "labels.position=column", "position": "column" },
+                { "position": "pane" }
+              ]
+            }
+          },
+          "labels": { "badgeStyle": "tint" },
+          "cardFrame": { "left": 160, "width": 960 },
+          "fonts": [],
+          "summary": null,
+          "header": { "icon": "{{ project.brand.icon }}", "product": "{{ project.name }}" },
+          "theme": { "letterbox": "#0c0d11", "hairline": "#323337", "neutral": "$color.accent2", "fallbackFont": null },
+          "cards": {
+            "intro": true,
+            "slates": false,
+            "logoBeat": {
+              "$when": "cards.logoBeat.media",
+              "width": 960,
+              "duration": 4.2,
+              "until": null,
+              "audio": null,
+              "volume": 0.25,
+              "text": { "$when": "cards.logoBeat.text.image", "fade": 0.3 },
+              "mark": { "$when": "cards.logoBeat.mark.image", "scale": 1, "move": 0.6, "opacity": 1 }
+            }
+          },
+          "jingle": {
+            "$first": [
+              {
+                "$when": "cards.logoBeat.audio",
+                "enabled": true,
+                "track": { "name": "logo-beat", "url": "{{ cards.logoBeat.audio }}" },
+                "audio": { "musicVolume": 0, "ducking": true }
+              },
+              {
+                "$when": ["music.track", "!cards.logoBeat.media"],
+                "enabled": true,
+                "track": { "name": "{{ music.track }}" },
+                "audio": { "musicVolume": "{{ music.volume }}" }
+              },
+              {
+                "$when": ["music.src", "!cards.logoBeat.media"],
+                "enabled": true,
+                "track": { "name": "evidence-bed", "url": "{{ music.src }}" },
+                "audio": { "musicVolume": "{{ music.volume }}" }
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "meta": {
+    "name": "Evidence (dark)",
+    "description": "Before / after evidence of a UI change on a dark canvas: an intro card, one held and highlighted comparison per viewport, an outro card. Rendered with `leclap render evidence-dark --content content.json`; the house style comes from the evidence block of leclap.config.json. A viewport with `mode: \"walkthrough\"` explains one capture with timed step captions instead, and a `synthesis` field adds a closing card before the outro.",
+    "creativeDirection": "Audience: a reviewer reading a pull request. Hierarchy: the headline, the one-line summary, then the before and after of each viewport, held on the change. Motion: fades only between sections, one hold per comparison with the changed region framed and a callout on each side; nothing moves under text that is being read. No look and no grade: a colour grade would shift the very UI colours the video is there to prove. A walkthrough viewport shows its one capture whole, with a short caption per step that fades in at its moment; the synthesis card sums the change up in up to three points. Every choice is a key of the evidence block of leclap.config.json, overridable from the content file of one render."
+  },
+  "sections": [
+    {
+      "name": "evidence_intro",
+      "type": "color_background",
+      "options": { "duration": 4, "backgroundColor": "$color.bg", "muteSection": true },
+      "inputs": [
+        {
+          "name": "card",
+          "type": "html",
+          "width": 960,
+          "height": 384,
+          "html": "<div class=\"card\"><div class=\"top\"><span class=\"kind\">EVIDENCE</span><span class=\"ticket\">SHOP-482</span></div><div class=\"rule\"></div><p class=\"headline\">ADD TO CART, VISIBLE</p><p class=\"summary\">Add to cart is now a button that confirms and opens the cart</p><div class=\"rule\"></div><div class=\"rows\"><div class=\"row\"><span class=\"badge before\"><i class=\"bf db\"></i><i class=\"bo db\"></i><i class=\"dot db\"></i><span class=\"bt\">BEFORE</span></span><span class=\"copy\">Merge base</span></div><div class=\"row\"><span class=\"badge after\"><i class=\"bf da\"></i><i class=\"bo da\"></i><i class=\"dot da\"></i><span class=\"bt\">AFTER</span></span><span class=\"copy\">This branch</span></div></div></div>",
+          "css": ".card { display: flex; flex-direction: column; justify-content: space-between; width: 960px; height: 384px; padding: 40px 48px; background-color: $color.surface; border: 2px solid #323337; border-radius: 20px } .top { display: flex; justify-content: space-between; align-items: center } .kind { font: 400 14px Roboto Mono; letter-spacing: 3px; color: $color.muted } .ticket { font: 400 18px Roboto Mono; color: $color.accent2 } .rule { height: 2px; background-color: #323337 } .headline { margin: 0; font: 500 64px Oswald; line-height: 72px; letter-spacing: 0px; color: $color.fg; line-clamp: 1 } .summary { margin: 0; font: 400 24px Rubik; line-height: 32px; color: $color.fg; line-clamp: 1 } .subtitle { margin: 0; font: 400 24px Rubik; line-height: 32px; color: $color.muted; line-clamp: 1 } .rows { display: flex; flex-direction: row; gap: 16px } .row { display: flex; align-items: center; gap: 16px; width: 416px } .badge { display: flex; justify-content: center; align-items: center; width: 96px; height: 36px; border-radius: 6px; font: 400 20px Oswald; letter-spacing: 1px; color: $color.bg } .before { background-color: $color.accent } .after { background-color: $color.brand } .copy { font: 400 20px Rubik; line-clamp: 1; color: $color.muted } .signature { margin: 0; font: 400 14px Roboto Mono; color: $color.accent2; align-self: flex-end } .badge { position: relative; width: auto; min-width: 96px; padding: 0 14px; gap: 8px; border-radius: 999px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase } .badge.before { background-color: transparent; color: $color.accent } .badge.after { background-color: transparent; color: $color.brand } .bf { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: 999px; opacity: 0.08 } .bo { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: 999px; border-width: 1px; border-style: solid; opacity: 0.22 } .bt { font-size: 0.8em } .dot { width: 7px; height: 7px; border-radius: 999px } .db { background-color: $color.accent } .da { background-color: $color.brand } .bo.db { background-color: transparent; border-color: $color.accent } .bo.da { background-color: transparent; border-color: $color.brand }",
+          "options": { "position": "160:192", "motion": { "type": "fade", "delay": 0, "duration": 0.3 } }
+        }
+      ],
+      "camera": { "preset": "push-in", "amount": 0.04 },
+      "sfx": []
+    },
+    {
+      "name": "compare_desktop",
+      "type": "color_background",
+      "options": { "backgroundColor": "$color.bg", "muteSection": true, "duration": 8.4 },
+      "cues": { "hold": 2.4, "hold-end": 4.8 },
+      "layout": {
+        "type": "comparison",
+        "orientation": "landscape",
+        "duration": 6,
+        "hold": { "at": 2.4, "for": 2.4 },
+        "panes": [
+          {
+            "source": "raw/desktop-before.webm",
+            "trim": { "from": 0 },
+            "fit": "contain",
+            "radius": 8,
+            "accent": "$color.accent"
+          },
+          {
+            "source": "raw/desktop-after.webm",
+            "trim": { "from": 0 },
+            "fit": "contain",
+            "radius": 8,
+            "accent": "$color.brand"
+          }
+        ],
+        "geometry": {
+          "padding": 32,
+          "gap": 32,
+          "top": 152,
+          "bottom": 124,
+          "labelHeight": 36,
+          "letterbox": "#0c0d11",
+          "border": 0,
+          "borderColor": "#323337"
+        },
+        "labels": { "font": "rubik", "size": 20, "chipSize": 20, "color": "$color.bg", "chipColor": "$color.fg" }
+      },
+      "graphics": [
+        {
+          "type": "frame",
+          "target": "pane:0",
+          "frame": [820, 420, 300, 90],
+          "at": "cue:hold + 0.15",
+          "until": "cue:hold + 2.4",
+          "thickness": 4,
+          "radius": 8,
+          "clearance": 8,
+          "paneInset": 0,
+          "trace": "fade",
+          "exit": "fade",
+          "contrast": "shadow",
+          "color": "$color.accent"
+        },
+        {
+          "type": "frame",
+          "target": "pane:1",
+          "frame": [820, 400, 320, 120],
+          "at": "cue:hold + 0.15",
+          "until": "cue:hold + 2.4",
+          "thickness": 4,
+          "radius": 8,
+          "clearance": 8,
+          "paneInset": 0,
+          "trace": "fade",
+          "exit": "fade",
+          "contrast": "shadow",
+          "color": "$color.brand"
+        }
+      ],
+      "inputs": [
+        {
+          "name": "header",
+          "type": "html",
+          "width": 1172,
+          "height": 40,
+          "html": "<div class=\"h\"><span class=\"p\">Shop</span><span class=\"k\">SHOP-482</span><span class=\"v\">desktop</span></div>",
+          "css": ".h { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 0px; width: 1172px; height: 40px } .p { font: 500 22px Oswald; letter-spacing: 0px; color: $color.fg } .k { font: 400 16px Roboto Mono; letter-spacing: 0px; color: $color.accent2 } .v { font: 400 16px Roboto Mono; letter-spacing: 0px; color: $color.muted }",
+          "options": { "position": "76:22" }
+        },
+        {
+          "name": "before_text",
+          "type": "html",
+          "width": 592,
+          "height": 112,
+          "html": "<div class=\"t\"><p class=\"title\">A link nobody sees</p><p class=\"desc\">Add to cart is small grey text under the product copy.</p></div>",
+          "css": ".t { display: flex; flex-direction: column; width: 592px; height: 112px } .title { margin: 0; font: 500 24px Oswald; line-height: 28px; letter-spacing: 0px; color: $color.fg; line-clamp: 1 } .desc { margin: 4px 0 0; font: 400 20px Rubik; line-height: 26px; color: $color.muted; line-clamp: 3 }",
+          "options": { "position": "32:604" }
+        },
+        {
+          "name": "after_text",
+          "type": "html",
+          "width": 592,
+          "height": 112,
+          "html": "<div class=\"t\"><p class=\"title\">One obvious button</p><p class=\"desc\">A primary button where the eye already is. It confirms in place.</p></div>",
+          "css": ".t { display: flex; flex-direction: column; width: 592px; height: 112px } .title { margin: 0; font: 500 24px Oswald; line-height: 28px; letter-spacing: 0px; color: $color.fg; line-clamp: 1 } .desc { margin: 4px 0 0; font: 400 20px Rubik; line-height: 26px; color: $color.muted; line-clamp: 3 }",
+          "options": { "position": "656:604" }
+        },
+        {
+          "name": "before_callout",
+          "type": "html",
+          "width": 220,
+          "height": 52,
+          "html": "<div class=\"cw\"><div class=\"c before\">Only the count moves</div></div>",
+          "css": ".cw { display: flex; flex-direction: column; justify-content: flex-end; width: 220px; height: 52px } .c { display: flex; align-items: center; justify-content: center; min-height: 32px; padding: 4px 10px; border-radius: 6px; color: $color.bg; font: 500 16px Rubik; line-clamp: 1; line-height: 20px; text-align: center } .before { background-color: $color.accent } .after { background-color: $color.brand }",
+          "options": {
+            "position": "48:528",
+            "animate": {
+              "opacity": [
+                { "t": "cue:hold - 0.2", "v": 0 },
+                { "t": "cue:hold", "v": 1 },
+                { "t": "cue:hold + 2.4", "v": 1 },
+                { "t": "+0.2", "v": 0 }
+              ]
+            }
+          }
+        },
+        {
+          "name": "after_callout",
+          "type": "html",
+          "width": 220,
+          "height": 52,
+          "html": "<div class=\"cw\"><div class=\"c after\">The cart opens</div></div>",
+          "css": ".cw { display: flex; flex-direction: column; justify-content: flex-end; width: 220px; height: 52px } .c { display: flex; align-items: center; justify-content: center; min-height: 32px; padding: 4px 10px; border-radius: 6px; color: $color.bg; font: 500 16px Rubik; line-clamp: 1; line-height: 20px; text-align: center } .before { background-color: $color.accent } .after { background-color: $color.brand }",
+          "options": {
+            "position": "672:528",
+            "animate": {
+              "opacity": [
+                { "t": "cue:hold - 0.2", "v": 0 },
+                { "t": "cue:hold", "v": 1 },
+                { "t": "cue:hold + 2.4", "v": 1 },
+                { "t": "+0.2", "v": 0 }
+              ]
+            }
+          }
+        },
+        {
+          "name": "before_pill",
+          "type": "html",
+          "width": 592,
+          "height": 36,
+          "html": "<div class=\"pl\"><span class=\"b before\"><i class=\"bf db\"></i><i class=\"bo db\"></i><i class=\"dot db\"></i><span class=\"bt\">BEFORE</span></span><span class=\"ch\">Merge base</span></div>",
+          "css": ".pl { display: flex; align-items: baseline; gap: 16px; width: 100%; height: 36px } .b { display: flex; flex-shrink: 0; justify-content: center; align-items: center; min-width: 96px; height: 36px; padding: 0 14px; border-radius: 0px; font: 400 20px rubik; color: $color.bg } .before { background-color: $color.accent } .after { background-color: $color.brand } .ch { font: 400 20px rubik; color: $color.fg } .b { position: relative; width: auto; min-width: 96px; padding: 0 14px; gap: 8px; border-radius: 999px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase } .before.b { background-color: transparent; color: $color.accent } .after.b { background-color: transparent; color: $color.brand } .bf { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: 999px; opacity: 0.08 } .bo { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: 999px; border-width: 1px; border-style: solid; opacity: 0.22 } .bt { font-size: 0.8em } .dot { width: 7px; height: 7px; border-radius: 999px } .db { background-color: $color.accent } .da { background-color: $color.brand } .bo.db { background-color: transparent; border-color: $color.accent } .bo.da { background-color: transparent; border-color: $color.brand } .pl .b { min-width: 96px } .pl { align-items: center }",
+          "options": { "position": "32:100" }
+        },
+        {
+          "name": "after_pill",
+          "type": "html",
+          "width": 592,
+          "height": 36,
+          "html": "<div class=\"pl\"><span class=\"b after\"><i class=\"bf da\"></i><i class=\"bo da\"></i><i class=\"dot da\"></i><span class=\"bt\">AFTER</span></span><span class=\"ch\">This branch</span></div>",
+          "css": ".pl { display: flex; align-items: baseline; gap: 16px; width: 100%; height: 36px } .b { display: flex; flex-shrink: 0; justify-content: center; align-items: center; min-width: 96px; height: 36px; padding: 0 14px; border-radius: 0px; font: 400 20px rubik; color: $color.bg } .before { background-color: $color.accent } .after { background-color: $color.brand } .ch { font: 400 20px rubik; color: $color.fg } .b { position: relative; width: auto; min-width: 96px; padding: 0 14px; gap: 8px; border-radius: 999px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase } .before.b { background-color: transparent; color: $color.accent } .after.b { background-color: transparent; color: $color.brand } .bf { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: 999px; opacity: 0.08 } .bo { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: 999px; border-width: 1px; border-style: solid; opacity: 0.22 } .bt { font-size: 0.8em } .dot { width: 7px; height: 7px; border-radius: 999px } .db { background-color: $color.accent } .da { background-color: $color.brand } .bo.db { background-color: transparent; border-color: $color.accent } .bo.da { background-color: transparent; border-color: $color.brand } .pl .b { min-width: 96px } .pl { align-items: center }",
+          "options": { "position": "656:100" }
+        }
+      ]
+    },
+    {
+      "name": "compare_mobile",
+      "type": "color_background",
+      "options": { "backgroundColor": "$color.bg", "muteSection": true, "duration": 7.4 },
+      "cues": { "hold": 2, "hold-end": 4.4 },
+      "layout": {
+        "type": "comparison",
+        "orientation": "portrait",
+        "duration": 5,
+        "hold": { "at": 2, "for": 2.4 },
+        "panes": [
+          {
+            "source": "raw/mobile-before.webm",
+            "trim": { "from": 0 },
+            "fit": "contain",
+            "radius": 8,
+            "accent": "$color.accent"
+          },
+          {
+            "source": "raw/mobile-after.webm",
+            "trim": { "from": 0 },
+            "fit": "contain",
+            "radius": 8,
+            "accent": "$color.brand"
+          }
+        ],
+        "geometry": {
+          "padding": 32,
+          "gap": 32,
+          "top": 76,
+          "bottom": 20,
+          "labelHeight": 36,
+          "letterbox": "#0c0d11",
+          "border": 0,
+          "borderColor": "#323337"
+        },
+        "labels": { "font": "rubik", "size": 20, "chipSize": 20, "color": "$color.bg", "chipColor": "$color.fg" }
+      },
+      "graphics": [
+        {
+          "type": "frame",
+          "target": "pane:0",
+          "frame": [24, 560, 340, 60],
+          "at": "cue:hold + 0.15",
+          "until": "cue:hold + 2.4",
+          "thickness": 4,
+          "radius": 8,
+          "clearance": 8,
+          "paneInset": 0,
+          "trace": "fade",
+          "exit": "fade",
+          "contrast": "shadow",
+          "color": "$color.accent"
+        },
+        {
+          "type": "frame",
+          "target": "pane:1",
+          "frame": [24, 520, 340, 80],
+          "at": "cue:hold + 0.15",
+          "until": "cue:hold + 2.4",
+          "thickness": 4,
+          "radius": 8,
+          "clearance": 8,
+          "paneInset": 0,
+          "trace": "fade",
+          "exit": "fade",
+          "contrast": "shadow",
+          "color": "$color.brand"
+        }
+      ],
+      "inputs": [
+        {
+          "name": "header",
+          "type": "html",
+          "width": 236,
+          "height": 72,
+          "html": "<div class=\"h\"><span class=\"p\">Shop</span><span class=\"k\">SHOP-482</span><span class=\"v\">mobile</span></div>",
+          "css": ".h { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 0px; width: 236px; height: 72px } .p { font: 500 22px Oswald; letter-spacing: 0px; color: $color.fg } .k { font: 400 16px Roboto Mono; letter-spacing: 0px; color: $color.accent2 } .v { font: 400 16px Roboto Mono; letter-spacing: 0px; color: $color.muted }",
+          "options": { "position": "76:8" }
+        },
+        {
+          "name": "before_text",
+          "type": "html",
+          "width": 280,
+          "height": 400,
+          "html": "<div class=\"t\"><p class=\"title\">Hidden under the copy</p><p class=\"desc\">The link sits below the fold on a phone.</p></div>",
+          "css": ".t { display: flex; flex-direction: column; width: 280px; height: 400px } .title { margin: 0; font: 500 24px Oswald; line-height: 28px; letter-spacing: 0px; color: $color.fg; line-clamp: 2 } .desc { margin: 4px 0 0; font: 400 20px Rubik; line-height: 26px; color: $color.muted; line-clamp: 6 }",
+          "options": { "position": "32:96" }
+        },
+        {
+          "name": "after_text",
+          "type": "html",
+          "width": 280,
+          "height": 400,
+          "html": "<div class=\"t\"><p class=\"title\">Pinned to the bottom</p><p class=\"desc\">The button stays in reach of the thumb.</p></div>",
+          "css": ".t { display: flex; flex-direction: column; width: 280px; height: 400px } .title { margin: 0; font: 500 24px Oswald; line-height: 28px; letter-spacing: 0px; color: $color.fg; line-clamp: 2 } .desc { margin: 4px 0 0; font: 400 20px Rubik; line-height: 26px; color: $color.muted; line-clamp: 6 }",
+          "options": { "position": "968:96" }
+        },
+        {
+          "name": "before_callout",
+          "type": "html",
+          "width": 200,
+          "height": 52,
+          "html": "<div class=\"cw\"><div class=\"c before\">Below the fold</div></div>",
+          "css": ".cw { display: flex; flex-direction: column; justify-content: flex-end; width: 200px; height: 52px } .c { display: flex; align-items: center; justify-content: center; min-height: 32px; padding: 4px 10px; border-radius: 6px; color: $color.bg; font: 500 16px Rubik; line-clamp: 1; line-height: 20px; text-align: center } .before { background-color: $color.accent } .after { background-color: $color.brand }",
+          "options": {
+            "position": "344:540",
+            "animate": {
+              "opacity": [
+                { "t": "cue:hold - 0.2", "v": 0 },
+                { "t": "cue:hold", "v": 1 },
+                { "t": "cue:hold + 2.4", "v": 1 },
+                { "t": "+0.2", "v": 0 }
+              ]
+            }
+          }
+        },
+        {
+          "name": "after_callout",
+          "type": "html",
+          "width": 200,
+          "height": 52,
+          "html": "<div class=\"cw\"><div class=\"c after\">Pinned in reach</div></div>",
+          "css": ".cw { display: flex; flex-direction: column; justify-content: flex-end; width: 200px; height: 52px } .c { display: flex; align-items: center; justify-content: center; min-height: 32px; padding: 4px 10px; border-radius: 6px; color: $color.bg; font: 500 16px Rubik; line-clamp: 1; line-height: 20px; text-align: center } .before { background-color: $color.accent } .after { background-color: $color.brand }",
+          "options": {
+            "position": "664:540",
+            "animate": {
+              "opacity": [
+                { "t": "cue:hold - 0.2", "v": 0 },
+                { "t": "cue:hold", "v": 1 },
+                { "t": "cue:hold + 2.4", "v": 1 },
+                { "t": "+0.2", "v": 0 }
+              ]
+            }
+          }
+        },
+        {
+          "name": "before_pill",
+          "type": "html",
+          "width": 288,
+          "height": 36,
+          "html": "<div class=\"pl\"><span class=\"b before\"><i class=\"bf db\"></i><i class=\"bo db\"></i><i class=\"dot db\"></i><span class=\"bt\">BEFORE</span></span><span class=\"ch\">Merge base</span></div>",
+          "css": ".pl { display: flex; align-items: baseline; gap: 16px; width: 100%; height: 36px } .b { display: flex; flex-shrink: 0; justify-content: center; align-items: center; min-width: 96px; height: 36px; padding: 0 14px; border-radius: 0px; font: 400 20px rubik; color: $color.bg } .before { background-color: $color.accent } .after { background-color: $color.brand } .ch { font: 400 20px rubik; color: $color.fg } .b { position: relative; width: auto; min-width: 96px; padding: 0 14px; gap: 8px; border-radius: 999px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase } .before.b { background-color: transparent; color: $color.accent } .after.b { background-color: transparent; color: $color.brand } .bf { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: 999px; opacity: 0.08 } .bo { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: 999px; border-width: 1px; border-style: solid; opacity: 0.22 } .bt { font-size: 0.8em } .dot { width: 7px; height: 7px; border-radius: 999px } .db { background-color: $color.accent } .da { background-color: $color.brand } .bo.db { background-color: transparent; border-color: $color.accent } .bo.da { background-color: transparent; border-color: $color.brand } .pl .b { min-width: 96px } .pl { align-items: center }",
+          "options": { "position": "336:24" }
+        },
+        {
+          "name": "after_pill",
+          "type": "html",
+          "width": 288,
+          "height": 36,
+          "html": "<div class=\"pl\"><span class=\"b after\"><i class=\"bf da\"></i><i class=\"bo da\"></i><i class=\"dot da\"></i><span class=\"bt\">AFTER</span></span><span class=\"ch\">This branch</span></div>",
+          "css": ".pl { display: flex; align-items: baseline; gap: 16px; width: 100%; height: 36px } .b { display: flex; flex-shrink: 0; justify-content: center; align-items: center; min-width: 96px; height: 36px; padding: 0 14px; border-radius: 0px; font: 400 20px rubik; color: $color.bg } .before { background-color: $color.accent } .after { background-color: $color.brand } .ch { font: 400 20px rubik; color: $color.fg } .b { position: relative; width: auto; min-width: 96px; padding: 0 14px; gap: 8px; border-radius: 999px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase } .before.b { background-color: transparent; color: $color.accent } .after.b { background-color: transparent; color: $color.brand } .bf { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: 999px; opacity: 0.08 } .bo { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: 999px; border-width: 1px; border-style: solid; opacity: 0.22 } .bt { font-size: 0.8em } .dot { width: 7px; height: 7px; border-radius: 999px } .db { background-color: $color.accent } .da { background-color: $color.brand } .bo.db { background-color: transparent; border-color: $color.accent } .bo.da { background-color: transparent; border-color: $color.brand } .pl .b { min-width: 96px } .pl { align-items: center }",
+          "options": { "position": "656:24" }
+        }
+      ]
+    },
+    {
+      "name": "evidence_outro",
+      "type": "color_background",
+      "options": { "duration": 3.4, "backgroundColor": "$color.bg", "muteSection": true },
+      "inputs": [
+        {
+          "name": "card",
+          "type": "html",
+          "width": 960,
+          "height": 384,
+          "html": "<div class=\"card\"><div class=\"top\"><span class=\"kind\">EVIDENCE</span><span class=\"ticket\">SHOP-482</span></div><div class=\"rule\"></div><p class=\"headline\">REVIEW THE CHANGE</p><p class=\"subtitle\">The product page, then the cart drawer</p><div class=\"rule\"></div><p class=\"signature\">Made with LeClap</p></div>",
+          "css": ".card { display: flex; flex-direction: column; justify-content: space-between; width: 960px; height: 384px; padding: 40px 48px; background-color: $color.surface; border: 2px solid #323337; border-radius: 20px } .top { display: flex; justify-content: space-between; align-items: center } .kind { font: 400 14px Roboto Mono; letter-spacing: 3px; color: $color.muted } .ticket { font: 400 18px Roboto Mono; color: $color.accent2 } .rule { height: 2px; background-color: #323337 } .headline { margin: 0; font: 500 64px Oswald; line-height: 72px; letter-spacing: 0px; color: $color.fg; line-clamp: 1 } .summary { margin: 0; font: 400 24px Rubik; line-height: 32px; color: $color.fg; line-clamp: 1 } .subtitle { margin: 0; font: 400 24px Rubik; line-height: 32px; color: $color.muted; line-clamp: 1 } .rows { display: flex; flex-direction: row; gap: 16px } .row { display: flex; align-items: center; gap: 16px; width: 416px } .badge { display: flex; justify-content: center; align-items: center; width: 96px; height: 36px; border-radius: 6px; font: 400 20px Oswald; letter-spacing: 1px; color: $color.bg } .before { background-color: $color.accent } .after { background-color: $color.brand } .copy { font: 400 20px Rubik; line-clamp: 1; color: $color.muted } .signature { margin: 0; font: 400 14px Roboto Mono; color: $color.accent2; align-self: flex-end }",
+          "options": { "position": "160:192", "motion": { "type": "fade", "delay": 0, "duration": 0.3 } }
+        }
+      ]
+    }
+  ]
+}

@@ -1936,17 +1936,18 @@ use a filter outside the list need this opt-in.
 | `minItems`    | `number`           | `list` only: fewest items accepted.                                                                    |
 | `maxItems`    | `number`           | `list` only: most items accepted (default 24, at most 64).                                             |
 
-| Type     | Accepts                                                                                                                                                                                      | Substituted as                                             |
-| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `text`   | any text (≤ `maxLength`); an optional text field without value is `""` (blank counts as no value)                                                                                            | string                                                     |
-| `color`  | `#rrggbb(aa)`, `0xrrggbb`, an FFmpeg colour name (`white`, `lightgrey`), `#rgb(a)` and `rgb()`/`rgba()` (rewritten to `#rrggbb(aa)`), each with an optional `@alpha` from 0 to 1 (`red@0.5`) | string                                                     |
-| `url`    | an `http(s)://`, `data:` or `media://` URL, or a relative path; other schemes are refused                                                                                                    | string                                                     |
-| `media`  | a file path or URL                                                                                                                                                                           | string                                                     |
-| `number` | a decimal number, or a decimal string (`"2.5"`, not `"0x10"`), within `min`/`max`                                                                                                            | number                                                     |
-| `enum`   | one of `options`                                                                                                                                                                             | string (a numeric option fills a numeric slot as a number) |
-| `time`   | seconds (`4.5`) or a clock (`"1:02.5"`, `"0:01:02"`; seconds and minutes below 60)                                                                                                           | number (s)                                                 |
-| `list`   | an array of `items` values, `minItems` to `maxItems` long                                                                                                                                    | the array (read an item as `{{ name.0.key }}`)             |
-| `object` | an object whose keys are the declared `properties` (an unknown key is refused with the nearest declared one suggested)                                                                       | the object (read a value as `{{ name.key }}`)              |
+| Type      | Accepts                                                                                                                                                                                      | Substituted as                                             |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `text`    | any text (≤ `maxLength`); an optional text field without value is `""` (blank counts as no value)                                                                                            | string                                                     |
+| `color`   | `#rrggbb(aa)`, `0xrrggbb`, an FFmpeg colour name (`white`, `lightgrey`), `#rgb(a)` and `rgb()`/`rgba()` (rewritten to `#rrggbb(aa)`), each with an optional `@alpha` from 0 to 1 (`red@0.5`) | string                                                     |
+| `url`     | an `http(s)://`, `data:` or `media://` URL, or a relative path; other schemes are refused                                                                                                    | string                                                     |
+| `media`   | a file path or URL                                                                                                                                                                           | string                                                     |
+| `number`  | a decimal number, or a decimal string (`"2.5"`, not `"0x10"`), within `min`/`max`                                                                                                            | number                                                     |
+| `enum`    | one of `options`                                                                                                                                                                             | string (a numeric option fills a numeric slot as a number) |
+| `time`    | seconds (`4.5`) or a clock (`"1:02.5"`, `"0:01:02"`; seconds and minutes below 60)                                                                                                           | number (s)                                                 |
+| `list`    | an array of `items` values, `minItems` to `maxItems` long                                                                                                                                    | the array (read an item as `{{ name.0.key }}`)             |
+| `object`  | an object whose keys are the declared `properties` (an unknown key is refused with the nearest declared one suggested)                                                                       | the object (read a value as `{{ name.key }}`)              |
+| `section` | one template section (see [Sections from the content](#sections-from-the-content))                                                                                                           | nothing: placed whole by a `$section` slot                 |
 
 ```json
 {
@@ -1994,6 +1995,44 @@ A path the value does not reach writes nothing when it names an optional text pr
 `field_missing_required` (an index past the end, a property of another type left out); a path to a key the field
 does not declare is `field_unknown_key`. Validating without values, a list stands in as one item and an object as
 the stand-ins of its properties, so `{{ viewports.0.trim }}` in a numeric slot still validates.
+
+#### Sections from the content
+
+Content gives values, never structure: a value placed where a section goes is refused. A template that wants its
+content to add whole sections says where, with a `section` field and a `{ "$section": "<path>" }` slot. The slot
+takes the value at the path, from a declared field or a repeat item (`entry.section`), and inserts it as written;
+with no value it inserts nothing. A slot that names neither is `section_slot_unknown`.
+
+```json
+{
+  "global": {
+    "fields": {
+      "extras": {
+        "type": "list",
+        "items": {
+          "type": "object",
+          "properties": { "at": { "type": "text", "default": "end" }, "section": { "type": "section" } }
+        }
+      }
+    }
+  },
+  "sections": [
+    { "name": "intro", "type": "color_background", "options": { "duration": 2, "backgroundColor": "#000000" } },
+    {
+      "$when": "extras.0",
+      "type": "partial",
+      "prefix": "extra{{ entry.index }}_",
+      "repeat": { "over": "extras", "as": "entry" },
+      "sections": [{ "$when": ["entry.at=end", "entry.section"], "$section": "entry.section" }]
+    }
+  ]
+}
+```
+
+The value is checked as content: an object with a `type`, judged by the section schema at its path inside the
+value (`extras[0].section.options.duration`), and refused when it is a partial, holds nested `sections`, a
+`repeat`, a `ref` or `variables`, a gate (`$when`, `$first`), a `{{ placeholder }}` or a remote url (`https://`,
+`data:`). The evidence templates use this for their `sections` (see [Sections](./evidence-video.md#sections)).
 
 **Resolution.** A value comes from the render's inputs (`ProjectConfig.fields`, `leclap render --set NAME=value`,
 the MCP `fields` argument), else from `default`. It is coerced by its type, then every `{{ NAME }}` of a declared

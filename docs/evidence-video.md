@@ -10,13 +10,13 @@ leclap render evidence --content content.json --poster --manifest -o out/evidenc
 - **`content.json`** holds one pull request: the ticket, the copy and the captures. It may override any key of the house style for that one video.
 - **`evidence`** (light), **`evidence-dark`** and **`evidence-house`** are templates packaged with the engine. They are rendered by id; there is no template file in your repository. `evidence-house` is LeClap's own look (see [The LeClap house look](#the-leclap-house-look)).
 
-The video is an intro card, one comparison **or one walkthrough** per viewport, an optional synthesis card, and an outro card. A comparison plays both captures side by side and in step, with an optional freeze on the change (highlights, callouts, zoom, slow motion and spotlight). A [walkthrough](#walkthrough-viewports) explains one capture with timed step captions, for a change that has nothing to compare. A [synthesis card](#synthesis-card) sums the change up in up to three points before the outro.
+The video is a sequence you compose: an intro card, one comparison **or one walkthrough** per viewport, any [sections](#sections) the content adds (a house card or any template section, at an anchor), an optional synthesis card, and an outro card. A comparison plays both captures side by side and in step, with an optional freeze on the change (highlights, callouts, zoom, slow motion and spotlight). A [walkthrough](#walkthrough-viewports) explains one capture with timed step captions, for a change that has nothing to compare. A [synthesis card](#synthesis-card), when a recap helps, sums the change up in up to three points before the outro.
 
 - [Quick start](#quick-start)
 - [Record the captures](#record-the-captures), [Highlight from the page](#highlight-from-the-page), [Redact](#redact), [In CI](#in-ci), [Attach](#attach)
 - [The three layers](#the-three-layers)
 - [The content file](#the-content-file)
-- [Walkthrough viewports](#walkthrough-viewports), [Draw the cursor](#draw-the-cursor), [Synthesis card](#synthesis-card)
+- [Walkthrough viewports](#walkthrough-viewports), [Draw the cursor](#draw-the-cursor), [Synthesis card](#synthesis-card), [Sections](#sections)
 - [Customization reference](#customization-reference)
 - [The LeClap house look](#the-leclap-house-look)
 - [Worked examples](#worked-examples)
@@ -193,6 +193,10 @@ Declared fields: they exist only in `content.json`. Paths are relative to the co
 | `synthesis`                      | `{ title?, points }`                                                                                | none (no card)                  | A closing card before the outro. See [Synthesis card](#synthesis-card)                                                                                                                                                                                                                                                                                                 |
 | `synthesis.title`                | text, 40 max                                                                                        | `"In short"`                    | The headline of the card                                                                                                                                                                                                                                                                                                                                               |
 | `synthesis.points`               | list of 1 to 3 texts, 90 max each                                                                   | none, required with `synthesis` | The review points, one numbered line each                                                                                                                                                                                                                                                                                                                              |
+| `sections`                       | list of up to 8 `{ at?, card \| section }`                                                          | none (nothing added)            | Cards and sections the author adds, each at an anchor. See [Sections](#sections)                                                                                                                                                                                                                                                                                       |
+| `sections[].at`                  | `"intro"`, a viewport name or `"end"`                                                               | `"end"`                         | Right after the intro card, right after that viewport, or before the outro                                                                                                                                                                                                                                                                                             |
+| `sections[].card`                | `{ title, points?, body?, duration? }`                                                              | none                            | A house card drawn like the synthesis                                                                                                                                                                                                                                                                                                                                  |
+| `sections[].section`             | a template section                                                                                  | none                            | Any section, inserted as written                                                                                                                                                                                                                                                                                                                                       |
 
 Two shapes are easy to get wrong:
 
@@ -449,14 +453,6 @@ The cursor is drawn on the capture, under the step spotlight, so the dim covers 
 
 The cursor reads its track from the side's file through the CLI, which checks it like a capture (inside the project, a regular file) and refuses one it cannot read (`cursor_track_unreadable`) or one recorded at another size (`cursor_track_size_mismatch`). A point outside the capture is clamped to its edge with a `[cursor_point_outside_capture]` warning; a track with no event in the clip draws no cursor (`[cursor_track_empty_in_clip]`); a host that cannot probe the capture draws the plain capture (`[cursor_unavailable]`). The look is `evidence.cursor` in `leclap.config.json`; see [Cursor](#cursor).
 
-`synthesis` adds a card between the last viewport and the outro: a title and one to three numbered points that say what to check in the change. Use it whenever the change is not obvious from the frames alone. Without `synthesis` the video is unchanged.
-
-```json
-"synthesis": { "title": "In short", "points": ["Add to cart is a real button", "It opens the drawer"] }
-```
-
-`title` defaults to `In short` and takes 40 characters; each point takes 90 and wraps to two lines. The points appear one after another. The card lasts 3 s with one point, 3.9 s with two and 5.1 s with three, and it joins the others with the usual transition (see [Duration](#duration)). It takes the theme of the cards (`evidence.theme.*`), so it matches the intro and the outro.
-
 ### Synthesize the cursor from the steps
 
 A capture recorded without a pointer track gets no cursor, even when every step already says where to look. With `evidence.cursor.synthesize: true` a walkthrough viewport whose steps give a `focus` and whose side names no `cursor` track gets one made from those regions: the pointer starts in the first region, glides to each one, clicks it and rests. It works on old captures and on captures made outside the recipe, and it goes through the same drawing as a recorded track (smoothing, press, ripple, idle, loop, skins, the zoom).
@@ -582,6 +578,43 @@ A key the viewport leaves out keeps the house value. `skin: "none"` wins over `v
 - **Where it is read from.** In `leclap.config.json` the path is relative to the project root; at the top level of `content.json` (`"cursor": { "skin": { … } }`), relative to the content file, and it wins over the house one. `leclap validate` and `leclap render` read it like a pointer track: inside the project only (a missing file and one outside the project, through a link or not, get the same `cursor_skin_unreadable` message), read once (a regular file, never a FIFO or a link swapped in after the check), at most 1 MB. Every check then runs on those bytes: a PNG or a still WebP, its size taken from the chunk FFmpeg decodes (a WebP whose extended header gives another size than its bitstream is refused), 1 to 512 px a side. A URL, an SVG, an animated PNG or an animated WebP (its flag or its animation chunks) is refused. The engine never opens the path: the CLI writes the checked bytes to a plain-named copy in a private temp folder (`cursor-<hash>.png` or `.webp`, so a `%d` in the name is never read as an image sequence) and hands it that copy, which FFmpeg reads by its type alone, frames capped at 512 x 512 pixels. A viewport that hides its cursor or sets a built-in skin of its own needs no image: when every shown viewport does, the house image is not read at all.
 - **How it is drawn.** Its longer side is drawn at the cursor height (`size` scales it as it scales the arrow), its aspect kept, with the same drop shadow made from its alpha (`shadow: false` drops it), the same press about the hotspot and the same quarter-pixel glide. With `follow: page` the hand and the I-beam stay the built-in ones; the image replaces the arrow.
 - **A viewport** keeps a built-in `skin` of its own: `"cursor": { "skin": "arrow-light" }` replaces the house image there.
+
+## Synthesis card
+
+`synthesis` is optional: it adds a card between the last viewport and the outro, a title and one to three numbered points that say what to check in the change. Add it only when a recap helps the reviewer, when the frames alone leave the point of the change unclear; a video whose comparisons speak for themselves needs none. Without `synthesis` the video is unchanged.
+
+```json
+"synthesis": { "title": "In short", "points": ["Add to cart is a real button", "It opens the drawer"] }
+```
+
+`title` defaults to `In short` and takes 40 characters; each point takes 90 and wraps to two lines. The points appear one after another. The card lasts 3 s with one point, 3.9 s with two and 5.1 s with three, and it joins the others with the usual transition (see [Duration](#duration)). It takes the theme of the cards (`evidence.theme.*`), so it matches the intro and the outro.
+
+## Sections
+
+The video is a sequence the author composes: the intro card, the viewports, any sections the content adds, the synthesis when there is one, and the outro. `sections` inserts those, each entry at an anchor:
+
+| `at`              | Where the entry goes                                  |
+| ----------------- | ----------------------------------------------------- |
+| `"intro"`         | right after the intro card, before the first viewport |
+| a viewport name   | right after that viewport                             |
+| `"end"` (default) | after the last viewport, before the outro             |
+
+Entries at the same anchor keep their order in the list. At `"end"` the `synthesis` comes first: it is a card at `"end"` placed before every entry of `sections` there. So the order is: intro card, the `"intro"` entries, then for each viewport its comparison or walkthrough and its entries, then the synthesis, the `"end"` entries and the outro.
+
+An entry is one of two things:
+
+- **`card`**: a house card, drawn with the synthesis partial in the same frame and width: `{ title, points?, body?, duration? }`. `title` takes 40 characters, `points` up to three texts of 90, `body` a short paragraph of 140 under them; with a body, one point at most (`evidence_section_card_full`), and copy its frame cannot hold fails `html_text_overflow` at its place (`sections[0].card.title`). It lasts what the synthesis would (3 s, 3.9 s or 5.1 s by its points, 4.5 s for a body alone), or `duration` seconds (1 to 12).
+- **`section`**: any LeClap template section (see [the template reference](./template-configuration.md)): a `color_background` with a `titleCard`, an `image_background` still, a `video` clip, `html` inputs. It is inserted as written, joins the others with the shell transition, and is validated by the engine section schema like any section of a template. It goes by its `name`, prefixed with its place (`section2_note`, `compare_desktop_section3_note`). The content gives values, never structure, so the section is refused when it is a partial, holds nested `sections`, a `repeat`, a gate (`$when`), a `{{ placeholder }}` or a remote url. A file it names is read like a capture: relative to the content file, inside the project, an image, a video or a sound.
+
+```json
+"sections": [
+  { "at": "intro", "card": { "title": "Context", "body": "The pill was drawn by FFmpeg; the shells now draw it in HTML." } },
+  { "at": "desktop", "section": { "name": "note", "type": "color_background", "options": { "duration": 2, "backgroundColor": "#141416" }, "titleCard": { "headline": { "en": "Now the phone" } } } },
+  { "card": { "title": "Also", "points": ["The poster bar is unchanged"] } }
+]
+```
+
+An anchor that names no viewport is refused (`evidence_section_anchor_unknown`, at `sections[i].at`), so is an entry that gives both a card and a section, or neither (`evidence_section_entry`), and a viewport named `intro` or `end` while `sections` is given (`evidence_section_anchor_ambiguous`). `sections` is a key of the content file only: its anchors name the viewports of one video, so it has no `evidence.sections` in `leclap.config.json`.
 
 ## Customization reference
 
@@ -1181,6 +1214,7 @@ duration = cards.introDuration                       (4, when cards.intro)
            + motion.hold                             (2.4)
            + slowmo.span × (1 / motion.slowmo.factor − 1)        (with a slowmo window)
            + clipSeconds                             (with a zoom and motion.zoom.mode "overview-then-focus")
+         + the synthesis card and each entry of sections   (when given: see Synthesis card, Sections)
          + cards.outroDuration                       (3.4, when cards.outro)
          − transition.duration × (number of sections − 1)        (0.5 each)
 ```
@@ -1242,7 +1276,7 @@ Use the version you run with `npx`, so the editor checks against the CLI that re
 - **Exactly two panes in a comparison.** Before and after; no third state. A walkthrough has one capture and no panes.
 - **A cursor without a recorded track is synthesized only from step `focus` regions** (`cursor.synthesize`), so a walkthrough with neither draws no pointer. Besides the built-in sprites (`arrow`, `arrow-light`, `arrow-bold`, `arrow-sketch`, `hand`, `dot`, `ibeam`), a cursor image is a PNG or still WebP inside the project, at most 512 px a side and 1 MB (no SVG, no animated PNG or WebP, no URL), the click sound (`cursor.click.sound`) is the engine's own tick, and the cursor moves by quarter pixels, not finer.
 - **A walkthrough does not read `freeze`, `slowmo` or `zoom`.** It draws at most twelve captions (28 px, counter 18 px) that only fade in; a viewport that needs a highlight, a callout or a zoom is a comparison.
-- **One synthesis card of at most three points**, 90 characters each.
+- **One synthesis card of at most three points**, 90 characters each, and **up to eight `sections`**, each a house card or one plain template section (no partial, no nested sections, no remote url).
 - **Fonts you declare are never downloaded; the bundled ones are.** A family named in `theme.*Font` is either one of the [bundled families](./template-configuration.md#fonts) (Oswald, Rubik, Roboto Mono and the rest) or declared in `fonts` with a file found in the font directories. The npm packages ship no font files: a bundled family is fetched once from the LeClap repository (`FVC_ASSET_BASE_URL` points at a mirror) and kept in `~/.cache/leclap/fonts` (`FVC_FONT_CACHE_DIR`), and the poster bar reads the same cache. A poster whose faces cannot be read is written without its bar, with a warning. `theme.fallbackFont` follows the same rule and reaches every HTML layer: the cards, the comparison text, and the badges and chips.
 
 ## Migrating from a build script

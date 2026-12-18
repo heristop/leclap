@@ -1795,13 +1795,32 @@ export const APP_PARTIALS: TemplatePartial[] = [
   {
     id: 'evidence-synthesis',
     description:
-      'Synthesis card: closes an evidence video with its title ("In short") and up to 3 points as a numbered list, each fading in 0.4 s after the one before. One card in the house card style of the cards partial (card, hairline, theme, fonts, cornerMark); it lasts max(3, 1.5 + 1.2 × points) seconds. title is 40 characters at most and each point 90. variant "portrait" is the 720x1280 frame. cornerMark takes null. Only the first three points are drawn; the template field caps the list.',
+      'Synthesis card: sums an evidence video up with its title ("In short") and up to 3 points as a numbered list, each fading in 0.4 s after the one before, and an optional short body paragraph (body) under them. The evidence shells also draw the cards of the content\'s sections with it. One card in the house card style of the cards partial (card, hairline, theme, fonts, cornerMark); it lasts max(3, 1.5 + 1.2 × points) seconds, 4.5 with a body and no second point, or seconds when given. sectionName names the section. title is 40 characters at most, each point 90 and the body 140. variant "portrait" is the 720x1280 frame. cornerMark takes null. Only the first three points are drawn; the template field caps the list.',
     variables: {
       title: 'In short',
       points: ['The change in one sentence', 'What to check first'],
+      body: null,
+      seconds: null,
+      sectionName: 'evidence_synthesis',
       pointAt: [0.6, 1, 1.4],
       pointFade: 0.3,
-      duration: { $first: [{ $when: 'points.2', value: 5.1 }, { $when: 'points.1', value: 3.9 }, { value: 3 }] },
+      bodyAt: {
+        $first: [
+          { $when: 'points.2', value: 1.8 },
+          { $when: 'points.1', value: 1.4 },
+          { $when: 'points.0', value: 1 },
+          { value: 0.6 },
+        ],
+      },
+      duration: {
+        $first: [
+          { $when: 'seconds', value: '{{ seconds }}' },
+          { $when: 'points.2', value: 5.1 },
+          { $when: 'points.1', value: 3.9 },
+          { $when: 'body', value: 4.5 },
+          { value: 3 },
+        ],
+      },
       muteSection: true,
       cardLeft: 160,
       cardTop: 132,
@@ -1820,6 +1839,9 @@ export const APP_PARTIALS: TemplatePartial[] = [
       pointLeading: 36,
       pointLines: 2,
       pointGap: 18,
+      bodySize: 26,
+      bodyLeading: 34,
+      bodyLines: 3,
       numberWidth: 44,
       numberSize: 20,
       headlineWeight: 500,
@@ -1854,6 +1876,10 @@ export const APP_PARTIALS: TemplatePartial[] = [
       styles: {
         card: '.card { display: flex; flex-direction: column; justify-content: space-between; width: {{ cardSize.0 }}px; height: {{ cardSize.1 }}px; padding: {{ cardPadding.0 }}px {{ cardPadding.1 }}px; background-color: {{ card }}; border: {{ cardBorder }}px solid {{ hairline }}; border-radius: {{ cardRadius }}px } .title { margin: 0 0 20px; font: {{ headlineWeight }} {{ titleSize }}px {{ displayFont }}{{ fallbackStack.css }}; line-height: {{ titleLeading }}px; letter-spacing: {{ headlineSpacing }}px; color: {{ ink }}; line-clamp: {{ titleLines }} } .rule { height: {{ ruleHeight }}px; background-color: {{ hairline }} } .list { display: flex; flex-direction: column; justify-content: center; flex-grow: 1; gap: {{ pointGap }}px } .pt { display: flex; align-items: flex-start; gap: 16px } .nm { width: {{ numberWidth }}px; padding-top: 8px; font: {{ metaWeight }} {{ numberSize }}px {{ monoFont }}{{ fallbackStack.css }}; color: {{ neutral }} } .tx { margin: 0; font: {{ summaryWeight }} {{ pointSize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ pointLeading }}px; color: {{ ink }}; line-clamp: {{ pointLines }} }',
       },
+      bodyStyle: {
+        $when: 'body',
+        css: ' .bd { margin: 0; font: {{ summaryWeight }} {{ bodySize }}px {{ bodyFont }}{{ fallbackStack.css }}; line-height: {{ bodyLeading }}px; color: {{ inkSubtle }}; line-clamp: {{ bodyLines }} }',
+      },
       titleItem: { $when: 'title', html: '<p class="title">{{ title }}</p>' },
       pointItem1: {
         $when: 'points.0',
@@ -1867,6 +1893,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
         $when: 'points.2',
         html: '<div class="pt" data-motion="p3"><span class="nm">3</span><p class="tx">{{ points.2 }}</p></div>',
       },
+      bodyItem: { $when: 'body', html: '<p class="bd" data-motion="bd">{{ body }}</p>' },
       pointMotion1: {
         $when: 'points.0',
         opacity: [
@@ -1888,6 +1915,13 @@ export const APP_PARTIALS: TemplatePartial[] = [
           { t: '+{{ pointFade }}', v: 1 },
         ],
       },
+      bodyMotion: {
+        $when: 'body',
+        opacity: [
+          { t: '{{ bodyAt.value }}', v: 0 },
+          { t: '+{{ pointFade }}', v: 1 },
+        ],
+      },
     },
     escape: true,
     variants: {
@@ -1905,6 +1939,7 @@ export const APP_PARTIALS: TemplatePartial[] = [
         pointLines: 3,
         numberWidth: 40,
         frameSize: [720, 1280],
+        bodyLines: 4,
       },
     },
     jobs: ['close'],

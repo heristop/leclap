@@ -30,7 +30,7 @@ The only exemption is a change with no visible effect, such as tests, types, lin
 
 - **Compare** (before/after, the default) when the screen existed before and the change is a difference you can see between two runs.
 - **Walk through** (`"mode": "walkthrough"` on the viewport, one `sides` entry, up to twelve timed `steps` of `{ at, text }`, four reads best in a short clip) when there is nothing meaningful to compare: a brand-new screen or section, motion that a side-by-side cannot show, a change whose before is empty. A walkthrough ignores `freeze`, `slowmo` and `zoom`. A video may mix both modes.
-- **Always add a `synthesis`** (`{ title?, points }`, one to three review points) when the change is not obvious from the frames: it renders as a card before the outro.
+- **The structure is yours to compose.** The video is the intro card, the viewports, any `sections` you add, and the outro. A `synthesis` (`{ title?, points }`, one to three review points, a card before the outro) is optional: add it only when a recap helps the reviewer, never by habit. `sections` inserts more, each at an anchor (`at`: `"intro"`, a viewport `name`, or `"end"`, the default): a house `card` (`{ title, points?, body?, duration? }`, drawn like the synthesis) for context, or any template `section` (a title card, a still, a clip, html inputs) as written. See [`docs/evidence-video.md`](../../../docs/evidence-video.md#sections).
 - The before/after snapshots stay in the PR description either way; a walkthrough replaces the comparison in the video, not the stills. See [`docs/evidence-video.md`](../../../docs/evidence-video.md#walkthrough-viewports).
 
 ## 2. Capture

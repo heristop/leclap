@@ -1,0 +1,54 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Cuts</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+  }
+  body {
+    width: 390px;
+    height: 844px;
+    padding: 70px 24px 50px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    background: #f4f4f8;
+    color: #1d1d24;
+    font:
+      500 18px/1.4 system-ui,
+      sans-serif;
+  }
+  h1 {
+    font-size: 30px;
+    letter-spacing: -0.01em;
+    margin-bottom: 20px;
+  }
+  .cut {
+    display: flex;
+    align-items: center;
+    height: 64px;
+    padding: 0 18px;
+    border-radius: 14px;
+    background: #fff;
+  }
+  .cut::after {
+    content: attr(data-length);
+    margin-left: auto;
+    color: #77778a;
+  }
+  button {
+    margin-top: auto;
+    height: 64px;
+    border: 0;
+    border-radius: 16px;
+    font: inherit;
+    background: #5b55d6;
+    color: #fff;
+  }
+</style>
+<h1>Cuts</h1>
+<div class="cut" data-length="0:08">Intro</div>
+<div class="cut" data-length="0:21">Demo</div>
+<div class="cut" data-length="0:05">Outro</div>
+<button>Render</button>

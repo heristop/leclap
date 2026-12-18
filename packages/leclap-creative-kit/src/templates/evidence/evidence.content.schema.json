@@ -2149,7 +2149,23 @@
           "anyOf": [
             {
               "type": "string",
-              "enum": ["arrow", "arrow-light", "arrow-bold", "arrow-sketch", "hand", "dot", "ibeam"]
+              "enum": [
+                "arrow",
+                "arrow-light",
+                "arrow-bold",
+                "arrow-round",
+                "arrow-sketch",
+                "dot",
+                "touch",
+                "hand",
+                "ibeam",
+                "grab",
+                "grabbing",
+                "crosshair",
+                "not-allowed",
+                "resize-x",
+                "resize-y"
+              ]
             },
             {
               "type": "object",
@@ -2183,7 +2199,7 @@
               "additionalProperties": false
             }
           ],
-          "description": "The pointer drawn: arrow (default), arrow-light (white on a dark rim), arrow-bold (larger, thick outline), arrow-sketch (pen strokes), hand, dot or ibeam; or your own image, { image, hotspot }: a PNG or still WebP; SVG refused; inside the project (relative to the content file, or to the project root in leclap.config.json), at most 512 px a side and 1 MB, the hotspot [x, y] in its pixels."
+          "description": "The pointer drawn: arrow (default), arrow-light (white on a dark rim), arrow-bold (larger, thick outline), arrow-round (a tailless dart), arrow-sketch (pen strokes), dot, touch (a translucent fingertip), or one of the page cursors: hand, ibeam, grab, grabbing, crosshair, not-allowed, resize-x, resize-y; or your own image, { image, hotspot }: a PNG or still WebP; SVG refused; inside the project (relative to the content file, or to the project root in leclap.config.json), at most 512 px a side and 1 MB, the hotspot [x, y] in its pixels."
         },
         "portraitSkin": {
           "anyOf": [
@@ -2191,7 +2207,23 @@
               "anyOf": [
                 {
                   "type": "string",
-                  "enum": ["arrow", "arrow-light", "arrow-bold", "arrow-sketch", "hand", "dot", "ibeam"]
+                  "enum": [
+                    "arrow",
+                    "arrow-light",
+                    "arrow-bold",
+                    "arrow-round",
+                    "arrow-sketch",
+                    "dot",
+                    "touch",
+                    "hand",
+                    "ibeam",
+                    "grab",
+                    "grabbing",
+                    "crosshair",
+                    "not-allowed",
+                    "resize-x",
+                    "resize-y"
+                  ]
                 },
                 {
                   "type": "object",
@@ -2230,12 +2262,12 @@
               "type": "null"
             }
           ],
-          "description": "The pointer drawn in a viewport with \"orientation\": \"portrait\", same values as skin (a touch dot, say: dot). The viewport own cursor.skin wins over it; null (default): a portrait viewport uses skin. A phone has no hover, so where it applies follow: page does not swap in the hand or I-beam (the viewport own cursor.follow still wins)."
+          "description": "The pointer drawn in a viewport with \"orientation\": \"portrait\", same values as skin (a fingertip, say: touch). The viewport own cursor.skin wins over it; null (default): a portrait viewport uses skin. A phone has no hover, so where it applies follow: page does not swap in the hand or I-beam (the viewport own cursor.follow still wins)."
         },
         "follow": {
           "type": "string",
           "enum": ["pointer", "page"],
-          "description": "pointer (default): always the skin. page: the page cursor the capture recorded picks it (the skin, the hand, the I-beam)."
+          "description": "pointer (default): always the skin. page: the page cursor the capture recorded picks it: the skin over a plain page, else the hand, the I-beam, the grabbing hands, the crosshair, the barred circle or a resize arrow."
         },
         "visible": {
           "type": "boolean",
@@ -2585,7 +2617,24 @@
             "type": "object",
             "properties": {
               "skin": {
-                "enum": ["arrow", "arrow-light", "arrow-bold", "arrow-sketch", "hand", "dot", "ibeam", "none"],
+                "enum": [
+                  "arrow",
+                  "arrow-light",
+                  "arrow-bold",
+                  "arrow-round",
+                  "arrow-sketch",
+                  "dot",
+                  "touch",
+                  "hand",
+                  "ibeam",
+                  "grab",
+                  "grabbing",
+                  "crosshair",
+                  "not-allowed",
+                  "resize-x",
+                  "resize-y",
+                  "none"
+                ],
                 "description": "The pointer drawn; none draws no cursor in this viewport."
               },
               "size": {

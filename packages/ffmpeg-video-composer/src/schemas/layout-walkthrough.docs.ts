@@ -119,7 +119,7 @@ export const WALKTHROUGH_DOCS: Record<string, string> = {
     'size; without it the pane renders plain with a [cursor_unavailable] warning.',
   'cursor.track':
     'The track { version: 1, size: [w, h], events: [{ t, x, y, type: move|down|up, kind? }] }: seconds from the ' +
-    'capture start, capture pixels; kind (arrow, hand, ibeam) is the page cursor from that event on. Or the name of ' +
+    'capture start, capture pixels; kind (arrow, hand, ibeam, grab, grabbing, crosshair, not-allowed, resize-x, resize-y) is the page cursor from that event on. Or the name of ' +
     'a track the host loaded (the CLI: the track file a content file names). Optional only with `synthesize: true`.',
   'cursor.synthesize':
     'true: with no `track`, make one from the `focus` steps: the pointer starts in the first region, glides to each ' +
@@ -131,15 +131,16 @@ export const WALKTHROUGH_DOCS: Record<string, string> = {
   'cursor.offset': 'Seconds added to every event time, -2 to 2 (default 0), to line the track up with the capture.',
   'cursor.skin':
     'The pointer drawn: arrow (default), arrow-light (white on a dark rim, for dark interfaces), arrow-bold (a third ' +
-    'larger, a thick dark outline), arrow-sketch (pen strokes), hand (a pointing hand), dot (a touch point) or ibeam ' +
-    "(a text cursor). Or the project's own image, { image, hotspot }: a PNG or still WebP; SVG refused; at most 512 px a " +
+    'larger, a thick dark outline), arrow-round (a tailless dart), arrow-sketch (pen strokes), dot (a solid point), ' +
+    'touch (a translucent fingertip), or a page cursor: hand (a pointing hand), ibeam (text), grab, grabbing, ' +
+    "crosshair, not-allowed, resize-x, resize-y. Or the project's own image, { image, hotspot }: a PNG or still WebP; SVG refused; at most 512 px a " +
     'side, that the host loaded under the image string (the CLI: a file inside the project; the engine never opens ' +
     'it), the hotspot [x, y] in its pixels. Its longer side is drawn at the cursor height, with the press, the ' +
     'shadow and the quarter-pixel placement of the built-in skins; not loaded, the arrow is drawn ' +
     '([cursor_skin_unavailable]).',
   'cursor.follow':
     'pointer (default): always the chosen skin. page: the page cursor the track recorded picks it (the chosen skin ' +
-    'for arrow, the hand, the I-beam), cut on the frame of the event, at most 48 switches a section.',
+    'for arrow, the skin of the same name for any other kind), cut on the frame of the event, at most 48 switches a section.',
   'cursor.size': 'Size factor, 0.5 to 4 (default 1: a little over an OS pointer at the capture scale, 18 px at least).',
   'cursor.color': "Body colour of the skin (default: the skin's own, #111111 for arrow, #ffffff for the light ones).",
   'cursor.outline': "Rim colour around the skin and the ripple (default: the skin's own, #ffffff for arrow).",

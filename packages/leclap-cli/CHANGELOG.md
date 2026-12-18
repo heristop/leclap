@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The published `schemas/evidence.config.schema.json` and `schemas/evidence.content.schema.json` take the new cursor skins of the next `ffmpeg-video-composer` (`arrow-round`, `touch`, `grab`, `grabbing`, `crosshair`, `not-allowed`, `resize-x`, `resize-y`), and `leclap capture --cursor` records the page cursors among them.
+
 ## [0.11.1] - 2026-12-17
 
 ### Changed

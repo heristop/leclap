@@ -240,7 +240,24 @@
               "properties": {
                 "skin": {
                   "type": "enum",
-                  "options": ["arrow", "arrow-light", "arrow-bold", "arrow-sketch", "hand", "dot", "ibeam", "none"],
+                  "options": [
+                    "arrow",
+                    "arrow-light",
+                    "arrow-bold",
+                    "arrow-round",
+                    "arrow-sketch",
+                    "dot",
+                    "touch",
+                    "hand",
+                    "ibeam",
+                    "grab",
+                    "grabbing",
+                    "crosshair",
+                    "not-allowed",
+                    "resize-x",
+                    "resize-y",
+                    "none"
+                  ],
                   "description": "The pointer drawn; none draws no cursor in this viewport."
                 },
                 "size": {

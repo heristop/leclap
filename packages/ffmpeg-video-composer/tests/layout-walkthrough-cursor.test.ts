@@ -506,6 +506,9 @@ describe('walkthrough cursor', () => {
         ['arrow-bold', 'ffffff', '111111'],
         ['arrow-sketch', 'ffffff', '1d1d1f'],
         ['ibeam', '111111', 'ffffff'],
+        ['arrow-round', '111111', 'ffffff'],
+        ['touch', '6e6e78', 'ffffff'],
+        ['grab', '111111', 'ffffff'],
       ] as const) {
         const e = env();
 
@@ -559,6 +562,20 @@ describe('walkthrough cursor', () => {
       expect(overlays).toHaveLength(3);
       // The hand from the first frame at or after 1 s (30 fps): half a frame before it.
       expect(String(overlays[1].value)).toContain(`gte(t,${(29.5 / 30).toFixed(6).replace(/0+$/, '')})`);
+    });
+
+    it('with follow page, draws the cursors of a page you drag, draw and resize on', () => {
+      const kinds = ['grab', 'grabbing', 'crosshair', 'not-allowed', 'resize-x', 'resize-y'];
+      const events = kinds.map((kind, i) => ({ t: 0.3 + i * 0.3, x: 100 + i * 60, y: 200, type: 'move', kind }));
+      const e = env();
+
+      walkthroughGraph(layout({ track: { version: 1, size: [1024, 768], events }, follow: 'page' }), e);
+
+      const skins = [...e.inputs.entries()]
+        .filter(([key]) => key.startsWith('wlk_cursor'))
+        .map(([, source]) => parseCursorSpriteUrl((source as { url: string }).url)?.skin);
+
+      expect(skins).toEqual(['arrow', ...kinds]);
     });
 
     it('caps the page cursor switches, holding the last kind after them, with an advisory', () => {

@@ -162,7 +162,7 @@ describe('capture-cursor', () => {
     expect(cursorKindOf('auto', true)).toBe('ibeam');
     expect(cursorKindOf('auto', false)).toBe('arrow');
     expect(cursorKindOf('default', true)).toBe('arrow');
-    expect(cursorKindOf('grab', false)).toBe('arrow');
+    expect(cursorKindOf('wait', false)).toBe('arrow');
   });
 
   // #260: the browser shows an I-beam over plain text, whose computed cursor stays `auto`.
@@ -170,6 +170,24 @@ describe('capture-cursor', () => {
     expect(cursorKindOf('auto', false, true)).toBe('ibeam');
     expect(cursorKindOf('default', false, true)).toBe('arrow');
     expect(cursorKindOf('pointer', false, true)).toBe('hand');
+  });
+
+  it('maps the cursors of a page you drag, draw and resize on, each CSS name to the kind that draws it', () => {
+    const kinds: Record<string, string[]> = {
+      grab: ['grab', '-webkit-grab'],
+      grabbing: ['grabbing', '-webkit-grabbing'],
+      crosshair: ['crosshair', 'cell'],
+      'not-allowed': ['not-allowed', 'no-drop'],
+      'resize-x': ['ew-resize', 'e-resize', 'w-resize', 'col-resize'],
+      'resize-y': ['ns-resize', 'n-resize', 's-resize', 'row-resize'],
+    };
+
+    for (const [kind, names] of Object.entries(kinds)) {
+      for (const name of names) expect(cursorKindOf(name, false), name).toBe(kind);
+    }
+
+    // A refused field is refused before it is text.
+    expect(cursorKindOf('not-allowed', true)).toBe('not-allowed');
   });
 
   it('records the page cursor kind on the events where it changes, when the page can tell', async () => {
@@ -193,6 +211,39 @@ describe('capture-cursor', () => {
       [250, 'move', undefined],
       [250, 'down', undefined],
       [250, 'up', undefined],
+    ]);
+  });
+
+  it('records a drag: pressed at its start, moved while held with the page cursor of the drag, released at its end', async () => {
+    let held = false;
+    const page = {
+      mouse: {
+        move: async () => {},
+        down: async () => {
+          held = true;
+        },
+        up: async () => {
+          held = false;
+        },
+      },
+      waitForTimeout: async () => {},
+      evaluate: async () => ({ cursor: held ? 'grabbing' : 'grab', editable: false }),
+    };
+    const cursor = recordCursor(page, { size: { width: 800, height: 600 }, now: () => 0 });
+
+    await cursor.move(100, 100);
+    await cursor.drag({ x: 200, y: 100 }, { x: 400, y: 300 }, { steps: 2 });
+    await cursor.move(400, 320, { steps: 1 });
+
+    expect(cursor.track().events.map((event) => [event.x, event.y, event.type, event.kind])).toEqual([
+      [100, 100, 'move', 'grab'],
+      [150, 100, 'move', undefined],
+      [200, 100, 'move', undefined],
+      [200, 100, 'down', undefined],
+      [300, 200, 'move', 'grabbing'],
+      [400, 300, 'move', undefined],
+      [400, 300, 'up', undefined],
+      [400, 320, 'move', 'grab'],
     ]);
   });
 

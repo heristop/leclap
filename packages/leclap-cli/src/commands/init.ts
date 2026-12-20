@@ -7,7 +7,9 @@ import { starterMeta } from '../starter-direction.js';
 import { success, fail, step, hint } from '../ui.js';
 import { wordmark } from '../theme.js';
 import { runStudioInit } from './studio-init.js';
-import { runEvidenceInit } from './evidence-init.js';
+import { gitRootOf, runEvidenceInit } from './evidence-init.js';
+import { isInteractive } from '../evidence-destination.js';
+import { clackPrompter } from '../evidence-prompts.js';
 import { agentsMd, claudeMd, starterSkill } from './starter-skill.js';
 
 export type PackageManager = 'npm' | 'pnpm' | 'yarn' | 'bun';
@@ -262,6 +264,33 @@ function printNextSteps(name: string, pm: PackageManager, mcp: boolean): void {
   console.log('');
 }
 
+interface EvidenceArgs {
+  name?: string;
+  yes?: boolean;
+  'skills-dir'?: string;
+  example?: boolean;
+  template?: string;
+}
+
+// `init --evidence`: the flags answer the questions, and a terminal answers the rest.
+async function runEvidence(args: EvidenceArgs): Promise<void> {
+  const interactive = isInteractive({
+    stdin: process.stdin,
+    stdout: process.stdout,
+    env: process.env,
+    yes: args.yes === true,
+  });
+  const code = await runEvidenceInit(
+    {
+      flags: { dir: args.name, skillsDir: args['skills-dir'], example: args.example, template: args.template },
+      version: resolveCliVersion(),
+    },
+    { cwd: process.cwd(), interactive, gitRoot: gitRootOf, prompter: clackPrompter() }
+  );
+
+  if (code !== 0) process.exit(code);
+}
+
 export const init = defineCommand({
   meta: { name: 'init', description: 'Scaffold a starter LeClap project' },
   args: {
@@ -283,12 +312,27 @@ export const init = defineCommand({
     yes: {
       type: 'boolean',
       alias: 'y',
-      description: 'Accept the defaults (MCP wiring on); init never prompts',
+      description:
+        'Accept the defaults without asking: MCP wiring on and, with --evidence, the current folder, .agents/skills, the example and the evidence style',
+    },
+    'skills-dir': {
+      type: 'string',
+      description: 'With --evidence: the skills folder, relative to the repository (default: .agents/skills)',
+    },
+    example: {
+      type: 'boolean',
+      description: 'With --evidence: write the example config, content file and flow (default); --no-example to skip',
+    },
+    template: {
+      type: 'string',
+      description:
+        'With --evidence: the style every command in the skill names: evidence (default), evidence-dark or evidence-house',
     },
     studio: { type: 'string', description: 'Scaffold a production folder (brief, shot list, gates) instead' },
     evidence: {
       type: 'boolean',
-      description: 'Write an evidence-video agent skill into an existing repository instead',
+      description:
+        'Write an evidence-video agent skill, and an example to start from, into an existing repository instead (asks where on a terminal)',
     },
   },
   async run({ args }) {
@@ -296,7 +340,7 @@ export const init = defineCommand({
 
     if (args.studio) return runStudioInit(args.studio);
 
-    if (args.evidence) return runEvidenceInit(args.name, resolveCliVersion());
+    if (args.evidence) return runEvidence(args);
 
     const name = args.name?.length ? args.name : 'my-leclap-video';
     const dir = path.resolve(process.cwd(), name);

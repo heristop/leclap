@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `leclap init --evidence` asks where to install when a terminal is attached: the repository (the git root or the current folder, asked only from a subfolder), the skills folder (`.agents/skills`, `.claude/skills` or another folder inside the repository; existing folders are flagged), whether to write the example, and the style (`evidence`, `evidence-dark` or `evidence-house`), which the skill's render, validate and snapshot commands then name. Each question has a flag: `[dir]`, `--skills-dir <path>`, `--example` / `--no-example` and `--template <name>`; a flag that is given is never asked again. With `--yes`, in CI or without a terminal on stdin or stdout nothing is asked and the defaults apply. Ctrl+C writes nothing and exits 130; an invalid flag value exits 1.
+- `leclap init --evidence` writes an example next to the skill, never over an existing file: `leclap.config.json` (desktop and mobile viewports, badges and chips, a `$schema` pinned to the CLI version), `evidence/content.example.json` (to copy to `pr/content.json` before capturing) and `evidence/flow.mjs` (a commented Playwright flow). They need no font or image. `--no-example` skips them.
+
+### Changed
+
+- `--yes` on `leclap init --evidence` now means something: it skips the questions. Its help no longer says "init never prompts". The prompts come from `@clack/prompts`, loaded only when a question is asked.
+
 ## [0.11.1] - 2026-12-18
 
 ### Changed

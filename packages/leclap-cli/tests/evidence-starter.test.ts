@@ -236,3 +236,71 @@ describe('evidence starter', () => {
     expect(await fs.readFile(file, 'utf8')).toBe('mine');
   });
 });
+
+describe('evidence starter: template, skills folder and example', () => {
+  const traits = { version: VERSION, playwright: true, host: 'github' } as const;
+
+  it.each(['evidence', 'evidence-dark', 'evidence-house'] as const)(
+    'names %s in every render, validate and snapshot command',
+    (template) => {
+      const skill = evidenceSkill({ ...traits, template });
+
+      expect(skill).toContain(`${CLI} render ${template} --content pr/content.json`);
+      expect(skill).toContain(`${CLI} validate ${template} --content pr/content.json`);
+      expect(skill).toContain(`${CLI} snapshot ${template} --content pr/content.json --per-section`);
+      for (const other of ['evidence', 'evidence-dark', 'evidence-house'].filter((name) => name !== template)) {
+        expect(skill).not.toMatch(new RegExp(`(render|validate|snapshot) ${other} `));
+      }
+    }
+  );
+
+  it('defaults to the evidence template', () => {
+    expect(evidenceSkill(traits)).toContain(`${CLI} render evidence --content`);
+  });
+
+  it('says to copy the content example only when the example is written', () => {
+    const without = evidenceSkill(traits);
+    const withExample = evidenceSkill({ ...traits, example: true });
+
+    expect(without).not.toContain('content.example.json');
+    expect(withExample).toContain('cp evidence/content.example.json pr/content.json');
+    expect(withExample).toContain('evidence/flow.mjs');
+    expect(withExample.split('\n').length).toBeLessThanOrEqual(130);
+  });
+
+  it('writes the skill into the chosen skills folder', async () => {
+    const result = await writeEvidenceStarter(tmp, VERSION, { skillsDir: '.claude/skills' });
+
+    expect(result.written).toEqual(['.claude/skills/leclap-evidence/SKILL.md']);
+    expect(await fs.readdir(path.join(tmp, '.claude/skills/leclap-evidence'))).toEqual(['SKILL.md']);
+    expect(await fs.readdir(tmp)).toEqual(['.claude']);
+  });
+
+  it('writes the skill with the chosen template', async () => {
+    await writeEvidenceStarter(tmp, VERSION, { template: 'evidence-dark' });
+
+    expect(await fs.readFile(path.join(tmp, SKILL), 'utf8')).toContain(`${CLI} render evidence-dark --content`);
+  });
+
+  it('writes the example files next to the skill folder, at the repository root', async () => {
+    const result = await writeEvidenceStarter(tmp, VERSION, { example: true });
+
+    expect(result.written.sort()).toEqual(
+      [SKILL, 'evidence/content.example.json', 'evidence/flow.mjs', 'leclap.config.json'].sort()
+    );
+    expect(await fs.readFile(path.join(tmp, SKILL), 'utf8')).toContain('cp evidence/content.example.json');
+  });
+
+  it('keeps every example file that exists and lists it as skipped', async () => {
+    await fs.mkdir(path.join(tmp, 'evidence'));
+    await fs.writeFile(path.join(tmp, 'leclap.config.json'), '{"mine":true}');
+    await fs.writeFile(path.join(tmp, 'evidence/flow.mjs'), 'mine');
+
+    const result = await writeEvidenceStarter(tmp, VERSION, { example: true });
+
+    expect(result.skipped.sort()).toEqual(['evidence/flow.mjs', 'leclap.config.json']);
+    expect(result.written.sort()).toEqual([SKILL, 'evidence/content.example.json'].sort());
+    expect(await fs.readFile(path.join(tmp, 'leclap.config.json'), 'utf8')).toBe('{"mine":true}');
+    expect(await fs.readFile(path.join(tmp, 'evidence/flow.mjs'), 'utf8')).toBe('mine');
+  });
+});

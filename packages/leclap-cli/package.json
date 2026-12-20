@@ -31,6 +31,7 @@
     "test": "vp test run"
   },
   "dependencies": {
+    "@clack/prompts": "1.9.0",
     "citty": "^0.2.2",
     "ffmpeg-video-composer": "^3.8.0",
     "picocolors": "^1.1.1",
@@ -39,6 +40,7 @@
   "devDependencies": {
     "@types/node": "^26.6.7",
     "@yao-pkg/pkg": "^6.26.0",
+    "ajv": "8.20.0",
     "tsdown": "^0.23.7",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"

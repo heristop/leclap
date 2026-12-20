@@ -18,7 +18,7 @@ pnpm render                          # runs the scaffolded `leclap render templa
 ```bash
 leclap init [name]        # scaffold a starter project (template.json + assets/ + README + scripts)
 leclap init --studio <dir> # scaffold a production folder (brief, style guide, shot list, gates)
-leclap init --evidence [dir] # write an evidence-video agent skill into an existing repository
+leclap init --evidence [dir] # write an evidence-video agent skill (and an example) into an existing repository; asks where on a terminal
 leclap studio <template>  # a link that opens the template in the web builder (--open, --base <url>, --json)
 leclap studio status [dir] # passed production gates and what the next one needs (also `studio pass <gate>`)
 leclap render <template>  # compile a video from a template JSON, or from a packaged template id
@@ -346,7 +346,7 @@ a devDependency, not a global install), and it links to `llms.txt` rather than r
 so it cannot drift out of date on a user's machine. When the MCP option below is on, the skill also
 tells the agent to iterate through `validate_template` and render with `compose_video`.
 
-`init` never asks a question. The default is a light project: the MCP wiring is on (a project-scoped
+`init` never asks a question, except `init --evidence` on a terminal (see below). The default is a light project: the MCP wiring is on (a project-scoped
 `.mcp.json` for [`@leclap/mcp`](../leclap-mcp), fetched by `npx -y`, nothing installed) and nothing else is asked.
 
 - **the MCP server** (default on) — lets an AI agent author + render in this project (see below);
@@ -357,8 +357,42 @@ leclap init my-video                       # light default: MCP wiring on
 leclap init my-video --no-mcp              # bare CLI-render starter only
 ```
 
-`--yes` / `-y` is still accepted and means the defaults; `--mcp` is still valid. The former Remotion
+`--yes` / `-y` means the defaults and never asks; `--mcp` is still valid. The former Remotion
 starter is gone: `--remotion` exits 1 with a pointer to HTML layers, and `--no-remotion` is ignored.
+
+### `init --evidence` — add the evidence skill to a repository
+
+`leclap init --evidence` writes the `leclap-evidence` agent skill into an existing repository, plus an example to
+start from. On a terminal it asks, in this order, and skips every question a flag answers:
+
+1. **Repository:** the git root or the current folder (asked only from a subfolder, and never with `[dir]`).
+2. **Skills folder:** `.agents/skills` (default), `.claude/skills` or another folder inside the repository. A folder that
+   already exists is flagged.
+3. **Example:** write the example files (default yes).
+4. **Style:** `evidence` (default), `evidence-dark` or `evidence-house`. The commands in the skill name it.
+
+| Flag                                                   | Answers                                         |
+| ------------------------------------------------------ | ----------------------------------------------- |
+| `[dir]`                                                | the repository (relative to the current folder) |
+| `--skills-dir <path>`                                  | the skills folder, relative to the repository   |
+| `--example` / `--no-example`                           | the example files                               |
+| `--template <evidence\|evidence-dark\|evidence-house>` | the style                                       |
+
+Nothing is asked with `--yes`, in CI (`CI` set) or when stdin or stdout is not a terminal: the defaults apply (the
+current folder or `[dir]`, `.agents/skills`, the example, `evidence`), so scripts and agents never hang. Ctrl+C
+writes nothing and exits 130. A bad flag value, a skills folder outside the repository or one that is a file exits 1.
+
+The example files sit at the repository root and are never overwritten (a file that exists is listed as skipped):
+`leclap.config.json` (desktop and mobile viewports, the BEFORE and AFTER badges and chips, a `$schema` pinned to this
+CLI version), `evidence/content.example.json` (the content skeleton; copy it to `pr/content.json` before capturing, so
+no placeholder text lands in a pull request) and `evidence/flow.mjs` (a commented Playwright flow). None needs a font
+or an image.
+
+```bash
+npx -y @leclap/cli init --evidence                                    # asks
+npx -y @leclap/cli init --evidence --yes                              # defaults, no question
+npx -y @leclap/cli init --evidence --skills-dir .claude/skills --template evidence-dark --no-example
+```
 
 ## Creative direction
 

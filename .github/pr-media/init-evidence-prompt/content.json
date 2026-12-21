@@ -1,0 +1,50 @@
+{
+  "$schema": "../../../packages/leclap-creative-kit/src/templates/evidence/evidence.content.schema.json",
+  "ticket": "PR-308",
+  "summary": "leclap init --evidence asks where it installs and writes an evidence example",
+  "intro": {
+    "headline": "INIT ASKS WHERE IT INSTALLS"
+  },
+  "outro": {
+    "headline": "ASK, INSTALL, EXAMPLE",
+    "subtitle": "leclap init --evidence, from any folder of the repository"
+  },
+  "sides": {
+    "before": { "badge": "BEFORE", "chip": "Silent write" },
+    "after": { "badge": "AFTER", "chip": "Asks, then writes" }
+  },
+  "viewports": [
+    {
+      "name": "terminal",
+      "width": 1024,
+      "height": 768,
+      "title": "Run from web/, a subfolder",
+      "clipSeconds": 13,
+      "freeze": {
+        "at": 9.6
+      },
+      "sides": [
+        {
+          "capture": "../../../build/init-evidence/before.mp4",
+          "trim": 1,
+          "highlight": { "x": 20, "y": 278, "w": 420, "h": 198 },
+          "callout": "Only the skill, inside web/",
+          "pane": {
+            "title": "Writes in place",
+            "desc": "One skill file lands in the subfolder, nothing else."
+          }
+        },
+        {
+          "capture": "../../../build/init-evidence/after.mp4",
+          "trim": 4,
+          "highlight": { "x": 20, "y": 378, "w": 400, "h": 298 },
+          "callout": "Git root, plus the example",
+          "pane": {
+            "title": "Four questions",
+            "desc": "Root, skills folder, example and style, then it writes."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -24,6 +24,8 @@ pnpm dlx @leclap/cli init hello
 cd hello && pnpm install && pnpm render
 ```
 
+On a terminal, `init` asks what to create (a video project, evidence videos, a production folder), the project name, whether to wire an agent (MCP), an optional creative direction and whether to install now; answer yes to the install and go straight to `pnpm render`. Scripts, CI and agents are never asked: `leclap init hello --yes` writes the same project and installs nothing unless you add `--install`.
+
 That writes `build/output.mp4`: three seconds of "Hello, LeClap" on a navy card, from the
 `template.json` next to it. Edit the JSON, render again. The project also carries a `.mcp.json` that wires
 `@leclap/mcp` for your agent client. npm works too: `npx @leclap/cli init hello`, `npm install`, `npm run render`.

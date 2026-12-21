@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { statSync } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
@@ -13,8 +13,10 @@ import {
   type EvidenceChoices,
   type EvidenceFlags,
   type FolderKind,
+  type FolderList,
 } from '../evidence-destination.js';
-import { CANCELLED, type Prompter } from '../evidence-prompts.js';
+import type { Prompter } from '../evidence-prompts.js';
+import { CANCELLED } from '../prompts/clack.js';
 import { writeEvidenceStarter } from '../evidence-starter.js';
 import { fail, hint, step, success } from '../ui.js';
 import { wordmark } from '../theme.js';
@@ -25,6 +27,8 @@ export interface EvidenceInitDeps {
   interactive: boolean;
   gitRoot: (cwd: string) => Promise<string | undefined>;
   prompter: Prompter;
+  /** Print the wordmark first (default). Off when the caller already printed it. */
+  banner?: boolean;
 }
 
 export interface EvidenceInitInput {
@@ -59,12 +63,23 @@ function folderKind(absolute: string): FolderKind {
   }
 }
 
+function folderEntries(absolute: string): string[] {
+  try {
+    return readdirSync(absolute);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return [];
+
+    throw error;
+  }
+}
+
 async function ask(
   { known, questions }: Extract<Resolution, { kind: 'ask' }>,
   context: CompleteContext,
-  prompter: Prompter
+  prompter: Prompter,
+  list: FolderList
 ): Promise<Settled | typeof CANCELLED> {
-  const answers = await prompter({ questions, known, ...context });
+  const answers = await prompter({ questions, known, ...context, list });
 
   if (answers === CANCELLED) return CANCELLED;
 
@@ -92,7 +107,7 @@ export async function runEvidenceInit(input: EvidenceInitInput, deps: EvidenceIn
   const { flags, version } = input;
   const { cwd, interactive } = deps;
 
-  process.stdout.write(wordmark());
+  if (deps.banner !== false) process.stdout.write(wordmark());
 
   if (flags.dir !== undefined && folderKind(path.resolve(cwd, flags.dir)) !== 'dir') {
     console.error(fail(`${pc.bold(flags.dir)} is not an existing directory`));
@@ -103,7 +118,7 @@ export async function runEvidenceInit(input: EvidenceInitInput, deps: EvidenceIn
   const gitRoot = flags.dir === undefined && interactive ? await deps.gitRoot(cwd) : undefined;
   const resolution = resolveEvidenceDestination({ flags, interactive, cwd, gitRoot, probe: folderKind });
   const context = { cwd, gitRoot, probe: folderKind };
-  const final = resolution.kind === 'ask' ? await ask(resolution, context, deps.prompter) : resolution;
+  const final = resolution.kind === 'ask' ? await ask(resolution, context, deps.prompter, folderEntries) : resolution;
 
   if (final === CANCELLED) {
     console.log(hint('Cancelled'));

@@ -16,7 +16,7 @@ pnpm render                          # runs the scaffolded `leclap render templa
 ## Commands
 
 ```bash
-leclap init [name]        # scaffold a starter project (template.json + assets/ + README + scripts)
+leclap init [name]        # scaffold a starter project (template.json + assets/ + README + scripts); asks on a terminal, nothing otherwise
 leclap init --studio <dir> # scaffold a production folder (brief, style guide, shot list, gates)
 leclap init --evidence [dir] # write an evidence-video agent skill (and an example) into an existing repository; asks where on a terminal
 leclap studio <template>  # a link that opens the template in the web builder (--open, --base <url>, --json)
@@ -339,26 +339,61 @@ missing feature. `leclap diagnose --json` prints the capability report; see
 first `render` just works), `package.json`, `README.md`, `assets/`, and a `pnpm-workspace.yaml` whose
 `allowBuilds` lets pnpm 11+ run the `ffmpeg-static` download (npm, yarn and bun ignore it).
 
-It also writes agent guidance — an `AGENTS.md` pointer (imported by a one-line `CLAUDE.md`) and `.agents/skills/authoring-leclap-videos/SKILL.md` —
+It also writes agent guidance — an `AGENTS.md` pointer and `.agents/skills/authoring-leclap-videos/SKILL.md` —
 so an AI agent opening the project knows the validate/render loop, which authoring layer to prefer,
 and the traps that never surface as errors. Its commands go through the package manager (`leclap` is
 a devDependency, not a global install), and it links to `llms.txt` rather than restating the schema,
 so it cannot drift out of date on a user's machine. When the MCP option below is on, the skill also
 tells the agent to iterate through `validate_template` and render with `compose_video`.
 
-`init` never asks a question, except `init --evidence` on a terminal (see below). The default is a light project: the MCP wiring is on (a project-scoped
-`.mcp.json` for [`@leclap/mcp`](../leclap-mcp), fetched by `npx -y`, nothing installed) and nothing else is asked.
+`init` is guided on a terminal and silent everywhere else. At a terminal it asks, in this order, and skips every
+question a flag answers:
 
-- **the MCP server** (default on) — lets an AI agent author + render in this project (see below);
-  `--no-mcp` skips it.
+1. **What do you want to create?** A video project (default), evidence videos for this repository's pull requests
+   (the `--evidence` flow below, with its own questions) or a production folder (`--studio`, which asks only for the
+   folder name).
+2. **Project name:** `my-leclap-video` by default. It must be a valid npm package name and not an existing non-empty
+   folder; an invalid answer shows the reason and asks again in place.
+3. **Wire an agent (MCP)?** Yes by default. It only writes a project-scoped `.mcp.json` for
+   [`@leclap/mcp`](../leclap-mcp), fetched by `npx -y`.
+4. **Creative direction:** optional (1 to 4000 characters); an empty answer skips it.
+5. **Package manager:** pnpm (default), npm, yarn or bun; the one you ran `init` with is flagged. The project's
+   README, agent skill and next steps use it.
+6. **Install dependencies now?** Yes by default, with that package manager and a spinner. If the install fails, the project is kept, the command to rerun is printed and `init` exits 1.
+
+Files are written after the last answer, so Ctrl+C writes nothing and exits 130. The summary lists the files and only
+the next steps that remain: with the install done, only the render command is left.
+
+Every question has a flag: `--evidence` / `--studio <dir>`, `[name]`, `--mcp` / `--no-mcp`, `--creative-direction`,
+`--package-manager <pnpm|npm|yarn|bun>` (`--pm`) and `--install` / `--no-install`. A video-only flag (`--mcp`,
+`--creative-direction`, `--package-manager`, `--install`) already says
+"video project", so the menu is not shown.
 
 ```bash
-leclap init my-video                       # light default: MCP wiring on
-leclap init my-video --no-mcp              # bare CLI-render starter only
+leclap init                                # asks
+leclap init my-video --yes                 # light default: MCP wiring on, nothing installed, nothing asked
+leclap init my-video --no-mcp --install    # bare CLI-render starter, installed
 ```
 
-`--yes` / `-y` means the defaults and never asks; `--mcp` is still valid. The former Remotion
-starter is gone: `--remotion` exits 1 with a pointer to HTML layers, and `--no-remotion` is ignored.
+#### For agents and scripts
+
+Nothing is asked with `--yes` / `-y`, without a terminal on stdin or stdout, or in CI (`CI` set). No agent is recognised by
+name: an agent that runs `init` without a terminal, or with `--yes`, is never asked. The result is today's: a
+video project, MCP wiring on, and **no install unless you pass `--install`**, so an agent never triggers an install
+it did not ask for. The output says what it decided, one line per choice that was defaulted and the flag that changes
+it, so a run can be repeated with the right flags:
+
+```text
+defaulted mode: video (use --evidence or --studio)
+defaulted name: my-leclap-video (pass a folder name)
+defaulted mcp: on (use --no-mcp)
+defaulted creative direction: the starter default (use --creative-direction)
+defaulted package manager: npm, the one that ran leclap (use --package-manager)
+defaulted install: off (use --install)
+```
+
+An invalid name or a non-empty folder exits 1 before anything is written. The former Remotion starter is gone:
+`--remotion` exits 1 with a pointer to HTML layers, and `--no-remotion` is ignored.
 
 ### `init --evidence` — add the evidence skill to a repository
 
@@ -366,8 +401,8 @@ starter is gone: `--remotion` exits 1 with a pointer to HTML layers, and `--no-r
 start from. On a terminal it asks, in this order, and skips every question a flag answers:
 
 1. **Repository:** the git root or the current folder (asked only from a subfolder, and never with `[dir]`).
-2. **Skills folder:** `.agents/skills` (default), `.claude/skills` or another folder inside the repository. A folder that
-   already exists is flagged.
+2. **Skills folder:** `.agents/skills` (default), any `.<tool>/skills` folder the repository already has (flagged as
+   existing, whatever the tool), or another folder inside the repository.
 3. **Example:** write the example files (default yes).
 4. **Style:** `evidence` (default), `evidence-dark` or `evidence-house`. The commands in the skill name it.
 
@@ -391,7 +426,7 @@ or an image.
 ```bash
 npx -y @leclap/cli init --evidence                                    # asks
 npx -y @leclap/cli init --evidence --yes                              # defaults, no question
-npx -y @leclap/cli init --evidence --skills-dir .claude/skills --template evidence-dark --no-example
+npx -y @leclap/cli init --evidence --skills-dir docs/skills --template evidence-dark --no-example
 ```
 
 ## Creative direction

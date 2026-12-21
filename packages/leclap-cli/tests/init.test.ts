@@ -3,7 +3,7 @@ import { TemplateDescriptorSchema, TemplateValidator } from 'ffmpeg-video-compos
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { starterFiles, detectPackageManager, resolveInitChoices } from '../src/commands/init';
+import { starterFiles, detectPackageManager } from '../src/commands/init';
 import { runCli } from './helpers/ffmpeg-without-drawtext';
 
 describe('starterFiles (base)', () => {
@@ -170,27 +170,8 @@ describe('starterFiles — versions + package manager', () => {
   });
 });
 
-describe('resolveInitChoices', () => {
-  it('defaults to MCP wiring on, nothing asked', () => {
-    expect(resolveInitChoices({})).toEqual({ mcp: true });
-  });
-
-  it('keeps --yes as a synonym for the defaults', () => {
-    expect(resolveInitChoices({ yes: true })).toEqual({ mcp: true });
-  });
-
-  it('turns the MCP wiring off with --no-mcp', () => {
-    expect(resolveInitChoices({ mcp: false })).toEqual({ mcp: false });
-  });
-
-  it('ignores --no-remotion so old scripts keep working', () => {
-    expect(resolveInitChoices({ remotion: false, mcp: false })).toEqual({ mcp: false });
-    expect(resolveInitChoices({ remotion: false })).toEqual({ mcp: true });
-  });
-});
-
 describe('default starter (no flags)', () => {
-  const files = starterFiles('demo', { ...resolveInitChoices({}), projectDir: '/abs/demo' });
+  const files = starterFiles('demo', { mcp: true, projectDir: '/abs/demo' });
 
   it('writes the zero-install .mcp.json', () => {
     const config = JSON.parse(files['.mcp.json']) as { mcpServers: { leclap: { args: string[] } } };

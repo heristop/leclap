@@ -5,10 +5,10 @@ import { fail, hint, step, success } from '../ui.js';
 import { wordmark } from '../theme.js';
 
 /** `leclap init --studio <dir>`: write the production folder and print the first steps. */
-export async function runStudioInit(target: string): Promise<void> {
+export async function runStudioInit(target: string, { banner = true } = {}): Promise<void> {
   const dir = path.resolve(process.cwd(), target);
 
-  process.stdout.write(wordmark());
+  if (banner) process.stdout.write(wordmark());
 
   try {
     await scaffoldStudio(dir);

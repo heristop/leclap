@@ -1,4 +1,5 @@
-# After: this branch. init asks what to create, the name, the MCP wiring, a creative direction and the install.
+# After: this branch. init asks what to create, the name, the MCP wiring, a creative direction, the package manager
+# (npm picked here: the recording machine is offline, with npm's cache) and the install.
 Output build/init-guided/after.mp4
 Set Shell bash
 Set Width 1024
@@ -32,6 +33,11 @@ Enter
 Wait+Screen@90s /Creative direction/
 Sleep 1s
 Type "Quiet title card, slow fade"
+Sleep 1s
+Enter
+Wait+Screen@90s /Which package manager/
+Sleep 1.5s
+Down
 Sleep 1s
 Enter
 Wait+Screen@90s /Install dependencies now/

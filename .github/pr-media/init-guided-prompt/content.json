@@ -47,11 +47,11 @@
         },
         {
           "capture": "../../../build/init-guided/after.mp4",
-          "trim": 1,
-          "callout": "Five questions, then the install",
+          "trim": 4,
+          "callout": "Six questions, then the install",
           "pane": {
             "title": "Guided",
-            "desc": "Mode, name, MCP, direction and install, then the summary."
+            "desc": "Mode, name, MCP, direction, package manager and install, then the summary."
           },
           "highlight": {
             "x": 15,

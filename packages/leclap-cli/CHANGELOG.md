@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `leclap init` pins `@leclap/cli` to the exact running version (it was a caret range), and its skill opens with an "Update LeClap" step that takes the latest release with the project's package manager, as an exact version. `package.json` stays the only place the project names the version, as with `init --evidence`.
 - `leclap init` no longer writes `CLAUDE.md`: the project's agent guidance is `AGENTS.md` and its skill.
 - `--yes` on `leclap init` skips the questions in every mode, not only `--evidence`. A project name that is not a valid npm package name (for example `My Video`) is refused instead of written into `package.json`.
 - `--yes` on `leclap init --evidence` now means something: it skips the questions. Its help no longer says "init never prompts". The prompts come from `@clack/prompts`, loaded only when a question is asked.

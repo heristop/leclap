@@ -48,7 +48,7 @@ export interface StarterOptions {
   mcp?: boolean;
   /** Absolute project dir — baked into `.mcp.json` env paths. Defaults to the project name. */
   projectDir?: string;
-  /** This cli's own version, pinned as `^<version>` for `@leclap/cli`. Defaults to `latest`. */
+  /** This cli's own version, pinned exactly for `@leclap/cli`. Defaults to `latest`. */
   cliVersion?: string;
   /** Package manager to render install/run hints for. Defaults to npm. */
   packageManager?: PackageManager;
@@ -116,10 +116,10 @@ function starterTemplate(creativeDirection?: string) {
 }
 
 function packageJson(projectName: string, opts: StarterOptions) {
-  // Pin `@leclap/cli` to the scaffolding cli's own version. A caret on a known semver is required —
-  // a bare `^0.1.0` excludes 0.2.0 (0.x carets only allow patch bumps), which left starters stuck on
-  // the first release. `latest` is the fallback when the version isn't known (direct helper calls).
-  const cliRange = opts.cliVersion ? `^${opts.cliVersion}` : 'latest';
+  // Pin `@leclap/cli` to the scaffolding cli's own version, exactly: package.json is the only place the project names
+  // it, the skill's "Update LeClap" step or a dependency bot moves it, and a render can be repeated. `latest` is the
+  // fallback when the version isn't known (direct helper calls).
+  const cliRange = opts.cliVersion ?? 'latest';
   const devDependencies: Record<string, string> = { '@leclap/cli': cliRange };
 
   return {

@@ -346,6 +346,11 @@ a devDependency, not a global install), and it links to `llms.txt` rather than r
 so it cannot drift out of date on a user's machine. When the MCP option below is on, the skill also
 tells the agent to iterate through `validate_template` and render with `compose_video`.
 
+**The version lives in `package.json`.** `@leclap/cli` is a devDependency at the exact running version, the only place
+the project names it. The skill opens with an "Update LeClap" step that takes the latest release with the chosen
+package manager (`pnpm add -D -E @leclap/cli@latest`, or the npm, yarn or bun equivalent), so the bump is a diff of
+`package.json`; a dependency bot can do the same.
+
 `init` is guided on a terminal and silent everywhere else. At a terminal it asks, in this order, and skips every
 question a flag answers:
 

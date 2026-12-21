@@ -140,8 +140,8 @@ describe('starterFiles — versions + package manager', () => {
       pnpm?: unknown;
     };
 
-  it('pins @leclap/cli to a caret on the given cli version', () => {
-    expect(pkgOf({ cliVersion: '0.2.0' }).devDependencies['@leclap/cli']).toBe('^0.2.0');
+  it('pins @leclap/cli to the exact cli version, the only place the project names it', () => {
+    expect(pkgOf({ cliVersion: '0.2.0' }).devDependencies['@leclap/cli']).toBe('0.2.0');
   });
 
   it('falls back to `latest` when no cli version is given', () => {

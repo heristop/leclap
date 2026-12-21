@@ -9,11 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `leclap init` is guided on a terminal: it asks what to create (a video project, evidence videos or a production folder), the project name (a valid npm package name, not an existing non-empty folder; an invalid answer asks again in place), whether to wire an agent (MCP), an optional creative direction, and whether to install now with the detected package manager under a spinner. Files are written after the last answer, so Ctrl+C writes nothing and exits 130; a failed install keeps the project, prints the command to rerun and exits 1. The summary lists the files and only the steps that remain.
+- `leclap init --install` / `--no-install` answers the install question. Nothing is installed without it unless the terminal question says yes.
+- `leclap init` never asks with `--yes`, without a terminal, in CI or inside an agent (`CLAUDECODE`, `GEMINI_CLI`): it keeps its previous result (a video project, MCP on, no install) and prints one `defaulted` line per choice it made, with the flag that changes it.
+
 - `leclap init --evidence` asks where to install when a terminal is attached: the repository (the git root or the current folder, asked only from a subfolder), the skills folder (`.agents/skills`, `.claude/skills` or another folder inside the repository; existing folders are flagged), whether to write the example, and the style (`evidence`, `evidence-dark` or `evidence-house`), which the skill's render, validate and snapshot commands then name. Each question has a flag: `[dir]`, `--skills-dir <path>`, `--example` / `--no-example` and `--template <name>`; a flag that is given is never asked again. With `--yes`, in CI or without a terminal on stdin or stdout nothing is asked and the defaults apply. Ctrl+C writes nothing and exits 130; an invalid flag value exits 1.
 - `leclap init --evidence` writes an example next to the skill, never over an existing file: `leclap.config.json` (desktop and mobile viewports, badges and chips, a `$schema` pinned to the CLI version), `evidence/content.example.json` (to copy to `pr/content.json` before capturing) and `evidence/flow.mjs` (a commented Playwright flow). They need no font or image. `--no-example` skips them.
 
 ### Changed
 
+- `--yes` on `leclap init` skips the questions in every mode, not only `--evidence`. A project name that is not a valid npm package name (for example `My Video`) is refused instead of written into `package.json`.
 - `--yes` on `leclap init --evidence` now means something: it skips the questions. Its help no longer says "init never prompts". The prompts come from `@clack/prompts`, loaded only when a question is asked.
 
 ## [0.11.1] - 2026-12-18

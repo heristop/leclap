@@ -31,7 +31,7 @@ That writes `build/output.mp4`: three seconds of "Hello, LeClap" on a navy card,
 `@leclap/mcp` for your agent client. npm works too: `npx @leclap/cli init hello`, `npm install`, `npm run render`.
 
 If the title is missing, the `ffmpeg` on your PATH was built without `drawtext` (Homebrew's current build is
-one). `npx leclap diagnose` lists what your FFmpeg can and can't do.
+one). `npx --no leclap diagnose` lists what your FFmpeg can and can't do.
 
 Rather not install anything? [Open the same template in the web builder](https://leclap.dev/studio/builder#t=v1.RZBBi9VAEIT_StNeFMaoKwjGm6ugKB4ET7IsnZlKMuy8njAzSfb5yH-XSZ5rHz-6q6rrwicU4fbCNkGKX_DJJ9jio3LLX7Wk6GYLigrqkqij1ZeRhBJySeIVzpCFFiQ4Kr6EuktCTtIDqSxnsqKL5IZ-ZdA6-gKyUR0014PzBEMDFCnOmRTDnoHyJBZU7aqTOOkCqPcqgcYYXEPfgIlOseakLnn0-_I0pylm9HP4QLJE78jG04TidaAR4oJXZIqJHGxMhxX6Hrbkhn5i8VipjKCMUsLTP1W5UqjzOjS8GR5C7CTU2mLy0CLXwoKoy1YmsOHTnL39rDW647aXkLEZzke5mdvfF1Y5gVvebdhwbYNbtjHEdN-JfRhSnNWx4Thdjy78n9_WPW752Wv3prsRNuzmdE3ydjPc-1CQDqertEuyFjwWNrxImLEr7qC9MOoHXxBCNPQdt0Gm-moftdh_Tv0-fNDs_4Db9-8MP3LLz9eXVeh-ffHqhg2fKxoPNB6o3vQ-1Bwf0Un-gRlNKT1v2912t_0F),
 where it renders in the tab through WebAssembly. The template travels in the URL fragment, which browsers

@@ -262,7 +262,7 @@ The architecture is designed to support multiple platforms:
 - **Browser** - WebAssembly-based implementation for client-side processing
 - **React Native** - On-device compilation through the embedded FFmpeg CLI engine (`packages/ffmpeg-engine` + `FFmpegDeviceAdapter`); see [on-device-compilation.md](./on-device-compilation.md)
 
-On Node, `FFmpegDetector` checks system `ffmpeg -version` first (`FFmpegNodeAdapter`), then the `ffmpeg-static` package (`FFmpegStaticAdapter`). Both execute commands through `execFile` with parsed argv, without a shell. System detection checks FFmpeg only; `FFmpegNodeAdapter.getInfos()` separately expects `ffprobe` on PATH. The detector's last WASM branch requires `window`, so it is not a fallback for a pure Node environment. Browser hosts load `browser.ts` directly.
+On Node, `FFmpegDetector` checks system `ffmpeg -version` first (`FFmpegNodeAdapter`), then the `ffmpeg-static` package (`FFmpegStaticAdapter`). Both execute commands through `execFile` with parsed argv, without a shell. System detection checks FFmpeg only; `FFmpegNodeAdapter.getInfos()` separately expects `ffprobe` on PATH. The detector's last WASM branch requires `window`, so it is not a fallback for a pure Node environment. Browser hosts load `browser.ts` directly and add `@ffmpeg/ffmpeg` and `@ffmpeg/util` to their own dependencies; they are optional peers of the engine, never installed with it.
 
 Node renders work with FFmpeg 6 (the `ffmpeg-static` build) through 9. What differs between releases is decided in one place, `core/ffmpeg-version.ts`, from the `ffmpeg -version` number the render setup reads:
 

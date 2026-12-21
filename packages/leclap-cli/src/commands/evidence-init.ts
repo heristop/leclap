@@ -19,6 +19,7 @@ import type { Prompter } from '../evidence-prompts.js';
 import { CANCELLED } from '../prompts/clack.js';
 import { writeEvidenceStarter, type WriteResult } from '../evidence-starter.js';
 import { PackageJsonError } from '../package-dependency.js';
+import { PnpmWorkspaceError } from '../pnpm-workspace.js';
 import { repositoryPackageManager } from '../repository-package-manager.js';
 import { INSTALL_CMD, type PackageManager } from '../starter-project.js';
 import { fail, hint, step, success } from '../ui.js';
@@ -102,18 +103,43 @@ function reportDependencies(dependencies: WriteResult['dependencies'], packageMa
   if (added.length > 0) console.log(step(`install it: ${INSTALL_CMD[packageManager]}`));
 }
 
-function report({ written, skipped, dependencies }: WriteResult, packageManager: PackageManager): void {
+function reportWorkspace(workspace: WriteResult['workspace']): void {
+  if (!workspace) return;
+
+  if (workspace.status === 'kept') {
+    console.log(hint('Skipped ffmpeg-static: pnpm-workspace.yaml already lists it under allowBuilds'));
+
+    return;
+  }
+
+  const done = workspace.created
+    ? `Wrote ${pc.bold('pnpm-workspace.yaml')} with ffmpeg-static: false`
+    : `Added ${pc.bold('ffmpeg-static')}: false to allowBuilds in pnpm-workspace.yaml`;
+
+  console.log(success(done));
+}
+
+function report({ written, skipped, dependencies, workspace }: WriteResult, packageManager: PackageManager): void {
   for (const file of written) console.log(success(`Wrote ${pc.bold(file)}`));
 
   for (const file of skipped) console.log(hint(`Skipped ${file}: it already exists`));
 
+  reportWorkspace(workspace);
   reportDependencies(dependencies, packageManager);
+
+  if (workspace?.status === 'added') {
+    console.log(
+      step(
+        'ffmpeg-static stays unbuilt: the skill needs an FFmpeg with libwebp on PATH; set it to true to use the bundled one'
+      )
+    );
+  }
 
   console.log(step('ask your agent to record the change with the leclap-evidence skill'));
   console.log('');
 }
 
-// A package.json that cannot be parsed is the user's to fix: report it and exit 1, with nothing written.
+// A package.json or a pnpm-workspace.yaml that cannot be edited is the user's to fix: report it and exit 1, with nothing written.
 async function install(
   { root, skillsDir, saveDev, example, template }: EvidenceChoices,
   version?: string
@@ -126,7 +152,7 @@ async function install(
       packageManager
     );
   } catch (error) {
-    if (!(error instanceof PackageJsonError)) throw error;
+    if (!(error instanceof PackageJsonError || error instanceof PnpmWorkspaceError)) throw error;
 
     console.error(fail(error.message));
 

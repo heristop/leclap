@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.8.1] - 2026-12-21
+
+### Changed
+
+- `@ffmpeg/ffmpeg`, `@ffmpeg/util` and `expo-file-system` move from `optionalDependencies` to optional `peerDependencies`, with the same ranges. npm and pnpm install optional dependencies by default, so a Node project that added the engine, or `@leclap/cli` through it, received the Expo and React Native tree (+3.5k to +4.2k lockfile lines). Only the browser entry uses `@ffmpeg/*` and only the React Native entry uses `expo-file-system`: a browser host now adds `@ffmpeg/ffmpeg` and `@ffmpeg/util`, a React Native host adds `expo-file-system`. `ffmpeg-static` stays an optional dependency, the Node fallback.
+
 ## [3.8.0] - 2026-12-18
 
 ### Added

@@ -97,7 +97,7 @@ export const init = defineCommand({
     'save-dev': {
       type: 'boolean',
       description:
-        "With --evidence: add @leclap/cli (and playwright-core, when the project has no Playwright) to the project's devDependencies, so the skill runs `npx leclap` with no version (default when there is a package.json); --no-save-dev keeps the zero-install, pinned commands",
+        "With --evidence: add @leclap/cli (and playwright-core, when the project has no Playwright) to the project's devDependencies, so the skill runs `npx --no leclap` with no version (default when there is a package.json); --no-save-dev keeps the zero-install, pinned commands",
     },
     example: {
       type: 'boolean',

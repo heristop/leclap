@@ -26,14 +26,14 @@ jobs:
       - uses: FedericoCarboni/setup-ffmpeg@v3
         if: steps.gate.outputs.run == 'true'
       # @leclap/cli is a devDependency of the project (`leclap init --evidence` adds it): its version lives in
-      # package.json, where a dependency bot bumps it. Install with your package manager, then `npx leclap` runs it.
+      # package.json, where a dependency bot bumps it. Install with your package manager, then `npx --no leclap` runs it.
       - run: npm ci
         if: steps.gate.outputs.run == 'true'
-      - run: npx leclap diagnose
+      - run: npx --no leclap diagnose
         if: steps.gate.outputs.run == 'true'
-      - run: npx leclap validate evidence --content pr/content.json
+      - run: npx --no leclap validate evidence --content pr/content.json
         if: steps.gate.outputs.run == 'true'
-      - run: npx leclap render evidence --content pr/content.json --poster --manifest --qc -o out/evidence.mp4
+      - run: npx --no leclap render evidence --content pr/content.json --poster --manifest --qc -o out/evidence.mp4
         if: steps.gate.outputs.run == 'true'
       - id: upload
         if: steps.gate.outputs.run == 'true'

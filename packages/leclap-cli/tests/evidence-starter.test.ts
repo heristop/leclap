@@ -320,13 +320,15 @@ describe('evidence starter with @leclap/cli as a project dependency', () => {
     const skill = evidenceSkill({ version: VERSION, playwright: false, host: 'github', saved: true, example: true });
 
     expect(skill).not.toMatch(/@leclap\/cli@(?!latest)|unpkg|npx -y|-p playwright-core|1\.2\.3/);
-    expect(skill).toContain('npx leclap capture before');
-    expect(skill).toContain('npx leclap render evidence --content');
-    expect(skill).toContain('npx leclap attach github --script');
+    expect(skill).toContain('npx --no leclap capture before');
+    expect(skill).toContain('npx --no leclap render evidence --content');
+    expect(skill).toContain('npx --no leclap attach github --script');
     expect(skill).toContain('"$schema": "../node_modules/@leclap/cli/schemas/evidence.content.schema.json"');
     expect(skill).toContain('`playwright-core` is a devDependency too');
-    expect(skill).toContain('`npx playwright-core install chromium`');
+    expect(skill).toContain('`npx --no playwright-core install chromium`');
     expect(skill).toMatch(/version lives in `package\.json`, where a dependency bot bumps it/);
+    expect(skill).toContain('`--no` runs only what the project installed and never downloads a package of that name');
+    expect(skill).not.toMatch(/npx (?!--no |vite )/);
   });
 
   it.each([
@@ -364,7 +366,7 @@ describe('evidence starter with @leclap/cli as a project dependency', () => {
     const skill = evidenceSkill({ version: VERSION, playwright: true, host: 'github', saved: true });
 
     expect(skill).toContain('Capture uses the Playwright of the project.');
-    expect(skill).toContain('`npx playwright install chromium`');
+    expect(skill).toContain('`npx --no playwright install chromium`');
     expect(skill).not.toContain('is a devDependency too');
   });
 
@@ -385,7 +387,7 @@ describe('evidence starter with @leclap/cli as a project dependency', () => {
     expect(await read('package.json')).toBe(
       manifest({ devDependencies: { '@leclap/cli': VERSION, 'playwright-core': PLAYWRIGHT_CORE_VERSION } })
     );
-    expect(await read(SKILL)).toContain('npx leclap render');
+    expect(await read(SKILL)).toContain('npx --no leclap render');
     expect(JSON.parse(await read('leclap.config.json')).$schema).toMatch(/^\.\/node_modules\//);
   });
 
@@ -398,7 +400,7 @@ describe('evidence starter with @leclap/cli as a project dependency', () => {
 
     expect(result.dependencies).toEqual({ added: [], kept: ['@leclap/cli'] });
     expect(await read('package.json')).toBe(text);
-    expect(await read(SKILL)).toContain('npx leclap render');
+    expect(await read(SKILL)).toContain('npx --no leclap render');
   });
 
   it('keeps a playwright-core entry the project already has', async () => {

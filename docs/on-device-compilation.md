@@ -2,6 +2,8 @@
 
 The Expo app renders templates on-device through the same `ffmpeg-video-composer` core used by Node and browser hosts. Rendering uses an embedded FFmpeg CLI rather than a compile server. Bundled assets are staged locally; templates with remote assets may still need downloads.
 
+A React Native host adds `expo-file-system` to its own dependencies: it is an optional peer of the engine (the Expo filesystem adapter imports `expo-file-system/legacy`), so Node installs of the engine never pull Expo in.
+
 > For the overall system architecture — including how FFmpeg detection selects a backend — see [`architecture.md`](./architecture.md#cross-platform-support).
 
 ## Host configuration

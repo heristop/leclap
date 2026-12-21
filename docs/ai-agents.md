@@ -83,8 +83,8 @@ The output is `build/output.mp4`. Open `frames/` to inspect the title card befor
 Ask your agent to change the title and duration in `template.json`, then repeat validation, snapshot and rendering. To keep a render manifest and check that the saved output still matches it:
 
 ```bash
-npx leclap render template.json --output build/revised.mp4 --manifest
-npx leclap verify build/revised.mp4.manifest.json
+npx --no leclap render template.json --output build/revised.mp4 --manifest
+npx --no leclap verify build/revised.mp4.manifest.json
 ```
 
 ## Hand off to the visual builder
@@ -92,7 +92,7 @@ npx leclap verify build/revised.mp4.manifest.json
 Call `open_in_builder` with the template, or run:
 
 ```bash
-npx leclap studio template.json
+npx --no leclap studio template.json
 ```
 
 Open the returned link to inspect and edit the composition yourself. The JSON travels in the URL fragment. Local media files do not travel with it: rebind the assets in the builder and review any compatibility warnings.

@@ -7,8 +7,14 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { prBlock } from '../src/pr-block';
-import { evidenceSkill, repositoryTraits, writeEvidenceStarter } from '../src/evidence-starter';
+import {
+  evidenceSkill,
+  PLAYWRIGHT_CORE_VERSION,
+  repositoryTraits,
+  writeEvidenceStarter,
+} from '../src/evidence-starter';
 
+const here = path.dirname(fileURLToPath(import.meta.url));
 const SKILL = '.agents/skills/leclap-evidence/SKILL.md';
 // Any version: the starter pins whatever version it is given; the CLI passes its own.
 const VERSION = '1.2.3';
@@ -302,5 +308,144 @@ describe('evidence starter: template, skills folder and example', () => {
     expect(result.written.sort()).toEqual([SKILL, 'evidence/content.example.json'].sort());
     expect(await fs.readFile(path.join(tmp, 'leclap.config.json'), 'utf8')).toBe('{"mine":true}');
     expect(await fs.readFile(path.join(tmp, 'evidence/flow.mjs'), 'utf8')).toBe('mine');
+  });
+});
+
+describe('evidence starter with @leclap/cli as a project dependency', () => {
+  const manifest = (extra: Record<string, unknown> = {}) =>
+    `${JSON.stringify({ name: 'app', scripts: { build: 'x' }, ...extra }, null, 4)}\n`;
+  const read = (file: string) => fs.readFile(path.join(tmp, file), 'utf8');
+
+  it('names no version and no unpkg URL anywhere in the skill', () => {
+    const skill = evidenceSkill({ version: VERSION, playwright: false, host: 'github', saved: true, example: true });
+
+    expect(skill).not.toMatch(/@leclap\/cli@(?!latest)|unpkg|npx -y|-p playwright-core|1\.2\.3/);
+    expect(skill).toContain('npx leclap capture before');
+    expect(skill).toContain('npx leclap render evidence --content');
+    expect(skill).toContain('npx leclap attach github --script');
+    expect(skill).toContain('"$schema": "../node_modules/@leclap/cli/schemas/evidence.content.schema.json"');
+    expect(skill).toContain('`playwright-core` is a devDependency too');
+    expect(skill).toContain('`npx playwright-core install chromium`');
+    expect(skill).toMatch(/version lives in `package\.json`, where a dependency bot bumps it/);
+  });
+
+  it.each([
+    ['pnpm', 'pnpm add -D -E @leclap/cli@latest'],
+    ['npm', 'npm install -D -E @leclap/cli@latest'],
+    ['yarn', 'yarn add -D -E @leclap/cli@latest'],
+    ['bun', 'bun add -d --exact @leclap/cli@latest'],
+  ] as const)('opens with an update step for %s that keeps an exact version', (packageManager, command) => {
+    const skill = evidenceSkill({ version: VERSION, playwright: false, host: 'github', saved: true, packageManager });
+
+    expect(skill).toContain(`## Update LeClap\n\nTake the latest LeClap CLI before recording.`);
+    expect(skill).toContain(`\`\`\`bash\n${command}\n\`\`\``);
+    expect(skill.indexOf('## Update LeClap')).toBeLessThan(skill.indexOf('## Record'));
+  });
+
+  it('updates with pnpm when the package manager is unknown', () => {
+    expect(evidenceSkill({ version: VERSION, playwright: true, host: 'github', saved: true })).toContain(
+      'pnpm add -D -E @leclap/cli@latest'
+    );
+  });
+
+  it('tells the zero-install skill to read the latest version and keep the commands pinned', () => {
+    const skill = evidenceSkill({ version: VERSION, playwright: false, host: 'github' });
+
+    expect(skill.indexOf('## Update LeClap')).toBeLessThan(skill.indexOf('## Record'));
+    expect(skill).toContain('npm view @leclap/cli version');
+    expect(skill).toContain(
+      `When it differs from \`${VERSION}\`, use it in place of \`${VERSION}\` in every command below.`
+    );
+    expect(skill).toContain('Keep the number in the\ncommands, never `@latest`');
+    expect(skill).not.toContain('pnpm add');
+  });
+
+  it('says the project Playwright is used when it has one', () => {
+    const skill = evidenceSkill({ version: VERSION, playwright: true, host: 'github', saved: true });
+
+    expect(skill).toContain('Capture uses the Playwright of the project.');
+    expect(skill).toContain('`npx playwright install chromium`');
+    expect(skill).not.toContain('is a devDependency too');
+  });
+
+  it("keeps today's pinned zero-install commands when not saved", () => {
+    const skill = evidenceSkill({ version: VERSION, playwright: false, host: 'github' });
+
+    expect(skill).toContain(`${CLI} render evidence`);
+    expect(skill).toContain(`npx -y -p @leclap/cli@${VERSION} -p playwright-core leclap capture`);
+    expect(skill).toContain(`unpkg.com/@leclap/cli@${VERSION}/schemas/evidence.content.schema.json`);
+  });
+
+  it('adds the CLI at the exact version and playwright-core, keeping the file format', async () => {
+    await fs.writeFile(path.join(tmp, 'package.json'), manifest());
+
+    const result = await writeEvidenceStarter(tmp, VERSION, { saveDev: true, example: true });
+
+    expect(result.dependencies).toEqual({ added: ['@leclap/cli', 'playwright-core'], kept: [] });
+    expect(await read('package.json')).toBe(
+      manifest({ devDependencies: { '@leclap/cli': VERSION, 'playwright-core': PLAYWRIGHT_CORE_VERSION } })
+    );
+    expect(await read(SKILL)).toContain('npx leclap render');
+    expect(JSON.parse(await read('leclap.config.json')).$schema).toMatch(/^\.\/node_modules\//);
+  });
+
+  it('does not add playwright-core when the project has Playwright, and keeps an existing entry', async () => {
+    const text = manifest({ devDependencies: { '@leclap/cli': '^0.9.0', '@playwright/test': '1.50.0' } });
+
+    await fs.writeFile(path.join(tmp, 'package.json'), text);
+
+    const result = await writeEvidenceStarter(tmp, VERSION, { saveDev: true });
+
+    expect(result.dependencies).toEqual({ added: [], kept: ['@leclap/cli'] });
+    expect(await read('package.json')).toBe(text);
+    expect(await read(SKILL)).toContain('npx leclap render');
+  });
+
+  it('keeps a playwright-core entry the project already has', async () => {
+    await fs.writeFile(path.join(tmp, 'package.json'), manifest({ dependencies: { 'playwright-core': '1.60.0' } }));
+
+    const result = await writeEvidenceStarter(tmp, VERSION, { saveDev: true });
+
+    expect(result.dependencies).toEqual({ added: ['@leclap/cli'], kept: [] });
+    expect(JSON.parse(await read('package.json')).devDependencies).toEqual({ '@leclap/cli': VERSION });
+  });
+
+  it('writes no dependency and pins the commands without saveDev', async () => {
+    const text = manifest();
+
+    await fs.writeFile(path.join(tmp, 'package.json'), text);
+
+    const result = await writeEvidenceStarter(tmp, VERSION, { saveDev: false, example: true });
+
+    expect(result.dependencies).toBeUndefined();
+    expect(await read('package.json')).toBe(text);
+    expect(await read(SKILL)).toContain(`${CLI} render`);
+    expect(JSON.parse(await read('leclap.config.json')).$schema).toContain('unpkg.com');
+  });
+
+  it('writes nothing when the package.json cannot be parsed', async () => {
+    await fs.writeFile(path.join(tmp, 'package.json'), '{ nope');
+
+    await expect(writeEvidenceStarter(tmp, VERSION, { saveDev: true })).rejects.toThrow(/package\.json/);
+    expect(await fs.readdir(tmp)).toEqual(['package.json']);
+  });
+
+  it('keeps the zero-install commands when the CLI version is unknown', async () => {
+    await fs.writeFile(path.join(tmp, 'package.json'), manifest());
+
+    const result = await writeEvidenceStarter(tmp, undefined, { saveDev: true });
+
+    expect(result.dependencies).toBeUndefined();
+    expect(await read(SKILL)).toContain('npx -y @leclap/cli@latest');
+  });
+
+  it('pins the playwright-core version of the engine that runs capture, inside its peer range', async () => {
+    const engine = JSON.parse(
+      await fs.readFile(path.resolve(here, '../../ffmpeg-video-composer/package.json'), 'utf8')
+    ) as { devDependencies: Record<string, string>; peerDependencies: Record<string, string> };
+
+    expect(PLAYWRIGHT_CORE_VERSION).toBe(engine.devDependencies['playwright-core']);
+    expect(Number(PLAYWRIGHT_CORE_VERSION.split('.')[1])).toBeGreaterThanOrEqual(49);
+    expect(engine.peerDependencies['playwright-core']).toBe('>=1.49');
   });
 });

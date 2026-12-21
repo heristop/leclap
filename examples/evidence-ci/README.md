@@ -6,11 +6,13 @@ the two CI jobs that run them.
 
 ## Record and attach with leclap
 
-LeClap runs zero-install, pinned to one version: `npx -y @leclap/cli@0.12.0 <command>`, so nothing is added to the
-project's dependencies (the workflows pin it once, in `LECLAP_CLI`). Capture uses the project's Playwright when it has
-one; otherwise add `-p playwright-core` (`npx -y -p @leclap/cli@0.12.0 -p playwright-core leclap capture …`) and install
-Chromium once with `npx -y playwright-core install chromium`. An FFmpeg with `libwebp` must be on `PATH`
-(`npx -y @leclap/cli@0.12.0 diagnose` says what yours can do). List the `viewports` in
+`@leclap/cli` is a devDependency of the project: `leclap init --evidence` adds it at the exact running version, so the
+version lives in `package.json` only, where Renovate or Dependabot bumps it, and no command, schema URL or CI file repeats it.
+Install the project's dependencies, then run `npx leclap <command>`. Capture uses the project's Playwright; when it has none,
+`init` adds `playwright-core` too, and `npx playwright install chromium` installs the browser once. An FFmpeg with `libwebp`
+must be on `PATH` (`npx leclap diagnose` says what yours can do). Without a `package.json` (or with `--no-save-dev`) the skill
+keeps the zero-install form, pinned to one version: `npx -y @leclap/cli@<version> <command>` and
+`npx -y -p @leclap/cli@<version> -p playwright-core leclap capture …`. List the `viewports` in
 `leclap.config.json`, write the steps that reach the change in `evidence/flow.mjs`, then record both sides:
 
 ```js
@@ -24,8 +26,8 @@ export default async function flow({ page, cursor }) {
 
 ```bash
 git worktree add ../base "$(git merge-base origin/main HEAD)"
-npx -y @leclap/cli@0.12.0 capture before --flow evidence/flow.mjs --app ../base --build 'npm ci && npm run build' --serve 'npx vite preview --port $PORT --strictPort' --cursor
-npx -y @leclap/cli@0.12.0 capture after --flow evidence/flow.mjs --build 'npm run build' --serve 'npx vite preview --port $PORT --strictPort' --cursor --highlight '#add' --focus spotlight
+npx leclap capture before --flow evidence/flow.mjs --app ../base --build 'npm ci && npm run build' --serve 'npx vite preview --port $PORT --strictPort' --cursor
+npx leclap capture after --flow evidence/flow.mjs --build 'npm run build' --serve 'npx vite preview --port $PORT --strictPort' --cursor --highlight '#add' --focus spotlight
 git worktree remove ../base
 ```
 
@@ -36,9 +38,9 @@ the zoom or spotlight (`--focus`), the redact rects (`--redact '<selector>[,<sel
 restricted. Render as usual, then attach:
 
 ```bash
-npx -y @leclap/cli@0.12.0 render evidence --content pr/content.json --poster --manifest --qc -o out/evidence.mp4
-npx -y @leclap/cli@0.12.0 attach gitlab --url out/evidence.mp4     # GITLAB_TOKEN, CI_API_V4_URL, CI_PROJECT_ID (or --api, --project)
-npx -y @leclap/cli@0.12.0 attach github --script                   # prints the script to run on the pull request page
+npx leclap render evidence --content pr/content.json --poster --manifest --qc -o out/evidence.mp4
+npx leclap attach gitlab --url out/evidence.mp4     # GITLAB_TOKEN, CI_API_V4_URL, CI_PROJECT_ID (or --api, --project)
+npx leclap attach github --script                   # prints the script to run on the pull request page
 ```
 
 ## CI jobs

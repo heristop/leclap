@@ -4,6 +4,9 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { DEFAULT_SKILLS_DIR, type EvidenceTemplate } from './evidence-destination.js';
 import { evidenceExampleFiles } from './evidence-example.js';
+import { addDevDependencies } from './package-dependency.js';
+import { installIntro, updateSection } from './evidence-skill-install.js';
+import type { PackageManager } from './starter-project.js';
 
 export type EvidenceHost = 'github' | 'gitlab' | 'both';
 
@@ -17,11 +20,22 @@ export interface RepositoryTraits {
   template?: EvidenceTemplate;
   /** The example files are written: the skill says to start from them. */
   example?: boolean;
+  /** @leclap/cli is a devDependency of the project: every command is `npx leclap`, with no version. */
+  saved?: boolean;
+  /** The package manager of the repository: the one the update step runs. */
+  packageManager?: PackageManager;
 }
 
 const SKILL_FILE = 'leclap-evidence/SKILL.md';
 const RAW = 'https://raw.githubusercontent.com/heristop/leclap/main';
 const GUIDE = `${RAW}/docs/evidence-video.md`;
+/**
+ * The `playwright-core` added next to the CLI when the project has no Playwright. It is the version `ffmpeg-video-composer`
+ * (the engine behind `leclap capture`) develops and tests its capture code against, inside the `>=1.49` peer range;
+ * a test keeps it equal to that devDependency.
+ */
+export const PLAYWRIGHT_CORE_VERSION = '1.65.1';
+const INSTALLED_SCHEMA = 'node_modules/@leclap/cli/schemas/evidence.content.schema.json';
 const PLAYWRIGHTS = ['playwright', '@playwright/test', 'playwright-core'];
 
 async function exists(file: string): Promise<boolean> {
@@ -61,7 +75,7 @@ export async function repositoryTraits(dir: string, version?: string): Promise<R
 }
 
 interface Commands {
-  /** Runs any leclap command: zero-install, pinned, so LeClap never enters the project's dependencies. */
+  /** Runs any leclap command: the project's install (`npx leclap`), or zero-install pinned to one version. */
   cli: string;
   /** Runs `capture`: the project's Playwright when it has one, else playwright-core in the same npx install. */
   capture: string;
@@ -70,7 +84,17 @@ interface Commands {
   schema: string;
 }
 
-function commandsFor({ version, playwright }: RepositoryTraits): Commands {
+function commandsFor({ version, playwright, saved }: RepositoryTraits): Commands {
+  if (saved) {
+    return {
+      cli: 'npx leclap',
+      capture: 'npx leclap capture',
+      // playwright-core ships a `playwright-core` bin only: `npx playwright` would not find the install.
+      browsers: playwright ? 'npx playwright install chromium' : 'npx playwright-core install chromium',
+      schema: `../${INSTALLED_SCHEMA}`,
+    };
+  }
+
   const pinned = `@leclap/cli@${version ?? 'latest'}`;
   const cli = `npx -y ${pinned}`;
 
@@ -164,14 +188,15 @@ const flowFromExample = [
   '',
 ];
 
-function recordSection({ capture, browsers }: Commands, example: boolean): string[] {
+function recordSection(commands: Commands, traits: RepositoryTraits): string[] {
+  const { capture } = commands;
+  const example = traits.example === true;
   const serve = `--serve 'npx vite preview --port $PORT --strictPort'`;
 
   return [
     '## Record',
     '',
-    'LeClap runs with `npx`, pinned to one version: nothing is added to the project. Install Chromium once:',
-    `\`${browsers}\` (an FFmpeg with \`libwebp\`, for the poster and preview, must be on PATH).`,
+    ...installIntro(commands.browsers, traits),
     ...(example ? startFromExample : startFromScratch),
     "Each run then sets the side's `capture` to `raw/<viewport>-<side>.webm` (relative to the content file) unless it",
     'is already set.',
@@ -219,7 +244,7 @@ function renderSection(runner: string, host: EvidenceHost, template: EvidenceTem
 
 /** The skill text: pure, no IO. */
 export function evidenceSkill(traits: RepositoryTraits): string {
-  const { host, example } = traits;
+  const { host } = traits;
   const template = traits.template ?? 'evidence';
   const commands = commandsFor(traits);
   const runner = commands.cli;
@@ -234,7 +259,8 @@ export function evidenceSkill(traits: RepositoryTraits): string {
     '',
     `Every key and its default: [evidence-video.md](${GUIDE}). Run the commands from the repository root.`,
     '',
-    ...recordSection(commands, example === true),
+    ...updateSection(traits),
+    ...recordSection(commands, traits),
     '## Write the content',
     '',
     'Complete `pr/content.json` (merge into it: recording already wrote the rects): `ticket`, `summary` (the change in one line) and one `viewports[]` item per recorded',
@@ -273,6 +299,10 @@ export interface StarterOptions {
   template?: EvidenceTemplate;
   /** Also write the example config, content skeleton and flow. */
   example?: boolean;
+  /** Add @leclap/cli (and playwright-core, when the project has no Playwright) to the project's devDependencies. */
+  saveDev?: boolean;
+  /** The repository's package manager, for the update step of the skill (pnpm when unset). */
+  packageManager?: PackageManager;
 }
 
 /** Write `contents` unless the file exists; whether it was written. */
@@ -287,27 +317,48 @@ async function writeNew(dir: string, relative: string, contents: string): Promis
   return true;
 }
 
-interface WriteResult {
+export interface WriteResult {
   written: string[];
   skipped: string[];
+  /** Dependencies written to, and kept in, `package.json`; absent when none was asked for. */
+  dependencies?: { added: string[]; kept: string[] };
+}
+
+// The package.json with the dependencies added; read before anything is written, so one that cannot be parsed stops
+// the run with nothing on disk.
+async function planDependencies(dir: string, version: string, playwright: boolean) {
+  const manifest = await fs.readFile(path.join(dir, 'package.json'), 'utf8');
+
+  return addDevDependencies(manifest, {
+    '@leclap/cli': version,
+    ...(playwright ? {} : { 'playwright-core': PLAYWRIGHT_CORE_VERSION }),
+  });
 }
 
 /** Write the skill, and the example files on request, into `dir`: never over an existing file; a skipped file is listed. */
 export async function writeEvidenceStarter(
   dir: string,
   version?: string,
-  { skillsDir = DEFAULT_SKILLS_DIR, template, example }: StarterOptions = {}
+  { skillsDir = DEFAULT_SKILLS_DIR, template, example, saveDev, packageManager }: StarterOptions = {}
 ): Promise<WriteResult> {
-  const skill = evidenceSkill({ ...(await repositoryTraits(dir, version)), template, example });
+  const traits = await repositoryTraits(dir, version);
+  // Without the running version there is nothing to pin in `package.json`: keep the zero-install commands.
+  const edit =
+    saveDev === true && version !== undefined ? await planDependencies(dir, version, traits.playwright) : undefined;
+  const saved = edit !== undefined;
+  const skill = evidenceSkill({ ...traits, template, example, saved, packageManager });
   const files: Record<string, string> = {
     [path.posix.join(skillsDir.split(path.sep).join('/'), SKILL_FILE)]: skill,
-    ...(example ? evidenceExampleFiles(version) : {}),
+    ...(example ? evidenceExampleFiles(version, saved) : {}),
   };
   const entries = Object.entries(files);
   const created = await Promise.all(entries.map(([relative, contents]) => writeNew(dir, relative, contents)));
 
+  if (edit && edit.added.length > 0) await fs.writeFile(path.join(dir, 'package.json'), edit.text);
+
   return {
     written: entries.filter((_entry, index) => created[index]).map(([relative]) => relative),
     skipped: entries.filter((_entry, index) => !created[index]).map(([relative]) => relative),
+    ...(edit ? { dependencies: { added: edit.added, kept: edit.kept } } : {}),
   };
 }

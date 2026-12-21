@@ -33,6 +33,7 @@ interface InitArgs {
   studio?: string | boolean;
   evidence?: boolean;
   'skills-dir'?: string;
+  'save-dev'?: boolean;
   example?: boolean;
   template?: string;
 }
@@ -41,7 +42,13 @@ interface InitArgs {
 async function runEvidence(args: InitArgs, interactive: boolean, banner: boolean): Promise<number> {
   return runEvidenceInit(
     {
-      flags: { dir: args.name, skillsDir: args['skills-dir'], example: args.example, template: args.template },
+      flags: {
+        dir: args.name,
+        skillsDir: args['skills-dir'],
+        saveDev: args['save-dev'],
+        example: args.example,
+        template: args.template,
+      },
       version: resolveCliVersion(),
     },
     { cwd: process.cwd(), interactive, gitRoot: gitRootOf, prompter: clackPrompter(), banner }
@@ -86,6 +93,11 @@ export const init = defineCommand({
     'skills-dir': {
       type: 'string',
       description: 'With --evidence: the skills folder, relative to the repository (default: .agents/skills)',
+    },
+    'save-dev': {
+      type: 'boolean',
+      description:
+        "With --evidence: add @leclap/cli (and playwright-core, when the project has no Playwright) to the project's devDependencies, so the skill runs `npx leclap` with no version (default when there is a package.json); --no-save-dev keeps the zero-install, pinned commands",
     },
     example: {
       type: 'boolean',

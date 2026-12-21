@@ -36,6 +36,8 @@ export interface EvidenceFlags {
   skillsDir?: string;
   example?: boolean;
   template?: string;
+  /** `--save-dev` / `--no-save-dev`: keep @leclap/cli in the project's devDependencies. */
+  saveDev?: boolean;
 }
 
 export interface EvidenceChoices {
@@ -43,17 +45,25 @@ export interface EvidenceChoices {
   root: string;
   /** Skills folder, relative to the root. */
   skillsDir: string;
+  /** @leclap/cli goes into the `package.json` of the root: true only when the root has one. */
+  saveDev: boolean;
   example: boolean;
   template: EvidenceTemplate;
 }
 
-export type EvidenceQuestion = 'repository' | 'skillsDir' | 'example' | 'template';
+export type EvidenceQuestion = 'repository' | 'skillsDir' | 'saveDev' | 'example' | 'template';
 
 export interface EvidenceAnswers {
   repository?: 'git-root' | 'cwd';
   skillsDir?: string;
+  saveDev?: boolean;
   example?: boolean;
   template?: EvidenceTemplate;
+}
+
+/** Whether the repository at `root` has a `package.json` to add the dependency to. */
+export function hasPackageJson(root: string, probe: FolderProbe): boolean {
+  return probe(path.join(root, 'package.json')) === 'file';
 }
 
 export type Settled = { kind: 'invalid'; message: string } | { kind: 'ready'; choices: EvidenceChoices };
@@ -119,7 +129,7 @@ export function resolveEvidenceDestination({ flags, interactive, cwd, gitRoot, p
   if (problem) return invalid(problem);
 
   const known = knownChoices(flags, rootKnown ? root : undefined);
-  const questions = interactive ? questionsLeft(flags, rootKnown) : [];
+  const questions = interactive ? questionsLeft(flags, rootKnown ? root : undefined, probe) : [];
 
   if (questions.length === 0) return completeChoices(known, {}, { cwd, gitRoot, probe });
 
@@ -133,6 +143,8 @@ function knownChoices(flags: EvidenceFlags, root?: string): Partial<EvidenceChoi
 
   if (flags.skillsDir !== undefined) known.skillsDir = flags.skillsDir;
 
+  if (flags.saveDev !== undefined) known.saveDev = flags.saveDev;
+
   if (flags.example !== undefined) known.example = flags.example;
 
   if (flags.template !== undefined && isTemplate(flags.template)) known.template = flags.template;
@@ -140,12 +152,16 @@ function knownChoices(flags: EvidenceFlags, root?: string): Partial<EvidenceChoi
   return known;
 }
 
-function questionsLeft(flags: EvidenceFlags, rootKnown: boolean): EvidenceQuestion[] {
+// The repository is still to ask when `root` is unknown: whether it has a package.json is then settled at the
+// question, which skips itself when there is none.
+function questionsLeft(flags: EvidenceFlags, root: string | undefined, probe: FolderProbe): EvidenceQuestion[] {
   const questions: EvidenceQuestion[] = [];
 
-  if (!rootKnown) questions.push('repository');
+  if (root === undefined) questions.push('repository');
 
   if (flags.skillsDir === undefined) questions.push('skillsDir');
+
+  if (flags.saveDev === undefined && (root === undefined || hasPackageJson(root, probe))) questions.push('saveDev');
 
   if (flags.example === undefined) questions.push('example');
 
@@ -166,6 +182,18 @@ function chosenRoot(known: Partial<EvidenceChoices>, answers: EvidenceAnswers, {
   return answers.repository === 'git-root' && gitRoot ? gitRoot : cwd;
 }
 
+// Saved only into a package.json that exists; a flag that insists on one that does not is a mistake to report.
+function saveDevChoice(
+  known: Partial<EvidenceChoices>,
+  answers: EvidenceAnswers,
+  root: string,
+  probe: FolderProbe
+): boolean | 'missing' {
+  if (!hasPackageJson(root, probe)) return known.saveDev === true ? 'missing' : false;
+
+  return known.saveDev ?? answers.saveDev ?? true;
+}
+
 /** The final choices from what the flags settled and what the terminal answered. */
 export function completeChoices(
   known: Partial<EvidenceChoices>,
@@ -178,11 +206,16 @@ export function completeChoices(
 
   if (problem) return invalid(`--skills-dir ${skillsDir}: ${problem}`);
 
+  const saveDev = saveDevChoice(known, answers, root, context.probe);
+
+  if (saveDev === 'missing') return invalid(`--save-dev needs a package.json in ${root}`);
+
   return {
     kind: 'ready',
     choices: {
       root,
       skillsDir,
+      saveDev,
       example: known.example ?? answers.example ?? true,
       template: known.template ?? answers.template ?? 'evidence',
     },

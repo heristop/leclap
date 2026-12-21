@@ -10,6 +10,7 @@ import {
   type EvidenceQuestion,
   type FolderList,
   type FolderProbe,
+  hasPackageJson,
   skillsDirOptions,
 } from './evidence-destination.js';
 import { CANCELLED, loadClack, type Clack, type LoadClack } from './prompts/clack.js';
@@ -101,6 +102,16 @@ const ASKS: Record<EvidenceQuestion, Ask> = {
     if (clack.isCancel(value)) return CANCELLED;
 
     return { answers: { skillsDir: (value as string).trim() } };
+  },
+  async saveDev(clack, context, root) {
+    // The repository question may have moved the root to a folder without a package.json: nothing to ask then.
+    if (!hasPackageJson(root, context.probe)) return { answers: {} };
+
+    const value = await clack.confirm({ message: 'Add @leclap/cli to devDependencies?', initialValue: true });
+
+    if (clack.isCancel(value)) return CANCELLED;
+
+    return { answers: { saveDev: value as boolean } };
   },
   async example(clack) {
     const value = await clack.confirm({ message: 'Add an example config, content file and flow?', initialValue: true });

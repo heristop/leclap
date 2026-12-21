@@ -1,0 +1,66 @@
+{
+  "$schema": "../../../packages/leclap-creative-kit/src/templates/evidence/evidence.content.schema.json",
+  "ticket": "PR-313",
+  "summary": "leclap init --evidence keeps the CLI version in package.json, not in every command",
+  "intro": {
+    "headline": "ONE PLACE FOR THE VERSION"
+  },
+  "outro": {
+    "headline": "PIN ONCE, RUN npx leclap",
+    "subtitle": "The version lives in devDependencies, where a dependency bot bumps it"
+  },
+  "sides": {
+    "before": {
+      "badge": "BEFORE",
+      "chip": "Version in every command"
+    },
+    "after": {
+      "badge": "AFTER",
+      "chip": "Version in package.json"
+    }
+  },
+  "viewports": [
+    {
+      "name": "terminal",
+      "width": 1024,
+      "height": 768,
+      "title": "init --evidence in a project",
+      "clipSeconds": 17,
+      "freeze": {
+        "at": 16.5
+      },
+      "sides": [
+        {
+          "capture": "../../../build/init-save-dev/before.mp4",
+          "trim": 1,
+          "callout": "Pinned in every command",
+          "pane": {
+            "title": "Pinned everywhere",
+            "desc": "The skill repeats @leclap/cli@0.11.1 in each npx command; package.json is untouched."
+          },
+          "highlight": {
+            "x": 15,
+            "y": 155,
+            "w": 990,
+            "h": 275
+          }
+        },
+        {
+          "capture": "../../../build/init-save-dev/after.mp4",
+          "trim": 7.3,
+          "callout": "Saved once, then npx leclap",
+          "pane": {
+            "title": "One devDependency",
+            "desc": "package.json gains the exact version; the skill runs npx leclap with none."
+          },
+          "highlight": {
+            "x": 15,
+            "y": 255,
+            "w": 990,
+            "h": 210
+          }
+        }
+      ]
+    }
+  ]
+}

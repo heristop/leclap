@@ -17,7 +17,10 @@ import {
 } from '../evidence-destination.js';
 import type { Prompter } from '../evidence-prompts.js';
 import { CANCELLED } from '../prompts/clack.js';
-import { writeEvidenceStarter } from '../evidence-starter.js';
+import { writeEvidenceStarter, type WriteResult } from '../evidence-starter.js';
+import { PackageJsonError } from '../package-dependency.js';
+import { repositoryPackageManager } from '../repository-package-manager.js';
+import { INSTALL_CMD, type PackageManager } from '../starter-project.js';
 import { fail, hint, step, success } from '../ui.js';
 import { wordmark } from '../theme.js';
 
@@ -86,17 +89,51 @@ async function ask(
   return completeChoices(known, answers, context);
 }
 
-async function install({ root, skillsDir, example, template }: EvidenceChoices, version?: string): Promise<void> {
-  const { written, skipped } = await writeEvidenceStarter(root, version, { skillsDir, example, template });
+function reportDependencies(dependencies: WriteResult['dependencies'], packageManager: PackageManager): void {
+  const { added = [], kept = [] } = dependencies ?? {};
 
+  for (const name of added) console.log(success(`Added ${pc.bold(name)} to devDependencies`));
+
+  for (const name of kept) console.log(hint(`Skipped ${name}: it is already a dependency`));
+
+  console.log('');
+  console.log(hint('Next steps'));
+
+  if (added.length > 0) console.log(step(`install it: ${INSTALL_CMD[packageManager]}`));
+}
+
+function report({ written, skipped, dependencies }: WriteResult, packageManager: PackageManager): void {
   for (const file of written) console.log(success(`Wrote ${pc.bold(file)}`));
 
   for (const file of skipped) console.log(hint(`Skipped ${file}: it already exists`));
 
-  console.log('');
-  console.log(hint('Next steps'));
+  reportDependencies(dependencies, packageManager);
+
   console.log(step('ask your agent to record the change with the leclap-evidence skill'));
   console.log('');
+}
+
+// A package.json that cannot be parsed is the user's to fix: report it and exit 1, with nothing written.
+async function install(
+  { root, skillsDir, saveDev, example, template }: EvidenceChoices,
+  version?: string
+): Promise<number> {
+  const packageManager = repositoryPackageManager(root, folderKind);
+
+  try {
+    report(
+      await writeEvidenceStarter(root, version, { packageManager, skillsDir, saveDev, example, template }),
+      packageManager
+    );
+  } catch (error) {
+    if (!(error instanceof PackageJsonError)) throw error;
+
+    console.error(fail(error.message));
+
+    return 1;
+  }
+
+  return 0;
 }
 
 /**
@@ -132,7 +169,5 @@ export async function runEvidenceInit(input: EvidenceInitInput, deps: EvidenceIn
     return 1;
   }
 
-  await install(final.choices, version);
-
-  return 0;
+  return install(final.choices, version);
 }

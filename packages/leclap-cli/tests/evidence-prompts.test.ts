@@ -163,4 +163,49 @@ describe('clack prompter', () => {
     await prompter({ ...context, questions: [] });
     expect(loaded).toBe(false);
   });
+
+  describe('the saveDev question', () => {
+    const withPackage = probe({ '/repo/package.json': 'file' });
+
+    it('asks a confirm, yes by default, when the repository has a package.json', async () => {
+      const { clack, calls } = terminal([false]);
+      const answers = await clackPrompter(async () => clack)({
+        ...context,
+        known: { root: '/repo' },
+        probe: withPackage,
+        questions: ['saveDev'],
+      });
+
+      expect(answers).toEqual({ saveDev: false });
+      expect(calls[0]).toMatchObject({
+        kind: 'confirm',
+        message: 'Add @leclap/cli to devDependencies?',
+        initialValue: true,
+      });
+    });
+
+    it('asks nothing when the chosen repository has no package.json', async () => {
+      const { clack, calls } = terminal(['cwd']);
+      const answers = await clackPrompter(async () => clack)({
+        ...context,
+        questions: ['repository', 'saveDev'],
+      });
+
+      expect(calls.map((call) => call.kind)).toEqual(['select']);
+      expect(answers).toEqual({ repository: 'cwd' });
+    });
+
+    it('cancels', async () => {
+      const { clack } = terminal([CANCEL]);
+
+      expect(
+        await clackPrompter(async () => clack)({
+          ...context,
+          known: { root: '/repo' },
+          probe: withPackage,
+          questions: ['saveDev'],
+        })
+      ).toBe(CANCELLED);
+    });
+  });
 });

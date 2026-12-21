@@ -150,3 +150,30 @@ describe('evidence example files', () => {
     });
   });
 });
+
+describe('evidence example files when @leclap/cli is a project dependency', () => {
+  const files = evidenceExampleFiles(VERSION, true);
+
+  it('points $schema at the install, relative to each file, with no version', () => {
+    expect(parse(files, 'leclap.config.json').$schema).toBe(
+      './node_modules/@leclap/cli/schemas/evidence.config.schema.json'
+    );
+    expect(parse(files, 'evidence/content.example.json').$schema).toBe(
+      '../node_modules/@leclap/cli/schemas/evidence.content.schema.json'
+    );
+    expect(Object.values(files).join('\n')).not.toMatch(/unpkg|1\.2\.3/);
+  });
+
+  it('resolves, from each file, to the schemas folder of the installed package', () => {
+    for (const [file, name] of [
+      ['leclap.config.json', 'evidence.config.schema.json'],
+      ['evidence/content.example.json', 'evidence.content.schema.json'],
+    ]) {
+      const ref = parse(files, file).$schema as string;
+
+      expect(path.resolve('/project', path.dirname(file), ref)).toBe(
+        path.join('/project/node_modules/@leclap/cli/schemas', name)
+      );
+    }
+  });
+});

@@ -46,7 +46,7 @@ describe('resolveEvidenceDestination', () => {
   it('uses the defaults without asking when not interactive', () => {
     expect(resolveEvidenceDestination({ ...base, interactive: false })).toEqual({
       kind: 'ready',
-      choices: { root: ROOT, skillsDir: '.agents/skills', example: true, template: 'evidence' },
+      choices: { root: ROOT, skillsDir: '.agents/skills', saveDev: false, example: true, template: 'evidence' },
     });
   });
 
@@ -71,7 +71,7 @@ describe('resolveEvidenceDestination', () => {
 
     expect(result).toEqual({
       kind: 'ready',
-      choices: { root: ROOT, skillsDir: '.claude/skills', example: false, template: 'evidence-dark' },
+      choices: { root: ROOT, skillsDir: '.claude/skills', saveDev: false, example: false, template: 'evidence-dark' },
     });
   });
 
@@ -84,7 +84,11 @@ describe('resolveEvidenceDestination', () => {
   it('asks the repository first from a subfolder', () => {
     const result = resolveEvidenceDestination({ ...base, interactive: true, cwd: SUB });
 
-    expect(result).toEqual({ kind: 'ask', known: {}, questions: ['repository', 'skillsDir', 'example', 'template'] });
+    expect(result).toEqual({
+      kind: 'ask',
+      known: {},
+      questions: ['repository', 'skillsDir', 'saveDev', 'example', 'template'],
+    });
   });
 
   it('never asks the repository when [dir] is given or there is no git repository', () => {
@@ -103,7 +107,7 @@ describe('resolveEvidenceDestination', () => {
       flags: { example: true, template: 'evidence-house' },
     });
 
-    expect(result).toMatchObject({ kind: 'ask', questions: ['repository', 'skillsDir'] });
+    expect(result).toMatchObject({ kind: 'ask', questions: ['repository', 'skillsDir', 'saveDev'] });
     expect(result).toMatchObject({ known: { example: true, template: 'evidence-house' } });
   });
 
@@ -141,7 +145,7 @@ describe('completeChoices', () => {
 
     expect(result).toEqual({
       kind: 'ready',
-      choices: { root: ROOT, skillsDir: '.claude/skills', example: false, template: 'evidence-dark' },
+      choices: { root: ROOT, skillsDir: '.claude/skills', saveDev: false, example: false, template: 'evidence-dark' },
     });
   });
 
@@ -163,5 +167,75 @@ describe('completeChoices', () => {
     );
 
     expect(result).toMatchObject({ kind: 'invalid' });
+  });
+});
+
+describe('the saveDev question', () => {
+  const withPackage: (absolute: string) => FolderKind = (absolute) =>
+    absolute.endsWith('package.json') ? 'file' : 'none';
+  const base = { flags: {}, cwd: ROOT, gitRoot: ROOT };
+
+  it('defaults to yes without asking when there is a package.json', () => {
+    expect(resolveEvidenceDestination({ ...base, interactive: false, probe: withPackage })).toMatchObject({
+      kind: 'ready',
+      choices: { saveDev: true },
+    });
+  });
+
+  it('is false, and not asked, without a package.json', () => {
+    const result = resolveEvidenceDestination({ ...base, interactive: true, probe: none });
+
+    expect(result).toMatchObject({ kind: 'ask' });
+    expect(result.kind === 'ask' ? result.questions : []).not.toContain('saveDev');
+    expect(resolveEvidenceDestination({ ...base, interactive: false, probe: none })).toMatchObject({
+      choices: { saveDev: false },
+    });
+  });
+
+  it('is asked after the skills folder and before the example, when there is a package.json', () => {
+    const result = resolveEvidenceDestination({ ...base, interactive: true, probe: withPackage });
+
+    expect(result).toMatchObject({ kind: 'ask', questions: ['skillsDir', 'saveDev', 'example', 'template'] });
+  });
+
+  it('is left to the repository answer when the root is not known yet', () => {
+    const result = resolveEvidenceDestination({ ...base, interactive: true, cwd: SUB, probe: none });
+
+    expect(result).toMatchObject({
+      kind: 'ask',
+      questions: ['repository', 'skillsDir', 'saveDev', 'example', 'template'],
+    });
+  });
+
+  it('is not asked when a flag answers it', () => {
+    const result = resolveEvidenceDestination({
+      ...base,
+      flags: { saveDev: false },
+      interactive: true,
+      probe: withPackage,
+    });
+
+    expect(result).toMatchObject({ kind: 'ask', questions: ['skillsDir', 'example', 'template'] });
+    expect(
+      resolveEvidenceDestination({ ...base, flags: { saveDev: false }, interactive: false, probe: withPackage })
+    ).toMatchObject({ choices: { saveDev: false } });
+  });
+
+  it('refuses --save-dev without a package.json', () => {
+    expect(resolveEvidenceDestination({ ...base, flags: { saveDev: true }, interactive: false, probe: none })).toEqual({
+      kind: 'invalid',
+      message: '--save-dev needs a package.json in /repo',
+    });
+  });
+
+  it('takes the terminal answer, and never saves into a root without a package.json', () => {
+    const context = { cwd: ROOT, gitRoot: ROOT };
+
+    expect(completeChoices({ root: ROOT }, { saveDev: false }, { ...context, probe: withPackage })).toMatchObject({
+      choices: { saveDev: false },
+    });
+    expect(completeChoices({ root: ROOT }, { saveDev: true }, { ...context, probe: none })).toMatchObject({
+      choices: { saveDev: false },
+    });
   });
 });

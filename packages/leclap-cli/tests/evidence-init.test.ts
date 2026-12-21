@@ -156,7 +156,7 @@ describe('init --evidence on a terminal', () => {
     }));
 
     expect(await run({}, { cwd: sub, interactive: true, prompter })).toBe(0);
-    expect(prompter.mock.calls[0][0].questions).toEqual(['repository', 'skillsDir', 'example', 'template']);
+    expect(prompter.mock.calls[0][0].questions).toEqual(['repository', 'skillsDir', 'saveDev', 'example', 'template']);
     expect(prompter.mock.calls[0][0].gitRoot).toBe(repo);
     expect(await tree(repo)).toEqual(['.claude/skills/leclap-evidence/SKILL.md']);
     expect(await fs.readFile(path.join(repo, '.claude/skills/leclap-evidence/SKILL.md'), 'utf8')).toContain(
@@ -197,6 +197,102 @@ describe('init --evidence on a terminal', () => {
   it('writes nothing and exits 130 when the user cancels', async () => {
     expect(await run({}, { cwd: sub, interactive: true, prompter: async () => CANCELLED })).toBe(130);
     expect(out.join('\n')).toContain('Cancelled');
+    expect(await tree(repo)).toEqual([]);
+  });
+});
+
+describe('init --evidence with a package.json', () => {
+  const manifest = `${JSON.stringify({ name: 'app', scripts: { build: 'x' } }, null, 2)}\n`;
+  const read = (file: string) => fs.readFile(path.join(repo, file), 'utf8');
+
+  beforeEach(async () => {
+    await fs.writeFile(path.join(repo, 'package.json'), manifest);
+  });
+
+  it('keeps the CLI in devDependencies by default, and names the install command of the lockfile', async () => {
+    await fs.writeFile(path.join(repo, 'pnpm-lock.yaml'), '');
+
+    expect(await run()).toBe(0);
+    expect(JSON.parse(await read('package.json')).devDependencies['@leclap/cli']).toBe(VERSION);
+    expect(await read(SKILL)).toContain('npx leclap render evidence --content');
+    expect(out.join('\n')).toMatch(/Added .*@leclap\/cli.* to devDependencies/);
+    expect(out.join('\n')).toContain('install it: pnpm install');
+  });
+
+  it.each([
+    ['yarn.lock', 'yarn'],
+    ['bun.lock', 'bun install'],
+    ['package-lock.json', 'npm install'],
+  ])('names the install command for %s', async (lockfile, command) => {
+    await fs.writeFile(path.join(repo, lockfile), '');
+    await run();
+
+    expect(out.join('\n')).toContain(`install it: ${command}`);
+  });
+
+  it('never installs: only package.json, the skill and the example change', async () => {
+    await run();
+
+    expect(await tree(repo)).toEqual(['package.json', ...EXAMPLE, SKILL].sort());
+  });
+
+  it('takes --no-save-dev: package.json untouched, pinned commands and unpkg schemas', async () => {
+    expect(await run({ saveDev: false })).toBe(0);
+    expect(await read('package.json')).toBe(manifest);
+    expect(await read(SKILL)).toContain(`npx -y @leclap/cli@${VERSION} render`);
+    expect(JSON.parse(await read('leclap.config.json')).$schema).toContain(`unpkg.com/@leclap/cli@${VERSION}`);
+    expect(out.join('\n')).not.toContain('install it');
+  });
+
+  it('lists an existing entry as skipped and leaves package.json alone', async () => {
+    const text = `${JSON.stringify({ name: 'app', dependencies: { '@leclap/cli': '^0.9.0', playwright: '1.50.0' } }, null, 2)}\n`;
+
+    await fs.writeFile(path.join(repo, 'package.json'), text);
+
+    expect(await run()).toBe(0);
+    expect(await read('package.json')).toBe(text);
+    expect(out.join('\n')).toMatch(/Skipped @leclap\/cli: it is already a dependency/);
+    expect(out.join('\n')).not.toContain('install it');
+  });
+
+  it('exits 1 on a package.json that is not JSON, writing nothing else', async () => {
+    await fs.writeFile(path.join(repo, 'package.json'), '{ nope');
+
+    expect(await run()).toBe(1);
+    expect(errors.join('\n')).toMatch(/package\.json is not valid JSON/);
+    expect(await tree(repo)).toEqual(['package.json']);
+  });
+
+  it('asks the saveDev question on a terminal and honours a no', async () => {
+    const prompter = vi.fn<Prompter>(async () => ({ saveDev: false }));
+
+    expect(
+      await run({ skillsDir: '.agents/skills', example: false, template: 'evidence' }, { interactive: true, prompter })
+    ).toBe(0);
+    expect(prompter.mock.calls[0][0].questions).toEqual(['saveDev']);
+    expect(await read('package.json')).toBe(manifest);
+  });
+
+  it('writes nothing, package.json included, when the user cancels', async () => {
+    expect(await run({}, { interactive: true, prompter: async () => CANCELLED })).toBe(130);
+    expect(await read('package.json')).toBe(manifest);
+    expect(await tree(repo)).toEqual(['package.json']);
+  });
+});
+
+describe('init --evidence without a package.json', () => {
+  it('writes the pinned zero-install skill, adds no file and asks no saveDev question', async () => {
+    const prompter = vi.fn<Prompter>(async () => ({}));
+
+    expect(await run({}, { interactive: true, prompter })).toBe(0);
+    expect(prompter.mock.calls[0][0].questions).not.toContain('saveDev');
+    expect(await tree(repo)).toEqual([...EXAMPLE, SKILL].sort());
+    expect(out.join('\n')).not.toContain('install it');
+  });
+
+  it('refuses --save-dev', async () => {
+    expect(await run({ saveDev: true })).toBe(1);
+    expect(errors.join('\n')).toContain('--save-dev needs a package.json');
     expect(await tree(repo)).toEqual([]);
   });
 });

@@ -346,6 +346,11 @@ a devDependency, not a global install), and it links to `llms.txt` rather than r
 so it cannot drift out of date on a user's machine. When the MCP option below is on, the skill also
 tells the agent to iterate through `validate_template` and render with `compose_video`.
 
+**The version lives in `package.json`.** `@leclap/cli` is a devDependency at the exact running version, the only place
+the project names it. The skill opens with an "Update LeClap" step that takes the latest release with the chosen
+package manager (`pnpm add -D -E @leclap/cli@latest`, or the npm, yarn or bun equivalent), so the bump is a diff of
+`package.json`; a dependency bot can do the same.
+
 `init` is guided on a terminal and silent everywhere else. At a terminal it asks, in this order, and skips every
 question a flag answers:
 
@@ -403,23 +408,37 @@ start from. On a terminal it asks, in this order, and skips every question a fla
 1. **Repository:** the git root or the current folder (asked only from a subfolder, and never with `[dir]`).
 2. **Skills folder:** `.agents/skills` (default), any `.<tool>/skills` folder the repository already has (flagged as
    existing, whatever the tool), or another folder inside the repository.
-3. **Example:** write the example files (default yes).
-4. **Style:** `evidence` (default), `evidence-dark` or `evidence-house`. The commands in the skill name it.
+3. **devDependencies:** add `@leclap/cli` to the repository's `package.json` (default yes; asked only when there is one).
+4. **Example:** write the example files (default yes).
+5. **Style:** `evidence` (default), `evidence-dark` or `evidence-house`. The commands in the skill name it.
 
 | Flag                                                   | Answers                                         |
 | ------------------------------------------------------ | ----------------------------------------------- |
 | `[dir]`                                                | the repository (relative to the current folder) |
 | `--skills-dir <path>`                                  | the skills folder, relative to the repository   |
+| `--save-dev` / `--no-save-dev`                         | `@leclap/cli` in the project's devDependencies  |
 | `--example` / `--no-example`                           | the example files                               |
 | `--template <evidence\|evidence-dark\|evidence-house>` | the style                                       |
 
 Nothing is asked with `--yes`, in CI (`CI` set) or when stdin or stdout is not a terminal: the defaults apply (the
-current folder or `[dir]`, `.agents/skills`, the example, `evidence`), so scripts and agents never hang. Ctrl+C
+current folder or `[dir]`, `.agents/skills`, `--save-dev` when there is a `package.json`, the example, `evidence`), so scripts and agents never hang. Ctrl+C
 writes nothing and exits 130. A bad flag value, a skills folder outside the repository or one that is a file exits 1.
 
+**The version lives in `package.json`.** With a `package.json`, `init --evidence` adds `@leclap/cli` to `devDependencies` at
+the exact running version, no caret, and `playwright-core` too when the project has no Playwright (the version `leclap
+capture` is tested with). It keeps the file's indentation, key order and trailing newline, keeps an existing
+`@leclap/cli` entry as it is (listed as skipped) and never installs: the next steps print the install command of the
+package manager the lockfile names (`pnpm-lock.yaml`, `yarn.lock`, `bun.lock`/`bun.lockb`, else `package-lock.json`; the one
+that ran `leclap` when there is none). The skill then opens with an "Update LeClap" step (`pnpm add -D -E @leclap/cli@latest`
+or the equivalent), runs everything as `npx leclap …` with no version, and the example's `$schema` points at
+`node_modules/@leclap/cli/schemas/…`. A dependency bot (Renovate, Dependabot) bumps the version like any other.
+Without a `package.json`, or with `--no-save-dev`, the skill keeps the zero-install commands pinned to the running version
+(`npx -y @leclap/cli@<version> …`), tells the agent to read the latest with `npm view @leclap/cli version` first, and the
+`$schema` URLs are unpkg ones. `--save-dev` without a `package.json` exits 1.
+
 The example files sit at the repository root and are never overwritten (a file that exists is listed as skipped):
-`leclap.config.json` (desktop and mobile viewports, the BEFORE and AFTER badges and chips, a `$schema` pinned to this
-CLI version), `evidence/content.example.json` (the content skeleton; copy it to `pr/content.json` before capturing, so
+`leclap.config.json` (desktop and mobile viewports, the BEFORE and AFTER badges and chips, a `$schema` pointing at the
+installed CLI, or pinned to this CLI version without `--save-dev`), `evidence/content.example.json` (the content skeleton; copy it to `pr/content.json` before capturing, so
 no placeholder text lands in a pull request) and `evidence/flow.mjs` (a commented Playwright flow). None needs a font
 or an image.
 

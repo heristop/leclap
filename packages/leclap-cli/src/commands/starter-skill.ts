@@ -6,6 +6,8 @@
 // authority and spends its words on what a schema cannot express: the render loop, the cost model,
 // and the traps that silently send an agent the wrong way.
 
+import { updateCommand } from '../cli-update.js';
+
 export type PackageManagerName = 'npm' | 'pnpm' | 'yarn' | 'bun';
 
 export interface SkillOptions {
@@ -102,6 +104,15 @@ to an mp4 with FFmpeg — same input, same output, every time.
 | Media in | \`assets/\` |
 | Video out | \`build/\` |
 | Field reference | ${LLMS_URL} |
+
+## Update LeClap
+
+Take the latest LeClap CLI before you start. \`package.json\` is the only place the project names its
+version, as an exact one, so a render can be repeated and the bump shows in the diff:
+
+\`\`\`bash
+${updateCommand(opts.packageManager ?? 'npm')}
+\`\`\`
 
 ## The loop
 

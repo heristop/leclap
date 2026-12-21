@@ -24,6 +24,20 @@ describe('starterSkill', () => {
     expect(preamble).toMatch(/^\| Render \|/m);
   });
 
+  it('takes the latest cli before working, with the project package manager and an exact version', () => {
+    const section = (pm?: 'npm' | 'pnpm' | 'yarn' | 'bun') => {
+      const text = starterSkill('demo', pm ? { packageManager: pm } : {});
+      return text.slice(text.indexOf('## Update LeClap'), text.indexOf('## The loop'));
+    };
+
+    expect(section()).toContain('npm install -D -E @leclap/cli@latest');
+    expect(section('pnpm')).toContain('pnpm add -D -E @leclap/cli@latest');
+    expect(section('yarn')).toContain('yarn add -D -E @leclap/cli@latest');
+    expect(section('bun')).toContain('bun add -d --exact @leclap/cli@latest');
+    expect(section('pnpm')).toContain('package.json');
+    expect(skill.indexOf('## Update LeClap')).toBeLessThan(skill.indexOf('## The loop'));
+  });
+
   it('names the check → render loop', () => {
     expect(skill).toContain('npm run validate');
     expect(skill).toContain('npm run render');

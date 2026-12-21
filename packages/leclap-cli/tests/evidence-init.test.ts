@@ -231,9 +231,10 @@ describe('init --evidence with a package.json', () => {
   });
 
   it('never installs: only package.json, the skill and the example change', async () => {
+    await fs.writeFile(path.join(repo, 'package-lock.json'), '');
     await run();
 
-    expect(await tree(repo)).toEqual(['package.json', ...EXAMPLE, SKILL].sort());
+    expect(await tree(repo)).toEqual(['package-lock.json', 'package.json', ...EXAMPLE, SKILL].sort());
   });
 
   it('takes --no-save-dev: package.json untouched, pinned commands and unpkg schemas', async () => {

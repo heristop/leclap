@@ -1,0 +1,66 @@
+{
+  "$schema": "../../../packages/leclap-creative-kit/src/templates/evidence/evidence.content.schema.json",
+  "ticket": "PR-310",
+  "summary": "leclap init asks what to create, then installs, and stays silent for agents",
+  "intro": {
+    "headline": "INIT GUIDES THE FIRST RUN"
+  },
+  "outro": {
+    "headline": "ASK, WRITE, INSTALL",
+    "subtitle": "leclap init, with a no-prompt mode for scripts and agents"
+  },
+  "sides": {
+    "before": {
+      "badge": "BEFORE",
+      "chip": "Silent scaffold"
+    },
+    "after": {
+      "badge": "AFTER",
+      "chip": "Asks, then installs"
+    }
+  },
+  "viewports": [
+    {
+      "name": "terminal",
+      "width": 1024,
+      "height": 768,
+      "title": "Plain leclap init in an empty folder",
+      "clipSeconds": 17,
+      "freeze": {
+        "at": 16.5
+      },
+      "sides": [
+        {
+          "capture": "../../../build/init-guided/before.mp4",
+          "trim": 1,
+          "callout": "No question, no install",
+          "pane": {
+            "title": "Silent scaffold",
+            "desc": "No choice offered: not the mode, not the name, not the install."
+          },
+          "highlight": {
+            "x": 15,
+            "y": 195,
+            "w": 985,
+            "h": 135
+          }
+        },
+        {
+          "capture": "../../../build/init-guided/after.mp4",
+          "trim": 1,
+          "callout": "Five questions, then the install",
+          "pane": {
+            "title": "Guided",
+            "desc": "Mode, name, MCP, direction and install, then the summary."
+          },
+          "highlight": {
+            "x": 15,
+            "y": 538,
+            "w": 985,
+            "h": 165
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -62,7 +62,7 @@ describe('starter creative direction', () => {
     expect(JSON.parse(files['template.json']).meta.creativeDirection.length).toBeGreaterThan(0);
     expect(files['README.md']).toContain('meta.creativeDirection');
     expect(files['README.md']).toContain(
-      'Needs FFmpeg on your PATH. Run `npx --no leclap diagnose` if `leclap render` stops.'
+      'Needs FFmpeg on your PATH. Run `npx leclap diagnose` if `leclap render` stops.'
     );
     expect(files['README.md']).not.toMatch(/drawtext|libfreetype/);
   });

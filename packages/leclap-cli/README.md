@@ -430,7 +430,7 @@ capture` is tested with). It keeps the file's indentation, key order and trailin
 `@leclap/cli` entry as it is (listed as skipped) and never installs: the next steps print the install command of the
 package manager the lockfile names (`pnpm-lock.yaml`, `yarn.lock`, `bun.lock`/`bun.lockb`, else `package-lock.json`; the one
 that ran `leclap` when there is none). The skill then opens with an "Update LeClap" step (`pnpm add -D -E @leclap/cli@latest`
-or the equivalent), runs everything as `npx --no leclap …` with no version, and the example's `$schema` points at
+or the equivalent), runs everything as `npx leclap …` with no version, and the example's `$schema` points at
 `node_modules/@leclap/cli/schemas/…`. A dependency bot (Renovate, Dependabot) bumps the version like any other.
 Without a `package.json`, or with `--no-save-dev`, the skill keeps the zero-install commands pinned to the running version
 (`npx -y @leclap/cli@<version> …`), tells the agent to read the latest with `npm view @leclap/cli version` first, and the

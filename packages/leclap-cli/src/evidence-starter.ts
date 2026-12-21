@@ -22,7 +22,7 @@ export interface RepositoryTraits {
   template?: EvidenceTemplate;
   /** The example files are written: the skill says to start from them. */
   example?: boolean;
-  /** @leclap/cli is a devDependency of the project: every command is `npx --no leclap`, with no version. */
+  /** @leclap/cli is a devDependency of the project: every command is `npx leclap`, with no version. */
   saved?: boolean;
   /** The package manager of the repository: the one the update step runs. */
   packageManager?: PackageManager;
@@ -71,7 +71,7 @@ export async function repositoryTraits(dir: string, version?: string): Promise<R
 }
 
 interface Commands {
-  /** Runs any leclap command: the project's install (`npx --no leclap`), or zero-install pinned to one version. */
+  /** Runs any leclap command: the project's install (`npx leclap`), or zero-install pinned to one version. */
   cli: string;
   /** Runs `capture`: the project's Playwright when it has one, else playwright-core in the same npx install. */
   capture: string;
@@ -83,10 +83,10 @@ interface Commands {
 function commandsFor({ version, playwright, saved }: RepositoryTraits): Commands {
   if (saved) {
     return {
-      cli: 'npx --no leclap',
-      capture: 'npx --no leclap capture',
+      cli: 'npx leclap',
+      capture: 'npx leclap capture',
       // playwright-core ships a `playwright-core` bin only: `npx playwright` would not find the install.
-      browsers: playwright ? 'npx --no playwright install chromium' : 'npx --no playwright-core install chromium',
+      browsers: playwright ? 'npx playwright install chromium' : 'npx playwright-core install chromium',
       schema: `../${INSTALLED_SCHEMA}`,
     };
   }

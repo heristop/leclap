@@ -17,7 +17,7 @@ describe('evidence CI examples', () => {
   it('attaches on GitLab with leclap attach, not a copied script', () => {
     const workflow = read('examples/evidence-ci/gitlab-ci.yml');
 
-    expect(workflow).toContain('npx --no leclap attach gitlab --url out/evidence.mp4');
+    expect(workflow).toContain('npx leclap attach gitlab --url out/evidence.mp4');
     expect(workflow).not.toContain('attach-gitlab.mjs');
   });
 
@@ -38,22 +38,11 @@ describe('evidence CI examples', () => {
       const workflow = read(file);
 
       expect(workflow).toMatch(/npm ci/);
-      expect(workflow).toMatch(/npx --no leclap validate evidence /);
+      expect(workflow).toMatch(/npx leclap validate evidence /);
       expect(workflow).not.toMatch(/npx -y/);
     }
   });
 
-  it('never runs a bare npx leclap: --no keeps npx from downloading a package of that name', () => {
-    for (const file of [
-      'examples/evidence-ci/github-actions.yml',
-      'examples/evidence-ci/gitlab-ci.yml',
-      'examples/evidence-ci/README.md',
-      'docs/evidence-video.md',
-      'packages/leclap-cli/README.md',
-    ]) {
-      expect(read(file), file).not.toMatch(/npx leclap/);
-    }
-  });
 
   it('keeps the zero-install fallback as a note in the README', () => {
     const readme = read('examples/evidence-ci/README.md');

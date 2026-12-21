@@ -176,7 +176,7 @@ ${install}
 ${run}
 \`\`\`
 
-Needs FFmpeg on your PATH. Run \`npx --no leclap diagnose\` if \`leclap render\` stops.
+Needs FFmpeg on your PATH. Run \`npx leclap diagnose\` if \`leclap render\` stops.
 
 ## Creative direction
 

@@ -2,7 +2,7 @@
 # GITLAB_TOKEN: a masked CI/CD variable holding a project access token with the `api` scope (the job token cannot
 # call the uploads endpoint).
 # @leclap/cli is a devDependency of the project (`leclap init --evidence` adds it): its version lives in package.json,
-# where a dependency bot bumps it. Install with your package manager, then `npx --no leclap` runs it. The upload is
+# where a dependency bot bumps it. Install with your package manager, then `npx leclap` runs it. The upload is
 # `leclap attach gitlab` (see README.md).
 evidence:
   image: node:24
@@ -14,10 +14,10 @@ evidence:
     - apt-get update && apt-get install -y --no-install-recommends ffmpeg
   script:
     - npm ci
-    - npx --no leclap diagnose
-    - npx --no leclap validate evidence --content pr/content.json
-    - npx --no leclap render evidence --content pr/content.json --poster --manifest --qc --pr-block gitlab -o out/evidence.mp4
-    - url=$(npx --no leclap attach gitlab --url out/evidence.mp4)
+    - npx leclap diagnose
+    - npx leclap validate evidence --content pr/content.json
+    - npx leclap render evidence --content pr/content.json --poster --manifest --qc --pr-block gitlab -o out/evidence.mp4
+    - url=$(npx leclap attach gitlab --url out/evidence.mp4)
     - markdown=$(sed "s#{{VIDEO_URL}}#$url#" out/evidence.pr.md)
     - >
       curl --fail --silent --show-error --output /dev/null

@@ -214,7 +214,7 @@ describe('init --evidence with a package.json', () => {
 
     expect(await run()).toBe(0);
     expect(JSON.parse(await read('package.json')).devDependencies['@leclap/cli']).toBe(VERSION);
-    expect(await read(SKILL)).toContain('npx --no leclap render evidence --content');
+    expect(await read(SKILL)).toContain('npx leclap render evidence --content');
     expect(out.join('\n')).toMatch(/Added .*@leclap\/cli.* to devDependencies/);
     expect(out.join('\n')).toContain('install it: pnpm install');
   });

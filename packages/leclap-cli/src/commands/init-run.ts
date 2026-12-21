@@ -110,6 +110,9 @@ function printCreated(name: string, files: string[], listFiles: boolean): void {
 
 // The next steps still to do: no install line when the install already ran.
 function printNextSteps(name: string, pm: PackageManager, mcp: boolean, installed: boolean): void {
+  // The spinner's last line sits right above: leave a blank line.
+  if (installed) console.log('');
+
   console.log(hint('Next steps'));
   console.log(step(`cd ${name}`));
 

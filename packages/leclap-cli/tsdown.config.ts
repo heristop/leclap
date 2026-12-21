@@ -5,6 +5,7 @@ import { defineConfig } from 'tsdown';
 const external = [
   'ffmpeg-video-composer',
   'ffmpeg-video-composer/samples',
+  '@clack/prompts',
   'citty',
   'picocolors',
   'reflect-metadata',

@@ -1,7 +1,9 @@
 // `leclap init --evidence`: one agent skill for a repository that wants a before/after evidence video on its pull
-// requests. It writes no config, README or example content: the quick start of the guide needs none.
+// requests, and on request the example files to start from (a config, a content skeleton and a flow).
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { DEFAULT_SKILLS_DIR, type EvidenceTemplate } from './evidence-destination.js';
+import { evidenceExampleFiles } from './evidence-example.js';
 
 export type EvidenceHost = 'github' | 'gitlab' | 'both';
 
@@ -11,9 +13,13 @@ export interface RepositoryTraits {
   /** The project already has Playwright, which `leclap capture` loads first. */
   playwright: boolean;
   host: EvidenceHost;
+  /** The packaged template every command names; `evidence` when unset. */
+  template?: EvidenceTemplate;
+  /** The example files are written: the skill says to start from them. */
+  example?: boolean;
 }
 
-const SKILL_PATH = '.agents/skills/leclap-evidence/SKILL.md';
+const SKILL_FILE = 'leclap-evidence/SKILL.md';
 const RAW = 'https://raw.githubusercontent.com/heristop/leclap/main';
 const GUIDE = `${RAW}/docs/evidence-video.md`;
 const PLAYWRIGHTS = ['playwright', '@playwright/test', 'playwright-core'];
@@ -117,7 +123,48 @@ function attachSection(runner: string, host: EvidenceHost): string[] {
   ];
 }
 
-function recordSection({ capture, browsers }: Commands): string[] {
+const startFromScratch = [
+  'List the `viewports` (`{ name, width, height }`) in `leclap.config.json`. `leclap capture` updates `pr/content.json`',
+  'and does not create it, so start it with one item per viewport name and two `sides` objects (before first):',
+  '',
+  '```json',
+  '{ "ticket": "T-1", "summary": "<the change>", "viewports": [{ "name": "desktop", "sides": [{}, {}] }] }',
+  '```',
+  '',
+];
+
+const startFromExample = [
+  '`leclap.config.json` lists the `viewports` (`{ name, width, height }`). `leclap capture` updates `pr/content.json`',
+  'and does not create it: copy the example first, then replace its texts.',
+  '',
+  '```bash',
+  'mkdir -p pr && cp evidence/content.example.json pr/content.json',
+  '```',
+  '',
+];
+
+const flowFromScratch = [
+  'Write',
+  '`evidence/flow.mjs`: the steps that reach the change, the same on each side. `page` is a Playwright page, `cursor`',
+  'records the pointer.',
+  '',
+  '```js',
+  'export default async function flow({ page, cursor }) {',
+  "  await page.goto('/');",
+  "  await cursor.click(page.getByRole('button', { name: 'Add to cart' }));",
+  "  await page.getByText('Your cart').waitFor();",
+  '}',
+  '```',
+  '',
+];
+
+const flowFromExample = [
+  'Fill in `evidence/flow.mjs`: the steps that reach the change, the same on each side. `page` is a Playwright page,',
+  '`cursor` records the pointer.',
+  '',
+];
+
+function recordSection({ capture, browsers }: Commands, example: boolean): string[] {
   const serve = `--serve 'npx vite preview --port $PORT --strictPort'`;
 
   return [
@@ -125,26 +172,10 @@ function recordSection({ capture, browsers }: Commands): string[] {
     '',
     'LeClap runs with `npx`, pinned to one version: nothing is added to the project. Install Chromium once:',
     `\`${browsers}\` (an FFmpeg with \`libwebp\`, for the poster and preview, must be on PATH).`,
-    'List the `viewports` (`{ name, width, height }`) in `leclap.config.json`. `leclap capture` updates `pr/content.json`',
-    'and does not create it, so start it with one item per viewport name and two `sides` objects (before first):',
-    '',
-    '```json',
-    '{ "ticket": "T-1", "summary": "<the change>", "viewports": [{ "name": "desktop", "sides": [{}, {}] }] }',
-    '```',
-    '',
+    ...(example ? startFromExample : startFromScratch),
     "Each run then sets the side's `capture` to `raw/<viewport>-<side>.webm` (relative to the content file) unless it",
-    'is already set. Write',
-    '`evidence/flow.mjs`: the steps that reach the change, the same on each side. `page` is a Playwright page, `cursor`',
-    'records the pointer.',
-    '',
-    '```js',
-    'export default async function flow({ page, cursor }) {',
-    "  await page.goto('/');",
-    "  await cursor.click(page.getByRole('button', { name: 'Add to cart' }));",
-    "  await page.getByText('Your cart').waitFor();",
-    '}',
-    '```',
-    '',
+    'is already set.',
+    ...(example ? flowFromExample : flowFromScratch),
     'Record both sides, the same flow, state and data on each. `--build` builds the app first, `--serve` starts it and',
     'stops it afterwards; the serve command must stay in the foreground and read `$PORT` (single quotes, so your shell',
     'leaves `$PORT` to the CLI). Replace both commands with your own:',
@@ -162,7 +193,7 @@ function recordSection({ capture, browsers }: Commands): string[] {
   ];
 }
 
-function renderSection(runner: string, host: EvidenceHost): string[] {
+function renderSection(runner: string, host: EvidenceHost, template: EvidenceTemplate): string[] {
   const block = host === 'both' ? 'github' : host;
   const note =
     host === 'both'
@@ -176,7 +207,7 @@ function renderSection(runner: string, host: EvidenceHost): string[] {
     '## Render',
     '',
     '```bash',
-    `${runner} render evidence --content pr/content.json --poster --qc --pr-block ${block} -o pr/out/evidence.mp4`,
+    `${runner} render ${template} --content pr/content.json --poster --qc --pr-block ${block} -o pr/out/evidence.mp4`,
     '```',
     '',
     ...note,
@@ -188,7 +219,8 @@ function renderSection(runner: string, host: EvidenceHost): string[] {
 
 /** The skill text: pure, no IO. */
 export function evidenceSkill(traits: RepositoryTraits): string {
-  const { host } = traits;
+  const { host, example } = traits;
+  const template = traits.template ?? 'evidence';
   const commands = commandsFor(traits);
   const runner = commands.cli;
 
@@ -202,7 +234,7 @@ export function evidenceSkill(traits: RepositoryTraits): string {
     '',
     `Every key and its default: [evidence-video.md](${GUIDE}). Run the commands from the repository root.`,
     '',
-    ...recordSection(commands),
+    ...recordSection(commands, example === true),
     '## Write the content',
     '',
     'Complete `pr/content.json` (merge into it: recording already wrote the rects): `ticket`, `summary` (the change in one line) and one `viewports[]` item per recorded',
@@ -216,7 +248,7 @@ export function evidenceSkill(traits: RepositoryTraits): string {
     '## Validate',
     '',
     '```bash',
-    `${runner} validate evidence --content pr/content.json`,
+    `${runner} validate ${template} --content pr/content.json`,
     '```',
     '',
     'A finding names the key by its path. Shorten a copy that is too long, never widen the box.',
@@ -224,28 +256,58 @@ export function evidenceSkill(traits: RepositoryTraits): string {
     '## Check the hold',
     '',
     '```bash',
-    `${runner} snapshot evidence --content pr/content.json --per-section`,
+    `${runner} snapshot ${template} --content pr/content.json --per-section`,
     '```',
     '',
     'Look at the stills: both sides read clearly, the highlight frames the change, the after side is the branch.',
     '',
-    ...renderSection(runner, host),
+    ...renderSection(runner, host, template),
     ...attachSection(runner, host),
     '',
   ].join('\n');
 }
 
-/** Write the skill into `dir`, never over an existing file; a skipped file is listed. */
-export async function writeEvidenceStarter(
-  dir: string,
-  version?: string
-): Promise<{ written: string[]; skipped: string[] }> {
-  const target = path.join(dir, SKILL_PATH);
+export interface StarterOptions {
+  /** Skills folder relative to `dir`; `.agents/skills` when unset. */
+  skillsDir?: string;
+  template?: EvidenceTemplate;
+  /** Also write the example config, content skeleton and flow. */
+  example?: boolean;
+}
 
-  if (await exists(target)) return { written: [], skipped: [SKILL_PATH] };
+/** Write `contents` unless the file exists; whether it was written. */
+async function writeNew(dir: string, relative: string, contents: string): Promise<boolean> {
+  const target = path.join(dir, relative);
+
+  if (await exists(target)) return false;
 
   await fs.mkdir(path.dirname(target), { recursive: true });
-  await fs.writeFile(target, evidenceSkill(await repositoryTraits(dir, version)), { flag: 'wx' });
+  await fs.writeFile(target, contents, { flag: 'wx' });
 
-  return { written: [SKILL_PATH], skipped: [] };
+  return true;
+}
+
+interface WriteResult {
+  written: string[];
+  skipped: string[];
+}
+
+/** Write the skill, and the example files on request, into `dir`: never over an existing file; a skipped file is listed. */
+export async function writeEvidenceStarter(
+  dir: string,
+  version?: string,
+  { skillsDir = DEFAULT_SKILLS_DIR, template, example }: StarterOptions = {}
+): Promise<WriteResult> {
+  const skill = evidenceSkill({ ...(await repositoryTraits(dir, version)), template, example });
+  const files: Record<string, string> = {
+    [path.posix.join(skillsDir.split(path.sep).join('/'), SKILL_FILE)]: skill,
+    ...(example ? evidenceExampleFiles(version) : {}),
+  };
+  const entries = Object.entries(files);
+  const created = await Promise.all(entries.map(([relative, contents]) => writeNew(dir, relative, contents)));
+
+  return {
+    written: entries.filter((_entry, index) => created[index]).map(([relative]) => relative),
+    skipped: entries.filter((_entry, index) => !created[index]).map(([relative]) => relative),
+  };
 }

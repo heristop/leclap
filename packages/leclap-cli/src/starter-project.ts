@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { starterMeta } from './starter-direction.js';
-import { agentsMd, claudeMd, starterSkill } from './commands/starter-skill.js';
+import { agentsMd, starterSkill } from './commands/starter-skill.js';
 
 export type PackageManager = 'npm' | 'pnpm' | 'yarn' | 'bun';
 
@@ -203,7 +203,6 @@ export function starterFiles(projectName: string, opts: StarterOptions = {}): Re
     // Unconditional: an agent opening this project has no monorepo, no docs/ and — without the MCP —
     // no get_template_schema, so the skill is the only LeClap context it gets.
     'AGENTS.md': agentsMd(projectName, { packageManager: opts.packageManager }),
-    'CLAUDE.md': claudeMd(),
     '.agents/skills/authoring-leclap-videos/SKILL.md': starterSkill(projectName, {
       mcp: opts.mcp,
       packageManager: opts.packageManager,

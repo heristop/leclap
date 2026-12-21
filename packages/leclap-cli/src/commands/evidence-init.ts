@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { statSync } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
@@ -13,6 +13,7 @@ import {
   type EvidenceChoices,
   type EvidenceFlags,
   type FolderKind,
+  type FolderList,
 } from '../evidence-destination.js';
 import type { Prompter } from '../evidence-prompts.js';
 import { CANCELLED } from '../prompts/clack.js';
@@ -62,12 +63,23 @@ function folderKind(absolute: string): FolderKind {
   }
 }
 
+function folderEntries(absolute: string): string[] {
+  try {
+    return readdirSync(absolute);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return [];
+
+    throw error;
+  }
+}
+
 async function ask(
   { known, questions }: Extract<Resolution, { kind: 'ask' }>,
   context: CompleteContext,
-  prompter: Prompter
+  prompter: Prompter,
+  list: FolderList
 ): Promise<Settled | typeof CANCELLED> {
-  const answers = await prompter({ questions, known, ...context });
+  const answers = await prompter({ questions, known, ...context, list });
 
   if (answers === CANCELLED) return CANCELLED;
 
@@ -106,7 +118,7 @@ export async function runEvidenceInit(input: EvidenceInitInput, deps: EvidenceIn
   const gitRoot = flags.dir === undefined && interactive ? await deps.gitRoot(cwd) : undefined;
   const resolution = resolveEvidenceDestination({ flags, interactive, cwd, gitRoot, probe: folderKind });
   const context = { cwd, gitRoot, probe: folderKind };
-  const final = resolution.kind === 'ask' ? await ask(resolution, context, deps.prompter) : resolution;
+  const final = resolution.kind === 'ask' ? await ask(resolution, context, deps.prompter, folderEntries) : resolution;
 
   if (final === CANCELLED) {
     console.log(hint('Cancelled'));

@@ -196,9 +196,3 @@ It covers the check/render loop, which authoring layer to use, and the traps tha
 errors.
 `;
 }
-
-// Claude Code reads CLAUDE.md, not AGENTS.md, and does not load `.agents/skills/` on its own — the
-// import is what carries the pointer (and through it the skill) to that client.
-export function claudeMd(): string {
-  return '@AGENTS.md\n';
-}

@@ -339,7 +339,7 @@ missing feature. `leclap diagnose --json` prints the capability report; see
 first `render` just works), `package.json`, `README.md`, `assets/`, and a `pnpm-workspace.yaml` whose
 `allowBuilds` lets pnpm 11+ run the `ffmpeg-static` download (npm, yarn and bun ignore it).
 
-It also writes agent guidance — an `AGENTS.md` pointer (imported by a one-line `CLAUDE.md`) and `.agents/skills/authoring-leclap-videos/SKILL.md` —
+It also writes agent guidance — an `AGENTS.md` pointer and `.agents/skills/authoring-leclap-videos/SKILL.md` —
 so an AI agent opening the project knows the validate/render loop, which authoring layer to prefer,
 and the traps that never surface as errors. Its commands go through the package manager (`leclap` is
 a devDependency, not a global install), and it links to `llms.txt` rather than restating the schema,
@@ -375,8 +375,8 @@ leclap init my-video --no-mcp --install    # bare CLI-render starter, installed
 
 #### For agents and scripts
 
-Nothing is asked with `--yes` / `-y`, without a terminal on stdin or stdout, in CI (`CI` set), or when an agent
-environment is detected (`CLAUDECODE` from Claude Code, `GEMINI_CLI` from Gemini CLI). The result is today's: a
+Nothing is asked with `--yes` / `-y`, without a terminal on stdin or stdout, or in CI (`CI` set). No agent is recognised by
+name: an agent that runs `init` without a terminal, or with `--yes`, is never asked. The result is today's: a
 video project, MCP wiring on, and **no install unless you pass `--install`**, so an agent never triggers an install
 it did not ask for. The output says what it decided, one line per choice that was defaulted and the flag that changes
 it, so a run can be repeated with the right flags:
@@ -398,8 +398,8 @@ An invalid name or a non-empty folder exits 1 before anything is written. The fo
 start from. On a terminal it asks, in this order, and skips every question a flag answers:
 
 1. **Repository:** the git root or the current folder (asked only from a subfolder, and never with `[dir]`).
-2. **Skills folder:** `.agents/skills` (default), `.claude/skills` or another folder inside the repository. A folder that
-   already exists is flagged.
+2. **Skills folder:** `.agents/skills` (default), any `.<tool>/skills` folder the repository already has (flagged as
+   existing, whatever the tool), or another folder inside the repository.
 3. **Example:** write the example files (default yes).
 4. **Style:** `evidence` (default), `evidence-dark` or `evidence-house`. The commands in the skill name it.
 
@@ -423,7 +423,7 @@ or an image.
 ```bash
 npx -y @leclap/cli init --evidence                                    # asks
 npx -y @leclap/cli init --evidence --yes                              # defaults, no question
-npx -y @leclap/cli init --evidence --skills-dir .claude/skills --template evidence-dark --no-example
+npx -y @leclap/cli init --evidence --skills-dir docs/skills --template evidence-dark --no-example
 ```
 
 ## Creative direction

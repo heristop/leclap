@@ -8,7 +8,9 @@ import {
   type EvidenceAnswers,
   type EvidenceChoices,
   type EvidenceQuestion,
+  type FolderList,
   type FolderProbe,
+  skillsDirOptions,
 } from './evidence-destination.js';
 import { CANCELLED, loadClack, type Clack, type LoadClack } from './prompts/clack.js';
 
@@ -18,12 +20,12 @@ export interface PromptContext {
   cwd: string;
   gitRoot?: string;
   probe: FolderProbe;
+  list: FolderList;
 }
 
 export type Prompter = (context: PromptContext) => Promise<EvidenceAnswers | typeof CANCELLED>;
 
 const OTHER = 'other';
-const PRESETS = [DEFAULT_SKILLS_DIR, '.claude/skills'];
 const TEMPLATE_HINTS: Record<(typeof EVIDENCE_TEMPLATES)[number], string> = {
   evidence: 'light, the default',
   'evidence-dark': 'dark',
@@ -41,7 +43,7 @@ async function askRepository(clack: Clack, { cwd, gitRoot }: PromptContext) {
   });
 }
 
-async function askSkillsDir(clack: Clack, root: string, probe: FolderProbe) {
+async function askSkillsDir(clack: Clack, root: string, probe: FolderProbe, list: FolderList) {
   function exists(relative: string): string | undefined {
     return probe(path.join(root, relative)) === 'dir' ? 'exists' : undefined;
   }
@@ -49,7 +51,7 @@ async function askSkillsDir(clack: Clack, root: string, probe: FolderProbe) {
   const choice = await clack.select({
     message: 'Where do the agent skills go?',
     options: [
-      ...PRESETS.map((value) => ({ value, label: value, hint: exists(value) })),
+      ...skillsDirOptions(root, list, probe).map((value) => ({ value, label: value, hint: exists(value) })),
       { value: OTHER, label: 'Another folder' },
     ],
     initialValue: DEFAULT_SKILLS_DIR,
@@ -94,7 +96,7 @@ const ASKS: Record<EvidenceQuestion, Ask> = {
     };
   },
   async skillsDir(clack, context, root) {
-    const value = await askSkillsDir(clack, root, context.probe);
+    const value = await askSkillsDir(clack, root, context.probe, context.list);
 
     if (clack.isCancel(value)) return CANCELLED;
 

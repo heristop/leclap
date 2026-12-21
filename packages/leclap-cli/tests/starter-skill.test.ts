@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { agentsMd, claudeMd, starterSkill } from '../src/commands/starter-skill';
+import { agentsMd, starterSkill } from '../src/commands/starter-skill';
 
 // The scaffolded skill is the only LeClap guidance an agent gets inside a generated project — there
 // is no monorepo, no docs/ and (without --mcp) no get_template_schema. These tests pin the two
@@ -179,14 +179,6 @@ describe('starterSkill — conditional sections', () => {
     expect(description).toBe(
       'description: "Use when editing template.json in my: reel #2, adding or changing sections, transitions, looks, colour grading, motion or audio, or when a render fails or looks wrong."'
     );
-  });
-});
-
-describe('claudeMd', () => {
-  // Claude Code reads CLAUDE.md, not AGENTS.md, and does not load .agents/skills/; importing AGENTS.md
-  // is how the scaffolded guidance reaches it.
-  it('imports AGENTS.md so Claude Code sees the same guidance', () => {
-    expect(claudeMd()).toContain('@AGENTS.md');
   });
 });
 

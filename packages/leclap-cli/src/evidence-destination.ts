@@ -13,6 +13,23 @@ export type FolderKind = 'file' | 'dir' | 'none';
 /** What sits at an absolute path. Injected, so the resolver never touches the disk. */
 export type FolderProbe = (absolute: string) => FolderKind;
 
+/** The entries of a folder, empty when it does not exist. Injected, like the probe. */
+export type FolderList = (absolute: string) => string[];
+
+/**
+ * The skills folders to offer: `.agents/skills` first, then every `.<tool>/skills` the repository already has,
+ * whatever the tool. No agent is named here: a folder is offered because it exists.
+ */
+export function skillsDirOptions(root: string, list: FolderList, probe: FolderProbe): string[] {
+  const existing = list(root)
+    .filter((entry) => entry.startsWith('.') && entry !== '.git')
+    .map((entry) => `${entry}/skills`)
+    .filter((dir) => dir !== DEFAULT_SKILLS_DIR && probe(path.join(root, dir)) === 'dir')
+    .sort();
+
+  return [DEFAULT_SKILLS_DIR, ...existing];
+}
+
 export interface EvidenceFlags {
   /** The `[dir]` positional: the repository, relative to the current folder. */
   dir?: string;

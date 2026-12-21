@@ -39,7 +39,7 @@ const probe =
     kinds[absolute] ?? 'none';
 
 describe('clack prompter', () => {
-  const context = { known: {}, cwd: '/repo/apps/web', gitRoot: '/repo', probe: probe() };
+  const context = { known: {}, cwd: '/repo/apps/web', gitRoot: '/repo', probe: probe(), list: () => [] };
 
   it('asks only the questions it is given, in order, and returns the answers', async () => {
     const { clack, calls } = terminal(['git-root', '.claude/skills', false, 'evidence-dark']);
@@ -76,19 +76,39 @@ describe('clack prompter', () => {
     expect(calls[0].options?.map((option) => option.value)).toEqual(['evidence', 'evidence-dark', 'evidence-house']);
   });
 
-  it('flags the skills folders that already exist', async () => {
-    const { clack, calls } = terminal(['.claude/skills']);
+  it('offers only .agents/skills when the repository has no other skills folder', async () => {
+    const { clack, calls } = terminal(['.agents/skills']);
+
+    await clackPrompter(async () => clack)({ ...context, known: { root: '/repo' }, questions: ['skillsDir'] });
+
+    expect(calls[0].options?.map((option) => option.value)).toEqual(['.agents/skills', 'other']);
+  });
+
+  it('offers every dot-folder skills folder the repository already has, flagged, whatever the tool', async () => {
+    const { clack, calls } = terminal(['.some-agent/skills']);
 
     await clackPrompter(async () => clack)({
       ...context,
       known: { root: '/repo' },
-      probe: probe({ '/repo/.claude/skills': 'dir' }),
+      list: () => ['.git', '.some-agent', '.other-tool', '.vscode', 'src'],
+      probe: probe({
+        '/repo/.some-agent/skills': 'dir',
+        '/repo/.other-tool/skills': 'dir',
+        '/repo/.git/skills': 'dir',
+      }),
       questions: ['skillsDir'],
     });
 
-    const hints = Object.fromEntries((calls[0].options ?? []).map((option) => [option.value, option.hint]));
+    const options = calls[0].options ?? [];
+    const hints = Object.fromEntries(options.map((option) => [option.value, option.hint]));
 
-    expect(hints['.claude/skills']).toMatch(/exists/);
+    expect(options.map((option) => option.value)).toEqual([
+      '.agents/skills',
+      '.other-tool/skills',
+      '.some-agent/skills',
+      'other',
+    ]);
+    expect(hints['.some-agent/skills']).toMatch(/exists/);
     expect(hints['.agents/skills']).toBeUndefined();
   });
 

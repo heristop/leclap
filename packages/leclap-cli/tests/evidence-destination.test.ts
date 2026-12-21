@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   completeChoices,
-  isInteractive,
   resolveEvidenceDestination,
   skillsDirProblem,
   type FolderKind,
@@ -10,30 +9,6 @@ import {
 const ROOT = '/repo';
 const SUB = '/repo/apps/web';
 const none = (): FolderKind => 'none';
-
-describe('isInteractive', () => {
-  const tty = { stdin: { isTTY: true }, stdout: { isTTY: true }, env: {}, yes: false };
-
-  it('asks with both streams on a terminal, outside CI, without --yes', () => {
-    expect(isInteractive(tty)).toBe(true);
-  });
-
-  it.each([
-    ['stdin is piped', { stdin: { isTTY: false } }],
-    ['stdout is piped', { stdout: { isTTY: false } }],
-    ['stdin has no tty flag', { stdin: {} }],
-    ['--yes is set', { yes: true }],
-    ['CI is set', { env: { CI: 'true' } }],
-    ['CI is 1', { env: { CI: '1' } }],
-  ])('never asks when %s', (_name, override) => {
-    expect(isInteractive({ ...tty, ...override })).toBe(false);
-  });
-
-  it('treats CI=false and an empty CI as not CI', () => {
-    expect(isInteractive({ ...tty, env: { CI: 'false' } })).toBe(true);
-    expect(isInteractive({ ...tty, env: { CI: '' } })).toBe(true);
-  });
-});
 
 describe('skillsDirProblem', () => {
   it('accepts a relative folder inside the repository', () => {

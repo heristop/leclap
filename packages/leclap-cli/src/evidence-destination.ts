@@ -43,28 +43,6 @@ export type Settled = { kind: 'invalid'; message: string } | { kind: 'ready'; ch
 
 export type Resolution = Settled | { kind: 'ask'; known: Partial<EvidenceChoices>; questions: EvidenceQuestion[] };
 
-interface Stream {
-  isTTY?: boolean;
-}
-
-export interface TerminalState {
-  stdin: Stream;
-  stdout: Stream;
-  env: Record<string, string | undefined>;
-  yes: boolean;
-}
-
-function isCI(env: TerminalState['env']): boolean {
-  const value = env.CI;
-
-  return value !== undefined && value !== '' && value !== 'false' && value !== '0';
-}
-
-/** Questions are asked only on a terminal, outside CI, and without `--yes`: scripts and agents never hang. */
-export function isInteractive({ stdin, stdout, env, yes }: TerminalState): boolean {
-  return !yes && !isCI(env) && stdin.isTTY === true && stdout.isTTY === true;
-}
-
 /** Why `input` cannot be the skills folder of the repository at `root`, or `undefined` when it can. */
 export function skillsDirProblem(input: string, root: string, probe: FolderProbe): string | undefined {
   const value = input.trim();

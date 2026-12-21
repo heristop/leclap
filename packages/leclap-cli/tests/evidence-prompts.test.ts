@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { clackPrompter, CANCELLED, type Clack } from '../src/evidence-prompts';
+import { clackPrompter } from '../src/evidence-prompts';
+import { CANCELLED, type Clack } from '../src/prompts/clack';
 import type { FolderKind } from '../src/evidence-destination';
 
 interface Call {

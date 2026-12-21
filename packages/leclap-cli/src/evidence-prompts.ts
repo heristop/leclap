@@ -10,9 +10,7 @@ import {
   type EvidenceQuestion,
   type FolderProbe,
 } from './evidence-destination.js';
-
-/** The answer of a prompt the user cancelled (Ctrl+C or Escape). */
-export const CANCELLED = Symbol('cancelled');
+import { CANCELLED, loadClack, type Clack, type LoadClack } from './prompts/clack.js';
 
 export interface PromptContext {
   questions: EvidenceQuestion[];
@@ -23,24 +21,6 @@ export interface PromptContext {
 }
 
 export type Prompter = (context: PromptContext) => Promise<EvidenceAnswers | typeof CANCELLED>;
-
-interface SelectOption {
-  value: string;
-  label: string;
-  hint?: string;
-}
-
-/** The part of @clack/prompts this command uses. */
-export interface Clack {
-  select(options: { message: string; options: SelectOption[]; initialValue?: string }): Promise<unknown>;
-  text(options: {
-    message: string;
-    placeholder?: string;
-    validate: (value: string | undefined) => string | undefined;
-  }): Promise<unknown>;
-  confirm(options: { message: string; initialValue?: boolean }): Promise<unknown>;
-  isCancel(value: unknown): boolean;
-}
 
 const OTHER = 'other';
 const PRESETS = [DEFAULT_SKILLS_DIR, '.claude/skills'];
@@ -157,7 +137,7 @@ async function askFrom(
 }
 
 /** The prompter backed by @clack/prompts; `load` is injectable so the questions can run against a scripted terminal. */
-export function clackPrompter(load: () => Promise<Clack> = () => import('@clack/prompts')): Prompter {
+export function clackPrompter(load: LoadClack = loadClack): Prompter {
   return async (context) => {
     if (context.questions.length === 0) return {};
 

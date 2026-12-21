@@ -14,7 +14,8 @@ import {
   type EvidenceFlags,
   type FolderKind,
 } from '../evidence-destination.js';
-import { CANCELLED, type Prompter } from '../evidence-prompts.js';
+import type { Prompter } from '../evidence-prompts.js';
+import { CANCELLED } from '../prompts/clack.js';
 import { writeEvidenceStarter } from '../evidence-starter.js';
 import { fail, hint, step, success } from '../ui.js';
 import { wordmark } from '../theme.js';
@@ -25,6 +26,8 @@ export interface EvidenceInitDeps {
   interactive: boolean;
   gitRoot: (cwd: string) => Promise<string | undefined>;
   prompter: Prompter;
+  /** Print the wordmark first (default). Off when the caller already printed it. */
+  banner?: boolean;
 }
 
 export interface EvidenceInitInput {
@@ -92,7 +95,7 @@ export async function runEvidenceInit(input: EvidenceInitInput, deps: EvidenceIn
   const { flags, version } = input;
   const { cwd, interactive } = deps;
 
-  process.stdout.write(wordmark());
+  if (deps.banner !== false) process.stdout.write(wordmark());
 
   if (flags.dir !== undefined && folderKind(path.resolve(cwd, flags.dir)) !== 'dir') {
     console.error(fail(`${pc.bold(flags.dir)} is not an existing directory`));

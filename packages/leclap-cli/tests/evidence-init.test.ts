@@ -4,7 +4,8 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { gitRootOf, runEvidenceInit, type EvidenceInitDeps } from '../src/commands/evidence-init';
-import { CANCELLED, type Prompter } from '../src/evidence-prompts';
+import type { Prompter } from '../src/evidence-prompts';
+import { CANCELLED } from '../src/prompts/clack';
 
 const SKILL = '.agents/skills/leclap-evidence/SKILL.md';
 const VERSION = '1.2.3';

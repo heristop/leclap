@@ -37,12 +37,12 @@ function terminal(answers: unknown[]): { clack: Clack & { spinner: () => never }
 }
 
 const probe: InitProbe = (absolute) => (absolute === '/work/taken' ? 'full' : 'none');
-const base = { known: {}, cwd: '/work', probe, packageManager: 'pnpm' as const };
-const ALL: InitQuestion[] = ['mode', 'name', 'mcp', 'creativeDirection', 'install'];
+const base = { known: {}, cwd: '/work', probe, packageManager: 'npm' as const };
+const ALL: InitQuestion[] = ['mode', 'name', 'mcp', 'creativeDirection', 'packageManager', 'install'];
 
 describe('init prompter', () => {
   it('asks the video questions in order and returns the answers', async () => {
-    const { clack, calls } = terminal(['video', 'demo', false, 'Quiet editorial.', false]);
+    const { clack, calls } = terminal(['video', 'demo', false, 'Quiet editorial.', 'bun', false]);
     const answers = await clackInitPrompter(async () => clack)({ ...base, questions: ALL });
 
     expect(answers).toEqual({
@@ -50,13 +50,14 @@ describe('init prompter', () => {
       name: 'demo',
       mcp: false,
       creativeDirection: 'Quiet editorial.',
+      packageManager: 'bun',
       install: false,
     });
-    expect(calls.map((call) => call.kind)).toEqual(['select', 'text', 'confirm', 'text', 'confirm']);
+    expect(calls.map((call) => call.kind)).toEqual(['select', 'text', 'confirm', 'text', 'select', 'confirm']);
   });
 
   it('offers video first and by default, then evidence and studio', async () => {
-    const { clack, calls } = terminal(['video', 'demo', true, '', true]);
+    const { clack, calls } = terminal(['video', 'demo', true, '', 'pnpm', true]);
     await clackInitPrompter(async () => clack)({ ...base, questions: ALL });
 
     expect(calls[0].options?.map((option) => option.value)).toEqual(['video', 'evidence', 'studio']);
@@ -64,17 +65,41 @@ describe('init prompter', () => {
   });
 
   it('defaults MCP and the install to yes, names the package manager, and says the MCP only writes .mcp.json', async () => {
-    const { clack, calls } = terminal(['video', 'demo', true, '', true]);
+    const { clack, calls } = terminal(['video', 'demo', true, '', 'pnpm', true]);
     await clackInitPrompter(async () => clack)({ ...base, questions: ALL });
 
     expect(calls[2].initialValue).toBe(true);
     expect(calls[2].message).toContain('.mcp.json');
-    expect(calls[4].initialValue).toBe(true);
-    expect(calls[4].message).toContain('pnpm');
+    expect(calls[5].initialValue).toBe(true);
+    expect(calls[5].message).toContain('pnpm');
+  });
+
+  it('offers pnpm, npm, yarn and bun with pnpm first, and flags the one that ran leclap', async () => {
+    const { clack, calls } = terminal(['video', 'demo', true, '', 'pnpm', true]);
+    await clackInitPrompter(async () => clack)({ ...base, questions: ALL });
+
+    expect(calls[4].message).toMatch(/package manager/i);
+    expect(calls[4].options?.map((option) => option.value)).toEqual(['pnpm', 'npm', 'yarn', 'bun']);
+    expect(calls[4].initialValue).toBe('pnpm');
+    expect(calls[4].options?.find((option) => option.value === 'npm')?.hint).toMatch(/ran/);
+  });
+
+  it('names the package manager the user picked in the install question', async () => {
+    const { clack, calls } = terminal(['video', 'demo', true, '', 'bun', true]);
+    await clackInitPrompter(async () => clack)({ ...base, questions: ALL });
+
+    expect(calls[5].message).toContain('bun');
+  });
+
+  it('names the package manager a flag gave in the install question', async () => {
+    const { clack, calls } = terminal([true]);
+    await clackInitPrompter(async () => clack)({ ...base, known: { packageManager: 'yarn' }, questions: ['install'] });
+
+    expect(calls[0].message).toContain('yarn');
   });
 
   it('defaults the name to my-leclap-video', async () => {
-    const { clack, calls } = terminal(['video', undefined, true, '', true]);
+    const { clack, calls } = terminal(['video', undefined, true, '', 'pnpm', true]);
     const answers = await clackInitPrompter(async () => clack)({ ...base, questions: ALL });
 
     expect(calls[1].defaultValue).toBe('my-leclap-video');
@@ -82,7 +107,7 @@ describe('init prompter', () => {
   });
 
   it('shows an error for an invalid name and for a non-empty folder, so the prompt asks again in place', async () => {
-    const { clack, calls } = terminal(['video', 'demo', true, '', true]);
+    const { clack, calls } = terminal(['video', 'demo', true, '', 'pnpm', true]);
     await clackInitPrompter(async () => clack)({ ...base, questions: ALL });
     const validate = calls[1].validate!;
 
@@ -94,7 +119,7 @@ describe('init prompter', () => {
   });
 
   it('lets an empty creative direction through and bounds a long one', async () => {
-    const { clack, calls } = terminal(['video', 'demo', true, '', true]);
+    const { clack, calls } = terminal(['video', 'demo', true, '', 'pnpm', true]);
     await clackInitPrompter(async () => clack)({ ...base, questions: ALL });
     const validate = calls[3].validate!;
 
@@ -132,8 +157,8 @@ describe('init prompter', () => {
     expect(calls).toHaveLength(1);
   });
 
-  it.each([0, 1, 2, 3, 4])('returns CANCELLED when question %i is cancelled', async (index) => {
-    const answers: unknown[] = ['video', 'demo', true, 'x', true];
+  it.each([0, 1, 2, 3, 4, 5])('returns CANCELLED when question %i is cancelled', async (index) => {
+    const answers: unknown[] = ['video', 'demo', true, 'x', 'pnpm', true];
     answers[index] = CANCEL;
     const { clack } = terminal(answers);
 

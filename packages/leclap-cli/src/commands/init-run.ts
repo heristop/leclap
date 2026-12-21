@@ -68,12 +68,13 @@ export function spawnProgram(command: string, args: string[], { cwd, quiet }: { 
 
 export interface InitDeps {
   cwd: string;
-  /** A terminal is attached, we are not in CI or an agent, and `--yes` is not set: questions may be asked. */
+  /** A terminal is attached on both streams, we are not in CI, and `--yes` is not set: questions may be asked. */
   interactive: boolean;
   probe: InitProbe;
   prompter: InitPrompter;
   spawner: Spawner;
   spinner: () => Promise<Spinner>;
+  /** The package manager that ran the CLI: used when nothing is asked and no flag names one. */
   packageManager: PackageManager;
   version?: string;
   /** `init --evidence`; `banner` is true when it has to print the wordmark itself. */
@@ -130,8 +131,7 @@ function tail(output: string): string {
   return output.trim().split('\n').slice(-12).join('\n');
 }
 
-async function install(name: string, dir: string, deps: InitDeps): Promise<boolean> {
-  const { packageManager: pm } = deps;
+async function install(name: string, dir: string, pm: PackageManager, deps: InitDeps): Promise<boolean> {
   const [command, ...args] = INSTALL_ARGV[pm];
   // The spinner redraws the line, so it is for a terminal only; a script gets the program's own output.
   const spinner = deps.interactive ? await deps.spinner() : undefined;
@@ -176,18 +176,18 @@ async function createVideo(choices: VideoChoices, notes: string[], deps: InitDep
     mcp: choices.mcp,
     projectDir: dir,
     cliVersion: deps.version,
-    packageManager: deps.packageManager,
+    packageManager: choices.packageManager,
     creativeDirection: choices.creativeDirection,
   });
 
   await writeFiles(dir, files);
   printCreated(choices.name, Object.keys(files), deps.interactive);
 
-  const installed = choices.install && (await install(choices.name, dir, deps));
+  const installed = choices.install && (await install(choices.name, dir, choices.packageManager, deps));
 
   if (choices.install && !installed) return 1;
 
-  printNextSteps(choices.name, deps.packageManager, choices.mcp, installed);
+  printNextSteps(choices.name, choices.packageManager, choices.mcp, installed);
 
   return 0;
 }
@@ -201,7 +201,7 @@ async function askInit(
 
   if (answers === CANCELLED) return CANCELLED;
 
-  return completeInit(known, answers, { cwd, probe });
+  return completeInit(known, answers, { cwd, probe, detected: packageManager });
 }
 
 /**
@@ -211,7 +211,7 @@ async function askInit(
  */
 export async function runInit(flags: InitFlags, deps: InitDeps): Promise<number> {
   const { cwd, interactive, probe } = deps;
-  const resolution = resolveInit({ flags, interactive, cwd, probe });
+  const resolution = resolveInit({ flags, interactive, cwd, probe, detected: deps.packageManager });
   // The evidence and studio flows print the wordmark themselves when nothing was asked before them.
   const printed = !(resolution.kind === 'ready' && resolution.choices.mode !== 'video');
 

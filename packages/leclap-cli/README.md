@@ -357,14 +357,16 @@ question a flag answers:
 3. **Wire an agent (MCP)?** Yes by default. It only writes a project-scoped `.mcp.json` for
    [`@leclap/mcp`](../leclap-mcp), fetched by `npx -y`.
 4. **Creative direction:** optional (1 to 4000 characters); an empty answer skips it.
-5. **Install dependencies now?** Yes by default, with the package manager you ran `init` with (npm, pnpm, yarn or
-   bun) and a spinner. If the install fails, the project is kept, the command to rerun is printed and `init` exits 1.
+5. **Package manager:** pnpm (default), npm, yarn or bun; the one you ran `init` with is flagged. The project's
+   README, agent skill and next steps use it.
+6. **Install dependencies now?** Yes by default, with that package manager and a spinner. If the install fails, the project is kept, the command to rerun is printed and `init` exits 1.
 
 Files are written after the last answer, so Ctrl+C writes nothing and exits 130. The summary lists the files and only
 the next steps that remain: with the install done, only the render command is left.
 
-Every question has a flag: `--evidence` / `--studio <dir>`, `[name]`, `--mcp` / `--no-mcp`, `--creative-direction`
-and `--install` / `--no-install`. A video-only flag (`--mcp`, `--creative-direction`, `--install`) already says
+Every question has a flag: `--evidence` / `--studio <dir>`, `[name]`, `--mcp` / `--no-mcp`, `--creative-direction`,
+`--package-manager <pnpm|npm|yarn|bun>` (`--pm`) and `--install` / `--no-install`. A video-only flag (`--mcp`,
+`--creative-direction`, `--package-manager`, `--install`) already says
 "video project", so the menu is not shown.
 
 ```bash
@@ -386,6 +388,7 @@ defaulted mode: video (use --evidence or --studio)
 defaulted name: my-leclap-video (pass a folder name)
 defaulted mcp: on (use --no-mcp)
 defaulted creative direction: the starter default (use --creative-direction)
+defaulted package manager: npm, the one that ran leclap (use --package-manager)
 defaulted install: off (use --install)
 ```
 

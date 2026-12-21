@@ -16,7 +16,7 @@ const probeOf =
     kinds[absolute] ?? 'none';
 
 const resolve = (flags: InitFlags = {}, interactive = false, probe: InitProbe = none) =>
-  resolveInit({ flags, interactive, cwd: CWD, probe });
+  resolveInit({ flags, interactive, cwd: CWD, probe, detected: 'npm' });
 
 describe('packageNameProblem', () => {
   it.each(['demo', 'my-leclap-video', 'a.b_c', 'v2', '~tilde'])('accepts %s', (name) => {
@@ -43,29 +43,50 @@ describe('resolveInit without a terminal', () => {
   it('keeps today: a video project, MCP on, no install, and says what it defaulted', () => {
     expect(resolve()).toEqual({
       kind: 'ready',
-      choices: { mode: 'video', name: 'my-leclap-video', mcp: true, creativeDirection: undefined, install: false },
+      choices: {
+        mode: 'video',
+        name: 'my-leclap-video',
+        mcp: true,
+        creativeDirection: undefined,
+        packageManager: 'npm',
+        install: false,
+      },
       notes: [
         'mode: video (use --evidence or --studio)',
         'name: my-leclap-video (pass a folder name)',
         'mcp: on (use --no-mcp)',
         'creative direction: the starter default (use --creative-direction)',
+        'package manager: npm, the one that ran leclap (use --package-manager)',
         'install: off (use --install)',
       ],
     });
   });
 
   it('prints no note for a choice a flag made', () => {
-    const result = resolve({ name: 'demo', mcp: false, creativeDirection: ' Quiet. ', install: true });
+    const result = resolve({
+      name: 'demo',
+      mcp: false,
+      creativeDirection: ' Quiet. ',
+      packageManager: 'bun',
+      install: true,
+    });
 
     expect(result).toEqual({
       kind: 'ready',
-      choices: { mode: 'video', name: 'demo', mcp: false, creativeDirection: 'Quiet.', install: true },
+      choices: {
+        mode: 'video',
+        name: 'demo',
+        mcp: false,
+        creativeDirection: 'Quiet.',
+        packageManager: 'bun',
+        install: true,
+      },
       notes: [],
     });
   });
 
   it('keeps the mode note when only the name is given', () => {
-    const result = resolve({ name: 'demo', mcp: true, creativeDirection: 'x', install: false });
+    const result = resolve({ name: 'demo', mcp: true, creativeDirection: 'x', packageManager: 'pnpm', install: false });
 
     expect(result.kind === 'ready' && result.notes).toEqual([]);
     expect(resolve({ name: 'demo' })).toMatchObject({
@@ -119,6 +140,14 @@ describe('resolveInit without a terminal', () => {
     expect(resolve({ name: 'sub/My Demo' }).kind).toBe('invalid');
   });
 
+  it('takes the package manager from the flag, and refuses one it does not know', () => {
+    expect(resolve({ packageManager: 'yarn' })).toMatchObject({ choices: { packageManager: 'yarn' } });
+    expect(resolve({ packageManager: 'deno' })).toEqual({
+      kind: 'invalid',
+      message: '--package-manager must be one of pnpm, npm, yarn, bun, not deno',
+    });
+  });
+
   it('refuses a creative direction that cannot validate', () => {
     expect(resolve({ creativeDirection: '   ' })).toMatchObject({ kind: 'invalid' });
     expect(resolve({ creativeDirection: 'x'.repeat(4001) })).toMatchObject({ kind: 'invalid' });
@@ -130,23 +159,29 @@ describe('resolveInit on a terminal', () => {
     expect(resolve({}, true)).toEqual({
       kind: 'ask',
       known: {},
-      questions: ['mode', 'name', 'mcp', 'creativeDirection', 'install'],
+      questions: ['mode', 'name', 'mcp', 'creativeDirection', 'packageManager', 'install'],
     });
   });
 
   it('skips the questions a flag answered', () => {
     const result = resolve({ name: 'demo', mcp: false, install: true }, true);
 
-    expect(result).toMatchObject({ kind: 'ask', questions: ['creativeDirection'] });
+    expect(result).toMatchObject({ kind: 'ask', questions: ['creativeDirection', 'packageManager'] });
+    expect(resolve({ packageManager: 'bun' }, true)).toMatchObject({
+      known: { mode: 'video', packageManager: 'bun' },
+      questions: ['name', 'mcp', 'creativeDirection', 'install'],
+    });
   });
 
   it('does not ask the mode when a video-only flag already says video', () => {
-    expect(resolve({ install: false }, true)).toMatchObject({ questions: ['name', 'mcp', 'creativeDirection'] });
+    expect(resolve({ install: false }, true)).toMatchObject({
+      questions: ['name', 'mcp', 'creativeDirection', 'packageManager'],
+    });
   });
 
   it('asks the mode when only the name is given', () => {
     expect(resolve({ name: 'demo' }, true)).toMatchObject({
-      questions: ['mode', 'mcp', 'creativeDirection', 'install'],
+      questions: ['mode', 'mcp', 'creativeDirection', 'packageManager', 'install'],
     });
   });
 
@@ -167,10 +202,16 @@ describe('resolveInit on a terminal', () => {
 });
 
 describe('narrowQuestions', () => {
-  const all = ['mode', 'name', 'mcp', 'creativeDirection', 'install'] as const;
+  const all = ['mode', 'name', 'mcp', 'creativeDirection', 'packageManager', 'install'] as const;
 
   it('keeps every question for a video', () => {
-    expect(narrowQuestions([...all].slice(1), 'video', {})).toEqual(['name', 'mcp', 'creativeDirection', 'install']);
+    expect(narrowQuestions([...all].slice(1), 'video', {})).toEqual([
+      'name',
+      'mcp',
+      'creativeDirection',
+      'packageManager',
+      'install',
+    ]);
   });
 
   it('stops at the evidence flow, which asks its own questions', () => {
@@ -184,14 +225,32 @@ describe('narrowQuestions', () => {
 });
 
 describe('completeInit', () => {
-  const ctx = { cwd: CWD, probe: none };
+  const ctx = { cwd: CWD, probe: none, detected: 'npm' as const };
 
   it('builds the video choices from the answers', () => {
     expect(
-      completeInit({}, { mode: 'video', name: 'demo', mcp: false, creativeDirection: ' Warm. ', install: true }, ctx)
+      completeInit(
+        {},
+        {
+          mode: 'video',
+          name: 'demo',
+          mcp: false,
+          creativeDirection: ' Warm. ',
+          packageManager: 'pnpm',
+          install: true,
+        },
+        ctx
+      )
     ).toEqual({
       kind: 'ready',
-      choices: { mode: 'video', name: 'demo', mcp: false, creativeDirection: 'Warm.', install: true },
+      choices: {
+        mode: 'video',
+        name: 'demo',
+        mcp: false,
+        creativeDirection: 'Warm.',
+        packageManager: 'pnpm',
+        install: true,
+      },
       notes: [],
     });
   });
@@ -212,7 +271,7 @@ describe('completeInit', () => {
   it('refuses a name that became invalid or taken since the question', () => {
     expect(completeInit({}, { mode: 'video', name: 'Bad Name' }, ctx).kind).toBe('invalid');
     expect(
-      completeInit({}, { mode: 'video', name: 'demo' }, { cwd: CWD, probe: probeOf({ '/work/demo': 'full' }) }).kind
+      completeInit({}, { mode: 'video', name: 'demo' }, { ...ctx, probe: probeOf({ '/work/demo': 'full' }) }).kind
     ).toBe('invalid');
   });
 });

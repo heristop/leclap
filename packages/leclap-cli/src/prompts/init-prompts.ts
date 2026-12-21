@@ -2,6 +2,8 @@
 import {
   CREATIVE_DIRECTION_MAX,
   DEFAULT_NAME,
+  DEFAULT_PACKAGE_MANAGER,
+  PACKAGE_MANAGERS,
   creativeDirectionProblem,
   folderProblem,
   narrowQuestions,
@@ -18,7 +20,7 @@ export interface InitPromptContext {
   known: InitAnswers;
   cwd: string;
   probe: InitProbe;
-  /** Named in the install question. */
+  /** The package manager that ran the CLI, flagged in the package manager question. */
   packageManager: string;
 }
 
@@ -30,7 +32,7 @@ const MODES: { value: InitMode; label: string; hint: string }[] = [
   { value: 'studio', label: 'A production folder', hint: 'brief, shot list and gates' },
 ];
 
-type Ask = (clack: Clack, context: InitPromptContext, mode: InitMode) => Promise<InitAnswers | typeof CANCELLED>;
+type Ask = (clack: Clack, context: InitPromptContext, answers: InitAnswers) => Promise<InitAnswers | typeof CANCELLED>;
 
 const ASKS: Record<InitQuestion, Ask> = {
   async mode(clack) {
@@ -42,8 +44,8 @@ const ASKS: Record<InitQuestion, Ask> = {
 
     return clack.isCancel(value) ? CANCELLED : { mode: value as InitMode };
   },
-  async name(clack, context, mode) {
-    const studio = mode === 'studio';
+  async name(clack, context, answers) {
+    const studio = (answers.mode ?? context.known.mode) === 'studio';
     const value = await clack.text({
       message: studio ? 'Folder name' : 'Project name',
       placeholder: studio ? 'my-production' : DEFAULT_NAME,
@@ -78,9 +80,23 @@ const ASKS: Record<InitQuestion, Ask> = {
 
     return clack.isCancel(value) ? CANCELLED : { creativeDirection: ((value as string | undefined) ?? '').trim() };
   },
-  async install(clack, context) {
+  async packageManager(clack, context) {
+    const value = await clack.select({
+      message: 'Which package manager?',
+      options: PACKAGE_MANAGERS.map((value) => ({
+        value,
+        label: value,
+        hint: value === context.packageManager ? 'ran this command' : undefined,
+      })),
+      initialValue: DEFAULT_PACKAGE_MANAGER,
+    });
+
+    return clack.isCancel(value) ? CANCELLED : { packageManager: value as InitAnswers['packageManager'] };
+  },
+  async install(clack, context, answers) {
+    const pm = answers.packageManager ?? context.known.packageManager ?? context.packageManager;
     const value = await clack.confirm({
-      message: `Install dependencies now with ${context.packageManager}?`,
+      message: `Install dependencies now with ${pm}?`,
       initialValue: true,
     });
 
@@ -98,8 +114,7 @@ async function askFrom(
   if (questions.length === 0) return answers;
 
   const [question, ...rest] = questions;
-  const mode = answers.mode ?? context.known.mode ?? 'video';
-  const step = await ASKS[question](clack, context, mode);
+  const step = await ASKS[question](clack, context, answers);
 
   if (step === CANCELLED) return CANCELLED;
 

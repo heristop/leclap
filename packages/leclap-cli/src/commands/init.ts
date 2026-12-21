@@ -27,6 +27,7 @@ interface InitArgs {
   mcp?: boolean;
   remotion?: boolean;
   'creative-direction'?: string;
+  'package-manager'?: string;
   install?: boolean;
   yes?: boolean;
   studio?: string | boolean;
@@ -65,16 +66,22 @@ export const init = defineCommand({
       type: 'string',
       description: 'Authoring brief stored in template metadata (1..4000 characters; does not change render settings)',
     },
+    'package-manager': {
+      type: 'string',
+      alias: 'pm',
+      description:
+        'pnpm, npm, yarn or bun: used in the scripts and next steps, and to install. Asked on a terminal (pnpm first); otherwise the one that ran leclap',
+    },
     install: {
       type: 'boolean',
       description:
-        'Install the dependencies with the detected package manager once the project is written; --no-install to skip. Asked on a terminal, off otherwise',
+        'Install the dependencies with the chosen package manager once the project is written; --no-install to skip. Asked on a terminal, off otherwise',
     },
     yes: {
       type: 'boolean',
       alias: 'y',
       description:
-        'Ask nothing: use the flags and the defaults (a video project, MCP wiring on, no install; with --evidence, the current folder, .agents/skills, the example and the evidence style). Also the behaviour without a terminal, in CI and inside an agent',
+        'Ask nothing: use the flags and the defaults (a video project, MCP wiring on, no install; with --evidence, the current folder, .agents/skills, the example and the evidence style). Also the behaviour without a terminal on both streams and in CI',
     },
     'skills-dir': {
       type: 'string',
@@ -113,6 +120,7 @@ export const init = defineCommand({
         studio: args.studio,
         mcp: args.mcp,
         creativeDirection: args['creative-direction'],
+        packageManager: args['package-manager'],
         install: args.install,
       },
       {

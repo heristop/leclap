@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `leclap init` is guided on a terminal: it asks what to create (a video project, evidence videos or a production folder), the project name (a valid npm package name, not an existing non-empty folder; an invalid answer asks again in place), whether to wire an agent (MCP), an optional creative direction, and whether to install now with the detected package manager under a spinner. Files are written after the last answer, so Ctrl+C writes nothing and exits 130; a failed install keeps the project, prints the command to rerun and exits 1. The summary lists the files and only the steps that remain.
+- `leclap init` asks which package manager the project uses: pnpm (the default answer), npm, yarn or bun, flagging the one that ran it. The project's README, agent skill, next steps and install use the answer. `--package-manager <pnpm|npm|yarn|bun>` (`--pm`) answers it; an unknown value exits 1. Without a question the package manager that ran `leclap` is kept, as before.
 - `leclap init --install` / `--no-install` answers the install question. Nothing is installed without it unless the terminal question says yes.
 - `leclap init` never asks with `--yes`, without a terminal, or in CI: it names no agent, so any agent that runs it without a terminal gets no prompt. It keeps its previous result (a video project, MCP on, no install) and prints one `defaulted` line per choice it made, with the flag that changes it.
 

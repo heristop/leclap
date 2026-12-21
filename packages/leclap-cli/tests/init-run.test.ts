@@ -119,9 +119,27 @@ describe('init without a prompt (a script, CI, an agent, no terminal, --yes)', (
   });
 
   it('prints no defaulted line when every flag is given', async () => {
-    await run({ name: 'demo', mcp: true, creativeDirection: 'Quiet.', install: false });
+    await run({ name: 'demo', mcp: true, creativeDirection: 'Quiet.', packageManager: 'npm', install: false });
 
     expect(out.join('\n')).not.toContain('defaulted');
+  });
+
+  it('defaults the package manager to the one that ran leclap, and takes --package-manager over it', async () => {
+    await run({ name: 'demo' }, { packageManager: 'yarn' });
+
+    expect(out.join('\n')).toContain('package manager: yarn, the one that ran leclap (use --package-manager)');
+    expect(out.join('\n')).toContain('yarn render');
+
+    out.length = 0;
+    await run({ name: 'other', packageManager: 'pnpm' }, { packageManager: 'yarn' });
+
+    expect(out.join('\n')).toContain('pnpm install');
+    expect(out.join('\n')).toContain('pnpm render');
+  });
+
+  it('refuses a package manager it does not know, and writes nothing', async () => {
+    expect(await run({ name: 'demo', packageManager: 'deno' })).toBe(1);
+    expect(await fs.readdir(cwd)).toEqual([]);
   });
 
   it('turns the MCP wiring off with --no-mcp', async () => {
@@ -209,11 +227,18 @@ describe('init on a terminal', () => {
   const terminal = { interactive: true };
 
   it('asks the questions, writes after the last answer, installs under a spinner and skips the install step', async () => {
-    const prompter = prompterOf({ mode: 'video', name: 'demo', mcp: true, creativeDirection: '', install: true });
+    const prompter = prompterOf({
+      mode: 'video',
+      name: 'demo',
+      mcp: true,
+      creativeDirection: '',
+      packageManager: 'yarn',
+      install: true,
+    });
 
-    expect(await run({}, { ...terminal, prompter, packageManager: 'yarn' })).toBe(0);
-    expect(asked[0].questions).toEqual(['mode', 'name', 'mcp', 'creativeDirection', 'install']);
-    expect(asked[0].packageManager).toBe('yarn');
+    expect(await run({}, { ...terminal, prompter, packageManager: 'npm' })).toBe(0);
+    expect(asked[0].questions).toEqual(['mode', 'name', 'mcp', 'creativeDirection', 'packageManager', 'install']);
+    expect(asked[0].packageManager).toBe('npm');
     expect(await exists('demo/template.json')).toBe(true);
     expect(spawned).toEqual([{ command: 'yarn', args: [], cwd: path.join(cwd, 'demo'), quiet: true }]);
     expect(spinnerEvents).toEqual(['start Installing with yarn', 'stop Installed the dependencies']);
@@ -249,7 +274,7 @@ describe('init on a terminal', () => {
       { ...terminal, prompter: prompterOf({ creativeDirection: '' }) }
     );
 
-    expect(asked[0].questions).toEqual(['creativeDirection']);
+    expect(asked[0].questions).toEqual(['creativeDirection', 'packageManager']);
   });
 
   it('writes nothing and exits 130 when the user cancels', async () => {

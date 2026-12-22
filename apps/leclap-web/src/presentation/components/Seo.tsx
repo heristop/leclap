@@ -20,6 +20,8 @@ type SeoProps = {
   path?: string;
   /** Keep this route out of the index (private/utility pages). */
   noindex?: boolean;
+  /** The localized alt of a route's own preview image (social-image.ts); the shared card keeps its own. */
+  imageAlt?: string;
 };
 
 function upsertMeta(attr: 'name' | 'property', key: string, content: string): void {
@@ -53,8 +55,8 @@ function upsertLink(rel: string, href: string, hreflang?: string): void {
   el.setAttribute('href', href);
 }
 
-function updateSocialImage(routePath: string): void {
-  const image = socialImage(routePath);
+function updateSocialImage(routePath: string, lng: Language, alt: string | undefined): void {
+  const image = socialImage(routePath, lng, alt);
   upsertMeta('property', 'og:image', image.url);
   upsertMeta('property', 'og:image:alt', image.alt);
   upsertMeta('property', 'og:image:type', image.type);
@@ -90,7 +92,7 @@ function clearAlternates(): void {
  * canonicalize to their English root URL. This is the duplicate-content-safe multilingual setup Google
  * expects — distinct URLs tied together by reciprocal hreflang rather than many URLs of similar content.
  */
-export function Seo({ title, description, path, noindex = false }: SeoProps): null {
+export function Seo({ title, description, path, noindex = false, imageAlt }: SeoProps): null {
   const { t } = useTranslation('seo');
   const lng = getLanguage();
   // `path` is optional, but every URL derived below needs one; only documentTitle cares whether the
@@ -117,7 +119,7 @@ export function Seo({ title, description, path, noindex = false }: SeoProps): nu
     upsertMeta('property', 'og:description', desc);
     upsertMeta('property', 'og:url', canonical);
     upsertMeta('property', 'og:locale', OG_LOCALE[localized ? lng : 'en']);
-    updateSocialImage(routePath);
+    updateSocialImage(routePath, lng, imageAlt);
     upsertMeta('name', 'twitter:title', fullTitle);
     upsertMeta('name', 'twitter:description', desc);
     upsertLink('canonical', canonical);
@@ -138,7 +140,7 @@ export function Seo({ title, description, path, noindex = false }: SeoProps): nu
       }
     }
     upsertLink('alternate', localeUrl('en', routePath), 'x-default');
-  }, [fullTitle, desc, canonical, effectiveNoindex, localized, lng, routePath]);
+  }, [fullTitle, desc, canonical, effectiveNoindex, localized, lng, routePath, imageAlt]);
 
   return null;
 }

@@ -264,6 +264,32 @@
       },
       "boundary": "LeClap rend le clip et renvoie son chemin. Le joindre à la pull request reste une étape explicite de votre workflow."
     },
+    "start": {
+      "eyebrow": "À vous de jouer",
+      "title": "D’un diff à un clip en quatre étapes",
+      "subtitle": "Une vidéo de preuve de pull request est un court clip qui montre au relecteur ce qu’un changement fait à l’écran : le même parcours enregistré avant et après, côte à côte, avec le changement nommé. LeClap la rend à partir de deux fichiers JSON et d’un modèle fourni avec sa CLI.",
+      "stepLabel": "Étape {{n}}",
+      "steps": {
+        "install": {
+          "title": "Ajoutez la CLI",
+          "body": "Elle inscrit @leclap/cli dans les dépendances de développement du projet, ajoute une skill d’agent qui déroule tout le parcours et un exemple de configuration pour démarrer. Elle n’installe rien dans votre dos."
+        },
+        "capture": {
+          "title": "Enregistrez les deux versions",
+          "body": "Le même parcours Playwright, une fois sur la base de fusion et une fois sur la branche : deux vidéos de même taille, avec le pointeur si vous le demandez."
+        },
+        "describe": {
+          "title": "Décrivez le changement",
+          "body": "content.json contient le ticket, le changement en une ligne et les deux captures. leclap.config.json, écrit une fois, porte votre marque. Validez avant de rendre."
+        },
+        "render": {
+          "title": "Rendez et joignez",
+          "body": "Un seul rendu écrit la vidéo, son affiche et un manifeste d’empreintes que leclap verify contrôle. Joignez le MP4 à la description : il se lit sur place."
+        }
+      },
+      "guide": "Lire le guide complet",
+      "cli": "Référence de la CLI"
+    },
     "cta": {
       "title": "Mettez-le sur vos propres pull requests",
       "body": "La boutique de démo, le modèle de preuve et le script qui compose le clip sont dans le dépôt, prêts à l'emploi.",

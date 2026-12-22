@@ -4,7 +4,7 @@
 
 `scripts/render-marketing.tsx` renders the existing React pages, header and footer with an isolated i18next instance per language. Localized links use the same router basename as the browser. The studio initially renders its public shell; saved projects, compatibility checks and template loading remain client-side. No browser storage is read during prerendering. Builds fail if a declared marketing route has no heading. `/design` remains client-rendered.
 
-Static reveal wrappers and kinetic headings are visible without JavaScript. The client replaces the static root using its existing mount flow, retaining normal scroll-reveal animations and reduced-motion behavior; this is not React hydration. Keep both the no-JavaScript reading experience and the interactive client covered when changing motion components.
+Static reveal wrappers and kinetic headings are visible without JavaScript. The client replaces the static root using its existing mount flow, retaining normal scroll-reveal animations and reduced-motion behavior; this is not React hydration. It mounts only once the page's own chunk is in (every route is a router `lazy` page, `routerReady` in `src/App.tsx`), so the static page is never swapped for an empty `<main>` (which shifted the footer and the whole layout). Each marketing page's chunk and style sheets are named in its prerendered `<head>` (`PAGE_MODULES` in `scripts/seo-prerender.ts`), so they download with the entry. Keep both the no-JavaScript reading experience and the interactive client covered when changing motion components.
 
 Production uses Cloudflare Pages. The build also emits:
 
@@ -24,5 +24,7 @@ E2E_PAGES=1 E2E_BASE_URL=http://localhost:5413 pnpm --filter @leclap/web exec pl
 ```
 
 Add curated watch pages to `src/config/sample-pages.ts` and explicit routes to `src/App.tsx`. The prerender and sitemap consume that manifest; tests verify that each page has a real catalog sample, article content, playable preview and downloadable JSON. Keep English-only pages canonical at the root instead of publishing untranslated locale copies.
+
+`/evidence` carries a `BreadcrumbList`, a `HowTo` (its four "make your own" steps) and a `VideoObject` (the agentic development film) per language, built by `src/config/evidence-structured-data.ts` from the strings the page shows, and previews with the film's poster in its language's cut.
 
 Curated watch pages also emit video sitemap entries (thumbnail, title, description and direct MP4 URL). Publication dates are omitted until verified. `src/config/social-image.ts` supplies matching sample thumbnails and dimensions to prerendering and client navigation, resetting the default preview when leaving a sample page. English-only guides retain `en_US` Open Graph metadata even when the surrounding navigation uses another language.

@@ -264,6 +264,32 @@
       },
       "boundary": "LeClap renderiza el clip y devuelve su ruta. Adjuntarlo a la pull request sigue siendo un paso explícito de tu flujo de trabajo."
     },
+    "start": {
+      "eyebrow": "Haz el tuyo",
+      "title": "Del diff al clip en cuatro pasos",
+      "subtitle": "Un vídeo de evidencia de pull request es un clip corto que muestra al revisor qué hace un cambio en pantalla: el mismo flujo grabado antes y después, lado a lado, con el cambio señalado. LeClap lo renderiza a partir de dos archivos JSON y una plantilla que viene con su CLI.",
+      "stepLabel": "Paso {{n}}",
+      "steps": {
+        "install": {
+          "title": "Añade la CLI",
+          "body": "Escribe @leclap/cli en las dependencias de desarrollo del proyecto, una skill de agente que recorre todo el flujo y una configuración de ejemplo para empezar. No instala nada a tus espaldas."
+        },
+        "capture": {
+          "title": "Graba las dos versiones",
+          "body": "El mismo flujo de Playwright, una vez sobre la base de fusión y otra sobre la rama: dos vídeos del mismo tamaño, con el puntero si lo pides."
+        },
+        "describe": {
+          "title": "Describe el cambio",
+          "body": "content.json guarda el ticket, el cambio en una línea y las dos capturas. leclap.config.json, escrito una vez, lleva tu marca. Valida antes de renderizar."
+        },
+        "render": {
+          "title": "Renderiza y adjunta",
+          "body": "Un solo render escribe el vídeo, su póster y un manifiesto de huellas que comprueba leclap verify. Adjunta el MP4 a la descripción y se reproduce ahí mismo."
+        }
+      },
+      "guide": "Leer la guía completa",
+      "cli": "Referencia de la CLI"
+    },
     "cta": {
       "title": "Llévalo a tus propias pull requests",
       "body": "La tienda de demostración, la plantilla de evidencia y el script que compone el clip están en el repositorio, listos para usar.",

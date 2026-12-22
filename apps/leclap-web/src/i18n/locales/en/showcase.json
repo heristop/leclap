@@ -264,6 +264,32 @@
       },
       "boundary": "LeClap renders the clip and returns its path. Attaching it to the pull request stays an explicit step of your workflow."
     },
+    "start": {
+      "eyebrow": "Make your own",
+      "title": "From a diff to a clip in four steps",
+      "subtitle": "A pull request evidence video is a short clip that shows the reviewer what a change does on screen: the same flow recorded before and after, side by side, with the change named. LeClap renders it from two JSON files and a template that ships with its CLI.",
+      "stepLabel": "Step {{n}}",
+      "steps": {
+        "install": {
+          "title": "Add the CLI",
+          "body": "It writes @leclap/cli to the project’s dev dependencies, an agent skill that walks the whole flow, and an example config to start from. It installs nothing behind your back."
+        },
+        "capture": {
+          "title": "Record both sides",
+          "body": "The same Playwright flow, once on the merge base and once on the branch: two videos of the same size, with the pointer if you ask for it."
+        },
+        "describe": {
+          "title": "Describe the change",
+          "body": "content.json holds the ticket, the change in one line and the two captures. leclap.config.json, written once, holds your brand. Validate before you render."
+        },
+        "render": {
+          "title": "Render and attach",
+          "body": "One render writes the video, its poster and a manifest of digests that leclap verify checks. Attach the MP4 to the description and it plays inline."
+        }
+      },
+      "guide": "Read the full guide",
+      "cli": "CLI reference"
+    },
     "cta": {
       "title": "Put it on your own pull requests",
       "body": "The demo shop, the evidence template and the script that composes the clip are in the repo, ready to run.",

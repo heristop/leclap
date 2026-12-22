@@ -179,7 +179,7 @@ const Cta = () => {
 };
 
 /**
- * The 50-second agentic development film, straight under the hero's buttons so the first screen carries a moving
+ * The 58-second agentic development film, straight under the hero's buttons so the first screen carries a moving
  * picture of the claim: the whole flow, user story to preview, for a visitor who would rather watch than scroll.
  * It plays muted once it is in view, as the landing's films do. Localised cut and captions; a phone held upright
  * gets the 9:16 cut. The player's labels are the home film's.

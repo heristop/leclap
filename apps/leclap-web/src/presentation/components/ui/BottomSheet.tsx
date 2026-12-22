@@ -1,12 +1,31 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, motion, type PanInfo } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion, type PanInfo } from 'motion/react';
 import clsx from 'clsx';
+import { kineticMotion } from '@/presentation/components/kinetic/motion';
 
 // Past this drag distance (px) or downward velocity (px/s) on release, the sheet dismisses;
 // below it, the sheet springs back to its open position.
 const CLOSE_OFFSET = 90;
 const CLOSE_VELOCITY = 480;
+
+// Exits run at about 0.6x the entrance, on an ease-in, so the sheet gets out of the way.
+const EXIT_DURATION = kineticMotion.duration.ring * 0.6;
+
+// The panel rises on the shared sheet spring and leaves on a short ease-in, the same timings as the
+// Expo Sheet. Under reduced motion it cross-fades in place (150 ms in, 120 ms out) and never travels.
+const panelMotion = (reduced: boolean | null) =>
+  reduced
+    ? {
+        initial: { opacity: 0 },
+        animate: { opacity: 1, transition: { duration: 0.15, ease: 'linear' as const } },
+        exit: { opacity: 0, transition: { duration: 0.12, ease: 'linear' as const } },
+      }
+    : {
+        initial: { y: '100%' },
+        animate: { y: 0, transition: kineticMotion.spring.sheet },
+        exit: { y: '100%', transition: { duration: EXIT_DURATION, ease: kineticMotion.ease.in } },
+      };
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -51,6 +70,7 @@ export const BottomSheet = ({
   id,
 }: BottomSheetProps) => {
   const panelRef = useRef<HTMLDivElement>(null);
+  const reduced = useReducedMotion();
   const returnFocusRef = useRef<HTMLElement | null>(null);
   // Portal to <body> so the fixed scrim/panel escape any ancestor containing block — the header's
   // scrolled `backdrop-blur` would otherwise anchor `position: fixed` to the header, not the viewport,
@@ -124,9 +144,14 @@ export const BottomSheet = ({
             onClick={onClose}
             className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm"
             initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
+            animate={{
+              opacity: 1,
+              transition: { duration: kineticMotion.duration.base, ease: kineticMotion.ease.smooth },
+            }}
+            exit={{
+              opacity: 0,
+              transition: { duration: kineticMotion.duration.fast, ease: kineticMotion.ease.smooth },
+            }}
           />
           <motion.div
             ref={panelRef}
@@ -140,10 +165,8 @@ export const BottomSheet = ({
               'fixed inset-x-0 bottom-0 z-50 touch-none rounded-t-2xl border border-foreground/10 bg-surface/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[var(--shadow-lg)] backdrop-blur-xl focus:outline-none',
               panelClassName
             )}
-            initial={{ y: '100%' }}
-            animate={{ y: 0 }}
-            exit={{ y: '100%' }}
-            transition={{ type: 'spring', damping: 32, stiffness: 320 }}
+            {...panelMotion(reduced)}
+            transition={kineticMotion.spring.sheet}
             drag="y"
             dragConstraints={{ top: 0, bottom: 0 }}
             dragElastic={{ top: 0, bottom: 0.55 }}

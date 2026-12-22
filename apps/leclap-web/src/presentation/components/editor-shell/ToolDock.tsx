@@ -53,7 +53,7 @@ const DockButton = ({ icon: Icon, label, active, tabIndex, onSelect, buttonRef, 
       <span
         aria-hidden="true"
         className={cn(
-          'grid size-9 place-items-center rounded-xl transition-all duration-200 ease-[var(--ease-spring)]',
+          'grid size-9 place-items-center rounded-xl transition-[background-color,box-shadow] duration-(--dur-fast) ease-[var(--ease-out-expo)]',
           active ? 'bg-brand-500/20 ring-1 ring-brand-500/40' : 'bg-foreground/[0.07]'
         )}
       >

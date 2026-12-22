@@ -29,6 +29,7 @@
   },
   "evidence": {
     "title": "Nachweis-Videos für Pull Requests, gerendert von LeClap",
-    "description": "Ein Agent nimmt beide Seiten einer UI-Änderung auf und schreibt eine LeClap-Vorlage. LeClap rendert einen kurzen Vorher-nachher-Clip im Pull Request."
+    "description": "Ein Agent nimmt beide Seiten einer UI-Änderung auf und schreibt eine LeClap-Vorlage. LeClap rendert einen kurzen Vorher-nachher-Clip im Pull Request.",
+    "imageAlt": "LeClap für agentische Entwicklung: der Film, ein Pull Request, der seinen eigenen Vorher-nachher-Clip zeigt"
   }
 }

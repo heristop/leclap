@@ -300,6 +300,7 @@ leclap transcribe promo.json --section talk --out pinned.json --language fr --mo
 leclap transcribe promo.json --force                 # re-transcribe sections that are already pinned
 leclap transcribe talk.mov --srt                     # a media file: its SRT (--json: words, language, confidence)
 leclap transcribe talk.mov --download-model          # first run: fetch the whisper model once
+leclap transcribe take.mov --fillers fr              # list the hesitations (euh, hum…) with their times; nothing is cut
 ```
 
 Runs [whisper.cpp](https://github.com/ggml-org/whisper.cpp) on this machine: the audio never leaves it.
@@ -311,7 +312,11 @@ against its published SHA-256. A template's requests are replaced by `subtitles.
 words; review them before publishing. A pin whose clip changed is reported as `transcript_stale`, one
 whose section was re-cut since (clip, speed, ramp, freeze, trim, duration) as `transcript_edit_changed`.
 `leclap render` resolves an unpinned request on the fly (and `--download-model` allows the model
-download there too). See [auto-captions](../../docs/template-configuration.md#auto-captions-transcribe-then-pin).
+download there too). Pinned captions never show a hesitation ("euh", "um", "äh" in en, fr, es, de, it).
+`--fillers <lang>` prompts whisper.cpp to write that language's hesitations down (it drops most of them
+otherwise) and lists each one with its start, end and confidence, in the file's own seconds, then those
+under the confidence floor (0.4); `--json` adds them as `fillers` and `skipped`. It only reports: nothing is
+cut. See [auto-captions](../../docs/template-configuration.md#auto-captions-transcribe-then-pin).
 
 ## `studio` — a production folder
 

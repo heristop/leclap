@@ -29,6 +29,7 @@
   },
   "evidence": {
     "title": "Vidéos de preuve pour pull requests, rendues par LeClap",
-    "description": "Un agent capture les deux versions d'un changement d'interface et écrit un modèle LeClap. LeClap rend un court clip avant/après lu dans la pull request."
+    "description": "Un agent capture les deux versions d'un changement d'interface et écrit un modèle LeClap. LeClap rend un court clip avant/après lu dans la pull request.",
+    "imageAlt": "LeClap pour le développement agentique : le film, une pull request qui montre son propre clip avant/après"
   }
 }

@@ -264,6 +264,32 @@
       },
       "boundary": "LeClap rendert den Clip und gibt seinen Pfad zurück. Ihn an den Pull Request zu hängen, bleibt ein expliziter Schritt deines Workflows."
     },
+    "start": {
+      "eyebrow": "Selbst machen",
+      "title": "Vom Diff zum Clip in vier Schritten",
+      "subtitle": "Ein Nachweis-Video für Pull Requests ist ein kurzer Clip, der dem Reviewer zeigt, was eine Änderung auf dem Bildschirm bewirkt: derselbe Ablauf vorher und nachher aufgenommen, nebeneinander, die Änderung benannt. LeClap rendert ihn aus zwei JSON-Dateien und einer Vorlage, die mit seiner CLI kommt.",
+      "stepLabel": "Schritt {{n}}",
+      "steps": {
+        "install": {
+          "title": "CLI hinzufügen",
+          "body": "Sie trägt @leclap/cli in die Dev-Abhängigkeiten des Projekts ein, legt einen Agenten-Skill an, der den ganzen Ablauf führt, und eine Beispielkonfiguration zum Start. Sie installiert nichts hinter deinem Rücken."
+        },
+        "capture": {
+          "title": "Beide Seiten aufnehmen",
+          "body": "Derselbe Playwright-Ablauf, einmal auf der Merge-Basis und einmal auf dem Branch: zwei Videos gleicher Größe, auf Wunsch mit Mauszeiger."
+        },
+        "describe": {
+          "title": "Die Änderung beschreiben",
+          "body": "content.json enthält das Ticket, die Änderung in einer Zeile und beide Aufnahmen. leclap.config.json, einmal geschrieben, trägt deine Marke. Vor dem Rendern validieren."
+        },
+        "render": {
+          "title": "Rendern und anhängen",
+          "body": "Ein Render schreibt das Video, sein Vorschaubild und ein Manifest mit Prüfsummen, das leclap verify kontrolliert. Häng das MP4 an die Beschreibung, und es läuft direkt dort."
+        }
+      },
+      "guide": "Die ganze Anleitung lesen",
+      "cli": "CLI-Referenz"
+    },
     "cta": {
       "title": "Bring es in deine eigenen Pull Requests",
       "body": "Der Demo-Shop, die Nachweis-Vorlage und das Skript, das den Clip zusammensetzt, liegen im Repo, startklar.",

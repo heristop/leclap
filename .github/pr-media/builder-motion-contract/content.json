@@ -1,0 +1,64 @@
+{
+  "$schema": "../../../packages/leclap-creative-kit/src/templates/evidence/evidence.content.schema.json",
+  "ticket": "PR",
+  "summary": "Builder presses and selections settle without overshoot, on shared motion tokens",
+  "intro": { "headline": "ONE MOTION CONTRACT" },
+  "outro": { "headline": "SAME SPRINGS AS EXPO", "subtitle": "Builder press, selection and sheet motion on the web" },
+  "motion": { "slowmo": { "factor": 0.25 } },
+  "sides": {
+    "before": { "chip": "Springy" },
+    "after": { "chip": "Settled" }
+  },
+  "viewports": [
+    {
+      "name": "dock",
+      "width": 1024,
+      "height": 768,
+      "title": "Picking a tool",
+      "clipSeconds": 3,
+      "freeze": { "at": 2.2 },
+      "slowmo": { "at": 1.0, "span": 0.6 },
+      "sides": [
+        {
+          "capture": "../../../build/builder-motion/before.webm",
+          "cursor": "../../../build/builder-motion/before.cursor.json",
+          "trim": 23.3,
+          "pane": { "title": "Tool pill overshoots", "desc": "Colour and ring ride a spring curve." }
+        },
+        {
+          "capture": "../../../build/builder-motion/after.webm",
+          "cursor": "../../../build/builder-motion/after.cursor.json",
+          "trim": 15.0,
+          "highlight": { "x": 0, "y": 216, "w": 68, "h": 101 },
+          "callout": "Ease-out, no overshoot",
+          "pane": { "title": "Tool pill settles", "desc": "Only colour and ring animate, 200 ms." }
+        }
+      ]
+    },
+    {
+      "name": "scenes",
+      "width": 1024,
+      "height": 768,
+      "title": "Selecting a scene",
+      "clipSeconds": 3,
+      "freeze": { "at": 2.2 },
+      "slowmo": { "at": 1.0, "span": 0.6 },
+      "sides": [
+        {
+          "capture": "../../../build/builder-motion/before.webm",
+          "cursor": "../../../build/builder-motion/before.cursor.json",
+          "trim": 30.0,
+          "pane": { "title": "Cell overshoots", "desc": "transition-all on the spring curve." }
+        },
+        {
+          "capture": "../../../build/builder-motion/after.webm",
+          "cursor": "../../../build/builder-motion/after.cursor.json",
+          "trim": 21.2,
+          "highlight": { "x": 0, "y": 629, "w": 1024, "h": 139 },
+          "callout": "Critically damped press",
+          "pane": { "title": "Cell settles", "desc": "Only the changed properties, 200 ms." }
+        }
+      ]
+    }
+  ]
+}

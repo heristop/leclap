@@ -44,6 +44,8 @@ import { SAMPLE_PAGES } from '../src/config/sample-pages.ts';
 import { DOC_ROUTES } from '../src/config/doc-routes.ts';
 import { FAQ_IDS } from '../src/config/faq.ts';
 import { buildHomeStructuredData, serializeJsonLd, type FaqEntry } from '../src/config/structured-data.ts';
+import { buildEvidenceStructuredData } from '../src/config/evidence-structured-data.ts';
+import { EVIDENCE_START_STEPS } from '../src/presentation/components/evidence/evidence-start.ts';
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const appDir = path.resolve(scriptDir, '..');
@@ -65,7 +67,7 @@ const seoByLocale = Object.fromEntries(
     studio: SeoEntry;
     about: SeoEntry;
     compareRemotion: SeoEntry;
-    evidence: SeoEntry;
+    evidence: SeoEntry & { imageAlt: string };
     legal: SeoEntry;
     privacy: SeoEntry;
     showcase: SeoEntry;
@@ -106,6 +108,45 @@ const homeStructuredData = (lng: Locale) =>
     .map((block) => `    <script type="application/ld+json">${serializeJsonLd(block)}</script>`)
     .join('\n');
 
+// /evidence carries its trail, its "make your own" steps and its film, from the strings the page shows.
+type EvidenceCopy = {
+  start: { title: string; subtitle: string; steps: Record<string, { title: string; body: string }> };
+  film: { name: string; subtitle: string };
+};
+
+const evidenceByLocale = Object.fromEntries(
+  await Promise.all(
+    LOCALES.map(async (l) => {
+      const showcase = JSON.parse(await readFile(path.join(localesDir, l, 'showcase.json'), 'utf8'));
+
+      return [l, showcase.evidencePage as EvidenceCopy] as const;
+    })
+  )
+) as Record<Locale, EvidenceCopy>;
+
+const evidenceStructuredData = (lng: Locale) => {
+  const copy = evidenceByLocale[lng];
+
+  return buildEvidenceStructuredData({
+    lang: lng,
+    url: localeUrl(lng, '/evidence'),
+    homeUrl: localeUrl(lng, '/'),
+    title: seoByLocale[lng].evidence.title,
+    howTo: {
+      name: copy.start.title,
+      description: copy.start.subtitle,
+      steps: EVIDENCE_START_STEPS.map(({ id, command }) => ({
+        name: copy.start.steps[id].title,
+        text: copy.start.steps[id].body,
+        command,
+      })),
+    },
+    film: { name: copy.film.name, description: copy.film.subtitle },
+  })
+    .map((block) => `    <script type="application/ld+json">${serializeJsonLd(block)}</script>`)
+    .join('\n');
+};
+
 const MARKETING_ROUTES = LOCALIZED_ROUTES;
 type MarketingRoute = LocalizedRoute;
 
@@ -120,6 +161,8 @@ type HeadSpec = {
   /** Marketing routes only: emit reciprocal hreflang for these languages + x-default. */
   alternates: boolean;
   routePath: string;
+  /** The localized alt of the route's own preview image, if it has one (social-image.ts). */
+  imageAlt?: string;
 };
 
 const setMeta = (input: string, attr: string, key: string, value: string) =>
@@ -161,8 +204,13 @@ function headExtras(spec: HeadSpec) {
   const lines: string[] = [];
   const localeChunk = localeChunks[spec.lang];
 
-  if (spec.routePath === '/showcase' || spec.routePath.startsWith('/showcase/')) {
-    for (const file of showcaseStyles) lines.push(`    <link rel="stylesheet" href="/${escapeAttr(file)}">`);
+  const assets = assetsByPage.get(spec.routePath);
+  const styles = spec.routePath.startsWith('/showcase/') ? showcaseStyles : (assets?.styles ?? []);
+
+  for (const file of styles) lines.push(`    <link rel="stylesheet" href="/${escapeAttr(file)}">`);
+
+  for (const file of assets?.scripts ?? []) {
+    lines.push(`    <link rel="modulepreload" crossorigin href="/${escapeAttr(file)}">`);
   }
 
   if (localeChunk) {
@@ -182,7 +230,7 @@ function patchHead(html: string, spec: HeadSpec) {
   const desc = escapeAttr(spec.description);
   const url = escapeAttr(spec.canonical);
 
-  const image = socialImage(spec.routePath);
+  const image = socialImage(spec.routePath, spec.lang, spec.imageAlt);
   const metas: Array<['name' | 'property', string, string]> = [
     ['name', 'description', desc],
     ['property', 'og:title', title],
@@ -218,6 +266,10 @@ function patchHead(html: string, spec: HeadSpec) {
 
   if (spec.routePath === '/') {
     extras.push(homeStructuredData(spec.lang));
+  }
+
+  if (spec.routePath === '/evidence') {
+    extras.push(evidenceStructuredData(spec.lang));
   }
 
   if (extras.length === 0) {
@@ -353,32 +405,69 @@ async function readLocaleChunks(): Promise<Partial<Record<Locale, string>>> {
 
 const localeChunks = await readLocaleChunks();
 
-// Lazy route CSS must also load when JavaScript is disabled. Follow the showcase entry's
-// static imports in Vite's manifest rather than guessing a hashed chunk filename.
-async function readShowcaseStyles(): Promise<string[]> {
-  const manifest = JSON.parse(await readFile(MANIFEST_FILE, 'utf8')) as Record<
-    string,
-    { imports?: string[]; css?: string[] } | undefined
-  >;
-  const visited = new Set<string>();
-  const styles = new Set<string>();
-  const visit = (key: string) => {
-    if (visited.has(key)) return;
-    visited.add(key);
-    const chunk = manifest[key];
+// Each page is a lazy chunk (App.tsx), so neither its script nor its styles are in the shell Vite writes. Its
+// styles must load without JavaScript, and its script is needed before the client mounts (main.tsx waits for the
+// page's chunk). Both are named here from Vite's manifest, following the page module's static imports, minus
+// whatever the entry already brings: a <link rel="stylesheet"> for each style sheet, a modulepreload for each
+// chunk, so they download alongside the entry instead of after it has run.
+const PAGE_MODULES: Record<string, string> = {
+  '/': 'src/presentation/pages/Home.tsx',
+  '/showcase': 'src/presentation/pages/Showcase.tsx',
+  '/studio': 'src/presentation/pages/StudioHome.tsx',
+  '/about': 'src/presentation/pages/static-pages.ts',
+  '/compare/remotion': 'src/presentation/pages/compare-remotion.tsx',
+  '/evidence': 'src/presentation/pages/evidence.tsx',
+  '/legal': 'src/presentation/pages/static-pages.ts',
+  '/privacy': 'src/presentation/pages/static-pages.ts',
+};
 
-    if (!chunk) throw new Error(`Missing showcase manifest entry: ${key}`);
+type PageAssets = { styles: string[]; scripts: string[] };
+
+const buildManifest = JSON.parse(await readFile(MANIFEST_FILE, 'utf8')) as Record<
+  string,
+  { file: string; imports?: string[]; css?: string[] } | undefined
+>;
+
+/** Every chunk `key` loads statically, itself included, with the style sheets they carry. */
+function staticClosure(key: string): { chunks: Set<string>; styles: Set<string> } {
+  const chunks = new Set<string>();
+  const styles = new Set<string>();
+  const visit = (current: string) => {
+    if (chunks.has(current)) return;
+    chunks.add(current);
+    const chunk = buildManifest[current];
+
+    if (!chunk) throw new Error(`Missing manifest entry: ${current}`);
 
     for (const css of chunk.css ?? []) styles.add(css);
 
     for (const imported of chunk.imports ?? []) visit(imported);
   };
-  visit('src/presentation/pages/Showcase.tsx');
+  visit(key);
 
-  return [...styles];
+  return { chunks, styles };
 }
 
-const showcaseStyles = await readShowcaseStyles();
+const entry = staticClosure('index.html');
+
+function pageAssets(module: string): PageAssets {
+  const { chunks, styles } = staticClosure(module);
+  const files = (keys: Iterable<string>) => [...keys].filter((key) => !entry.chunks.has(key));
+
+  return {
+    styles: [...styles].filter((css) => !entry.styles.has(css)),
+    scripts: files(chunks).map((key) => buildManifest[key]?.file ?? key),
+  };
+}
+
+const assetsByPage = new Map(Object.entries(PAGE_MODULES).map(([route, module]) => [route, pageAssets(module)]));
+
+for (const route of MARKETING_ROUTES) {
+  if (!assetsByPage.has(route.path)) throw new Error(`No page module named for ${route.path} in PAGE_MODULES`);
+}
+
+// The showcase's sample pages keep the showcase's styles for the no-JavaScript reading.
+const showcaseStyles = assetsByPage.get('/showcase')?.styles ?? [];
 
 // Vite resolves TSX, raw Markdown and app aliases at build time. No browser or network
 // rendering is required, and failures must fail the build rather than publish empty guides.
@@ -440,6 +529,7 @@ for (const route of MARKETING_ROUTES) {
         canonical: localeUrl(lng, route.path),
         alternates: true,
         routePath: route.path,
+        imageAlt: route.seoKey === 'evidence' ? seoByLocale[lng].evidence.imageAlt : undefined,
       })
     );
   }

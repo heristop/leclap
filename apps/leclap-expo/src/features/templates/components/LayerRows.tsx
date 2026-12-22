@@ -2,10 +2,11 @@
 // extra layers add a hex + opacity + optional gradient {from,to,direction}. Writes the whole
 // BackgroundLayer[] up via onChange, which the screen passes to patchLayers.
 import React from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TextInput, StyleSheet } from 'react-native';
+import { PressableScale } from '@/src/components/kinetic/pressable-scale';
 import type { TFunction } from 'i18next';
 import { Icon } from '@/src/components/ui/Icon';
-import { colors, spacing, typography } from '@/src/styles/theme';
+import { colors, radii, spacing, typography } from '@/src/styles/theme';
 import { Slider, Segmented } from './EditorControls';
 import { newBaseLayer, newExtraLayer } from './editorPrimitives';
 import type { BackgroundLayer } from '../model/templateEditorModel';
@@ -48,8 +49,8 @@ export const LayerRows = ({ layers, baseColor, t, onChange }: LayerRowsProps) =>
           }}
         />
       ))}
-      <TouchableOpacity
-        accessibilityRole="button"
+      <PressableScale
+        haptic="selection"
         accessibilityLabel={t('layers.add')}
         onPress={() => {
           onChange([...list, newExtraLayer()]);
@@ -58,7 +59,7 @@ export const LayerRows = ({ layers, baseColor, t, onChange }: LayerRowsProps) =>
       >
         <Icon name="plus" size={16} color={colors.primary} />
         <Text style={styles.addBtnText}>{t('layers.add')}</Text>
-      </TouchableOpacity>
+      </PressableScale>
     </View>
   );
 };
@@ -80,13 +81,15 @@ const LayerRow = ({ layer, index, isBase, t, onPatch, onRemove }: LayerRowProps)
       <View style={styles.rowHeader}>
         <Text style={styles.rowTitle}>{isBase ? t('layers.base') : t('layers.layerN', { n: index + 1 })}</Text>
         {isBase ? null : (
-          <TouchableOpacity
+          <PressableScale
             onPress={onRemove}
+            haptic="heavy"
+            hitSlop={6}
             accessibilityLabel={t('layers.remove', { n: index + 1 })}
             style={styles.iconBtn}
           >
             <Icon name="trash" size={18} color={colors.error} />
-          </TouchableOpacity>
+          </PressableScale>
         )}
       </View>
 
@@ -191,7 +194,7 @@ const styles = StyleSheet.create({
   },
   row: {
     backgroundColor: colors.background,
-    borderRadius: 12,
+    borderRadius: radii.lg,
     borderWidth: 1,
     borderColor: colors.divider,
     padding: spacing.s,
@@ -201,14 +204,14 @@ const styles = StyleSheet.create({
   rowTitle: { ...typography.caption, color: colors.text, fontWeight: '600' },
   iconBtn: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
   colorRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.s, marginTop: spacing.s },
-  swatch: { width: 28, height: 28, borderRadius: 8, borderWidth: 1, borderColor: colors.divider },
+  swatch: { width: 28, height: 28, borderRadius: radii.md, borderWidth: 1, borderColor: colors.divider },
   input: {
     ...typography.body,
     fontSize: 14,
     flex: 1,
     color: colors.text,
     backgroundColor: colors.surface,
-    borderRadius: 10,
+    borderRadius: radii.md,
     borderWidth: 1,
     borderColor: colors.divider,
     paddingHorizontal: spacing.s,
@@ -221,7 +224,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     minHeight: 44,
     paddingHorizontal: spacing.m,
-    borderRadius: 999,
+    borderRadius: radii.full,
     borderWidth: 1,
     borderColor: colors.primary,
     backgroundColor: 'rgba(124,131,253,0.08)',

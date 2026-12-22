@@ -3,7 +3,7 @@ import { Icon, type IconName } from '@/src/components/ui/Icon';
 import { ActivityIndicator } from 'react-native';
 import { useMotionPreferences } from '@/src/hooks/use-motion-preferences';
 import { colors } from '@/src/styles/theme';
-import { triggerHaptic } from '@/src/hooks/use-haptic-press';
+import { pressInHaptic, useHapticPress, type HapticStyle } from '@/src/hooks/use-haptic-press';
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'destructive' | 'success';
 type ButtonSize = 'small' | 'medium' | 'large' | 'x-large';
@@ -19,6 +19,10 @@ interface ButtonProps {
   iconPosition?: 'left' | 'right';
   fullWidth?: boolean;
   hapticFeedback?: boolean;
+  // Press-in feedback; defaults to 'light', or 'heavy' for the destructive variant. Use 'medium'
+  // for the primary create/save call to action.
+  haptic?: HapticStyle;
+  accessibilityLabel?: string;
 }
 
 const getVariantProps = (variant: ButtonVariant) => {
@@ -50,15 +54,15 @@ const getVariantProps = (variant: ButtonVariant) => {
       return {
         backgroundColor: '$error',
         borderColor: '$error',
-        hoverStyle: { backgroundColor: '#E53E3E' },
-        pressStyle: { backgroundColor: '#C53030' },
+        hoverStyle: { backgroundColor: '$error' },
+        pressStyle: { backgroundColor: colors.errorDeep as ColorTokens },
       } as const;
     case 'success':
       return {
         backgroundColor: '$success',
         borderColor: '$success',
-        hoverStyle: { backgroundColor: '#48BB78' },
-        pressStyle: { backgroundColor: '#38A169' },
+        hoverStyle: { backgroundColor: '$success' },
+        pressStyle: { backgroundColor: colors.successDeep as ColorTokens },
       } as const;
     default:
       return {};
@@ -186,29 +190,18 @@ function ButtonContent({
   );
 }
 
-const runAsync = (fn: () => Promise<void>) => {
-  fn().catch(() => {});
-};
+function resolveHaptic(variant: ButtonVariant, hapticFeedback: boolean, haptic?: HapticStyle): HapticStyle {
+  if (!hapticFeedback) return false;
 
-function pressButton(
-  unavailable: boolean,
-  variant: ButtonProps['variant'],
-  hapticFeedback: boolean,
-  onPress: (() => Promise<void> | void) | undefined
-): void {
-  if (unavailable) return;
+  if (haptic !== undefined) return haptic;
 
-  const impact = variant === 'destructive' ? 'heavy' : 'light';
-  triggerHaptic(hapticFeedback ? impact : false);
-  runAsync(async () => {
-    await onPress?.();
-  });
+  return variant === 'destructive' ? 'heavy' : 'light';
 }
 
 function getButtonMotion(unavailable: boolean, preferences: ReturnType<typeof useMotionPreferences>) {
   const reduced = preferences.reducedMotion || !preferences.appActive;
 
-  return { scales: getScales(unavailable, reduced), transition: reduced ? '0ms' : 'quicker' } as const;
+  return { scales: getScales(unavailable, reduced), transition: reduced ? '0ms' : 'tap' } as const;
 }
 
 function buttonSurfaceProps({
@@ -258,10 +251,22 @@ export default function Button({
   iconPosition = 'left',
   fullWidth = false,
   hapticFeedback = true,
+  haptic,
+  accessibilityLabel,
 }: ButtonProps) {
   const unavailable = disabled || loading;
+  // Selection and impacts land on press-in with the scale dip; outcomes wait for the press to commit.
+  const pressHaptic = resolveHaptic(variant, hapticFeedback, haptic);
+  const commit = useHapticPress(onPress, pressHaptic);
   const handlePress = () => {
-    pressButton(unavailable, variant, hapticFeedback, onPress);
+    if (unavailable) return;
+
+    commit();
+  };
+  const handlePressIn = () => {
+    if (unavailable) return;
+
+    pressInHaptic(pressHaptic);
   };
 
   const variantProps = getVariantProps(variant);
@@ -286,8 +291,10 @@ export default function Button({
         scales,
         transition,
       }) as object)}
+      onPressIn={handlePressIn}
       onPress={handlePress}
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       borderRadius="$4"
       shadowColor={colors.primary as ColorTokens}
       shadowOffset={{ width: 0, height: 6 }}

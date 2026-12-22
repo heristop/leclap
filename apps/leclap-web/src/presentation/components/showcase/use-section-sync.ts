@@ -1,7 +1,8 @@
 import { useEffect, useState, type RefObject } from 'react';
 import { sectionLineRanges, type LineRange } from './section-lines.logic';
 import { useSceneCuts } from './use-scene-cuts';
-import { followedSpan, sectionSpans, type SectionSpan } from './section-timing.logic';
+import type { SectionSpan } from './section-timing.logic';
+import { useSectionTiming } from './use-section-timing';
 
 /** What the source screen needs to follow the film: each section's lines, the lit one, and how to seek to one. */
 export interface SectionSync {
@@ -54,6 +55,7 @@ export function useSectionSync(
   const [placed, setPlaced] = useState<{ spans: SectionSpan[]; seekable: ReadonlySet<number> }>();
   const [active, setActive] = useState<number>();
   const cuts = useSceneCuts(film);
+  const timing = useSectionTiming();
   const descriptor = parse(text);
 
   useEffect(() => {
@@ -75,7 +77,9 @@ export function useSectionSync(
   }, [root]);
 
   useEffect(() => {
-    if (!video || text === undefined) return () => {};
+    if (!video || !timing || text === undefined) return () => {};
+
+    const { followedSpan, sectionSpans } = timing;
 
     let spans: SectionSpan[] = [];
     // Until the film plays or is scrubbed the screen keeps the template's head in view, nothing lit.
@@ -108,7 +112,7 @@ export function useSectionSync(
       video.removeEventListener('seeking', start);
       video.removeEventListener('seeked', follow);
     };
-  }, [video, text, cuts]);
+  }, [video, text, cuts, timing]);
 
   const seek = (index: number) => {
     const span = placed?.spans.find((candidate) => candidate.index === index);

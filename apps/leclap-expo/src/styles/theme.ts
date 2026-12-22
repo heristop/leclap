@@ -78,6 +78,17 @@ export const spacing = {
   xxl: 48,
 };
 
+// Corner radii, the same names and values as the web --radius-* tokens and the Tamagui radius tokens
+// 2 to 6. Cards xl; inputs and icon buttons md; scene cells and chips lg; sheet tops 2xl; badges full.
+export const radii = {
+  sm: 6,
+  md: 8,
+  lg: 12,
+  xl: 16,
+  '2xl': 20,
+  full: 9999,
+} as const;
+
 // Oswald is condensed, so display sizes run tight — but `lineHeight` must clear the font's full
 // ascent+descent (≈1.15–1.18×) or RN clips descenders (g/y/p) and the accented glyphs of fr/de/es/it/pt.
 // These are the smallest line-heights that stay editorial-tight without cropping.

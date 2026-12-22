@@ -84,7 +84,7 @@ const StepIndicator = ({ stepNumber, currentStepIndex }: StepIndicatorProps) => 
             step fires when it actually completes (an event). Anything else read as flicker. */}
         <div
           className={clsx(
-            'relative w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold transition-all duration-300 ease-[cubic-bezier(0.34,1.2,0.64,1)] border',
+            'relative w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold transition-all duration-(--dur-base) ease-[var(--ease-out-expo)] border',
             isCompleted &&
               'bg-success border-success text-success-foreground scale-105 shadow-[0_0_10px_oklch(0.84_0.065_160/0.45)]',
             isCurrent && 'brand-gradient-button border-transparent text-white ring-4 ring-brand-500/25',

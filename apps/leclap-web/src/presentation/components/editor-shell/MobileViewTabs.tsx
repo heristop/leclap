@@ -83,7 +83,7 @@ export const MobileViewTabs = ({ tabs, active, onSelect, ariaLabel }: MobileView
               // A full-width bar dipping 4% reads as the whole screen flinching, so the press dips
               // the label instead — the same gesture, scaled to the size of the thing pressed.
               'relative flex min-h-11 min-w-0 flex-1 touch-manipulation items-center justify-center gap-2 px-3 text-sm font-semibold transition-colors duration-200 active:[&>*]:scale-[0.94] short:min-h-9',
-              '[&>*]:transition-transform [&>*]:duration-200 [&>*]:ease-[var(--ease-spring)] active:[&>*]:duration-[90ms] active:[&>*]:ease-[var(--ease-smooth)]',
+              '[&>*]:transition-transform [&>*]:duration-[240ms] [&>*]:ease-[var(--ease-out-expo)] active:[&>*]:duration-[90ms] active:[&>*]:ease-[var(--ease-smooth)]',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500/50',
               selected ? 'text-foreground' : 'text-muted-foreground'
             )}

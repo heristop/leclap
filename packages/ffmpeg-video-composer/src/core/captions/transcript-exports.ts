@@ -19,3 +19,13 @@ export {
   type TranscribeRequest,
   type TranscriptRecord,
 } from '../../schemas/transcribe.schemas';
+export {
+  FILLER_LEXICON,
+  fillerLanguage,
+  fillerPrompt,
+  findFillers,
+  isFiller,
+  normalizeFiller,
+  type Filler,
+  type FindFillersOptions,
+} from '../footage/fillers';

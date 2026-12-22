@@ -1,9 +1,10 @@
 import { stripVTControlCharacters } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { formatPins, transcribe } from '../src/commands/transcribe';
+import { formatFillers, formatPins, transcribe } from '../src/commands/transcribe';
 
 const transcribeMediaFileMock = vi.fn();
 const transcribeTemplateMock = vi.fn();
+const findFillersMock = vi.fn();
 const files = new Map<string, string>();
 
 vi.mock('ffmpeg-video-composer', () => ({
@@ -11,6 +12,8 @@ vi.mock('ffmpeg-video-composer', () => ({
   transcribeTemplate: (...args: unknown[]) => transcribeTemplateMock(...args),
   transcriptSrt: (words: Array<{ text: string }>) =>
     `1\n00:00:00,000 --> 00:00:01,000\n${words.map((w) => w.text).join(' ')}\n`,
+  FILLER_LEXICON: { en: [], fr: [], es: [], de: [], it: [] },
+  findFillers: (...args: unknown[]) => findFillersMock(...args),
 }));
 
 vi.mock('node:fs/promises', () => ({
@@ -61,6 +64,7 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation((line) => stderr.push(String(line)));
   transcribeMediaFileMock.mockReset();
   transcribeTemplateMock.mockReset();
+  findFillersMock.mockReset();
   process.exitCode = undefined;
   delete process.env.LECLAP_WHISPER_DOWNLOAD;
 });
@@ -117,6 +121,82 @@ describe('leclap transcribe <media>', () => {
 
     expect(process.exitCode).toBe(1);
     expect(plain(stderr.join('\n'))).toContain('transcriber_unavailable');
+  });
+});
+
+describe('leclap transcribe <media> --fillers', () => {
+  const FR = {
+    engine: 'whisper.cpp',
+    model: 'base',
+    language: 'fr',
+    words: [
+      { text: 'Alors,', start: 0, end: 0.3, confidence: 0.9 },
+      { text: 'euh,', start: 0.4, end: 0.7, confidence: 0.8 },
+      { text: 'euh.', start: 1, end: 1.2, confidence: 0.2 },
+    ],
+  };
+  const FOUND = {
+    fillers: [{ text: 'euh,', start: 0.4, end: 0.7, confidence: 0.8 }],
+    skipped: [{ text: 'euh.', start: 1, end: 1.2, confidence: 0.2 }],
+  };
+
+  it('runs a prompted transcription in that language and lists the hesitations found', async () => {
+    transcribeMediaFileMock.mockResolvedValue(FR);
+    findFillersMock.mockReturnValue(FOUND);
+
+    await run({ input: 'take.m4a', fillers: 'fr', model: 'tiny' });
+
+    expect(transcribeMediaFileMock).toHaveBeenCalledWith('take.m4a', {
+      language: 'fr',
+      hesitations: 'fr',
+      model: 'tiny',
+    });
+    expect(findFillersMock).toHaveBeenCalledWith(FR.words, { language: 'fr' });
+
+    const text = plain(stdout.join('\n'));
+
+    expect(text).toContain('1 hesitation found');
+    expect(text).toContain('euh,  0.40 → 0.70 s  confidence 0.80');
+    expect(text).toContain('euh.  1.00 → 1.20 s  confidence 0.20');
+    expect(text).toMatch(/nothing is cut/i);
+    expect(process.exitCode).toBeUndefined();
+  });
+
+  it('keeps an explicit --language for the transcription', async () => {
+    transcribeMediaFileMock.mockResolvedValue(FR);
+    findFillersMock.mockReturnValue({ fillers: [], skipped: [] });
+
+    await run({ input: 'take.m4a', fillers: 'fr', language: 'fr-CA' });
+
+    expect(transcribeMediaFileMock).toHaveBeenCalledWith('take.m4a', { language: 'fr-CA', hesitations: 'fr' });
+  });
+
+  it('adds the hesitations and the skipped ones to --json', async () => {
+    transcribeMediaFileMock.mockResolvedValue(FR);
+    findFillersMock.mockReturnValue(FOUND);
+
+    await run({ input: 'take.m4a', fillers: 'fr', json: true });
+
+    expect(JSON.parse(stdout.join(''))).toMatchObject({ language: 'fr', words: FR.words, ...FOUND });
+  });
+
+  it('rejects a language without a lexicon, and a template', async () => {
+    await run({ input: 'take.m4a', fillers: 'pt' });
+    expect(process.exitCode).toBe(1);
+    expect(plain(stderr.join('\n'))).toContain('--fillers must be one of en, fr, es, de, it');
+
+    process.exitCode = undefined;
+    await run({ input: '/work/promo.json', fillers: 'fr' });
+    expect(process.exitCode).toBe(1);
+    expect(plain(stderr.join('\n'))).toContain('--fillers reads a media file');
+    expect(transcribeMediaFileMock).not.toHaveBeenCalled();
+    expect(transcribeTemplateMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('formatFillers', () => {
+  it('says when the take has no hesitation', () => {
+    expect(plain(formatFillers({ fillers: [], skipped: [] }).join('\n'))).toContain('no hesitation found');
   });
 });
 

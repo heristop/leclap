@@ -2,9 +2,12 @@ import { defineCommand } from 'citty';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {
+  FILLER_LEXICON,
+  findFillers,
   transcribeMediaFile,
   transcribeTemplate,
   transcriptSrt,
+  type Filler,
   type Transcript,
   type TranscriptPin,
   type WhisperModelName,
@@ -16,16 +19,19 @@ import { collectRepeated, parseKeyValues } from '../render-args.js';
 // `leclap transcribe <template|media>`: speech → word-timed captions with whisper.cpp, locally.
 // - A template: every `subtitles.transcribe` request is transcribed from its section's clip and pinned
 //   into `subtitles.words` (+ meta.resolved.transcripts), written back in place or to --out.
-// - A media file: its words, language and SRT are printed (--json / --srt).
+// - A media file: its words, language and SRT are printed (--json / --srt). With --fillers <lang>, Whisper is
+//   prompted to write that language's hesitations down, and the ones found are listed (nothing is cut).
 // The model is downloaded once, only with --download-model.
 
 const MODELS: readonly WhisperModelName[] = ['tiny', 'base', 'small'];
+const FILLER_LANGUAGES = Object.keys(FILLER_LEXICON);
 
 interface Flags {
   input: string;
   section?: string;
   language?: string;
   model?: string;
+  fillers?: string;
   json?: boolean;
   srt?: boolean;
   downloadModel?: boolean;
@@ -61,6 +67,18 @@ function parseModel(value: string | undefined): WhisperModelName | undefined {
   return value as WhisperModelName;
 }
 
+function parseFillers(flags: Flags): string | undefined {
+  if (flags.fillers === undefined) return undefined;
+
+  if (!FILLER_LANGUAGES.includes(flags.fillers)) {
+    throw new Error(`--fillers must be one of ${FILLER_LANGUAGES.join(', ')}`);
+  }
+
+  if (flags.input.toLowerCase().endsWith('.json')) throw new Error('--fillers reads a media file, not a template');
+
+  return flags.fillers;
+}
+
 function mean(words: Transcript['words']): number | undefined {
   const scores = words.flatMap((word) => (word.confidence === undefined ? [] : [word.confidence]));
 
@@ -77,13 +95,60 @@ export function formatPins(pins: readonly TranscriptPin[]): string[] {
   });
 }
 
-async function transcribeMedia(flags: Flags, model: WhisperModelName | undefined): Promise<void> {
-  const transcript = await transcribeMediaFile(flags.input, {
-    ...(flags.language && { language: flags.language }),
+function fillerLine(filler: Filler): string {
+  const confidence = filler.confidence === undefined ? '' : `  confidence ${filler.confidence.toFixed(2)}`;
+
+  return `  ${filler.text}  ${filler.start.toFixed(2)} → ${filler.end.toFixed(2)} s${confidence}`;
+}
+
+/** The hesitations found, then those under the confidence floor. Pure. */
+export function formatFillers(found: { fillers: readonly Filler[]; skipped: readonly Filler[] }): string[] {
+  const count = found.fillers.length;
+  const lines = [
+    count === 0 ? step('no hesitation found') : success(`${count} hesitation${count === 1 ? '' : 's'} found`),
+    ...found.fillers.map(fillerLine),
+  ];
+
+  if (found.skipped.length > 0) lines.push(step('under the confidence floor:'), ...found.skipped.map(fillerLine));
+
+  return [...lines, hint('Report only: nothing is cut. Times are in the file’s own seconds.')];
+}
+
+function summary(transcript: Transcript): string {
+  return `${transcript.words.length} words (${transcript.engine} ${transcript.model ?? ''}, ${transcript.language ?? '?'})`;
+}
+
+function mediaOptions(flags: Flags, model: WhisperModelName | undefined, hesitations: string | undefined) {
+  const language = flags.language ?? hesitations;
+
+  return {
+    ...(language && { language }),
+    ...(hesitations && { hesitations }),
     ...(model && { model }),
     ...(flags.downloadModel && { download: true }),
-  });
+  };
+}
+
+function printFillers(input: string, transcript: Transcript, found: { fillers: Filler[]; skipped: Filler[] }): void {
+  process.stdout.write(wordmark());
+  console.log(
+    [
+      heading(input),
+      step(summary(transcript)),
+      transcript.words.map((word) => word.text).join(' '),
+      ...formatFillers(found),
+    ].join('\n')
+  );
+}
+
+async function transcribeMedia(
+  flags: Flags,
+  model: WhisperModelName | undefined,
+  hesitations: string | undefined
+): Promise<void> {
+  const transcript = await transcribeMediaFile(flags.input, mediaOptions(flags, model, hesitations));
   const srt = transcriptSrt(transcript.words);
+  const found = hesitations === undefined ? undefined : findFillers(transcript.words, { language: hesitations });
 
   if (flags.srt) {
     process.stdout.write(srt);
@@ -92,7 +157,15 @@ async function transcribeMedia(flags: Flags, model: WhisperModelName | undefined
   }
 
   if (flags.json) {
-    process.stdout.write(`${JSON.stringify({ ...transcript, confidence: mean(transcript.words), srt }, null, 2)}\n`);
+    const report = { ...transcript, confidence: mean(transcript.words), srt, ...found };
+
+    process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
+
+    return;
+  }
+
+  if (found) {
+    printFillers(flags.input, transcript, found);
 
     return;
   }
@@ -101,9 +174,7 @@ async function transcribeMedia(flags: Flags, model: WhisperModelName | undefined
   console.log(
     [
       heading(flags.input),
-      success(
-        `${transcript.words.length} words (${transcript.engine} ${transcript.model ?? ''}, ${transcript.language ?? '?'})`
-      ),
+      success(summary(transcript)),
       srt,
       hint(
         'Paste the words into a section as subtitles.words, or run on a template to pin them there (--json for the words).'
@@ -154,6 +225,10 @@ export const transcribe = defineCommand({
     section: { type: 'string', description: 'Only these sections (comma-separated)' },
     language: { type: 'string', description: 'Spoken language, e.g. en, fr (default: detected)' },
     model: { type: 'string', description: 'Whisper model: tiny, base (default) or small' },
+    fillers: {
+      type: 'string',
+      description: 'Media: list the hesitations (euh, um…) of this language: en, fr, es, de, it (nothing is cut)',
+    },
     json: {
       type: 'boolean',
       description: 'Media: print words + SRT as JSON; template: print the pinned template',
@@ -174,6 +249,7 @@ export const transcribe = defineCommand({
     try {
       const flags = args as unknown as Flags;
       const model = parseModel(flags.model);
+      const hesitations = parseFillers(flags);
       const stats = await fs.stat(flags.input);
 
       if (!stats.isFile()) throw new Error(`${flags.input} is not a file`);
@@ -186,7 +262,7 @@ export const transcribe = defineCommand({
         return;
       }
 
-      await transcribeMedia(flags, model);
+      await transcribeMedia(flags, model, hesitations);
     } catch (error) {
       console.error(fail(error instanceof Error ? error.message : String(error)));
       process.exitCode = 1;

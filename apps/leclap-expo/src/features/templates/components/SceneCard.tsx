@@ -3,9 +3,9 @@
 // goes up via the typed callbacks; the screen applies them through the shared pure ops — this
 // component never mutates EditorState.
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity } from 'react-native';
+import { View } from 'react-native';
 import type { TFunction } from 'i18next';
-import { Icon, type IconName } from '@/src/components/ui/Icon';
+import type { IconName } from '@/src/components/ui/Icon';
 import { colors } from '@/src/styles/theme';
 import { LookCarousel } from './LookCarousel';
 import { GradeFields } from './GradeFields';
@@ -20,7 +20,7 @@ import { MotionFields } from './MotionFields';
 import { SectionAudioFields } from './SectionAudioFields';
 import { LetterboxFields } from './letterbox-fields';
 import { Disclosure } from './Disclosure';
-import { SceneBasics, IconBtn, sceneStyles } from './sceneFields';
+import { SceneBasics, IconBtn, SceneTitleButton, sceneStyles } from './sceneFields';
 import { isVisualKind } from './wizardSteps';
 import { SECTION_LABELS, type EditorSection, type BackgroundLayer, type FrameKey } from '../model/templateEditorModel';
 
@@ -70,27 +70,21 @@ export const SceneCard = (props: SceneCardProps) => {
   return (
     <View testID={`section-${index}`} style={sceneStyles.card}>
       <View style={sceneStyles.cardHeader}>
-        <TouchableOpacity
-          style={sceneStyles.cardTitle}
-          accessibilityRole="button"
-          accessibilityLabel={collapsed ? t('scene.expand') : t('scene.collapse')}
-          accessibilityState={{ expanded: !collapsed }}
-          testID={`section-${index}-collapse`}
-          onPress={() => {
+        <SceneTitleButton
+          index={index}
+          collapsed={collapsed}
+          icon={KIND_ICON[section.kind]}
+          label={SECTION_LABELS[section.kind]}
+          t={t}
+          onToggle={() => {
             setCollapsed((c) => !c);
           }}
-        >
-          <Icon name={collapsed ? 'chevron-right' : 'chevron-down'} size={16} color={colors.textSecondary} />
-          <View style={sceneStyles.numberBadge}>
-            <Text style={sceneStyles.numberBadgeText}>{index + 1}</Text>
-          </View>
-          <Icon name={KIND_ICON[section.kind]} size={18} color={colors.primary} />
-          <Text style={sceneStyles.cardTitleText}>{SECTION_LABELS[section.kind]}</Text>
-        </TouchableOpacity>
+        />
         <View style={sceneStyles.cardActions}>
           <IconBtn
             testID={`section-${index}-up`}
             icon="chevron-up"
+            label={t('scene.moveUp')}
             disabled={index === 0}
             onPress={() => {
               onMove(-1);
@@ -99,13 +93,26 @@ export const SceneCard = (props: SceneCardProps) => {
           <IconBtn
             testID={`section-${index}-down`}
             icon="chevron-down"
+            label={t('scene.moveDown')}
             disabled={index === count - 1}
             onPress={() => {
               onMove(1);
             }}
           />
-          <IconBtn testID={`section-${index}-duplicate`} icon="copy" onPress={onDuplicate} />
-          <IconBtn testID={`section-${index}-remove`} icon="trash" tint={colors.error} onPress={onRemove} />
+          <IconBtn
+            testID={`section-${index}-duplicate`}
+            icon="copy"
+            label={t('scene.duplicate')}
+            onPress={onDuplicate}
+          />
+          <IconBtn
+            testID={`section-${index}-remove`}
+            icon="trash"
+            label={t('scene.remove')}
+            tint={colors.error}
+            haptic="heavy"
+            onPress={onRemove}
+          />
         </View>
       </View>
 

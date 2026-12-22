@@ -264,6 +264,32 @@
       },
       "boundary": "LeClap renderizza la clip e ne restituisce il percorso. Allegarla alla pull request resta un passaggio esplicito del tuo flusso di lavoro."
     },
+    "start": {
+      "eyebrow": "Fallo tu",
+      "title": "Dal diff alla clip in quattro passi",
+      "subtitle": "Un video di prova per una pull request è una breve clip che mostra al revisore cosa fa una modifica sullo schermo: lo stesso percorso registrato prima e dopo, fianco a fianco, con la modifica indicata. LeClap lo renderizza da due file JSON e da un modello incluso nella sua CLI.",
+      "stepLabel": "Passo {{n}}",
+      "steps": {
+        "install": {
+          "title": "Aggiungi la CLI",
+          "body": "Scrive @leclap/cli tra le dipendenze di sviluppo del progetto, una skill per agenti che segue tutto il percorso e una configurazione di esempio da cui partire. Non installa niente alle tue spalle."
+        },
+        "capture": {
+          "title": "Registra le due versioni",
+          "body": "Lo stesso percorso Playwright, una volta sulla base del merge e una volta sul branch: due video della stessa dimensione, con il puntatore se lo chiedi."
+        },
+        "describe": {
+          "title": "Descrivi la modifica",
+          "body": "content.json contiene il ticket, la modifica in una riga e le due catture. leclap.config.json, scritto una volta, porta il tuo marchio. Convalida prima di renderizzare."
+        },
+        "render": {
+          "title": "Renderizza e allega",
+          "body": "Un solo render scrive il video, la sua copertina e un manifest di impronte che leclap verify controlla. Allega l’MP4 alla descrizione e si riproduce lì."
+        }
+      },
+      "guide": "Leggi la guida completa",
+      "cli": "Riferimento della CLI"
+    },
     "cta": {
       "title": "Portalo sulle tue pull request",
       "body": "Il negozio demo, il modello di prova e lo script che compone la clip sono nel repository, pronti all’uso.",

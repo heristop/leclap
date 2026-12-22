@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `leclap transcribe <media> --fillers <lang>` lists the spoken hesitations of a take ("euh", "um", "äh"; en, fr, es, de, it): whisper.cpp is prompted to write them down, and each one found is printed with its start, end and confidence, then those under the confidence floor. With `--json`, they are in `fillers` and `skipped`. Report only: nothing is cut.
+
 ## [0.12.1] - 2026-12-21
 
 ### Fixed

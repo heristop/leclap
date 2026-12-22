@@ -78,6 +78,7 @@ function makeTemplateIO(state: EditorState, setState: (s: EditorState) => void, 
           triggerHaptic('success');
         })
         .catch(() => {
+          triggerHaptic('error');
           Alert.alert(t('importError.title'), t('importError.description'));
         });
     },
@@ -116,6 +117,7 @@ function useTemplateWizard(t: TFunction<'editor'>) {
     const blocker = saveBlocker(state);
 
     if (blocker) {
+      triggerHaptic('warning');
       Alert.alert(t('alerts.almostThere'), t(blocker.messageKey));
 
       return;
@@ -255,9 +257,11 @@ export default function CreateTemplateScreen() {
           return;
         }
 
+        triggerHaptic('error');
         Alert.alert(t('previewError.title'), result.error ?? t('previewError.description'));
       })
       .catch(() => {
+        triggerHaptic('error');
         Alert.alert(t('previewError.title'), t('previewError.description'));
       })
       .finally(() => {

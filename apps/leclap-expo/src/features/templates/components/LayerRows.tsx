@@ -83,7 +83,6 @@ const LayerRow = ({ layer, index, isBase, t, onPatch, onRemove }: LayerRowProps)
         {isBase ? null : (
           <PressableScale
             onPress={onRemove}
-            scaleTo={0.9}
             haptic="heavy"
             hitSlop={6}
             accessibilityLabel={t('layers.remove', { n: index + 1 })}

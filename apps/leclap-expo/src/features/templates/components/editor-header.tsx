@@ -33,7 +33,6 @@ export const EditorHeader = ({
     <PressableScale
       testID="close-editor"
       onPress={onClose}
-      scaleTo={0.9}
       haptic="selection"
       style={styles.iconBtn}
       accessibilityLabel={t('header.back')}
@@ -45,7 +44,6 @@ export const EditorHeader = ({
       <PressableScale
         onPress={onUndo}
         disabled={!canUndo}
-        scaleTo={0.9}
         haptic="selection"
         accessibilityLabel={t('header.undo')}
         style={styles.actionBtn}
@@ -55,7 +53,6 @@ export const EditorHeader = ({
       <PressableScale
         onPress={onRedo}
         disabled={!canRedo}
-        scaleTo={0.9}
         haptic="selection"
         accessibilityLabel={t('header.redo')}
         style={styles.actionBtn}
@@ -64,7 +61,6 @@ export const EditorHeader = ({
       </PressableScale>
       <PressableScale
         onPress={onImport}
-        scaleTo={0.9}
         haptic="selection"
         accessibilityLabel={t('header.import')}
         style={styles.actionBtn}
@@ -73,7 +69,6 @@ export const EditorHeader = ({
       </PressableScale>
       <PressableScale
         onPress={onExport}
-        scaleTo={0.9}
         haptic="selection"
         accessibilityLabel={t('header.export')}
         style={styles.actionBtn}

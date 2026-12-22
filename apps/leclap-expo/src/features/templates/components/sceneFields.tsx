@@ -468,7 +468,6 @@ export const IconBtn = ({
     testID={testID}
     disabled={disabled}
     onPress={onPress}
-    scaleTo={0.9}
     haptic={haptic}
     hitSlop={4}
     accessibilityLabel={label}
@@ -566,7 +565,6 @@ export const AnimationFieldsList = ({
               onPress={() => {
                 removeAt(index);
               }}
-              scaleTo={0.9}
               haptic="heavy"
               accessibilityLabel={t('animation.remove')}
               hitSlop={13}
@@ -947,7 +945,6 @@ export const ImageFieldsList = ({
               onPress={() => {
                 removeAt(index);
               }}
-              scaleTo={0.9}
               haptic="heavy"
               accessibilityLabel={t('image.remove')}
               hitSlop={13}

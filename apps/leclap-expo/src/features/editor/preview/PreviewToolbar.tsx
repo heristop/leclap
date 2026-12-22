@@ -23,7 +23,6 @@ function ToolButton({
       accessibilityState={active === undefined ? undefined : { selected: active }}
       style={styles.toolButton}
       onPress={onPress}
-      scaleTo={0.9}
       haptic="selection"
     >
       <Icon name={icon} active={active} size={24} color={active ? colors.accent : colors.surface} />
@@ -70,7 +69,6 @@ export function PreviewToolbar({
       <PressableScale
         style={styles.closeButton}
         onPress={onDone}
-        scaleTo={0.9}
         haptic="medium"
         disabled={saving}
         accessibilityLabel={t('toolbar.saveAndClose')}

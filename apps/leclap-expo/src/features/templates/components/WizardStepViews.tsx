@@ -192,7 +192,6 @@ const VariablesEditor = ({ state, t, onPatch }: InfoStepProps) => {
             onPress={() => {
               onPatch({ globalVariables: globalVariables.filter((_, idx) => idx !== i) });
             }}
-            scaleTo={0.9}
             haptic="heavy"
             hitSlop={13}
           >

@@ -91,7 +91,6 @@ export const Sheet = ({ visible, title, onClose, children }: SheetProps) => {
                     accessibilityRole="button"
                     accessibilityLabel={t('sheet.close')}
                     style={styles.closeBtn}
-                    scaleTo={0.9}
                     haptic={false}
                   >
                     <Icon name="x" size={22} color={colors.textSecondary} />

@@ -26,7 +26,8 @@ export const WALKTHROUGH_DOCS: Record<string, string> = {
   'redact.h': 'Height of the rect, in capture pixels, at least 1 (rounded outward to even pixels).',
   redactBlock: 'Pixelation block size of the `redact` rects, in capture pixels, 4 to 64 (default 16).',
   geometry:
-    'Where the pane sits, in output-frame pixels (not scaled with the frame). Unset keys default to 0, so with ' +
+    'Where the pane sits, in the px every other size of the template is written in: they grow with ' +
+    '`global.resolution`, so the pane keeps its place beside the texts. Unset keys default to 0, so with ' +
     'no geometry the pane fills the frame. A pane left 2 px or less either way is refused ' +
     '(walkthrough_pane_collapsed).',
   'geometry.padding': 'Px between each side of the frame and the pane (default 0).',

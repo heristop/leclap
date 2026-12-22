@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [3.8.1] - 2026-12-21
 
+### Fixed
+
+- The `walkthrough` layout keeps its composition at `global.resolution: "1080p"` and `"4k"`. Its `geometry` (`padding`, `top`, `bottom`, `pane`) stayed in 720p pixels while the texts around it grew, so the pane was too tall and an evidence walkthrough drew its step captions over the page. The geometry now grows with the other authored pixels, and takes the same centring when a template renders in another format; so do the focus marks (`thickness`, `padding`, `radius`, `feather`, `ring.width`, and their defaults). A 720p render is unchanged. A template that wrote 1080p pixels in `geometry` to work around this goes back to its 720p values.
+
 ### Changed
 
 - `@ffmpeg/ffmpeg`, `@ffmpeg/util` and `expo-file-system` move from `optionalDependencies` to optional `peerDependencies`, with the same ranges. npm and pnpm install optional dependencies by default, so a Node project that added the engine, or `@leclap/cli` through it, received the Expo and React Native tree (+3.5k to +4.2k lockfile lines). Only the browser entry uses `@ffmpeg/*` and only the React Native entry uses `expo-file-system`: a browser host now adds `@ffmpeg/ffmpeg` and `@ffmpeg/util`, a React Native host adds `expo-file-system`. `ffmpeg-static` stays an optional dependency, the Node fallback.

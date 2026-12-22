@@ -11,6 +11,7 @@
 
 import type { Filter } from '@/core/types';
 import { WALKTHROUGH_FOCUS_RAMP, type WalkthroughLayout } from '../../schemas/layout-walkthrough.schemas';
+import { DEFAULT_FOCUS_THICKNESS } from '../../schemas/focus-looks';
 import { mapSourceRect, type Rect } from '../../core/layout/comparison-geometry';
 import type { WalkthroughPlace } from '../../core/layout/walkthrough-geometry';
 import { walkthroughFocusTransitions, type FocusTransition } from '../../core/layout/walkthrough-timeline';
@@ -20,7 +21,6 @@ import { BRAND, boxes, mergeRuns, sampleSteps, windowExpr, withAlpha } from './g
 import type { LayoutEnv } from './layout-env';
 import { veils } from './layout-comparison-focus';
 
-const THICKNESS = 3;
 const DIM = 0.5;
 const DIM_COLOR = '#000000';
 /** The width of each feather band around the spotlight hole, in frame pixels. */
@@ -280,7 +280,7 @@ export function highlightMarks(
 ): Filter[] {
   return focusMarks(layout, place, env, note, (focus, scope) => {
     const color = scope.color(focus.color ?? BRAND);
-    const thickness = Math.round(focus.thickness ?? THICKNESS);
+    const thickness = Math.round(focus.thickness ?? DEFAULT_FOCUS_THICKNESS);
 
     // A region too small for its ring is one filled box, so it never disappears.
     function tiny(rect: Rect): boolean {

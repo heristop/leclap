@@ -252,8 +252,9 @@ function comparisonErrors(owner: LayoutOwner, path: string, fps: number, frame: 
   return [...checked, ...unusedWipe(layout, path), ...collapsedPane(layout, frame, path)];
 }
 
-// The walkthrough pane is frame pixels (core/layout/walkthrough-geometry.ts): a padding, top and bottom, or a fixed
-// pane, that leave it 2 px or less has nothing to scale or pad to, and FFmpeg would fail on it.
+// The walkthrough pane is authored pixels, checked on the authored frame (core/layout/walkthrough-geometry.ts): a
+// padding, top and bottom, or a fixed pane, that leave it 2 px or less has nothing to scale or pad to, and FFmpeg
+// would fail on it.
 function walkthroughPaneErrors(owner: LayoutOwner, path: string, frame: Size): ValidationError[] {
   const layout = owner.layout;
 
@@ -268,7 +269,7 @@ function walkthroughPaneErrors(owner: LayoutOwner, path: string, frame: Size): V
       path: `${path}.layout.geometry`,
       message: `the geometry leaves the walkthrough pane ${rect.w}x${rect.h} on the ${frame.w}x${frame.h} frame: there is nothing to draw`,
       code: 'walkthrough_pane_collapsed',
-      hint: 'Lower geometry.padding, top or bottom (output-frame px), or give geometry.pane more than 2 px each way.',
+      hint: 'Lower geometry.padding, top or bottom (px of that frame), or give geometry.pane more than 2 px each way.',
       kind: 'judgement',
     },
   ];

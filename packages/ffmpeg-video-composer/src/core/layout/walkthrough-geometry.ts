@@ -2,8 +2,9 @@ import type { WalkthroughLayout } from '../../schemas/layout-walkthrough.schemas
 import type { LayoutEnv } from '../../editor/presets/layout-env';
 import { containFit, type Fit, type Rect, type Size } from './comparison-geometry';
 
-// Pane geometry of the `walkthrough` section layout. Pure. Unlike a comparison's, the authored numbers are frame
-// pixels, as the walkthrough partial's variables are: the pane sits `padding` from the sides, `top` below the
+// Pane geometry of the `walkthrough` section layout. Pure. Unlike a comparison's, the numbers are pixels of
+// `frame`, as the walkthrough partial's variables are: at a bigger `global.resolution` they arrive already grown, with
+// every other authored pixel (core/resolution-pixels.ts). The pane sits `padding` from the sides, `top` below the
 // frame top and `bottom` above its foot, unless `pane` fixes its size. Every key defaults to 0: the whole frame.
 
 /** Where the pane sits on the frame. */

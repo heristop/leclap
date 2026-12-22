@@ -12,6 +12,7 @@
 // stays at the bottom. Sizes still follow the short side only, and expressions (`w-150`, `(w-text_w)/2`) are
 // left to the frame they already read.
 
+import { DEFAULT_FOCUS_THICKNESS, resolveFocusLook } from '../schemas/focus-looks';
 import { LOWER_THIRD_STYLE_REVEALS, type LowerThirdStyle } from '../schemas/text.schemas';
 import {
   X_KEYS,
@@ -344,6 +345,60 @@ function namedTravel(node: Obj, path: string): Obj {
   return out;
 }
 
+// A focus mark's px, its engine defaults written out: the highlight's stroke, and the values a look past classic
+// gives (classic has none). The steps' regions are capture pixels, so they stay.
+function scaleWalkthroughFocus(focus: Obj, factor: number): Obj {
+  const out = scaleKeys(focus, ['thickness', 'padding'], factor);
+
+  if (focus.style === 'highlight') {
+    return { ...out, thickness: scaleValue(focus.thickness ?? DEFAULT_FOCUS_THICKNESS, factor) };
+  }
+
+  if (focus.style !== 'spotlight' || (focus.look ?? 'classic') === 'classic') return out;
+
+  const { radius, feather, ring } = resolveFocusLook(focus);
+
+  return {
+    ...out,
+    ...scaleKeys({ radius, feather }, ['radius', 'feather'], factor),
+    ring: scaleKeys({ ...ring }, ['width'], factor),
+  };
+}
+
+// The walkthrough pane is authored in the px of the texts around it, so its margins move as positions do: they
+// grow, and take the centring offset. A side left at 0 stays on the frame's edge, unless `pane` fixes the size:
+// the pane then starts at an absolute (padding, top), 0 by default.
+function scaleWalkthroughGeometry(geometry: Obj, factor: number): Obj {
+  const { padding, top, bottom, pane } = geometry;
+
+  if (Array.isArray(pane)) {
+    return {
+      ...geometry,
+      padding: scalePosition(padding ?? 0, 'x', factor, true),
+      top: scalePosition(top ?? 0, 'y', factor, true),
+      pane: pane.map((side: Json) => scaleValue(side, factor)),
+    };
+  }
+
+  return {
+    ...geometry,
+    padding: scalePosition(padding, 'x', factor, false),
+    top: scalePosition(top, 'y', factor, false),
+    bottom: scalePosition(bottom, 'y', factor, false),
+  };
+}
+
+// The other layouts size themselves from the frame (core/layout/comparison-geometry.ts).
+function scaleWalkthrough(layout: Obj, factor: number): Obj {
+  if (layout.type !== 'walkthrough') return layout;
+
+  return {
+    ...layout,
+    ...(isObj(layout.geometry) && { geometry: scaleWalkthroughGeometry(layout.geometry, factor) }),
+    ...(isObj(layout.focus) && { focus: scaleWalkthroughFocus(layout.focus, factor) }),
+  };
+}
+
 // The keys of `node` that are px at `path`, by the tables above.
 function scaleTables(node: Obj, path: string, factor: number): Obj {
   let out = node;
@@ -369,6 +424,8 @@ function scaleAt(node: Obj, path: string, factor: number): Obj {
   if (path === 'sections.graphics') return scaleGraphic(out, factor);
 
   if (path === 'sections.inputs') return scaleInput(out, factor);
+
+  if (path === 'sections.layout') return scaleWalkthrough(out, factor);
 
   // A mask drawn as a path is in frame px unless a viewBox fits it to the box.
   if (MASK_SHAPE.test(path) && typeof out.d === 'string' && out.viewBox === undefined) {

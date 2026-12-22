@@ -61,7 +61,11 @@
   },
   "scene": {
     "collapse": "Szene einklappen",
-    "expand": "Szene ausklappen"
+    "expand": "Szene ausklappen",
+    "moveUp": "Szene nach oben",
+    "moveDown": "Szene nach unten",
+    "duplicate": "Szene duplizieren",
+    "remove": "Szene entfernen"
   },
   "timeline": {
     "label": "Szenenübersicht",
@@ -103,7 +107,8 @@
   "field": {
     "label": "Bezeichnung von Feld {{n}}",
     "placeholder": "Dein Name",
-    "add": "Feld hinzufügen"
+    "add": "Feld hinzufügen",
+    "remove": "Feld {{n}} entfernen"
   },
   "enterField": "{{label}} eingeben",
   "music": {

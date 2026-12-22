@@ -1,6 +1,16 @@
 import { createTamagui, createFont } from '@tamagui/core';
 import { defaultConfig } from '@tamagui/config/v5';
-import { animations } from '@tamagui/config/v5-rn';
+import { animations as baseAnimations } from '@tamagui/config/v5-rn';
+import { createAnimations } from '@tamagui/animations-react-native';
+import { motion } from './src/styles/motion';
+
+// The v5 preset driver, plus the builder's `tap` press spring (critically damped, no bounce) so a
+// Tamagui Button presses with the same spring as PressableScale and the web `.tap` controls.
+// `createAnimations` again rather than spreading: the preset export is a driver, not a plain map.
+const animations = createAnimations({
+  ...baseAnimations.animations,
+  tap: { type: 'spring', ...motion.spring.tap },
+});
 
 // Custom font configuration
 const oswaldFont = createFont({

@@ -2,10 +2,12 @@
 // the small shared field primitives and styles. Split out of SceneCard to keep both files focused.
 // Every edit goes up via onChange (patchSection) — this never mutates EditorState.
 import React from 'react';
-import { View, Text, TextInput, TouchableOpacity, Switch, ScrollView, Image, StyleSheet } from 'react-native';
+import { View, Text, TextInput, Switch, ScrollView, Image, StyleSheet } from 'react-native';
 import type { TFunction } from 'i18next';
 import { Icon, type IconName } from '@/src/components/ui/Icon';
-import { colors, spacing, typography } from '@/src/styles/theme';
+import { colors, radii, spacing, typography, withAlpha } from '@/src/styles/theme';
+import { PressableScale } from '@/src/components/kinetic/pressable-scale';
+import type { HapticStyle } from '@/src/hooks/use-haptic-press';
 import { SAMPLE_LIBRARY, BACKGROUND_LIBRARY, backgroundAsset } from '@/src/data/mediaCatalog';
 import { EngineEffectsField } from './EngineEffectsField';
 import { OVERLAY_FITS } from 'ffmpeg-video-composer/src/schemas/effects.schemas.ts';
@@ -93,9 +95,10 @@ export const SceneBasics = ({
         </FieldRow>
         <Text style={styles.fieldLabel}>{t('section.textOverlays')}</Text>
         {section.overlays.map((o, oi) => (
-          <TouchableOpacity
+          <PressableScale
             key={oi}
-            accessibilityRole="button"
+            scaleTo={0.98}
+            haptic="selection"
             accessibilityLabel={t('section.editTitle')}
             testID={`section-${index}-overlay-${oi}`}
             onPress={() => {
@@ -108,10 +111,10 @@ export const SceneBasics = ({
               {o.text.trim() === '' ? t('overlay.sample') : o.text}
             </Text>
             <Icon name="chevron-right" size={16} color={colors.textSecondary} />
-          </TouchableOpacity>
+          </PressableScale>
         ))}
-        <TouchableOpacity
-          accessibilityRole="button"
+        <PressableScale
+          haptic="selection"
           accessibilityLabel={t('section.addText')}
           testID={`section-${index}-overlay`}
           onPress={() => {
@@ -121,7 +124,7 @@ export const SceneBasics = ({
         >
           <Icon name="plus" size={14} color={colors.primary} />
           <Text style={styles.addInlineText}>{t('section.addText')}</Text>
-        </TouchableOpacity>
+        </PressableScale>
         <Toggle
           label={t('section.countdownToggle')}
           testID={`section-${index}-countdown`}
@@ -246,6 +249,8 @@ export const SceneBasics = ({
                 <IconBtn
                   icon="x"
                   tint={colors.error}
+                  haptic="heavy"
+                  label={t('field.remove', { n: fi + 1 })}
                   onPress={() => {
                     onChange({ fields: section.fields.filter((_, idx) => idx !== fi) });
                   }}
@@ -254,7 +259,9 @@ export const SceneBasics = ({
             </View>
           </FieldRow>
         ))}
-        <TouchableOpacity
+        <PressableScale
+          haptic="selection"
+          accessibilityLabel={t('field.add')}
           onPress={() => {
             onChange({
               fields: [...section.fields, { name: `field_${section.fields.length + 1}`, label: '', maxLength: 40 }],
@@ -264,7 +271,7 @@ export const SceneBasics = ({
         >
           <Icon name="plus" size={14} color={colors.primary} />
           <Text style={styles.addInlineText}>{t('field.add')}</Text>
-        </TouchableOpacity>
+        </PressableScale>
       </View>
     );
   }
@@ -404,22 +411,70 @@ export const ColorField = ({
   </FieldRow>
 );
 
+// The scene card's title row: collapses or expands the card. Scale-only press, selection haptic.
+export const SceneTitleButton = ({
+  index,
+  collapsed,
+  icon,
+  label,
+  t,
+  onToggle,
+}: {
+  index: number;
+  collapsed: boolean;
+  icon: IconName;
+  label: string;
+  t: TFunction<'editor'>;
+  onToggle: () => void;
+}) => (
+  <PressableScale
+    style={sceneStyles.cardTitle}
+    scaleTo={0.98}
+    haptic="selection"
+    accessibilityLabel={collapsed ? t('scene.expand') : t('scene.collapse')}
+    accessibilityState={{ expanded: !collapsed }}
+    testID={`section-${index}-collapse`}
+    onPress={onToggle}
+  >
+    <Icon name={collapsed ? 'chevron-right' : 'chevron-down'} size={16} color={colors.textSecondary} />
+    <View style={sceneStyles.numberBadge}>
+      <Text style={sceneStyles.numberBadgeText}>{index + 1}</Text>
+    </View>
+    <Icon name={icon} size={18} color={colors.primary} />
+    <Text style={sceneStyles.cardTitleText}>{label}</Text>
+  </PressableScale>
+);
+
+// A 36 pt icon control inside a scene card. The 4 pt hit slop on each side makes the touch target
+// 44 pt without growing the row; disabled dims the whole control (PressableScale) rather than the glyph.
 export const IconBtn = ({
   icon,
+  label,
   onPress,
   disabled,
   tint,
+  haptic = 'selection',
   testID,
 }: {
   icon: IconName;
+  label: string;
   onPress: () => void;
   disabled?: boolean;
   tint?: string;
+  haptic?: HapticStyle;
   testID?: string;
 }) => (
-  <TouchableOpacity testID={testID} disabled={disabled} onPress={onPress} style={styles.iconBtnSm}>
-    <Icon name={icon} size={18} color={disabled ? colors.divider : (tint ?? colors.textSecondary)} />
-  </TouchableOpacity>
+  <PressableScale
+    testID={testID}
+    disabled={disabled}
+    onPress={onPress}
+    haptic={haptic}
+    hitSlop={4}
+    accessibilityLabel={label}
+    style={styles.iconBtnSm}
+  >
+    <Icon name={icon} size={18} color={tint ?? colors.textSecondary} />
+  </PressableScale>
 );
 
 const parsePair = (value: string | undefined): [string, string] => {
@@ -506,15 +561,16 @@ export const AnimationFieldsList = ({
         <View key={animation.id ?? `animation-${index}`} style={styles.animLayer}>
           <View style={styles.animLayerHead}>
             <Text style={styles.fieldLabel}>{t('animation.layer', { number: index + 1 })}</Text>
-            <TouchableOpacity
+            <PressableScale
               onPress={() => {
                 removeAt(index);
               }}
+              haptic="heavy"
               accessibilityLabel={t('animation.remove')}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              hitSlop={13}
             >
               <Icon name="trash" size={18} color={colors.textSecondary} />
-            </TouchableOpacity>
+            </PressableScale>
           </View>
           <AnimationFields
             value={animation}
@@ -668,9 +724,9 @@ const MirrorToggle = ({
           const active = hasFlipAxis(flip, axis);
 
           return (
-            <TouchableOpacity
+            <PressableScale
               key={axis}
-              accessibilityRole="button"
+              haptic="selection"
               accessibilityState={{ selected: active }}
               accessibilityLabel={label}
               onPress={() => {
@@ -679,7 +735,7 @@ const MirrorToggle = ({
               style={[styles.mirrorItem, active && styles.mirrorItemActive]}
             >
               <Text style={[styles.mirrorText, active && styles.mirrorTextActive]}>{label}</Text>
-            </TouchableOpacity>
+            </PressableScale>
           );
         })}
       </View>
@@ -831,7 +887,13 @@ const AnimCard = ({
   source?: number;
   icon?: IconName;
 }) => (
-  <TouchableOpacity onPress={onPress} style={[styles.animCard, active && styles.animCardActive]}>
+  <PressableScale
+    onPress={onPress}
+    haptic="selection"
+    accessibilityLabel={label}
+    accessibilityState={{ selected: active }}
+    style={[styles.animCard, active && styles.animCardActive]}
+  >
     <View style={styles.animThumb}>
       {source ? (
         <Image source={source} style={styles.animThumbImg} resizeMode="contain" />
@@ -842,7 +904,7 @@ const AnimCard = ({
     <Text style={[styles.animCardLabel, active && { color: colors.primary }]} numberOfLines={1}>
       {label}
     </Text>
-  </TouchableOpacity>
+  </PressableScale>
 );
 
 // A list of still-image overlays for a video scene: each row is a full ImageFields editor with a
@@ -879,15 +941,16 @@ export const ImageFieldsList = ({
         <View key={image.id} style={styles.animLayer}>
           <View style={styles.animLayerHead}>
             <Text style={styles.fieldLabel}>{t('image.layer', { number: index + 1 })}</Text>
-            <TouchableOpacity
+            <PressableScale
               onPress={() => {
                 removeAt(index);
               }}
+              haptic="heavy"
               accessibilityLabel={t('image.remove')}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              hitSlop={13}
             >
               <Icon name="trash" size={18} color={colors.textSecondary} />
-            </TouchableOpacity>
+            </PressableScale>
           </View>
           <ImageFields
             value={image}
@@ -983,7 +1046,13 @@ const PictureCard = ({
   onPress: () => void;
   source: number | undefined;
 }) => (
-  <TouchableOpacity onPress={onPress} style={[styles.animCard, active && styles.animCardActive]}>
+  <PressableScale
+    onPress={onPress}
+    haptic="selection"
+    accessibilityLabel={label}
+    accessibilityState={{ selected: active }}
+    style={[styles.animCard, active && styles.animCardActive]}
+  >
     <View style={styles.animThumb}>
       {source === undefined ? (
         <Icon name="image" size={18} color={colors.textSecondary} />
@@ -994,7 +1063,7 @@ const PictureCard = ({
     <Text style={[styles.animCardLabel, active && { color: colors.primary }]} numberOfLines={1}>
       {label}
     </Text>
-  </TouchableOpacity>
+  </PressableScale>
 );
 
 const PairRow = ({
@@ -1068,7 +1137,7 @@ const PairInput = ({
 export const sceneStyles = StyleSheet.create({
   card: {
     backgroundColor: colors.surface,
-    borderRadius: 16,
+    borderRadius: radii.xl,
     borderWidth: 1,
     borderColor: colors.divider,
     padding: spacing.m,
@@ -1079,10 +1148,10 @@ export const sceneStyles = StyleSheet.create({
   numberBadge: {
     width: 20,
     height: 20,
-    borderRadius: 10,
+    borderRadius: radii.full,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(124,131,253,0.15)',
+    backgroundColor: withAlpha(colors.primary, 0.15),
   },
   numberBadgeText: { color: colors.primary, fontSize: 11, fontWeight: '700', fontVariant: ['tabular-nums'] },
   cardTitleText: { ...typography.button, color: colors.text },
@@ -1097,7 +1166,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.text,
     backgroundColor: colors.background,
-    borderRadius: 10,
+    borderRadius: radii.md,
     borderWidth: 1,
     borderColor: colors.divider,
     paddingHorizontal: spacing.s,
@@ -1111,7 +1180,7 @@ const styles = StyleSheet.create({
     gap: spacing.s,
   },
   colorRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.s },
-  swatch: { width: 28, height: 28, borderRadius: 8, borderWidth: 1, borderColor: colors.divider },
+  swatch: { width: 28, height: 28, borderRadius: radii.md, borderWidth: 1, borderColor: colors.divider },
   overlayBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1119,7 +1188,7 @@ const styles = StyleSheet.create({
     minHeight: 44,
     marginTop: spacing.s,
     paddingHorizontal: spacing.s,
-    borderRadius: 10,
+    borderRadius: radii.md,
     borderWidth: 1,
     borderColor: colors.divider,
     backgroundColor: colors.background,
@@ -1133,17 +1202,17 @@ const styles = StyleSheet.create({
     minHeight: 44,
     paddingHorizontal: spacing.m,
     marginTop: spacing.s,
-    borderRadius: 999,
+    borderRadius: radii.full,
     borderWidth: 1,
     borderColor: colors.primary,
-    backgroundColor: 'rgba(124,131,253,0.08)',
+    backgroundColor: withAlpha(colors.primary, 0.08),
   },
   addInlineText: { ...typography.caption, color: colors.primary, fontWeight: '600' },
   mirrorRow: {
     flexDirection: 'row',
     gap: 4,
     padding: 4,
-    borderRadius: 14,
+    borderRadius: radii.lg,
     backgroundColor: colors.background,
     borderWidth: 1,
     borderColor: colors.divider,
@@ -1153,18 +1222,18 @@ const styles = StyleSheet.create({
     minHeight: 36,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 10,
+    borderRadius: radii.md,
     paddingHorizontal: spacing.xs,
   },
   mirrorItemActive: { backgroundColor: colors.primary },
   mirrorText: { ...typography.caption, fontSize: 13, color: colors.textSecondary },
-  mirrorTextActive: { color: '#fff', fontWeight: '600' },
+  mirrorTextActive: { color: colors.onPrimary, fontWeight: '600' },
   animStrip: { gap: spacing.s, paddingVertical: spacing.xs, paddingRight: spacing.s },
   effectPreset: {
     minHeight: 44,
     marginTop: spacing.s,
     padding: spacing.s,
-    borderRadius: 12,
+    borderRadius: radii.lg,
     borderWidth: 1,
     borderColor: colors.divider,
     backgroundColor: colors.surface,
@@ -1173,7 +1242,7 @@ const styles = StyleSheet.create({
   effectPresetTitle: { ...typography.caption, color: colors.text, fontWeight: '600', flex: 1 },
   effectPresetDescription: { ...typography.smallText, color: colors.textSecondary, marginTop: spacing.xs },
   animLayer: {
-    borderRadius: 12,
+    borderRadius: radii.lg,
     borderWidth: 1,
     borderColor: colors.divider,
     padding: spacing.s,
@@ -1182,15 +1251,15 @@ const styles = StyleSheet.create({
   animLayerHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   animCard: {
     width: 88,
-    borderRadius: 12,
+    borderRadius: radii.lg,
     borderWidth: 1,
     borderColor: colors.divider,
     padding: 4,
   },
-  animCardActive: { borderColor: colors.primary, backgroundColor: 'rgba(124,131,253,0.08)' },
+  animCardActive: { borderColor: colors.primary, backgroundColor: withAlpha(colors.primary, 0.1) },
   animThumb: {
     height: 54,
-    borderRadius: 8,
+    borderRadius: radii.md,
     backgroundColor: colors.background,
     alignItems: 'center',
     justifyContent: 'center',
@@ -1205,7 +1274,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
     backgroundColor: colors.background,
-    borderRadius: 10,
+    borderRadius: radii.md,
     borderWidth: 1,
     borderColor: colors.divider,
     paddingHorizontal: spacing.s,

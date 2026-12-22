@@ -61,7 +61,11 @@
   },
   "scene": {
     "collapse": "Recolher cena",
-    "expand": "Expandir cena"
+    "expand": "Expandir cena",
+    "moveUp": "Mover cena para cima",
+    "moveDown": "Mover cena para baixo",
+    "duplicate": "Duplicar cena",
+    "remove": "Remover cena"
   },
   "timeline": {
     "label": "Visão geral das cenas",
@@ -103,7 +107,8 @@
   "field": {
     "label": "Rótulo do campo {{n}}",
     "placeholder": "Seu nome",
-    "add": "Adicionar campo"
+    "add": "Adicionar campo",
+    "remove": "Remover campo {{n}}"
   },
   "enterField": "Digite {{label}}",
   "music": {

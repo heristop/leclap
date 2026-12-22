@@ -61,7 +61,11 @@
   },
   "scene": {
     "collapse": "Réduire la scène",
-    "expand": "Développer la scène"
+    "expand": "Développer la scène",
+    "moveUp": "Monter la scène",
+    "moveDown": "Descendre la scène",
+    "duplicate": "Dupliquer la scène",
+    "remove": "Supprimer la scène"
   },
   "timeline": {
     "label": "Vue d’ensemble des scènes",
@@ -103,7 +107,8 @@
   "field": {
     "label": "Libellé du champ {{n}}",
     "placeholder": "Ton nom",
-    "add": "Ajouter un champ"
+    "add": "Ajouter un champ",
+    "remove": "Supprimer le champ {{n}}"
   },
   "enterField": "Saisis {{label}}",
   "music": {

@@ -61,7 +61,11 @@
   },
   "scene": {
     "collapse": "Collapse scene",
-    "expand": "Expand scene"
+    "expand": "Expand scene",
+    "moveUp": "Move scene up",
+    "moveDown": "Move scene down",
+    "duplicate": "Duplicate scene",
+    "remove": "Remove scene"
   },
   "timeline": {
     "label": "Scenes overview",
@@ -103,7 +107,8 @@
   "field": {
     "label": "Field {{n}} label",
     "placeholder": "Your name",
-    "add": "Add field"
+    "add": "Add field",
+    "remove": "Remove field {{n}}"
   },
   "enterField": "Enter {{label}}",
   "music": {

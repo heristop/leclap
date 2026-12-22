@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, ActivityIndicator, StatusBar } from 'react-native';
+import { View, Text, ActivityIndicator, StatusBar } from 'react-native';
+import Button from '@/src/components/ui/Button';
 import { useTranslation } from 'react-i18next';
 import { colors } from '@/src/styles/theme';
 import { styles } from './previewStyles';
@@ -23,9 +24,9 @@ export function PreviewError({ message, onBack }: { message: string; onBack: () 
   return (
     <View style={styles.centerContainer}>
       <Text style={styles.errorText}>{message}</Text>
-      <TouchableOpacity style={styles.backButton} onPress={onBack}>
-        <Text style={styles.backButtonText}>{t('actions.back')}</Text>
-      </TouchableOpacity>
+      <Button variant="secondary" size="medium" icon="arrow-left" onPress={onBack}>
+        {t('actions.back')}
+      </Button>
     </View>
   );
 }
@@ -36,9 +37,9 @@ function VideoNotAvailable({ onBack }: { onBack: () => void }) {
   return (
     <View style={styles.centerContainer}>
       <Text style={styles.errorText}>{t('notAvailable')}</Text>
-      <TouchableOpacity style={styles.backButton} onPress={onBack}>
-        <Text style={styles.backButtonText}>{t('actions.back', { ns: 'common' })}</Text>
-      </TouchableOpacity>
+      <Button variant="secondary" size="medium" icon="arrow-left" onPress={onBack}>
+        {t('actions.back', { ns: 'common' })}
+      </Button>
     </View>
   );
 }

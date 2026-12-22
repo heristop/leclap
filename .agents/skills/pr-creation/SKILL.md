@@ -18,7 +18,9 @@ A PR merges as **one squash commit: the PR title as the subject**, and, only whe
 
 ## 2. The PR title
 
-- It becomes the squash commit's subject, so write it as one: conventional, lowercase, under ~72 characters, the user-visible outcome (`feat(engine): keyframe tracks on image, animation and html layers`).
+- It becomes the squash commit's subject, so write it as one: conventional, lowercase, the user-visible outcome (`feat(engine): keyframe tracks on html layers`).
+- **60 characters at most**, type and scope included. GitHub cuts longer subjects with `…` and pushes the end onto a second line in the PR timeline and the commit list. Count before opening the PR (`printf %s "<title>" | wc -m`); when it's over, drop detail rather than abbreviate.
+- **No number in it:** no issue or PR number (`#312`), no ticket key. The issue is linked by `Close #N` in the body; GitHub already links the PR.
 - One concern per PR. If the title needs "and" twice, split the PR.
 
 ## 3. The description
@@ -44,10 +46,10 @@ Pin raw media URLs to the full commit SHA. Name videos `<project>-<ticket>-evide
 - **Squash, title plus `Close #N` when there's an issue:**
 
   ```bash
-  gh pr merge <n> --squash --subject "$(gh pr view <n> --json title -q .title) (#<n>)" --body "Close #<issue>"
+  gh pr merge <n> --squash --subject "$(gh pr view <n> --json title -q .title)" --body "Close #<issue>"
   ```
 
-  The body is only the issue line (`Close #191, close #192` when the PR closes two), so the long description stays out of the commit and the issue still closes. With no issue, leave the body empty. The repository is set to squash with the PR title and a blank message, so in the web UI type `Close #<issue>` into the extended description:
+  The subject is the title as is, with no ` (#<n>)` suffix. The body is only the issue line (`Close #191, close #192` when the PR closes two), so the long description stays out of the commit and the issue still closes. With no issue, leave the body empty. The repository is set to squash with the PR title and a blank message, so in the web UI type `Close #<issue>` into the extended description:
 
   ```bash
   gh api -X PATCH repos/heristop/leclap -f squash_merge_commit_title=PR_TITLE -f squash_merge_commit_message=BLANK
@@ -59,7 +61,7 @@ Pin raw media URLs to the full commit SHA. Name videos `<project>-<ticket>-evide
 ## Checklist
 
 - [ ] Commits: conventional, lowercase, subject only, no attribution.
-- [ ] Title: reads as the squash commit subject.
+- [ ] Title: reads as the squash commit subject, 60 characters at most, no issue or PR number.
 - [ ] Description: reason first, evidence (or "No visible change"), change, tests, limits.
 - [ ] CI green, checked with `gh pr checks`.
 - [ ] Merged by squash: the title, and `Close #<issue>` as the only body when the PR is related to an issue (empty otherwise).

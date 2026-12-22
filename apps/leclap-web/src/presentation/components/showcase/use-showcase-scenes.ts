@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { TemplateScenes } from '@/presentation/components/player/timeline.logic';
-import { sectionSpans } from './section-timing.logic';
 import { useSceneCuts } from './use-scene-cuts';
+import { useSectionTiming } from './use-section-timing';
 
 /**
  * The scene notches of a showcase film's timeline: where each section starts, placed as the source screen's
@@ -10,6 +10,7 @@ import { useSceneCuts } from './use-scene-cuts';
  */
 export function useShowcaseScenes(id: string, url: string, videoLength: number | undefined): TemplateScenes | null {
   const cuts = useSceneCuts(id);
+  const timing = useSectionTiming();
   const [template, setTemplate] = useState<{ url: string; descriptor: unknown }>();
 
   useEffect(() => {
@@ -27,9 +28,9 @@ export function useShowcaseScenes(id: string, url: string, videoLength: number |
     };
   }, [url]);
 
-  if (template?.url !== url) return null;
+  if (!timing || template?.url !== url) return null;
 
-  const spans = sectionSpans(template.descriptor, videoLength, cuts);
+  const spans = timing.sectionSpans(template.descriptor, videoLength, cuts);
   const end = spans.at(-1)?.end;
 
   if (spans.length < 2 || end === undefined || !(end > 0)) return null;

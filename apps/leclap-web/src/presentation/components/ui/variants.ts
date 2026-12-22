@@ -7,7 +7,7 @@ export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'accent' | 'dang
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 const BUTTON_BASE =
-  'tap inline-flex items-center justify-center gap-2 font-semibold rounded-xl transition-all duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] focus:outline-none focus:ring-4 focus:ring-brand-500/30 disabled:opacity-50 disabled:pointer-events-none';
+  'tap inline-flex items-center justify-center gap-2 font-semibold rounded-xl transition-all duration-(--dur-fast) ease-[var(--ease-out-expo)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50 disabled:pointer-events-none';
 
 const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
   primary:

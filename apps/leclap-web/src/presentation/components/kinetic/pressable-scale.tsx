@@ -75,7 +75,7 @@ export const PressableScale = forwardRef<HTMLButtonElement, PressableScaleProps>
       disabled={disabled}
       onClick={handleClick}
       onPointerDown={handlePointerDown}
-      className={cn('touch-manipulation', className)}
+      className={cn('touch-manipulation disabled:cursor-not-allowed disabled:opacity-50', className)}
       {...feedback}
       transition={kineticMotion.spring.tap}
       {...props}

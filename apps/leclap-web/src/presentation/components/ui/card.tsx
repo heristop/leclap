@@ -11,7 +11,7 @@ const cardVariants = cva('bg-surface border border-divider rounded-2xl', {
       floating: 'shadow-[var(--shadow-lg)]',
     },
     interactive: {
-      true: 'cursor-pointer transition-all duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:-translate-y-0.5 hover:shadow-[var(--shadow-glow)]',
+      true: 'cursor-pointer transition-all duration-(--dur-fast) ease-[var(--ease-out-expo)] hover:-translate-y-0.5 hover:shadow-[var(--shadow-glow)]',
       false: '',
     },
   },

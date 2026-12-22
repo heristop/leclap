@@ -248,10 +248,10 @@ const TypeSection = () => (
 // What each curve carries, as index.css uses it.
 const EASINGS = [
   { token: '--ease-smooth', use: 'A press going down, theme cross-fades, a page leaving.' },
-  { token: '--ease-spring', use: 'Pop-ins and a press springing back — the overshoot is the point.' },
-  { token: '--ease-out-expo', use: 'Entrances: content fading up, a route arriving.' },
+  { token: '--ease-spring', use: 'Decorative hover and pop-ins only. Never a press, a selection or a state change.' },
+  { token: '--ease-out-expo', use: 'Entrances, state changes and a press settling back, with no overshoot.' },
 ] as const;
-const DURATIONS = ['--dur-fast', '--dur-base', '--dur-slow', '--dur-ring'] as const;
+const DURATIONS = ['--dur-instant', '--dur-fast', '--dur-base', '--dur-slow', '--dur-ring'] as const;
 
 // The demo stretches every curve over the same, deliberately slow run so its shape can be read.
 const DEMO_MS = 900;

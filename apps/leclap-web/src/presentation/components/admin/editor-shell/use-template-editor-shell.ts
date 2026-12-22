@@ -99,7 +99,8 @@ export function useTemplatePersistence({ state, t, onSaved, onSaveAndCompile, on
 
   const refuse = (reason: SaveBlocker): void => {
     setAttempted(true);
-    haptic('error');
+    // A refusal is fixable by the author (the titlebar names it in amber): a warning, not a failure.
+    haptic('warning');
 
     if (reason.kind === 'name') {
       nameRef.current?.focus();

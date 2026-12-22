@@ -349,8 +349,11 @@ const CellActions = ({ canDelete, onDuplicate, onDelete, t }: CellActionsProps) 
       aria-label={t('shell.deleteScene')}
       title={t('shell.deleteSceneTooltip')}
       disabled={!canDelete}
+      onPointerDown={() => {
+        haptic('heavy');
+      }}
       onClick={onDelete}
-      className="tap relative grid size-7 place-items-center rounded-md bg-black/55 text-white transition-colors before:absolute before:-inset-1 before:content-[''] hover:bg-[var(--color-error)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-error)]/60 disabled:pointer-events-none disabled:opacity-40"
+      className="tap relative grid size-7 place-items-center rounded-md bg-black/55 text-white transition-colors before:absolute before:-inset-1 before:content-[''] hover:bg-[var(--color-error)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-error)]/60 disabled:pointer-events-none disabled:opacity-50"
     >
       <Trash2 className="size-3.5" />
     </button>

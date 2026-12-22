@@ -1,6 +1,7 @@
 import { useId, type ReactNode, type Ref } from 'react';
 import type { TFunction } from 'i18next';
 import { AlertCircle, ArrowLeft, Undo2, Redo2, Save, ArrowRight } from '@/presentation/components/icons';
+import { haptic } from '@/lib/haptics';
 import { cn } from '@/lib/utils';
 import type { SaveFeedback } from './save-blocker.logic';
 
@@ -60,6 +61,12 @@ const PRIMARY =
 const SECONDARY =
   'tap inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-foreground/20 bg-surface text-sm font-semibold text-foreground transition-colors hover:bg-foreground/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/50';
 
+// The primary create/save CTA answers its press with a medium impact (Expo's Save does the same);
+// the outcome haptic fires later, when the save resolves.
+const pressPrimary = (): void => {
+  haptic('medium');
+};
+
 // Save, then "Save & film" when offered — most committal last, so the primary sits at the trailing
 // edge. Beside "Save & film", Save steps down to the secondary style (icon-only on phones); alone, it is
 // the primary and keeps its label everywhere.
@@ -71,6 +78,7 @@ const SaveActions = ({
   <>
     <button
       type="button"
+      onPointerDown={onSaveAndCompile ? undefined : pressPrimary}
       onClick={onSave}
       aria-label={t('editor.save')}
       className={onSaveAndCompile ? cn(SECONDARY, 'px-2.5 sm:px-4') : PRIMARY}
@@ -79,7 +87,7 @@ const SaveActions = ({
       <span className={onSaveAndCompile ? 'hidden sm:inline' : undefined}>{t('editor.save')}</span>
     </button>
     {onSaveAndCompile && (
-      <button type="button" onClick={onSaveAndCompile} className={PRIMARY}>
+      <button type="button" onPointerDown={pressPrimary} onClick={onSaveAndCompile} className={PRIMARY}>
         {t('editor.saveAndFilm')}
         <ArrowRight aria-hidden="true" className="size-4" />
       </button>

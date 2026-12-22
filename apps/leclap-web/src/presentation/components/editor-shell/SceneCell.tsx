@@ -47,7 +47,7 @@ const PosterTile = ({
 >) => (
   <span
     className={cn(
-      'relative grid w-full place-items-center overflow-hidden rounded-lg bg-linear-to-br from-brand-500/25 to-secondary-500/20 short:h-9',
+      'relative grid w-full place-items-center overflow-hidden rounded-sm bg-linear-to-br from-brand-500/25 to-secondary-500/20 short:h-9',
       compact ? 'h-10 sm:h-12' : 'h-16'
     )}
   >
@@ -139,7 +139,7 @@ export const SceneCell = ({
       aria-label={badge ? `${title}, ${badge}` : title}
       title={title}
       className={cn(
-        'spotlight group relative flex flex-col rounded-xl border p-1.5 text-left transition-[transform,border-color,background-color,box-shadow] duration-(--dur-fast) ease-[var(--ease-out-expo)] motion-reduce:transition-none sm:p-2',
+        'spotlight group relative flex flex-col rounded-lg border p-1.5 text-left transition-[transform,border-color,background-color,box-shadow] duration-(--dur-fast) ease-[var(--ease-out-expo)] motion-reduce:transition-none sm:p-2',
         cellWidthClass(compact, widthRem),
         'short:w-16 short:gap-0.5 short:p-1',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/50',

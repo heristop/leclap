@@ -1,4 +1,3 @@
-import path from 'node:path';
 import type { MusicConfig } from '@/core/types';
 
 /** Strip the final extension from a filename or URL basename. */
@@ -24,9 +23,13 @@ export function formatMusicName(music: MusicConfig): string {
   return name;
 }
 
-/** The formatted name is joined into a catalog URL and a staging path: refuse what climbs out of either. */
+/**
+ * The formatted name is joined into a catalog URL and a staging path: refuse what climbs out of either. Refusing every
+ * slash and backslash also refuses every absolute path, so this stays free of `node:path` (the React Native entry
+ * imports it, and Metro has no Node built-ins).
+ */
 export function assertPlainMusicName(formattedName: string): void {
-  const climbs = /[\\/]/.test(formattedName) || formattedName.includes('..') || path.isAbsolute(formattedName);
+  const climbs = /[\\/]/.test(formattedName) || formattedName.includes('..');
 
   if (climbs) {
     throw new Error(

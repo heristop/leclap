@@ -68,6 +68,16 @@ describe('the React Native entry runs on Hermes', () => {
 
     expect(offenders).toEqual([]);
   });
+
+  // Metro has no Node built-ins: one static `import … from 'node:path'` in the graph fails the app's bundle.
+  it('statically imports no Node built-in', () => {
+    const STATIC_NODE_IMPORT = /(?:import|export)\s+(?!type\b)[^;]*?from\s+['"]node:[^'"]+['"]/;
+    const offenders = graph
+      .filter((file) => STATIC_NODE_IMPORT.test(code(file)))
+      .map((file) => path.relative(src, file));
+
+    expect(offenders).toEqual([]);
+  });
 });
 
 describe('the Hermes-safe helpers behave as the standard ones', () => {
